@@ -4,6 +4,7 @@ using System.Text.Json;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Core.InfraEvidence;
+using ArchLucid.Core.InfraEvidence.AnalyticalCapabilities;
 using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
@@ -18,8 +19,14 @@ public sealed class FourRealityDriftEngine(
     IArchitectureDiagramReconciliationRepository reconciliationRepository,
     ISecurityEvidencePathRepository pathRepository,
     IOperationalSecurityFindingIngestService findingIngestService,
-    ILogger<FourRealityDriftEngine> logger) : IFourRealityDriftEngine
+    ILogger<FourRealityDriftEngine> logger) : IFourRealityDriftEngine, AnalyticalCapability.IEngine
 {
+    public static AnalyticalCapability.EngineRelease CapabilityRelease =>
+        new(new(AnalyticalCapability.Product.SecureNow, SecureNowArchitectConstants.FourRealityDriftControlId), 1);
+
+    public static AnalyticalCapability.Declaration DescribeAnalyticalCapability() =>
+        FourRealityDriftAnalyticalCapability.Describe();
+
     private static readonly JsonSerializerOptions DiagramJsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,

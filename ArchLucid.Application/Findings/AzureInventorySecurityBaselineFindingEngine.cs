@@ -3,6 +3,7 @@ using ArchLucid.Application.Analysis;
 using ArchLucid.ArtifactSynthesis.Classifiers;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Core.Configuration;
+using ArchLucid.Core.InfraEvidence.AnalyticalCapabilities;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Decisioning.Compliance.Loaders;
 using ArchLucid.Decisioning.Compliance.Models;
@@ -23,8 +24,15 @@ public sealed class AzureInventorySecurityBaselineFindingEngine(
     IAzureExtractorPackageRepository packageRepository,
     IComplianceRulePackProvider rulePackProvider,
     TimeProvider clock,
-    IOptions<RoiCostEvidenceFreshnessOptions> freshnessOptions) : IEffectfulFindingEngine
+    IOptions<RoiCostEvidenceFreshnessOptions> freshnessOptions) : IEffectfulFindingEngine, AnalyticalCapability.IEngine
 {
+    public const string RegisteredEngineType = "azure-inventory-security-baseline";
+    public static AnalyticalCapability.EngineRelease CapabilityRelease =>
+        new(new(AnalyticalCapability.Product.ArchLucid, RegisteredEngineType), 1);
+
+    public static AnalyticalCapability.Declaration DescribeAnalyticalCapability() =>
+        AzureInventoryBaselineAnalyticalCapability.Describe();
+
     private readonly IScopeContextProvider _scopeContextProvider =
         scopeContextProvider ?? throw new ArgumentNullException(nameof(scopeContextProvider));
 
@@ -39,7 +47,7 @@ public sealed class AzureInventorySecurityBaselineFindingEngine(
     private readonly RoiCostEvidenceFreshnessOptions _freshnessOptions =
         freshnessOptions?.Value ?? throw new ArgumentNullException(nameof(freshnessOptions));
 
-    public string EngineType => "azure-inventory-security-baseline";
+    public string EngineType => RegisteredEngineType;
 
     public string Category => "Security";
 
