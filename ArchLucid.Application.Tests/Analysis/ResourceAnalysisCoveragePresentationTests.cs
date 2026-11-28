@@ -122,6 +122,20 @@ public sealed class ResourceAnalysisCoveragePresentationTests
     }
 
     [Fact]
+    public async Task Disabled_artifact_store_does_not_attempt_to_retain_detail()
+    {
+        var blobs = new Moq.Mock<IArtifactBlobStore>(Moq.MockBehavior.Strict);
+        blobs.SetupGet(store => store.CanWrite).Returns(false);
+        var store = new SecureNowResourceCoverageArtifact(blobs.Object, NullLogger<SecureNowResourceCoverageArtifact>.Instance);
+        var detail = ResourceAnalysisCoverageProjection.Create(CreateReport(
+            [new(new("/known", "type"), "dimension", State.EvaluatedWithoutFindings, Reason.VerifiedEvaluation, 0, null)]))!;
+
+        Assert.Null(await store.TryWriteAsync(Scope, detail, TestContextToken()));
+        blobs.VerifyGet(storage => storage.CanWrite, Moq.Times.Once);
+        blobs.VerifyNoOtherCalls();
+    }
+
+    [Fact]
     public void Canonical_diagram_preserves_observed_link_and_labels_unavailable_topology()
     {
         GraphNode first = Node("first", "Microsoft.New/preview", true);
