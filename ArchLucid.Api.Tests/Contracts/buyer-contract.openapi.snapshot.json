@@ -31550,12 +31550,12 @@
           }
         },
         "required": [
-          "schema",
-          "state",
-          "evidenceArtifactId",
           "counts",
+          "evidenceArtifactId",
           "omittedRows",
-          "rows"
+          "rows",
+          "schema",
+          "state"
         ],
         "type": "object"
       },
@@ -31604,15 +31604,15 @@
           }
         },
         "required": [
+          "dimension",
+          "engine",
+          "engineRevision",
+          "findingCount",
+          "reason",
           "resourceId",
           "resourceName",
           "resourceType",
-          "dimension",
-          "state",
-          "reason",
-          "findingCount",
-          "engine",
-          "engineRevision"
+          "state"
         ],
         "type": "object"
       },

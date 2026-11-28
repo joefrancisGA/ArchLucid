@@ -4901,8 +4901,8 @@ export interface components {
             insightDensityCuration?: null | components["schemas"]["InsightDensityCurationSummary"];
             requirementComparisonRecovery?: null | string;
             resourceAnalysisCoverageIncomplete?: boolean;
-            /** Format: uuid */
             resourceCoverage?: null | components["schemas"]["ResourceAnalysisCoverageDetail"];
+            /** Format: uuid */
             runId?: string;
             /** Format: int32 */
             schemaVersion?: number;
