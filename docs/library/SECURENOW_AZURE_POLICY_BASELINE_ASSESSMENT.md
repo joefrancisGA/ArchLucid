@@ -1,6 +1,6 @@
-# SecureNow Azure Policy baseline assessment
+> **Scope:** Contributor-reference and operator cookbook for a read-only assessment of a captured subscription extractor ZIP. This does not assign Azure Policy, enroll a scope, exempt a resource, deploy changes, or certify compliance.
 
-> **Scope:** Internal operator workflow for a read-only assessment of a captured subscription extractor ZIP. This does not assign Azure Policy, enroll a scope, exempt a resource, deploy changes, or certify compliance.
+# SecureNow Azure Policy baseline assessment
 
 [Issue #8235](https://github.com/joefrancisGA/ArchLucid/issues/8235) uses the [Azure Baseline Security Mode preview initiative](https://github.com/Azure/azure-policy/blob/master/built-in-policies/policySetDefinitions/General/AzureBSM.json), published in [Microsoft Learn's built-in initiative list](https://learn.microsoft.com/en-us/azure/governance/policy/samples/built-in-initiatives). The assessment recognizes initiative `48da5be7-5507-4c72-99a3-7b74141147c1` and the individual built-ins. It makes no claims about equivalent-looking custom policies.
 
