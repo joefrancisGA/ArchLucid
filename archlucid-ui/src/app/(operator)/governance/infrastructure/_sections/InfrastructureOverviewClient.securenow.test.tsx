@@ -10,13 +10,11 @@ vi.mock("@/components/product-line/ProductLineProvider", () => ({
   useProductLine: () => ({ productLine: "security" }),
 }));
 
-vi.mock("@/hooks/use-operator-scope-query-key", () => ({
-  useOperatorScopeQueryKey: () => ({
-    tenantId: "tenant-1",
-    workspaceId: "ws-1",
-    projectId: "prj-1",
-  }),
-}));
+vi.mock("@/hooks/use-operator-scope-query-key", () => {
+  // Match the real hook's stable identity across renders of the same scope.
+  const scope = { tenantId: "tenant-1", workspaceId: "ws-1", projectId: "prj-1" };
+  return { useOperatorScopeQueryKey: () => scope };
+});
 
 vi.mock("@/lib/infra-evidence/infra-evidence-drift-api", () => ({
   fetchInfraEvidenceSnapshots: vi.fn(async () => ({
