@@ -179,6 +179,7 @@ export async function RunAgentForensicsSection(props: { runId: string }) {
   let evaluationPayload: AgentOutputEvaluationSummaryPayload | null = null;
   let evaluationFailure: ApiLoadFailureState | null = null;
   let toolInvocationPayload: RunToolInvocationForensicsPayload | null = null;
+  let toolInvocationLoadFailed = false;
   try {
     tracesPayload = await getRunTraces(runId, 1, 100);
   } catch (e) {
@@ -194,7 +195,7 @@ export async function RunAgentForensicsSection(props: { runId: string }) {
   try {
     toolInvocationPayload = await getRunToolInvocationForensics(runId);
   } catch {
-    toolInvocationPayload = null;
+    toolInvocationLoadFailed = true;
   }
 
   const evaluationPerspective = diagnosticAgentEvaluationPerspective(evaluationPayload);
@@ -219,15 +220,21 @@ export async function RunAgentForensicsSection(props: { runId: string }) {
         separate deterministic signal (token and evidence-reference overlap vs the bundle). Requires architecture API access; empty results are normal when tracing is disabled or the run has no agent steps yet.
       </p>
 
-      <RunToolInvocationForensicsPanel
-        hasTraceBlobPersistenceFailure={blobPersistFailed}
-        completenessDisclaimer={
-          toolInvocationPayload?.completenessDisclaimer ??
-          "Structured tool-call rows are not recorded for this review."
-        }
-        rows={toolInvocationRows}
-        traceRawByTraceId={traceRawByTraceId}
-      />
+      {toolInvocationLoadFailed ? (
+        <p role="status" className={cn("mb-2 font-semibold", OPERATOR_TYPOGRAPHY.cardTitle)}>
+          Tool invocation diagnostics could not be loaded.
+        </p>
+      ) : (
+        <RunToolInvocationForensicsPanel
+          hasTraceBlobPersistenceFailure={blobPersistFailed}
+          completenessDisclaimer={
+            toolInvocationPayload?.completenessDisclaimer ??
+            "Structured tool-call rows are not recorded for this review."
+          }
+          rows={toolInvocationRows}
+          traceRawByTraceId={traceRawByTraceId}
+        />
+      )}
 
       {blobPersistFailed ? (
         <div
