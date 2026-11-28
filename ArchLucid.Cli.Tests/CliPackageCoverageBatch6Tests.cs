@@ -163,18 +163,23 @@ public sealed class CliPackageCoverageBatch6Tests
         ]);
         ret.LedgerDirectory.Should().Be("l");
 
+        const string alternateTenantId = "00000000-0000-0000-0000-000000000012";
+        const string alternateWorkspaceId = "00000000-0000-0000-0000-000000000023";
+        const string alternateProjectId = "00000000-0000-0000-0000-000000000034";
         TenantIsolationNegativeTestOptions tenant = TenantIsolationNegativeTestOptions.Parse(
         [
             "--run-id", "r1",
-            "--alternate-tenant-id", "t2",
-            "--alternate-workspace-id", "w2",
-            "--alternate-project-id", "p2",
+            "--alternate-tenant-id", alternateTenantId,
+            "--alternate-workspace-id", alternateWorkspaceId,
+            "--alternate-project-id", alternateProjectId,
             "--manifest", "m.json",
             "--json-out", "j.json",
             "--markdown-out", "m.md",
             "--no-write-artifacts",
         ]);
-        tenant.AlternateTenantId.Should().Be("t2");
+        tenant.AlternateTenantId.Should().Be(alternateTenantId);
+        tenant.AlternateWorkspaceId.Should().Be(alternateWorkspaceId);
+        tenant.AlternateProjectId.Should().Be(alternateProjectId);
         tenant.SuppressDefaultArtifacts.Should().BeTrue();
     }
 

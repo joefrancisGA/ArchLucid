@@ -57,12 +57,12 @@ public static class AzurePolicyBaselineAssessment
             if (controls.Length == 0)
                 continue;
 
-            IReadOnlyDictionary<string, string>? properties = fresh && group.Count() == 1 ? resource.Properties : null;
+            AzureExtractorExtendedResourceRow? observed = fresh && group.Count() == 1 ? resource : null;
             var resourceDependencies = dependenciesByResource[group.Key];
             foreach (AzurePolicyBaselineControl control in controls)
             {
-                resources.Add(new(group.Key, control, AzurePolicyBaselineSettings.Evaluate(control, properties),
-                    fresh ? evidence.AssessAssignments(group.Key, control) : [],
+                resources.Add(new(group.Key, control, AzurePolicyBaselineSettings.Evaluate(control, observed?.Properties),
+                    fresh ? evidence.AssessAssignments(group.Key, control, observed) : [],
                     AzurePolicyBaselineDependencies.Assess(control, resourceDependencies)));
             }
         }
