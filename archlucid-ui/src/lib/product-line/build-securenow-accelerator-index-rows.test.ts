@@ -22,13 +22,16 @@ describe("buildSecureNowAcceleratorIndexRows", () => {
     expect(rows.find((row) => row.label.includes("Pilot walkthrough"))?.recommendedFirst).toBe(false);
   });
 
-  it("keeps the scenario walks and vault secrets fixture deep links distinct", () => {
+  it("deep-links the scenario index and vault fixture to their distinct walks", () => {
     const rows = buildSecureNowAcceleratorIndexRows({ latestSnapshotId: null });
-    const scenarioRow = rows.find((row) => row.label === "Scenario walks");
-    const vaultRow = rows.find((row) => row.label === "Vault secrets fixture (fixture-path-03)");
+    const scenarioPath = "/administration/securenow-scenario-walks";
 
-    expect(scenarioRow?.href).toBe("/administration/securenow-scenario-walks#fixture-path-02");
-    expect(scenarioRow?.summary).toMatch(/fixture-path-02/i);
-    expect(vaultRow?.href).toBe("/administration/securenow-scenario-walks#fixture-path-03");
+    expect(rows.find((row) => row.label === "Scenario walks")?.href).toBe(
+      `${scenarioPath}#fixture-path-02`,
+    );
+    const vaultFixtureRow = rows.find((row) => row.label.includes("fixture-path-03"));
+    expect(vaultFixtureRow?.label).toBe("Vault secrets fixture (fixture-path-03)");
+    expect(vaultFixtureRow?.href).toBe(`${scenarioPath}#fixture-path-03`);
+    expect(rows.find((row) => row.label === "Scenario walks")?.summary).toMatch(/fixture-path-02/i);
   });
 });
