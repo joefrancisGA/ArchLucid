@@ -38,6 +38,9 @@ public sealed class AzureInventoryResourceRecord
         init;
     } = string.Empty;
 
+    /// <summary>The scoped inventory extractor explicitly recorded this type as unrecognized.</summary>
+    public bool IsUnknownType { get; init; }
+
     public string? Region
     {
         get;

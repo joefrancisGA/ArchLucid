@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 using ArchLucid.Contracts.Serialization;
 
 namespace ArchLucid.Contracts.Findings;
@@ -47,8 +49,20 @@ public class FindingsSnapshot
     public FindingsSnapshotGenerationStatus GenerationStatus
     {
         get => generationStatus;
-        set => generationStatus = ContractCollectionDefaults.RequireDefinedEnum(value);
+        set
+        {
+            generationStatus = ContractCollectionDefaults.RequireDefinedEnum(value);
+            HasRecordedGenerationStatus = true;
+        }
     }
+
+    /// <summary>False for unsealed legacy JSON that relied on the default generation state.</summary>
+    [JsonIgnore]
+    public bool HasRecordedGenerationStatus { get; private set; }
+
+    /// <summary>Header-only reads must not be treated as proof of an empty result.</summary>
+    [JsonIgnore]
+    public bool CoverageOutputUnavailable { get; set; }
 
     /// <summary>Engines that threw during this snapshot build (empty when all engines succeeded).</summary>
     private List<FindingEngineFailure> engineFailures = [];
@@ -96,6 +110,13 @@ public class FindingsSnapshot
         get => withheldFindings;
         set => withheldFindings = ContractCollectionDefaults.Coalesce(value);
     }
+
+    /// <summary>The pinned pilot observed an analytical coverage gap, independently of findings count and finalization eligibility.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ResourceAnalysisCoverageIncomplete { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ArchLucid.Contracts.Analysis.ResourceAnalysisCoverageDetail? ResourceCoverage { get; set; }
 
     /// <summary>Insight-density demotion vs retention counts for operator UI framing (TB-385).</summary>
     public InsightDensityCurationSummary? InsightDensityCuration

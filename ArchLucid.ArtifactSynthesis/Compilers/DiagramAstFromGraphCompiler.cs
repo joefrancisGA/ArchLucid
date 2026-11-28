@@ -373,6 +373,8 @@ public sealed class DiagramAstFromGraphCompiler : IDiagramAstFromGraphCompiler
             }
         }
 
+        InventoryDiagramUnrecognizedResourceProjection.Apply(ast, graph);
+
         return ast;
     }
 

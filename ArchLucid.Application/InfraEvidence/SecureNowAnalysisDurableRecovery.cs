@@ -16,7 +16,7 @@ namespace ArchLucid.Application.InfraEvidence;
 public sealed class SecureNowAnalysisDurableRecovery(
     ISecureNowAnalysisRecoveryJobs jobs, IAnalysisRecoveryRepository checkpoints,
     IOptionsMonitor<AnalysisStageExecutionOptions> options, TimeProvider clock,
-    ILogger<SecureNowAnalysisDurableRecovery> logger)
+    ILogger<SecureNowAnalysisDurableRecovery> logger, SecureNowResourceCoverageArtifact? coverageArtifact = null)
 {
     private static readonly string Version = Convert.ToHexString(SHA256.HashData(
         Encoding.UTF8.GetBytes($"securenow-recovery-v1:{typeof(SecureNowAnalysisDurableRecovery).Module.ModuleVersionId:D}")));
@@ -102,7 +102,7 @@ public sealed class SecureNowAnalysisDurableRecovery(
                     using AnalysisExecutionBudget budget = new(policy, clock,
                         job.DeadlineUtc - clock.UtcNowDateTime(), lease.Token);
                     budget.RecoverySession = new SecureNowRecoverySession(checkpoints, job, policy.RecoveryMaxAttempts,
-                        clock, logger, caller, versioned);
+                        clock, logger, caller, versioned, coverageArtifact);
                     using IDisposable fence = lease.EnterSqlFence(job.AdmittedUtc);
                     await execute(budget, lease.Token);
                     budget.EnsureCanContinue("securenow.job");

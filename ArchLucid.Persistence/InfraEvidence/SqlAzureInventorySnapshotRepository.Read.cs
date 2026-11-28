@@ -33,11 +33,15 @@ public sealed partial class SqlAzureInventorySnapshotRepository
         string batchSql = $"""
                                 {SnapshotHeaderSelectSql};
 
-                                SELECT ResourceRowId, SnapshotId, TenantId, CloudResourceId, AzureResourceId,
-                                       ResourceType, Region, ResourceGroup, SubscriptionId, ParentResourceId,
-                                       SourceEvidenceReference
-                                FROM dbo.AzureInventoryResources
-                                WHERE TenantId = @TenantId AND SnapshotId = @SnapshotId;
+                                SELECT r.ResourceRowId, r.SnapshotId, r.TenantId, r.CloudResourceId, r.AzureResourceId,
+                                       r.ResourceType, r.Region, r.ResourceGroup, r.SubscriptionId, r.ParentResourceId,
+                                       r.SourceEvidenceReference, CAST(CASE WHEN EXISTS (
+                                           SELECT 1 FROM dbo.AzureInventoryUnknownResources u
+                                           WHERE u.TenantId = @TenantId AND u.SnapshotId = @SnapshotId
+                                             AND u.AzureResourceId = r.AzureResourceId
+                                       ) THEN 1 ELSE 0 END AS bit) AS IsUnknownType
+                                FROM dbo.AzureInventoryResources r
+                                WHERE r.TenantId = @TenantId AND r.SnapshotId = @SnapshotId;
 
                                 SELECT ResourceRowId, PropertyKey, PropertyValue, IsRedacted
                                 FROM dbo.AzureInventoryResourceProperties

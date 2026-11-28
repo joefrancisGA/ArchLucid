@@ -1,6 +1,7 @@
 using System.Text.Json;
 
 using ArchLucid.Core.Scoping;
+using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 using ArchLucid.Persistence.Serialization;
@@ -12,7 +13,8 @@ namespace ArchLucid.Application.Analysis;
 /// <summary>Recovers only named, replay-safe SQL units projected from a single pinned inventory admission.</summary>
 internal sealed class SecureNowRecoverySession(
     IAnalysisRecoveryRepository checkpoints, SecureNowAnalysisRecoveryJob job, int maxAttempts,
-    TimeProvider clock, ILogger logger, CancellationToken workerToken, bool versioned = false)
+    TimeProvider clock, ILogger logger, CancellationToken workerToken, bool versioned = false,
+    SecureNowResourceCoverageArtifact? coverageArtifact = null)
 {
     private readonly Dictionary<string, string> _outputs = new(StringComparer.Ordinal);
     private string? _snapshot;
@@ -23,6 +25,8 @@ internal sealed class SecureNowRecoverySession(
     public bool Versioned => versioned;
     public bool CompleteForCarryForward { get; private set; } = true;
     public SecureNowDependencyReceipt? Receipt { get; set; }
+    internal bool? ResourceAnalysisCoverageIncomplete { get; private set; }
+    internal string? ResourceAnalysisCoverageDigest { get; private set; }
 
     public void BindSnapshot(string snapshot, SecureNowDependencyVersions configuration)
     {
@@ -91,6 +95,14 @@ internal sealed class SecureNowRecoverySession(
                 throw new AnalysisStageExecutionException(stage, AnalysisStageOutcome.Failed);
 
             EnsureCoverage(stage, result);
+
+            if (versioned && stage == "securenow.drift" && coverageArtifact is not null
+                && result is PrivilegePathEngineResult { ResourceCoverageDetail: { } detail } drift)
+            {
+                drift.ResourceAnalysisCoverageDigest = await coverageArtifact.TryWriteAsync(
+                    ProjectSnapshotScopeKey.Create(Scope(job), job.SnapshotId), detail, lease.Token);
+            }
+
             string reference = JsonSerializer.Serialize(result, AuditJsonSerializationOptions.Instance);
             await lease.CompleteAsync(reference, null, lease.Token);
             RecordOutput(stage, inputVersion, reference, result);
@@ -130,6 +142,13 @@ internal sealed class SecureNowRecoverySession(
             return;
 
         _outputs[stage] = AnalysisDependencyFingerprint.Digest(new { Version = version, Result = reference });
+
+        if (stage == "securenow.drift" && output is PrivilegePathEngineResult drift)
+        {
+            bool sameBuild = drift.ResourceAnalysisCoverageModuleBuildId == FourRealityDriftResourceCoverage.ModuleBuildId;
+            ResourceAnalysisCoverageIncomplete = !sameBuild || drift.ResourceAnalysisCoverageIncomplete is not false;
+            ResourceAnalysisCoverageDigest = sameBuild ? drift.ResourceAnalysisCoverageDigest : null;
+        }
 
         if (output is PrivilegePathEngineResult { IdentityEvidenceIncomplete: true })
             CompleteForCarryForward = false;

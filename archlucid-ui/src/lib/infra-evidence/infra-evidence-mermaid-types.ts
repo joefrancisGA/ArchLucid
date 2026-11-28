@@ -1,3 +1,5 @@
+import type { ResourceAnalysisCoverageDetail } from "@/lib/analysis-coverage";
+
 /** UI types for IE-UX-02 inventory Mermaid workbench (mirrors infra-evidence Mermaid API). */
 
 export type InfraEvidenceMermaidComplexityMetrics = {
@@ -31,6 +33,7 @@ export type InfraEvidenceMermaidPreviewResponse = {
   snapshotId: string;
   modes: InfraEvidenceMermaidModePreview[];
   completenessWarnings?: string[];
+  resourceCoverage?: ResourceAnalysisCoverageDetail | null;
 };
 
 export type InfraEvidenceMermaidCollapseEntry = {
@@ -67,6 +70,7 @@ export type InfraEvidenceMermaidRenderResponse = {
   collapseReport: InfraEvidenceMermaidCollapseReport | null;
   identityDiagramHints?: InfraEvidenceMermaidIdentityDiagramHints | null;
   completenessWarnings?: string[];
+  resourceCoverage?: ResourceAnalysisCoverageDetail | null;
   completenessSummary?: InfraEvidenceMermaidCompletenessSummary | null;
 };
 

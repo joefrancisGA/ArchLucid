@@ -120,6 +120,9 @@ public sealed class AzureInventorySnapshotGraphResolver(
                 node.Properties["arm.id"] = azureResourceId;
             }
 
+            if (resource.IsUnknownType)
+                node.Properties[InventoryDiagramOrphanedStatePropertyKeys.UnrecognizedInventoryType] = "true";
+
             string resourceType = ReadResourceType(resource);
 
             if (!string.IsNullOrWhiteSpace(resourceType))
@@ -160,6 +163,7 @@ public sealed class AzureInventorySnapshotGraphResolver(
         hiddenArmIds.ExceptWith(AzureInventoryVisibleSnapshotProjection.BuildVisibleArmIdSet(graphSnapshot.Resources));
 
         // Visibility removes collected hidden resources; absent endpoints are retained as references.
+
         foreach (AzureInventoryResourceRelationshipReadModel relationship in snapshot.Relationships
                      .OrderBy(candidate => ReadRelationshipArmId(candidate.FromAzureResourceId), StringComparer.Ordinal)
                      .ThenBy(candidate => ReadRelationshipArmId(candidate.ToAzureResourceId), StringComparer.Ordinal)
@@ -167,6 +171,7 @@ public sealed class AzureInventorySnapshotGraphResolver(
         {
             string fromArmId = ArmResourceIdNormalizer.Normalize(relationship.FromAzureResourceId);
             string toArmId = ArmResourceIdNormalizer.Normalize(relationship.ToAzureResourceId);
+
             if (!includeNeverShowArmTypes
                 && (AzureInventoryReferencedEndpointNodeFactory.IsHiddenEndpoint(fromArmId, collectedArmIds, hiddenArmIds, retainIdentityDiagramArmTypes)
                     || AzureInventoryReferencedEndpointNodeFactory.IsHiddenEndpoint(toArmId, collectedArmIds, hiddenArmIds, retainIdentityDiagramArmTypes)))
