@@ -45,15 +45,18 @@ internal static class HistoricalReplayDescriptorValidation
 
         var stages = Rows(raw.Stages, MaxStages);
         var artifacts = Rows(raw.Artifacts, MaxArtifacts);
+
         if (stages is null || artifacts is null)
             return null;
 
         Dictionary<string, HistoricalStagePin> stageMap = new(StringComparer.Ordinal);
+
         foreach (var stage in stages)
         {
             if (stage is null || !Token(stage.StageId) || !Enum.IsDefined(stage.Kind) || !Enum.IsDefined(stage.Coverage))
                 return null;
             var identifiers = Rows(stage.Dependencies, MaxDependencies);
+
             if (identifiers is null || identifiers.Any(id => !Token(id)) || !Unique(identifiers)
                 || !ValidAttempt(stage) || !stageMap.TryAdd(stage.StageId, stage with
                 {
@@ -74,6 +77,7 @@ internal static class HistoricalReplayDescriptorValidation
 
         List<HistoricalArtifactPin> pinned = [];
         HashSet<string> seen = new(StringComparer.Ordinal);
+
         foreach (var artifact in artifacts)
         {
             if (artifact is null || !Token(artifact.ArtifactId) || !seen.Add(artifact.ArtifactId) || !Token(artifact.Schema)
@@ -109,6 +113,7 @@ internal static class HistoricalReplayDescriptorValidation
     private static bool ValidArtifactLineage(HistoricalArtifactPin item, Dictionary<string, HistoricalStagePin> stages)
     {
         HistoricalStagePin? owner = null;
+
         if (item.StageId is not null && (!Token(item.StageId) || !stages.TryGetValue(item.StageId, out owner)))
             return false;
 
@@ -145,11 +150,13 @@ internal static class HistoricalReplayDescriptorValidation
         while (resolved.Count < stages.Count)
         {
             int before = resolved.Count;
+
             foreach (var stage in stages.Values)
             {
                 if (stage.Dependencies.All(resolved.Contains))
                     resolved.Add(stage.StageId);
             }
+
             if (before == resolved.Count)
                 return false;
         }

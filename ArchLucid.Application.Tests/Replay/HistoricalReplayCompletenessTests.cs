@@ -39,6 +39,7 @@ public sealed class HistoricalReplayCompletenessTests
         Assert.All(result.Artifacts.Where(row => row.Required), row => Assert.Equal(HistoricalArtifactAvailability.Exact, row.ObservedAvailability));
         Assert.Equal(json, JsonSerializer.Serialize(f.Descriptor));
         Assert.Equal(f.Source, f.ResolveExistingAnchor());
+
         if (product == HistoricalReplayProduct.ArchLucid)
         {
             Assert.NotNull(f.Source.EvidencePackagePinSha256);
@@ -188,6 +189,7 @@ public sealed class HistoricalReplayCompletenessTests
     public async Task A_cycle_or_an_unbound_stage_dependency_is_invalid()
     {
         var f = new Fixture();
+
         foreach (var dependencies in new[] { new[] { "model-stage" }, new[] { "unknown-stage" } })
         {
             var invalid = f.Descriptor with
@@ -327,6 +329,7 @@ public sealed class HistoricalReplayCompletenessTests
             ProjectScopeKey scope = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
             Guid snapshotId = Guid.NewGuid();
             run = new(scope, product, Guid.NewGuid(), snapshotId, Guid.NewGuid());
+
             if (product == HistoricalReplayProduct.ArchLucid)
             {
                 var original = new ManifestDocument

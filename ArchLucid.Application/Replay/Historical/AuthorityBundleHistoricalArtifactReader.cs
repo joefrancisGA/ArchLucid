@@ -16,6 +16,7 @@ public sealed class AuthorityBundleHistoricalArtifactReader : IScopedHistoricalA
     public AuthorityBundleHistoricalArtifactReader(IArtifactBundleRepository repository, HistoricalSourceAnchor source)
     {
         ArgumentNullException.ThrowIfNull(repository);
+
         if (!HistoricalReplayDescriptorValidation.ValidAnchor(source)
             || source.Scheme != HistoricalReplaySourceAnchors.AuthorityManifestScheme)
             throw new ArgumentException("A verified authority manifest anchor is required.", nameof(source));
@@ -33,10 +34,12 @@ public sealed class AuthorityBundleHistoricalArtifactReader : IScopedHistoricalA
     {
         ArgumentNullException.ThrowIfNull(identity);
         cancellationToken.ThrowIfCancellationRequested();
+
         if (identity.Run != source.Run)
             return new(identity, HistoricalArtifactAvailability.AccessDenied, null);
         // Full prompt/response evidence has its own retention and authorization rules. Never fall back to a bundle
         // or follow a trace blob locator when those original artifacts were not independently retained.
+
         if (identity.Schema != ArchiveSchema || identity.Role is HistoricalArtifactRole.AcceptedPrompt
                 or HistoricalArtifactRole.AcceptedRawResponse
             || !Guid.TryParseExact(identity.ArtifactId, "D", out Guid id) || id == Guid.Empty)
@@ -44,10 +47,13 @@ public sealed class AuthorityBundleHistoricalArtifactReader : IScopedHistoricalA
 
         var archived = await repository.GetArtifactByIdAsync(scope, source.SourceRecordId, id, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
+
         if (archived is null)
             return null;
+
         if (archived.ArtifactId != id || archived.RunId != source.Run.RunId || archived.ManifestId != source.SourceRecordId)
             return new(identity, HistoricalArtifactAvailability.AccessDenied, null);
+
         if (archived.Content is null)
             return new(identity, HistoricalArtifactAvailability.Missing, null);
 

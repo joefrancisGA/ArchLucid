@@ -24,35 +24,44 @@ public sealed class HistoricalReplayCompletenessService(IScopedHistoricalArtifac
     {
         ArgumentNullException.ThrowIfNull(trust);
         cancellationToken.ThrowIfCancellationRequested();
+
         if (!ValidAnchor(trust.Source) || !Enum.IsDefined(mode) || (trust.DescriptorSha256 is not null && !IsHash(trust.DescriptorSha256)))
             return Reject(mode, "invalid_authorized_source_or_mode");
+
         if (raw is null)
             return new(mode, trust.DescriptorSha256 is null ? HistoricalReplayReadiness.LegacyDescriptorUnavailable
                 : HistoricalReplayReadiness.Unavailable, null, HistoricalCoverage.Unknown, [],
                 Array.AsReadOnly(new[] { new HistoricalReplayIssue("descriptor", "no_historical_descriptor_available") }));
+
         if (trust.DescriptorSha256 is null)
             return Reject(mode, "descriptor_has_no_independent_commitment");
+
         if (raw.Version != DescriptorVersion)
             return Reject(mode, "unsupported_descriptor_version");
+
         if (Freeze(raw) is not { } descriptor || !EqualAnchors(descriptor.Source, trust.Source))
             return Reject(mode, "malformed_descriptor_or_source_mismatch");
 
         string digest = Digest(descriptor);
+
         if (!SameHash(digest, trust.DescriptorSha256))
             return Reject(mode, "descriptor_commitment_mismatch");
 
         var (required, missing) = HistoricalReplayRequirements.Resolve(descriptor, mode, compatibleRuntime);
+
         if (descriptor.Artifacts.Where(row => required.Contains(row.ArtifactId)
                 && row.RecordedAvailability == HistoricalArtifactAvailability.Exact).Sum(row => row.Length!.Value) > MaxReadBytes)
             return Reject(mode, "required_artifact_read_budget_exceeded");
 
         List<HistoricalReplayIssue> issues = [.. missing];
         List<HistoricalArtifactCheck> results = [];
+
         foreach (var pin in descriptor.Artifacts)
         {
             cancellationToken.ThrowIfCancellationRequested();
             bool isRequired = required.Contains(pin.ArtifactId);
             HistoricalArtifactAvailability observed = pin.RecordedAvailability;
+
             if (observed == HistoricalArtifactAvailability.Exact)
             {
                 if (!isRequired)
@@ -62,12 +71,14 @@ public sealed class HistoricalReplayCompletenessService(IScopedHistoricalArtifac
                     var identity = new HistoricalArtifactIdentity(descriptor.Source.Run, pin.ArtifactId, pin.Role,
                         pin.Schema, pin.StageId, pin.AttemptId);
                     var result = await CheckAsync(identity, pin, cancellationToken);
+
                     if (result.ScopeMismatch)
                         return Reject(mode, "artifact_reader_returned_wrong_scope_or_lineage");
                     observed = result.Availability;
                 }
             }
             results.Add(new(pin.ArtifactId, pin.Role, isRequired, pin.RecordedAvailability, observed));
+
             if (isRequired && observed != HistoricalArtifactAvailability.Exact)
                 issues.Add(new(pin.ArtifactId, "required_artifact_not_exact"));
         }
@@ -86,20 +97,27 @@ public sealed class HistoricalReplayCompletenessService(IScopedHistoricalArtifac
         try
         {
             var read = await artifacts.OpenReadAsync(expected, cancellationToken);
+
             if (read is null)
                 return (HistoricalArtifactAvailability.Missing, false);
 
             await using var stream = read.Content;
+
             if (read.Identity is not { } echoed || (echoed with { Schema = expected.Schema }) != expected)
                 return (HistoricalArtifactAvailability.AccessDenied, true);
+
             if (!string.Equals(echoed.Schema, expected.Schema, StringComparison.Ordinal))
                 return (HistoricalArtifactAvailability.Incompatible, false);
+
             if (!Enum.IsDefined(read.Availability) || read.Availability == HistoricalArtifactAvailability.NotChecked)
                 return (HistoricalArtifactAvailability.Unknown, false);
+
             if (read.Availability != HistoricalArtifactAvailability.Exact)
                 return (read.Availability, false);
+
             if (stream is null)
                 return (HistoricalArtifactAvailability.Missing, false);
+
             if (!stream.CanRead)
                 return (HistoricalArtifactAvailability.Unknown, false);
 
@@ -128,6 +146,7 @@ public sealed class HistoricalReplayCompletenessService(IScopedHistoricalArtifac
             while (remaining != 0)
             {
                 int read = await stream.ReadAsync(buffer.AsMemory(0, (int)Math.Min(ChunkSize, remaining)), cancellationToken);
+
                 if (read == 0)
                     return false;
                 sha.AppendData(buffer, 0, read);

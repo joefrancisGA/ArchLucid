@@ -18,6 +18,7 @@ public static class HistoricalReplaySourceAnchors
         ArgumentNullException.ThrowIfNull(authorized);
         ArgumentNullException.ThrowIfNull(stored);
         ArgumentNullException.ThrowIfNull(manifestHasher);
+
         if (authorized.Product != HistoricalReplayProduct.ArchLucid || authorized.RunId == Guid.Empty
             || stored.Run is not { } run || stored.GoldenManifest is not { } manifest
             || run.RunId != authorized.RunId || manifest.RunId != authorized.RunId
@@ -45,6 +46,7 @@ public static class HistoricalReplaySourceAnchors
     {
         ArgumentNullException.ThrowIfNull(run);
         ArgumentNullException.ThrowIfNull(trace);
+
         if (!Guid.TryParse(trace.RunId, out var traceRun) || traceRun != run.RunId || attemptIndex < 0
             || string.IsNullOrWhiteSpace(expectedTaskId) || string.IsNullOrWhiteSpace(acceptedTraceId)
             || trace.TaskId != expectedTaskId || trace.TraceId != acceptedTraceId || trace.AttemptIndex != attemptIndex
@@ -73,6 +75,7 @@ public static class HistoricalReplaySourceAnchors
     {
         ArgumentNullException.ThrowIfNull(authorized);
         ArgumentNullException.ThrowIfNull(snapshot);
+
         if (authorized.Product != HistoricalReplayProduct.SecureNow || authorized.RunId == Guid.Empty || snapshot.SnapshotId == Guid.Empty
             || authorized.SnapshotId != snapshot.SnapshotId
             || !authorized.Scope.Matches(snapshot.TenantId, snapshot.WorkspaceId, snapshot.ProjectId)

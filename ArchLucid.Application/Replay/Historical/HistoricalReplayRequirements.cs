@@ -26,12 +26,14 @@ internal static class HistoricalReplayRequirements
         {
             var matches = descriptor.Artifacts.Where(row => row.Role == role
                 && (stage is null ? row.StageId is null : row.StageId == stage)).ToArray();
+
             if (matches.Length == 0)
                 issues.Add(new(subject, "required_binding_missing_" + role));
             else if (matches.Length > 1 && role is (HistoricalArtifactRole.OriginalOutput or HistoricalArtifactRole.EffectivePolicy
                 or HistoricalArtifactRole.Configuration or HistoricalArtifactRole.Executable or HistoricalArtifactRole.AcceptedTypedInput
                 or HistoricalArtifactRole.AcceptedRawResponse or HistoricalArtifactRole.AcceptedPrompt or HistoricalArtifactRole.ExternalToolResult))
                 issues.Add(new(subject, "required_binding_ambiguous_" + role));
+
             foreach (var item in matches)
                 required.Add(item.ArtifactId);
         }
@@ -40,6 +42,7 @@ internal static class HistoricalReplayRequirements
         Need("run", HistoricalArtifactRole.SourceEvidence);
         Need("run", HistoricalArtifactRole.EffectivePolicy);
         Need("run", HistoricalArtifactRole.DecisionTrace);
+
         if (descriptor.Stages.Count == 0)
             issues.Add(new("run", "stage_lineage_missing"));
 
@@ -48,8 +51,10 @@ internal static class HistoricalReplayRequirements
             Need("runtime", HistoricalArtifactRole.Configuration);
             Need("runtime", HistoricalArtifactRole.Executable);
             Need("runtime", HistoricalArtifactRole.RuntimeDependencies);
+
             if (descriptor.Versions is null || compatibleRuntime != descriptor.Versions)
                 issues.Add(new("runtime", "pinned_runtime_missing_or_incompatible"));
+
             if (descriptor.SourceCoverage != HistoricalCoverage.Complete)
                 issues.Add(new("run", "source_coverage_not_complete"));
         }
@@ -65,15 +70,19 @@ internal static class HistoricalReplayRequirements
             if (stage.Coverage != HistoricalCoverage.Complete)
                 issues.Add(new(stage.StageId, "stage_coverage_not_complete"));
             Need(stage.StageId, HistoricalArtifactRole.StageOutput, stage.StageId);
+
             if (stage.Kind == HistoricalStageKind.ExternalTool)
                 Need(stage.StageId, HistoricalArtifactRole.ExternalToolResult, stage.StageId);
+
             if (stage.Kind == HistoricalStageKind.Model)
             {
                 Need(stage.StageId, HistoricalArtifactRole.AcceptedTypedInput, stage.StageId);
+
                 if (mode == HistoricalReplayMode.RecordedRaw)
                 {
                     Need(stage.StageId, HistoricalArtifactRole.AcceptedPrompt, stage.StageId);
                     Need(stage.StageId, HistoricalArtifactRole.AcceptedRawResponse, stage.StageId);
+
                     if (stage.AcceptedAttempt is not { PromptTemplate: not null, PromptTemplateVersion: not null, ParametersSha256: not null })
                         issues.Add(new(stage.StageId, "raw_input_metadata_incomplete"));
                 }
