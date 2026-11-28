@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 
 using ArchLucid.Application.Findings;
+using ArchLucid.Core.AzureExtractor;
 using ArchLucid.Core.InfraEvidence;
 
 namespace ArchLucid.Application.InfraEvidence.SecureNowPolicy;
@@ -49,7 +50,7 @@ internal sealed class AzurePolicyBaselineEvidence
     }
 
     internal IReadOnlyList<AzurePolicyBaselineAssignmentAssessment> AssessAssignments(
-        string resourceId, AzurePolicyBaselineControl control)
+        string resourceId, AzurePolicyBaselineControl control, AzureExtractorExtendedResourceRow? resource)
     {
         var states = _statesByResource[resourceId]
             .Where(row => AzurePolicyBaselineSettings.Identify(Text(row, "policyDefinitionId")) == control)
@@ -73,7 +74,7 @@ internal sealed class AzurePolicyBaselineEvidence
                 (assignment.Modified is null || Date(row, "timestamp") >= assignment.Modified)
                 && (reference.Length == 0 ? Id(row, "policyDefinitionId") == assignment.Definition
                     : Id(row, "policySetDefinitionId") == assignment.Definition)));
-            results[(assignment.Id, reference)] = AssessAssignment(resourceId, control, assignment, reference, state);
+            results[(assignment.Id, reference)] = AssessAssignment(resourceId, control, assignment, reference, state, resource);
         }
 
         foreach (var group in states)
@@ -106,7 +107,7 @@ internal sealed class AzurePolicyBaselineEvidence
             : AzurePolicyBaselineSettings.Identify(assignment.Definition) == control ? string.Empty : null;
 
     private AzurePolicyBaselineAssignmentAssessment AssessAssignment(string resourceId, AzurePolicyBaselineControl control,
-        Assignment assignment, string reference, JsonElement state)
+        Assignment assignment, string reference, JsonElement state, AzureExtractorExtendedResourceRow? resource)
     {
         var reported = Reported(state);
         bool syntacticallyInScope = AzureScopeContains(assignment.Scope, resourceId);
@@ -136,28 +137,29 @@ internal sealed class AzurePolicyBaselineEvidence
             AzurePolicyBaselineEnforcementMode.Default or AzurePolicyBaselineEnforcementMode.DoNotEnforce =>
                 AzurePolicyBaselineEnrollment.NotRequired,
             AzurePolicyBaselineEnforcementMode.Enroll when _enrollments[assignment.Id].Any(row =>
-                LinkApplies(row, resourceId, reference, observedManagementGroup, "/policyenrollments/")) =>
+                LinkTargets(row, resourceId, reference, observedManagementGroup, "/policyenrollments/")
+                && AzurePolicyBaselineResourceSelectors.Match(Property(row, "properties"), resource) == true) =>
                 AzurePolicyBaselineEnrollment.Enrolled,
             _ => AzurePolicyBaselineEnrollment.Unknown,
         };
 
         bool excluded = Rows(assignment.Properties, "notScopes").Any(scope =>
             ScopeContains(ArmResourceIdNormalizer.Normalize(Scalar(scope)), resourceId, observedManagementGroup));
-        var exemptionExpirations = _exemptions[assignment.Id]
-            .Where(row => LinkApplies(row, resourceId, reference, observedManagementGroup, "/policyexemptions/"))
-            .Select(row => Property(Property(row, "properties"), "expiresOn")).ToArray();
-        bool exempt = exemptionExpirations.Any(expiry => IsMissing(expiry)
-            || ParseDate(Scalar(expiry)) is DateTimeOffset until && until > _asOf);
+        bool? assignmentMatch = AzurePolicyBaselineResourceSelectors.Match(assignment.Properties, resource);
+        var exemptionMatches = _exemptions[assignment.Id]
+            .Where(row => LinkTargets(row, resourceId, reference, observedManagementGroup, "/policyexemptions/"))
+            .Select(row => ExemptionMatch(Property(row, "properties"), resource)).ToArray();
 
         bool actionConflict = configured != AzurePolicyBaselineEffect.Unknown
             && reportedEffect != AzurePolicyBaselineEffect.Unknown && configured != reportedEffect;
-        var effective = (excluded, exempt, exemptionExpirations.Length, reported, inherited, actionConflict) switch
+        var effective = reported switch
         {
-            (true, _, _, _, _, _) => AzurePolicyBaselineEnforcement.Excluded,
-            (_, true, _, _, _, _) => AzurePolicyBaselineEnforcement.Exempt,
-            (_, _, 0, AzurePolicyReportedCompliance.Exempt, _, _) => AzurePolicyBaselineEnforcement.Exempt,
-            (_, _, _, AzurePolicyReportedCompliance.NotApplicable, _, _) => AzurePolicyBaselineEnforcement.Excluded,
-            (_, _, _, _, null, _) or (_, _, _, _, _, true) => AzurePolicyBaselineEnforcement.Unknown,
+            _ when excluded || assignmentMatch == false => AzurePolicyBaselineEnforcement.Excluded,
+            _ when assignmentMatch is null => AzurePolicyBaselineEnforcement.Unknown,
+            _ when exemptionMatches.Contains(true) => AzurePolicyBaselineEnforcement.Exempt,
+            AzurePolicyReportedCompliance.Exempt when exemptionMatches.Length == 0 => AzurePolicyBaselineEnforcement.Exempt,
+            AzurePolicyReportedCompliance.NotApplicable => AzurePolicyBaselineEnforcement.Excluded,
+            _ when inherited is null || actionConflict || exemptionMatches.Contains(null) => AzurePolicyBaselineEnforcement.Unknown,
             _ when mode == AzurePolicyBaselineEnforcementMode.DoNotEnforce
                 || configured == AzurePolicyBaselineEffect.Disabled => AzurePolicyBaselineEnforcement.NotEnforced,
             _ when reported is not (AzurePolicyReportedCompliance.Compliant or AzurePolicyReportedCompliance.NonCompliant)
@@ -170,6 +172,14 @@ internal sealed class AzurePolicyBaselineEvidence
 
         return new(assignment.Id, assignment.Scope, EmptyAsNull(reference), inherited, effectEvidence,
             mode, enrollment, effective, reported, matchingParameters, Date(state, "timestamp"));
+    }
+
+    private bool? ExemptionMatch(JsonElement properties, AzureExtractorExtendedResourceRow? resource)
+    {
+        JsonElement expiry = Property(properties, "expiresOn");
+        bool? active = IsMissing(expiry) ? true
+            : ParseDate(Scalar(expiry)) is DateTimeOffset until ? until > _asOf : null;
+        return active & AzurePolicyBaselineResourceSelectors.Match(properties, resource);
     }
 
     private static string? Parameter(Assignment assignment, string name, string defaultValue)
@@ -277,13 +287,12 @@ internal sealed class AzurePolicyBaselineEvidence
     private static ILookup<string, JsonElement> Links(JsonElement root, string name) =>
         Rows(root, name).ToLookup(row => Id(Property(row, "properties"), "policyAssignmentId"));
 
-    private static bool LinkApplies(JsonElement row, string resourceId, string reference, string? managementGroup, string segment)
+    private static bool LinkTargets(JsonElement row, string resourceId, string reference, string? managementGroup, string segment)
     {
         JsonElement props = Property(row, "properties");
         string? scope = ExtensionScope(Id(row, "id"), segment);
         var references = Property(props, "policyDefinitionReferenceIds");
         return scope is not null && ScopeContains(scope, resourceId, managementGroup)
-            && !HasConditions(props, "resourceSelectors")
             && (IsMissing(references) || (references.ValueKind == JsonValueKind.Array
                 && (references.GetArrayLength() == 0 || (reference.Length > 0
                     && references.EnumerateArray().Any(row => Scalar(row) == reference)))));

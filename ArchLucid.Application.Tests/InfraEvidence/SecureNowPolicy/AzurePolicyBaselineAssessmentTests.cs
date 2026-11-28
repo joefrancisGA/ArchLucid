@@ -95,6 +95,76 @@ public sealed class AzurePolicyBaselineAssessmentTests
         row.ActualConfiguration.Should().Be(AzurePolicyBaselineCompliance.NonCompliant);
     }
 
+    [Theory]
+    [InlineData("westus", AzurePolicyBaselineEnforcement.Excluded)]
+    [InlineData(null, AzurePolicyBaselineEnforcement.Unknown)]
+    public void Assignment_location_selector_cannot_be_bypassed_by_an_older_policy_state(
+        string? location, AzurePolicyBaselineEnforcement expected)
+    {
+        var row = AssessStorage(assignments:
+            [Assignment(Scope, selectors: Selectors("resourceLocation", "eastus"))],
+            states: [State(Scope)], location: location);
+
+        var assignment = row.ObservedAssignments.Should().ContainSingle().Which;
+        assignment.Inherited.Should().BeTrue();
+        assignment.ReportedCompliance.Should().Be(AzurePolicyReportedCompliance.NonCompliant);
+        assignment.EffectivePolicy.Should().Be(expected);
+        row.ActualConfiguration.Should().Be(AzurePolicyBaselineCompliance.NonCompliant);
+    }
+
+    [Theory]
+    [InlineData("EastUS", AzurePolicyBaselineEnrollment.Enrolled, AzurePolicyBaselineEnforcement.Deny)]
+    [InlineData("westus", AzurePolicyBaselineEnrollment.Unknown, AzurePolicyBaselineEnforcement.Unknown)]
+    [InlineData(null, AzurePolicyBaselineEnrollment.Unknown, AzurePolicyBaselineEnforcement.Unknown)]
+    public void Filtered_enrollment_requires_a_matching_location_and_resource_type(
+        string? location, AzurePolicyBaselineEnrollment enrollment, AzurePolicyBaselineEnforcement enforcement)
+    {
+        object selectors = new[]
+        {
+            new { selectors = new object[] { new { kind = "resourceType", @in = new[] { "Microsoft.Compute/virtualMachines" } } } },
+            new { selectors = new object[] { new { kind = "resourceType", @in = new[] { "Microsoft.Storage/storageAccounts" } },
+                new { kind = "resourceLocation", notIn = new[] { "westus" } } } },
+        };
+        var row = AssessStorage(assignments: [Assignment(Scope, mode: "Enroll", definition: Initiative, effect: null)],
+            states: [State(Scope, set: Initiative, reference: SharedKeyReference)], location: location,
+            enrollments: [Link(Group, Scope, "policyEnrollments", SharedKeyReference, selectors: selectors)]);
+
+        var assignment = row.ObservedAssignments.Should().ContainSingle().Which;
+        assignment.Enrollment.Should().Be(enrollment);
+        assignment.EffectivePolicy.Should().Be(enforcement);
+        row.ActualConfiguration.Should().Be(AzurePolicyBaselineCompliance.NonCompliant);
+    }
+
+    [Theory]
+    [InlineData("eastus", "resourceLocation", AzurePolicyBaselineEnforcement.Exempt)]
+    [InlineData("westus", "resourceLocation", AzurePolicyBaselineEnforcement.Deny)]
+    [InlineData(null, "resourceLocation", AzurePolicyBaselineEnforcement.Unknown)]
+    [InlineData("eastus", "userPrincipalId", AzurePolicyBaselineEnforcement.Unknown)]
+    public void Filtered_exemption_is_applied_only_when_proven_and_unresolved_exemption_blocks_a_deny_claim(
+        string? location, string selectorKind, AzurePolicyBaselineEnforcement expected)
+    {
+        var row = AssessStorage(assignments: [Assignment(Scope, definition: Initiative, effect: null)],
+            states: [State(Scope, set: Initiative, reference: SharedKeyReference)], location: location,
+            exemptions: [Link(Storage, Scope, "policyExemptions", SharedKeyReference,
+                selectors: Selectors(selectorKind, "eastus"))]);
+
+        row.ObservedAssignments.Should().ContainSingle().Which.EffectivePolicy.Should().Be(expected);
+        row.ActualConfiguration.Should().Be(AzurePolicyBaselineCompliance.NonCompliant);
+    }
+
+    [Fact]
+    public void A_recent_exempt_state_does_not_override_the_captured_exemption_selector()
+    {
+        var row = AssessStorage(assignments: [Assignment(Scope, definition: Initiative, effect: null)],
+            states: [State(Scope, compliance: "Exempt", set: Initiative, reference: SharedKeyReference)], location: "westus",
+            exemptions: [Link(Storage, Scope, "policyExemptions", SharedKeyReference,
+                selectors: Selectors("resourceLocation", "eastus"))]);
+
+        var assignment = row.ObservedAssignments.Should().ContainSingle().Which;
+        assignment.ReportedCompliance.Should().Be(AzurePolicyReportedCompliance.Exempt);
+        assignment.EffectivePolicy.Should().Be(AzurePolicyBaselineEnforcement.Unknown);
+    }
+
     [Fact]
     public void Exempt_policy_state_does_not_mean_resource_setting_is_compliant()
     {
@@ -272,16 +342,17 @@ public sealed class AzurePolicyBaselineAssessmentTests
 
     private static AzurePolicyBaselineResourceAssessment AssessStorage(object? properties = null,
         object[]? assignments = null, object[]? normalized = null, object[]? states = null, object[]? dependencies = null,
-        object[]? enrollments = null, object[]? exemptions = null) =>
-        AzurePolicyBaselineAssessment.Assess(Package([Resource(Storage, properties ?? new { allowSharedKeyAccess = true })],
+        object[]? enrollments = null, object[]? exemptions = null, string? location = null) =>
+        AzurePolicyBaselineAssessment.Assess(Package([Resource(Storage, properties ?? new { allowSharedKeyAccess = true }, location)],
             assignments, normalized, states, dependencies, enrollments, exemptions), AssessmentTime)
             .Assessments.Single(a => a.Control == AzurePolicyBaselineControl.StorageSharedKey);
 
-    private static object Resource(string id, object properties) => new
+    private static object Resource(string id, object properties, string? location = null) => new
     {
         resourceId = id,
         resourceType = id == Vault ? "Microsoft.KeyVault/vaults" : "Microsoft.Storage/storageAccounts",
         name = id == Vault ? "vault" : "store",
+        location,
         properties,
     };
 
@@ -291,7 +362,7 @@ public sealed class AzurePolicyBaselineAssessmentTests
         new { scope, assignmentId = AssignmentId(scope), policyDefinitionId = definition };
 
     private static object Assignment(string scope, string? effect = "Deny", string mode = "Default",
-        string definition = SharedKey, string[]? notScopes = null, string? minimumTls = null)
+        string definition = SharedKey, string[]? notScopes = null, string? minimumTls = null, object? selectors = null)
     {
         Dictionary<string, object> parameters = [];
         if (effect is not null)
@@ -302,7 +373,8 @@ public sealed class AzurePolicyBaselineAssessmentTests
         return new
         {
             id = AssignmentId(scope),
-            properties = new { scope, policyDefinitionId = definition, enforcementMode = mode, parameters, notScopes },
+            properties = new { scope, policyDefinitionId = definition, enforcementMode = mode, parameters, notScopes,
+                resourceSelectors = selectors },
         };
     }
 
@@ -315,12 +387,16 @@ public sealed class AzurePolicyBaselineAssessmentTests
         complianceState = compliance, policyDefinitionAction = effect,
     };
 
-    private static object Link(string scope, string assignmentScope, string kind, string reference, string? expiresOn = null) =>
+    private static object Link(string scope, string assignmentScope, string kind, string reference, string? expiresOn = null,
+        object? selectors = null) =>
         new
         {
             id = scope + "/providers/Microsoft.Authorization/" + kind + "/change",
-            properties = new { policyAssignmentId = AssignmentId(assignmentScope), policyDefinitionReferenceIds = new[] { reference }, expiresOn },
+            properties = new { policyAssignmentId = AssignmentId(assignmentScope), policyDefinitionReferenceIds = new[] { reference },
+                expiresOn, resourceSelectors = selectors },
         };
+
+    private static object Selectors(string kind, string value) => new[] { new { selectors = new[] { new { kind, @in = new[] { value } } } } };
 
     private static object Dependency(string target, string kind, string? authenticationType = null,
         string? tlsVersion = null, string? networkPath = null, string end = StateTime, string status = "Succeeded") => new
