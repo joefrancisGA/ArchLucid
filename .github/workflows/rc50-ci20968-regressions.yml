@@ -36,6 +36,7 @@ jobs:
         run: |
           npm run test:vitest-single-worker -- \
             'SecureNowAcceleratorIndexPageView.test.tsx' \
+            'SecureNowFirstHourPageView.test.tsx' \
             'SecureNowPilotDecisionPageView.test.tsx' \
             'SecureNowScenarioWalksPageView.test.tsx' \
             'RunDetailReviewPackageStampViewport.test.tsx' \
@@ -45,6 +46,9 @@ jobs:
             'HelpSpecialtyWalkthroughTemplatesClient' \
             'RunDetailFirstReviewSpineBand.test.tsx' \
             'score-lift-round136-stickiness-mounted-contract.test.ts' \
+            'review-detail-path-call-site-guard.test.ts' \
+            'reviews-hub-decision-blocker-queue.test.ts' \
+            'score-lift-round143-wave-b-mounted-contract.test.ts' \
             'score-lift-round145-wave-d-mounted-contract.test.ts' \
             'score-lift-round149-wave-h1-mounted-contract.test.ts' \
             'score-lift-round150-wave-h2-mounted-contract.test.ts' \

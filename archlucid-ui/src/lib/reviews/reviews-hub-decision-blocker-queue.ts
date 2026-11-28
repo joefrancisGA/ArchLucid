@@ -1,4 +1,4 @@
-import { reviewDetailPath } from "@/lib/architecture/architecture-routes";
+import { buildReviewWorkspaceRouteHref } from "@/lib/architecture/review-workspace-route";
 import { buyerFacingReviewTitleFromSummary } from "@/lib/buyer/buyer-facing-review-title";
 import {
   resolveReviewsHubDecisionSlaBadge,
@@ -58,7 +58,7 @@ export function collectReviewsHubDecisionBlockers(
 
     rows.push({
       runId,
-      reviewHref: reviewDetailPath(runId),
+      reviewHref: buildReviewWorkspaceRouteHref({ runId }),
       title: buyerFacingReviewTitleFromSummary(run),
       slaBadge: sla,
       waitingOnLabel: waitingOn !== null ? resolveReviewsHubWaitingOnLabel(waitingOn) : null,
