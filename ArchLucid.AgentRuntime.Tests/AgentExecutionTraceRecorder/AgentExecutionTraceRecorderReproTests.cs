@@ -374,6 +374,17 @@ public sealed class AgentExecutionTraceRecorderReproTests
 
         using PromptInlineFallbackMeasurementCapture capture = PromptInlineFallbackMeasurementCapture.Start();
 
+        // Other test cases can publish through this process-wide meter.
+        Task unrelatedMeasurement;
+        using (ExecutionContext.SuppressFlow())
+        {
+            unrelatedMeasurement = Task.Run(() =>
+                ArchLucidInstrumentation.AgentTracePromptInlineFallbacksTotal.Add(
+                    1, new KeyValuePair<string, object?>("blob_type", "response")));
+        }
+
+        await unrelatedMeasurement;
+
         AgentRuntime.AgentExecutionTraceRecorder sut = CreateRecorder(repo, blobStore: blobMock.Object);
 
         await sut.RecordAsync(
@@ -735,11 +746,13 @@ public sealed class AgentExecutionTraceRecorderReproTests
     private sealed class PromptInlineFallbackMeasurementCapture : IDisposable
     {
         private readonly MeterListener _listener = new();
+        private readonly AsyncLocal<bool> _capturesThisFlow = new();
 
         private readonly List<LongMeasurementRecord> _longMeasures = [];
 
         private PromptInlineFallbackMeasurementCapture()
         {
+            _capturesThisFlow.Value = true;
             _listener.InstrumentPublished = OnInstrumentPublished;
             _listener.SetMeasurementEventCallback<long>(OnMeasurementLong);
             _listener.Start();
@@ -780,6 +793,11 @@ public sealed class AgentExecutionTraceRecorderReproTests
             object? state)
         {
             _ = state;
+
+            if (!_capturesThisFlow.Value)
+            {
+                return;
+            }
             List<KeyValuePair<string, object?>> tagList = [];
 
             foreach (KeyValuePair<string, object?> tag in tags)

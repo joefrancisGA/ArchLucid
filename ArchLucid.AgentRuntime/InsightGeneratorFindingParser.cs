@@ -90,11 +90,11 @@ public static class InsightGeneratorFindingParser
             return FindingSeverity.Warning;
         }
 
-        return severity.Trim() switch
+        return severity.Trim().ToUpperInvariant() switch
         {
-            "Info" => FindingSeverity.Info,
-            "Error" => FindingSeverity.Error,
-            "Critical" => FindingSeverity.Critical,
+            "INFO" => FindingSeverity.Info,
+            "ERROR" => FindingSeverity.Error,
+            "CRITICAL" => FindingSeverity.Critical,
             _ => FindingSeverity.Warning,
         };
     }
