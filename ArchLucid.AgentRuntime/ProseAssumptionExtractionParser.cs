@@ -33,13 +33,14 @@ public static class ProseAssumptionExtractionParser
 
             List<ProseAssumptionCandidate> candidates = [];
 
-            foreach (ParsedAssumptionShape? row in parsed.Assumptions)
+            foreach (JsonElement item in parsed.Assumptions)
             {
                 if (candidates.Count >= maxCandidates)
                 {
                     break;
                 }
 
+                ParsedAssumptionShape? row = TryReadRow(item);
                 if (row is null
                     || string.IsNullOrWhiteSpace(row.Statement)
                     || string.IsNullOrWhiteSpace(row.DocumentPath)
@@ -70,10 +71,26 @@ public static class ProseAssumptionExtractionParser
         }
     }
 
+    private static ParsedAssumptionShape? TryReadRow(JsonElement item)
+    {
+        if (item.ValueKind != JsonValueKind.Object)
+            return null;
+
+        try
+        {
+            return item.Deserialize<ParsedAssumptionShape>(JsonRead);
+        }
+        catch (JsonException)
+        {
+            // A shape mismatch in one model-generated row must not hide valid siblings.
+            return null;
+        }
+    }
+
     private sealed class ParsedShape
     {
         [JsonPropertyName("assumptions")]
-        public List<ParsedAssumptionShape?>? Assumptions
+        public List<JsonElement>? Assumptions
         {
             get;
             set;
