@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -117,7 +117,7 @@ describe("InfrastructureOverviewClient SecureNow grouped home sections", () => {
     expect(sectionTestIds).toEqual([
       "securenow-home-environment-context",
       "securenow-beta-sku-contents-section",
-      "securenow-accelerator-home-section",
+      "securenow-accelerator-home-wave-b-host",
       "securenow-pilot-spine-home-section",
       "securenow-readout-pack-home-section",
       "securenow-first-hour-home-section",
@@ -126,6 +126,7 @@ describe("InfrastructureOverviewClient SecureNow grouped home sections", () => {
       "securenow-home-work-summary",
       "securenow-return-home-section",
       "securenow-scenario-home-section",
+      "securenow-reviewer-home-marketability-buyer-path",
       "securenow-reviewer-home-section",
       "securenow-sponsor-home-section",
       "securenow-findings-home-section",
@@ -134,6 +135,10 @@ describe("InfrastructureOverviewClient SecureNow grouped home sections", () => {
       "securenow-compliance-home-section",
       "securenow-data-sources-home-section",
     ]);
+    expect(
+      within(screen.getByTestId("securenow-accelerator-home-wave-b-host"))
+        .getByTestId("securenow-accelerator-home-section"),
+    ).toBeInTheDocument();
     expect(screen.getByTestId("securenow-compliance-home-section")).toBeInTheDocument();
     expect(screen.getByTestId("securenow-infrastructure-home-section")).toBeInTheDocument();
     expect(screen.getByTestId("securenow-findings-home-section")).toBeInTheDocument();
