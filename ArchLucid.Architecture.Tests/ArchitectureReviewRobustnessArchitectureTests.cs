@@ -257,8 +257,8 @@ public sealed class ArchitectureReviewRobustnessArchitectureTests
         decisioningStage.Should().NotContain("SaveManifestAsync");
 
         string executor = ArchitectureSourceProbe.ReadCsTypeFamily("ArchLucid.Application/Runs/Orchestration/Pipeline/AuthorityPipelineStagesExecutor.cs");
-        int decisioningIndex = executor.IndexOf("token => _decisioningStage.ExecuteAsync", StringComparison.Ordinal);
-        int artifactsIndex = executor.IndexOf("token => _artifactsStage.ExecuteAsync", StringComparison.Ordinal);
+        int decisioningIndex = executor.IndexOf("_decisioningStage.ExecuteAsync", StringComparison.Ordinal);
+        int artifactsIndex = executor.IndexOf("_artifactsStage.ExecuteAsync", StringComparison.Ordinal);
         decisioningIndex.Should().BeGreaterThanOrEqualTo(0);
         artifactsIndex.Should().BeGreaterThan(decisioningIndex);
 
