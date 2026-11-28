@@ -22,6 +22,7 @@ public static class SseEventWriter
         StringBuilder sb = new();
         sb.Append("id: ").Append(id).Append('\n');
         sb.Append("event: ").Append(eventName).Append('\n');
+
         foreach (string line in (data ?? string.Empty).Replace("\r\n", "\n").Replace('\r', '\n').Split('\n'))
         {
             sb.Append("data: ").Append(line).Append('\n');

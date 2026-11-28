@@ -23,6 +23,7 @@ using Moq;
 
 namespace ArchLucid.Api.Tests;
 
+[Trait("Suite", "Api")]
 public sealed class BrandAssetControllerRoutingTests
 {
     [Fact]

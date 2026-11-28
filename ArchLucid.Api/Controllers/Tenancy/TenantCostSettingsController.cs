@@ -85,6 +85,7 @@ public sealed class TenantCostSettingsController(
 
         // SQL rounds both amounts to cents and requires the stored values to be positive.
         const decimal minimumRoundingToOneCent = 0.005m;
+
         if (body.ArchitectHourlyRateUsd is < minimumRoundingToOneCent or > 10_000m)
         {
             return this.BadRequestProblem(
@@ -112,6 +113,7 @@ public sealed class TenantCostSettingsController(
         {
             // The persisted multiplier has four decimal places and must stay positive after rounding.
             const decimal minimumRoundingToPositiveMultiplier = 0.00005m;
+
             if (multiplier is < minimumRoundingToPositiveMultiplier or > 1m)
             {
                 return this.BadRequestProblem(

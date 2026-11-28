@@ -84,7 +84,7 @@ public sealed class SecureNowActualEndpointSourceTests
         var check = endpoint.DescendantNodes().OfType<IfStatementSyntax>().Single(
             x => x.Condition.ToString().Replace(" ", "") ==
                  "resolved.ProjectId!=anchor.ProjectId");
-        Assert.Contains("return NotFound()", check.Statement.ToString());
+        Assert.Contains("return ExchangeSnapshotNotFoundProblem()", check.Statement.ToString());
         var resolvedGate = Calls(endpoint, "AuthorizeAsync")[1];
         var detail = Calls(endpoint, "GetRunDetailAsync").Single();
         Assert.True(check.SpanStart < resolvedGate.SpanStart &&

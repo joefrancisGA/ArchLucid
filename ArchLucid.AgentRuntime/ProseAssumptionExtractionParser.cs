@@ -41,6 +41,7 @@ public static class ProseAssumptionExtractionParser
                 }
 
                 ParsedAssumptionShape? row = TryReadRow(item);
+
                 if (row is null
                     || string.IsNullOrWhiteSpace(row.Statement)
                     || string.IsNullOrWhiteSpace(row.DocumentPath)

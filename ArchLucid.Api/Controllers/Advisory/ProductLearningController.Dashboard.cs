@@ -83,6 +83,7 @@ public sealed partial class ProductLearningController
         string? detailJson = request.DetailJson?.Trim();
 
         // The size budget is not a text truncation rule for a structured payload.
+
         if (detailJson?.Length > MaxSignalDetailJsonLength)
             return this.BadRequestProblem(
                 $"DetailJson must not exceed {MaxSignalDetailJsonLength} characters.",

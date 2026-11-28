@@ -54,6 +54,7 @@ public static class InteractiveReadHangTrace
         ReadOnlySpan<char> rest = route[prefix.Length..];
 
         // Nested routes (/questions, /admit, /submit) are not the Resume-latest-draft hang path.
+
         if (rest.Contains('/'))
             return false;
 

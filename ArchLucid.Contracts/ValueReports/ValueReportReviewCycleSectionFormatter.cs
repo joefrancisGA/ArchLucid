@@ -167,6 +167,7 @@ public static class ValueReportReviewCycleSectionFormatter
     {
         if (sb is null)
             throw new ArgumentNullException(nameof(sb));
+
         if (snapshot is null)
             throw new ArgumentNullException(nameof(snapshot));
 
