@@ -21,7 +21,7 @@ public sealed class SecureNowResourceCoverageArtifact(IArtifactBlobStore blobs, 
     internal async Task<string?> TryWriteAsync(
         ProjectSnapshotScopeKey scope, ResourceAnalysisCoverageDetail detail, CancellationToken ct)
     {
-        if (blobs is NullArtifactBlobStore || !Matches(scope, detail))
+        if (!blobs.CanWrite || !Matches(scope, detail))
             return null;
 
         string json = JsonSerializer.Serialize(detail, AuditJsonSerializationOptions.Instance);

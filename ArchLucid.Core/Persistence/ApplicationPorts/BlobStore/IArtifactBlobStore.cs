@@ -5,6 +5,9 @@ namespace ArchLucid.Persistence.BlobStore;
 /// </summary>
 public interface IArtifactBlobStore
 {
+    /// <summary>False when large-payload storage is disabled and writes are not available.</summary>
+    bool CanWrite => true;
+
     /// <summary>Writes content and returns an opaque URI (e.g. file:// or https://) suitable for <see cref="ReadAsync" />.</summary>
     Task<string> WriteAsync(string containerName, string blobName, string content, CancellationToken ct);
 
