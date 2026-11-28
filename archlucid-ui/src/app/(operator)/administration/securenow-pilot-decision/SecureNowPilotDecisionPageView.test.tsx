@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { SECURENOW_DECISION_CYCLE_LOG_PATH } from "@/lib/product-line/securenow-pilot-decision-copy";
@@ -65,8 +65,20 @@ describe("SecureNow pilot decision preparation page", () => {
 
     fireEvent.change(screen.getByLabelText("Path disposition outcome"), { target: { value: "Proceed" } });
 
-    expect(screen.getByTestId("securenow-pilot-decision-proceed-commercial")).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "Open quote packet (SN-EVAL)" })).toHaveLength(2);
+    const commercial = screen.getByTestId("securenow-pilot-decision-proceed-commercial");
+    expect(commercial).toBeInTheDocument();
+    expect(within(commercial).getByRole("link", { name: "Open quote packet (SN-EVAL)" })).toHaveAttribute(
+      "href",
+      "/administration/securenow-quote-packet",
+    );
+    expect(within(commercial).getByRole("link", { name: "Reviewer packet procurement index" })).toHaveAttribute(
+      "href",
+      "/administration/securenow-reviewer-packet#procurement-index",
+    );
+    expect(within(screen.getByTestId("securenow-pilot-decision-quote-packet-static")).getByRole("link")).toHaveAttribute(
+      "href",
+      "/administration/securenow-quote-packet",
+    );
   });
 
   it("shows synthetic ROI rehearsal when Extend is selected", () => {

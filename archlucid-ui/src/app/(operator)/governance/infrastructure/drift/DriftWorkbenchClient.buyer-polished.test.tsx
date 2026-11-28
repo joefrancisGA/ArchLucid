@@ -180,7 +180,7 @@ describe("DriftWorkbenchClient buyer-polished chrome", () => {
     expect(screen.queryByText("ADVANCED OPERATIONS")).not.toBeInTheDocument();
     expect(await screen.findByRole("table", { name: "Inventory snapshots" })).toBeInTheDocument();
     expect(await screen.findByTestId("infra-drift-export-terraform")).toBeInTheDocument();
-    expect(await screen.findByTestId("infra-drift-time-to-value-next-step")).toBeInTheDocument();
+    expect(await screen.findByTestId("infra-drift-adoption-friction-next-step")).toBeInTheDocument();
     expect(await screen.findByTestId("securenow-drift-post-capture-next-step")).toBeInTheDocument();
   });
 
