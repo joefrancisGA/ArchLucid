@@ -4,7 +4,7 @@ import { SECURENOW_OPERATOR_QUOTE_PACKET_HREF } from "@/lib/product-line/securen
 export const SECURENOW_UPGRADE_CTA_HEADING = "SecureNow is quoted separately" as const;
 
 export const SECURENOW_UPGRADE_CTA_LEAD =
-  "ArchLucid subscription tiers do not include SecureNow SKU entitlements. Request a buyer-safe quote sequence or open the public SKU card." as const;
+  "Architecture subscription tiers do not include SecureNow SKU entitlements. Request a buyer-safe quote sequence or open the public SKU card." as const;
 
 export const SECURENOW_UPGRADE_CTA_SKU_LABEL = "View SecureNow SKU card" as const;
 

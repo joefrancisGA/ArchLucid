@@ -93,6 +93,7 @@ describe("RunDetailReviewPackageStampViewport (FD-05)", () => {
       />,
     );
 
+    expect(screen.queryByTestId("run-detail-first-review-spine-open-gate-primary")).not.toBeInTheDocument();
     expect(screen.getByTestId("run-detail-first-review-spine-record-disposition-primary")).toHaveAttribute(
       "href",
       "/architecture/reviews/run-1?reviewTab=findings&findingId=finding-1&workbenchFocus=findings#run-detail-first-review-spine-findings",
@@ -127,6 +128,7 @@ describe("RunDetailReviewPackageStampViewport (FD-05)", () => {
       />,
     );
 
+    expect(screen.queryByTestId("run-detail-first-review-spine-open-gate-primary")).not.toBeInTheDocument();
     expect(screen.getByTestId("run-detail-first-review-spine-record-disposition-primary")).toHaveAttribute(
       "href",
       "/architecture/architectures/architecture-identity-001/reviews/run-1?reviewTab=findings&findingId=finding-1&workbenchFocus=findings#run-detail-first-review-spine-findings",
