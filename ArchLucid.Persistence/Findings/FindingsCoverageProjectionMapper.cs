@@ -27,6 +27,7 @@ internal static class FindingsCoverageProjectionMapper
             GenerationStatus = FindingsSnapshotGenerationStatusParser.Parse(header.GenerationStatus),
             EngineFailures = TryDeserializeEngineFailures(header.EngineFailuresJson),
             RequirementComparisonRecovery = header.RequirementComparisonRecovery,
+            ResourceAnalysisCoverageIncomplete = header.ResourceAnalysisCoverageIncomplete == true,
             EvaluationConfidenceEnrichmentSkipped = header.EvaluationConfidenceEnrichmentSkipped ?? false,
             Findings = findingRows.Select(MapFinding).ToList(),
         };

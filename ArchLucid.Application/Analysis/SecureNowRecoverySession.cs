@@ -23,6 +23,7 @@ internal sealed class SecureNowRecoverySession(
     public bool Versioned => versioned;
     public bool CompleteForCarryForward { get; private set; } = true;
     public SecureNowDependencyReceipt? Receipt { get; set; }
+    internal bool? ResourceAnalysisCoverageIncomplete { get; private set; }
 
     public void BindSnapshot(string snapshot, SecureNowDependencyVersions configuration)
     {
@@ -130,6 +131,10 @@ internal sealed class SecureNowRecoverySession(
             return;
 
         _outputs[stage] = AnalysisDependencyFingerprint.Digest(new { Version = version, Result = reference });
+
+        if (stage == "securenow.drift" && output is PrivilegePathEngineResult drift)
+            ResourceAnalysisCoverageIncomplete = drift.ResourceAnalysisCoverageModuleBuildId != FourRealityDriftResourceCoverage.ModuleBuildId
+                || drift.ResourceAnalysisCoverageIncomplete is not false;
 
         if (output is PrivilegePathEngineResult { IdentityEvidenceIncomplete: true })
             CompleteForCarryForward = false;

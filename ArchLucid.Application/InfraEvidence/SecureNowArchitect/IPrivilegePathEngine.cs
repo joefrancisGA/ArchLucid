@@ -31,6 +31,12 @@ public sealed class PrivilegePathEngineResult
     /// <summary>Observed paths remain valid, but absence of further paths is not established.</summary>
     public bool IdentityEvidenceIncomplete { get; init; }
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public bool? ResourceAnalysisCoverageIncomplete { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? ResourceAnalysisCoverageModuleBuildId { get; init; }
+
     public int PathsDiscovered
     {
         get;

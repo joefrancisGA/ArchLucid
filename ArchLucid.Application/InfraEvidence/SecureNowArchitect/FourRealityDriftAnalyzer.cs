@@ -4,126 +4,6 @@ using ArchLucid.Persistence.InfraEvidence;
 
 namespace ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 
-public sealed class FourRealityDriftCandidate
-{
-    public Guid SourcePathId
-    {
-        get;
-        init;
-    }
-
-    public PathKind SourcePathKind
-    {
-        get;
-        init;
-    }
-
-    public Guid CloudResourceId
-    {
-        get;
-        init;
-    }
-
-    public string AzureResourceId
-    {
-        get;
-        init;
-    } = string.Empty;
-
-    public string? ResourceType
-    {
-        get;
-        init;
-    }
-
-    public Guid? RelatedChangeId
-    {
-        get;
-        init;
-    }
-
-    public Guid? InventoryDiffId
-    {
-        get;
-        init;
-    }
-
-    public FourRealityAccessPosture ObservedPosture
-    {
-        get;
-        init;
-    }
-
-    public FourRealityAccessPosture TerraformPosture
-    {
-        get;
-        init;
-    }
-
-    public FourRealityAccessPosture DiagramPosture
-    {
-        get;
-        init;
-    }
-
-    public FourRealityAccessPosture HistoricalPosture
-    {
-        get;
-        init;
-    }
-
-    public IReadOnlyList<SecurityEvidencePathHopRecord> SourceHops
-    {
-        get;
-        init;
-    } = [];
-}
-
-public sealed class FourRealityDriftAnalysisInputs
-{
-    public AzureInventorySnapshotDetailReadModel CurrentSnapshot
-    {
-        get;
-        init;
-    } = null!;
-
-    public IReadOnlyDictionary<Guid, IReadOnlyDictionary<string, string>> PriorPropertiesByCloudResourceId
-    {
-        get;
-        init;
-    } = new Dictionary<Guid, IReadOnlyDictionary<string, string>>();
-
-    public Guid? InventoryDiffId
-    {
-        get;
-        init;
-    }
-
-    public IReadOnlyList<AzureInventoryChangeRecord> DiffChanges
-    {
-        get;
-        init;
-    } = [];
-
-    public DiagramInfrastructureReconciliationResult? DiagramReconciliation
-    {
-        get;
-        init;
-    }
-
-    public IReadOnlyList<SecurityEvidencePathRecord> SourcePaths
-    {
-        get;
-        init;
-    } = [];
-
-    public IReadOnlyDictionary<Guid, IReadOnlyList<SecurityEvidencePathHopRecord>> HopsByPathId
-    {
-        get;
-        init;
-    } = new Dictionary<Guid, IReadOnlyList<SecurityEvidencePathHopRecord>>();
-}
-
 public static class FourRealityDriftAnalyzer
 {
     private static readonly HashSet<PathKind> DriftSourcePathKinds =
@@ -183,7 +63,11 @@ public static class FourRealityDriftAnalyzer
                         inputs.DiffChanges,
                         cloudResourceId);
 
-                if (!FourRealityResourceAccessReader.IsDrift(observed, terraform, diagram, historical))
+                bool isDrift = FourRealityResourceAccessReader.IsDrift(observed, terraform, diagram, historical);
+                inputs.ResourceCoverage?.Record(resource, observed,
+                    terraform, diagram, historical, isDrift);
+
+                if (!isDrift)
                 {
                     continue;
                 }

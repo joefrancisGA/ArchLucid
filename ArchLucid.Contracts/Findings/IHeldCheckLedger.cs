@@ -9,4 +9,8 @@ public interface IHeldCheckLedger
     void Record(string engineType, HeldCheckInputCode inputCode);
 
     IReadOnlyList<HeldCheckLedgerRollupEntry> BuildRollup();
+
+    void RecordResourceCoverageGap() { }
+
+    bool HasResourceCoverageGap => false;
 }

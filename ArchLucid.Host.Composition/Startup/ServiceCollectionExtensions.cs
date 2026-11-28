@@ -31,6 +31,7 @@ public static partial class ServiceCollectionExtensions
         services.AddAuthorityCapability(configuration, hostingRole);
         services.AddInfraEvidenceCapability(configuration, hostingRole);
         services.AddGovernanceCapability(configuration, hostingRole);
+        services.CompleteAnalyticalCapabilityRegistry();
 
         return services;
     }
