@@ -76,8 +76,7 @@ public sealed class DapperCoverageEngineeringRepository(
             item.VerifiedDimension = null;
         }
 
-        if (evaluated && (item.VerifiedRevision is null || signal.EngineRevision >= item.VerifiedRevision)
-            && signal.ObservedUtc > default)
+        if (evaluated && (item.VerifiedRevision is null || signal.EngineRevision >= item.VerifiedRevision))
         {
             item.VerifiedRevision = signal.EngineRevision;
             item.VerifiedAssessmentId = signal.AssessmentId;
