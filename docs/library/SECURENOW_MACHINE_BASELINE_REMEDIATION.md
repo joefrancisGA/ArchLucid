@@ -1,3 +1,5 @@
+> **Scope:** Contributor-reference — offline evidence checks for SecureNow machine baseline remediation and restoration.
+
 # SecureNow machine baseline remediation evidence
 
 [Issue #8236](https://github.com/joefrancisGA/ArchLucid/issues/8236) adds an offline reference implementation for Azure Windows VMs and Azure Arc Linux servers. The input is already-resolved evidence, not a raw Azure export or an authorization request. This is separate from the Azure Baseline Security Mode Storage/Key Vault assessment in #8235.
