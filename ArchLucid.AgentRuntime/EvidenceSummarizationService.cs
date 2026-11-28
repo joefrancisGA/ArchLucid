@@ -45,11 +45,11 @@ public sealed class EvidenceSummarizationService(
         int cappedTargetTokens = Math.Max(1, targetMaxTokens);
         string cappedEvidence = CapEvidenceText(evidenceText, opts.MaxInputCharacters);
 
-        (IAgentCompletionClient completionClient, _) =
-            _tierCompletionRouter.Value.ResolveForAgent(agentType, LlmModelTier.Economy);
-
         try
         {
+            (IAgentCompletionClient completionClient, _) =
+                _tierCompletionRouter.Value.ResolveForAgent(agentType, LlmModelTier.Economy);
+
             string summary = await completionClient
                 .CompleteJsonAsync(
                     SystemPrompt,
