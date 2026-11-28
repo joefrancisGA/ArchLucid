@@ -5,11 +5,11 @@ import {
 } from "@/lib/product-line/securenow-beta-sku-contents-copy";
 import { SECURENOW_ARCHITECTURE_SUBSCRIPTION_BOUNDARY } from "@/lib/marketing/securenow-public-commercial-packaging-copy";
 
-export const SECURENOW_BILLING_COMPARISON_HEADING = "ArchLucid plans vs SecureNow SKUs" as const;
+export const SECURENOW_BILLING_COMPARISON_HEADING = "Architecture plans vs SecureNow SKUs" as const;
 
 export const SECURENOW_BILLING_COMPARISON_LEAD = SECURENOW_ARCHITECTURE_SUBSCRIPTION_BOUNDARY;
 
-export const SECURENOW_BILLING_COMPARISON_ARCHLUCID_COLUMN = "ArchLucid checkout includes" as const;
+export const SECURENOW_BILLING_COMPARISON_ARCHLUCID_COLUMN = "Architecture checkout includes" as const;
 
 export const SECURENOW_BILLING_COMPARISON_SECURENOW_COLUMN = "SecureNow (quoted separately)" as const;
 
