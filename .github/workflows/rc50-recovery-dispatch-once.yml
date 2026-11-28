@@ -1,0 +1,40 @@
+name: Dispatch comprehensive CI once on synchronized RC50
+on:
+  push:
+    branches: ['ci/rc50-dispatch-2aa4233']
+    paths: ['.github/workflows/rc50-recovery-dispatch-once.yml']
+permissions: {}
+concurrency:
+  group: rc50-dispatch-2aa4233
+  cancel-in-progress: false
+jobs:
+  dispatch:
+    if: github.repository == 'joefrancisGA/ArchLucid'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Check the synchronized tree and dispatch RC50 only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: joefrancisGA/ArchLucid
+          EXPECTED_SHA: '2aa4233496043ddce98e7587d7963f9a7c4851a6'
+          EXPECTED_TREE: '580854194426a5f8ca0d0aff97db8808c0be4396'
+        run: |
+          set -euo pipefail
+          rc50_sha=$(gh api "repos/$GH_REPO/branches/RC50" --jq '.commit.sha')
+          rc50_tree=$(gh api "repos/$GH_REPO/branches/RC50" --jq '.commit.commit.tree.sha')
+          master_tree=$(gh api "repos/$GH_REPO/branches/master" --jq '.commit.commit.tree.sha')
+          if [[ "$rc50_sha" != "$EXPECTED_SHA" || "$rc50_tree" != "$EXPECTED_TREE" || "$master_tree" != "$EXPECTED_TREE" ]]; then
+            echo 'RC50 or master moved away from the validated release tree. No dispatch.' >&2
+            exit 1
+          fi
+          existing=$(gh run list --repo "$GH_REPO" --workflow ci.yml --branch RC50 --commit "$EXPECTED_SHA" --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [[ -n "$existing" ]]; then
+            echo "Comprehensive RC50 CI already exists as run $existing."
+            exit 0
+          fi
+          test "$(gh api "repos/$GH_REPO/branches/RC50" --jq '.commit.sha')" = "$EXPECTED_SHA"
+          gh workflow run ci.yml --repo "$GH_REPO" --ref RC50 -f run_extended_live_a11y_matrix=false
