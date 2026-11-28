@@ -6,6 +6,10 @@ namespace ArchLucid.ArtifactSynthesis.Classifiers;
 public static class AzureInventorySecurityBaselineClassifier
 {
     public static IReadOnlyList<InventorySecurityBaselineFinding> ClassifyFromResourcesJson(string resourcesJson)
+        => ClassifyFromResourcesJson(resourcesJson, null);
+
+    public static IReadOnlyList<InventorySecurityBaselineFinding> ClassifyFromResourcesJson(string resourcesJson,
+        Action<JsonElement, InventorySecurityBaselineFinding?>? observeEvaluatedRow)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(resourcesJson);
 
@@ -21,6 +25,7 @@ public static class AzureInventorySecurityBaselineClassifier
         foreach (JsonElement row in document.RootElement.EnumerateArray())
         {
             InventorySecurityBaselineFinding? finding = TryClassifyRow(row);
+            observeEvaluatedRow?.Invoke(row, finding);
 
             if (finding is not null)
             {
@@ -57,6 +62,7 @@ public static class AzureInventorySecurityBaselineClassifier
         {
             row.TryGetProperty("properties", out JsonElement eventGridProperties);
             EventGridLocalAuthenticationPosture posture = EvaluateEventGridLocalAuthentication(eventGridProperties);
+
             if (posture == EventGridLocalAuthenticationPosture.Disabled)
                 return null;
 
@@ -121,6 +127,7 @@ public static class AzureInventorySecurityBaselineClassifier
             return EventGridLocalAuthenticationPosture.InsufficientEvidence;
 
         bool? disabled = null;
+
         foreach (JsonProperty property in properties.EnumerateObject())
         {
             if (!property.Name.Equals("disableLocalAuth", StringComparison.OrdinalIgnoreCase)
@@ -128,6 +135,7 @@ public static class AzureInventorySecurityBaselineClassifier
                 continue;
 
             bool value;
+
             if (property.Value.ValueKind is JsonValueKind.True or JsonValueKind.False)
                 value = property.Value.GetBoolean();
             else if (property.Value.ValueKind == JsonValueKind.String

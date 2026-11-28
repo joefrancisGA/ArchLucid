@@ -1,0 +1,93 @@
+name: Resource analysis coverage contract
+
+on:
+  pull_request:
+    branches: [main, master]
+    paths:
+      - '.github/workflows/pr-resource-analysis-coverage.yml'
+      - 'ArchLucid.Core/InfraEvidence/AnalyticalCapabilities/**'
+      - 'ArchLucid.Core/Analysis/AuthorityAnalysisCoverage.cs'
+      - 'ArchLucid.Core/Analysis/AnalysisCoverageCopy.cs'
+      - 'ArchLucid.*/**/*CoverageEngineering*.cs'
+      - 'ArchLucid.Contracts/Analysis/*Coverage*.cs'
+      - 'ArchLucid.ArtifactSynthesis/Compilers/*Diagram*.cs'
+      - 'ArchLucid.Application/InfraEvidence/SecureNowResourceCoverageArtifact.cs'
+      - 'ArchLucid.Application.Tests/Analysis/ResourceAnalysisCoveragePresentationTests.cs'
+      - 'ArchLucid.Core/Findings/HeldCheckLedger.cs'
+      - 'ArchLucid.Contracts/Findings/FindingsSnapshot.cs'
+      - 'ArchLucid.Contracts/Findings/IHeldCheckLedger.cs'
+      - 'ArchLucid.Application/Findings/AzureInventory*Baseline*.cs'
+      - 'ArchLucid.Application/InfraEvidence/SecureNowArchitect/FourReality*.cs'
+      - 'ArchLucid.Application/InfraEvidence/**/*Coverage*.cs'
+      - 'ArchLucid.Application/InfraEvidence/SecureNowDependencyInputs.cs'
+      - 'ArchLucid.Application/InfraEvidence/SecurityEvidencePathReportQueryService.cs'
+      - 'ArchLucid.Application/InfraEvidence/AzureInventorySnapshotPostMaterializeCoordinator.cs'
+      - 'ArchLucid.Application/Analysis/SecureNow*.cs'
+      - 'ArchLucid.Application.Tests/Analysis/*CoverageTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/FourRealityDrift*Tests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/SecureNowPathAnalysisCoverageTests.cs'
+      - 'ArchLucid.Application.Tests/Findings/AzureInventorySecurityBaselineFindingEngineTests.cs'
+      - 'ArchLucid.ArtifactSynthesis/Classifiers/AzureInventorySecurityBaselineClassifier.cs'
+      - 'ArchLucid.Decisioning/Services/Findings/FindingsSnapshotEmitStage.cs'
+      - 'ArchLucid.Persistence/Findings/Findings*Coverage*.cs'
+      - 'ArchLucid.Persistence/Findings/FindingsSnapshotMetadataMerger.cs'
+      - 'ArchLucid.Persistence/Sql/FindingsSnapshotCoverageSql.cs'
+      - 'docs/assurance/FND104_RESOURCE_ANALYSIS_COVERAGE.md'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: resource-analysis-coverage-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  resource-coverage:
+    name: Verify scoped resource execution and finalization coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Run focused Release suites
+        run: >-
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release -m:1
+          -p:TreatWarningsAsErrors=true --settings test.runsettings
+          --filter 'FullyQualifiedName~ResourceAnalysisCoverageTests|FullyQualifiedName~ResourceAnalysisCoveragePresentationTests|FullyQualifiedName~CoverageEngineeringPolicyTests|FullyQualifiedName~AuthorityAnalysisCoverageTests|FullyQualifiedName~SecureNowPathAnalysisCoverageTests|FullyQualifiedName~AzureInventorySecurityBaselineFindingEngineTests|FullyQualifiedName~FourRealityDriftAnalyzerTests|FullyQualifiedName~FourRealityDriftEngineTests'
+          --results-directory "$RUNNER_TEMP/resource-analysis-coverage"
+          --logger 'trx;LogFileName=application.trx'
+      - name: Require executed passing coverage and regression tests
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from xml.etree import ElementTree
+
+          result = Path(os.environ["RUNNER_TEMP"]) / "resource-analysis-coverage" / "application.trx"
+          root = ElementTree.parse(result)
+          counters = root.find(".//{*}Counters")
+          if counters is None:
+              raise SystemExit("Missing test execution counters")
+          total, executed, passed = (int(counters.attrib[key]) for key in ("total", "executed", "passed"))
+          if not total or total != executed or executed != passed:
+              raise SystemExit(f"total={total}, executed={executed}, passed={passed}")
+          passed_ids = {
+              row.attrib.get("testId") for row in root.findall(".//{*}Results/{*}UnitTestResult")
+              if row.attrib.get("outcome") == "Passed"
+          }
+          classes = {
+              method.attrib["className"].rsplit(".", 1)[-1]
+              for unit in root.findall(".//{*}TestDefinitions/{*}UnitTest")
+              if unit.attrib["id"] in passed_ids and (method := unit.find("{*}TestMethod")) is not None
+          }
+          required = {"ResourceAnalysisCoverageTests", "ResourceAnalysisCoveragePresentationTests", "CoverageEngineeringPolicyTests", "AuthorityAnalysisCoverageTests", "SecureNowPathAnalysisCoverageTests",
+                      "AzureInventorySecurityBaselineFindingEngineTests", "FourRealityDriftAnalyzerTests", "FourRealityDriftEngineTests"}
+          if missing := sorted(required - classes):
+              raise SystemExit(f"Missing executed suites: {', '.join(missing)}")
+          print(f"{passed} tests passed")
+          PY

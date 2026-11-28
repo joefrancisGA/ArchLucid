@@ -57,6 +57,10 @@ internal sealed class FindingsCoverageHeaderRow
 
     public string? RequirementComparisonRecovery { get; init; }
 
+    public bool? ResourceAnalysisCoverageIncomplete { get; init; }
+
+    public string? ResourceCoverageJson { get; init; }
+
     public bool? EvaluationConfidenceEnrichmentSkipped
     {
         get;

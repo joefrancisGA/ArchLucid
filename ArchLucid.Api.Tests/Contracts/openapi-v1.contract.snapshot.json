@@ -3407,6 +3407,79 @@
         },
         "type": "object"
       },
+      "AnalysisCoverageSummary": {
+        "properties": {
+          "advisoryOnlyDegradation": {
+            "type": "boolean"
+          },
+          "canAssertAbsence": {
+            "type": "boolean"
+          },
+          "evidenceAsOfUtc": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "freshness": {
+            "type": "string"
+          },
+          "missingSources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "reasonCodes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "recovery": {
+            "type": "string"
+          },
+          "resourceCoverage": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ResourceAnalysisCoverageDetail"
+              }
+            ]
+          },
+          "scope": {
+            "type": "string"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/AnalysisStageCoverage"
+            },
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AnalysisStageCoverage": {
+        "properties": {
+          "stage": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage",
+          "state"
+        ],
+        "type": "object"
+      },
       "AnswerDraftQuestionRequest": {
         "properties": {
           "answer": {
@@ -7866,6 +7939,16 @@
               "$ref": "#/components/schemas/AgentExecutionOutcome"
             },
             "type": "array"
+          },
+          "analysisCoverage": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AnalysisCoverageSummary"
+              }
+            ]
           },
           "decisionExplainability": {
             "anyOf": [
@@ -17091,6 +17174,19 @@
               "string"
             ]
           },
+          "resourceAnalysisCoverageIncomplete": {
+            "type": "boolean"
+          },
+          "resourceCoverage": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ResourceAnalysisCoverageDetail"
+              }
+            ]
+          },
           "runId": {
             "format": "uuid",
             "type": "string"
@@ -19632,6 +19728,16 @@
             },
             "type": "array"
           },
+          "resourceCoverage": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ResourceAnalysisCoverageDetail"
+              }
+            ]
+          },
           "snapshotId": {
             "format": "uuid",
             "type": "string"
@@ -19725,6 +19831,16 @@
           },
           "mode": {
             "type": "string"
+          },
+          "resourceCoverage": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ResourceAnalysisCoverageDetail"
+              }
+            ]
           },
           "snapshotId": {
             "format": "uuid",
@@ -31402,6 +31518,104 @@
         },
         "type": "object"
       },
+      "ResourceAnalysisCoverageDetail": {
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "evidenceArtifactId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "omittedRows": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ResourceAnalysisCoverageRow"
+            },
+            "type": "array"
+          },
+          "schema": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema",
+          "state",
+          "evidenceArtifactId",
+          "counts",
+          "omittedRows",
+          "rows"
+        ],
+        "type": "object"
+      },
+      "ResourceAnalysisCoverageRow": {
+        "properties": {
+          "dimension": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "engine": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "engineRevision": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "findingCount": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "resourceId": {
+            "type": "string"
+          },
+          "resourceName": {
+            "type": "string"
+          },
+          "resourceType": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "resourceId",
+          "resourceName",
+          "resourceType",
+          "dimension",
+          "state",
+          "reason",
+          "findingCount",
+          "engine",
+          "engineRevision"
+        ],
+        "type": "object"
+      },
       "RetrievalHit": {
         "properties": {
           "chunkId": {
@@ -32594,6 +32808,9 @@
             },
             "type": "array"
           },
+          "analysisCoverage": {
+            "$ref": "#/components/schemas/AnalysisCoverageSummary"
+          },
           "artifactBundle": {
             "anyOf": [
               {
@@ -33166,6 +33383,16 @@
       },
       "RunFindingCoverageSummary": {
         "properties": {
+          "analysisCoverage": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AnalysisCoverageSummary"
+              }
+            ]
+          },
           "dispositionCoverage": {
             "anyOf": [
               {
@@ -35976,6 +36203,16 @@
       },
       "SecurityEvidencePathReportResponse": {
         "properties": {
+          "analysisCoverage": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AnalysisCoverageSummary"
+              }
+            ]
+          },
           "inventoryVerifications": {
             "items": {
               "$ref": "#/components/schemas/SecurityEvidencePathReportVerificationResponse"

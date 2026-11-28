@@ -2,6 +2,7 @@ using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 using System.Data;
 using System.Text.Json;
 
+using ArchLucid.Application.Analysis;
 using ArchLucid.Application.Integration;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Persistence.Context;
@@ -40,7 +41,7 @@ public sealed class AuthorityCommittedPipelineFinalizer(
     IAuthorityQueryService authorityQueryService,
     IManifestHashService manifestHashService,
     IAuditService auditService,
-    ILogger<AuthorityCommittedPipelineFinalizer> logger) : IAuthorityCommittedPipelineFinalizer
+    ILogger<AuthorityCommittedPipelineFinalizer> logger, CoverageEngineeringRecorder? coverageEngineering = null) : IAuthorityCommittedPipelineFinalizer
 {
     private readonly IRunRepository _runRepository =
         runRepository ?? throw new ArgumentNullException(nameof(runRepository));
@@ -229,6 +230,10 @@ public sealed class AuthorityCommittedPipelineFinalizer(
 
 
         ArchLucidInstrumentation.AuthorityRunsCompletedTotal.Add(1);
+
+        if (coverageEngineering is not null && findingsSnapshot.ResourceCoverage is not null)
+            await coverageEngineering.TryObserveAsync(ProjectScopeKey.From(scope), "authority", run.RunId, completedUtc,
+                findingsSnapshot.ResourceCoverage, ct);
 
         return run;
 
