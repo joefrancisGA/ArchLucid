@@ -3,6 +3,8 @@ import Link from "next/link";
 import { OperatorPageContainer } from "@/components/operator/OperatorPageContainer";
 import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
 import { SecureNowAdminPartialCaptureStrip } from "@/components/product-line/SecureNowAdminPartialCaptureStrip";
+import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
+import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 import { SecureNowFixtureWorkspaceNotEntitlementLine } from "@/components/product-line/SecureNowFixtureWorkspaceNotEntitlementLine";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import {
@@ -33,6 +35,12 @@ export function SecureNowAccessibilityPageView(): React.JSX.Element {
           testId="securenow-accessibility-partial-capture"
           cloudConnectionsTestId="securenow-accessibility-partial-capture-cloud-connections"
           extractUploadTestId="securenow-accessibility-partial-capture-extract-upload"
+        />
+
+        <SecureNowCuttingEdgeSubstrateAuto testId="securenow-accessibility-cutting-edge-substrate" />
+        <SecureNowTimeToValueNextStepAuto
+          testId="securenow-accessibility-time-to-value-next-step"
+          returnPath="/administration/securenow-accessibility"
         />
 
         <section aria-labelledby="securenow-accessibility-context-heading" className="space-y-2">

@@ -14,6 +14,7 @@ import { ARCHITECTURE_COMPARE_DELTA_COUNTS_TWO_SEALED_FOOTNOTE } from "@/lib/arc
 import { COMPARE_QUALITY_DELTA_ZERO_COUNTS_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-quality-delta-zero-counts-one-unsealed-not-load-failure-copy";
 import { CompareQualityDeltaZeroCountsOneUnsealedPartialHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareQualityDeltaZeroCountsOneUnsealedPartialHonesty";
 import { CompareQualityDeltaPartialInventoryFootnote } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareQualityDeltaPartialInventoryFootnote";
+import { ArchLucidSealedReviewBuyerPathAuto } from "@/components/product-line/ArchLucidSealedReviewBuyerPathAuto";
 
 export type CompareQualityDeltaPanelProps = {
   readonly counts: CompareQualityDeltaCounts;
@@ -104,6 +105,7 @@ export function CompareQualityDeltaPanel(props: CompareQualityDeltaPanelProps): 
         </div>
       ) : null}
       <CompareQualityDeltaPartialInventoryFootnote />
+      <ArchLucidSealedReviewBuyerPathAuto testId="compare-quality-delta-sealed-review-buyer-path" />
     </section>
   );
 }

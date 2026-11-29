@@ -8,6 +8,7 @@ import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
 import { SecureNowAdminSecondCapturePathDeltaStrip } from "@/components/product-line/SecureNowAdminSecondCapturePathDeltaStrip";
 import { SecureNowAcceleratorTemplateRichnessHonestyStrip } from "@/components/product-line/SecureNowAcceleratorTemplateRichnessHonestyStrip";
 import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
+import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { SECURENOW_ACCELERATOR_INDEX_FIXTURE_UNTIL_CAPTURE_LINE } from "@/lib/product-line/securenow-time-to-value-next-step-copy";
 import { resolveSecureNowAcceleratorTemplateRichnessHonesty } from "@/lib/product-line/resolve-securenow-accelerator-template-richness-honesty";
 import { SecureNowAdminPartialCaptureStrip } from "@/components/product-line/SecureNowAdminPartialCaptureStrip";
@@ -61,6 +62,7 @@ export function SecureNowAcceleratorIndexPageView(): React.JSX.Element {
           cloudConnectionsTestId="securenow-accelerator-index-time-to-value-cloud-connections"
           extractUploadTestId="securenow-accelerator-index-time-to-value-extract-upload"
         />
+        <SecureNowCuttingEdgeSubstrateAuto testId="securenow-accelerator-index-cutting-edge-substrate" />
         <SecureNowAdminPartialCaptureStrip
           testId="securenow-accelerator-index-partial-capture"
           cloudConnectionsTestId="securenow-accelerator-index-partial-capture-cloud-connections"

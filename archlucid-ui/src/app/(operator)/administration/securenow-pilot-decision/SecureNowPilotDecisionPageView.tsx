@@ -156,6 +156,7 @@ export function SecureNowPilotDecisionPageView(): React.JSX.Element {
             extractUploadTestId="securenow-pilot-decision-partial-capture-extract-upload"
           />
         ) : null}
+        <SecureNowCuttingEdgeSubstrateAuto testId="securenow-pilot-decision-cutting-edge-substrate" />
         <SecureNowAdminSecondCapturePathDeltaStrip testIdPrefix="securenow-pilot-decision" />
         <SecureNowPilotDecisionInProgressCtaStrip
           visible={savedDisposition === null && (pathId.length === 0 || outcome.length === 0)}
