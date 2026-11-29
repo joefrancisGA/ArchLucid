@@ -19,6 +19,7 @@ const CoverageDiagram = dynamic(
 type Result = components["schemas"]["OperationalDependencyCoverageResponse"];
 type Assessment = NonNullable<Result["assessment"]>;
 type Simulation = NonNullable<Result["publicAccessSimulation"]>;
+type DnsSimulation = NonNullable<Result["privateDnsLinkSimulation"]>;
 
 type Props = { source: "architecture" | "inventory"; sourceId: string };
 
@@ -64,6 +65,8 @@ export function OperationalDependencyCoveragePanel({ source, sourceId }: Props) 
   const [catalog, setCatalog] = useState<Result | null>(null);
   const [assessment, setAssessment] = useState<Assessment | null>(null);
   const [simulation, setSimulation] = useState<Simulation | null>(null);
+  const [dnsSimulation, setDnsSimulation] = useState<DnsSimulation | null>(null);
+  const [dnsLink, setDnsLink] = useState("");
   const [datastore, setDatastore] = useState("");
   const [serviceId, setServiceId] = useState("");
   const [environment, setEnvironment] = useState("");
@@ -87,6 +90,7 @@ export function OperationalDependencyCoveragePanel({ source, sourceId }: Props) 
     setError(null);
     setAssessment(null);
     setSimulation(null);
+    setDnsSimulation(null);
     setDiagramOpen(false);
     try {
       const result = await apiGet<Result>(query ? `${path}?${query.toString()}` : path, { signal: request.signal });
@@ -94,6 +98,7 @@ export function OperationalDependencyCoveragePanel({ source, sourceId }: Props) 
       if (query) {
         setAssessment(result.assessment ?? null);
         setSimulation(result.publicAccessSimulation ?? null);
+        setDnsSimulation(result.privateDnsLinkSimulation ?? null);
         if (!result.assessment) setError("The source did not return an assessment for that selection.");
       } else {
         setCatalog(result);
@@ -114,8 +119,11 @@ export function OperationalDependencyCoveragePanel({ source, sourceId }: Props) 
     const query = new URLSearchParams({ serviceId, environment: environment.trim(),
       fromUtc: `${start}T00:00:00Z`, toUtc: `${end}T23:59:59.999Z` });
     if (datastore) query.set("disablePublicAccessOn", datastore);
+    if (dnsLink) query.set("removePrivateDnsLink", dnsLink);
     void load(query);
   }
+
+  const selectedDns = catalog?.privateDnsLinks?.find((link) => link.id === dnsLink);
 
   return (
     <section className="space-y-4 rounded-md border border-neutral-200 p-4 dark:border-neutral-800" aria-labelledby={`${form}-heading`}>
@@ -155,6 +163,21 @@ export function OperationalDependencyCoveragePanel({ source, sourceId }: Props) 
                 .map((target) => <option key={target.id} value={target.id}>Disable public access to {target.label || target.id}</option>)}
             </select>
           </div>
+          {source === "inventory" && Boolean(catalog.privateDnsLinks?.length) && (
+            <div className="space-y-1">
+              <Label htmlFor={`${form}-private-dns`}>Optional private DNS change</Label>
+              <select id={`${form}-private-dns`} className="block max-w-72 rounded border border-neutral-300 bg-transparent p-2 text-sm dark:border-neutral-700"
+                value={dnsLink} onChange={(event) => setDnsLink(event.target.value)}>
+                <option value="">Keep captured DNS associations</option>
+                {catalog.privateDnsLinks?.map((link) => (
+                  <option key={link.id} value={link.id}>{link.label}</option>
+                ))}
+              </select>
+            </div>
+          )}
+          {selectedDns && <p className="w-full break-all text-sm">Selected DNS zone {selectedDns.zoneId} on network {selectedDns.networkId}</p>}
+          {dnsLink && datastore && <p className="w-full text-sm">Preview each change on its own and both together.</p>}
+          {catalog.privateDnsLinksTruncated && <p className="w-full text-sm">Only the first 200 recorded DNS associations are listed.</p>}
           <Button type="submit" disabled={busy || !serviceId || !environment.trim() || !start || !end || end < start}>Assess coverage</Button>
           {!catalog.targets?.length && <p className="w-full text-sm">This source did not record assessable dependency targets.</p>}
           {catalog.targetsTruncated && <p className="w-full text-sm">Only the first 500 recorded targets are listed.</p>}
@@ -163,6 +186,7 @@ export function OperationalDependencyCoveragePanel({ source, sourceId }: Props) 
       {busy && <p role="status" className="text-sm">Loading dependency evidence…</p>}
       {error && <p role="alert" className="text-sm">{error}</p>}
       {simulation && <PublicAccessPreview result={simulation} />}
+      {dnsSimulation && <PrivateDnsPreview result={dnsSimulation} />}
       {assessment && (
         <div className="space-y-4">
           <p className="text-sm">{assessment.serviceLabel} · {assessment.environment} · {assessment.fromUtc} to {assessment.toUtc}</p>
@@ -251,6 +275,62 @@ function PublicAccessPreview({ result }: { result: Simulation }) {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+const DNS_OUTCOMES: Record<string, string> = {
+  "verified-route-retained-in-model": "A verified route remains in the model",
+  "all-evidenced-routes-lost-in-model": "All verified routes lost in the model",
+  unknown: "Unknown",
+};
+const DNS_STATUS: Record<string, string> = {
+  "dns-baseline-stale": "The recorded DNS association is outside the selected evidence window or stale.",
+  "combined-target-association-unknown": "The capture does not establish that the chosen datastore uses the selected DNS association.",
+  "no-candidates-not-proof-of-no-impact": "No client and datastore candidates were recorded. That does not establish no impact.",
+  "evaluation-budget-exceeded": "There are too many recorded candidates to evaluate this selection without dropping evidence.",
+  "dns-only-combination-not-evaluated": "DNS-only was modeled. The combined preview needs captured evidence that public access is enabled.",
+};
+const DNS_ROUTE_LABELS: Record<string, string> = {
+  "uses-selected-dns-link": "Uses the selected DNS association",
+  "verified-alternate-private-resolver": "Verified alternate private resolver",
+  "verified-public-route": "Verified public route",
+};
+
+function PrivateDnsPreview({ result }: { result: DnsSimulation }) {
+  const combined = Boolean(result.publicAccessTargetId);
+  return (
+    <section className="space-y-2 border-t border-neutral-200 pt-3 text-sm dark:border-neutral-800" aria-label="Private DNS impact preview">
+      <h3 className="font-semibold">Preview removing {result.link.label}</h3>
+      <p>Read-only model of a captured zone-to-network association. It does not establish resolver behavior or overall service continuity.</p>
+      <p className="break-all">Association evidence {result.link.evidence.snapshotId} / {result.link.evidence.recordId}</p>
+      {result.publicAccessEvidence && <p className="break-all">Public access setting evidence {result.publicAccessEvidence.snapshotId} / {result.publicAccessEvidence.recordId}</p>}
+      {DNS_STATUS[result.status] && <p>{DNS_STATUS[result.status]}</p>}
+      {result.limitations.includes("conflicting-client-route-witnesses") && <p>Client route evidence conflicts and does not support a definite result.</p>}
+      {result.clients.length > 0 && (
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-left" aria-label="Modeled route outcomes">
+            <thead><tr><th scope="col" className="p-2">Client and datastore</th><th scope="col" className="p-2">DNS link removed</th>
+              {combined && <><th scope="col" className="p-2">Public access disabled</th><th scope="col" className="p-2">Both changes</th></>}
+            </tr></thead>
+            <tbody>{result.clients.map((client) => (
+              <tr key={`${client.clientId}/${client.datastoreId}`} className="border-t border-neutral-200 dark:border-neutral-800">
+                <th scope="row" className="p-2 font-normal">
+                  {client.clientLabel} → {client.datastoreLabel}
+                  <details><summary>Route evidence</summary>
+                    {client.verifiedRoutes.length ? <ul>{client.verifiedRoutes.map((route) => <li key={route}>{DNS_ROUTE_LABELS[route] ?? route}</li>)}</ul>
+                      : <p>No verified client route was recorded for this scope.</p>}
+                    {client.evidence.map((item) => <p key={`${item.snapshotId}/${item.recordId}`} className="break-all">Evidence {item.snapshotId} / {item.recordId}</p>)}
+                  </details>
+                </th>
+                <td className="p-2">{DNS_OUTCOMES[client.dnsChange] ?? "Unknown"}</td>
+                {combined && <><td className="p-2">{client.publicAccessChange ? DNS_OUTCOMES[client.publicAccessChange] ?? "Unknown" : "Not evaluated"}</td>
+                  <td className="p-2">{client.combinedChange ? DNS_OUTCOMES[client.combinedChange] ?? "Unknown" : "Not evaluated"}</td></>}
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }

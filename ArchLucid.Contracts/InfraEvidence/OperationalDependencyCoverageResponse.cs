@@ -5,6 +5,9 @@ public sealed record OperationalDependencyCoverageResponse(
     IReadOnlyList<OperationalDependencyCoverageTarget> Targets, bool TargetsTruncated, OperationalDependencyCoverageAssessment? Assessment)
 {
     public OperationalPublicAccessImpact? PublicAccessSimulation { get; init; }
+    public IReadOnlyList<OperationalPrivateDnsLinkOption>? PrivateDnsLinks { get; init; }
+    public bool PrivateDnsLinksTruncated { get; init; }
+    public OperationalPrivateDnsLinkImpact? PrivateDnsLinkSimulation { get; init; }
 }
 
 public sealed record OperationalDependencyCoverageTarget(string Id, string Label, string Kind);

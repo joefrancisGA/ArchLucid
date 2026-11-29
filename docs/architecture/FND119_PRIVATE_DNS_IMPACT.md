@@ -1,0 +1,9 @@
+# FND-119 private DNS impact preview
+
+In SecureNow, open dependency coverage on a captured Azure inventory snapshot. Select the workload, environment, evidence window, and one captured private DNS zone-to-virtual-network association. Optionally select an Azure Storage account to preview disabling public network access as well. The preview uses the same scope, snapshot pin, and access checks as the dependency coverage assessment. It never changes Azure or runs probes.
+
+Azure inventory can retain the zone-to-network association without retaining the Azure resource name of the link. The preview therefore models removing that exact association. Other links on the same shared zone are not selected. A private endpoint, DNS zone group, or VNet integration can identify a candidate connection but cannot establish how a client resolves or reaches the datastore. The combined preview also needs the same snapshot to associate the private endpoint and datastore with the selected zone and explicitly record that storage public network access is enabled.
+
+For an exact client-to-datastore connection, a verified route through the selected DNS association and a verified public route can make each single change appear survivable while the combined change removes both. The preview reports loss only when trusted evidence also accounts for the alternatives. A verified independent resolver can retain a route in the model. Unknown alternatives remain unknown. None of these outcomes establishes overall service availability or approves a change.
+
+The current inventory path does not provide independently authenticated route observations to this preview. Its observed associations and configuration can identify candidates, but route-specific results remain unknown. Missing or stale evidence, a missing association, and unevaluated combinations are shown separately from a modeled outcome. Managed-identity grant removal is not part of this change.
