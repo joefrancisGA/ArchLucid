@@ -1,6 +1,7 @@
 using ArchLucid.Contracts.Agents;
 using ArchLucid.Core.AgentEvaluation;
 using ArchLucid.Contracts.Metadata;
+using ArchLucid.Persistence.Models;
 
 namespace ArchLucid.Application.Runs.Coordination;
 
@@ -12,6 +13,10 @@ namespace ArchLucid.Application.Runs.Coordination;
 /// </summary>
 public sealed class CoordinationResult
 {
+    // Only set when the caller owns the create transaction. A separate connection must
+    // not re-read this header before the transaction inserts and publishes the run.
+    internal RunRecord? EnlistedRunHeader { get; set; }
+
     /// <summary>
     ///     The architecture run record created by coordination.
     ///     Only meaningful when <see cref="Success" /> is <see langword="true" />.

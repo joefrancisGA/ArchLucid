@@ -16,7 +16,7 @@ public sealed class ArchitectureEvidenceTests
     [SkippableFact]
     public async Task GetRunEvidence_ReturnsEvidencePackageAfterExecute()
     {
-        await using ArchLucidApiFactory factory = new(sqlAuthorityStorage: true);
+        await using LifecycleSqlApiFactory factory = new();
         await factory.EnsureServicesStartedAsync();
         using HttpClient client = factory.CreateClient();
         IntegrationTestSqlClientBootstrap.WireDefaultSqlIntegrationScopeHeaders(client);

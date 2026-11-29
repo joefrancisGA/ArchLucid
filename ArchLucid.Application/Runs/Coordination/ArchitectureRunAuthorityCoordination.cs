@@ -200,6 +200,8 @@ public sealed class ArchitectureRunAuthorityCoordination(
         output.Run = run;
         output.EvidenceBundle = evidenceBundle;
         output.Tasks = tasks;
+        if (enlistUnitOfWork?.SupportsExternalTransaction == true)
+            output.EnlistedRunHeader = authorityRun;
 
         if (enlistUnitOfWork is null)
         {

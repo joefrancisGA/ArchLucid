@@ -17,7 +17,7 @@ public sealed class ArchitectureTraceTests
     [SkippableFact]
     public async Task GetRunTraces_ReturnsPromptAndRawResponseAfterExecute()
     {
-        await using ArchLucidApiFactory factory = new(sqlAuthorityStorage: true);
+        await using LifecycleSqlApiFactory factory = new();
         await factory.EnsureServicesStartedAsync();
         using HttpClient client = factory.CreateClient();
         IntegrationTestSqlClientBootstrap.WireDefaultSqlIntegrationScopeHeaders(client);

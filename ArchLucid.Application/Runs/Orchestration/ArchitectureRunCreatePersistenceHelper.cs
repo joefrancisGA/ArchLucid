@@ -157,7 +157,20 @@ public sealed class ArchitectureRunCreatePersistenceHelper(
 
         bool deferred = coordination.Run.Status == ArchitectureRunStatus.Created;
         ScopeContext scope = _scopeContextProvider.GetCurrentScope();
-        RunRecord? header = await _runRepository.GetByIdAsync(scope, runId, cancellationToken);
+        RunRecord? header;
+        if (coordination.EnlistedRunHeader is { } enlistedHeader)
+        {
+            if (!uow.SupportsExternalTransaction || enlistedHeader.RunId != runId)
+                throw new ConflictException("The enlisted create header does not match the run being persisted.");
+
+            RunScopeAssertionGuard.EnsureCallerScopeMatchesRunOrThrow(
+                scope, enlistedHeader, coordination.Run.RunId, "Create");
+            header = enlistedHeader;
+        }
+        else
+        {
+            header = await _runRepository.GetByIdAsync(scope, runId, cancellationToken);
+        }
 
         if (header is null)
             return;

@@ -31,7 +31,7 @@ internal static class AgentTaskSqlIntegrationFixture
     };
 
     internal static async Task<CreatedRunForTest> CreateAndExecuteAsync(
-        ArchLucidApiFactory factory, HttpClient client, string scenario, JsonSerializerOptions jsonOptions)
+        LifecycleSqlApiFactory factory, HttpClient client, string scenario, JsonSerializerOptions jsonOptions)
     {
         string requestId = TestRequestIds.ForScenario(scenario);
         ArchitectureRequest request = JsonSerializer.Deserialize<ArchitectureRequest>(
@@ -72,6 +72,7 @@ internal static class AgentTaskSqlIntegrationFixture
         // Reject a 409 or empty queued-Authority resume rather than treating it as agent execution.
         using HttpResponseMessage execute = await client.PostAsync(
             IntegrationTestRunLifecycleSupport.ExecuteReviewRelativeUrl(formattedRunId), null);
+        factory.AssertNoSqlServerFailure(execute);
         ExecuteRunResponseDto result = await execute.ReadJsonForTestAsync<ExecuteRunResponseDto>(jsonOptions);
         execute.StatusCode.Should().Be(HttpStatusCode.OK);
         result.Results.Should().NotBeEmpty("the AgentTask loop must actually execute");

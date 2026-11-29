@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 
 using ArchLucid.Api.ProblemDetails;
+using ArchLucid.Api.Tests.TestDtos;
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Core.Persistence.ApplicationPorts.Runs;
 using ArchLucid.Core.Scoping;
@@ -27,12 +28,15 @@ public sealed class ArchitectureCommitConflictTests
     [SkippableFact]
     public async Task CommitBeforeExecute_Returns409Conflict()
     {
-        await using QueuedAuthoritySqlApiFactory factory = new();
+        await using LifecycleSqlApiFactory factory = new(queueAuthority: true);
         await factory.EnsureServicesStartedAsync();
         using HttpClient client = factory.CreateClient();
         IntegrationTestSqlClientBootstrap.WireDefaultSqlIntegrationScopeHeaders(client);
-        string runId = await IntegrationTestRunLifecycleSupport.CreateArchitectureRunForTestAsync(
-            client, JsonOptions, TestRequestIds.ForScenario(nameof(ArchitectureCommitConflictTests)));
+        using HttpResponseMessage create = await client.PostArchitectureRequestForTestAsync(
+            TestRequestIds.ForScenario(nameof(ArchitectureCommitConflictTests)));
+        factory.AssertNoSqlServerFailure(create);
+        CreateRunResponseDto created = await create.ReadJsonForTestAsync<CreateRunResponseDto>(JsonOptions);
+        string runId = created.Run.RunId;
 
         await AssertUnsealedAndNotStartedAsync(factory, Guid.Parse(runId));
 
@@ -73,17 +77,5 @@ public sealed class ArchitectureCommitConflictTests
         row.ArtifactBundleId.Should().BeNull();
         IRunStageOutcomesRepository stages = services.ServiceProvider.GetRequiredService<IRunStageOutcomesRepository>();
         (await stages.ListByRunIdAsync(runId)).Should().BeEmpty();
-    }
-
-    private sealed class QueuedAuthoritySqlApiFactory() : ArchLucidApiFactory(sqlAuthorityStorage: true)
-    {
-        protected override IReadOnlyDictionary<string, string?> GetAdditionalHostConfigurationOverrides() =>
-            new Dictionary<string, string?>
-            {
-                ["Hosting:Role"] = "Api",
-                ["HotPathCache:Enabled"] = "false",
-                ["FeatureManagement:FeatureFlags:AsyncAuthorityPipeline"] = "true",
-                ["FeatureManagement:AsyncAuthorityPipeline"] = "true",
-            };
     }
 }
