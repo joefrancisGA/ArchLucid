@@ -126,6 +126,9 @@ public sealed class PreSealFindingConflictReviewService(
         return true;
     }
 
+    internal async Task<FindingsSnapshot?> ReadCurrentDraftAsync(ScopeContext scope, Guid runId, CancellationToken ct) =>
+        (await LoadAsync(scope, runId, ct))?.Snapshot;
+
     internal async Task<IReadOnlyList<Approval>> RequireApprovalsAsync(
         ProjectScopeKey scope, FindingsSnapshot snapshot, CancellationToken ct)
     {
@@ -170,6 +173,27 @@ public sealed class PreSealFindingConflictReviewService(
 
         revised.FindingsSnapshotId = Guid.NewGuid();
         return revised;
+    }
+
+    internal static FindingsSnapshot ForPublicationScorecard(FindingsSnapshot reviewed, IReadOnlyList<Approval> approved)
+    {
+        // The approved markers are synthetic conflict bookkeeping, not unresolved findings.
+        // Keep them in the authoritative snapshot. Exclude only the markers backed by the
+        // exact verified receipts on this publication attempt, never a status supplied by a finding.
+        var revisions = approved.ToDictionary(item => item.Marker.FindingId, item => item.Revision, StringComparer.Ordinal);
+        return new FindingsSnapshot
+        {
+            FindingsSnapshotId = reviewed.FindingsSnapshotId,
+            RunId = reviewed.RunId,
+            ContextSnapshotId = reviewed.ContextSnapshotId,
+            GraphSnapshotId = reviewed.GraphSnapshotId,
+            CreatedUtc = reviewed.CreatedUtc,
+            GenerationStatus = reviewed.GenerationStatus,
+            Findings = reviewed.Findings.Where(finding => finding.FindingType != FindingMergeReviewEvidence.ResolvedType ||
+                !revisions.TryGetValue(finding.FindingId, out string? revision) ||
+                !finding.Properties.TryGetValue(FindingMergeReviewEvidence.ResolutionReceiptPropertyKey, out string? receipt) ||
+                !string.Equals(receipt, revision, StringComparison.Ordinal)).ToList(),
+        };
     }
 
     internal static string DraftReference(Guid draftId) => $"review:{draftId:D}";
@@ -222,6 +246,7 @@ public sealed class PreSealFindingConflictReviewService(
         run.RunId == runId && key.Matches(run.TenantId, run.WorkspaceId, run.ScopeProjectId) &&
         run.ArchivedUtc is null && run.FindingsSnapshotId is null && run.GoldenManifestId is null &&
         run.DecisionTraceId is null && run.ArtifactBundleId is null &&
+        string.IsNullOrWhiteSpace(run.CurrentManifestVersion) &&
         !string.Equals(run.LegacyRunStatus, nameof(ArchitectureRunStatus.Committed), StringComparison.OrdinalIgnoreCase);
 
     private async Task<bool> HasApprovalAsync(ProjectScopeKey scope, Approval candidate, CancellationToken ct) =>

@@ -2,6 +2,7 @@
 
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.Common;
+using ArchLucid.Application.Findings;
 using ArchLucid.Application.Governance;
 using ArchLucid.Application.Runs;
 using ArchLucid.Application.Runs.Finalization;
@@ -53,7 +54,9 @@ public sealed class AuthorityDrivenArchitectureRunCommitOrchestrator(
     IAuthorityCommitProjectionBuilder projectionBuilder,
     IManifestHashService manifestHashService,
     IUserWorkspaceModeReader userWorkspaceModeReader,
-    ILogger<AuthorityDrivenArchitectureRunCommitOrchestrator> logger) : IArchitectureRunCommitOrchestrator
+    ILogger<AuthorityDrivenArchitectureRunCommitOrchestrator> logger,
+    PreSealFindingConflictReviewService? preSealReview = null,
+    IFinalizeQualityGate? finalizeQualityGate = null) : IArchitectureRunCommitOrchestrator
 {
     private readonly IActorContext _actorContext = actorContext ?? throw new ArgumentNullException(nameof(actorContext));
 
@@ -313,6 +316,19 @@ public sealed class AuthorityDrivenArchitectureRunCommitOrchestrator(
 
         try
         {
+            if (preSealReview is not null && run.GoldenManifestId is null &&
+                runRecord.FindingsSnapshotId is null &&
+                await preSealReview.ReadCurrentDraftAsync(scope, runGuid, cancellationToken) is { } draft)
+            {
+                // Report the real draft blocker, but never give an Authority draft a task-loop commit handle.
+                if (finalizeQualityGate is null)
+                    throw new ConflictException("Authority draft scorecard validation is not configured.");
+
+                ArchitectureRequest draftRequest = await _requestRepository.GetByIdAsync(run.RequestId, cancellationToken)
+                    ?? throw new ConflictException("The original Authority draft request is unavailable.");
+                await finalizeQualityGate.EnsurePassOrThrowAsync(scope, draftRequest, draft, cancellationToken);
+            }
+
             RunStateTransitionEnforcement.EnsureCommitAllowed(_runStateTransitionService, run, runId);
             string canonicalRunId = AnalysisRunIdCanonicalization.CanonicalRunIdForLookup(runId);
             IReadOnlyList<AgentResult> commitGateResults =
