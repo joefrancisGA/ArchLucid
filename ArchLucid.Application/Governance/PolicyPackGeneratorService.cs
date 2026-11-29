@@ -121,17 +121,18 @@ public sealed class PolicyPackGeneratorService(
                 continue;
             }
 
-            string? id = rule["id"]?.GetValue<string>()?.Trim();
+            JsonNode? idNode = rule["id"];
 
-            if (string.IsNullOrWhiteSpace(id))
+            if (IsMissingOrBlankText(idNode))
             {
                 rules.RemoveAt(index);
                 continue;
             }
 
-            rule["id"] = id;
+            if (idNode is JsonValue idValue && idValue.TryGetValue<string>(out string? id))
+                rule["id"] = id?.Trim();
 
-            if (string.IsNullOrWhiteSpace(rule["severity"]?.GetValue<string>()))
+            if (IsMissingOrBlankText(rule["severity"]))
                 rule["severity"] = "Medium";
 
             if (rule["evidenceHints"] is not JsonArray)
@@ -144,19 +145,19 @@ public sealed class PolicyPackGeneratorService(
         if (rules.Count == 0)
             throw new InvalidOperationException("Policy pack generation produced no valid rules.");
 
-        if (string.IsNullOrWhiteSpace(pack["name"]?.GetValue<string>()))
+        if (IsMissingOrBlankText(pack["name"]))
             pack["name"] = DerivePackName(prompt);
 
-        if (string.IsNullOrWhiteSpace(pack["description"]?.GetValue<string>()))
+        if (IsMissingOrBlankText(pack["description"]))
             pack["description"] = prompt.Length > 240 ? prompt[..240] : prompt;
 
-        if (string.IsNullOrWhiteSpace(pack["version"]?.GetValue<string>()))
+        if (IsMissingOrBlankText(pack["version"]))
             pack["version"] = "1.0.0";
 
-        if (string.IsNullOrWhiteSpace(pack["category"]?.GetValue<string>()))
+        if (IsMissingOrBlankText(pack["category"]))
             pack["category"] = "General";
 
-        if (string.IsNullOrWhiteSpace(pack["suggestedPackType"]?.GetValue<string>()))
+        if (IsMissingOrBlankText(pack["suggestedPackType"]))
             pack["suggestedPackType"] = "ProjectCustom";
 
         if (pack["isDefault"] is null)
@@ -167,6 +168,11 @@ public sealed class PolicyPackGeneratorService(
 
         return document;
     }
+
+    // Leave wrong-typed values intact for the validator's field-level diagnostics.
+    private static bool IsMissingOrBlankText(JsonNode? node) =>
+        node is null || (node is JsonValue value && value.TryGetValue<string>(out string? text)
+            && string.IsNullOrWhiteSpace(text));
 
     private static string DerivePackName(string prompt)
     {
