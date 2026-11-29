@@ -125,7 +125,7 @@ def validate(root: Path = ROOT) -> list[str]:
         errors.append(f"missing {SEND_RULE}")
     else:
         text = send_rule.read_text(encoding="utf-8")
-        for token in ("NO_GO", "NOT COLLECTED", "FIXTURE", "ROI not calculated", "sponsor approved"):
+        for token in ("NO_GO", "NOT COLLECTED", "FIXTURE", "ROI not calculated", "sponsor approved", "non-synthetic"):
             if token not in text:
                 errors.append(f"send rule: missing {token!r}")
         if "$" in text:
