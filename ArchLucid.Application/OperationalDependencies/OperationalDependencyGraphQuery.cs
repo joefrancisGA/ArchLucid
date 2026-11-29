@@ -19,6 +19,11 @@ public sealed class OperationalDependencyGraphQuery(
         ScopeContext scope, Guid runId, CancellationToken cancellationToken = default) =>
         ReadArchitectureAsync(CaptureScope(scope), runId, expectedGraphId: null, cancellationToken);
 
+    public Task<OperationalDependencyGraph?> ReadForArchitectureRunAsync(
+        ScopeContext scope, OperationalArchitectureEvidencePin expected, CancellationToken cancellationToken = default) =>
+        expected.GraphSnapshotId == Guid.Empty ? Task.FromResult<OperationalDependencyGraph?>(null)
+            : ReadArchitectureAsync(CaptureScope(scope), expected.RunId, expected.GraphSnapshotId, cancellationToken);
+
     public Task<OperationalDependencyGraph?> ReadForSecureNowInventoryAsync(
         ScopeContext scope, Guid snapshotId, CancellationToken cancellationToken = default) =>
         ReadInventoryAsync(CaptureScope(scope), snapshotId, cancellationToken);

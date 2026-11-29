@@ -1,0 +1,161 @@
+using ArchLucid.Api.Attributes;
+using ArchLucid.Api.ProblemDetails;
+using ArchLucid.Api.Support;
+using ArchLucid.Application;
+using ArchLucid.Application.InfraEvidence;
+using ArchLucid.Application.InfraEvidence.Mermaid;
+using ArchLucid.Application.OperationalDependencies;
+using ArchLucid.Application.Runs.Finalization;
+using ArchLucid.Contracts.InfraEvidence;
+using ArchLucid.Core.Authorization;
+using ArchLucid.Core.Manifest;
+using ArchLucid.Core.InfraEvidence;
+using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
+using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Tenancy;
+using ArchLucid.Decisioning.Interfaces;
+using ArchLucid.Host.Core.ProblemDetails;
+using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.Persistence.Queries;
+
+using Asp.Versioning;
+
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+
+namespace ArchLucid.Api.Controllers.InfraEvidence;
+
+[ApiController]
+[Authorize(Policy = ArchLucidPolicies.ReadAuthority)]
+[ApiVersion("1.0")]
+[Route("v{version:apiVersion}")]
+[EnableRateLimiting("fixed")]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+public sealed class OperationalDependencyCoverageController(
+    IScopeContextProvider scopeProvider, IArchitectureShareAccessGate shareAccessGate,
+    IAzureInventorySnapshotRepository inventory, IAuthorityQueryService authorityQueries, IManifestHashService manifestHashes,
+    IArchitectureDiagramReconciliationRepository reconciliation, IInfraEvidenceRunReadAccess citedRunAccess,
+    OperationalDependencyGraphQuery dependencies) : ControllerBase
+{
+    /// <summary>Assessment and evidence drill-down for an authorized architecture review's recorded dependency graph.</summary>
+    [HttpGet("runs/{runId:guid}/operational-dependency-coverage")]
+    [ProducesResponseType(typeof(OperationalDependencyCoverageResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> GetForRun(Guid runId, [FromQuery] string? serviceId, [FromQuery] string? environment,
+        [FromQuery] DateTimeOffset? fromUtc, [FromQuery] DateTimeOffset? toUtc, [FromQuery] string? dependencyClasses,
+        CancellationToken cancellationToken)
+    {
+        ScopeContext scope = scopeProvider.GetCurrentScope();
+        IActionResult? denied = await shareAccessGate.EnsureRunReadAllowedAsync(this, User, scope, runId, cancellationToken);
+        if (denied is not null)
+            return denied;
+
+        try
+        {
+            OperationalArchitectureEvidencePin? anchor = await GetSealedRunPinAsync(scope, runId, cancellationToken);
+            if (anchor is null)
+                return Unavailable();
+
+            OperationalDependencyGraph? graph = await dependencies.ReadForArchitectureRunAsync(scope, anchor.Value, cancellationToken);
+            return Present(graph, serviceId, environment, fromUtc, toUtc, dependencyClasses, cancellationToken);
+        }
+        catch (ConflictException ex)
+        {
+            return this.ConflictProblem(ex.Message, ProblemTypes.Conflict);
+        }
+    }
+
+    /// <summary>Assessment and evidence drill-down for an authorized SecureNow inventory capture.</summary>
+    [HttpGet("infra-evidence/snapshots/{snapshotId:guid}/operational-dependency-coverage")]
+    [RequiresCommercialTenantTier(TenantTier.Standard)]
+    [ProducesResponseType(typeof(OperationalDependencyCoverageResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> GetForSnapshot(Guid snapshotId, [FromQuery] string? serviceId, [FromQuery] string? environment,
+        [FromQuery] DateTimeOffset? fromUtc, [FromQuery] DateTimeOffset? toUtc, [FromQuery] string? dependencyClasses,
+        [FromQuery] Guid? declarationRunId, [FromQuery] Guid? declarationGraphId, CancellationToken cancellationToken)
+    {
+        ScopeContext scope = scopeProvider.GetCurrentScope();
+        // ReadAuthority and CommercialTenantTier bind this operator surface. The evidence exchange gate's
+        // SCIM resource verifier only resolves run IDs, not inventory snapshot IDs. Use the native scoped
+        // header as the exact inventory resource authorization boundary before reads of citations or details.
+        if (snapshotId == Guid.Empty || scope.TenantId == Guid.Empty || scope.WorkspaceId == Guid.Empty || scope.ProjectId == Guid.Empty)
+            return Unavailable();
+
+        AzureInventorySnapshotRecord? header = await inventory.TryGetBySnapshotIdAsync(scope, snapshotId, cancellationToken);
+        if (header is null || header.SnapshotId != snapshotId || header.TenantId != scope.TenantId
+            || header.WorkspaceId != scope.WorkspaceId || header.ProjectId != scope.ProjectId)
+        {
+            return Unavailable();
+        }
+
+        if (declarationRunId.HasValue != declarationGraphId.HasValue || declarationRunId == Guid.Empty || declarationGraphId == Guid.Empty)
+            return this.BadRequestProblem("Provide both declarationRunId and declarationGraphId, or omit both.", ProblemTypes.ValidationFailed);
+
+        try
+        {
+            OperationalArchitectureEvidencePin? declarations = null;
+            if (declarationRunId is Guid runId)
+            {
+                IActionResult? denied = await shareAccessGate.EnsureRunReadAllowedAsync(this, User, scope, runId, cancellationToken);
+                if (denied is not null)
+                    return denied;
+                declarations = await GetSealedRunPinAsync(scope, runId, cancellationToken);
+                if (declarations is null || declarations.Value.GraphSnapshotId != declarationGraphId)
+                    return Unavailable();
+            }
+
+            await InfraEvidenceSnapshotSealedManifestHashGuard.EnsureRunCitedSnapshotSealedOrThrowAsync(scope, snapshotId,
+                reconciliation, authorityQueries, manifestHashes, (runId, ct) => citedRunAccess.CanReadRunAsync(scope, runId, ct),
+                cancellationToken);
+            OperationalDependencyGraph? graph = declarations is { } pin
+                ? await dependencies.ReadForSecureNowInventoryAsync(scope, snapshotId, pin, cancellationToken)
+                : await dependencies.ReadForSecureNowInventoryAsync(scope, snapshotId, cancellationToken);
+            return Present(graph, serviceId, environment, fromUtc, toUtc, dependencyClasses, cancellationToken);
+        }
+        catch (ConflictException ex)
+        {
+            return this.ConflictProblem(ex.Message, ProblemTypes.Conflict);
+        }
+    }
+
+    private async Task<OperationalArchitectureEvidencePin?> GetSealedRunPinAsync(ScopeContext scope, Guid runId, CancellationToken ct)
+    {
+        RunDetailDto? detail = await authorityQueries.GetRunDetailAsync(scope, runId, ct);
+        if (detail?.Run is not { GraphSnapshotId: Guid graphId } run || run.RunId != runId
+            || run.TenantId != scope.TenantId || run.WorkspaceId != scope.WorkspaceId || run.ScopeProjectId != scope.ProjectId)
+        {
+            return null;
+        }
+
+        if (detail.GoldenManifest is { } manifest)
+            SealedManifestReadGuard.EnsureSealedManifestHashMatchesOrThrow(manifest, runId.ToString("D"), manifestHashes);
+        return new OperationalArchitectureEvidencePin(runId, graphId);
+    }
+
+    private IActionResult Present(OperationalDependencyGraph? graph, string? serviceId, string? environment,
+        DateTimeOffset? fromUtc, DateTimeOffset? toUtc, string? dependencyClasses, CancellationToken ct)
+    {
+        if (graph is null)
+            return Unavailable();
+
+        OperationalDependencyCoverageRequest? request = serviceId is null ? null
+            : OperationalDependencyCoverageRequest.TryCreate(serviceId, environment, fromUtc, toUtc, dependencyClasses);
+        if ((serviceId is not null && request is null)
+            || (serviceId is null && (environment is not null || fromUtc.HasValue || toUtc.HasValue || dependencyClasses is not null)))
+        {
+            return this.BadRequestProblem("Choose a service, environment, valid UTC observation interval and supported dependency classes.",
+                ProblemTypes.ValidationFailed);
+        }
+
+        OperationalDependencyCoverageResponse? response = OperationalDependencyCoverageEvaluator.Evaluate(graph, request, ct);
+        return response is null ? Unavailable() : Ok(response);
+    }
+
+    private IActionResult Unavailable() => this.NotFoundProblem("Dependency coverage is unavailable for this scope or source.",
+        ProblemTypes.ResourceNotFound);
+}

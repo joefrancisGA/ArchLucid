@@ -209,6 +209,7 @@ import { formatInventoryShowingLine } from "@/lib/inventory-showing-count";
 import { formatAbsoluteUpdatedAtTitle } from "@/lib/relative-time";
 import { OPERATOR_FORM_FIELD_LABEL_CLASS, OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { SecureNowDriftSecureNowCollectionPanel } from "@/components/product-line/SecureNowDriftSecureNowCollectionPanel";
+import { OperationalDependencyCoveragePanel } from "@/components/infra-evidence/OperationalDependencyCoveragePanel";
 import { resolveSecureNowPageHeading } from "@/lib/product-line/securenow-page-heading";
 import {
   formatInfraEvidenceDiffLabel,
@@ -1666,6 +1667,8 @@ export function DriftWorkbenchClient() {
                 snapshotId={selectedSnapshotId}
                 diffId={selectedDiffId}
               />
+
+              <OperationalDependencyCoveragePanel key={selectedSnapshotId} source="inventory" sourceId={selectedSnapshotId} />
 
               {exportReceipt?.snapshotId === selectedSnapshotId ? (
                 <div

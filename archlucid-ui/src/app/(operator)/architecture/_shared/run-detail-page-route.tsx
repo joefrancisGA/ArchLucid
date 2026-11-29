@@ -22,6 +22,7 @@ import { loadRunDetailPageModel } from "../reviews/[reviewId]/_sections/load-run
 import { RunDetailPageFetchErrorView } from "../reviews/[reviewId]/_sections/RunDetailPageFetchErrorView";
 import { RunDetailPageMalformedResponseView } from "../reviews/[reviewId]/_sections/RunDetailPageMalformedResponseView";
 import { RunDetailPageView } from "../reviews/[reviewId]/_sections/RunDetailPageView";
+import { OperationalDependencyCoveragePanel } from "@/components/infra-evidence/OperationalDependencyCoveragePanel";
 
 const runDetailShellClassName = cn(OPERATOR_LAYOUT.sectionStack, "px-1 py-2 sm:px-0");
 
@@ -157,5 +158,10 @@ export async function RunDetailPageRoute(props: RunDetailPageRouteProps): Promis
     return <RunDetailPageMalformedResponseView message={result.message} />;
   }
 
-  return <RunDetailPageView model={result.model} fromArchitectureCreation={fromArchitectureCreation} />;
+  return (
+    <>
+      <RunDetailPageView model={result.model} fromArchitectureCreation={fromArchitectureCreation} />
+      <OperationalDependencyCoveragePanel key={runId} source="architecture" sourceId={runId} />
+    </>
+  );
 }

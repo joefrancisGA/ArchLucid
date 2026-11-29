@@ -139,7 +139,7 @@ internal static class OperationalDependencyProjection
                 new OperationalDependencyEvidence(source, key, relation.RelationshipType, relation.ProvenanceKind, relation.InferenceSource)));
         }
 
-        return Build(scope, source, nodes, edges);
+        return Build(scope, source, nodes, edges, discovery: OperationalDependencyDiscovery.Read(snapshot));
     }
 
     internal static OperationalDependencyGraph AttachArchitectureDeclarations(
@@ -161,12 +161,12 @@ internal static class OperationalDependencyProjection
         HashSet<string> referenced = new(declared.SelectMany(edge => new[] { edge.DependentId, edge.DependencyId }), StringComparer.Ordinal);
         return Build(inventory.Scope, inventory.Snapshot,
             inventory.Nodes.Concat(architecture.Nodes.Where(node => referenced.Contains(node.Id))),
-            inventory.Edges.Concat(declared), architecture.Snapshot);
+            inventory.Edges.Concat(declared), architecture.Snapshot, inventory.Discovery);
     }
 
     private static OperationalDependencyGraph Build(OperationalDependencyScope scope, OperationalDependencySnapshot snapshot,
         IEnumerable<OperationalDependencyNode> nodes, IEnumerable<OperationalDependencyEdge> edges,
-        OperationalDependencySnapshot? architectureDeclaration = null)
+        OperationalDependencySnapshot? architectureDeclaration = null, OperationalDependencyDiscovery? discovery = null)
     {
         // Ambiguous duplicates must not silently manufacture criticality or a stronger kind. Multiple distinct
         // native evidence records are retained even when they describe the same endpoints.
@@ -186,7 +186,7 @@ internal static class OperationalDependencyProjection
             .ThenBy(edge => edge.Semantics.ActivationCondition, StringComparer.Ordinal)
             .ThenBy(edge => edge.Semantics.Alternative)
             .ThenBy(edge => edge.Semantics.AlternativeGroup, StringComparer.Ordinal);
-        return new OperationalDependencyGraph(scope, snapshot, orderedNodes, orderedEdges, architectureDeclaration);
+        return new OperationalDependencyGraph(scope, snapshot, orderedNodes, orderedEdges, architectureDeclaration, discovery);
     }
 
     private static OperationalDependencyNode ResolveNode(IGrouping<string, OperationalDependencyNode> group)

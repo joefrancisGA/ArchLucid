@@ -66,9 +66,10 @@ public sealed class OperationalDependencyGraph
     internal OperationalDependencyGraph(
         OperationalDependencyScope scope, OperationalDependencySnapshot snapshot,
         IEnumerable<OperationalDependencyNode> nodes, IEnumerable<OperationalDependencyEdge> edges,
-        OperationalDependencySnapshot? architectureDeclaration = null)
+        OperationalDependencySnapshot? architectureDeclaration = null, OperationalDependencyDiscovery? discovery = null)
     {
         Scope = scope;
+        Discovery = discovery;
         Snapshot = snapshot;
         Sources = architectureDeclaration is null
             ? Array.AsReadOnly(new[] { snapshot }) : Array.AsReadOnly(new[] { snapshot, architectureDeclaration });
@@ -82,6 +83,7 @@ public sealed class OperationalDependencyGraph
     public OperationalDependencyScope Scope { get; }
     public OperationalDependencySnapshot Snapshot { get; }
     public IReadOnlyList<OperationalDependencySnapshot> Sources { get; }
+    internal OperationalDependencyDiscovery? Discovery { get; }
     public IReadOnlyList<OperationalDependencyNode> Nodes { get; }
     public IReadOnlyList<OperationalDependencyEdge> Edges { get; }
 
