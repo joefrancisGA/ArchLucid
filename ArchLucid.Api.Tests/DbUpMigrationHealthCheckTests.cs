@@ -4,6 +4,7 @@ using ArchLucid.Persistence.Connections;
 
 using FluentAssertions;
 
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
 
@@ -30,6 +31,23 @@ public sealed class DbUpMigrationHealthCheckTests
         connectionFactory.Verify(
             factory => factory.CreateOpenConnectionAsync(It.IsAny<CancellationToken>()),
             Times.Never);
+    }
+
+    [Theory]
+    [InlineData("InMemory", HealthStatus.Healthy, "InMemory")]
+    [InlineData("Sql", HealthStatus.Unhealthy, "connection factory is unavailable")]
+    public async Task CheckHealthAsync_without_sql_factory_preserves_storage_profile(
+        string storageProvider, HealthStatus expectedStatus, string expectedDescription)
+    {
+        ServiceCollection services = new();
+        services.AddSingleton(Options.Create(new ArchLucidOptions { StorageProvider = storageProvider }));
+        using ServiceProvider provider = services.BuildServiceProvider();
+
+        DbUpMigrationHealthCheck check = ActivatorUtilities.CreateInstance<DbUpMigrationHealthCheck>(provider);
+        HealthCheckResult result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
+
+        result.Status.Should().Be(expectedStatus);
+        result.Description.Should().Contain(expectedDescription);
     }
 
     [Fact]

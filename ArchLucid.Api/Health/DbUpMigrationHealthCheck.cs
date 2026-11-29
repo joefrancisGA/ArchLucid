@@ -13,13 +13,10 @@ namespace ArchLucid.Api.Health;
 /// </summary>
 public sealed class DbUpMigrationHealthCheck(
     IOptions<ArchLucidOptions> archLucidOptions,
-    ISqlConnectionFactory connectionFactory) : IHealthCheck
+    ISqlConnectionFactory? connectionFactory = null) : IHealthCheck
 {
     private readonly IOptions<ArchLucidOptions> _archLucidOptions =
         archLucidOptions ?? throw new ArgumentNullException(nameof(archLucidOptions));
-
-    private readonly ISqlConnectionFactory _connectionFactory =
-        connectionFactory ?? throw new ArgumentNullException(nameof(connectionFactory));
 
     public async Task<HealthCheckResult> CheckHealthAsync(
         HealthCheckContext context,
@@ -31,10 +28,13 @@ public sealed class DbUpMigrationHealthCheck(
                 "DbUp migration status skipped: storage is InMemory (no SQL persistence).");
 
 
+        if (connectionFactory is null)
+            return HealthCheckResult.Unhealthy("DbUp migration status probe failed: the SQL connection factory is unavailable.");
+
         try
         {
             await using SqlConnection connection =
-                await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+                await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
             (bool tableMissing, IReadOnlyList<string> appliedScriptNames) =
                 await ReadAppliedScriptNamesAsync(connection, cancellationToken);
