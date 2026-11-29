@@ -7,6 +7,9 @@ Fails dishonest stubs that:
 - Publish measured manual/diagram/GRC kill rates without M-20 labeling.
 - Claim the 15-minute bake-off protocol is complete cohort proof without package-spine language.
 
+Also enforces the TB-1366 / M-243 competitive-claim boundary in the
+canonical talk track and its /why and /faq copy sources.
+
 Contract: docs/library/BAKEOFF_15MIN_LOSER_SEQUENCE.md (TB-1456).
 """
 
@@ -38,6 +41,50 @@ DOCS_TO_SCAN: tuple[Path, ...] = (
     Path("fixtures/bakeoff/session-template/session-notes.template.md"),
     Path("fixtures/bakeoff/frontier-ai-scoreboard.template.md"),
 )
+
+M243_DOCS_TO_SCAN: tuple[Path, ...] = (
+    Path("docs/go-to-market/BUYER_SECURITY_PROCUREMENT_PACKET.md"),
+    Path("docs/go-to-market/DIFFERENTIATION_PROOF_PACKET.md"),
+    Path("docs/go-to-market/WHY_NOT_CHATGPT_COPILOT_2MIN_LIVE_ANCHORS_PA_ONE_PAGER.md"),
+    Path("docs/library/PUBLIC_CLAIM_BOUNDARY_GUIDE.md"),
+)
+M243_UI_TO_SCAN: tuple[Path, ...] = (
+    Path("archlucid-ui/src/app/(marketing)/why/WhyArchlucidMarketingView.tsx"),
+    Path("archlucid-ui/src/app/(marketing)/faq/page.tsx"),
+    Path("archlucid-ui/src/lib/marketing-generic-ai-contrast.ts"),
+    Path("archlucid-ui/src/lib/marketing/marketing-faq-page-copy.ts"),
+    Path("archlucid-ui/src/lib/why-market-landscape-comparison.ts"),
+)
+
+_COMPETITOR = r"(?:ChatGPT|(?:GitHub\s+|Microsoft\s+(?:365\s+)?)?Copilot|Claude|GPT|frontier(?:\s+AI)?)"
+_M243_CLAIMS: tuple[re.Pattern[str], ...] = (
+    re.compile(rf"\b(?:beats?|outperforms?)[-\s]+{_COMPETITOR}\b", re.IGNORECASE),
+    re.compile(
+        rf"\b(?:faster|smarter|more\s+novel)\s+(?:/\s*(?:faster|smarter|cheaper)\s+)*"
+        rf"than\s+{_COMPETITOR}\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(?:(?:TCO|total\s+cost\s+of\s+ownership)\s+(?:is\s+)?(?:cheaper|lower)"
+        r"|cheaper(?:\s+TCO)?|lower\s+(?:TCO|total\s+cost\s+of\s+ownership|cost[-\s]+per[-\s]+query))"
+        rf"\s+than\s+{_COMPETITOR}\b",
+        re.IGNORECASE,
+    ),
+)
+_M243_NEGATION = re.compile(
+    r"\b(?:(?:do\s+not|did\s+not|don['’]t|must\s+not|never)\s+"
+    r"(?:claim|promise|publish|say|sell)\b|not\s+a\s+claim\s+that\b|"
+    r"defer\b|confirm\s+no\b|do not:)",
+    re.IGNORECASE,
+)
+_M243_CLAUSE_BREAK = re.compile(
+    r"[.!?;]|\bbut\b|(?:,|\band\b)\s+(?=(?:archlucid|we|our product)\b)"
+)
+_M243_TABLE_SEPARATOR = re.compile(r"\|(?:\s*:?-+:?\s*\|)+")
+_M243_FORBIDDEN_COLUMN = re.compile(
+    r"(?:do not say|do not promise|forbidden(?: claim| phrasing)?)", re.IGNORECASE,
+)
+
 
 REQUIRED_CONTRACT_MARKERS: tuple[str, ...] = (
     "**Done**",
@@ -350,6 +397,54 @@ def scan_doc_claims(root: Path, rel: Path) -> list[str]:
     return violations
 
 
+def scan_m243_claims(root: Path, rel: Path) -> list[str]:
+    """Scan the enumerated copy sources, without the bake-off guard's broad caveats."""
+    path = root / rel
+    if not path.is_file():
+        return [f"{rel.as_posix()}: missing TB-1366 / M-243 scan target"]
+
+    violations: list[str] = []
+    forbidden_columns: set[int] = set()
+    lines = path.read_text(encoding="utf-8").splitlines()
+    for number, raw_line in enumerate(lines, 1):
+        line = _normalize_line(raw_line.strip())
+        is_table_row = rel.suffix == ".md" and line.startswith("|") and line.endswith("|")
+        cells = [cell.strip() for cell in re.split(r"(?<!\\)\|", line[1:-1])] if is_table_row else [line]
+        if not is_table_row:
+            forbidden_columns.clear()
+        elif _M243_TABLE_SEPARATOR.fullmatch(line):
+            continue
+        elif number < len(lines) and _M243_TABLE_SEPARATOR.fullmatch(lines[number].strip()):
+            forbidden_columns = {i for i, cell in enumerate(cells) if _M243_FORBIDDEN_COLUMN.fullmatch(cell)}
+
+        for i, cell in enumerate(cells):
+            if i in forbidden_columns:
+                continue
+            # A warning must be in the same clause as the match. Another table cell,
+            # an earlier sentence, or an M-42 citation alone is not an exception.
+            for clause in _M243_CLAUSE_BREAK.split(cell):
+                negation = _M243_NEGATION.search(clause)
+                matches = {
+                    match.span()
+                    for pattern in _M243_CLAIMS
+                    for match in pattern.finditer(clause)
+                }
+                for start, end in sorted(matches):
+                    if negation and negation.end() <= start:
+                        continue
+                    if (
+                        re.search(r'\btreat pre-m-42\s+["“]$', clause[:start])
+                        and re.fullmatch(r'["”] copy as a review finding\s*', clause[end:])
+                    ):
+                        continue
+                    violations.append(
+                        f"{rel.as_posix()}:{number}: TB-1366 / M-243: unsupported competitive "
+                        f"claim `{clause[start:end]}`. Use governed-package, evidence and "
+                        "audit differentiation; see PUBLIC_CLAIM_BOUNDARY_GUIDE.md."
+                    )
+    return violations
+
+
 def bakeoff_15min_honesty_violations(root: Path) -> list[str]:
     violations: list[str] = []
     violations.extend(contract_violations(root))
@@ -357,6 +452,9 @@ def bakeoff_15min_honesty_violations(root: Path) -> list[str]:
 
     for rel in DOCS_TO_SCAN:
         violations.extend(scan_doc_claims(root, rel))
+
+    for rel in (*M243_DOCS_TO_SCAN, *M243_UI_TO_SCAN):
+        violations.extend(scan_m243_claims(root, rel))
 
     return violations
 

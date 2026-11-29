@@ -1979,7 +1979,7 @@ Former standalone body: `docs/go-to-market/WHY_NOT_CHATGPT_COPILOT_2MIN_LIVE_ANC
 
 **Audience:** Principal architects, SE facilitators, and buyers asking “why not ChatGPT / Copilot?”
 
-**Decision:** Seats draft; ArchLucid proves. Differentiation is the finalized package, evidence refs, audit trail, optional governance gate, sponsor export, and labeled ROI — not universal speed/novelty/TCO superiority or a pre-**M-42** “beats ChatGPT” claim.
+**Decision:** Seats draft; ArchLucid proves. Differentiation is the finalized package, evidence refs, audit trail, optional governance gate, sponsor export, and labeled ROI — not universal speed/novelty/TCO superiority. Do not publish “beats ChatGPT” before **M-42**.
 
 ### 2-minute talk-track (buyer-safe)
 
@@ -2891,7 +2891,7 @@ Former standalone body: `docs/go-to-market/BAKEOFF_15MIN_LOSER_SEQUENCE_PA_ONE_P
 
 ### Claim boundary
 
-Do not stage EA/LeanIX as a 15-minute bake-off loser, claim smarter/cheaper than ChatGPT/Copilot or publish beats-ChatGPT before **M-42**, or claim measured manual/diagram/GRC kill rates without **M-20**. Say manual ARB packaging loses first; generic LLM loses on packaging/audit only; EA is complement/SoR.
+Do not stage EA/LeanIX as a 15-minute bake-off loser. Do not claim smarter/cheaper than ChatGPT/Copilot or publish beats-ChatGPT before **M-42**. Do not claim measured manual/diagram/GRC kill rates without **M-20**. Say manual ARB packaging loses first; generic LLM loses on packaging/audit only; EA is complement/SoR.
 
 ### Residuals (honest)
 
@@ -2940,7 +2940,7 @@ Former standalone body: `docs/go-to-market/WEEKLY_BUYER_CLAIM_DRIFT_PA_ONE_PAGER
 | H4 | “Honest bakeoffs” as completed cohort | **HOLD** until scoreboard | **M-40** / **M-42** |
 | H5 | Contoso “live” positioning | **REWRITE** universe + mode | **TB-1028** |
 | H6 | Self-serve checkout theater | **REWRITE** if implied | **M-200** |
-| H7 | EA lost bake-off / beats ChatGPT | **REWRITE** / forbid | **M-261** |
+| H7 | EA lost bake-off / Do not publish “beats ChatGPT” | **REWRITE** / forbid | **M-261** |
 
 ### PA review
 
@@ -3702,9 +3702,9 @@ Former standalone body: `docs/go-to-market/COMPETITIVE_DEAL_LOSS_CLOSING_EVIDENC
 ### What not to demo first
 
 - Visio/Miro bakeoff as the open.
-- “Beats ChatGPT” before **M-42** synthesis.
+- Do not publish “beats ChatGPT” before **M-42** synthesis.
 - Measured win/loss % among manual/diagram/GRC before **M-20**.
-- TCO cheaper than Copilot/frontier seats.
+- Do not claim TCO cheaper than Copilot/frontier seats.
 
 ### Claim boundary
 

@@ -34,6 +34,11 @@ class DetectBuyerSurfaceChangesTests(unittest.TestCase):
         self.assertTrue(DETECT.path_matches_buyer_surface("archlucid-ui/src/app/(marketing)/pricing/page.tsx"))
         self.assertFalse(DETECT.path_matches_buyer_surface("ArchLucid.Api/Controllers/HealthController.cs"))
 
+    def test_m243_scan_targets_activate_strict_buyer_checks(self) -> None:
+        for path in (*DETECT.M243_DOCS_TO_SCAN, *DETECT.M243_UI_TO_SCAN):
+            with self.subTest(path=path):
+                self.assertTrue(DETECT.path_matches_buyer_surface(path.as_posix()))
+
     def test_detect_changed_surfaces_from_explicit_paths(self) -> None:
         payload = {
             "buyerSurfaceChanged": True,
