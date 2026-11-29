@@ -4,6 +4,8 @@ import { useCallback, useMemo, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { SecurityEvidencePathInspectPanel } from "@/components/security/SecurityEvidencePathInspectPanel";
+import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
+import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { RemediationFactoryRankedPathAskHandoff } from "@/components/remediation-factory/RemediationFactoryRankedPathAskHandoff";
 import {
   RESOURCE_HUB_SECURITY_EVIDENCE_PATH_ID_PARAM,

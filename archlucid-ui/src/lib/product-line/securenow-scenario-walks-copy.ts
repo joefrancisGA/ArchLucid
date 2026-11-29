@@ -7,7 +7,7 @@ import {
 export const SECURENOW_SCENARIO_WALKS_HEADING = "Fixture walks" as const;
 
 export const SECURENOW_SCENARIO_WALKS_LEAD =
-  "Seven fixture walks. Not customer evidence. SecureNow beta remains NO_GO." as const;
+  "Eight fixture walks. Not customer evidence. SecureNow beta remains NO_GO." as const;
 
 export const SECURENOW_SCENARIO_WALKS_GUARDRAIL =
   "A fixture walkthrough is not a customer outcome and not a starter proof pack." as const;
@@ -76,5 +76,13 @@ export const SECURENOW_SCENARIO_WALKS: readonly SecureNowScenarioWalk[] = [
     honestLabel: SECURENOW_SAMPLE_FIXTURE_LINE,
     operatorHandoffHref: SECURENOW_SAMPLE_THIRD_FIXTURE_SPONSOR_HREF,
     operatorHandoffLabel: SECURENOW_SAMPLE_THIRD_FIXTURE_SPONSOR_LABEL,
+  },
+  {
+    id: "fixture-path-04",
+    buyerJob:
+      "Walk a fourth synthetic path (fixture-path-04) for managed identity to SQL access — three-hop blast radius, still not customer evidence.",
+    honestLabel: SECURENOW_SAMPLE_FIXTURE_LINE,
+    operatorHandoffHref: "/security/remediation-factory?pathId=fixture-path-04",
+    operatorHandoffLabel: "Open fixture-path-04 in product",
   },
 ] as const;
