@@ -24,13 +24,14 @@ public sealed class ConsultingDocxExportProfileSelector(
         ArgumentNullException.ThrowIfNull(recommendationRequest);
         if (!string.IsNullOrWhiteSpace(templateProfile))
         {
-            ConsultingDocxTemplateProfileCatalog catalog = profileResolver.GetCatalog();
+            string requestedProfile = templateProfile.Trim();
+            ConsultingDocxTemplateProfileCatalog catalog = _profileResolver.GetCatalog();
             ConsultingDocxTemplateProfileInfo? summary =
-                catalog.Profiles.FirstOrDefault(x => string.Equals(x.ProfileName, templateProfile, StringComparison.OrdinalIgnoreCase));
+                catalog.Profiles.FirstOrDefault(x => string.Equals(x.ProfileName, requestedProfile, StringComparison.OrdinalIgnoreCase));
             return new ResolvedConsultingDocxExportProfile
             {
-                SelectedProfileName = summary?.ProfileName ?? templateProfile.Trim(),
-                SelectedProfileDisplayName = summary?.ProfileDisplayName ?? templateProfile.Trim(),
+                SelectedProfileName = summary?.ProfileName ?? requestedProfile,
+                SelectedProfileDisplayName = summary?.ProfileDisplayName ?? requestedProfile,
                 WasAutoSelected = false,
                 ResolutionReason = "Template profile was explicitly specified by the caller."
             };
