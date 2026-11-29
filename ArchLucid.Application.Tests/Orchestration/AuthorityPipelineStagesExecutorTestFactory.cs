@@ -163,11 +163,12 @@ internal static class AuthorityPipelineStagesExecutorTestFactory
 
         Mock<IDecisionEngine> decision = new();
         decision
-            .Setup(d => d.DecideAsync(
+            .Setup(d => d.DecideWithIntakeTrailAsync(
                 It.IsAny<Guid>(),
                 It.IsAny<Guid>(),
                 It.IsAny<GraphSnapshot>(),
                 It.IsAny<FindingsSnapshot>(),
+                It.IsAny<ArchLucid.Contracts.Architecture.TransparencyTrail?>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync((manifest, trace));
 
@@ -350,7 +351,8 @@ internal static class AuthorityPipelineStagesExecutorTestFactory
                 CreatePassThroughClosedLoopScoreSync(),
                 SealedManifestHashTestSupport.CreateManifestHashService(),
                 apPipeline.Object,
-                NullLogger<AuthorityPipelineDecisioningStage>.Instance),
+                NullLogger<AuthorityPipelineDecisioningStage>.Instance,
+                ArchLucid.Decisioning.Feasibility.NullDecisionIntakeTrailProvider.Instance),
             new AuthorityPipelineArtifactsStage(
                 ledgerRepo.Object,
                 synth.Object,

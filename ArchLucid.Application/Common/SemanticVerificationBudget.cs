@@ -5,7 +5,7 @@ namespace ArchLucid.Application.Common;
 
 /// <summary>Reserves bounded semantic-review capacity across concurrent findings in the same gateway scope.</summary>
 internal sealed class SemanticVerificationBudget(
-    ArchitectureIntelligencePipelineOptions options, ILlmCostEstimator? estimator)
+    SemanticVerificationLimits limits, ILlmCostEstimator? estimator)
 {
     private const int PromptProtocolTokenAllowance = 512;
     private readonly object _gate = new();
@@ -21,8 +21,8 @@ internal sealed class SemanticVerificationBudget(
             throw new SemanticVerificationDeferredException("The cited prompt exceeded its semantic verification token limit.");
 
         int reserveTokens = (int)inputTokens + outputTokens;
-        int tokenAllowance = options.SemanticVerificationTokenAllowance;
-        decimal usdAllowance = options.SemanticVerificationEstimatedUsdAllowance;
+        int tokenAllowance = limits.TokenAllowance;
+        decimal usdAllowance = limits.EstimatedUsdAllowance;
         // Reserve half the shared capacity for High and Critical findings.
         if (!material)
         {
@@ -30,7 +30,7 @@ internal sealed class SemanticVerificationBudget(
             usdAllowance /= 2;
         }
 
-        TimeSpan timeout = options.SemanticVerificationCallTimeout;
+        TimeSpan timeout = limits.CallTimeout;
         if (timeout <= TimeSpan.Zero || timeout > TimeSpan.FromMinutes(1))
             throw new SemanticVerificationDeferredException("The semantic verification deadline is unavailable.");
         if (!material)

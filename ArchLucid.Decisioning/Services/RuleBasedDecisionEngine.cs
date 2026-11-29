@@ -45,11 +45,31 @@ public class RuleBasedDecisionEngine(
         intakeTrailProvider ?? throw new ArgumentNullException(nameof(intakeTrailProvider));
 
     /// <inheritdoc />
-    public async Task<(ManifestDocument Manifest, DecisionTraceDto Trace)> DecideAsync(
+    public Task<(ManifestDocument Manifest, DecisionTraceDto Trace)> DecideAsync(
         Guid runId,
         Guid contextSnapshotId,
         GraphSnapshot graphSnapshot,
         FindingsSnapshot findingsSnapshot,
+        CancellationToken ct) =>
+        DecideCoreAsync(runId, contextSnapshotId, graphSnapshot, findingsSnapshot,
+            token => _intakeTrailProvider.TryGetTransparencyTrailAsync(runId, token), ct);
+
+    /// <inheritdoc />
+    public Task<(ManifestDocument Manifest, DecisionTraceDto Trace)> DecideWithIntakeTrailAsync(
+        Guid runId,
+        Guid contextSnapshotId,
+        GraphSnapshot graphSnapshot,
+        FindingsSnapshot findingsSnapshot,
+        TransparencyTrail? intakeTrail,
+        CancellationToken ct) =>
+        DecideCoreAsync(runId, contextSnapshotId, graphSnapshot, findingsSnapshot, _ => Task.FromResult(intakeTrail), ct);
+
+    private async Task<(ManifestDocument Manifest, DecisionTraceDto Trace)> DecideCoreAsync(
+        Guid runId,
+        Guid contextSnapshotId,
+        GraphSnapshot graphSnapshot,
+        FindingsSnapshot findingsSnapshot,
+        Func<CancellationToken, Task<TransparencyTrail?>> loadIntakeTrail,
         CancellationToken ct)
     {
         DecisionRuleSet ruleSet = await ruleProvider.GetRuleSetAsync(ct);
@@ -144,7 +164,7 @@ public class RuleBasedDecisionEngine(
             ruleSet);
 
         TransparencyTrail? intakeTrail =
-            await _intakeTrailProvider.TryGetTransparencyTrailAsync(runId, ct);
+            await loadIntakeTrail(ct);
         manifest.FeasibilityVerdict = _feasibilityVerdictComposer.Compose(
             manifest,
             intakeTrail,

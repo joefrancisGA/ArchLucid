@@ -1,4 +1,4 @@
-using ArchLucid.Application.ArchitectureIntelligence;
+using ArchLucid.Application.Common;
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Core;
@@ -12,7 +12,6 @@ using ArchLucid.Persistence.InfraEvidence;
 using FluentAssertions;
 
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 
 using Moq;
@@ -186,10 +185,10 @@ public sealed class SecurityEvidencePathExplanationServiceTests
         paths.StoredHops.Add(CreateHop(pathId, 1, "evidence-1"));
 
         Mock<IAgentCompletionClient> llm = new(MockBehavior.Strict);
-        ArchitectureIntelligencePipelineOptions options = new()
+        SemanticVerificationLimits limits = SemanticVerificationLimits.Default with
         {
-            SemanticVerificationTokenAllowance = limit == "tokens" ? 0 : 16_384,
-            SemanticVerificationEstimatedUsdAllowance = limit == "cost" ? 0m : 0.25m,
+            TokenAllowance = limit == "tokens" ? 0 : 16_384,
+            EstimatedUsdAllowance = limit == "cost" ? 0m : 0.25m,
         };
         FakeTimeProvider clock = new();
         TaskCompletionSource<string> lateReply = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -208,7 +207,7 @@ public sealed class SecurityEvidencePathExplanationServiceTests
 
         CapturingExplanationRepository persisted = new();
         var service = CreateSut(paths, persisted, llm.Object, CreatePassthroughRedactor(),
-            verificationOptions: options, timeProvider: clock);
+            verificationLimits: limits, timeProvider: clock);
         var pending = service.TryBuildExplanationAsync(CreateScope(), pathId, useSimulator: false, allowInsufficientEvidence: false);
         if (limit == "deadline")
             clock.Advance(TimeSpan.FromSeconds(11));
@@ -704,7 +703,7 @@ public sealed class SecurityEvidencePathExplanationServiceTests
         IPromptRedactor promptRedactor,
         ISecurityEvidenceCutPointRepository? cutPointRepository = null,
         IAzureInventorySnapshotRepository? snapshots = null,
-        ArchitectureIntelligencePipelineOptions? verificationOptions = null,
+        SemanticVerificationLimits? verificationLimits = null,
         TimeProvider? timeProvider = null,
         IIndependentProviderQualityObserver? qualityObserver = null) =>
         new(
@@ -716,7 +715,7 @@ public sealed class SecurityEvidencePathExplanationServiceTests
             NullLogger<SecurityEvidencePathExplanationService>.Instance,
             snapshotRepository: snapshots,
             timeProvider: timeProvider,
-            verificationOptions: Options.Create(verificationOptions ?? new()),
+            verificationLimits: verificationLimits,
             costEstimator: Mock.Of<ILlmCostEstimator>(value =>
                 value.EstimateUsd(It.IsAny<int>(), It.IsAny<int>(), 0, null, null) == 0.01m),
             qualityObserver: qualityObserver);

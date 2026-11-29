@@ -360,13 +360,15 @@ public sealed class AuthorityPipelineStagesExecutorTests
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*failed for all engines*");
 
         decision.Verify(
-            d => d.DecideAsync(
+            d => d.DecideWithIntakeTrailAsync(
                 It.IsAny<Guid>(),
                 It.IsAny<Guid>(),
                 It.IsAny<GraphSnapshot>(),
                 It.IsAny<FindingsSnapshot>(),
+                It.IsAny<ArchLucid.Contracts.Architecture.TransparencyTrail?>(),
                 It.IsAny<CancellationToken>()),
             Times.Never);
+        decision.VerifyNoOtherCalls();
     }
 
     [SkippableFact]
@@ -411,13 +413,15 @@ public sealed class AuthorityPipelineStagesExecutorTests
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*only partially complete*");
 
         decision.Verify(
-            d => d.DecideAsync(
+            d => d.DecideWithIntakeTrailAsync(
                 It.IsAny<Guid>(),
                 It.IsAny<Guid>(),
                 It.IsAny<GraphSnapshot>(),
                 It.IsAny<FindingsSnapshot>(),
+                It.IsAny<ArchLucid.Contracts.Architecture.TransparencyTrail?>(),
                 It.IsAny<CancellationToken>()),
             Times.Never);
+        decision.VerifyNoOtherCalls();
     }
 
     [SkippableFact]
@@ -460,13 +464,15 @@ public sealed class AuthorityPipelineStagesExecutorTests
         await sut.ExecuteAfterRunPersistedAsync(ctx, CancellationToken.None);
 
         decision.Verify(
-            d => d.DecideAsync(
+            d => d.DecideWithIntakeTrailAsync(
                 It.IsAny<Guid>(),
                 It.IsAny<Guid>(),
                 It.IsAny<GraphSnapshot>(),
                 It.IsAny<FindingsSnapshot>(),
+                It.IsAny<ArchLucid.Contracts.Architecture.TransparencyTrail?>(),
                 It.IsAny<CancellationToken>()),
             Times.Once);
+        decision.VerifyNoOtherCalls();
     }
 
     [SkippableFact]
@@ -501,13 +507,15 @@ public sealed class AuthorityPipelineStagesExecutorTests
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*only partially complete*");
 
         decision.Verify(
-            d => d.DecideAsync(
+            d => d.DecideWithIntakeTrailAsync(
                 It.IsAny<Guid>(),
                 It.IsAny<Guid>(),
                 It.IsAny<GraphSnapshot>(),
                 It.IsAny<FindingsSnapshot>(),
+                It.IsAny<ArchLucid.Contracts.Architecture.TransparencyTrail?>(),
                 It.IsAny<CancellationToken>()),
             Times.Never);
+        decision.VerifyNoOtherCalls();
     }
 
     [SkippableFact]

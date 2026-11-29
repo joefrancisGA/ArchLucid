@@ -1,3 +1,5 @@
+using ArchLucid.Application.Common;
+
 namespace ArchLucid.Application.ArchitectureIntelligence;
 
 /// <summary>
@@ -8,13 +10,18 @@ public sealed class ArchitectureIntelligencePipelineOptions
     public const string SectionPath = "ArchitectureIntelligence";
 
     /// <summary>Aggregate allowance reserved by semantic verification in one service scope.</summary>
-    public int SemanticVerificationTokenAllowance { get; set; } = 16_384;
+    public int SemanticVerificationTokenAllowance { get; set; } = SemanticVerificationLimits.Default.TokenAllowance;
 
     /// <summary>Aggregate estimated USD allowance for semantic verification in one service scope.</summary>
-    public decimal SemanticVerificationEstimatedUsdAllowance { get; set; } = 0.25m;
+    public decimal SemanticVerificationEstimatedUsdAllowance { get; set; } = SemanticVerificationLimits.Default.EstimatedUsdAllowance;
 
     /// <summary>Maximum elapsed time for each material semantic review call.</summary>
-    public TimeSpan SemanticVerificationCallTimeout { get; set; } = TimeSpan.FromSeconds(10);
+    public TimeSpan SemanticVerificationCallTimeout { get; set; } = SemanticVerificationLimits.Default.CallTimeout;
+
+    public SemanticVerificationLimits GetSemanticVerificationLimits() => new(
+        SemanticVerificationTokenAllowance,
+        SemanticVerificationEstimatedUsdAllowance,
+        SemanticVerificationCallTimeout);
 
     /// <summary>
     ///     When enabled, golden-cohort runs receive a closed-loop strengthening pass before artifact synthesis.

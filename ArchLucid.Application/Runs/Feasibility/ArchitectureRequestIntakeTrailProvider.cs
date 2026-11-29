@@ -29,7 +29,21 @@ public sealed class ArchitectureRequestIntakeTrailProvider(
         ScopeContext scope = _scopeContextProvider.GetCurrentScope();
         RunRecord? run = await _runRepository.GetByIdAsync(scope, runId, cancellationToken);
 
-        if (run is null || string.IsNullOrWhiteSpace(run.ArchitectureRequestId))
+        return run is null
+            ? null
+            : await TryGetTransparencyTrailForLoadedRunAsync(scope, run, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<TransparencyTrail?> TryGetTransparencyTrailForLoadedRunAsync(
+        ScopeContext scope, RunRecord run, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(run);
+
+        if (scope.TenantId == Guid.Empty || run.TenantId != scope.TenantId ||
+            run.WorkspaceId != scope.WorkspaceId || run.ScopeProjectId != scope.ProjectId ||
+            run.ArchivedUtc.HasValue || string.IsNullOrWhiteSpace(run.ArchitectureRequestId))
             return null;
 
         ArchitectureRequest? request =

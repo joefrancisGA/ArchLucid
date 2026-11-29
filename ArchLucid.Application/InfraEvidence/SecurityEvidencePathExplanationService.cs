@@ -1,4 +1,3 @@
-using ArchLucid.Application;
 using ArchLucid.Application.Common;
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Contracts.InfraEvidence;
@@ -11,7 +10,6 @@ using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
 
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 namespace ArchLucid.Application.InfraEvidence;
 
@@ -25,14 +23,14 @@ public sealed class SecurityEvidencePathExplanationService(
     ISecurityEvidencePathRankRepository? rankRepository = null,
     IAzureInventorySnapshotRepository? snapshotRepository = null,
     TimeProvider? timeProvider = null,
-    IOptions<ArchitectureIntelligencePipelineOptions>? verificationOptions = null,
+    SemanticVerificationLimits? verificationLimits = null,
     ILlmCostEstimator? costEstimator = null,
     IIndependentProviderQualityObserver? qualityObserver = null) : ISecurityEvidencePathExplanationService
 {
     public const int PathExplanationMaxOutputTokens = 800;
 
     private readonly SemanticVerificationBudget _verificationBudget = new(
-        verificationOptions?.Value ?? new(), costEstimator);
+        verificationLimits ?? SemanticVerificationLimits.Default, costEstimator);
 
     private const string ExplanationSystemPrompt =
         "You are an enterprise cloud security architect summarizing a cited SecureNow architect path. "

@@ -1,6 +1,5 @@
-using ArchLucid.Application.Common;
-
 using System.Text.Json;
+using ArchLucid.Application.Common;
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Llm;
@@ -24,7 +23,8 @@ public sealed class ArchitectureIntelligenceLlmGateway : IArchitectureIntelligen
         ArgumentNullException.ThrowIfNull(serviceProvider);
         _completionClient = serviceProvider.GetService<IAgentCompletionClient>();
         _verificationBudget = new(
-            serviceProvider.GetService<IOptions<ArchitectureIntelligencePipelineOptions>>()?.Value ?? new(),
+            serviceProvider.GetService<IOptions<ArchitectureIntelligencePipelineOptions>>()?.Value.GetSemanticVerificationLimits()
+                ?? SemanticVerificationLimits.Default,
             serviceProvider.GetService<ILlmCostEstimator>());
         _clock = serviceProvider.GetService<TimeProvider>() ?? TimeProvider.System;
     }

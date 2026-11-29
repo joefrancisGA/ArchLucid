@@ -1,4 +1,6 @@
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.ArchitectureIntelligence;
+using ArchLucid.Application.Common;
 using ArchLucid.Application.Graphviz;
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Application.InfraEvidence.Mermaid;
@@ -27,6 +29,7 @@ using ArchLucid.Persistence.InfraEvidence;
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace ArchLucid.Host.Composition.Startup.Modules;
 
@@ -84,6 +87,9 @@ public static class InfraEvidenceCompositionModule
         services.AddScoped<ISecurityEvidencePathInspectorQueryService, SecurityEvidencePathInspectorQueryService>();
         services.AddScoped<ISecurityEvidencePathRankQueryService, SecurityEvidencePathRankQueryService>();
         services.AddScoped<ISecurityEvidencePathReportQueryService, SecurityEvidencePathReportQueryService>();
+        services.AddScoped<SemanticVerificationLimits>(provider =>
+            provider.GetService<IOptions<ArchitectureIntelligencePipelineOptions>>()?.Value.GetSemanticVerificationLimits()
+                ?? SemanticVerificationLimits.Default);
         services.AddScoped<ISecurityEvidencePathExplanationService, SecurityEvidencePathExplanationService>();
         services.AddScoped<ISecureNowPilotPathDispositionService, SecureNowPilotPathDispositionService>();
         services.AddScoped<ISecureNowInvestigationEffortInputService, SecureNowInvestigationEffortInputService>();

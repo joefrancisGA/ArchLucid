@@ -1,4 +1,6 @@
 using ArchLucid.Contracts.Architecture;
+using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.Models;
 
 namespace ArchLucid.Decisioning.Feasibility;
 
@@ -13,4 +15,8 @@ public interface IDecisionIntakeTrailProvider
     ///     when the run did not carry intake provenance.
     /// </summary>
     Task<TransparencyTrail?> TryGetTransparencyTrailAsync(Guid runId, CancellationToken cancellationToken);
+
+    /// <summary>Uses a known scoped run header without reloading it from a different connection.</summary>
+    Task<TransparencyTrail?> TryGetTransparencyTrailForLoadedRunAsync(
+        ScopeContext scope, RunRecord run, CancellationToken cancellationToken);
 }
