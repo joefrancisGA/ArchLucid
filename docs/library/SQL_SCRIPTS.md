@@ -225,6 +225,7 @@ sequenceDiagram
 | **439_AnalysisStageRecovery.sql** | Adds tenant-scoped fenced stage checkpoints and SecureNow recovery jobs. Rollback: **`Rollback/R439_AnalysisStageRecovery.sql`**. |
 | **440_AnalysisStageRecoveryHistory.sql** | Adds append-only superseded stage checkpoints. Rollback: **`Rollback/R440_AnalysisStageRecoveryHistory.sql`**. |
 | **441_AnalysisStageCoverageReason.sql** | Adds nullable sanitized coverage reasons to current and historical checkpoints and restricts the current value to failed stages. Rollback: **`Rollback/R441_AnalysisStageCoverageReason.sql`**. |
+| **443_AuthorityFindingsReviewDrafts.sql** | Adds an append-only project-scoped draft used by the opt-in Authority pre-seal review. It does not change authoritative findings uniqueness or permit updates to sealed evidence. Rollback refuses to remove retained drafts. |
 
 ### 4.3 Adding a new migration `0NN_…`
 

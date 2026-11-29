@@ -22,9 +22,9 @@ public sealed partial class FindingMergeConflictResolutionService(
     IRunRepository runRepository,
     IFindingsSnapshotRepository findingsSnapshotRepository) : IFindingMergeConflictResolutionService
 {
-    private const string ConflictFindingType = "FindingMergeConflict";
+    private const string ConflictFindingType = FindingMergeReviewEvidence.ConflictType;
     private const string ResolvedConflictFindingType = "FindingMergeConflictResolved";
-    private const string ConflictEngineType = "finding-merge-conflict";
+    private const string ConflictEngineType = FindingMergeReviewEvidence.ConflictEngine;
     private const string ResolutionActionPropertyKey = "findingMerge.resolutionAction";
     private static readonly Regex MemberFindingIdsRegex = MemberFindingIdsPattern();
 
@@ -37,6 +37,9 @@ public sealed partial class FindingMergeConflictResolutionService(
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentException.ThrowIfNullOrWhiteSpace(conflictFindingId);
+
+        if (!Enum.IsDefined(action))
+            throw new ArgumentOutOfRangeException(nameof(action));
 
         RunRecord? run = await runRepository.GetByIdAsync(scope, runId, cancellationToken).ConfigureAwait(false);
 
@@ -58,14 +61,20 @@ public sealed partial class FindingMergeConflictResolutionService(
             return FindingMergeConflictResolveResult.NotFound;
 
         if (string.Equals(existingConflictRow.FindingType, ResolvedConflictFindingType, StringComparison.Ordinal))
+        {
+            if (existingConflictRow.Properties.TryGetValue(ResolutionActionPropertyKey, out string? resolution) &&
+                resolution != action.ToString())
+                throw new ConflictException("This finding merge conflict was already resolved with a different action.");
+
             return FindingMergeConflictResolveResult.AlreadyResolved;
+        }
 
         if (!string.Equals(existingConflictRow.FindingType, ConflictFindingType, StringComparison.Ordinal))
             return FindingMergeConflictResolveResult.NotFound;
 
         Finding conflictFinding = existingConflictRow;
 
-        List<string> memberFindingIds = ExtractMemberFindingIds(conflictFinding);
+        List<string> memberFindingIds = ExtractMemberFindingIds(conflictFinding.Rationale);
 
         if (memberFindingIds.Count == 0)
             return FindingMergeConflictResolveResult.NotFound;
@@ -74,36 +83,29 @@ public sealed partial class FindingMergeConflictResolutionService(
             .Where(finding => memberFindingIds.Contains(finding.FindingId ?? string.Empty, StringComparer.OrdinalIgnoreCase))
             .ToList();
 
-        if (members.Count == 0)
-            return FindingMergeConflictResolveResult.NotFound;
+        bool allAvailable = members.Select(item => item.FindingId).ToHashSet(StringComparer.OrdinalIgnoreCase)
+            .SetEquals(memberFindingIds);
+        conflictFinding.Properties.TryGetValue(FindingMergeReviewEvidence.PrimaryIdPropertyKey, out string? primaryId);
+        Finding? primary = primaryId is not null
+            ? members.SingleOrDefault(member => member.FindingId == primaryId)
+            : allAvailable ? members.OrderBy(member => member.EngineType, StringComparer.Ordinal)
+                .ThenBy(member => member.FindingId, StringComparer.Ordinal).FirstOrDefault() : null;
 
-        Finding primary = members
-            .OrderBy(static finding => finding.EngineType ?? string.Empty, StringComparer.Ordinal)
-            .ThenBy(static finding => finding.FindingId ?? string.Empty, StringComparer.Ordinal)
-            .First();
+        if (primary is null || (!allAvailable && action != FindingMergeConflictResolutionAction.AcceptPrimary))
+            throw new ConflictException("The original finding candidates needed for this resolution are unavailable.");
 
-        HashSet<string> idsToRemove = new(StringComparer.Ordinal);
+        Finding? alternate = members.Count == 2 ? members.SingleOrDefault(member => member != primary) : null;
+        if (action == FindingMergeConflictResolutionAction.AcceptAlternate && alternate is null)
+            throw new ConflictException("Accept alternate requires exactly one original alternate finding.");
 
-        if (action == FindingMergeConflictResolutionAction.AcceptPrimary)
+        Finding? keep = action switch
         {
-            foreach (Finding member in members)
-            {
-                if (!string.Equals(member.FindingId, primary.FindingId, StringComparison.Ordinal))
-                    idsToRemove.Add(member.FindingId ?? string.Empty);
-            }
-        }
-        else if (action == FindingMergeConflictResolutionAction.AcceptAlternate)
-        {
-            Finding alternate = members
-                .FirstOrDefault(member => !string.Equals(member.FindingId, primary.FindingId, StringComparison.Ordinal))
-                ?? primary;
-
-            foreach (Finding member in members)
-            {
-                if (!string.Equals(member.FindingId, alternate.FindingId, StringComparison.Ordinal))
-                    idsToRemove.Add(member.FindingId ?? string.Empty);
-            }
-        }
+            FindingMergeConflictResolutionAction.AcceptPrimary => primary,
+            FindingMergeConflictResolutionAction.AcceptAlternate => alternate,
+            _ => null,
+        };
+        HashSet<string> idsToRemove = keep is null ? [] : members.Where(member => member != keep)
+            .Select(member => member.FindingId).ToHashSet(StringComparer.Ordinal);
 
         List<Finding> updatedFindings = findings
             .Where(finding => !idsToRemove.Contains(finding.FindingId ?? string.Empty))
@@ -123,7 +125,8 @@ public sealed partial class FindingMergeConflictResolutionService(
         snapshot.Findings = updatedFindings;
 
         snapshot.EngineFailures = snapshot.EngineFailures
-            .Where(failure => !string.Equals(failure.EngineType, ConflictEngineType, StringComparison.Ordinal))
+            .Where(failure => failure.EngineType != ConflictEngineType || failure.Category != conflictFinding.Category ||
+                !memberFindingIds.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(ExtractMemberFindingIds(failure.ErrorMessage)))
             .ToList();
 
         await findingsSnapshotRepository.SaveAsync(snapshot, cancellationToken).ConfigureAwait(false);
@@ -131,10 +134,9 @@ public sealed partial class FindingMergeConflictResolutionService(
         return FindingMergeConflictResolveResult.Resolved;
     }
 
-    private static List<string> ExtractMemberFindingIds(Finding conflictFinding)
+    private static List<string> ExtractMemberFindingIds(string? rationale)
     {
-        string rationale = conflictFinding.Rationale ?? string.Empty;
-        Match match = MemberFindingIdsRegex.Match(rationale);
+        Match match = MemberFindingIdsRegex.Match(rationale ?? string.Empty);
 
         if (!match.Success)
             return [];

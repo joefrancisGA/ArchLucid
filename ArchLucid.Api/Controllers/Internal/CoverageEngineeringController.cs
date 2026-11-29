@@ -1,6 +1,7 @@
 using ArchLucid.Api.Attributes;
 using ArchLucid.Application.Common;
 using ArchLucid.Core.Analysis;
+using ArchLucid.Core.Audit;
 using ArchLucid.Core.Authorization;
 using ArchLucid.Core.Persistence.ApplicationPorts.AnalysisRecovery;
 using ArchLucid.Core.Scoping;

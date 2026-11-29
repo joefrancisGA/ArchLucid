@@ -25,13 +25,18 @@ public static class FindingsSnapshotAuthorityMerger
         if (gatedFindings.Count == 0)
             return;
 
-        List<Finding> combined = [.. snapshot.Findings, .. gatedFindings];
+        // The synthetic operator queue is not a source engine stream and must never be merged into itself.
+        List<Finding> managed = snapshot.Findings.Where(IsManagedConflictMarker).ToList();
+        List<Finding> combined = [.. snapshot.Findings.Where(finding => !IsManagedConflictMarker(finding)), .. gatedFindings];
         FindingSnapshotMergeResult mergeResult = FindingSnapshotConfluentMerger.Merge(combined, clock);
 
-        snapshot.Findings = mergeResult.Findings.ToList();
+        snapshot.Findings = [.. mergeResult.Findings, .. managed];
         snapshot.EngineFailures.AddRange(mergeResult.Conflicts.Select(static conflict => conflict.Failure));
         snapshot.WithheldFindings.AddRange(mergeResult.Conflicts.SelectMany(static conflict => conflict.Dropped));
         snapshot.Findings.AddRange(FindingMergeConflictPresenter.PresentAsFindings(mergeResult.Conflicts, clock));
         FindingsSnapshotWithheldAdvisoryEngineFailuresApplicator.Apply(snapshot);
     }
+    private static bool IsManagedConflictMarker(Finding finding) =>
+        finding.EngineType == FindingMergeReviewEvidence.ConflictEngine &&
+        finding.FindingType is FindingMergeReviewEvidence.ConflictType or FindingMergeReviewEvidence.ResolvedType;
 }

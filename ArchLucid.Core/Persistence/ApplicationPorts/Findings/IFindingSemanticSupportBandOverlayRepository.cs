@@ -1,4 +1,5 @@
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 
 namespace ArchLucid.Core.Persistence.ApplicationPorts.Findings;
 
@@ -9,7 +10,8 @@ public interface IFindingSemanticSupportBandOverlayRepository
         Guid findingsSnapshotId,
         ScopeContext scope,
         FindingSemanticSupportBandOverlayRecord overlay,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        IArchLucidUnitOfWork? unitOfWork = null);
 
     Task<IReadOnlyDictionary<string, FindingSemanticSupportBandOverlayRecord>> GetBySnapshotAsync(
         Guid findingsSnapshotId,
@@ -19,5 +21,6 @@ public interface IFindingSemanticSupportBandOverlayRepository
     Task FreezeSnapshotAsync(
         Guid findingsSnapshotId,
         ScopeContext scope,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        IArchLucidUnitOfWork? unitOfWork = null);
 }

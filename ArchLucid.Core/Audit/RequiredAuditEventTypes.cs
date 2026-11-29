@@ -53,6 +53,7 @@ public static class RequiredAuditEventTypes
         AuditEventTypes.ScimGroupMembershipChanged,
         AuditEventTypes.ArchitectureDocxExportGenerated,
         AuditEventTypes.FindingFeedbackRecorded,
+        AuditEventTypes.PreSealFindingConflictAccepted,
         AuditEventTypes.FindingAskConversationPersisted,
         // SecureNow: these audit records are the source of truth for human-entered pilot evidence.
         AuditEventTypes.SecureNowInvestigationEffortInputsRecorded,
@@ -101,6 +102,7 @@ public static class RequiredAuditEventTypes
         nameof(AuditEventTypes.ScimGroupMembershipChanged),
         nameof(AuditEventTypes.ArchitectureDocxExportGenerated),
         nameof(AuditEventTypes.FindingFeedbackRecorded),
+        nameof(AuditEventTypes.PreSealFindingConflictAccepted),
         nameof(AuditEventTypes.FindingAskConversationPersisted),
         nameof(AuditEventTypes.SecureNowInvestigationEffortInputsRecorded),
         nameof(AuditEventTypes.SecureNowPilotPathDispositionRecorded),

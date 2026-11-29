@@ -4,6 +4,7 @@ using System.Diagnostics.CodeAnalysis;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.QuickScan;
 using ArchLucid.Persistence.Data.Infrastructure;
+using ArchLucid.Persistence.InfraEvidence;
 
 using Dapper;
 
@@ -60,19 +61,21 @@ public sealed class DapperQuickScanSafetyOperationalStateStore(IDbConnectionFact
                 cancellationToken: cancellationToken)).ConfigureAwait(false);
     }
 
-    private static QuickScanSafetyOperationalOverrideRow Map(OperationalOverrideRecord record) =>
+    internal static QuickScanSafetyOperationalOverrideRow Map(OperationalOverrideRecord record) =>
         new()
         {
-            Mode = (QuickScanSafetyOperationalMode)record.Mode,
+            Mode = SecurityEvidenceSqlEnum.TryOrdinal(record.Mode, out QuickScanSafetyOperationalMode mode)
+                ? mode
+                : QuickScanSafetyOperationalMode.EmergencyDisabled,
             PublicMessage = record.PublicMessage,
             Reason = record.Reason,
             ActorUserId = record.ActorUserId,
             UpdatedUtc = DateTime.SpecifyKind(record.UpdatedUtc, DateTimeKind.Utc),
         };
 
-    private sealed class OperationalOverrideRecord
+    internal sealed class OperationalOverrideRecord
     {
-        public byte Mode { get; init; }
+        public byte? Mode { get; init; }
 
         public string PublicMessage { get; init; } = string.Empty;
 

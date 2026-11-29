@@ -104,6 +104,7 @@ export const PRODUCT_LINE_EXTRA_ASSIGNMENTS: Readonly<
   "/insights": "architecture",
   "/why-archlucid": "architecture",
   "/security/assigned-to-me": "security",
+  "/security/public-ip-assessment": "security",
   "/security/remediation-factory": "security",
   "/security/remediation-instances": "security",
   "/security/remediation-patterns": "security",

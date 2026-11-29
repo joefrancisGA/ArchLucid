@@ -2,6 +2,7 @@ using ArchLucid.Core.Persistence.ApplicationPorts.Data.Repositories;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.SecureNow;
 using ArchLucid.Persistence.Connections;
+using ArchLucid.Persistence.InfraEvidence;
 
 using Dapper;
 
@@ -140,7 +141,7 @@ public sealed class SqlCollectionRunRepository(ISqlConnectionFactory connectionF
             cancellationToken: cancellationToken));
     }
 
-    private sealed class CollectionRunRow
+    internal sealed class CollectionRunRow
     {
         public Guid TenantId { get; init; }
         public Guid WorkspaceId { get; init; }
@@ -150,7 +151,7 @@ public sealed class SqlCollectionRunRepository(ISqlConnectionFactory connectionF
         public string? Schedule { get; init; }
         public DateTime StartedUtc { get; init; }
         public DateTime? FinishedUtc { get; init; }
-        public int Status { get; init; }
+        public int? Status { get; init; }
         public string SubscriptionsCoveredJson { get; init; } = "[]";
         public string? ErrorSummary { get; init; }
         public string? ZipPath { get; init; }
@@ -167,8 +168,8 @@ public sealed class SqlCollectionRunRepository(ISqlConnectionFactory connectionF
             Schedule = Schedule,
             StartedUtc = StartedUtc,
             FinishedUtc = FinishedUtc,
-            Status = Enum.IsDefined(typeof(CollectionRunStatus), Status)
-                ? (CollectionRunStatus)Status
+            Status = SecurityEvidenceSqlEnum.TryOrdinal(Status, out CollectionRunStatus status)
+                ? status
                 : CollectionRunStatus.Failed,
             SubscriptionsCoveredJson = SubscriptionsCoveredJson,
             ErrorSummary = ErrorSummary,

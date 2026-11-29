@@ -8,6 +8,8 @@ namespace ArchLucid.Application.Findings;
 /// <summary>Versioned capability metadata for the audited subset of the Azure baseline classifier.</summary>
 public static class AzureInventoryBaselineAnalyticalCapability
 {
+    internal const string StorageBlobObservationSource = "azure.storage-blob-public-access-observed";
+
     public static EvidenceSchema ExtractorResourcesSchema => new("azure-extractor-resources", 1);
 
     internal static Declaration Describe() => new(ContractVersion,
@@ -15,7 +17,7 @@ public static class AzureInventoryBaselineAnalyticalCapability
         ExtractorResourcesSchema,
         [
             RuleFor("Microsoft.Storage/storageAccounts", "data-protection",
-                ["allowBlobPublicAccess"], "azure.storage-blob-public-access-observed"),
+                ["allowBlobPublicAccess"], StorageBlobObservationSource),
             RuleFor("Microsoft.EventGrid/topics", "event-grid-local-authentication",
                 ["disableLocalAuth", "properties.disableLocalAuth"], "azure.event-grid-local-auth-observed"),
             RuleFor("Microsoft.EventGrid/domains", "event-grid-local-authentication",

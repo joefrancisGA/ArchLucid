@@ -55,6 +55,7 @@ internal static class AuthorityCommitPipelineCompositionRegistrar
         services.AddScoped<IPreFinalizeChecklistService, PreFinalizeChecklistService>();
         services.AddScoped<IFinalizeReadinessService, FinalizeReadinessService>();
         services.AddScoped<IFindingMergeConflictResolutionService, FindingMergeConflictResolutionService>();
+        services.AddScoped<PreSealFindingConflictReviewService>();
         services.AddScoped<ITechnologyConsistencyFindingEngine, TechnologyConsistencyFindingEngine>();
         services.AddScoped<ICommittedEffectiveGovernanceSnapshotCapturer, CommittedEffectiveGovernanceSnapshotCapturer>();
         services.AddScoped<ICommittedReviewStandardsSnapshotCapturer, CommittedReviewStandardsSnapshotCapturer>();

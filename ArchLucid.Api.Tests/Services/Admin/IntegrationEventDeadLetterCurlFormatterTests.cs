@@ -12,6 +12,27 @@ namespace ArchLucid.Api.Tests.Services.Admin;
 public sealed class IntegrationEventDeadLetterCurlFormatterTests
 {
     [Fact]
+    public void Format_keeps_headers_and_payload_in_one_command()
+    {
+        IntegrationEventOutboxEntry entry = new()
+        {
+            OutboxId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
+            EventType = "archlucid.run.completed",
+            PayloadUtf8 = Encoding.UTF8.GetBytes("{}"),
+        };
+
+        string command = IntegrationEventDeadLetterCurlFormatter.Format(entry, "https://receiver.example/events");
+
+        command.Should().Be(
+            "curl -X POST 'https://receiver.example/events'"
+            + " -H 'Content-Type: application/cloudevents+json'"
+            + " -H 'ce-type: archlucid.run.completed'"
+            + " -H 'ce-id: aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'"
+            + " -H 'ce-source: archlucid/integration-outbox'"
+            + " -d '{}'");
+    }
+
+    [Fact]
     public void Format_builds_post_with_cloudevents_headers_and_payload()
     {
         IntegrationEventOutboxEntry entry = new()
