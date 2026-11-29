@@ -20,7 +20,7 @@ public static class AzureInventoryDiffHeuristics
     {
         ArgumentNullException.ThrowIfNull(propertyKey);
 
-        if (IsPublicExposureProperty(propertyKey, newValue))
+        if (IsPublicExposureProperty(propertyKey, newValue) || IsPublicExposureProperty(propertyKey, oldValue))
             return AzureInventoryChangeType.NetworkExposureChanged;
 
         if (propertyKey.Contains("sku", StringComparison.OrdinalIgnoreCase))
@@ -50,9 +50,10 @@ public static class AzureInventoryDiffHeuristics
 
     public static bool IsPublicExposureProperty(string propertyKey, string? value)
     {
-        if (propertyKey.Contains("enablePublicNetworkAccess", StringComparison.OrdinalIgnoreCase)
-            && string.Equals(value, "true", StringComparison.OrdinalIgnoreCase))
-            return true;
+        value = value?.Trim();
+
+        if (propertyKey.Contains("enablePublicNetworkAccess", StringComparison.OrdinalIgnoreCase))
+            return string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
 
         if (propertyKey.Contains("publicNetworkAccess", StringComparison.OrdinalIgnoreCase)
             && !string.Equals(value, "Disabled", StringComparison.OrdinalIgnoreCase)

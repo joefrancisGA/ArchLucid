@@ -114,7 +114,9 @@ internal static class AzureInventoryMessagingAssociationEdgeMapper
 
         string target = targetName.Trim();
         AzureInventoryMessagingAssociationRow? targetAssociation = associations.FirstOrDefault(candidate =>
-            candidate.ParentResourceId.Equals(association.ParentResourceId, StringComparison.OrdinalIgnoreCase)
+            string.Equals(candidate.CollectionStatus, AzureInventoryAdfLinkedServiceCollectionStatus.Succeeded, StringComparison.OrdinalIgnoreCase)
+            && !string.IsNullOrWhiteSpace(candidate.ChildResourceId)
+            && candidate.ParentResourceId.Equals(association.ParentResourceId, StringComparison.OrdinalIgnoreCase)
             && candidate.ChildName.Equals(target, StringComparison.OrdinalIgnoreCase));
 
         if (targetAssociation is null)

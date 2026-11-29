@@ -31,42 +31,34 @@ internal static class AzureInventoryVmssToManagedClusterEdgeMapper
             return;
         }
 
-        Dictionary<string, string> clusterIdsByNodeResourceGroup = resources
+        Dictionary<string, string> clusterIdsByNodeResourceGroupScope = resources
             .Where(resource => resource.ResourceType.Equals(
                 ManagedClusterResourceType,
                 StringComparison.OrdinalIgnoreCase))
             .Select(resource => new
             {
                 ClusterId = ArmResourceIdNormalizer.Normalize(resource.AzureResourceId),
-                NodeResourceGroup = ReadProperty(resource, "nodeResourceGroup"),
+                NodeResourceGroupScope = GetClusterNodeResourceGroupScope(resource),
             })
-            .Where(row => !string.IsNullOrWhiteSpace(row.NodeResourceGroup))
-            .GroupBy(
-                row => NormalizeResourceGroupName(row.NodeResourceGroup!),
-                StringComparer.OrdinalIgnoreCase)
+            .Where(row => row.NodeResourceGroupScope is not null)
+            .GroupBy(row => row.NodeResourceGroupScope!, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(
                 group => group.Key,
                 group => group.First().ClusterId,
                 StringComparer.OrdinalIgnoreCase);
 
-        if (clusterIdsByNodeResourceGroup.Count == 0)
+        if (clusterIdsByNodeResourceGroupScope.Count == 0)
         {
             return;
         }
 
         foreach (AzureExtractorExtendedResourceRow scaleSet in resources.Where(IsScaleSet))
         {
-            if (!ArmResourceIdNormalizer.TryGetResourceGroupName(
-                    scaleSet.AzureResourceId,
-                    out string scaleSetResourceGroupName))
-            {
-                continue;
-            }
+            string? scaleSetResourceGroupScope = GetResourceGroupScope(scaleSet.AzureResourceId);
 
-            string normalizedScaleSetResourceGroup = NormalizeResourceGroupName(scaleSetResourceGroupName);
-
-            if (!clusterIdsByNodeResourceGroup.TryGetValue(
-                    normalizedScaleSetResourceGroup,
+            if (scaleSetResourceGroupScope is null
+                || !clusterIdsByNodeResourceGroupScope.TryGetValue(
+                    scaleSetResourceGroupScope,
                     out string? clusterId))
             {
                 continue;
@@ -88,9 +80,23 @@ internal static class AzureInventoryVmssToManagedClusterEdgeMapper
             StringComparison.OrdinalIgnoreCase);
     }
 
-    private static string NormalizeResourceGroupName(string resourceGroupName)
+    private static string? GetClusterNodeResourceGroupScope(AzureExtractorExtendedResourceRow cluster)
     {
-        return resourceGroupName.Trim();
+        string? nodeResourceGroup = ReadProperty(cluster, "nodeResourceGroup");
+        return string.IsNullOrWhiteSpace(nodeResourceGroup)
+            ? null
+            : GetResourceGroupScope(cluster.AzureResourceId, nodeResourceGroup.Trim());
+    }
+
+    private static string? GetResourceGroupScope(string resourceId, string? resourceGroupOverride = null)
+    {
+        string[] segments = ArmResourceIdNormalizer.Normalize(resourceId)
+            .Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        if (segments.Length < 4 || segments[0] != "subscriptions" || segments[2] != "resourcegroups")
+            return null;
+
+        return $"/subscriptions/{segments[1]}/resourcegroups/{resourceGroupOverride ?? segments[3]}";
     }
 
     private static string? ReadProperty(
