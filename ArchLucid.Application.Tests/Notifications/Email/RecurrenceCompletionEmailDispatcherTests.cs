@@ -167,11 +167,7 @@ public sealed class RecurrenceCompletionEmailDispatcherTests
         Mock<IEmailProvider> provider = new();
         provider.SetupGet(p => p.ProviderName).Returns("test-provider");
 
-        Mock<IEmailTemplateRenderer> renderer = new();
-        renderer.Setup(r => r.RenderHtmlAsync(It.IsAny<string>(), It.IsAny<object>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync("<p>x</p>");
-        renderer.Setup(r => r.RenderTextAsync(It.IsAny<string>(), It.IsAny<object>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync("x");
+        Mock<IEmailTemplateRenderer> renderer = new(MockBehavior.Strict);
 
         Mock<IOptionsMonitor<EmailNotificationOptions>> options = new();
         options.Setup(o => o.CurrentValue).Returns(new EmailNotificationOptions { ProductDisplayName = "ArchLucid" });
@@ -195,10 +191,49 @@ public sealed class RecurrenceCompletionEmailDispatcherTests
             null,
             CancellationToken.None);
 
-        sent.Should().BeTrue("idempotent replays must report success when the ledger already recorded all recipients");
+        sent.Should().BeTrue("a completed send must replay successfully even without a renderer");
         provider.Verify(
             p => p.SendAsync(It.IsAny<EmailMessage>(), It.IsAny<CancellationToken>()),
             Times.Never);
+        renderer.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task TryDispatchAsync_renders_once_for_only_the_unrecorded_mailboxes()
+    {
+        Guid tenantId = Guid.NewGuid();
+        Guid scheduleId = Guid.NewGuid();
+        Guid runId = Guid.NewGuid();
+        const string providerName = "test-provider";
+        InMemorySentEmailLedger ledger = new();
+        string replayKey = $"recurrence-completion:{tenantId:N}:{scheduleId:N}:{runId:N}:already@example.test";
+        await ledger.TryRecordSentAsync(new SentEmailLedgerEntry(
+            replayKey, tenantId, RecurrenceCompletionEmailDispatcher.TemplateId, providerName, null), CancellationToken.None);
+
+        List<string> sentMailboxes = [];
+        Mock<IEmailProvider> provider = new();
+        provider.SetupGet(p => p.ProviderName).Returns(providerName);
+        provider.Setup(p => p.SendAsync(It.IsAny<EmailMessage>(), It.IsAny<CancellationToken>()))
+            .Callback<EmailMessage, CancellationToken>((message, _) => sentMailboxes.Add(message.To))
+            .Returns(Task.CompletedTask);
+
+        Mock<IEmailTemplateRenderer> renderer = new();
+        renderer.Setup(r => r.RenderHtmlAsync(It.IsAny<string>(), It.IsAny<object>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync("<p>Ready</p>");
+        renderer.Setup(r => r.RenderTextAsync(It.IsAny<string>(), It.IsAny<object>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync("Ready");
+        Mock<IOptionsMonitor<EmailNotificationOptions>> options = new();
+        options.Setup(o => o.CurrentValue).Returns(new EmailNotificationOptions());
+        RecurrenceCompletionEmailDispatcher sut = new(
+            renderer.Object, provider.Object, ledger, options.Object, NullLogger<RecurrenceCompletionEmailDispatcher>.Instance);
+
+        bool sent = await sut.TryDispatchAsync(tenantId, scheduleId, runId, "Weekly scan", 1, 0, Guid.NewGuid(),
+            ["already@example.test", "one@example.test", "two@example.test"], null, CancellationToken.None);
+
+        sent.Should().BeTrue();
+        sentMailboxes.Should().Equal("one@example.test", "two@example.test");
+        renderer.Verify(r => r.RenderHtmlAsync(It.IsAny<string>(), It.IsAny<object>(), It.IsAny<CancellationToken>()), Times.Once);
+        renderer.Verify(r => r.RenderTextAsync(It.IsAny<string>(), It.IsAny<object>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
