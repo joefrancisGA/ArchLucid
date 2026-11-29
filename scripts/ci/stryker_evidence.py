@@ -21,6 +21,7 @@ STATUSES = ("Killed", "Survived", "NoCoverage", "Timeout", "CompileError", "Runt
 SHA = re.compile(r"[a-f0-9]{40}")
 DIGEST = re.compile(r"[a-f0-9]{64}")
 RECEIPT = "run-evidence.json"
+CONSOLE = "stryker-console.log"
 # The pinned CLI reports percentages to two decimal places.
 DISPLAY_TOLERANCE = 0.00500001
 
@@ -176,7 +177,7 @@ def pinned_config(repo: Path, head: str, config: str) -> tuple[bytes, str]:
 
 
 def validate_run(report: Path, receipt: dict, *, head: str, target: str, config_sha: str,
-                 project_dir: str, base: str | None = None) -> dict:
+                 project_dir: str, base: str | None = None, console: Path | None = None) -> dict:
     for key, expected in {
         "schema_version": 1, "tool_version": VERSION, "head": validate_revision(head), "target": target,
         "config_sha256": config_sha, "project_dir": project_dir, "base": base, "exit_code": 0,
@@ -200,8 +201,20 @@ def validate_run(report: Path, receipt: dict, *, head: str, target: str, config_
     directory = PurePosixPath(project_dir)
     if not directory.parts or tuple(root.parts[-len(directory.parts):]) != directory.parts:
         raise ValueError("mutation report project root does not match the pinned target")
-    if type(receipt.get("mutants_created")) is not int or receipt["mutants_created"] != evidence["mutant_count"]:
+    created = receipt.get("mutants_created")
+    if type(created) is not int or created < evidence["mutant_count"]:
         raise ValueError("report inventory does not reconcile with the runner's created mutant count")
+    if "console_sha256" in receipt or created != evidence["mutant_count"]:
+        if console is None or console.is_symlink():
+            raise ValueError("console evidence is required for the reconciled report scope")
+        console_raw = console.read_bytes()
+        if receipt.get("console_sha256") != digest(console_raw):
+            raise ValueError("console digest does not match run evidence")
+        console_text = console_raw.decode("utf-8")
+        if any(receipt.get(key) != value for key, value in console_observations(console_text).items()):
+            raise ValueError("console observations do not match the run evidence")
+        if created != evidence["mutant_count"]:
+            reconcile_report_scope(data, evidence, console_text, created)
     if not evidence["complete_status_inventory"]:
         raise ValueError("pending or unknown mutants make this run incomplete")
     if "tool_score_percent" not in receipt:
@@ -213,7 +226,7 @@ def validate_run(report: Path, receipt: dict, *, head: str, target: str, config_
             raise ValueError("official CLI score conflicts with the report calculation")
         evidence["status"] = "scored"
     elif (base is not None and tool_score is None
-          and evidence["mutant_count"] == evidence["since_filtered_ignored_count"]):
+          and created == evidence["since_filtered_ignored_count"]):
         evidence["status"] = "no-in-scope-mutants"
     else:
         raise ValueError("unexplained zero official denominator; not verified evidence")
@@ -233,6 +246,35 @@ def console_observations(text: str) -> dict:
     return {"tool_version": VERSION, "mutants_created": int(created[0]),
             "initial_tests_found": sum(map(int, discovered)),
             "tool_score_percent": percent(float(scores[0])) if scores else None}
+
+
+def reconcile_report_scope(report: dict, evidence: dict, console: str, created: int) -> None:
+    # Stryker 4.16 JsonReport.GenerateFileReportComponents replaces files excluded
+    # by Mutate with SourceFile.Ignored. Its INFO counts still cover the whole project.
+    if not any(file.get("language") == "none" and file.get("source") == "File ignored by mutate filter"
+               and not file["mutants"] for file in report["files"].values()):
+        raise ValueError("report and runner counts differ without a mutate-filter exclusion")
+    console = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", console)
+    prefix = r"^(?:\[[^\r\n]+ INF\] )?"
+    scheduled = re.findall(prefix + r"(\d+) +total mutants will be tested\s*$", console, re.M)
+    skipped = re.findall(prefix + r"(\d+) +total mutants are skipped for the above mentioned reasons\s*$", console, re.M)
+    groups = Counter()
+    for count, status in re.findall(prefix + r"(\d+) +mutants got status (\w+)\. +Reason: [^\r\n]*$",
+                                    console, re.M):
+        groups[status] += int(count)
+    if (len(scheduled) != 1 or len(skipped) != 1 or sum(groups.values()) != int(skipped[0])
+            or int(scheduled[0]) + int(skipped[0]) != created
+            or not groups.keys() <= {"Ignored", "CompileError", "NoCoverage"}):
+        raise ValueError("created, skipped and scheduled console counts do not reconcile")
+    counts = evidence["status_counts"]
+    tested = sum(counts.get(status, 0) for status in ("Killed", "Survived", "Timeout", "RuntimeError"))
+    if tested != int(scheduled[0]) or counts.get("NoCoverage", 0) != groups["NoCoverage"]:
+        raise ValueError("report omits or adds scheduled or uncovered mutants")
+    omitted = {status: groups[status] - counts.get(status, 0) for status in ("Ignored", "CompileError")}
+    if min(omitted.values()) < 0 or sum(omitted.values()) != created - evidence["mutant_count"]:
+        raise ValueError("report omissions cannot be explained by ignored or compile-error mutants")
+    evidence["created_mutant_count"] = created
+    evidence["unreported_status_counts"] = omitted
 
 
 def run_and_stamp(repo: Path, output: Path, *, head: str, target: str, config: str,
@@ -260,7 +302,7 @@ def run_and_stamp(repo: Path, output: Path, *, head: str, target: str, config: s
         command.extend(["-s", solution])
     if base:
         command.append(f"--since:{base}")
-    console = output / "stryker-console.log"
+    console = output / CONSOLE
     with console.open("wb") as log:
         with subprocess.Popen(command, cwd=repo, stdout=log, stderr=subprocess.STDOUT,
                               env=os.environ | {"LC_ALL": "C.UTF-8", "DOTNET_CLI_UI_LANGUAGE": "en-US"},
@@ -280,7 +322,8 @@ def run_and_stamp(repo: Path, output: Path, *, head: str, target: str, config: s
         raise ValueError("Stryker did not complete successfully; see the run log")
     if head_revision(repo) != head or git(repo, "diff", "HEAD", "--name-only"):
         raise ValueError("pinned checkout changed during mutation execution")
-    observations = console_observations(console.read_text(encoding="utf-8"))
+    console_raw = console.read_bytes()
+    observations = console_observations(console_raw.decode("utf-8"))
     report = report_path(output)
     on_disk = read_json(report.read_bytes())
     if clean_path(on_disk.get("projectRoot")) != clean_path((repo / project_dir).as_posix()):
@@ -288,8 +331,10 @@ def run_and_stamp(repo: Path, output: Path, *, head: str, target: str, config: s
     receipt = {"schema_version": 1, "head": head, "target": target, "config_sha256": digest(raw_config),
                "project_dir": project_dir, "base": base, "exit_code": status,
                "report_sha256": digest(report.read_bytes()), **observations}
+    if observations["mutants_created"] != inventory(on_disk)["mutant_count"]:
+        receipt["console_sha256"] = digest(console_raw)
     evidence = validate_run(report, receipt, head=head, target=target, config_sha=digest(raw_config),
-                            project_dir=project_dir, base=base)
+                            project_dir=project_dir, base=base, console=console)
     (output / RECEIPT).write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return evidence
 

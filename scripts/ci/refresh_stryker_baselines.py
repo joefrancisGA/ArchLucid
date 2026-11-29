@@ -23,7 +23,7 @@ from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from stryker_evidence import RECEIPT, digest, head_revision, percent, pinned_config, read_json, report_path, run_and_stamp, validate_run
+from stryker_evidence import CONSOLE, RECEIPT, digest, head_revision, percent, pinned_config, read_json, report_path, run_and_stamp, validate_run
 from stryker_pr_plan import FULL_MATRIX
 
 STRYKER_TARGETS = FULL_MATRIX
@@ -37,7 +37,7 @@ def _score_from_output(root: Path, repo: Path, head: str, label: str, config: st
     raw_config, project = pinned_config(repo, head, config)
     receipt = read_json((root / RECEIPT).read_bytes())
     evidence = validate_run(report_path(root), receipt, head=head, target=label,
-                            config_sha=digest(raw_config), project_dir=project)
+                            config_sha=digest(raw_config), project_dir=project, console=root / CONSOLE)
     if evidence["status"] != "scored":
         raise ValueError("cannot refresh a baseline from an unscored run")
     return evidence["official_score_percent"]
