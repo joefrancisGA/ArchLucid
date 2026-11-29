@@ -27,7 +27,8 @@ internal static class ContextualPolicyPackRecommender
         string description = input.DescriptionText?.Trim() ?? string.Empty;
         string combined = $"{securityAnswer}\n{description}".ToLowerInvariant();
 
-        if (ContainsAny(combined, ["phi", "hipaa", "hitech", "health record", "medicaid", "medicare"]))
+        if (ContainsAnyTerm(combined, ["phi", "hipaa", "hitech"])
+            || ContainsAny(combined, ["health record", "medicaid", "medicare"]))
         {
             recommendations.Add(
                 new ContextualPolicyPackRecommendation(
@@ -38,7 +39,8 @@ internal static class ContextualPolicyPackRecommender
                     "l0.pillar.security"));
         }
 
-        if (ContainsAny(combined, ["pci", "payment card", "cde", "cardholder"]))
+        if (ContainsAnyTerm(combined, ["pci", "cde"])
+            || ContainsAny(combined, ["payment card", "cardholder"]))
         {
             recommendations.Add(
                 new ContextualPolicyPackRecommendation(
@@ -49,7 +51,8 @@ internal static class ContextualPolicyPackRecommender
                     "l0.pillar.security"));
         }
 
-        if (ContainsAny(combined, ["pii", "gdpr", "personal data", "data subject"]))
+        if (ContainsAnyTerm(combined, ["pii", "gdpr"])
+            || ContainsAny(combined, ["personal data", "data subject"]))
         {
             recommendations.Add(
                 new ContextualPolicyPackRecommendation(
@@ -60,7 +63,8 @@ internal static class ContextualPolicyPackRecommender
                     "l0.pillar.security"));
         }
 
-        if (ContainsAny(combined, ["machine learning", "ml model", "large language", "generative ai", " llm", "foundation model", "ai workload"]))
+        if (ContainsAnyTerm(combined, ["llm", "llms"])
+            || ContainsAny(combined, ["machine learning", "ml model", "large language", "generative ai", "foundation model", "ai workload"]))
         {
             recommendations.Add(
                 new ContextualPolicyPackRecommendation(
@@ -71,7 +75,8 @@ internal static class ContextualPolicyPackRecommender
                     "description"));
         }
 
-        if (ContainsAny(combined, ["internet-facing", "public endpoint", "zero trust", "ztna"]))
+        if (ContainsAnyTerm(combined, ["ztna"])
+            || ContainsAny(combined, ["internet-facing", "public endpoint", "zero trust"]))
         {
             recommendations.Add(
                 new ContextualPolicyPackRecommendation(
@@ -99,4 +104,29 @@ internal static class ContextualPolicyPackRecommender
 
         return false;
     }
+
+    private static bool ContainsAnyTerm(string text, IReadOnlyList<string> terms)
+    {
+        foreach (string term in terms)
+        {
+            int start = 0;
+            while (start <= text.Length - term.Length)
+            {
+                int match = text.IndexOf(term, start, StringComparison.Ordinal);
+                if (match < 0)
+                    break;
+
+                int end = match + term.Length;
+                if ((match == 0 || !IsTermCharacter(text[match - 1]))
+                    && (end == text.Length || !IsTermCharacter(text[end])))
+                    return true;
+
+                start = match + 1;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsTermCharacter(char character) => char.IsLetterOrDigit(character) || character == '_';
 }

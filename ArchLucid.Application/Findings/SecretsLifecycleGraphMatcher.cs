@@ -126,12 +126,7 @@ public static class SecretsLifecycleGraphMatcher
                 continue;
             }
 
-            if (string.Equals(property.Value.Trim(), token, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-
-            if (property.Value.Contains(token, StringComparison.OrdinalIgnoreCase))
+            if (ContainsPropertyReference(property.Value, token))
             {
                 return true;
             }
@@ -139,4 +134,27 @@ public static class SecretsLifecycleGraphMatcher
 
         return false;
     }
+
+    private static bool ContainsPropertyReference(string value, string token)
+    {
+        int start = 0;
+        while (start <= value.Length - token.Length)
+        {
+            int match = value.IndexOf(token, start, StringComparison.OrdinalIgnoreCase);
+            if (match < 0)
+                return false;
+
+            int end = match + token.Length;
+            if ((match == 0 || !IsIdentifierCharacter(value[match - 1]))
+                && (end == value.Length || !IsIdentifierCharacter(value[end])))
+                return true;
+
+            start = match + 1;
+        }
+
+        return false;
+    }
+
+    private static bool IsIdentifierCharacter(char character) =>
+        char.IsLetterOrDigit(character) || character is '-' or '_';
 }
