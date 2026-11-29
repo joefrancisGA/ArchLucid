@@ -82,10 +82,10 @@ public sealed class IdentityProviderDiscoveryService(HttpClient httpClient) : II
             }
 
             using JsonDocument document = JsonDocument.Parse(body);
-            JsonElement root = document.RootElement;
+            JsonElement root = OidcDiscoveryJson.RequireConfigurationObject(document);
 
-            string? issuer = ReadString(root, "issuer");
-            string? jwksUri = ReadString(root, "jwks_uri");
+            string? issuer = OidcDiscoveryJson.ReadOptionalString(root, "issuer");
+            string? jwksUri = OidcDiscoveryJson.ReadOptionalString(root, "jwks_uri");
             bool issuerIsHttp = !string.IsNullOrWhiteSpace(issuer)
                 && IdentityProviderUriValidator.TryCreateAbsoluteHttpOrHttps(issuer, out _);
             bool issuerMatchesMetadata = issuerIsHttp
@@ -208,15 +208,17 @@ public sealed class IdentityProviderDiscoveryService(HttpClient httpClient) : II
 
             string body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
             using JsonDocument document = JsonDocument.Parse(body);
+            JsonElement root = document.RootElement;
 
-            if (!document.RootElement.TryGetProperty("keys", out JsonElement keys)
+            if (root.ValueKind != JsonValueKind.Object
+                || !root.TryGetProperty("keys", out JsonElement keys)
                 || keys.ValueKind != JsonValueKind.Array)
                 return thumbprints;
 
             foreach (JsonElement key in keys.EnumerateArray())
             {
 
-                if (!IsJwksSigningKey(key))
+                if (key.ValueKind != JsonValueKind.Object || !IsJwksSigningKey(key))
                     continue;
 
                 string? thumbprint = TryExtractJwksThumbprint(key);
@@ -288,7 +290,8 @@ public sealed class IdentityProviderDiscoveryService(HttpClient httpClient) : II
 
         if (!key.TryGetProperty("x5c", out JsonElement x5c)
             || x5c.ValueKind != JsonValueKind.Array
-            || x5c.GetArrayLength() == 0)
+            || x5c.GetArrayLength() == 0
+            || x5c[0].ValueKind != JsonValueKind.String)
             return null;
 
         string? certBase64 = x5c[0].GetString();
@@ -466,16 +469,6 @@ public sealed class IdentityProviderDiscoveryService(HttpClient httpClient) : II
         }
 
         return names;
-    }
-
-    private static string? ReadString(JsonElement root, string name)
-    {
-        if (!root.TryGetProperty(name, out JsonElement prop))
-            return null;
-
-        string? value = prop.GetString();
-
-        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
 
     private static IdentityProviderDiscoverResponse Failed(string protocol, string message) =>

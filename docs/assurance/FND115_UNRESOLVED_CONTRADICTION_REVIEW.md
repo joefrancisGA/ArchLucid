@@ -1,0 +1,13 @@
+> **Scope:** Scoped report and human-review handoff for unresolved normalized evidence conflicts. It does not establish exposure, convert judgment into proof, or activate live collection.
+
+# FND-115 — unresolved contradiction review
+
+The workflow runs the FND-114 reconciler and projects an inconclusive or not-testable dispute only when both sides agree on scope, resource, property, semantics, plane and applicable time. It preserves the actual alternatives, sources, provenance, time intervals, original evidence references and lineage. Severity and business materiality affect queue order only. No probabilities or affirmative/negative exposure verdict are generated.
+
+The shared report carries a neutral API/UI view model, a diagram annotation that is not a graph edge, an export notice, and an advisory checklist finding. Authority callers can insert the note into a still-building, matching snapshot and mark its coverage incomplete. This attachment cannot mutate a sealed or completed snapshot and does not add a decision-grade finding. Product-specific mounted screens and existing export/diagram producers must explicitly consume these projections. This change does not claim those integration points are active.
+
+For a material case in a current workflow with an authorized evidence pin, FND-106's scoped engineering repository stores the queue item and links the assessment and evidence artifact. It can send the existing opaque case-ID/severity outbox record. The scope and artifact pin come from an authorized caller, not from public input. Historical reports do not create queue entries through the workflow. The demo repository remains a no-op.
+
+An authenticated project reviewer can use the existing engineering review action. For an evidence contradiction, `expert_judgment` and `unresolved` both require a rationale and a cited assessment already linked to that exact tenant/workspace/project case. The repository checks the linkage within the locked review transaction. The existing review event field `proofAssessmentId` carries the citation for these two codes. It is not copied into the case proof fields and does not represent deterministic proof. Both codes keep the case triaged. Neither can record a verified coverage gain or close the factual conflict. The existing append-only review and transactional outbox paths are reused. No new route, schema, public collector, or notification dispatch is added.
+
+Focused fixtures exercise priority independence, unverified probes, adverse and favorable conclusion holds, scope mismatches, historical boundaries, and reviewed-but-unresolved cases. Live SQL, mounted UI, diagram rendering and exports still require integration verification.

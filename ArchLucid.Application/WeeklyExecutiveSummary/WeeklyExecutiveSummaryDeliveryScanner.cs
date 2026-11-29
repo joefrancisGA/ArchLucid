@@ -199,7 +199,7 @@ public sealed class WeeklySponsorReportDeliveryScanner(
 
         DateTime local = TimeZoneInfo.ConvertTimeFromUtc(utcNow.UtcDateTime, tz);
 
-        if (local.DayOfWeek != (DayOfWeek)options.DayOfWeek)
+        if ((int)local.DayOfWeek != options.DayOfWeek)
             return false;
 
         if (local.Hour != options.HourOfDay)

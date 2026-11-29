@@ -1,3 +1,4 @@
+using ArchLucid.Application.Runs;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Governance.Resolution;
 using ArchLucid.Contracts.Requests;
@@ -84,9 +85,8 @@ public sealed class CommittedEffectiveGovernanceSnapshotCapturer(
         if (options?.PreloadedArchitectureRequest is not null)
             return options.PreloadedArchitectureRequest;
 
-        CloudProvider cloudProvider = options?.PinnedFocusedPilotCloudProvider is int raw
-            ? (CloudProvider)raw
-            : CloudProvider.None;
+        CloudProvider cloudProvider = RunHeaderFocusedPilotPinFingerprint
+            .ResolveCloudProviderFromOrdinal(options?.PinnedFocusedPilotCloudProvider);
 
         bool focusedPilot = options?.PinnedFocusedPilotModeEnabled == true;
 

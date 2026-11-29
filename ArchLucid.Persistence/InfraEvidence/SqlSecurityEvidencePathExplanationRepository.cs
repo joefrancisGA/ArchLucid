@@ -102,6 +102,7 @@ public sealed class SqlSecurityEvidencePathExplanationRepository(ISqlConnectionF
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(pathIds);
         cancellationToken.ThrowIfCancellationRequested();
+
         if (snapshotId == Guid.Empty || pathIds.Count == 0)
             return [];
 
@@ -126,12 +127,14 @@ public sealed class SqlSecurityEvidencePathExplanationRepository(ISqlConnectionF
         using System.Data.IDbConnection conn = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
         List<SecurityEvidencePathVerificationRecord> result = [];
         const int PathIdBatchSize = 500;
+
         foreach (Guid[] batch in pathIds.Distinct().Chunk(PathIdBatchSize))
         {
             IEnumerable<ExplanationRow> rows = await conn.QueryAsync<ExplanationRow>(
                 new CommandDefinition(sql,
                     new { scope.TenantId, scope.WorkspaceId, scope.ProjectId, SnapshotId = snapshotId, PathIds = batch },
                     cancellationToken: cancellationToken));
+
             foreach (ExplanationRow row in rows)
             {
                 if (ReadInventoryFalsification(row, scope) is { } observation)
@@ -176,7 +179,7 @@ public sealed class SqlSecurityEvidencePathExplanationRepository(ISqlConnectionF
             BusinessImpactHypotheses = hypotheses,
             ProposedRemediation = proposedRemediation,
             CitedEvidenceRefs = citedEvidenceRefs,
-            ProvenanceKind = (ProvenanceKind)row.ProvenanceKind,
+            ProvenanceKind = SecurityEvidenceSqlEnum.RequireOrdinal<ProvenanceKind>(row.ProvenanceKind, nameof(row.ProvenanceKind)),
             SimulatorLabel = row.SimulatorLabel,
             ModelOutputRejection = row.ModelOutputRejection,
             InventoryFalsification = ReadInventoryFalsification(row, scope),
@@ -208,6 +211,7 @@ public sealed class SqlSecurityEvidencePathExplanationRepository(ISqlConnectionF
                 ? probe : null;
 
         var observation = probe.Verification;
+
         if (observation.Evidence is not { } evidence ||
             evidence.TenantId != scope.TenantId || evidence.WorkspaceId != scope.WorkspaceId ||
             evidence.ProjectId != scope.ProjectId || observation.SnapshotId != row.PathSnapshotId ||
@@ -269,7 +273,7 @@ public sealed class SqlSecurityEvidencePathExplanationRepository(ISqlConnectionF
             init;
         } = string.Empty;
 
-        public int ProvenanceKind
+        public int? ProvenanceKind
         {
             get;
             init;

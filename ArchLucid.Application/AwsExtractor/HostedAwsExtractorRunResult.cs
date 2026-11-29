@@ -18,8 +18,16 @@ public sealed class HostedAwsExtractorRunResult
 
     public string? FailureDetail => _inner.FailureDetail;
 
-    public HostedAwsExtractorRunFailureKind FailureKind =>
-        (HostedAwsExtractorRunFailureKind)_inner.FailureKind;
+    public HostedAwsExtractorRunFailureKind FailureKind => _inner.FailureKind switch
+    {
+        CloudExtractor.HostedCloudExtractorRunFailureKind.None => HostedAwsExtractorRunFailureKind.None,
+        CloudExtractor.HostedCloudExtractorRunFailureKind.FeatureDisabled => HostedAwsExtractorRunFailureKind.FeatureDisabled,
+        CloudExtractor.HostedCloudExtractorRunFailureKind.NotConfigured => HostedAwsExtractorRunFailureKind.NotConfigured,
+        CloudExtractor.HostedCloudExtractorRunFailureKind.IngestFailed => HostedAwsExtractorRunFailureKind.IngestFailed,
+        CloudExtractor.HostedCloudExtractorRunFailureKind.Throttled => HostedAwsExtractorRunFailureKind.Throttled,
+        CloudExtractor.HostedCloudExtractorRunFailureKind.CollectionFailed => HostedAwsExtractorRunFailureKind.CollectionFailed,
+        _ => throw new InvalidOperationException("The hosted extractor returned an undefined failure kind."),
+    };
 
     public static HostedAwsExtractorRunResult CreateSuccess(Guid packageId, int resourceCount) =>
         Wrap(CloudExtractor.HostedCloudExtractorRunResult.CreateSuccess(packageId, resourceCount));

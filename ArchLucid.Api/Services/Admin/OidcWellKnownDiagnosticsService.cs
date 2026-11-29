@@ -104,16 +104,16 @@ public sealed class OidcWellKnownDiagnosticsService(
             }
 
             using JsonDocument document = JsonDocument.Parse(body);
-            JsonElement root = document.RootElement;
+            JsonElement root = OidcDiscoveryJson.RequireConfigurationObject(document);
 
             return attempted with
             {
                 DiscoverySucceeded = true,
-                IssuerFromDiscovery = ReadDiscoveryString(root, "issuer"),
-                AuthorizationEndpoint = ReadDiscoveryString(root, "authorization_endpoint"),
-                TokenEndpoint = ReadDiscoveryString(root, "token_endpoint"),
-                JwksUri = ReadDiscoveryString(root, "jwks_uri"),
-                UserinfoEndpoint = ReadDiscoveryString(root, "userinfo_endpoint"),
+                IssuerFromDiscovery = OidcDiscoveryJson.ReadOptionalString(root, "issuer"),
+                AuthorizationEndpoint = OidcDiscoveryJson.ReadOptionalString(root, "authorization_endpoint"),
+                TokenEndpoint = OidcDiscoveryJson.ReadOptionalString(root, "token_endpoint"),
+                JwksUri = OidcDiscoveryJson.ReadOptionalString(root, "jwks_uri"),
+                UserinfoEndpoint = OidcDiscoveryJson.ReadOptionalString(root, "userinfo_endpoint"),
                 DiagnosticSummary = "OpenID configuration document fetched successfully."
             };
         }
@@ -199,16 +199,6 @@ public sealed class OidcWellKnownDiagnosticsService(
         string? trimmed = value?.Trim();
 
         return string.IsNullOrEmpty(trimmed) ? null : trimmed;
-    }
-
-    private static string? ReadDiscoveryString(JsonElement root, string name)
-    {
-        if (!root.TryGetProperty(name, out JsonElement prop))
-            return null;
-
-        string? s = prop.GetString();
-
-        return string.IsNullOrWhiteSpace(s) ? null : s.Trim();
     }
 
     /// <summary>

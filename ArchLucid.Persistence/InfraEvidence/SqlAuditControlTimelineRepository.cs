@@ -98,7 +98,7 @@ public sealed class SqlAuditControlTimelineRepository(ISqlConnectionFactory conn
                 TenantId = row.TenantId,
                 AssessmentId = row.AssessmentId,
                 ControlId = row.ControlId,
-                State = (AuditControlTechnicalTimelineState)row.State,
+                State = SecurityEvidenceSqlEnum.RequireOrdinal<AuditControlTechnicalTimelineState>(row.State, nameof(row.State)),
                 InventoryDiffId = row.InventoryDiffId,
                 UpdatedUtc = row.UpdatedUtc,
             };
@@ -130,7 +130,7 @@ public sealed class SqlAuditControlTimelineRepository(ISqlConnectionFactory conn
             init;
         }
 
-        public int State
+        public int? State
         {
             get;
             init;

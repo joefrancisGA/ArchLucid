@@ -342,13 +342,13 @@ public sealed partial class SqlSecurityEvidenceCutPointRepository(ISqlConnection
             TenantId = row.TenantId,
             SnapshotId = row.SnapshotId,
             RuleVersion = row.RuleVersion,
-            CutKind = (SecurityEvidenceCutPointKind)row.CutKind,
+            CutKind = SecurityEvidenceSqlEnum.RequireOrdinal<SecurityEvidenceCutPointKind>(row.CutKind, nameof(row.CutKind)),
             CutKey = row.CutKey,
             FromNodeId = row.FromNodeId,
             ToNodeId = row.ToNodeId,
             EdgeType = row.EdgeType,
             PathsCollapsedCount = row.PathsCollapsedCount,
-            OperationalCostClass = (SecurityEvidenceCutPointOperationalCostClass)row.OperationalCostClass,
+            OperationalCostClass = SecurityEvidenceSqlEnum.RequireOrdinal<SecurityEvidenceCutPointOperationalCostClass>(row.OperationalCostClass, nameof(row.OperationalCostClass)),
             LeverageScore = row.LeverageScore,
             CutOrder = row.CutOrder,
             EvidenceReferencesJson = row.EvidenceReferencesJson,
@@ -385,7 +385,7 @@ public sealed partial class SqlSecurityEvidenceCutPointRepository(ISqlConnection
             init;
         } = string.Empty;
 
-        public int CutKind
+        public int? CutKind
         {
             get;
             init;
@@ -421,7 +421,7 @@ public sealed partial class SqlSecurityEvidenceCutPointRepository(ISqlConnection
             init;
         }
 
-        public int OperationalCostClass
+        public int? OperationalCostClass
         {
             get;
             init;

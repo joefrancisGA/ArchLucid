@@ -58,6 +58,8 @@ public sealed class CreateRunResult
 /// </remarks>
 public sealed class ExecuteRunResult
 {
+    internal bool PreSealAuthorityResumed { get; init; }
+
     /// <summary>Same run id passed to execute.</summary>
     public string RunId
     {

@@ -5,6 +5,12 @@
 
 # ArchLucid changelog
 
+## 2026-11-29 - Score lift round 155 (time-to-value surface parity)
+
+**Outcome.** SecureNow time-to-value adds an explore-stored-paths phase after two captures, mounts the next-step strip on findings empty, accelerator index, and extract-upload accepted panels, and names per-shell blocked-route discipline. ArchLucid compare insufficient-finalized and review intake link the sealed-review buyer path and tenant-versus-sample honesty. GTM map: `docs/go-to-market/FIRST_REVIEW_TIME_TO_VALUE.md`.
+
+**Surfaces.** Time-to-value resolver and strip, findings empty, accelerator index, extract upload accepted, product-line route gate, compare insufficient finalized, reviews new intake callout, drift guard and mounted-contract tests.
+
 ## 2026-11-28 - Score lift round 154 (batch low-score): H3 cutting-edge + lowest-quality closures
 
 **Outcome.** Cutting-edge substrate mounts on ranked paths, path inspect, and attack path with stored-rank discipline (wave H3 on trunk). Accelerator index and scenario walks state specialty templates are synthetic fixtures. Cloud connections name Reader inventory posture. Reviews hub links finalize, compare, and sealed records without implying a Sources package. Assigned-to-me empty queue adds time-to-value and adoption next steps with not-SLA honesty.

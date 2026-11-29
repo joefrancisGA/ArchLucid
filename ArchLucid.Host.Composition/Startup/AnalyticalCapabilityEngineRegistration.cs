@@ -1,3 +1,6 @@
+using ArchLucid.Application.InfraEvidence;
+using ArchLucid.Application.InfraEvidence.EvidenceReconciliation;
+using ArchLucid.Application.InfraEvidence.EvidenceContradictions;
 using ArchLucid.Core.InfraEvidence.AnalyticalCapabilities;
 
 namespace ArchLucid.Host.Composition.Startup;
@@ -41,10 +44,16 @@ internal static class AnalyticalCapabilityEngineRegistration
                 throw new InvalidOperationException($"Analytical engine registration drift for {descriptor.ServiceType.Name}.");
         }
 
-        if (direct.Any(d => d.ServiceType == typeof(AnalyticalCapabilityRegistry)))
+        if (direct.Any(d => d.ServiceType == typeof(AnalyticalCapabilityRegistry)
+            || d.ServiceType == typeof(EvidenceAuthorityRegistry)))
             throw new InvalidOperationException("The analytical capability registry must be built once from the host engine registrations.");
 
-        services.AddSingleton(new AnalyticalCapabilityRegistry(bindings.Select(row => row.Metadata)));
+        var registry = new AnalyticalCapabilityRegistry(bindings.Select(row => row.Metadata));
+        services.AddSingleton(registry);
+        services.AddSingleton(AzureEvidenceAuthorityPolicy.Create(registry));
+        services.AddScoped<ScopedEvidenceReconciler>();
+        services.AddScoped<EvidenceContradictionReporter>();
+        services.AddScoped<EvidenceContradictionWorkflow>();
     }
 
     private sealed record Binding(ServiceDescriptor Descriptor, bool Collection, AnalyticalCapability.Registration Metadata);

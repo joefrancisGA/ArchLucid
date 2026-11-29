@@ -15,6 +15,7 @@ import {
 import { PRODUCT_LINE_ROUTE_GATE_HOME_PATH } from "@/lib/product-line/product-line-route-gate";
 import { SecureNowCommercialUpgradeCtaStrip } from "@/components/product-line/SecureNowCommercialUpgradeCtaStrip";
 import { resolveProductLineRouteBlockedEntitlementEmptyLine } from "@/lib/product-line/product-line-route-blocked-entitlement-copy";
+import { resolveProductLineRouteBlockedTimeToValueLine } from "@/lib/product-line/product-line-route-blocked-time-to-value-copy";
 import { resolveProductLineRouteBlockedPresentation } from "@/lib/product-line/product-line-route-blocked";
 import type { ProductLineId } from "@/lib/product-line/product-line-id";
 
@@ -50,6 +51,9 @@ export function ProductLineRouteBlockedView(props: ProductLineRouteBlockedViewPr
         </h1>
         <p className={OPERATOR_TYPOGRAPHY.helper} data-testid="product-line-route-gate-blocked-reason">
           {presentation.reasonSentence} You are signed in to the {presentation.activeProductLabel} shell.
+        </p>
+        <p className={OPERATOR_TYPOGRAPHY.helper} data-testid="product-line-route-gate-blocked-time-to-value">
+          {resolveProductLineRouteBlockedTimeToValueLine({ activeProductLine: presentation.activeProductLine })}
         </p>
         <p className={OPERATOR_TYPOGRAPHY.helper} data-testid="product-line-route-gate-entitlement-empty">
           {resolveProductLineRouteBlockedEntitlementEmptyLine({

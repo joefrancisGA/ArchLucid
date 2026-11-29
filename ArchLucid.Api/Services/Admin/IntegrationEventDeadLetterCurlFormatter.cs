@@ -23,12 +23,12 @@ public static class IntegrationEventDeadLetterCurlFormatter
             : receiverUrl.Trim();
 
         StringBuilder builder = new();
-        builder.Append("curl -X POST '").Append(targetUrl).AppendLine("'");
-        builder.Append("  -H 'Content-Type: application/cloudevents+json'");
-        builder.Append("  -H 'ce-type: ").Append(entry.EventType).AppendLine("'");
-        builder.Append("  -H 'ce-id: ").Append(entry.OutboxId.ToString("D")).AppendLine("'");
-        builder.Append("  -H 'ce-source: archlucid/integration-outbox'");
-        builder.Append("  -d '").Append(escapedPayload).Append('\'');
+        builder.Append("curl -X POST '").Append(targetUrl).Append('\'');
+        builder.Append(" -H 'Content-Type: application/cloudevents+json'");
+        builder.Append(" -H 'ce-type: ").Append(entry.EventType).Append('\'');
+        builder.Append(" -H 'ce-id: ").Append(entry.OutboxId.ToString("D")).Append('\'');
+        builder.Append(" -H 'ce-source: archlucid/integration-outbox'");
+        builder.Append(" -d '").Append(escapedPayload).Append('\'');
 
         return builder.ToString();
     }

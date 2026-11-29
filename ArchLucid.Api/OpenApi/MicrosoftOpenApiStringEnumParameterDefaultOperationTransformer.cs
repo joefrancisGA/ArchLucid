@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using Microsoft.AspNetCore.Mvc.Abstractions;
@@ -38,18 +39,16 @@ public sealed class MicrosoftOpenApiStringEnumParameterDefaultOperationTransform
             if (parameter is not OpenApiParameter { Name: { Length: > 0 } parameterName } mutable)
                 continue;
 
-            if (!TryGetNumericDefault(mutable.Schema, out int defaultNumber))
-                continue;
-
             if (!enumTypesByParameterName.TryGetValue(parameterName, out Type? enumType))
                 continue;
 
-            if (!Enum.IsDefined(enumType, defaultNumber))
+            if (GetNumericDefault(mutable.Schema) is not { } numericDefault
+                || !Enum.TryParse(enumType, numericDefault.ToJsonString(), ignoreCase: false, out object? enumValue))
                 continue;
 
-            string defaultName = Enum.GetName(enumType, defaultNumber)!;
+            string? defaultName = Enum.GetName(enumType, enumValue);
 
-            if (!StringEnumComponentDeclaresMember(context, mutable.Schema!, defaultName))
+            if (defaultName is null || !StringEnumComponentDeclaresMember(context, mutable.Schema!, defaultName))
                 continue;
 
             switch (mutable.Schema)
@@ -66,10 +65,8 @@ public sealed class MicrosoftOpenApiStringEnumParameterDefaultOperationTransform
         return Task.CompletedTask;
     }
 
-    private static bool TryGetNumericDefault(IOpenApiSchema? schema, out int defaultNumber)
+    private static JsonValue? GetNumericDefault(IOpenApiSchema? schema)
     {
-        defaultNumber = 0;
-
         JsonNode? defaultNode = schema switch
         {
             OpenApiSchema concrete => concrete.Default,
@@ -77,7 +74,7 @@ public sealed class MicrosoftOpenApiStringEnumParameterDefaultOperationTransform
             _ => null,
         };
 
-        return defaultNode is JsonValue value && value.TryGetValue(out defaultNumber);
+        return defaultNode is JsonValue value && value.GetValueKind() == JsonValueKind.Number ? value : null;
     }
 
     private static IReadOnlyDictionary<string, Type> GetEnumTypesByParameterName(ApiDescription description)

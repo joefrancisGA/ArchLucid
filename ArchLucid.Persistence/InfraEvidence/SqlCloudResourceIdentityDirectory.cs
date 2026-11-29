@@ -201,7 +201,7 @@ public sealed partial class SqlCloudResourceIdentityDirectory(ISqlConnectionFact
             TenantId = row.TenantId,
             WorkspaceId = row.WorkspaceId,
             ProjectId = row.ProjectId,
-            Provider = (CloudProvider)row.Provider,
+            Provider = SecurityEvidenceSqlEnum.RequireOrdinal<CloudProvider>(row.Provider, nameof(row.Provider)),
             ExternalResourceIdNormalized = row.ExternalResourceIdNormalized,
             ResourceType = row.ResourceType,
             SubscriptionOrAccountId = row.SubscriptionOrAccountId,
@@ -284,7 +284,7 @@ public sealed partial class SqlCloudResourceIdentityDirectory(ISqlConnectionFact
             TenantId = row.TenantId,
             WorkspaceId = row.WorkspaceId,
             ProjectId = row.ProjectId,
-            Provider = (CloudProvider)row.Provider,
+            Provider = SecurityEvidenceSqlEnum.RequireOrdinal<CloudProvider>(row.Provider, nameof(row.Provider)),
             ExternalResourceIdNormalized = row.ExternalResourceIdNormalized,
             ResourceType = row.ResourceType,
             SubscriptionOrAccountId = row.SubscriptionOrAccountId,
@@ -518,7 +518,7 @@ public sealed partial class SqlCloudResourceIdentityDirectory(ISqlConnectionFact
             TenantId = row.TenantId,
             WorkspaceId = row.WorkspaceId,
             ProjectId = row.ProjectId,
-            Provider = (CloudProvider)row.Provider,
+            Provider = SecurityEvidenceSqlEnum.RequireOrdinal<CloudProvider>(row.Provider, nameof(row.Provider)),
             ExternalResourceIdNormalized = row.ExternalResourceIdNormalized,
             ResourceType = row.ResourceType,
             SubscriptionOrAccountId = row.SubscriptionOrAccountId,
@@ -557,7 +557,7 @@ public sealed partial class SqlCloudResourceIdentityDirectory(ISqlConnectionFact
             init;
         }
 
-        public int Provider
+        public int? Provider
         {
             get;
             init;

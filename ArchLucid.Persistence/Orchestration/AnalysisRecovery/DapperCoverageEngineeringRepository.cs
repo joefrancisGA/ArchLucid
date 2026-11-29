@@ -19,6 +19,9 @@ public sealed class DapperCoverageEngineeringRepository(
 {
     public async Task ObserveAsync(ProjectScopeKey scope, CoverageEngineeringSignal signal, CancellationToken ct)
     {
+        if (!CoverageEngineeringSignalPolicy.ValidSignalFamily(signal))
+            return;
+
         await using var connection = await connections.CreateOpenConnectionAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);
         var key = new { scope.TenantId, scope.WorkspaceId, scope.ProjectId, signal.SubjectKey };
@@ -42,6 +45,7 @@ public sealed class DapperCoverageEngineeringRepository(
 
         bool open = item.Status is "open" or "triaged";
         bool shouldEscalate = CoverageEngineeringSignalPolicy.ShouldEscalate(signal.Observation, item.VerifiedRevision);
+
         if (shouldEscalate && !isNew && await connection.ExecuteScalarAsync<int>(Command(CoverageEngineeringSql.ExistingImpact,
                 new { scope.TenantId, scope.WorkspaceId, scope.ProjectId, item.CaseId, signal.AssessmentId }, transaction, ct)) > 0)
             return;
@@ -68,7 +72,7 @@ public sealed class DapperCoverageEngineeringRepository(
 
         if (shouldEscalate)
         {
-            item.Severity = Math.Max(item.Severity, CoverageEngineeringSignalPolicy.Severity(signal.Dimension, signal.Observation));
+            item.Severity = Math.Max(item.Severity, CoverageEngineeringSignalPolicy.Severity(signal.Dimension, signal.Observation, signal.TriageSeverity));
             item.GapRevision = Math.Max(item.GapRevision ?? 0, signal.EngineRevision ?? item.VerifiedRevision ?? 0);
             item.VerifiedAssessmentId = null;
             item.VerifiedEvidenceArtifactId = null;
@@ -148,6 +152,13 @@ public sealed class DapperCoverageEngineeringRepository(
         if (item is null || !CoverageEngineeringReviewPolicy.CanRecord(item, reviewerId, review))
             return false;
 
+        bool contradictionReview = CoverageEngineeringReviewPolicy.RequiresLinkedAssessment(item, review);
+
+        if (contradictionReview && await connection.ExecuteScalarAsync<int>(Command(CoverageEngineeringSql.ExistingImpact,
+                new { scope.TenantId, scope.WorkspaceId, scope.ProjectId, item.CaseId, AssessmentId = review.ProofAssessmentId },
+                transaction, ct)) == 0)
+            return false;
+
         item.UpdatedUtc = recordedUtc;
         item.ReviewerId = reviewerId;
         item.ReviewCode = review.Code;
@@ -168,6 +179,8 @@ public sealed class DapperCoverageEngineeringRepository(
         parameters.Add("ReviewId", Guid.NewGuid());
         parameters.Add("Rationale", review.Rationale);
         await connection.ExecuteAsync(Command(CoverageEngineeringSql.UpdateCase, parameters, transaction, ct));
+        parameters.Add(nameof(review.ProofAssessmentId), review.ProofAssessmentId);
+        parameters.Add(nameof(review.FixtureDigest), review.FixtureDigest);
         await connection.ExecuteAsync(Command(CoverageEngineeringSql.AddReview, parameters, transaction, ct));
 
         if (review.Code == "support_verified" && item.VerifiedEvidenceArtifactId is { } evidence &&

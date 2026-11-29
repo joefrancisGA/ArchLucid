@@ -76,8 +76,8 @@ internal static class CitationIntegrityApiLoader
         }
 
         if (statusEl.ValueKind == JsonValueKind.Number && statusEl.TryGetInt32(out int numericStatus)
-            && Enum.IsDefined(typeof(ArchitectureRunStatus), numericStatus))
-            return (ArchitectureRunStatus)numericStatus;
+            && global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(numericStatus.ToString(global::System.Globalization.CultureInfo.InvariantCulture), ignoreCase: false, out ArchitectureRunStatus ordinalValue))
+            return ordinalValue;
 
         throw new JsonException("Run status is undefined.");
     }

@@ -9,6 +9,8 @@ namespace ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 public static class FourRealityDriftAnalyticalCapability
 {
     public const string SourceMembershipFact = "securenow.scoped-drift-source-resource";
+    internal const string PublicNetworkObservationSource = "azure.public-network-access-observed";
+
     public static EvidenceSchema InventorySnapshotSchema => new("azure-stored-inventory", 1);
 
     internal static Declaration Describe() => new(ContractVersion,
@@ -20,7 +22,7 @@ public static class FourRealityDriftAnalyticalCapability
         ["publicNetworkAccess", "properties.publicNetworkAccess", "enablePublicNetworkAccess", "properties.enablePublicNetworkAccess"],
         [
             new(["azure.scoped-inventory-resource"]),
-            new(["azure.public-network-access-observed"]),
+            new([PublicNetworkObservationSource]),
             new(["securenow.declared-access-posture", "securenow.diagram-access-posture", "securenow.historical-access-posture"]),
         ],
         [new(SourceMembershipFact, true)]);
