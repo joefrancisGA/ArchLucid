@@ -14,56 +14,56 @@ public sealed class CrossReviewFindingCorrelationService : ICrossReviewFindingCo
         ArgumentNullException.ThrowIfNull(rightFindings);
 
         CrossReviewFindingCorrelationResult result = new();
+        List<ArchitectureFinding> left = UniqueFindingsById(leftFindings);
+        List<ArchitectureFinding> right = UniqueFindingsById(rightFindings);
+        Dictionary<string, FindingCorrelationPair> leftMatches = new(StringComparer.OrdinalIgnoreCase);
         HashSet<string> matchedRightIds = new(StringComparer.OrdinalIgnoreCase);
-        HashSet<string> matchedLeftIds = new(StringComparer.OrdinalIgnoreCase);
 
-        Dictionary<string, Queue<ArchitectureFinding>> rightByDedupeKey = BuildDedupeIndex(rightFindings);
-        Dictionary<string, Queue<ArchitectureFinding>> rightByFuzzyKey = BuildFuzzyIndex(rightFindings);
+        Dictionary<string, Queue<ArchitectureFinding>> rightByDedupeKey = BuildDedupeIndex(right);
+        Dictionary<string, Queue<ArchitectureFinding>> rightByFuzzyKey = BuildFuzzyIndex(right);
 
-        foreach (ArchitectureFinding leftFinding in leftFindings)
+        // A possible match must not consume a candidate needed for a policy match later in the input.
+        foreach (ArchitectureFinding leftFinding in left)
         {
-            if (string.IsNullOrWhiteSpace(leftFinding.FindingId))
-                continue;
-
             string? dedupeKey = NormalizedFindingFingerprintNormalizer.TryBuildDedupeKey(leftFinding);
 
             if (dedupeKey is not null
                 && rightByDedupeKey.TryGetValue(dedupeKey, out Queue<ArchitectureFinding>? policyQueue)
-                && TryDequeueUnmatched(policyQueue, matchedRightIds, out ArchitectureFinding? rightMatch))
+                && TryDequeueUnmatched(policyQueue, matchedRightIds, out ArchitectureFinding rightMatch))
             {
-                AddPair(result, leftFinding, rightMatch, FindingCorrelationMethod.PolicyRuleAndFingerprint, dedupeKey);
-                matchedLeftIds.Add(leftFinding.FindingId);
+                leftMatches.Add(leftFinding.FindingId, CreatePair(
+                    leftFinding, rightMatch, FindingCorrelationMethod.PolicyRuleAndFingerprint, dedupeKey));
                 matchedRightIds.Add(rightMatch.FindingId);
-
-                continue;
             }
+        }
+
+        foreach (ArchitectureFinding leftFinding in left)
+        {
+            if (leftMatches.ContainsKey(leftFinding.FindingId))
+                continue;
 
             string fuzzyKey = NormalizedFindingFingerprintNormalizer.NormalizeFuzzyKey(leftFinding);
 
             if (rightByFuzzyKey.TryGetValue(fuzzyKey, out Queue<ArchitectureFinding>? fuzzyQueue)
-                && TryDequeueUnmatched(fuzzyQueue, matchedRightIds, out ArchitectureFinding? fuzzyMatch))
+                && TryDequeueUnmatched(fuzzyQueue, matchedRightIds, out ArchitectureFinding fuzzyMatch))
             {
-                string pairDedupeKey = dedupeKey ?? fuzzyKey;
-                AddPair(result, leftFinding, fuzzyMatch, FindingCorrelationMethod.MessageCategoryFuzzy, pairDedupeKey);
-                matchedLeftIds.Add(leftFinding.FindingId);
+                string pairDedupeKey = NormalizedFindingFingerprintNormalizer.TryBuildDedupeKey(leftFinding) ?? fuzzyKey;
+                leftMatches.Add(leftFinding.FindingId, CreatePair(
+                    leftFinding, fuzzyMatch, FindingCorrelationMethod.MessageCategoryFuzzy, pairDedupeKey));
                 matchedRightIds.Add(fuzzyMatch.FindingId);
             }
         }
 
-        foreach (ArchitectureFinding leftFinding in leftFindings)
+        foreach (ArchitectureFinding leftFinding in left)
         {
-            if (string.IsNullOrWhiteSpace(leftFinding.FindingId))
-                continue;
-
-            if (!matchedLeftIds.Contains(leftFinding.FindingId))
+            if (leftMatches.TryGetValue(leftFinding.FindingId, out FindingCorrelationPair? pair))
+                result.MatchedPairs.Add(pair);
+            else
                 result.UnmatchedLeftFindingIds.Add(leftFinding.FindingId);
         }
 
-        foreach (ArchitectureFinding rightFinding in rightFindings)
+        foreach (ArchitectureFinding rightFinding in right)
         {
-            if (string.IsNullOrWhiteSpace(rightFinding.FindingId))
-                continue;
-
             if (!matchedRightIds.Contains(rightFinding.FindingId))
                 result.UnmatchedRightFindingIds.Add(rightFinding.FindingId);
         }
@@ -75,6 +75,20 @@ public sealed class CrossReviewFindingCorrelationService : ICrossReviewFindingCo
             pair.Method == FindingCorrelationMethod.MessageCategoryFuzzy);
 
         return result;
+    }
+
+    private static List<ArchitectureFinding> UniqueFindingsById(IReadOnlyList<ArchitectureFinding> findings)
+    {
+        // The lifecycle resolver also reads the first row for each case-insensitive finding ID.
+        HashSet<string> ids = new(StringComparer.OrdinalIgnoreCase);
+        List<ArchitectureFinding> unique = [];
+        foreach (ArchitectureFinding finding in findings)
+        {
+            if (!string.IsNullOrWhiteSpace(finding.FindingId) && ids.Add(finding.FindingId))
+                unique.Add(finding);
+        }
+
+        return unique;
     }
 
     private static Dictionary<string, Queue<ArchitectureFinding>> BuildDedupeIndex(
@@ -147,20 +161,16 @@ public sealed class CrossReviewFindingCorrelationService : ICrossReviewFindingCo
         return false;
     }
 
-    private static void AddPair(
-        CrossReviewFindingCorrelationResult result,
+    private static FindingCorrelationPair CreatePair(
         ArchitectureFinding leftFinding,
         ArchitectureFinding rightFinding,
         FindingCorrelationMethod method,
-        string dedupeKey)
-    {
-        result.MatchedPairs.Add(
-            new FindingCorrelationPair
-            {
-                LeftFindingId = leftFinding.FindingId,
-                RightFindingId = rightFinding.FindingId,
-                Method = method,
-                DedupeKey = dedupeKey,
-            });
-    }
+        string dedupeKey) =>
+        new()
+        {
+            LeftFindingId = leftFinding.FindingId,
+            RightFindingId = rightFinding.FindingId,
+            Method = method,
+            DedupeKey = dedupeKey,
+        };
 }

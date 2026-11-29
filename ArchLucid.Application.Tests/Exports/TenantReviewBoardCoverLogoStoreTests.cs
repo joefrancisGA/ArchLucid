@@ -56,13 +56,69 @@ public sealed class TenantReviewBoardCoverLogoStoreTests
                 "tenant-branding",
                 tenantId.ToString("D"),
                 "assets",
-                "cover-logo.png");
+                "cover-logo");
 
             await File.WriteAllBytesAsync(logoPath, [0x42, 0x4D, 0x00, 0x00], CancellationToken.None);
 
             byte[]? bytes = await sut.TryGetBytesAsync(CancellationToken.None);
 
             bytes.Should().BeNull();
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot))
+                Directory.Delete(tempRoot, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task UploadAsync_returns_newest_logo_even_after_format_changes(bool pngFirst)
+    {
+        byte[] jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0xFF, 0xD9];
+        byte[] first = pngFirst ? MinimalPng : jpeg;
+        byte[] second = pngFirst ? jpeg : MinimalPng;
+        string tempRoot = Path.Combine(Path.GetTempPath(), "al-cover-logo-" + Guid.NewGuid().ToString("N"));
+
+        try
+        {
+            TenantReviewBoardCoverLogoStore sut = CreateLocalStore(Guid.NewGuid(), tempRoot);
+            TenantReviewBoardCoverLogoStore otherTenant = CreateLocalStore(Guid.NewGuid(), tempRoot);
+
+            await sut.UploadAsync(first, CancellationToken.None);
+            await sut.UploadAsync(second, CancellationToken.None);
+
+            Assert.Equal(second, await sut.TryGetBytesAsync(CancellationToken.None));
+            Assert.Null(await otherTenant.TryGetBytesAsync(CancellationToken.None));
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot))
+                Directory.Delete(tempRoot, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(".png")]
+    [InlineData(".jpg")]
+    [InlineData(".jpeg")]
+    public async Task TryGetBytesAsync_reads_legacy_logo_when_no_current_logo_exists(string extension)
+    {
+        Guid tenantId = Guid.NewGuid();
+        string tempRoot = Path.Combine(Path.GetTempPath(), "al-cover-logo-" + Guid.NewGuid().ToString("N"));
+        string assets = Path.Combine(tempRoot, "tenant-branding", tenantId.ToString("D"), "assets");
+
+        try
+        {
+            Directory.CreateDirectory(assets);
+            byte[] legacy = extension == ".png" ? MinimalPng : [0xFF, 0xD8, 0xFF, 0xD9];
+            await File.WriteAllBytesAsync(Path.Combine(assets, "cover-logo" + extension), legacy);
+
+            TenantReviewBoardCoverLogoStore sut = CreateLocalStore(tenantId, tempRoot);
+            Assert.Equal(legacy, await sut.TryGetBytesAsync(CancellationToken.None));
+            await sut.UploadAsync(MinimalPng, CancellationToken.None);
+            Assert.Equal(MinimalPng, await sut.TryGetBytesAsync(CancellationToken.None));
         }
         finally
         {

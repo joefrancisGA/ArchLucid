@@ -19,7 +19,11 @@ public static class FindingInspectResponseReasoningSummaryExtensions
         {
             FindingId = source.FindingId,
             TypedPayload = source.TypedPayload,
+            Classification = source.Classification,
+            Treatment = source.Treatment,
+            SemanticSupportBand = source.SemanticSupportBand,
             Severity = source.Severity,
+            SeverityStored = source.SeverityStored,
             DecisionRuleId = source.DecisionRuleId,
             DecisionRuleName = source.DecisionRuleName,
             Evidence = source.Evidence,
@@ -33,6 +37,7 @@ public static class FindingInspectResponseReasoningSummaryExtensions
             EvaluationConfidenceScore = source.EvaluationConfidenceScore,
             ConfidenceLevel = source.ConfidenceLevel,
             HumanReviewStatus = source.HumanReviewStatus,
+            HumanReviewStatusStored = source.HumanReviewStatusStored,
             RecommendedActions = source.RecommendedActions,
             ReasoningSummary = reasoningSummary,
             IsMuted = source.IsMuted,
@@ -41,6 +46,9 @@ public static class FindingInspectResponseReasoningSummaryExtensions
             ReasoningTraceDigestSha256 = source.ReasoningTraceDigestSha256,
             LatestDisposition = source.LatestDisposition,
             LatestDispositionOccurredAtUtc = source.LatestDispositionOccurredAtUtc,
+            LatestDispositionEventId = source.LatestDispositionEventId,
+            LatestDispositionRowVersionBase64 = source.LatestDispositionRowVersionBase64,
+            LatestDispositionReviewerUserId = source.LatestDispositionReviewerUserId,
             HasActiveWaiver = source.HasActiveWaiver,
             RevisitDueUtc = source.RevisitDueUtc,
             AssignedToUserId = source.AssignedToUserId,
@@ -53,6 +61,10 @@ public static class FindingInspectResponseReasoningSummaryExtensions
             ExternalTrackingSummary = source.ExternalTrackingSummary,
             TrustLabel = source.TrustLabel,
             TrustLabelReason = source.TrustLabelReason,
+            RunStructuralExecutionMode = source.RunStructuralExecutionMode,
+            RunRealModeFellBackToSimulator = source.RunRealModeFellBackToSimulator,
+            RunExecutionModeDisplayLabel = source.RunExecutionModeDisplayLabel,
+            RunExecutionModeDetail = source.RunExecutionModeDetail,
         };
     }
 }
