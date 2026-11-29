@@ -137,6 +137,47 @@ public sealed class ClosedLoopReasoningResultClonerTests
         ((ShallowClonePayload)cloned.ProductFindings[0].Payload!).Value.Should().Be("original");
     }
 
+    [Fact]
+    public void Clone_keeps_recommendation_estimates_independent_between_readers()
+    {
+        ClosedLoopReasoningResult source = new()
+        {
+            Recommendations =
+            [
+                new()
+                {
+                    Effort = new()
+                    {
+                        Band = "Medium",
+                        BasisNotes = "Team reviewed.",
+                        ImplementationEstimateAvailable = true,
+                    },
+                    RiskReduction = new()
+                    {
+                        Level = "Moderate",
+                        ScenarioNotes = "Queue load.",
+                    },
+                },
+            ],
+        };
+
+        ArchitectureRecommendation first = ClosedLoopReasoningResultCloner.Clone(source).Recommendations[0];
+        ArchitectureRecommendation second = ClosedLoopReasoningResultCloner.Clone(source).Recommendations[0];
+        first.Effort.Band = "High";
+        first.Effort.BasisNotes = "Changed.";
+        first.Effort.ImplementationEstimateAvailable = false;
+        first.RiskReduction.Level = "Low";
+        first.RiskReduction.ScenarioNotes = null;
+
+        Assert.Equal("Medium", source.Recommendations[0].Effort.Band);
+        Assert.Equal("Moderate", source.Recommendations[0].RiskReduction.Level);
+        Assert.Equal("Medium", second.Effort.Band);
+        Assert.Equal("Team reviewed.", second.Effort.BasisNotes);
+        Assert.True(second.Effort.ImplementationEstimateAvailable);
+        Assert.Equal("Moderate", second.RiskReduction.Level);
+        Assert.Equal("Queue load.", second.RiskReduction.ScenarioNotes);
+    }
+
     private sealed class ShallowClonePayload : ICloneable
     {
         public string Value { get; set; } = string.Empty;
