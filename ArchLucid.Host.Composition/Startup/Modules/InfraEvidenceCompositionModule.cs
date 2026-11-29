@@ -71,7 +71,7 @@ public static class InfraEvidenceCompositionModule
         services.AddScoped<IToxicCombinationEngine, ToxicCombinationEngine>();
         services.AddScoped<ICapabilityToFlowEngine, CapabilityToFlowEngine>();
         services.AddScoped<ISharedControlBlastRadiusEngine, SharedControlBlastRadiusEngine>();
-        services.AddScoped<IFourRealityDriftEngine, FourRealityDriftEngine>();
+        services.AddAnalyticalCapabilityEngine<IFourRealityDriftEngine, FourRealityDriftEngine>();
         services.AddScoped<SecureNowArchitectPathCarryForwardService>();
         services.AddScoped<ISecureNowArchitectNeighborhoodRunner, SecureNowArchitectNeighborhoodRunner>();
         services.AddScoped<IPathRankingEngine, PathRankingEngine>();
