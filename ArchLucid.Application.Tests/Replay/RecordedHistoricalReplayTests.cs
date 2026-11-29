@@ -423,7 +423,7 @@ public sealed class RecordedHistoricalReplayTests
         internal RecordedHistoricalReplay Service(IRecordedReplayWorker? worker = null, RecordedReplayImage? approval = null,
             RecordedReplayImage? correction = null) =>
             new(authority.Object, scopes.Object, audit.Object, clock, NullLogger<RecordedHistoricalReplay>.Instance,
-                worker ?? new Worker(this), correction is null ? [approval ?? Approval] : [approval ?? Approval, correction]);
+                worker ?? new Worker(this, correction?.ImageId ?? Approval.ImageId), correction is null ? [approval ?? Approval] : [approval ?? Approval, correction]);
 
         internal Task<RecordedReplayResult> ReplayAsync(RecordedReplayImage? approval = null, CancellationToken ct = default) =>
             Service(approval: approval).ReplayVerifiedAsync(Trust, Descriptor, Grant, Primary, (_, _) => ValueTask.FromResult(true), ct);
@@ -459,11 +459,11 @@ public sealed class RecordedHistoricalReplayTests
                 or HistoricalArtifactRole.AcceptedPrompt ? "accepted-1" : role == HistoricalArtifactRole.ExternalToolResult ? "accepted-tool" : null, Convert.ToHexString(SHA256.HashData(Bytes[id])),
                 Bytes[id].Length, RecordedAt, HistoricalArtifactAvailability.Exact, HistoricalRequiredModes.None);
 
-        private sealed class Worker(Fixture fixture) : IRecordedReplayWorker
+        private sealed class Worker(Fixture fixture, string expectedImage) : IRecordedReplayWorker
         {
             public Task<RecordedReplayWorkerOutput?> RunAsync(string imageId, RecordedReplayWorkerInput input, CancellationToken cancellationToken)
             {
-                Assert.Equal(fixture.Approval.ImageId, imageId);
+                Assert.Equal(expectedImage, imageId);
                 fixture.Input = input;
                 return Task.FromResult(fixture.OnExecute(input));
             }
