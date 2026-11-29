@@ -1993,20 +1993,26 @@ Former standalone body: `docs/go-to-market/WHY_NOT_CHATGPT_COPILOT_2MIN_LIVE_ANC
 | ROI | Labeled / source-classified only | Guaranteed $ or cheaper than Copilot seats |
 | Cohort | Defer “beats ChatGPT” until **M-42** synthesis | Publish win claims from anecdote |
 
-### Live click-order (anchors)
+### Two-minute presenter click path (TB-1365)
 
-1. `/why` FAQ (positioning)
-2. Finalized review / signed package UI
-3. Evidence-linked finding inspect
-4. `/trust` + [SOC 2 / pen-test talk-track (M-197)](#soc2-pentest-honest-talk-track-m-197) honesty
-5. [`DIFFERENTIATION_PROOF_PACKET.md`](DIFFERENTIATION_PROOF_PACKET.md#model-seats-counter-positioning-message-test) for the longer seats counter-position
+Use the existing **Enterprise Customer Intake Modernization** sample. Pre-open the routes below on the approved marketing or demo origin as appropriate. The record, finding and audit routes all refer to the same seeded review. Use the operator routes only in an authorized demo workspace that serves the sample. Say “sample” and name the displayed execution mode before showing any outputs.
+
+| Time | Exact destination | What to point out |
+| --- | --- | --- |
+| 0:00–0:15 | `/why#why-vs-chat-assistant-heading` | “ChatGPT and Copilot can help draft and explore. Here is what ArchLucid keeps after a review is finalized.” |
+| 0:15–0:35 | `/governance/sealed-records/b2c3d4e5-f6a7-8901-bcde-f12345678901` | The finalized sample record and its manifest. Explain that a review record gives the team a versioned artifact to inspect. Do not call application-layer lineage immutable storage or a certification. |
+| 0:35–0:55 | `/insights/evidence-graph?runId=customer-intake-modernization&graphNodeId=n-phi` | The focused sample finding and its evidence links. Show one actual link. Do not claim that every finding has the same evidence quality. |
+| 0:55–1:15 | `/governance/audit?runId=customer-intake-modernization` | One event scoped to the same review. If a recorded approval is visible, distinguish that example from a mandatory gate on all workspaces. |
+| 1:15–1:40 | `/architecture/reviews/customer-intake-modernization` | The sample sponsor report and in-app handoff. Point out any visible execution-mode and ROI source labels. Do not imply an export was generated or sent if you only opened the report. |
+| 1:40–2:00 | `/trust#trust-assurance-glance-heading` | Close with what is published, what is planned, and what requires further diligence. Use the [SOC 2 / pen-test talk track (M-197)](#soc2-pentest-honest-talk-track-m-197) for qualification. |
+
+**Signed-out fallback:** Use `/showcase/customer-intake-modernization#showcase-archlucid-outputs-heading` to explain the sample outputs. If a protected destination requires sign-in, shows a different review, or fails to load, skip that proof beat. Do not describe the public preview as a live tenant audit or a new model run. For a longer conversation, use the [seats counter-position](DIFFERENTIATION_PROOF_PACKET.md#model-seats-counter-positioning-message-test).
 
 ### PA review
 
-1. Ask which committed run the 2-minute demo will open.
-2. Confirm no TCO-beats-Copilot or always-beats-frontier claims.
-3. Confirm bakeoffs are not the lead artifact.
-4. Treat pre-**M-42** “beats ChatGPT” copy as a review finding.
+1. In the actual presenter session, open each tab and verify the route, review identity, and expected content. Mark any unavailable beat and substitute the labeled public preview where applicable.
+2. Check that the same sample is used throughout, mode labels remain visible, and the presenter does not imply completion, delivery, or evidence that is not shown.
+3. Keep the finalized review as the lead proof artifact. A model bakeoff is a separate discussion, and comparative speed, quality, or TCO claims still need their own evidence. Do not turn anecdotal observations into a comparative claim before **M-42**.
 
 ### Claim boundary
 
