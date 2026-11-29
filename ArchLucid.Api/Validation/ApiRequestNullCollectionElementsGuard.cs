@@ -2,6 +2,8 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Reflection;
 
+using ArchLucid.Contracts.ArchitectureIntelligence;
+
 namespace ArchLucid.Api.Validation;
 
 /// <summary>
@@ -185,6 +187,10 @@ public static class ApiRequestNullCollectionElementsGuard
             if (!visited.Add(value))
                 return false;
         }
+
+        // The contract filters these entries for non-HTTP readers; still reject them at the HTTP boundary.
+        if (value is ClosedLoopReasoningRequest { SourceTextsContainedNullElements: true })
+            return true;
 
         foreach (PropertyInfo property in type.GetProperties(BindingFlags.Instance | BindingFlags.Public))
         {
