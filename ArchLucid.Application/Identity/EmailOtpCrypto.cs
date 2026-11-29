@@ -14,10 +14,12 @@ public static class EmailOtpCodeGenerator
             throw new ArgumentOutOfRangeException(nameof(length));
         }
 
-        int max = (int)Math.Pow(10, length);
-        int value = RandomNumberGenerator.GetInt32(0, max);
-
-        return value.ToString($"D{length}", System.Globalization.CultureInfo.InvariantCulture);
+        // Generate each decimal digit uniformly so the full width fits without an integer conversion.
+        return string.Create(length, 0, static (digits, _) =>
+        {
+            for (int i = 0; i < digits.Length; i++)
+                digits[i] = (char)('0' + RandomNumberGenerator.GetInt32(10));
+        });
     }
 }
 

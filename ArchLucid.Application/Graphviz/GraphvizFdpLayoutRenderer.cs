@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 
@@ -113,29 +114,21 @@ public sealed class GraphvizFdpLayoutRenderer(
                 cancellationToken,
                 timeoutCts.Token);
 
-            using Process process = new();
-            process.StartInfo = startInfo;
-            process.Start();
+            (int exitCode, string stdout, string stderr) =
+                await RunProcessAsync(startInfo, dot, linkedCts.Token);
 
-            await process.StandardInput.WriteAsync(dot.AsMemory(), linkedCts.Token);
-            process.StandardInput.Close();
-
-            string stdout = await process.StandardOutput.ReadToEndAsync(linkedCts.Token);
-            string stderr = await process.StandardError.ReadToEndAsync(linkedCts.Token);
-            await process.WaitForExitAsync(linkedCts.Token);
-
-            if (process.ExitCode != 0)
+            if (exitCode != 0)
             {
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {
                     _logger.LogWarning(
                         "Graphviz fdp exited with code {ExitCode}. DOT length {DotLength}. STDERR length {StdErrLength}",
-                        process.ExitCode,
+                        exitCode,
                         dot.Length,
                         stderr.Length);
                 }
 
-                return Failed($"Graphviz fdp exited with code {process.ExitCode}.");
+                return Failed($"Graphviz fdp exited with code {exitCode}.");
             }
 
             return SanitizeSvg(stdout);
@@ -175,24 +168,21 @@ public sealed class GraphvizFdpLayoutRenderer(
                 CreateNoWindow = true,
             };
 
-            using Process process = new();
-            process.StartInfo = startInfo;
-            process.Start();
-            string stderr = await process.StandardError.ReadToEndAsync(cancellationToken);
-            await process.WaitForExitAsync(cancellationToken);
+            (int exitCode, _, string stderr) =
+                await RunProcessAsync(startInfo, null, cancellationToken);
 
-            if (process.ExitCode != 0)
+            if (exitCode != 0)
             {
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {
                     _logger.LogWarning(
                         "Graphviz fdp PNG exited with code {ExitCode}. DOT length {DotLength}. STDERR length {StdErrLength}",
-                        process.ExitCode,
+                        exitCode,
                         dot.Length,
                         stderr.Length);
                 }
 
-                return Failed($"Graphviz fdp PNG exited with code {process.ExitCode}.");
+                return Failed($"Graphviz fdp PNG exited with code {exitCode}.");
             }
 
             if (!File.Exists(outputPath))
@@ -235,9 +225,70 @@ public sealed class GraphvizFdpLayoutRenderer(
         }
     }
 
+    private async Task<(int ExitCode, string Stdout, string Stderr)> RunProcessAsync(
+        ProcessStartInfo startInfo, string? dot, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        using Process process = Process.Start(startInfo)
+            ?? throw new InvalidOperationException("Graphviz fdp process did not start.");
+
+        try
+        {
+            Task<string>? svg = dot is null ? null : process.StandardOutput.ReadToEndAsync(cancellationToken);
+            Task output = svg is not null
+                ? svg
+                : process.StandardOutput.BaseStream.CopyToAsync(Stream.Null, cancellationToken);
+            Task<string> error = process.StandardError.ReadToEndAsync(cancellationToken);
+            Task input = dot is null ? Task.CompletedTask : WriteInputAsync(process, dot, cancellationToken);
+
+            // Drain both pipes while the child is running, including while its input is being written.
+            await Task.WhenAll(output, error, input, process.WaitForExitAsync(cancellationToken));
+            return (process.ExitCode, svg is null ? string.Empty : await svg, await error);
+        }
+        finally
+        {
+            await StopProcessIfRunningAsync(process);
+        }
+    }
+
+    private static async Task WriteInputAsync(Process process, string dot, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await process.StandardInput.WriteAsync(dot.AsMemory(), cancellationToken);
+        }
+        finally
+        {
+            process.StandardInput.Close();
+        }
+    }
+
+    private async Task StopProcessIfRunningAsync(Process process)
+    {
+        try
+        {
+            if (process.HasExited)
+                return;
+
+            process.Kill(entireProcessTree: true);
+            using CancellationTokenSource stopTimeout = new(TimeSpan.FromSeconds(1));
+            await process.WaitForExitAsync(stopTimeout.Token);
+        }
+        catch (InvalidOperationException) when (process.HasExited)
+        {
+            // The child exited before the termination request.
+        }
+        catch (Exception ex) when (ex is Win32Exception or NotSupportedException or OperationCanceledException)
+        {
+            if (_logger.IsEnabled(LogLevel.Warning))
+                _logger.LogWarning(ex, "Graphviz fdp process cleanup did not finish.");
+        }
+    }
+
     private GraphvizLayoutRenderResult SanitizeSvg(string svg)
     {
-        SvgDiagramSanitizeResult sanitized = SvgDiagramSanitizer.Sanitize(svg);
+        SvgDiagramSanitizeResult sanitized = SvgDiagramSanitizer.Sanitize(RemoveStandardGraphvizSvgDeclaration(svg));
 
         if (string.IsNullOrWhiteSpace(sanitized.SanitizedContent))
         {
@@ -249,6 +300,36 @@ public sealed class GraphvizFdpLayoutRenderer(
             Succeeded = true,
             Svg = sanitized.SanitizedContent,
         };
+    }
+
+    private static string RemoveStandardGraphvizSvgDeclaration(string svg)
+    {
+        const string declaration = "<!DOCTYPE svg PUBLIC \"-//W3C//DTD SVG 1.1//EN\"";
+        const string systemIdentifier = "\"http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd\">";
+        ReadOnlySpan<char> remaining = svg.AsSpan().TrimStart();
+
+        if (remaining.StartsWith("<?xml ", StringComparison.Ordinal))
+        {
+            int prologueEnd = remaining.IndexOf("?>", StringComparison.Ordinal);
+            if (prologueEnd < 0)
+                return svg;
+
+            remaining = remaining[(prologueEnd + 2)..].TrimStart();
+        }
+
+        // The shared sanitizer still rejects all other declarations and never resolves the DTD.
+        if (!remaining.StartsWith(declaration, StringComparison.Ordinal))
+            return svg;
+
+        ReadOnlySpan<char> afterPublicId = remaining[declaration.Length..];
+        ReadOnlySpan<char> identifier = afterPublicId.TrimStart();
+        if (identifier.Length == afterPublicId.Length
+            || !identifier.StartsWith(systemIdentifier, StringComparison.Ordinal))
+            return svg;
+
+        int start = svg.Length - remaining.Length;
+        int end = svg.Length - identifier.Length + systemIdentifier.Length;
+        return svg.Remove(start, end - start);
     }
 
     private static GraphvizLayoutRenderResult Failed(string error)
