@@ -41,6 +41,25 @@ Pass both `--observations` and `--observations-sha256` for the reviewed, scoped 
 
 The report preserves predicted versus observed state, evidence pins, known and unknown outcome counts, and the difference in mismatch rates in basis points. An undefined rate or drift is null, not zero. Changes in sample mix can change the rates. Neither an agreement nor a mismatch establishes causation or certifies safety. No independently authorized post-change data is bundled. Tests exercise synthetic observation records.
 
+## Run a candidate runtime adapter
+
+The adapter runner invokes a trusted local candidate executable and immediately evaluates the resulting predictions. It sends the exact reviewed synthetic inputs but never sends the expected outcomes or oracle results. It does not substitute an old assessment engine or synthesize a prediction when the product cannot produce one.
+
+1. Build an offline adapter against the candidate runtime and retain it with reviewed release evidence. Supply the reviewed artifact's raw file SHA-256 and candidate Git revision independently. If it has sidecar dependencies, the release builder must attest those as well. The runner only checks the named file, not its dependency closure or its claimed origin.
+2. Read one canonical JSON request from standard input. It has `schemaVersion: 1`, `scope: "fnd123-synthetic-operations"`, `releaseSha`, `suiteSha256`, `nonce`, and `cases`. Each case contains only `caseId` and `inputs`. Translate those inputs to the read-only operational graph, proposed change and safety APIs. Do not read the suite or invoke the assurance evaluator to generate predictions.
+3. Return exactly one JSON response on standard output with `schemaVersion: 1`, `requestSha256` (SHA-256 of the exact standard-input bytes, including the one-time nonce in the request), and `cases`. Each result uses the prediction-row format above. Omit cases the runtime cannot evaluate. Omissions cannot pass.
+4. For Python executables, use `operational_impact_adapter_protocol.serve(predict)` for the wire framing. Inject a read-only `predict(case_id, inputs, release_sha)` callback that maps the inputs into actual runtime calls and returns an impact mapping or `None` if unsupported. Other languages can implement the same JSON contract.
+5. Capture the report and optionally retain its separate prediction bundle. Use the report's `predictionSha256` as the pin when subsequently comparing authorized observations. A runner report includes `adapterRun.adapterSha256` and `adapterRun.requestSha256`.
+
+```sh
+python scripts/assurance/run_operational_impact_adapter.py \
+  --suite tests/assurance/fnd123/operational-worlds.json --suite-sha256 "$REVIEWED_SUITE_PIN" \
+  --release-sha "$CANDIDATE_SHA" --adapter "$REVIEWED_ADAPTER" --adapter-sha256 "$ADAPTER_PIN" \
+  --prediction-out candidate-impact.json
+```
+
+The runner checks the executable pin before and after execution, uses a temporary working directory and a minimal environment, and bounds time and JSON output. It does not sandbox the executable or its subprocesses. Run only trusted offline builds in a network-disabled CI environment with no customer access. The runner uses the same exit codes as the evaluator. A wrong artifact pin, invalid response, timeout, or process failure exits 2 without a passing report. An optional prediction output path must not exist. Tests use a separately launched synthetic test double to check the wire contract and genuine process failures, not to claim runtime accuracy.
+
 ## Remaining product integration
 
-A check of the FND-117–122 runtime output requires a product adapter that independently captures predictions for these worlds. The current master scan did not find that adapter or an authoritative release caller for this evidence. This PR does not wire one to deployment, change any mandatory release policy, or mark FND-123 complete. Before enabling promotion enforcement, validate the real adapter with these cases and the false-safe controls, and have release owners wire the exact candidate report and observed-evidence custody into the existing promotion flow.
+The harness and wire contract are available, but the FND-117–122 operational-impact runtime is not implemented on the reviewed master revision. Existing architecture change-impact lists, portfolio recommendations and preliminary remediation gates do not return the required service availability, outage bounds and operational safety decision. The production-facing translator must call the actual runtime once available. Release owners must then connect the reviewed candidate artifacts and exact report to an authoritative release caller. This PR does not wire deployment, change mandatory release policy or mark FND-123 complete.
