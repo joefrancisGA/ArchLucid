@@ -19,9 +19,11 @@ public sealed class RecommendationLearningBuildGate
 
     private sealed class Release(SemaphoreSlim gate) : IAsyncDisposable
     {
+        private SemaphoreSlim? _gate = gate;
+
         public ValueTask DisposeAsync()
         {
-            gate.Release();
+            Interlocked.Exchange(ref _gate, null)?.Release();
 
             return ValueTask.CompletedTask;
         }
