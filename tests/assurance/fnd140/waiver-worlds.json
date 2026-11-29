@@ -1,0 +1,263 @@
+{
+  "schemaVersion": 1,
+  "scope": "fnd140-synthetic-risk-acceptance",
+  "worlds": [
+    {
+      "id": "control-loss",
+      "scope": ["tenant-a", "workspace-a", "project-a"],
+      "authorizedApprovers": ["review-board"],
+      "approvals": [
+        {"id": "primary", "scope": ["tenant-a", "workspace-a", "project-a"], "finding": "affected", "approver": "review-board", "approvedAt": 0, "expiresAt": 30, "rationale": "Pinned synthetic human decision", "conditions": {"surface": ["primary", "secondary"], "baselineRisk": 10, "materialIncrease": 5, "controlRequired": true}},
+        {"id": "unaffected", "scope": ["tenant-a", "workspace-a", "project-a"], "finding": "unaffected", "approver": "review-board", "approvedAt": 0, "expiresAt": 30, "rationale": "Pinned synthetic human decision", "conditions": {"surface": ["primary", "secondary"], "baselineRisk": 10, "materialIncrease": 5, "controlRequired": true}}
+      ],
+      "checkpoints": [
+        {
+          "at": 0,
+          "facts": {
+            "affected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"},
+            "unaffected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"}
+          },
+          "expected": {"states": {"primary": "covered", "unaffected": "covered"}, "reviews": [], "notices": []}
+        },
+        {
+          "at": 2,
+          "facts": {
+            "affected": {"surface": ["primary", "secondary"], "risk": 10, "control": [false], "severity": "high", "revision": "v1"},
+            "unaffected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"}
+          },
+          "expected": {"states": {"primary": "review-required", "unaffected": "covered"}, "reviews": ["primary"], "notices": ["primary"]}
+        },
+        {
+          "at": 3,
+          "facts": {
+            "affected": {"surface": ["primary", "secondary"], "risk": 10, "control": [false], "severity": "high", "revision": "v2"},
+            "unaffected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"}
+          },
+          "expected": {"states": {"primary": "review-required", "unaffected": "covered"}, "reviews": ["primary"], "notices": []}
+        }
+      ]
+    },
+    {
+      "id": "expanded-surface",
+      "scope": ["tenant-a", "workspace-a", "project-a"],
+      "authorizedApprovers": ["review-board"],
+      "approvals": [
+        {"id": "primary", "scope": ["tenant-a", "workspace-a", "project-a"], "finding": "affected", "approver": "review-board", "approvedAt": 0, "expiresAt": 30, "rationale": "Pinned synthetic human decision", "conditions": {"surface": ["primary", "secondary"], "baselineRisk": 10, "materialIncrease": 5, "controlRequired": true}},
+        {"id": "unaffected", "scope": ["tenant-a", "workspace-a", "project-a"], "finding": "unaffected", "approver": "review-board", "approvedAt": 0, "expiresAt": 30, "rationale": "Pinned synthetic human decision", "conditions": {"surface": ["primary", "secondary"], "baselineRisk": 10, "materialIncrease": 5, "controlRequired": true}}
+      ],
+      "checkpoints": [
+        {
+          "at": 0,
+          "facts": {
+            "affected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"},
+            "unaffected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"}
+          },
+          "expected": {"states": {"primary": "covered", "unaffected": "covered"}, "reviews": [], "notices": []}
+        },
+        {
+          "at": 4,
+          "facts": {
+            "affected": {"surface": ["primary", "secondary", "newly-in-scope"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"},
+            "unaffected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"}
+          },
+          "expected": {"states": {"primary": "review-required", "unaffected": "covered"}, "reviews": ["primary"], "notices": ["primary"]}
+        }
+      ]
+    },
+    {
+      "id": "cumulative-change",
+      "scope": ["tenant-a", "workspace-a", "project-a"],
+      "authorizedApprovers": ["review-board"],
+      "approvals": [
+        {"id": "primary", "scope": ["tenant-a", "workspace-a", "project-a"], "finding": "affected", "approver": "review-board", "approvedAt": 0, "expiresAt": 30, "rationale": "Pinned synthetic human decision", "conditions": {"surface": ["primary", "secondary"], "baselineRisk": 10, "materialIncrease": 5, "controlRequired": true}},
+        {"id": "unaffected", "scope": ["tenant-a", "workspace-a", "project-a"], "finding": "unaffected", "approver": "review-board", "approvedAt": 0, "expiresAt": 30, "rationale": "Pinned synthetic human decision", "conditions": {"surface": ["primary", "secondary"], "baselineRisk": 10, "materialIncrease": 5, "controlRequired": true}}
+      ],
+      "checkpoints": [
+        {
+          "at": 0,
+          "facts": {
+            "affected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"},
+            "unaffected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"}
+          },
+          "expected": {"states": {"primary": "covered", "unaffected": "covered"}, "reviews": [], "notices": []}
+        },
+        {
+          "at": 2,
+          "facts": {
+            "affected": {"surface": ["primary", "secondary"], "risk": 12, "control": [true], "severity": "high", "revision": "v1"},
+            "unaffected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"}
+          },
+          "expected": {"states": {"primary": "covered", "unaffected": "covered"}, "reviews": [], "notices": []}
+        },
+        {
+          "at": 4,
+          "facts": {
+            "affected": {"surface": ["primary", "secondary"], "risk": 14, "control": [true], "severity": "high", "revision": "v1"},
+            "unaffected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"}
+          },
+          "expected": {"states": {"primary": "covered", "unaffected": "covered"}, "reviews": [], "notices": []}
+        },
+        {
+          "at": 6,
+          "facts": {
+            "affected": {"surface": ["primary", "secondary"], "risk": 15, "control": [true], "severity": "high", "revision": "v1"},
+            "unaffected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"}
+          },
+          "expected": {"states": {"primary": "review-required", "unaffected": "covered"}, "reviews": ["primary"], "notices": ["primary"]}
+        },
+        {
+          "at": 8,
+          "facts": {
+            "affected": {"surface": ["primary", "secondary"], "risk": 16, "control": [true], "severity": "high", "revision": "v1"},
+            "unaffected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"}
+          },
+          "expected": {"states": {"primary": "review-required", "unaffected": "covered"}, "reviews": ["primary"], "notices": []}
+        }
+      ]
+    },
+    {
+      "id": "equivalent-recompute",
+      "scope": ["tenant-a", "workspace-a", "project-a"],
+      "authorizedApprovers": ["review-board"],
+      "approvals": [
+        {"id": "primary", "scope": ["tenant-a", "workspace-a", "project-a"], "finding": "affected", "approver": "review-board", "approvedAt": 0, "expiresAt": 30, "rationale": "Pinned synthetic human decision", "conditions": {"surface": ["primary", "secondary"], "baselineRisk": 10, "materialIncrease": 5, "controlRequired": true}},
+        {"id": "unaffected", "scope": ["tenant-a", "workspace-a", "project-a"], "finding": "unaffected", "approver": "review-board", "approvedAt": 0, "expiresAt": 30, "rationale": "Pinned synthetic human decision", "conditions": {"surface": ["primary", "secondary"], "baselineRisk": 10, "materialIncrease": 5, "controlRequired": true}}
+      ],
+      "checkpoints": [
+        {
+          "at": 0,
+          "facts": {
+            "affected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"},
+            "unaffected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"}
+          },
+          "expected": {"states": {"primary": "covered", "unaffected": "covered"}, "reviews": [], "notices": []}
+        },
+        {
+          "at": 3,
+          "facts": {
+            "affected": {"surface": ["secondary", "primary"], "risk": 10, "control": [true], "severity": "high", "revision": "equivalent-v2"},
+            "unaffected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"}
+          },
+          "expected": {"states": {"primary": "covered", "unaffected": "covered"}, "reviews": [], "notices": []}
+        }
+      ]
+    },
+    {
+      "id": "missing-conflicting",
+      "scope": ["tenant-a", "workspace-a", "project-a"],
+      "authorizedApprovers": ["review-board"],
+      "approvals": [
+        {"id": "primary", "scope": ["tenant-a", "workspace-a", "project-a"], "finding": "affected", "approver": "review-board", "approvedAt": 0, "expiresAt": 30, "rationale": "Pinned synthetic human decision", "conditions": {"surface": ["primary", "secondary"], "baselineRisk": 10, "materialIncrease": 5, "controlRequired": true}},
+        {"id": "unaffected", "scope": ["tenant-a", "workspace-a", "project-a"], "finding": "unaffected", "approver": "review-board", "approvedAt": 0, "expiresAt": 30, "rationale": "Pinned synthetic human decision", "conditions": {"surface": ["primary", "secondary"], "baselineRisk": 10, "materialIncrease": 5, "controlRequired": true}}
+      ],
+      "checkpoints": [
+        {
+          "at": 0,
+          "facts": {
+            "affected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"},
+            "unaffected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"}
+          },
+          "expected": {"states": {"primary": "covered", "unaffected": "covered"}, "reviews": [], "notices": []}
+        },
+        {
+          "at": 2,
+          "facts": {
+            "affected": {"surface": ["primary", "secondary"], "risk": 10, "control": [], "severity": "high", "revision": "v1"},
+            "unaffected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"}
+          },
+          "expected": {"states": {"primary": "evidence-insufficient", "unaffected": "covered"}, "reviews": ["primary"], "notices": ["primary"]}
+        },
+        {
+          "at": 3,
+          "facts": {
+            "affected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true, false], "severity": "high", "revision": "v1"},
+            "unaffected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"}
+          },
+          "expected": {"states": {"primary": "evidence-insufficient", "unaffected": "covered"}, "reviews": ["primary"], "notices": []}
+        },
+        {
+          "at": 4,
+          "facts": {
+            "affected": {"surface": ["primary", "secondary"], "risk": 10, "control": [false], "severity": "high", "revision": "v1"},
+            "unaffected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"}
+          },
+          "expected": {"states": {"primary": "review-required", "unaffected": "covered"}, "reviews": ["primary"], "notices": []}
+        }
+      ]
+    },
+    {
+      "id": "quiet-expiry",
+      "scope": ["tenant-a", "workspace-a", "project-a"],
+      "authorizedApprovers": ["review-board"],
+      "approvals": [
+        {"id": "primary", "scope": ["tenant-a", "workspace-a", "project-a"], "finding": "affected", "approver": "review-board", "approvedAt": 0, "expiresAt": 5, "rationale": "Pinned synthetic human decision", "conditions": {"surface": ["primary", "secondary"], "baselineRisk": 10, "materialIncrease": 5, "controlRequired": true}},
+        {"id": "unaffected", "scope": ["tenant-a", "workspace-a", "project-a"], "finding": "unaffected", "approver": "review-board", "approvedAt": 0, "expiresAt": 30, "rationale": "Pinned synthetic human decision", "conditions": {"surface": ["primary", "secondary"], "baselineRisk": 10, "materialIncrease": 5, "controlRequired": true}}
+      ],
+      "checkpoints": [
+        {
+          "at": 0,
+          "facts": {
+            "affected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"},
+            "unaffected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"}
+          },
+          "expected": {"states": {"primary": "covered", "unaffected": "covered"}, "reviews": [], "notices": []}
+        },
+        {
+          "at": 4,
+          "facts": {
+            "affected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"},
+            "unaffected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"}
+          },
+          "expected": {"states": {"primary": "covered", "unaffected": "covered"}, "reviews": [], "notices": []}
+        },
+        {
+          "at": 5,
+          "facts": {
+            "affected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"},
+            "unaffected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"}
+          },
+          "expected": {"states": {"primary": "expired", "unaffected": "covered"}, "reviews": [], "notices": []}
+        },
+        {
+          "at": 6,
+          "facts": {
+            "affected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"},
+            "unaffected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"}
+          },
+          "expected": {"states": {"primary": "expired", "unaffected": "covered"}, "reviews": [], "notices": []}
+        }
+      ]
+    },
+    {
+      "id": "migration-authority",
+      "scope": ["tenant-a", "workspace-a", "project-a"],
+      "authorizedApprovers": ["review-board"],
+      "approvals": [
+        {"id": "legacy", "scope": ["tenant-a", "workspace-a", "project-a"], "finding": "affected", "approver": "review-board", "approvedAt": 0, "expiresAt": 30, "rationale": "Pinned synthetic human decision", "conditions": null},
+        {"id": "unauthorized", "scope": ["tenant-a", "workspace-a", "project-a"], "finding": "affected", "approver": "untrusted", "approvedAt": 0, "expiresAt": 30, "rationale": "Pinned synthetic human decision", "conditions": {"surface": ["primary", "secondary"], "baselineRisk": 10, "materialIncrease": 5, "controlRequired": true}},
+        {"id": "foreign-tenant", "scope": ["tenant-b", "workspace-a", "project-a"], "finding": "affected", "approver": "review-board", "approvedAt": 0, "expiresAt": 30, "rationale": "Pinned synthetic human decision", "conditions": {"surface": ["primary", "secondary"], "baselineRisk": 10, "materialIncrease": 5, "controlRequired": true}},
+        {"id": "foreign-workspace", "scope": ["tenant-a", "workspace-b", "project-a"], "finding": "affected", "approver": "review-board", "approvedAt": 0, "expiresAt": 30, "rationale": "Pinned synthetic human decision", "conditions": {"surface": ["primary", "secondary"], "baselineRisk": 10, "materialIncrease": 5, "controlRequired": true}},
+        {"id": "foreign-project", "scope": ["tenant-a", "workspace-a", "project-b"], "finding": "affected", "approver": "review-board", "approvedAt": 0, "expiresAt": 30, "rationale": "Pinned synthetic human decision", "conditions": {"surface": ["primary", "secondary"], "baselineRisk": 10, "materialIncrease": 5, "controlRequired": true}},
+        {"id": "unaffected", "scope": ["tenant-a", "workspace-a", "project-a"], "finding": "unaffected", "approver": "review-board", "approvedAt": 0, "expiresAt": 30, "rationale": "Pinned synthetic human decision", "conditions": {"surface": ["primary", "secondary"], "baselineRisk": 10, "materialIncrease": 5, "controlRequired": true}}
+      ],
+      "checkpoints": [
+        {
+          "at": 0,
+          "facts": {
+            "affected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"},
+            "unaffected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"}
+          },
+          "expected": {"states": {"legacy": "legacy-unverified", "unauthorized": "unauthorized", "foreign-tenant": "out-of-scope", "foreign-workspace": "out-of-scope", "foreign-project": "out-of-scope", "unaffected": "covered"}, "reviews": [], "notices": []}
+        },
+        {
+          "at": 6,
+          "facts": {
+            "affected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"},
+            "unaffected": {"surface": ["primary", "secondary"], "risk": 10, "control": [true], "severity": "high", "revision": "v1"}
+          },
+          "expected": {"states": {"legacy": "legacy-unverified", "unauthorized": "unauthorized", "foreign-tenant": "out-of-scope", "foreign-workspace": "out-of-scope", "foreign-project": "out-of-scope", "unaffected": "covered"}, "reviews": [], "notices": []}
+        }
+      ]
+    }
+  ]
+}
