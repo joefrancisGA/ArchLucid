@@ -430,6 +430,8 @@ When any field is `defaulted`, `demo-derived`, or `not collected`, the first-val
 
 ## Committed-run evidence command
 
+For a buyer walkthrough that uses a committed demo review and explains the verification results, see [Verify a committed review export](../go-to-market/EXPORT_VERIFICATION_WALKTHROUGH.md).
+
 ```powershell
 ./scripts/collect-first-pilot-evidence.ps1 `
   -BaseUrl https://your-staging-api.example `
