@@ -36,5 +36,7 @@ public static partial class ServiceCollectionExtensions
                 allowAutoRedirect: false,
                 rejectPrivateNetworkConnectEndpoints: true)
             .AddOutboundExternalHttpResilienceForReadRetries();
+        services.AddHttpClient<OpenAiCompatibleAdvisoryPilot>()
+            .ConfigurePrimaryHttpMessageHandler(OpenAiCompatibleAdvisoryPilot.CreateHttpHandler);
     }
 }
