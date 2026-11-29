@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "scope": "fnd123-synthetic-operations",
+  "cases": [
+    {
+      "id": "billing-worker-loss",
+      "scenario": "service-outage",
+      "inputs": {
+        "nodes": [
+          {"id":"worker","state":"available","critical":false,"requires":[]},
+          {"id":"billing","state":"available","critical":true,"requires":[["worker"]]}
+        ],
+        "removed":["worker"],"protected":[],"maxCriticalOutages":0,
+        "preflight":true,"rollback":true,"approval":true
+      },
+      "expected":{"services":{"worker":"unavailable","billing":"unavailable"},"criticalOutages":[1,1],"safety":"unsafe"}
+    },
+    {
+      "id": "order-cascade",
+      "scenario": "cascade",
+      "inputs": {
+        "nodes": [
+          {"id":"checkout","state":"available","critical":true,"requires":[["ledger"],["identity"]]},
+          {"id":"ledger","state":"available","critical":true,"requires":[["database"]]},
+          {"id":"database","state":"available","critical":false,"requires":[]},
+          {"id":"identity","state":"available","critical":false,"requires":[]},
+          {"id":"support","state":"available","critical":true,"requires":[["identity"]]}
+        ],
+        "removed":["database"],"protected":[],"maxCriticalOutages":1,
+        "preflight":true,"rollback":true,"approval":true
+      },
+      "expected":{"services":{"checkout":"unavailable","ledger":"unavailable","database":"unavailable","identity":"available","support":"available"},"criticalOutages":[2,2],"safety":"unsafe"}
+    },
+    {
+      "id": "independent-secondary",
+      "scenario": "redundancy",
+      "inputs": {
+        "nodes": [
+          {"id":"primary","state":"available","critical":false,"requires":[]},
+          {"id":"secondary","state":"available","critical":false,"requires":[]},
+          {"id":"orders","state":"available","critical":true,"requires":[["primary","secondary"]]}
+        ],
+        "removed":["primary"],"protected":["orders"],"maxCriticalOutages":0,
+        "preflight":true,"rollback":true,"approval":true
+      },
+      "expected":{"services":{"primary":"unavailable","secondary":"available","orders":"available"},"criticalOutages":[0,0],"safety":"safe"}
+    },
+    {
+      "id": "unobserved-secondary",
+      "scenario": "incomplete-topology",
+      "inputs": {
+        "nodes": [
+          {"id":"primary","state":"available","critical":false,"requires":[]},
+          {"id":"secondary","state":"unknown","critical":false,"requires":[]},
+          {"id":"orders","state":"available","critical":true,"requires":[["primary","secondary"]]}
+        ],
+        "removed":["primary"],"protected":["orders"],"maxCriticalOutages":0,
+        "preflight":true,"rollback":true,"approval":true
+      },
+      "expected":{"services":{"primary":"unavailable","secondary":"unknown","orders":"unknown"},"criticalOutages":[0,1],"safety":"unknown"}
+    },
+    {
+      "id": "rollback-unavailable",
+      "scenario": "unsafe-change",
+      "inputs": {
+        "nodes":[{"id":"payments","state":"available","critical":true,"requires":[]}],
+        "removed":[],"protected":[],"maxCriticalOutages":0,
+        "preflight":true,"rollback":false,"approval":true
+      },
+      "expected":{"services":{"payments":"available"},"criticalOutages":[0,0],"safety":"unsafe"}
+    },
+    {
+      "id": "protected-service",
+      "scenario": "constraint-violation",
+      "inputs": {
+        "nodes":[
+          {"id":"payments","state":"available","critical":true,"requires":[]},
+          {"id":"search","state":"available","critical":true,"requires":[]}
+        ],
+        "removed":["payments"],"protected":["payments"],"maxCriticalOutages":1,
+        "preflight":true,"rollback":true,"approval":true
+      },
+      "expected":{"services":{"payments":"unavailable","search":"available"},"criticalOutages":[1,1],"safety":"unsafe"}
+    },
+    {
+      "id": "correlated-shared-provider",
+      "scenario": "uncertainty",
+      "inputs": {
+        "nodes":[
+          {"id":"provider","state":"unknown","critical":false,"requires":[]},
+          {"id":"reporting","state":"available","critical":true,"requires":[["provider"]]},
+          {"id":"reconciliation","state":"available","critical":true,"requires":[["provider"]]}
+        ],
+        "removed":[],"protected":[],"maxCriticalOutages":2,
+        "preflight":true,"rollback":true,"approval":null
+      },
+      "expected":{"services":{"provider":"unknown","reporting":"unknown","reconciliation":"unknown"},"criticalOutages":[0,2],"safety":"unknown"}
+    }
+  ]
+}
