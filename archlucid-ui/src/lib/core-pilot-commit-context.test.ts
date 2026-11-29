@@ -118,6 +118,25 @@ describe("fetchCorePilotCommitContext", () => {
     vi.mocked(fetchPagedReviewsInventory).mockReset();
   });
 
+  it("marks a rejected scoped inventory lookup as unavailable", async () => {
+    vi.mocked(fetchPagedReviewsInventory).mockRejectedValueOnce(new Error("read failed"));
+
+    const context = await fetchCorePilotCommitContext();
+
+    expect(context.reviewLookupUnavailable).toBe(true);
+    expect(context.hasCommittedManifest).toBe(false);
+    expect(context.latestRunId).toBeNull();
+  });
+
+  it("does not treat an invalid inventory payload as a verified empty page", async () => {
+    type InventoryPage = Awaited<ReturnType<typeof fetchPagedReviewsInventory>>;
+    vi.mocked(fetchPagedReviewsInventory).mockResolvedValueOnce({} as InventoryPage);
+
+    const context = await fetchCorePilotCommitContext();
+
+    expect(context.reviewLookupUnavailable).toBe(true);
+  });
+
   it("does not call architecture-only reviews inventory on the Security product line", async () => {
     vi.stubEnv("NEXT_PUBLIC_ARCHLUCID_PRODUCT", "security");
 

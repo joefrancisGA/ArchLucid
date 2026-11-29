@@ -68,6 +68,34 @@ describe("CorePilotNextStepsCard", () => {
     });
   });
 
+  it.each(["query rejection", "inventory unavailable"] as const)(
+    "does not assert an empty workspace after %s",
+    async (failure) => {
+      if (failure === "query rejection") {
+        mockedFetchCorePilotCommitContext.mockRejectedValueOnce(new Error("read failed"));
+      } else {
+        mockedFetchCorePilotCommitContext.mockResolvedValueOnce({
+          hasCommittedManifest: false,
+          latestRunId: null,
+          firstCommittedRunId: null,
+          latestRunReadyToFinalize: false,
+          committedReviewCount: 0,
+          secondCommittedRunId: null,
+          sealedReviewRecord: null,
+          reviewLookupUnavailable: true,
+        });
+      }
+
+      renderWithOperatorQuery(<CorePilotNextStepsCard />);
+
+      const unavailable = within(await screen.findByTestId("core-pilot-review-status-unavailable"));
+      expect(unavailable.getByRole("link", { name: "Open Reviews" })).toHaveAttribute("href", "/architecture/reviews");
+      expect(screen.queryByTestId("pilot-step-badge")).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: START_REVIEW_LABEL })).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "Open Sponsor packet" })).not.toBeInTheDocument();
+    },
+  );
+
   describe("no-run state (first-time operator)", () => {
     it("shows Step 1 of 5 · Intake badge so the operator knows where they are", async () => {
       renderWithOperatorQuery(<CorePilotNextStepsCard />);
@@ -381,18 +409,20 @@ describe("CorePilotNextStepsCard", () => {
         committedReviewCount: 1,
         secondCommittedRunId: null,
         sealedReviewRecord: null,
+        reviewLookupUnavailable: true,
       });
 
       renderWithOperatorQuery(<CorePilotNextStepsCard />);
 
       await waitFor(() => {
-        expect(screen.getByRole("link", { name: /open architecture review detail/i })).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Open Reviews" })).toBeInTheDocument();
       });
 
-      expect(screen.getByRole("link", { name: /open architecture review detail/i })).toHaveAttribute(
+      expect(screen.getByRole("link", { name: "Open Reviews" })).toHaveAttribute(
         "href",
         "/architecture/reviews",
       );
+      expect(screen.getByText(/first review is finalized/i)).toBeInTheDocument();
       expect(screen.queryByRole("link", { name: "Open Sponsor packet" })).not.toBeInTheDocument();
     });
 
