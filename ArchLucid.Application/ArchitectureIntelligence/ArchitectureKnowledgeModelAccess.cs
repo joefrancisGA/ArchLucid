@@ -5,6 +5,7 @@ using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Interfaces;
+using ArchLucid.Persistence.Models;
 
 namespace ArchLucid.Application.ArchitectureIntelligence;
 
@@ -38,27 +39,51 @@ public sealed class ArchitectureKnowledgeModelAccess(
         if (_persistence is null || runId == Guid.Empty)
             return null;
 
+        RunRecord? run = _runRepository is null ? null : await _runRepository
+            .GetByIdAsync(scope, runId, cancellationToken)
+            .ConfigureAwait(false);
+
+        return await ResolveForRunAsync(scope, runId, run, cancellationToken).ConfigureAwait(false);
+    }
+
+    public Task<ArchitectureKnowledgeModel?> GetForLoadedRunAsync(
+        ScopeContext scope,
+        RunRecord run,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(run);
+
+        if (scope.TenantId == Guid.Empty || run.TenantId != scope.TenantId || run.WorkspaceId != scope.WorkspaceId ||
+            run.ScopeProjectId != scope.ProjectId || run.ArchivedUtc.HasValue)
+        {
+            throw new ArgumentException("The run must be active and belong to the supplied scope.", nameof(run));
+        }
+
+        if (_persistence is null || run.RunId == Guid.Empty)
+            return Task.FromResult<ArchitectureKnowledgeModel?>(null);
+
+        return ResolveForRunAsync(scope, run.RunId, run, cancellationToken);
+    }
+
+    private async Task<ArchitectureKnowledgeModel?> ResolveForRunAsync(
+        ScopeContext scope,
+        Guid runId,
+        RunRecord? run,
+        CancellationToken cancellationToken)
+    {
         string tenantId = scope.TenantId.ToString("D");
 
-        ArchLucid.Persistence.Models.RunRecord? run = null;
-
-        if (_runRepository is not null)
+        if (run is not null && !string.IsNullOrWhiteSpace(run.KnowledgeModelId))
         {
-            run = await _runRepository
-                .GetByIdAsync(scope, runId, cancellationToken)
+            ArchitectureKnowledgeModel? pinned = await _persistence!
+                .GetModelAsync(tenantId, run.KnowledgeModelId, cancellationToken)
                 .ConfigureAwait(false);
 
-            if (run is not null && !string.IsNullOrWhiteSpace(run.KnowledgeModelId))
+            if (pinned is not null)
             {
-                ArchitectureKnowledgeModel? pinned = await _persistence
-                    .GetModelAsync(tenantId, run.KnowledgeModelId, cancellationToken)
-                    .ConfigureAwait(false);
-
-                if (pinned is not null)
-                {
-                    EnsurePinnedKnowledgeModelContentHashOrThrow(run, pinned);
-                    return ArchitectureKnowledgeModelCloner.Clone(pinned);
-                }
+                EnsurePinnedKnowledgeModelContentHashOrThrow(run, pinned);
+                return ArchitectureKnowledgeModelCloner.Clone(pinned);
             }
         }
 

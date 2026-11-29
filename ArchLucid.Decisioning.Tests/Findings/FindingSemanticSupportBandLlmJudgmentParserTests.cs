@@ -27,6 +27,13 @@ public sealed class FindingSemanticSupportBandLlmJudgmentParserTests
     [InlineData("{\"band\":\"\"}")]
     [InlineData("{\"band\":\"NotScored\"}")]
     [InlineData("{\"band\":\"Maybe\"}")]
+    [InlineData("[]")]
+    [InlineData("null")]
+    [InlineData("true")]
+    [InlineData("{\"band\":1}")]
+    [InlineData("{\"band\":true}")]
+    [InlineData("{\"band\":[]}")]
+    [InlineData("{\"band\":{}}")]
     public void TryParse_returns_null_for_unknown_or_empty(string? json)
     {
         FindingSemanticSupportBandLlmJudgmentParser.TryParse(json).Should().BeNull();

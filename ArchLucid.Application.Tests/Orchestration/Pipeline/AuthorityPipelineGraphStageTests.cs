@@ -52,7 +52,7 @@ public sealed class AuthorityPipelineGraphStageTests
         Mock<IKnowledgeGraphService> graphService = new();
         graphService.Setup(s => s.BuildSnapshotAsync(input, ct)).ReturnsAsync(graph);
         Mock<IArchitectureKnowledgeModelAccess> modelAccess = new();
-        modelAccess.Setup(s => s.GetForRunAsync(scope, runId, ct)).ReturnsAsync(model);
+        modelAccess.Setup(s => s.GetForLoadedRunAsync(scope, run, ct)).ReturnsAsync(model);
         Mock<IBoundArchitectureInventoryGraphOverlayApplicator> overlay = new();
         overlay.Setup(s => s.ApplyAsync(scope, run, graph, ct)).ReturnsAsync(graph);
 
@@ -89,6 +89,8 @@ public sealed class AuthorityPipelineGraphStageTests
         await stage.ExecuteAsync(context, ct);
 
         Assert.Equal("reused_from_run_header", context.GraphResolution?.ResolutionMode);
+        modelAccess.Verify(s => s.GetForRunAsync(scope, runId, ct), Times.Never);
+        modelAccess.Verify(s => s.GetForLoadedRunAsync(scope, run, ct), Times.Exactly(2));
         graphService.Verify(s => s.BuildSnapshotAsync(input, ct), Times.Once);
         persistence.Verify(p => p.SaveGraphAsync(It.IsAny<GraphSnapshot>(), scope, unitOfWork, ct), Times.Once);
     }

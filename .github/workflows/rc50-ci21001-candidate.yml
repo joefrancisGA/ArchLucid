@@ -1,0 +1,78 @@
+# Focused integration evidence on the temporary RC50 recovery branch only.
+name: RC50 recovery candidate
+on:
+  push:
+    branches: [integration/rc50-ci21001-candidate]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rc50-ci21001-candidate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sql-lifecycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: Y
+          MSSQL_SA_PASSWORD: "LocalTesting123!"
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'LocalTesting123!' -C -b -Q \"SELECT 1\" || exit 1"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 30
+          --health-start-period 60s
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: ./.github/actions/wait-for-sqlserver
+      - name: Verify finalization, evidence and health regressions
+        env:
+          ARCHLUCID_API_TEST_SQL: "Server=127.0.0.1,1433;User Id=sa;Password=LocalTesting123!;TrustServerCertificate=True;Initial Catalog=master"
+          ARCHLUCID_SQL_TEST: "Server=127.0.0.1,1433;User Id=sa;Password=LocalTesting123!;TrustServerCertificate=True;Initial Catalog=master"
+        run: |
+          dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release \
+            --filter 'FullyQualifiedName~FinalizeConflictSqlIntegrationTests|FullyQualifiedName~ArchitectureEvidenceTests|FullyQualifiedName~ArchitectureTraceTests|FullyQualifiedName~HealthEndpointSecurityIntegrationTests|FullyQualifiedName~ArchitectureCommitConflictTests' \
+            --results-directory "$RUNNER_TEMP/rc50-candidate" --logger 'trx;LogFileName=sql-lifecycle.trx'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: rc50-candidate-sql-lifecycle-trx
+          path: ${{ runner.temp }}/rc50-candidate/sql-lifecycle.trx
+          retention-days: 7
+          if-no-files-found: warn
+
+  boundary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Verify generated product and tenant inventories
+        run: |
+          python3 scripts/ci/build_product_capability_map.py
+          python3 scripts/ci/generate_tenant_scoped_tables_json.py
+          git diff --exit-code -- docs/architecture/data/product-capability-map.json scripts/ci/data/tenant_scoped_tables.v1.json
+      - name: Verify architecture ownership, tenant parity and unchanged namespace gates
+        run: |
+          dotnet test ArchLucid.Architecture.Tests/ArchLucid.Architecture.Tests.csproj -c Release \
+            --filter 'FullyQualifiedName~SecureNowProductBoundaryTests|FullyQualifiedName~ProductCapabilityNamespaceRatchetTests|FullyQualifiedName~TenantScopedTablesJsonParityTests|FullyQualifiedName~ProductCapabilityMapCoverageTests|FullyQualifiedName~ProductCapabilityWorkerMapCoverageTests' \
+            --results-directory "$RUNNER_TEMP/rc50-candidate" --logger 'trx;LogFileName=boundary.trx'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: rc50-candidate-boundary-trx
+          path: ${{ runner.temp }}/rc50-candidate/boundary.trx
+          retention-days: 7
+          if-no-files-found: warn

@@ -57,10 +57,12 @@ public sealed class ArtifactBundleDeserializationTests
         bundle.Trace.GeneratorsUsed.Should().NotBeNull().And.BeEmpty();
     }
 
-    [Fact]
-    public void Deserialize_explicit_zero_status_yields_available_not_invalid_zero()
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(2, true)]
+    public void Deserialize_status_accepts_only_defined_status_ordinals(int ordinal, bool isValid)
     {
-        const string json = """
+        string json = $$"""
             {
               "tenantId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
               "workspaceId": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
@@ -69,10 +71,18 @@ public sealed class ArtifactBundleDeserializationTests
               "runId": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
               "manifestId": "ffffffff-ffff-ffff-ffff-ffffffffffff",
               "createdUtc": "2026-10-29T12:00:00Z",
-              "status": 0,
+              "status": {{ordinal}},
               "artifacts": []
             }
             """;
+
+        if (!isValid)
+        {
+            Action deserialize = () => JsonSerializer.Deserialize<ArtifactBundle>(json, ContractJson.CamelCaseCompact);
+
+            deserialize.Should().Throw<JsonException>().WithMessage("*Undefined ArtifactBundleStatus value*");
+            return;
+        }
 
         ArtifactBundle? bundle =
             JsonSerializer.Deserialize<ArtifactBundle>(json, ContractJson.CamelCaseCompact);

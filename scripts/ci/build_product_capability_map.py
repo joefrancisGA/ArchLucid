@@ -65,6 +65,18 @@ CONTROLLER_OVERRIDES: dict[str, tuple[str, str, str, str | None]] = {
         "assigned",
         None,
     ),
+    "ArchLucid.Api.Controllers.OperationalSecurity.SecureNowPublicIpAssessmentController": (
+        "infra-evidence",
+        "security",
+        "assigned",
+        "Independent SecureNow free-edition scope grants.",
+    ),
+    "ArchLucid.Api.Controllers.RuntimeFindingHistoryController": (
+        "infra-evidence",
+        "security",
+        "assigned",
+        None,
+    ),
     "ArchLucid.Api.Controllers.RegistrationController": ("platform", "both", "assigned", None),
     "ArchLucid.Api.Controllers.SearchController": ("platform", "both", "assigned", None),
     "ArchLucid.Api.Controllers.VersionController": ("platform", "both", "assigned", None),
@@ -316,7 +328,7 @@ def classify_controller(type_name: str) -> dict[str, object]:
 def discover_application_namespace_prefixes() -> list[str]:
     prefixes = ["ArchLucid.Application"]
     for child in sorted(APPLICATION_ROOT.iterdir()):
-        if not child.is_dir():
+        if not child.is_dir() or child.name in {"bin", "obj"}:
             continue
 
         prefixes.append(f"ArchLucid.Application.{child.name}")

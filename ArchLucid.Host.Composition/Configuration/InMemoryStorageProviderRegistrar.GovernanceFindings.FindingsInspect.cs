@@ -1,3 +1,5 @@
+using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
+using ArchLucid.Core.Persistence.ApplicationPorts.AnalysisRecovery;
 using ArchLucid.Application.Findings;
 using ArchLucid.Application.Governance;
 using ArchLucid.Application.Governance.Posture;
@@ -50,6 +52,7 @@ internal sealed partial class InMemoryStorageProviderRegistrar
             new InMemoryFindingInspectReadRepository(sp.GetRequiredService<IAuthorityQueryService>()));
         services.AddSingleton<IDecisionTraceRepository, InMemoryDecisionTraceRepository>();
         services.AddSingleton<IAdminNotificationsRepository, NoOpAdminNotificationsRepository>();
+        services.AddSingleton<ICoverageEngineeringRepository, NoOpCoverageEngineeringRepository>();
         services.AddSingleton<IRoiBulletinAggregateReader, InMemoryRoiBulletinAggregateReader>();
         services.AddSingleton<IReferenceEvidenceRunLookup, InMemoryReferenceEvidenceRunLookup>();
         services.AddSingleton<ITenantNotificationChannelPreferencesRepository, InMemoryTenantNotificationChannelPreferencesRepository>();

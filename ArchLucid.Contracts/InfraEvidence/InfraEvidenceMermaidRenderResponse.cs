@@ -91,4 +91,6 @@ public sealed class InfraEvidenceMermaidRenderResponse
         get;
         set;
     }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ArchLucid.Contracts.Analysis.ResourceAnalysisCoverageDetail? ResourceCoverage { get; set; }
 }

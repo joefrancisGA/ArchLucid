@@ -685,7 +685,8 @@ export interface components {
             recorded?: null | components["schemas"]["AgentOutputEvaluationPerspective"];
             runId?: string;
         };
-        AgentOutputQualityGateOutcome: number;
+        /** @enum {string} */
+        AgentOutputQualityGateOutcome: "Accepted" | "Warned" | "Rejected";
         AgentOutputSemanticScore: {
             /** Format: double */
             agentResultEmbeddingFaithfulnessMeanCosine?: null | number | string;
@@ -986,6 +987,24 @@ export interface components {
         AlertsInboxWorkspaceContextResponse: {
             hasAlertRules?: boolean;
             hasReviews?: boolean;
+        };
+        AnalysisCoverageSummary: {
+            advisoryOnlyDegradation?: boolean;
+            canAssertAbsence?: boolean;
+            /** Format: date-time */
+            evidenceAsOfUtc?: null | string;
+            freshness?: string;
+            missingSources?: string[];
+            reasonCodes?: string[];
+            recovery?: string;
+            resourceCoverage?: null | components["schemas"]["ResourceAnalysisCoverageDetail"];
+            scope?: string;
+            stages?: components["schemas"]["AnalysisStageCoverage"][];
+            state?: string;
+        };
+        AnalysisStageCoverage: {
+            stage: string;
+            state: string;
         };
         AnswerDraftQuestionRequest: {
             answer?: string;
@@ -2319,6 +2338,7 @@ export interface components {
         BuyerRunDetailSummaryDto: {
             agentExecutionLlmCostEstimate?: null | components["schemas"]["RunAgentLlmCostEstimateDto"];
             agentExecutionOutcomes?: components["schemas"]["AgentExecutionOutcome"][];
+            analysisCoverage?: null | components["schemas"]["AnalysisCoverageSummary"];
             decisionExplainability?: null | components["schemas"]["RunDecisionExplainabilityDto"];
             degradedExecutionAgents?: string[];
             degradedFindingCoverage?: boolean;
@@ -4580,8 +4600,10 @@ export interface components {
             /** Format: uuid */
             threadId?: null | string;
         };
-        FindingClassification: "DecisionGradeFinding" | "ChecklistCoverage" | null;
-        FindingConfidenceLevel: "High" | "Medium" | "Low" | null;
+        /** @enum {string} */
+        FindingClassification: "DecisionGradeFinding" | "ChecklistCoverage";
+        /** @enum {string} */
+        FindingConfidenceLevel: "High" | "Medium" | "Low";
         /** @enum {string} */
         FindingCorrelationMethod: "None" | "PolicyRuleAndFingerprint" | "MessageCategoryFuzzy";
         /** @enum {string} */
@@ -4790,7 +4812,8 @@ export interface components {
             /** Format: uuid */
             runId?: string;
         };
-        FindingSemanticSupportBand: unknown;
+        /** @enum {string} */
+        FindingSemanticSupportBand: "Supported" | "Unchecked" | "Unsupported" | "NotScored";
         /** @enum {string} */
         FindingSeverity: "Info" | "Warning" | "Error" | "Critical";
         FindingTraceCompletenessScore: {
@@ -4824,7 +4847,8 @@ export interface components {
             traceConfidenceLabel: string;
             treatment?: null | components["schemas"]["FindingTreatment"];
         };
-        FindingTreatment: number;
+        /** @enum {string} */
+        FindingTreatment: "Promote" | "DemoteToChecklist";
         FindingUnmuteRequest: {
             /** Format: uuid */
             runId?: string;
@@ -4881,7 +4905,9 @@ export interface components {
             graphSnapshotId?: string;
             insightDensityCuration?: null | components["schemas"]["InsightDensityCurationSummary"];
             requirementComparisonRecovery?: null | string;
+            resourceAnalysisCoverageIncomplete?: boolean;
             /** Format: uuid */
+            resourceCoverage?: null | components["schemas"]["ResourceAnalysisCoverageDetail"];
             runId?: string;
             /** Format: int32 */
             schemaVersion?: number;
@@ -5681,6 +5707,7 @@ export interface components {
         InfraEvidenceMermaidPreviewResponse: {
             completenessWarnings?: string[];
             modes?: components["schemas"]["InfraEvidenceMermaidModePreview"][];
+            resourceCoverage?: null | components["schemas"]["ResourceAnalysisCoverageDetail"];
             /** Format: uuid */
             snapshotId?: string;
         };
@@ -5697,6 +5724,7 @@ export interface components {
             mermaid?: null | string;
             metrics?: null | components["schemas"]["InfraEvidenceMermaidComplexityMetrics"];
             mode?: string;
+            resourceCoverage?: null | components["schemas"]["ResourceAnalysisCoverageDetail"];
             /** Format: uuid */
             snapshotId?: string;
             status?: string;
@@ -6135,7 +6163,8 @@ export interface components {
             workspaceId?: string;
             workspaceName?: string;
         };
-        LlmModelTier: number;
+        /** @enum {string} */
+        LlmModelTier: "Standard" | "Premium" | "Economy";
         LlmMonthlyTenantDollarBudgetStatusResult: {
             /** Format: double */
             assumedNextCallReservationUsd?: null | number | string;
@@ -7026,8 +7055,10 @@ export interface components {
         PatchTechnologyLedgerEntryResponse: {
             entry?: components["schemas"]["TechnologyLedgerEntryResponse"];
         };
-        PathConfidenceBand: number;
-        PathKind: number;
+        /** @enum {string} */
+        PathConfidenceBand: "Confirmed" | "HighlyLikely" | "Probable" | "Possible" | "InsufficientEvidence";
+        /** @enum {string} */
+        PathKind: "Privilege" | "IntendedReachability" | "CapabilityToFlow" | "SharedControlBlastRadius" | "ToxicCombination" | "FourRealityDrift";
         PatternEvidence: {
             applicableCapabilities?: string[];
             name?: string;
@@ -8187,7 +8218,8 @@ export interface components {
             includeGlobalInvariantChecks?: boolean;
             trigger?: null | components["schemas"]["ReReviewTrigger"];
         };
-        ReReviewTrigger: number;
+        /** @enum {string} */
+        ReReviewTrigger: "SystemBoundaryChange" | "MajorTopologyChange" | "NewTrustBoundary" | "NewDataClassification" | "NewJurisdiction" | "CriticalQualityAttributeChange" | "ModelOrPolicyPackUpgrade" | "EvidenceGraphSchemaChange" | "PeriodicMilestone" | "EvidenceAdded";
         RealizedValueAttestationResponse: {
             /** Format: int32 */
             attestedIncidentsAvoided?: null | number;
@@ -8254,7 +8286,8 @@ export interface components {
             path?: string;
             validationCriteria?: string;
         };
-        RecommendationConfidence: number;
+        /** @enum {string} */
+        RecommendationConfidence: "High" | "Medium" | "Low";
         RecommendationImproveLoopEvidenceResponse: {
             diffEntries?: components["schemas"]["ArchitectureModelDiffEntry"][];
             fullReReviewTriggered?: boolean;
@@ -8860,7 +8893,8 @@ export interface components {
             advisoryTerraformTemplateRef?: null | string;
             runbookRef?: null | string;
         };
-        RemediationPatternStatus: number;
+        /** @enum {string} */
+        RemediationPatternStatus: "Draft" | "UnderReview" | "Approved" | "Deprecated" | "Retired";
         RemediationPatternVersionActionRequest: {
             version?: string;
         };
@@ -9184,6 +9218,32 @@ export interface components {
             policyPackId?: string;
             qualityDimension?: null | components["schemas"]["GovernanceQualityDimension"];
             version?: string;
+        };
+        ResourceAnalysisCoverageDetail: {
+            counts: {
+                [key: string]: number;
+            };
+            /** Format: uuid */
+            evidenceArtifactId: string;
+            /** Format: int32 */
+            omittedRows: number;
+            rows: components["schemas"]["ResourceAnalysisCoverageRow"][];
+            /** Format: int32 */
+            schema: number;
+            state: string;
+        };
+        ResourceAnalysisCoverageRow: {
+            dimension: null | string;
+            engine: null | string;
+            /** Format: int32 */
+            engineRevision: null | number;
+            /** Format: int32 */
+            findingCount: null | number;
+            reason: string;
+            resourceId: string;
+            resourceName: string;
+            resourceType: string;
+            state: string;
         };
         RetrievalHit: {
             chunkId?: string;
@@ -9522,6 +9582,7 @@ export interface components {
         RunDetailDto: {
             agentExecutionLlmCostEstimate?: null | components["schemas"]["RunAgentLlmCostEstimateDto"];
             agentExecutionOutcomes?: components["schemas"]["AgentExecutionOutcome"][];
+            analysisCoverage?: components["schemas"]["AnalysisCoverageSummary"];
             artifactBundle?: null | components["schemas"]["ArtifactBundle"];
             contextSnapshot?: null | components["schemas"]["ContextSnapshot"];
             decisionExplainability?: null | components["schemas"]["RunDecisionExplainabilityDto"];
@@ -9642,6 +9703,7 @@ export interface components {
             record?: components["schemas"]["RunExportRecord"];
         };
         RunFindingCoverageSummary: {
+            analysisCoverage?: null | components["schemas"]["AnalysisCoverageSummary"];
             dispositionCoverage?: null | components["schemas"]["RunFindingDispositionCoverage"];
             /** Format: int32 */
             enginesAttempted?: number;
@@ -10505,6 +10567,7 @@ export interface components {
             totalCount?: number;
         };
         SecurityEvidencePathReportResponse: {
+            analysisCoverage?: null | components["schemas"]["AnalysisCoverageSummary"];
             inventoryVerifications?: components["schemas"]["SecurityEvidencePathReportVerificationResponse"][];
             /** Format: uuid */
             snapshotId?: string;
@@ -10584,7 +10647,8 @@ export interface components {
         };
         /** @enum {string} */
         SemanticAssessmentMethod: "Unknown" | "NotPerformed" | "Heuristic" | "Model";
-        SemanticSupportAssessment: number;
+        /** @enum {string} */
+        SemanticSupportAssessment: "Supports" | "PartiallySupports" | "Contradicts" | "DoesNotEstablish";
         ServiceCatalogEvidence: {
             category?: string;
             recommendedUseCases?: string[];

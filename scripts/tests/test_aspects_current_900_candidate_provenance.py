@@ -29,12 +29,14 @@ class CandidateProvenanceTests(unittest.TestCase):
         git(self.repo, "config", "user.name", "Candidate")
         (self.repo / "src").mkdir()
         (self.repo / "src/a.cs").write_text("one\ntwo\nthree\n", encoding="utf-8")
+        (self.repo / "src/b.cs").write_text("additional source\n", encoding="utf-8")
         git(self.repo, "add", ".")
         git(self.repo, "commit", "-qm", "old")
         self.old = git(self.repo, "rev-parse", "HEAD")
         git(self.repo, "commit", "--allow-empty", "-qm", "current")
         self.head = git(self.repo, "rev-parse", "HEAD")
         self.blob = git(self.repo, "rev-parse", "HEAD:src/a.cs")
+        self.second_blob = git(self.repo, "rev-parse", "HEAD:src/b.cs")
 
     def data(self):
         events = [
@@ -105,7 +107,7 @@ class CandidateProvenanceTests(unittest.TestCase):
         self.assertIsNone(r["newly_verified_distinct_defect_discoveries"])
 
     def test_window_rotation_excludes_candidate_outside_current_master(self):
-        args = self.data()
+        args = list(self.data())
         args[5] = cohort_identity([self.old], self.old, 1)
         r = self.run_audit(args)
         self.assertEqual(r["candidate_rows_outside_current_cohort"], 1)
@@ -184,7 +186,7 @@ class CandidateProvenanceTests(unittest.TestCase):
         args = self.data()
         args[0][1]["parsed_pin"] = {
             "path": "src/a.cs", "blob": self.blob, "spans": [[2, 3]]}
-        with self.assertRaisesRegex(ValueError, "conflicts with an original"):
+        with self.assertRaisesRegex(ValueError, "original-unparsed Excel row coverage"):
             self.run_audit(args)
 
     def test_modified_workbook_raw_span_never_reinterprets_existing_candidate(self):
@@ -218,14 +220,19 @@ class CandidateProvenanceTests(unittest.TestCase):
 
     def test_original_pinned_candidate_collision_refused_even_with_matching_audit_digest(self):
         args = self.data()
-        args[1][1]["pin_status"] = VERIFIED
+        args[1][1].update(pin_status=VERIFIED, pinned_sources=[
+            {"path": "src/a.cs", "blob": self.blob, "spans": [[2, 3]]},
+        ])
         args[2]["audited_rows_sha256"] = audited_rows_sha256(args[1])
         with self.assertRaisesRegex(ValueError, "collides with independently original-pinned"):
             self.run_audit(args)
 
     def test_verified_original_multisource_deferred_row_remains_quarantined(self):
         args = self.data()
-        args[1][1]["pin_status"] = VERIFIED
+        args[1][1].update(pin_status=VERIFIED, pinned_sources=[
+            {"path": "src/a.cs", "blob": self.blob, "spans": [[2, 2]]},
+            {"path": "src/b.cs", "blob": self.second_blob, "spans": [[1, 1]]},
+        ])
         args[2]["audited_rows_sha256"] = audited_rows_sha256(args[1])
         args[3][0]["status"] = "original_multi_blob_pins_deferred_to_main_audit"
         args[4]["candidate_rows_sha256"] = audited_rows_sha256(args[3])

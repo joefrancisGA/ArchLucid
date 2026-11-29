@@ -60,10 +60,12 @@ public sealed class SynthesizedArtifactDeserializationTests
         artifact!.Metadata.Should().NotBeNull().And.BeEmpty();
     }
 
-    [Fact]
-    public void Deserialize_explicit_zero_status_yields_generated_not_invalid_zero()
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(2, true)]
+    public void Deserialize_status_accepts_only_defined_status_ordinals(int ordinal, bool isValid)
     {
-        const string json = """
+        string json = $$"""
             {
               "artifactId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
               "runId": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
@@ -74,9 +76,17 @@ public sealed class SynthesizedArtifactDeserializationTests
               "format": "json",
               "content": "{}",
               "contentHash": "abc",
-              "status": 0
+              "status": {{ordinal}}
             }
             """;
+
+        if (!isValid)
+        {
+            Action deserialize = () => JsonSerializer.Deserialize<SynthesizedArtifact>(json, ContractJson.CamelCaseCompact);
+
+            deserialize.Should().Throw<JsonException>().WithMessage("*Undefined SynthesizedArtifactGenerationStatus value*");
+            return;
+        }
 
         SynthesizedArtifact? artifact =
             JsonSerializer.Deserialize<SynthesizedArtifact>(json, ContractJson.CamelCaseCompact);

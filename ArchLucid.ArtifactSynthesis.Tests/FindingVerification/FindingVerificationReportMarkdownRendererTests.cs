@@ -169,4 +169,38 @@ public sealed class FindingVerificationReportMarkdownRendererTests
         markdown.Should().Contain("Public storage");
         markdown.Should().NotContain("\u0001");
     }
+
+    [Theory]
+    [InlineData("\r")]
+    [InlineData("\r\n")]
+    [InlineData("\n")]
+    public void Render_keeps_finding_table_and_evidence_rows_on_one_line(string ending)
+    {
+        FindingVerificationReportDocumentModel model = new()
+        {
+            ReportId = Guid.Parse("11111111-1111-1111-1111-111111111111"),
+            RunId = Guid.Parse("22222222-2222-2222-2222-222222222222"),
+            SourceManifestHash = "sha256-sealed",
+            ReportHash = "sha256-report",
+            CreatedUtc = new DateTime(2026, 9, 8, 12, 0, 0, DateTimeKind.Utc),
+            Summary = new FindingVerificationReportConfirmedRateSummary { TotalResults = 1 },
+            Findings =
+            [
+                new FindingVerificationReportFindingRow
+                {
+                    FindingId = "finding-a",
+                    Title = $"First{ending}Second",
+                    Severity = "Critical",
+                    Status = "Materialized",
+                    TraceText = "Trace A|B",
+                    IndependentVerification = $"Evidence{ending}confirmed",
+                },
+            ],
+        };
+
+        string markdown = FindingVerificationReportMarkdownRenderer.Render(model);
+
+        markdown.Should().Contain("|finding-a|First Second|Critical|Materialized|Trace A/B|");
+        markdown.Should().Contain("- finding-a: Evidence confirmed");
+    }
 }

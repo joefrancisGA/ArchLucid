@@ -108,13 +108,15 @@ def _metric_values(payload: dict, metric_name: str) -> dict:
     if isinstance(values, dict):
         return values
 
-    trend_keys = ("rate", "count", "med", "p(50)", "p(95)", "p(99)")
+    trend_keys = ("rate", "value", "count", "med", "p(50)", "p(95)", "p(99)")
     return {key: block[key] for key in trend_keys if key in block}
 
 
 def _float(values: dict, *keys: str) -> float | None:
     for key in keys:
         if key in values and values[key] is not None:
+            if isinstance(values[key], bool):
+                raise ValueError(f"invalid k6 metric {key}: {values[key]!r}")
             try:
                 value = float(values[key])
             except (TypeError, ValueError) as exc:
@@ -123,6 +125,15 @@ def _float(values: dict, *keys: str) -> float | None:
                 raise ValueError(f"invalid k6 metric {key}: {values[key]!r}")
             return value
     return None
+
+
+def _rate(payload: dict, metric_name: str) -> float | None:
+    # Native k6 --summary-export serializes Rate metrics as a flat value.
+    # The nested summary format uses values.rate. Missing either is still an error at the caller.
+    rate = _float(_metric_values(payload, metric_name), "rate", "value")
+    if rate is not None and rate > 1:
+        raise ValueError(f"invalid k6 Rate metric {metric_name}: {rate!r}")
+    return rate
 
 
 def _check_per_tag(
@@ -240,9 +251,7 @@ def main() -> int:
         return 2
 
     payload = json.loads(path.read_text(encoding="utf-8"))
-    failed = _metric_values(payload, "http_req_failed")
-
-    failed_rate = _float(failed, "rate")
+    failed_rate = _rate(payload, "http_req_failed")
 
     errors: list[str] = []
 
@@ -255,7 +264,7 @@ def main() -> int:
         if dropped > args.max_dropped_iterations:
             errors.append(f"dropped iterations {dropped:g} exceeds cap {args.max_dropped_iterations}")
     if args.min_check_rate is not None:
-        checks = _float(_metric_values(payload, "checks"), "rate")
+        checks = _rate(payload, "checks")
         if checks is None or checks < args.min_check_rate:
             errors.append(f"check rate {checks if checks is not None else 'missing'} below minimum {args.min_check_rate:g}")
 

@@ -69,9 +69,10 @@ public sealed class InMemoryAdvisoryRepositoryCoverageTests
     }
 
     [Fact]
-    public async Task Advisory_scan_execution_repository_publishes_changes_only_after_update()
+    public async Task Advisory_scan_execution_repository_lists_detached_summaries_and_publishes_changes_only_after_update()
     {
         InMemoryAdvisoryScanExecutionRepository sut = new();
+        DateTime completedUtc = new(2026, 7, 10, 11, 0, 0, DateTimeKind.Utc);
         AdvisoryScanExecution execution = new()
         {
             Status = "Started",
@@ -80,12 +81,16 @@ public sealed class InMemoryAdvisoryRepositoryCoverageTests
 
         await sut.CreateAsync(execution, CancellationToken.None);
         execution.Status = "Completed";
+        execution.CompletedUtc = completedUtc;
         execution.ResultJson = """{"findings":1}""";
 
         ScopeContext scope = new();
         IReadOnlyList<AdvisoryScanExecution> before =
             await sut.ListByScheduleAsync(scope, execution.ScheduleId, take: 1, CancellationToken.None);
-        before.Should().ContainSingle().Subject.Status.Should().Be("Started");
+        AdvisoryScanExecution original = before.Should().ContainSingle().Subject;
+        original.Status.Should().Be("Started");
+        original.CompletedUtc.Should().BeNull();
+        original.ResultJson.Should().BeEmpty();
 
         await sut.UpdateAsync(execution, CancellationToken.None);
         execution.Status = "Failed";
@@ -95,7 +100,8 @@ public sealed class InMemoryAdvisoryRepositoryCoverageTests
 
         listed.Should().ContainSingle();
         listed[0].Status.Should().Be("Completed");
-        listed[0].ResultJson.Should().Contain("findings");
+        listed[0].CompletedUtc.Should().Be(completedUtc);
+        listed[0].ResultJson.Should().BeEmpty();
         listed[0].Status = "Failed";
 
         IReadOnlyList<AdvisoryScanExecution> reloaded =

@@ -60,10 +60,12 @@ export function healthFn() {
 }
 
 function createArchitectureRequestBody(requestIdPrefix) {
+  const requestId = `${requestIdPrefix}-${__VU}-${__ITER}-${Date.now()}`;
   return JSON.stringify({
-    requestId: `${requestIdPrefix}-${__VU}-${__ITER}-${Date.now()}`,
+    requestId,
     description: "k6 CI smoke architecture write-path test",
-    systemName: "K6CiSmokeSystem",
+    // Each iteration creates a new review, not another request to the startup smoke's review.
+    systemName: `K6CiSmokeSystem-${requestId}`,
     environment: "prod",
     cloudProvider: 1,
     constraints: [],
@@ -142,11 +144,11 @@ export function getRunDetailFn() {
     return;
   }
 
-  if (runId === null || runId === undefined || runId.length === 0) {
+  if (!check(runId, { "get run path create returns a run id": (id) => typeof id === "string" && id.length > 0 })) {
     return;
   }
 
-  const detail = req("get_run_detail", "GET", `${BASE}/v1/architecture/run/${encodeURIComponent(runId)}`);
+  const detail = req("get_run_detail", "GET", `${BASE}/v1/architecture/review/${encodeURIComponent(runId)}`);
   check(detail, { "get run detail 200": (res) => res.status === 200 });
 }
 

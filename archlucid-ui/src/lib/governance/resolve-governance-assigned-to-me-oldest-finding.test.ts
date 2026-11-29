@@ -66,4 +66,27 @@ describe("resolveGovernanceAssignedToMeOldestFinding", () => {
 
     expect(target?.findingId).toBe("no-aging-sooner-due");
   });
+
+  it("uses one due-date order for mixed aging data regardless of input order", () => {
+    const older = baseRow({ findingId: "older", agingDays: 14, revisitDueUtc: "2026-12-03T00:00:00Z" });
+    const newer = baseRow({ findingId: "newer", agingDays: 2, revisitDueUtc: "2026-12-01T00:00:00Z" });
+    const noAge = baseRow({ findingId: "unknown", agingDays: undefined, revisitDueUtc: "2026-12-02T00:00:00Z" });
+
+    for (const rows of [
+      [older, newer, noAge], [older, noAge, newer],
+      [newer, older, noAge], [newer, noAge, older],
+      [noAge, older, newer], [noAge, newer, older],
+    ]) {
+      expect(resolveGovernanceAssignedToMeOldestFinding(rows)?.findingId).toBe("newer");
+    }
+  });
+
+  it("does not let a decision without aging disable findings-only aging order", () => {
+    const target = resolveGovernanceAssignedToMeOldestFinding([
+      baseRow({ findingId: "decision", recordKind: "decision", agingDays: undefined }),
+      baseRow({ findingId: "older", agingDays: 14, revisitDueUtc: "2026-12-03T00:00:00Z" }),
+      baseRow({ findingId: "newer", agingDays: 2, revisitDueUtc: "2026-12-01T00:00:00Z" }),
+    ]);
+    expect(target?.findingId).toBe("older");
+  });
 });

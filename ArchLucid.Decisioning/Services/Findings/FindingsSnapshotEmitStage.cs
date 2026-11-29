@@ -23,6 +23,10 @@ public sealed partial class FindingsSnapshotEmitStage(ILogger<FindingsSnapshotEm
 
         snapshot.RequirementComparisonRecovery = context.RequirementComparisonRecovery;
         ApplyHeldCheckLedger(context, snapshot);
+        snapshot.ResourceAnalysisCoverageIncomplete = context.AnalysisContext?.HeldCheckLedger?.HasResourceCoverageGap == true
+            || snapshot.InsightDensityCuration?.HeldCheckLedgerEntries.Any(entry => entry.InputCode == HeldCheckInputCode.AzureInventoryZip
+                && entry.EngineTypes.Any(engine => string.Equals(engine, "azure-inventory-security-baseline", StringComparison.OrdinalIgnoreCase))) == true;
+        snapshot.ResourceCoverage = context.AnalysisContext?.HeldCheckLedger?.ResourceCoverage;
         ApplyProseAssumptionRegister(context, snapshot);
         ApplyProseAssumptionHeldCheckAsks(context, snapshot);
 

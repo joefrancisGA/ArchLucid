@@ -6,7 +6,7 @@ namespace ArchLucid.Application.Integrations.Itsm;
 internal static class ItsmInboundHumanReviewMapHelper
 {
     /// <summary>
-    ///     Operator-provided keys win over defaults. Invalid enum spellings in config are ignored (treated as unmapped).
+    ///     Operator-provided keys win over defaults. Blank or invalid configured values are unmapped.
     /// </summary>
     public static bool TryConfiguredHumanReview(
         Dictionary<string, string> rawMap,
@@ -25,9 +25,10 @@ internal static class ItsmInboundHumanReviewMapHelper
         if (normalizedIncoming.Length is 0)
             return false;
 
-        foreach (KeyValuePair<string, string> kv in rawMap.Where(kv => !string.IsNullOrWhiteSpace(kv.Key) && !string.IsNullOrWhiteSpace(kv.Value)).Where(kv => string.Equals(kv.Key.Trim(), normalizedIncoming, StringComparison.OrdinalIgnoreCase)))
+        foreach (KeyValuePair<string, string> kv in rawMap.Where(kv => !string.IsNullOrWhiteSpace(kv.Key)
+                     && string.Equals(kv.Key.Trim(), normalizedIncoming, StringComparison.OrdinalIgnoreCase)))
         {
-            if (!global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(kv.Value.Trim(), ignoreCase: true, out FindingHumanReviewStatus parsed))
+            if (!global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(kv.Value?.Trim(), ignoreCase: true, out FindingHumanReviewStatus parsed))
             {
                 matchedKeyWithInvalidValue = true;
 

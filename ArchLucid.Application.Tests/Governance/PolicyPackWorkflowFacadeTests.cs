@@ -1203,8 +1203,8 @@ public sealed class PolicyPackWorkflowFacadeTests
     public async Task TryPromoteCatalogEntryAsync_skips_duplicate_audit_when_snapshot_version_differs_only_by_casing()
     {
         Guid sourcePackId = Guid.Parse("11111111-1111-1111-1111-111111111111");
-        const string storedVersion = "V1.0.0";
-        const string retryVersion = "v1.0.0";
+        const string storedVersion = "v1.0.0-RC.1";
+        const string retryVersion = "v1.0.0-rc.1";
         const string contentJson = """{"complianceRuleKeys":["k"],"complianceRuleIds":[],"alertRuleIds":[],"compositeAlertRuleIds":[],"advisoryDefaults":{},"metadata":{}}""";
 
         PolicyPack pack = CreateInScopePack(sourcePackId);
@@ -1236,8 +1236,11 @@ public sealed class PolicyPackWorkflowFacadeTests
 
         PolicyPackWorkflowFacade sut = CreateCatalogPromoteSut(catalog, catalogAdmin, audit.Object);
 
-        await sut.TryPromoteCatalogEntryAsync(sourcePackId, storedVersion, CancellationToken.None);
-        await sut.TryPromoteCatalogEntryAsync(sourcePackId, retryVersion, CancellationToken.None);
+        PolicyPackCatalogEntryDetail? first = await sut.TryPromoteCatalogEntryAsync(sourcePackId, storedVersion, CancellationToken.None);
+        PolicyPackCatalogEntryDetail? retry = await sut.TryPromoteCatalogEntryAsync(sourcePackId, retryVersion, CancellationToken.None);
+
+        first.Should().NotBeNull();
+        retry.Should().NotBeNull();
 
         audit.Verify(
             a => a.LogAsync(

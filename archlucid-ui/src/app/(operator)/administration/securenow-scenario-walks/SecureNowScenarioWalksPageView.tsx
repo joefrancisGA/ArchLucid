@@ -8,6 +8,8 @@ import { SecureNowAcceleratorFamilyProgressStrip } from "@/components/product-li
 import { SecureNowAcceleratorPinnedPathsStrip } from "@/components/product-line/SecureNowAcceleratorPinnedPathsStrip";
 import { SecureNowAcceleratorScenarioRelatedRail } from "@/components/product-line/SecureNowAcceleratorScenarioRelatedRail";
 import { SecureNowAdminSecondCapturePathDeltaStrip } from "@/components/product-line/SecureNowAdminSecondCapturePathDeltaStrip";
+import { SecureNowAcceleratorTemplateRichnessHonestyStrip } from "@/components/product-line/SecureNowAcceleratorTemplateRichnessHonestyStrip";
+import { resolveSecureNowAcceleratorTemplateRichnessHonesty } from "@/lib/product-line/resolve-securenow-accelerator-template-richness-honesty";
 import { SecureNowAdminPartialCaptureStrip } from "@/components/product-line/SecureNowAdminPartialCaptureStrip";
 import { SecureNowFixtureWorkspaceNotEntitlementLine } from "@/components/product-line/SecureNowFixtureWorkspaceNotEntitlementLine";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
@@ -44,6 +46,11 @@ export function SecureNowScenarioWalksPageView(): React.JSX.Element {
         />
 
         <SecureNowAdminSecondCapturePathDeltaStrip testIdPrefix="securenow-scenario-walks" />
+
+        <SecureNowAcceleratorTemplateRichnessHonestyStrip
+          testId="securenow-scenario-walks-template-richness-honesty"
+          honesty={resolveSecureNowAcceleratorTemplateRichnessHonesty()}
+        />
 
         <SecureNowAcceleratorPinnedPathsStrip />
         <SecureNowAcceleratorFamilyProgressStrip />

@@ -27,13 +27,25 @@ internal static class EvolutionOutcomeShadowReader
             using JsonDocument doc = JsonDocument.Parse(outcomeJson);
             JsonElement root = doc.RootElement;
 
-            if (root.TryGetProperty("schemaVersion", out JsonElement sv) &&
-                string.Equals(sv.GetString(), EvolutionOutcomeParser.SchemaV2, StringComparison.Ordinal) &&
-                root.TryGetProperty("shadow", out JsonElement sh) &&
-                sh.ValueKind == JsonValueKind.Object)
+            if (root.ValueKind != JsonValueKind.Object)
             {
-                shadow = JsonSerializer.Deserialize<EvolutionShadowOutcomeSnapshot>(sh.GetRawText(),
-                    DeserializeOptions);
+                shadowKind = "invalid";
+                return;
+            }
+
+            if (EvolutionOutcomeParser.HasV2SchemaVersion(root))
+            {
+                shadowKind = "invalid";
+
+                if (!root.TryGetProperty("shadow", out JsonElement sh) || sh.ValueKind != JsonValueKind.Object)
+                    return;
+
+                EvolutionShadowOutcomeSnapshot? nested = sh.Deserialize<EvolutionShadowOutcomeSnapshot>(DeserializeOptions);
+
+                if (nested is null || string.IsNullOrWhiteSpace(nested.ArchitectureRunId))
+                    return;
+
+                shadow = nested;
                 shadowKind = EvolutionOutcomeParser.SchemaV2;
                 return;
             }
