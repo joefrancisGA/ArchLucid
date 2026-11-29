@@ -87,6 +87,7 @@ FOCUSED = {
         "FeasibilityVerdictDeserializationTests", "ArchitectureIntelligenceMissingEvidenceTests",
         "AgentResultClaimListJsonConverterEvidenceRefsTests",
     ],
+    "ArchLucid.Core.Tests": ["FindingJsonConverterTests"],
     "ArchLucid.Persistence.Tests": [
         "FindingsSnapshotJsonFallbackMapperTests", "FindingsCoverageProjectionMapperTests",
         "ArtifactBundleStatusParserTests", "SynthesizedArtifactSliceStatusParserTests",
@@ -95,6 +96,7 @@ FOCUSED = {
         "SqlProvenanceEnumBoundaryTests", "FindingInsightDensityColumnCodecTests",
     ],
     "ArchLucid.Application.Tests": [
+        "FocusedPilotCloudProviderEnumBoundaryTests",
         "DraftRequestListStatusFilterTests", "AgentOutputQualityGateOptionsResolverTests",
         "ArchitectureIntelligenceLlmResponseMapperMissingValueTests",
         "TenantAzureOpenAiConnectionUpsertValidationTests",
@@ -115,6 +117,8 @@ FOCUSED = {
 CI_FOCUSED = {
     "ArchLucid.Analyzers.Tests": ["EnumBoundaryReviewAnalyzerTests"],
     "ArchLucid.Contracts.Tests": ["AuthorityEnumPresenceTests"],
+    "ArchLucid.Core.Tests": ["FindingJsonConverterTests"],
+    "ArchLucid.Application.Tests": ["FocusedPilotCloudProviderEnumBoundaryTests"],
     "ArchLucid.Persistence.Tests": [
         "SqlSecurityEvidenceEnumBoundaryTests", "SqlAuditEnumBoundaryTests",
         "SqlProvenanceEnumBoundaryTests", "FindingInsightDensityColumnCodecTests",

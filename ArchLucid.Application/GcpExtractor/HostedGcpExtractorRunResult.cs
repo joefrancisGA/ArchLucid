@@ -18,8 +18,16 @@ public sealed class HostedGcpExtractorRunResult
 
     public string? FailureDetail => _inner.FailureDetail;
 
-    public HostedGcpExtractorRunFailureKind FailureKind =>
-        (HostedGcpExtractorRunFailureKind)_inner.FailureKind;
+    public HostedGcpExtractorRunFailureKind FailureKind => _inner.FailureKind switch
+    {
+        CloudExtractor.HostedCloudExtractorRunFailureKind.None => HostedGcpExtractorRunFailureKind.None,
+        CloudExtractor.HostedCloudExtractorRunFailureKind.FeatureDisabled => HostedGcpExtractorRunFailureKind.FeatureDisabled,
+        CloudExtractor.HostedCloudExtractorRunFailureKind.NotConfigured => HostedGcpExtractorRunFailureKind.NotConfigured,
+        CloudExtractor.HostedCloudExtractorRunFailureKind.IngestFailed => HostedGcpExtractorRunFailureKind.IngestFailed,
+        CloudExtractor.HostedCloudExtractorRunFailureKind.Throttled => HostedGcpExtractorRunFailureKind.Throttled,
+        CloudExtractor.HostedCloudExtractorRunFailureKind.CollectionFailed => HostedGcpExtractorRunFailureKind.CollectionFailed,
+        _ => throw new InvalidOperationException("The hosted extractor returned an undefined failure kind."),
+    };
 
     public static HostedGcpExtractorRunResult CreateSuccess(Guid packageId, int resourceCount) =>
         Wrap(CloudExtractor.HostedCloudExtractorRunResult.CreateSuccess(packageId, resourceCount));

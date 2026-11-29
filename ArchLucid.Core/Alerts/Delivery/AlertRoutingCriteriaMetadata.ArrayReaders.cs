@@ -99,12 +99,12 @@ public static partial class AlertRoutingCriteriaMetadata
 
     private static string? MapFindingSeverityOrdinalToAlertLabel(int ordinal)
     {
-        if (!Enum.IsDefined(typeof(FindingSeverity), ordinal))
+        if (!global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(ordinal.ToString(global::System.Globalization.CultureInfo.InvariantCulture), ignoreCase: false, out FindingSeverity ordinalValue))
         {
             return null;
         }
 
-        return (FindingSeverity)ordinal switch
+        return ordinalValue switch
         {
             FindingSeverity.Info => AlertSeverity.Info,
             FindingSeverity.Warning => AlertSeverity.Warning,

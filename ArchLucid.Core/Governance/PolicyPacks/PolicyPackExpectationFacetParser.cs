@@ -135,9 +135,9 @@ public static class PolicyPackExpectationFacetParser
     }
 
     if (TryParseWholeNumberString(trimmed, out int ordinal)
-        && Enum.IsDefined(typeof(FindingSeverity), ordinal))
+        && global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(ordinal.ToString(global::System.Globalization.CultureInfo.InvariantCulture), ignoreCase: false, out FindingSeverity ordinalValue))
     {
-      return ((FindingSeverity)ordinal).ToString();
+      return ordinalValue.ToString();
     }
 
     return null;

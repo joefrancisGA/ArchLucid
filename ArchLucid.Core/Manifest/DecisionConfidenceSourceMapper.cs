@@ -19,9 +19,9 @@ public static class DecisionConfidenceSourceMapper
         }
 
         if (TryParseWholeNumberString(trimmed, out int ordinal)
-            && Enum.IsDefined(typeof(DecisionConfidenceSource), ordinal))
+            && global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(ordinal.ToString(global::System.Globalization.CultureInfo.InvariantCulture), ignoreCase: false, out DecisionConfidenceSource ordinalValue))
         {
-            return ToBuyerLabel((DecisionConfidenceSource)ordinal);
+            return ToBuyerLabel(ordinalValue);
         }
 
         return BuyerDecisionConfidenceSource.Unrecognized;
