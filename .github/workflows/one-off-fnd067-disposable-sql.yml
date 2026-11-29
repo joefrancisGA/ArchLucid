@@ -13,23 +13,28 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
+      SOURCE_DIR: ArchLucid.Application/Runs/Orchestration
       SQL_TEST: ArchLucid.Api.Tests.PreSealFindingConflictSqlIntegrationTests.Approved_run_reuses_original_sql_queue_input_and_seals_only_without_other_blockers
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - name: Build API test project
-        run: dotnet build ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release -p:TreatWarningsAsErrors=true
-      - name: Run exactly one test against disposable SQL
+      - name: Verify the same single disposable SQL integration test red and green
         shell: bash
         run: |
           set -euo pipefail
           password="Fnd067!$(openssl rand -hex 20)"
           echo "::add-mask::$password"
-          trap 'docker rm -f fnd067-sql >/dev/null 2>&1 || true' EXIT
+          restore_candidate() {
+            git restore --source=HEAD -- "$SOURCE_DIR/AuthorityRunQueuedPipelineCompleter.cs" "$SOURCE_DIR/IncompleteAuthorityPipelineExecuteHandler.cs"
+          }
+          trap 'restore_candidate; docker rm -f fnd067-sql >/dev/null 2>&1 || true' EXIT
+          git restore --source=HEAD^ -- "$SOURCE_DIR/AuthorityRunQueuedPipelineCompleter.cs" "$SOURCE_DIR/IncompleteAuthorityPipelineExecuteHandler.cs"
+          dotnet build ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release -p:TreatWarningsAsErrors=true
           image='mcr.microsoft.com/mssql/server:2022-CU22-ubuntu-22.04@sha256:db9a8fe3098b7e8bbde41106bdc7caee942e97124e5fdb71b872ca208de3092d'
           docker run -d --name fnd067-sql -e ACCEPT_EULA=Y -e MSSQL_PID=Developer \
             -e MSSQL_SA_PASSWORD="$password" -p 127.0.0.1:1433:1433 "$image"
@@ -44,19 +49,40 @@ jobs:
           if [ "$ready" != true ]; then echo 'Disposable SQL did not become ready.' >&2; exit 1; fi
           export ARCHLUCID_API_TEST_SQL="Server=127.0.0.1,1433;Initial Catalog=master;User ID=sa;Password=$password;Encrypt=True;TrustServerCertificate=True;Connect Timeout=8"
           echo "::add-mask::$ARCHLUCID_API_TEST_SQL"
-          dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release --no-build --no-restore \
-            --filter "FullyQualifiedName=$SQL_TEST" --logger 'trx;LogFileName=fnd067.trx' --results-directory TestResults/fnd067
-          python3 - <<'PY'
+          run_test() {
+            local name="$1"
+            dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release --no-build --no-restore \
+              --filter "FullyQualifiedName=$SQL_TEST" --logger "trx;LogFileName=$name.trx" --results-directory TestResults/fnd067
+          }
+          verify_trx() {
+            python3 - "$1" "$2" <<'PY'
           import os
+          import sys
           from pathlib import Path
           from xml.etree import ElementTree as ET
-          path = Path("TestResults/fnd067/fnd067.trx")
-          rows = ET.parse(path).findall(".//{*}UnitTestResult")
+
+          name, expected = sys.argv[1:]
+          rows = ET.parse(Path(f"TestResults/fnd067/{name}.trx")).findall(".//{*}UnitTestResult")
           results = [(row.get("testName"), row.get("outcome")) for row in rows]
-          if results != [(os.environ["SQL_TEST"], "Passed")]:
-              raise SystemExit(f"Expected one non-skipped passing FND-067 SQL test. Got: {results}")
-          print("Verified exactly one FND-067 SQL integration test passed.")
+          if results != [(os.environ["SQL_TEST"], expected)]:
+              raise SystemExit(f"Expected exactly one FND-067 test with {expected}, got {results}.")
+          if expected == "Failed":
+              message = rows[0].findtext(".//{*}ErrorInfo/{*}Message", default="")
+              if "Worker claimed context_ingestion before the admission version pin was committed." not in message:
+                  raise SystemExit(f"Baseline failed for the wrong reason: {message}")
+          print(f"Verified exactly one FND-067 SQL test: {name}, {expected}.")
           PY
+          }
+          if run_test baseline; then
+            echo 'Baseline unexpectedly passed.' >&2
+            exit 1
+          fi
+          verify_trx baseline Failed
+
+          restore_candidate
+          dotnet build ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release --no-restore -p:TreatWarningsAsErrors=true
+          run_test candidate
+          verify_trx candidate Passed
       - name: Preserve test results
         if: always()
         uses: actions/upload-artifact@v7
