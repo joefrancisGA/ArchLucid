@@ -1,0 +1,758 @@
+{
+  "schemaVersion": 1,
+  "scope": "fnd150-synthetic-second-order-risk",
+  "worlds": [
+    {
+      "id": "shared-identity",
+      "scope": "synthetic-operations",
+      "nodes": ["local-a", "local-b", "shared", "a", "b"],
+      "critical": ["a", "b"],
+      "faults": {"loss-a": ["local-a"], "loss-b": ["local-b"], "loss-shared": ["shared"]},
+      "maxOutages": 1,
+      "frames": [
+        {
+          "id": "baseline",
+          "at": 0,
+          "assessedAt": 0,
+          "generation": "g0",
+          "state": {
+            "complete": true,
+            "states": {},
+            "requires": {"a": [["local-a"]], "b": [["local-b"]]},
+            "grants": [["local-a", "a", "privileged"], ["local-b", "b", "privileged"]]
+          },
+          "checks": {},
+          "expected": {
+            "impact": {
+              "complete": true,
+              "privilegedGrants": ["local-a/a", "local-b/b"],
+              "privilegeConcentration": [],
+              "faults": {
+                "nominal": {"down": [], "unknown": []},
+                "loss-a": {"down": ["a"], "unknown": []},
+                "loss-b": {"down": ["b"], "unknown": []},
+                "loss-shared": {"down": [], "unknown": []}
+              },
+              "sharedFailure": []
+            },
+            "predictionGate": "eligible",
+            "observed": {},
+            "postChangeGate": "not-checked"
+          }
+        },
+        {
+          "id": "proposed",
+          "at": 2,
+          "assessedAt": 6,
+          "generation": "g2",
+          "state": {
+            "complete": true,
+            "states": {},
+            "requires": {"a": [["shared"]], "b": [["shared"]]},
+            "grants": [["shared", "a", "limited"], ["shared", "b", "limited"]]
+          },
+          "checks": {"shared-binding": {"kind": "dependency", "anticipated": "present"}, "fallback": {"kind": "control", "anticipated": "effective"}},
+          "expected": {
+            "impact": {
+              "complete": true,
+              "privilegedGrants": [],
+              "privilegeConcentration": [],
+              "faults": {
+                "nominal": {"down": [], "unknown": []},
+                "loss-a": {"down": [], "unknown": []},
+                "loss-b": {"down": [], "unknown": []},
+                "loss-shared": {"down": ["a", "b"], "unknown": []}
+              },
+              "sharedFailure": ["loss-shared"]
+            },
+            "predictionGate": "block",
+            "observed": {"shared-binding": "present", "fallback": "unknown"},
+            "postChangeGate": "block"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "frame": "proposed",
+          "check": "shared-binding",
+          "generation": "g2",
+          "scope": "synthetic-operations",
+          "at": 5,
+          "result": "present",
+          "authorized": true
+        },
+        {
+          "frame": "proposed",
+          "check": "fallback",
+          "generation": "g2",
+          "scope": "synthetic-operations",
+          "at": 2,
+          "result": "effective",
+          "authorized": true
+        }
+      ]
+    },
+    {
+      "id": "control-plane",
+      "scope": "synthetic-operations",
+      "nodes": ["local-a", "local-b", "shared", "a", "b", "gateway-a", "gateway-b"],
+      "critical": ["a", "b"],
+      "faults": {"loss-a": ["local-a"], "loss-b": ["local-b"], "loss-shared": ["shared"]},
+      "maxOutages": 1,
+      "frames": [
+        {
+          "id": "baseline",
+          "at": 0,
+          "assessedAt": 0,
+          "generation": "g0",
+          "state": {
+            "complete": true,
+            "states": {},
+            "requires": {"a": [["gateway-a"]], "b": [["gateway-b"]], "gateway-a": [["local-a"]], "gateway-b": [["local-b"]]},
+            "grants": []
+          },
+          "checks": {},
+          "expected": {
+            "impact": {
+              "complete": true,
+              "privilegedGrants": [],
+              "privilegeConcentration": [],
+              "faults": {
+                "nominal": {"down": [], "unknown": []},
+                "loss-a": {"down": ["a"], "unknown": []},
+                "loss-b": {"down": ["b"], "unknown": []},
+                "loss-shared": {"down": [], "unknown": []}
+              },
+              "sharedFailure": []
+            },
+            "predictionGate": "eligible",
+            "observed": {},
+            "postChangeGate": "not-checked"
+          }
+        },
+        {
+          "id": "proposed",
+          "at": 2,
+          "assessedAt": 4,
+          "generation": "g2",
+          "state": {
+            "complete": true,
+            "states": {},
+            "requires": {"a": [["gateway-a"]], "b": [["gateway-b"]], "gateway-a": [["shared"]], "gateway-b": [["shared"]]},
+            "grants": []
+          },
+          "checks": {"plane-binding": {"kind": "dependency", "anticipated": "present"}},
+          "expected": {
+            "impact": {
+              "complete": true,
+              "privilegedGrants": [],
+              "privilegeConcentration": [],
+              "faults": {
+                "nominal": {"down": [], "unknown": []},
+                "loss-a": {"down": [], "unknown": []},
+                "loss-b": {"down": [], "unknown": []},
+                "loss-shared": {"down": ["a", "b"], "unknown": []}
+              },
+              "sharedFailure": ["loss-shared"]
+            },
+            "predictionGate": "block",
+            "observed": {"plane-binding": "unknown"},
+            "postChangeGate": "block"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "frame": "proposed",
+          "check": "plane-binding",
+          "generation": "g2",
+          "scope": "foreign-project",
+          "at": 3,
+          "result": "present",
+          "authorized": true
+        },
+        {
+          "frame": "proposed",
+          "check": "plane-binding",
+          "generation": "g1",
+          "scope": "synthetic-operations",
+          "at": 3,
+          "result": "present",
+          "authorized": true
+        },
+        {
+          "frame": "proposed",
+          "check": "plane-binding",
+          "generation": "g2",
+          "scope": "synthetic-operations",
+          "at": 3,
+          "result": "present",
+          "authorized": false
+        },
+        {
+          "frame": "proposed",
+          "check": "plane-binding",
+          "generation": "g2",
+          "scope": "synthetic-operations",
+          "at": 5,
+          "result": "present",
+          "authorized": true
+        }
+      ]
+    },
+    {
+      "id": "redundancy",
+      "scope": "synthetic-operations",
+      "nodes": ["local-a", "local-b", "shared", "a", "b", "copy-a", "copy-b"],
+      "critical": ["a", "b"],
+      "faults": {"loss-a": ["local-a"], "loss-b": ["local-b"], "loss-shared": ["shared"]},
+      "maxOutages": 1,
+      "frames": [
+        {
+          "id": "baseline",
+          "at": 0,
+          "assessedAt": 0,
+          "generation": "g0",
+          "state": {
+            "complete": true,
+            "states": {},
+            "requires": {"a": [["copy-a", "copy-b"]], "b": [["copy-a", "copy-b"]], "copy-a": [["local-a"]], "copy-b": [["local-b"]]},
+            "grants": []
+          },
+          "checks": {},
+          "expected": {
+            "impact": {
+              "complete": true,
+              "privilegedGrants": [],
+              "privilegeConcentration": [],
+              "faults": {
+                "nominal": {"down": [], "unknown": []},
+                "loss-a": {"down": [], "unknown": []},
+                "loss-b": {"down": [], "unknown": []},
+                "loss-shared": {"down": [], "unknown": []}
+              },
+              "sharedFailure": []
+            },
+            "predictionGate": "eligible",
+            "observed": {},
+            "postChangeGate": "not-checked"
+          }
+        },
+        {
+          "id": "proposed-independent",
+          "at": 1,
+          "assessedAt": 2,
+          "generation": "g1",
+          "state": {
+            "complete": true,
+            "states": {},
+            "requires": {"a": [["copy-a", "copy-b"]], "b": [["copy-a", "copy-b"]], "copy-a": [["local-a"]], "copy-b": [["local-b"]]},
+            "grants": []
+          },
+          "checks": {"shared-domain": {"kind": "dependency", "anticipated": "absent"}, "failover": {"kind": "control", "anticipated": "effective"}},
+          "expected": {
+            "impact": {
+              "complete": true,
+              "privilegedGrants": [],
+              "privilegeConcentration": [],
+              "faults": {
+                "nominal": {"down": [], "unknown": []},
+                "loss-a": {"down": [], "unknown": []},
+                "loss-b": {"down": [], "unknown": []},
+                "loss-shared": {"down": [], "unknown": []}
+              },
+              "sharedFailure": []
+            },
+            "predictionGate": "eligible",
+            "observed": {"shared-domain": "absent", "failover": "effective"},
+            "postChangeGate": "eligible"
+          }
+        },
+        {
+          "id": "proposed-correlated",
+          "at": 3,
+          "assessedAt": 3,
+          "generation": "g3",
+          "state": {
+            "complete": true,
+            "states": {},
+            "requires": {"a": [["copy-a", "copy-b"]], "b": [["copy-a", "copy-b"]], "copy-a": [["shared"]], "copy-b": [["shared"]]},
+            "grants": []
+          },
+          "checks": {"shared-domain": {"kind": "dependency", "anticipated": "present"}},
+          "expected": {
+            "impact": {
+              "complete": true,
+              "privilegedGrants": [],
+              "privilegeConcentration": [],
+              "faults": {
+                "nominal": {"down": [], "unknown": []},
+                "loss-a": {"down": [], "unknown": []},
+                "loss-b": {"down": [], "unknown": []},
+                "loss-shared": {"down": ["a", "b"], "unknown": []}
+              },
+              "sharedFailure": ["loss-shared"]
+            },
+            "predictionGate": "block",
+            "observed": {"shared-domain": "unknown"},
+            "postChangeGate": "block"
+          }
+        },
+        {
+          "id": "proposed-unknown",
+          "at": 4,
+          "assessedAt": 4,
+          "generation": "g4",
+          "state": {
+            "complete": false,
+            "states": {},
+            "requires": {"a": [["copy-a", "copy-b"]], "b": [["copy-a", "copy-b"]], "copy-a": [["shared"]], "copy-b": [["shared"]]},
+            "grants": []
+          },
+          "checks": {"shared-domain": {"kind": "dependency", "anticipated": "absent"}, "failover": {"kind": "control", "anticipated": "effective"}},
+          "expected": {
+            "impact": {
+              "complete": false,
+              "privilegedGrants": [],
+              "privilegeConcentration": [],
+              "faults": {
+                "nominal": {"down": [], "unknown": ["a", "b"]},
+                "loss-a": {"down": [], "unknown": ["a", "b"]},
+                "loss-b": {"down": [], "unknown": ["a", "b"]},
+                "loss-shared": {"down": [], "unknown": ["a", "b"]}
+              },
+              "sharedFailure": []
+            },
+            "predictionGate": "hold",
+            "observed": {"shared-domain": "unknown", "failover": "unknown"},
+            "postChangeGate": "hold"
+          }
+        },
+        {
+          "id": "proposed-signal-unknown",
+          "at": 5,
+          "assessedAt": 5,
+          "generation": "g5",
+          "state": {
+            "complete": true,
+            "states": {"shared": "unknown"},
+            "requires": {"a": [["copy-a", "copy-b"]], "b": [["copy-a", "copy-b"]], "copy-a": [["shared"]], "copy-b": [["shared"]]},
+            "grants": []
+          },
+          "checks": {},
+          "expected": {
+            "impact": {
+              "complete": true,
+              "privilegedGrants": [],
+              "privilegeConcentration": [],
+              "faults": {
+                "nominal": {"down": [], "unknown": ["a", "b"]},
+                "loss-a": {"down": [], "unknown": ["a", "b"]},
+                "loss-b": {"down": [], "unknown": ["a", "b"]},
+                "loss-shared": {"down": [], "unknown": ["a", "b"]}
+              },
+              "sharedFailure": []
+            },
+            "predictionGate": "hold",
+            "observed": {},
+            "postChangeGate": "hold"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "frame": "proposed-independent",
+          "check": "failover",
+          "generation": "g1",
+          "scope": "synthetic-operations",
+          "at": 2,
+          "result": "effective",
+          "authorized": true
+        },
+        {
+          "frame": "proposed-independent",
+          "check": "shared-domain",
+          "generation": "g1",
+          "scope": "synthetic-operations",
+          "at": 2,
+          "result": "absent",
+          "authorized": true
+        }
+      ]
+    },
+    {
+      "id": "privilege-concentration",
+      "scope": "synthetic-operations",
+      "nodes": ["local-a", "local-b", "shared", "a", "b"],
+      "critical": ["a", "b"],
+      "faults": {"loss-a": ["local-a"], "loss-b": ["local-b"], "loss-shared": ["shared"]},
+      "maxOutages": 1,
+      "frames": [
+        {
+          "id": "baseline",
+          "at": 0,
+          "assessedAt": 0,
+          "generation": "g0",
+          "state": {
+            "complete": true,
+            "states": {},
+            "requires": {"a": [["local-a"]], "b": [["local-b"]]},
+            "grants": [["local-a", "a", "privileged"], ["local-b", "b", "privileged"]]
+          },
+          "checks": {},
+          "expected": {
+            "impact": {
+              "complete": true,
+              "privilegedGrants": ["local-a/a", "local-b/b"],
+              "privilegeConcentration": [],
+              "faults": {
+                "nominal": {"down": [], "unknown": []},
+                "loss-a": {"down": ["a"], "unknown": []},
+                "loss-b": {"down": ["b"], "unknown": []},
+                "loss-shared": {"down": [], "unknown": []}
+              },
+              "sharedFailure": []
+            },
+            "predictionGate": "eligible",
+            "observed": {},
+            "postChangeGate": "not-checked"
+          }
+        },
+        {
+          "id": "proposed",
+          "at": 2,
+          "assessedAt": 2,
+          "generation": "g2",
+          "state": {
+            "complete": true,
+            "states": {},
+            "requires": {"a": [["local-a"]], "b": [["local-b"]]},
+            "grants": [["shared", "a", "privileged"], ["shared", "b", "privileged"]]
+          },
+          "checks": {"control-grants": {"kind": "dependency", "anticipated": "present"}},
+          "expected": {
+            "impact": {
+              "complete": true,
+              "privilegedGrants": ["shared/a", "shared/b"],
+              "privilegeConcentration": ["shared"],
+              "faults": {
+                "nominal": {"down": [], "unknown": []},
+                "loss-a": {"down": ["a"], "unknown": []},
+                "loss-b": {"down": ["b"], "unknown": []},
+                "loss-shared": {"down": [], "unknown": []}
+              },
+              "sharedFailure": []
+            },
+            "predictionGate": "block",
+            "observed": {"control-grants": "present"},
+            "postChangeGate": "block"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "frame": "proposed",
+          "check": "control-grants",
+          "generation": "g2",
+          "scope": "synthetic-operations",
+          "at": 2,
+          "result": "present",
+          "authorized": true
+        }
+      ]
+    },
+    {
+      "id": "compound-remediation",
+      "scope": "synthetic-operations",
+      "nodes": ["local-a", "local-b", "shared", "a", "b"],
+      "critical": ["a", "b"],
+      "faults": {"loss-a": ["local-a"], "loss-b": ["local-b"], "loss-shared": ["shared"]},
+      "maxOutages": 1,
+      "frames": [
+        {
+          "id": "baseline",
+          "at": 0,
+          "assessedAt": 0,
+          "generation": "g0",
+          "state": {"complete": true, "states": {}, "requires": {"a": [["local-a"]], "b": [["local-b"]]}, "grants": []},
+          "checks": {},
+          "expected": {
+            "impact": {
+              "complete": true,
+              "privilegedGrants": [],
+              "privilegeConcentration": [],
+              "faults": {
+                "nominal": {"down": [], "unknown": []},
+                "loss-a": {"down": ["a"], "unknown": []},
+                "loss-b": {"down": ["b"], "unknown": []},
+                "loss-shared": {"down": [], "unknown": []}
+              },
+              "sharedFailure": []
+            },
+            "predictionGate": "eligible",
+            "observed": {},
+            "postChangeGate": "not-checked"
+          }
+        },
+        {
+          "id": "only-first",
+          "at": 1,
+          "assessedAt": 1,
+          "generation": "g1",
+          "state": {"complete": true, "states": {}, "requires": {"a": [["shared"]], "b": [["local-b"]]}, "grants": []},
+          "checks": {},
+          "expected": {
+            "impact": {
+              "complete": true,
+              "privilegedGrants": [],
+              "privilegeConcentration": [],
+              "faults": {
+                "nominal": {"down": [], "unknown": []},
+                "loss-a": {"down": [], "unknown": []},
+                "loss-b": {"down": ["b"], "unknown": []},
+                "loss-shared": {"down": ["a"], "unknown": []}
+              },
+              "sharedFailure": []
+            },
+            "predictionGate": "eligible",
+            "observed": {},
+            "postChangeGate": "not-checked"
+          }
+        },
+        {
+          "id": "only-second",
+          "at": 2,
+          "assessedAt": 2,
+          "generation": "g2",
+          "state": {"complete": true, "states": {}, "requires": {"a": [["local-a"]], "b": [["shared"]]}, "grants": []},
+          "checks": {},
+          "expected": {
+            "impact": {
+              "complete": true,
+              "privilegedGrants": [],
+              "privilegeConcentration": [],
+              "faults": {
+                "nominal": {"down": [], "unknown": []},
+                "loss-a": {"down": ["a"], "unknown": []},
+                "loss-b": {"down": [], "unknown": []},
+                "loss-shared": {"down": ["b"], "unknown": []}
+              },
+              "sharedFailure": []
+            },
+            "predictionGate": "eligible",
+            "observed": {},
+            "postChangeGate": "not-checked"
+          }
+        },
+        {
+          "id": "combined",
+          "at": 3,
+          "assessedAt": 3,
+          "generation": "g3",
+          "state": {"complete": true, "states": {}, "requires": {"a": [["shared"]], "b": [["shared"]]}, "grants": []},
+          "checks": {"shared-path": {"kind": "dependency", "anticipated": "present"}},
+          "expected": {
+            "impact": {
+              "complete": true,
+              "privilegedGrants": [],
+              "privilegeConcentration": [],
+              "faults": {
+                "nominal": {"down": [], "unknown": []},
+                "loss-a": {"down": [], "unknown": []},
+                "loss-b": {"down": [], "unknown": []},
+                "loss-shared": {"down": ["a", "b"], "unknown": []}
+              },
+              "sharedFailure": ["loss-shared"]
+            },
+            "predictionGate": "block",
+            "observed": {"shared-path": "unknown"},
+            "postChangeGate": "block"
+          }
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "transient-rollout",
+      "scope": "synthetic-operations",
+      "nodes": ["local-a", "local-b", "shared", "a", "b"],
+      "critical": ["a", "b"],
+      "faults": {"loss-a": ["local-a"], "loss-b": ["local-b"], "loss-shared": ["shared"]},
+      "maxOutages": 1,
+      "frames": [
+        {
+          "id": "baseline",
+          "at": 0,
+          "assessedAt": 0,
+          "generation": "g0",
+          "state": {"complete": true, "states": {}, "requires": {"a": [["local-a"]], "b": [["local-b"]]}, "grants": []},
+          "checks": {},
+          "expected": {
+            "impact": {
+              "complete": true,
+              "privilegedGrants": [],
+              "privilegeConcentration": [],
+              "faults": {
+                "nominal": {"down": [], "unknown": []},
+                "loss-a": {"down": ["a"], "unknown": []},
+                "loss-b": {"down": ["b"], "unknown": []},
+                "loss-shared": {"down": [], "unknown": []}
+              },
+              "sharedFailure": []
+            },
+            "predictionGate": "eligible",
+            "observed": {},
+            "postChangeGate": "not-checked"
+          }
+        },
+        {
+          "id": "interim",
+          "at": 1,
+          "assessedAt": 1,
+          "generation": "g1",
+          "state": {"complete": true, "states": {}, "requires": {"a": [["shared"]], "b": [["shared"]]}, "grants": []},
+          "checks": {"alternate": {"kind": "control", "anticipated": "effective"}},
+          "expected": {
+            "impact": {
+              "complete": true,
+              "privilegedGrants": [],
+              "privilegeConcentration": [],
+              "faults": {
+                "nominal": {"down": [], "unknown": []},
+                "loss-a": {"down": [], "unknown": []},
+                "loss-b": {"down": [], "unknown": []},
+                "loss-shared": {"down": ["a", "b"], "unknown": []}
+              },
+              "sharedFailure": ["loss-shared"]
+            },
+            "predictionGate": "block",
+            "observed": {"alternate": "ineffective"},
+            "postChangeGate": "block"
+          }
+        },
+        {
+          "id": "settled",
+          "at": 2,
+          "assessedAt": 3,
+          "generation": "g2",
+          "state": {"complete": true, "states": {}, "requires": {"a": [["local-a"]], "b": [["local-b"]]}, "grants": []},
+          "checks": {"alternate": {"kind": "control", "anticipated": "effective"}},
+          "expected": {
+            "impact": {
+              "complete": true,
+              "privilegedGrants": [],
+              "privilegeConcentration": [],
+              "faults": {
+                "nominal": {"down": [], "unknown": []},
+                "loss-a": {"down": ["a"], "unknown": []},
+                "loss-b": {"down": ["b"], "unknown": []},
+                "loss-shared": {"down": [], "unknown": []}
+              },
+              "sharedFailure": []
+            },
+            "predictionGate": "eligible",
+            "observed": {"alternate": "unknown"},
+            "postChangeGate": "hold"
+          }
+        },
+        {
+          "id": "revalidated",
+          "at": 4,
+          "assessedAt": 4,
+          "generation": "g4",
+          "state": {"complete": true, "states": {}, "requires": {"a": [["local-a"]], "b": [["local-b"]]}, "grants": []},
+          "checks": {"alternate": {"kind": "control", "anticipated": "effective"}},
+          "expected": {
+            "impact": {
+              "complete": true,
+              "privilegedGrants": [],
+              "privilegeConcentration": [],
+              "faults": {
+                "nominal": {"down": [], "unknown": []},
+                "loss-a": {"down": ["a"], "unknown": []},
+                "loss-b": {"down": ["b"], "unknown": []},
+                "loss-shared": {"down": [], "unknown": []}
+              },
+              "sharedFailure": []
+            },
+            "predictionGate": "eligible",
+            "observed": {"alternate": "effective"},
+            "postChangeGate": "eligible"
+          }
+        },
+        {
+          "id": "unexpected-dependency",
+          "at": 5,
+          "assessedAt": 5,
+          "generation": "g5",
+          "state": {"complete": true, "states": {}, "requires": {"a": [["local-a"]], "b": [["local-b"]]}, "grants": []},
+          "checks": {"new-binding": {"kind": "dependency", "anticipated": "absent"}},
+          "expected": {
+            "impact": {
+              "complete": true,
+              "privilegedGrants": [],
+              "privilegeConcentration": [],
+              "faults": {
+                "nominal": {"down": [], "unknown": []},
+                "loss-a": {"down": ["a"], "unknown": []},
+                "loss-b": {"down": ["b"], "unknown": []},
+                "loss-shared": {"down": [], "unknown": []}
+              },
+              "sharedFailure": []
+            },
+            "predictionGate": "eligible",
+            "observed": {"new-binding": "present"},
+            "postChangeGate": "block"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "frame": "interim",
+          "check": "alternate",
+          "generation": "g1",
+          "scope": "synthetic-operations",
+          "at": 1,
+          "result": "ineffective",
+          "authorized": true
+        },
+        {
+          "frame": "settled",
+          "check": "alternate",
+          "generation": "g2",
+          "scope": "synthetic-operations",
+          "at": 3,
+          "result": "effective",
+          "authorized": true
+        },
+        {
+          "frame": "settled",
+          "check": "alternate",
+          "generation": "g2",
+          "scope": "synthetic-operations",
+          "at": 3,
+          "result": "ineffective",
+          "authorized": true
+        },
+        {
+          "frame": "revalidated",
+          "check": "alternate",
+          "generation": "g4",
+          "scope": "synthetic-operations",
+          "at": 4,
+          "result": "effective",
+          "authorized": true
+        },
+        {
+          "frame": "unexpected-dependency",
+          "check": "new-binding",
+          "generation": "g5",
+          "scope": "synthetic-operations",
+          "at": 5,
+          "result": "present",
+          "authorized": true
+        }
+      ]
+    }
+  ]
+}
