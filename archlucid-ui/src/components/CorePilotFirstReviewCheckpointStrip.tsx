@@ -51,14 +51,19 @@ export function CorePilotFirstReviewCheckpointStrip(props: {
         {checkpoints.map((checkpoint, index) => (
           <li
             key={checkpoint.id}
+            aria-current={checkpoint.status === "active" ? "step" : undefined}
             className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2 py-1 dark:border-neutral-700 dark:bg-neutral-900"
           >
             <span className={cn("tabular-nums text-neutral-500 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}>
               {index + 1}.
             </span>
-            <Link href={checkpoint.href} className={cn(OPERATOR_LINK.step, OPERATOR_TYPOGRAPHY.helper)}>
-              {checkpoint.label}
-            </Link>
+            {checkpoint.status === "pending" ? (
+              <span className={OPERATOR_TYPOGRAPHY.helper}>{checkpoint.label}</span>
+            ) : (
+              <Link href={checkpoint.href} className={cn(OPERATOR_LINK.step, OPERATOR_TYPOGRAPHY.helper)}>
+                {checkpoint.label}
+              </Link>
+            )}
             <StatusTag kind={statusChipKind(checkpoint.status)} label={statusChipLabel(checkpoint.status)} />
           </li>
         ))}
