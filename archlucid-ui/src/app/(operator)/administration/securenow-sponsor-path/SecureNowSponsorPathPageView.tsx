@@ -37,6 +37,7 @@ import { useLatestSnapshotCaptureIsPartial } from "@/hooks/use-latest-snapshot-c
 import { useLatestPartialCaptureSnapshotId } from "@/hooks/use-latest-partial-capture-snapshot-id";
 import { useSecureNowPartialCaptureReturnPath } from "@/hooks/use-securenow-partial-capture-return-path";
 import { SecureNowFixtureWorkspaceNotEntitlementLine } from "@/components/product-line/SecureNowFixtureWorkspaceNotEntitlementLine";
+import { SecureNowMarketabilityBuyerPathAuto } from "@/components/product-line/SecureNowMarketabilityBuyerPathAuto";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 import { SecureNowPartialCaptureRecoveryParagraph } from "@/components/product-line/SecureNowPartialCaptureRecoveryLinks";
@@ -143,6 +144,7 @@ function SecureNowSponsorPathContent({ pathId }: { readonly pathId: string }): R
         subtitleTestId="securenow-sponsor-path-lead"
       />
       <main id="main-content" tabIndex={-1} className="mt-6 max-w-4xl space-y-6">
+        <SecureNowMarketabilityBuyerPathAuto testId="securenow-sponsor-path-marketability-buyer-path" />
         <p className={OPERATOR_TYPOGRAPHY.helper} data-testid="securenow-sponsor-path-roi-non-summing">
           {SENDABLE_EXPORT_COVER_ROI_NON_SUMMING_LINE}
         </p>

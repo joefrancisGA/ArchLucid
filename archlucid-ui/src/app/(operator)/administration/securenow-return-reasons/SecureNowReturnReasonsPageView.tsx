@@ -3,6 +3,7 @@ import Link from "next/link";
 import { OperatorPageContainer } from "@/components/operator/OperatorPageContainer";
 import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
 import { SecureNowAdminPartialCaptureStrip } from "@/components/product-line/SecureNowAdminPartialCaptureStrip";
+import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { SecureNowFixtureWorkspaceNotEntitlementLine } from "@/components/product-line/SecureNowFixtureWorkspaceNotEntitlementLine";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import {
@@ -31,6 +32,7 @@ export function SecureNowReturnReasonsPageView(): React.JSX.Element {
           cloudConnectionsTestId="securenow-return-reasons-partial-capture-cloud-connections"
           extractUploadTestId="securenow-return-reasons-partial-capture-extract-upload"
         />
+        <SecureNowCuttingEdgeSubstrateAuto testId="securenow-return-reasons-cutting-edge-substrate" />
 
         <section aria-labelledby="securenow-return-reasons-list-heading" className="space-y-2">
           <h2 id="securenow-return-reasons-list-heading" className={OPERATOR_TYPOGRAPHY.cardTitle}>

@@ -31,6 +31,7 @@ import { SecureNowCollectionSetupChecklist } from "@/components/product-line/Sec
 import { SecureNowPilotWalkthroughBanner } from "@/components/product-line/SecureNowPilotWalkthroughBanner";
 import { SecureNowReaderInventoryPostureHonestyAuto } from "@/components/product-line/SecureNowReaderInventoryPostureHonestyAuto";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
+import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
 import { SecureNowCloudConnectionsPartialCaptureStrip } from "@/components/product-line/SecureNowCloudConnectionsPartialCaptureStrip";
 import { SecureNowCollectionSetupStatusSection } from "@/components/product-line/SecureNowCollectionSetupStatusSection";
 import { isSecureNowCollectionSetupComplete } from "@/lib/product-line/format-securenow-collection-setup-progress";
@@ -220,6 +221,7 @@ export function CloudConnectionsPageShell(props: CloudConnectionsPageShellProps)
         <SecureNowPilotWalkthroughBanner productLine={productLine} />
         <SecureNowReaderInventoryPostureHonestyAuto testId="cloud-connections-reader-inventory-posture" />
         <SecureNowCuttingEdgeSubstrateAuto testId="cloud-connections-cutting-edge-substrate" />
+        <SecureNowAgentReadinessSubstrateAuto testId="cloud-connections-agent-readiness-substrate" />
         {returnPathStrip}
         {productLine === "security" && showCollectionReady ? <SecureNowCloudConnectionsPartialCaptureStrip /> : null}
 
@@ -296,6 +298,7 @@ export function CloudConnectionsPageShell(props: CloudConnectionsPageShellProps)
 
           <SecureNowPilotWalkthroughBanner productLine={productLine} />
           <SecureNowCuttingEdgeSubstrateAuto testId="cloud-connections-cutting-edge-substrate" />
+          <SecureNowAgentReadinessSubstrateAuto testId="cloud-connections-agent-readiness-substrate" />
           {returnPathStrip}
           {productLine === "security" && showCollectionReady ? <SecureNowCloudConnectionsPartialCaptureStrip /> : null}
 
