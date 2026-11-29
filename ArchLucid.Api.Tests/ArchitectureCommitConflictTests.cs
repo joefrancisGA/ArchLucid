@@ -7,6 +7,7 @@ using ArchLucid.Contracts.Governance;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Persistence.ApplicationPorts.Runs;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Host.Core.Hosted;
 using ArchLucid.Persistence.Audit;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
@@ -15,6 +16,7 @@ using ArchLucid.Persistence.Repositories;
 using FluentAssertions;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace ArchLucid.Api.Tests;
 
@@ -32,6 +34,8 @@ public sealed class ArchitectureCommitConflictTests
     {
         await using LifecycleSqlApiFactory factory = new(queueAuthority: true);
         await factory.EnsureServicesStartedAsync();
+        factory.Services.GetServices<IHostedService>().Should()
+            .NotContain(service => service is AuthorityPipelineWorkHostedService);
         using HttpClient client = factory.CreateClient();
         IntegrationTestSqlClientBootstrap.WireDefaultSqlIntegrationScopeHeaders(client);
         using HttpResponseMessage create = await client.PostArchitectureRequestForTestAsync(
@@ -46,6 +50,7 @@ public sealed class ArchitectureCommitConflictTests
         readiness.ReadyToFinalize.Should().BeFalse();
         readiness.Blocks.Should().Contain(block => block.Code == "lifecycle_phase_incomplete");
         readiness.Blocks.Should().NotContain(block => block.Code == "run_already_committed");
+        await AssertUnsealedAndNotStartedAsync(factory, Guid.Parse(runId));
 
         // Call the production route directly. Do not let setup advance the pending pipeline or rewrite pins.
         using HttpResponseMessage response = await client.PostAsync(

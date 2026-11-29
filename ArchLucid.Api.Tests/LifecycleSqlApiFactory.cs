@@ -1,11 +1,14 @@
 using System.Collections.Concurrent;
 
+using ArchLucid.Host.Core.Hosted;
+
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace ArchLucid.Api.Tests;
 
@@ -27,7 +30,22 @@ internal sealed class LifecycleSqlApiFactory(bool queueAuthority = false) : Arch
     {
         base.ConfigureWebHost(builder);
         builder.ConfigureTestServices(services =>
-            services.Configure<MvcOptions>(options => options.Filters.Add(_sqlExceptions)));
+        {
+            services.Configure<MvcOptions>(options => options.Filters.Add(_sqlExceptions));
+            if (!queueAuthority)
+                return;
+
+            // This test owns the timing of queued work. Exclude only the background consumer
+            // from the disposable host and leave scope, persistence and HTTP guards intact.
+            for (int i = services.Count - 1; i >= 0; i--)
+            {
+                if (services[i].ServiceType == typeof(IHostedService)
+                    && services[i].ImplementationType == typeof(AuthorityPipelineWorkHostedService))
+                {
+                    services.RemoveAt(i);
+                }
+            }
+        });
     }
 
     internal void AssertNoSqlServerFailure(HttpResponseMessage response)
