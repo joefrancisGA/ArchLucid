@@ -17,8 +17,9 @@ public sealed class InMemoryArchitectureIntelligencePersistence : IArchitectureI
         cancellationToken.ThrowIfCancellationRequested();
 
         string key = BuildSourceKey(artifact.TenantId, artifact.ArtifactId);
-        ImmutableSourceArtifact stored = CloneArtifact(artifact, ComputeSha256Hex(content));
-        _sources[key] = new StoredSource(stored, content);
+        byte[] storedContent = content.ToArray();
+        ImmutableSourceArtifact stored = CloneArtifact(artifact, ComputeSha256Hex(storedContent));
+        _sources[key] = new StoredSource(stored, storedContent);
 
         return Task.CompletedTask;
     }
@@ -42,8 +43,7 @@ public sealed class InMemoryArchitectureIntelligencePersistence : IArchitectureI
             return Task.FromResult<(ImmutableSourceArtifact, byte[])?>(null);
         }
 
-        return Task.FromResult<(ImmutableSourceArtifact, byte[])?>(
-            (CloneArtifact(stored.Artifact, stored.Artifact.ContentSha256), stored.Content));
+        return Task.FromResult<(ImmutableSourceArtifact, byte[])?>(CopySource(stored));
     }
 
     public Task<(ImmutableSourceArtifact Artifact, byte[] Content)?> GetSourceByArtifactIdAsync(
@@ -65,8 +65,7 @@ public sealed class InMemoryArchitectureIntelligencePersistence : IArchitectureI
             return Task.FromResult<(ImmutableSourceArtifact, byte[])?>(null);
         }
 
-        return Task.FromResult<(ImmutableSourceArtifact, byte[])?>(
-            (CloneArtifact(stored.Artifact, stored.Artifact.ContentSha256), stored.Content));
+        return Task.FromResult<(ImmutableSourceArtifact, byte[])?>(CopySource(stored));
     }
 
     public Task SaveModelAsync(ArchitectureKnowledgeModel model, CancellationToken cancellationToken = default)
@@ -144,6 +143,9 @@ public sealed class InMemoryArchitectureIntelligencePersistence : IArchitectureI
 
         return Convert.ToHexString(hash).ToLowerInvariant();
     }
+
+    private static (ImmutableSourceArtifact Artifact, byte[] Content) CopySource(StoredSource stored) =>
+        (CloneArtifact(stored.Artifact, stored.Artifact.ContentSha256), stored.Content.ToArray());
 
     private static ImmutableSourceArtifact CloneArtifact(ImmutableSourceArtifact artifact, string contentSha256)
     {
