@@ -1,4 +1,5 @@
 using ArchLucid.Application.InfraEvidence;
+using ArchLucid.Application.InfraEvidence.EvidenceReconciliation;
 using ArchLucid.Core.InfraEvidence.AnalyticalCapabilities;
 
 namespace ArchLucid.Host.Composition.Startup;
@@ -49,6 +50,7 @@ internal static class AnalyticalCapabilityEngineRegistration
         var registry = new AnalyticalCapabilityRegistry(bindings.Select(row => row.Metadata));
         services.AddSingleton(registry);
         services.AddSingleton(AzureEvidenceAuthorityPolicy.Create(registry));
+        services.AddScoped<ScopedEvidenceReconciler>();
     }
 
     private sealed record Binding(ServiceDescriptor Descriptor, bool Collection, AnalyticalCapability.Registration Metadata);
