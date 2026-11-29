@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -14,7 +15,7 @@ describe("sealed review buyer path", () => {
     expect(destination.pathname).toBe(FIRST_ARCHITECTURE_REVIEW_HELP_PATH);
 
     const guide = readFileSync(
-      new URL("../../app/(operator)/help/_sections/HelpCorePilotGuideView.tsx", import.meta.url),
+      join(process.cwd(), "src/app/(operator)/help/_sections/HelpCorePilotGuideView.tsx"),
       "utf8",
     );
     const heading = guide.match(/<HelpSectionHeading id="([^"]+)">Run the first review<\/HelpSectionHeading>/);

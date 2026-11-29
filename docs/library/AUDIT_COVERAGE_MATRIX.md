@@ -46,7 +46,7 @@ Full operation-level rows: **Operations → durable audit** and **Baseline mutat
 
 ---
 
-<!-- audit-core-const-count:461 -->
+<!-- audit-core-const-count:465 -->
 
 The HTML comment above is a **CI anchor**: `.github/workflows/ci.yml` runs `scripts/ci/assert_audit_const_count.py`, which parses every `public const string` across the `ArchLucid.Core/Audit/AuditEventTypes*.cs` family partials (top-level, `Run`, `Operation`, and `Baseline.*`), cross-checks names against the three appendix tables in this file, and compares the count to this comment. Update the comment whenever constants change, and extend the appendix rows below.
 
@@ -506,6 +506,9 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `FindingAskConversationPersisted` | `FindingAskConversationPersisted` | `IAskService.AskAboutFindingAsync` (`POST /v1/architecture/finding/{findingId}/ask`) |
 | `FindingRemediationAssignmentUpdated` | `FindingRemediationAssignmentUpdated` | `FindingRemediationAssignmentController` (`PUT /v1/findings/{findingId}/remediation-assignment`) |
 | `ReplayExecuted` | `ReplayExecuted` | `AuthorityReplayController` |
+| `HistoricalCampaignAdmitted` | `HistoricalReplay.CampaignAdmitted` | `HistoricalCampaignCoordinator` |
+| `HistoricalCampaignItemCompleted` | `HistoricalReplay.CampaignItemCompleted` | `HistoricalCampaignCoordinator` |
+| `HistoricalCampaignItemEscalated` | `HistoricalReplay.CampaignItemEscalated` | `HistoricalCampaignCoordinator` |
 | `HistoricalIndependentAssuranceCompleted` | `HistoricalReplay.IndependentAssuranceCompleted` | `HistoricalReplayAssurance` (**Required**, completed independently verified replay assurance) |
 | `HistoricalRecordedReplayCompleted` | `HistoricalReplay.RecordedReplayCompleted` | `RecordedHistoricalReplay` (**Required**, completed recorded replay) |
 | `HistoricalReplayArtifactErased` | `HistoricalReplay.ArtifactErased` | `HistoricalErasureJournal` (**Required**, records scoped replay artifact erasure) |
@@ -689,10 +692,6 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `OperatorInferredConnectionConfirmed` | `OperatorInferredConnection.Confirmed` | `OperatorInferredConnectionService` (`InfraEvidenceOperatorInferredConnectionsController` `POST /v1/infra-evidence/snapshots/{snapshotId}/operator-inferred-connections/confirm`) |
 | `OperatorInferredConnectionDismissed` | `OperatorInferredConnection.Dismissed` | `OperatorInferredConnectionService` (`InfraEvidenceOperatorInferredConnectionsController` `POST /v1/infra-evidence/snapshots/{snapshotId}/operator-inferred-connections/dismiss`) |
 | `AnalyticalDependencyCheckpointRecorded` | `Analysis.DependencyCheckpointRecorded` | `AnalysisDependencyAudit` (FND-083 versioned graph stages, transactionally paired with the scoped checkpoint) |
-| `HistoricalIndependentAssuranceCompleted` | `HistoricalReplay.IndependentAssuranceCompleted` | `HistoricalReplayAssurance` |
-| `HistoricalRecordedReplayCompleted` | `HistoricalReplay.RecordedReplayCompleted` | `RecordedHistoricalReplay` |
-| `HistoricalReplayArtifactErased` | `HistoricalReplay.ArtifactErased` | `HistoricalErasureJournal` |
-| `HistoricalReplayArtifactVerifiedForUse` | `HistoricalReplay.ArtifactVerifiedForUse` | `GovernedHistoricalReplayReader` |
 | `SecureNowArchitectNeighborhoodRecomputed` | `SecureNowArchitect.NeighborhoodRecomputed` | `SecureNowArchitectNeighborhoodRunner` (infra-evidence neighborhood diff recompute) |
 | `SecureNowCollectionRunTriggered` | `SecureNowCollectionRun.Triggered` | `CollectionRunTriggerService` (`CollectionRunsController` `POST /v1/collection-runs:trigger`) |
 | `SecureNowPilotPathDispositionRecorded` | `SecureNowPilotPath.DispositionRecorded` | `SecureNowPilotPathDispositionService` (`PUT /v1/operational-security/paths/{pathId}/pilot-disposition`; operator Proceed / Extend / Stop choice; tenant/workspace/project-scoped `IAuditService.LogAsync`) |
