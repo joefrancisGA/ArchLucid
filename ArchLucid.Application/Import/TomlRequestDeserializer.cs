@@ -44,7 +44,9 @@ public static class TomlRequestDeserializer
             if (string.IsNullOrWhiteSpace(kv.Key))
                 continue;
             string name = Naming.ToCamelCase(kv.Key.Trim());
-            props[name] = TomlValueToJson(kv.Value, depth + 1);
+
+            if (!props.TryAdd(name, TomlValueToJson(kv.Value, depth + 1)))
+                throw new InvalidOperationException("Multiple TOML keys map to the same request field.");
         }
 
         return JsonSerializer.SerializeToElement(props, ImportArchitectureRequestSerializerOptions.StrictDeserialize);

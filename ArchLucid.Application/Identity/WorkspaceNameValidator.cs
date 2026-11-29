@@ -9,7 +9,7 @@ public static partial class WorkspaceNameValidator
 
     public const int MaxLength = 120;
 
-    [GeneratedRegex(@"^[a-zA-Z0-9][a-zA-Z0-9\s\-'.&()]*[a-zA-Z0-9)]$|^[a-zA-Z0-9]$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^[a-zA-Z0-9][a-zA-Z0-9 \-'.&()]*[a-zA-Z0-9)]$|^[a-zA-Z0-9]$", RegexOptions.CultureInvariant)]
     private static partial Regex AllowedPattern();
 
     public static bool TryValidate(string? workspaceName, out string normalized, out string customerMessage)
