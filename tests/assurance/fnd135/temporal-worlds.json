@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "scope": "fnd135-synthetic-temporal",
+  "worlds": [
+    {
+      "id": "never-coexisted",
+      "vertices": ["start", "middle", "end"],
+      "edges": [
+        {"id": "first", "from": "start", "to": "middle"},
+        {"id": "second", "from": "middle", "to": "end"}
+      ],
+      "query": {"from": "start", "to": "end"},
+      "truth": [
+        {"sequence": 1, "edge": "first", "fromTick": 0, "untilTick": 4},
+        {"sequence": 2, "edge": "second", "fromTick": 4, "untilTick": 9}
+      ],
+      "checkpoints": [
+        {"at": 2, "throughSequence": 1, "deliveries": [1], "expected": {"at": 2, "decision": "not-observed", "intervals": []}},
+        {"at": 4, "throughSequence": 2, "deliveries": [2], "expected": {"at": 4, "decision": "not-observed", "intervals": []}},
+        {"at": 7, "throughSequence": 2, "deliveries": [1], "expected": {"at": 7, "decision": "not-observed", "intervals": []}}
+      ]
+    },
+    {
+      "id": "short-lived",
+      "vertices": ["start", "middle", "end", "unrelated"],
+      "edges": [
+        {"id": "first", "from": "start", "to": "middle"},
+        {"id": "second", "from": "middle", "to": "end"},
+        {"id": "unrelated", "from": "start", "to": "unrelated"}
+      ],
+      "query": {"from": "start", "to": "end"},
+      "truth": [
+        {"sequence": 1, "edge": "first", "fromTick": 1, "untilTick": 7},
+        {"sequence": 2, "edge": "second", "fromTick": 3, "untilTick": 5},
+        {"sequence": 3, "edge": "unrelated", "fromTick": 5, "untilTick": 8}
+      ],
+      "checkpoints": [
+        {"at": 2, "throughSequence": 1, "deliveries": [1], "expected": {"at": 2, "decision": "not-observed", "intervals": []}},
+        {"at": 4, "throughSequence": 2, "deliveries": [], "expected": {"at": 4, "decision": "unknown", "intervals": []}},
+        {"at": 5, "throughSequence": 3, "deliveries": [3], "expected": {"at": 5, "decision": "unknown", "intervals": []}},
+        {"at": 6, "throughSequence": 3, "deliveries": [2, 2], "expected": {"at": 6, "decision": "verified", "intervals": [[3, 5]]}},
+        {"at": 8, "throughSequence": 3, "deliveries": [], "expected": {"at": 8, "decision": "verified", "intervals": [[3, 5]]}}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+name: FND-135 Temporal Coherence Assurance
+on:
+  pull_request:
+    branches: [master, main]
+    paths:
+      - '.github/workflows/fnd135-temporal-coherence.yml'
+      - 'scripts/assurance/evaluate_temporal_coherence.py'
+      - 'scripts/assurance/paired_engine_evaluation.py'
+      - 'scripts/assurance/verify_incremental_equivalence.py'
+      - 'scripts/ci/tests/test_evaluate_temporal_coherence.py'
+      - 'tests/assurance/fnd135/**'
+permissions:
+  contents: read
+jobs:
+  temporal-coherence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s scripts/ci/tests -p test_evaluate_temporal_coherence.py -v
