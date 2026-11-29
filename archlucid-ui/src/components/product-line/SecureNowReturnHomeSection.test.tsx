@@ -23,6 +23,9 @@ vi.mock("@/lib/infra-evidence/infra-evidence-drift-api", () => ({
 vi.mock("@/lib/infra-evidence/infra-evidence-remediation-api", () => ({
   fetchRemediationInstances: vi.fn(async () => []),
 }));
+vi.mock("@/lib/infra-evidence/securenow-question-queue-api", () => ({
+  listSecureNowQuestions: vi.fn(async () => []),
+}));
 vi.mock("@/lib/security-evidence-path-api", () => ({
   fetchRankedSecurityEvidencePaths: async () => ({ items: [] }),
   fetchSecurityEvidencePathAttackPathReport: vi.fn(),
@@ -46,6 +49,28 @@ describe("SecureNowReturnHomeSection", () => {
 
     expect(await screen.findByText(/unfinished remediation work could not be checked/i)).toBeInTheDocument();
     expect(screen.queryByText(/nothing unfinished/i)).not.toBeInTheDocument();
+  });
+
+
+  it("shows canonical return reasons when live unfinished work is empty", async () => {
+    vi.mocked(fetchInfraEvidenceSnapshots).mockResolvedValueOnce({
+      items: [], totalCount: 0, page: 1, pageSize: 20, hasMore: false,
+    });
+    vi.mocked(fetchRemediationInstances).mockResolvedValueOnce([]);
+    const client = new QueryClient();
+
+    render(
+      <QueryClientProvider client={client}>
+        <SecureNowReturnHomeSection />
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByTestId("securenow-return-home-canonical-fallback")).toBeInTheDocument();
+    expect(screen.getByTestId("securenow-return-home-canonical-guide")).toHaveAttribute(
+      "href",
+      "/administration/securenow-return-reasons",
+    );
+    expect(screen.getByRole("link", { name: "Open questions" })).toHaveAttribute("href", "/infrastructure/diagrams");
   });
 
   it.each([

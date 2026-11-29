@@ -5,6 +5,12 @@
 
 # ArchLucid changelog
 
+## 2026-11-29 - Score lift round 157 (SecureNow stickiness parity)
+
+**Outcome.** SecureNow return home shows canonical four-reason fallback when live rows are empty, adds open diagram question rows from the latest snapshot, mounts second-capture path-delta honesty on remediation factory ranked paths, attack-path report, and pilot decision, and exposes browser-local path pins on ranked path rows. Not a usage score or reminder service.
+
+**Surfaces.** SecureNow return home, stickiness copy modules, remediation factory ranked paths, pilot decision, drift guard and mounted-contract tests.
+
 ## 2026-11-29 - Score lift round 155 (time-to-value surface parity)
 
 **Outcome.** SecureNow time-to-value adds an explore-stored-paths phase after two captures, mounts the next-step strip on findings empty, accelerator index, and extract-upload accepted panels, and names per-shell blocked-route discipline. ArchLucid compare insufficient-finalized and review intake link the sealed-review buyer path and tenant-versus-sample honesty. GTM map: `docs/go-to-market/FIRST_REVIEW_TIME_TO_VALUE.md`.

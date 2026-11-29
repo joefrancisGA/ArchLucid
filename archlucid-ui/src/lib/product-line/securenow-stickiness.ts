@@ -20,6 +20,7 @@ export type SecureNowReturnHomeInput = {
   readonly awaitingVerificationCount: number;
   readonly addedCount: number;
   readonly goneCount: number;
+  readonly openDiagramQuestionCount: number;
   readonly latestSnapshotId: string | null;
   readonly lastOpenedSnapshotId: string | null;
   readonly pinnedPathId: string | null;
@@ -206,6 +207,15 @@ export function buildSecureNowReturnHomeRows(
     });
   }
 
+
+  if (input.openDiagramQuestionCount > 0) {
+    const countLabel = `${input.openDiagramQuestionCount} diagram question${input.openDiagramQuestionCount === 1 ? "" : "s"}`;
+    rows.push({
+      href: "/infrastructure/diagrams",
+      label: "Open questions",
+      summary: `${countLabel} still need a human answer. ${SECURENOW_STICKINESS_NOT_USAGE_CLAIM} Do this next: open Diagrams.`,
+    });
+  }
   const lastOpenedSnapshotId = input.lastOpenedSnapshotId?.trim() ?? "";
   const latestSnapshotId = input.latestSnapshotId?.trim() ?? "";
 

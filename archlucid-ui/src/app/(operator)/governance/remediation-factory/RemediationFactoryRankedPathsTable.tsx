@@ -22,6 +22,7 @@ import { SecurityEvidencePathRankReasonCell } from "@/components/security/Securi
 import { SecurityEvidencePathRankSortKeyDisclosure } from "@/components/security/SecurityEvidencePathRankSortKeyDisclosure";
 import { SECURENOW_PATH_RANKED_PATHS_TITLE } from "@/lib/product-line/securenow-path-inspect-copy";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens-shell-typography";
+import { SecureNowPinPathButton } from "@/components/product-line/SecureNowPinPathButton";
 import { cn } from "@/lib/utils";
 
 export function RemediationFactoryRankedPathsTable(props: {
@@ -35,9 +36,11 @@ export function RemediationFactoryRankedPathsTable(props: {
   readonly onPageChange?: (page: number) => void;
   readonly pageControlsBusy?: boolean;
   readonly showSortKeyColumn?: boolean;
+  readonly showWatchedPathPin?: boolean;
 }) {
   const showing = props.rows.length;
   const showSortKeyColumn = props.showSortKeyColumn ?? true;
+  const showWatchedPathPin = props.showWatchedPathPin === true;
   const rankSource = showSortKeyColumn ? "Server rank (composite sort)" : "Recorded rank";
 
   return (
@@ -96,6 +99,14 @@ export function RemediationFactoryRankedPathsTable(props: {
                 Evidence strength for the whole path.
               </span>
             </EnterpriseTableHeaderCell>
+            {showWatchedPathPin ? (
+              <EnterpriseTableHeaderCell>
+                <span>Watch</span>
+                <span className={cn("ml-2 font-normal", OPERATOR_TYPOGRAPHY.helper)}>
+                  Browser-local path pin for Home return.
+                </span>
+              </EnterpriseTableHeaderCell>
+            ) : null}
             {showSortKeyColumn ? (
               <EnterpriseTableHeaderCell>
                 <span>Score</span>
@@ -133,6 +144,11 @@ export function RemediationFactoryRankedPathsTable(props: {
                     Open inspect for weakest-hop band limits.
                   </p>
                 </EnterpriseTableCell>
+                {showWatchedPathPin ? (
+                  <EnterpriseTableCell>
+                    <SecureNowPinPathButton pathId={row.pathId} />
+                  </EnterpriseTableCell>
+                ) : null}
                 {showSortKeyColumn ? (
                   <EnterpriseTableCell>
                     <SecurityEvidencePathRankSortKeyDisclosure

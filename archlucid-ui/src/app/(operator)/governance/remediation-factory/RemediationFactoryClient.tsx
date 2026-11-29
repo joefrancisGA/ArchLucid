@@ -32,6 +32,7 @@ import { SecureNowRemediationFactoryStepFocusBanner } from "@/components/product
 import { SecureNowRemediationFactoryCollectionSetupBanner } from "@/components/product-line/SecureNowRemediationFactoryCollectionSetupBanner";
 import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
+import { SecureNowAdminSecondCapturePathDeltaStrip } from "@/components/product-line/SecureNowAdminSecondCapturePathDeltaStrip";
 import { SecureNowAdoptionFrictionNextStepAuto } from "@/components/product-line/SecureNowAdoptionFrictionNextStepAuto";
 import { SecureNowReaderScopeWorkbenchStrip } from "@/components/product-line/SecureNowReaderScopeWorkbenchStrip";
 import { SecureNowSponsorRoiCollectionScopeHonestyLine } from "@/components/product-line/SecureNowSponsorRoiCollectionScopeHonestyLine";
@@ -878,6 +879,9 @@ export function RemediationFactoryClient() {
             snapshotsEmptyPreset={architectSnapshotsEmptyState}
           />
 
+          {productLine === "security" ? (
+            <SecureNowAdminSecondCapturePathDeltaStrip testIdPrefix="remediation-factory-attack-path" />
+          ) : null}
           <RemediationFactoryAttackPathReportSection
             snapshotId={reportSnapshotId}
             reportQuery={attackPathReportQuery}
@@ -1005,6 +1009,9 @@ export function RemediationFactoryClient() {
             cloudConnectionsTestId="remediation-partial-capture-cloud-connections"
             extractUploadTestId="remediation-partial-capture-extract-upload"
           />
+        ) : null}
+        {productLine === "security" ? (
+          <SecureNowAdminSecondCapturePathDeltaStrip testIdPrefix="remediation-factory-ranked-paths" />
         ) : null}
         <header className="space-y-1">
           <h2 className={OPERATOR_TYPOGRAPHY.sectionTitle}>{SECURENOW_PATH_RANKED_PATHS_TITLE}</h2>
@@ -1140,6 +1147,7 @@ export function RemediationFactoryClient() {
                 pageSize={rankedPathsPageSize}
                 pageControlsBusy={rankedPathsQuery.isFetching}
                 onPageChange={setRankedPage}
+                showWatchedPathPin={productLine === "security"}
               />
             )}
           </>
