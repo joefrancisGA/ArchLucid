@@ -381,6 +381,7 @@ Priority routes to watch (this doc's master table): `/welcome`, `/reviews`,
 | SE | `/securenow-sample` | 0.02% | 0 | 0 | 2 | Marketing | No | None |
 | SE2 | `/securenow-sku` | 0.02% | 0 | 0 | 2 | Marketing | No | None |
 | SEA | `/security/assigned-to-me` | 0.02% | 0 | 0 | 2 | Marketing | No | None |
+| SEP | `/security/public-ip-assessment` | 0.02% | 0 | 0 | 2 | Marketing | No | Public IP assessment (operator) - PublicIpAssessmentClient gated by SECURENOW_FREE_PUBLIC_IP_ASSESSMENT_UI_ENABLED and security product line; optional snapshotId query. SecureNow free-tier assessment surface, not a signed-record Sources trail. |
 | SRF | `/security/remediation-factory` | 0.02% | 0 | 0 | 2 | Marketing | No | None |
 | SRE | `/security/remediation-instances` | 0.02% | 0 | 0 | 2 | Marketing | No | None |
 | ERE | `/security/remediation-patterns` | 0.02% | 0 | 0 | 2 | Marketing | No | None |
