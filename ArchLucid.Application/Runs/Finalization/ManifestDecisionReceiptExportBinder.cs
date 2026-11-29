@@ -15,6 +15,13 @@ namespace ArchLucid.Application.Runs.Finalization;
 /// </summary>
 internal static class ManifestDecisionReceiptExportBinder
 {
+    // Finalization hashes the contract version stored on the committed run header. Display metadata on
+    // the authority manifest can be empty. Legacy records without a header still verify their sealed hash.
+    internal static string? ResolveSealedReceiptManifestVersion(RunDetailDto detail) =>
+        !string.IsNullOrWhiteSpace(detail.Run.CurrentManifestVersion)
+            ? detail.Run.CurrentManifestVersion.Trim()
+            : detail.GoldenManifest?.Metadata?.Version?.Trim();
+
     public static DecisionReceiptRunBuildOutcome? TryGetSealedReceiptReadinessOutcome(
         ManifestDocument manifest,
         FeasibilityVerdict? verdict,
@@ -181,11 +188,12 @@ internal static class ManifestDecisionReceiptExportBinder
         if (compareDetail?.GoldenManifest is null)
             throw new ConflictException($"Export blocked for run '{runIdLabel}': committed golden manifest is missing.");
 
+        string? manifestVersion = ResolveSealedReceiptManifestVersion(compareDetail);
         DecisionReceiptRunBuildOutcome? readinessOutcome =
             TryGetSealedReceiptReadinessOutcome(
                 compareDetail.GoldenManifest,
                 compareDetail.GoldenManifest.FeasibilityVerdict,
-                compareDetail.GoldenManifest.Metadata?.Version);
+                manifestVersion);
 
         if (readinessOutcome == DecisionReceiptRunBuildOutcome.SealedReceiptIncomplete)
         {
@@ -200,7 +208,7 @@ internal static class ManifestDecisionReceiptExportBinder
             runId,
             compareDetail.GoldenManifest,
             compareDetail.GoldenManifest.FeasibilityVerdict!,
-            compareDetail.GoldenManifest.Metadata!.Version!.Trim(),
+            manifestVersion!,
             manifestHashService);
 
         if (buildResult.Outcome == DecisionReceiptRunBuildOutcome.SealedHashMismatch)

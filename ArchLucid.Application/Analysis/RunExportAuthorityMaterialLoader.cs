@@ -57,7 +57,7 @@ public sealed class RunExportAuthorityMaterialLoader(
 
         ManifestDocument golden = runDetail.GoldenManifest;
         FeasibilityVerdict? verdict = golden.FeasibilityVerdict;
-        string? manifestVersion = golden.Metadata?.Version;
+        string? manifestVersion = ManifestDecisionReceiptExportBinder.ResolveSealedReceiptManifestVersion(runDetail);
 
         DecisionReceiptRunBuildOutcome? readinessOutcome =
             ManifestDecisionReceiptExportBinder.TryGetSealedReceiptReadinessOutcome(
@@ -72,7 +72,7 @@ public sealed class RunExportAuthorityMaterialLoader(
             runId,
             golden,
             verdict!,
-            manifestVersion!.Trim(),
+            manifestVersion!,
             _manifestHashService);
 
         if (receiptResult.Outcome == DecisionReceiptRunBuildOutcome.SealedHashMismatch)
