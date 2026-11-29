@@ -51,6 +51,58 @@ class CommercialAuditProofBatchTests(unittest.TestCase):
         )
         self.assertEqual(0, completed.returncode, msg=completed.stderr)
 
+    def test_policy_freshness_v2_controlled_cases(self) -> None:
+        import subprocess
+        import tempfile
+        from datetime import datetime, timedelta, timezone
+
+        today = datetime.now(timezone.utc).date()
+        for age, freshness, disposition, returncode in (
+            (10, "fresh", "PASS", 0),
+            (120, "warn", "WARN", 0),
+            (200, "stale", "HOLD", 1),
+            (None, "unknown", "WARN", 0),
+        ):
+            with self.subTest(freshness=freshness), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                for index in range(8):
+                    pack = root / "templates" / "policy-packs" / f"fixture-{index}"
+                    pack.mkdir(parents=True)
+                    reviewed = "" if age is None else (today - timedelta(days=age)).isoformat()
+                    (pack / "policy-pack.json").write_text(
+                        json.dumps({"packManifest": {
+                            "id": f"fixture-{index}",
+                            "lastReviewedUtc": reviewed,
+                        }}),
+                        encoding="utf-8",
+                    )
+
+                out = root / "freshness.json"
+                completed = subprocess.run(
+                    [
+                        PYTHON,
+                        str(REPO_ROOT / "scripts" / "ci" / "report_policy_pack_freshness.py"),
+                        "--repo-root",
+                        str(root),
+                        "--json-out",
+                        str(out),
+                    ],
+                    cwd=REPO_ROOT,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(returncode, completed.returncode, msg=completed.stderr)
+                payload = json.loads(out.read_text(encoding="utf-8"))
+                self.assertEqual("archlucid.policy-pack-freshness.v2", payload["schema"])
+                self.assertEqual(8, payload["packCount"])
+                self.assertEqual(180, payload["staleThresholdDays"])
+                self.assertEqual(90, payload["warnThresholdDays"])
+                self.assertEqual(disposition, payload["disposition"])
+                self.assertEqual(8, len(payload["packs"]))
+                self.assertTrue(all(row["freshness"] == freshness for row in payload["packs"]))
+
+    # Retain the live-catalog gate independently of the controlled regression.
     def test_policy_freshness_v2_schema(self) -> None:
         import subprocess
         import tempfile
