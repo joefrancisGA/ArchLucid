@@ -41,4 +41,4 @@ A verified instance keeps its existing evidence and control association. The SQL
 finding update closes only the same scoped revision, and will not close a changed or
 newer finding based on that result. Such a finding requires verification of the current
 revision. A plain ingest status cannot close an advisory. Cross-source identity
-reconciliation and automated advisory intake are tracked in #8108.
+reconciliation for reviewed CSAF/VEX-style payloads uses the versioned `securenow.advisory-alias.v1` metadata bridge — see [ADVISORY_ALIAS_RECONCILIATION.md](ADVISORY_ALIAS_RECONCILIATION.md). Live feed poller authentication remains a separate backlog item.
