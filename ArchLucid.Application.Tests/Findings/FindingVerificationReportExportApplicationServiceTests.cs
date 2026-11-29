@@ -65,11 +65,11 @@ public sealed class FindingVerificationReportExportApplicationServiceTests
         Finding finding = new()
         {
             FindingId = "finding-1",
-            Title = ScopedPublicNetworkAccessVerifier.Title(resource),
+            Title = PublicNetworkAccessVerification.FindingTitle(resource),
             Severity = FindingSeverity.Critical,
         };
         if (scenario != "legacy")
-            finding.Properties[ArchitectureIntelligenceProductPublishService.InventoryVerificationProperty] =
+            finding.Properties[PublicNetworkAccessVerification.FindingPropertyKey] =
                 scenario == "malformed" ? "{" : JsonSerializer.Serialize(verification);
 
         InMemoryFindingVerificationReportRepository repository = new();

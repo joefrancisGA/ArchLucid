@@ -223,7 +223,7 @@ public static class ArchitectureIntelligenceProductBridge
             EngineType = EngineType,
             Severity = severity,
             Title = finding.StorageMinimumTls12ResourceId is Guid tlsId ? ScopedPublicNetworkAccessVerifier.StorageTlsTitle(tlsId)
-                : finding.PublicNetworkAccessDisabledResourceId is Guid id ? ScopedPublicNetworkAccessVerifier.Title(id) : finding.Title,
+                : finding.PublicNetworkAccessDisabledResourceId is Guid id ? PublicNetworkAccessVerification.FindingTitle(id) : finding.Title,
             Rationale = finding.StorageMinimumTls12ResourceId.HasValue ? ScopedPublicNetworkAccessVerifier.StorageTlsRationale
                 : finding.PublicNetworkAccessDisabledResourceId.HasValue ? ScopedPublicNetworkAccessVerifier.Rationale : finding.Rationale,
             ConfidenceScore = finding.Confidence,

@@ -1,7 +1,7 @@
 using System.Text;
 using ArchLucid.Core.Configuration;
 
-namespace ArchLucid.Application.ArchitectureIntelligence;
+namespace ArchLucid.Application.Common;
 
 /// <summary>Reserves bounded semantic-review capacity across concurrent findings in the same gateway scope.</summary>
 internal sealed class SemanticVerificationBudget(
@@ -11,18 +11,6 @@ internal sealed class SemanticVerificationBudget(
     private readonly object _gate = new();
     private int _reservedTokens;
     private decimal _reservedEstimatedUsd;
-
-    internal (int OutputTokens, TimeSpan Timeout) Reserve(string claim, string systemPrompt, string userPrompt)
-    {
-        int severityStart = claim.IndexOf(':') + 1;
-        int severityEnd = claim.IndexOf(':', severityStart);
-        bool material = severityStart > 0 && severityEnd > severityStart &&
-            SelectiveHighSeverityAdversarialPolicy.IsHighOrCriticalSeverity(claim[severityStart..severityEnd]);
-
-        int outputTokens = material ? 256 : 128;
-        int maxInputTokens = material ? 8_192 : 2_048;
-        return (outputTokens, Reserve(systemPrompt, userPrompt, material, maxInputTokens, outputTokens));
-    }
 
     internal TimeSpan Reserve(string systemPrompt, string userPrompt, bool material, int maxInputTokens, int outputTokens)
     {

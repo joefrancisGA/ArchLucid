@@ -1,3 +1,5 @@
+using ArchLucid.Application.Common;
+
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Core;
 

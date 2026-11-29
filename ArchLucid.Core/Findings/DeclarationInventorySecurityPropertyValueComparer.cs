@@ -1,12 +1,10 @@
 using System.Text.Json;
 
-using ArchLucid.Core.Findings;
+namespace ArchLucid.Core.Findings;
 
-namespace ArchLucid.Application.Analysis;
-
-internal static class DeclarationInventorySecurityPropertyValueComparer
+public static class DeclarationInventorySecurityPropertyValueComparer
 {
-    internal static string ComparableToken(string logicalName, string value)
+    public static string ComparableToken(string logicalName, string value)
     {
         if (logicalName == DeclarationSecurityPropertyLogicalNames.MinimumTlsVersion)
             return CanonicalMinimumTlsVersion(value);
@@ -43,7 +41,7 @@ internal static class DeclarationInventorySecurityPropertyValueComparer
         };
     }
 
-    internal static bool ValuesMatch(string declarationValue, string inventoryValue)
+    public static bool ValuesMatch(string declarationValue, string inventoryValue)
     {
         string normalizedDeclaration = NormalizeSecurityToken(declarationValue);
         string normalizedInventory = NormalizeSecurityToken(inventoryValue);

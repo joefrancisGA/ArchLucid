@@ -1,3 +1,5 @@
+using ArchLucid.Core.InfraEvidence;
+
 using ArchLucid.Application.Architecture;
 
 using FluentAssertions;

@@ -1,5 +1,5 @@
 using ArchLucid.Application;
-using ArchLucid.Application.ArchitectureIntelligence;
+using ArchLucid.Application.Common;
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core;

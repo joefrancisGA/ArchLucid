@@ -64,6 +64,11 @@ jobs:
           python3 scripts/ci/build_product_capability_map.py
           python3 scripts/ci/generate_tenant_scoped_tables_json.py
           git diff --exit-code -- docs/architecture/data/product-capability-map.json scripts/ci/data/tenant_scoped_tables.v1.json
+      - name: Verify behavior at the shared evidence seams
+        run: |
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release \
+            --filter 'FullyQualifiedName~ArchitectureInventorySnapshotFreshnessTests|FullyQualifiedName~CloudResourceEvidenceHubServiceTests|FullyQualifiedName~SecurityEvidencePathExplanationServiceTests|FullyQualifiedName~EvidenceValidationPipelineTests|FullyQualifiedName~FindingVerificationReportExportApplicationServiceTests|FullyQualifiedName~DeclarationInventoryContradictionAnalyzerTests|FullyQualifiedName~AuthorityPipelineFindingsStageLegacyRunIdTests' \
+            --results-directory "$RUNNER_TEMP/rc50-candidate" --logger 'trx;LogFileName=shared-seams.trx'
       - name: Verify architecture ownership, tenant parity and unchanged namespace gates
         run: |
           dotnet test ArchLucid.Architecture.Tests/ArchLucid.Architecture.Tests.csproj -c Release \

@@ -1,3 +1,5 @@
+using ArchLucid.Application.Common;
+
 using System.Text.Json;
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Core.Configuration;
@@ -225,7 +227,13 @@ public sealed class ArchitectureIntelligenceLlmGateway : IArchitectureIntelligen
             JsonSerializer.Serialize(citedQuotes ?? [], JsonOptions);
 
         cancellationToken.ThrowIfCancellationRequested();
-        var (outputTokens, timeout) = _verificationBudget.Reserve(claimedConclusion, systemPrompt, userPrompt);
+        int severityStart = claimedConclusion.IndexOf(':') + 1;
+        int severityEnd = claimedConclusion.IndexOf(':', severityStart);
+        bool material = severityStart > 0 && severityEnd > severityStart &&
+            SelectiveHighSeverityAdversarialPolicy.IsHighOrCriticalSeverity(claimedConclusion[severityStart..severityEnd]);
+        int outputTokens = material ? 256 : 128;
+        int maxInputTokens = material ? 8_192 : 2_048;
+        TimeSpan timeout = _verificationBudget.Reserve(systemPrompt, userPrompt, material, maxInputTokens, outputTokens);
         string? responseJson = await SemanticVerificationBudget.RunWithDeadlineAsync(
             timeout, _clock,
             token => TryCompleteJsonAsync(_completionClient, systemPrompt, userPrompt, token,

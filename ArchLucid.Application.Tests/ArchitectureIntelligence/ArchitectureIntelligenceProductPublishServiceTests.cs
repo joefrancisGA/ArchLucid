@@ -188,9 +188,9 @@ public sealed class ArchitectureIntelligenceProductPublishServiceTests
         if (shouldPublish)
         {
             Finding saved = findings.Saved.Should().ContainSingle().Which.Findings.Should().ContainSingle().Which;
-            saved.Title.Should().Be(ScopedPublicNetworkAccessVerifier.Title(assetId));
+            saved.Title.Should().Be(PublicNetworkAccessVerification.FindingTitle(assetId));
             var proof = JsonSerializer.Deserialize<PublicNetworkAccessVerification>(
-                saved.Properties[ArchitectureIntelligenceProductPublishService.InventoryVerificationProperty])!;
+                saved.Properties[PublicNetworkAccessVerification.FindingPropertyKey])!;
             proof.Evidence!.VerifierVersion.Should().Be(InventoryPublicNetworkAccessVerifier.VerifierVersion);
             proof.Evidence.ProjectId.Should().Be(scope.ProjectId);
             proof.Evidence.ResourceRowId.Should().Be(rowId);

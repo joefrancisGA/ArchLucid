@@ -17,8 +17,6 @@ namespace ArchLucid.Application.ArchitectureIntelligence;
 /// </summary>
 public sealed class ArchitectureIntelligenceProductPublishService : IArchitectureIntelligenceProductPublishService
 {
-    internal const string InventoryVerificationProperty = "architectureIntelligence.independentInventoryVerification";
-
     internal const string StorageTlsVerificationProperty = "architectureIntelligence.independentStorageTlsVerification";
 
     private readonly IFindingsSnapshotRepository? _findingsSnapshotRepository;
@@ -121,7 +119,7 @@ public sealed class ArchitectureIntelligenceProductPublishService : IArchitectur
         List<Finding> publishable = new(result.ProductFindings.Count);
         foreach (Finding finding in result.ProductFindings)
         {
-            finding.Properties?.Remove(InventoryVerificationProperty);
+            finding.Properties?.Remove(PublicNetworkAccessVerification.FindingPropertyKey);
             finding.Properties?.Remove(StorageTlsVerificationProperty);
             if (finding.Properties?.ContainsKey(ScopedPublicNetworkAccessVerifier.StorageTlsResourceProperty) == true ||
                 InventoryStorageMinimumTlsVerifier.MentionsMinimumTls(finding.Title) ||
@@ -157,7 +155,7 @@ public sealed class ArchitectureIntelligenceProductPublishService : IArchitectur
 
             if (Guid.TryParse(resource, out Guid resourceId) &&
                 _publicNetworkAccessVerifier is not null &&
-                finding.Title == ScopedPublicNetworkAccessVerifier.Title(resourceId) &&
+                finding.Title == PublicNetworkAccessVerification.FindingTitle(resourceId) &&
                 finding.Rationale == ScopedPublicNetworkAccessVerifier.Rationale)
             {
                 PublicNetworkAccessVerification current = await _publicNetworkAccessVerifier.VerifyAsync(
@@ -168,7 +166,7 @@ public sealed class ArchitectureIntelligenceProductPublishService : IArchitectur
                     Guid.TryParse(snapshot, out Guid expectedSnapshot) && current.SnapshotId == expectedSnapshot)
                 {
                     finding.Properties["architectureIntelligence.publicNetworkAccessCapturedUtc"] = capturedUtc.ToString("O");
-                    finding.Properties[InventoryVerificationProperty] = JsonSerializer.Serialize(current);
+                    finding.Properties[PublicNetworkAccessVerification.FindingPropertyKey] = JsonSerializer.Serialize(current);
                     publishable.Add(finding);
                 }
             }

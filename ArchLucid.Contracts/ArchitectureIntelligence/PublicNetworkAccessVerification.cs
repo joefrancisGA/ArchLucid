@@ -14,6 +14,11 @@ public sealed record PublicNetworkAccessVerification(
     Guid? SnapshotId = null,
     DateTime? CapturedUtc = null)
 {
+    public const string FindingPropertyKey = "architectureIntelligence.independentInventoryVerification";
+
+    public static string FindingTitle(Guid cloudResourceId) =>
+        $"Public network access is disabled for Azure resource {cloudResourceId:D}";
+
     public PublicNetworkAccessVerificationEvidence? Evidence { get; init; }
 }
 

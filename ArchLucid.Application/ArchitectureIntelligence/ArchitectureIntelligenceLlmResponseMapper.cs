@@ -78,7 +78,7 @@ internal static class ArchitectureIntelligenceLlmResponseMapper
             FindingId = Guid.NewGuid().ToString("N"),
             Dimension = dimension,
             Title = tlsResourceId is Guid tlsId ? ScopedPublicNetworkAccessVerifier.StorageTlsTitle(tlsId)
-                : resourceId is Guid id ? ScopedPublicNetworkAccessVerifier.Title(id) : item.Title?.Trim() ?? string.Empty,
+                : resourceId is Guid id ? PublicNetworkAccessVerification.FindingTitle(id) : item.Title?.Trim() ?? string.Empty,
             Rationale = tlsResourceId.HasValue ? ScopedPublicNetworkAccessVerifier.StorageTlsRationale
                 : resourceId.HasValue ? ScopedPublicNetworkAccessVerifier.Rationale : item.Rationale?.Trim() ?? string.Empty,
             PublicNetworkAccessDisabledResourceId = resourceId,

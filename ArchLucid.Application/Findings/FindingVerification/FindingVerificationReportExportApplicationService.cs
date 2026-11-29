@@ -1,6 +1,5 @@
 using System.Text.Json;
 
-using ArchLucid.Application.ArchitectureIntelligence;
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.ArtifactSynthesis.FindingVerification;
@@ -110,7 +109,7 @@ public sealed class FindingVerificationReportExportApplicationService(
     private static string? FormatIndependentVerification(ScopeContext scope, Finding? finding)
     {
         if (finding?.Properties is null || !finding.Properties.TryGetValue(
-                ArchitectureIntelligenceProductPublishService.InventoryVerificationProperty, out string? json) ||
+                PublicNetworkAccessVerification.FindingPropertyKey, out string? json) ||
             string.IsNullOrWhiteSpace(json))
             return null;
 
@@ -125,7 +124,7 @@ public sealed class FindingVerificationReportExportApplicationService(
         }
 
         if (verification is not { Outcome: PublicNetworkAccessVerificationOutcome.Verified } ||
-            !string.Equals(finding.Title, ScopedPublicNetworkAccessVerifier.Title(verification.CloudResourceId), StringComparison.Ordinal))
+            !string.Equals(finding.Title, PublicNetworkAccessVerification.FindingTitle(verification.CloudResourceId), StringComparison.Ordinal))
             return null;
 
         return InventoryPublicNetworkAccessProvenance.Format(scope, verification);

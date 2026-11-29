@@ -1,4 +1,4 @@
-namespace ArchLucid.Application.Architecture;
+namespace ArchLucid.Core.InfraEvidence;
 
 /// <summary>
 ///     AS-052 stale threshold for a bound Azure inventory snapshot.

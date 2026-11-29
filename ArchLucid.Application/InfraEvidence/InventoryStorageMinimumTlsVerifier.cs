@@ -1,4 +1,3 @@
-using ArchLucid.Application.Analysis;
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Core.Findings;
 using ArchLucid.Core.InfraEvidence;

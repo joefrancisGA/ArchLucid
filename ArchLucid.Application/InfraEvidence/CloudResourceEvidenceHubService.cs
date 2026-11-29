@@ -1,4 +1,3 @@
-using ArchLucid.Application.Architecture;
 using ArchLucid.Application.InfraEvidence.Mermaid;
 using ArchLucid.Core.AzureExtractor;
 using ArchLucid.Contracts.Architecture;

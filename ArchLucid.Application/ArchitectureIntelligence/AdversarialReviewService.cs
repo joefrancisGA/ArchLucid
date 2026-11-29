@@ -89,7 +89,7 @@ public sealed class AdversarialReviewService : IAdversarialReviewService
                 SourceFindingId = finding.FindingId,
                 Hypothesis = resourceId == Guid.Empty
                     ? "Public network access is disabled for an unidentified Azure resource."
-                    : ScopedPublicNetworkAccessVerifier.Title(resourceId),
+                    : PublicNetworkAccessVerification.FindingTitle(resourceId),
                 FalsificationEvidenceNeeded = "Check whether the exact scoped Azure inventory property is Enabled.",
                 InventoryProbe = probe,
                 Lane = AdversarialLane.AdversarialChallenge,
