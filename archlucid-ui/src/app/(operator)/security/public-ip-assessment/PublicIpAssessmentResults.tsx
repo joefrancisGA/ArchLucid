@@ -1,4 +1,6 @@
-import { EmptyState } from "@/components/EmptyState";
+"use client";
+
+import { EnterpriseCompactEmptyState } from "@/components/EnterpriseCompactEmptyState";
 import { InfraEvidenceSnapshotCapturedTime } from "@/components/infra-evidence/InfraEvidenceSnapshotCapturedTime";
 import { Button } from "@/components/ui/button";
 import {
