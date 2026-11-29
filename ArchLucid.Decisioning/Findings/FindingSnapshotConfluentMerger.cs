@@ -64,7 +64,8 @@ internal static class FindingSnapshotConfluentMerger
                 new FindingSnapshotMergeConflict(
                     CreateConflictFailure(members, clock),
                     conflictFindingId,
-                    dropped));
+                    dropped,
+                    ReviewEvidence: null));
         }
 
         return new FindingSnapshotMergeResult(kept, conflicts);
