@@ -114,7 +114,7 @@ FOCUSED = {
 CI_FOCUSED = {
     "ArchLucid.Analyzers.Tests": ["EnumBoundaryReviewAnalyzerTests"],
     "ArchLucid.Contracts.Tests": ["AuthorityEnumPresenceTests"],
-    "ArchLucid.Persistence.Tests": ["SqlSecurityEvidenceEnumBoundaryTests", "SqlAuditEnumBoundaryTests"],
+    "ArchLucid.Persistence.Tests": ["SqlSecurityEvidenceEnumBoundaryTests", "SqlAuditEnumBoundaryTests", "SqlLifecycleEnumBoundaryTests", "SqlManifestFinalizationRepositoryTests"],
 }
 
 def check_report_coverage(directory):
