@@ -34,11 +34,40 @@ jobs:
             ArchLucid.Persistence/ArchLucid.Persistence.csproj \
             ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj
           dotnet restore ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj
+      - name: Independently run the configured non-integration baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          STAMP_ROOT="$RUNNER_TEMP/fnd164"
+          dotnet build "$STAMP_ROOT/PersistenceCoordination.sln" -c Debug --no-restore
+          test_filter="$(python3 -c 'import json; print(json.load(open("stryker-config.persistence-coordination.json"))["stryker-config"]["test-case-filter"])')"
+          dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj -c Debug --no-build --no-restore \
+            --filter "$test_filter" --results-directory "$STAMP_ROOT/test-results" \
+            --logger 'trx;LogFileName=baseline.trx' --diag "$STAMP_ROOT/vstest.log"
+          python3 - "$STAMP_ROOT/test-results/baseline.trx" <<'PYTHON'
+          import sys
+          from xml.etree import ElementTree as ET
+          counts = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          print(counts)
+          if int(counts["passed"]) < 1 or int(counts["failed"]):
+              raise SystemExit("The pinned project did not establish a passing baseline")
+          PYTHON
       - name: Run the pinned target and reconcile the baseline
         shell: bash
         run: |
           set -euo pipefail
           STAMP_ROOT="$RUNNER_TEMP/fnd164"
+          mkdir -p "$STAMP_ROOT/bin"
+          export FND164_REAL_DOTNET="$(command -v dotnet)"
+          cat > "$STAMP_ROOT/bin/dotnet" <<'SH'
+          #!/bin/sh
+          if [ "${1-}" = dotnet-stryker ]; then
+            exec "$FND164_REAL_DOTNET" "$@" --log-to-file
+          fi
+          exec "$FND164_REAL_DOTNET" "$@"
+          SH
+          chmod +x "$STAMP_ROOT/bin/dotnet"
+          export PATH="$STAMP_ROOT/bin:$PATH"
           python3 scripts/ci/stryker_evidence.py --head "$MEASURED_SHA" \
             --target PersistenceCoordination --config stryker-config.persistence-coordination.json \
             --solution "$STAMP_ROOT/PersistenceCoordination.sln" \
@@ -59,3 +88,7 @@ jobs:
             ${{ runner.temp }}/fnd164/evidence/stryker-console.log
             ${{ runner.temp }}/fnd164/summary.json
             ${{ runner.temp }}/fnd164/baseline.txt
+            ${{ runner.temp }}/fnd164/evidence/**/log.txt
+            ${{ runner.temp }}/fnd164/evidence/**/logs/**
+            ${{ runner.temp }}/fnd164/vstest*.log
+            ${{ runner.temp }}/fnd164/test-results/baseline.trx
