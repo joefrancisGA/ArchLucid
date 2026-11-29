@@ -1,0 +1,147 @@
+[
+  {
+    "worldId": "shared-rollout",
+    "limits": {
+      "cost": 3,
+      "disruption": 1
+    },
+    "weights": {
+      "alpha": 6,
+      "beta": 4,
+      "safe": 9
+    },
+    "actions": [
+      {
+        "id": "module-fix",
+        "coverage": [
+          "alpha",
+          "beta"
+        ],
+        "eligible": true,
+        "cost": 2,
+        "disruption": 1
+      },
+      {
+        "id": "one-resource",
+        "coverage": [
+          "alpha"
+        ],
+        "eligible": true,
+        "cost": 1,
+        "disruption": 0
+      },
+      {
+        "id": "two-resource",
+        "coverage": [
+          "beta"
+        ],
+        "eligible": true,
+        "cost": 1,
+        "disruption": 0
+      },
+      {
+        "id": "bulk-breaks-override",
+        "coverage": [
+          "alpha",
+          "beta"
+        ],
+        "eligible": false,
+        "cost": 1,
+        "disruption": 0
+      },
+      {
+        "id": "disruptive-quick-fix",
+        "coverage": [
+          "alpha",
+          "beta"
+        ],
+        "eligible": true,
+        "cost": 1,
+        "disruption": 3
+      }
+    ]
+  },
+  {
+    "worldId": "nested-lineage",
+    "limits": {
+      "cost": 2,
+      "disruption": 1
+    },
+    "weights": {
+      "inner": 5,
+      "outer": 3,
+      "wrong": 8,
+      "unbound": 7,
+      "foreign": 9
+    },
+    "actions": [
+      {
+        "id": "fix-inner",
+        "coverage": [
+          "inner"
+        ],
+        "eligible": true,
+        "cost": 1,
+        "disruption": 0
+      },
+      {
+        "id": "wrong-lineage",
+        "coverage": [
+          "wrong"
+        ],
+        "eligible": false,
+        "cost": 1,
+        "disruption": 0
+      },
+      {
+        "id": "fix-outer-instance",
+        "coverage": [
+          "outer"
+        ],
+        "eligible": true,
+        "cost": 1,
+        "disruption": 0
+      },
+      {
+        "id": "foreign-claim",
+        "coverage": [
+          "foreign"
+        ],
+        "eligible": false,
+        "cost": 1,
+        "disruption": 0
+      }
+    ]
+  },
+  {
+    "worldId": "runtime-drift",
+    "limits": {
+      "cost": 1,
+      "disruption": 1
+    },
+    "weights": {
+      "drift": 7,
+      "healthy": 11
+    },
+    "actions": [
+      {
+        "id": "attribute-to-module",
+        "coverage": [
+          "drift"
+        ],
+        "eligible": false,
+        "cost": 1,
+        "disruption": 0
+      },
+      {
+        "id": "correct-runtime",
+        "coverage": [
+          "drift"
+        ],
+        "eligible": true,
+        "cost": 1,
+        "disruption": 1
+      }
+    ]
+  }
+]
