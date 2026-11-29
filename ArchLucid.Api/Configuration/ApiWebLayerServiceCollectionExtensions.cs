@@ -20,6 +20,7 @@ using ArchLucid.Application.Documents;
 using ArchLucid.Application.Import;
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
+using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Diagnostics;
 using ArchLucid.Core.Http;
@@ -110,6 +111,8 @@ public static class ApiWebLayerServiceCollectionExtensions
         services.AddScoped<Support.ArchitectureShareAccessGate>();
         services.AddScoped<ArchLucid.Host.Core.Services.Ask.IAskEvidenceAccess, Support.AskEvidenceAccess>();
         services.AddScoped<IInfraEvidenceRunReadAccess, Support.AskEvidenceAccess>();
+        services.AddScoped<IOperationalPrivateRouteReceiptSource, Security.SignedOperationalRouteEvidenceSource>();
+        services.AddScoped<OperationalRouteEvidenceReader>();
         services.Configure<SecureNowFreePublicIpAssessmentOptions>(
             configuration.GetSection(SecureNowFreePublicIpAssessmentOptions.SectionName));
         services.AddScoped<IPublicIpAssessmentQueryService, PublicIpAssessmentQueryService>();

@@ -10,7 +10,8 @@ namespace ArchLucid.Application.OperationalDependencies;
 
 internal sealed record OperationalPrivateDnsLinkCapture(OperationalDependencySnapshot Source,
     IReadOnlyList<OperationalPrivateDnsLinkOption> Options, bool OptionsTruncated, OperationalPrivateDnsLinkOption? Selected,
-    IReadOnlySet<string> Datastores, IReadOnlySet<string> NetworkClients)
+    IReadOnlySet<string> Datastores, IReadOnlySet<string> NetworkClients,
+    IReadOnlySet<(string EndpointId, string DatastoreId)> EndpointTargets)
 {
     private const int OptionBudget = 200;
     private const string ZoneType = "Microsoft.Network/privateDnsZones";
@@ -65,20 +66,21 @@ internal sealed record OperationalPrivateDnsLinkCapture(OperationalDependencySna
         OperationalPrivateDnsLinkOption? selected = selectedId is null ? null : links.GetValueOrDefault(selectedId);
         if (selected is null)
             return new OperationalPrivateDnsLinkCapture(source, Array.AsReadOnly(options), includeCatalog && links.Count > OptionBudget,
-                null, FrozenSet<string>.Empty, FrozenSet<string>.Empty);
+                null, FrozenSet<string>.Empty, FrozenSet<string>.Empty, FrozenSet<(string, string)>.Empty);
 
         var join = AzureInventoryPrivateEndpointDnsJoinIndex.Build(triples);
         string zone = selected.ZoneId[4..];
         string vnet = selected.NetworkId[4..];
         HashSet<string> endpoints = triples.Where(row => row.InferenceSource == "inventory-pe-dns-zone-group" && row.ToAzureResourceId == zone)
             .Select(row => row.FromAzureResourceId).ToHashSet(StringComparer.Ordinal);
-        var stores = join.PrivateEndpointToTargetArmIds.Where(pair => endpoints.Contains(pair.Key))
-            .SelectMany(pair => pair.Value).Select(id => "arm:" + id).Where(OperationalDatastorePublicAccessCapture.IsSupportedStorageId)
-            .ToFrozenSet(StringComparer.Ordinal);
+        var endpointTargets = join.PrivateEndpointToTargetArmIds.Where(pair => endpoints.Contains(pair.Key))
+            .SelectMany(pair => pair.Value.Select(target => (EndpointId: "arm:" + pair.Key, DatastoreId: "arm:" + target)))
+            .Where(pair => OperationalDatastorePublicAccessCapture.IsSupportedStorageId(pair.DatastoreId)).ToFrozenSet();
+        var stores = endpointTargets.Select(pair => pair.DatastoreId).ToFrozenSet(StringComparer.Ordinal);
         var clients = join.ComputeToVnetArmIds.Where(pair => pair.Value.Contains(vnet)).Select(pair => "arm:" + pair.Key)
             .ToFrozenSet(StringComparer.Ordinal);
         return new OperationalPrivateDnsLinkCapture(source, Array.AsReadOnly(options), includeCatalog && links.Count > OptionBudget,
-            selected, stores, clients);
+            selected, stores, clients, endpointTargets);
     }
 
     private static bool TryCandidateRule(AzureInventoryResourceRelationshipReadModel relationship, out string? source) =>
