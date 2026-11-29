@@ -1,0 +1,60 @@
+name: FND-164 PersistenceCoordination evidence
+
+on:
+  push:
+    branches: [codex/fnd164-persistence-coordination-run]
+    paths: ['.github/workflows/fnd164-persistence-coordination-once.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  persistence-coordination:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      MEASURED_SHA: cccb5bcebd3aac1884d09b4634b13650530e1616
+      STAMP_ROOT: ${{ runner.temp }}/fnd164
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.MEASURED_SHA }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Restore pinned tools and build the scoped solution
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$STAMP_ROOT"
+          dotnet tool restore
+          dotnet new sln --format sln --name PersistenceCoordination --output "$STAMP_ROOT"
+          dotnet sln "$STAMP_ROOT/PersistenceCoordination.sln" add --in-root \
+            ArchLucid.Persistence/ArchLucid.Persistence.csproj \
+            ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj
+          dotnet restore ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj
+      - name: Run the pinned target and reconcile the baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/stryker_evidence.py --head "$MEASURED_SHA" \
+            --target PersistenceCoordination --config stryker-config.persistence-coordination.json \
+            --solution "$STAMP_ROOT/PersistenceCoordination.sln" \
+            --output "$STAMP_ROOT/evidence" --budget-seconds 2100 | tee "$STAMP_ROOT/summary.json"
+          python3 scripts/ci/assert_stryker_score_vs_baseline.py \
+            --baseline scripts/ci/stryker-baselines.json --label PersistenceCoordination \
+            --head "$MEASURED_SHA" --stryker-root "$STAMP_ROOT/evidence" --tolerance 0.10 \
+            | tee "$STAMP_ROOT/baseline.txt"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fnd164-persistence-coordination
+          retention-days: 14
+          if-no-files-found: ignore
+          path: |
+            ${{ env.STAMP_ROOT }}/evidence/**/mutation-report.json
+            ${{ env.STAMP_ROOT }}/evidence/run-evidence.json
+            ${{ env.STAMP_ROOT }}/evidence/stryker-console.log
+            ${{ env.STAMP_ROOT }}/summary.json
+            ${{ env.STAMP_ROOT }}/baseline.txt
