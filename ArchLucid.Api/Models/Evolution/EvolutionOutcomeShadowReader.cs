@@ -33,12 +33,19 @@ internal static class EvolutionOutcomeShadowReader
                 return;
             }
 
-            if (EvolutionOutcomeParser.HasV2SchemaVersion(root) &&
-                root.TryGetProperty("shadow", out JsonElement sh) &&
-                sh.ValueKind == JsonValueKind.Object)
+            if (EvolutionOutcomeParser.HasV2SchemaVersion(root))
             {
-                shadow = JsonSerializer.Deserialize<EvolutionShadowOutcomeSnapshot>(sh.GetRawText(),
-                    DeserializeOptions);
+                shadowKind = "invalid";
+
+                if (!root.TryGetProperty("shadow", out JsonElement sh) || sh.ValueKind != JsonValueKind.Object)
+                    return;
+
+                EvolutionShadowOutcomeSnapshot? nested = sh.Deserialize<EvolutionShadowOutcomeSnapshot>(DeserializeOptions);
+
+                if (nested is null || string.IsNullOrWhiteSpace(nested.ArchitectureRunId))
+                    return;
+
+                shadow = nested;
                 shadowKind = EvolutionOutcomeParser.SchemaV2;
                 return;
             }
