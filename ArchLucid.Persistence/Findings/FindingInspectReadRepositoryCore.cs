@@ -355,9 +355,10 @@ internal static class FindingInspectReadRepositoryCore
 
         if (classificationElement.ValueKind is JsonValueKind.Number
             && classificationElement.TryGetInt32(out int numeric)
-            && Enum.IsDefined(typeof(FindingClassification), numeric))
+            && global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(
+                numeric.ToString(CultureInfo.InvariantCulture), ignoreCase: false, out FindingClassification numericValue))
         {
-            return (FindingClassification)numeric;
+            return numericValue;
         }
 
         return null;
@@ -389,9 +390,10 @@ internal static class FindingInspectReadRepositoryCore
 
         if (treatmentElement.ValueKind is JsonValueKind.Number
             && treatmentElement.TryGetInt32(out int numeric)
-            && Enum.IsDefined(typeof(FindingTreatment), numeric))
+            && global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(
+                numeric.ToString(CultureInfo.InvariantCulture), ignoreCase: false, out FindingTreatment numericValue))
         {
-            return (FindingTreatment)numeric;
+            return numericValue;
         }
 
         return null;
@@ -423,9 +425,10 @@ internal static class FindingInspectReadRepositoryCore
 
         if (bandElement.ValueKind is JsonValueKind.Number
             && bandElement.TryGetInt32(out int numeric)
-            && Enum.IsDefined(typeof(FindingSemanticSupportBand), numeric))
+            && global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(
+                numeric.ToString(CultureInfo.InvariantCulture), ignoreCase: false, out FindingSemanticSupportBand numericValue))
         {
-            return (FindingSemanticSupportBand)numeric;
+            return numericValue;
         }
 
         return null;

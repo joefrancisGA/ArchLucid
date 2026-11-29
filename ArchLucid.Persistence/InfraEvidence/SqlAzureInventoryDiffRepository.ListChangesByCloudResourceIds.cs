@@ -64,7 +64,7 @@ public sealed partial class SqlAzureInventoryDiffRepository
                 SnapshotBId = r.SnapshotBId,
                 CloudResourceId = r.CloudResourceId,
                 AzureResourceId = r.AzureResourceId,
-                ChangeType = (AzureInventoryChangeType)r.ChangeType,
+                ChangeType = SecurityEvidenceSqlEnum.RequireOrdinal<AzureInventoryChangeType>(r.ChangeType, nameof(r.ChangeType)),
                 Property = r.Property,
                 OldValue = r.OldValue,
                 NewValue = r.NewValue,
@@ -73,7 +73,7 @@ public sealed partial class SqlAzureInventoryDiffRepository
                 SecuritySignificance = r.SecuritySignificance,
                 Confidence = r.Confidence,
                 EvidenceReference = r.EvidenceReference,
-                ProvenanceKind = (ProvenanceKind)r.ProvenanceKind,
+                ProvenanceKind = SecurityEvidenceSqlEnum.RequireOrdinal<ProvenanceKind>(r.ProvenanceKind, nameof(r.ProvenanceKind)),
                 ChangedByDisplayName = r.ChangedByDisplayName,
                 ChangedByKind = r.ChangedByKind,
             })

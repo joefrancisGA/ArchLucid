@@ -92,6 +92,7 @@ FOCUSED = {
         "ArtifactBundleStatusParserTests", "SynthesizedArtifactSliceStatusParserTests",
         "AgentModelCatalogRepositoryCoreTests", "BillingWebhookTrialActivatorTests",
         "SqlSecurityEvidenceEnumBoundaryTests", "SqlAuditEnumBoundaryTests",
+        "SqlProvenanceEnumBoundaryTests", "FindingInsightDensityColumnCodecTests",
     ],
     "ArchLucid.Application.Tests": [
         "DraftRequestListStatusFilterTests", "AgentOutputQualityGateOptionsResolverTests",
@@ -114,7 +115,10 @@ FOCUSED = {
 CI_FOCUSED = {
     "ArchLucid.Analyzers.Tests": ["EnumBoundaryReviewAnalyzerTests"],
     "ArchLucid.Contracts.Tests": ["AuthorityEnumPresenceTests"],
-    "ArchLucid.Persistence.Tests": ["SqlSecurityEvidenceEnumBoundaryTests", "SqlAuditEnumBoundaryTests"],
+    "ArchLucid.Persistence.Tests": [
+        "SqlSecurityEvidenceEnumBoundaryTests", "SqlAuditEnumBoundaryTests",
+        "SqlProvenanceEnumBoundaryTests", "FindingInsightDensityColumnCodecTests",
+    ],
 }
 
 def check_report_coverage(directory):

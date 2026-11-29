@@ -46,7 +46,7 @@ Full operation-level rows: **Operations → durable audit** and **Baseline mutat
 
 ---
 
-<!-- audit-core-const-count:457 -->
+<!-- audit-core-const-count:461 -->
 
 The HTML comment above is a **CI anchor**: `.github/workflows/ci.yml` runs `scripts/ci/assert_audit_const_count.py`, which parses every `public const string` across the `ArchLucid.Core/Audit/AuditEventTypes*.cs` family partials (top-level, `Run`, `Operation`, and `Baseline.*`), cross-checks names against the three appendix tables in this file, and compares the count to this comment. Update the comment whenever constants change, and extend the appendix rows below.
 
@@ -504,6 +504,10 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `FindingAskConversationPersisted` | `FindingAskConversationPersisted` | `IAskService.AskAboutFindingAsync` (`POST /v1/architecture/finding/{findingId}/ask`) |
 | `FindingRemediationAssignmentUpdated` | `FindingRemediationAssignmentUpdated` | `FindingRemediationAssignmentController` (`PUT /v1/findings/{findingId}/remediation-assignment`) |
 | `ReplayExecuted` | `ReplayExecuted` | `AuthorityReplayController` |
+| `HistoricalIndependentAssuranceCompleted` | `HistoricalReplay.IndependentAssuranceCompleted` | `HistoricalReplayAssurance` (**Required**, completed independently verified replay assurance) |
+| `HistoricalRecordedReplayCompleted` | `HistoricalReplay.RecordedReplayCompleted` | `RecordedHistoricalReplay` (**Required**, completed recorded replay) |
+| `HistoricalReplayArtifactErased` | `HistoricalReplay.ArtifactErased` | `HistoricalErasureJournal` (**Required**, records scoped replay artifact erasure) |
+| `HistoricalReplayArtifactVerifiedForUse` | `HistoricalReplay.ArtifactVerifiedForUse` | `GovernedHistoricalReplayReader` (**Required**, verifies replay artifact before use) |
 | `RunPinStateChanged` | `RunPinStateChanged` | `RunsController` (`PATCH /v1/architecture/run/{runId}/pin`) |
 | `OperatorSavedViewCreated` | `OperatorSavedView.Created` | `OperatorSavedViewsController` (`POST /v1/operator/saved-views`) |
 | `OperatorSavedViewDeleted` | `OperatorSavedView.Deleted` | `OperatorSavedViewsController` (`DELETE /v1/operator/saved-views/{viewId}`) |

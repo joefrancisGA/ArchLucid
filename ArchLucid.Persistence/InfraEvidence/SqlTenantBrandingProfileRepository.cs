@@ -293,7 +293,7 @@ public sealed class SqlTenantBrandingProfileRepository(ISqlConnectionFactory con
             Tagline = row.Tagline,
             WebsiteUrl = row.WebsiteUrl,
             SupportUrl = row.SupportUrl,
-            BrandingStatus = (BrandingProfileStatus)row.BrandingStatus,
+            BrandingStatus = SecurityEvidenceSqlEnum.RequireOrdinal<BrandingProfileStatus>(row.BrandingStatus, nameof(row.BrandingStatus)),
             Version = row.Version,
             CreatedUtc = row.CreatedUtc,
             UpdatedUtc = row.UpdatedUtc,
@@ -436,7 +436,7 @@ public sealed class SqlTenantBrandingProfileRepository(ISqlConnectionFactory con
             init;
         }
 
-        public int BrandingStatus
+        public int? BrandingStatus
         {
             get;
             init;

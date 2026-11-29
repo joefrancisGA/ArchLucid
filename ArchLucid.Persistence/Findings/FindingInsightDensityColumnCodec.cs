@@ -1,4 +1,7 @@
+using System.Globalization;
+
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Contracts.Serialization;
 
 namespace ArchLucid.Persistence.Findings;
 
@@ -24,12 +27,9 @@ internal static class FindingInsightDensityColumnCodec
             return null;
         }
 
-        if (!Enum.IsDefined(typeof(FindingTreatment), (int)value.Value))
-        {
-            return null;
-        }
-
-        return (FindingTreatment)value.Value;
+        return DefinedEnum.TryParse(value.Value.ToString(CultureInfo.InvariantCulture), ignoreCase: false, out FindingTreatment parsed)
+            ? parsed
+            : null;
     }
 
     internal static byte? ToClassificationStorage(FindingClassification? value)
@@ -49,11 +49,8 @@ internal static class FindingInsightDensityColumnCodec
             return null;
         }
 
-        if (!Enum.IsDefined(typeof(FindingClassification), (int)value.Value))
-        {
-            return null;
-        }
-
-        return (FindingClassification)value.Value;
+        return DefinedEnum.TryParse(value.Value.ToString(CultureInfo.InvariantCulture), ignoreCase: false, out FindingClassification parsed)
+            ? parsed
+            : null;
     }
 }
