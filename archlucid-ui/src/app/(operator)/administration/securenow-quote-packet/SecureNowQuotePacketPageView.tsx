@@ -2,6 +2,8 @@ import Link from "next/link";
 
 import { SecureNowMarketabilityBuyerPathAuto } from "@/components/product-line/SecureNowMarketabilityBuyerPathAuto";
 import { SecureNowAdminPartialCaptureStrip } from "@/components/product-line/SecureNowAdminPartialCaptureStrip";
+import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
+import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 import { SecureNowBetaSkuContentsSection } from "@/components/product-line/SecureNowBetaSkuContentsSection";
 import { SecureNowFixtureWorkspaceNotEntitlementLine } from "@/components/product-line/SecureNowFixtureWorkspaceNotEntitlementLine";
 import { SecureNowPublishedListPriceSection } from "@/components/product-line/SecureNowPublishedListPriceSection";
@@ -46,6 +48,11 @@ export function SecureNowQuotePacketPageView(): React.JSX.Element {
           testId="securenow-quote-packet-partial-capture"
           cloudConnectionsTestId="securenow-quote-packet-partial-capture-cloud-connections"
           extractUploadTestId="securenow-quote-packet-partial-capture-extract-upload"
+        />
+        <SecureNowCuttingEdgeSubstrateAuto testId="securenow-quote-packet-cutting-edge-substrate" />
+        <SecureNowTimeToValueNextStepAuto
+          testId="securenow-quote-packet-time-to-value-next-step"
+          returnPath="/administration/securenow-quote-packet"
         />
 
         <section

@@ -6,6 +6,12 @@
 # ArchLucid changelog
 
 
+## 2026-11-29 - Score lift round 163 (SecureNow light-desk suggestions)
+
+**Outcome.** Quote packet, reviewer packet, pilot spine, return reasons, and readout pack mount cutting-edge substrate beside partial-capture honesty; quote packet, pilot spine, compliance notes, pilot decision, connection status, and workspace health mount time-to-value next steps; cloud connections mounts agent readiness; sponsor path and investigation effort mount marketability buyer path; compare governance diff empty honesty links the ArchLucid sealed-review buyer path — PathRankingEngine weights unchanged.
+
+**Surfaces.** Procurement spine pages, connection status, workspace health, cloud connections, sponsor and investigation effort, compare governance diff, drift guard and mounted-contract tests.
+
 ## 2026-11-29 - Score lift round 162 (SecureNow light-desk suggestions)
 
 **Outcome.** Self-service, sponsor path, investigation effort, compliance notes, accessibility, cloud connections, accelerator index, scenario walks, diagram question queue, and digests browse mount cutting-edge substrate beside existing honesty strips; sponsor and investigation effort also mount time-to-value next steps; first hour and pilot decision complete round-161 substrate and next-step mounts; compare quality delta links the ArchLucid sealed-review buyer path — PathRankingEngine weights unchanged.

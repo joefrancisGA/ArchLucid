@@ -7,6 +7,7 @@ import { OperatorPageContainer } from "@/components/operator/OperatorPageContain
 import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
 import { SecureNowFixtureWorkspaceNotEntitlementLine } from "@/components/product-line/SecureNowFixtureWorkspaceNotEntitlementLine";
 import { SecureNowInvestigationEffortMissingFieldLabelsLine } from "@/components/product-line/SecureNowInvestigationEffortMissingFieldLabelsLine";
+import { SecureNowMarketabilityBuyerPathAuto } from "@/components/product-line/SecureNowMarketabilityBuyerPathAuto";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 import { SecureNowInvestigationEffortScopeLine } from "@/components/product-line/SecureNowInvestigationEffortScopeLine";
@@ -124,6 +125,7 @@ export function SecureNowInvestigationEffortPageView(): React.JSX.Element {
       />
 
       <main id="main-content" tabIndex={-1} className="mt-6 max-w-3xl space-y-6">
+        <SecureNowMarketabilityBuyerPathAuto testId="securenow-investigation-effort-marketability-buyer-path" />
         {partialCapture ? (
           <div
             className={`${DESIGN_TOKENS.callout.warn} space-y-1 p-3`}
