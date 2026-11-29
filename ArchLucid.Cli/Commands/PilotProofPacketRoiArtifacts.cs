@@ -69,29 +69,42 @@ internal static class PilotProofPacketRoiArtifacts
 
         foreach (JsonElement row in sources.EnumerateArray())
         {
-            string? metricKey = row.TryGetProperty("metricKey", out JsonElement keyEl) ? keyEl.GetString() : null;
-            string? label = row.TryGetProperty("label", out JsonElement labelEl) ? labelEl.GetString() : null;
-            string? value = row.TryGetProperty("value", out JsonElement valueEl) ? valueEl.GetString() : null;
-            string? citation = row.TryGetProperty("citation", out JsonElement citeEl) ? citeEl.GetString() : null;
-
-            if (string.IsNullOrWhiteSpace(metricKey) || string.IsNullOrWhiteSpace(label))
+            if (row.ValueKind != JsonValueKind.Object
+                || !TryReadRoiString(row, "metricKey", out string? metricKey)
+                || !TryReadRoiString(row, "label", out string? label)
+                || !TryReadRoiString(row, "value", out string? value)
+                || !TryReadRoiString(row, "citation", out string? citation)
+                || !TryReadRoiString(row, "sourceKind", out string? kindText)
+                || string.IsNullOrWhiteSpace(metricKey)
+                || string.IsNullOrWhiteSpace(label))
+            {
                 continue;
+            }
 
             RoiMetricSourceKind kind = RoiMetricSourceKind.BenchmarkAssumption;
-
-            if (row.TryGetProperty("sourceKind", out JsonElement kindEl))
+            if (!string.IsNullOrWhiteSpace(kindText)
+                && ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(kindText, ignoreCase: true, out RoiMetricSourceKind parsed))
             {
-                string? kindText = kindEl.GetString();
-
-                if (!string.IsNullOrWhiteSpace(kindText)
-                    && ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(kindText, ignoreCase: true, out RoiMetricSourceKind parsed))
-                    kind = parsed;
+                kind = parsed;
             }
 
             rows.Add(new RoiMetricSourceRow(metricKey, label, value ?? string.Empty, kind, citation ?? string.Empty));
         }
 
         return rows;
+    }
+
+    private static bool TryReadRoiString(JsonElement row, string property, out string? value)
+    {
+        value = null;
+        if (!row.TryGetProperty(property, out JsonElement element) || element.ValueKind == JsonValueKind.Null)
+            return true;
+
+        if (element.ValueKind != JsonValueKind.String)
+            return false;
+
+        value = element.GetString();
+        return true;
     }
 
     private static void AppendFreshnessSection(StringBuilder sb, string deltasJson)

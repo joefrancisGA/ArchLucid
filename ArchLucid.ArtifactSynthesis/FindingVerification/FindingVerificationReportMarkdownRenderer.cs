@@ -105,6 +105,6 @@ public static class FindingVerificationReportMarkdownRenderer
 
         return sanitized
             .Replace("|", "/", StringComparison.Ordinal)
-            .Replace("\n", " ", StringComparison.Ordinal);
+            .ReplaceLineEndings(" ");
     }
 }
