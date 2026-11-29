@@ -47,7 +47,7 @@ public sealed class ConfluenceCloudPublisherConnectorTests
     {
         Mock<IConfluencePublishingHttpAuthenticator> authenticator = new();
         authenticator
-            .Setup(a => a.TryCreateAuthorizationHeaderAsync(It.IsAny<CancellationToken>()))
+            .Setup(a => a.TryCreateAuthorizationHeaderAsync(It.IsAny<ConfluencePublishingOptions>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new System.Net.Http.Headers.AuthenticationHeaderValue("Basic", "dGVzdA=="));
 
         return authenticator;
@@ -96,20 +96,22 @@ public sealed class ConfluenceCloudPublisherConnectorTests
         handler.Enqueue(new HttpResponseMessage(System.Net.HttpStatusCode.TooManyRequests));
         using HttpClient http = new(handler);
         Mock<IOptionsMonitor<ConfluencePublishingOptions>> monitor = new();
-        monitor
-            .Setup(m => m.CurrentValue)
-            .Returns(new ConfluencePublishingOptions
-            {
-                Enabled = true,
-                SpaceKey = "DOC",
-                CloudBaseUrl = "https://example.atlassian.net"
-            });
+        ConfluencePublishingOptions options = new()
+        {
+            Enabled = true,
+            SpaceKey = "DOC",
+            CloudBaseUrl = "https://example.atlassian.net"
+        };
+        monitor.Setup(m => m.CurrentValue).Returns(options);
+        Mock<IConfluencePublishingHttpAuthenticator> authenticator = AuthenticatorReturningBasic();
         ConfluenceCloudPublisherConnector sut =
-            new(http, monitor.Object, AuthenticatorReturningBasic().Object, NullLogger<ConfluenceCloudPublisherConnector>.Instance);
+            new(http, monitor.Object, authenticator.Object, NullLogger<ConfluenceCloudPublisherConnector>.Instance);
 
         PublishOutcome outcome = await sut.PublishDocumentAsync(SampleRequest(), CancellationToken.None);
 
         outcome.Succeeded.Should().BeFalse();
         outcome.FailureReason.Should().Be(ConfluencePublishFailureReason.RateLimited);
+        authenticator.Verify(a => a.TryCreateAuthorizationHeaderAsync(options, It.IsAny<CancellationToken>()), Times.Once);
+        monitor.VerifyGet(m => m.CurrentValue, Times.Once);
     }
 }

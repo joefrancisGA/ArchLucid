@@ -10,7 +10,7 @@ public sealed class ItsmConnectorOAuthAccessTokenCache
 {
     private readonly ConcurrentDictionary<string, CachedToken> _tokens = new(StringComparer.Ordinal);
 
-    public bool TryGet(string cacheKey, out string accessToken)
+    public bool TryGet(string cacheKey, out string accessToken, string? configurationFingerprint = null)
     {
         accessToken = "";
 
@@ -24,13 +24,16 @@ public sealed class ItsmConnectorOAuthAccessTokenCache
             return false;
         }
 
+        if (!string.Equals(cached.ConfigurationFingerprint, configurationFingerprint, StringComparison.Ordinal))
+            return false;
+
         accessToken = cached.AccessToken;
 
         return true;
     }
 
-    public void Set(string cacheKey, string accessToken, DateTimeOffset expiresAtUtc) =>
-        _tokens[cacheKey] = new CachedToken(accessToken, expiresAtUtc);
+    public void Set(string cacheKey, string accessToken, DateTimeOffset expiresAtUtc, string? configurationFingerprint = null) =>
+        _tokens[cacheKey] = new CachedToken(accessToken, expiresAtUtc, configurationFingerprint);
 
     public static string BuildCacheKey(
         Guid tenantId,
@@ -40,5 +43,5 @@ public sealed class ItsmConnectorOAuthAccessTokenCache
             CultureInfo.InvariantCulture,
             $"{tenantId:D}:{provider}:{authMode}");
 
-    private sealed record CachedToken(string AccessToken, DateTimeOffset ExpiresAtUtc);
+    private sealed record CachedToken(string AccessToken, DateTimeOffset ExpiresAtUtc, string? ConfigurationFingerprint);
 }

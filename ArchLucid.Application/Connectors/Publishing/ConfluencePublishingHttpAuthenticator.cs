@@ -1,25 +1,20 @@
 using System.Net.Http.Headers;
+using System.Security.Cryptography;
+using System.Text.Json;
 
 using ArchLucid.Application.Integrations.Itsm.OAuth;
 using ArchLucid.Application.Integrations.Itsm.Outbound;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Integrations.Itsm;
-using ArchLucid.Core.Persistence.ApplicationPorts.Integrations;
-
-using Microsoft.Extensions.Options;
 
 namespace ArchLucid.Application.Connectors.Publishing;
 
 /// <inheritdoc cref="IConfluencePublishingHttpAuthenticator" />
 public sealed class ConfluencePublishingHttpAuthenticator(
-    IOptionsMonitor<ConfluencePublishingOptions> options,
     IItsmConnectorOAuthTokenExchanger tokenExchanger,
     ItsmConnectorOAuthAccessTokenCache tokenCache) : IConfluencePublishingHttpAuthenticator
 {
     private const string DeploymentCacheKey = "confluence:publishing:deployment";
-
-    private readonly IOptionsMonitor<ConfluencePublishingOptions> _options =
-        options ?? throw new ArgumentNullException(nameof(options));
 
     private readonly IItsmConnectorOAuthTokenExchanger _tokenExchanger =
         tokenExchanger ?? throw new ArgumentNullException(nameof(tokenExchanger));
@@ -27,48 +22,60 @@ public sealed class ConfluencePublishingHttpAuthenticator(
     private readonly ItsmConnectorOAuthAccessTokenCache _tokenCache =
         tokenCache ?? throw new ArgumentNullException(nameof(tokenCache));
 
-    public async Task<AuthenticationHeaderValue?> TryCreateAuthorizationHeaderAsync(CancellationToken cancellationToken)
+    public async Task<AuthenticationHeaderValue?> TryCreateAuthorizationHeaderAsync(
+        ConfluencePublishingOptions options,
+        CancellationToken cancellationToken)
     {
-        ConfluencePublishingOptions o = _options.CurrentValue;
+        ArgumentNullException.ThrowIfNull(options);
 
-        if (o.AuthMode is ItsmConnectorAuthMode.BasicApiToken)
+        if (options.AuthMode is ItsmConnectorAuthMode.BasicApiToken)
         {
-            if (string.IsNullOrWhiteSpace(o.ServiceAccountEmail) || string.IsNullOrWhiteSpace(o.ApiToken))
+            if (string.IsNullOrWhiteSpace(options.ServiceAccountEmail) || string.IsNullOrWhiteSpace(options.ApiToken))
                 return null;
 
-            return ItsmOutboundHttpAuthorizationHeaders.CreateBasic(o.ServiceAccountEmail, o.ApiToken);
+            return ItsmOutboundHttpAuthorizationHeaders.CreateBasic(options.ServiceAccountEmail, options.ApiToken);
         }
 
-        if (string.IsNullOrWhiteSpace(o.OAuthClientId) || string.IsNullOrWhiteSpace(o.OAuthClientSecret))
+        if (string.IsNullOrWhiteSpace(options.OAuthClientId) || string.IsNullOrWhiteSpace(options.OAuthClientSecret))
             return null;
 
-        if (o.AuthMode is ItsmConnectorAuthMode.OAuth2RefreshToken
-            && string.IsNullOrWhiteSpace(o.OAuthRefreshToken))
+        if (options.AuthMode is ItsmConnectorAuthMode.OAuth2RefreshToken
+            && string.IsNullOrWhiteSpace(options.OAuthRefreshToken))
         {
             return null;
         }
 
-        if (_tokenCache.TryGet(DeploymentCacheKey, out string cachedAccessToken))
-            return ItsmOutboundHttpAuthorizationHeaders.CreateBearer(cachedAccessToken);
-
-        string cloudBaseUrl = o.CloudBaseUrl.Trim().TrimEnd('/');
+        string cloudBaseUrl = options.CloudBaseUrl.Trim().TrimEnd('/');
 
         if (cloudBaseUrl.Length is 0)
             return null;
 
+        // Reuse only for the exact OAuth configuration used by this publish. Keep a single cache slot.
+        string configurationFingerprint = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            cloudBaseUrl,
+            options.AuthMode,
+            options.OAuthClientId,
+            options.OAuthClientSecret,
+            options.OAuthRefreshToken,
+        })));
+
+        if (_tokenCache.TryGet(DeploymentCacheKey, out string cachedAccessToken, configurationFingerprint))
+            return ItsmOutboundHttpAuthorizationHeaders.CreateBearer(cachedAccessToken);
+
         ItsmConnectorOAuthTokenExchangeResult? exchanged = await _tokenExchanger.TryExchangeAsync(
             TenantItsmConnectorProvider.Jira,
-            o.AuthMode,
+            options.AuthMode,
             cloudBaseUrl,
-            o.OAuthClientId,
-            o.OAuthClientSecret,
-            o.OAuthRefreshToken,
+            options.OAuthClientId,
+            options.OAuthClientSecret,
+            options.OAuthRefreshToken,
             cancellationToken).ConfigureAwait(false);
 
         if (exchanged is null || string.IsNullOrWhiteSpace(exchanged.AccessToken))
             return null;
 
-        _tokenCache.Set(DeploymentCacheKey, exchanged.AccessToken, exchanged.ExpiresAtUtc);
+        _tokenCache.Set(DeploymentCacheKey, exchanged.AccessToken, exchanged.ExpiresAtUtc, configurationFingerprint);
 
         return ItsmOutboundHttpAuthorizationHeaders.CreateBearer(exchanged.AccessToken);
     }

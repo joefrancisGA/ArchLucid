@@ -71,7 +71,7 @@ public sealed class ConfluenceCloudPublisherConnector : IPublisherConnector
         }
 
         AuthenticationHeaderValue? authorization =
-            await _authenticator.TryCreateAuthorizationHeaderAsync(cancellationToken).ConfigureAwait(false);
+            await _authenticator.TryCreateAuthorizationHeaderAsync(o, cancellationToken).ConfigureAwait(false);
 
         if (authorization is null)
         {
