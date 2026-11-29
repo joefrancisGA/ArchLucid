@@ -62,6 +62,10 @@ public sealed partial class RegistrationApplicationService
                 abuseGate.ActorEmail,
                 cancellationToken);
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             return await MapRegisterInternalExceptionAsync(

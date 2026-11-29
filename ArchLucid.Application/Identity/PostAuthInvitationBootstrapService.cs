@@ -144,30 +144,27 @@ public sealed class PostAuthInvitationBootstrapService(
             await PostAuthBootstrapSupport.ListActiveMembershipsAsync(_memberships, platformUserId, cancellationToken)
                 .ConfigureAwait(false);
 
-        WorkspaceMembershipRecord? existingMembership = activeMemberships.FirstOrDefault(row =>
-            row.TenantId == invitation.TenantId && row.WorkspaceId == invitation.WorkspaceId);
-
-        Guid resolvedWorkspaceId = await ResolveInvitationWorkspaceIdAsync(invitation, cancellationToken)
+        (Guid workspaceId, Guid projectId) = await ResolveInvitationScopeAsync(invitation, cancellationToken)
             .ConfigureAwait(false);
 
-        if (resolvedWorkspaceId == Guid.Empty)
+        if (workspaceId == Guid.Empty)
         {
             return null;
         }
+
+        WorkspaceMembershipRecord? existingMembership = activeMemberships.FirstOrDefault(row =>
+            row.TenantId == invitation.TenantId && row.WorkspaceId == workspaceId);
 
         if (existingMembership is not null)
         {
             await _invitations.MarkAcceptedAsync(invitation.Id, _timeProvider.GetUtcNow(), cancellationToken)
                 .ConfigureAwait(false);
 
-            TenantWorkspaceLink? existingLink =
-                await _tenantRepository.GetFirstWorkspaceAsync(invitation.TenantId, cancellationToken).ConfigureAwait(false);
-
             return new PostAuthBootstrapSessionResult
             {
                 TenantId = invitation.TenantId,
-                WorkspaceId = resolvedWorkspaceId,
-                ProjectId = existingLink?.DefaultProjectId ?? Guid.Empty,
+                WorkspaceId = workspaceId,
+                ProjectId = projectId,
                 Role = existingMembership.Role,
                 RedirectPath = PostAuthBootstrapSupport.IsResumePath(safeReturnPath) ? safeReturnPath! : "/"
             };
@@ -186,7 +183,7 @@ public sealed class PostAuthInvitationBootstrapService(
             {
                 UserId = platformUserId,
                 TenantId = invitation.TenantId,
-                WorkspaceId = resolvedWorkspaceId,
+                WorkspaceId = workspaceId,
                 Role = invitation.AppRole,
                 Status = WorkspaceMembershipStatus.Active
             },
@@ -208,15 +205,10 @@ public sealed class PostAuthInvitationBootstrapService(
                 invitation.WorkspaceId)
             .ConfigureAwait(false);
 
-        TenantWorkspaceLink? link =
-            await _tenantRepository.GetFirstWorkspaceAsync(invitation.TenantId, cancellationToken).ConfigureAwait(false);
-
-        Guid projectId = link?.DefaultProjectId ?? Guid.Empty;
-
         return new PostAuthBootstrapSessionResult
         {
             TenantId = invitation.TenantId,
-            WorkspaceId = resolvedWorkspaceId,
+            WorkspaceId = workspaceId,
             ProjectId = projectId,
             Role = invitation.AppRole,
             RedirectPath = PostAuthBootstrapSupport.IsResumePath(safeReturnPath)
@@ -225,19 +217,34 @@ public sealed class PostAuthInvitationBootstrapService(
         };
     }
 
-    private async Task<Guid> ResolveInvitationWorkspaceIdAsync(
+    private async Task<(Guid WorkspaceId, Guid ProjectId)> ResolveInvitationScopeAsync(
         UserInvitationRecord invitation,
         CancellationToken cancellationToken)
     {
         if (invitation.WorkspaceId != Guid.Empty)
         {
-            return invitation.WorkspaceId;
+            IReadOnlyList<TenantWorkspaceListItem> workspaces = TenantWorkspaceListCoalesce.Coalesce(
+                await _tenantRepository.ListWorkspacesAsync(invitation.TenantId, cancellationToken).ConfigureAwait(false));
+
+            TenantWorkspaceListItem? workspace = workspaces.FirstOrDefault(row => row.WorkspaceId == invitation.WorkspaceId);
+
+            if (workspace is not null)
+            {
+                return (workspace.WorkspaceId, workspace.DefaultProjectId);
+            }
         }
 
         TenantWorkspaceLink? defaultLink =
             await _tenantRepository.GetFirstWorkspaceAsync(invitation.TenantId, cancellationToken).ConfigureAwait(false);
 
-        return defaultLink?.WorkspaceId ?? Guid.Empty;
+        if (invitation.WorkspaceId == Guid.Empty)
+        {
+            return (defaultLink?.WorkspaceId ?? Guid.Empty, defaultLink?.DefaultProjectId ?? Guid.Empty);
+        }
+
+        return (invitation.WorkspaceId, defaultLink?.WorkspaceId == invitation.WorkspaceId
+            ? defaultLink.DefaultProjectId
+            : Guid.Empty);
     }
 
     private async Task<UserInvitationRecord?> ResolveInvitationForAcceptanceAsync(

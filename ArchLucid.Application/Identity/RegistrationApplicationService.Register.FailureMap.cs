@@ -106,9 +106,6 @@ public sealed partial class RegistrationApplicationService
             new { reason = "internal", type = ex.GetType().Name, message = ex.Message },
             cancellationToken);
 
-        if (ex is not OperationCanceledException)
-            return RegistrationResult.InternalError(FriendlyInternal);
-
-        throw ex;
+        return RegistrationResult.InternalError(FriendlyInternal);
     }
 }
