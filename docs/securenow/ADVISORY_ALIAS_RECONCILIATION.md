@@ -37,3 +37,16 @@ normalized MSRC CSAF/VEX guidance and supplemental scanner records, not a live f
 - Legacy operational findings and non-opted-in advisories keep their existing identity.
   The ingest result returns the canonical finding ID. Previously imported aliases are not
   automatically migrated. Raw feed acquisition and publisher authentication are separate.
+
+## Verification (GitHub #8108)
+
+| Acceptance | Evidence |
+| --- | --- |
+| Normalize CVE aliases while retaining source provenance | `AdvisoryAliasInput.Parse`, `CreateProvenance`, `AppendAdvisorySourceInScopeAsync` |
+| Separate revision/deployment scope (CVE + resource + target key) | `FindingKey`, ingest natural-key rewrite, `SqlOperationalSecurityFindingRepository.AdvisorySources` |
+| Equivalent re-ingest is silent; material changes re-evaluate | `OperationalSecurityFindingIngestService` alias branch; tests in `OperationalSecurityFindingIngestServiceTests` |
+| Reuse reviewed crosswalk controls | `ResolveAdvisoryControlAsync` + `SecurityCrosswalkService` |
+
+Scoped unit tests:
+
+`dotnet test ArchLucid.Application.Tests --filter "FullyQualifiedName~AdvisoryAliasInputParseTests|OperationalSecurityFindingIngestServiceTests"`
