@@ -4,8 +4,12 @@ import Link from "next/link";
 
 import { OperatorPageContainer } from "@/components/operator/OperatorPageContainer";
 import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
+import { SecureNowAcceleratorFamilyProgressStrip } from "@/components/product-line/SecureNowAcceleratorFamilyProgressStrip";
+import { SecureNowAcceleratorPinnedPathsStrip } from "@/components/product-line/SecureNowAcceleratorPinnedPathsStrip";
 import { SecureNowAcceleratorScenarioRelatedRail } from "@/components/product-line/SecureNowAcceleratorScenarioRelatedRail";
 import { SecureNowAdminSecondCapturePathDeltaStrip } from "@/components/product-line/SecureNowAdminSecondCapturePathDeltaStrip";
+import { SecureNowAcceleratorTemplateRichnessHonestyStrip } from "@/components/product-line/SecureNowAcceleratorTemplateRichnessHonestyStrip";
+import { resolveSecureNowAcceleratorTemplateRichnessHonesty } from "@/lib/product-line/resolve-securenow-accelerator-template-richness-honesty";
 import { SecureNowAdminPartialCaptureStrip } from "@/components/product-line/SecureNowAdminPartialCaptureStrip";
 import { SecureNowFixtureWorkspaceNotEntitlementLine } from "@/components/product-line/SecureNowFixtureWorkspaceNotEntitlementLine";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
@@ -19,6 +23,7 @@ import {
   SECURENOW_SCENARIO_WALKS_HEADING,
   SECURENOW_SCENARIO_WALKS_LEAD,
 } from "@/lib/product-line/securenow-scenario-walks-copy";
+import { SECURENOW_SAMPLE_MARKETING_PATH } from "@/lib/product-line/securenow-marketing-route-policy";
 import { cn } from "@/lib/utils";
 
 export function SecureNowScenarioWalksPageView(): React.JSX.Element {
@@ -41,6 +46,14 @@ export function SecureNowScenarioWalksPageView(): React.JSX.Element {
         />
 
         <SecureNowAdminSecondCapturePathDeltaStrip testIdPrefix="securenow-scenario-walks" />
+
+        <SecureNowAcceleratorTemplateRichnessHonestyStrip
+          testId="securenow-scenario-walks-template-richness-honesty"
+          honesty={resolveSecureNowAcceleratorTemplateRichnessHonesty()}
+        />
+
+        <SecureNowAcceleratorPinnedPathsStrip />
+        <SecureNowAcceleratorFamilyProgressStrip />
 
         <section aria-labelledby="securenow-scenario-walks-list-heading" className="space-y-2">
           <h2 id="securenow-scenario-walks-list-heading" className={OPERATOR_TYPOGRAPHY.cardTitle}>
@@ -68,6 +81,14 @@ export function SecureNowScenarioWalksPageView(): React.JSX.Element {
                       data-testid={`securenow-scenario-walk-link-${scenario.id}`}
                     >
                       {scenario.operatorHandoffLabel}
+                    </Link>
+                  </p>
+                ) : null}
+                {scenario.id === SECURENOW_SAMPLE_SECOND_FIXTURE_SECTION_ID ||
+                scenario.id === SECURENOW_SAMPLE_THIRD_FIXTURE_SECTION_ID ? (
+                  <p className={OPERATOR_TYPOGRAPHY.body}>
+                    <Link className={OPERATOR_LINK.inline} href={`${SECURENOW_SAMPLE_MARKETING_PATH}#${scenario.id}`}>
+                      Open {scenario.id} on the public sample
                     </Link>
                   </p>
                 ) : null}
