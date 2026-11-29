@@ -37,6 +37,31 @@ public sealed class TenantItsmOutboundSettingsUpsertValidationTests
         error.Should().Contain("JSON object");
     }
 
+    [Theory]
+    [InlineData("42")]
+    [InlineData("true")]
+    [InlineData("[]")]
+    [InlineData("{}")]
+    public void TryValidateJiraIssueTypeBySeverityJson_rejects_unusable_values(string invalidValue)
+    {
+        string json = $"{{\"Critical\":\"Bug\",\"Warning\":{invalidValue}}}";
+
+        TenantItsmOutboundSettingsUpsertValidation.TryValidateJiraIssueTypeBySeverityJson(json, out _, out string? error)
+            .Should().BeFalse();
+        error.Should().Contain("string or null");
+    }
+
+    [Fact]
+    public void TryValidateJiraIssueTypeBySeverityJson_retains_optional_legacy_values()
+    {
+        const string json = "{\"Critical\":\"Bug\",\"Warning\":null,\"Info\":\" \"}";
+
+        TenantItsmOutboundSettingsUpsertValidation.TryValidateJiraIssueTypeBySeverityJson($"  {json}  ", out string? trimmed, out string? error)
+            .Should().BeTrue();
+        trimmed.Should().Be(json);
+        error.Should().BeNull();
+    }
+
     [Fact]
     public void TryValidateJiraIssueTypeBySeverityJson_accepts_valid_object()
     {

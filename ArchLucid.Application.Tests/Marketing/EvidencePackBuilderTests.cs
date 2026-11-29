@@ -110,6 +110,42 @@ public sealed class EvidencePackBuilderTests
         await act.Should().ThrowAsync<InvalidOperationException>();
     }
 
+    [Fact]
+    public async Task BuildAsync_does_not_read_sources_when_the_request_is_already_canceled()
+    {
+        using CancellationTokenSource source = new();
+        source.Cancel();
+        TrackingSourceProvider provider = new(cancelAfterRead: null);
+        EvidencePackBuilder sut = new(provider, TimeProvider.System);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => sut.BuildAsync(source.Token));
+        Assert.False(provider.WasCalled);
+    }
+
+    [Fact]
+    public async Task BuildAsync_does_not_return_an_artifact_if_the_request_is_canceled_after_sources_are_read()
+    {
+        using CancellationTokenSource source = new();
+        TrackingSourceProvider provider = new(source);
+        EvidencePackBuilder sut = new(provider, TimeProvider.System);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => sut.BuildAsync(source.Token));
+        Assert.True(provider.WasCalled);
+    }
+
+    private sealed class TrackingSourceProvider(CancellationTokenSource? cancelAfterRead) : IEvidencePackSourceProvider
+    {
+        public bool WasCalled { get; private set; }
+
+        public Task<IReadOnlyList<EvidencePackEntry>> GetEntriesAsync(CancellationToken cancellationToken = default)
+        {
+            WasCalled = true;
+            IReadOnlyList<EvidencePackEntry> entries = [new("sample.md", "content"u8.ToArray())];
+            cancelAfterRead?.Cancel();
+            return Task.FromResult(entries);
+        }
+    }
+
     private static IReadOnlyList<string> ListZipEntryNames(byte[] zipBytes)
     {
         using MemoryStream ms = new(zipBytes);
