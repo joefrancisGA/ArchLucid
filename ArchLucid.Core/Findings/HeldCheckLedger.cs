@@ -9,6 +9,12 @@ public sealed class HeldCheckLedger : IHeldCheckLedger
 {
     private readonly ConcurrentDictionary<(string EngineType, HeldCheckInputCode InputCode), byte> _records = new();
 
+    private int _resourceCoverageGap;
+
+    public void RecordResourceCoverageGap() => Interlocked.Exchange(ref _resourceCoverageGap, 1);
+
+    public bool HasResourceCoverageGap => Volatile.Read(ref _resourceCoverageGap) != 0;
+
     public void Record(string engineType, HeldCheckInputCode inputCode)
     {
         if (string.IsNullOrWhiteSpace(engineType))

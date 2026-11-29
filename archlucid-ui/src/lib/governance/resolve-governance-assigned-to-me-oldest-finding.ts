@@ -11,11 +11,12 @@ export type GovernanceAssignedToMeOldestFindingTarget = {
 function compareAssignedToMeOldestFindings(
   left: GovernanceFindingQueueRow,
   right: GovernanceFindingQueueRow,
+  compareAging: boolean,
 ): number {
   const leftAging = left.agingDays;
   const rightAging = right.agingDays;
 
-  if (leftAging !== null && leftAging !== undefined && rightAging !== null && rightAging !== undefined) {
+  if (compareAging && typeof leftAging === "number" && typeof rightAging === "number") {
     const agingDelta = rightAging - leftAging;
 
     if (agingDelta !== 0) {
@@ -47,7 +48,7 @@ function compareAssignedToMeOldestFindings(
   return left.title.localeCompare(right.title);
 }
 
-/** Oldest assigned finding by aging days, then soonest due date. */
+/** Oldest assigned finding by aging days when complete, otherwise by soonest due date. */
 export function resolveGovernanceAssignedToMeOldestFinding(
   rows: readonly GovernanceFindingQueueRow[],
 ): GovernanceAssignedToMeOldestFindingTarget | null {
@@ -57,7 +58,9 @@ export function resolveGovernanceAssignedToMeOldestFinding(
     return null;
   }
 
-  const sorted = [...findings].sort(compareAssignedToMeOldestFindings);
+  // One ordering for the whole list prevents comparison cycles when some rows lack an age.
+  const compareAging = findings.every((row) => typeof row.agingDays === "number" && Number.isFinite(row.agingDays));
+  const sorted = findings.sort((left, right) => compareAssignedToMeOldestFindings(left, right, compareAging));
   const oldest = sorted[0];
 
   if (oldest === undefined) {

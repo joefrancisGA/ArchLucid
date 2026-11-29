@@ -23,6 +23,7 @@ internal static class FindingsSnapshotMetadataMerger
         snapshot.ChecklistCoverage = header.ChecklistCoverage ?? [];
         FindingPayloadJsonCodec.HydrateJsonElementPayloads(snapshot.ChecklistCoverage);
         snapshot.InsightDensityCuration = header.InsightDensityCuration;
+        snapshot.ResourceAnalysisCoverageIncomplete = header.ResourceAnalysisCoverageIncomplete;
         snapshot.WithheldFindings = header.WithheldFindings ?? [];
         snapshot.TotalEstimatedSavings = header.TotalEstimatedSavings;
     }

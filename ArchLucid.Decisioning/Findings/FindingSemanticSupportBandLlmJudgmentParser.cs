@@ -16,7 +16,10 @@ public static class FindingSemanticSupportBandLlmJudgmentParser
         {
             using JsonDocument document = JsonDocument.Parse(rawJson);
 
-            if (!document.RootElement.TryGetProperty("band", out JsonElement bandElement))
+            JsonElement root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object
+                || !root.TryGetProperty("band", out JsonElement bandElement)
+                || bandElement.ValueKind != JsonValueKind.String)
                 return null;
 
             string? bandText = bandElement.GetString();

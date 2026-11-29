@@ -10,6 +10,7 @@ import re
 import sys
 
 import paired_engine_evaluation as paired
+import sample_engine_agreements as agreement
 
 SCHEMA = 1
 DIGEST = paired.DIGEST
@@ -159,6 +160,27 @@ def selected_rows(report, row_pin):
     return result
 
 
+def agreement_row(report, row_pin):
+    selected = [row for row in agreement.review_rows(report) if digest(row) == row_pin]
+    require(len(selected) == 1, "agreement row is not a unique review candidate")
+    row = selected[0]
+    target = fields(row["target"], "family scopeKey identity assertionId valueType form severity checkId",
+                    "agreement target")
+    member(target["form"], agreement.FORMS, "agreement form")
+    member(target["valueType"], agreement.TYPES, "agreement assertion type")
+    for name in ("identity", "assertionId"):
+        text(target[name], "agreement target " + name)
+    if row["outcome"] in agreement.ERRORS:
+        member(row["frame"], agreement.FRAMES, "agreement frame")
+        proof = fields(row["proof"], "checkId checkVersion oracle source factId references expected", "agreement proof")
+        require(agreement.exact_type(proof["expected"], target["valueType"])
+                and agreement.exact_type(row["sharedValue"], target["valueType"])
+                and not same(proof["expected"], row["sharedValue"]), "malformed exact agreement error")
+    else:
+        require(row["proof"] is None, "unknown agreement cannot claim independent proof")
+    return row
+
+
 class Review:
     def __init__(self, report, policy, policy_pin, secret):
         hash_value(policy_pin, "authorization policy")
@@ -174,15 +196,27 @@ class Review:
                 "intake report digest mismatch")
         self.report = report
         self.row_pin = hash_value(case["rowSha256"], "comparison row")
-        self.selected = selected_rows(report, self.row_pin)
-        require(any(row["verdict"] in UNRESOLVED for row in self.selected.values()),
-                "comparison row has no unresolved verification")
+        is_agreement = report.get("kind") == agreement.REPORT_KIND
+        self.agreement = agreement_row(report, self.row_pin) if is_agreement else None
+        if is_agreement:
+            row = self.agreement["target"]
+            priority = row["severity"]
+            # Coverage tells the custodian which frame was eligible, but do not show
+            # reviewers the shared value, engine output, or whether an oracle agreed.
+            coverage = ["complete", "complete"] if self.agreement["frame"] in agreement.FRAMES else []
+        else:
+            self.selected = selected_rows(report, self.row_pin)
+            require(any(row["verdict"] in UNRESOLVED for row in self.selected.values()),
+                    "comparison row has no unresolved verification")
+            row = next(iter(self.selected.values()))
+            priority = row["priority"]
+            coverage = sorted(row[key]["status"] for key in ("baselineCoverage", "candidateCoverage"))
         self.product = member(report.get("product"), paired.PRODUCTS, "report product")
         case_id = identifier(case["caseId"], "case ID")
         require(report.get("caseId") == case_id, "case approval does not match report")
-        for key in ("fixtureSha256", "comparisonSha256", "approvedCheckBundleSha256"):
+        bundle_field = "checkBundleSha256" if is_agreement else "approvedCheckBundleSha256"
+        for key in ("fixtureSha256", "comparisonSha256", bundle_field):
             hash_value(report.get(key), key)
-        row = next(iter(self.selected.values()))
         self.family = text(row["family"], "family")
         text(row["scopeKey"], "scope key")
         self.producers = {identifier(p, "producer") for p in rows(case["producers"], 32, "producers")}
@@ -223,20 +257,32 @@ class Review:
         def keyed(side):
             return hmac.digest(secret, paired.canonical([self.row_pin, review_id, side]), hashlib.sha256)
 
-        observations = {side: item["observation"]["semantics"] for side, item in self.selected.items()
-                        if side is not None}
-        visible = observations and all(scalar(o.get("asserted"))
-                  and isinstance(o.get("assertionId"), str) and o["assertionId"] for o in observations.values())
-        visible = visible and len({(o["assertionId"], type(o["asserted"])) for o in observations.values()}) == 1
-        self.mapping = dict(zip(("A", "B"), sorted(observations, key=keyed))) if visible else {}
+        if is_agreement:
+            if row["valueType"] == "boolean":
+                values = [False, True]
+            elif self.agreement["outcome"] in agreement.ERRORS:
+                values = [self.agreement["sharedValue"], self.agreement["proof"]["expected"]]
+            else:
+                values = []  # No fabricated alternate for an unknown integer.
+            blinded = {str(i): value for i, value in enumerate(sorted(set(values)))
+                       if agreement.exact_type(value, row["valueType"])}
+            visible = bool(blinded)
+        else:
+            observations = {side: item["observation"]["semantics"] for side, item in self.selected.items()
+                            if side is not None}
+            visible = observations and all(scalar(o.get("asserted"))
+                      and isinstance(o.get("assertionId"), str) and o["assertionId"] for o in observations.values())
+            visible = visible and len({(o["assertionId"], type(o["asserted"])) for o in observations.values()}) == 1
+            blinded = {side: item["asserted"] for side, item in observations.items()} if visible else {}
+        self.mapping = dict(zip(("A", "B"), sorted(blinded, key=keyed)))
+        self.values = {label: blinded[name] for label, name in self.mapping.items()}
         self.packet = {
             "schemaVersion": SCHEMA, "kind": "blinded-finding-review", "reviewId": review_id,
             "scopeAlias": scope_alias, "question": question,
-            "priority": member(row["priority"], {"critical", "high", "medium", "low", "informational", "unknown"},
+            "priority": member(priority, {"critical", "high", "medium", "low", "informational", "unknown"},
                                "verification priority"),
-            "coverageStates": sorted(row[key]["status"] for key in ("baselineCoverage", "candidateCoverage")),
-            "options": [{"label": label, "asserted": observations[side]["asserted"]}
-                        for label, side in self.mapping.items()],
+            "coverageStates": coverage,
+            "options": [{"label": label, "asserted": value} for label, value in self.values.items()],
             "evidence": [{"alias": alias, "summary": cards[alias]} for alias in sorted(cards)],
             "claimScope": "scoped_scalar_only" if visible else "no_blind_scalar_projection",
             "missingOptionMeansFalse": False,
@@ -271,6 +317,10 @@ class Review:
             require(decision == "supports_option" and self.proof_source is not None,
                     "reproducible decision needs a selected option and an approved independent source")
             hash_value(event["proofSha256"], "proof report")
+            if self.agreement is not None:
+                require(self.agreement["outcome"] in agreement.ERRORS
+                        and digest(self.agreement["proof"]) == event["proofSha256"],
+                        "a known shared error and its exact proof are required")
         else:
             require(event["proofSha256"] is None, "human judgment is not reproducible proof")
 
@@ -336,6 +386,7 @@ class Review:
         return result
 
     def export(self, ledger, expected_head, proof, fixture, checks):
+        require(self.agreement is None, "use export-agreement for a shared engine case")
         head, accepted, disputed = self.replay(ledger, expected_head)
         require(self.entry["partition"] == "regression", "only the regression partition may export")
         require(accepted is not None and not disputed, "no active accepted label")
@@ -410,6 +461,42 @@ class Review:
             "checkId": check["checkId"], "evidenceReferences": sorted(refs),
         }
 
+    def export_agreement(self, ledger, expected_head, fixture, plan, baseline, candidate, checks, manifest,
+                         *, original=None):
+        """Replay the exact independently checked shared error before exporting it."""
+        row = self.agreement
+        require(row is not None and row["outcome"] in agreement.ERRORS,
+                "unknown or unproven agreement cannot become a regression")
+        head, accepted, disputed = self.replay(ledger, expected_head)
+        require(self.entry["partition"] == "regression", "only the regression partition may export")
+        require(accepted is not None and not disputed, "no active accepted label")
+        approval, proposal = accepted
+        label = proposal["event"]
+        proof = row["proof"]
+        require(label["basis"] == "reproducible" and label["decision"] == "supports_option"
+                and digest(proof) == label["proofSha256"] and same(self.values[label["option"]], proof["expected"])
+                and same(proof["source"], self.proof_source), "decision did not select the approved exact proof")
+        replayed = agreement.sample(fixture, plan, baseline, candidate, checks, manifest,
+                                    self.report["manifestSha256"], original=original)
+        for key in ("caseId", "product", "fixtureSha256", "comparisonSha256", "inputFingerprints", "checkBundleSha256"):
+            require(same(replayed[key], self.report[key]), "agreement inputs differ from the trusted report")
+        require(same(agreement_row(replayed, self.row_pin), row), "agreement proof was not reproduced")
+        target = row["target"]
+        absent = target["form"] == "positive_boolean_finding" and proof["expected"] is False
+        return {
+            "schemaVersion": SCHEMA, "kind": "adjudicated-finding-regression", "dataClass": "reviewed_synthetic",
+            "regressionId": "fnd082-" + digest([self.row_pin, approval["eventSha256"]]),
+            "corpusVersion": self.corpus["corpusVersion"], "corpusSha256": digest(self.corpus), "caseId": self.case_id,
+            "product": self.product, "evidenceOrigin": "independent_engine_agreement", "severity": target["severity"],
+            "fixtureSha256": replayed["fixtureSha256"], "comparisonSha256": replayed["comparisonSha256"],
+            "comparisonRowSha256": self.row_pin, "proofSha256": label["proofSha256"],
+            "checkBundleSha256": replayed["checkBundleSha256"], "ledgerHeadSha256": head,
+            "approvalSha256": approval["eventSha256"], "expectationMode": "no_finding" if absent else "emitted_assertion",
+            "expected": {**{key: target[key] for key in ("family", "scopeKey", "identity", "assertionId")},
+                         "asserted": None if absent else proof["expected"]},
+            "checkId": proof["checkId"], "evidenceReferences": proof["references"],
+        }
+
 
 def validate_source(source):
     fields(source, "id revision locator", "proof source")
@@ -427,22 +514,52 @@ def unique_match(items, key, value, scope, label):
     return matches[0]
 
 
-def check_regression(regression, pin, active_head, fixture, plan, receipt):
-    """Check an approved scalar expectation against a new, pinned candidate receipt."""
+def authorize_regression(regression, pin, active_head):
     require(digest(regression) == hash_value(pin, "regression digest"), "regression digest mismatch")
     version(regression, "regression")
     require(regression.get("kind") == "adjudicated-finding-regression"
             and regression.get("dataClass") == "reviewed_synthetic", "expected a synthetic regression export")
     require(regression.get("ledgerHeadSha256") == hash_value(active_head, "trusted active ledger head"),
             "regression export is stale for the trusted active ledger head")
+    expected = fields(regression.get("expected"), "family scopeKey identity assertionId asserted", "expectation")
+    is_agreement = regression.get("evidenceOrigin") == "independent_engine_agreement"
+    if is_agreement:
+        member(regression.get("severity"), agreement.SEVERITIES, "agreement severity")
+        mode = member(regression.get("expectationMode"), {"no_finding", "emitted_assertion"}, "expectation mode")
+        valid = (expected["asserted"] is None if mode == "no_finding" else
+                 any(agreement.exact_type(expected["asserted"], kind) for kind in agreement.TYPES))
+    else:
+        require("expectationMode" not in regression, "unexpected agreement expectation mode")
+        valid = scalar(expected["asserted"])
+    require(valid, "invalid expected scalar or confirmed absence")
+    return expected, is_agreement
+
+
+def promotion_handoff(regression, pin, active_head):
+    expected, is_agreement = authorize_regression(regression, pin, active_head)
+    require(is_agreement, "a shared-error adjudication export is required")
+    absent = regression["expectationMode"] == "no_finding"
+    label = {**{key: expected[key] for key in ("family", "scopeKey", "identity")},
+             "severity": regression["severity"], "evidenceSha256": pin,
+             "truth": "independent_corpus" if absent else "accepted_adjudication",
+             "activeHeadSha256": None if absent else active_head,
+             "expected": None if absent else {key: expected[key] for key in ("assertionId", "asserted")}}
+    return {"schemaVersion": 1, "kind": "approved-engine-agreement-handoff", "promotionAuthorized": False,
+            "requiresIndependentCohortApproval": True, "sourceLedgerHeadSha256": active_head,
+            **{key: regression[key] for key in ("product", "caseId", "fixtureSha256")},
+            "label": label, "adjudications": [] if absent else [regression]}
+
+
+def check_regression(regression, pin, active_head, fixture, plan, receipt):
+    """Check an approved exact expectation against a new, pinned candidate receipt."""
+    expected, is_agreement = authorize_regression(regression, pin, active_head)
     fixture_hash = digest(fixture)
     partitions = paired.validate_fixture(fixture)
     require(regression.get("fixtureSha256") == fixture_hash and regression.get("caseId") == fixture["caseId"],
             "regression fixture does not match its pin")
     paired.validate_plan(plan, fixture_hash)
     coverage, findings = paired.validate_receipt(receipt, fixture_hash, plan["candidate"], partitions, "candidate")
-    expected = fields(regression.get("expected"), "family scopeKey identity assertionId asserted", "expectation")
-    require(scalar(expected["asserted"]), "invalid expected scalar")
+    require(not is_agreement or regression["product"] == fixture["product"], "regression product mismatch")
     scope = (text(expected["family"], "family"), text(expected["scopeKey"], "scope"))
     identity = text(expected["identity"], "finding identity")
     assertion = text(expected["assertionId"], "assertion ID")
@@ -450,9 +567,14 @@ def check_regression(regression, pin, active_head, fixture, plan, receipt):
     require(scope in partitions and scoped_coverage.get("status") == "complete"
             and scoped_coverage.get("identityScheme") == partitions[scope], "candidate coverage is incomplete")
     matches = [row for row in findings[scope] if row["identity"] == identity]
-    require(len(matches) == 1 and matches[0]["semantics"].get("assertionId") == assertion
-            and same(matches[0]["semantics"].get("asserted"), expected["asserted"]),
-            "candidate did not reproduce the adjudicated expectation")
+    if is_agreement and regression["expectationMode"] == "no_finding":
+        require(not matches and all(row["identity"] is not None for row in findings[scope]),
+                "candidate did not demonstrate the adjudicated absence")
+    else:
+        require(len(matches) == 1 and matches[0]["semantics"].get("assertionId") == assertion
+                and same(matches[0]["semantics"].get("asserted"), expected["asserted"])
+                and (not is_agreement or matches[0]["semantics"].get("severity") == regression["severity"]),
+                "candidate did not reproduce the adjudicated expectation")
     return {"schemaVersion": SCHEMA, "regressionId": identifier(regression.get("regressionId"), "regression ID"),
             "regressionSha256": pin, "receiptSha256": digest(receipt), "status": "passed"}
 
@@ -475,16 +597,29 @@ def main():
     for option in ("ledger", "proof", "fixture", "checks"):
         export.add_argument("--" + option, type=Path, required=True)
     export.add_argument("--head", required=True, help="current head from trusted private storage")
+    shared = commands.add_parser("export-agreement", parents=[private], help="replay and export a shared error")
+    for option in ("ledger", "fixture", "plan", "baseline", "candidate", "checks", "manifest"):
+        shared.add_argument("--" + option, type=Path, required=True)
+    shared.add_argument("--head", required=True, help="current head from trusted private storage")
+    shared.add_argument("--comparison", type=Path)
     check = commands.add_parser("check-regression", help="compare an approved expectation to a candidate receipt")
     for option in ("regression", "fixture", "plan", "receipt"):
         check.add_argument("--" + option, type=Path, required=True)
     check.add_argument("--regression-sha256", required=True)
     check.add_argument("--active-head", required=True, help="latest authorized ledger head from the case custodian")
+    promote = commands.add_parser("promotion-handoff", help="prepare a scoped FND-081 cohort proposal")
+    promote.add_argument("--regression", type=Path, required=True)
+    promote.add_argument("--regression-sha256", required=True)
+    promote.add_argument("--active-head", required=True)
     args = parser.parse_args()
     try:
         if args.command == "check-regression":
             value = check_regression(paired.read(args.regression), args.regression_sha256, args.active_head,
                                      paired.read(args.fixture), paired.read(args.plan), paired.read(args.receipt))
+            print(json.dumps(value, indent=2, sort_keys=True, allow_nan=False))
+            return 0
+        if args.command == "promotion-handoff":
+            value = promotion_handoff(paired.read(args.regression), args.regression_sha256, args.active_head)
             print(json.dumps(value, indent=2, sort_keys=True, allow_nan=False))
             return 0
         with args.secret_file.open("rb") as handle:
@@ -499,6 +634,12 @@ def main():
         elif args.command == "append":
             ledger = paired.read(args.ledger) if args.ledger is not None else review.blank()
             value = review.append(ledger, args.head, args.actor, paired.read(args.event))
+        elif args.command == "export-agreement":
+            read = paired.read
+            original = read(args.comparison) if args.comparison is not None else None
+            value = review.export_agreement(read(args.ledger), args.head, *(
+                read(getattr(args, option)) for option in ("fixture", "plan", "baseline", "candidate", "checks", "manifest")
+            ), original=original)
         else:
             value = review.export(paired.read(args.ledger), args.head, paired.read(args.proof),
                                   paired.read(args.fixture), paired.read(args.checks))

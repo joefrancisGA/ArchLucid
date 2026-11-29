@@ -130,9 +130,9 @@ public sealed class SecureNowDependencyInputs(
 
         SecureNowDependencyReceipt? receipt = ParseReceipt(reference);
 
-        if (receipt is not { Schema: 2 } || receipt.SnapshotId != sourceId ||
+        if (receipt is not { Schema: SecureNowDependencyReceipt.CurrentSchema } || receipt.SnapshotId != sourceId ||
             !string.Equals(receipt.Configuration, version, StringComparison.Ordinal) ||
-            !string.Equals(receipt.Evidence, Evidence(source), StringComparison.Ordinal))
+            !string.Equals(receipt.Evidence, domain, StringComparison.Ordinal))
             return ("source_lineage_incompatible", null);
 
         var witness = await ReadPathWitnessAsync(scope, sourceId, ct);
@@ -165,7 +165,7 @@ public sealed class SecureNowDependencyInputs(
 
         var witness = await ReadPathWitnessAsync(scope, snapshot.SnapshotId, ct);
 
-        return witness is null ? null : new SecureNowDependencyReceipt(2, snapshot.SnapshotId, Evidence(snapshot), version, witness.Value.Digest);
+        return witness is null ? null : new SecureNowDependencyReceipt(SecureNowDependencyReceipt.CurrentSchema, snapshot.SnapshotId, Evidence(snapshot), version, witness.Value.Digest);
     }
 
     // Capture time is part of each execution binding, but not exact cross-snapshot evidence equivalence.
@@ -224,7 +224,7 @@ public sealed class SecureNowDependencyInputs(
     }
 
     private static bool MatchesEvidence(SecureNowDependencyReceipt receipt, AzureInventorySnapshotRecord snapshot) =>
-        receipt.Schema == 2 && receipt.SnapshotId == snapshot.SnapshotId && receipt.Evidence == Evidence(snapshot);
+        receipt.Schema == SecureNowDependencyReceipt.CurrentSchema && receipt.SnapshotId == snapshot.SnapshotId && receipt.Evidence == Evidence(snapshot);
 
     private static SecureNowDependencyReceipt? ParseReceipt(string reference)
     {
