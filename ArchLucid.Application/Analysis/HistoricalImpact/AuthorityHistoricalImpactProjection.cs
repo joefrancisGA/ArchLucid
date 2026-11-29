@@ -1,6 +1,7 @@
 using ArchLucid.Application.Runs.Orchestration.Pipeline;
 using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Manifest;
+using ArchLucid.Core.Persistence.ApplicationPorts.HistoricalImpact;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Audit;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
@@ -14,13 +15,16 @@ namespace ArchLucid.Application.Analysis.HistoricalImpact;
 /// <summary>Maps committed Authority output IDs and successful recovery bindings without reconstructing old inputs.</summary>
 internal sealed class AuthorityHistoricalImpactProjection(
     IAuthorityQueryService runs, IManifestHashService hashes, IAnalysisRecoveryRepository checkpoints, IAuditRepository audit)
+    : IHistoricalImpactProjectionReader
 {
     private const string Context = AuthorityPipelineStageNames.ContextIngestion;
     private const string Graph = AuthorityPipelineStageNames.Graph;
     private const string Findings = AuthorityPipelineStageNames.Findings;
     private const string Publication = AuthorityDependencyGraph.Publish;
 
-    internal async Task<Source?> ReadAsync(ScopeContext scope, Guid runId, CancellationToken ct)
+    public Product ProductKind => Product.Authority;
+
+    public async Task<Source?> ReadAsync(ScopeContext scope, Guid runId, CancellationToken ct)
     {
         var key = ProjectScopeKey.From(scope);
         RunDetailDto? detail = await runs.GetRunDetailAsync(scope, runId, ct);

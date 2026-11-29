@@ -1,10 +1,5 @@
-using ArchLucid.Application.InfraEvidence;
-using ArchLucid.Core.Manifest;
 using ArchLucid.Core.Persistence.ApplicationPorts.HistoricalImpact;
 using ArchLucid.Core.Scoping;
-using ArchLucid.Persistence.Audit;
-using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
-using ArchLucid.Persistence.Queries;
 
 using Microsoft.Extensions.Logging;
 
@@ -16,17 +11,9 @@ namespace ArchLucid.Application.Analysis.HistoricalImpact;
 public sealed class HistoricalImpactCapture(
     IHistoricalImpactStore index,
     IScopeContextProvider scopeProvider,
-    IAuthorityQueryService runs,
-    IManifestHashService hashes,
-    IAnalysisRecoveryRepository checkpoints,
-    SecureNowDependencyInputs secureNow,
-    ISecureNowAnalysisRecoveryJobs jobs,
-    IAuditRepository audit,
+    IEnumerable<IHistoricalImpactProjectionReader> readers,
     ILogger<HistoricalImpactCapture> logger)
 {
-    private readonly AuthorityHistoricalImpactProjection authorityProjection = new(runs, hashes, checkpoints, audit);
-    private readonly SecureNowHistoricalImpactProjection secureNowProjection = new(secureNow, jobs);
-
     public sealed record BackfillResult(Guid? NextAfterSourceId, int Created, int AlreadyCurrent, int Unavailable, int Conflicts);
 
     public async Task<BackfillResult> BackfillAsync(Product product, Guid? afterSourceId,
@@ -71,14 +58,14 @@ public sealed class HistoricalImpactCapture(
     private async Task<WriteResult> CaptureAsync(ScopeContext scope, Product product, Guid sourceId, CancellationToken ct)
     {
         var key = ProjectScopeKey.From(scope);
-        Source? projection = product switch
-        {
-            Product.Authority => await authorityProjection.ReadAsync(scope, sourceId, ct),
-            Product.SecureNow => await secureNowProjection.ReadAsync(scope, sourceId, ct),
-            _ => throw new ArgumentOutOfRangeException(nameof(product))
-        };
+        if (product is not (Product.Authority or Product.SecureNow))
+            throw new ArgumentOutOfRangeException(nameof(product));
 
-        if (projection is null || projection.Records.Count > MaxRecords)
+        IHistoricalImpactProjectionReader? reader = readers.SingleOrDefault(item => item.ProductKind == product);
+        Source? projection = reader is null ? null : await reader.ReadAsync(scope, sourceId, ct);
+
+        if (projection is null || projection.Product != product || projection.SourceId != sourceId ||
+            projection.Records.Count > MaxRecords)
             return WriteResult.SourceUnavailable;
 
         return await index.AppendAsync(key, projection, ct);

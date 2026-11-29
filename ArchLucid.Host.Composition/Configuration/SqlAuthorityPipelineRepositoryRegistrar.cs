@@ -54,6 +54,8 @@ internal static class SqlAuthorityPipelineRepositoryRegistrar
         services.AddScoped<IAuthorityFindingsReviewDraftRepository, SqlAuthorityFindingsReviewDraftRepository>();
         services.AddScoped<AuthorityRecoveryPipeline>();
         services.AddScoped<IHistoricalImpactStore, SqlHistoricalImpactStore>();
+        services.AddScoped<IHistoricalImpactProjectionReader, AuthorityHistoricalImpactProjection>();
+        services.AddScoped<IHistoricalImpactProjectionReader, SecureNowHistoricalImpactProjection>();
         services.AddScoped<HistoricalImpactCapture>();
         services.AddScoped<HistoricalImpactQuery>();
         services.AddScoped<AnalysisDependencyConfiguration>();

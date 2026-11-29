@@ -1,17 +1,20 @@
 using ArchLucid.Application.Common.Analysis;
-using ArchLucid.Application.InfraEvidence;
+using ArchLucid.Core.Persistence.ApplicationPorts.HistoricalImpact;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 
 using static ArchLucid.Core.Analysis.HistoricalImpact.HistoricalImpactProjection;
 using static ArchLucid.Core.Analysis.HistoricalImpact.HistoricalLineage;
 
-namespace ArchLucid.Application.Analysis.HistoricalImpact;
+namespace ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 
 /// <summary>Projects the path families covered by the persisted receipt, not drift, ranking, or other SecureNow findings.</summary>
 internal sealed class SecureNowHistoricalImpactProjection(SecureNowDependencyInputs inputs, ISecureNowAnalysisRecoveryJobs jobs)
+    : IHistoricalImpactProjectionReader
 {
-    internal async Task<Source?> ReadAsync(ScopeContext scope, Guid snapshotId, CancellationToken ct)
+    public Product ProductKind => Product.SecureNow;
+
+    public async Task<Source?> ReadAsync(ScopeContext scope, Guid snapshotId, CancellationToken ct)
     {
         var key = ProjectScopeKey.From(scope);
         var job = await jobs.TryGetAsync(key, snapshotId, ct);

@@ -41,7 +41,7 @@ public sealed partial class ArchLucidApiClient
                 return new GoldenManifestFingerprintResult(false, null,
                     "Manifest could not be deserialized to GoldenManifest.");
 
-            Gen.RunDetailsResponse runPayload = await _api.ReviewAsync(runId, null, ct);
+            Gen.RunDetailsResponse runPayload = await _api.ReviewGETAsync(runId, null, ct);
 
             GoldenManifestCreateTimePinCommitment? createTimePins = null;
 
