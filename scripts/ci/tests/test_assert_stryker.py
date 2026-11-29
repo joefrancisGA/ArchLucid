@@ -145,6 +145,54 @@ class StrykerGateTests(TestCase):
         self.write(sample, 100)
         self.assertEqual(self.gate()[0], 2)
 
+    def test_scoped_report_reconciles_only_digest_bound_exclusions(self):
+        scope = report("Killed", "Killed", "Survived", "NoCoverage", "Ignored", "CompileError")
+        scope["files"][f"{ROOT}/Outside.cs"] = {
+            "language": "none", "source": "File ignored by mutate filter", "mutants": []}
+        console = self.run / evidence.CONSOLE
+        trace = ("Version: 4.16.0\nNumber of tests found: 2 for project Test. Initial test run started.\n"
+                 "10 mutants created\n[10:00:00 INF] 4 mutants got status Ignored. Reason: Removed by mutate filter\n"
+                 "[10:00:00 INF] 2 mutants got status CompileError. Reason: Mutant caused compile errors\n"
+                 "[10:00:00 INF] 1 mutants got status NoCoverage. Reason: Not covered by any test.\n"
+                 "[10:00:00 INF] 7 total mutants are skipped for the above mentioned reasons\n"
+                 "[10:00:00 INF] 3 total mutants will be tested\nThe final mutation score is 50.00 %\n")
+        console.write_text(trace)
+        fields = {"mutants_created": 10, "console_sha256": evidence.digest(console.read_bytes())}
+        self.write(scope, 50, **fields)
+        status, output = self.gate()
+        self.assertEqual(status, 0, output)
+        self.assertIn('"Ignored": 3', output)
+        self.assertIn('"CompileError": 1', output)
+
+        console.write_text(trace.replace("found: 2", "found: 3"))
+        self.assertEqual(self.gate()[0], 2)
+        console.write_text(trace)
+        self.write(scope, 50, mutants_created=10)
+        self.assertEqual(self.gate()[0], 2)
+        excluded = scope["files"].pop(f"{ROOT}/Outside.cs")
+        self.write(scope, 50, **fields)
+        self.assertIn("without a mutate-filter exclusion", self.gate()[1])
+        scope["files"][f"{ROOT}/Outside.cs"] = excluded
+
+        # Even a new bound digest and plausible displayed score cannot hide missing
+        # coverage, remove a scheduled mutant or leave the total unexplained.
+        mutants = scope["files"][f"{ROOT}/Logic.cs"]["mutants"]
+        uncovered = next(m for m in mutants if m["status"] == "NoCoverage")
+        mutants.remove(uncovered)
+        amended = trace.replace("50.00 %", "66.67 %")
+        console.write_text(amended)
+        self.write(scope, 66.67, mutants_created=10, console_sha256=evidence.digest(console.read_bytes()))
+        self.assertIn("scheduled or uncovered mutants", self.gate()[1])
+        mutants.append(uncovered)
+        mutants[:] = [m for m in mutants if m["id"] != "0"]
+        console.write_text(trace.replace("50.00 %", "33.33 %"))
+        self.write(scope, 33.33, mutants_created=10, console_sha256=evidence.digest(console.read_bytes()))
+        self.assertIn("scheduled or uncovered mutants", self.gate()[1])
+
+        console.write_text(trace.replace("3 total mutants will", "4 total mutants will"))
+        self.write(scope, 50, mutants_created=10, console_sha256=evidence.digest(console.read_bytes()))
+        self.assertIn("console counts do not reconcile", self.gate()[1])
+
     def test_stale_tampered_wrong_run_and_missing_or_ambiguous_report(self):
         for changed in ({"head": "a"*40}, {"target": "Other"}, {"config_sha256": "0"*64},
                         {"report_sha256": "0"*64}, {"project_dir": "Other"},

@@ -27,6 +27,7 @@ public sealed class SqlAuditAssessmentRepositoryUtcMappingTests
         Set(rowType, row, "PeriodStartUtc", periodStart);
         Set(rowType, row, "PeriodEndUtc", periodEnd);
         Set(rowType, row, "CreatedUtc", created);
+        Set(rowType, row, nameof(AuditAssessmentRecord.Status), (int)AuditAssessmentStatus.Collecting);
 
         MethodInfo map = repositoryType.GetMethod("Map", BindingFlags.NonPublic | BindingFlags.Static)
             ?? throw new InvalidOperationException("Assessment mapper was not found.");

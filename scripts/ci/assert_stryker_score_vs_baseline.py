@@ -9,7 +9,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from stryker_evidence import RECEIPT, digest, head_revision, percent, pinned_config, read_json, report_path, validate_run
+from stryker_evidence import CONSOLE, RECEIPT, digest, head_revision, percent, pinned_config, read_json, report_path, validate_run
 from stryker_pr_plan import FULL_MATRIX
 
 
@@ -43,7 +43,8 @@ def _main(argv: list[str] | None = None) -> int:
         raw_config, project = pinned_config(args.repo_root, head, config)
         run = read_json((args.stryker_root / RECEIPT).read_bytes())
         result = validate_run(report_path(args.stryker_root), run, head=head, target=args.label,
-                              config_sha=digest(raw_config), project_dir=project, base=args.base)
+                              config_sha=digest(raw_config), project_dir=project, base=args.base,
+                              console=args.stryker_root / CONSOLE)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         print(f"Mutation evidence not verified: {exc}", file=sys.stderr)
         return 2

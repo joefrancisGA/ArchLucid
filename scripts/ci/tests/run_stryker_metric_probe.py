@@ -43,6 +43,13 @@ public static class Logic
     public static bool Uncovered(int n) => n < 2;
 }
 """)
+    write(repo, "Product/Excluded/OutsideScope.cs", """
+namespace Probe;
+public static class OutsideScope
+{
+    public static bool IsLarge(int n) => n > 20;
+}
+""")
     write(repo, "Tests/Probe.Tests.csproj", """
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net10.0</TargetFramework><IsTestProject>true</IsTestProject></PropertyGroup>
@@ -93,6 +100,8 @@ public sealed class ProbeTests
     if counts.get("Killed", 0) < 1 or counts.get("NoCoverage", 0) < 1:
         raise ValueError("live probe did not exercise both killed and uncovered mutants")
     receipt = json.loads((output / RECEIPT).read_text())
+    if not receipt.get("console_sha256") or summary.get("unreported_status_counts", {}).get("Ignored", 0) < 1:
+        raise ValueError("live probe did not reconcile whole-project generation with its report scope")
     print(json.dumps({
         "baseline_executed": 1, "tool_version": receipt["tool_version"],
         "official_cli_percent": receipt["tool_score_percent"],

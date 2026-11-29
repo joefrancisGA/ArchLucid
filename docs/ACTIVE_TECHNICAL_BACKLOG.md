@@ -23,6 +23,8 @@
 
 - **Reconciled V1 implementations (2026-11-29):** TB-1355 ([#8522](https://github.com/joefrancisGA/ArchLucid/pull/8522)), TB-1356 ([#8526](https://github.com/joefrancisGA/ArchLucid/pull/8526)), TB-1357 ([#8527](https://github.com/joefrancisGA/ArchLucid/pull/8527)), TB-1358 ([#8530](https://github.com/joefrancisGA/ArchLucid/pull/8530)), TB-1359 ([#8533](https://github.com/joefrancisGA/ArchLucid/pull/8533)), TB-1365 ([#8535](https://github.com/joefrancisGA/ArchLucid/pull/8535)), TB-1366 ([#8539](https://github.com/joefrancisGA/ArchLucid/pull/8539)), TB-1418 ([#8541](https://github.com/joefrancisGA/ArchLucid/pull/8541)), TB-1419 ([#8543](https://github.com/joefrancisGA/ArchLucid/pull/8543)) merged to master and were removed from the active queue. TB-1365 documentation is complete. The signed-in rehearsal was not performed and was not required for this closure. Historical source backlogs were not changed.
 
+- **Reconciled FND-164:** Closed at the verified scoring, evidence validation, and PersistenceCoordination scope. The [target closeout](library/MUTATION_TESTING_STRYKER.md#fnd-164-persistencecoordination-closeout) records separate score and assertion-kill rates, the exact hosted artifact replay, and unchanged thresholds. FND-169 remains separate.
+
 ## Triage and execution policy
 
 1. Verify status and acceptance criteria on current master/RC48 before starting an inherited row; close or remove it from this active backlog if already delivered.
@@ -36,7 +38,7 @@
 | Priority | QA & stabilization | Release readiness | 2.0 foundations | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Immediate | 3 | 0 | 0 | 3 |
-| Critical | 106 | 5 | 0 | 111 |
+| Critical | 105 | 5 | 0 | 110 |
 | High | 267 | 136 | 0 | 403 |
 | Medium | 11 | 2 | 15 | 28 |
 | Low | 0 | 0 | 63 | 63 |
@@ -57,7 +59,7 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 
 ### Critical
 
-#### QA & stabilization (106)
+#### QA & stabilization (105)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
@@ -165,7 +167,6 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 | FND-161 | Bounded approximation, stopping rules and reproducible analytical adequacy | Critical extension of FND-043/069/072/074/077/079/084–086/089–093/154/157–160. Reuse existing bounded traversal, solver and checkpoint contracts; choose exact or approximate evaluation according to justified complexity, available budget and consequence. Define versioned stopping criteria, lower/upper bounds or quality guarantees where mathematically supported, explicit heuristic limitations otherwise, and safe fallback for incomplete evidence or search. Do not infer infeasibility, absence of exposure or acceptable residual risk from a timeout, NP-completeness or lack of a discovered counterexample. Preserve reproducible input/model/algorithm versions and explain tradeoffs; test tractable exact instances, difficult searches, nonconvergence, cancellation and safe resumption. |
 | FND-162 | Independent adaptive-investigation value, budget and safety regression assurance | Critical cross-product assurance extension of FND-038/069/078–081/086/093/116/129/135/156/157–161 and existing synthetic worlds, verification and cost-control tests. Independently specify candidate costs, evidence outcomes, decision value and safety constraints in bounded reference scenarios; compare adaptive scheduling with exact small-case allocation and simple severity-first/cost-first baselines. Test expensive plausible critical exposures, cheap high-value checks, shared evidence, misleading probability estimates, uncertainty, budget starvation, incomplete approximate search and mandatory escalation. Measure decision-relevant coverage, missed material exposures, cost/latency, budget adherence and unnecessary escalations with documented scope; require negative-control authority and budget-bypass tests and focused regression evidence before promotion. No production changes, customer mutation or full build authorized by this backlog entry. |
 | FND-163 | Mandatory test integrity and regression preservation governance | Critical TG-AUD-01; [test governance audit](quality/AI_ASSISTED_TEST_GOVERNANCE_AUDIT.md#tg-aud-01--critical-test-integrity-and-regression-preservation-rule). Extend the canonical AI-assisted development governance and active Cursor rules for ChatGPT/Codex/Cursor. Distinguish production defects, erroneous tests, authorized contract evolution and environmental failures; require evidence and review before materially changing assertions, expectations, snapshots, tolerances, mocks, skips or discovery. Preserve intended behavior and require reproducible red/green evidence or an independently justified structural/reference/property alternative. Explicitly disclose incomplete verification; test positive and negative policy examples. Reuse existing rules; no competing governance framework. |
-| FND-164 | Mutation evidence classification and denominator honesty | Critical TG-AUD-02; [test governance audit](quality/AI_ASSISTED_TEST_GOVERNANCE_AUDIT.md#tg-aud-02--critical-mutation-evidence-and-denominator-honesty). Extend existing Stryker score parser, baselines and Mutation Aspects reporting; preserve version-specific official score semantics separately from meaningful behavioral kills, survivors, NoCoverage, ignored/equivalent, timeout, runtime/compile errors and incomplete outcomes. Validate report schema, scope, provenance, numeric bounds and completeness; reconcile embedded scores and fallback calculations against installed Stryker semantics without silent baseline changes. Never classify compilation failures or timeouts as demonstrated assertion kills. Test nested conflicting scores, missing and malformed reports, zero denominator and mixed status fixtures; no invented mutation improvement. |
 | FND-166 | Evidence-bound regression disposition and red/green verification | Critical TG-AUD-04; [test governance audit](quality/AI_ASSISTED_TEST_GOVERNANCE_AUDIT.md#tg-aud-04--critical-evidence-bound-redgreen-regression-disposition). Extend existing automatic regression policy, regression_ledger.py and proven-fix revert verifier. Bind confirmed defect IDs to baseline/corrected revisions, intended behavior, exact test identity, expected failure reason, actual nonzero execution/outcomes and resolvable artifact digest or structural prevention proof. Correct list/dict payload handling and validate malformed/missing evidence; distinguish not run, uncheckable and unguarded from verified. Reuse bounded targeted isolated verification and existing new-unguarded/uncheckable ratchets; audit enforcement invocation and coverage before claiming universality. Require documented nonautomatable exceptions with owner/rationale/revisit condition. Test bogus artifact, unrelated compile failure, baseline fail/fix pass, legitimate alternatives and workspace safety. |
 
 #### Release readiness (5)
