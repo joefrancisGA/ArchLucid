@@ -85,7 +85,7 @@ internal static partial class ComparisonReplayPayloadComplexity
 
     private static double? TryReadNullableDouble(JsonElement delta, string propertyName)
     {
-        if (!TryGetPropertyIgnoreCase(delta, propertyName, out JsonElement prop) || prop.ValueKind == JsonValueKind.Null)
+        if (!TryGetPropertyIgnoreCase(delta, propertyName, out JsonElement prop) || prop.ValueKind != JsonValueKind.Number)
             return null;
 
         if (prop.TryGetDouble(out double value))

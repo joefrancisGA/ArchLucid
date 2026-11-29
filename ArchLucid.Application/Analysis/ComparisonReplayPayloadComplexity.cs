@@ -23,11 +23,14 @@ internal static partial class ComparisonReplayPayloadComplexity
             using JsonDocument doc = JsonDocument.Parse(payloadJson);
             JsonElement root = doc.RootElement;
 
+            if (root.ValueKind != JsonValueKind.Object)
+                return ScoreUnstructured(factors);
+
             int bump = 0;
 
-            if (root.ValueKind == JsonValueKind.Object && LooksLikeEndToEndReport(root))
+            if (LooksLikeEndToEndReport(root))
                 bump += ScoreEndToEndReportShape(root, factors);
-            else if (root.ValueKind == JsonValueKind.Object && LooksLikeExportRecordDiff(root))
+            else if (LooksLikeExportRecordDiff(root))
                 bump += ScoreExportRecordDiffShape(root, factors);
 
             if (ShouldScoreLegacyManifestDelta(root))
@@ -74,9 +77,14 @@ internal static partial class ComparisonReplayPayloadComplexity
         }
         catch (JsonException)
         {
-            factors.Add("Payload JSON is not structured — replay cost may vary at execution time.");
-            return 1;
+            return ScoreUnstructured(factors);
         }
+    }
+
+    private static int ScoreUnstructured(ICollection<string> factors)
+    {
+        factors.Add("Payload JSON is not structured — replay cost may vary at execution time.");
+        return 1;
     }
 
     private static bool LooksLikeEndToEndReport(JsonElement root) =>
@@ -249,6 +257,9 @@ internal static partial class ComparisonReplayPayloadComplexity
 
         foreach (JsonElement item in arr.EnumerateArray())
         {
+            if (item.ValueKind != JsonValueKind.Number)
+                continue;
+
             if (item.TryGetInt64(out long v))
 
                 sum += v;
