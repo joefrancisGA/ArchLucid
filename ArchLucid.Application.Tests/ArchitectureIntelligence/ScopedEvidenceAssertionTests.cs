@@ -4,7 +4,7 @@ using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.InfraEvidence.AnalyticalCapabilities;
 using ArchLucid.Core.Scoping;
 
-using static ArchLucid.Application.ArchitectureIntelligence.ScopedEvidenceAssertions;
+using static ArchLucid.Core.InfraEvidence.AnalyticalCapabilities.ScopedEvidenceAssertions;
 using static ArchLucid.Core.InfraEvidence.AnalyticalCapabilities.EvidenceAuthority;
 
 namespace ArchLucid.Application.Tests.ArchitectureIntelligence;

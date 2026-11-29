@@ -1,7 +1,6 @@
 using ArchLucid.Core.InfraEvidence;
-using ArchLucid.Core.InfraEvidence.AnalyticalCapabilities;
 
-namespace ArchLucid.Application.ArchitectureIntelligence;
+namespace ArchLucid.Core.InfraEvidence.AnalyticalCapabilities;
 
 /// <summary>Typed assertions supplied by an authorized, deterministic evidence adapter.</summary>
 public static class ScopedEvidenceAssertions

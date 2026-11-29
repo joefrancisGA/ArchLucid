@@ -1,4 +1,3 @@
-using ArchLucid.Application.ArchitectureIntelligence;
 using ArchLucid.Application.InfraEvidence.EvidenceReconciliation;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Core.InfraEvidence;
@@ -266,7 +265,7 @@ public sealed class ScopedEvidenceReconciliationTests
             Query = new(1, binding, resource, claim, Now,
                 new(release, claim.Provider, claim.ResourceType, "configuration", schema, deployment.ModuleBuildId),
                 new(binding, resource, new(new Dictionary<string, bool>(), new Dictionary<string, bool> { ["captured"] = true })));
-            Service = new(new EvidenceValidationPipeline(), sourcePolicy, clock);
+            Service = new(sourcePolicy, clock);
         }
 
         public VerifiedChange Change() => new(Query.AuthorizedBinding, Query.CloudResourceId, claim, "v1", "v2",
