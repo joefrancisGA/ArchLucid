@@ -21,6 +21,7 @@ using ArchLucid.Application.InfraEvidence.RemediationPatterns;
 using ArchLucid.Application.InfraEvidence.RemediationPrioritization;
 using ArchLucid.Application.InfraEvidence.RemediationWaves;
 using ArchLucid.Application.InfraEvidence.SecurityCrosswalk;
+using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Core.Diagrams;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Persistence.InfraEvidence;
@@ -49,6 +50,7 @@ public static class InfraEvidenceCompositionModule
         services.AddScoped<IAzureInventorySnapshotDeleteService, AzureInventorySnapshotDeleteService>();
         services.AddSingleton<SecureNowProjectionReuseObserver>();
         services.AddScoped<IAzureInventorySnapshotGraphResolver, AzureInventorySnapshotGraphResolver>();
+        services.AddScoped<OperationalDependencyGraphQuery>();
         services.AddSingleton(new MermaidDiagramReadabilityThresholds());
         services.AddSingleton<IDiagramPeelCatalogProvider, RepositoryDiagramPeelCatalogProvider>();
         services.AddScoped<DiagramPeelCatalogBootstrapper>();
