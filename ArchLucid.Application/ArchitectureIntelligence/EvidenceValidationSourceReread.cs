@@ -15,7 +15,7 @@ public static class EvidenceValidationSourceReread
         ArgumentNullException.ThrowIfNull(citedQuotes);
         ArgumentNullException.ThrowIfNull(sourceStore);
 
-        if (!RequiresSourceReread(finding.Severity))
+        if (!ArchitectureRecommendationSeverityLabel.IsCriticalOrHigh(finding.Severity))
         {
             return citedQuotes.ToList();
         }
@@ -45,11 +45,5 @@ public static class EvidenceValidationSourceReread
         }
 
         return augmented;
-    }
-
-    private static bool RequiresSourceReread(string severity)
-    {
-        return severity.Equals("Critical", StringComparison.OrdinalIgnoreCase)
-            || severity.Equals("High", StringComparison.OrdinalIgnoreCase);
     }
 }
