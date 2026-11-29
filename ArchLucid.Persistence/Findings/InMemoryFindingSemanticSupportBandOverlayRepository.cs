@@ -1,6 +1,7 @@
 using ArchLucid.Core.Persistence;
 using ArchLucid.Core.Persistence.ApplicationPorts.Findings;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 
 namespace ArchLucid.Persistence.Findings;
 
@@ -9,12 +10,20 @@ public sealed class InMemoryFindingSemanticSupportBandOverlayRepository : IFindi
     private readonly object _gate = new();
     private readonly Dictionary<OverlayKey, FindingSemanticSupportBandOverlayRecord> _overlays = new();
 
+    private static void RejectSqlUnitOfWork(IArchLucidUnitOfWork? unitOfWork)
+    {
+        if (unitOfWork?.SupportsExternalTransaction == true)
+            throw new NotSupportedException("In-memory finding overlays cannot enlist in a SQL transaction.");
+    }
+
     public Task UpsertAsync(
         Guid findingsSnapshotId,
         ScopeContext scope,
         FindingSemanticSupportBandOverlayRecord overlay,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IArchLucidUnitOfWork? unitOfWork = null)
     {
+        RejectSqlUnitOfWork(unitOfWork);
         ArgumentNullException.ThrowIfNull(scope);
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(overlay);
@@ -79,8 +88,10 @@ public sealed class InMemoryFindingSemanticSupportBandOverlayRepository : IFindi
     public Task FreezeSnapshotAsync(
         Guid findingsSnapshotId,
         ScopeContext scope,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IArchLucidUnitOfWork? unitOfWork = null)
     {
+        RejectSqlUnitOfWork(unitOfWork);
         ArgumentNullException.ThrowIfNull(scope);
         cancellationToken.ThrowIfCancellationRequested();
 

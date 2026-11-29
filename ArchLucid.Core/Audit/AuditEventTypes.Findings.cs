@@ -13,6 +13,8 @@ public static partial class AuditEventTypes
     public const string KnowledgeModelClarificationAnswersApplied = "KnowledgeModelClarificationAnswersApplied";
 
     /// <summary>Operator resolved a finding merge conflict on a committed run (<c>POST /v1/governance/runs/{runId}/finding-merge-conflicts/{findingId}/resolve</c>).</summary>
+    public const string PreSealFindingConflictAccepted = "PreSealFindingConflictAccepted";
+
     public const string FindingMergeConflictResolved = "FindingMergeConflictResolved";
 
     /// <summary>Findings snapshot generation reached a sealed terminal generation status.</summary>

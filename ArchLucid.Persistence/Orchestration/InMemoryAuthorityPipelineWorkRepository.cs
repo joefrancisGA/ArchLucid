@@ -17,6 +17,21 @@ public sealed class InMemoryAuthorityPipelineWorkRepository : IAuthorityPipeline
         _utcNow = utcNow ?? throw new ArgumentNullException(nameof(utcNow));
     }
 
+    /// <inheritdoc />
+    public Task<string?> ReadUniqueRetainedPayloadAsync(
+        ProjectScopeKey scope, Guid runId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        lock (_sync)
+        {
+            string[] matches = _rows.Where(row => row.RunId == runId && scope.Matches(
+                row.TenantId, row.WorkspaceId, row.ProjectId)).Take(2).Select(row => row.PayloadJson).ToArray();
+            return Task.FromResult<string?>(matches.Length == 1 ? matches[0] : null);
+        }
+    }
+
     private sealed class Stored
     {
         public required Guid OutboxId { get; init; }

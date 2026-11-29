@@ -1,6 +1,7 @@
 using System.Data;
 
 using ArchLucid.Core.Persistence.ApplicationPorts.Coordination;
+using ArchLucid.Core.Scoping;
 
 namespace ArchLucid.Persistence.Orchestration;
 
@@ -28,6 +29,12 @@ public interface IAuthorityPipelineWorkRepository : IRecoverableOutboxRepository
         IDbConnection connection,
         IDbTransaction transaction,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns the original retained payload only when the scoped run has exactly one work row.
+    /// Includes dead-lettered rows. Does not claim, alter, or requeue work.
+    /// </summary>
+    Task<string?> ReadUniqueRetainedPayloadAsync(ProjectScopeKey scope, Guid runId, CancellationToken cancellationToken);
 
     /// <summary>Rows awaiting completion (excluding dead-letter rows).</summary>
     Task<long> CountPendingAsync(CancellationToken cancellationToken = default);

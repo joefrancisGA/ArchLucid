@@ -232,6 +232,26 @@ public sealed class DapperAuthorityPipelineWorkRepository(ISqlConnectionFactory 
                          """,
             cancellationToken);
 
+    /// <inheritdoc />
+    public async Task<string?> ReadUniqueRetainedPayloadAsync(
+        ProjectScopeKey scope, Guid runId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+
+        const string sql = """
+            SELECT TOP (2) o.PayloadJson
+            FROM dbo.AuthorityPipelineWorkOutbox o
+            WHERE o.TenantId = @TenantId AND o.WorkspaceId = @WorkspaceId
+                AND o.ProjectId = @ProjectId AND o.RunId = @RunId;
+            """;
+
+        await using SqlConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        List<string> rows = (await connection.QueryAsync<string>(new CommandDefinition(
+            sql, new { scope.TenantId, scope.WorkspaceId, scope.ProjectId, RunId = runId },
+            cancellationToken: cancellationToken))).AsList();
+        return rows.Count == 1 ? rows[0] : null;
+    }
+
     private static object GetActiveDrainParameters()
     {
         ScopeContext? activeDrain = AmbientScopeContext.CurrentOverride;
