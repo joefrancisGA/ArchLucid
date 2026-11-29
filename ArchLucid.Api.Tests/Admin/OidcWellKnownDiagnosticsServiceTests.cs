@@ -17,6 +17,31 @@ namespace ArchLucid.Api.Tests.Admin;
 [Trait("Suite", "Core")]
 public sealed class OidcWellKnownDiagnosticsServiceTests
 {
+    [Theory]
+    [InlineData("[]")]
+    [InlineData("""{"issuer":"https://idp.example/","jwks_uri":false}""")]
+    public async Task BuildAsync_JwtBearer_invalid_metadata_shape_returns_diagnostic(string metadata)
+    {
+        Mock<IOptionsMonitor<ArchLucidAuthOptions>> monitor = new();
+        monitor.Setup(m => m.CurrentValue).Returns(new ArchLucidAuthOptions
+        {
+            Mode = "JwtBearer",
+            Authority = "https://idp.example/",
+            Audience = "api",
+        });
+        using HttpClient http = new(new CannedResponseHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(metadata, Encoding.UTF8, "application/json"),
+        }));
+
+        AdminOidcDiagnosticsResponse result =
+            await new OidcWellKnownDiagnosticsService(http, monitor.Object).BuildAsync(CancellationToken.None);
+
+        result.DiscoveryAttempted.Should().BeTrue();
+        result.DiscoverySucceeded.Should().BeFalse();
+        result.DiscoveryError.Should().Contain("OpenID configuration");
+    }
+
     [Fact]
     public async Task BuildAsync_ApiKeyMode_skips_discovery_with_summary()
     {

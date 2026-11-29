@@ -13,6 +13,48 @@ namespace ArchLucid.Api.Tests.Admin;
 [Trait("Suite", "Core")]
 public sealed class IdentityProviderDiscoveryServiceTests
 {
+    [Theory]
+    [InlineData("[]")]
+    [InlineData("""{"issuer":12}""")]
+    public async Task DiscoverAsync_oidc_invalid_metadata_shape_returns_diagnostic(string metadata)
+    {
+        using HttpClient http = new(new CannedResponseHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(metadata, Encoding.UTF8, "application/json"),
+        }));
+
+        IdentityProviderDiscoverResponse result = await new IdentityProviderDiscoveryService(http).DiscoverAsync(
+            new IdentityProviderDiscoverRequest { Protocol = "oidc", MetadataUrl = "https://idp.example/" },
+            CancellationToken.None);
+
+        result.DiscoverySucceeded.Should().BeFalse();
+        result.DiagnosticSummary.Should().Contain("OpenID configuration");
+    }
+
+    [Theory]
+    [InlineData("[]")]
+    [InlineData("""{"keys":[null]}""")]
+    [InlineData("""{"keys":[{"x5c":[1]}]}""")]
+    public async Task DiscoverAsync_oidc_keeps_success_when_jwks_has_invalid_shape(string keys)
+    {
+        using HttpClient http = new(new CannedResponseHandler(request => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(
+                request.RequestUri!.AbsolutePath == "/jwks"
+                    ? keys
+                    : """{"issuer":"https://idp.example/","jwks_uri":"https://idp.example/jwks"}""",
+                Encoding.UTF8,
+                "application/json"),
+        }));
+
+        IdentityProviderDiscoverResponse result = await new IdentityProviderDiscoveryService(http).DiscoverAsync(
+            new IdentityProviderDiscoverRequest { Protocol = "oidc", MetadataUrl = "https://idp.example/" },
+            CancellationToken.None);
+
+        result.DiscoverySucceeded.Should().BeTrue();
+        result.SigningCertificateThumbprints.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task DiscoverAsync_oidc_success_parses_issuer_and_jwks_uri()
     {

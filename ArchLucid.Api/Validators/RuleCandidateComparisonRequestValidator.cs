@@ -1,5 +1,3 @@
-using ArchLucid.Decisioning.Alerts.Simulation;
-
 using FluentValidation;
 
 namespace ArchLucid.Api.Validators;
@@ -15,12 +13,12 @@ public sealed class RuleCandidateComparisonRequestValidator : AbstractValidator<
     {
         RuleFor(x => x.RuleKind)
             .NotEmpty()
-            .Must(k => k.Equals("Simple", StringComparison.OrdinalIgnoreCase) ||
-                       k.Equals("Composite", StringComparison.OrdinalIgnoreCase))
+            .Must(k => string.Equals(k, RuleKindConstants.Simple, StringComparison.OrdinalIgnoreCase) ||
+                       string.Equals(k, RuleKindConstants.Composite, StringComparison.OrdinalIgnoreCase))
             .WithMessage("RuleKind must be 'Simple' or 'Composite'.");
 
         When(
-            x => x.RuleKind.Equals("Simple", StringComparison.OrdinalIgnoreCase),
+            x => string.Equals(x.RuleKind, RuleKindConstants.Simple, StringComparison.OrdinalIgnoreCase),
             () =>
             {
                 RuleFor(x => x.CandidateASimpleRule).NotNull()
@@ -30,7 +28,7 @@ public sealed class RuleCandidateComparisonRequestValidator : AbstractValidator<
             });
 
         When(
-            x => x.RuleKind.Equals("Composite", StringComparison.OrdinalIgnoreCase),
+            x => string.Equals(x.RuleKind, RuleKindConstants.Composite, StringComparison.OrdinalIgnoreCase),
             () =>
             {
                 RuleFor(x => x.CandidateACompositeRule).NotNull()
