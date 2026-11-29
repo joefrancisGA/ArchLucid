@@ -24,6 +24,64 @@ public sealed class ArchitectureKnowledgeModelAccessTests
   };
 
   [Fact]
+  public async Task GetForLoadedRunAsync_verifies_pinned_model_without_rereading_the_run_header()
+  {
+    ArchitectureKnowledgeModel model = new()
+    {
+      ModelId = "pinned-model",
+      TenantId = TestScope.TenantId.ToString("D"),
+    };
+    RunRecord run = new()
+    {
+      RunId = Guid.NewGuid(),
+      TenantId = TestScope.TenantId,
+      WorkspaceId = TestScope.WorkspaceId,
+      ScopeProjectId = TestScope.ProjectId,
+      KnowledgeModelId = model.ModelId,
+      PinnedKnowledgeModelContentHashSha256 = KnowledgeModelContentFingerprint.TryComputeContentHashSha256(model),
+    };
+    Mock<IArchitectureIntelligencePersistence> persistence = new(MockBehavior.Strict);
+    persistence.Setup(p => p.GetModelAsync(model.TenantId, model.ModelId, CancellationToken.None)).ReturnsAsync(model);
+    Mock<IRunRepository> runs = new(MockBehavior.Strict);
+    ArchitectureKnowledgeModelAccess access = new(persistence.Object, runs.Object);
+
+    ArchitectureKnowledgeModel? result = await access.GetForLoadedRunAsync(TestScope, run);
+
+    result.Should().BeEquivalentTo(model).And.NotBeSameAs(model);
+    runs.VerifyNoOtherCalls();
+  }
+
+  [Theory]
+  [InlineData("tenant")]
+  [InlineData("workspace")]
+  [InlineData("project")]
+  [InlineData("archived")]
+  [InlineData("empty-tenant")]
+  public async Task GetForLoadedRunAsync_rejects_out_of_scope_or_archived_headers_before_reading(string invalid)
+  {
+    ScopeContext scope = invalid == "empty-tenant"
+      ? new() { WorkspaceId = TestScope.WorkspaceId, ProjectId = TestScope.ProjectId }
+      : TestScope;
+    RunRecord run = new()
+    {
+      RunId = Guid.NewGuid(),
+      TenantId = invalid == "tenant" ? Guid.NewGuid() : scope.TenantId,
+      WorkspaceId = invalid == "workspace" ? Guid.NewGuid() : TestScope.WorkspaceId,
+      ScopeProjectId = invalid == "project" ? Guid.NewGuid() : TestScope.ProjectId,
+      ArchivedUtc = invalid == "archived" ? DateTime.UnixEpoch : null,
+    };
+    Mock<IArchitectureIntelligencePersistence> persistence = new(MockBehavior.Strict);
+    Mock<IRunRepository> runs = new(MockBehavior.Strict);
+    ArchitectureKnowledgeModelAccess access = new(persistence.Object, runs.Object);
+
+    Func<Task> read = () => access.GetForLoadedRunAsync(scope, run);
+
+    await read.Should().ThrowAsync<ArgumentException>().WithParameterName("run");
+    persistence.VerifyNoOtherCalls();
+    runs.VerifyNoOtherCalls();
+  }
+
+  [Fact]
   public async Task GetForRunAsync_prefers_pinned_KnowledgeModelId_over_run_row_and_CurrentModelId()
   {
     Guid runId = Guid.Parse("44444444-4444-4444-4444-444444444444");

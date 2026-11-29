@@ -132,7 +132,7 @@ public sealed class AuthorityPipelineFindingsStage(
         if (_authorityFindingsContributor is not null)
         {
             IReadOnlyList<Finding> contributedFindings = await _authorityFindingsContributor
-                .ContributeAsync(scope, run.RunId.ToString("D"), cancellationToken)
+                .ContributeAsync(scope, run, cancellationToken)
                 .ConfigureAwait(false);
 
             FindingsSnapshotAuthorityMerger.MergeAdditionalFindings(
@@ -148,7 +148,10 @@ public sealed class AuthorityPipelineFindingsStage(
                 scope,
                 canonicalRunId,
                 useRollupProjection: false,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken,
+                // The scope join reads the current Runs row, already written by this pipeline transaction.
+                context.UnitOfWork.SupportsExternalTransaction ? context.UnitOfWork.Connection : null,
+                context.UnitOfWork.SupportsExternalTransaction ? context.UnitOfWork.Transaction : null).ConfigureAwait(false);
 
         FindingsSnapshotWithheldMerger.MergeAgentWithheld(
             findingsSnapshot,
@@ -325,7 +328,7 @@ public sealed class AuthorityPipelineFindingsStage(
         if (_knowledgeModelAccess is not null)
         {
             knowledgeModel = await _knowledgeModelAccess
-                .GetForRunAsync(context.Scope, context.Run.RunId, cancellationToken)
+                .GetForLoadedRunAsync(context.Scope, context.Run, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -340,9 +343,9 @@ public sealed class AuthorityPipelineFindingsStage(
         }
 
         return await _findingAnalysisContextBuilder
-            .BuildAsync(
+            .BuildForLoadedRunAsync(
                 context.Scope,
-                context.Run.RunId,
+                context.Run,
                 context.ContextSnapshot,
                 knowledgeModel,
                 request,

@@ -1,3 +1,5 @@
+using ArchLucid.Contracts.Architecture;
+
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Persistence.DecisionTraces;
 using ArchLucid.Contracts.Persistence.Graph;
@@ -18,5 +20,14 @@ public interface IDecisionEngine
         Guid contextSnapshotId,
         GraphSnapshot graphSnapshot,
         FindingsSnapshot findingsSnapshot,
+        CancellationToken ct);
+
+    /// <summary>Decides using the already resolved scoped intake trail, including a known absence.</summary>
+    Task<(ManifestDocument Manifest, DecisionTraceDto Trace)> DecideWithIntakeTrailAsync(
+        Guid runId,
+        Guid contextSnapshotId,
+        GraphSnapshot graphSnapshot,
+        FindingsSnapshot findingsSnapshot,
+        TransparencyTrail? intakeTrail,
         CancellationToken ct);
 }

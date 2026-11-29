@@ -1,11 +1,14 @@
 using System.Collections.Concurrent;
 using System.Reflection;
+using System.Text.Json;
 
 using ArchLucid.Api.Controllers.Authority;
 using ArchLucid.Api.Controllers.OperationalSecurity;
 using ArchLucid.Api.Models;
 using ArchLucid.Api.Models.Coverage;
 using ArchLucid.Api.Validation;
+using ArchLucid.Contracts.ArchitectureIntelligence;
+using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Requests;
 using ArchLucid.Core.Configuration.Summary;
 
@@ -42,6 +45,22 @@ public sealed class ApiRequestNullCollectionElementsGuardTests
         };
 
         ApiRequestNullCollectionElementsGuard.ContainsNullCollectionElement(request).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("""{"sourceTexts":[null,{"content":"diagram"}],"sourceTextsContainedNullElements":false}""", true)]
+    [InlineData("""{"sourceTexts":[null]}""", true)]
+    [InlineData("""{"sourceTexts":[{"content":"diagram"}],"sourceTextsContainedNullElements":true}""", false)]
+    [InlineData("""{"sourceTexts":null}""", false)]
+    [InlineData("{}", false)]
+    public void ContainsNullCollectionElement_checks_closed_loop_source_entries_before_normalization(
+        string json, bool expected)
+    {
+        ClosedLoopReasoningRequest request =
+            JsonSerializer.Deserialize<ClosedLoopReasoningRequest>(json, ContractJson.CamelCaseCompact)!;
+
+        request.SourceTexts.Should().NotContainNulls();
+        ApiRequestNullCollectionElementsGuard.ContainsNullCollectionElement(request).Should().Be(expected);
     }
 
     [Fact]

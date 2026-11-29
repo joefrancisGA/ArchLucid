@@ -55,7 +55,7 @@ public sealed class DraftRequestCreateStageDisplayNameTests
     }
 
     [Fact]
-    public async Task CreateAsync_names_identity_from_intent_when_system_name_is_absent()
+    public async Task CreateAsync_keeps_intent_separate_from_the_untitled_identity()
     {
         InMemoryDraftRequestRepository draftRepository = new();
         InMemoryRunRepository runRepository = new();
@@ -75,9 +75,10 @@ public sealed class DraftRequestCreateStageDisplayNameTests
             CancellationToken.None);
 
         created.Document.SystemName.Should().BeNull();
+        created.Document.FreeTextIntent.Should().Be(intent);
 
         ArchitectureIdentityRecord? identity = await identityRepository.GetByIdAsync(Scope, created.ArchitectureId!.Value);
         identity.Should().NotBeNull();
-        identity!.DisplayName.Should().Be(intent);
+        identity!.DisplayName.Should().Be(ArchitectureIdentityDisplayNameDefaults.UntitledArchitecture);
     }
 }

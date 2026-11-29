@@ -112,6 +112,7 @@ public sealed class ArchitectureFindingJsonConverterTests
         ArchitectureFinding finding = new()
         {
             Severity = FindingSeverity.Error,
+            SourceAgent = AgentType.Compliance,
             Category = "Security",
             Message = "Public ingress on api-gateway without WAF.",
             EvidenceRefs = ["doc:architecture.md#L42"],

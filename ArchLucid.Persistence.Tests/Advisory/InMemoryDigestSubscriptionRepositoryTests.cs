@@ -143,27 +143,28 @@ public sealed class InMemoryDigestSubscriptionRepositoryTests
     }
 
     [SkippableFact]
-    public async Task CreateAsync_trims_oldest_when_exceeding_500()
+    public async Task CreateAsync_trims_oldest_at_500_and_scoped_list_returns_newest_200()
     {
         InMemoryDigestSubscriptionRepository repo = new();
         Guid firstId = Guid.Parse("82000000-0000-0000-0000-000000000001");
         await repo.CreateAsync(Build(firstId, "first", true, BaseUtc), CancellationToken.None);
 
-        Task[] tail = Enumerable
-            .Range(2, 500)
-            .Select(i => repo.CreateAsync(
-                Build(Guid.Parse($"82000000-0000-0000-0000-{i:000000000000}"), $"d{i}", true, BaseUtc.AddMinutes(i)),
-                CancellationToken.None))
+        Guid[] remainingIds = Enumerable.Range(2, 500)
+            .Select(i => Guid.Parse($"82000000-0000-0000-0000-{i:000000000000}"))
             .ToArray();
-
-        await Task.WhenAll(tail);
+        await Task.WhenAll(remainingIds.Select((id, index) => repo.CreateAsync(
+            Build(id, $"d{index + 2}", true, BaseUtc.AddMinutes(index + 2)), CancellationToken.None)));
 
         DigestSubscription? gone = await repo.GetByIdAsync(TestScope, firstId, CancellationToken.None);
         gone.Should().BeNull();
+        DigestSubscription?[] retained = await Task.WhenAll(
+            remainingIds.Select(id => repo.GetByIdAsync(TestScope, id, CancellationToken.None)));
+        retained.Should().NotContainNulls();
 
         IReadOnlyList<DigestSubscription> scope =
             await repo.ListByScopeAsync(TenantId, WorkspaceId, ProjectId, CancellationToken.None);
-        scope.Should().HaveCount(500);
+        scope.Select(subscription => subscription.SubscriptionId)
+            .Should().Equal(remainingIds.Reverse().Take(200));
     }
 
     [SkippableFact]

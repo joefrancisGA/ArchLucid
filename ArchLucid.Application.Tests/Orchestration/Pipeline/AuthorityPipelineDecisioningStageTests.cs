@@ -218,6 +218,7 @@ public sealed class AuthorityPipelineDecisioningStageTests
             Mock.Of<ArchLucid.Application.ArchitectureIntelligence.IClosedLoopStrengtheningScoreSyncService>(),
             Mock.Of<IManifestHashService>(),
             apPipeline.Object,
-            logger ?? NullLogger<AuthorityPipelineDecisioningStage>.Instance);
+            logger ?? NullLogger<AuthorityPipelineDecisioningStage>.Instance,
+            ArchLucid.Decisioning.Feasibility.NullDecisionIntakeTrailProvider.Instance);
     }
 }
