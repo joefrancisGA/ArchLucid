@@ -99,21 +99,21 @@ public sealed class ExecDigestEmailDispatcher(
             RehearsalBodyDisclaimer = composition.RehearsalBodyDisclaimer,
         };
         string idempotencyKey = $"exec-digest:{tenantId:N}:{normalizedIsoWeekKey}";
-        string html = await _templateRenderer.RenderHtmlAsync(TemplateId, model, cancellationToken);
-        string text = await _templateRenderer.RenderTextAsync(TemplateId, model, cancellationToken);
         string subjectPrefix = string.IsNullOrWhiteSpace(composition.RehearsalSubjectPrefix)
             ? string.Empty
             : EmailHeaderFragmentSanitizer.Sanitize(composition.RehearsalSubjectPrefix);
         string subject = $"{subjectPrefix}{productName} weekly digest — {displayWeekLabel}";
 
-        return await MultiRecipientEmailDispatch.TrySendToMailboxesAsync(
+        return await MultiRecipientEmailDispatch.TrySendTemplatedToMailboxesAsync(
             tenantId,
             idempotencyKey,
             TemplateId,
             normalizedMailboxes,
             _sentEmailLedger,
             _emailProvider,
-            mailbox => new EmailMessage
+            _templateRenderer,
+            model,
+            (mailbox, html, text) => new EmailMessage
             {
                 To = mailbox,
                 Subject = subject,
