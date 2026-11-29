@@ -41,11 +41,11 @@ public static class AuthorityCommitTraceabilityRules
                 continue;
             }
 
-            string n = rat.RuleAudit.DecisionTraceId.ToString("N");
-            if (string.IsNullOrWhiteSpace(n))
+            Guid traceId = rat.RuleAudit.DecisionTraceId;
+            if (traceId == Guid.Empty)
                 gaps.Add("A rule-audit decision trace has an empty DecisionTraceId.");
             else
-                ruleAuditN.Add(n);
+                ruleAuditN.Add(traceId.ToString("N"));
         }
 
         HashSet<string> onTrace = new(ruleAuditN, StringComparer.OrdinalIgnoreCase);
