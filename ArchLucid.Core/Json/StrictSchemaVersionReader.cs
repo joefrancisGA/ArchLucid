@@ -93,16 +93,25 @@ public static class StrictSchemaVersionReader
             return true;
         }
 
-        if (jsonValue.TryGetValue<double>(out double numeric)
-            && double.IsFinite(numeric)
-            && numeric >= 0
-            && numeric <= int.MaxValue
-            && numeric == Math.Floor(numeric)
-            && HasIntegralDecimalDigits(jsonValue.ToJsonString()))
+        if (jsonValue.TryGetValue<double>(out double numeric))
         {
-            schemaVersion = (int)numeric;
+            if (double.IsFinite(numeric)
+                && numeric >= 0
+                && numeric <= int.MaxValue
+                && numeric == Math.Floor(numeric)
+                && HasIntegralDecimalDigits(jsonValue.ToJsonString()))
+            {
+                schemaVersion = (int)numeric;
 
-            return true;
+                return true;
+            }
+        }
+        else if ((!jsonValue.TryGetValue<float>(out float single) || float.IsFinite(single))
+                 && jsonValue.GetValueKind() == JsonValueKind.Number)
+        {
+            // A typed JsonValue (e.g. long or decimal) does not widen to double.
+            // Reuse the JSON-number check so exact fractional digits are still considered.
+            return TryReadWholeNumberSchemaVersion(JsonSerializer.SerializeToElement(jsonValue), out schemaVersion);
         }
 
         schemaVersion = default;
