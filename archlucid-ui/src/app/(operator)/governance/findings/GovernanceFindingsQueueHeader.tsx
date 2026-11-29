@@ -51,6 +51,7 @@ import { useSecureNowPartialCaptureReturnPath } from "@/hooks/use-securenow-part
 import { SecureNowPartialCaptureRecoveryParagraph } from "@/components/product-line/SecureNowPartialCaptureRecoveryLinks";
 import { useLatestPartialCaptureSnapshotId } from "@/hooks/use-latest-partial-capture-snapshot-id";
 import { useSecureNowNeedsSecondCapturePathDelta } from "@/hooks/use-securenow-needs-second-capture-path-delta";
+import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 import { GOVERNANCE_FINDINGS_QUEUE_SECOND_CAPTURE_PATH_DELTA_LINE } from "@/lib/governance/governance-findings-queue-second-capture-path-delta-copy";
 import {
