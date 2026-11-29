@@ -40,7 +40,6 @@ import { fetchRemediationInstances } from "@/lib/infra-evidence/infra-evidence-r
 import { SecureNowPinPathButton } from "@/components/product-line/SecureNowPinPathButton";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { SecureNowPathInspectAssignedPacksLine } from "@/components/security/SecureNowPathInspectAssignedPacksLine";
-import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import {
   SECURENOW_PATH_INSPECT_ADVISORY_INSTANCE_LINK,
   SECURENOW_PATH_INSPECT_ARCHITECT_SENTENCE_TITLE,

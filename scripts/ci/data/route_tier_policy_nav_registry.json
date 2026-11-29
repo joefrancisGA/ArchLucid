@@ -1842,6 +1842,16 @@
       "nav_operator_href": null
     },
     {
+      "controller_file": "Internal/CoverageEngineeringController.cs",
+      "class_name": "CoverageEngineeringController",
+      "route_template": "v{version:apiVersion}/internal/engineering/coverage-gaps",
+      "normalized_prefix": "/v1/internal/engineering/coverage-gaps",
+      "commercial_tier": "standard",
+      "class_policy": "AdminAuthority",
+      "exemption": null,
+      "nav_operator_href": null
+    },
+    {
       "controller_file": "Internal/PlatformIdentityRecoveryController.cs",
       "class_name": "PlatformIdentityRecoveryController",
       "route_template": "v{version:apiVersion}/internal/identity/recovery",
