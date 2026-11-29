@@ -34,3 +34,11 @@ The starting SARIF inventory was from the scoped Release build for PR #8415's in
 | **Total** | **110** | **12 addressed in this pass and 98 left for investigation. No exemptions approved.** |
 
 In the fixed projections an absent SQL value can no longer become `Collected`, `ObservedFact`, or `Materialized` through zero initialization. SQL read models preserve absence and reject undefined ordinals. Explicit historical zeros and legal nonzero states are retained. The catalog preflight now covers the additional ten stored fields, including the verification status's historical `TINYINT` shape. It has not been run against any live catalog.
+
+## Lifecycle and identity follow-up
+
+The later PR #8415 CI artifact contained 60 compiler reports, 118 unreviewed `ENUM001` findings, no `ENUM002` findings, and 63 passing focused tests. The aggregate run was not green because the separate pre-corset spacing check failed. The formatting repair is tracked separately from this behavior change.
+
+This slice handles the 19 lifecycle and identity casts from that inventory. Required remediation, operational finding, and tenant routing fields no longer turn missing or undeclared data into a domain state. The optional remediation match provider stays optional. SCIM's documented legacy absence remains `Unknown`; collection failures remain failed; an unreadable Quick Scan override cannot switch to normal operation. Manifest finalization retains its known exception mapping and still returns unrecognized SQL exceptions unchanged. SQL predicates, schema, and persisted enum values are unchanged.
+
+The full solution and live historical SQL are not recertified by this focused pass. Leave the policy on `changed-files` and rebase the remaining inventory on the next full compiler artifact.

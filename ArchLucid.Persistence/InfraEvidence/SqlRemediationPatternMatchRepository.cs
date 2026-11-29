@@ -20,6 +20,7 @@ public sealed class SqlRemediationPatternMatchRepository(ISqlConnectionFactory c
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(scope);
+
         if ((matchResult is not null && matchResult.FindingId != findingId)
             || (conflict is not null && conflict.FindingId != findingId))
             throw new ArgumentException("Replacement records must match the target finding.");
@@ -42,8 +43,10 @@ public sealed class SqlRemediationPatternMatchRepository(ISqlConnectionFactory c
             throw new InvalidOperationException("Scoped remediation match target finding was not found.");
 
         await DeactivateMatchesForFindingInScopeAsync(conn, tx, scope, findingId, cancellationToken);
+
         if (conflict is not null)
             await InsertConflictInScopeAsync(conn, tx, scope, conflict, cancellationToken);
+
         if (matchResult is not null)
             await InsertMatchResultInScopeAsync(conn, tx, scope, matchResult, cancellationToken);
 
@@ -481,7 +484,7 @@ public sealed class SqlRemediationPatternMatchRepository(ISqlConnectionFactory c
         return rows.Select(MapConflict).ToList();
     }
 
-    private static RemediationPatternMatchResultRecord MapMatchResult(MatchResultRow row) =>
+    internal static RemediationPatternMatchResultRecord MapMatchResult(MatchResultRow row) =>
         new()
         {
             MatchResultId = row.MatchResultId,
@@ -491,26 +494,26 @@ public sealed class SqlRemediationPatternMatchRepository(ISqlConnectionFactory c
             VersionId = row.VersionId,
             PatternKey = row.PatternKey,
             PatternVersion = row.PatternVersion,
-            MatchKind = (RemediationPatternMatchKind)row.MatchKind,
-            MatchSource = (RemediationPatternMatchSource)row.MatchSource,
+            MatchKind = SecurityEvidenceSqlEnum.RequireOrdinal<RemediationPatternMatchKind>(row.MatchKind, nameof(row.MatchKind)),
+            MatchSource = SecurityEvidenceSqlEnum.RequireOrdinal<RemediationPatternMatchSource>(row.MatchSource, nameof(row.MatchSource)),
             ExplainText = row.ExplainText,
             IsActive = row.IsActive,
             MatchedUtc = row.MatchedUtc,
         };
 
-    private static RemediationPatternMatchConflictRecord MapConflict(ConflictRow row) =>
+    internal static RemediationPatternMatchConflictRecord MapConflict(ConflictRow row) =>
         new()
         {
             ConflictId = row.ConflictId,
             TenantId = row.TenantId,
             FindingId = row.FindingId,
-            ConflictType = (RemediationPatternMatchConflictType)row.ConflictType,
+            ConflictType = SecurityEvidenceSqlEnum.RequireOrdinal<RemediationPatternMatchConflictType>(row.ConflictType, nameof(row.ConflictType)),
             Description = row.Description,
             CandidatePatternIdsJson = row.CandidatePatternIdsJson,
             CreatedUtc = row.CreatedUtc,
         };
 
-    private sealed class MatchResultRow
+    internal sealed class MatchResultRow
     {
         public Guid MatchResultId
         {
@@ -554,13 +557,13 @@ public sealed class SqlRemediationPatternMatchRepository(ISqlConnectionFactory c
             init;
         } = string.Empty;
 
-        public int MatchKind
+        public int? MatchKind
         {
             get;
             init;
         }
 
-        public int MatchSource
+        public int? MatchSource
         {
             get;
             init;
@@ -585,7 +588,7 @@ public sealed class SqlRemediationPatternMatchRepository(ISqlConnectionFactory c
         }
     }
 
-    private sealed class ConflictRow
+    internal sealed class ConflictRow
     {
         public Guid ConflictId
         {
@@ -605,7 +608,7 @@ public sealed class SqlRemediationPatternMatchRepository(ISqlConnectionFactory c
             init;
         }
 
-        public int ConflictType
+        public int? ConflictType
         {
             get;
             init;

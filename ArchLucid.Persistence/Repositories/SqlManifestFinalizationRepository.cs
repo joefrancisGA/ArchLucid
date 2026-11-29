@@ -6,6 +6,7 @@ using ArchLucid.Core.Runs.Finalization;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
+using ArchLucid.Persistence.InfraEvidence;
 
 using Dapper;
 
@@ -127,10 +128,8 @@ public sealed class SqlManifestFinalizationRepository : IManifestFinalizationSql
         if (ex.Number == CommittedRunHeaderAnchorRegistry.TriggerErrorNumber)
             return new RunEvidenceAnchorImmutableException(runId);
 
-        if (!Enum.IsDefined(typeof(ManifestFinalizationFaultKind), ex.Number))
+        if (!SecurityEvidenceSqlEnum.TryOrdinal(ex.Number, out ManifestFinalizationFaultKind kind))
             return ex;
-
-        ManifestFinalizationFaultKind kind = (ManifestFinalizationFaultKind)ex.Number;
 
         return new ManifestFinalizationFaultException(kind, runId, ex.Message, ex);
     }
