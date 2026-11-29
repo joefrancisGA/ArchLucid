@@ -34,6 +34,7 @@ internal sealed class SecureNowRecoverySession(
     public bool Versioned => versioned;
     public bool UsesGraph => useGraph;
     public bool CompleteForCarryForward { get; private set; } = true;
+    internal bool ReusedPathStage { get; private set; }
     public SecureNowDependencyReceipt? Receipt { get; set; }
 
     public void BindSnapshot(string snapshot, SecureNowDependencyVersions configuration)
@@ -159,6 +160,10 @@ internal sealed class SecureNowRecoverySession(
                 recovered = JsonSerializer.Deserialize<T>(lease.Claim.ResultReference!, AuditJsonSerializationOptions.Instance)!;
             }
             EnsureCoverage(stage, recovered);
+            if (stage is "securenow.privilege" or "securenow.reachability" or "securenow.toxic"
+                or "securenow.capability_flow" or "securenow.shared_control")
+                ReusedPathStage = true;
+
             RecordOutput(stage, inputVersion, lease.Claim.ResultReference!, recovered, lease.Claim.Fence);
             logger.LogInformation("Reused SecureNow analysis checkpoint. SnapshotId={SnapshotId} Stage={Stage}",
                 job.SnapshotId, stage);

@@ -67,6 +67,13 @@ public static class RequiredAuditEventTypes
         AuditEventTypes.DraftIntakeForceOverwriteApplied,
         AuditEventTypes.ArchitectureWorkLeaseAcquired,
         AuditEventTypes.ArchitectureWorkLeaseStolen,
+        AuditEventTypes.HistoricalCampaignAdmitted,
+        AuditEventTypes.HistoricalCampaignItemCompleted,
+        AuditEventTypes.HistoricalCampaignItemEscalated,
+        AuditEventTypes.HistoricalIndependentAssuranceCompleted,
+        AuditEventTypes.HistoricalRecordedReplayCompleted,
+        AuditEventTypes.HistoricalReplayArtifactErased,
+        AuditEventTypes.HistoricalReplayArtifactVerifiedForUse,
     ];
 
     /// <summary>
@@ -107,6 +114,13 @@ public static class RequiredAuditEventTypes
         nameof(AuditEventTypes.DraftIntakeForceOverwriteApplied),
         nameof(AuditEventTypes.ArchitectureWorkLeaseAcquired),
         nameof(AuditEventTypes.ArchitectureWorkLeaseStolen),
+        nameof(AuditEventTypes.HistoricalCampaignAdmitted),
+        nameof(AuditEventTypes.HistoricalCampaignItemCompleted),
+        nameof(AuditEventTypes.HistoricalCampaignItemEscalated),
+        nameof(AuditEventTypes.HistoricalIndependentAssuranceCompleted),
+        nameof(AuditEventTypes.HistoricalRecordedReplayCompleted),
+        nameof(AuditEventTypes.HistoricalReplayArtifactErased),
+        nameof(AuditEventTypes.HistoricalReplayArtifactVerifiedForUse),
     ];
 
     public static bool IsRequired(string? eventType)
