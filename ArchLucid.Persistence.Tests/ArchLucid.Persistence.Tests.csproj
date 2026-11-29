@@ -57,4 +57,15 @@
     <Using Include="ArchLucid.Core.Manifest" />
   </ItemGroup>
 
+  <!-- The .NET SDK does not generate a dev runtime config for this target by default.
+       A leftover file without probing paths aborts the VSTest bundled with pinned Stryker
+       before it can use the testhost copied into the test output. Keep explicitly requested files. -->
+  <Target Name="RemoveStalePersistenceTestDevRuntimeConfig"
+          AfterTargets="Build"
+          Condition="'$(GenerateRuntimeConfigDevFile)' == 'false'
+                     And '$(TargetDir)' != ''
+                     And Exists('$(TargetDir)$(AssemblyName).runtimeconfig.dev.json')">
+    <Delete Files="$(TargetDir)$(AssemblyName).runtimeconfig.dev.json" />
+  </Target>
+
 </Project>
