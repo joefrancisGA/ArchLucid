@@ -124,16 +124,18 @@ public sealed class RunRetrievalGroundingService(
                 return ([], true);
 
             List<RunRetrievalGroundingScoreSummary> scores = [];
+            bool malformed = false;
 
             foreach (JsonElement element in document.RootElement.EnumerateArray())
             {
-                RunRetrievalGroundingScoreSummary? score = TryReadScoreSummary(element);
+                (RunRetrievalGroundingScoreSummary? score, bool entryMalformed) = ReadScoreSummary(element);
+                malformed |= entryMalformed;
 
                 if (score is not null)
                     scores.Add(score);
             }
 
-            return (scores, false);
+            return (scores, malformed);
         }
         catch (JsonException)
         {
@@ -141,33 +143,53 @@ public sealed class RunRetrievalGroundingService(
         }
     }
 
-    private static RunRetrievalGroundingScoreSummary? TryReadScoreSummary(JsonElement element)
+    private static (RunRetrievalGroundingScoreSummary? Score, bool Malformed) ReadScoreSummary(JsonElement element)
     {
-        if (element.ValueKind != JsonValueKind.Object)
-            return null;
-
-        if (!element.TryGetProperty("chunkId", out JsonElement chunkIdElement))
-            return null;
-
-        string? chunkId = chunkIdElement.GetString();
-
-        if (string.IsNullOrWhiteSpace(chunkId))
-            return null;
-
-        double? score = null;
-
-        if (element.TryGetProperty("score", out JsonElement scoreElement)
-            && scoreElement.ValueKind == JsonValueKind.Number
-            && scoreElement.TryGetDouble(out double parsedScore))
+        if (element.ValueKind != JsonValueKind.Object
+            || !element.TryGetProperty("chunkId", out JsonElement chunkIdElement)
+            || chunkIdElement.ValueKind != JsonValueKind.String)
         {
-            score = parsedScore;
+            return (null, true);
         }
 
-        return new RunRetrievalGroundingScoreSummary
+        string? chunkId;
+
+        try
+        {
+            chunkId = chunkIdElement.GetString();
+        }
+        catch (InvalidOperationException)
+        {
+            // JSON string escape decoding can fail even when the element has string kind.
+            return (null, true);
+        }
+
+        if (string.IsNullOrWhiteSpace(chunkId))
+            return (null, true);
+
+        double? score = null;
+        bool malformed = false;
+
+        if (element.TryGetProperty("score", out JsonElement scoreElement)
+            && scoreElement.ValueKind != JsonValueKind.Null)
+        {
+            if (scoreElement.ValueKind == JsonValueKind.Number
+                && scoreElement.TryGetDouble(out double parsedScore)
+                && double.IsFinite(parsedScore))
+            {
+                score = parsedScore;
+            }
+            else
+            {
+                malformed = true;
+            }
+        }
+
+        return (new RunRetrievalGroundingScoreSummary
         {
             ChunkId = chunkId.Trim(),
             Score = score,
-        };
+        }, malformed);
     }
 
     private static bool TryParseRunGuid(string runId, out Guid runGuid)

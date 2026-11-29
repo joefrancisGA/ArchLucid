@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 using ArchLucid.Application.Explanation;
 using ArchLucid.Contracts.Explanation;
 using ArchLucid.Core.Retrieval;
@@ -152,6 +154,65 @@ public sealed class RunRetrievalGroundingServiceTests
         row.ScoreMetadataMalformed.Should().BeTrue();
         row.DocumentIds.Should().BeEmpty();
         row.ScoreSummaries.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("""{"chunkId":42,"score":0.5}""", false)]
+    [InlineData("""{"chunkId":"\uD800","score":0.5}""", false)]
+    [InlineData("""{"chunkId":" ","score":0.5}""", false)]
+    [InlineData("""{"score":0.5}""", false)]
+    [InlineData("""{"chunkId":"partial","score":"unknown"}""", true)]
+    [InlineData("""{"chunkId":"partial","score":1e400}""", true)]
+    [InlineData("null", false)]
+    public async Task BuildAsync_WhenScoreEntryMalformed_DegradesWithoutLosingValidSiblings(
+        string malformedEntry, bool retainsChunkId)
+    {
+        RunRetrievalGroundingResponse result = await BuildWithScoresAsync(
+            $$"""[{"chunkId":"first","score":0.75},{{malformedEntry}},{"chunkId":"last","score":0.25}]""");
+
+        result.HasDegradedMetadata.Should().BeTrue();
+        RunRetrievalGroundingRow row = result.Rows.Should().ContainSingle().Subject;
+        row.ScoreMetadataMalformed.Should().BeTrue();
+        row.DocumentMetadataMalformed.Should().BeFalse();
+        string[] expectedChunkIds = retainsChunkId ? ["first", "partial", "last"] : ["first", "last"];
+        row.ScoreSummaries.Select(static item => item.ChunkId).Should().Equal(expectedChunkIds);
+        row.ScoreSummaries[0].Score.Should().Be(0.75);
+        row.ScoreSummaries[^1].Score.Should().Be(0.25);
+
+        if (retainsChunkId)
+            row.ScoreSummaries[1].Score.Should().BeNull();
+
+        JsonSerializer.Serialize(result).Should().NotBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("""[{"chunkId":"known"}]""")]
+    [InlineData("""[{"chunkId":"known","score":null}]""")]
+    public async Task BuildAsync_WhenScoreIsOptional_DoesNotMarkMetadataMalformed(string scoresJson)
+    {
+        RunRetrievalGroundingResponse result = await BuildWithScoresAsync(scoresJson);
+
+        result.HasDegradedMetadata.Should().BeFalse();
+        RunRetrievalGroundingRow row = result.Rows.Should().ContainSingle().Subject;
+        row.ScoreMetadataMalformed.Should().BeFalse();
+        row.ScoreSummaries.Should().ContainSingle().Which.Score.Should().BeNull();
+    }
+
+    private static async Task<RunRetrievalGroundingResponse> BuildWithScoresAsync(string scoresJson)
+    {
+        Guid runGuid = Guid.Parse("66666666-6666-6666-6666-666666666666");
+        RunRetrievalGroundingService sut = CreateSut(
+            out Mock<IAuthorityQueryService> authority,
+            out _,
+            out Mock<IRetrievalGroundingTraceReader> grounding);
+        authority.Setup(a => a.GetRunDetailAsync(It.IsAny<ScopeContext>(), runGuid, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(MinimalDetail(runGuid));
+        grounding.Setup(g => g.GetByRunIdAsync(
+                It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), runGuid, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new RetrievalGroundingTraceRecord { AgentName = "Compliance", ScoresJson = scoresJson }]);
+
+        RunRetrievalGroundingResponse? result = await sut.BuildAsync(runGuid.ToString("D"));
+        return Assert.IsType<RunRetrievalGroundingResponse>(result);
     }
 
     private static RunRetrievalGroundingService CreateSut(
