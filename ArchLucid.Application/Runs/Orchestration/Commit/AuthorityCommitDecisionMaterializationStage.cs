@@ -8,6 +8,7 @@ using ArchLucid.Contracts.Metadata;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Manifest;
 using ArchLucid.Contracts.Requests;
+using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Decisioning.DecisionTraces;
@@ -116,6 +117,9 @@ public sealed class AuthorityCommitDecisionMaterializationStage(
 
         if (findings is null)
             throw new InvalidOperationException($"Findings snapshot '{findingsId:D}' for run '{runId}' was not found.");
+
+        if (AuthorityAnalysisCoverage.HasUnresolvedEvidenceConflict(findings))
+            throw new ConflictException(AuthorityAnalysisCoverage.EvidenceConflictMessage);
 
         IReadOnlyList<PolicyPackAssignment> scopePolicyPackAssignments = await scopePolicyPackAssignmentsTask;
 

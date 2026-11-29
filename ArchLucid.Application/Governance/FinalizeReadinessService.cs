@@ -13,6 +13,7 @@ using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Contracts.Metadata;
 using ArchLucid.Contracts.Requests;
+using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Persistence.ApplicationPorts.Runs;
 using ArchLucid.Core.Persistence.Ports;
@@ -542,6 +543,16 @@ public sealed class FinalizeReadinessService(
                 Code = "unsupported_semantic_support",
                 Layer = FinalizeReadinessLayers.Integrity,
                 Message = reason,
+            });
+        }
+
+        if (AuthorityAnalysisCoverage.HasUnresolvedEvidenceConflict(findings))
+        {
+            blocks.Add(new FinalizeReadinessBlock
+            {
+                Code = AuthorityAnalysisCoverage.EvidenceConflictReasonCode,
+                Layer = FinalizeReadinessLayers.Integrity,
+                Message = AuthorityAnalysisCoverage.EvidenceConflictMessage,
             });
         }
 

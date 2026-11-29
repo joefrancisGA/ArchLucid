@@ -1,4 +1,5 @@
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Findings;
 
 namespace ArchLucid.Decisioning.Findings;
@@ -32,7 +33,8 @@ public static partial class DecisionGradeFindingProvenanceValidator
 
         // Merge-conflict rows are triage metadata, not stored architecture findings, so Kind A
         // node+rule provenance does not apply (RelatedNodeIds stays empty by design).
-        if (string.Equals(finding.FindingType, FindingMergeConflictPresenter.FindingType, StringComparison.Ordinal))
+
+        if (AuthorityAnalysisCoverage.IsMergeConflictTriageRow(finding))
             return null;
 
         if (InsightDensityFindingSourceClassifier.IsAgentArchitectureFinding(finding.FindingType))
