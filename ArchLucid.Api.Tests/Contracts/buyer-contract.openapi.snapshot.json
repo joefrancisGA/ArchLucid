@@ -11027,6 +11027,217 @@
         },
         "type": "object"
       },
+      "CoverageEngineeringCase": {
+        "properties": {
+          "caseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "dimension": {
+            "type": "string"
+          },
+          "fixtureDigest": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "gapRevision": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "lastObservedUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "ownerId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "product": {
+            "type": "string"
+          },
+          "proofAssessmentId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "proofDimension": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "resourceType": {
+            "type": "string"
+          },
+          "reviewCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reviewerId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "severity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "subjectKey": {
+            "type": "string"
+          },
+          "updatedUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "verifiedAssessmentId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "verifiedDimension": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "verifiedEvidenceArtifactId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "verifiedObservedUtc": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "verifiedRevision": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "CoverageEngineeringImpact": {
+        "properties": {
+          "assessmentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "evidenceArtifactId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "observedUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "revalidatedByAssessmentId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "assessmentId",
+          "evidenceArtifactId",
+          "observedUtc",
+          "revalidatedByAssessmentId"
+        ],
+        "type": "object"
+      },
+      "CoverageEngineeringMetrics": {
+        "properties": {
+          "openCases": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pendingImpacts": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "revalidatedImpacts": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "verifiedGains": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "openCases",
+          "pendingImpacts",
+          "revalidatedImpacts",
+          "verifiedGains"
+        ],
+        "type": "object"
+      },
+      "CoverageEngineeringReview": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "fixtureDigest": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ownerId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "proofAssessmentId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rationale": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "fixtureDigest",
+          "ownerId",
+          "proofAssessmentId",
+          "rationale"
+        ],
+        "type": "object"
+      },
       "CoveragePreviewAssignmentResponse": {
         "properties": {
           "coverageType": {
@@ -31628,12 +31839,12 @@
           }
         },
         "required": [
-          "schema",
-          "state",
-          "evidenceArtifactId",
           "counts",
+          "evidenceArtifactId",
           "omittedRows",
-          "rows"
+          "rows",
+          "schema",
+          "state"
         ],
         "type": "object"
       },
@@ -31682,15 +31893,15 @@
           }
         },
         "required": [
+          "dimension",
+          "engine",
+          "engineRevision",
+          "findingCount",
+          "reason",
           "resourceId",
           "resourceName",
           "resourceType",
-          "dimension",
-          "state",
-          "reason",
-          "findingCount",
-          "engine",
-          "engineRevision"
+          "state"
         ],
         "type": "object"
       },
@@ -52268,6 +52479,9 @@
     },
     {
       "name": "CorePilotTeamChecklist"
+    },
+    {
+      "name": "CoverageEngineering"
     },
     {
       "name": "CustomRolesAdmin"
