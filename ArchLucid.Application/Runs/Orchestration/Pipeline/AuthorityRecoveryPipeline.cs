@@ -144,7 +144,8 @@ public sealed class AuthorityRecoveryPipeline(
             CancellationToken reviewToken = context.ExecutionBudget!.Token;
             ArchitectureRequest original = await requests.GetByIdAsync(context.Run.ArchitectureRequestId, reviewToken)
                 ?? throw new ConflictException("The original Authority draft request is unavailable.");
-            await finalizeQualityGate.EnsurePassOrThrowAsync(context.Scope, original, reviewed, reviewToken);
+            await finalizeQualityGate.EnsurePassOrThrowAsync(context.Scope, original,
+                PreSealFindingConflictReviewService.ForPublicationScorecard(reviewed, approved), reviewToken);
         }
 
         await ExecuteBoundaryAsync(Publish, async (lease, uow, binding, decision, token) =>

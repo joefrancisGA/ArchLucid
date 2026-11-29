@@ -76,9 +76,13 @@ public sealed class PreSealFindingConflictReviewTests
         Assert.Equal(2, test.Snapshot.EngineFailures.Count);
         Assert.Equal(FindingsSnapshotGenerationStatus.PartiallyComplete, published.GenerationStatus);
         Finding approvedMarker = Assert.Single(published.Findings, row => row.FindingType == FindingMergeReviewEvidence.ResolvedType);
-        Assert.Equal(FindingHumanReviewStatus.Approved, approvedMarker.HumanReviewStatus);
+        Assert.Equal(FindingHumanReviewStatus.NotRequired, approvedMarker.HumanReviewStatus);
         Assert.Equal(review.EvidenceRevision, approvedMarker.Properties[FindingMergeReviewEvidence.ResolutionReceiptPropertyKey]);
-        Assert.False(FinalizeQualityFindingSignals.IsOpenContradictionJobView(approvedMarker, latestDisposition: null));
+        FindingsSnapshot scorecard = PreSealFindingConflictReviewService.ForPublicationScorecard(published, approved);
+        Assert.Contains(scorecard.Findings, row => row.FindingId == "primary");
+        Assert.DoesNotContain(scorecard.Findings, row => row.FindingId == approvedMarker.FindingId);
+        FindingsSnapshot unverified = PreSealFindingConflictReviewService.ForPublicationScorecard(published, []);
+        Assert.Contains(unverified.Findings, row => row.FindingId == approvedMarker.FindingId);
         Assert.DoesNotContain(published.Findings, row => row.FindingId == "alternate");
         Finding draftMarker = Assert.Single(test.Snapshot.Findings, row => row.FindingType == FindingMergeReviewEvidence.ConflictType);
         Assert.True(FinalizeQualityFindingSignals.IsOpenContradictionJobView(draftMarker, latestDisposition: null));
@@ -195,7 +199,8 @@ public sealed class PreSealFindingConflictReviewTests
         Mock<IFinalizeQualityGate> scorecard = new(MockBehavior.Strict);
         scorecard.Setup(gate => gate.EnsurePassOrThrowAsync(scope, request,
             It.Is<FindingsSnapshot>(snapshot => snapshot.FindingsSnapshotId != test.Snapshot.FindingsSnapshotId &&
-                snapshot.EngineFailures.Count == 0), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+                snapshot.Findings.Count == 1 && snapshot.Findings[0].FindingId == "primary"),
+            It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
         var recovery = new AuthorityRecoveryPipeline(checkpoints.Object, transactions.Object, executor, test.Options,
             TimeProvider.System, NullLogger<AuthorityRecoveryPipeline>.Instance, integration.Object,
             conflictReview: test.Service, reviewDrafts: test.Drafts, requests: requests.Object, finalizeQualityGate: scorecard.Object);

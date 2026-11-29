@@ -164,9 +164,7 @@ public sealed class PreSealFindingConflictReviewService(
         {
             Finding marker = revised.Findings.Single(row => row.FindingId == decision.Marker.FindingId);
             marker.FindingType = FindingMergeReviewEvidence.ResolvedType;
-            // The revision-specific audit receipt was verified before this publication copy was made.
-            // Keep the conflict evidence, but mark the approved marker resolved for the existing scorecard.
-            marker.HumanReviewStatus = FindingHumanReviewStatus.Approved;
+            marker.HumanReviewStatus = FindingHumanReviewStatus.NotRequired;
             marker.Properties[FindingMergeReviewEvidence.ResolutionReceiptPropertyKey] = decision.Revision;
         }
 
@@ -175,6 +173,27 @@ public sealed class PreSealFindingConflictReviewService(
 
         revised.FindingsSnapshotId = Guid.NewGuid();
         return revised;
+    }
+
+    internal static FindingsSnapshot ForPublicationScorecard(FindingsSnapshot reviewed, IReadOnlyList<Approval> approved)
+    {
+        // The approved markers are synthetic conflict bookkeeping, not unresolved findings.
+        // Keep them in the authoritative snapshot. Exclude only the markers backed by the
+        // exact verified receipts on this publication attempt, never a status supplied by a finding.
+        var revisions = approved.ToDictionary(item => item.Marker.FindingId, item => item.Revision, StringComparer.Ordinal);
+        return new FindingsSnapshot
+        {
+            FindingsSnapshotId = reviewed.FindingsSnapshotId,
+            RunId = reviewed.RunId,
+            ContextSnapshotId = reviewed.ContextSnapshotId,
+            GraphSnapshotId = reviewed.GraphSnapshotId,
+            CreatedUtc = reviewed.CreatedUtc,
+            GenerationStatus = reviewed.GenerationStatus,
+            Findings = reviewed.Findings.Where(finding => finding.FindingType != FindingMergeReviewEvidence.ResolvedType ||
+                !revisions.TryGetValue(finding.FindingId, out string? revision) ||
+                !finding.Properties.TryGetValue(FindingMergeReviewEvidence.ResolutionReceiptPropertyKey, out string? receipt) ||
+                !string.Equals(receipt, revision, StringComparison.Ordinal)).ToList(),
+        };
     }
 
     internal static string DraftReference(Guid draftId) => $"review:{draftId:D}";
