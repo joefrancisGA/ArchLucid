@@ -47,6 +47,7 @@ public sealed partial class SqlRemediationInstanceRepository(ISqlConnectionFacto
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(mutation);
+
         if (mutation.ExpectedRowVersion is not { Length: 8 })
             throw new InvalidOperationException(
                 "Scoped remediation mutation requires an eight-byte expected rowversion.");
@@ -391,7 +392,7 @@ public sealed partial class SqlRemediationInstanceRepository(ISqlConnectionFacto
 
         foreach (StatusCountRow row in rows)
         {
-            counts[((RemediationInstanceStatus)row.Status).ToString()] = row.InstanceCount;
+            counts[ReadCountStatus(row.Status)] = row.InstanceCount;
         }
 
         return counts;
@@ -616,7 +617,7 @@ public sealed partial class SqlRemediationInstanceRepository(ISqlConnectionFacto
             instance.ClosedUtc,
         };
 
-    private static RemediationInstanceRecord MapInstance(InstanceRow row) =>
+    internal static RemediationInstanceRecord MapInstance(InstanceRow row) =>
         new()
         {
             InstanceId = row.InstanceId,
@@ -628,8 +629,8 @@ public sealed partial class SqlRemediationInstanceRepository(ISqlConnectionFacto
             PatternVersionId = row.PatternVersionId,
             PatternKey = row.PatternKey,
             FrozenPatternVersion = row.FrozenPatternVersion,
-            AutomationLevel = (RemediationAutomationLevel)row.AutomationLevel,
-            Status = (RemediationInstanceStatus)row.Status,
+            AutomationLevel = SecurityEvidenceSqlEnum.RequireOrdinal<RemediationAutomationLevel>(row.AutomationLevel, nameof(row.AutomationLevel)),
+            Status = SecurityEvidenceSqlEnum.RequireOrdinal<RemediationInstanceStatus>(row.Status, nameof(row.Status)),
             CloudResourceId = row.CloudResourceId,
             PathId = row.PathId,
             PathNarrativeJson = row.PathNarrativeJson,
@@ -653,22 +654,25 @@ public sealed partial class SqlRemediationInstanceRepository(ISqlConnectionFacto
             ClosedUtc = row.ClosedUtc,
         };
 
-    private static RemediationEvidenceRecord MapEvidence(EvidenceRow row) =>
+    internal static RemediationEvidenceRecord MapEvidence(EvidenceRow row) =>
         new()
         {
             EvidenceId = row.EvidenceId,
             InstanceId = row.InstanceId,
             TenantId = row.TenantId,
-            Phase = (RemediationEvidencePhase)row.Phase,
+            Phase = SecurityEvidenceSqlEnum.RequireOrdinal<RemediationEvidencePhase>(row.Phase, nameof(row.Phase)),
             PayloadJson = row.PayloadJson,
             ActorKey = row.ActorKey,
             CorrelationId = row.CorrelationId,
             CreatedUtc = row.CreatedUtc,
         };
 
+    internal static string ReadCountStatus(int? status) =>
+        SecurityEvidenceSqlEnum.RequireOrdinal<RemediationInstanceStatus>(status, "Status").ToString();
+
     private sealed class StatusCountRow
     {
-        public int Status
+        public int? Status
         {
             get;
             init;
@@ -681,7 +685,7 @@ public sealed partial class SqlRemediationInstanceRepository(ISqlConnectionFacto
         }
     }
 
-    private sealed class InstanceRow
+    internal sealed class InstanceRow
     {
         public Guid InstanceId
         {
@@ -737,13 +741,13 @@ public sealed partial class SqlRemediationInstanceRepository(ISqlConnectionFacto
             init;
         } = string.Empty;
 
-        public int AutomationLevel
+        public int? AutomationLevel
         {
             get;
             init;
         }
 
-        public int Status
+        public int? Status
         {
             get;
             init;
@@ -872,7 +876,7 @@ public sealed partial class SqlRemediationInstanceRepository(ISqlConnectionFacto
         }
     }
 
-    private sealed class EvidenceRow
+    internal sealed class EvidenceRow
     {
         public Guid EvidenceId
         {
@@ -892,7 +896,7 @@ public sealed partial class SqlRemediationInstanceRepository(ISqlConnectionFacto
             init;
         }
 
-        public int Phase
+        public int? Phase
         {
             get;
             init;

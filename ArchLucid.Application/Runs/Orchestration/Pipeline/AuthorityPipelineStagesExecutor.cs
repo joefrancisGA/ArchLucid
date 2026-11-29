@@ -105,6 +105,9 @@ public sealed class AuthorityPipelineStagesExecutor(
     internal Task<bool> HydrateRecoveryStageAsync(AuthorityPipelineContext ctx, string stage, CancellationToken ct) =>
         _stageContextHydrator.TryHydrateAsync(ctx, stage, ct);
 
+    internal Task PersistReviewedFindingsAsync(AuthorityPipelineContext ctx, CancellationToken ct) =>
+        _findingsStage.PersistPreparedFindingsAsync(ctx, ct);
+
     internal async Task ExecuteRecoveryStageAsync(AuthorityPipelineContext ctx, string stage, CancellationToken ct)
     {
         var selected = BuildStageSequence(ctx).Single(item => item.Name == stage);

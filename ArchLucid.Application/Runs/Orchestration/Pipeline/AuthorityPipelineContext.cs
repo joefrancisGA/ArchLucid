@@ -42,6 +42,8 @@ public sealed class AuthorityPipelineContext
 
     internal bool UsesDurableRecovery { get; init; }
 
+    internal Guid? PreSealFindingsDraftId { get; set; }
+
     public required ScopeContext Scope
     {
         get;

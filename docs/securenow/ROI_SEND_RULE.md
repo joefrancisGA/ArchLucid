@@ -4,7 +4,7 @@
 
 A person may share a quantified effort figure only when every gate below is true. Otherwise the figure stays internal.
 
-1. **B** and **A** were written by a person from comparable tasks. The tasks share the same question, the same Azure scope, and the same definition of done. Minutes were divided by 60 only after the minutes existed.
+1. **B** and **A** were written by a person from real, non-synthetic comparable investigations. The tasks share the same question, the same Azure scope, and the same definition of done. Minutes were divided by 60 only after the minutes existed. Synthetic fixture rehearsal timings, including those recorded in the measurement log, remain internal and do not satisfy this gate.
 2. **N** is the sponsor’s count of those investigations for a year. **N** is not a path count.
 3. **R** is the sponsor’s fully loaded hourly rate. SecureNow does not supply a default rate.
 4. **C** includes the owner-approved private quote and a collected customer operating cost. When operating cost is **NOT COLLECTED**, or the sponsor declined to give it, **C** is not ready and the figure stays internal.

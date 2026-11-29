@@ -1,6 +1,7 @@
 using ArchLucid.Core.Scim;
 using ArchLucid.Core.Scim.Models;
 using ArchLucid.Persistence.Connections;
+using ArchLucid.Persistence.InfraEvidence;
 
 namespace ArchLucid.Persistence.Scim;
 
@@ -24,7 +25,7 @@ public sealed partial class DapperScimUserRepository(ISqlConnectionFactory conne
         } = string.Empty;
     }
 
-    private sealed class UserRow
+    internal sealed class UserRow
     {
         public Guid Id
         {
@@ -68,7 +69,7 @@ public sealed partial class DapperScimUserRepository(ISqlConnectionFactory conne
             init;
         }
 
-        public byte ResolvedRoleOrigin
+        public byte? ResolvedRoleOrigin
         {
             get;
             init;
@@ -103,7 +104,9 @@ public sealed partial class DapperScimUserRepository(ISqlConnectionFactory conne
                 DisplayName = DisplayName,
                 Active = Active,
                 ResolvedRole = ResolvedRole,
-                ResolvedRoleOrigin = (ScimResolvedRoleOrigin)ResolvedRoleOrigin,
+                ResolvedRoleOrigin = ResolvedRoleOrigin.HasValue
+                    ? SecurityEvidenceSqlEnum.RequireOrdinal<ScimResolvedRoleOrigin>(ResolvedRoleOrigin, nameof(ResolvedRoleOrigin))
+                    : ScimResolvedRoleOrigin.Unknown,
                 DirectoryRemovedUtc = DirectoryRemovedUtc,
                 CreatedUtc = CreatedUtc,
                 UpdatedUtc = UpdatedUtc

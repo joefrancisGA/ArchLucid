@@ -122,8 +122,8 @@ CI_FOCUSED = {
     "ArchLucid.Persistence.Tests": [
         "SqlSecurityEvidenceEnumBoundaryTests", "SqlAuditEnumBoundaryTests",
         "SqlProvenanceEnumBoundaryTests", "FindingInsightDensityColumnCodecTests",
-    ],
-}
+        "SqlLifecycleEnumBoundaryTests", "SqlManifestFinalizationRepositoryTests",
+    ],}
 
 def check_report_coverage(directory):
     projects = subprocess.check_output(

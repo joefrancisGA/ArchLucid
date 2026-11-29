@@ -12,6 +12,33 @@ namespace ArchLucid.Api.Tests;
 [Trait("Suite", "Core")]
 public sealed class EvolutionSimulationReportBuilderTests
 {
+    [Fact]
+    public void Build_invalid_linked_runs_preserves_raw_snapshot_and_uses_unparsed_fallback()
+    {
+        const string raw = """{"title":"Plan","summary":"Summary","status":"Open","linkedArchitectureRunIds":null}""";
+        EvolutionSimulationReportDocument report = EvolutionSimulationReportBuilder.Build(
+            new EvolutionCandidateChangeSetRecord { PlanSnapshotJson = raw }, [], DateTime.UnixEpoch);
+
+        report.PlanSnapshot.Should().BeNull();
+        report.PlanSnapshotJson.Should().Be(raw);
+        string markdown = EvolutionSimulationReportMarkdownFormatter.Format(report);
+        markdown.Should().Contain("could not be parsed as structured fields").And.Contain(raw);
+    }
+
+    [Theory]
+    [InlineData("\r")]
+    [InlineData("\r\n")]
+    [InlineData("\n")]
+    public void Format_keeps_inline_summary_on_one_line(string separator)
+    {
+        EvolutionSimulationReportDocument report = EvolutionSimulationReportBuilder.Build(
+            new EvolutionCandidateChangeSetRecord { Summary = $"first{separator}second" }, [], DateTime.UnixEpoch);
+
+        string markdown = EvolutionSimulationReportMarkdownFormatter.Format(report);
+
+        markdown.Should().Contain("- **Summary:** first second" + Environment.NewLine);
+    }
+
     [SkippableFact]
     public void Build_EmptyRuns_ProducesDocumentWithCandidateAndPlanAndDiffSectionReady()
     {

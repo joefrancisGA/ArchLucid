@@ -23,6 +23,18 @@ public sealed class MicrosoftOpenApiStringEnumParameterDefaultOperationTransform
         Architecture = 1,
     }
 
+    private enum ByteOccupancyKind : byte
+    {
+        Review = 0,
+        Architecture = 1,
+    }
+
+    private enum UnsignedOccupancyKind : ulong
+    {
+        Review = 0,
+        Architecture = ulong.MaxValue,
+    }
+
     [Fact]
     public async Task TransformAsync_rewrites_numeric_enum_parameter_default_to_member_name()
     {
@@ -198,6 +210,35 @@ public sealed class MicrosoftOpenApiStringEnumParameterDefaultOperationTransform
             .TransformAsync(operation, context, CancellationToken.None);
 
         schema.Default.Should().BeAssignableTo<JsonValue>().Which.GetValue<int>().Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData(typeof(ByteOccupancyKind), "0", "Review")]
+    [InlineData(typeof(ByteOccupancyKind), "2", null)]
+    [InlineData(typeof(ByteOccupancyKind), "256", null)]
+    [InlineData(typeof(ByteOccupancyKind), "1.0", null)]
+    [InlineData(typeof(UnsignedOccupancyKind), "18446744073709551615", "Architecture")]
+    [InlineData(typeof(UnsignedOccupancyKind), "18446744073709551616", null)]
+    public async Task TransformAsync_respects_enum_underlying_type_and_exact_numeric_default(
+        Type parameterType, string numericJson, string? expectedName)
+    {
+        OpenApiDocument document = CreateDocumentWithSampleOccupancyKindComponent();
+        OpenApiSchemaReference schema = new("SampleOccupancyKind", document, null)
+        {
+            Default = JsonNode.Parse(numericJson),
+        };
+        OpenApiOperation operation = new()
+        {
+            Parameters = [new OpenApiParameter { Name = "occupancyKind", In = ParameterLocation.Query, Schema = schema }],
+        };
+
+        await new MicrosoftOpenApiStringEnumParameterDefaultOperationTransformer()
+            .TransformAsync(operation, CreateContext(document, parameterType), CancellationToken.None);
+
+        if (expectedName is null)
+            schema.Default!.ToJsonString().Should().Be(numericJson);
+        else
+            schema.Default!.GetValue<string>().Should().Be(expectedName);
     }
 
     private static OpenApiDocument CreateDocumentWithSampleOccupancyKindComponent() =>

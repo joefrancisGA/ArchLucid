@@ -6,4 +6,7 @@ namespace ArchLucid.Application.Runs.Orchestration.Pipeline.Stages;
 public interface IAuthorityPipelineFindingsStage
 {
     Task ExecuteAsync(AuthorityPipelineContext context, CancellationToken cancellationToken);
+
+    /// <summary>Persist the single authoritative snapshot after approval of a durable review draft.</summary>
+    Task PersistPreparedFindingsAsync(AuthorityPipelineContext context, CancellationToken cancellationToken);
 }

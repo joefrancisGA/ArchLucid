@@ -194,6 +194,7 @@ public sealed class SqlAuditEvidenceSnapshotRepository(ISqlConnectionFactory con
                 scope.TenantId, scope.WorkspaceId, scope.ProjectId,
                 request.Header.AssessmentId,
             }, cancellationToken: cancellationToken));
+
         if (count != 1)
             throw new InvalidOperationException("Scoped audit snapshot assessment was not found.");
 
@@ -259,6 +260,7 @@ public sealed class SqlAuditEvidenceSnapshotRepository(ISqlConnectionFactory con
                 scope.TenantId, scope.WorkspaceId, scope.ProjectId,
                 AuditEvidenceSnapshotId = auditEvidenceSnapshotId,
             }, cancellationToken: cancellationToken));
+
         if (row is null) return null;
         IReadOnlyList<Guid> inventoryIds = await ListInventorySnapshotIdsAsync(conn, scope.TenantId, auditEvidenceSnapshotId, cancellationToken);
         return MapHeader(row, inventoryIds);
@@ -384,6 +386,7 @@ public sealed class SqlAuditEvidenceSnapshotRepository(ISqlConnectionFactory con
                 scope.TenantId, scope.WorkspaceId, scope.ProjectId, AssessmentId = assessmentId,
             }, cancellationToken: cancellationToken))).ToList();
         List<AuditEvidenceSnapshotHeaderRecord> headers = [];
+
         foreach (HeaderRow row in rows)
         {
             IReadOnlyList<Guid> inventoryIds = await ListInventorySnapshotIdsAsync(conn, scope.TenantId, row.AuditEvidenceSnapshotId, cancellationToken);
@@ -542,6 +545,7 @@ public sealed class SqlAuditEvidenceSnapshotRepository(ISqlConnectionFactory con
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(updates);
+
         if (updates.Count == 0) return;
 
         const string sql = """
@@ -559,6 +563,7 @@ public sealed class SqlAuditEvidenceSnapshotRepository(ISqlConnectionFactory con
                              AND a.ProjectId = @ProjectId;
                            """;
         using System.Data.IDbConnection conn = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+
         foreach (AuditEvidenceFreshnessItemUpdate update in updates)
         {
             int affected = await conn.ExecuteAsync(new CommandDefinition(sql, new
@@ -567,6 +572,7 @@ public sealed class SqlAuditEvidenceSnapshotRepository(ISqlConnectionFactory con
                 AuditEvidenceSnapshotId = auditEvidenceSnapshotId,
                 update.EvidenceRowId, FreshnessStatus = (int)update.FreshnessStatus,
             }, cancellationToken: cancellationToken));
+
             if (affected != 1)
                 throw new InvalidOperationException("Scoped audit evidence freshness mutation did not update exactly one record.");
         }

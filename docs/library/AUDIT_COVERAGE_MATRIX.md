@@ -485,6 +485,7 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `FindingReviewOverridden` | `FindingReviewOverridden` | `FindingReviewTrailAppendService` |
 | `FindingReviewDispositionRecorded` | `FindingReviewDispositionRecorded` | `GovernanceStickinessController` (`POST /v1/governance/findings/{findingId}/dispositions`); `FindingReviewTrailAppendService` (`RecordDisposition`) |
 | `FindingMergeConflictResolved` | `FindingMergeConflictResolved` | `GovernanceStickinessFacade.TryResolveFindingMergeConflictAsync` (`GovernanceStickinessController` `POST /v1/governance/runs/{runId}/finding-merge-conflicts/{findingId}/resolve`) |
+| `PreSealFindingConflictAccepted` | `PreSealFindingConflictAccepted` | `PreSealFindingConflictReviewService.AcceptPrimaryAsync` (`POST /v1/governance/runs/{runId}/pre-seal-finding-conflicts/{conflictId}/accept-primary`). Required audit, bound to the reviewed checkpoint and delegated actor. |
 | `RiskExceptionCreated` | `RiskExceptionCreated` | `GovernanceStickinessController` (`POST /v1/governance/risk-exceptions`); `RiskExceptionService` |
 | `RiskExceptionRevoked` | `RiskExceptionRevoked` | `GovernanceStickinessController` (`POST /v1/governance/risk-exceptions/{riskExceptionId}/revoke`); `RiskExceptionService` |
 | `RiskExceptionRenewed` | `RiskExceptionRenewed` | `GovernanceStickinessController` (`POST /v1/governance/risk-exceptions/{riskExceptionId}/renew`); `RiskExceptionService` |

@@ -15,10 +15,15 @@ internal static class TrialLimitProblemResponse
     {
         ObjectResult body = CreateResult(ex, httpContext.Request.Path.Value, httpContext);
         httpContext.Response.StatusCode = body.StatusCode ?? StatusCodes.Status402PaymentRequired;
-        httpContext.Response.ContentType = ApplicationProblemMapper.ProblemJsonMediaType;
 
         if (body.Value is Microsoft.AspNetCore.Mvc.ProblemDetails p)
-            await httpContext.Response.WriteAsJsonAsync(p, httpContext.RequestAborted);
+        {
+            await httpContext.Response.WriteAsJsonAsync(
+                p,
+                options: null,
+                contentType: ApplicationProblemMapper.ProblemJsonMediaType,
+                cancellationToken: httpContext.RequestAborted);
+        }
 
         await TryLogAuditAsync(httpContext, ex, httpContext.RequestAborted);
     }
