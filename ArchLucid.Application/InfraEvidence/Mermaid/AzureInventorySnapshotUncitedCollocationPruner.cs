@@ -17,7 +17,7 @@ internal static class AzureInventorySnapshotUncitedCollocationPruner
         ArgumentNullException.ThrowIfNull(edges);
         ArgumentNullException.ThrowIfNull(edgeKeys);
 
-        Dictionary<string, string> resourceGroupByNodeId = BuildResourceGroupIndex(nodes);
+        var resourceGroupByNodeId = BuildResourceGroupIndex(nodes);
         HashSet<int> removeIndexes = [];
 
         for (int index = 0; index < edges.Count; index++)
@@ -49,16 +49,22 @@ internal static class AzureInventorySnapshotUncitedCollocationPruner
         }
     }
 
-    private static Dictionary<string, string> BuildResourceGroupIndex(IReadOnlyList<GraphNode> nodes)
+    private static Dictionary<string, (string? GroupName, string? GroupId)> BuildResourceGroupIndex(
+        IReadOnlyList<GraphNode> nodes)
     {
-        Dictionary<string, string> index = new(StringComparer.Ordinal);
+        Dictionary<string, (string?, string?)> index = new(StringComparer.Ordinal);
 
         foreach (GraphNode node in nodes)
         {
-            if (node.Properties.TryGetValue("arm.resourceGroup", out string? resourceGroup)
-                && !string.IsNullOrWhiteSpace(resourceGroup))
+            string? group = node.Properties.GetValueOrDefault("arm.resourceGroup");
+            string? groupId = AzureInventorySnapshotResourceGroupScope.Resolve(
+                node.Properties.GetValueOrDefault("arm.id"),
+                node.Properties.GetValueOrDefault("arm.subscriptionId"),
+                group);
+
+            if (!string.IsNullOrWhiteSpace(group) || groupId is not null)
             {
-                index[node.NodeId] = resourceGroup;
+                index[node.NodeId] = (group, groupId);
             }
         }
 
@@ -67,14 +73,21 @@ internal static class AzureInventorySnapshotUncitedCollocationPruner
 
     private static bool IsSameResourceGroup(
         GraphEdge edge,
-        IReadOnlyDictionary<string, string> resourceGroupByNodeId)
+        IReadOnlyDictionary<string, (string? GroupName, string? GroupId)> resourceGroupByNodeId)
     {
-        if (!resourceGroupByNodeId.TryGetValue(edge.FromNodeId, out string? fromGroup)
-            || !resourceGroupByNodeId.TryGetValue(edge.ToNodeId, out string? toGroup))
+        if (!resourceGroupByNodeId.TryGetValue(edge.FromNodeId, out var fromGroup)
+            || !resourceGroupByNodeId.TryGetValue(edge.ToNodeId, out var toGroup))
         {
             return true;
         }
 
-        return string.Equals(fromGroup, toGroup, StringComparison.OrdinalIgnoreCase);
+        if (fromGroup.GroupId is not null && toGroup.GroupId is not null)
+        {
+            return string.Equals(fromGroup.GroupId, toGroup.GroupId, StringComparison.OrdinalIgnoreCase);
+        }
+
+        return string.IsNullOrWhiteSpace(fromGroup.GroupName)
+               || string.IsNullOrWhiteSpace(toGroup.GroupName)
+               || string.Equals(fromGroup.GroupName, toGroup.GroupName, StringComparison.OrdinalIgnoreCase);
     }
 }
