@@ -7,6 +7,8 @@ namespace ArchLucid.Application.Identity;
 /// </summary>
 public static class RegistrationRequestBaselineValidator
 {
+    private const int MaxBaselineSourceLength = 256;
+
     public static readonly string[] AllowedCompanySizes =
     [
         "1-10", "11-50", "51-200", "201-1000", "1001-5000", "5001-50000", "50001+"
@@ -103,7 +105,13 @@ public static class RegistrationRequestBaselineValidator
 
         string s = builder.ToString();
 
-        return s.Length > 256 ? s[..256] : s;
+        if (s.Length <= MaxBaselineSourceLength)
+            return s;
+
+        int end = char.IsSurrogatePair(s, MaxBaselineSourceLength - 1)
+            ? MaxBaselineSourceLength - 1
+            : MaxBaselineSourceLength;
+        return s[..end];
     }
 }
 

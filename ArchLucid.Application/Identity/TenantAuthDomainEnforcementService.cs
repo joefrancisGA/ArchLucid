@@ -11,6 +11,12 @@ public sealed class TenantAuthDomainEnforcementService(
     IWorkspaceMembershipRepository memberships,
     TimeProvider timeProvider)
 {
+    private const string ChooseEnforcementModeMessage =
+        "Choose an enforcement mode that requires SSO before enabling enforcement.";
+
+    private const string SsoOnlyActivationBlockedMessage =
+        "SSO-only enforcement has no tenant recovery path. Switch to SSO with recovery administrators or confirm platform-assisted recovery before enabling.";
+
     private readonly ITenantSignInEmailDomainRepository _domains =
         domains ?? throw new ArgumentNullException(nameof(domains));
 
@@ -86,7 +92,7 @@ public sealed class TenantAuthDomainEnforcementService(
 
         if (record.EnforcementMode == AuthDomainEnforcementMode.SsoOptional)
         {
-            throw new InvalidOperationException("Choose an enforcement mode that requires SSO before enabling enforcement.");
+            throw new InvalidOperationException(ChooseEnforcementModeMessage);
         }
 
         if (!record.RoutingTestPassedUtc.HasValue)
@@ -124,10 +130,9 @@ public sealed class TenantAuthDomainEnforcementService(
             }
         }
 
-        if (record.EnforcementMode == AuthDomainEnforcementMode.SsoRequiredForVerifiedDomain)
+        if (GetActivationModeBlockReason(record.EnforcementMode) is { } modeBlockReason)
         {
-            throw new InvalidOperationException(
-                "SSO-only enforcement has no tenant recovery path. Switch to SSO with recovery administrators or confirm platform-assisted recovery before enabling.");
+            throw new InvalidOperationException(modeBlockReason);
         }
 
         TenantSignInEmailDomainRecord updated = record with
@@ -225,12 +230,14 @@ public sealed class TenantAuthDomainEnforcementService(
         ];
 
         bool checklistComplete = checklist.Where(item => item.Required).All(item => item.Complete);
-        bool blockEnforcement = requiresRecoveryPath && !hasRecoveryRoute;
-        string? blockReason = blockEnforcement
+        string? modeBlockReason = GetActivationModeBlockReason(record.EnforcementMode);
+        bool missingRecoveryRoute = requiresRecoveryPath && !hasRecoveryRoute;
+        bool blockEnforcement = modeBlockReason is not null || missingRecoveryRoute;
+        string? blockReason = modeBlockReason ?? (missingRecoveryRoute
             ? record.EnforcementMode == AuthDomainEnforcementMode.SsoRequiredWithRecoveryException
                 ? "Add and verify at least one recovery administrator before enabling SSO enforcement."
                 : "SSO-only enforcement has no tenant recovery path. Use SSO with recovery administrators or request platform-assisted recovery."
-            : null;
+            : null);
 
         return new TenantAuthDomainEnforcementReadiness
         {
@@ -241,4 +248,11 @@ public sealed class TenantAuthDomainEnforcementService(
             Checklist = checklist
         };
     }
+
+    private static string? GetActivationModeBlockReason(AuthDomainEnforcementMode mode) => mode switch
+    {
+        AuthDomainEnforcementMode.SsoOptional => ChooseEnforcementModeMessage,
+        AuthDomainEnforcementMode.SsoRequiredForVerifiedDomain => SsoOnlyActivationBlockedMessage,
+        _ => null
+    };
 }
