@@ -298,7 +298,6 @@ export function GovernanceFindingsQueueOutcomeSection(
                       testIdPrefix="governance-assigned-findings-empty"
                     />
                   ) : null}
-                  <Button asChild size="sm" variant="outline">
                   {isSecureNowProductLine(productLine) && !secureNowCollectionMissing && props.rows.length === 0 && !props.loadFailed ? (
                     <div className="space-y-3" data-testid="governance-assigned-to-me-empty-stickiness">
                       <p
@@ -307,7 +306,11 @@ export function GovernanceFindingsQueueOutcomeSection(
                       >
                         {GOVERNANCE_ASSIGNED_TO_ME_EMPTY_STICKINESS_NOT_SLA_LINE}
                       </p>
-                      <SecureNowTimeToValueNextStepAuto testId="governance-assigned-to-me-empty-time-to-value-next-step" />
+                      <SecureNowTimeToValueNextStepAuto
+                        testId="governance-assigned-to-me-empty-time-to-value-next-step"
+                        cloudConnectionsTestId="governance-assigned-to-me-empty-time-to-value-cloud-connections"
+                        extractUploadTestId="governance-assigned-to-me-empty-time-to-value-extract-upload"
+                      />
                       <SecureNowAdoptionFrictionNextStepAuto testId="governance-assigned-to-me-empty-adoption-friction-next-step" />
                     </div>
                   ) : null}
