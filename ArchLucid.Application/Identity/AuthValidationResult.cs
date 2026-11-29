@@ -48,7 +48,7 @@ public static class AuthValidationResultMapper
         new()
         {
             Succeeded = false,
-            FailureMessage = result.CustomerMessage ?? defaultMessage
+            FailureMessage = string.IsNullOrWhiteSpace(result.CustomerMessage) ? defaultMessage : result.CustomerMessage
         };
 
     public static EmailOtpVerifyResult ToEmailOtpVerifyFailure() =>
