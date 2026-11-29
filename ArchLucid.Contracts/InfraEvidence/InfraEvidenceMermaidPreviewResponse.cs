@@ -25,4 +25,6 @@ public sealed class InfraEvidenceMermaidPreviewResponse
         get => completenessWarnings;
         set => completenessWarnings = ContractCollectionDefaults.Coalesce(value);
     }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ArchLucid.Contracts.Analysis.ResourceAnalysisCoverageDetail? ResourceCoverage { get; set; }
 }

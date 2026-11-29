@@ -9,4 +9,12 @@ public interface IHeldCheckLedger
     void Record(string engineType, HeldCheckInputCode inputCode);
 
     IReadOnlyList<HeldCheckLedgerRollupEntry> BuildRollup();
+
+    void RecordResourceCoverageGap() { }
+
+    bool HasResourceCoverageGap => false;
+
+    ArchLucid.Contracts.Analysis.ResourceAnalysisCoverageDetail? ResourceCoverage => null;
+
+    void RecordResourceCoverage(ArchLucid.Contracts.Analysis.ResourceAnalysisCoverageDetail coverage) { }
 }

@@ -3,6 +3,8 @@ namespace ArchLucid.Persistence.BlobStore;
 /// <summary>Used when large-payload offload is disabled; callers must not invoke <see cref="WriteAsync" />.</summary>
 public sealed class NullArtifactBlobStore : IArtifactBlobStore
 {
+    public bool CanWrite => false;
+
     public Task<string> WriteAsync(string containerName, string blobName, string content, CancellationToken ct)
     {
         throw new InvalidOperationException(

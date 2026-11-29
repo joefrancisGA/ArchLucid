@@ -128,6 +128,9 @@ public sealed class AzureInventorySnapshotGraphResolver(
                 node.Properties["arm.id"] = azureResourceId;
             }
 
+            if (resource.IsUnknownType)
+                node.Properties[InventoryDiagramOrphanedStatePropertyKeys.UnrecognizedInventoryType] = "true";
+
             string resourceType = ReadResourceType(resource);
 
             if (!string.IsNullOrWhiteSpace(resourceType))

@@ -1,0 +1,94 @@
+name: Analytical capability registry contract
+
+on:
+  pull_request:
+    branches: [main, master]
+    paths:
+      - '.github/workflows/pr-analytical-capability-registry.yml'
+      - 'ArchLucid.Core/InfraEvidence/AnalyticalCapabilities/**'
+      - 'ArchLucid.Core/InfraEvidence/AzureInventoryPublicNetworkAccessResolver.cs'
+      - 'ArchLucid.Core.Tests/InfraEvidence/AnalyticalCapabilityRegistryTests.cs'
+      - 'ArchLucid.Core.Tests/InfraEvidence/AzureInventoryPublicNetworkAccessResolverTests.cs'
+      - 'ArchLucid.Application/Findings/AzureInventory*Baseline*.cs'
+      - 'ArchLucid.Application/InfraEvidence/SecureNowArchitect/FourReality*.cs'
+      - 'ArchLucid.Application.Tests/Findings/AzureInventorySecurityBaselineFindingEngineTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/FourRealityDrift*Tests.cs'
+      - 'ArchLucid.ArtifactSynthesis/Classifiers/AzureInventorySecurityBaselineClassifier.cs'
+      - 'ArchLucid.ArtifactSynthesis.Tests/Classifiers/AzureInventorySecurityBaselineClassifierTests.cs'
+      - 'ArchLucid.Decisioning/Governance/PolicyPacks/DeclarationSignalPolicy*.cs'
+      - 'ArchLucid.Host.Composition/Startup/AnalyticalCapabilityEngineRegistration.cs'
+      - 'ArchLucid.Host.Composition/Startup/Modules/InfraEvidenceCompositionModule.cs'
+      - 'ArchLucid.Host.Composition/Startup/Capabilities/*CapabilityCompositionRegistrar.cs'
+      - 'ArchLucid.Host.Composition/Startup/ServiceCollectionExtensions*.cs'
+      - 'ArchLucid.Host.Composition.Tests/Startup/AnalyticalCapabilityCompositionTests.cs'
+      - 'ArchLucid.Host.Composition.Tests/Startup/InfraEvidenceCompositionModuleTests.cs'
+      - 'ArchLucid.Host.Composition.Tests/ServiceCollectionExtensionsRegistrationTests.cs'
+      - 'docs/assurance/FND103_ANALYTICAL_CAPABILITY_REGISTRY.md'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: analytical-capability-registry-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  capability-registry:
+    name: Verify versioned registry, host wiring, and evidence applicability
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Run focused Release tests
+        shell: bash
+        run: |
+          run_test() {
+            dotnet test "$1/$1.csproj" -c Release -m:1 -p:TreatWarningsAsErrors=true --settings test.runsettings \
+              --filter "$2" --results-directory "$RUNNER_TEMP/analytical-capability-registry" --logger "trx;LogFileName=$3.trx"
+          }
+          run_test ArchLucid.Core.Tests 'FullyQualifiedName~AnalyticalCapabilityRegistryTests|FullyQualifiedName~AzureInventoryPublicNetworkAccessResolverTests' core
+          run_test ArchLucid.ArtifactSynthesis.Tests 'FullyQualifiedName~AzureInventorySecurityBaselineClassifierTests' classifier
+          run_test ArchLucid.Application.Tests 'FullyQualifiedName~AzureInventorySecurityBaselineFindingEngineTests|FullyQualifiedName~FourRealityDriftAnalyzerTests|FullyQualifiedName~FourRealityDriftEngineTests' application
+          run_test ArchLucid.Host.Composition.Tests 'FullyQualifiedName~AnalyticalCapabilityCompositionTests|FullyQualifiedName~InfraEvidenceCompositionModuleTests|FullyQualifiedName~ServiceCollectionExtensionsRegistrationTests' composition
+      - name: Require executed passing tests from each affected suite
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from xml.etree import ElementTree
+
+          result_dir = Path(os.environ["RUNNER_TEMP"]) / "analytical-capability-registry"
+          suites = {
+              "core": ("AnalyticalCapabilityRegistryTests", "AzureInventoryPublicNetworkAccessResolverTests"),
+              "classifier": ("AzureInventorySecurityBaselineClassifierTests",),
+              "application": ("AzureInventorySecurityBaselineFindingEngineTests", "FourRealityDriftAnalyzerTests", "FourRealityDriftEngineTests"),
+              "composition": ("AnalyticalCapabilityCompositionTests", "InfraEvidenceCompositionModuleTests", "ServiceCollectionExtensionsRegistrationTests"),
+          }
+          for lane, required in suites.items():
+              root = ElementTree.parse(result_dir / f"{lane}.trx")
+              counters = root.find(".//{*}Counters")
+              if counters is None:
+                  raise SystemExit(f"{lane}: result counters missing")
+              total, executed, passed = (int(counters.attrib[key]) for key in ("total", "executed", "passed"))
+              if not total or total != executed or executed != passed:
+                  raise SystemExit(f"{lane}: total={total}, executed={executed}, passed={passed}")
+              passed_ids = {
+                  row.attrib.get("testId") for row in root.findall(".//{*}Results/{*}UnitTestResult")
+                  if row.attrib.get("outcome") == "Passed"
+              }
+              executed_classes = {
+                  method.attrib["className"].rsplit(".", 1)[-1]
+                  for unit in root.findall(".//{*}TestDefinitions/{*}UnitTest")
+                  if unit.attrib["id"] in passed_ids and (method := unit.find("{*}TestMethod")) is not None
+              }
+              for suite in required:
+                  if suite not in executed_classes:
+                      raise SystemExit(f"{lane}: no {suite} tests executed")
+              print(f"{lane}: {passed} tests passed")
+          PY

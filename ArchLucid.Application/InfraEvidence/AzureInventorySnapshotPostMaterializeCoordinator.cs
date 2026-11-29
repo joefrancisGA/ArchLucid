@@ -224,7 +224,12 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
         if (receipt is null)
             throw new AnalysisDependencyRejectionException("securenow.job", "incomplete_path_coverage");
 
-        recovery.Receipt = receipt;
+        recovery.Receipt = receipt with
+        {
+            ResourceAnalysisCoverageIncomplete = recovery.ResourceAnalysisCoverageIncomplete ?? true,
+            ResourceAnalysisCoverageModuleBuildId = FourRealityDriftResourceCoverage.ModuleBuildId,
+            ResourceAnalysisCoverageDigest = recovery.ResourceAnalysisCoverageDigest,
+        };
     }
 
     private static string SnapshotBinding(AzureInventorySnapshotRecord snapshot) => AnalysisDependencyFingerprint.Digest(new

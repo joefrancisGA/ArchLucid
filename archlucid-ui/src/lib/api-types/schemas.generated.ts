@@ -997,6 +997,7 @@ export interface components {
             missingSources?: string[];
             reasonCodes?: string[];
             recovery?: string;
+            resourceCoverage?: null | components["schemas"]["ResourceAnalysisCoverageDetail"];
             scope?: string;
             stages?: components["schemas"]["AnalysisStageCoverage"][];
             state?: string;
@@ -4904,7 +4905,9 @@ export interface components {
             graphSnapshotId?: string;
             insightDensityCuration?: null | components["schemas"]["InsightDensityCurationSummary"];
             requirementComparisonRecovery?: null | string;
+            resourceAnalysisCoverageIncomplete?: boolean;
             /** Format: uuid */
+            resourceCoverage?: null | components["schemas"]["ResourceAnalysisCoverageDetail"];
             runId?: string;
             /** Format: int32 */
             schemaVersion?: number;
@@ -5704,6 +5707,7 @@ export interface components {
         InfraEvidenceMermaidPreviewResponse: {
             completenessWarnings?: string[];
             modes?: components["schemas"]["InfraEvidenceMermaidModePreview"][];
+            resourceCoverage?: null | components["schemas"]["ResourceAnalysisCoverageDetail"];
             /** Format: uuid */
             snapshotId?: string;
         };
@@ -5720,6 +5724,7 @@ export interface components {
             mermaid?: null | string;
             metrics?: null | components["schemas"]["InfraEvidenceMermaidComplexityMetrics"];
             mode?: string;
+            resourceCoverage?: null | components["schemas"]["ResourceAnalysisCoverageDetail"];
             /** Format: uuid */
             snapshotId?: string;
             status?: string;
@@ -9213,6 +9218,32 @@ export interface components {
             policyPackId?: string;
             qualityDimension?: null | components["schemas"]["GovernanceQualityDimension"];
             version?: string;
+        };
+        ResourceAnalysisCoverageDetail: {
+            counts: {
+                [key: string]: number;
+            };
+            /** Format: uuid */
+            evidenceArtifactId: string;
+            /** Format: int32 */
+            omittedRows: number;
+            rows: components["schemas"]["ResourceAnalysisCoverageRow"][];
+            /** Format: int32 */
+            schema: number;
+            state: string;
+        };
+        ResourceAnalysisCoverageRow: {
+            dimension: null | string;
+            engine: null | string;
+            /** Format: int32 */
+            engineRevision: null | number;
+            /** Format: int32 */
+            findingCount: null | number;
+            reason: string;
+            resourceId: string;
+            resourceName: string;
+            resourceType: string;
+            state: string;
         };
         RetrievalHit: {
             chunkId?: string;
