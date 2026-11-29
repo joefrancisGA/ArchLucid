@@ -14,11 +14,7 @@ public static class AuditEvidenceFreshnessClassifier
         if (collectedUtc is null)
             return AuditEvidenceFreshnessStatus.Unknown;
 
-        DateTime normalizedCollectedUtc = collectedUtc.Value.Kind == DateTimeKind.Utc
-            ? collectedUtc.Value
-            : collectedUtc.Value.ToUniversalTime();
-
-        double ageDays = (referenceUtc - normalizedCollectedUtc).TotalDays;
+        double ageDays = (NormalizeUtcTimestamp(referenceUtc) - NormalizeUtcTimestamp(collectedUtc.Value)).TotalDays;
 
         if (ageDays < 0)
             ageDays = 0;
@@ -40,4 +36,12 @@ public static class AuditEvidenceFreshnessClassifier
 
         return AuditEvidenceFreshnessStatus.Expired;
     }
+
+    // SQL datetime2 carries UTC ticks for these fields but does not preserve DateTime.Kind.
+    internal static DateTime NormalizeUtcTimestamp(DateTime value) => value.Kind switch
+    {
+        DateTimeKind.Unspecified => DateTime.SpecifyKind(value, DateTimeKind.Utc),
+        DateTimeKind.Local => value.ToUniversalTime(),
+        _ => value,
+    };
 }

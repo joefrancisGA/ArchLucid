@@ -9,6 +9,8 @@ public sealed class AuditEvidenceSnapshotVerificationService(
     IAuditEvidenceSnapshotRepository snapshotRepository,
     ILogger<AuditEvidenceSnapshotVerificationService> logger) : IAuditEvidenceSnapshotVerificationService
 {
+    private const string VerificationUnavailableMessage = "Audit evidence snapshot could not be verified.";
+
     public async Task<AuditEvidenceSnapshotVerificationResult> TryVerifyInScopeAsync(
         ProjectScopeKey scope,
         Guid auditEvidenceSnapshotId,
@@ -47,7 +49,7 @@ public sealed class AuditEvidenceSnapshotVerificationService(
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogWarning(ex, "Scoped audit evidence snapshot verification failed for SnapshotId={SnapshotId}.", auditEvidenceSnapshotId);
-            return new AuditEvidenceSnapshotVerificationResult { IsValid = false, FailureReason = ex.Message };
+            return new AuditEvidenceSnapshotVerificationResult { IsValid = false, FailureReason = VerificationUnavailableMessage };
         }
     }
 
@@ -113,7 +115,7 @@ public sealed class AuditEvidenceSnapshotVerificationService(
             return new AuditEvidenceSnapshotVerificationResult
             {
                 IsValid = false,
-                FailureReason = ex.Message,
+                FailureReason = VerificationUnavailableMessage,
             };
         }
     }
