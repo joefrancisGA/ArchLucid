@@ -14,7 +14,6 @@ jobs:
     timeout-minutes: 45
     env:
       MEASURED_SHA: cccb5bcebd3aac1884d09b4634b13650530e1616
-      STAMP_ROOT: ${{ runner.temp }}/fnd164
     steps:
       - uses: actions/checkout@v7
         with:
@@ -27,6 +26,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          STAMP_ROOT="$RUNNER_TEMP/fnd164"
           mkdir -p "$STAMP_ROOT"
           dotnet tool restore
           dotnet new sln --format sln --name PersistenceCoordination --output "$STAMP_ROOT"
@@ -38,6 +38,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          STAMP_ROOT="$RUNNER_TEMP/fnd164"
           python3 scripts/ci/stryker_evidence.py --head "$MEASURED_SHA" \
             --target PersistenceCoordination --config stryker-config.persistence-coordination.json \
             --solution "$STAMP_ROOT/PersistenceCoordination.sln" \
@@ -53,8 +54,8 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
           path: |
-            ${{ env.STAMP_ROOT }}/evidence/**/mutation-report.json
-            ${{ env.STAMP_ROOT }}/evidence/run-evidence.json
-            ${{ env.STAMP_ROOT }}/evidence/stryker-console.log
-            ${{ env.STAMP_ROOT }}/summary.json
-            ${{ env.STAMP_ROOT }}/baseline.txt
+            ${{ runner.temp }}/fnd164/evidence/**/mutation-report.json
+            ${{ runner.temp }}/fnd164/evidence/run-evidence.json
+            ${{ runner.temp }}/fnd164/evidence/stryker-console.log
+            ${{ runner.temp }}/fnd164/summary.json
+            ${{ runner.temp }}/fnd164/baseline.txt
