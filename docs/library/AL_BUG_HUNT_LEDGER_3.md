@@ -381,6 +381,7 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-29 thorough hunt (hit): hint override `ui-lib-remediation-factory` (pass-343 queue). **proven** `parseRemediationFactoryDisclosureOpenFromSearch` — disclosure tokens with Ethiopic syllable loa (U+2D80) and Ethiopic syllable moa (U+2D81) inside `true` stayed closed because Ethiopic Extended was absent from the strip class. Close U+2D80 through U+2DDF. No enclosed-one or decimal-one scalar in that block, and none of those syllables NFKC-fold. Combining Cyrillic U+2DE0 through U+2DFF is already removed as marks, so pass-344 starts at supplemental punctuation. **valid-no-repro** pass-343 monitors (metrics open over padded `ON`, duplicate `ON`/`1` first-wins, pathname href preserves open metrics when clearing path and finding). Pass-344 reseed below. Scoped vitest **1039/1039**. Private beta: Invited operators who deep-link with Ethiopic Extended syllables inside `remediationFactoryMetricsOpen` on/true tokens open the executive metrics summary instead of landing with the panel closed.
 2026-11-29 thorough hunt (hit): hint override `ui-lib-remediation-factory` (pass-342 queue). **proven** `parseRemediationFactoryDisclosureOpenFromSearch` — disclosure tokens with Tifinagh letter ya (U+2D30) and Tifinagh letter yab (U+2D31) inside `true` stayed closed because the Tifinagh block was absent from the strip class. Close U+2D30 through U+2D7F. U+2D6F folds to Tifinagh letter yan (U+2D61), which is not an open token. No enclosed-one or decimal-one scalar in that block. **valid-no-repro** pass-342 monitors (metrics close drops padded `OFF`, duplicate `off`/`1` first-wins, pathname href preserves foreign params when clearing all selection). Pass-343 reseed below. Scoped vitest **1037/1037**. Private beta: Invited operators who deep-link with Tifinagh letters inside `remediationFactoryMetricsOpen` on/true tokens open the executive metrics summary instead of landing with the panel closed.
 2026-11-29 thorough hunt (hit): hint override `ui-lib-remediation-factory` (pass-341 queue). **proven** `parseRemediationFactoryDisclosureOpenFromSearch` — disclosure tokens with Georgian small letter an (U+2D00) and Georgian small letter ban (U+2D01) inside `true` stayed closed because Georgian Supplement was absent from the strip class. Close U+2D00 through U+2D2F. No enclosed-one or decimal-one scalar in that block, and none of those letters NFKC-fold. **valid-no-repro** pass-341 monitors (metrics open over padded `ON`, duplicate `ON`/`1` first-wins, pathname href preserves open metrics when clearing path and finding). Pass-342 reseed below. Scoped vitest **1035/1035**. Private beta: Invited operators who deep-link with Georgian supplement letters inside `remediationFactoryMetricsOpen` on/true tokens open the executive metrics summary instead of landing with the panel closed.
 2026-11-29 thorough hunt (hit): hint override `ui-lib-remediation-factory` (pass-340 queue). **proven** `parseRemediationFactoryDisclosureOpenFromSearch` — disclosure tokens with Coptic capital letter alfa (U+2C80) and Coptic small letter alfa (U+2C81) inside `true` stayed closed because the Coptic block was absent from the strip class. Close U+2C80 through U+2CFF. No enclosed-one or decimal-one scalar in that block, and none of those letters NFKC-fold. **valid-no-repro** pass-340 monitors (metrics close drops padded `OFF`, duplicate `off`/`1` first-wins, pathname href preserves foreign params when clearing all selection). Pass-341 reseed below. Scoped vitest **1033/1033**. Private beta: Invited operators who deep-link with Coptic letters inside `remediationFactoryMetricsOpen` on/true tokens open the executive metrics summary instead of landing with the panel closed.
@@ -2580,11 +2581,20 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 
 - [x] (superseded) pass-342 `(candidate)` queue — **superseded 2026-11-29 thorough hunt (hit):** pass-343 reseed.
 
-- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — Ethiopic syllable loa U+2D80 inside true — locus: So strip gap; input: `tr` + U+2D80 + `ue`; pass-343 reseed.
-- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — Ethiopic syllable moa U+2D81 inside true — locus: So strip gap; input: `tr` + U+2D81 + `ue`; pass-343 reseed.
-- [ ] (candidate) `remediationFactoryUrlStateToSearchParams` — metrics open over padded `ON` base — locus: writer; input: open over padded ON base; pass-343 reseed.
-- [ ] (candidate) `parseRemediationFactoryUrlStateFromSearch` — duplicate metrics `ON` then `1` — locus: first-wins; input: repeated param; pass-343 reseed.
-- [ ] (candidate) `remediationFactoryHrefFromSearch` — preserves open metrics when clearing path and finding on pathname-only href — locus: href; input: clear path and finding; pass-343 reseed.
+- [x] (superseded) pass-343 `(candidate)` queue — **superseded 2026-11-29 thorough hunt (hit):** pass-344 reseed.
+
+- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — right angle substitution marker U+2E00 inside true — locus: So strip gap; input: `tr` + U+2E00 + `ue`; pass-344 reseed.
+- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — right angle dotted substitution marker U+2E01 inside true — locus: So strip gap; input: `tr` + U+2E01 + `ue`; pass-344 reseed.
+- [ ] (candidate) `remediationFactoryUrlStateToSearchParams` — metrics close drops padded `OFF` base — locus: writer; input: close over padded OFF base; pass-344 reseed.
+- [ ] (candidate) `parseRemediationFactoryUrlStateFromSearch` — duplicate metrics `off` then `1` — locus: first-wins; input: repeated param; pass-344 reseed.
+- [ ] (candidate) `remediationFactoryHrefFromSearch` — preserves foreign params when clearing all selection on pathname-only href — locus: href; input: clear all selection; pass-344 reseed.
+
+
+- [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — Ethiopic syllable loa U+2D80 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with Ethiopic syllable loa inside the word as open on read`.
+- [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — Ethiopic syllable moa U+2D81 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with Ethiopic syllable moa inside the word as open on read`.
+- [x] (valid-no-repro) `remediationFactoryUrlStateToSearchParams` — metrics open over padded `ON` base — **cheap-disproof 2026-11-29 thorough hunt (hit):** regression `canonicalizes metrics open to 1 when writing open state from a padded ON base`.
+- [x] (valid-no-repro) `parseRemediationFactoryUrlStateFromSearch` — duplicate metrics `ON` then `1` — **cheap-disproof 2026-11-29 thorough hunt (hit):** regression `uses the first metrics disclosure token when ON precedes 1 in the query string`.
+- [x] (valid-no-repro) `remediationFactoryHrefFromSearch` — preserves open metrics when clearing path and finding on pathname-only href — **cheap-disproof 2026-11-29 thorough hunt (hit):** regression `remediationFactoryHrefFromSearch preserves open metrics when clearing path and finding on pathname-only href`.
 
 
 - [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — Tifinagh letter ya U+2D30 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with Tifinagh letter ya inside the word as open on read`.
@@ -3333,8 +3343,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 363
-- **bugs-found:** 349
+- **hunts:** 364
+- **bugs-found:** 350
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-27
 - **last-bug:** 2026-11-27
