@@ -65,6 +65,18 @@ CONTROLLER_OVERRIDES: dict[str, tuple[str, str, str, str | None]] = {
         "assigned",
         None,
     ),
+    "ArchLucid.Api.Controllers.OperationalSecurity.SecureNowPublicIpAssessmentController": (
+        "infra-evidence",
+        "security",
+        "assigned",
+        "Independent SecureNow free-edition scope grants.",
+    ),
+    "ArchLucid.Api.Controllers.RuntimeFindingHistoryController": (
+        "infra-evidence",
+        "security",
+        "assigned",
+        None,
+    ),
     "ArchLucid.Api.Controllers.RegistrationController": ("platform", "both", "assigned", None),
     "ArchLucid.Api.Controllers.SearchController": ("platform", "both", "assigned", None),
     "ArchLucid.Api.Controllers.VersionController": ("platform", "both", "assigned", None),

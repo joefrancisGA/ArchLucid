@@ -1594,6 +1594,13 @@
       "ownerNote": null
     },
     {
+      "typeName": "ArchLucid.Api.Controllers.RuntimeFindingHistoryController",
+      "capability": "infra-evidence",
+      "productLine": "security",
+      "status": "assigned",
+      "ownerNote": null
+    },
+    {
       "typeName": "ArchLucid.Api.Controllers.Scim.ScimDiscoveryController",
       "capability": "authority",
       "productLine": "architecture",

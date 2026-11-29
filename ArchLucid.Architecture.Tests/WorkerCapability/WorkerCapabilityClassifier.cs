@@ -48,6 +48,7 @@ internal static class WorkerCapabilityClassifier
         ["ArchLucid.Host.Core.Hosted.PolicyPackCorpusStartupIndexerHostedService"] = "authority",
         ["ArchLucid.Host.Core.Hosted.PlatformDocCorpusStartupIndexerHostedService"] = "authority",
         ["ArchLucid.Host.Core.Hosted.ExemplarCorpusStartupIndexerHostedService"] = "authority",
+        ["ArchLucid.Host.Core.Hosted.SecureNowAnalysisRecoveryHostedService"] = "infra-evidence",
         ["ArchLucid.Host.Core.Hosted.AzureExtractorAutoPullHostedService"] = "infra-evidence",
         ["ArchLucid.Host.Core.Hosted.AwsExtractorAutoPullHostedService"] = "infra-evidence",
         ["ArchLucid.Host.Core.Hosted.GcpExtractorAutoPullHostedService"] = "infra-evidence",

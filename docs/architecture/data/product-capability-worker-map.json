@@ -272,6 +272,12 @@
       "ownerNote": null
     },
     {
+      "typeName": "ArchLucid.Host.Core.Hosted.SecureNowAnalysisRecoveryHostedService",
+      "capability": "infra-evidence",
+      "status": "assigned",
+      "ownerNote": null
+    },
+    {
       "typeName": "ArchLucid.Host.Core.Hosted.SponsorDigestWeeklyHostedService",
       "capability": "governance",
       "status": "assigned",
