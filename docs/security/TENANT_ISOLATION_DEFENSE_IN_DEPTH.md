@@ -107,6 +107,32 @@ flowchart TB
 - **`RlsSessionContextInfrastructureHealthCheck`** — probes deprecated `TenantId` key; not evidence of active RLS
 - **`SqlRowLevelSecurityBypassAmbient`** — legacy break-glass; irrelevant when RLS policies absent
 
+## Control classification map (TB-1418)
+
+Classify the mechanism that enforces the outcome, not the presence of a tenant field or a passing analyzer. This map applies to hosted V1 under ADR 0037. It does not change authorization, deployment configuration, or the accepted architecture. See the [M-256 buyer summary](../go-to-market/BUYER_SECURITY_PROCUREMENT_PACKET.md#tenant-isolation-structural-vs-convention-m-256) for external wording.
+
+| Class | Scope and mechanism | What it supports | What it does not establish |
+|---|---|---|---|
+| **Structural** | Layer A: production product SQL uses `SystemWithPerTenantCatalogs`. A nonempty tenant scope is resolved through its catalog binding, and the connection factory refuses a tenant connection targeting the system catalog. Production-like startup rejects `SingleCatalog`. | A dedicated product SQL catalog for each paying tenant, conditional on correct identity and bindings. | It does not validate every provisioned binding, partition a shared Search index or blob container, or replace route and resource authorization. |
+| **Enforced defense in depth** | Layers B and C: INV-001 derives typed scope at the host. In production-like hosts, the scope guard rejects header-only or default scope on protected routes, and the route-tenant filter checks applicable tenant route values against resolved scope. | Authenticated scope and checked ingress. | Headers are not authority. Analyzer and route-test success do not prove all entry points or catalog bindings are correct. |
+| **Enforced defense in depth** | Layer E retrieval: scoped Search query filters, indexed-document scope checks, and scoped expansion on covered product paths. | Shared retrieval infrastructure applies an explicit scope check; approved platform corpus results are a separate, deliberate case. | A scope filter is not a dedicated tenant index and cannot correct a wrong upstream scope or mislabeled data. |
+| **Convention with targeted guardrails** | Layer D repository predicates and scope threading, Layer E blob key prefixes, and background handlers rebinding job scope before access. ARCH006 and scoped tests cover defined cases. | Scoped product behavior and regression detection within the coverage of those checks. | A `WHERE TenantId` predicate, blob prefix, or ambient context is not a structural isolation boundary. Workspace and project are not paying-client boundaries; still enforce any authorization required by the feature. |
+| **Non-control** | SQL RLS and `SESSION_CONTEXT` are not the production isolation mechanism. Migration 148 removed RLS; legacy probes and bypass symbols do not make it active. | No production RLS claim. | Do not count RLS as either the primary control or deployed defense in depth. |
+| **Explicit exception** | Layer F platform rollups use explicit platform-operator authority. In catalog-routing mode, an empty tenant ID selects the system catalog, not an empty result. Legitimately scope-free and internal routes have bounded purposes. | A named system-plane or operator path, separate from tenant product access. | An empty scope is not safe by default. An exception does not authorize a paying-tenant read or waive operator authorization. |
+| **Explicit exception / residual** | Demo and anonymous read paths have their own [TB-1251 contract](../library/DEMO_ANONYMOUS_READ_PLANE_CONTRACT.md). The contract distinguishes the pinned demo scope and production demo startup rule from dedicated factory/catalog wiring. `SingleCatalog` dev/CI is also a distinct posture. | A known demo scope or static sample, with production demo settings checked separately. | A scope pin, anonymous route or green dev test is not evidence that the demo connection cannot open a paying-tenant catalog. Do not mark dedicated demo isolation shipped from the contract alone. |
+
+### Review evidence and residual owner routing
+
+These are evidence to request, not a statement that a live deployment was audited. Route any gap to the responsible team or role for that surface.
+
+| Review area | Evidence to request | Route gaps to |
+|---|---|---|
+| Paying-tenant catalog and system-plane separation | Check active bindings and distinct catalog targets for two paying tenants against the [topology contract](../library/TENANT_DATABASE_TOPOLOGY.md). Exercise tenant-to-system rejection and plane isolation using [factory tests](../../ArchLucid.Persistence.Tests/Connections/ScopedRoutingSqlConnectionFactoryUnitTests.cs) and [SQL integration tests](../../ArchLucid.Persistence.Tests/SqlTopologyPlaneIsolationSqlIntegrationTests.cs). | SQL topology and provisioning owners |
+| Authenticated ingress | Check rejection of header-only/default scope and mismatched tenant routes using [scope guard tests](../../ArchLucid.Api.Tests/Security/ScopeResolutionGuardMiddlewareTests.cs) and [route binding tests](../../ArchLucid.Api.Tests/Security/RouteTenantScopeBindingFilterTests.cs). Inventory scope-free routes separately. | Host identity and API authorization owners |
+| Shared retrieval and per-resource scoping | Check tenant-tagged writes, required query scope, and approved platform corpus exceptions against [TB-1001](../library/RETRIEVAL_TENANCY_HIT_GUARANTEE_CONTRACT.md). Compare SQL predicates, blob paths, and job scope against the [TB-1232 erosion inventory](../library/TENANT_DID_EROSION_AND_ENFORCEMENT_BEYOND_PREDICATES_CONTRACT.md) and [table classification](TENANT_TABLE_ISOLATION_CLASSIFICATION.md). | Retrieval, persistence, blob, or worker owners as applicable |
+| Privileged and demo exceptions | Check [operator authority](../runbooks/INTERNAL_CROSS_TENANT_ANALYTICS.md) and confirm scope-free product paths cannot be used as operator access. For demo, check [production startup coverage](../../ArchLucid.Api.Tests/Startup/ProductionDemoFailFastHostIntegrationTests.cs) and ask for factory/catalog evidence before accepting a structural claim. | Platform operations and demo owners |
+| External claims | Compare proposed language to ADR 0037 and the [public claim boundary](../library/PUBLIC_CLAIM_BOUNDARY_GUIDE.md#gtm-do-not-promise). TB-1419 is the separate automated wording guard. | Security architecture and GTM reviewers |
+
 ## Architecture review checklist
 
 When scoring tenant isolation **do not** ask “is RLS enabled?” Instead verify:
