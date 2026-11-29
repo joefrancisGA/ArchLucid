@@ -2,7 +2,10 @@ namespace ArchLucid.Contracts.InfraEvidence;
 
 /// <summary>An operator read of a single authorized dependency graph. No selected target means inventory only.</summary>
 public sealed record OperationalDependencyCoverageResponse(
-    IReadOnlyList<OperationalDependencyCoverageTarget> Targets, bool TargetsTruncated, OperationalDependencyCoverageAssessment? Assessment);
+    IReadOnlyList<OperationalDependencyCoverageTarget> Targets, bool TargetsTruncated, OperationalDependencyCoverageAssessment? Assessment)
+{
+    public OperationalPublicAccessImpact? PublicAccessSimulation { get; init; }
+}
 
 public sealed record OperationalDependencyCoverageTarget(string Id, string Label, string Kind);
 

@@ -80,6 +80,27 @@ public sealed class OperationalDependencyCoverageControllerTests
         Assert.Contains("Scoped absence: not established", assessment.ReportMarkdown, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Authorized_inventory_preview_does_not_promote_a_generic_observed_client_link_to_public_only()
+    {
+        var fixture = new Fixture();
+        Guid snapshotId = Guid.NewGuid();
+        const string client = "/subscriptions/sub/resourcegroups/rg/providers/microsoft.web/sites/orders";
+        const string storage = "/subscriptions/sub/resourcegroups/rg/providers/microsoft.storage/storageaccounts/orders";
+        var observed = new DateTimeOffset(2026, 11, 25, 12, 0, 0, TimeSpan.Zero);
+        fixture.ReturnInventory(snapshotId, client, observed, storage);
+        IActionResult result = await fixture.Controller.GetForSnapshot(snapshotId, "arm:" + client, "production",
+            observed.AddDays(-1), observed.AddDays(1), null, null, null, CancellationToken.None, disablePublicAccessOn: "arm:" + storage);
+        var response = Assert.IsType<OperationalDependencyCoverageResponse>(Assert.IsType<OkObjectResult>(result).Value);
+        var impact = Assert.IsType<OperationalPublicAccessImpact>(response.PublicAccessSimulation);
+        Assert.Equal("enabled", impact.RecordedPublicAccess);
+        Assert.Equal(snapshotId, impact.BaselineEvidence!.SnapshotId);
+        Assert.Equal("unknown", Assert.Single(impact.Clients).ModeledAvailabilityAfter);
+        Assert.Null(impact.MaximumModeledCriticalClientOutages);
+        Assert.Contains("dependency-coverage-incomplete", impact.Limitations);
+        Assert.False(impact.TopologyComplete);
+    }
+
     private sealed class Fixture
     {
         public readonly ScopeContext Scope = new() { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() };
@@ -106,9 +127,14 @@ public sealed class OperationalDependencyCoverageControllerTests
                 ProjectId = inScope ? Scope.ProjectId : Guid.NewGuid(),
             }).Verifiable();
 
-        public void ReturnInventory(Guid id, string armId, DateTimeOffset observed)
+        public void ReturnInventory(Guid id, string armId, DateTimeOffset observed, string? storage = null)
         {
             BindSnapshot(id, inScope: true);
+            var client = new AzureInventoryResourceRecord
+            {
+                SnapshotId = id, TenantId = Scope.TenantId, AzureResourceId = armId, ResourceType = "Microsoft.Web/sites",
+            };
+            Guid storageRowId = Guid.NewGuid();
             _reconciliation.Setup(repo => repo.ListRunIdsBySnapshotAsync(Scope.TenantId, id, CancellationToken.None))
                 .ReturnsAsync(Array.Empty<Guid>());
             _inventory.Setup(repo => repo.TryGetCanonicalSnapshotDetailAsync(It.Is<ScopeContext>(candidate =>
@@ -120,9 +146,19 @@ public sealed class OperationalDependencyCoverageControllerTests
                         SnapshotId = id, TenantId = Scope.TenantId, WorkspaceId = Scope.WorkspaceId, ProjectId = Scope.ProjectId,
                         CapturedUtc = observed.UtcDateTime, CaptureStatus = AzureInventoryCaptureStatus.Succeeded,
                     },
-                    Resources = [new AzureInventoryResourceRecord
+                    Resources = storage is null ? [client] : [client, new AzureInventoryResourceRecord
                     {
-                        SnapshotId = id, TenantId = Scope.TenantId, AzureResourceId = armId, ResourceType = "Microsoft.Web/sites",
+                        SnapshotId = id, TenantId = Scope.TenantId, ResourceRowId = storageRowId,
+                        AzureResourceId = storage, ResourceType = "Microsoft.Storage/storageAccounts",
+                    }],
+                    Properties = storage is null ? [] : [new AzureInventoryResourcePropertyReadModel
+                    {
+                        ResourceRowId = storageRowId, PropertyKey = "publicNetworkAccess", PropertyValue = "Enabled",
+                    }],
+                    Relationships = storage is null ? [] : [new AzureInventoryResourceRelationshipReadModel
+                    {
+                        FromAzureResourceId = armId, ToAzureResourceId = storage, RelationshipType = "observedDependency",
+                        ProvenanceKind = ProvenanceKind.ObservedFact,
                     }],
                 });
         }

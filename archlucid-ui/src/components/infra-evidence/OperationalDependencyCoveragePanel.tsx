@@ -18,6 +18,7 @@ const CoverageDiagram = dynamic(
 
 type Result = components["schemas"]["OperationalDependencyCoverageResponse"];
 type Assessment = NonNullable<Result["assessment"]>;
+type Simulation = NonNullable<Result["publicAccessSimulation"]>;
 
 type Props = { source: "architecture" | "inventory"; sourceId: string };
 
@@ -62,6 +63,8 @@ export function OperationalDependencyCoveragePanel({ source, sourceId }: Props) 
   const active = useRef<AbortController | null>(null);
   const [catalog, setCatalog] = useState<Result | null>(null);
   const [assessment, setAssessment] = useState<Assessment | null>(null);
+  const [simulation, setSimulation] = useState<Simulation | null>(null);
+  const [datastore, setDatastore] = useState("");
   const [serviceId, setServiceId] = useState("");
   const [environment, setEnvironment] = useState("");
   const [start, setStart] = useState("");
@@ -83,12 +86,14 @@ export function OperationalDependencyCoveragePanel({ source, sourceId }: Props) 
     setBusy(true);
     setError(null);
     setAssessment(null);
+    setSimulation(null);
     setDiagramOpen(false);
     try {
       const result = await apiGet<Result>(query ? `${path}?${query.toString()}` : path, { signal: request.signal });
       if (request.signal.aborted) return;
       if (query) {
         setAssessment(result.assessment ?? null);
+        setSimulation(result.publicAccessSimulation ?? null);
         if (!result.assessment) setError("The source did not return an assessment for that selection.");
       } else {
         setCatalog(result);
@@ -106,8 +111,10 @@ export function OperationalDependencyCoveragePanel({ source, sourceId }: Props) 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!serviceId || !environment.trim() || !start || !end || end < start) return;
-    void load(new URLSearchParams({ serviceId, environment: environment.trim(),
-      fromUtc: `${start}T00:00:00Z`, toUtc: `${end}T23:59:59.999Z` }));
+    const query = new URLSearchParams({ serviceId, environment: environment.trim(),
+      fromUtc: `${start}T00:00:00Z`, toUtc: `${end}T23:59:59.999Z` });
+    if (datastore) query.set("disablePublicAccessOn", datastore);
+    void load(query);
   }
 
   return (
@@ -138,6 +145,16 @@ export function OperationalDependencyCoveragePanel({ source, sourceId }: Props) 
           <div className="space-y-1"><Label htmlFor={`${form}-end`}>Through date (UTC)</Label>
             <Input id={`${form}-end`} type="date" min={start || undefined} value={end} onChange={(event) => setEnd(event.target.value)} required />
           </div>
+          <div className="space-y-1">
+            <Label htmlFor={`${form}-public-access`}>Optional read-only simulation</Label>
+            <select id={`${form}-public-access`} className="block max-w-72 rounded border border-neutral-300 bg-transparent p-2 text-sm dark:border-neutral-700"
+              value={datastore} onChange={(event) => setDatastore(event.target.value)}>
+              <option value="">No public-access simulation</option>
+              {catalog.targets?.filter((target) => target.kind === "Data" &&
+                /^arm:\/subscriptions\/[^/]+\/resourcegroups\/[^/]+\/providers\/microsoft\.storage\/storageaccounts\/[^/]+$/.test(target.id ?? ""))
+                .map((target) => <option key={target.id} value={target.id}>Disable public access to {target.label || target.id}</option>)}
+            </select>
+          </div>
           <Button type="submit" disabled={busy || !serviceId || !environment.trim() || !start || !end || end < start}>Assess coverage</Button>
           {!catalog.targets?.length && <p className="w-full text-sm">This source did not record assessable dependency targets.</p>}
           {catalog.targetsTruncated && <p className="w-full text-sm">Only the first 500 recorded targets are listed.</p>}
@@ -145,6 +162,7 @@ export function OperationalDependencyCoveragePanel({ source, sourceId }: Props) 
       )}
       {busy && <p role="status" className="text-sm">Loading dependency evidence…</p>}
       {error && <p role="alert" className="text-sm">{error}</p>}
+      {simulation && <PublicAccessPreview result={simulation} />}
       {assessment && (
         <div className="space-y-4">
           <p className="text-sm">{assessment.serviceLabel} · {assessment.environment} · {assessment.fromUtc} to {assessment.toUtc}</p>
@@ -195,6 +213,44 @@ export function OperationalDependencyCoveragePanel({ source, sourceId }: Props) 
             accessibleName="Operational dependency coverage diagram" description="Recorded dependencies and coverage limits for the selected scope." />}
         </div>
       )}
+    </section>
+  );
+}
+
+const PREVIEW_LIMITS: Record<string, string> = {
+  "dependency-coverage-incomplete": "The dependency evidence is incomplete for this selection.",
+  "no-current-pinned-public-access-setting": "No current public-access setting was found in the pinned evidence. Select a matching SecureNow inventory capture.",
+  "already-disabled-in-capture-not-proof-of-continuity": "Public access was already disabled in the capture. That does not establish continuity.",
+  "client-evaluation-budget-exceeded": "Too many client candidates were recorded to evaluate this selection.",
+  "no-connected-clients-recorded-not-proof-of-no-impact": "No connected clients were recorded. That does not establish no impact.",
+  "conflicting-client-route-evidence": "Client route observations conflict.",
+  "one-or-more-client-criticalities-unknown": "Criticality was not recorded for every candidate client.",
+  "one-or-more-client-routes-unknown": "For at least one client, there is no verified evidence of which access route it uses.",
+};
+
+function PublicAccessPreview({ result }: { result: Simulation }) {
+  return (
+    <section className="space-y-2 border-t border-neutral-200 pt-3 text-sm dark:border-neutral-800" aria-label="Public-access simulation">
+      <h3 className="font-semibold">Simulate disabling public access to {result.targetLabel}</h3>
+      <p>Advisory prediction only. No cloud configuration changed, and overall service continuity is not established.</p>
+      <p>Public access in the pinned capture: {result.recordedPublicAccess ?? "unknown"}.</p>
+      {result.baselineEvidence && <p className="break-all">Setting evidence {result.baselineEvidence.snapshotId} / {result.baselineEvidence.recordId}</p>}
+      <ul className="ml-4 list-disc">
+        {result.limitations?.flatMap((code) => PREVIEW_LIMITS[code] ? [<li key={code}>{PREVIEW_LIMITS[code]}</li>] : [])}
+      </ul>
+      {result.minimumModeledCriticalClientOutages != null && result.maximumModeledCriticalClientOutages != null && (
+        <p>Modeled outages among clients recorded as critical: {result.minimumModeledCriticalClientOutages}–{result.maximumModeledCriticalClientOutages}.</p>
+      )}
+      <ul className="space-y-1">
+        {result.clients?.map((client) => (
+          <li key={client.clientId}>
+            <strong>{client.clientLabel}</strong>{" · "}
+            {client.pathClassification === "public-only" ? "Public-only dependency" : client.pathClassification === "verified-private" ?
+              "Verified private route not removed in this model" : "Client route unknown"}{" · "}modeled availability after change: {client.modeledAvailabilityAfter}.
+            {client.evidence?.map((item) => <div key={`${item.snapshotId}/${item.recordId}`} className="break-all">Evidence {item.snapshotId} / {item.recordId}</div>)}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
