@@ -29,7 +29,7 @@ export function OperatorHomeSecureNowCollectionSetupSection(): React.JSX.Element
       <section
         className="space-y-2"
         data-testid="operator-home-securenow-collection-setup"
-        aria-labelledby="operator-home-collection-setup-heading"
+        aria-label="Collection setup"
       >
         <SecureNowWorkspaceApiUnreachableNotice
           message={SECURENOW_COLLECTION_SETUP_API_UNREACHABLE}
@@ -44,7 +44,7 @@ export function OperatorHomeSecureNowCollectionSetupSection(): React.JSX.Element
       <section
         className="space-y-2"
         data-testid="operator-home-securenow-collection-setup"
-        aria-labelledby="operator-home-collection-setup-heading"
+        aria-label="Collection setup"
       >
         <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)} data-testid="operator-home-collection-setup-loading">
           Loading collection setup…
