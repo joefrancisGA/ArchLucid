@@ -156,6 +156,7 @@ public sealed class SqlAuditControlEvaluationRepository(ISqlConnectionFactory co
                 scope.TenantId, scope.WorkspaceId, scope.ProjectId,
                 SnapshotId = request.Evaluation.SnapshotId,
             }, cancellationToken: cancellationToken));
+
         if (count != 1)
             throw new InvalidOperationException("Scoped audit evaluation snapshot was not found.");
 
