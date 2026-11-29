@@ -164,7 +164,9 @@ public sealed class PreSealFindingConflictReviewService(
         {
             Finding marker = revised.Findings.Single(row => row.FindingId == decision.Marker.FindingId);
             marker.FindingType = FindingMergeReviewEvidence.ResolvedType;
-            marker.HumanReviewStatus = FindingHumanReviewStatus.NotRequired;
+            // The revision-specific audit receipt was verified before this publication copy was made.
+            // Keep the conflict evidence, but mark the approved marker resolved for the existing scorecard.
+            marker.HumanReviewStatus = FindingHumanReviewStatus.Approved;
             marker.Properties[FindingMergeReviewEvidence.ResolutionReceiptPropertyKey] = decision.Revision;
         }
 

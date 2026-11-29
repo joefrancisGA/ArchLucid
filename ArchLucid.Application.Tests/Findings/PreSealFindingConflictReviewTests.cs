@@ -75,9 +75,13 @@ public sealed class PreSealFindingConflictReviewTests
         Assert.Equal("unavailable-engine", Assert.Single(published.EngineFailures).EngineType);
         Assert.Equal(2, test.Snapshot.EngineFailures.Count);
         Assert.Equal(FindingsSnapshotGenerationStatus.PartiallyComplete, published.GenerationStatus);
-        Assert.Single(published.Findings, row => row.FindingType == FindingMergeReviewEvidence.ResolvedType);
+        Finding approvedMarker = Assert.Single(published.Findings, row => row.FindingType == FindingMergeReviewEvidence.ResolvedType);
+        Assert.Equal(FindingHumanReviewStatus.Approved, approvedMarker.HumanReviewStatus);
+        Assert.Equal(review.EvidenceRevision, approvedMarker.Properties[FindingMergeReviewEvidence.ResolutionReceiptPropertyKey]);
+        Assert.False(FinalizeQualityFindingSignals.IsOpenContradictionJobView(approvedMarker, latestDisposition: null));
         Assert.DoesNotContain(published.Findings, row => row.FindingId == "alternate");
-        Assert.Single(test.Snapshot.Findings, row => row.FindingType == FindingMergeReviewEvidence.ConflictType);
+        Finding draftMarker = Assert.Single(test.Snapshot.Findings, row => row.FindingType == FindingMergeReviewEvidence.ConflictType);
+        Assert.True(FinalizeQualityFindingSignals.IsOpenContradictionJobView(draftMarker, latestDisposition: null));
     }
 
     [Theory]
