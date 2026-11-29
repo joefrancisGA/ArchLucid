@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Core.Persistence.ApplicationPorts.Runs;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Tenancy;
@@ -97,8 +99,10 @@ public sealed partial class SqlRunRepository
     public async Task<IReadOnlyList<RunRecord>> ListWithNullArchitectureIdAsync(
         ScopeContext scope,
         int take,
+        (DateTime CreatedUtc, Guid RunId)? after,
         CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(scope);
         PersistenceTenantScope.RequireScopedTenant(scope);
 
@@ -109,7 +113,7 @@ public sealed partial class SqlRunRepository
                            SELECT TOP (@Take)
                                   RunId, TenantId, WorkspaceId, ScopeProjectId, ProjectId, Description,
                                   PackageOrigin, ArchitectureId, ArchitectureVersionId, ArchitectureRequestId,
-                                  KnowledgeModelId, CreatedUtc, UpdatedUtc, ArchivedUtc, LegacyRunStatus,
+                                  KnowledgeModelId, CreatedUtc, ArchivedUtc, LegacyRunStatus,
                                   CurrentManifestVersion, GoldenManifestId
                            FROM dbo.Runs
                            WHERE TenantId = @TenantId
@@ -117,21 +121,22 @@ public sealed partial class SqlRunRepository
                              AND ScopeProjectId = @ScopeProjectId
                              AND ArchitectureId IS NULL
                              AND ArchivedUtc IS NULL
+                             AND (@AfterCreatedUtc IS NULL
+                                  OR CreatedUtc > @AfterCreatedUtc
+                                  OR (CreatedUtc = @AfterCreatedUtc AND RunId > @AfterRunId))
                            ORDER BY CreatedUtc ASC, RunId ASC;
                            """;
+
+        DynamicParameters parameters = new(new { scope.TenantId, scope.WorkspaceId, ScopeProjectId = scope.ProjectId, Take = take });
+        parameters.Add("AfterCreatedUtc", after?.CreatedUtc, DbType.DateTime2, scale: 7);
+        parameters.Add("AfterRunId", after?.RunId, DbType.Guid);
 
         await using SqlConnection connection = await connectionFactory.CreateOpenConnectionAsync(ct).ConfigureAwait(false);
 
         IEnumerable<RunRecord> rows = await connection.QueryAsync<RunRecord>(
             new CommandDefinition(
                 sql,
-                new
-                {
-                    TenantId = scope.TenantId,
-                    WorkspaceId = scope.WorkspaceId,
-                    ScopeProjectId = scope.ProjectId,
-                    Take = take,
-                },
+                parameters,
                 cancellationToken: ct)).ConfigureAwait(false);
 
         return rows.ToList();

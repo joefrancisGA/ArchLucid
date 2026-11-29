@@ -1,3 +1,5 @@
+using System.Data.SqlTypes;
+
 using ArchLucid.Core.Persistence.ApplicationPorts.Runs;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Interfaces;
@@ -55,6 +57,7 @@ public sealed partial class InMemoryRunRepository
     public Task<IReadOnlyList<RunRecord>> ListWithNullArchitectureIdAsync(
         ScopeContext scope,
         int take,
+        (DateTime CreatedUtc, Guid RunId)? after,
         CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
@@ -67,8 +70,12 @@ public sealed partial class InMemoryRunRepository
             .Where(run =>
                 RunRepositoryCore.IsActiveInScope(run, scope)
                 && !run.ArchitectureId.HasValue)
+            .Where(run => after is not { } cursor
+                || run.CreatedUtc > cursor.CreatedUtc
+                || (run.CreatedUtc == cursor.CreatedUtc
+                    && new SqlGuid(run.RunId).CompareTo(new SqlGuid(cursor.RunId)) > 0))
             .OrderBy(run => run.CreatedUtc)
-            .ThenBy(run => run.RunId)
+            .ThenBy(run => new SqlGuid(run.RunId))
             .Take(take)
             .Select(RunRepositoryCore.ForNullArchitectureBackfillListProjection)
             .ToList();

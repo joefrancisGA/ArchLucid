@@ -1190,7 +1190,7 @@ public sealed class RunRepositoryWorkspaceSystemNameSqlTests
                            SELECT TOP (@Take)
                                   RunId, TenantId, WorkspaceId, ScopeProjectId, ProjectId, Description,
                                   PackageOrigin, ArchitectureId, ArchitectureVersionId, ArchitectureRequestId,
-                                  KnowledgeModelId, CreatedUtc, UpdatedUtc, ArchivedUtc, LegacyRunStatus,
+                                  KnowledgeModelId, CreatedUtc, ArchivedUtc, LegacyRunStatus,
                                   CurrentManifestVersion, GoldenManifestId
                            FROM dbo.Runs
                            WHERE TenantId = @TenantId
@@ -1229,8 +1229,8 @@ public sealed class RunRepositoryWorkspaceSystemNameSqlTests
             },
             CancellationToken.None);
 
-        IReadOnlyList<RunRecord> zeroTake = await runs.ListWithNullArchitectureIdAsync(scope, 0, CancellationToken.None);
-        IReadOnlyList<RunRecord> negativeTake = await runs.ListWithNullArchitectureIdAsync(scope, -1, CancellationToken.None);
+        IReadOnlyList<RunRecord> zeroTake = await runs.ListWithNullArchitectureIdAsync(scope, 0, after: null, CancellationToken.None);
+        IReadOnlyList<RunRecord> negativeTake = await runs.ListWithNullArchitectureIdAsync(scope, -1, after: null, CancellationToken.None);
 
         zeroTake.Should().BeEmpty("null-architecture backfill queue treats non-positive take as no-op, matching SqlRunRepository.");
         negativeTake.Should().BeEmpty();
@@ -1433,7 +1433,7 @@ public sealed class RunRepositoryWorkspaceSystemNameSqlTests
         };
         await runs.SaveAsync(active, CancellationToken.None);
 
-        IReadOnlyList<RunRecord> listed = await runs.ListWithNullArchitectureIdAsync(scope, 10, CancellationToken.None);
+        IReadOnlyList<RunRecord> listed = await runs.ListWithNullArchitectureIdAsync(scope, 10, after: null, CancellationToken.None);
 
         listed.Should().ContainSingle(r => r.RunId == active.RunId);
     }
@@ -1961,7 +1961,7 @@ public sealed class RunRepositoryWorkspaceSystemNameSqlTests
                 CancellationToken.None);
         }
 
-        IReadOnlyList<RunRecord> listed = await runs.ListWithNullArchitectureIdAsync(scope, 10, CancellationToken.None);
+        IReadOnlyList<RunRecord> listed = await runs.ListWithNullArchitectureIdAsync(scope, 10, after: null, CancellationToken.None);
 
         listed.Select(r => r.RunId).Should().Equal(runA, runB, runC);
     }
@@ -2504,7 +2504,7 @@ public sealed class RunRepositoryWorkspaceSystemNameSqlTests
             },
             CancellationToken.None);
 
-        IReadOnlyList<RunRecord> listed = await runs.ListWithNullArchitectureIdAsync(scope, 10, CancellationToken.None);
+        IReadOnlyList<RunRecord> listed = await runs.ListWithNullArchitectureIdAsync(scope, 10, after: null, CancellationToken.None);
 
         listed.Should().ContainSingle();
         listed[0].HasWarnings.Should().BeFalse();
@@ -2518,7 +2518,7 @@ public sealed class RunRepositoryWorkspaceSystemNameSqlTests
         const string backfillProjection = """
                                             RunId, TenantId, WorkspaceId, ScopeProjectId, ProjectId, Description,
                                                    PackageOrigin, ArchitectureId, ArchitectureVersionId, ArchitectureRequestId,
-                                                   KnowledgeModelId, CreatedUtc, UpdatedUtc, ArchivedUtc, LegacyRunStatus,
+                                                   KnowledgeModelId, CreatedUtc, ArchivedUtc, LegacyRunStatus,
                                                    CurrentManifestVersion, GoldenManifestId
                                             """;
 
@@ -2591,7 +2591,7 @@ public sealed class RunRepositoryWorkspaceSystemNameSqlTests
             },
             CancellationToken.None);
 
-        IReadOnlyList<RunRecord> listed = await runs.ListWithNullArchitectureIdAsync(scope, 10, CancellationToken.None);
+        IReadOnlyList<RunRecord> listed = await runs.ListWithNullArchitectureIdAsync(scope, 10, after: null, CancellationToken.None);
 
         listed.Should().ContainSingle();
         listed[0].CreatedByUserId.Should().BeNull();

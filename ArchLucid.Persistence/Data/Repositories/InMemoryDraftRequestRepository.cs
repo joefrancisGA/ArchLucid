@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Data.SqlTypes;
 using System.Text.Json;
 
 using ArchLucid.Contracts.Common;
@@ -433,6 +434,7 @@ public sealed class InMemoryDraftRequestRepository : IDraftRequestRepository
         Guid workspaceId,
         Guid projectId,
         int take,
+        (DateTime CreatedUtc, Guid DraftId)? after,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -450,8 +452,12 @@ public sealed class InMemoryDraftRequestRepository : IDraftRequestRepository
                     stored.TenantId,
                     stored.WorkspaceId,
                     stored.ProjectId))
+            .Where(stored => after is not { } cursor
+                || stored.CreatedUtc > cursor.CreatedUtc
+                || (stored.CreatedUtc == cursor.CreatedUtc
+                    && new SqlGuid(stored.DraftId).CompareTo(new SqlGuid(cursor.DraftId)) > 0))
             .OrderBy(stored => stored.CreatedUtc)
-            .ThenBy(stored => stored.DraftId)
+            .ThenBy(stored => new SqlGuid(stored.DraftId))
             .Take(take)
             .Select(Map)
             .ToList();

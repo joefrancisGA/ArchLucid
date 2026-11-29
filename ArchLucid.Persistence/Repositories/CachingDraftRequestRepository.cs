@@ -312,6 +312,7 @@ public sealed class CachingDraftRequestRepository(
         Guid workspaceId,
         Guid projectId,
         int take,
+        (DateTime CreatedUtc, Guid DraftId)? after,
         CancellationToken cancellationToken)
     {
         return _inner.ListWithNullArchitectureIdAsync(
@@ -319,6 +320,7 @@ public sealed class CachingDraftRequestRepository(
             workspaceId,
             projectId,
             take,
+            after,
             cancellationToken);
     }
 
