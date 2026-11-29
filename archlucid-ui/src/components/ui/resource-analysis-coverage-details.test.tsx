@@ -61,6 +61,41 @@ describe("resource analysis coverage presentation", () => {
     }
   });
 
+  it("shows the same unresolved Azure Storage status in diagram and assessment panels", () => {
+    const conflict: ResourceAnalysisCoverageDetail = {
+      ...partial,
+      counts: { partial: 1 },
+      omittedRows: 0,
+      rows: [{
+        ...partial.rows[1],
+        dimension: "AllowBlobPublicAccess",
+        state: "partial",
+        reason: "unresolved_evidence_conflict",
+        findingCount: null,
+      }],
+    };
+    const coverage = {
+      state: "incomplete" as const,
+      freshness: "historical" as const,
+      reasonCodes: ["unresolved_evidence_conflict"],
+      resourceCoverage: conflict,
+    };
+    render(
+      <>
+        <ResourceAnalysisCoverageDetails coverage={conflict} />
+        <AnalysisCoverageNotice coverage={coverage} />
+      </>,
+    );
+    const panels = screen.getAllByTestId("resource-analysis-coverage");
+    expect(panels).toHaveLength(2);
+    for (const panel of panels) {
+      expect(within(panel).getByText("Unresolved evidence conflict")).toBeInTheDocument();
+      expect(within(panel).getByText("AllowBlobPublicAccess")).toBeInTheDocument();
+      expect(within(panel).queryByText(/Findings: 0/i)).not.toBeInTheDocument();
+    }
+    expect(canAssertScopedAbsence(coverage)).toBe(false);
+  });
+
   it("does not assert absence when the aggregate contradicts a resource coverage gap", () => {
     expect(canAssertScopedAbsence({
       state: "complete", freshness: "current", canAssertAbsence: true, resourceCoverage: partial,

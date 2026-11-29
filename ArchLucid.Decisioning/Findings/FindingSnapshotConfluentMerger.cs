@@ -1,4 +1,5 @@
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Core.Analysis;
 
 namespace ArchLucid.Decisioning.Findings;
 
@@ -9,9 +10,9 @@ namespace ArchLucid.Decisioning.Findings;
 /// </summary>
 internal static class FindingSnapshotConfluentMerger
 {
-    internal const string ConflictEngineType = "finding-merge-conflict";
+    internal const string ConflictEngineType = AuthorityAnalysisCoverage.MergeConflictEngineType;
 
-    internal const string ConflictExceptionType = "FindingMergeConflict";
+    internal const string ConflictExceptionType = AuthorityAnalysisCoverage.MergeConflictFindingType;
 
     public static FindingSnapshotMergeResult Merge(IReadOnlyList<Finding> findings, TimeProvider clock)
     {

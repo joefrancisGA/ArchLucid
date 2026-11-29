@@ -1,6 +1,7 @@
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Persistence.DecisionTraces;
 using ArchLucid.Contracts.Persistence.Graph;
+using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Manifest;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Decisioning.DecisionTraces;
@@ -52,6 +53,11 @@ public class RuleBasedDecisionEngine(
         FindingsSnapshot findingsSnapshot,
         CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
+
+        if (AuthorityAnalysisCoverage.HasUnresolvedEvidenceConflict(findingsSnapshot))
+            throw new InvalidOperationException(AuthorityAnalysisCoverage.EvidenceConflictMessage);
+
         DecisionRuleSet ruleSet = await ruleProvider.GetRuleSetAsync(ct);
         List<DecisionRule> rules = ruleSet.Rules
             .OrderByDescending(r => r.Priority)

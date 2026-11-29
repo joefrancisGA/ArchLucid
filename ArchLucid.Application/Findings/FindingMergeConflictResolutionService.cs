@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Interfaces;
@@ -22,10 +23,6 @@ public sealed partial class FindingMergeConflictResolutionService(
     IRunRepository runRepository,
     IFindingsSnapshotRepository findingsSnapshotRepository) : IFindingMergeConflictResolutionService
 {
-    private const string ConflictFindingType = "FindingMergeConflict";
-    private const string ResolvedConflictFindingType = "FindingMergeConflictResolved";
-    private const string ConflictEngineType = "finding-merge-conflict";
-    private const string ResolutionActionPropertyKey = "findingMerge.resolutionAction";
     private static readonly Regex MemberFindingIdsRegex = MemberFindingIdsPattern();
 
     public async Task<FindingMergeConflictResolveResult> TryResolveAsync(
@@ -47,7 +44,9 @@ public sealed partial class FindingMergeConflictResolutionService(
             .GetByIdAsync(scope, snapshotId, cancellationToken)
             .ConfigureAwait(false);
 
-        if (snapshot?.Findings is not { Count: > 0 } findings)
+        if (snapshot?.Findings is not { Count: > 0 } findings
+            || snapshot.RunId != runId
+            || snapshot.FindingsSnapshotId != snapshotId)
             return FindingMergeConflictResolveResult.NotFound;
 
         Finding? existingConflictRow = findings
@@ -57,10 +56,11 @@ public sealed partial class FindingMergeConflictResolutionService(
         if (existingConflictRow is null)
             return FindingMergeConflictResolveResult.NotFound;
 
-        if (string.Equals(existingConflictRow.FindingType, ResolvedConflictFindingType, StringComparison.Ordinal))
+        if (AuthorityAnalysisCoverage.IsMergeConflictTriageRow(existingConflictRow)
+            && !AuthorityAnalysisCoverage.IsUnresolvedMergeConflictRow(existingConflictRow))
             return FindingMergeConflictResolveResult.AlreadyResolved;
 
-        if (!string.Equals(existingConflictRow.FindingType, ConflictFindingType, StringComparison.Ordinal))
+        if (!AuthorityAnalysisCoverage.IsMergeConflictTriageRow(existingConflictRow))
             return FindingMergeConflictResolveResult.NotFound;
 
         Finding conflictFinding = existingConflictRow;
@@ -82,6 +82,9 @@ public sealed partial class FindingMergeConflictResolutionService(
             .ThenBy(static finding => finding.FindingId ?? string.Empty, StringComparer.Ordinal)
             .First();
 
+        if (action == FindingMergeConflictResolutionAction.KeepBoth)
+            throw new ConflictException("Keeping contradictory findings does not resolve the evidence conflict.");
+
         HashSet<string> idsToRemove = new(StringComparer.Ordinal);
 
         if (action == FindingMergeConflictResolutionAction.AcceptPrimary)
@@ -94,15 +97,21 @@ public sealed partial class FindingMergeConflictResolutionService(
         }
         else if (action == FindingMergeConflictResolutionAction.AcceptAlternate)
         {
-            Finding alternate = members
-                .FirstOrDefault(member => !string.Equals(member.FindingId, primary.FindingId, StringComparison.Ordinal))
-                ?? primary;
+            Finding? alternate = members
+                .FirstOrDefault(member => !string.Equals(member.FindingId, primary.FindingId, StringComparison.Ordinal));
+
+            if (alternate is null)
+                throw new ConflictException("The alternate finding is not available in this review snapshot.");
 
             foreach (Finding member in members)
             {
                 if (!string.Equals(member.FindingId, alternate.FindingId, StringComparison.Ordinal))
                     idsToRemove.Add(member.FindingId ?? string.Empty);
             }
+        }
+        else
+        {
+            throw new ArgumentOutOfRangeException(nameof(action));
         }
 
         List<Finding> updatedFindings = findings
@@ -116,20 +125,26 @@ public sealed partial class FindingMergeConflictResolutionService(
         if (resolvedConflict is null)
             return FindingMergeConflictResolveResult.NotFound;
 
-        resolvedConflict.FindingType = ResolvedConflictFindingType;
+        resolvedConflict.FindingType = AuthorityAnalysisCoverage.ResolvedMergeConflictFindingType;
         resolvedConflict.Properties ??= new Dictionary<string, string>(StringComparer.Ordinal);
-        resolvedConflict.Properties[ResolutionActionPropertyKey] = action.ToString();
+        resolvedConflict.Properties[AuthorityAnalysisCoverage.MergeConflictResolutionActionProperty] = action.ToString();
 
         snapshot.Findings = updatedFindings;
 
         snapshot.EngineFailures = snapshot.EngineFailures
-            .Where(failure => !string.Equals(failure.EngineType, ConflictEngineType, StringComparison.Ordinal))
+            .Where(failure => !MatchesResolvedConflict(failure, conflictFinding))
             .ToList();
 
         await findingsSnapshotRepository.SaveAsync(snapshot, cancellationToken).ConfigureAwait(false);
 
         return FindingMergeConflictResolveResult.Resolved;
     }
+
+    private static bool MatchesResolvedConflict(FindingEngineFailure failure, Finding conflictFinding) =>
+        string.Equals(failure.EngineType, AuthorityAnalysisCoverage.MergeConflictEngineType, StringComparison.Ordinal)
+        && !string.IsNullOrWhiteSpace(failure.ErrorMessage)
+        // The existing presenter prefixes the triage rationale with the exact engine failure text.
+        && (conflictFinding.Rationale ?? string.Empty).StartsWith(failure.ErrorMessage.Trim() + " ", StringComparison.Ordinal);
 
     private static List<string> ExtractMemberFindingIds(Finding conflictFinding)
     {

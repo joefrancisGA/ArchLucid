@@ -57,7 +57,7 @@ public static class RunFindingCoverageProjection
             : observedSuccesses;
 
         int attempted = failed + succeeded;
-        bool blocking = FindingEngineFailureCommitClassifier.HasCommitBlockingFailures(engineFailures);
+        bool blocking = AuthorityAnalysisCoverage.HasCommitBlockingFailures(findingsSnapshot);
         bool degraded = findingsSnapshot.GenerationStatus == FindingsSnapshotGenerationStatus.PartiallyComplete
                         && !blocking
                         && failed > 0;

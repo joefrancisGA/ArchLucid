@@ -12,6 +12,7 @@ using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Manifest;
 using ArchLucid.Contracts.Metadata;
 using ArchLucid.Contracts.Requests;
+using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Persistence.ApplicationPorts.Runs;
 using ArchLucid.Core.Persistence.Ports;
@@ -90,6 +91,9 @@ public sealed class CommitOutputIntegrityService(
         ArgumentException.ThrowIfNullOrWhiteSpace(runId);
         ArgumentNullException.ThrowIfNull(findings);
         ArgumentNullException.ThrowIfNull(architectureRequest);
+
+        if (AuthorityAnalysisCoverage.HasUnresolvedEvidenceConflict(findings))
+            throw new ConflictException(AuthorityAnalysisCoverage.EvidenceConflictMessage);
 
         IReadOnlyList<string> structuralModeReasons =
             StructuralExecutionModeCommitGuard.GetBlockingReasons(run.StructuralExecutionMode);

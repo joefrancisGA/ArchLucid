@@ -10,6 +10,20 @@ describe("analysis coverage", () => {
     expect(presentAnalysisCoverage(undefined).label).toBe("Coverage unverified");
   });
 
+  it("does not let a favorable coverage flag override a recorded conflict", () => {
+    const coverage = readAnalysisCoverage({
+      analysisCoverage: {
+        state: "complete",
+        freshness: "historical",
+        canAssertAbsence: true,
+        reasonCodes: ["unresolved_evidence_conflict"],
+      },
+    });
+
+    expect(canAssertScopedAbsence(coverage)).toBe(false);
+    expect(presentAnalysisCoverage(coverage).label).toBe("Evidence conflict unresolved");
+  });
+
   it("shows bounded evidence gaps and recovery independently", () => {
     expect(analysisCoverageDetails({
       state: "failed", freshness: "stale", recovery: "retry_exhausted",

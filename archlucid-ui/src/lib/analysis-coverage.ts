@@ -15,6 +15,7 @@ export type AnalysisCoverage = {
   readonly recovery?: string;
   readonly advisoryOnlyDegradation?: boolean;
   readonly canAssertAbsence?: boolean;
+  readonly reasonCodes?: readonly string[];
   readonly missingSources?: readonly string[];
   readonly resourceCoverage?: ResourceAnalysisCoverageDetail | null;
 };
@@ -32,14 +33,27 @@ export function readAnalysisCoverage(parent: unknown): AnalysisCoverage | null {
   return value;
 }
 
+function hasUnresolvedEvidenceConflict(coverage: AnalysisCoverage | null | undefined): boolean {
+  return Array.isArray(coverage?.reasonCodes) && coverage.reasonCodes.includes("unresolved_evidence_conflict");
+}
+
 export function canAssertScopedAbsence(coverage: AnalysisCoverage | null | undefined): boolean {
-  return coverage?.canAssertAbsence === true && coverage.state === "complete"
+  return !hasUnresolvedEvidenceConflict(coverage)
+    && coverage?.canAssertAbsence === true && coverage.state === "complete"
     && (!coverage.resourceCoverage || (coverage.resourceCoverage.schema === 1
       && ["complete", "not_applicable"].includes(coverage.resourceCoverage.state)))
     && (coverage.freshness === "historical" || coverage.freshness === "current");
 }
 
 export function presentAnalysisCoverage(coverage: AnalysisCoverage | null | undefined) {
+  if (hasUnresolvedEvidenceConflict(coverage)) {
+    return {
+      kind: "needs-attention",
+      label: "Evidence conflict unresolved",
+      detail: "The recorded evidence does not support a definitive conclusion.",
+    } as const;
+  }
+
   if (coverage?.freshness === "stale" || coverage?.state === "stale") {
     return { kind: "needs-attention", label: "Stale evidence", detail: "This evidence cannot establish current coverage." } as const;
   }

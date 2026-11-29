@@ -1,4 +1,5 @@
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Findings;
 
 namespace ArchLucid.Decisioning.Findings;
@@ -9,7 +10,7 @@ namespace ArchLucid.Decisioning.Findings;
 /// </summary>
 internal static class FindingMergeConflictPresenter
 {
-    internal const string FindingType = "FindingMergeConflict";
+    internal const string FindingType = AuthorityAnalysisCoverage.MergeConflictFindingType;
     internal const string PolicyRuleId = "finding-merge-conflict";
 
     public static IReadOnlyList<Finding> PresentAsFindings(
