@@ -147,7 +147,10 @@ public sealed class AuthorityPipelineFindingsStage(
                 scope,
                 canonicalRunId,
                 useRollupProjection: false,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken,
+                // The scope join reads the current Runs row, already written by this pipeline transaction.
+                context.UnitOfWork.SupportsExternalTransaction ? context.UnitOfWork.Connection : null,
+                context.UnitOfWork.SupportsExternalTransaction ? context.UnitOfWork.Transaction : null).ConfigureAwait(false);
 
         FindingsSnapshotWithheldMerger.MergeAgentWithheld(
             findingsSnapshot,

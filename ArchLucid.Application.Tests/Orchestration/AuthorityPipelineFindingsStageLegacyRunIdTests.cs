@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.Findings;
 using ArchLucid.Application.Runs.Orchestration.Pipeline;
@@ -42,8 +44,10 @@ public sealed class AuthorityPipelineFindingsStageLegacyRunIdTests
         ProjectId = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"),
     };
 
-    [Fact]
-    public async Task CompareQuality_ExecuteAsync_merges_agent_results_when_stored_under_legacy_run_id_key()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExecuteAsync_merges_agent_results_through_the_correct_transaction(bool hasTransaction)
     {
         Guid runGuid = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
         string canonicalRunId = AnalysisRunIdCanonicalization.CanonicalRunIdForLookup(runGuid.ToString());
@@ -69,16 +73,13 @@ public sealed class AuthorityPipelineFindingsStageLegacyRunIdTests
             ],
         };
 
-        Mock<IAgentResultRepository> agentResults = new();
-        agentResults
-            .Setup(repository => repository.GetByRunIdAsync(TestScope, canonicalRunId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync([legacyResult]);
+        IDbConnection? connection = hasTransaction ? Mock.Of<IDbConnection>() : null;
+        IDbTransaction? transaction = hasTransaction ? Mock.Of<IDbTransaction>(t => t.Connection == connection) : null;
+        Mock<IAgentResultRepository> agentResults = new(MockBehavior.Strict);
         agentResults
             .Setup(repository => repository.GetByRunIdAsync(
-                TestScope,
-                It.Is<string>(id => id != canonicalRunId),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync([]);
+                TestScope, canonicalRunId, CancellationToken.None, connection, transaction))
+            .ReturnsAsync([legacyResult]);
 
         FindingsSnapshot? savedSnapshot = null;
         Mock<IAuthorityPipelineStagePersistence> persistence = new();
@@ -120,7 +121,10 @@ public sealed class AuthorityPipelineFindingsStageLegacyRunIdTests
         Mock<IOptionsMonitor<PublicSiteOptions>> publicSite = new();
         publicSite.Setup(m => m.CurrentValue).Returns(new PublicSiteOptions());
 
-        await using IArchLucidUnitOfWork uow = await ArchLucidUnitOfWorkTestDoubles.InMemoryModeFactory().CreateAsync(CancellationToken.None);
+        await using IArchLucidUnitOfWork uow = hasTransaction
+            ? Mock.Of<IArchLucidUnitOfWork>(u => u.SupportsExternalTransaction &&
+                u.Connection == connection && u.Transaction == transaction)
+            : await ArchLucidUnitOfWorkTestDoubles.InMemoryModeFactory().CreateAsync(CancellationToken.None);
 
         AuthorityPipelineContext context = new()
         {
@@ -152,7 +156,9 @@ public sealed class AuthorityPipelineFindingsStageLegacyRunIdTests
         savedSnapshot.Should().NotBeNull();
         savedSnapshot!.WithheldFindings.Should().ContainSingle(w => w.Title == "Legacy-keyed withheld finding");
         agentResults.Verify(
-            repository => repository.GetByRunIdAsync(TestScope, canonicalRunId, It.IsAny<CancellationToken>()),
-            Times.AtLeastOnce);
+            repository => repository.GetByRunIdAsync(
+                TestScope, canonicalRunId, CancellationToken.None, connection, transaction),
+            Times.Once);
+        agentResults.VerifyNoOtherCalls();
     }
 }
