@@ -29,6 +29,7 @@ import {
 } from "@/lib/operator/core-pilot-next-steps-disclosure-url";
 import { OPERATOR_START_REVIEW_QUICK_ACTION_LABEL } from "@/lib/operator/operator-nav-labels";
 import { resolveOperatorScopedRunReviewHref } from "@/lib/operator-scoped-run-review-href";
+import { buildReviewDetailTabHref } from "@/lib/review-detail-workspace-tabs";
 import { TENANT_SYSTEM_WORKSPACE_HEALTH_WORKSPACE_LINK } from "@/lib/vocabulary/tenant-system-workspace-health-vocabulary";
 
 export const NEXT_STEPS_LEGACY_MINIMIZED_STORAGE_KEY = "archlucid_core_pilot_next_steps_minimized_v1";
@@ -122,7 +123,7 @@ export function CorePilotNextStepsCommittedState(props: CorePilotNextStepsCardSt
       defaultExpanded={true}
       expanded={nextStepsCompleteExpanded}
       onExpandedChange={setNextStepsCompleteExpanded}
-      collapsedSummary="First review finalized — open detail, CLI shortcuts, and optional Operate links."
+      collapsedSummary="First review finalized — open the review and share sponsor outputs in the app."
       headerAside={<StepBadge label={corePilotStepBadgeLabel("committed")} />}
     >
       <CorePilotFirstReviewCheckpointStrip
@@ -132,29 +133,21 @@ export function CorePilotNextStepsCommittedState(props: CorePilotNextStepsCardSt
         latestRunReadyToFinalize={props.latestRunReadyToFinalize}
       />
       <p className={cn("mb-3 mt-0 text-neutral-700 dark:text-neutral-300", OPERATOR_TYPOGRAPHY.body)}>
-        First review is finalized. Open the architecture review and findings — share export-ready
-        Markdown/PDF from review detail when needed; CLI shortcuts below speed support tickets.
+        First review is finalized. Open the Sponsor packet to export and share the review outputs.
       </p>
 
-      <div className="mb-3">
+      <div className="mb-3 flex flex-wrap gap-x-4 gap-y-2">
+        {props.firstCommittedRunId !== null ? (
+          <Link href={buildReviewDetailTabHref(props.firstCommittedRunId, "review-package")} className={OPERATOR_LINK.nav}>
+            Open Sponsor packet
+          </Link>
+        ) : null}
         <Link
           href={reviewHref}
           className={OPERATOR_LINK.nav}
         >
           Open architecture review detail
         </Link>
-      </div>
-
-      <div className={cn("mb-3 rounded-md border border-neutral-200 bg-neutral-50 p-3 leading-relaxed text-neutral-700 dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-300", OPERATOR_TYPOGRAPHY.helper)}>
-        <p className="m-0 font-semibold text-neutral-800 dark:text-neutral-100">Copy/paste CLI (replace RUN)</p>
-        <code className="mt-1 block whitespace-pre-wrap break-all font-mono">
-          archlucid first-value-report RUN --save{"\n"}
-          archlucid run-support-packet RUN
-        </code>
-        <p className={cn("mb-0 mt-2 text-neutral-600 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}>
-          <code className="font-mono">run-support-packet</code> prints review-record/version/trace/context for escalation.
-          Workspace Admins can open CLI usage from the Help drawer Advanced diagnostics section.
-        </p>
       </div>
 
       {props.firstCommittedRunId !== null ? (
