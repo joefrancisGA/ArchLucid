@@ -252,7 +252,7 @@ public sealed class UserInvitationAdminService(
 
     private string ResolveDisplayStatus(UserInvitationRecord record)
     {
-        if (record.Status == UserInvitationStatus.Pending && record.ExpiresUtc < _timeProvider.GetUtcNow())
+        if (record.Status == UserInvitationStatus.Pending && record.ExpiresUtc <= _timeProvider.GetUtcNow())
         {
             return "Expired";
         }
