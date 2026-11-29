@@ -81,6 +81,12 @@ public sealed class SecureNowDependencyInputsTests
                     await inputs.VerifyReportReceiptAsync(scope, source,
                         JsonSerializer.Serialize(receipt with { Paths = "wrong-witness" }), CancellationToken.None));
             }
+            if (change == "legacy_receipt")
+            {
+                Assert.Equal("stale_inventory_binding",
+                    await inputs.VerifyReportReceiptAsync(scope, source, reference, CancellationToken.None));
+            }
+
             checkpoints.Setup(repo => repo.ReadAsync(
                     new AnalysisRecoveryStageKey(ProjectScopeKey.From(scope), "securenow", sourceId, "job"),
                     CancellationToken.None))

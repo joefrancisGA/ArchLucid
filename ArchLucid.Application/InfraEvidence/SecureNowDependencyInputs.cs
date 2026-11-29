@@ -171,7 +171,7 @@ public sealed class SecureNowDependencyInputs(
             return ("dependency_receipt_invalid", null);
         }
 
-        if (receipt is not { Schema: 2 } || receipt.SnapshotId != snapshot.SnapshotId ||
+        if (receipt is not { Schema: SecureNowDependencyReceipt.CurrentSchema } || receipt.SnapshotId != snapshot.SnapshotId ||
             receipt.Evidence != Evidence(snapshot))
             return ("stale_inventory_binding", null);
 
