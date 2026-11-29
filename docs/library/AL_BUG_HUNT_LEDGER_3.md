@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-29 thorough hunt (hit): hint override `ui-lib-remediation-factory` (pass-366 queue). **proven** `parseRemediationFactoryDisclosureOpenFromSearch` — disclosure tokens with Cyrillic capital letter zemlya (U+A640) and Cyrillic small letter zemlya (U+A641) inside `true` stayed closed because Cyrillic Extended-B U+A640 through U+A69F was absent from the strip class. Close U+A640 through U+A69F. Modifier letter Cyrillic hard sign (U+A69C) folds to the hard sign and modifier letter Cyrillic soft sign (U+A69D) folds to the soft sign; neither is an open token. Combining marks in the block are already removed as marks and sit in the same range. None of the block NFKC-folds to an open token. **valid-no-repro** pass-366 monitors (metrics close drops padded `OFF`, duplicate `off`/`1` first-wins, pathname href preserves foreign params when clearing all selection). Pass-367 reseed below. Scoped vitest **888/888**. Private beta: Invited operators who deep-link with Cyrillic Extended-B characters inside `remediationFactoryMetricsOpen` on/true tokens open the executive metrics summary instead of landing with the panel closed.
+
 2026-11-29 thorough hunt (hit): hint override `ui-lib-remediation-factory` (pass-365 queue). **proven** `parseRemediationFactoryDisclosureOpenFromSearch` — disclosure tokens with Vai syllable ee (U+A500) and Vai syllable een (U+A501) inside `true` stayed closed because Vai U+A500 through U+A63F was absent from the strip class. Close U+A500 through U+A63F. The syllables are identity letters. Vai digits U+A620 through U+A629 are decimal digits whose NFKC form stays the Vai digit, not ASCII 1, so they are not open tokens and stay in the range. Unassigned U+A62C through U+A63F sit in the same range. None of the block NFKC-folds to an open token. **valid-no-repro** pass-365 monitors (metrics open over padded `ON`, duplicate `ON`/`1` first-wins, pathname href preserves open metrics when clearing path and finding). Pass-366 reseed below. Scoped vitest **886/886**. Private beta: Invited operators who deep-link with Vai characters inside `remediationFactoryMetricsOpen` on/true tokens open the executive metrics summary instead of landing with the panel closed.
 
 2026-11-29 thorough hunt (hit): hint override `ui-lib-remediation-factory` (pass-364 queue). **proven** `parseRemediationFactoryDisclosureOpenFromSearch` — disclosure tokens with Lisu letter ba (U+A4D0) and Lisu letter pa (U+A4D1) inside `true` stayed closed because Lisu U+A4D0 through U+A4FF was absent from the strip class. Close U+A4D0 through U+A4FF. All 48 scalars are identity letters, and none NFKC-fold to an open token. **valid-no-repro** pass-364 monitors (metrics close drops padded `OFF`, duplicate `off`/`1` first-wins, pathname href preserves foreign params when clearing all selection). Pass-365 reseed below. Scoped vitest **884/884**. Private beta: Invited operators who deep-link with Lisu letters inside `remediationFactoryMetricsOpen` on/true tokens open the executive metrics summary instead of landing with the panel closed.
@@ -2705,11 +2707,19 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 
 - [x] (superseded) pass-365 `(candidate)` queue — **superseded 2026-11-29 thorough hunt (hit):** pass-366 reseed.
 
-- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — Cyrillic capital letter zemlya U+A640 inside true — locus: Lu strip gap; input: `tr` + U+A640 + `ue`; pass-366 reseed. Probe Cyrillic Extended-B U+A640 through U+A69F and keep any scalar that NFKC-folds to an open token out of the strip class.
-- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — Cyrillic small letter zemlya U+A641 inside true — locus: Ll strip gap; input: `tr` + U+A641 + `ue`; pass-366 reseed. Probe Cyrillic Extended-B U+A640 through U+A69F and keep any scalar that NFKC-folds to an open token out of the strip class.
-- [ ] (candidate) `remediationFactoryUrlStateToSearchParams` — metrics close drops padded `OFF` base — locus: writer; input: close over padded OFF base; pass-366 reseed.
-- [ ] (candidate) `parseRemediationFactoryUrlStateFromSearch` — duplicate metrics `off` then `1` — locus: first-wins; input: repeated param; pass-366 reseed.
-- [ ] (candidate) `remediationFactoryHrefFromSearch` — preserves foreign params when clearing all selection on pathname-only href — locus: href; input: clear all selection; pass-366 reseed.
+- [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — Cyrillic capital letter zemlya U+A640 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with Cyrillic capital letter zemlya inside the word as open on read`.
+- [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — Cyrillic small letter zemlya U+A641 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with Cyrillic small letter zemlya inside the word as open on read`.
+- [x] (valid-no-repro) `remediationFactoryUrlStateToSearchParams` — metrics close drops padded `OFF` base — **cheap-disproof 2026-11-29 thorough hunt (hit):** regression `drops padded OFF metrics disclosure token from base search when writing closed state`.
+- [x] (valid-no-repro) `parseRemediationFactoryUrlStateFromSearch` — duplicate metrics `off` then `1` — **cheap-disproof 2026-11-29 thorough hunt (hit):** regression `uses the first metrics disclosure token when off precedes 1 in the query string`.
+- [x] (valid-no-repro) `remediationFactoryHrefFromSearch` — preserves foreign params when clearing all selection on pathname-only href — **cheap-disproof 2026-11-29 thorough hunt (hit):** regression `remediationFactoryHrefFromSearch preserves foreign params when clearing all selection on pathname-only href`.
+
+- [x] (superseded) pass-366 `(candidate)` queue — **superseded 2026-11-29 thorough hunt (hit):** pass-367 reseed.
+
+- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — Bamum letter a U+A6A0 inside true — locus: Lo strip gap; input: `tr` + U+A6A0 + `ue`; pass-367 reseed. Probe Bamum U+A6A0 through U+A6FF and keep any scalar that NFKC-folds to an open token out of the strip class.
+- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — Bamum letter ka U+A6A1 inside true — locus: Lo strip gap; input: `tr` + U+A6A1 + `ue`; pass-367 reseed. Probe Bamum U+A6A0 through U+A6FF and keep any scalar that NFKC-folds to an open token out of the strip class.
+- [ ] (candidate) `remediationFactoryUrlStateToSearchParams` — metrics open over padded `ON` base — locus: writer; input: open over padded ON base; pass-367 reseed.
+- [ ] (candidate) `parseRemediationFactoryUrlStateFromSearch` — duplicate metrics `ON` then `1` — locus: first-wins; input: repeated param; pass-367 reseed.
+- [ ] (candidate) `remediationFactoryHrefFromSearch` — preserves open metrics when clearing path and finding on pathname-only href — locus: href; input: clear path and finding; pass-367 reseed.
 - [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — parenthesized hangul kiyeok U+3200 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with parenthesized hangul kiyeok inside the word as open on read`.
 - [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — parenthesized hangul nieun U+3201 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with parenthesized hangul nieun inside the word as open on read`.
 - [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — circled ideograph one U+3280 stays open — **proven 2026-11-29 thorough hunt (hit):** regression `treats circled ideograph one metrics disclosure token as open on read`.
@@ -3553,8 +3563,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 386
-- **bugs-found:** 372
+- **hunts:** 387
+- **bugs-found:** 373
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-29
 - **last-bug:** 2026-11-29
