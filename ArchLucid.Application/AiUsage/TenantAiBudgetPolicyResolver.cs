@@ -74,7 +74,7 @@ public sealed class TenantAiBudgetPolicyResolver(
             monthlyOpts,
             overrideRow,
             spendPlanId);
-        string periodKey = _timeProvider.GetUtcNow().UtcDateTime.ToString("yyyy-MM");
+        string periodKey = LlmBudgetTelemetry.MonthlyPeriodKey(_timeProvider.GetUtcNow().UtcDateTime);
 
         LlmTenantBudgetStateReadModel state =
             await _budgetRepository
