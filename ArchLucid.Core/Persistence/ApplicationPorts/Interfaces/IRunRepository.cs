@@ -340,10 +340,14 @@ public interface IRunRepository
 
     /// <summary>
     ///     Lists non-archived runs in <paramref name="scope" /> with null <see cref="RunRecord.ArchitectureId" />,
-    ///     oldest <c>CreatedUtc</c> first (stable backfill order).
+    ///     ordered by ascending <c>CreatedUtc</c> and SQL <c>uniqueidentifier</c> order for <c>RunId</c>.
+    ///     A null <paramref name="after" /> starts at the first row. Otherwise returns rows strictly after
+    ///     that key, which must come from the same scope. A nonpositive <paramref name="take" /> returns
+    ///     an empty page.
     /// </summary>
     Task<IReadOnlyList<RunRecord>> ListWithNullArchitectureIdAsync(
         ScopeContext scope,
         int take,
+        (DateTime CreatedUtc, Guid RunId)? after,
         CancellationToken ct);
 }

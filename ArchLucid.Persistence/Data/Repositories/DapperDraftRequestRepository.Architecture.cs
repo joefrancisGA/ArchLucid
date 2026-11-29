@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Contracts.Drafts;
 using ArchLucid.Core.Tenancy;
 using ArchLucid.Persistence.Connections;
@@ -169,8 +171,10 @@ public sealed partial class DapperDraftRequestRepository
         Guid workspaceId,
         Guid projectId,
         int take,
+        (DateTime CreatedUtc, Guid DraftId)? after,
         CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (take <= 0)
             return [];
 
@@ -196,8 +200,15 @@ public sealed partial class DapperDraftRequestRepository
                              AND WorkspaceId = @WorkspaceId
                              AND ProjectId = @ProjectId
                              AND ArchitectureId IS NULL
+                             AND (@AfterCreatedUtc IS NULL
+                                  OR CreatedUtc > @AfterCreatedUtc
+                                  OR (CreatedUtc = @AfterCreatedUtc AND DraftId > @AfterDraftId))
                            ORDER BY CreatedUtc ASC, DraftId ASC;
                            """;
+
+        DynamicParameters parameters = new(new { TenantId = tenantId, WorkspaceId = workspaceId, ProjectId = projectId, Take = take });
+        parameters.Add("AfterCreatedUtc", after?.CreatedUtc, DbType.DateTime2, scale: 7);
+        parameters.Add("AfterDraftId", after?.DraftId, DbType.Guid);
 
         await using SqlConnection connection =
             await _connectionFactory.CreateOpenConnectionAsync(cancellationToken).ConfigureAwait(false);
@@ -205,13 +216,7 @@ public sealed partial class DapperDraftRequestRepository
         IEnumerable<DraftRequestRow> rows = await connection.QueryAsync<DraftRequestRow>(
             new CommandDefinition(
                 sql,
-                new
-                {
-                    TenantId = tenantId,
-                    WorkspaceId = workspaceId,
-                    ProjectId = projectId,
-                    Take = take,
-                },
+                parameters,
                 cancellationToken: cancellationToken,
                 commandTimeout: InteractiveDraftCommandTimeoutSeconds));
 

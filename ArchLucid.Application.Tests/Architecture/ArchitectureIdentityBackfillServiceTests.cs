@@ -1,3 +1,5 @@
+using System.Data.SqlTypes;
+
 using ArchLucid.Application.Architecture;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Common;
@@ -203,6 +205,104 @@ public sealed class ArchitectureIdentityBackfillServiceTests
             CancellationToken.None);
 
         reloaded!.ArchitectureId.Should().NotBe(otherTenantIdentity.ArchitectureId);
+    }
+
+    [Fact]
+    public async Task BackfillScopeAsync_pre_canceled_leaves_the_draft_unmodified()
+    {
+        (ArchitectureIdentityBackfillService sut, InMemoryDraftRequestRepository drafts, _, _, _) = CreateSut();
+        DraftRequestResponse draft = await CreateDraftAsync(drafts, "Platform", "Draft needs an architecture identity.");
+
+        CancellationToken canceled = new(true);
+        Func<Task> backfill = () => sut.BackfillScopeAsync(Scope, canceled);
+        var failure = await backfill.Should().ThrowAsync<OperationCanceledException>();
+        failure.Which.CancellationToken.Should().Be(canceled);
+
+        DraftRequestResponse? unchanged = await drafts.GetAsync(
+            Scope.TenantId, Scope.WorkspaceId, Scope.ProjectId, draft.DraftId, CancellationToken.None);
+        unchanged!.ArchitectureId.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task BackfillScopeAsync_reaches_eligible_rows_after_a_full_ineligible_page_and_reruns_cleanly()
+    {
+        (ArchitectureIdentityBackfillService sut, InMemoryDraftRequestRepository drafts,
+            InMemoryArchitectureIdentityRepository identities, InMemoryRunRepository runs,
+            InMemoryArchitectureRequestRepository requests) = CreateSut();
+
+        const int batchSize = 500;
+        DateTime createdUtc = new(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        for (int i = 0; i < batchSize; i++)
+            await SaveRunAsync(Guid.NewGuid(), ArchitecturePackageOrigin.Reviewed, createdUtc);
+
+        Guid alreadyLinkedRunId = Guid.NewGuid();
+        ArchitectureIdentityRecord existing = await identities.CreateAsync(Scope, "Existing platform", null);
+        await SaveRunAsync(alreadyLinkedRunId, ArchitecturePackageOrigin.Created, createdUtc,
+            architectureId: existing.ArchitectureId);
+
+        Guid createdRunId = Guid.NewGuid();
+        await requests.CreateAsync(new ArchitectureRequest
+        {
+            RequestId = "created-request",
+            SystemName = "Recovered platform name",
+        });
+        await SaveRunAsync(createdRunId, ArchitecturePackageOrigin.Created, createdUtc.AddTicks(1), "created-request");
+
+        Guid reviewRunId = Guid.NewGuid();
+        await requests.CreateAsync(new ArchitectureRequest
+        {
+            RequestId = "review-request",
+            WorkflowIntent = ArchitectureWorkflowIntent.StartReview,
+            PriorRunId = createdRunId.ToString("D"),
+        });
+        await SaveRunAsync(reviewRunId, ArchitecturePackageOrigin.Reviewed, createdUtc.AddTicks(2), "review-request");
+
+        List<DraftRequestResponse> seededDrafts = [];
+        for (int i = 0; i <= batchSize; i++)
+            seededDrafts.Add(await CreateDraftAsync(drafts, "Platform", "Draft needs an architecture identity."));
+
+        DraftRequestResponse spawned = seededDrafts
+            .OrderBy(draft => draft.CreatedUtc)
+            .ThenBy(draft => new SqlGuid(draft.DraftId))
+            .Last();
+        await drafts.UpdateAsync(Scope.TenantId, Scope.WorkspaceId, Scope.ProjectId, spawned.DraftId,
+            DraftRequestStatus.RunSpawned, spawned.Document, redirectReason: null,
+            spawnedRunId: alreadyLinkedRunId.ToString("D"), CancellationToken.None);
+
+        // Bound the original infinite loop so this regression also fails cleanly on unpatched master.
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(5));
+        ArchitectureIdentityBackfillReport report = await sut.BackfillScopeAsync(Scope, timeout.Token);
+
+        report.SpawnedDraftsLinked.Should().Be(1);
+        report.CreatedRunsLinked.Should().Be(1);
+        report.ReviewRunsLinked.Should().Be(1);
+        report.OrphanDraftsLinked.Should().Be(batchSize);
+        report.DisplayNamesRefreshed.Should().Be(1);
+        report.TotalMutations.Should().Be(batchSize + 4);
+
+        DraftRequestResponse? linkedDraft = await drafts.GetAsync(
+            Scope.TenantId, Scope.WorkspaceId, Scope.ProjectId, spawned.DraftId, CancellationToken.None);
+        linkedDraft!.ArchitectureId.Should().Be(existing.ArchitectureId);
+        RunRecord? linkedCreated = await runs.GetByIdAsync(Scope, createdRunId, CancellationToken.None);
+        RunRecord? linkedReview = await runs.GetByIdAsync(Scope, reviewRunId, CancellationToken.None);
+        linkedCreated!.ArchitectureId.Should().NotBeNull();
+        linkedReview!.ArchitectureId.Should().Be(linkedCreated.ArchitectureId);
+
+        (await sut.BackfillScopeAsync(Scope, timeout.Token)).TotalMutations.Should().Be(0);
+
+        Task SaveRunAsync(Guid id, string origin, DateTime created, string? requestId = null, Guid? architectureId = null) =>
+            runs.SaveAsync(new RunRecord
+            {
+                RunId = id,
+                TenantId = Scope.TenantId,
+                WorkspaceId = Scope.WorkspaceId,
+                ScopeProjectId = Scope.ProjectId,
+                ProjectId = "platform",
+                PackageOrigin = origin,
+                ArchitectureId = architectureId,
+                ArchitectureRequestId = requestId,
+                CreatedUtc = created,
+            }, CancellationToken.None);
     }
 
     private static async Task<DraftRequestResponse> CreateDraftAsync(

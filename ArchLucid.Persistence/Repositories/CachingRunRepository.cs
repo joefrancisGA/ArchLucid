@@ -138,8 +138,9 @@ public sealed partial class CachingRunRepository(IRunRepository inner, IHotPathR
     public Task<IReadOnlyList<RunRecord>> ListWithNullArchitectureIdAsync(
         ScopeContext scope,
         int take,
+        (DateTime CreatedUtc, Guid RunId)? after,
         CancellationToken ct)
-        => _inner.ListWithNullArchitectureIdAsync(scope, take, ct);
+        => _inner.ListWithNullArchitectureIdAsync(scope, take, after, ct);
 
     /// <inheritdoc />
     public Task<Guid?> GetLatestCommittedRunIdByArchitectureVersionIdAsync(

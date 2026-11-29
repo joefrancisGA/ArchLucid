@@ -72,6 +72,7 @@ public sealed class ArchitectureIdentityBackfillService(
         CancellationToken cancellationToken)
     {
         int linked = 0;
+        (DateTime CreatedUtc, Guid DraftId)? after = null;
 
         while (true)
         {
@@ -81,14 +82,21 @@ public sealed class ArchitectureIdentityBackfillService(
                     scope.WorkspaceId,
                     scope.ProjectId,
                     BatchSize,
+                    after,
                     cancellationToken)
                 .ConfigureAwait(false);
 
             if (drafts.Count == 0)
                 break;
 
+            // Advance even when no row in the page can be linked.
+            DraftRequestResponse last = drafts[^1];
+            after = (last.CreatedUtc, last.DraftId);
+
             foreach (DraftRequestResponse draft in drafts)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 if (string.IsNullOrWhiteSpace(draft.SpawnedRunId))
                     continue;
 
@@ -131,18 +139,24 @@ public sealed class ArchitectureIdentityBackfillService(
         CancellationToken cancellationToken)
     {
         int linked = 0;
+        (DateTime CreatedUtc, Guid RunId)? after = null;
 
         while (true)
         {
             IReadOnlyList<RunRecord> runs = await _runRepository
-                .ListWithNullArchitectureIdAsync(scope, BatchSize, cancellationToken)
+                .ListWithNullArchitectureIdAsync(scope, BatchSize, after, cancellationToken)
                 .ConfigureAwait(false);
 
             if (runs.Count == 0)
                 break;
 
+            RunRecord last = runs[^1];
+            after = (last.CreatedUtc, last.RunId);
+
             foreach (RunRecord run in runs)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 if (!IsCreatedOriginRun(run))
                     continue;
 
@@ -181,18 +195,24 @@ public sealed class ArchitectureIdentityBackfillService(
         CancellationToken cancellationToken)
     {
         int linked = 0;
+        (DateTime CreatedUtc, Guid RunId)? after = null;
 
         while (true)
         {
             IReadOnlyList<RunRecord> runs = await _runRepository
-                .ListWithNullArchitectureIdAsync(scope, BatchSize, cancellationToken)
+                .ListWithNullArchitectureIdAsync(scope, BatchSize, after, cancellationToken)
                 .ConfigureAwait(false);
 
             if (runs.Count == 0)
                 break;
 
+            RunRecord last = runs[^1];
+            after = (last.CreatedUtc, last.RunId);
+
             foreach (RunRecord run in runs)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 if (run.ArchitectureId.HasValue || IsCreatedOriginRun(run))
                     continue;
 
@@ -227,6 +247,7 @@ public sealed class ArchitectureIdentityBackfillService(
         CancellationToken cancellationToken)
     {
         int linked = 0;
+        (DateTime CreatedUtc, Guid DraftId)? after = null;
 
         while (true)
         {
@@ -236,14 +257,20 @@ public sealed class ArchitectureIdentityBackfillService(
                     scope.WorkspaceId,
                     scope.ProjectId,
                     BatchSize,
+                    after,
                     cancellationToken)
                 .ConfigureAwait(false);
 
             if (drafts.Count == 0)
                 break;
 
+            DraftRequestResponse last = drafts[^1];
+            after = (last.CreatedUtc, last.DraftId);
+
             foreach (DraftRequestResponse draft in drafts)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 if (draft.ArchitectureId.HasValue)
                     continue;
 
