@@ -22956,6 +22956,294 @@
         ],
         "type": "string"
       },
+      "OperationalDependencyClassCoverage": {
+        "properties": {
+          "canAssertScopedAbsence": {
+            "type": "boolean"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/OperationalDependencyCoverageCitation"
+            },
+            "type": "array"
+          },
+          "dependencyClass": {
+            "type": "string"
+          },
+          "readOnlyVerification": {
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "canAssertScopedAbsence",
+          "checks",
+          "dependencyClass",
+          "readOnlyVerification",
+          "reasons",
+          "status"
+        ],
+        "type": "object"
+      },
+      "OperationalDependencyCoverageAssessment": {
+        "properties": {
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/OperationalDependencyClassCoverage"
+            },
+            "type": "array"
+          },
+          "diagramMermaid": {
+            "type": "string"
+          },
+          "environment": {
+            "type": "string"
+          },
+          "fromUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "relationships": {
+            "items": {
+              "$ref": "#/components/schemas/OperationalDependencyCoverageEdge"
+            },
+            "type": "array"
+          },
+          "relationshipsTruncated": {
+            "type": "boolean"
+          },
+          "reportMarkdown": {
+            "type": "string"
+          },
+          "schemaVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "serviceId": {
+            "type": "string"
+          },
+          "serviceLabel": {
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/OperationalDependencyCoverageSource"
+            },
+            "type": "array"
+          },
+          "toUtc": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "classes",
+          "diagramMermaid",
+          "environment",
+          "fromUtc",
+          "relationships",
+          "relationshipsTruncated",
+          "reportMarkdown",
+          "schemaVersion",
+          "serviceId",
+          "serviceLabel",
+          "sources",
+          "toUtc"
+        ],
+        "type": "object"
+      },
+      "OperationalDependencyCoverageCitation": {
+        "properties": {
+          "nativeRelationship": {
+            "type": "string"
+          },
+          "provenance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recordId": {
+            "type": "string"
+          },
+          "snapshotId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sourceRule": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "nativeRelationship",
+          "provenance",
+          "recordId",
+          "snapshotId",
+          "sourceRule"
+        ],
+        "type": "object"
+      },
+      "OperationalDependencyCoverageEdge": {
+        "properties": {
+          "dependencyClass": {
+            "type": "string"
+          },
+          "dependencyId": {
+            "type": "string"
+          },
+          "dependencyLabel": {
+            "type": "string"
+          },
+          "dependentId": {
+            "type": "string"
+          },
+          "dependentLabel": {
+            "type": "string"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/OperationalDependencyCoverageCitation"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "dependencyClass",
+          "dependencyId",
+          "dependencyLabel",
+          "dependentId",
+          "dependentLabel",
+          "evidence",
+          "reason",
+          "status"
+        ],
+        "type": "object"
+      },
+      "OperationalDependencyCoverageResponse": {
+        "properties": {
+          "assessment": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OperationalDependencyCoverageAssessment"
+              }
+            ]
+          },
+          "privateDnsLinkSimulation": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OperationalPrivateDnsLinkImpact"
+              }
+            ]
+          },
+          "privateDnsLinks": {
+            "items": {
+              "$ref": "#/components/schemas/OperationalPrivateDnsLinkOption"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "privateDnsLinksTruncated": {
+            "type": "boolean"
+          },
+          "publicAccessSimulation": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OperationalPublicAccessImpact"
+              }
+            ]
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/OperationalDependencyCoverageTarget"
+            },
+            "type": "array"
+          },
+          "targetsTruncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "assessment",
+          "targets",
+          "targetsTruncated"
+        ],
+        "type": "object"
+      },
+      "OperationalDependencyCoverageSource": {
+        "properties": {
+          "recordedUtc": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "snapshotId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "version": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "recordedUtc",
+          "snapshotId",
+          "source",
+          "version"
+        ],
+        "type": "object"
+      },
+      "OperationalDependencyCoverageTarget": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label"
+        ],
+        "type": "object"
+      },
       "OperationalErrorRecord": {
         "properties": {
           "actorUserId": {
@@ -23069,6 +23357,237 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "OperationalPrivateDnsClientImpact": {
+        "properties": {
+          "clientId": {
+            "type": "string"
+          },
+          "clientLabel": {
+            "type": "string"
+          },
+          "combinedChange": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "datastoreId": {
+            "type": "string"
+          },
+          "datastoreLabel": {
+            "type": "string"
+          },
+          "dnsChange": {
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/OperationalDependencyCoverageCitation"
+            },
+            "type": "array"
+          },
+          "publicAccessChange": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "verifiedRoutes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "clientId",
+          "clientLabel",
+          "combinedChange",
+          "datastoreId",
+          "datastoreLabel",
+          "dnsChange",
+          "evidence",
+          "publicAccessChange",
+          "verifiedRoutes"
+        ],
+        "type": "object"
+      },
+      "OperationalPrivateDnsLinkImpact": {
+        "properties": {
+          "clients": {
+            "items": {
+              "$ref": "#/components/schemas/OperationalPrivateDnsClientImpact"
+            },
+            "type": "array"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "link": {
+            "$ref": "#/components/schemas/OperationalPrivateDnsLinkOption"
+          },
+          "publicAccessEvidence": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OperationalDependencyCoverageCitation"
+              }
+            ]
+          },
+          "publicAccessTargetId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "clients",
+          "limitations",
+          "link",
+          "publicAccessEvidence",
+          "publicAccessTargetId",
+          "status"
+        ],
+        "type": "object"
+      },
+      "OperationalPrivateDnsLinkOption": {
+        "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/OperationalDependencyCoverageCitation"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "networkId": {
+            "type": "string"
+          },
+          "zoneId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "evidence",
+          "id",
+          "label",
+          "networkId",
+          "zoneId"
+        ],
+        "type": "object"
+      },
+      "OperationalPublicAccessClientImpact": {
+        "properties": {
+          "clientId": {
+            "type": "string"
+          },
+          "clientLabel": {
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/OperationalDependencyCoverageCitation"
+            },
+            "type": "array"
+          },
+          "modeledAvailabilityAfter": {
+            "type": "string"
+          },
+          "modeledAvailabilityBefore": {
+            "type": "string"
+          },
+          "pathClassification": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "clientId",
+          "clientLabel",
+          "evidence",
+          "modeledAvailabilityAfter",
+          "modeledAvailabilityBefore",
+          "pathClassification"
+        ],
+        "type": "object"
+      },
+      "OperationalPublicAccessImpact": {
+        "properties": {
+          "baselineEvidence": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OperationalDependencyCoverageCitation"
+              }
+            ]
+          },
+          "clients": {
+            "items": {
+              "$ref": "#/components/schemas/OperationalPublicAccessClientImpact"
+            },
+            "type": "array"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "maximumModeledCriticalClientOutages": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "minimumModeledCriticalClientOutages": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "recordedPublicAccess": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "targetId": {
+            "type": "string"
+          },
+          "targetLabel": {
+            "type": "string"
+          },
+          "topologyComplete": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "baselineEvidence",
+          "clients",
+          "limitations",
+          "maximumModeledCriticalClientOutages",
+          "minimumModeledCriticalClientOutages",
+          "recordedPublicAccess",
+          "status",
+          "targetId",
+          "targetLabel",
+          "topologyComplete"
+        ],
         "type": "object"
       },
       "OperationalSecurityFindingBatchIngestResult": {
@@ -52707,6 +53226,9 @@
     },
     {
       "name": "MeteringAdmin"
+    },
+    {
+      "name": "OperationalDependencyCoverage"
     },
     {
       "name": "OperationalErrorsAdmin"
