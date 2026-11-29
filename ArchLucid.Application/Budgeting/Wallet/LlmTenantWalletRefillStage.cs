@@ -42,7 +42,7 @@ public sealed class LlmTenantWalletRefillStage(
     private readonly ILlmWalletSettlementQueue _settlementQueue =
         settlementQueue ?? throw new ArgumentNullException(nameof(settlementQueue));
 
-    private sealed record PendingStripeRefillCredit(string PaymentIntentId, decimal AmountUsd, Guid CorrelationId);
+    private sealed record PendingStripeRefillCredit(string PaymentIntentId, Guid CorrelationId, decimal? ConfirmedAmountUsd = null);
 
     public async Task<bool> TryAutoRefillAsync(Guid tenantId, Guid correlationId, CancellationToken cancellationToken = default)
     {
@@ -57,16 +57,39 @@ public sealed class LlmTenantWalletRefillStage(
         {
             if (PendingRefillCredits.TryGetValue(tenantId, out PendingStripeRefillCredit? pending))
             {
+                if (pending.ConfirmedAmountUsd is null)
+                {
+                    StripeWalletRefillPayment payment = await _stripeWalletGateway
+                        .GetRefillPaymentAsync(tenantId, pending.PaymentIntentId, cancellationToken)
+                        .ConfigureAwait(false);
+
+                    if (payment.Status == StripeWalletRefillPaymentStatus.Failed)
+                    {
+                        PendingRefillCredits.TryRemove(tenantId, out _);
+                        await _refillAuditor.LogRefillFailedAsync(
+                            tenantId, "payment_unsuccessful", "The pending Stripe refill did not settle.", cancellationToken)
+                            .ConfigureAwait(false);
+                        return false;
+                    }
+
+                    if (payment.Status != StripeWalletRefillPaymentStatus.Succeeded || payment.AmountReceivedUsd <= 0m)
+                        return false;
+
+                    pending = pending with { ConfirmedAmountUsd = payment.AmountReceivedUsd };
+                    PendingRefillCredits[tenantId] = pending;
+                }
+
+                decimal confirmedAmountUsd = pending.ConfirmedAmountUsd.Value;
                 LlmTenantWalletCreditResult pendingCredit = await CreditRefillWithRetryAsync(
                     tenantId,
-                    pending.AmountUsd,
+                    confirmedAmountUsd,
                     pending.CorrelationId,
                     pending.PaymentIntentId,
                     cancellationToken: cancellationToken).ConfigureAwait(false);
 
                 return await FinalizeRefillCreditAsync(
                     tenantId,
-                    pending.AmountUsd,
+                    confirmedAmountUsd,
                     pending.CorrelationId,
                     pending.PaymentIntentId,
                     pendingCredit,
@@ -119,12 +142,7 @@ public sealed class LlmTenantWalletRefillStage(
 
             if (charge.AwaitingPaymentCompletion && !string.IsNullOrWhiteSpace(charge.PaymentIntentId))
             {
-                PendingRefillCredits[tenantId] = new(charge.PaymentIntentId, state.RefillIncrementUsd, correlationId);
-                _settlementQueue.EnqueueRefillCredit(
-                    tenantId,
-                    state.RefillIncrementUsd,
-                    correlationId,
-                    charge.PaymentIntentId);
+                PendingRefillCredits[tenantId] = new(charge.PaymentIntentId, correlationId);
 
                 _logger.LogInformation(
                     "LLM wallet auto-refill deferred for tenant {TenantId}; awaiting Stripe payment intent {PaymentIntentId} ({Status}).",
@@ -142,6 +160,7 @@ public sealed class LlmTenantWalletRefillStage(
                 return false;
             }
 
+            PendingRefillCredits[tenantId] = new(charge.PaymentIntentId, correlationId, state.RefillIncrementUsd);
             LlmTenantWalletCreditResult credit = await CreditRefillWithRetryAsync(
                 tenantId,
                 state.RefillIncrementUsd,
@@ -163,7 +182,41 @@ public sealed class LlmTenantWalletRefillStage(
         }
     }
 
-    public async Task<LlmTenantWalletCreditResult> CreditRefillWithRetryAsync(
+    public async Task<LlmTenantWalletCreditResult> CreditConfirmedPaymentAsync(
+        Guid tenantId,
+        decimal amountUsd,
+        Guid correlationId,
+        string paymentIntentId,
+        CancellationToken cancellationToken = default)
+    {
+        SemaphoreSlim gate = AutoRefillTenantGates.GetOrAdd(tenantId, static _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+        try
+        {
+            PendingRefillCredits.TryGetValue(tenantId, out PendingStripeRefillCredit? pending);
+            bool matchingAutoRefill = pending is not null
+                && string.Equals(pending.PaymentIntentId, paymentIntentId, StringComparison.Ordinal);
+
+            if (matchingAutoRefill)
+                PendingRefillCredits[tenantId] = pending! with { ConfirmedAmountUsd = amountUsd };
+
+            LlmTenantWalletCreditResult credit = await CreditRefillWithRetryAsync(
+                tenantId, amountUsd, correlationId, paymentIntentId, matchingAutoRefill, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (matchingAutoRefill && (credit.Succeeded || credit.DuplicatePaymentIntent))
+                PendingRefillCredits.TryRemove(tenantId, out _);
+
+            return credit;
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    private async Task<LlmTenantWalletCreditResult> CreditRefillWithRetryAsync(
         Guid tenantId,
         decimal amountUsd,
         Guid correlationId,
@@ -252,8 +305,8 @@ public sealed class LlmTenantWalletRefillStage(
                 return true;
             }
 
-            PendingRefillCredits[tenantId] = new(paymentIntentId, amountUsd, correlationId);
-            _settlementQueue.EnqueueRefillCredit(tenantId, amountUsd, correlationId, paymentIntentId);
+            PendingRefillCredits[tenantId] = new(paymentIntentId, correlationId, amountUsd);
+            _settlementQueue.EnqueueConfirmedRefillCredit(tenantId, amountUsd, correlationId, paymentIntentId);
 
             _logger.LogWarning(
                 "LLM wallet refill credit pending for tenant {TenantId}; queued credit retry for payment intent {PaymentIntentId}.",

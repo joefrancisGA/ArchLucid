@@ -42,12 +42,11 @@ public sealed class LlmTenantWalletWebhookStage(
             return false;
 
         LlmTenantWalletCreditResult credit = await _refillStage
-            .CreditRefillWithRetryAsync(
+            .CreditConfirmedPaymentAsync(
                 tenantId,
                 amountUsd,
                 correlationId,
                 paymentIntentId,
-                incrementMonthlyAutoRefillCount: false,
                 cancellationToken)
             .ConfigureAwait(false);
 
