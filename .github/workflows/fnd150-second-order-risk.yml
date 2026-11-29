@@ -1,0 +1,36 @@
+name: FND-150 Second-Order Risk Assurance
+on:
+  pull_request:
+    branches: [master, main]
+    paths:
+      - '.github/workflows/fnd150-second-order-risk.yml'
+      - 'scripts/assurance/evaluate_second_order_risk.py'
+      - 'scripts/assurance/evaluate_operational_impact.py'
+      - 'scripts/assurance/paired_engine_evaluation.py'
+      - 'scripts/assurance/verify_incremental_equivalence.py'
+      - 'scripts/assurance/fnd123-runtime/**'
+      - 'scripts/ci/tests/test_evaluate_second_order_risk.py'
+      - 'scripts/ci/tests/verify_second_order_operational_runtime.py'
+      - 'tests/assurance/fnd150/**'
+      - 'ArchLucid.Application/InfraEvidence/OperationalImpact/**'
+      - 'global.json'
+permissions:
+  contents: read
+jobs:
+  second-order-risk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: |
+          python -m unittest discover -s scripts/ci/tests -p test_evaluate_second_order_risk.py -v
+          dotnet build scripts/assurance/fnd123-runtime/OperationalImpactRuntime.csproj -c Release
+          python scripts/ci/tests/verify_second_order_operational_runtime.py \
+            --dotnet "$(command -v dotnet)" \
+            --assembly scripts/assurance/fnd123-runtime/bin/Release/net10.0/OperationalImpactRuntime.dll
