@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      MEASURED_SHA: 88deb5ceb607a2583381430a38113a564b68f1aa
+      MEASURED_SHA: 965100ba3d30c4a6f2107147420176a181b67386
     steps:
       - uses: actions/checkout@v7
         with:
@@ -28,6 +28,7 @@ jobs:
           set -euo pipefail
           STAMP_ROOT="$RUNNER_TEMP/fnd164"
           mkdir -p "$STAMP_ROOT"
+          cp global.json "$STAMP_ROOT/global.json"
           dotnet tool restore
           dotnet new sln --format sln --name PersistenceCoordination --output "$STAMP_ROOT"
           dotnet sln "$STAMP_ROOT/PersistenceCoordination.sln" add --in-root \
@@ -55,11 +56,20 @@ jobs:
           sidecar="$test_output/ArchLucid.Persistence.Tests.runtimeconfig.dev.json"
           mkdir -p "$test_output"
           printf '%s\n' '{"runtimeOptions":{}}' > "$sidecar"
+          dotnet build "$STAMP_ROOT/PersistenceCoordination.sln" -c Debug '--property:Platform=Any CPU'
+          python3 - "$sidecar" <<'PYTHON'
+          import json
+          import sys
+          from pathlib import Path
+          paths = json.loads(Path(sys.argv[1]).read_text())["runtimeOptions"]["additionalProbingPaths"]
+          if not isinstance(paths, list) or not any(Path(path).is_dir() for path in paths):
+              raise SystemExit("SDK did not generate a usable testhost probing list")
+          print("SDK produced a usable testhost probing list")
+          PYTHON
           python3 scripts/ci/stryker_evidence.py --head "$MEASURED_SHA" \
             --target PersistenceCoordination --config stryker-config.persistence-coordination.json \
             --solution "$STAMP_ROOT/PersistenceCoordination.sln" \
             --output "$STAMP_ROOT/evidence" --budget-seconds 2100 | tee "$STAMP_ROOT/summary.json"
-          test ! -e "$sidecar"
           python3 scripts/ci/assert_stryker_score_vs_baseline.py \
             --baseline scripts/ci/stryker-baselines.json --label PersistenceCoordination \
             --head "$MEASURED_SHA" --stryker-root "$STAMP_ROOT/evidence" --tolerance 0.10 \
