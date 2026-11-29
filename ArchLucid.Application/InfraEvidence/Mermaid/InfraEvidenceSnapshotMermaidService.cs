@@ -35,7 +35,8 @@ public sealed class InfraEvidenceSnapshotMermaidService(
     IAuthorityQueryService authorityQueryService,
     IManifestHashService manifestHashService,
     MermaidDiagramReadabilityThresholds? readabilityThresholds = null,
-    IInfraEvidenceRunReadAccess? runReadAccess = null) : IInfraEvidenceSnapshotMermaidService
+    IInfraEvidenceRunReadAccess? runReadAccess = null,
+    SecureNowCoverageReceiptReader? coverageReader = null) : IInfraEvidenceSnapshotMermaidService
 {
     private static readonly (string ModeKey, DiagramMode DiagramMode)[] PreviewModes =
     [
@@ -164,6 +165,7 @@ public sealed class InfraEvidenceSnapshotMermaidService(
                 SnapshotId = snapshotId,
                 Modes = modePreviews,
                 CompletenessWarnings = ResolveCompletenessWarnings(defaultGraphResult.Snapshot),
+                ResourceCoverage = await TryReadResourceCoverageAsync(scope, defaultGraphResult.Snapshot, snapshotId, cancellationToken),
             },
         };
     }
@@ -268,11 +270,22 @@ public sealed class InfraEvidenceSnapshotMermaidService(
             graphResult.Snapshot,
             cancellationToken);
 
+        renderResponse.ResourceCoverage = await TryReadResourceCoverageAsync(scope, graphResult.Snapshot, snapshotId, cancellationToken);
+
         return new InfraEvidenceMermaidServiceResult<InfraEvidenceMermaidRenderResponse>
         {
             Succeeded = true,
             Value = renderResponse,
         };
+    }
+
+    private async Task<ArchLucid.Contracts.Analysis.ResourceAnalysisCoverageDetail?> TryReadResourceCoverageAsync(
+        ScopeContext scope, AzureInventorySnapshotDetailReadModel? snapshot, Guid snapshotId, CancellationToken ct)
+    {
+        if (coverageReader is null || snapshot?.Header is not { } header || header.SnapshotId != snapshotId)
+            return null;
+
+        return (await coverageReader.ReadAsync(scope, header, ct)).Detail;
     }
 
     public async Task<InfraEvidenceMermaidServiceResult<byte[]>> TryExportPngAsync(

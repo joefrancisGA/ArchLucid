@@ -115,6 +115,9 @@ public class FindingsSnapshot
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool ResourceAnalysisCoverageIncomplete { get; set; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ArchLucid.Contracts.Analysis.ResourceAnalysisCoverageDetail? ResourceCoverage { get; set; }
+
     /// <summary>Insight-density demotion vs retention counts for operator UI framing (TB-385).</summary>
     public InsightDensityCurationSummary? InsightDensityCuration
     {

@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Transactions;
@@ -18,7 +19,8 @@ namespace ArchLucid.Application.InfraEvidence;
 public sealed class SecureNowAnalysisDurableRecovery(
     ISecureNowAnalysisRecoveryJobs jobs, IAnalysisRecoveryRepository checkpoints,
     IOptionsMonitor<AnalysisStageExecutionOptions> options, TimeProvider clock,
-    ILogger<SecureNowAnalysisDurableRecovery> logger, IAuditRepository? dependencyAudit = null,
+ILogger<SecureNowAnalysisDurableRecovery> logger, SecureNowResourceCoverageArtifact? coverageArtifact = null,
+    CoverageEngineeringRecorder? coverageEngineering = null, IAuditRepository? dependencyAudit = null,
     IArchLucidUnitOfWorkFactory? transactions = null)
 {
     private static readonly string Version = Convert.ToHexString(SHA256.HashData(
@@ -72,6 +74,7 @@ public sealed class SecureNowAnalysisDurableRecovery(
         if (prior is { State: "succeeded" })
         {
             await jobs.RecordOutcomeAsync(job, AnalysisStageOutcome.Succeeded, caller);
+            await ObserveCompletedCoverageAsync(job, prior, caller);
 
             return;
         }
@@ -119,7 +122,8 @@ public sealed class SecureNowAnalysisDurableRecovery(
                         job.DeadlineUtc - clock.UtcNowDateTime(), lease.Token);
                     budget.RecoverySession = new SecureNowRecoverySession(checkpoints, job, policy.RecoveryMaxAttempts,
                         clock, logger, caller, versioned, useGraph,
-                        versioned && policy.ObserveAnalyticalDependencyGraph, dependencyAudit, transactions);
+                        versioned && policy.ObserveAnalyticalDependencyGraph, dependencyAudit, transactions,
+                        coverageArtifact);
                     using IDisposable fence = lease.EnterSqlFence(job.AdmittedUtc);
                     await execute(budget, lease.Token);
                     budget.EnsureCanContinue("securenow.job");
@@ -149,6 +153,41 @@ public sealed class SecureNowAnalysisDurableRecovery(
             }
 
             await jobs.RecordOutcomeAsync(job, AnalysisStageOutcome.Succeeded, caller);
+
+            if (coverageEngineering is not null && coverageArtifact is not null)
+                await ObserveCompletedCoverageAsync(job, await checkpoints.ReadAsync(key, caller), caller);
         }
+    }
+
+    private async Task ObserveCompletedCoverageAsync(
+        SecureNowAnalysisRecoveryJob job, AnalysisRecoveryClaim? claim, CancellationToken ct)
+    {
+        if (coverageEngineering is null || coverageArtifact is null || claim is not { State: "succeeded", ResultReference: { } reference }
+            || claim.InputVersion != job.InputVersion || !reference.StartsWith('{'))
+            return;
+
+        SecureNowDependencyReceipt? receipt;
+
+        try
+        {
+            receipt = System.Text.Json.JsonSerializer.Deserialize<SecureNowDependencyReceipt>(reference);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return;
+        }
+
+        if (receipt is not { Schema: SecureNowDependencyReceipt.CurrentSchema } || receipt.SnapshotId != job.SnapshotId ||
+            receipt.ResourceAnalysisCoverageModuleBuildId != FourRealityDriftResourceCoverage.ModuleBuildId)
+            return;
+
+        var project = SecureNowRecoverySession.Scope(job);
+        var detail = await coverageArtifact.TryReadAsync(
+            ProjectSnapshotScopeKey.Create(project, job.SnapshotId), receipt.ResourceAnalysisCoverageDigest, ct);
+        // A later authorized evaluation at a different input version is a distinct assessment of the same evidence.
+        string assessmentDigest = AnalysisDependencyFingerprint.Create(project, "securenow.coverage.engineering",
+            job.SnapshotId, job.InputVersion);
+        Guid assessmentId = new(Convert.FromHexString(assessmentDigest[..32]));
+        await coverageEngineering.TryObserveAsync(project, "securenow", assessmentId, job.AdmittedUtc, detail, ct);
     }
 }

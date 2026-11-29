@@ -15,6 +15,10 @@ public sealed class AnalysisCoverageSummary
     public IReadOnlyList<string> MissingSources { get; init; } = [];
     public IReadOnlyList<AnalysisStageCoverage> Stages { get; init; } = [];
 
+    /// <summary>Null when detailed resource execution was not retained or cannot be verified.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ResourceAnalysisCoverageDetail? ResourceCoverage { get; init; }
+
     /// <summary>Whether an empty result can support an absence statement in this scope, not across the environment.</summary>
     public bool CanAssertAbsence => State == "complete" && Freshness is "current" or "historical";
 }

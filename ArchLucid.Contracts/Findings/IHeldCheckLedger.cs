@@ -13,4 +13,8 @@ public interface IHeldCheckLedger
     void RecordResourceCoverageGap() { }
 
     bool HasResourceCoverageGap => false;
+
+    ArchLucid.Contracts.Analysis.ResourceAnalysisCoverageDetail? ResourceCoverage => null;
+
+    void RecordResourceCoverage(ArchLucid.Contracts.Analysis.ResourceAnalysisCoverageDetail coverage) { }
 }

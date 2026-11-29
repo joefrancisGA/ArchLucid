@@ -104,8 +104,16 @@ public sealed class AzureInventorySecurityBaselineFindingEngine(
         IReadOnlyList<InventorySecurityBaselineFinding> gaps =
             AzureInventorySecurityBaselineClassifier.ClassifyFromResourcesJson(resourcesJson, observe);
 
-        if (resourceCapabilities is not null && (coverage is null || coverage.Assess(ct).HasGap))
-            analysisContext?.HeldCheckLedger?.RecordResourceCoverageGap();
+        if (resourceCapabilities is not null)
+        {
+            var report = coverage?.Assess(ct);
+
+            if (report is null || report.HasGap)
+                analysisContext?.HeldCheckLedger?.RecordResourceCoverageGap();
+
+            if (report is not null && ResourceAnalysisCoverageProjection.Create(report) is { } detail)
+                analysisContext?.HeldCheckLedger?.RecordResourceCoverage(detail);
+        }
 
         InventoryTopologyResourceNodeIndex topologyNodes =
             InventoryTopologyResourceNodeIndex.Build(graphSnapshot, InventoryTopologyCloudProvider.Azure);

@@ -1,3 +1,4 @@
+import { ResourceAnalysisCoverageDetails } from "@/components/ui/resource-analysis-coverage-details";
 import { StatusTag } from "@/components/ui/status-tag";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { analysisCoverageDetails, presentAnalysisCoverage, type AnalysisCoverage } from "@/lib/analysis-coverage";
@@ -12,6 +13,7 @@ export function AnalysisCoverageNotice({ coverage }: { readonly coverage?: Analy
       {analysisCoverageDetails(coverage).map((line) => (
         <p key={line} className={OPERATOR_TYPOGRAPHY.helper}>{line}</p>
       ))}
+      <ResourceAnalysisCoverageDetails coverage={coverage?.resourceCoverage} />
     </div>
   );
 }

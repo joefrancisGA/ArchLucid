@@ -37,6 +37,12 @@ public sealed class PrivilegePathEngineResult
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Guid? ResourceAnalysisCoverageModuleBuildId { get; init; }
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ResourceAnalysisCoverageDigest { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal ArchLucid.Contracts.Analysis.ResourceAnalysisCoverageDetail? ResourceCoverageDetail { get; init; }
+
     public int PathsDiscovered
     {
         get;
