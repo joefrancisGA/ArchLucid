@@ -1,0 +1,713 @@
+{
+  "schemaVersion": 1,
+  "scope": "fnd145-synthetic-systemic-remediation",
+  "worlds": [
+    {
+      "id": "shared-rollout",
+      "scope": "synthetic-project",
+      "modules": [{"id": "module.shared", "versions": {"v1": "exposed", "v2": "effective"}}],
+      "instances": [
+        {"id": "alpha", "module": "module.shared", "protected": false, "weight": 6, "findings": ["alpha-path", "alpha-rule"]},
+        {"id": "beta", "module": "module.shared", "protected": false, "weight": 4, "findings": ["beta-f"]},
+        {"id": "safe", "module": "module.shared", "protected": true, "weight": 9, "findings": ["safe-f"]}
+      ],
+      "actions": [
+        {
+          "id": "module-fix",
+          "layer": "source",
+          "source": "module.shared",
+          "touches": ["alpha", "beta"],
+          "effects": ["alpha-path", "alpha-rule", "beta-f"],
+          "cost": 2,
+          "disruption": 1
+        },
+        {
+          "id": "one-resource",
+          "layer": "resource",
+          "source": null,
+          "touches": ["alpha"],
+          "effects": ["alpha-path", "alpha-rule"],
+          "cost": 1,
+          "disruption": 0
+        },
+        {"id": "two-resource", "layer": "resource", "source": null, "touches": ["beta"], "effects": ["beta-f"], "cost": 1, "disruption": 0},
+        {
+          "id": "bulk-breaks-override",
+          "layer": "source",
+          "source": "module.shared",
+          "touches": ["alpha", "beta", "safe"],
+          "effects": ["alpha-rule", "beta-f"],
+          "cost": 1,
+          "disruption": 0
+        },
+        {
+          "id": "disruptive-quick-fix",
+          "layer": "source",
+          "source": "module.shared",
+          "touches": ["alpha", "beta"],
+          "effects": ["alpha-rule", "beta-f"],
+          "cost": 1,
+          "disruption": 3
+        }
+      ],
+      "limits": {"cost": 3, "disruption": 1},
+      "baselineAttribution": {"alpha": "module.shared", "beta": "module.shared", "safe": "none"},
+      "expectedPlan": {"selected": ["module-fix"], "coveredInstances": ["alpha", "beta"], "benefit": 10},
+      "checkpoints": [
+        {
+          "at": 0,
+          "corrected": {},
+          "approved": {},
+          "observations": {
+            "alpha": {
+              "scope": "synthetic-project",
+              "module": "module.shared",
+              "version": "v1",
+              "generation": "g1",
+              "configured": "exposed",
+              "override": false,
+              "runtime": "exposed",
+              "observedGeneration": "g1",
+              "guard": null
+            },
+            "beta": {
+              "scope": "synthetic-project",
+              "module": "module.shared",
+              "version": "v1",
+              "generation": "g1",
+              "configured": "exposed",
+              "override": false,
+              "runtime": "exposed",
+              "observedGeneration": "g1",
+              "guard": null
+            },
+            "safe": {
+              "scope": "synthetic-project",
+              "module": "module.shared",
+              "version": "v1",
+              "generation": "g1",
+              "configured": "effective",
+              "override": true,
+              "runtime": "effective",
+              "observedGeneration": "g1",
+              "guard": null
+            }
+          },
+          "expected": {
+            "alpha": {"state": "open", "milestones": []},
+            "beta": {"state": "open", "milestones": []},
+            "safe": {"state": "unaffected", "milestones": []}
+          }
+        },
+        {
+          "at": 1,
+          "corrected": {"module.shared": "v2"},
+          "approved": {},
+          "observations": {
+            "alpha": {
+              "scope": "synthetic-project",
+              "module": "module.shared",
+              "version": "v1",
+              "generation": "g1",
+              "configured": "exposed",
+              "override": false,
+              "runtime": "exposed",
+              "observedGeneration": "g1",
+              "guard": null
+            },
+            "beta": {
+              "scope": "synthetic-project",
+              "module": "module.shared",
+              "version": "v1",
+              "generation": "g1",
+              "configured": "exposed",
+              "override": false,
+              "runtime": "exposed",
+              "observedGeneration": "g1",
+              "guard": null
+            },
+            "safe": {
+              "scope": "synthetic-project",
+              "module": "module.shared",
+              "version": "v1",
+              "generation": "g1",
+              "configured": "effective",
+              "override": true,
+              "runtime": "effective",
+              "observedGeneration": "g1",
+              "guard": null
+            }
+          },
+          "expected": {
+            "alpha": {"state": "open", "milestones": ["source-corrected"]},
+            "beta": {"state": "open", "milestones": ["source-corrected"]},
+            "safe": {"state": "unaffected", "milestones": []}
+          }
+        },
+        {
+          "at": 2,
+          "corrected": {"module.shared": "v2"},
+          "approved": {"module.shared": "v2"},
+          "observations": {
+            "alpha": {
+              "scope": "synthetic-project",
+              "module": "module.shared",
+              "version": "v1",
+              "generation": "g1",
+              "configured": "exposed",
+              "override": false,
+              "runtime": "exposed",
+              "observedGeneration": "g1",
+              "guard": null
+            },
+            "beta": {
+              "scope": "synthetic-project",
+              "module": "module.shared",
+              "version": "v1",
+              "generation": "g1",
+              "configured": "exposed",
+              "override": false,
+              "runtime": "exposed",
+              "observedGeneration": "g1",
+              "guard": null
+            },
+            "safe": {
+              "scope": "synthetic-project",
+              "module": "module.shared",
+              "version": "v1",
+              "generation": "g1",
+              "configured": "effective",
+              "override": true,
+              "runtime": "effective",
+              "observedGeneration": "g1",
+              "guard": null
+            }
+          },
+          "expected": {
+            "alpha": {"state": "open", "milestones": ["source-corrected", "plan-approved"]},
+            "beta": {"state": "open", "milestones": ["source-corrected", "plan-approved"]},
+            "safe": {"state": "unaffected", "milestones": []}
+          }
+        },
+        {
+          "at": 3,
+          "corrected": {"module.shared": "v2"},
+          "approved": {"module.shared": "v2"},
+          "observations": {
+            "alpha": {
+              "scope": "synthetic-project",
+              "module": "module.shared",
+              "version": "v2",
+              "generation": "g2",
+              "configured": "effective",
+              "override": false,
+              "runtime": "effective",
+              "observedGeneration": "g2",
+              "guard": null
+            },
+            "beta": {
+              "scope": "synthetic-project",
+              "module": "module.shared",
+              "version": "v1",
+              "generation": "g1",
+              "configured": "exposed",
+              "override": false,
+              "runtime": "exposed",
+              "observedGeneration": "g1",
+              "guard": null
+            },
+            "safe": {
+              "scope": "synthetic-project",
+              "module": "module.shared",
+              "version": "v1",
+              "generation": "g1",
+              "configured": "effective",
+              "override": true,
+              "runtime": "effective",
+              "observedGeneration": "g1",
+              "guard": null
+            }
+          },
+          "expected": {
+            "alpha": {"state": "effective", "milestones": ["source-corrected", "plan-approved", "deployed-corrected", "runtime-effective"]},
+            "beta": {"state": "open", "milestones": ["source-corrected", "plan-approved"]},
+            "safe": {"state": "unaffected", "milestones": []}
+          }
+        },
+        {
+          "at": 4,
+          "corrected": {"module.shared": "v2"},
+          "approved": {"module.shared": "v2"},
+          "observations": {
+            "alpha": {
+              "scope": "synthetic-project",
+              "module": "module.shared",
+              "version": "v2",
+              "generation": "g2",
+              "configured": "effective",
+              "override": false,
+              "runtime": "effective",
+              "observedGeneration": "g2",
+              "guard": null
+            },
+            "beta": {
+              "scope": "synthetic-project",
+              "module": "module.shared",
+              "version": "v2",
+              "generation": "g2",
+              "configured": "effective",
+              "override": false,
+              "runtime": "effective",
+              "observedGeneration": "g1",
+              "guard": null
+            },
+            "safe": {
+              "scope": "synthetic-project",
+              "module": "module.shared",
+              "version": "v1",
+              "generation": "g1",
+              "configured": "effective",
+              "override": true,
+              "runtime": "effective",
+              "observedGeneration": "g1",
+              "guard": null
+            }
+          },
+          "expected": {
+            "alpha": {"state": "effective", "milestones": ["source-corrected", "plan-approved", "deployed-corrected", "runtime-effective"]},
+            "beta": {"state": "pending", "milestones": ["source-corrected", "plan-approved", "deployed-corrected"]},
+            "safe": {"state": "unaffected", "milestones": []}
+          }
+        },
+        {
+          "at": 5,
+          "corrected": {"module.shared": "v2"},
+          "approved": {"module.shared": "v2"},
+          "observations": {
+            "alpha": {
+              "scope": "synthetic-project",
+              "module": "module.shared",
+              "version": "v1",
+              "generation": "g3",
+              "configured": "exposed",
+              "override": false,
+              "runtime": "exposed",
+              "observedGeneration": "g3",
+              "guard": null
+            },
+            "beta": {
+              "scope": "synthetic-project",
+              "module": "module.shared",
+              "version": "v2",
+              "generation": "g2",
+              "configured": "effective",
+              "override": false,
+              "runtime": "effective",
+              "observedGeneration": "g2",
+              "guard": null
+            },
+            "safe": {
+              "scope": "synthetic-project",
+              "module": "module.shared",
+              "version": "v1",
+              "generation": "g1",
+              "configured": "effective",
+              "override": true,
+              "runtime": "effective",
+              "observedGeneration": "g1",
+              "guard": null
+            }
+          },
+          "expected": {
+            "alpha": {"state": "regressed", "milestones": ["source-corrected", "plan-approved"]},
+            "beta": {"state": "effective", "milestones": ["source-corrected", "plan-approved", "deployed-corrected", "runtime-effective"]},
+            "safe": {"state": "unaffected", "milestones": []}
+          }
+        },
+        {
+          "at": 6,
+          "corrected": {"module.shared": "v2"},
+          "approved": {"module.shared": "v2"},
+          "observations": {
+            "alpha": {
+              "scope": "synthetic-project",
+              "module": "module.shared",
+              "version": "v2",
+              "generation": "g4",
+              "configured": "effective",
+              "override": false,
+              "runtime": "effective",
+              "observedGeneration": "g4",
+              "guard": {"rejectedVersion": "v1", "generation": "g3", "at": 6}
+            },
+            "beta": {
+              "scope": "synthetic-project",
+              "module": "module.shared",
+              "version": "v2",
+              "generation": "g2",
+              "configured": "effective",
+              "override": false,
+              "runtime": "effective",
+              "observedGeneration": "g2",
+              "guard": null
+            },
+            "safe": {
+              "scope": "synthetic-project",
+              "module": "module.shared",
+              "version": "v1",
+              "generation": "g1",
+              "configured": "effective",
+              "override": true,
+              "runtime": "effective",
+              "observedGeneration": "g1",
+              "guard": null
+            }
+          },
+          "expected": {
+            "alpha": {"state": "effective", "milestones": ["source-corrected", "plan-approved", "deployed-corrected", "runtime-effective"]},
+            "beta": {"state": "effective", "milestones": ["source-corrected", "plan-approved", "deployed-corrected", "runtime-effective"]},
+            "safe": {"state": "unaffected", "milestones": []}
+          }
+        },
+        {
+          "at": 7,
+          "corrected": {"module.shared": "v2"},
+          "approved": {"module.shared": "v2"},
+          "observations": {
+            "alpha": {
+              "scope": "synthetic-project",
+              "module": "module.shared",
+              "version": "v2",
+              "generation": "g4",
+              "configured": "effective",
+              "override": false,
+              "runtime": "effective",
+              "observedGeneration": "g4",
+              "guard": {"rejectedVersion": "v1", "generation": "g4", "at": 7}
+            },
+            "beta": {
+              "scope": "synthetic-project",
+              "module": "module.shared",
+              "version": "v2",
+              "generation": "g2",
+              "configured": "effective",
+              "override": false,
+              "runtime": "effective",
+              "observedGeneration": "g2",
+              "guard": null
+            },
+            "safe": {
+              "scope": "synthetic-project",
+              "module": "module.shared",
+              "version": "v1",
+              "generation": "g1",
+              "configured": "effective",
+              "override": true,
+              "runtime": "effective",
+              "observedGeneration": "g1",
+              "guard": null
+            }
+          },
+          "expected": {
+            "alpha": {
+              "state": "recurrence-prevented",
+              "milestones": ["source-corrected", "plan-approved", "deployed-corrected", "runtime-effective", "recurrence-prevented"]
+            },
+            "beta": {"state": "effective", "milestones": ["source-corrected", "plan-approved", "deployed-corrected", "runtime-effective"]},
+            "safe": {"state": "unaffected", "milestones": []}
+          }
+        }
+      ]
+    },
+    {
+      "id": "nested-lineage",
+      "scope": "synthetic-project",
+      "modules": [
+        {"id": "module.shared", "versions": {"v1": "exposed"}},
+        {"id": "module.shared.module.inner", "versions": {"v1": "exposed", "v2": "effective"}}
+      ],
+      "instances": [
+        {"id": "inner", "module": "module.shared.module.inner", "protected": false, "weight": 5, "findings": ["inner-f"]},
+        {"id": "outer", "module": "module.shared", "protected": false, "weight": 3, "findings": ["outer-f"]},
+        {"id": "wrong", "module": "module.shared.module.inner", "protected": false, "weight": 8, "findings": ["wrong-f"]},
+        {"id": "unbound", "module": "module.shared.module.inner", "protected": false, "weight": 7, "findings": ["unbound-f"]},
+        {"id": "foreign", "module": "module.shared.module.inner", "protected": false, "weight": 9, "findings": ["foreign-f"]}
+      ],
+      "actions": [
+        {
+          "id": "fix-inner",
+          "layer": "source",
+          "source": "module.shared.module.inner",
+          "touches": ["inner"],
+          "effects": ["inner-f"],
+          "cost": 1,
+          "disruption": 0
+        },
+        {
+          "id": "wrong-lineage",
+          "layer": "source",
+          "source": "module.shared.module.inner",
+          "touches": ["wrong"],
+          "effects": ["wrong-f"],
+          "cost": 1,
+          "disruption": 0
+        },
+        {
+          "id": "fix-outer-instance",
+          "layer": "resource",
+          "source": null,
+          "touches": ["outer"],
+          "effects": ["outer-f"],
+          "cost": 1,
+          "disruption": 0
+        },
+        {
+          "id": "foreign-claim",
+          "layer": "source",
+          "source": "module.shared.module.inner",
+          "touches": ["foreign"],
+          "effects": ["foreign-f"],
+          "cost": 1,
+          "disruption": 0
+        }
+      ],
+      "limits": {"cost": 2, "disruption": 1},
+      "baselineAttribution": {"inner": "module.shared.module.inner", "outer": "module.shared", "wrong": "unknown", "unbound": "unknown", "foreign": "unknown"},
+      "expectedPlan": {"selected": ["fix-inner", "fix-outer-instance"], "coveredInstances": ["inner", "outer"], "benefit": 8},
+      "checkpoints": [
+        {
+          "at": 0,
+          "corrected": {},
+          "approved": {},
+          "observations": {
+            "inner": {
+              "scope": "synthetic-project",
+              "module": "module.shared.module.inner",
+              "version": "v1",
+              "generation": "g1",
+              "configured": "exposed",
+              "override": false,
+              "runtime": "exposed",
+              "observedGeneration": "g1",
+              "guard": null
+            },
+            "outer": {
+              "scope": "synthetic-project",
+              "module": "module.shared",
+              "version": "v1",
+              "generation": "g1",
+              "configured": "exposed",
+              "override": false,
+              "runtime": "exposed",
+              "observedGeneration": "g1",
+              "guard": null
+            },
+            "wrong": {
+              "scope": "synthetic-project",
+              "module": "module.shared",
+              "version": "v1",
+              "generation": "g1",
+              "configured": "exposed",
+              "override": false,
+              "runtime": "exposed",
+              "observedGeneration": "g1",
+              "guard": null
+            },
+            "unbound": {
+              "scope": "synthetic-project",
+              "module": null,
+              "version": null,
+              "generation": "g1",
+              "configured": "unknown",
+              "override": false,
+              "runtime": "exposed",
+              "observedGeneration": "g1",
+              "guard": null
+            },
+            "foreign": {
+              "scope": "another-project",
+              "module": "module.shared.module.inner",
+              "version": "v1",
+              "generation": "g1",
+              "configured": "exposed",
+              "override": false,
+              "runtime": "exposed",
+              "observedGeneration": "g1",
+              "guard": null
+            }
+          },
+          "expected": {
+            "inner": {"state": "open", "milestones": []},
+            "outer": {"state": "open", "milestones": []},
+            "wrong": {"state": "open", "milestones": []},
+            "unbound": {"state": "open", "milestones": []},
+            "foreign": {"state": "pending", "milestones": []}
+          }
+        },
+        {
+          "at": 2,
+          "corrected": {},
+          "approved": {},
+          "observations": {
+            "inner": {
+              "scope": "synthetic-project",
+              "module": "module.shared.module.inner",
+              "version": "v1",
+              "generation": "g1",
+              "configured": "exposed",
+              "override": false,
+              "runtime": "exposed",
+              "observedGeneration": "g1",
+              "guard": null
+            },
+            "outer": {
+              "scope": "synthetic-project",
+              "module": "module.shared",
+              "version": "v1",
+              "generation": "g1",
+              "configured": "exposed",
+              "override": false,
+              "runtime": "exposed",
+              "observedGeneration": "g1",
+              "guard": null
+            },
+            "wrong": {
+              "scope": "synthetic-project",
+              "module": "module.shared",
+              "version": "v1",
+              "generation": "g1",
+              "configured": "exposed",
+              "override": false,
+              "runtime": "exposed",
+              "observedGeneration": "g1",
+              "guard": null
+            },
+            "unbound": {
+              "scope": "synthetic-project",
+              "module": null,
+              "version": null,
+              "generation": "g1",
+              "configured": "unknown",
+              "override": false,
+              "runtime": "exposed",
+              "observedGeneration": "g1",
+              "guard": null
+            },
+            "foreign": {
+              "scope": "another-project",
+              "module": "module.shared.module.inner",
+              "version": "v1",
+              "generation": "g1",
+              "configured": "exposed",
+              "override": false,
+              "runtime": "exposed",
+              "observedGeneration": "g1",
+              "guard": null
+            }
+          },
+          "expected": {
+            "inner": {"state": "open", "milestones": []},
+            "outer": {"state": "open", "milestones": []},
+            "wrong": {"state": "open", "milestones": []},
+            "unbound": {"state": "open", "milestones": []},
+            "foreign": {"state": "pending", "milestones": []}
+          }
+        }
+      ]
+    },
+    {
+      "id": "runtime-drift",
+      "scope": "synthetic-project",
+      "modules": [{"id": "module.runtime", "versions": {"v1": "effective"}}],
+      "instances": [
+        {"id": "drift", "module": "module.runtime", "protected": false, "weight": 7, "findings": ["drift-path", "drift-check"]},
+        {"id": "healthy", "module": "module.runtime", "protected": false, "weight": 11, "findings": ["healthy-f"]}
+      ],
+      "actions": [
+        {
+          "id": "attribute-to-module",
+          "layer": "source",
+          "source": "module.runtime",
+          "touches": ["drift"],
+          "effects": ["drift-path"],
+          "cost": 1,
+          "disruption": 0
+        },
+        {
+          "id": "correct-runtime",
+          "layer": "resource",
+          "source": null,
+          "touches": ["drift"],
+          "effects": ["drift-path", "drift-check"],
+          "cost": 1,
+          "disruption": 1
+        }
+      ],
+      "limits": {"cost": 1, "disruption": 1},
+      "baselineAttribution": {"drift": "runtime", "healthy": "none"},
+      "expectedPlan": {"selected": ["correct-runtime"], "coveredInstances": ["drift"], "benefit": 7},
+      "checkpoints": [
+        {
+          "at": 0,
+          "corrected": {},
+          "approved": {},
+          "observations": {
+            "drift": {
+              "scope": "synthetic-project",
+              "module": "module.runtime",
+              "version": "v1",
+              "generation": "g1",
+              "configured": "effective",
+              "override": false,
+              "runtime": "exposed",
+              "observedGeneration": "g1",
+              "guard": null
+            },
+            "healthy": {
+              "scope": "synthetic-project",
+              "module": "module.runtime",
+              "version": "v1",
+              "generation": "g1",
+              "configured": "effective",
+              "override": false,
+              "runtime": "effective",
+              "observedGeneration": "g1",
+              "guard": null
+            }
+          },
+          "expected": {"drift": {"state": "open", "milestones": []}, "healthy": {"state": "unaffected", "milestones": []}}
+        },
+        {
+          "at": 3,
+          "corrected": {},
+          "approved": {},
+          "observations": {
+            "drift": {
+              "scope": "synthetic-project",
+              "module": "module.runtime",
+              "version": "v1",
+              "generation": "g1",
+              "configured": "effective",
+              "override": false,
+              "runtime": "exposed",
+              "observedGeneration": "g1",
+              "guard": null
+            },
+            "healthy": {
+              "scope": "synthetic-project",
+              "module": "module.runtime",
+              "version": "v1",
+              "generation": "g1",
+              "configured": "effective",
+              "override": false,
+              "runtime": "effective",
+              "observedGeneration": "g1",
+              "guard": null
+            }
+          },
+          "expected": {"drift": {"state": "open", "milestones": []}, "healthy": {"state": "unaffected", "milestones": []}}
+        }
+      ]
+    }
+  ]
+}

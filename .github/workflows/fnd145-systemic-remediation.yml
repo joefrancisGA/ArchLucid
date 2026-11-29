@@ -1,0 +1,33 @@
+name: FND-145 Systemic Remediation Assurance
+on:
+  pull_request:
+    branches: [master, main]
+    paths:
+      - '.github/workflows/fnd145-systemic-remediation.yml'
+      - 'scripts/assurance/evaluate_systemic_remediation.py'
+      - 'scripts/assurance/paired_engine_evaluation.py'
+      - 'scripts/assurance/verify_incremental_equivalence.py'
+      - 'scripts/ci/tests/test_evaluate_systemic_remediation.py'
+      - 'tests/assurance/fnd145/**'
+      - 'ArchLucid.Application/InfraEvidence/RemediationPortfolio/**'
+      - 'ArchLucid.Application.Tests/InfraEvidence/RemediationPortfolioOptimizationTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/SystemicRemediationPortfolioAssuranceTests.cs'
+      - 'global.json'
+permissions:
+  contents: read
+jobs:
+  systemic-remediation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: python -m unittest discover -s scripts/ci/tests -p test_evaluate_systemic_remediation.py -v
+      - run: >
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
+          --filter FullyQualifiedName~SystemicRemediationPortfolioAssuranceTests
