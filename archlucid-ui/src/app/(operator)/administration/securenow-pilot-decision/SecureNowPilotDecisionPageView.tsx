@@ -13,6 +13,7 @@ import { SecureNowBetaSkuContentsSection } from "@/components/product-line/Secur
 import { SecureNowFixtureWorkspaceNotEntitlementLine } from "@/components/product-line/SecureNowFixtureWorkspaceNotEntitlementLine";
 import { SecureNowPilotSpineAcceleratorIndex } from "@/components/product-line/SecureNowPilotSpineAcceleratorIndex";
 
+import { SecureNowAdminSecondCapturePathDeltaStrip } from "@/components/product-line/SecureNowAdminSecondCapturePathDeltaStrip";
 import { SecureNowPilotDecisionInProgressCtaStrip } from "@/components/product-line/SecureNowPilotDecisionInProgressCtaStrip";
 import { SecureNowPilotDispositionOutcomeRehearsalPanels } from "@/components/product-line/SecureNowPilotDispositionOutcomeRehearsalPanels";
 import { SecureNowProcurementTrustStrip } from "@/components/product-line/SecureNowProcurementTrustStrip";
@@ -154,6 +155,7 @@ export function SecureNowPilotDecisionPageView(): React.JSX.Element {
             extractUploadTestId="securenow-pilot-decision-partial-capture-extract-upload"
           />
         ) : null}
+        <SecureNowAdminSecondCapturePathDeltaStrip testIdPrefix="securenow-pilot-decision" />
         <SecureNowPilotDecisionInProgressCtaStrip
           visible={savedDisposition === null && (pathId.length === 0 || outcome.length === 0)}
         />

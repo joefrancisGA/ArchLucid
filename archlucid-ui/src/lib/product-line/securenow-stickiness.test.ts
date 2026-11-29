@@ -89,6 +89,7 @@ describe("securenow stickiness", () => {
         awaitingVerificationCount: 0,
         addedCount: 0,
         goneCount: 0,
+        openDiagramQuestionCount: 0,
         latestSnapshotId: "snap-1",
         lastOpenedSnapshotId: null,
         pinnedPathId: null,
@@ -111,6 +112,7 @@ describe("securenow stickiness", () => {
         awaitingVerificationCount: 0,
         addedCount: 0,
         goneCount: 0,
+        openDiagramQuestionCount: 0,
         latestSnapshotId: null,
         lastOpenedSnapshotId: null,
         pinnedPathId: null,
@@ -125,7 +127,8 @@ describe("securenow stickiness", () => {
       awaitingVerificationCount: 2,
       addedCount: 1,
       goneCount: 0,
-      latestSnapshotId: "snap-2",
+      openDiagramQuestionCount: 0,
+        latestSnapshotId: "snap-2",
       lastOpenedSnapshotId: "snap-1",
       pinnedPathId: "path-1",
       pinnedPathStatus: "gone",
@@ -149,7 +152,8 @@ describe("securenow stickiness", () => {
       awaitingVerificationCount: 0,
       addedCount: 0,
       goneCount: 0,
-      latestSnapshotId: "snap-1",
+      openDiagramQuestionCount: 0,
+        latestSnapshotId: "snap-1",
       lastOpenedSnapshotId: "snap-1",
       pinnedPathId: null,
       pinnedPathStatus: null,
@@ -165,12 +169,37 @@ describe("securenow stickiness", () => {
     ]);
   });
 
+
+  it("lists open diagram questions when the latest snapshot still needs answers", () => {
+    const rows = buildSecureNowReturnHomeRows({
+      awaitingVerificationCount: 0,
+      addedCount: 0,
+      goneCount: 0,
+      openDiagramQuestionCount: 2,
+      latestSnapshotId: null,
+      lastOpenedSnapshotId: null,
+      pinnedPathId: null,
+      pinnedPathStatus: null,
+      extendDispositionCount: 0,
+    });
+
+    expect(rows).toEqual([
+      {
+        href: "/infrastructure/diagrams",
+        label: "Open questions",
+        summary:
+          "2 diagram questions still need a human answer. This is not a usage claim. Do this next: open Diagrams.",
+      },
+    ]);
+  });
+
   it("marks the row that matches Home collection next step as recommended first", () => {
     const rows = buildSecureNowReturnHomeRows({
       awaitingVerificationCount: 0,
       addedCount: 0,
       goneCount: 0,
-      latestSnapshotId: "snap-9",
+      openDiagramQuestionCount: 0,
+        latestSnapshotId: "snap-9",
       lastOpenedSnapshotId: null,
       pinnedPathId: null,
       pinnedPathStatus: null,

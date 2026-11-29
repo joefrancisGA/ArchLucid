@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
@@ -13,7 +14,7 @@ import { fetchRankedSecurityEvidencePaths } from "@/lib/security-evidence-path-a
 import { fetchInfraEvidenceSnapshots } from "@/lib/infra-evidence/infra-evidence-drift-api";
 import { isInfraEvidenceSnapshotCaptureSucceeded } from "@/lib/infra-evidence/infra-evidence-snapshot-capture-status";
 import { fetchRemediationInstances } from "@/lib/infra-evidence/infra-evidence-remediation-api";
-import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
+import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { operatorQueryKeys } from "@/lib/query/operator-query-keys";
 import {
   collectSecurityEvidencePathIdsFromAttackPathReport,
@@ -23,6 +24,14 @@ import {
   SECURENOW_RETURN_HOME_SECTION_HEADING,
   SECURENOW_RETURN_HOME_SECTION_LEAD,
 } from "@/lib/product-line/securenow-return-home-copy";
+import {
+  SECURENOW_RETURN_HOME_CANONICAL_GUIDE_HREF,
+  SECURENOW_RETURN_HOME_CANONICAL_GUIDE_LABEL,
+  SECURENOW_RETURN_HOME_EMPTY_LIVE_WORK_LINE,
+} from "@/lib/product-line/securenow-return-home-empty-copy";
+import { SECURENOW_RETURN_HOME_ROWS } from "@/lib/product-line/securenow-return-home-copy";
+import { listSecureNowQuestions } from "@/lib/infra-evidence/securenow-question-queue-api";
+import { countSecureNowOpenDiagramQuestions } from "@/lib/product-line/securenow-open-diagram-question-count";
 import { fetchSecurityEvidencePathAttackPathReport } from "@/lib/security-evidence-path-api";
 import {
   SECURENOW_RETURN_HOME_EMPTY,
@@ -82,13 +91,35 @@ export function SecureNowReturnHomeSection(): React.JSX.Element {
     retry: false,
   });
 
-  useEffect(() => {
+
+  const latestSnapshotForQuestions = deltaTargets[0]?.snapshotId ?? "";
+  const openQuestionsQuery = useQuery({
+    queryKey: [
+      "securenow",
+      "home",
+      "open-diagram-questions",
+      scope.workspaceId,
+      scope.projectId,
+      latestSnapshotForQuestions,
+    ],
+    queryFn: async () => {
+      if (latestSnapshotForQuestions.length === 0) {
+        return 0;
+      }
+
+      const questions = await listSecureNowQuestions(latestSnapshotForQuestions);
+      return countSecureNowOpenDiagramQuestions(questions);
+    },
+    enabled: latestSnapshotForQuestions.length > 0,
+    retry: false,
+  });  useEffect(() => {
     setBrowserMemoryReady(true);
   }, []);
 
   const reportsPending =
     deltaTargets.length >= 2 && (latestReportQuery.isPending || previousReportQuery.isPending);
-  const pending = snapshotsQuery.isPending || instancesQuery.isPending || reportsPending;
+  const openQuestionsPending = latestSnapshotForQuestions.length > 0 && openQuestionsQuery.isPending;
+  const pending = snapshotsQuery.isPending || instancesQuery.isPending || reportsPending || openQuestionsPending;
 
   if (pending) {
     return (
@@ -131,6 +162,7 @@ export function SecureNowReturnHomeSection(): React.JSX.Element {
       : countRemediationInstancesAwaitingVerification(instancesQuery.data ?? []),
     addedCount: delta?.added.length ?? 0,
     goneCount: delta?.gone.length ?? 0,
+    openDiagramQuestionCount: openQuestionsQuery.isSuccess ? openQuestionsQuery.data : 0,
     latestSnapshotId: eligibleSnapshots[0]?.snapshotId ?? null,
     lastOpenedSnapshotId: browserMemoryReady ? readSecureNowLastOpenedSnapshotId(stickinessScope) : null,
     pinnedPathId,
@@ -153,6 +185,43 @@ export function SecureNowReturnHomeSection(): React.JSX.Element {
 
   if (rows.length === 0) {
     return (
+      <section aria-labelledby="securenow-return-home-heading" data-testid="securenow-return-home-section">
+        <h2 id="securenow-return-home-heading" className={cn("m-0", OPERATOR_TYPOGRAPHY.sectionTitle)}>
+          {SECURENOW_RETURN_HOME_SECTION_HEADING}
+        </h2>
+        {instancesQuery.isError ? (
+          <div className="mt-2">
+            <SecureNowWorkspaceApiUnreachableNotice
+              message="Unfinished remediation work could not be checked."
+              testId="securenow-return-home-remediation-unavailable"
+            />
+          </div>
+        ) : (
+          <div className="mt-2 space-y-4" data-testid="securenow-return-home-canonical-fallback">
+            <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}>{SECURENOW_RETURN_HOME_SECTION_LEAD}</p>
+            <p className={cn("m-0", OPERATOR_TYPOGRAPHY.body)} data-testid="securenow-return-home-empty-live-work">
+              {SECURENOW_RETURN_HOME_EMPTY_LIVE_WORK_LINE} {SECURENOW_RETURN_HOME_EMPTY}
+            </p>
+            <SecureNowHomeDestinationSection
+              heading="Four standard return reasons"
+              lead="These destinations stay available even when no live row fired on Home."
+              rows={SECURENOW_RETURN_HOME_ROWS}
+              sectionTestId="securenow-return-home-canonical"
+              headingId="securenow-return-home-canonical-heading"
+              tableAriaLabel="SecureNow canonical return reasons"
+              linkTestIdPrefix="securenow-return-home-canonical-link"
+            />
+            <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}>
+              <Link href={SECURENOW_RETURN_HOME_CANONICAL_GUIDE_HREF} className={OPERATOR_LINK} data-testid="securenow-return-home-canonical-guide">
+                {SECURENOW_RETURN_HOME_CANONICAL_GUIDE_LABEL}
+              </Link>
+            </p>
+          </div>
+        )}
+      </section>
+    );
+  }
+  return (
       <section aria-labelledby="securenow-return-home-heading" data-testid="securenow-return-home-section">
         <h2 id="securenow-return-home-heading" className={cn("m-0", OPERATOR_TYPOGRAPHY.sectionTitle)}>
           {SECURENOW_RETURN_HOME_SECTION_HEADING}
