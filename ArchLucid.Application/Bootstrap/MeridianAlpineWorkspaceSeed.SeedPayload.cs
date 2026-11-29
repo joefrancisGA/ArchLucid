@@ -122,10 +122,10 @@ internal static partial class MeridianAlpineWorkspaceSeed
                     Format = "text/markdown",
                     Content =
                         "# Architecture review board — synthetic whitelabel sample\n\n"
-                        + "**Firm:** " + RegulatedScenarioWorkspaceSeed.WhitelabelFirmDisplayName + " (consultant)\\n"
-                        + "**Engagement:** " + RegulatedScenarioWorkspaceSeed.WhitelabelClientEngagementTitle + "\\n"
-                        + "**Subject system:** " + SystemName + " — synthetic healthtech modernization (no PHI).\\n"
-                        + "**Logo reference (opaque):** `" + RegulatedScenarioWorkspaceSeed.WhitelabelLogoBlobReference + "`\\n\\n"
+                        + "**Firm:** " + RegulatedScenarioWorkspaceSeed.WhitelabelFirmDisplayName + " (consultant)\n"
+                        + "**Engagement:** " + RegulatedScenarioWorkspaceSeed.WhitelabelClientEngagementTitle + "\n"
+                        + "**Subject system:** " + SystemName + " — synthetic healthtech modernization (no PHI).\n"
+                        + "**Logo reference (opaque):** `" + RegulatedScenarioWorkspaceSeed.WhitelabelLogoBlobReference + "`\n\n"
                         + "Invoke architecture review board export with matching `WhitelabelConfiguration`; "
                         + "`dbo.RunExportRecords.AnalysisRequestJson` mirrors hints for tooling pre-fill.",
                     ContentHash = "sha256:regulated-scenario-whitelabel-seed-v1",
