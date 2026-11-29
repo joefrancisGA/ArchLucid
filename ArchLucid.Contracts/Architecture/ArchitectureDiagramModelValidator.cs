@@ -23,7 +23,7 @@ public static class ArchitectureDiagramModelValidator
             return false;
         }
 
-        HashSet<string> subgraphIds = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string?> subgraphParents = new(StringComparer.OrdinalIgnoreCase);
 
         foreach (ArchitectureDiagramSubgraphRecord subgraph in model.Subgraphs)
         {
@@ -33,7 +33,11 @@ public static class ArchitectureDiagramModelValidator
                 return false;
             }
 
-            if (!subgraphIds.Add(subgraph.Id.Trim()))
+            string? parentId = string.IsNullOrWhiteSpace(subgraph.ParentSubgraphId)
+                ? null
+                : subgraph.ParentSubgraphId.Trim();
+
+            if (!subgraphParents.TryAdd(subgraph.Id.Trim(), parentId))
             {
                 failureReason = $"Structured diagram subgraph id '{subgraph.Id}' is duplicated.";
                 return false;
@@ -43,12 +47,15 @@ public static class ArchitectureDiagramModelValidator
         foreach (ArchitectureDiagramSubgraphRecord subgraph in model.Subgraphs)
         {
             if (!string.IsNullOrWhiteSpace(subgraph.ParentSubgraphId)
-                && !subgraphIds.Contains(subgraph.ParentSubgraphId.Trim()))
+                && !subgraphParents.ContainsKey(subgraph.ParentSubgraphId.Trim()))
             {
                 failureReason = $"Structured diagram subgraph '{subgraph.Id}' references unknown parent '{subgraph.ParentSubgraphId}'.";
                 return false;
             }
         }
+
+        if (!TryValidateSubgraphParentChains(subgraphParents, out failureReason))
+            return false;
 
         HashSet<string> nodeIds = new(StringComparer.OrdinalIgnoreCase);
 
@@ -67,7 +74,7 @@ public static class ArchitectureDiagramModelValidator
             }
 
             if (!string.IsNullOrWhiteSpace(node.SubgraphId)
-                && !subgraphIds.Contains(node.SubgraphId.Trim()))
+                && !subgraphParents.ContainsKey(node.SubgraphId.Trim()))
             {
                 failureReason = $"Structured diagram node '{node.Id}' references unknown subgraph '{node.SubgraphId}'.";
                 return false;
@@ -99,6 +106,33 @@ public static class ArchitectureDiagramModelValidator
                 failureReason = "Structured diagram edge references an unknown node id.";
                 return false;
             }
+        }
+
+        failureReason = null;
+        return true;
+    }
+
+    private static bool TryValidateSubgraphParentChains(
+        Dictionary<string, string?> subgraphParents,
+        out string? failureReason)
+    {
+        HashSet<string> completed = new(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> chain = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (string id in subgraphParents.Keys)
+        {
+            for (string? current = id; current is not null && !completed.Contains(current); current = subgraphParents[current])
+            {
+                if (!chain.Add(current))
+                {
+                    failureReason = $"Structured diagram subgraph hierarchy contains a cycle at '{current}'.";
+                    return false;
+                }
+            }
+
+            // A chain is complete once it reaches a root or a previously validated parent.
+            completed.UnionWith(chain);
+            chain.Clear();
         }
 
         failureReason = null;

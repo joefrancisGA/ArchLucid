@@ -43,6 +43,8 @@ public static class IntegrationEventTypes
     ///     Compliance drift breached its threshold and escalated (Teams notification trigger added 2026-04-21 per
     ///     PENDING_QUESTIONS.md item 32).
     /// </summary>
+    public const string CoverageEngineeringEscalatedV1 = "com.archlucid.coverage.engineering.escalated";
+
     public const string ComplianceDriftEscalatedV1 = "com.archlucid.compliance.drift.escalated";
 
     /// <summary>
@@ -126,6 +128,7 @@ public static class IntegrationEventTypes
             AlertResolvedV1,
             AdvisoryScanCompletedV1,
             ComplianceDriftEscalatedV1,
+            CoverageEngineeringEscalatedV1,
             SeatReservationReleasedV1,
             TrialLifecycleEmailV1,
             BillingMarketplaceWebhookReceivedV1,
@@ -167,6 +170,7 @@ public static class IntegrationEventTypes
             AlertResolvedV1,
             AdvisoryScanCompletedV1,
             ComplianceDriftEscalatedV1,
+            CoverageEngineeringEscalatedV1,
             SeatReservationReleasedV1,
             TrialLifecycleEmailV1,
             BillingMarketplaceWebhookReceivedV1,

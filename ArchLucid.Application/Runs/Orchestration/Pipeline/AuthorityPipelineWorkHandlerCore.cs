@@ -1,3 +1,4 @@
+using ArchLucid.Contracts.Persistence.Context;
 using ArchLucid.Core.Runs;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Interfaces;
@@ -13,6 +14,14 @@ namespace ArchLucid.Application.Runs.Orchestration.Pipeline;
 /// </summary>
 public static class AuthorityPipelineWorkHandlerCore
 {
+    internal static ContextIngestionRequest BindIngestionRequest(AuthorityPipelineWorkPayload payload, RunRecord run)
+    {
+        ContextIngestionRequest request = payload.ContextIngestionRequest;
+        request.RunId = run.RunId;
+        request.ProjectId = run.ProjectId;
+        return request;
+    }
+
     public static ScopeContext CreateJobScope(AuthorityPipelineWorkOutboxEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);

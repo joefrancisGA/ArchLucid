@@ -1,9 +1,15 @@
 using ArchLucid.Contracts.ArchitectureIntelligence;
+using ArchLucid.Core.InfraEvidence.AnalyticalCapabilities;
 
 namespace ArchLucid.Application.ArchitectureIntelligence;
 
 public interface IEvidenceValidationPipeline
 {
+    ScopedEvidenceAssertions.Report DetectContradictions(
+        ResourceAnalysisCoverage.Binding authorized,
+        IReadOnlyList<ScopedEvidenceAssertions.Assertion> assertions,
+        CancellationToken cancellationToken = default);
+
     EvidenceValidationResult Validate(
         string findingId,
         IReadOnlyList<string> citedArtifactIds,

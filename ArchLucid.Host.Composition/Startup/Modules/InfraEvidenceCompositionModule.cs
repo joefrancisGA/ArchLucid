@@ -1,3 +1,4 @@
+using ArchLucid.Application.Analysis;
 using ArchLucid.Application.Graphviz;
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Application.InfraEvidence.Mermaid;
@@ -71,6 +72,7 @@ public static class InfraEvidenceCompositionModule
         services.AddScoped<IToxicCombinationEngine, ToxicCombinationEngine>();
         services.AddScoped<ICapabilityToFlowEngine, CapabilityToFlowEngine>();
         services.AddScoped<ISharedControlBlastRadiusEngine, SharedControlBlastRadiusEngine>();
+        services.AddScoped<CoverageEngineeringRecorder>();
         services.AddScoped<SecureNowResourceCoverageArtifact>();
         services.AddScoped<SecureNowCoverageReceiptReader>();
         services.AddAnalyticalCapabilityEngine<IFourRealityDriftEngine, FourRealityDriftEngine>();

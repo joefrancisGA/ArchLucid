@@ -53,6 +53,40 @@ public sealed class SecureNowPathAnalysisCoverageTests
         Assert.False(coverage.CanAssertAbsence);
     }
 
+    [Theory]
+    [InlineData(5)]
+    [InlineData(-5)]
+    public void Terminal_checkpoint_is_failed_even_before_the_job_outcome_is_recorded(int minutesUntilDeadline)
+    {
+        AnalysisCoverageSummary coverage = SecureNowPathAnalysisCoverage.Evaluate(
+            Capture(), new() { InputVersion = "current", DeadlineUtc = Now.AddMinutes(minutesUntilDeadline) }, new()
+            {
+                State = "failed", InputVersion = "current", CoverageReason = "incomplete_engine_coverage",
+            },
+            null, false, false, false, false, Now, 24);
+
+        Assert.Equal("failed", coverage.State);
+        Assert.Equal("failed", coverage.Recovery);
+        Assert.Contains("incomplete_engine_coverage", coverage.ReasonCodes);
+        Assert.DoesNotContain("analysis_pending", coverage.ReasonCodes);
+        Assert.False(coverage.CanAssertAbsence);
+    }
+
+    [Fact]
+    public void Terminal_checkpoint_for_a_different_input_version_does_not_describe_this_job()
+    {
+        AnalysisCoverageSummary coverage = SecureNowPathAnalysisCoverage.Evaluate(
+            Capture(), new() { InputVersion = "current", DeadlineUtc = Now.AddMinutes(5) }, new()
+            {
+                State = "failed", InputVersion = "older", CoverageReason = "incomplete_engine_coverage",
+            },
+            null, false, false, false, false, Now, 24);
+
+        Assert.Equal("pending", coverage.State);
+        Assert.DoesNotContain("incomplete_engine_coverage", coverage.ReasonCodes);
+        Assert.False(coverage.CanAssertAbsence);
+    }
+
     [Fact]
     public void Historical_completion_does_not_establish_current_coverage()
     {

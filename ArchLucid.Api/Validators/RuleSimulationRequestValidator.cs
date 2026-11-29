@@ -1,5 +1,3 @@
-using ArchLucid.Decisioning.Alerts.Simulation;
-
 using FluentValidation;
 
 namespace ArchLucid.Api.Validators;
@@ -18,8 +16,8 @@ public sealed class RuleSimulationRequestValidator : AbstractValidator<RuleSimul
     {
         RuleFor(x => x.RuleKind)
             .NotEmpty()
-            .Must(k => k.Equals("Simple", StringComparison.OrdinalIgnoreCase) ||
-                       k.Equals("Composite", StringComparison.OrdinalIgnoreCase))
+            .Must(k => string.Equals(k, RuleKindConstants.Simple, StringComparison.OrdinalIgnoreCase) ||
+                       string.Equals(k, RuleKindConstants.Composite, StringComparison.OrdinalIgnoreCase))
             .WithMessage("RuleKind must be 'Simple' or 'Composite'.");
     }
 }

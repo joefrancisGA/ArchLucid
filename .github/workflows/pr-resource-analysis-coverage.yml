@@ -8,6 +8,7 @@ on:
       - 'ArchLucid.Core/InfraEvidence/AnalyticalCapabilities/**'
       - 'ArchLucid.Core/Analysis/AuthorityAnalysisCoverage.cs'
       - 'ArchLucid.Core/Analysis/AnalysisCoverageCopy.cs'
+      - 'ArchLucid.*/**/*CoverageEngineering*.cs'
       - 'ArchLucid.Contracts/Analysis/*Coverage*.cs'
       - 'ArchLucid.ArtifactSynthesis/Compilers/*Diagram*.cs'
       - 'ArchLucid.Application/InfraEvidence/SecureNowResourceCoverageArtifact.cs'
@@ -57,7 +58,7 @@ jobs:
         run: >-
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release -m:1
           -p:TreatWarningsAsErrors=true --settings test.runsettings
-          --filter 'FullyQualifiedName~ResourceAnalysisCoverageTests|FullyQualifiedName~ResourceAnalysisCoveragePresentationTests|FullyQualifiedName~AuthorityAnalysisCoverageTests|FullyQualifiedName~SecureNowPathAnalysisCoverageTests|FullyQualifiedName~AzureInventorySecurityBaselineFindingEngineTests|FullyQualifiedName~FourRealityDriftAnalyzerTests|FullyQualifiedName~FourRealityDriftEngineTests'
+          --filter 'FullyQualifiedName~ResourceAnalysisCoverageTests|FullyQualifiedName~ResourceAnalysisCoveragePresentationTests|FullyQualifiedName~CoverageEngineeringPolicyTests|FullyQualifiedName~AuthorityAnalysisCoverageTests|FullyQualifiedName~SecureNowPathAnalysisCoverageTests|FullyQualifiedName~AzureInventorySecurityBaselineFindingEngineTests|FullyQualifiedName~FourRealityDriftAnalyzerTests|FullyQualifiedName~FourRealityDriftEngineTests'
           --results-directory "$RUNNER_TEMP/resource-analysis-coverage"
           --logger 'trx;LogFileName=application.trx'
       - name: Require executed passing coverage and regression tests
@@ -84,7 +85,7 @@ jobs:
               for unit in root.findall(".//{*}TestDefinitions/{*}UnitTest")
               if unit.attrib["id"] in passed_ids and (method := unit.find("{*}TestMethod")) is not None
           }
-          required = {"ResourceAnalysisCoverageTests", "ResourceAnalysisCoveragePresentationTests", "AuthorityAnalysisCoverageTests", "SecureNowPathAnalysisCoverageTests",
+          required = {"ResourceAnalysisCoverageTests", "ResourceAnalysisCoveragePresentationTests", "CoverageEngineeringPolicyTests", "AuthorityAnalysisCoverageTests", "SecureNowPathAnalysisCoverageTests",
                       "AzureInventorySecurityBaselineFindingEngineTests", "FourRealityDriftAnalyzerTests", "FourRealityDriftEngineTests"}
           if missing := sorted(required - classes):
               raise SystemExit(f"Missing executed suites: {', '.join(missing)}")

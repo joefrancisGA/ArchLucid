@@ -35,6 +35,10 @@ internal static class SecureNowPathAnalysisCoverage
             AzureInventoryCaptureStatus.Partial => AnalysisCoverageStates.Incomplete,
             _ => AnalysisCoverageStates.Unknown,
         };
+        // The lease release and job outcome are separate writes. Only a matching terminal claim describes this job.
+        AnalysisRecoveryClaim? failedClaim = job is not null && claim is { State: "failed" }
+            && string.Equals(claim.InputVersion, job.InputVersion, StringComparison.Ordinal) ? claim : null;
+
         string recovery = job?.Outcome switch
         {
             "retry_exhausted" => "retry_exhausted",
@@ -43,6 +47,7 @@ internal static class SecureNowPathAnalysisCoverage
             "succeeded" when hasVerifiedReceipt && claim is { Attempts: > 1 } => "recovered",
             "succeeded" => "completed",
             _ when job is null => AnalysisCoverageStates.Unknown,
+            null when failedClaim is not null => "failed",
             _ when nowUtc >= job.DeadlineUtc => "deadline_elapsed",
             _ when claim is { State: "retry" } => "retry_pending",
             _ when claim is { State: "running" } => "running",
@@ -73,12 +78,12 @@ internal static class SecureNowPathAnalysisCoverage
         string pathState = job?.Outcome is { } outcome
             ? AnalysisCoverageStates.FromStageOutcome(outcome)
             : job is null ? AnalysisCoverageStates.Unknown
-                : recovery == "deadline_elapsed" ? AnalysisCoverageStates.Failed : AnalysisCoverageStates.Pending;
+                : recovery is "deadline_elapsed" or "failed" ? AnalysisCoverageStates.Failed : AnalysisCoverageStates.Pending;
 
         if (pathState == AnalysisCoverageStates.Complete && !hasVerifiedReceipt)
             pathState = receiptRejection is null ? AnalysisCoverageStates.Unknown : AnalysisCoverageStates.Stale;
 
-        string? failureReason = claim is { State: "failed" } ? AnalysisCoverageReasons.ReadKnown(claim.CoverageReason) : null;
+        string? failureReason = AnalysisCoverageReasons.ReadKnown(failedClaim?.CoverageReason);
 
         if (pathState != AnalysisCoverageStates.Complete)
         {

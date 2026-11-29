@@ -5,6 +5,16 @@
   "version": "1.0.0",
   "events": [
     {
+      "eventType": "com.archlucid.coverage.engineering.escalated",
+      "schemaVersion": 1,
+      "schemaFile": "coverage-engineering-escalated.v1.schema.json",
+      "schemaUri": "https://archlucid.dev/schemas/integration-events/coverage-engineering-escalated.v1.schema.json",
+      "transport": "Azure Service Bus (topic)",
+      "outboxSupported": true,
+      "description": "Internal engineering escalation for a project-scoped analytical coverage gap.",
+      "audience": "internal"
+    },
+    {
       "eventType": "com.archlucid.authority.run.completed",
       "schemaVersion": 1,
       "schemaFile": "authority-run-completed.v1.schema.json",

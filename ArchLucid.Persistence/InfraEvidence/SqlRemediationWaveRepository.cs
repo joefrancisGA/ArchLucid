@@ -452,7 +452,7 @@ public sealed class SqlRemediationWaveRepository(ISqlConnectionFactory connectio
         return rows.ToDictionary(row => row.WaveId, row => row.MemberCount);
     }
 
-    private static RemediationWaveRecord MapWave(WaveRow row) =>
+    internal static RemediationWaveRecord MapWave(WaveRow row) =>
         new()
         {
             WaveId = row.WaveId,
@@ -461,7 +461,7 @@ public sealed class SqlRemediationWaveRepository(ISqlConnectionFactory connectio
             ProjectId = row.ProjectId,
             Name = row.Name,
             TargetSize = row.TargetSize,
-            Status = (RemediationWaveStatus)row.Status,
+            Status = SecurityEvidenceSqlEnum.RequireOrdinal<RemediationWaveStatus>(row.Status, nameof(row.Status)),
             CreatedByActorKey = row.CreatedByActorKey,
             CreatedUtc = row.CreatedUtc,
             UpdatedUtc = row.UpdatedUtc,
@@ -496,7 +496,7 @@ public sealed class SqlRemediationWaveRepository(ISqlConnectionFactory connectio
         }
     }
 
-    private sealed class WaveRow
+    internal sealed class WaveRow
     {
         public Guid WaveId
         {
@@ -534,7 +534,7 @@ public sealed class SqlRemediationWaveRepository(ISqlConnectionFactory connectio
             init;
         }
 
-        public int Status
+        public int? Status
         {
             get;
             init;

@@ -35,3 +35,24 @@ SecureNow entitlements. No tenant tier or marketplace plan is modified.
 - Evidence citations use the enclosing snapshot ID and inventory resource row
   IDs. The response contains no attack paths, ranks, verification records,
   Defender or identity detail, tags, raw source URLs, or rule text.
+
+## Customer-facing preview
+
+In a controlled deployment, set the **UI server** environment variable
+`SECURENOW_FREE_PUBLIC_IP_ASSESSMENT_UI_ENABLED=true` in addition to the API
+configuration above. With the UI variable unset, the page returns Not Found.
+The UI flag shows the page only in the SecureNow shell. It does not grant
+access to a snapshot or change the underlying API grant.
+
+Share `/security/public-ip-assessment` directly with the preview participant.
+There is no sidebar entry. Sign into SecureNow, select the granted workspace
+and project, then enter a known Azure inventory snapshot ID. A direct link may
+include `?snapshotId=<uuid>`. The page uses the ordinary authenticated UI proxy
+and requests up to 50 records at a time. A missing snapshot and an ungranted
+scope display the same unavailable state.
+
+Under **Evidence references**, compare the inventory row IDs with the
+enclosing **Snapshot reference**. A row can have more than one citation. The
+recorded restrictions are configuration evidence only and do not demonstrate
+effective allow or deny behavior. Do not configure a shared proxy credential
+that would let unauthenticated visitors inherit a preview participant's grant.
