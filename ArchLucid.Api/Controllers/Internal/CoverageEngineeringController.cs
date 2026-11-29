@@ -40,6 +40,9 @@ public sealed class CoverageEngineeringController(
     public async Task<IActionResult> ListImpacts(Guid caseId, CancellationToken ct) =>
         Ok(await repository.ListImpactsAsync(ProjectScopeKey.From(scopes.GetCurrentScope()), caseId, ct));
 
+    // idempotency-posture: operator-documented-safe-retry
+    // A successful submission appends a review. After a timeout or uncertain response,
+    // read the scoped case before resubmitting. Do not retry automatically or in parallel.
     [HttpPost("{caseId:guid}/review")]
     [MutatingAuditExcluded("The scoped engineering repository appends the authenticated review and its rationale in the same transaction.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

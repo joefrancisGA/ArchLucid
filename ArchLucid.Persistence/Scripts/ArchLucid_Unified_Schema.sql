@@ -10,7 +10,7 @@
   PURPOSE
     Consolidated declarative DDL (CREATE TABLE, CREATE INDEX, ALTER TABLE batches only) reflecting
     the final schema shape after sequential application of forward DbUp migrations
-    ArchLucid.Persistence/Migrations/001_*.sql … 441_*.sql (excluding Rollback/).
+    ArchLucid.Persistence/Migrations/001_*.sql … 442_*.sql (excluding Rollback/).
 
   HOW THIS ARTIFACT RELATES TO MIGRATIONS
     Forward migrations remain the authoritative upgrade path on existing databases.
@@ -11879,6 +11879,8 @@ BEGIN
     );
 END;
 
+GO
+
 /* 442_CoverageEngineering.sql */
 IF OBJECT_ID(N'dbo.CoverageEngineeringCases', N'U') IS NULL
 BEGIN
@@ -11914,6 +11916,7 @@ BEGIN
         CONSTRAINT CK_CoverageEngineeringCases_Severity CHECK (Severity BETWEEN 0 AND 3)
     );
 END;
+
 GO
 
 IF OBJECT_ID(N'dbo.CoverageEngineeringImpacts', N'U') IS NULL
@@ -11933,6 +11936,7 @@ BEGIN
             REFERENCES dbo.CoverageEngineeringCases (TenantId, WorkspaceId, ProjectId, CaseId) ON DELETE CASCADE
     );
 END;
+
 GO
 
 IF OBJECT_ID(N'dbo.CoverageEngineeringReviews', N'U') IS NULL
@@ -11956,5 +11960,3 @@ BEGIN
             REFERENCES dbo.CoverageEngineeringCases (TenantId, WorkspaceId, ProjectId, CaseId) ON DELETE CASCADE
     );
 END;
-GO
-
