@@ -106,6 +106,10 @@ public static class CloudInventoryExtractorManifestReader
         {
             return (null, "Uploaded payload is not a valid ZIP archive.");
         }
+        catch (JsonException)
+        {
+            return (null, "manifest.json is not valid inventory manifest JSON.");
+        }
     }
 
     private static bool TryParseCloudProvider(string? raw, out CloudProvider provider)

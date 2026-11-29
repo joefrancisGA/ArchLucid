@@ -22,7 +22,7 @@ public static class RunAgentBatchBudgetEstimator
         if (agentTaskCount == 0 || assumedCallsPerAgentTask == 0 || assumedUsdPerCall == 0m)
             return 0m;
 
-        return agentTaskCount * assumedCallsPerAgentTask * assumedUsdPerCall;
+        return (long)agentTaskCount * assumedCallsPerAgentTask * assumedUsdPerCall;
     }
 
     public static long EstimateBatchTokens(
@@ -38,7 +38,12 @@ public static class RunAgentBatchBudgetEstimator
             throw new ArgumentOutOfRangeException(nameof(assumedCallsPerAgentTask));
 
         long perCall = (long)Math.Max(0, assumedPromptTokensPerCall) + Math.Max(0, assumedCompletionTokensPerCall);
-        return (long)agentTaskCount * assumedCallsPerAgentTask * perCall;
+        long callCount = (long)agentTaskCount * assumedCallsPerAgentTask;
+
+        // Keep unrepresentable estimates above every configured token cap instead of wrapping.
+        return perCall > 0 && callCount > long.MaxValue / perCall
+            ? long.MaxValue
+            : callCount * perCall;
     }
 
     public static decimal ApplyGrace(decimal hardCapUsd, decimal gracePercent) =>

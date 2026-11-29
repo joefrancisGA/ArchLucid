@@ -7,7 +7,7 @@ public static partial class OperatorAssertedClarificationAnswerParser
 {
     [GeneratedRegex(
         @"^\[finding-clarification\]\s+(?<answer>.+?)\s+\[q=(?<id>[a-f0-9]{16})\]$",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Singleline)]
     private static partial Regex ClarificationAnswerRegex();
 
     public static bool TryParse(string assumption, out ParsedClarificationAnswer parsed)
