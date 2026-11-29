@@ -29,9 +29,9 @@ describe("buildSecureNowAcceleratorIndexRows", () => {
     expect(rows.find((row) => row.label === "Scenario walks")?.href).toBe(
       `${scenarioPath}#fixture-path-02`,
     );
-    expect(rows.find((row) => row.label.includes("fixture-path-03"))?.href).toBe(
-      `${scenarioPath}#fixture-path-03`,
-    );
+    const vaultFixtureRow = rows.find((row) => row.label.includes("fixture-path-03"));
+    expect(vaultFixtureRow?.label).toBe("Vault secrets fixture (fixture-path-03)");
+    expect(vaultFixtureRow?.href).toBe(`${scenarioPath}#fixture-path-03`);
     expect(rows.find((row) => row.label === "Scenario walks")?.summary).toMatch(/fixture-path-02/i);
   });
 });

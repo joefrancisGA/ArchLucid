@@ -51,14 +51,23 @@ export function resolveInfraEvidenceAskSnapshotFreshness(
   const capturedMs = parseIsoUtcMs(snapshotCapturedUtc ?? "");
   const hasCaptureTime = !Number.isNaN(capturedMs);
   const ageLabel = hasCaptureTime ? formatRelativeTime(snapshotCapturedUtc ?? "", nowMs) : "Capture time was not stored.";
-  const stale = hasCaptureTime && nowMs - capturedMs >= ARCHITECTURE_INVENTORY_SNAPSHOT_STALE_AFTER_MS;
+  const ageMs = nowMs - capturedMs;
+  const future = hasCaptureTime && ageMs < 0;
+  const stale = hasCaptureTime && ageMs >= ARCHITECTURE_INVENTORY_SNAPSHOT_STALE_AFTER_MS;
+  const statusLabel = !hasCaptureTime
+    ? "Snapshot freshness was not stored."
+    : future
+      ? "Future-dated snapshot"
+      : stale
+        ? "Stale snapshot"
+        : "Current snapshot";
 
   return {
     snapshotId: trimmedSnapshotId,
     capturedLabel,
     ageLabel,
-    statusKind: stale || !hasCaptureTime ? "needs-attention" : "ready",
-    statusLabel: stale ? "Stale snapshot" : hasCaptureTime ? "Current snapshot" : "Snapshot freshness was not stored.",
+    statusKind: stale || future || !hasCaptureTime ? "needs-attention" : "ready",
+    statusLabel,
   };
 }
 

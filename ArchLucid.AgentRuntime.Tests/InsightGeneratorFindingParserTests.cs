@@ -1,3 +1,5 @@
+using ArchLucid.Contracts.Findings;
+
 using FluentAssertions;
 
 namespace ArchLucid.AgentRuntime.Tests;
@@ -19,6 +21,25 @@ public sealed class InsightGeneratorFindingParserTests
 
         proposals.Select(p => p.Title).Should().Equal("first", "second");
         proposals.SelectMany(p => p.EvidenceRefs).Should().Equal("ref1", "ref2");
+    }
+
+    [Theory]
+    [InlineData(" critical ", FindingSeverity.Critical)]
+    [InlineData("eRrOr", FindingSeverity.Error)]
+    [InlineData("info", FindingSeverity.Info)]
+    [InlineData("warning", FindingSeverity.Warning)]
+    [InlineData("urgent", FindingSeverity.Warning)]
+    [InlineData("3", FindingSeverity.Warning)]
+    public void TryParse_maps_named_severity_without_requiring_title_case(string severity, FindingSeverity expected)
+    {
+        string json = $$"""
+            {"findings":[{"title":"Finding","rationale":"Observed behavior","severity":"{{severity}}","evidenceRefs":["ref1"]}]}
+            """;
+
+        InsightGeneratorProposal proposal = Assert.Single(InsightGeneratorFindingParser.TryParse(json, maxFindings: 1));
+
+        Assert.Equal(expected, proposal.Severity);
+        Assert.Equal("Observed behavior", proposal.Rationale);
     }
 
     [Fact]

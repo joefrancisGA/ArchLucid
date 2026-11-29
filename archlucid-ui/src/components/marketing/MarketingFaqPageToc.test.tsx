@@ -33,6 +33,31 @@ describe("MarketingFaqPageToc", () => {
     expect(scrollIntoView).toHaveBeenCalled();
   });
 
+  it.each([
+    { ctrlKey: true },
+    { metaKey: true },
+    { shiftKey: true },
+    { altKey: true },
+    { button: 1 },
+  ])("preserves native activation for %j", (modifiers) => {
+    const pushState = vi.spyOn(window.history, "pushState");
+    const scrollIntoView = vi
+      .spyOn(HTMLElement.prototype, "scrollIntoView")
+      .mockImplementation(() => undefined);
+
+    render(
+      <>
+        <section id="security-trust">Security and trust</section>
+        <MarketingFaqPageToc categories={categories} />
+      </>,
+    );
+
+    const link = screen.getByRole("link", { name: "Security and trust" });
+    expect(fireEvent.click(link, modifiers)).toBe(true);
+    expect(pushState).not.toHaveBeenCalled();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
   it("marks the active category as the current in-page location", () => {
     render(<MarketingFaqPageToc categories={categories} />);
 
