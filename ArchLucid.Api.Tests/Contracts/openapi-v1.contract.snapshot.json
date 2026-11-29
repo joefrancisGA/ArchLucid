@@ -23188,9 +23188,9 @@
           }
         },
         "required": [
+          "assessment",
           "targets",
-          "targetsTruncated",
-          "assessment"
+          "targetsTruncated"
         ],
         "type": "object"
       },
@@ -23515,10 +23515,10 @@
         "required": [
           "clientId",
           "clientLabel",
-          "pathClassification",
-          "modeledAvailabilityBefore",
+          "evidence",
           "modeledAvailabilityAfter",
-          "evidence"
+          "modeledAvailabilityBefore",
+          "pathClassification"
         ],
         "type": "object"
       },
@@ -23577,16 +23577,16 @@
           }
         },
         "required": [
+          "baselineEvidence",
+          "clients",
+          "limitations",
+          "maximumModeledCriticalClientOutages",
+          "minimumModeledCriticalClientOutages",
+          "recordedPublicAccess",
           "status",
           "targetId",
           "targetLabel",
-          "recordedPublicAccess",
-          "baselineEvidence",
-          "topologyComplete",
-          "minimumModeledCriticalClientOutages",
-          "maximumModeledCriticalClientOutages",
-          "limitations",
-          "clients"
+          "topologyComplete"
         ],
         "type": "object"
       },
@@ -210003,12 +210003,12 @@
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json": {
+              "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json; charset=utf-8": {
+              "application/problem\u002Bjson; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -210028,12 +210028,12 @@
           },
           "401": {
             "content": {
-              "application/problem+json": {
+              "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json; charset=utf-8": {
+              "application/problem\u002Bjson; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -210043,12 +210043,12 @@
           },
           "403": {
             "content": {
-              "application/problem+json": {
+              "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json; charset=utf-8": {
+              "application/problem\u002Bjson; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -210063,12 +210063,12 @@
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json": {
+              "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json; charset=utf-8": {
+              "application/problem\u002Bjson; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -210088,12 +210088,12 @@
           },
           "405": {
             "content": {
-              "application/problem+json": {
+              "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json; charset=utf-8": {
+              "application/problem\u002Bjson; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -210108,12 +210108,12 @@
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json": {
+              "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json; charset=utf-8": {
+              "application/problem\u002Bjson; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -210133,12 +210133,12 @@
           },
           "413": {
             "content": {
-              "application/problem+json": {
+              "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json; charset=utf-8": {
+              "application/problem\u002Bjson; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -210148,12 +210148,12 @@
           },
           "415": {
             "content": {
-              "application/problem+json": {
+              "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json; charset=utf-8": {
+              "application/problem\u002Bjson; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -210163,12 +210163,12 @@
           },
           "422": {
             "content": {
-              "application/problem+json": {
+              "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json; charset=utf-8": {
+              "application/problem\u002Bjson; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -210178,12 +210178,12 @@
           },
           "429": {
             "content": {
-              "application/problem+json": {
+              "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json; charset=utf-8": {
+              "application/problem\u002Bjson; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -210193,12 +210193,12 @@
           },
           "500": {
             "content": {
-              "application/problem+json": {
+              "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json; charset=utf-8": {
+              "application/problem\u002Bjson; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -210208,12 +210208,12 @@
           },
           "503": {
             "content": {
-              "application/problem+json": {
+              "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json; charset=utf-8": {
+              "application/problem\u002Bjson; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -272354,12 +272354,12 @@
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json": {
+              "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json; charset=utf-8": {
+              "application/problem\u002Bjson; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -272379,12 +272379,12 @@
           },
           "401": {
             "content": {
-              "application/problem+json": {
+              "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json; charset=utf-8": {
+              "application/problem\u002Bjson; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -272394,12 +272394,12 @@
           },
           "403": {
             "content": {
-              "application/problem+json": {
+              "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json; charset=utf-8": {
+              "application/problem\u002Bjson; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -272414,12 +272414,12 @@
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json": {
+              "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json; charset=utf-8": {
+              "application/problem\u002Bjson; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -272439,12 +272439,12 @@
           },
           "405": {
             "content": {
-              "application/problem+json": {
+              "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json; charset=utf-8": {
+              "application/problem\u002Bjson; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -272459,12 +272459,12 @@
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json": {
+              "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json; charset=utf-8": {
+              "application/problem\u002Bjson; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -272484,12 +272484,12 @@
           },
           "413": {
             "content": {
-              "application/problem+json": {
+              "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json; charset=utf-8": {
+              "application/problem\u002Bjson; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -272499,12 +272499,12 @@
           },
           "415": {
             "content": {
-              "application/problem+json": {
+              "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json; charset=utf-8": {
+              "application/problem\u002Bjson; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -272514,12 +272514,12 @@
           },
           "422": {
             "content": {
-              "application/problem+json": {
+              "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json; charset=utf-8": {
+              "application/problem\u002Bjson; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -272529,12 +272529,12 @@
           },
           "429": {
             "content": {
-              "application/problem+json": {
+              "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json; charset=utf-8": {
+              "application/problem\u002Bjson; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -272544,12 +272544,12 @@
           },
           "500": {
             "content": {
-              "application/problem+json": {
+              "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json; charset=utf-8": {
+              "application/problem\u002Bjson; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -272559,12 +272559,12 @@
           },
           "503": {
             "content": {
-              "application/problem+json": {
+              "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem+json; charset=utf-8": {
+              "application/problem\u002Bjson; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
