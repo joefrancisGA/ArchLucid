@@ -103,7 +103,7 @@ export function statusChipLabel(status: FirstReviewCheckpointStatus): string {
     case "active":
       return "In progress";
     case "pending":
-      return "Needs attention";
+      return "Upcoming";
   }
 }
 

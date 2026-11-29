@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.unmock("@/hooks/use-core-pilot-commit-context-query");
@@ -94,12 +94,14 @@ describe("CorePilotNextStepsCard", () => {
       expect(screen.getByTestId("pilot-active-step-link")).toHaveTextContent(START_REVIEW_LABEL);
     });
 
-    it("shows Finalize checkpoint label in the step tracker", async () => {
+    it("shows Finalize as upcoming, not actionable, in the step tracker", async () => {
       renderWithOperatorQuery(<CorePilotNextStepsCard />);
 
       await expandNextStepsCardIfMinimized();
 
-      expect(screen.getByRole("link", { name: "Finalize" })).toBeInTheDocument();
+      const checkpoints = within(screen.getByTestId("first-review-checkpoint-strip"));
+      expect(checkpoints.getByText("Finalize").closest("li")).toHaveTextContent("Upcoming");
+      expect(checkpoints.queryByRole("link", { name: "Finalize" })).not.toBeInTheDocument();
     });
 
     it("shows skip-for-now note naming advanced features", async () => {
