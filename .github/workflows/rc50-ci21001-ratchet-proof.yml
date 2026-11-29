@@ -1,0 +1,35 @@
+name: RC50 product boundary proof
+on:
+  push:
+    branches: [integration/rc50-ci21001-ratchet-proof]
+
+permissions:
+  contents: read
+
+jobs:
+  architecture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Verify the namespace ratchet, ownership, and generated inventories
+        run: |
+          dotnet test ArchLucid.Architecture.Tests/ArchLucid.Architecture.Tests.csproj -c Release \
+            --filter 'FullyQualifiedName~ProductCapabilityNamespaceRatchetTests|FullyQualifiedName~SecureNowProductBoundaryTests|FullyQualifiedName~TenantScopedTablesJsonParityTests|FullyQualifiedName~ProductCapabilityMapCoverageTests|FullyQualifiedName~ProductCapabilityWorkerMapCoverageTests' \
+            --logger 'console;verbosity=normal'
+  affected-behavior:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Verify assertion handling, reconciliation, and scoped historical capture
+        run: |
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release \
+            --filter 'FullyQualifiedName~ScopedEvidenceAssertionTests|FullyQualifiedName~ScopedEvidenceReconciliationTests|FullyQualifiedName~AzureStorageAccessReconciliationTests|FullyQualifiedName~HistoricalImpactCaptureTests|FullyQualifiedName~HistoricalImpactProjectionTests|FullyQualifiedName~AzureInventorySnapshotPostMaterializeCoordinatorTests' \
+            --logger 'console;verbosity=normal'
