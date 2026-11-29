@@ -32,12 +32,12 @@ internal static partial class ArchitectureReviewDocxOpenXmlPrimitives
         style.Append(new UIPriority { Val = 1 });
         style.Append(new PrimaryStyle());
 
-        StyleRunProperties runProps = new(
-            new Color { Val = colorHex },
-            new FontSize { Val = fontSizeHalfPoints });
+        StyleRunProperties runProps = new();
 
         if (bold)
             runProps.Append(new Bold());
+
+        runProps.Append(new Color { Val = colorHex }, new FontSize { Val = fontSizeHalfPoints });
 
         style.Append(new StyleParagraphProperties(
             new SpacingBetweenLines { Before = "120", After = "120", Line = "300", LineRule = LineSpacingRuleValues.Auto }));

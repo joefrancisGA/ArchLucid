@@ -23,7 +23,7 @@ internal static partial class ArchitectureReviewDocxOpenXmlPrimitives
                 new WpParagraphProperties(
                     new Justification { Val = JustificationValues.Center }),
                 new WpRun(
-                    new WpRunProperties(new FontSize { Val = "18" }, new Color { Val = SubtleColorHex }),
+                    new WpRunProperties(new Color { Val = SubtleColorHex }, new FontSize { Val = "18" }),
                     new WpText(footerText) { Space = SpaceProcessingModeValues.Preserve })));
         footerPart.Footer.Save();
 
