@@ -11,6 +11,8 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from check_bakeoff_15min_honesty import M243_DOCS_TO_SCAN, M243_UI_TO_SCAN
+
 BUYER_SURFACE_PREFIXES: tuple[str, ...] = (
     "docs/go-to-market/",
     "docs/BUYER_FIRST_30_MINUTES.md",
@@ -27,6 +29,7 @@ BUYER_SURFACE_EXACT_FILES: frozenset[str] = frozenset(
         "docs/go-to-market/PRICING_PHILOSOPHY.md",
         "docs/go-to-market/ASSURANCE_STATUS_CANONICAL.md",
         "docs/go-to-market/QUOTE_TO_PROOF_PACKET.md",
+        *(path.as_posix() for path in (*M243_DOCS_TO_SCAN, *M243_UI_TO_SCAN)),
     }
 )
 

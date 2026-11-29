@@ -67,13 +67,18 @@ def _write_scan_targets(root: Path, *, body: str) -> None:
     _write_contract(root)
     _write_procurement_packet(root)
 
-    for rel in G.DOCS_TO_SCAN:
+    for rel in dict.fromkeys((*G.DOCS_TO_SCAN, *G.M243_DOCS_TO_SCAN)):
         if rel.as_posix() == "docs/go-to-market/BUYER_SECURITY_PROCUREMENT_PACKET.md":
             continue
 
         target = root / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(body, encoding="utf-8")
+
+    for rel in G.M243_UI_TO_SCAN:
+        target = root / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text('const copy = "Seats draft. ArchLucid preserves review evidence.";\n', encoding="utf-8")
 
 
 class TestBakeoff15MinHonesty(unittest.TestCase):
@@ -109,6 +114,67 @@ class TestBakeoff15MinHonesty(unittest.TestCase):
             violations = G.bakeoff_15min_honesty_violations(root)
 
             self.assertTrue(any("beats frontier AI" in violation for violation in violations))
+
+    def test_m243_short_seat_cost_claim_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_scan_targets(root, body="Cheaper than Copilot seats.\n")
+            violations = G.bakeoff_15min_honesty_violations(root)
+            self.assertTrue(any("TB-1366" in violation for violation in violations), violations)
+
+    def test_m243_detects_competitive_claims_in_marketing_copy(self):
+        for copy in (
+            'const faq = "ArchLucid **outperforms** ChatGPT.";',
+            'const faq = "Always faster / cheaper / smarter than frontier AI.";',
+            'const faq = "Lower total cost of ownership than Microsoft 365 Copilot.";',
+            'const faq = "ArchLucid beats ChatGPT (M-42).";',
+            'const faq = "Do not cite an anecdote. We beat ChatGPT anyway.";',
+            'const faq = "We do not only claim we beat ChatGPT, we prove it.";',
+            'const faq = "TCO is lower than GitHub Copilot seats.";',
+        ):
+            with self.subTest(copy=copy), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                source = G.M243_UI_TO_SCAN[0]
+                target = root / source
+                target.parent.mkdir(parents=True)
+                target.write_text(f"// heading\n{copy}\n", encoding="utf-8")
+                violations = G.scan_m243_claims(root, source)
+                self.assertEqual(len(violations), 1, violations)
+                self.assertIn(f"{source.as_posix()}:2: TB-1366 / M-243", violations[0])
+
+    def test_m243_respects_forbidden_examples_not_unrelated_table_cells(self):
+        safe = (
+            "Do not publish ‘beats ChatGPT’ before M-42.\n"
+            "Seats draft; ArchLucid produces a governed review package with audit evidence.\n"
+            "Treat pre-M-42 “beats ChatGPT” copy as a review finding.\n"
+            "| Say | Do not say |\n"
+            "| --- | --- |\n"
+            "| ChatGPT can draft | “Cheaper than Copilot seats” |\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_scan_targets(root, body=safe)
+            self.assertEqual(G.bakeoff_15min_honesty_violations(root), [])
+
+            rel = G.M243_DOCS_TO_SCAN[-1]
+            (root / rel).write_text(
+                safe + "| ArchLucid beats ChatGPT | Do not publish a benchmark |\n"
+                "\n| Say | Example |\n| --- | --- |\n"
+                "| Honest example | “Cheaper than Copilot seats” |\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(len(G.scan_m243_claims(root, rel)), 2)
+
+    def test_m243_missing_marketing_copy_fails_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_scan_targets(root, body="Seats draft. ArchLucid preserves review evidence.")
+            target = G.M243_UI_TO_SCAN[1]
+            (root / target).unlink()
+            self.assertEqual(
+                G.bakeoff_15min_honesty_violations(root),
+                [f"{target.as_posix()}: missing TB-1366 / M-243 scan target"],
+            )
 
     def test_measured_kill_rate_fails(self):
         with tempfile.TemporaryDirectory() as tmp:

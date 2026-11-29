@@ -334,7 +334,7 @@ ArchLucid does **not** always reason better than frontier AI. This protocol docu
 
 ### Anti-patterns (do not claim)
 
-- "ArchLucid is smarter than GPT-5" (unprovable, fragile)
+- Do not claim "ArchLucid is smarter than GPT-5" (unprovable, fragile)
 - Invented benchmark percentages without measured sessions
 - Simulator output presented as live customer proof
 - Competitor product slurs (LeanIX/Ardoq are different category)
@@ -358,7 +358,7 @@ ArchLucid does **not** always reason better than frontier AI. This protocol docu
 | 5 | Manual AI prompt saved | ☐ |
 | 6 | Wall-clock times recorded or labeled **unknown** | ☐ |
 | 7 | Session notes (honest wins/losses) | ☐ |
-| 8 | Anti-claim review (no "smarter than GPT" language) | ☐ |
+| 8 | Anti-claim review (do not say "smarter than GPT") | ☐ |
 | 9 | Generated summary JSON + Markdown | ☐ |
 
 ### Manual frontier-AI prompt (copy/adapt)
