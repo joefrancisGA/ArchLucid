@@ -4,6 +4,7 @@ import { OperatorPageContainer } from "@/components/operator/OperatorPageContain
 import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { SecureNowAdminPartialCaptureStrip } from "@/components/product-line/SecureNowAdminPartialCaptureStrip";
+import { SecureNowAdminSecondCapturePathDeltaStrip } from "@/components/product-line/SecureNowAdminSecondCapturePathDeltaStrip";
 import { SecureNowBetaSkuContentsSection } from "@/components/product-line/SecureNowBetaSkuContentsSection";
 import { SecureNowFixtureWorkspaceNotEntitlementLine } from "@/components/product-line/SecureNowFixtureWorkspaceNotEntitlementLine";
 import { SecureNowPilotSpineAcceleratorIndex } from "@/components/product-line/SecureNowPilotSpineAcceleratorIndex";
@@ -40,6 +41,7 @@ export function SecureNowFirstHourPageView(): React.JSX.Element {
           cloudConnectionsTestId="securenow-first-hour-partial-capture-cloud-connections"
           extractUploadTestId="securenow-first-hour-partial-capture-extract-upload"
         />
+        <SecureNowAdminSecondCapturePathDeltaStrip testIdPrefix="securenow-first-hour" />
         <SecureNowFirstHourMarketingSkuBand />
         <SecureNowFirstHourCollectionSetupSection />
 

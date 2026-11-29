@@ -15,7 +15,7 @@ describe("score-lift round136 stickiness mounted contract", () => {
     expect(findingsHeader).toContain("governance-findings-time-to-value-next-step");
     expect(findingsHeader).toContain("SecureNowTimeToValueNextStepAuto");
 
-    expect(drift).toContain("infra-drift-time-to-value-next-step");
+    expect(drift).toMatch(/<SecureNowAdoptionFrictionNextStepAuto\s+testId="infra-drift-adoption-friction-next-step"/);
     expect(drift).toContain("SecureNowTimeToValueNextStepAuto");
   });
 });
