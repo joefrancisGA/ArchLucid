@@ -111,6 +111,10 @@ public class FindingsSnapshot
         set => withheldFindings = ContractCollectionDefaults.Coalesce(value);
     }
 
+    /// <summary>The pinned pilot observed an analytical coverage gap, independently of findings count and finalization eligibility.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ResourceAnalysisCoverageIncomplete { get; set; }
+
     /// <summary>Insight-density demotion vs retention counts for operator UI framing (TB-385).</summary>
     public InsightDensityCurationSummary? InsightDensityCuration
     {

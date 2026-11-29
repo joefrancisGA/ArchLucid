@@ -24,7 +24,8 @@ public sealed class AzureInventorySecurityBaselineFindingEngine(
     IAzureExtractorPackageRepository packageRepository,
     IComplianceRulePackProvider rulePackProvider,
     TimeProvider clock,
-    IOptions<RoiCostEvidenceFreshnessOptions> freshnessOptions) : IEffectfulFindingEngine, AnalyticalCapability.IEngine
+    IOptions<RoiCostEvidenceFreshnessOptions> freshnessOptions,
+    AnalyticalCapabilityRegistry? resourceCapabilities = null) : IEffectfulFindingEngine, AnalyticalCapability.IEngine
 {
     public const string RegisteredEngineType = "azure-inventory-security-baseline";
     public static AnalyticalCapability.EngineRelease CapabilityRelease =>
@@ -66,6 +67,7 @@ public sealed class AzureInventorySecurityBaselineFindingEngine(
                 _clock.GetUtcNow().UtcDateTime,
                 _freshnessOptions.StaleAfterDays))
         {
+            analysisContext?.HeldCheckLedger?.RecordResourceCoverageGap();
             return [];
         }
 
@@ -80,6 +82,7 @@ public sealed class AzureInventorySecurityBaselineFindingEngine(
 
         if (download is null || download.PackageBytes.Length == 0)
         {
+            analysisContext?.HeldCheckLedger?.RecordResourceCoverageGap();
             return [];
         }
 
@@ -87,14 +90,22 @@ public sealed class AzureInventorySecurityBaselineFindingEngine(
 
         if (string.IsNullOrWhiteSpace(resourcesJson))
         {
+            analysisContext?.HeldCheckLedger?.RecordResourceCoverageGap();
             return [];
         }
 
         ComplianceRulePack rulePack = await _rulePackProvider.GetRulePackAsync(ct).ConfigureAwait(false);
         HashSet<string> activeRuleIds = DeclarationSignalPolicyKeyMap.CollectActiveRuleIds(rulePack);
 
+        var coverage = resourceCapabilities is not null && analysisContext?.HeldCheckLedger is not null
+            ? AzureInventoryBaselineResourceCoverage.TryCreate(resourceCapabilities, scope, download.PackageId, resourcesJson, activeRuleIds)
+            : null;
+        Action<System.Text.Json.JsonElement, InventorySecurityBaselineFinding?>? observe = coverage is null ? null : coverage.Record;
         IReadOnlyList<InventorySecurityBaselineFinding> gaps =
-            AzureInventorySecurityBaselineClassifier.ClassifyFromResourcesJson(resourcesJson);
+            AzureInventorySecurityBaselineClassifier.ClassifyFromResourcesJson(resourcesJson, observe);
+
+        if (resourceCapabilities is not null && (coverage is null || coverage.Assess(ct).HasGap))
+            analysisContext?.HeldCheckLedger?.RecordResourceCoverageGap();
 
         InventoryTopologyResourceNodeIndex topologyNodes =
             InventoryTopologyResourceNodeIndex.Build(graphSnapshot, InventoryTopologyCloudProvider.Azure);

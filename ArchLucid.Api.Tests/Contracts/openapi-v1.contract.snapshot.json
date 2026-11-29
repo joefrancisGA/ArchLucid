@@ -17198,6 +17198,9 @@
               "string"
             ]
           },
+          "resourceAnalysisCoverageIncomplete": {
+            "type": "boolean"
+          },
           "runId": {
             "format": "uuid",
             "type": "string"

@@ -19,7 +19,7 @@ public sealed class FourRealityDriftEngine(
     IArchitectureDiagramReconciliationRepository reconciliationRepository,
     ISecurityEvidencePathRepository pathRepository,
     IOperationalSecurityFindingIngestService findingIngestService,
-    ILogger<FourRealityDriftEngine> logger) : IFourRealityDriftEngine, AnalyticalCapability.IEngine
+    ILogger<FourRealityDriftEngine> logger, AnalyticalCapabilityRegistry? resourceCapabilities = null) : IFourRealityDriftEngine, AnalyticalCapability.IEngine
 {
     public static AnalyticalCapability.EngineRelease CapabilityRelease =>
         new(new(AnalyticalCapability.Product.SecureNow, SecureNowArchitectConstants.FourRealityDriftControlId), 1);
@@ -142,6 +142,9 @@ public sealed class FourRealityDriftEngine(
             }
         }
 
+        var resourceCoverage = resourceCapabilities is not null && sourcePaths.All(path => path.TenantId == scope.TenantId
+            && path.WorkspaceId == scope.WorkspaceId && path.ProjectId == scope.ProjectId && path.SnapshotId == snapshotId)
+            ? FourRealityDriftResourceCoverage.TryCreate(resourceCapabilities, scope, snapshotId, currentSnapshot) : null;
         IReadOnlyList<FourRealityDriftCandidate> candidates = FourRealityDriftAnalyzer.Analyze(
             new FourRealityDriftAnalysisInputs
             {
@@ -152,7 +155,10 @@ public sealed class FourRealityDriftEngine(
                 DiagramReconciliation = diagramReconciliation,
                 SourcePaths = sourcePaths,
                 HopsByPathId = hopsByPathId,
+                ResourceCoverage = resourceCoverage,
             });
+        bool? resourceGap = resourceCapabilities is null ? null : resourceCoverage?.Assess(cancellationToken).HasGap ?? true;
+        Guid? resourceBuild = resourceCapabilities is null ? null : FourRealityDriftResourceCoverage.ModuleBuildId;
 
         if (candidates.Count == 0)
         {
@@ -160,6 +166,8 @@ public sealed class FourRealityDriftEngine(
             {
                 Succeeded = true,
                 PathsDiscovered = 0,
+                ResourceAnalysisCoverageIncomplete = resourceGap,
+                ResourceAnalysisCoverageModuleBuildId = resourceBuild,
             };
         }
 
@@ -267,6 +275,8 @@ public sealed class FourRealityDriftEngine(
             PathsPersisted = pathsPersisted,
             FindingsIngested = ingestResult.IngestedCount,
             FindingsDeduplicated = ingestResult.DeduplicatedCount,
+            ResourceAnalysisCoverageIncomplete = resourceGap,
+            ResourceAnalysisCoverageModuleBuildId = resourceBuild,
         };
     }
 

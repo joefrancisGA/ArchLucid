@@ -96,12 +96,17 @@ public sealed class SecurityEvidencePathReportQueryService(
 
         string? rejection = null;
         bool verified = false;
+        bool resourceAnalysisGap = false;
 
         if (job?.Outcome == "succeeded" && claim is { State: "succeeded", ResultReference: { } reference } &&
             claim.InputVersion == job.InputVersion && reference.StartsWith('{') && dependencyInputs is not null)
         {
-            rejection = await dependencyInputs.VerifyReportReceiptAsync(scope, snapshot, reference, ct);
-            verified = rejection is null;
+            var receipt = await dependencyInputs.ReadVerifiedReportReceiptAsync(scope, snapshot, reference, ct);
+            rejection = receipt.Rejection;
+            verified = receipt.Receipt is not null;
+            resourceAnalysisGap = receipt.Receipt is { } recorded &&
+                (recorded.ResourceAnalysisCoverageIncomplete is not false ||
+                 recorded.ResourceAnalysisCoverageModuleBuildId != SecureNowArchitect.FourRealityDriftResourceCoverage.ModuleBuildId);
         }
 
         bool unranked = report.UnevaluatedGroups.Any(group =>
@@ -109,7 +114,7 @@ public sealed class SecurityEvidencePathReportQueryService(
         return SecureNowPathAnalysisCoverage.Evaluate(snapshot, job, claim, rejection, verified, hasSearchLimits,
             report.UnevaluatedGroups.Any(group => group.PathIds.Count > 0 &&
                 group.ReasonCode != SecurityEvidencePathReportReasonCodes.VulnerablePathsUnranked), unranked, (clock ?? TimeProvider.System).UtcNowDateTime(),
-            executionOptions?.CurrentValue.SecureNowReuseMaxAgeHours ?? 24);
+            executionOptions?.CurrentValue.SecureNowReuseMaxAgeHours ?? 24, resourceAnalysisGap);
     }
 
     private static bool BelongsToSnapshot(SecurityEvidencePathVerificationRecord row, ScopeContext scope, Guid snapshotId) =>

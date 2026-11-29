@@ -4904,6 +4904,7 @@ export interface components {
             graphSnapshotId?: string;
             insightDensityCuration?: null | components["schemas"]["InsightDensityCurationSummary"];
             requirementComparisonRecovery?: null | string;
+            resourceAnalysisCoverageIncomplete?: boolean;
             /** Format: uuid */
             runId?: string;
             /** Format: int32 */
