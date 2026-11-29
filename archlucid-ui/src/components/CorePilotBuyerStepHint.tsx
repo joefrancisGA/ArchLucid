@@ -38,6 +38,7 @@ function buyerHintBody(
   state: CorePilotCommitProgressState,
   latestRunId: string | null,
   firstCommittedRunId: string | null,
+  readyToFinalize: boolean,
 ): ReactNode {
   if (state === "no-run") {
     return (
@@ -60,7 +61,9 @@ function buyerHintBody(
 
     return (
       <>
-        Finish automation and finalize the review from review detail.{" "}
+        {readyToFinalize
+          ? "The review is ready to finalize."
+          : "Follow review progress before finalizing."}{" "}
         <Link
           href={href}
           className={OPERATOR_BODY_INLINE_LINK_CLASS}
@@ -79,7 +82,7 @@ function buyerHintBody(
 
   return (
     <>
-      Review detail holds sponsor report and deliverables.{" "}
+      Export sponsor-facing outputs from the finalized review.{" "}
       <Link
         href={href}
         className={OPERATOR_BODY_INLINE_LINK_CLASS}
@@ -92,7 +95,7 @@ function buyerHintBody(
 }
 
 /**
- * Buyer shell: compact Core Pilot position (Step N of 4) without operator checklist chrome.
+ * Buyer shell: compact first-review checkpoint without operator checklist chrome.
  * Uses the same commit-context signals as {@link CorePilotNextStepsCard}.
  */
 export function CorePilotBuyerStepHint() {
@@ -107,7 +110,8 @@ export function CorePilotBuyerStepHint() {
   const latestRunId = isError ? null : data.latestRunId;
   const firstCommittedRunId = isError ? null : data.firstCommittedRunId;
 
-  const badge = corePilotStepBadgeLabel(progress);
+  const readyToFinalize = !isError && data.latestRunReadyToFinalize;
+  const badge = corePilotStepBadgeLabel(progress, readyToFinalize);
 
   return (
     <section
@@ -118,7 +122,7 @@ export function CorePilotBuyerStepHint() {
       <div className="flex flex-wrap items-center gap-2 gap-y-1">
         <StepBadge label={badge} />
         <p className={cn("m-0 flex-1", OPERATOR_TYPE_SCALE.body, "text-neutral-700 dark:text-neutral-300")}>
-          {buyerHintBody(progress, latestRunId, firstCommittedRunId)}
+          {buyerHintBody(progress, latestRunId, firstCommittedRunId, readyToFinalize)}
         </p>
       </div>
       <OperatorHomeGuidanceLinks className="mt-2">

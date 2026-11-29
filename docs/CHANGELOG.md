@@ -6,6 +6,12 @@
 # ArchLucid changelog
 
 
+## 2026-11-29 - Score lift round 161 (SecureNow light-desk suggestions)
+
+**Outcome.** Connection status, workspace health, pilot decision, reviewer home, diagram reconcile, findings queue header, and needs-attention all-clear mount cutting-edge substrate beside existing honesty strips; first hour mounts time-to-value next steps — PathRankingEngine weights unchanged.
+
+**Surfaces.** Administration connection status, workspace health, pilot decision, SecureNow Home reviewer section, diagram reconcile, findings queue header, needs-attention inbox, first hour, drift guard and mounted-contract tests.
+
 ## 2026-11-29 - Score lift round 160 (SecureNow light-desk suggestions)
 
 **Outcome.** Diagrams, declared connections, resource hub, infrastructure overview, and assigned path inspect mount cutting-edge substrate beside ranked-path Ask handoffs; scenario walks add fixture-path-04 marketing/sample parity, time-to-value next steps, and an eighth walk row — PathRankingEngine weights unchanged.

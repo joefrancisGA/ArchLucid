@@ -7,12 +7,14 @@ import type { ReactElement } from "react";
 
 import { InlineGuidanceText } from "@/components/InlineGuidanceText";
 import { StatusTag } from "@/components/ui/status-tag";
-import type { CorePilotCommitProgressState } from "@/lib/core-pilot-commit-progress";
+import {
+  firstReviewCheckpointLabel,
+  type CorePilotCommitProgressState,
+} from "@/lib/core-pilot-commit-progress";
 
 import {
   buildFirstReviewCheckpointStrip,
   checkpointNextAction,
-  FIRST_REVIEW_CHECKPOINT_ORDER,
   statusChipKind,
   statusChipLabel,
 } from "./core-pilot-first-review-checkpoints";
@@ -42,7 +44,7 @@ export function CorePilotFirstReviewCheckpointStrip(props: {
         <p className={cn("m-0 font-semibold text-al-text-primary", OPERATOR_TYPOGRAPHY.helper)}>
           First-review checkpoints
         </p>
-        <StatusTag kind="neutral" label={`Step ${FIRST_REVIEW_CHECKPOINT_ORDER.indexOf(activeCheckpoint.id) + 1} of 5`} />
+        <StatusTag kind="neutral" label={firstReviewCheckpointLabel(activeCheckpoint.id)} />
       </div>
       <p className={cn("m-0 mt-1 text-neutral-600 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}>
         Operator lens: finish the highlighted checkpoint. Sponsor lens: export-ready starts once the review is committed and exported.

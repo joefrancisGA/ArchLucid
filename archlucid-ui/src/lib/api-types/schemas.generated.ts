@@ -6680,6 +6680,9 @@ export interface components {
         };
         OperationalDependencyCoverageResponse: {
             assessment: null | components["schemas"]["OperationalDependencyCoverageAssessment"];
+            privateDnsLinkSimulation?: null | components["schemas"]["OperationalPrivateDnsLinkImpact"];
+            privateDnsLinks?: null | components["schemas"]["OperationalPrivateDnsLinkOption"][];
+            privateDnsLinksTruncated?: boolean;
             publicAccessSimulation?: null | components["schemas"]["OperationalPublicAccessImpact"];
             targets: components["schemas"]["OperationalDependencyCoverageTarget"][];
             targetsTruncated: boolean;
@@ -6726,6 +6729,32 @@ export interface components {
             tenantId?: null | string;
             /** Format: uuid */
             workspaceId?: null | string;
+        };
+        OperationalPrivateDnsClientImpact: {
+            clientId: string;
+            clientLabel: string;
+            combinedChange: null | string;
+            datastoreId: string;
+            datastoreLabel: string;
+            dnsChange: string;
+            evidence: components["schemas"]["OperationalDependencyCoverageCitation"][];
+            publicAccessChange: null | string;
+            verifiedRoutes: string[];
+        };
+        OperationalPrivateDnsLinkImpact: {
+            clients: components["schemas"]["OperationalPrivateDnsClientImpact"][];
+            limitations: string[];
+            link: components["schemas"]["OperationalPrivateDnsLinkOption"];
+            publicAccessEvidence: null | components["schemas"]["OperationalDependencyCoverageCitation"];
+            publicAccessTargetId: null | string;
+            status: string;
+        };
+        OperationalPrivateDnsLinkOption: {
+            evidence: components["schemas"]["OperationalDependencyCoverageCitation"];
+            id: string;
+            label: string;
+            networkId: string;
+            zoneId: string;
         };
         OperationalPublicAccessClientImpact: {
             clientId: string;

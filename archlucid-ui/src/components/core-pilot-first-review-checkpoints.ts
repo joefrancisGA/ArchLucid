@@ -1,10 +1,14 @@
 import type { EnterpriseStatusKind } from "@/lib/design-tokens";
-import type { CorePilotCommitProgressState } from "@/lib/core-pilot-commit-progress";
+import {
+  activeFirstReviewCheckpoint,
+  CORE_PILOT_FIRST_REVIEW_CHECKPOINTS,
+  type CorePilotCommitProgressState,
+  type FirstReviewCheckpointId,
+} from "@/lib/core-pilot-commit-progress";
 import { resolveOperatorScopedRunReviewHref } from "@/lib/operator-scoped-run-review-href";
 import { SPONSOR_DASHBOARD_HREF } from "@/lib/sponsor-dashboard-route";
 
 export type FirstReviewCheckpointStatus = "complete" | "active" | "pending";
-export type FirstReviewCheckpointId = "intake" | "execute" | "commit" | "export" | "sponsor-ready";
 
 export type FirstReviewCheckpoint = {
   readonly id: FirstReviewCheckpointId;
@@ -12,14 +16,6 @@ export type FirstReviewCheckpoint = {
   readonly href: string;
   readonly status: FirstReviewCheckpointStatus;
 };
-
-export const FIRST_REVIEW_CHECKPOINT_ORDER: readonly FirstReviewCheckpointId[] = [
-  "intake",
-  "execute",
-  "commit",
-  "export",
-  "sponsor-ready",
-];
 
 export function buildFirstReviewCheckpointStrip(
   pilotState: CorePilotCommitProgressState,
@@ -35,45 +31,21 @@ export function buildFirstReviewCheckpointStrip(
       ? resolveOperatorScopedRunReviewHref(firstCommittedRunId)
       : "/architecture/reviews";
 
-  const statusById: Record<FirstReviewCheckpointId, FirstReviewCheckpointStatus> = {
-    intake: "pending",
-    execute: "pending",
-    commit: "pending",
-    export: "pending",
-    "sponsor-ready": "pending",
+  const activeId = activeFirstReviewCheckpoint(pilotState, latestRunReadyToFinalize, hasRecordedFirstReviewExport);
+  const activeIndex = CORE_PILOT_FIRST_REVIEW_CHECKPOINTS.findIndex((checkpoint) => checkpoint.id === activeId);
+  const hrefById: Record<FirstReviewCheckpointId, string> = {
+    intake: "/architecture/reviews/new",
+    execute: reviewHref,
+    commit: reviewHref,
+    export: committedReviewHref,
+    "sponsor-ready": SPONSOR_DASHBOARD_HREF,
   };
 
-  if (pilotState === "no-run") {
-    statusById.intake = "active";
-  } else if (pilotState === "has-run") {
-    statusById.intake = "complete";
-
-    if (latestRunReadyToFinalize) {
-      statusById.execute = "complete";
-      statusById.commit = "active";
-    } else {
-      statusById.execute = "active";
-    }
-  } else {
-    statusById.intake = "complete";
-    statusById.execute = "complete";
-    statusById.commit = "complete";
-
-    if (hasRecordedFirstReviewExport) {
-      statusById.export = "complete";
-      statusById["sponsor-ready"] = "active";
-    } else {
-      statusById.export = "active";
-    }
-  }
-
-  return [
-    { id: "intake", label: "Intake", href: "/architecture/reviews/new", status: statusById.intake },
-    { id: "execute", label: "Execute", href: reviewHref, status: statusById.execute },
-    { id: "commit", label: "Finalize", href: reviewHref, status: statusById.commit },
-    { id: "export", label: "Export", href: committedReviewHref, status: statusById.export },
-    { id: "sponsor-ready", label: "Export-ready", href: SPONSOR_DASHBOARD_HREF, status: statusById["sponsor-ready"] },
-  ] as const;
+  return CORE_PILOT_FIRST_REVIEW_CHECKPOINTS.map((checkpoint, index): FirstReviewCheckpoint => ({
+    ...checkpoint,
+    href: hrefById[checkpoint.id],
+    status: index < activeIndex ? "complete" : index === activeIndex ? "active" : "pending",
+  }));
 }
 
 export function checkpointNextAction(

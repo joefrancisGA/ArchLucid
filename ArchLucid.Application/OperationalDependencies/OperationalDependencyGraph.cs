@@ -67,11 +67,13 @@ public sealed class OperationalDependencyGraph
         OperationalDependencyScope scope, OperationalDependencySnapshot snapshot,
         IEnumerable<OperationalDependencyNode> nodes, IEnumerable<OperationalDependencyEdge> edges,
         OperationalDependencySnapshot? architectureDeclaration = null, OperationalDependencyDiscovery? discovery = null,
-        IReadOnlyDictionary<string, OperationalDatastorePublicAccessCapture>? datastoreAccess = null)
+        IReadOnlyDictionary<string, OperationalDatastorePublicAccessCapture>? datastoreAccess = null,
+        OperationalPrivateDnsLinkCapture? privateDnsLinks = null)
     {
         Scope = scope;
         Discovery = discovery;
         DatastoreAccess = datastoreAccess;
+        PrivateDnsLinks = privateDnsLinks;
         Snapshot = snapshot;
         Sources = architectureDeclaration is null
             ? Array.AsReadOnly(new[] { snapshot }) : Array.AsReadOnly(new[] { snapshot, architectureDeclaration });
@@ -87,6 +89,7 @@ public sealed class OperationalDependencyGraph
     public IReadOnlyList<OperationalDependencySnapshot> Sources { get; }
     internal OperationalDependencyDiscovery? Discovery { get; }
     internal IReadOnlyDictionary<string, OperationalDatastorePublicAccessCapture>? DatastoreAccess { get; }
+    internal OperationalPrivateDnsLinkCapture? PrivateDnsLinks { get; }
     public IReadOnlyList<OperationalDependencyNode> Nodes { get; }
     public IReadOnlyList<OperationalDependencyEdge> Edges { get; }
 

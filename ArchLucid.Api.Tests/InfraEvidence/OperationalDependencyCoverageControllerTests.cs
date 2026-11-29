@@ -5,6 +5,7 @@ using ArchLucid.Api.Support;
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Contracts.InfraEvidence;
+using ArchLucid.Core.AzureExtractor;
 using ArchLucid.Core.Manifest;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
@@ -41,7 +42,7 @@ public sealed class OperationalDependencyCoverageControllerTests
         Guid snapshotId = Guid.NewGuid();
         fixture.BindSnapshot(snapshotId, inScope: false);
         IActionResult result = await fixture.Controller.GetForSnapshot(snapshotId, null, null, null, null, null,
-            Guid.NewGuid(), Guid.NewGuid(), CancellationToken.None);
+            Guid.NewGuid(), Guid.NewGuid(), CancellationToken.None, removePrivateDnsLink: new string('a', 64));
         Assert.Equal(StatusCodes.Status404NotFound, Assert.IsAssignableFrom<ObjectResult>(result).StatusCode);
         fixture.Shares.VerifyNoOtherCalls();
         fixture.VerifyNoMaterialReads();
@@ -101,6 +102,41 @@ public sealed class OperationalDependencyCoverageControllerTests
         Assert.False(impact.TopologyComplete);
     }
 
+    [Fact]
+    public async Task Authorized_combined_preview_cites_both_captured_controls_without_promoting_configuration_to_route_proof()
+    {
+        var fixture = new Fixture();
+        Guid snapshotId = Guid.NewGuid();
+        const string prefix = "/subscriptions/sub/resourcegroups/rg/providers/";
+        const string client = prefix + "microsoft.web/sites/orders";
+        const string storage = prefix + "microsoft.storage/storageaccounts/orders";
+        var observed = new DateTimeOffset(2026, 11, 25, 12, 0, 0, TimeSpan.Zero);
+        fixture.ReturnInventory(snapshotId, client, observed, storage, includeDns: true);
+        IActionResult catalog = await fixture.Controller.GetForSnapshot(snapshotId, null, null, null, null, null,
+            null, null, CancellationToken.None);
+        var options = Assert.IsType<OperationalDependencyCoverageResponse>(Assert.IsType<OkObjectResult>(catalog).Value);
+        var link = Assert.Single(options.PrivateDnsLinks!);
+
+        IActionResult evaluation = await fixture.Controller.GetForSnapshot(snapshotId, "arm:" + client, "production",
+            observed.AddDays(-1), observed.AddDays(1), null, null, null, CancellationToken.None,
+            disablePublicAccessOn: "arm:" + storage, removePrivateDnsLink: link.Id);
+        var response = Assert.IsType<OperationalDependencyCoverageResponse>(Assert.IsType<OkObjectResult>(evaluation).Value);
+        Assert.Null(response.PublicAccessSimulation);
+        var impact = Assert.IsType<OperationalPrivateDnsLinkImpact>(response.PrivateDnsLinkSimulation);
+        Assert.Equal(snapshotId, impact.Link.Evidence.SnapshotId);
+        Assert.Equal(snapshotId, impact.PublicAccessEvidence!.SnapshotId);
+        var route = Assert.Single(impact.Clients);
+        Assert.Equal("unknown", route.DnsChange);
+        Assert.Equal("unknown", route.PublicAccessChange);
+        Assert.Equal("unknown", route.CombinedChange);
+        Assert.Empty(route.VerifiedRoutes);
+
+        IActionResult mismatched = await fixture.Controller.GetForSnapshot(snapshotId, "arm:" + client, "production",
+            observed.AddDays(-1), observed.AddDays(1), null, null, null, CancellationToken.None,
+            removePrivateDnsLink: new string('f', 64));
+        Assert.Equal(StatusCodes.Status404NotFound, Assert.IsAssignableFrom<ObjectResult>(mismatched).StatusCode);
+    }
+
     private sealed class Fixture
     {
         public readonly ScopeContext Scope = new() { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() };
@@ -127,14 +163,29 @@ public sealed class OperationalDependencyCoverageControllerTests
                 ProjectId = inScope ? Scope.ProjectId : Guid.NewGuid(),
             }).Verifiable();
 
-        public void ReturnInventory(Guid id, string armId, DateTimeOffset observed, string? storage = null)
+        public void ReturnInventory(Guid id, string armId, DateTimeOffset observed, string? storage = null, bool includeDns = false)
         {
             BindSnapshot(id, inScope: true);
-            var client = new AzureInventoryResourceRecord
-            {
-                SnapshotId = id, TenantId = Scope.TenantId, AzureResourceId = armId, ResourceType = "Microsoft.Web/sites",
-            };
+            const string network = "/subscriptions/sub/resourcegroups/rg/providers/microsoft.network/";
             Guid storageRowId = Guid.NewGuid();
+            List<AzureInventoryResourceRecord> resources = [Resource(armId, "Microsoft.Web/sites")];
+            List<AzureInventoryResourceRelationshipReadModel> relationships = [];
+            if (storage is not null)
+            {
+                resources.Add(Resource(storage, "Microsoft.Storage/storageAccounts", storageRowId));
+                relationships.Add(Edge(armId, storage, "observedDependency"));
+                if (includeDns)
+                {
+                    const string zone = network + "privatednszones/private.blob";
+                    const string vnet = network + "virtualnetworks/shared";
+                    const string endpoint = network + "privateendpoints/orders";
+                    resources.AddRange([Resource(zone, "Microsoft.Network/privateDnsZones"), Resource(vnet, "Microsoft.Network/virtualNetworks"),
+                        Resource(endpoint, "Microsoft.Network/privateEndpoints")]);
+                    relationships.AddRange([Edge(zone, vnet, AzureInventoryRelationshipAssociationTypes.PrivateDnsVnetLink),
+                        Edge(endpoint, zone, AzureInventoryRelationshipAssociationTypes.PeDnsZoneGroup),
+                        Edge(endpoint, storage, AzureInventoryRelationshipAssociationTypes.PrivateEndpointTarget)]);
+                }
+            }
             _reconciliation.Setup(repo => repo.ListRunIdsBySnapshotAsync(Scope.TenantId, id, CancellationToken.None))
                 .ReturnsAsync(Array.Empty<Guid>());
             _inventory.Setup(repo => repo.TryGetCanonicalSnapshotDetailAsync(It.Is<ScopeContext>(candidate =>
@@ -146,21 +197,25 @@ public sealed class OperationalDependencyCoverageControllerTests
                         SnapshotId = id, TenantId = Scope.TenantId, WorkspaceId = Scope.WorkspaceId, ProjectId = Scope.ProjectId,
                         CapturedUtc = observed.UtcDateTime, CaptureStatus = AzureInventoryCaptureStatus.Succeeded,
                     },
-                    Resources = storage is null ? [client] : [client, new AzureInventoryResourceRecord
-                    {
-                        SnapshotId = id, TenantId = Scope.TenantId, ResourceRowId = storageRowId,
-                        AzureResourceId = storage, ResourceType = "Microsoft.Storage/storageAccounts",
-                    }],
+                    Resources = resources,
                     Properties = storage is null ? [] : [new AzureInventoryResourcePropertyReadModel
                     {
                         ResourceRowId = storageRowId, PropertyKey = "publicNetworkAccess", PropertyValue = "Enabled",
                     }],
-                    Relationships = storage is null ? [] : [new AzureInventoryResourceRelationshipReadModel
-                    {
-                        FromAzureResourceId = armId, ToAzureResourceId = storage, RelationshipType = "observedDependency",
-                        ProvenanceKind = ProvenanceKind.ObservedFact,
-                    }],
+                    Relationships = relationships,
                 });
+
+            AzureInventoryResourceRecord Resource(string resourceId, string type, Guid? rowId = null) => new()
+            {
+                SnapshotId = id, TenantId = Scope.TenantId, ResourceRowId = rowId ?? Guid.NewGuid(),
+                AzureResourceId = resourceId, ResourceType = type,
+            };
+
+            static AzureInventoryResourceRelationshipReadModel Edge(string from, string to, string relationship) => new()
+            {
+                FromAzureResourceId = from, ToAzureResourceId = to, RelationshipType = relationship,
+                ProvenanceKind = ProvenanceKind.ObservedFact,
+            };
         }
 
         public void VerifyNoMaterialReads()

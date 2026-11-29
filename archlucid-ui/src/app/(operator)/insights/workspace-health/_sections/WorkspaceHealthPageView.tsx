@@ -15,6 +15,7 @@ import {
   resolveSponsorWorkspaceHealthSources,
 } from "@/lib/sponsor/sponsor-workspace-health-page-copy";
 import { useProductLine } from "@/components/product-line/ProductLineProvider";
+import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { SecureNowWorkspaceHealthPartialCaptureStrip } from "@/components/product-line/SecureNowWorkspaceHealthPartialCaptureStrip";
 import { cn } from "@/lib/utils";
 import { WORKSPACE_HEALTH_POINT_IN_TIME_HONESTY_LINE } from "@/lib/insights/workspace-health-point-in-time-honesty-copy";
