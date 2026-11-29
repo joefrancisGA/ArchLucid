@@ -84,6 +84,11 @@ export function isFindingMergeConflictReviewFinding(finding: QuickDecisionFindin
     return false;
   }
 
+  const resolution = readArchitectureIntelligenceWireProperty(finding, "findingMerge.resolutionAction");
+  if (resolution === "AcceptPrimary" || resolution === "AcceptAlternate") {
+    return false;
+  }
+
   if ((finding.policyRuleId ?? "").trim() === "finding-merge-conflict") {
     return true;
   }

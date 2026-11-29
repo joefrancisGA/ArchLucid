@@ -186,6 +186,9 @@ public sealed partial class ManifestFinalizationService
         if (snapshot is null)
             throw new InvalidOperationException($"Findings snapshot '{findingsSnapshotId:D}' was not found for finalization.");
 
+        if (AuthorityAnalysisCoverage.HasUnresolvedEvidenceConflict(snapshot))
+            throw new ConflictException(AuthorityAnalysisCoverage.EvidenceConflictMessage);
+
         if (AuthorityAnalysisCoverage.IsUnsealedOrFailed(snapshot) ||
             AuthorityAnalysisCoverage.HasCommitBlockingFailures(snapshot))
             throw new InvalidOperationException(

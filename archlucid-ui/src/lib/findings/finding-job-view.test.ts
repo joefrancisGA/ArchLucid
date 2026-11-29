@@ -199,6 +199,28 @@ describe("finding-job-view", () => {
     expect(classifyReviewFindingJobView(finding)).toBe("resolve-contradictions");
   });
 
+  it.each([
+    ["AcceptPrimary", false],
+    ["AcceptAlternate", false],
+    ["KeepBoth", true],
+  ])("keeps recorded conflict triage consistent after %s", (resolutionAction, remainsOpen) => {
+    const finding = reviewFinding({
+      findingId: "f-resolved-conflict",
+      policyRuleId: "finding-merge-conflict",
+      aiReasoning: {
+        wireJson: JSON.stringify({
+          properties: {
+            "findingMerge.conflict": "True",
+            "findingMerge.resolutionAction": resolutionAction,
+          },
+        }),
+        reasoningTrace: "",
+      },
+    });
+
+    expect(classifyReviewFindingJobView(finding) === "resolve-contradictions").toBe(remainsOpen);
+  });
+
   it("resolveEffectiveFindingJobView skips persisted job view when the filter bar is hidden", () => {
     expect(resolveEffectiveFindingJobView("ready-for-sponsor-packet", true)).toBe("ready-for-sponsor-packet");
     expect(resolveEffectiveFindingJobView("ready-for-sponsor-packet", false)).toBeNull();

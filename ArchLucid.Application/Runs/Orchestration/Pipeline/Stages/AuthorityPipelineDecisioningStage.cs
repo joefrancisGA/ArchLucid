@@ -127,6 +127,9 @@ public sealed class AuthorityPipelineDecisioningStage(
         if (snapshot is null)
             throw new ArgumentNullException(nameof(snapshot));
 
+        if (AuthorityAnalysisCoverage.HasUnresolvedEvidenceConflict(snapshot))
+            throw new InvalidOperationException(AuthorityAnalysisCoverage.EvidenceConflictMessage);
+
         AuthorityPipelineOptions opts = _authorityPipelineOptions.CurrentValue;
 
         if (snapshot.GenerationStatus == FindingsSnapshotGenerationStatus.Failed)
