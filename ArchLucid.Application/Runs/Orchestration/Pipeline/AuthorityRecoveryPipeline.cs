@@ -8,6 +8,7 @@ using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Integration;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Transactions;
+using ArchLucid.Decisioning.Services;
 using ArchLucid.Persistence.Audit;
 using ArchLucid.Persistence.Models;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
@@ -110,7 +111,9 @@ public sealed class AuthorityRecoveryPipeline(
                     if (reviewDrafts is null || conflictReview is null)
                         throw new ConflictException("Authority pre-seal draft storage is not configured.");
 
-                    await reviewDrafts.InsertAsync(scope, context.FindingsSnapshot!, uow, token);
+                    FindingsSnapshot draftSnapshot = context.FindingsSnapshot!;
+                    FindingsSnapshotAuthorityMerger.PreparePreSealReviewDraft(draftSnapshot);
+                    await reviewDrafts.InsertAsync(scope, draftSnapshot, uow, token);
                 }
 
                 await VerifyPublicationInputsAsync(stage, uow, token);

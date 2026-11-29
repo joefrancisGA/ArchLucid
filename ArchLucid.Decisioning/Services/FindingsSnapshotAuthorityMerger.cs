@@ -8,6 +8,13 @@ namespace ArchLucid.Decisioning.Services;
 /// </summary>
 public static class FindingsSnapshotAuthorityMerger
 {
+    /// <summary>Materializes original candidates only for a scope-bound, private pre-seal draft.</summary>
+    public static void PreparePreSealReviewDraft(FindingsSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        FindingMergeConflictPresenter.AttachDraftEvidence(snapshot);
+    }
+
     public static void MergeAdditionalFindings(
         FindingsSnapshot snapshot,
         IReadOnlyList<Finding> additionalFindings,

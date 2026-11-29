@@ -71,7 +71,9 @@ public sealed class PreSealFindingConflictReviewTests
         Assert.Equal("unavailable-engine", Assert.Single(published.EngineFailures).EngineType);
         Assert.Equal(2, test.Snapshot.EngineFailures.Count);
         Assert.Equal(FindingsSnapshotGenerationStatus.PartiallyComplete, published.GenerationStatus);
-        Assert.Single(published.Findings, row => row.FindingType == FindingMergeReviewEvidence.ResolvedType);
+        var publishedMarker = Assert.Single(published.Findings, row => row.FindingType == FindingMergeReviewEvidence.ResolvedType);
+        Assert.False(publishedMarker.Properties.ContainsKey(FindingMergeReviewEvidence.PropertyKey));
+        Assert.Equal(review.EvidenceRevision, publishedMarker.Properties[FindingMergeReviewEvidence.ResolutionReceiptPropertyKey]);
         Assert.DoesNotContain(published.Findings, row => row.FindingId == "alternate");
         Assert.Single(test.Snapshot.Findings, row => row.FindingType == FindingMergeReviewEvidence.ConflictType);
     }
@@ -235,6 +237,9 @@ public sealed class PreSealFindingConflictReviewTests
             };
             FindingsSnapshotAuthorityMerger.MergeAdditionalFindings(Snapshot,
                 [Candidate("alternate", "engine-b", "change existing rule")], TimeProvider.System);
+            var marker = Assert.Single(Snapshot.Findings, row => row.FindingType == FindingMergeReviewEvidence.ConflictType);
+            Assert.False(marker.Properties.ContainsKey(FindingMergeReviewEvidence.PropertyKey));
+            FindingsSnapshotAuthorityMerger.PreparePreSealReviewDraft(Snapshot);
             Run = new()
             {
                 RunId = Snapshot.RunId, ContextSnapshotId = Snapshot.ContextSnapshotId,
