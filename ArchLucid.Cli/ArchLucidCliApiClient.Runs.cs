@@ -131,7 +131,7 @@ public sealed partial class ArchLucidApiClient
     {
         try
         {
-            Gen.RunDetailsResponse details = await _api.ReviewAsync(runId, null, ct);
+            Gen.RunDetailsResponse details = await _api.ReviewGETAsync(runId, null, ct);
 
             return DeserializeRoundTrip<GetRunResult>(details);
         }

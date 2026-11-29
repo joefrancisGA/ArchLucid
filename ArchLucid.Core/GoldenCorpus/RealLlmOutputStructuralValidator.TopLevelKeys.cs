@@ -14,11 +14,13 @@ public static partial class RealLlmOutputStructuralValidator
             checks.Add(new RealLlmStructuralCheckItem("topLevelKeys", false, $"Missing required top-level property '{key}' on AgentResult JSON."));
             return new RealLlmStructuralValidationResult(false, checks);
         }
+
         if (!TryGetPropertyCaseInsensitive(root, "agentType", out JsonElement agentTypeEl))
         {
             checks.Add(new RealLlmStructuralCheckItem("agentTypeField", false, "Property 'agentType' is missing."));
             return new RealLlmStructuralValidationResult(false, checks);
         }
+
         if (!JsonAgentTypeMatchesExpected(agentTypeEl, expectedEnum, out string? atMsg))
         {
             checks.Add(new RealLlmStructuralCheckItem("agentTypeMatch", false, atMsg ?? "agentType mismatch."));
@@ -42,18 +44,14 @@ public static partial class RealLlmOutputStructuralValidator
 
         if (int.TryParse(input, System.Globalization.NumberStyles.Integer,
                 System.Globalization.CultureInfo.InvariantCulture, out int n)
-            && Enum.IsDefined(typeof(AgentType), n))
+            && global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(n.ToString(global::System.Globalization.CultureInfo.InvariantCulture), ignoreCase: false, out type))
         {
-            type = (AgentType)n;
-
             return true;
         }
 
         if (TryParseWholeNumberString(input.Trim(), out int wholeNumberOrdinal)
-            && Enum.IsDefined(typeof(AgentType), wholeNumberOrdinal))
+            && global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(wholeNumberOrdinal.ToString(global::System.Globalization.CultureInfo.InvariantCulture), ignoreCase: false, out type))
         {
-            type = (AgentType)wholeNumberOrdinal;
-
             return true;
         }
 
@@ -88,7 +86,7 @@ public static partial class RealLlmOutputStructuralValidator
             return SetMsg(out message, "agentType number does not match the expected type.");
         }
 
-        if ((AgentType)agentTypeOrdinal == expected)
+        if (agentTypeOrdinal == (int)expected)
         {
             return true;
         }
@@ -170,7 +168,7 @@ public static partial class RealLlmOutputStructuralValidator
         if (TryParseWholeNumberString(text, out int agentTypeOrdinal)
             && Enum.IsDefined(typeof(AgentType), agentTypeOrdinal))
         {
-            if ((AgentType)agentTypeOrdinal == expected)
+            if (agentTypeOrdinal == (int)expected)
             {
                 return true;
             }

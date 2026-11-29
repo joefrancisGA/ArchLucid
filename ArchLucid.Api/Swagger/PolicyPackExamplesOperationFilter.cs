@@ -16,7 +16,7 @@ public sealed class PolicyPackExamplesOperationFilter : IOperationFilter
           "name": "Team security baseline",
           "description": "Restricts alerts and compliance checks for this workspace.",
           "packType": "ProjectCustom",
-          "initialContentJson": "{\\n  \\"complianceRuleIds\\": [],\\n  \\"complianceRuleKeys\\": [\\"network-must-have-security-baseline\\"],\\n  \\"alertRuleIds\\": [],\\n  \\"compositeAlertRuleIds\\": [],\\n  \\"advisoryDefaults\\": { \\"scanDepth\\": \\"standard\\" },\\n  \\"metadata\\": { \\"tier\\": \\"gold\\" }\\n}"
+          "initialContentJson": "{\n  \"complianceRuleIds\": [],\n  \"complianceRuleKeys\": [\"network-must-have-security-baseline\"],\n  \"alertRuleIds\": [],\n  \"compositeAlertRuleIds\": [],\n  \"advisoryDefaults\": { \"scanDepth\": \"standard\" },\n  \"metadata\": { \"tier\": \"gold\" }\n}"
         }
         """;
 
@@ -24,7 +24,7 @@ public sealed class PolicyPackExamplesOperationFilter : IOperationFilter
         """
         {
           "version": "1.1.0",
-          "contentJson": "{\\n  \\"complianceRuleKeys\\": [\\"network-must-have-security-baseline\\"],\\n  \\"alertRuleIds\\": [],\\n  \\"compositeAlertRuleIds\\": [],\\n  \\"advisoryDefaults\\": {},\\n  \\"metadata\\": {}\\n}"
+          "contentJson": "{\n  \"complianceRuleKeys\": [\"network-must-have-security-baseline\"],\n  \"alertRuleIds\": [],\n  \"compositeAlertRuleIds\": [],\n  \"advisoryDefaults\": {},\n  \"metadata\": {}\n}"
         }
         """;
 

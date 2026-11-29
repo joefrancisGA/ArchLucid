@@ -7,6 +7,7 @@ using ArchLucid.Contracts.Persistence.DecisionTraces;
 using ArchLucid.Contracts.Metadata;
 using ArchLucid.Core.Configuration;
 
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace ArchLucid.Application.Tests.Architecture;
@@ -29,7 +30,7 @@ public sealed class RunRoiEstimatorTests
             HoursPerCompletedAgentResult = 1
         };
 
-        IRunRoiEstimator sut = new RunRoiEstimator(Options.Create(opts));
+        IRunRoiEstimator sut = new RunRoiEstimator(Options.Create(opts), TimeProvider.System);
 
         ArchitectureRunDetail detail = new()
         {
@@ -67,5 +68,27 @@ public sealed class RunRoiEstimatorTests
         // 1 Critical (8) + 1 Warning (2) + 2 Agent Results (2) + 2 Decision Traces (2) = 14
         Assert.Equal(14, r.EstimatedManualHoursSaved);
         Assert.Equal(detail.Run.RunId, r.RunId);
+    }
+
+    [Fact]
+    public void Estimate_uses_configured_utc_clock()
+    {
+        DateTimeOffset now = new(2026, 10, 22, 16, 30, 0, TimeSpan.FromHours(2));
+        using ServiceProvider services = new ServiceCollection()
+            .AddSingleton<TimeProvider>(new FixedTimeProvider(now))
+            .AddSingleton(Options.Create(new RunRoiEstimatorOptions()))
+            .AddTransient<IRunRoiEstimator, RunRoiEstimator>()
+            .BuildServiceProvider();
+        IRunRoiEstimator estimator = services.GetRequiredService<IRunRoiEstimator>();
+
+        RunRoiScorecardDto result = estimator.Estimate(new ArchitectureRunDetail());
+
+        Assert.Equal(now.UtcDateTime, result.EstimatedUtc);
+        Assert.Equal(DateTimeKind.Utc, result.EstimatedUtc.Kind);
+    }
+
+    private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now.ToUniversalTime();
     }
 }

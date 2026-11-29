@@ -65,4 +65,32 @@ public sealed class EvidenceValidationSourceRereadTests
 
         augmented.Should().ContainSingle("existing quote");
     }
+
+    [Theory]
+    [InlineData("  High ", true)]
+    [InlineData(" critical ", true)]
+    [InlineData("  low ", false)]
+    [InlineData("   ", false)]
+    public void AugmentCitedQuotesForHighSeverity_uses_canonical_severity_labels(string severity, bool expectExcerpt)
+    {
+        InMemoryImmutableSourceStore store = new();
+        const string excerpt = "The worker exports one report every hour.";
+        ImmutableSourceArtifact artifact = store.Store(
+            new ImmutableSourceArtifact
+            {
+                ArtifactId = "artifact-schedule",
+                TenantId = "tenant-1",
+                ContentType = "text/plain",
+                Version = "v1",
+            },
+            System.Text.Encoding.UTF8.GetBytes(excerpt));
+        SpecialistReviewFinding finding = new() { Severity = severity, EvidenceArtifactIds = [artifact.ArtifactId] };
+
+        List<string> augmented = EvidenceValidationSourceReread.AugmentCitedQuotesForHighSeverity(finding, [], store);
+
+        if (expectExcerpt)
+            Assert.Equal(excerpt, Assert.Single(augmented));
+        else
+            Assert.Empty(augmented);
+    }
 }

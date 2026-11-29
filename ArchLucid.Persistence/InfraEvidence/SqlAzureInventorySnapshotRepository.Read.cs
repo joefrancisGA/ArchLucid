@@ -166,7 +166,7 @@ public sealed partial class SqlAzureInventorySnapshotRepository
                     FromAzureResourceId = r.FromAzureResourceId,
                     ToAzureResourceId = r.ToAzureResourceId,
                     RelationshipType = r.RelationshipType,
-                    ProvenanceKind = (ProvenanceKind)r.ProvenanceKind,
+                    ProvenanceKind = SecurityEvidenceSqlEnum.RequireOrdinal<ProvenanceKind>(r.ProvenanceKind, nameof(r.ProvenanceKind)),
                     InferenceSource = r.InferenceSource,
                 })
                 .ToList();
@@ -249,7 +249,7 @@ public sealed partial class SqlAzureInventorySnapshotRepository
             init;
         } = string.Empty;
 
-        public int ProvenanceKind
+        public int? ProvenanceKind
         {
             get;
             init;

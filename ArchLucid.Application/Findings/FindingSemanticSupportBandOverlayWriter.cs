@@ -25,7 +25,8 @@ public sealed class FindingSemanticSupportBandOverlayWriter(
             scope,
             findings,
             FindingSemanticSupportBandScorerVersions.As057QuoteOverlapV1,
-            cancellationToken, unitOfWork);
+            cancellationToken,
+            unitOfWork);
 
     /// <summary>
     ///     Persist already-assigned bands (ADR 0099 LLM finalize) without re-running the heuristic scorer version stamp.
@@ -44,7 +45,8 @@ public sealed class FindingSemanticSupportBandOverlayWriter(
             scope,
             findings,
             scorerVersion.Trim(),
-            cancellationToken);
+            cancellationToken,
+            unitOfWork: null);
     }
 
     private async Task PersistSnapshotOverlaysCoreAsync(
@@ -53,7 +55,7 @@ public sealed class FindingSemanticSupportBandOverlayWriter(
         IReadOnlyList<Finding> findings,
         string scorerVersion,
         CancellationToken cancellationToken,
-        IArchLucidUnitOfWork? unitOfWork = null)
+        IArchLucidUnitOfWork? unitOfWork)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(findings);
@@ -80,10 +82,8 @@ public sealed class FindingSemanticSupportBandOverlayWriter(
                 ScoredAtUtc = scoredAtUtc,
             };
 
-            if (unitOfWork is { SupportsExternalTransaction: true })
-                await _overlayRepository.UpsertAsync(findingsSnapshotId, scope, overlay, cancellationToken, unitOfWork).ConfigureAwait(false);
-            else
-                await _overlayRepository.UpsertAsync(findingsSnapshotId, scope, overlay, cancellationToken).ConfigureAwait(false);
+            await _overlayRepository.UpsertAsync(findingsSnapshotId, scope, overlay, cancellationToken, unitOfWork)
+                .ConfigureAwait(false);
 
             finding.SemanticSupportBand = score.Band;
         }
@@ -94,7 +94,5 @@ public sealed class FindingSemanticSupportBandOverlayWriter(
         ScopeContext scope,
         CancellationToken cancellationToken = default,
         IArchLucidUnitOfWork? unitOfWork = null) =>
-        unitOfWork is { SupportsExternalTransaction: true }
-            ? _overlayRepository.FreezeSnapshotAsync(findingsSnapshotId, scope, cancellationToken, unitOfWork)
-            : _overlayRepository.FreezeSnapshotAsync(findingsSnapshotId, scope, cancellationToken);
+        _overlayRepository.FreezeSnapshotAsync(findingsSnapshotId, scope, cancellationToken, unitOfWork);
 }

@@ -47,14 +47,17 @@ public static class PreCommitGateEvaluator
         ArgumentNullException.ThrowIfNull(options);
 
         PreCommitGateResult? firstWarning = null;
+
         foreach (PolicyPackAssignment assignment in assignments
                      .Where(static a => a.IsEnabled && (a.BlockCommitOnCritical || a.BlockCommitMinimumSeverity.HasValue))
                      .OrderByDescending(static a => a.AssignedUtc))
         {
             PreCommitGateResult result = EvaluateForAssignment(
                 findings, assignment, options, latestDispositionsByFindingId);
+
             if (result.Blocked)
                 return result;
+
             if (result.WarnOnly)
                 firstWarning ??= result;
         }
@@ -88,11 +91,11 @@ public static class PreCommitGateEvaluator
 
         // An invalid optional minimum cannot disable an explicitly enabled critical gate.
         // When critical enforcement is off, the invalid policy fails closed above.
+
         if (!blockCommitOnCritical && !minimumSeverity.HasValue)
             return PreCommitGateResult.Allowed();
 
         int effectiveMinSeverity = minimumSeverity ?? (int)FindingSeverity.Critical;
-        FindingSeverity effectiveSeverityEnum = (FindingSeverity)effectiveMinSeverity;
 
         List<string> blockingIds = latestDispositionsByFindingId is null
             ? findings
@@ -107,9 +110,11 @@ public static class PreCommitGateEvaluator
                     latestDispositionsByFindingId))
                 .Select(static f => f.FindingId)
                 .ToList();
+
         if (blockingIds.Count == 0)
             return PreCommitGateResult.Allowed();
-        string severityLabel = effectiveSeverityEnum.ToString();
+        string severityLabel = Enum.GetName(typeof(FindingSeverity), effectiveMinSeverity)!;
+
         if (!IsWarnOnlySeverity(severityLabel, warnOnlySeverities))
             return new PreCommitGateResult
             {
@@ -117,7 +122,7 @@ public static class PreCommitGateEvaluator
                 Reason = $"{blockingIds.Count} {severityLabel}+ finding(s) block commit per policy pack assignment (pack {policyPackIdLabel}).",
                 BlockingFindingIds = blockingIds,
                 PolicyPackId = policyPackIdLabel,
-                MinimumBlockingSeverity = (int)effectiveSeverityEnum
+                MinimumBlockingSeverity = effectiveMinSeverity
             };
         string warningMessage = $"{blockingIds.Count} {severityLabel}+ finding(s) detected per policy pack (pack {policyPackIdLabel}) — warn only.";
         return new PreCommitGateResult
@@ -127,7 +132,7 @@ public static class PreCommitGateEvaluator
             Reason = warningMessage,
             BlockingFindingIds = blockingIds,
             PolicyPackId = policyPackIdLabel,
-            MinimumBlockingSeverity = (int)effectiveSeverityEnum,
+            MinimumBlockingSeverity = effectiveMinSeverity,
             Warnings = [warningMessage]
         };
     }

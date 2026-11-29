@@ -103,9 +103,9 @@ public static class FindingEnforcementTierClassifier
         string trimmed = raw.Trim();
 
         if (TryParseWholeNumberString(trimmed, out int ordinal)
-            && Enum.IsDefined(typeof(FindingEnforcementTier), ordinal))
+            && global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(ordinal.ToString(global::System.Globalization.CultureInfo.InvariantCulture), ignoreCase: false, out FindingEnforcementTier ordinalValue))
         {
-            tier = (FindingEnforcementTier)ordinal;
+            tier = ordinalValue;
 
             return true;
         }

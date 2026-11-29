@@ -371,22 +371,24 @@ public sealed partial class SqlRemediationPatternRepository(ISqlConnectionFactor
             UpdatedUtc = row.UpdatedUtc,
         };
 
-    private static RemediationPatternVersionRecord MapVersion(VersionRow row) =>
+    internal static RemediationPatternVersionRecord MapVersion(VersionRow row) =>
         new()
         {
             VersionId = row.VersionId,
             PatternId = row.PatternId,
             TenantId = row.TenantId,
             Version = row.Version,
-            Status = (RemediationPatternStatus)row.Status,
+            Status = SecurityEvidenceSqlEnum.RequireOrdinal<RemediationPatternStatus>(row.Status, nameof(row.Status)),
             ControlObjective = row.ControlObjective,
             ContentJson = row.ContentJson,
-            MatchProvider = row.MatchProvider.HasValue ? (CloudProvider)row.MatchProvider.Value : null,
+            MatchProvider = row.MatchProvider.HasValue
+                ? SecurityEvidenceSqlEnum.RequireOrdinal<CloudProvider>(row.MatchProvider, nameof(row.MatchProvider))
+                : null,
             MatchResourceType = row.MatchResourceType,
             MatchControlId = row.MatchControlId,
             MatchSeverityMin = row.MatchSeverityMin,
             MatchPropertyEqualsJson = row.MatchPropertyEqualsJson,
-            AutomationLevel = (RemediationAutomationLevel)row.AutomationLevel,
+            AutomationLevel = SecurityEvidenceSqlEnum.RequireOrdinal<RemediationAutomationLevel>(row.AutomationLevel, nameof(row.AutomationLevel)),
             AuthorActorKey = row.AuthorActorKey,
             ApprovedByActorKey = row.ApprovedByActorKey,
             ApprovedUtc = row.ApprovedUtc,
@@ -451,7 +453,7 @@ public sealed partial class SqlRemediationPatternRepository(ISqlConnectionFactor
         }
     }
 
-    private class VersionRow
+    internal class VersionRow
     {
         public Guid VersionId
         {
@@ -477,7 +479,7 @@ public sealed partial class SqlRemediationPatternRepository(ISqlConnectionFactor
             init;
         } = string.Empty;
 
-        public int Status
+        public int? Status
         {
             get;
             init;
@@ -525,7 +527,7 @@ public sealed partial class SqlRemediationPatternRepository(ISqlConnectionFactor
             init;
         }
 
-        public int AutomationLevel
+        public int? AutomationLevel
         {
             get;
             init;

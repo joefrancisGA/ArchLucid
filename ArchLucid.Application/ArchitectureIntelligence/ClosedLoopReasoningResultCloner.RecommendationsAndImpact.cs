@@ -17,8 +17,17 @@ internal static partial class ClosedLoopReasoningResultCloner
             Alternatives = recommendation.Alternatives.ToList(),
             AlternativeOptions = recommendation.AlternativeOptions.Select(CloneAlternativeOption).ToList(),
             TradeOffs = recommendation.TradeOffs.ToList(),
-            Effort = recommendation.Effort,
-            RiskReduction = recommendation.RiskReduction,
+            Effort = new EffortEstimate
+            {
+                Band = recommendation.Effort.Band,
+                BasisNotes = recommendation.Effort.BasisNotes,
+                ImplementationEstimateAvailable = recommendation.Effort.ImplementationEstimateAvailable,
+            },
+            RiskReduction = new RiskReductionEstimate
+            {
+                Level = recommendation.RiskReduction.Level,
+                ScenarioNotes = recommendation.RiskReduction.ScenarioNotes,
+            },
             Dependencies = recommendation.Dependencies.ToList(),
             ValidationMethod = recommendation.ValidationMethod,
             Confidence = recommendation.Confidence,

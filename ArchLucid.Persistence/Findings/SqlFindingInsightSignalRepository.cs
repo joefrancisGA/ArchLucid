@@ -5,6 +5,7 @@ using ArchLucid.Core.Findings;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Connections;
 using ArchLucid.Persistence.Data.Infrastructure;
+using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Sql;
 
 using Dapper;
@@ -122,7 +123,7 @@ public sealed class SqlFindingInsightSignalRepository(ISqlConnectionFactory conn
                            ORDER BY CreatedUtc ASC;
                            """;
 
-        IEnumerable<byte> rows = await connection.QueryAsync<byte>(
+        IEnumerable<byte?> rows = await connection.QueryAsync<byte?>(
             new CommandDefinition(
                 sql,
                 new
@@ -134,7 +135,8 @@ public sealed class SqlFindingInsightSignalRepository(ISqlConnectionFactory conn
                 },
                 cancellationToken: cancellationToken));
 
-        return rows.Select(static kind => (FindingInsightSignalKind)kind).ToList();
+        return rows.Select(static kind =>
+            SecurityEvidenceSqlEnum.RequireOrdinal<FindingInsightSignalKind>(kind, "Kind")).ToList();
     }
 
     /// <inheritdoc />

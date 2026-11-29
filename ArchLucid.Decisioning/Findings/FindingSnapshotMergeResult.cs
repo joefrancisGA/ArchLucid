@@ -6,7 +6,8 @@ namespace ArchLucid.Decisioning.Findings;
 internal sealed record FindingSnapshotMergeConflict(
     FindingEngineFailure Failure,
     string ConflictFindingId,
-    IReadOnlyList<WithheldFindingSummary> Dropped);
+    IReadOnlyList<WithheldFindingSummary> Dropped,
+    FindingMergeReviewEvidence? ReviewEvidence);
 
 /// <summary>Kept findings plus explicit conflict rows for payload-unequal partitions.</summary>
 internal sealed record FindingSnapshotMergeResult(

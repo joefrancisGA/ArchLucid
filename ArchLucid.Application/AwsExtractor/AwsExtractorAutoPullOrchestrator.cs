@@ -145,35 +145,32 @@ public sealed class AwsExtractorAutoPullOrchestrator(
                                     connection.AccountId,
                                     result.ResourceCount);
                             }
-
-                            continue;
                         }
-
-                        failed++;
-
-                        if (result.FailureKind == HostedAwsExtractorRunFailureKind.Throttled)
+                        else
                         {
-                            throttled++;
+                            failed++;
 
-                            if (_logger.IsEnabled(LogLevel.Warning))
+                            if (result.FailureKind == HostedAwsExtractorRunFailureKind.Throttled)
+                            {
+                                throttled++;
+
+                                if (_logger.IsEnabled(LogLevel.Warning))
+                                {
+                                    _logger.LogWarning(
+                                        "AWS extractor auto-pull throttled for tenant {TenantId} account {AccountId}; continuing pass. Detail: {Detail}",
+                                        connection.TenantId,
+                                        connection.AccountId,
+                                        result.FailureDetail ?? result.FailureKind.ToString());
+                                }
+                            }
+                            else if (_logger.IsEnabled(LogLevel.Warning))
                             {
                                 _logger.LogWarning(
-                                    "AWS extractor auto-pull throttled for tenant {TenantId} account {AccountId}; continuing pass. Detail: {Detail}",
+                                    "AWS extractor auto-pull failed for tenant {TenantId} account {AccountId}: {Detail}",
                                     connection.TenantId,
                                     connection.AccountId,
                                     result.FailureDetail ?? result.FailureKind.ToString());
                             }
-
-                            continue;
-                        }
-
-                        if (_logger.IsEnabled(LogLevel.Warning))
-                        {
-                            _logger.LogWarning(
-                                "AWS extractor auto-pull failed for tenant {TenantId} account {AccountId}: {Detail}",
-                                connection.TenantId,
-                                connection.AccountId,
-                                result.FailureDetail ?? result.FailureKind.ToString());
                         }
                     }
                     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

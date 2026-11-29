@@ -190,9 +190,9 @@ public static class AskCitedFindingsSemanticSupportBandHonesty
 
         if (bandElement.ValueKind == JsonValueKind.Number
             && bandElement.TryGetInt32(out int numeric)
-            && Enum.IsDefined(typeof(FindingSemanticSupportBand), numeric))
+            && global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(numeric.ToString(global::System.Globalization.CultureInfo.InvariantCulture), ignoreCase: false, out FindingSemanticSupportBand ordinalValue))
         {
-            return (FindingSemanticSupportBand)numeric;
+            return ordinalValue;
         }
 
         return null;

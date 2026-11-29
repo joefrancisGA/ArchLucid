@@ -50,7 +50,8 @@ public sealed class AuthorityPipelineFindingsStage(
     IArchitectureRequestRepository? architectureRequestRepository = null,
     IEvidenceGraphMaterializer? evidenceGraphMaterializer = null,
     FindingSemanticSupportBandOverlayWriter? semanticSupportBandOverlayWriter = null,
-    TimeProvider? timeProvider = null) : IAuthorityPipelineFindingsStage
+    TimeProvider? timeProvider = null,
+    IOptionsMonitor<AnalysisStageExecutionOptions>? reviewOptions = null) : IAuthorityPipelineFindingsStage
 {
     private readonly IFindingsOrchestrator _findingsOrchestrator =
         findingsOrchestrator ?? throw new ArgumentNullException(nameof(findingsOrchestrator));
@@ -186,12 +187,28 @@ public sealed class AuthorityPipelineFindingsStage(
             }
         }
 
+        context.FindingsSnapshot = findingsSnapshot;
+        if (context.UsesDurableRecovery && reviewOptions?.CurrentValue.EnablePreSealFindingConflictReview == true &&
+            run.FindingsSnapshotId is null && PreSealFindingConflictReviewService.HasConflict(findingsSnapshot))
+        {
+            context.PreSealFindingsDraftId = findingsSnapshot.FindingsSnapshotId;
+            return;
+        }
+
+        await PersistPreparedFindingsAsync(context, cancellationToken);
+    }
+
+    public async Task PersistPreparedFindingsAsync(AuthorityPipelineContext context, CancellationToken cancellationToken)
+    {
+        RunRecord run = context.Run;
+        ScopeContext scope = context.Scope;
+        FindingsSnapshot findingsSnapshot = context.FindingsSnapshot!;
         cancellationToken.ThrowIfCancellationRequested();
         await _stagePersistence.SaveFindingsAsync(findingsSnapshot, context.UnitOfWork, cancellationToken);
-        context.FindingsSnapshot = findingsSnapshot;
 
         if (_semanticSupportBandOverlayWriter is not null)
         {
+            // Overlay rows reference the finding rows that were just saved in this transaction.
             await _semanticSupportBandOverlayWriter
                 .PersistSnapshotOverlaysAsync(
                     findingsSnapshot.FindingsSnapshotId,

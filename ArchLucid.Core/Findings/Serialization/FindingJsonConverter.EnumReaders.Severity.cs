@@ -14,10 +14,10 @@ public sealed partial class FindingJsonConverter
 
         if (severityElement.ValueKind == JsonValueKind.Number && TryReadWholeNumberInt32(severityElement, out int numeric))
         {
-            if (!Enum.IsDefined(typeof(FindingSeverity), numeric))
+            if (!global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(numeric.ToString(global::System.Globalization.CultureInfo.InvariantCulture), ignoreCase: false, out FindingSeverity ordinalValue))
                 throw new JsonException($"Unknown finding severity value '{numeric}'.");
 
-            return (FindingSeverity)numeric;
+            return ordinalValue;
         }
 
         if (severityElement.ValueKind != JsonValueKind.String)
@@ -31,10 +31,10 @@ public sealed partial class FindingJsonConverter
         if (int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int numericFromString)
             || TryParseWholeNumberString(raw, out numericFromString))
         {
-            if (!Enum.IsDefined(typeof(FindingSeverity), numericFromString))
+            if (!global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(numericFromString.ToString(global::System.Globalization.CultureInfo.InvariantCulture), ignoreCase: false, out FindingSeverity ordinalValue))
                 throw new JsonException($"Unknown finding severity value '{raw}'.");
 
-            return (FindingSeverity)numericFromString;
+            return ordinalValue;
         }
 
         if (global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(raw, ignoreCase: true, out FindingSeverity parsed))

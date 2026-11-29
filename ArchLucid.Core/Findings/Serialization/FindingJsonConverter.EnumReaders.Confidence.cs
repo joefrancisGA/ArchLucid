@@ -14,10 +14,10 @@ public sealed partial class FindingJsonConverter
 
         if (element.ValueKind == JsonValueKind.Number && TryReadWholeNumberInt32(element, out int numeric))
         {
-            if (!Enum.IsDefined(typeof(FindingConfidenceLevel), numeric))
+            if (!global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(numeric.ToString(global::System.Globalization.CultureInfo.InvariantCulture), ignoreCase: false, out FindingConfidenceLevel ordinalValue))
                 throw new JsonException($"Unknown finding confidence level value '{numeric}'.");
 
-            return (FindingConfidenceLevel)numeric;
+            return ordinalValue;
         }
 
         if (element.ValueKind != JsonValueKind.String)
@@ -31,10 +31,10 @@ public sealed partial class FindingJsonConverter
         if (int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int numericFromString)
             || TryParseWholeNumberString(raw, out numericFromString))
         {
-            if (!Enum.IsDefined(typeof(FindingConfidenceLevel), numericFromString))
+            if (!global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(numericFromString.ToString(global::System.Globalization.CultureInfo.InvariantCulture), ignoreCase: false, out FindingConfidenceLevel ordinalValue))
                 throw new JsonException($"Unknown finding confidence level value '{raw}'.");
 
-            return (FindingConfidenceLevel)numericFromString;
+            return ordinalValue;
         }
 
         if (global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(raw, ignoreCase: true, out FindingConfidenceLevel parsed))

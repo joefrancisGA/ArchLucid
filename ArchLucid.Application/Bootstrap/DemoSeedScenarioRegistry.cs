@@ -18,7 +18,7 @@ public static class DemoSeedScenarioRegistry
     /// <summary>Created architecture package sample (copilot/RAG walkthrough).</summary>
     public const string CreatedPackageSampleSlug = "created-package-sample";
 
-    private static readonly DemoSeedScenarioDefinition[] RegisteredScenarios =
+    private static readonly IReadOnlyList<DemoSeedScenarioDefinition> RegisteredScenarios = Array.AsReadOnly<DemoSeedScenarioDefinition>(
     [
         new(RetailCheckoutSlug, "retail-request", "Retail Checkout request", "customer-intake"),
         new(RetailCheckoutSlug, "retail-run-baseline", "Retail Checkout baseline run", "customer-intake"),
@@ -29,7 +29,7 @@ public static class DemoSeedScenarioRegistry
         new(MeridianAlpineRegulatedSlug, "meridian-alpine-regulated", "Meridian Alpine regulated workspace", "claims-intake"),
         new(CreatedPackageSampleSlug, "created-package-sample", "Created architecture package sample", "ai-knowledge-assistant"),
         new(NorthwindProductTourSlug, "demo-export-lineage-repair", "Repair ManifestGenerated audit anchors for evaluator workspaces", null),
-    ];
+    ]);
 
     /// <summary>Ordered seed steps for <see cref="DemoSeedService.SeedAsync"/>.</summary>
     public static IReadOnlyList<DemoSeedScenarioDefinition> ListSeedSteps() => RegisteredScenarios;

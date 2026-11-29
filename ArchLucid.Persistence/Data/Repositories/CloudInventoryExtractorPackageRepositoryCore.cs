@@ -1,5 +1,6 @@
 using ArchLucid.Contracts.Common;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Models;
 
 namespace ArchLucid.Persistence.Data.Repositories;
@@ -115,7 +116,7 @@ internal static class CloudInventoryExtractorPackageRepositoryCore
         return new CloudInventoryExtractorPackageProvenance
         {
             PackageId = row.PackageId,
-            CloudProvider = (CloudProvider)row.CloudProvider,
+            CloudProvider = SecurityEvidenceSqlEnum.RequireOrdinal<CloudProvider>(row.CloudProvider, nameof(row.CloudProvider)),
             SchemaVersion = row.SchemaVersion,
             ScopeId = row.ScopeId ?? string.Empty,
             CollectionTimestampUtc = NormalizeCollectionTimestampUtc(row.CollectionTimestampUtc),
@@ -178,7 +179,7 @@ internal sealed class CloudInventoryExtractorPackageProvenanceRow
         set;
     }
 
-    public int CloudProvider
+    public int? CloudProvider
     {
         get;
         set;

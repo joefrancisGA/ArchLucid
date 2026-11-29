@@ -130,4 +130,44 @@ public sealed class InMemoryArchitectureIntelligencePersistenceTests
         stored.Elements.Single().Provenance.PassageLocator.Should().NotBeSameAs(locator);
         stored.Elements.Single().Provenance.PassageLocator!.Quote.Should().Be("quoted text");
     }
+
+    [Fact]
+    public async Task SaveSource_copies_the_bytes_before_the_caller_changes_them()
+    {
+        InMemoryArchitectureIntelligencePersistence persistence = new();
+        ImmutableSourceArtifact artifact = new() { ArtifactId = "artifact", TenantId = "tenant" };
+        byte[] content = [10, 20, 30];
+        string expectedHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(content))
+            .ToLowerInvariant();
+
+        await persistence.SaveSourceAsync(artifact, content);
+        content[0] = 99;
+
+        var stored = await persistence.GetSourceAsync(artifact.TenantId, artifact.ArtifactId);
+
+        stored.Should().NotBeNull();
+        stored!.Value.Content.Should().Equal(10, 20, 30);
+        stored.Value.Artifact.ContentSha256.Should().Be(expectedHash);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Source_reads_return_independent_buffers(bool byArtifactId)
+    {
+        InMemoryArchitectureIntelligencePersistence persistence = new();
+        ImmutableSourceArtifact artifact = new() { ArtifactId = "artifact", TenantId = "tenant" };
+        await persistence.SaveSourceAsync(artifact, [10, 20, 30]);
+
+        var first = byArtifactId
+            ? await persistence.GetSourceByArtifactIdAsync(artifact.ArtifactId)
+            : await persistence.GetSourceAsync(artifact.TenantId, artifact.ArtifactId);
+        first.Should().NotBeNull();
+        first!.Value.Content[0] = 99;
+
+        var second = await persistence.GetSourceAsync(artifact.TenantId, artifact.ArtifactId);
+
+        second.Should().NotBeNull();
+        second!.Value.Content.Should().Equal(10, 20, 30);
+    }
 }

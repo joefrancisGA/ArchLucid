@@ -32,5 +32,5 @@ internal static class TradeoffReversibilityCalculator
     }
 
     private static ReversibilityClass MaxRestrictiveness(ReversibilityClass left, ReversibilityClass right) =>
-        (ReversibilityClass)Math.Max((int)left, (int)right);
+        (int)left >= (int)right ? left : right;
 }

@@ -94,7 +94,7 @@ public sealed partial class ArchitectureIntelligenceBenchmark
         SpecialistReviewResult before = specialistReviewService.Review(beforeModel);
         int beforeCount = before.Findings.Count;
 
-        ArchitectureKnowledgeModel afterModel = CloneModel(beforeModel);
+        ArchitectureKnowledgeModel afterModel = ArchitectureKnowledgeModelCloner.Clone(beforeModel);
         ApplyMutation(afterModel, mutation.ApplyDelta);
 
         SpecialistReviewResult after = specialistReviewService.Review(afterModel);
@@ -103,36 +103,6 @@ public sealed partial class ArchitectureIntelligenceBenchmark
         // Mutation tests verify the system reasons from inputs rather than emitting static commentary.
         return beforeCount != afterCount
             || !FindingsSignature(before).Equals(FindingsSignature(after), StringComparison.Ordinal);
-    }
-
-    private static ArchitectureKnowledgeModel CloneModel(ArchitectureKnowledgeModel source)
-    {
-        return new ArchitectureKnowledgeModel
-        {
-            ModelId = source.ModelId,
-            TenantId = source.TenantId,
-            RunId = source.RunId,
-            SchemaVersion = source.SchemaVersion,
-            CreatedUtc = source.CreatedUtc,
-            UpdatedUtc = source.UpdatedUtc,
-            Elements = source.Elements
-                .Select(e => new ArchitectureModelElement
-                {
-                    ElementId = e.ElementId,
-                    Kind = e.Kind,
-                    Name = e.Name,
-                    Description = e.Description,
-                    Provenance = e.Provenance,
-                    ExtractionConfidence = e.ExtractionConfidence,
-                    SourcePassageIds = [.. e.SourcePassageIds],
-                    RelatedElementIds = [.. e.RelatedElementIds],
-                    Properties = new Dictionary<string, string>(e.Properties),
-                    LifecycleScope = e.LifecycleScope,
-                })
-                .ToList(),
-            DeclaredPriorities = [.. source.DeclaredPriorities],
-            FramingAnswers = new Dictionary<string, string>(source.FramingAnswers)
-        };
     }
 
     private static void ApplyMutation(ArchitectureKnowledgeModel model, string applyDelta)

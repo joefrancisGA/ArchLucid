@@ -7,6 +7,8 @@ import { OperatorPageContainer } from "@/components/operator/OperatorPageContain
 import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
 import { SecureNowAdminSecondCapturePathDeltaStrip } from "@/components/product-line/SecureNowAdminSecondCapturePathDeltaStrip";
 import { SecureNowAcceleratorTemplateRichnessHonestyStrip } from "@/components/product-line/SecureNowAcceleratorTemplateRichnessHonestyStrip";
+import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
+import { SECURENOW_ACCELERATOR_INDEX_FIXTURE_UNTIL_CAPTURE_LINE } from "@/lib/product-line/securenow-time-to-value-next-step-copy";
 import { resolveSecureNowAcceleratorTemplateRichnessHonesty } from "@/lib/product-line/resolve-securenow-accelerator-template-richness-honesty";
 import { SecureNowAdminPartialCaptureStrip } from "@/components/product-line/SecureNowAdminPartialCaptureStrip";
 import { SecureNowCollectionSetupStatusSection } from "@/components/product-line/SecureNowCollectionSetupStatusSection";
@@ -53,6 +55,12 @@ export function SecureNowAcceleratorIndexPageView(): React.JSX.Element {
       />
 
       <main id="main-content" tabIndex={-1} className="mt-6 max-w-3xl space-y-6">
+        <SecureNowTimeToValueNextStepAuto
+          testId="securenow-accelerator-index-time-to-value-next-step"
+          middleLine={SECURENOW_ACCELERATOR_INDEX_FIXTURE_UNTIL_CAPTURE_LINE}
+          cloudConnectionsTestId="securenow-accelerator-index-time-to-value-cloud-connections"
+          extractUploadTestId="securenow-accelerator-index-time-to-value-extract-upload"
+        />
         <SecureNowAdminPartialCaptureStrip
           testId="securenow-accelerator-index-partial-capture"
           cloudConnectionsTestId="securenow-accelerator-index-partial-capture-cloud-connections"

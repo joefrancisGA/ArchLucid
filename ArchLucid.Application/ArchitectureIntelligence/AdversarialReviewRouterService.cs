@@ -85,8 +85,7 @@ internal sealed class AdversarialReviewRouterService
         }
 
         List<AdversarialChallenge> mergedChallenges = llmChallenges
-            .Where(challenge => !challenge.Suppressed)
-            .Where(challenge => !string.IsNullOrWhiteSpace(challenge.FalsificationEvidenceNeeded))
+            .Where(challenge => !AdversarialChallengeLaneGuard.ShouldDropChallenge(challenge))
             .ToList();
 
         List<AdversarialChallenge> selectiveChallenges = heuristic.Challenges

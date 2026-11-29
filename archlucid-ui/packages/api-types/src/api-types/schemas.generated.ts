@@ -3189,6 +3189,67 @@ export interface components {
             selectionState?: components["schemas"]["CoverageSelectionState"];
             triggeringEvidenceRef?: null | string;
         };
+        CoverageEngineeringCase: {
+            /** Format: uuid */
+            caseId?: string;
+            dimension?: string;
+            fixtureDigest?: null | string;
+            /** Format: int32 */
+            gapRevision?: null | number;
+            /** Format: date-time */
+            lastObservedUtc?: string;
+            ownerId?: null | string;
+            product?: string;
+            /** Format: uuid */
+            proofAssessmentId?: null | string;
+            proofDimension?: null | string;
+            resourceType?: string;
+            reviewCode?: null | string;
+            reviewerId?: null | string;
+            /** Format: int32 */
+            severity?: number;
+            status?: string;
+            subjectKey?: string;
+            /** Format: date-time */
+            updatedUtc?: string;
+            /** Format: uuid */
+            verifiedAssessmentId?: null | string;
+            verifiedDimension?: null | string;
+            /** Format: uuid */
+            verifiedEvidenceArtifactId?: null | string;
+            /** Format: date-time */
+            verifiedObservedUtc?: null | string;
+            /** Format: int32 */
+            verifiedRevision?: null | number;
+        };
+        CoverageEngineeringImpact: {
+            /** Format: uuid */
+            assessmentId: string;
+            /** Format: uuid */
+            evidenceArtifactId: string;
+            /** Format: date-time */
+            observedUtc: string;
+            /** Format: uuid */
+            revalidatedByAssessmentId: null | string;
+        };
+        CoverageEngineeringMetrics: {
+            /** Format: int32 */
+            openCases: number;
+            /** Format: int32 */
+            pendingImpacts: number;
+            /** Format: int32 */
+            revalidatedImpacts: number;
+            /** Format: int32 */
+            verifiedGains: number;
+        };
+        CoverageEngineeringReview: {
+            code: string;
+            fixtureDigest: null | string;
+            ownerId: null | string;
+            /** Format: uuid */
+            proofAssessmentId: null | string;
+            rationale: null | string;
+        };
         CoveragePreviewAssignmentResponse: {
             coverageType?: components["schemas"]["CoverageType"];
             evaluationVersion?: string;
@@ -4906,8 +4967,8 @@ export interface components {
             insightDensityCuration?: null | components["schemas"]["InsightDensityCurationSummary"];
             requirementComparisonRecovery?: null | string;
             resourceAnalysisCoverageIncomplete?: boolean;
-            /** Format: uuid */
             resourceCoverage?: null | components["schemas"]["ResourceAnalysisCoverageDetail"];
+            /** Format: uuid */
             runId?: string;
             /** Format: int32 */
             schemaVersion?: number;

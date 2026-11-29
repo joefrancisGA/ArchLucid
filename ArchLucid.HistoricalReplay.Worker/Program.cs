@@ -64,9 +64,15 @@ T Read<T>(RecordedReplayWorkerInput input, string key) where T : class =>
 
 RecordedReplayWorkerOutput ReplayAuthority(RecordedReplayWorkerInput input)
 {
-    bool hasTool = input.Inputs.ContainsKey("tool");
+    const string agentCheckpoint = "checkpoint:" + AgentStage;
+    const string toolCheckpoint = "checkpoint:" + ToolStage;
+    bool reuseAgent = input.Inputs.ContainsKey(agentCheckpoint);
+    bool reuseTool = input.Inputs.ContainsKey(toolCheckpoint);
+    bool hasTool = reuseTool || input.Inputs.ContainsKey("tool");
     if (input.Mode is not (HistoricalReplayMode.RecordedTyped or HistoricalReplayMode.RecordedRaw)
-        || input.Inputs.Count != (input.Mode == HistoricalReplayMode.RecordedRaw ? 5 : 4) + (hasTool ? 1 : 0))
+        || reuseTool && input.Inputs.ContainsKey("tool")
+        || reuseAgent && (input.Inputs.ContainsKey("typed") || input.Inputs.ContainsKey("raw"))
+        || input.Inputs.Count != (input.Mode == HistoricalReplayMode.RecordedRaw && !reuseAgent ? 5 : 4) + (hasTool ? 1 : 0))
         throw new InvalidDataException();
 
     var config = Read<AuthorityConfig>(input, "configuration");
@@ -76,26 +82,39 @@ RecordedReplayWorkerOutput ReplayAuthority(RecordedReplayWorkerInput input)
         || evidence.References is null || evidence.References.Any(string.IsNullOrWhiteSpace))
         throw new InvalidDataException();
 
-    // Materialize the normalized typed contract with the existing converters and identity checks. This does not
-    // validate or make any claim about the original provider payload.
-    var typed = ReadAgent("typed", new AgentResultParser());
-
-    AgentResult accepted = typed;
-    if (input.Mode == HistoricalReplayMode.RecordedRaw)
+    JsonElement stage;
+    if (reuseAgent)
     {
-        var parser = new AgentResultParser(
-            new SchemaValidationService(NullLogger<SchemaValidationService>.Instance,
-                Options.Create(new SchemaValidationOptions { EnableDetailedErrors = false })),
-            Options.Create(new AgentResultSchemaValidationOptions { EnforceOnParse = policy.EnforceAgentSchema.Value }),
-            NullLogger<AgentResultParser>.Instance);
-        accepted = ReadAgent("raw", parser);
+        stage = JsonSerializer.Deserialize<JsonElement>(input.Inputs[agentCheckpoint], payloadOptions);
+        if (stage.ValueKind != JsonValueKind.Object || stage.GetProperty("taskId").GetString() != config.TaskId ||
+            stage.GetProperty("agentType").GetString() != config.AgentType.ToString() ||
+            !Guid.TryParse(stage.GetProperty("runId").GetString(), out Guid run) || run != input.Run.RunId)
+            throw new InvalidDataException();
+    }
+    else
+    {
+        var accepted = ReadAgent("typed", new AgentResultParser());
+        if (input.Mode == HistoricalReplayMode.RecordedRaw)
+        {
+            var parser = new AgentResultParser(
+                new SchemaValidationService(NullLogger<SchemaValidationService>.Instance,
+                    Options.Create(new SchemaValidationOptions { EnableDetailedErrors = false })),
+                Options.Create(new AgentResultSchemaValidationOptions { EnforceOnParse = policy.EnforceAgentSchema.Value }),
+                NullLogger<AgentResultParser>.Instance);
+            accepted = ReadAgent("raw", parser);
+        }
+        stage = JsonSerializer.SerializeToElement(new
+        {
+            accepted.ResultId, accepted.RunId, accepted.TaskId, agentType = accepted.AgentType.ToString(),
+            accepted.Claims, accepted.EvidenceRefs, accepted.Confidence,
+        }, payloadOptions);
     }
 
     var evidenceRefs = evidence.References.ToHashSet(StringComparer.Ordinal);
     Dictionary<string, JsonElement> stages = new(StringComparer.Ordinal);
     if (hasTool)
     {
-        var tool = Read<AuthorityEvidencePins>(input, "tool");
+        var tool = Read<AuthorityEvidencePins>(input, reuseTool ? toolCheckpoint : "tool");
         if (tool.References is null || tool.References.Any(string.IsNullOrWhiteSpace))
             throw new InvalidDataException();
         var toolReferences = tool.References.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
@@ -103,16 +122,19 @@ RecordedReplayWorkerOutput ReplayAuthority(RecordedReplayWorkerInput input)
         evidenceRefs.UnionWith(toolReferences);
     }
 
-    var stage = JsonSerializer.SerializeToElement(new
-    {
-        accepted.ResultId, accepted.RunId, accepted.TaskId, agentType = accepted.AgentType.ToString(),
-        accepted.Claims, accepted.EvidenceRefs, accepted.Confidence,
-    }, payloadOptions);
-    string[] References(bool resolved) => accepted.EvidenceRefs.Where(reference => evidenceRefs.Contains(reference) == resolved)
+    var resultId = stage.GetProperty("resultId").GetString();
+    var claims = stage.GetProperty("claims");
+    var confidence = stage.GetProperty("confidence").GetDouble();
+    var recordedReferences = stage.GetProperty("evidenceRefs").Deserialize<string[]>(payloadOptions);
+    if (string.IsNullOrWhiteSpace(resultId) || !double.IsFinite(confidence) ||
+        recordedReferences is null || recordedReferences.Any(string.IsNullOrWhiteSpace))
+        throw new InvalidDataException();
+
+    string[] References(bool resolved) => recordedReferences.Where(reference => evidenceRefs.Contains(reference) == resolved)
         .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
     var final = JsonSerializer.SerializeToElement(new
     {
-        input.RecordedUtc, accepted.ResultId, accepted.Claims, accepted.Confidence,
+        input.RecordedUtc, resultId, claims, confidence,
         resolvedEvidence = References(true), unresolvedEvidence = References(false),
     }, payloadOptions);
     stages.Add(AgentStage, stage);
