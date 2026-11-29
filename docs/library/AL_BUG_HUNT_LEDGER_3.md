@@ -381,6 +381,7 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-29 thorough hunt (hit): hint override `ui-lib-remediation-factory` (pass-339 queue). **proven** `parseRemediationFactoryDisclosureOpenFromSearch` — disclosure tokens with Latin capital letter L with double bar (U+2C60) and Latin small letter L with double bar (U+2C61) inside `true` stayed closed because Latin Extended-C was absent from the strip class. Close U+2C60 through U+2C7F. U+2C7C folds to j and U+2C7D folds to V; neither is an open token, and the block has no enclosed-one or decimal-one scalar. **valid-no-repro** pass-339 monitors (metrics open over padded `ON`, duplicate `ON`/`1` first-wins, pathname href preserves open metrics when clearing path and finding). Pass-340 reseed below. Scoped vitest **1031/1031**. Private beta: Invited operators who deep-link with Latin Extended-C letters inside `remediationFactoryMetricsOpen` on/true tokens open the executive metrics summary instead of landing with the panel closed.
 2026-11-29 thorough hunt (hit): hint override `ui-lib-remediation-factory` (pass-338 queue). **proven** `parseRemediationFactoryDisclosureOpenFromSearch` — disclosure tokens with Glagolitic capital letter azu (U+2C00) and Glagolitic capital letter buky (U+2C01) inside `true` stayed closed because the Glagolitic block was absent from the strip class. Close U+2C00 through U+2C5F. No enclosed-one or decimal-one scalar in that block, and none of those letters NFKC-fold to an open token. **valid-no-repro** pass-338 monitors (metrics close drops padded `OFF`, duplicate `off`/`1` first-wins, pathname href preserves foreign params when clearing all selection). Pass-339 reseed below. Scoped vitest **1029/1029**. Private beta: Invited operators who deep-link with Glagolitic letters inside `remediationFactoryMetricsOpen` on/true tokens open the executive metrics summary instead of landing with the panel closed.
 2026-11-29 thorough hunt (hit): hint override `ui-lib-remediation-factory` (pass-337 queue). **proven** `parseRemediationFactoryDisclosureOpenFromSearch` — disclosure tokens with north east white arrow (U+2B00) and north west white arrow (U+2B01) inside `true` stayed closed because Miscellaneous Symbols and Arrows were absent from the strip class. Close U+2B00 through U+2BFF. No enclosed-one or decimal-one scalar in that block. **valid-no-repro** pass-337 monitors (metrics open over padded `ON`, duplicate `ON`/`1` first-wins, pathname href preserves open metrics when clearing path and finding). Pass-338 reseed below. Scoped vitest **1027/1027**. Private beta: Invited operators who deep-link with miscellaneous symbols and arrows inside `remediationFactoryMetricsOpen` on/true tokens open the executive metrics summary instead of landing with the panel closed.
 2026-11-29 thorough hunt (hit): hint override `ui-lib-remediation-factory` (pass-336 queue). **proven** `parseRemediationFactoryDisclosureOpenFromSearch` — disclosure tokens with n-ary circled dot operator (U+2A00) and n-ary circled plus operator (U+2A01) inside `true` stayed closed because Supplemental Mathematical Operators were absent from the strip class. Close U+2A00 through U+2AFF. No enclosed-one or decimal-one scalar in that block. **valid-no-repro** pass-336 monitors (metrics close drops padded `OFF`, duplicate `off`/`1` first-wins, pathname href preserves foreign params when clearing all selection). Pass-337 reseed below. Scoped vitest **1025/1025**. Private beta: Invited operators who deep-link with supplemental mathematical operators inside `remediationFactoryMetricsOpen` on/true tokens open the executive metrics summary instead of landing with the panel closed.
@@ -2568,11 +2569,20 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 
 - [x] (superseded) pass-338 `(candidate)` queue — **superseded 2026-11-29 thorough hunt (hit):** pass-339 reseed.
 
-- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — Latin capital letter L with double bar U+2C60 inside true — locus: So strip gap; input: `tr` + U+2C60 + `ue`; pass-339 reseed.
-- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — Latin small letter L with double bar U+2C61 inside true — locus: So strip gap; input: `tr` + U+2C61 + `ue`; pass-339 reseed.
-- [ ] (candidate) `remediationFactoryUrlStateToSearchParams` — metrics open over padded `ON` base — locus: writer; input: open over padded ON base; pass-339 reseed.
-- [ ] (candidate) `parseRemediationFactoryUrlStateFromSearch` — duplicate metrics `ON` then `1` — locus: first-wins; input: repeated param; pass-339 reseed.
-- [ ] (candidate) `remediationFactoryHrefFromSearch` — preserves open metrics when clearing path and finding on pathname-only href — locus: href; input: clear path and finding; pass-339 reseed.
+- [x] (superseded) pass-339 `(candidate)` queue — **superseded 2026-11-29 thorough hunt (hit):** pass-340 reseed.
+
+- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — Coptic capital letter alfa U+2C80 inside true — locus: So strip gap; input: `tr` + U+2C80 + `ue`; pass-340 reseed.
+- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — Coptic small letter alfa U+2C81 inside true — locus: So strip gap; input: `tr` + U+2C81 + `ue`; pass-340 reseed.
+- [ ] (candidate) `remediationFactoryUrlStateToSearchParams` — metrics close drops padded `OFF` base — locus: writer; input: close over padded OFF base; pass-340 reseed.
+- [ ] (candidate) `parseRemediationFactoryUrlStateFromSearch` — duplicate metrics `off` then `1` — locus: first-wins; input: repeated param; pass-340 reseed.
+- [ ] (candidate) `remediationFactoryHrefFromSearch` — preserves foreign params when clearing all selection on pathname-only href — locus: href; input: clear all selection; pass-340 reseed.
+
+
+- [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — Latin capital letter L with double bar U+2C60 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with Latin capital letter L with double bar inside the word as open on read`.
+- [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — Latin small letter L with double bar U+2C61 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with Latin small letter L with double bar inside the word as open on read`.
+- [x] (valid-no-repro) `remediationFactoryUrlStateToSearchParams` — metrics open over padded `ON` base — **cheap-disproof 2026-11-29 thorough hunt (hit):** regression `canonicalizes metrics open to 1 when writing open state from a padded ON base`.
+- [x] (valid-no-repro) `parseRemediationFactoryUrlStateFromSearch` — duplicate metrics `ON` then `1` — **cheap-disproof 2026-11-29 thorough hunt (hit):** regression `uses the first metrics disclosure token when ON precedes 1 in the query string`.
+- [x] (valid-no-repro) `remediationFactoryHrefFromSearch` — preserves open metrics when clearing path and finding on pathname-only href — **cheap-disproof 2026-11-29 thorough hunt (hit):** regression `remediationFactoryHrefFromSearch preserves open metrics when clearing path and finding on pathname-only href`.
 
 
 - [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — Glagolitic capital letter azu U+2C00 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with Glagolitic capital letter azu inside the word as open on read`.
@@ -3293,8 +3303,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 359
-- **bugs-found:** 345
+- **hunts:** 360
+- **bugs-found:** 346
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-27
 - **last-bug:** 2026-11-27
