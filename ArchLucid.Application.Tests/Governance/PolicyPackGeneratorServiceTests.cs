@@ -91,4 +91,26 @@ public sealed class PolicyPackGeneratorServiceTests
         await act.Should().ThrowAsync<CuratedRulesDocumentValidationException>()
             .Where(ex => ex.Errors.Any(error => error.Contains("Duplicate rule id", StringComparison.Ordinal)));
     }
+
+
+    [Theory]
+    [InlineData("""{"pack":{"name":4},"rules":[{"id":"rule-one"}]}""", "pack.name must be a string.")]
+    [InlineData("""{"rules":[{"id":"rule-one","severity":[]}]}""", "severity must be a string.")]
+    [InlineData("""{"rules":[{"id":4}]}""", "rules[].id must be a string.")]
+    public async Task GenerateAsync_routes_wrong_typed_text_to_structured_validation(
+        string generated, string expectedIssue)
+    {
+        Mock<IAgentCompletionClient> client = new();
+        client
+            .Setup(c => c.CompleteJsonAsync(It.IsAny<string>(), It.IsAny<string>(), null, null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(generated);
+        PolicyPackGeneratorService sut = new(client.Object, new CuratedRulesDocumentValidationService());
+
+        CuratedRulesDocumentValidationException exception =
+            await Assert.ThrowsAsync<CuratedRulesDocumentValidationException>(() => sut.GenerateAsync(
+                new GeneratePolicyPackRequest { Prompt = "Ensure datastore encryption is enabled." },
+                CancellationToken.None));
+
+        Assert.Contains(exception.Errors, error => error.EndsWith(expectedIssue, StringComparison.Ordinal));
+    }
 }

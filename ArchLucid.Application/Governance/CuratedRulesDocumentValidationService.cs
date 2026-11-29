@@ -39,12 +39,11 @@ public sealed partial class CuratedRulesDocumentValidationService : ICuratedRule
 
     private static void ValidateDocumentShape(JsonObject document, List<string> errors)
     {
-        int? schemaVersion = document["schemaVersion"]?.GetValue<int?>();
-
-        if (schemaVersion != 1)
+        if (document["schemaVersion"] is not JsonValue version
+            || !version.TryGetValue<int>(out int schemaVersion) || schemaVersion != 1)
             errors.Add("schemaVersion must be 1.");
 
-        string? kind = document["kind"]?.GetValue<string>();
+        string? kind = ReadText(document, "kind", "kind", errors);
 
         if (!string.Equals(kind, CuratedRulesDocumentKind, StringComparison.Ordinal))
             errors.Add($"kind must be '{CuratedRulesDocumentKind}'.");
@@ -61,8 +60,11 @@ public sealed partial class CuratedRulesDocumentValidationService : ICuratedRule
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(pack["name"]?.GetValue<string>()))
+        if (string.IsNullOrWhiteSpace(ReadText(pack, "name", "pack.name", errors)))
             errors.Add("pack.name is required.");
+
+        foreach (string field in new[] { "description", "version", "category", "suggestedPackType" })
+            ReadText(pack, field, $"pack.{field}", errors);
     }
 
     private static void ValidateRules(JsonObject document, List<string> errors, List<string> warnings)
@@ -103,7 +105,7 @@ public sealed partial class CuratedRulesDocumentValidationService : ICuratedRule
         List<string> errors,
         List<string> warnings)
     {
-        string? id = rule["id"]?.GetValue<string>()?.Trim();
+        string? id = ReadText(rule, "id", "rules[].id", errors)?.Trim();
 
         if (string.IsNullOrWhiteSpace(id))
         {
@@ -118,7 +120,7 @@ public sealed partial class CuratedRulesDocumentValidationService : ICuratedRule
         if (!seenRuleIds.Add(id))
             errors.Add($"Duplicate rule id '{id}'.");
 
-        string? severity = rule["severity"]?.GetValue<string>()?.Trim();
+        string? severity = ReadText(rule, "severity", $"rule '{id}'.severity", errors)?.Trim();
 
         if (string.IsNullOrWhiteSpace(severity) || !AllowedSeverities.Contains(severity))
         {
@@ -126,14 +128,14 @@ public sealed partial class CuratedRulesDocumentValidationService : ICuratedRule
                 $"Rule '{id}' has invalid severity '{severity ?? "(missing)"}'; expected Critical, High, Medium, or Low.");
         }
 
-        string? title = rule["title"]?.GetValue<string>()?.Trim();
+        string? title = ReadText(rule, "title", $"rule '{id}'.title", errors)?.Trim();
 
         if (title is not null && title.Length < MinimumTitleLength)
         {
             warnings.Add($"Rule '{id}' title is shorter than {MinimumTitleLength} characters — review before publish.");
         }
 
-        string? description = rule["description"]?.GetValue<string>()?.Trim();
+        string? description = ReadText(rule, "description", $"rule '{id}'.description", errors)?.Trim();
 
         if (description is not null && description.Length < MinimumDescriptionLength)
         {
@@ -141,7 +143,7 @@ public sealed partial class CuratedRulesDocumentValidationService : ICuratedRule
                 $"Rule '{id}' description is shorter than {MinimumDescriptionLength} characters — review before publish.");
         }
 
-        if (string.IsNullOrWhiteSpace(rule["remediationGuidance"]?.GetValue<string>()))
+        if (string.IsNullOrWhiteSpace(ReadText(rule, "remediationGuidance", $"rule '{id}'.remediationGuidance", errors)))
             warnings.Add($"Rule '{id}' has empty remediationGuidance.");
 
         JsonArray? evidenceHints = rule["evidenceHints"] as JsonArray;
@@ -159,12 +161,26 @@ public sealed partial class CuratedRulesDocumentValidationService : ICuratedRule
             if (mappingNode is not JsonObject mapping)
                 continue;
 
-            if (string.IsNullOrWhiteSpace(mapping["framework"]?.GetValue<string>())
-                || string.IsNullOrWhiteSpace(mapping["requirement"]?.GetValue<string>()))
+            string? framework = ReadText(mapping, "framework", $"rule '{id}'.frameworkMappings.framework", errors);
+            string? requirement = ReadText(mapping, "requirement", $"rule '{id}'.frameworkMappings.requirement", errors);
+
+            if (string.IsNullOrWhiteSpace(framework) || string.IsNullOrWhiteSpace(requirement))
             {
                 warnings.Add($"Rule '{id}' has a frameworkMappings entry missing framework or requirement.");
             }
         }
+    }
+
+    private static string? ReadText(JsonObject owner, string key, string path, List<string> errors)
+    {
+        if (owner[key] is not JsonNode node)
+            return null;
+
+        if (node is JsonValue value && value.TryGetValue<string>(out string? text))
+            return text;
+
+        errors.Add($"{path} must be a string.");
+        return null;
     }
 
     [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*$", RegexOptions.CultureInvariant)]

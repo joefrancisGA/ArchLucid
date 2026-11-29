@@ -74,6 +74,39 @@ public sealed class CuratedRulesDocumentValidationServiceTests
         result.Errors.Should().Contain(e => e.Contains("At least one rule", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("title", "42")]
+    [InlineData("description", "[]")]
+    [InlineData("remediationGuidance", "{}")]
+    public void Validate_reports_wrong_typed_rule_text(string key, string json)
+    {
+        JsonObject document = ValidDocument();
+        document["rules"]![0]![key] = JsonNode.Parse(json);
+
+        CuratedRulesDocumentValidationResult result = _sut.Validate(document);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, error => error.EndsWith($".{key} must be a string.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Validate_accepts_an_integer_assigned_programmatically_to_schema_version()
+    {
+        JsonObject document = ValidDocument();
+        document["schemaVersion"] = 1;
+
+        Assert.True(_sut.Validate(document).IsValid);
+    }
+
+    [Fact]
+    public void Validate_reports_schema_version_of_wrong_type()
+    {
+        JsonObject document = ValidDocument();
+        document["schemaVersion"] = "1";
+
+        Assert.Contains("schemaVersion must be 1.", _sut.Validate(document).Errors);
+    }
+
     private static JsonObject ValidDocument()
     {
         return JsonNode.Parse(

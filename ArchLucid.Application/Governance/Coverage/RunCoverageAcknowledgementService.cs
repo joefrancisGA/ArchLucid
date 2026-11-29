@@ -67,7 +67,7 @@ public sealed class RunCoverageAcknowledgementService(
         ArgumentNullException.ThrowIfNull(document);
 
         RunRecord header = await RequireMutableRunAsync(scope, runId, cancellationToken);
-        await ValidateEntriesAsync(document.Entries, cancellationToken);
+        await ValidateEntriesAsync(scope, document.Entries, cancellationToken);
 
         document.ActorUserId = _actorContext.GetActor();
         document.AcknowledgedUtc = TimeProvider.System.UtcNowDateTime();
@@ -92,10 +92,7 @@ public sealed class RunCoverageAcknowledgementService(
             throw new ArgumentException("ExclusionReason is required when excluded is true.", nameof(exclusionReason));
 
         RunRecord header = await RequireMutableRunAsync(scope, runId, cancellationToken);
-        PolicyPack? pack = await _policyPackRepository.GetByIdAsync(policyPackId, cancellationToken);
-
-        if (pack is null || pack.TenantId != scope.TenantId)
-            throw new ArgumentException($"Policy pack '{policyPackId}' was not found in the current scope.");
+        await RequireScopedPackAsync(scope, policyPackId, cancellationToken);
 
         RunAcknowledgedCoverageDocument document =
             RunAcknowledgedCoverageJson.TryDeserialize(header.AcknowledgedCoverageJson)
@@ -116,6 +113,7 @@ public sealed class RunCoverageAcknowledgementService(
     }
 
     private async Task ValidateEntriesAsync(
+        ScopeContext scope,
         IReadOnlyList<RunCoverageAcknowledgementEntry> entries,
         CancellationToken cancellationToken)
     {
@@ -125,11 +123,18 @@ public sealed class RunCoverageAcknowledgementService(
                 throw new ArgumentException(
                     $"ExclusionReason is required for policy pack '{entry.PolicyPackId}' when excluded.");
 
-            PolicyPack? pack = await _policyPackRepository.GetByIdAsync(entry.PolicyPackId, cancellationToken);
-
-            if (pack is null)
-                throw new ArgumentException($"Policy pack '{entry.PolicyPackId}' was not found.");
+            await RequireScopedPackAsync(scope, entry.PolicyPackId, cancellationToken);
         }
+    }
+
+    private async Task RequireScopedPackAsync(
+        ScopeContext scope, Guid policyPackId, CancellationToken cancellationToken)
+    {
+        PolicyPack? pack = await _policyPackRepository.GetByIdAsync(policyPackId, cancellationToken);
+
+        if (pack is null || pack.IsDeleted || pack.TenantId != scope.TenantId
+            || pack.WorkspaceId != scope.WorkspaceId || pack.ProjectId != scope.ProjectId)
+            throw new ArgumentException($"Policy pack '{policyPackId}' was not found in the current scope.");
     }
 
     private async Task<RunRecord> RequireMutableRunAsync(
