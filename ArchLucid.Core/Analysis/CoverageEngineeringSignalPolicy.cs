@@ -13,6 +13,8 @@ public static partial class CoverageEngineeringSignalPolicy
     public const string Unsupported = "unsupported";
     public const string Evaluated = "evaluated";
     public const string Degraded = "degraded";
+    public const string UnresolvedContradiction = "unresolved-contradiction";
+    public const string ContradictionDimension = "evidence-contradiction";
 
     public static IReadOnlyList<CoverageEngineeringSignal> Create(
         string product, Guid assessmentId, DateTime observedUtc, ResourceAnalysisCoverageDetail detail)
@@ -31,10 +33,17 @@ public static partial class CoverageEngineeringSignalPolicy
     }
 
     public static bool ShouldEscalate(string observation, int? previouslyVerifiedRevision) =>
-        observation == Unsupported || (observation == Degraded && previouslyVerifiedRevision > 0);
+        observation is Unsupported or UnresolvedContradiction || (observation == Degraded && previouslyVerifiedRevision > 0);
 
-    public static int Severity(string dimension, string observation) =>
-        observation == Degraded && dimension is ("data-protection" or "network-exposure-drift") ? 3
+    public static bool ValidSignalFamily(CoverageEngineeringSignal signal) =>
+        signal.Dimension == ContradictionDimension
+            ? signal.Observation == UnresolvedContradiction && signal.TriageSeverity is 2 or 3
+                && signal.AssessmentId != Guid.Empty && signal.EvidenceArtifactId != Guid.Empty
+            : signal.Observation != UnresolvedContradiction && signal.TriageSeverity is null;
+
+    public static int Severity(string dimension, string observation, int? triageSeverity = null) =>
+        dimension == ContradictionDimension && observation == UnresolvedContradiction && triageSeverity is 2 or 3
+            ? triageSeverity.Value : observation == Degraded && dimension is ("data-protection" or "network-exposure-drift") ? 3
             : observation == Degraded ? 2 : 1;
 
     private static IEnumerable<CoverageEngineeringSignal> Classify(
@@ -69,6 +78,7 @@ public static partial class CoverageEngineeringSignalPolicy
 
         // A verified new dimension can supply evidence for an earlier unmapped-type ticket,
         // but does not qualify all dimensions of that type as supported.
+
         if (observation == Evaluated && dimension is not (null or UnmappedDimension))
             yield return Signal(UnmappedDimension);
 
