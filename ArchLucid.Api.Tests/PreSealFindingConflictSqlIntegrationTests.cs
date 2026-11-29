@@ -56,7 +56,8 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
         Assert.StartsWith("run:", operation, StringComparison.Ordinal);
         Guid runId = Guid.Parse(operation[4..]);
 
-        await WaitForDraftAsync(reviewer, $"/v1/governance/runs/{runId:D}/pre-seal-finding-conflicts", ct);
+        string draftUrl = $"/v1/governance/runs/{runId:D}/pre-seal-finding-conflicts";
+        JsonElement draft = await WaitForDraftAsync(reviewer, draftUrl, ct);
         await AssertUnsealedAsync();
         using HttpResponseMessage readiness = await reviewer.GetAsync($"/v1/governance/pre-finalize/readiness/{runId:N}", ct);
         string readinessBody = await readiness.Content.ReadAsStringAsync(ct);
@@ -81,6 +82,17 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
 
         Assert.True(hasScorecardBlock && detail?.Contains(scorecardReason, StringComparison.Ordinal) == true,
             $"Expected the saved draft to be rejected by the scorecard in readiness and finalize. Readiness: {readinessBody} Finalize: {finalizeBody}");
+
+        // Exact conflict approval is not an approval of the independent scorecard blocker.
+        string conflictId = draft.GetProperty("conflictId").GetString()!;
+        using HttpResponseMessage approval = await reviewer.PostAsJsonAsync($"{draftUrl}/{conflictId}/accept-primary",
+            new { evidenceRevision = draft.GetProperty("evidenceRevision").GetString(), rationale = "Retain the reviewed primary." }, ct);
+        Assert.Equal(HttpStatusCode.NoContent, approval.StatusCode);
+        using HttpResponseMessage resume = await reviewer.PostAsync(IntegrationTestRunLifecycleSupport.ExecuteReviewRelativeUrl(runId), null, ct);
+        string resumeBody = await resume.Content.ReadAsStringAsync(ct);
+        Assert.True(resume.StatusCode == HttpStatusCode.Conflict && resumeBody.Contains(scorecardReason, StringComparison.Ordinal),
+            $"Expected the production resume path to reject the independent scorecard blocker. Resume status {(int)resume.StatusCode}: {resumeBody}");
+        await AssertUnsealedAsync();
 
         async Task AssertUnsealedAsync()
         {

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -43,12 +44,10 @@ public sealed class MicrosoftOpenApiStringEnumParameterDefaultOperationTransform
                 continue;
 
             if (GetNumericDefault(mutable.Schema) is not { } numericDefault
-                || !Enum.TryParse(enumType, numericDefault.ToJsonString(), ignoreCase: false, out object? enumValue))
+                || GetDeclaredNameForOrdinal(enumType, numericDefault) is not { } defaultName)
                 continue;
 
-            string? defaultName = Enum.GetName(enumType, enumValue);
-
-            if (defaultName is null || !StringEnumComponentDeclaresMember(context, mutable.Schema!, defaultName))
+            if (!StringEnumComponentDeclaresMember(context, mutable.Schema!, defaultName))
                 continue;
 
             switch (mutable.Schema)
@@ -63,6 +62,22 @@ public sealed class MicrosoftOpenApiStringEnumParameterDefaultOperationTransform
         }
 
         return Task.CompletedTask;
+    }
+
+    private static string? GetDeclaredNameForOrdinal(Type enumType, JsonValue number)
+    {
+        // Decimal exactly represents every signed or unsigned CLR enum ordinal. The numeric
+        // token still has to be an integer, and only a declared member can become a default.
+        if (!decimal.TryParse(number.ToJsonString(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out decimal ordinal))
+            return null;
+
+        foreach (object underlyingValue in Enum.GetValuesAsUnderlyingType(enumType))
+        {
+            if (Convert.ToDecimal(underlyingValue, CultureInfo.InvariantCulture) == ordinal)
+                return Enum.GetName(enumType, underlyingValue);
+        }
+
+        return null;
     }
 
     private static JsonValue? GetNumericDefault(IOpenApiSchema? schema)

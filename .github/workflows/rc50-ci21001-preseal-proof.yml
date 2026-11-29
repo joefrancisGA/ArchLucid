@@ -1,13 +1,13 @@
 name: RC50 pre-seal SQL proof
 on:
   push:
-    branches: [integration/rc50-ci21001-preseal-proof]
+    branches: [integration/rc50-ci21001-preseal-proof, integration/rc50-ci21001-preseal-fix]
 
 permissions:
   contents: read
 
 concurrency:
-  group: rc50-ci21001-preseal-proof
+  group: rc50-ci21001-preseal-proof-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -50,12 +50,14 @@ jobs:
         with:
           global-json-file: global.json
       - uses: ./.github/actions/wait-for-sqlserver
+      - name: Create the disposable persistence test catalog
+        run: bash scripts/ci/ensure-ci-sql-catalog.sh ArchLucidPreSealProof
       - name: Verify the actual SQL path and controls
         env:
           ARCHLUCID_API_TEST_SQL: "Server=127.0.0.1,1433;User Id=sa;Password=LocalTesting123!;TrustServerCertificate=True;Initial Catalog=master"
-          ARCHLUCID_SQL_TEST: "Server=127.0.0.1,1433;User Id=sa;Password=LocalTesting123!;TrustServerCertificate=True;Initial Catalog=master"
+          ARCHLUCID_SQL_TEST: "Server=127.0.0.1,1433;User Id=sa;Password=LocalTesting123!;TrustServerCertificate=True;Initial Catalog=ArchLucidPreSealProof"
           TEST_PROJECT: ${{ matrix.project }}
-          API_FILTER: FullyQualifiedName~PreSealFindingConflictSqlIntegrationTests|FullyQualifiedName~ArchitectureCommitConflictTests|FullyQualifiedName~AuthorityPipelineCommittedInventorySqlIntegrationTests
+          API_FILTER: FullyQualifiedName~PreSealFindingConflictSqlIntegrationTests|FullyQualifiedName~ArchitectureCommitConflictTests|FullyQualifiedName~AuthorityPipelineCommittedInventorySqlIntegrationTests|FullyQualifiedName~MicrosoftOpenApiStringEnumParameterDefaultOperationTransformerTests
           PERSISTENCE_FILTER: FullyQualifiedName~DatabaseMigratorUpgradePathSqlIntegrationTests
         run: |
           filter="$PERSISTENCE_FILTER"
