@@ -393,9 +393,10 @@ describe("CorePilotNextStepsCard", () => {
         "href",
         "/architecture/reviews",
       );
+      expect(screen.queryByRole("link", { name: "Open Sponsor packet" })).not.toBeInTheDocument();
     });
 
-    it("shows CLI support packet snippet", async () => {
+    it("leads with the in-app Sponsor packet and leaves commands out of first-session guidance", async () => {
       mockedFetchCorePilotCommitContext.mockResolvedValueOnce({
         hasCommittedManifest: true,
         latestRunId: "r1",
@@ -409,8 +410,14 @@ describe("CorePilotNextStepsCard", () => {
       renderWithOperatorQuery(<CorePilotNextStepsCard />);
 
       await waitFor(() => {
-        expect(screen.getAllByText(/run-support-packet/i).length).toBeGreaterThanOrEqual(1);
+        expect(screen.getByRole("link", { name: "Open Sponsor packet" })).toHaveAttribute(
+          "href",
+          "/architecture/reviews/r1?reviewTab=review-package",
+        );
       });
+
+      expect(screen.queryByText(/copy\/paste CLI|run-support-packet|first-value-report|PowerShell/i))
+        .not.toBeInTheDocument();
     });
 
     it("shows export-ready as the final guided next action", async () => {

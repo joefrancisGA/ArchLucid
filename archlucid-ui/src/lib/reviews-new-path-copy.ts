@@ -78,6 +78,6 @@ export const REVIEWS_NEW_CLOUD_CONNECTIONS_HELP_HREF = CLOUD_CONNECTIONS_HELP_PA
 
 export const REVIEWS_NEW_CLOUD_CONNECTIONS_HUB_HREF = CLOUD_CONNECTIONS_HELP_PRIMARY_ACTIONS.openHub.href;
 
-/** Proof collection reminder after finalize (technical script path retained). */
+/** In-app handoff guidance for a review that has been finalized. */
 export const REVIEWS_NEW_PROOF_COLLECTION_HINT =
-  "After finalize, collect buyer-safe proof: .\\scripts\\collect-first-pilot-proof.ps1 -RunId <review-id> -SponsorHandoff";
+  "After finalizing your review, open the Sponsor packet in the review to export and share the outputs.";

@@ -25,9 +25,9 @@ describe("reviews-new-path-copy buyer-facing copy", () => {
     expect(REVIEWS_NEW_PATH_HINTS.detailed).toMatch(/template|import|configuration/i);
   });
 
-  it("proof collection hint references the collect script and review-id", () => {
-    expect(REVIEWS_NEW_PROOF_COLLECTION_HINT).toMatch(/collect-first-pilot-proof/i);
-    expect(REVIEWS_NEW_PROOF_COLLECTION_HINT).toMatch(/review-id/i);
+  it("directs reviewers to in-app exports only after finalization", () => {
+    expect(REVIEWS_NEW_PROOF_COLLECTION_HINT).toMatch(/after finalizing.+Sponsor packet.+export and share/i);
+    expect(REVIEWS_NEW_PROOF_COLLECTION_HINT).not.toMatch(/PowerShell|\.ps1|collect-first-pilot-proof/i);
   });
 
   it("uses cloud-neutral example brief placeholder (TB-773)", () => {
