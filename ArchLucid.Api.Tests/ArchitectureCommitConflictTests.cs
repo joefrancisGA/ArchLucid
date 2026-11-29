@@ -4,8 +4,10 @@ using System.Text.Json;
 using ArchLucid.Api.ProblemDetails;
 using ArchLucid.Api.Tests.TestDtos;
 using ArchLucid.Contracts.Governance;
+using ArchLucid.Core.Audit;
 using ArchLucid.Core.Persistence.ApplicationPorts.Runs;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.Audit;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
 using ArchLucid.Persistence.Repositories;
@@ -77,5 +79,9 @@ public sealed class ArchitectureCommitConflictTests
         row.ArtifactBundleId.Should().BeNull();
         IRunStageOutcomesRepository stages = services.ServiceProvider.GetRequiredService<IRunStageOutcomesRepository>();
         (await stages.ListByRunIdAsync(runId)).Should().BeEmpty();
+        IAuditRepository audit = services.ServiceProvider.GetRequiredService<IAuditRepository>();
+        IReadOnlyList<AuditEvent> events = await audit.GetByScopeAsync(
+            scope.TenantId, scope.WorkspaceId, scope.ProjectId, 100, CancellationToken.None);
+        events.Should().ContainSingle(entry => entry.RunId == runId && entry.EventType == AuditEventTypes.RunStarted);
     }
 }

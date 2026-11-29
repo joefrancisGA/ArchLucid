@@ -127,23 +127,28 @@ public sealed partial class AuthorityRunOrchestrator
                 if (!callerOwnsUnitOfWork)
                     await CommitUnitOfWorkWithTransientRetryAsync(uow, pipelineCt);
 
-                await auditService.LogAsync(
-                    new AuditEvent
-                    {
-                        EventType = AuditEventTypes.RunStarted,
-                        RunId = run.RunId,
-                        TenantId = scope.TenantId,
-                        WorkspaceId = scope.WorkspaceId,
-                        ProjectId = scope.ProjectId,
-                        DataJson = JsonSerializer.Serialize(
-                            new
-                            {
-                                run.ProjectId,
-                                Queued = true
-                            },
-                            AuditJsonSerializationOptions.Instance)
-                    },
-                    pipelineCt);
+                AuditEvent queuedRunStarted = new()
+                {
+                    EventType = AuditEventTypes.RunStarted,
+                    RunId = run.RunId,
+                    TenantId = scope.TenantId,
+                    WorkspaceId = scope.WorkspaceId,
+                    ProjectId = scope.ProjectId,
+                    DataJson = JsonSerializer.Serialize(
+                        new
+                        {
+                            run.ProjectId,
+                            Queued = true
+                        },
+                        AuditJsonSerializationOptions.Instance)
+                };
+
+                // AuditEvents.RunId references Runs.RunId. The caller still owns the
+                // transaction that inserted this record, so write the audit in it too.
+                if (callerOwnsUnitOfWork && uow.SupportsExternalTransaction)
+                    await auditService.LogAsync(queuedRunStarted, uow, pipelineCt);
+                else
+                    await auditService.LogAsync(queuedRunStarted, pipelineCt);
 
                 if (logger.IsEnabled(LogLevel.Information))
 
