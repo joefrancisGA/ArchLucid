@@ -28,6 +28,7 @@ internal static class FindingsCoverageProjectionMapper
             EngineFailures = TryDeserializeEngineFailures(header.EngineFailuresJson),
             RequirementComparisonRecovery = header.RequirementComparisonRecovery,
             ResourceAnalysisCoverageIncomplete = header.ResourceAnalysisCoverageIncomplete == true,
+            ResourceCoverage = TryDeserializeResourceCoverage(header.ResourceCoverageJson),
             EvaluationConfidenceEnrichmentSkipped = header.EvaluationConfidenceEnrichmentSkipped ?? false,
             Findings = findingRows.Select(MapFinding).ToList(),
         };
@@ -68,4 +69,19 @@ internal static class FindingsCoverageProjectionMapper
     /// <summary>Reject corrupt persisted severity rather than reporting it as informational.</summary>
     private static FindingSeverity ParseSeverity(string? severity) =>
         ArchLucid.Contracts.Serialization.DefinedEnum.Parse<FindingSeverity>(severity ?? string.Empty, ignoreCase: true);
+    private static ArchLucid.Contracts.Analysis.ResourceAnalysisCoverageDetail? TryDeserializeResourceCoverage(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+            return null;
+
+        try
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<ArchLucid.Contracts.Analysis.ResourceAnalysisCoverageDetail>(
+                json, AuditJsonSerializationOptions.Instance);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return null;
+        }
+    }
 }

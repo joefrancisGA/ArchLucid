@@ -20,8 +20,13 @@ public sealed class SecurityEvidencePathReportQueryService(
     IAnalysisRecoveryRepository? checkpoints = null,
     SecureNowDependencyInputs? dependencyInputs = null,
     IOptionsMonitor<AnalysisStageExecutionOptions>? executionOptions = null,
-    TimeProvider? clock = null) : ISecurityEvidencePathReportQueryService
+    TimeProvider? clock = null,
+    SecureNowResourceCoverageArtifact? coverageArtifact = null,
+    SecureNowCoverageReceiptReader? receiptReader = null) : ISecurityEvidencePathReportQueryService
 {
+    private readonly SecureNowCoverageReceiptReader _receiptReader =
+        receiptReader ?? new(recoveryJobs, checkpoints, dependencyInputs, coverageArtifact);
+
     public async Task<SecurityEvidencePathReportResponse?> TryGetReportAsync(
         ScopeContext scope,
         Guid snapshotId,
@@ -88,33 +93,14 @@ public sealed class SecurityEvidencePathReportQueryService(
     private async Task<AnalysisCoverageSummary> ReadCoverageAsync(ScopeContext scope, AzureInventorySnapshotRecord snapshot,
         SecurityEvidencePathReportResponse report, bool hasSearchLimits, CancellationToken ct)
     {
-        ProjectScopeKey project = ProjectScopeKey.From(scope);
-        SecureNowAnalysisRecoveryJob? job = recoveryJobs is null ? null
-            : await recoveryJobs.TryGetAsync(project, snapshot.SnapshotId, ct);
-        AnalysisRecoveryClaim? claim = job is null || checkpoints is null ? null
-            : await checkpoints.ReadAsync(new AnalysisRecoveryStageKey(project, "securenow", snapshot.SnapshotId, "job"), ct);
-
-        string? rejection = null;
-        bool verified = false;
-        bool resourceAnalysisGap = false;
-
-        if (job?.Outcome == "succeeded" && claim is { State: "succeeded", ResultReference: { } reference } &&
-            claim.InputVersion == job.InputVersion && reference.StartsWith('{') && dependencyInputs is not null)
-        {
-            var receipt = await dependencyInputs.ReadVerifiedReportReceiptAsync(scope, snapshot, reference, ct);
-            rejection = receipt.Rejection;
-            verified = receipt.Receipt is not null;
-            resourceAnalysisGap = receipt.Receipt is { } recorded &&
-                (recorded.ResourceAnalysisCoverageIncomplete is not false ||
-                 recorded.ResourceAnalysisCoverageModuleBuildId != SecureNowArchitect.FourRealityDriftResourceCoverage.ModuleBuildId);
-        }
+        var (job, claim, rejection, verified, resourceAnalysisGap, resourceCoverage) = await _receiptReader.ReadAsync(scope, snapshot, ct);
 
         bool unranked = report.UnevaluatedGroups.Any(group =>
             group.ReasonCode == SecurityEvidencePathReportReasonCodes.VulnerablePathsUnranked);
         return SecureNowPathAnalysisCoverage.Evaluate(snapshot, job, claim, rejection, verified, hasSearchLimits,
             report.UnevaluatedGroups.Any(group => group.PathIds.Count > 0 &&
                 group.ReasonCode != SecurityEvidencePathReportReasonCodes.VulnerablePathsUnranked), unranked, (clock ?? TimeProvider.System).UtcNowDateTime(),
-            executionOptions?.CurrentValue.SecureNowReuseMaxAgeHours ?? 24, resourceAnalysisGap);
+            executionOptions?.CurrentValue.SecureNowReuseMaxAgeHours ?? 24, resourceAnalysisGap, resourceCoverage);
     }
 
     private static bool BelongsToSnapshot(SecurityEvidencePathVerificationRecord row, ScopeContext scope, Guid snapshotId) =>

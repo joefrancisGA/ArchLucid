@@ -228,6 +228,7 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
         {
             ResourceAnalysisCoverageIncomplete = recovery.ResourceAnalysisCoverageIncomplete ?? true,
             ResourceAnalysisCoverageModuleBuildId = FourRealityDriftResourceCoverage.ModuleBuildId,
+            ResourceAnalysisCoverageDigest = recovery.ResourceAnalysisCoverageDigest,
         };
     }
 

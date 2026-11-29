@@ -1,5 +1,7 @@
 "use client";
 
+import { ResourceAnalysisCoverageDetails } from "@/components/ui/resource-analysis-coverage-details";
+import type { ResourceAnalysisCoverageDetail } from "@/lib/analysis-coverage";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -565,6 +567,8 @@ export function DiagramsWorkbenchClient() {
     useState<DependencyNeighborhoodSeedBlockedReason | null>(null);
   const [modePreviews, setModePreviews] = useState<InfraEvidenceMermaidModePreview[]>([]);
   const [snapshotCompletenessWarnings, setSnapshotCompletenessWarnings] = useState<string[]>([]);
+  const [snapshotResourceCoverage, setSnapshotResourceCoverage] =
+    useState<{ snapshotId: string; detail: ResourceAnalysisCoverageDetail } | null>(null);
   const [renderResult, setRenderResult] = useState<InfraEvidenceMermaidRenderResponse | null>(null);
   const [loadingSnapshots, setLoadingSnapshots] = useState(true);
   const [loadingPreview, setLoadingPreview] = useState(false);
@@ -1083,6 +1087,9 @@ export function DiagramsWorkbenchClient() {
     [renderResult?.completenessWarnings, snapshotCompletenessWarnings],
   );
   const completenessSummary = renderResult?.completenessSummary ?? null;
+  const diagramResourceCoverage = renderResult?.snapshotId === selectedSnapshotId
+    ? renderResult.resourceCoverage
+    : (snapshotResourceCoverage?.snapshotId === selectedSnapshotId ? snapshotResourceCoverage.detail : null);
 
   const renderStatusPresentation = useMemo(() => {
     if (renderStatus.length === 0 || renderStatus !== "Failed") {
@@ -1783,6 +1790,7 @@ export function DiagramsWorkbenchClient() {
   useEffect(() => {
     setModePreviews([]);
     setSnapshotCompletenessWarnings([]);
+    setSnapshotResourceCoverage(null);
     setRenderResult(null);
   }, [selectedSnapshotId]);
 
@@ -1794,6 +1802,7 @@ export function DiagramsWorkbenchClient() {
     if (selectedSnapshotId.length === 0 || deepLinkedSnapshotMissing) {
       setModePreviews([]);
       setSnapshotCompletenessWarnings([]);
+      setSnapshotResourceCoverage(null);
       setRenderResult(null);
       return;
     }
@@ -1812,6 +1821,8 @@ export function DiagramsWorkbenchClient() {
         if (previewStillCurrent) {
           setModePreviews(preview.modes ?? []);
           setSnapshotCompletenessWarnings(preview.completenessWarnings ?? []);
+          setSnapshotResourceCoverage(preview.snapshotId === requestSnapshotId && preview.resourceCoverage
+            ? { snapshotId: requestSnapshotId, detail: preview.resourceCoverage } : null);
         }
       } catch (error: unknown) {
         const previewStillCurrent = !cancelled && requestSnapshotId === selectedSnapshotIdRef.current;
@@ -1820,6 +1831,7 @@ export function DiagramsWorkbenchClient() {
           setLoadError(formatInfraEvidenceMermaidApiError(error));
           setModePreviews([]);
           setSnapshotCompletenessWarnings([]);
+          setSnapshotResourceCoverage(null);
         }
       } finally {
         if (!cancelled) {
@@ -2232,6 +2244,10 @@ export function DiagramsWorkbenchClient() {
           summary={completenessSummary}
           scopeLine={completenessWarningsScopeLine}
         />
+      ) : null}
+
+      {snapshotResolvedForWorkbench && !loadingPreview && !loadingRender ? (
+        <ResourceAnalysisCoverageDetails coverage={diagramResourceCoverage} />
       ) : null}
 
       {pathFocusId.length > 0 && snapshotResolvedForWorkbench ? (

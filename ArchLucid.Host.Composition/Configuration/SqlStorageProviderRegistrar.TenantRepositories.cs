@@ -1,3 +1,5 @@
+using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
+using ArchLucid.Core.Persistence.ApplicationPorts.AnalysisRecovery;
 using ArchLucid.Application.Advisory;
 using ArchLucid.Application.ArchitectureIntelligence;
 using ArchLucid.Application.Audit;
@@ -105,6 +107,7 @@ internal sealed partial class SqlStorageProviderRegistrar
         services.AddScoped<IArchitectureProjectRetentionPurgeService, SqlArchitectureProjectRetentionPurgeService>();
         services.AddScoped<ISchemaVersionsJournalReader, DapperSchemaVersionsJournalReader>();
         services.AddScoped<IAdminNotificationsRepository, DapperAdminNotificationsRepository>();
+        services.AddScoped<ICoverageEngineeringRepository, DapperCoverageEngineeringRepository>();
         services.AddScoped<IRoiBulletinAggregateReader, SqlRoiBulletinAggregateReader>();
         services.AddScoped<ITenantCustomerSuccessRepository, SqlTenantCustomerSuccessRepository>();
         services.AddScoped<IOperatorStickinessSnapshotReader, SqlOperatorStickinessSnapshotReader>();

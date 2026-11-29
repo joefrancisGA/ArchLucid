@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Contracts.Analysis;
 
 namespace ArchLucid.Core.Findings;
 
@@ -10,6 +11,12 @@ public sealed class HeldCheckLedger : IHeldCheckLedger
     private readonly ConcurrentDictionary<(string EngineType, HeldCheckInputCode InputCode), byte> _records = new();
 
     private int _resourceCoverageGap;
+    private ResourceAnalysisCoverageDetail? _resourceCoverage;
+
+    public ResourceAnalysisCoverageDetail? ResourceCoverage => Volatile.Read(ref _resourceCoverage);
+
+    public void RecordResourceCoverage(ResourceAnalysisCoverageDetail coverage) =>
+        Interlocked.CompareExchange(ref _resourceCoverage, coverage, null);
 
     public void RecordResourceCoverageGap() => Interlocked.Exchange(ref _resourceCoverageGap, 1);
 

@@ -5,7 +5,9 @@ internal sealed record SecureNowDependencyReceipt(int Schema, Guid SnapshotId, s
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     bool? ResourceAnalysisCoverageIncomplete = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    Guid? ResourceAnalysisCoverageModuleBuildId = null)
+    Guid? ResourceAnalysisCoverageModuleBuildId = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    string? ResourceAnalysisCoverageDigest = null)
 {
     internal const int CurrentSchema = 3;
 }

@@ -157,7 +157,9 @@ public sealed class FourRealityDriftEngine(
                 HopsByPathId = hopsByPathId,
                 ResourceCoverage = resourceCoverage,
             });
-        bool? resourceGap = resourceCapabilities is null ? null : resourceCoverage?.Assess(cancellationToken).HasGap ?? true;
+        var coverage = resourceCoverage?.Assess(cancellationToken);
+        bool? resourceGap = resourceCapabilities is null ? null : coverage?.HasGap ?? true;
+        var resourceCoverageDetail = coverage is null ? null : ResourceAnalysisCoverageProjection.Create(coverage);
         Guid? resourceBuild = resourceCapabilities is null ? null : FourRealityDriftResourceCoverage.ModuleBuildId;
 
         if (candidates.Count == 0)
@@ -168,6 +170,7 @@ public sealed class FourRealityDriftEngine(
                 PathsDiscovered = 0,
                 ResourceAnalysisCoverageIncomplete = resourceGap,
                 ResourceAnalysisCoverageModuleBuildId = resourceBuild,
+                ResourceCoverageDetail = resourceCoverageDetail,
             };
         }
 
@@ -277,6 +280,7 @@ public sealed class FourRealityDriftEngine(
             FindingsDeduplicated = ingestResult.DeduplicatedCount,
             ResourceAnalysisCoverageIncomplete = resourceGap,
             ResourceAnalysisCoverageModuleBuildId = resourceBuild,
+            ResourceCoverageDetail = resourceCoverageDetail,
         };
     }
 

@@ -1,3 +1,12 @@
+import type { components } from "@/lib/api-types.generated";
+
+export type ResourceAnalysisCoverageDetail = components["schemas"]["ResourceAnalysisCoverageDetail"];
+
+export function coverageTokenLabel(value: string): string {
+  const label = value.replaceAll("_", " ");
+  return label.length > 0 ? label[0].toUpperCase() + label.slice(1) : "Unknown";
+}
+
 /** Additive response fields. Older responses and unrecognized states fail closed. */
 export type AnalysisCoverage = {
   readonly state?: string;
@@ -7,6 +16,7 @@ export type AnalysisCoverage = {
   readonly advisoryOnlyDegradation?: boolean;
   readonly canAssertAbsence?: boolean;
   readonly missingSources?: readonly string[];
+  readonly resourceCoverage?: ResourceAnalysisCoverageDetail | null;
 };
 
 export function readAnalysisCoverage(parent: unknown): AnalysisCoverage | null {
@@ -24,6 +34,8 @@ export function readAnalysisCoverage(parent: unknown): AnalysisCoverage | null {
 
 export function canAssertScopedAbsence(coverage: AnalysisCoverage | null | undefined): boolean {
   return coverage?.canAssertAbsence === true && coverage.state === "complete"
+    && (!coverage.resourceCoverage || (coverage.resourceCoverage.schema === 1
+      && ["complete", "not_applicable"].includes(coverage.resourceCoverage.state)))
     && (coverage.freshness === "historical" || coverage.freshness === "current");
 }
 
@@ -66,6 +78,7 @@ const sources: Readonly<Record<string, string>> = {
   inventory_capture: "inventory capture",
   path_engines: "path engines",
   path_ranking: "path ranking",
+  resource_analysis: "resource analysis",
 };
 
 export function analysisCoverageDetails(coverage: AnalysisCoverage | null | undefined): readonly string[] {

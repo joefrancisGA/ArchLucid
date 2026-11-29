@@ -3447,6 +3447,16 @@
           "recovery": {
             "type": "string"
           },
+          "resourceCoverage": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ResourceAnalysisCoverageDetail"
+              }
+            ]
+          },
           "scope": {
             "type": "string"
           },
@@ -17201,6 +17211,16 @@
           "resourceAnalysisCoverageIncomplete": {
             "type": "boolean"
           },
+          "resourceCoverage": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ResourceAnalysisCoverageDetail"
+              }
+            ]
+          },
           "runId": {
             "format": "uuid",
             "type": "string"
@@ -19742,6 +19762,16 @@
             },
             "type": "array"
           },
+          "resourceCoverage": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ResourceAnalysisCoverageDetail"
+              }
+            ]
+          },
           "snapshotId": {
             "format": "uuid",
             "type": "string"
@@ -19835,6 +19865,16 @@
           },
           "mode": {
             "type": "string"
+          },
+          "resourceCoverage": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ResourceAnalysisCoverageDetail"
+              }
+            ]
           },
           "snapshotId": {
             "format": "uuid",
@@ -31554,6 +31594,104 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "ResourceAnalysisCoverageDetail": {
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "evidenceArtifactId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "omittedRows": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ResourceAnalysisCoverageRow"
+            },
+            "type": "array"
+          },
+          "schema": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema",
+          "state",
+          "evidenceArtifactId",
+          "counts",
+          "omittedRows",
+          "rows"
+        ],
+        "type": "object"
+      },
+      "ResourceAnalysisCoverageRow": {
+        "properties": {
+          "dimension": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "engine": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "engineRevision": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "findingCount": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "resourceId": {
+            "type": "string"
+          },
+          "resourceName": {
+            "type": "string"
+          },
+          "resourceType": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "resourceId",
+          "resourceName",
+          "resourceType",
+          "dimension",
+          "state",
+          "reason",
+          "findingCount",
+          "engine",
+          "engineRevision"
+        ],
         "type": "object"
       },
       "RetrievalHit": {

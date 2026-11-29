@@ -14,7 +14,8 @@ internal static class FindingsSnapshotCoverageSql
                                               JSON_QUERY(FindingsJson, '$.engineFailures') AS EngineFailuresJson,
                                               JSON_VALUE(FindingsJson, '$.requirementComparisonRecovery') AS RequirementComparisonRecovery,
                                               TRY_CAST(JSON_VALUE(FindingsJson, '$.evaluationConfidenceEnrichmentSkipped') AS bit) AS EvaluationConfidenceEnrichmentSkipped,
-                                              TRY_CAST(JSON_VALUE(FindingsJson, '$.resourceAnalysisCoverageIncomplete') AS bit) AS ResourceAnalysisCoverageIncomplete
+                                              TRY_CAST(JSON_VALUE(FindingsJson, '$.resourceAnalysisCoverageIncomplete') AS bit) AS ResourceAnalysisCoverageIncomplete,
+                                              JSON_QUERY(FindingsJson, '$.resourceCoverage') AS ResourceCoverageJson
                                               """;
 
     /// <summary>Finding metadata for coverage engine counts — omit <c>PayloadJson</c> and child LOBs.</summary>

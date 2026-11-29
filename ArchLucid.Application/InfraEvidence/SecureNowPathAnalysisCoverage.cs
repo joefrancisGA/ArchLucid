@@ -19,8 +19,10 @@ internal static class SecureNowPathAnalysisCoverage
         bool hasUnrankedPaths,
         DateTime nowUtc,
         int maximumAgeHours,
-        bool resourceAnalysisGap = false)
+        bool resourceAnalysisGap = false,
+        ResourceAnalysisCoverageDetail? resourceCoverage = null)
     {
+        resourceAnalysisGap |= resourceCoverage is { State: not (AnalysisCoverageStates.Complete or AnalysisCoverageStates.NotApplicable) };
         const string inventory = "inventory_capture";
         const string paths = "path_engines";
         const string ranking = "path_ranking";
@@ -141,8 +143,8 @@ internal static class SecureNowPathAnalysisCoverage
         List<AnalysisStageCoverage> stages = [new(inventory, captureState), new("prior_snapshot_diff", diffState), new(paths, pathState),
             new(ranking, hasUnrankedPaths ? AnalysisCoverageStates.Incomplete : pathState)];
 
-        if (resourceAnalysisGap)
-            stages.Add(new(resources, AnalysisCoverageStates.Incomplete));
+        stages.Add(new(resources, resourceCoverage?.State
+            ?? (resourceAnalysisGap ? AnalysisCoverageStates.Incomplete : AnalysisCoverageStates.Unknown)));
 
         return new AnalysisCoverageSummary
         {
@@ -154,6 +156,7 @@ internal static class SecureNowPathAnalysisCoverage
             ReasonCodes = reasons,
             MissingSources = missing,
             Stages = stages,
+            ResourceCoverage = resourceCoverage,
         };
     }
 

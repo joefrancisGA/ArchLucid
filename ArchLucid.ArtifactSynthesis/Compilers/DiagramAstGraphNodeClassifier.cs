@@ -34,6 +34,9 @@ internal static class DiagramAstGraphNodeClassifier
 
     public static string ResolveCategory(GraphNode node)
     {
+        if (node.Properties.GetValueOrDefault(InventoryDiagramOrphanedStatePropertyKeys.UnrecognizedInventoryType) == "true")
+            return string.Empty;
+
         string categoryFromArmType = TryReadStoredArmType(node, out string armType)
             ? AzureInventoryTopologyCategory.Resolve(armType)
             : string.Empty;
@@ -41,6 +44,7 @@ internal static class DiagramAstGraphNodeClassifier
         if (!string.IsNullOrWhiteSpace(node.Category))
         {
             // Older snapshots stamped Microsoft.Network/* as compute before IE-ND-01; trust stored ARM type for network provider resources.
+
             if (TryReadStoredArmType(node, out string storedArmType)
                 && AzureInventoryTopologyCategory.IsMicrosoftNetworkProviderType(storedArmType)
                 && !string.Equals(node.Category, GraphTopologyCategories.Network, StringComparison.OrdinalIgnoreCase))
@@ -103,7 +107,7 @@ internal static class DiagramAstGraphNodeClassifier
 
     public static string? ReadRegion(GraphNode node)
     {
-        if (node.Properties != null
+        if (node.Properties is not null
             && node.Properties.TryGetValue("arm.location", out string? location)
             && !string.IsNullOrWhiteSpace(location))
         {
@@ -139,7 +143,7 @@ internal static class DiagramAstGraphNodeClassifier
             return true;
         }
 
-        return node.Properties != null
+        return node.Properties is not null
             && node.Properties.TryGetValue(
                 AzureInventoryAdfExternalSourceNodeFactory.ExternalSourcePropertyKey,
                 out string? externalFlag)
@@ -153,7 +157,7 @@ internal static class DiagramAstGraphNodeClassifier
     {
         ArgumentNullException.ThrowIfNull(node);
 
-        if (node.Properties != null
+        if (node.Properties is not null
             && node.Properties.TryGetValue("cloudResourceId", out string? propertyValue)
             && Guid.TryParse(propertyValue, out Guid propertyId))
         {

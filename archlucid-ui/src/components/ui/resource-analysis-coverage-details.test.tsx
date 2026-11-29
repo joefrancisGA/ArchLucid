@@ -1,0 +1,75 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import { AnalysisCoverageNotice } from "@/components/ui/analysis-coverage-notice";
+import { ResourceAnalysisCoverageDetails } from "@/components/ui/resource-analysis-coverage-details";
+import { canAssertScopedAbsence, type ResourceAnalysisCoverageDetail } from "@/lib/analysis-coverage";
+
+const partial: ResourceAnalysisCoverageDetail = {
+  schema: 1,
+  state: "incomplete",
+  evidenceArtifactId: "44444444-4444-4444-8444-444444444444",
+  counts: { unsupported: 2, evaluated_without_findings: 1 },
+  omittedRows: 1,
+  rows: [
+    {
+      resourceId: "/observed/preview",
+      resourceName: "New service",
+      resourceType: "Microsoft.New/preview",
+      dimension: null,
+      state: "unsupported",
+      reason: "capability_unsupported",
+      findingCount: null,
+      engine: null,
+      engineRevision: null,
+    },
+    {
+      resourceId: "/observed/storage",
+      resourceName: "Storage account",
+      resourceType: "Microsoft.Storage/storageAccounts",
+      dimension: "data-protection",
+      state: "evaluated_without_findings",
+      reason: "verified_evaluation",
+      findingCount: 0,
+      engine: "baseline",
+      engineRevision: 1,
+    },
+  ],
+};
+
+describe("resource analysis coverage presentation", () => {
+  it("provides the same literal outcomes in the diagram and assessment views", () => {
+    render(
+      <>
+        <ResourceAnalysisCoverageDetails coverage={partial} />
+        <AnalysisCoverageNotice coverage={{ state: "incomplete", freshness: "historical", resourceCoverage: partial }} />
+      </>,
+    );
+
+    const diagramsAndReports = screen.getAllByTestId("resource-analysis-coverage");
+    expect(diagramsAndReports).toHaveLength(2);
+    const summary = diagramsAndReports[0].querySelector("summary")!;
+    summary.focus();
+    expect(summary).toHaveFocus();
+    fireEvent.click(summary);
+    expect(diagramsAndReports[0]).toHaveAttribute("open");
+    for (const panel of diagramsAndReports) {
+      expect(within(panel).getByText("Microsoft.New/preview")).toBeInTheDocument();
+      expect(within(panel).getByText("Capability unsupported")).toBeInTheDocument();
+      expect(within(panel).getByText("Verified evaluation · Findings: 0")).toBeInTheDocument();
+      expect(within(panel).getByText("1 additional resource and dimension rows are included only in the totals.")).toBeInTheDocument();
+    }
+  });
+
+  it("does not assert absence when the aggregate contradicts a resource coverage gap", () => {
+    expect(canAssertScopedAbsence({
+      state: "complete", freshness: "current", canAssertAbsence: true, resourceCoverage: partial,
+    })).toBe(false);
+  });
+
+  it("reports historical records with no resource detail as unverified", () => {
+    render(<ResourceAnalysisCoverageDetails coverage={null} />);
+    expect(screen.getByText("Per-resource execution detail was not verified for this record.")).toBeInTheDocument();
+    expect(screen.queryByTestId("resource-analysis-coverage")).not.toBeInTheDocument();
+  });
+});

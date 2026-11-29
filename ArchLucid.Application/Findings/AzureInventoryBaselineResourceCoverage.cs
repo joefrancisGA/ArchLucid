@@ -36,7 +36,9 @@ internal sealed class AzureInventoryBaselineResourceCoverage(AnalyticalCapabilit
     {
         string identity = Text(row, "resourceId");
         string type = Text(row, "resourceType");
-        _resources.Add(new(string.IsNullOrWhiteSpace(identity) ? Text(row, "name") : identity, type));
+        string name = Text(row, "name");
+        _resources.Add(new(identity, type,
+            string.IsNullOrWhiteSpace(name) ? null : name));
 
         if (string.IsNullOrWhiteSpace(identity) || string.IsNullOrWhiteSpace(type))
             return;

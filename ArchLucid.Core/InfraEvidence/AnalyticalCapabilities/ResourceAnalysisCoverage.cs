@@ -20,7 +20,7 @@ public static class ResourceAnalysisCoverage
     }
 
     public sealed record Binding(ProjectSnapshotScopeKey Scope, string EvidenceFingerprint);
-    public sealed record Resource(string Id, string Type);
+    public sealed record Resource(string Id, string Type, string? Name = null);
 
     // Scope and artifact pin apply both to inventory and to every execution receipt.
     public sealed record Inventory(Binding Binding, Capture Capture, IReadOnlyList<Resource> Resources);

@@ -98,19 +98,23 @@ public static class AuthorityAnalysisCoverage
             missing.Add("requirement_comparison");
         }
 
-        if (snapshot.ResourceAnalysisCoverageIncomplete)
+        var resourceCoverage = snapshot.ResourceCoverage is { Schema: 1 } detail ? detail : null;
+        bool resourceGap = snapshot.ResourceAnalysisCoverageIncomplete
+            || resourceCoverage is { State: not (AnalysisCoverageStates.Complete or AnalysisCoverageStates.NotApplicable) };
+
+        if (resourceGap)
         {
             reasons.Add("resource_analysis_coverage_incomplete");
             missing.Add("resource_analysis");
         }
 
         string state = engineState == AnalysisCoverageStates.Complete &&
-            (comparisonState == AnalysisCoverageStates.Failed || snapshot.ResourceAnalysisCoverageIncomplete)
+            (comparisonState == AnalysisCoverageStates.Failed || resourceGap)
             ? AnalysisCoverageStates.Incomplete : engineState;
         List<AnalysisStageCoverage> stages = [new(stage, engineState), new("requirement_comparison", comparisonState)];
 
-        if (snapshot.ResourceAnalysisCoverageIncomplete)
-            stages.Add(new("resource_analysis", AnalysisCoverageStates.Incomplete));
+        stages.Add(new("resource_analysis", resourceCoverage?.State
+            ?? (resourceGap ? AnalysisCoverageStates.Incomplete : AnalysisCoverageStates.Unknown)));
         return new AnalysisCoverageSummary
         {
             Scope = "authority_findings",
@@ -124,6 +128,7 @@ public static class AuthorityAnalysisCoverage
             ReasonCodes = reasons,
             MissingSources = missing,
             Stages = stages,
+            ResourceCoverage = resourceCoverage,
         };
     }
 }
