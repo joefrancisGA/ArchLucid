@@ -59,6 +59,7 @@ import type { InfraEvidenceSnapshotSummary } from "@/lib/infra-evidence/infra-ev
 import { RESOURCES_EXPLORER_PAGE_SHORTCUTS } from "@/lib/infra-evidence/infra-evidence-resources-explorer-page-shortcuts";
 import { buildInfrastructureAskHandoffHref } from "@/lib/infra-evidence/infrastructure-ask-drawer-url";
 import { RemediationFactoryRankedPathAskHandoff } from "@/components/remediation-factory/RemediationFactoryRankedPathAskHandoff";
+import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { RESOURCES_EXPLORER_RANKED_PATH_ASK_SCOPE_LINE } from "@/lib/infra-evidence/resources-explorer-ranked-path-ask-handoff-copy";
 import {
   buildResourceHubExplorerHref,
@@ -515,6 +516,10 @@ export function ResourcesExplorerClient() {
       <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)} data-testid="infra-resource-explorer-snapshot-scope-honesty">
         {RESOURCES_EXPLORER_SNAPSHOT_SCOPE_HONESTY_LINE}
       </p>
+
+      {isSecureNowProductLine(productLine) ? (
+        <SecureNowCuttingEdgeSubstrateAuto testId="infra-resource-explorer-cutting-edge-substrate" />
+      ) : null}
 
       {urlSecurityEvidencePathId.length > 0 && urlSnapshotId.length > 0 ? (
         <RemediationFactoryRankedPathAskHandoff

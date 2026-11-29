@@ -115,6 +115,7 @@ import type { InfraEvidenceSnapshotSummary } from "@/lib/infra-evidence/infra-ev
 import { buildInfraEvidenceAuditControlOptions, buildInfraEvidenceAuditControlScopePatch } from "@/lib/infra-evidence/infra-evidence-audit-control-options";
 import { buildInfrastructureAskHandoffHref } from "@/lib/infra-evidence/infrastructure-ask-drawer-url";
 import { RemediationFactoryRankedPathAskHandoff } from "@/components/remediation-factory/RemediationFactoryRankedPathAskHandoff";
+import { SecureNowAdminSecondCapturePathDeltaStrip } from "@/components/product-line/SecureNowAdminSecondCapturePathDeltaStrip";
 import { DIAGRAM_RECONCILE_WORKBENCH_RANKED_PATH_ASK_SCOPE_LINE } from "@/lib/infra-evidence/diagram-reconcile-workbench-ranked-path-ask-handoff-copy";
 import { RESOURCE_HUB_SECURITY_EVIDENCE_PATH_ID_PARAM } from "@/lib/infra-evidence/infra-evidence-hub-filter-url";
 import { resourceHubFilterHrefFromSearch } from "@/lib/infra-evidence/infra-evidence-hub-filter-url";
@@ -1591,6 +1592,10 @@ export function DiagramReconcileWorkbenchClient() {
       <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)} data-testid="infra-diagram-reconcile-snapshot-honesty">
         {DIAGRAM_RECONCILE_INVENTORY_SNAPSHOT_HONESTY_LINE}
       </p>
+
+      {isSecureNowProductLine(productLine) ? (
+        <SecureNowAdminSecondCapturePathDeltaStrip testIdPrefix="infra-diagram-reconcile" />
+      ) : null}
 
       {urlSecurityEvidencePathId.length > 0 && scopedSnapshotId.length > 0 ? (
         <RemediationFactoryRankedPathAskHandoff

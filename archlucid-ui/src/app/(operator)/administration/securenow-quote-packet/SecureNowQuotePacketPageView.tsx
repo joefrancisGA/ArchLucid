@@ -119,6 +119,10 @@ export function SecureNowQuotePacketPageView(): React.JSX.Element {
           {SECURENOW_QUOTE_PACKET_COMMERCE_LIMIT}
         </p>
 
+        <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)} data-testid="securenow-quote-packet-checkout-honesty">
+          {SECURENOW_QUOTE_PACKET_COMMERCE_LIMIT}
+        </p>
+
         <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)} data-testid="securenow-quote-packet-sources">
           <span className="font-medium text-al-text-primary">Sources:</span> Published list prices and SKU meters for
           quote preparation — quote-only; not countersigned order, tax identity, or in-product commerce authorization.

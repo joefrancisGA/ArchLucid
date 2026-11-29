@@ -1,6 +1,7 @@
-"use client";
+use client";
 
 import { SecureNowPartialCaptureRecoveryParagraph } from "@/components/product-line/SecureNowPartialCaptureRecoveryLinks";
+import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 import { useLatestPartialCaptureSnapshotId } from "@/hooks/use-latest-partial-capture-snapshot-id";
 import { useLatestSnapshotCaptureIsPartial } from "@/hooks/use-latest-snapshot-capture-partial";
 import { useSecureNowPartialCaptureReturnPath } from "@/hooks/use-securenow-partial-capture-return-path";
@@ -19,19 +20,31 @@ export function NeedsAttentionInboxAllClearPartialHonesty(
   const partialCaptureSnapshotId = useLatestPartialCaptureSnapshotId(partialCapture);
   const partialCaptureReturnPath = useSecureNowPartialCaptureReturnPath();
 
-  if (!props.allCountsZero || !partialCapture) {
+  if (!props.allCountsZero) {
     return null;
   }
 
+  if (partialCapture) {
+    return (
+      <div className={cn("mt-4", OPERATOR_TYPOGRAPHY.helper)}>
+        <SecureNowPartialCaptureRecoveryParagraph
+          testId="needs-attention-inbox-all-clear-partial-capture"
+          partialCaptureSnapshotId={partialCaptureSnapshotId}
+          returnPath={partialCaptureReturnPath}
+          middleLine={NEEDS_ATTENTION_INBOX_ALL_CLEAR_PARTIAL_CAPTURE_LINE}
+          cloudConnectionsTestId="needs-attention-inbox-all-clear-partial-capture-cloud"
+          extractUploadTestId="needs-attention-inbox-all-clear-partial-capture-extract"
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className={cn("mt-4", OPERATOR_TYPOGRAPHY.helper)}>
-      <SecureNowPartialCaptureRecoveryParagraph
-        testId="needs-attention-inbox-all-clear-partial-capture"
-        partialCaptureSnapshotId={partialCaptureSnapshotId}
-        returnPath={partialCaptureReturnPath}
-        middleLine={NEEDS_ATTENTION_INBOX_ALL_CLEAR_PARTIAL_CAPTURE_LINE}
-        cloudConnectionsTestId="needs-attention-inbox-all-clear-partial-capture-cloud"
-        extractUploadTestId="needs-attention-inbox-all-clear-partial-capture-extract"
+    <div className={cn("mt-4 space-y-3", OPERATOR_TYPOGRAPHY.helper)} data-testid="needs-attention-inbox-all-clear-ttv">
+      <SecureNowTimeToValueNextStepAuto
+        testId="needs-attention-inbox-all-clear-time-to-value-next-step"
+        cloudConnectionsTestId="needs-attention-inbox-all-clear-time-to-value-cloud-connections"
+        extractUploadTestId="needs-attention-inbox-all-clear-time-to-value-extract-upload"
       />
     </div>
   );

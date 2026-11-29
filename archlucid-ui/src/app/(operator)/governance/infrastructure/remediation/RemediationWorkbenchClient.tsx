@@ -94,6 +94,7 @@ import { REMEDIATION_WORKBENCH_WAVE_FILTER_EMPTY_NOT_LOAD_FAILURE_LINE } from "@
 import { REMEDIATION_WORKBENCH_COMBINED_FILTER_EMPTY_NOT_LOAD_FAILURE_LINE } from "@/lib/infra-evidence/remediation-workbench-combined-filter-empty-not-load-failure-copy";
 import { REMEDIATION_WORKBENCH_EXECUTE_PARTIAL_CAPTURE_LINE } from "@/lib/infra-evidence/remediation-workbench-partial-capture-honesty-copy";
 import { SecureNowRemediationWorkbenchPartialCaptureStrip } from "@/components/product-line/SecureNowRemediationWorkbenchPartialCaptureStrip";
+import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { useLatestSnapshotCaptureIsPartial } from "@/hooks/use-latest-snapshot-capture-partial";
 import { isSecureNowProductLine } from "@/lib/product-line/securenow-cloud-platform-policy";
 import { HELP_PAGE_LAYOUT } from "@/lib/help/help-page-layout";
@@ -963,6 +964,10 @@ export function RemediationWorkbenchClient() {
       <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)} data-testid="infra-remediation-workflow-honesty">
         {REMEDIATION_WORKBENCH_WORKFLOW_HONESTY_LINE}
       </p>
+
+      {isSecureNowProductLine(productLine) ? (
+        <SecureNowCuttingEdgeSubstrateAuto testId="infra-remediation-cutting-edge-substrate" />
+      ) : null}
 
       {urlSecurityEvidencePathId.length > 0 && (selectedSnapshotId.length > 0 || urlReconcileSnapshotId.length > 0) ? (
         <RemediationFactoryRankedPathAskHandoff

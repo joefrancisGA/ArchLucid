@@ -7,6 +7,7 @@ import { Loader2 } from "lucide-react";
 
 import { SponsorExportSendHonestyStrip } from "@/components/exports/SponsorExportSendHonestyStrip";
 import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
+import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { KeyboardShortcutBadge } from "@/components/KeyboardShortcutBadge";
 import { useProductLine } from "@/components/product-line/ProductLineProvider";
 import { CollapsibleSection } from "@/components/CollapsibleSection";
@@ -1705,6 +1706,10 @@ export function DriftWorkbenchClient() {
                 {GOVERNANCE_INFRASTRUCTURE_DRIFT_DRIFT_ANALYSIS_SECTION_BODY}
               </p>
             </div>
+
+            {isSecureNowProductLine(productLine) ? (
+              <SecureNowCuttingEdgeSubstrateAuto testId="infra-drift-cutting-edge-substrate" />
+            ) : null}
 
             {urlSecurityEvidencePathId.length > 0 && selectedSnapshotId.length > 0 ? (
               <RemediationFactoryRankedPathAskHandoff
