@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TB-1233 / M-213: Anti-WHERE-TenantId-equals-isolation / ARCH-alone / RLS honesty CI."""
+"""Tenant isolation claim checks for TB-1233 / M-213 and TB-1419 / M-255."""
 
 from __future__ import annotations
 
@@ -29,6 +29,47 @@ DOCS_TO_SCAN: tuple[Path, ...] = (
     Path("docs/library/PUBLIC_CLAIM_BOUNDARY_GUIDE.md"),
     PA_ONE_PAGER_REL,
 )
+
+CLASSIFICATION_DOCS_TO_SCAN: tuple[Path, ...] = (
+    *DOCS_TO_SCAN,
+    Path("docs/go-to-market/BUYER_SECURITY_PROCUREMENT_PACKET.md"),
+    Path("docs/go-to-market/TENANT_ISOLATION.md"),
+    Path("docs/go-to-market/TENANT_ISOLATION_STRUCTURAL_VS_CONVENTION_PA_ONE_PAGER.md"),
+    Path("docs/security/TENANT_ISOLATION_DEFENSE_IN_DEPTH.md"),
+)
+
+_RLS = r"(?:sql\s+)?(?:rls|row[- ]level\s+security|session_context)"
+_PREDICATE = (
+    r"(?:where\s+tenant[_ ]*id(?:\s*=\s*[@:$][\w.]+)?|"
+    r"tenant[_ ]*id\s+predicates?|scope[- ]threading)"
+)
+_CONVENTION = (
+    rf"(?:{_PREDICATE}|layer\s+d|demo(?:\s+(?:scope|tenant))?\s+pin(?:ning)?|"
+    r"(?:pinned|hard[- ]pinned) demo scope|blob(?:\s+(?:key|path))?\s+prefix(?:es)?|"
+    r"ambient(?:\s+job)?\s+(?:scope|discipline)|"
+    r"(?:workspace\s*(?:/|and)\s*project|workspaces?|projects?)(?:\s+(?:labels?|scoping|predicates?))?)"
+)
+_BOUNDARY = (
+    r"(?:(?:primary|the|a|an|structural|production|paying[- ]client|tenant|cross[- ]tenant|"
+    r"sql|security|isolation)\s+)*(?:boundar(?:y|ies)|isolation|structural\s+controls?|"
+    r"production\s+(?:tenancy|tenant\s+isolation))"
+)
+_CLASSIFICATION_EXAMPLE_COLUMN = re.compile(
+    r"(?:too[- ]strong(?:\s+(?:claim|wording))?|forbidden(?:\s+(?:claim|wording))?|"
+    r"do not (?:say|promise|claim)|unsafe(?:\s+(?:claim|wording))?|overclaim|remove|replace this claim)",
+    re.IGNORECASE,
+)
+_TABLE_SEPARATOR = re.compile(r"\|(?:\s*:?-+:?\s*\|)+")
+_CLASSIFICATION_NEGATION = re.compile(
+    r"\b(?:(?:do not|don['’]t|must not|never)\s+(?:cite|claim|present|promise|say|sell|treat|call|use)\b"
+    r"|do not:|not a claim that\b|remove(?:\s+buyer-facing)?\s+[“\"])",
+    re.IGNORECASE,
+)
+_CLASSIFICATION_CLAUSE_BREAK = re.compile(r"[.!?;]|\bbut\b")
+_REVIEW_EXAMPLE = re.compile(r'Treat\s+(?:"[^"]+"|“[^”]+”)\s+as a review finding', re.IGNORECASE)
+_RLS_QUESTION = re.compile(rf"(?:is|was)\s+{_RLS}\b[^?]*\?", re.IGNORECASE)
+_MARKDOWN_EMPHASIS = str.maketrans("", "", "`*")
+
 
 REQUIRED_CONTRACT_MARKERS: tuple[str, ...] = (
     "**TB-1232**",
@@ -121,6 +162,87 @@ CLAIM_PATTERNS: tuple[ClaimPattern, ...] = (
         "Scope-provider threading alone is not paying-client isolation proof (TB-1232).",
     ),
 )
+
+
+CLASSIFICATION_CLAIMS: tuple[ClaimPattern, ...] = (
+    ClaimPattern(
+        re.compile(
+            rf"\b{_RLS}\b\s+(?:(?:currently\s+)?(?:protects?|isolates?|enforces?|guarantees?)"
+            r"\s+(?:production|tenant\w*|cross[- ]tenant)|"
+            r"(?:is\s+)?(?:deployed|enabled|required|active)\s+(?:in|for|on)\s+"
+            r"(?:production|hosted|tenant(?:\s+isolation)?)|"
+            r"is\s+(?:a\s+|the\s+)?(?:(?:required\s+|deployed\s+)?"
+            r"(?:production\s+control|defense[- ]in[- ]depth(?:\s+control)?)|(?:required|deployed)\s+control|fix))|"
+            rf"\b(?:production|hosted\s+(?:saas|v1))\s+(?:uses?|relies\s+on)\s+{_RLS}\b|"
+            rf"\b(?:tenant|production)\s+isolation\s+is\s+(?:enforced|provided)\s+by\s+{_RLS}\b",
+            re.IGNORECASE,
+        ),
+        "ADR 0037 does not count SQL RLS or SESSION_CONTEXT as a deployed production control.",
+    ),
+    ClaimPattern(
+        re.compile(
+            rf'\b{_CONVENTION}\b["”’]?\s*(?:\([^)]*\)\s*)?'
+            r"(?:=|(?:is|are|means?|equals?|provides?|establish(?:es)?|forms?|guarantees?|proves?)\b)"
+            rf"\s*(?:by\s+itself\s+|alone\s+)?{_BOUNDARY}\b",
+            re.IGNORECASE,
+        ),
+        "Do not promote predicates, scope threading, prefixes, workspace/project, or demo pinning to the paying-tenant boundary.",
+    ),
+    ClaimPattern(
+        re.compile(
+            rf"\b{_CONVENTION}\b\s+(?:(?:is|are)\s+(?:structural\b"
+            r"(?!\s+(?:isolation|controls?|boundar(?:y|ies)))|structurally\s+isolated\b)"
+            r"|structurally\s+isolates?\s+tenant\w*\b)",
+            re.IGNORECASE,
+        ),
+        "Use the TB-1418 classification. Conventions and demo pins are not structural isolation.",
+    ),
+)
+
+
+def scan_classification_claims(root: Path, rel: Path) -> list[str]:
+    """Apply the narrower M-255 context rules without weakening TB-1233."""
+    path = root / rel
+    if not path.is_file():
+        return [f"{rel.as_posix()}: missing TB-1419 / M-255 claim scan target."]
+
+    lines = path.read_text(encoding="utf-8").splitlines()
+    violations: list[str] = []
+    example_columns: set[int] = set()
+    for number, raw in enumerate(lines, 1):
+        line = raw.strip().translate(_MARKDOWN_EMPHASIS)
+        is_row = line.startswith("|") and line.endswith("|")
+        if _TABLE_SEPARATOR.fullmatch(line):
+            continue
+        if is_row:
+            cells = [cell.strip() for cell in re.split(r"(?<!\\)\|", line[1:-1])]
+            if number < len(lines) and _TABLE_SEPARATOR.fullmatch(lines[number].strip()):
+                example_columns = {
+                    i for i, cell in enumerate(cells) if _CLASSIFICATION_EXAMPLE_COLUMN.fullmatch(cell)
+                }
+        else:
+            cells = [line]
+            example_columns.clear()
+
+        for i, cell in enumerate(cells):
+            if i in example_columns:
+                continue
+            question = _RLS_QUESTION.match(cell)
+            if question:
+                cell = cell[question.end():]
+            for clause in _CLASSIFICATION_CLAUSE_BREAK.split(cell):
+                if _REVIEW_EXAMPLE.fullmatch(clause.strip()):
+                    continue
+                negation = _CLASSIFICATION_NEGATION.search(clause)
+                for claim in CLASSIFICATION_CLAIMS:
+                    for match in claim.pattern.finditer(clause):
+                        if negation is not None and negation.end() <= match.start():
+                            continue
+                        violations.append(
+                            f"{rel.as_posix()}:{number}: TB-1419 / M-255: "
+                            f"{claim.message} Matched `{match.group()}`."
+                        )
+    return violations
 
 
 def _missing_markers(text: str, markers: tuple[str, ...]) -> list[str]:
@@ -274,6 +396,9 @@ def tenant_did_erosion_beyond_predicates_honesty_violations(root: Path) -> list[
 
     for rel in DOCS_TO_SCAN:
         violations.extend(scan_doc_claims(root, rel))
+
+    for rel in CLASSIFICATION_DOCS_TO_SCAN:
+        violations.extend(scan_classification_claims(root, rel))
 
     return violations
 
