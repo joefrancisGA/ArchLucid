@@ -1,9 +1,11 @@
+using System.Data;
 using System.Diagnostics.CodeAnalysis;
 
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Core.Persistence;
 using ArchLucid.Core.Persistence.ApplicationPorts.Findings;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Connections;
 
 using Dapper;
@@ -23,7 +25,8 @@ public sealed class DapperFindingSemanticSupportBandOverlayRepository(ISqlConnec
         Guid findingsSnapshotId,
         ScopeContext scope,
         FindingSemanticSupportBandOverlayRecord overlay,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IArchLucidUnitOfWork? unitOfWork = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(overlay);
@@ -71,25 +74,19 @@ public sealed class DapperFindingSemanticSupportBandOverlayRepository(ISqlConnec
                                    @UpdatedUtc);
                            """;
 
-        await using SqlConnection connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
-
-        int rows = await connection.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new
-                {
-                    FindingsSnapshotId = findingsSnapshotId,
-                    FindingId = overlay.FindingId.Trim(),
-                    scope.TenantId,
-                    scope.WorkspaceId,
-                    scope.ProjectId,
-                    SemanticSupportBand = overlay.Band.ToString(),
-                    overlay.ScorerVersion,
-                    overlay.EvidenceExcerptHashSha256,
-                    ScoredAtUtc = overlay.ScoredAtUtc == default ? utcNow : overlay.ScoredAtUtc,
-                    UpdatedUtc = utcNow,
-                },
-                cancellationToken: cancellationToken));
+        int rows = await ExecuteWriteAsync(sql, new
+        {
+            FindingsSnapshotId = findingsSnapshotId,
+            FindingId = overlay.FindingId.Trim(),
+            scope.TenantId,
+            scope.WorkspaceId,
+            scope.ProjectId,
+            SemanticSupportBand = overlay.Band.ToString(),
+            overlay.ScorerVersion,
+            overlay.EvidenceExcerptHashSha256,
+            ScoredAtUtc = overlay.ScoredAtUtc == default ? utcNow : overlay.ScoredAtUtc,
+            UpdatedUtc = utcNow,
+        }, unitOfWork, cancellationToken);
 
         if (rows == 0)
         {
@@ -163,7 +160,8 @@ public sealed class DapperFindingSemanticSupportBandOverlayRepository(ISqlConnec
     public async Task FreezeSnapshotAsync(
         Guid findingsSnapshotId,
         ScopeContext scope,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IArchLucidUnitOfWork? unitOfWork = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
 
@@ -179,21 +177,28 @@ public sealed class DapperFindingSemanticSupportBandOverlayRepository(ISqlConnec
 
         DateTime utcNow = TimeProvider.System.GetUtcNow().UtcDateTime;
 
-        await using SqlConnection connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        await ExecuteWriteAsync(sql, new
+        {
+            FindingsSnapshotId = findingsSnapshotId,
+            scope.TenantId,
+            scope.WorkspaceId,
+            scope.ProjectId,
+            FrozenAtUtc = utcNow,
+            UpdatedUtc = utcNow,
+        }, unitOfWork, cancellationToken);
+    }
 
-        await connection.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new
-                {
-                    FindingsSnapshotId = findingsSnapshotId,
-                    scope.TenantId,
-                    scope.WorkspaceId,
-                    scope.ProjectId,
-                    FrozenAtUtc = utcNow,
-                    UpdatedUtc = utcNow,
-                },
-                cancellationToken: cancellationToken));
+    private async Task<int> ExecuteWriteAsync(string sql, object parameters, IArchLucidUnitOfWork? unitOfWork,
+        CancellationToken cancellationToken)
+    {
+        if (unitOfWork?.SupportsExternalTransaction == true)
+            return await ExecuteAsync(unitOfWork.Connection, unitOfWork.Transaction);
+
+        await using SqlConnection connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        return await ExecuteAsync(connection, null);
+
+        Task<int> ExecuteAsync(IDbConnection db, IDbTransaction? transaction) =>
+            db.ExecuteAsync(new CommandDefinition(sql, parameters, transaction, cancellationToken: cancellationToken));
     }
 
     private sealed class Row

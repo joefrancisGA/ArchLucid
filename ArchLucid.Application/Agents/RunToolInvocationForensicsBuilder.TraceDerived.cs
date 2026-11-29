@@ -36,7 +36,7 @@ public static partial class RunToolInvocationForensicsBuilder
                     TaskId = trace.TaskId,
                     AgentType = InferAgentTypeLabel(FormatToolName(trace.AgentType)),
                     ToolName = FormatToolName(trace.AgentType),
-                    ArgsPreview = TruncatePreview(trace.UserPrompt),
+                    ArgsPreview = AgentToolInvocationRecordProjector.TruncatePreview(trace.UserPrompt),
                     Outcome = trace.ParseSucceeded ? "Succeeded" : "Failed",
                     DurationMs = durationMs,
                     BlobUploadFailed = trace.BlobUploadFailed == true,

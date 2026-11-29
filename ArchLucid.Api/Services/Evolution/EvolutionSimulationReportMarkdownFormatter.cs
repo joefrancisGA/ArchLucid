@@ -220,6 +220,6 @@ public static class EvolutionSimulationReportMarkdownFormatter
     {
         return string.IsNullOrEmpty(text)
             ? "—"
-            : text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace("\n", " ", StringComparison.Ordinal);
+            : text.ReplaceLineEndings(" ");
     }
 }

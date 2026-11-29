@@ -228,23 +228,23 @@ public sealed class SqlSecurityEvidencePathRoutingRepository(ISqlConnectionFacto
         transaction.Commit();
     }
 
-    private static SecurityEvidencePathRoutingRecord MapRow(RoutingRow row) =>
+    internal static SecurityEvidencePathRoutingRecord MapRow(RoutingRow row) =>
         new()
         {
             RoutingRowId = row.RoutingRowId,
             TenantId = row.TenantId,
             PathId = row.PathId,
             FindingId = row.FindingId,
-            Role = (SecurityEvidencePathRoutingRole)row.RoutingRole,
+            Role = SecurityEvidenceSqlEnum.RequireOrdinal<SecurityEvidencePathRoutingRole>(row.RoutingRole, nameof(row.RoutingRole)),
             PrincipalId = row.PrincipalId,
             DisplayName = row.DisplayName,
-            ProvenanceKind = (ProvenanceKind)row.ProvenanceKind,
+            ProvenanceKind = SecurityEvidenceSqlEnum.RequireOrdinal<ProvenanceKind>(row.ProvenanceKind, nameof(row.ProvenanceKind)),
             SourceReference = row.SourceReference,
             CreatedUtc = row.CreatedUtc,
             UpdatedUtc = row.UpdatedUtc,
         };
 
-    private sealed class RoutingRow
+    internal sealed class RoutingRow
     {
         public Guid RoutingRowId
         {
@@ -270,7 +270,7 @@ public sealed class SqlSecurityEvidencePathRoutingRepository(ISqlConnectionFacto
             init;
         }
 
-        public int RoutingRole
+        public int? RoutingRole
         {
             get;
             init;
@@ -288,7 +288,7 @@ public sealed class SqlSecurityEvidencePathRoutingRepository(ISqlConnectionFacto
             init;
         }
 
-        public int ProvenanceKind
+        public int? ProvenanceKind
         {
             get;
             init;

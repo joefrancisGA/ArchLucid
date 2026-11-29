@@ -27,6 +27,16 @@ public sealed class RuleSimulationRequestValidatorTests
         result.IsValid.Should().BeTrue();
     }
 
+    [Fact]
+    public void Missing_rule_kind_yields_validation_error()
+    {
+        RuleSimulationRequest request = new();
+
+        ValidationResult result = _validator.Validate(request);
+
+        result.Errors.Should().Contain(e => e.PropertyName == nameof(RuleSimulationRequest.RuleKind));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("Hybrid")]

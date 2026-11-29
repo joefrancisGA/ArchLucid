@@ -1,4 +1,6 @@
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.Analysis.HistoricalImpact;
+using ArchLucid.Core.Analysis.HistoricalImpact;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Resilience;
 using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
@@ -39,7 +41,8 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
     TimeProvider? timeProvider = null,
     SecureNowAnalysisDurableRecovery? durableRecovery = null,
     SecureNowDependencyInputs? dependencyInputs = null,
-    ILogger<AzureInventorySnapshotPostMaterializeCoordinator>? logger = null) : IAzureInventorySnapshotPostMaterializeCoordinator
+    ILogger<AzureInventorySnapshotPostMaterializeCoordinator>? logger = null,
+    HistoricalImpactCapture? historicalImpact = null) : IAzureInventorySnapshotPostMaterializeCoordinator
 {
     public async Task OnSnapshotMaterializedAsync(
         ScopeContext scope,
@@ -98,6 +101,9 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
             await ExecuteAsync(scope, job.SnapshotId, job.SubscriptionId, job.FullRecompute, budget, token,
                 snapshot, version);
         }, cancellationToken);
+
+        if (historicalImpact is not null)
+            await historicalImpact.CapturePublishedAsync(HistoricalImpactProjection.Product.SecureNow, job.SnapshotId, cancellationToken);
     }
 
     private async Task ExecuteAsync(
@@ -195,6 +201,7 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
         logger?.LogInformation("SecureNow dependency decision. SnapshotId={SnapshotId} Plan={Plan} Reason={Reason}",
             target.SnapshotId, plan, reason ?? "verified_source");
 
+        SecureNowDependencyReceipt? predecessor = null;
         if (plan == "carry_forward")
         {
             await budget.ExecuteAsync("securenow.carry_forward", token =>
@@ -205,8 +212,12 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
             await budget.ExecuteAsync("securenow.routing",
                 token => pathRoutingSyncService.SyncSnapshotAsync(scope, target.SnapshotId, token), ct);
 
-            if (await inputs.CarryForwardRejectionAsync(scope, target, prior!.Value, version.Paths, maxAgeHours, ct) is not null)
+            var verified = await inputs.VerifyCarryForwardAsync(scope, target, prior!.Value, version.Paths, maxAgeHours, ct);
+
+            if (verified.Rejection is not null)
                 throw new AnalysisDependencyRejectionException("securenow.carry_forward", "source_changed_during_execution");
+
+            predecessor = verified.Receipt;
         }
         else
         {
@@ -226,10 +237,23 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
 
         recovery.Receipt = receipt with
         {
+            SettingsSha256 = version.PathsSettingsSha256,
+            AlgorithmSetVersion = plan == "full_recompute" && !recovery.ReusedPathStage
+                ? PathAlgorithmSetVersion() : predecessor?.AlgorithmSetVersion,
+            PriorSnapshotId = predecessor?.SnapshotId,
+            PriorPathReceiptSha256 = predecessor is { } inherited ? AnalysisDependencyFingerprint.Digest(inherited) : null,
             ResourceAnalysisCoverageIncomplete = recovery.ResourceAnalysisCoverageIncomplete ?? true,
             ResourceAnalysisCoverageModuleBuildId = FourRealityDriftResourceCoverage.ModuleBuildId,
             ResourceAnalysisCoverageDigest = recovery.ResourceAnalysisCoverageDigest,
         };
+    }
+
+    private string PathAlgorithmSetVersion()
+    {
+        Type[] engines = [privilegePathEngine.GetType(), intendedReachabilityEngine.GetType(),
+            toxicCombinationEngine.GetType(), capabilityToFlowEngine.GetType(), sharedControlBlastRadiusEngine.GetType()];
+        return AnalysisDependencyFingerprint.Digest(engines
+            .Select(type => new { type.FullName, type.Module.ModuleVersionId }).ToArray());
     }
 
     private static string SnapshotBinding(AzureInventorySnapshotRecord snapshot) => AnalysisDependencyFingerprint.Digest(new

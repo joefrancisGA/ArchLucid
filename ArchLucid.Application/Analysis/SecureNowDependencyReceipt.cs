@@ -1,6 +1,6 @@
 namespace ArchLucid.Application.Analysis;
 
-/// <summary>Witness for an exact complete search domain, including an empty path set and optional coverage gaps.</summary>
+/// <summary>Witness for search domain, coverage gaps, and historical impact pins.</summary>
 internal sealed record SecureNowDependencyReceipt(int Schema, Guid SnapshotId, string Evidence, string Configuration, string Paths,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     bool? ResourceAnalysisCoverageIncomplete = null,
@@ -10,4 +10,8 @@ internal sealed record SecureNowDependencyReceipt(int Schema, Guid SnapshotId, s
     string? ResourceAnalysisCoverageDigest = null)
 {
     internal const int CurrentSchema = 3;
+    public string? SettingsSha256 { get; init; }
+    public string? AlgorithmSetVersion { get; init; }
+    public Guid? PriorSnapshotId { get; init; }
+    public string? PriorPathReceiptSha256 { get; init; }
 }

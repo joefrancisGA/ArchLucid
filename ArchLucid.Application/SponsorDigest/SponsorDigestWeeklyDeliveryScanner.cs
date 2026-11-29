@@ -51,6 +51,7 @@ public sealed class SponsorDigestWeeklyDeliveryScanner(
     public async Task PublishDueAsync(DateTimeOffset utcNow, CancellationToken cancellationToken)
     {
         IReadOnlyList<Guid> tenantIds = await _digestPreferencesRepository.ListEmailEnabledTenantIdsAsync(cancellationToken).ConfigureAwait(false);
+
         foreach (Guid tenantId in tenantIds)
         {
             if (cancellationToken.IsCancellationRequested)
@@ -70,6 +71,7 @@ public sealed class SponsorDigestWeeklyDeliveryScanner(
     private async Task TryPublishForTenantAsync(Guid tenantId, DateTimeOffset utcNow, CancellationToken cancellationToken)
     {
         SponsorDigestPreferencesResponse? prefs = await _digestPreferencesRepository.GetByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
+
         if (prefs is null || !prefs.EmailEnabled)
             return;
         TimeZoneInfo tz;
@@ -89,11 +91,14 @@ public sealed class SponsorDigestWeeklyDeliveryScanner(
         }
 
         DateTime local = TimeZoneInfo.ConvertTimeFromUtc(utcNow.UtcDateTime, tz);
-        if (local.DayOfWeek != (DayOfWeek)prefs.DayOfWeek)
+
+        if ((int)local.DayOfWeek != prefs.DayOfWeek)
             return;
+
         if (local.Hour != prefs.HourOfDay)
             return;
         TenantWorkspaceLink? workspace = await _tenantRepository.GetFirstWorkspaceAsync(tenantId, cancellationToken).ConfigureAwait(false);
+
         if (workspace is null)
             return;
         ScopeContext scope = new() { TenantId = tenantId, WorkspaceId = workspace.WorkspaceId, ProjectId = workspace.DefaultProjectId };
@@ -109,11 +114,14 @@ public sealed class SponsorDigestWeeklyDeliveryScanner(
         string token = _unsubscribeTokenFactory.CreateToken(tenantId);
         string unsubscribeUrl = $"{apiBase}/v1.0/notifications/sponsor-digest/unsubscribe?token={Uri.EscapeDataString(token)}";
         List<string> recipients = [];
+
         if (prefs.RecipientEmails is { Count: > 0 } configured)
             recipients.AddRange(configured.Where(static e => !string.IsNullOrWhiteSpace(e)).Select(static e => e.Trim()));
+
         if (recipients.Count == 0)
         {
             string? fallback = await _tenantTrialEmailContactLookup.TryResolveAdminEmailAsync(tenantId, cancellationToken).ConfigureAwait(false);
+
             if (!string.IsNullOrWhiteSpace(fallback))
                 recipients.Add(fallback.Trim());
         }

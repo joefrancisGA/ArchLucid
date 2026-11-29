@@ -243,8 +243,8 @@ public sealed class SqlOperatorInferredConnectionRepository(ISqlConnectionFactor
             WorkspaceId = row.WorkspaceId,
             ProjectId = row.ProjectId,
             SnapshotId = row.SnapshotId,
-            Status = (OperatorInferredConnectionStatus)row.Status,
-            Source = (OperatorInferredConnectionSource)row.Source,
+            Status = SecurityEvidenceSqlEnum.RequireOrdinal<OperatorInferredConnectionStatus>(row.Status, nameof(row.Status)),
+            Source = SecurityEvidenceSqlEnum.RequireOrdinal<OperatorInferredConnectionSource>(row.Source, nameof(row.Source)),
             RuleName = row.RuleName,
             QuestionText = row.QuestionText,
             FromArmId = row.FromArmId,
@@ -295,13 +295,13 @@ public sealed class SqlOperatorInferredConnectionRepository(ISqlConnectionFactor
             init;
         }
 
-        public int Status
+        public int? Status
         {
             get;
             init;
         }
 
-        public int Source
+        public int? Source
         {
             get;
             init;

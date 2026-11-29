@@ -15,6 +15,23 @@ public sealed class CreatePolicyPackRequestValidatorTests
     private readonly CreatePolicyPackRequestValidator _validator = new();
 
     [Fact]
+    public void Explicit_null_description_returns_validation_error()
+    {
+        CreatePolicyPackRequest request = new()
+        {
+            Name = "Pack",
+            Description = null!,
+            PackType = PolicyPackType.TenantCustom,
+            InitialContentJson = "{}",
+        };
+
+        ValidationResult result = _validator.Validate(request);
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().ContainSingle(e => e.PropertyName == nameof(CreatePolicyPackRequest.Description));
+    }
+
+    [Fact]
     public void Validate_passes_when_name_padding_makes_raw_length_exceed_300_but_trimmed_name_is_valid()
     {
         string paddedName = new string(' ', 298) + "Pack";

@@ -206,6 +206,7 @@ public sealed class SqlAuditAssessmentRepository(ISqlConnectionFactory connectio
             scope.TenantId, scope.WorkspaceId, scope.ProjectId,
             mutation.AssessmentId, Status = (int)mutation.Status,
         }, cancellationToken: cancellationToken));
+
         if (affected != 1)
             throw new InvalidOperationException("Scoped audit assessment status mutation did not update exactly one record.");
     }
@@ -226,7 +227,7 @@ public sealed class SqlAuditAssessmentRepository(ISqlConnectionFactory connectio
             PeriodEndUtc = row.PeriodEndUtc is { } periodEndUtc
                 ? DateTime.SpecifyKind(periodEndUtc, DateTimeKind.Utc)
                 : null,
-            Status = (AuditAssessmentStatus)row.Status,
+            Status = SecurityEvidenceSqlEnum.RequireOrdinal<AuditAssessmentStatus>(row.Status, nameof(row.Status)),
             RequestedBy = row.RequestedBy,
             CreatedUtc = DateTime.SpecifyKind(row.CreatedUtc, DateTimeKind.Utc),
         };
@@ -287,7 +288,7 @@ public sealed class SqlAuditAssessmentRepository(ISqlConnectionFactory connectio
             init;
         }
 
-        public int Status
+        public int? Status
         {
             get;
             init;

@@ -21,10 +21,8 @@ public sealed class DecisionTraceJsonConverter : JsonConverter<DecisionTrace>
 
         int kindValue = kindElement.GetInt32();
 
-        if (!Enum.IsDefined(typeof(DecisionTraceKind), kindValue))
+        if (!global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(kindValue.ToString(global::System.Globalization.CultureInfo.InvariantCulture), ignoreCase: false, out DecisionTraceKind kind))
             throw new JsonException($"Unknown decision trace kind value '{kindValue}'.");
-
-        DecisionTraceKind kind = (DecisionTraceKind)kindValue;
 
         if (kind == DecisionTraceKind.RunEvent)
         {

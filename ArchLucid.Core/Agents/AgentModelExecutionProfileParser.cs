@@ -24,9 +24,9 @@ public static class AgentModelExecutionProfileParser
         }
 
         if (TryParseWholeNumberString(normalized, out int ordinal)
-            && Enum.IsDefined(typeof(AgentModelExecutionProfile), ordinal))
+            && global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(ordinal.ToString(global::System.Globalization.CultureInfo.InvariantCulture), ignoreCase: false, out AgentModelExecutionProfile ordinalValue))
         {
-            profile = (AgentModelExecutionProfile)ordinal;
+            profile = ordinalValue;
 
             return true;
         }

@@ -3,7 +3,7 @@ using ArchLucid.Contracts.Findings;
 namespace ArchLucid.Decisioning.Findings;
 
 /// <summary>
-///     Payload equality used by confluent merge: FindingType, Title, Severity, Rationale, Category (ordinal).
+///     Payload equality used by confluent merge, including ordered remediation recommendations.
 /// </summary>
 internal sealed class FindingPayloadOrdinalEqualityComparer : IEqualityComparer<Finding>
 {
@@ -21,13 +21,23 @@ internal sealed class FindingPayloadOrdinalEqualityComparer : IEqualityComparer<
                && string.Equals(x.Title, y.Title, StringComparison.Ordinal)
                && x.Severity == y.Severity
                && string.Equals(x.Rationale, y.Rationale, StringComparison.Ordinal)
-               && string.Equals(x.Category, y.Category, StringComparison.Ordinal);
+               && string.Equals(x.Category, y.Category, StringComparison.Ordinal)
+               && x.RecommendedActions.SequenceEqual(y.RecommendedActions, StringComparer.Ordinal);
     }
 
     public int GetHashCode(Finding obj)
     {
         ArgumentNullException.ThrowIfNull(obj);
 
-        return HashCode.Combine(obj.FindingType, obj.Title, obj.Severity, obj.Rationale, obj.Category);
+        HashCode hash = new();
+        hash.Add(obj.FindingType, StringComparer.Ordinal);
+        hash.Add(obj.Title, StringComparer.Ordinal);
+        hash.Add(obj.Severity);
+        hash.Add(obj.Rationale, StringComparer.Ordinal);
+        hash.Add(obj.Category, StringComparer.Ordinal);
+        foreach (string action in obj.RecommendedActions)
+            hash.Add(action, StringComparer.Ordinal);
+
+        return hash.ToHashCode();
     }
 }

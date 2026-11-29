@@ -164,9 +164,9 @@ public static class ArchitectureRunStatusTransitionTable
         }
 
         if (TryParseWholeNumberString(trimmed, out int ordinal)
-            && Enum.IsDefined(typeof(ArchitectureRunStatus), ordinal))
+            && global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(ordinal.ToString(global::System.Globalization.CultureInfo.InvariantCulture), ignoreCase: false, out ArchitectureRunStatus ordinalValue))
         {
-            status = (ArchitectureRunStatus)ordinal;
+            status = ordinalValue;
 
             return true;
         }

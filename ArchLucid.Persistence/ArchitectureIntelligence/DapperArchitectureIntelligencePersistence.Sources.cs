@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using ArchLucid.Contracts.ArchitectureIntelligence;
+using ArchLucid.Persistence.InfraEvidence;
 using Dapper;
 using Microsoft.Data.SqlClient;
 
@@ -189,7 +190,7 @@ public sealed partial class DapperArchitectureIntelligencePersistence
             ContentSha256 = row.ContentSha256,
             ContentType = row.ContentType,
             FileName = row.FileName,
-            OwnershipClass = (ArtifactOwnershipClass)row.OwnershipClass,
+            OwnershipClass = SecurityEvidenceSqlEnum.RequireOrdinal<ArtifactOwnershipClass>(row.OwnershipClass, nameof(row.OwnershipClass)),
             Version = row.Version.ToString(),
             BlobUri = row.BlobUri,
             CreatedUtc = row.CreatedUtc,
@@ -229,7 +230,7 @@ public sealed partial class DapperArchitectureIntelligencePersistence
             init;
         }
 
-        public byte OwnershipClass
+        public byte? OwnershipClass
         {
             get;
             init;

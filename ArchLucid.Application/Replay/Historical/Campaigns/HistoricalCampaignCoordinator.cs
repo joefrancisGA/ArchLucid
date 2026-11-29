@@ -1,0 +1,217 @@
+using System.Text.Json;
+
+using ArchLucid.Application.Analysis;
+using ArchLucid.Application.Analysis.HistoricalImpact;
+using ArchLucid.Application.Replay.Historical.Execution;
+using ArchLucid.Core.Analysis.HistoricalImpact;
+using ArchLucid.Core.Audit;
+using ArchLucid.Core.Persistence.ApplicationPorts.HistoricalRevalidation;
+using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
+using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
+
+using static ArchLucid.Core.Analysis.HistoricalImpact.HistoricalImpactProjection;
+using static ArchLucid.Core.Analysis.HistoricalRevalidation.HistoricalCampaign;
+
+namespace ArchLucid.Application.Replay.Historical.Campaigns;
+
+/// <summary>Opt-in operator capability. Never creates a current run, invokes providers, or mutates customer environments.</summary>
+public sealed class HistoricalCampaignCoordinator(
+    HistoricalImpactQuery impact, IHistoricalCampaignAuthority authority, IHistoricalCampaignStore store,
+    IAnalysisRecoveryRepository leases, IArchLucidUnitOfWorkFactory transactions, IAuditService audit,
+    IScopeContextProvider scopes, RecordedHistoricalReplay replay, TimeProvider time)
+{
+    public sealed record Batch(int Completed, int Outstanding, bool DeadlineExceeded);
+    private readonly HistoricalCampaignPlanBuilder planner = new(impact, authority);
+    private readonly HistoricalCampaignExecution execution = new(authority, replay, time);
+
+    public async Task<Plan> AdmitAsync(ProjectScopeKey scope, Request request, CancellationToken ct)
+    {
+        EnsureActive(scope);
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentOutOfRangeException.ThrowIfEqual(request.Id, Guid.Empty);
+        ArgumentOutOfRangeException.ThrowIfEqual(request.DefectId, Guid.Empty);
+
+        if (request.ItemLimit is < 1 or > MaxItems || request.SourceLimit is < 1 or > MaxSources)
+            throw new ArgumentOutOfRangeException(nameof(request));
+
+        var authorization = await authority.AuthorizeAsync(scope, request.DefectId, ct);
+        if (authorization is null || !IsIdentity(authorization.ActorId) || authorization.ActorId.Length > 128 ||
+            authorization.Defect.Id != request.DefectId || !IsIdentity(authorization.Defect.CorrectedVersion) ||
+            !IsDigest(authorization.Defect.CorrectedSha256) || !Enum.IsDefined(authorization.Defect.Severity))
+            throw new UnauthorizedAccessException("An authorized confirmed defect and corrected revision are required.");
+
+        if (await store.ReadAsync(scope, request.Id, ct) is { } prior)
+            return MatchesAdmission(prior, request, authorization);
+
+        DateTimeOffset now = time.GetUtcNow();
+        if (request.DeadlineUtc <= now || request.DeadlineUtc > now.AddDays(7))
+            throw new ArgumentOutOfRangeException(nameof(request), "A new campaign requires a future deadline within seven days.");
+
+        using var admissionTime = new CancellationTokenSource(request.DeadlineUtc - now, time);
+        using var bounded = CancellationTokenSource.CreateLinkedTokenSource(admissionTime.Token, ct);
+        var token = bounded.Token;
+        Plan plan = await planner.BuildAsync(scope, request, authorization, now, token);
+        if (!await StillAuthorizedAsync(scope, plan, token))
+            throw new UnauthorizedAccessException("Campaign authorization changed during planning.");
+
+        await using var transaction = await transactions.CreateAsync(token);
+        Admission result = await store.AdmitAsync(scope, plan, transaction, token);
+        if (result == Admission.Conflict)
+            throw new ConflictException("The campaign identifier is already bound to a different request.");
+
+        if (result == Admission.Created)
+            await AppendAuditAsync(scope, plan, AuditEventTypes.HistoricalCampaignAdmitted, new
+            {
+                plan.Request, plan.Defect, plan.SourceScanTruncated, plan.ItemSelectionTruncated, Count = plan.Items.Count
+            }, transaction, token);
+
+        await transaction.CommitAsync(token);
+        if (result == Admission.Created)
+            return plan;
+
+        var concurrent = await store.ReadAsync(scope, request.Id, token)
+            ?? throw new InvalidOperationException("Campaign write did not retain a plan.");
+        return MatchesAdmission(concurrent, request, authorization);
+    }
+
+    /// <summary>Process a bounded batch in stored priority order. A new invocation resumes incomplete items.</summary>
+    public async Task<Batch> RunBatchAsync(ProjectScopeKey scope, Guid campaignId, int take, CancellationToken ct)
+    {
+        EnsureActive(scope);
+        ArgumentOutOfRangeException.ThrowIfEqual(campaignId, Guid.Empty);
+        if (take is < 1 or > MaxItems)
+            throw new ArgumentOutOfRangeException(nameof(take));
+
+        var plan = await store.ReadAsync(scope, campaignId, ct)
+            ?? throw new KeyNotFoundException("Campaign was not found in the authorized project.");
+        if (!await StillAuthorizedAsync(scope, plan, ct))
+            throw new UnauthorizedAccessException("Campaign no longer authorized.");
+
+        var finished = (await store.ReadResultsAsync(scope, campaignId, ct)).Select(result => result.ItemId).ToHashSet();
+        int completed = 0;
+        foreach (var item in plan.Items.Where(item => !finished.Contains(item.Id)).Take(take))
+        {
+            ct.ThrowIfCancellationRequested();
+            if (!await StillAuthorizedAsync(scope, plan, ct))
+                break;
+            if (await RunItemAsync(scope, plan, item, ct))
+                completed++;
+        }
+
+        return new(completed, plan.Items.Count - finished.Count - completed, time.GetUtcNow() >= plan.Request.DeadlineUtc);
+    }
+
+    /// <summary>Returns only campaign metadata and authorized opaque references, never archived payloads.</summary>
+    public async Task<(Plan Plan, IReadOnlyList<Result> Results)> InspectAsync(ProjectScopeKey scope, Guid campaignId, CancellationToken ct)
+    {
+        EnsureActive(scope);
+        var plan = await store.ReadAsync(scope, campaignId, ct)
+            ?? throw new KeyNotFoundException("Campaign was not found in the authorized project.");
+        if (!await StillAuthorizedAsync(scope, plan, ct))
+            throw new UnauthorizedAccessException("Campaign no longer authorized.");
+        return (plan, await store.ReadResultsAsync(scope, campaignId, ct));
+    }
+
+    private async Task<bool> RunItemAsync(ProjectScopeKey scope, Plan plan, Item item, CancellationToken ct)
+    {
+        var key = new AnalysisRecoveryStageKey(scope, "historical-revalidation", plan.Request.Id, item.Id.ToString("N"));
+        var version = AnalysisDependencyFingerprint.Digest(new { plan.Request, plan.Defect, Item = item });
+        AnalysisRecoveryLease lease;
+        try
+        {
+            lease = await AnalysisRecoveryLease.AcquireAsync(leases, key, version, 3, time, ct);
+        }
+        catch (AnalysisRecoveryLeaseLostException)
+        {
+            return false;
+        }
+        catch (AnalysisStageExecutionException error) when (error.Outcome == AnalysisStageOutcome.RetryExhausted)
+        {
+            return await PublishAsync(scope, plan, new(item.Id, Disposition.RetryExhausted, "attempt_limit_reached",
+                time.GetUtcNow()), null, ct);
+        }
+
+        await using (lease)
+        {
+            if (lease.IsComplete)
+                return false;
+
+            TimeSpan left = plan.Request.DeadlineUtc - time.GetUtcNow();
+            if (left <= TimeSpan.Zero)
+                return await PublishAsync(scope, plan, new(item.Id, Disposition.DeadlineExceeded, "campaign_deadline_elapsed",
+                    time.GetUtcNow()), lease, lease.Token);
+
+            using var deadline = new CancellationTokenSource(left, time);
+            using var bounded = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, lease.Token);
+            try
+            {
+                var result = await execution.RunAsync(scope, plan, item, bounded.Token);
+                if (!await StillAuthorizedAsync(scope, plan, bounded.Token))
+                    result = new(item.Id, Disposition.AuthorizationChanged, "campaign_authorization_changed", time.GetUtcNow());
+
+                return await PublishAsync(scope, plan, result, lease, bounded.Token);
+            }
+            catch (OperationCanceledException) when (deadline.IsCancellationRequested && !lease.Token.IsCancellationRequested)
+            {
+                return await PublishAsync(scope, plan, new(item.Id, Disposition.DeadlineExceeded, "campaign_deadline_elapsed",
+                    time.GetUtcNow()), lease, lease.Token);
+            }
+            catch (Exception ex)
+            {
+                await lease.ReleaseAfterFailureAsync(ex, ct.IsCancellationRequested || lease.Token.IsCancellationRequested);
+                if (ex is AnalysisRecoveryLeaseLostException || lease.Token.IsCancellationRequested && !ct.IsCancellationRequested)
+                    return false;
+                throw;
+            }
+        }
+    }
+
+    private async Task<bool> PublishAsync(ProjectScopeKey scope, Plan plan, Result result,
+        AnalysisRecoveryLease? lease, CancellationToken ct)
+    {
+        await using var transaction = await transactions.CreateAsync(ct);
+        if (!await store.AppendAsync(scope, plan.Request.Id, result, transaction, ct))
+            return false;
+
+        await AppendAuditAsync(scope, plan, AuditEventTypes.HistoricalCampaignItemCompleted, result, transaction, ct);
+        if (result.Disposition != Disposition.VerifiedRevalidation)
+            await AppendAuditAsync(scope, plan, AuditEventTypes.HistoricalCampaignItemEscalated,
+                new { result.ItemId, result.Disposition, result.Reason }, transaction, ct);
+        if (lease is not null)
+            await lease.CompleteAsync(result.ItemId.ToString("D"), transaction, ct);
+        await transaction.CommitAsync(ct);
+        return true;
+    }
+
+    private Task AppendAuditAsync(ProjectScopeKey scope, Plan plan, string eventType, object data,
+        IArchLucidUnitOfWork transaction, CancellationToken ct) =>
+        audit.LogAsync(new AuditEvent
+        {
+            TenantId = scope.TenantId, WorkspaceId = scope.WorkspaceId, ProjectId = scope.ProjectId,
+            ActorUserId = plan.ActorId, ActorUserName = plan.ActorId, ExplicitActor = true, EventType = eventType,
+            OccurredUtc = time.GetUtcNow().UtcDateTime, CorrelationId = plan.Request.Id.ToString("D"),
+            DataJson = JsonSerializer.Serialize(data),
+        }, transaction, ct);
+
+    private async Task<bool> StillAuthorizedAsync(ProjectScopeKey scope, Plan plan, CancellationToken ct)
+    {
+        EnsureActive(scope);
+        var evidence = await authority.AuthorizeAsync(scope, plan.Defect.Id, ct);
+        return evidence is not null && evidence.ActorId == plan.ActorId && SameDefect(evidence.Defect, plan.Defect);
+    }
+
+    private void EnsureActive(ProjectScopeKey scope)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        if (scope != ProjectScopeKey.From(scopes.GetCurrentScope()))
+            throw new UnauthorizedAccessException("Historical revalidation requires the active project.");
+    }
+
+    private static Plan MatchesAdmission(Plan plan, Request request, IHistoricalCampaignAuthority.AdmissionEvidence evidence) =>
+        plan.Request == request && plan.ActorId == evidence.ActorId && SameDefect(plan.Defect, evidence.Defect)
+            ? plan : throw new ConflictException("The campaign identifier is already bound to a different request.");
+
+    private static bool SameDefect(Defect first, Defect second) =>
+        AnalysisDependencyFingerprint.Digest(first) == AnalysisDependencyFingerprint.Digest(second);
+}

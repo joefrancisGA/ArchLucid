@@ -3,7 +3,7 @@
 
 # SecureNow proof-of-ROI — Composer prompts
 
-**Created:** 2026-10-30 · **Updated:** 2026-11-01 · **Status:** SN-ROI-01–04 shipped. SN-ROI-05–08 not started. **Audience:** Composer 2.5 slow (`composer-2.5`)
+**Created:** 2026-10-30 · **Updated:** 2026-11-29 · **Status:** SN-ROI-01–08 shipped. **Audience:** Composer 2.5 slow (`composer-2.5`)
 
 Proof-of-ROI Readiness scored **49** for SecureNow on the 30 October 2026 desk pass. ArchLucid scored **88** because the architecture-review model has a worked example and a sponsor send rule. SN-ROI-01–04 added the blank timing log, the cost card, the fixture worksheet with a negative net value, and the warn-only checker. The executive packet still says **ROI not calculated**.
 
@@ -17,10 +17,10 @@ Paste one numbered file per session, from [`.cursor/prompts/`](../../.cursor/pro
 | **SN-ROI-02** | `securenow-roi-02-cost-input.md` | `docs/securenow/ROI_COST_INPUT.md` (**shipped**) |
 | **SN-ROI-03** | `securenow-roi-03-fixture-worksheet.md` | `docs/securenow/ROI_FIXTURE_WORKSHEET.md` (**shipped**) |
 | **SN-ROI-04** | `securenow-roi-04-checker.md` | `scripts/ci/check_securenow_roi_notes.py` and CI (**shipped**) |
-| **SN-ROI-05** | `securenow-roi-05-measurement-units.md` | Hour join and blank honesty columns |
-| **SN-ROI-06** | `securenow-roi-06-send-rule.md` | `docs/securenow/ROI_SEND_RULE.md` |
-| **SN-ROI-07** | `securenow-roi-07-operator-page.md` | Sponsor Home row and `/administration/securenow-investigation-effort` |
-| **SN-ROI-08** | `securenow-roi-08-checker.md` | Extend the warn-only ROI checker |
+| **SN-ROI-05** | `securenow-roi-05-measurement-units.md` | Hour join and blank honesty columns (**shipped**) |
+| **SN-ROI-06** | `securenow-roi-06-send-rule.md` | `docs/securenow/ROI_SEND_RULE.md` (**shipped**) |
+| **SN-ROI-07** | `securenow-roi-07-operator-page.md` | Sponsor Home row and `/administration/securenow-investigation-effort` (**shipped**) |
+| **SN-ROI-08** | `securenow-roi-08-checker.md` | Extend the warn-only ROI checker (**shipped**) |
 | **SN-ROI-HOLD** | `securenow-roi-hold.md` | Stop list for 01–04 |
 | **SN-ROI-HOLD** | `securenow-roi-05-hold.md` | Stop list for 05–08 |
 

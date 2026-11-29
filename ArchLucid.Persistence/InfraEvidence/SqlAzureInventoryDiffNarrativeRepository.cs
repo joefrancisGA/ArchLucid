@@ -94,10 +94,10 @@ public sealed class SqlAzureInventoryDiffNarrativeRepository(ISqlConnectionFacto
             NarrativeId = row.NarrativeId,
             DiffId = row.DiffId,
             TenantId = row.TenantId,
-            NarrativeKind = (AzureInventoryDiffNarrativeKind)row.NarrativeKind,
+            NarrativeKind = SecurityEvidenceSqlEnum.RequireOrdinal<AzureInventoryDiffNarrativeKind>(row.NarrativeKind, nameof(row.NarrativeKind)),
             NarrativeText = row.NarrativeText,
             CitedChangeIds = citedChangeIds,
-            ProvenanceKind = (ProvenanceKind)row.ProvenanceKind,
+            ProvenanceKind = SecurityEvidenceSqlEnum.RequireOrdinal<ProvenanceKind>(row.ProvenanceKind, nameof(row.ProvenanceKind)),
             SimulatorLabel = row.SimulatorLabel,
             CreatedUtc = row.CreatedUtc,
         };
@@ -123,7 +123,7 @@ public sealed class SqlAzureInventoryDiffNarrativeRepository(ISqlConnectionFacto
             init;
         }
 
-        public int NarrativeKind
+        public int? NarrativeKind
         {
             get;
             init;
@@ -141,7 +141,7 @@ public sealed class SqlAzureInventoryDiffNarrativeRepository(ISqlConnectionFacto
             init;
         } = string.Empty;
 
-        public int ProvenanceKind
+        public int? ProvenanceKind
         {
             get;
             init;

@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
+using ArchLucid.Application.Replay.Historical.Campaigns;
 using ArchLucid.Application.Replay.Historical.Retention;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
@@ -21,7 +22,7 @@ public interface IRecordedReplayAuthority
 }
 
 /// <summary>Opt-in historical replay. Never runs legacy rebuild or exposes artifact bytes in a report.</summary>
-public sealed class RecordedHistoricalReplay
+public sealed partial class RecordedHistoricalReplay
 {
     private readonly IRecordedReplayAuthority authority;
     private readonly IScopeContextProvider scopes;
@@ -70,7 +71,8 @@ public sealed class RecordedHistoricalReplay
 
     internal async Task<RecordedReplayResult> ReplayVerifiedAsync(HistoricalReplayTrust trust, HistoricalReplayDescriptor raw,
         HistoricalRetentionGrant grant, IScopedHistoricalArtifactReader artifacts,
-        Func<HistoricalArtifactIdentity, CancellationToken, ValueTask<bool>> stillAuthorized, CancellationToken ct)
+        Func<HistoricalArtifactIdentity, CancellationToken, ValueTask<bool>> stillAuthorized, CancellationToken ct,
+        SelectiveStagePlan? selective = null, RecordedReplayImage? correction = null, KeyValuePair<string, byte[]>? correctedInput = null)
     {
         ct.ThrowIfCancellationRequested();
         var mode = grant.Mode;
@@ -127,24 +129,27 @@ public sealed class RecordedHistoricalReplay
         HistoricalArtifactIdentity[] identities = descriptor.Artifacts.Where(pin => required.Contains(pin.ArtifactId))
             .Select(pin => new HistoricalArtifactIdentity(grant.Run, pin.ArtifactId, pin.Role, pin.Schema, pin.StageId, pin.AttemptId)).ToArray();
 
-        async Task<bool> RecheckAsync()
+        async Task<bool> RecheckAsync(CancellationToken token)
         {
-            if (!await AuthorizedAsync(grant, digest, ct))
+            if (!await AuthorizedAsync(grant, digest, token))
                 return false;
             foreach (var identity in identities)
-                if (!await stillAuthorized(identity, ct))
+                if (!await stillAuthorized(identity, token))
                     return false;
-            return await AuthorizedAsync(grant, digest, ct);
+            return await AuthorizedAsync(grant, digest, token);
         }
 
-        if (!await RecheckAsync())
+        if (!await RecheckAsync(ct))
             return Result(RecordedReplayOutcome.Rejected, "replay_access_changed_before_execution");
 
         var input = new RecordedReplayWorkerInput(grant.Run, mode, descriptor.RecordedUtc, descriptor.Source.CommitmentSha256,
             capture.Bytes.Where(row => row.Key is "evidence" or "policy" or "configuration" or "typed" or "raw" or "tool")
                 .ToDictionary(StringComparer.Ordinal));
+        if (selective is not null && correction is not null)
+            return await RunSelectiveAsync(descriptor, selective, correction, correctedInput, input, capture.Bytes, RecheckAsync, ct);
+
         var actual = await worker.RunAsync(image.ImageId, input, ct);
-        if (!await RecheckAsync())
+        if (!await RecheckAsync(ct))
             return Result(RecordedReplayOutcome.Rejected, "replay_access_changed_during_execution");
         List<RecordedReplayComparison> comparisons = [];
         if (actual is null || actual.Stages is null || actual.Stages.Count != descriptor.Stages.Count
@@ -166,7 +171,7 @@ public sealed class RecordedHistoricalReplay
             return Result(RecordedReplayOutcome.Unavailable, "semantic_output_invalid", assessment);
         }
 
-        if (!await RecheckAsync())
+        if (!await RecheckAsync(ct))
             return Result(RecordedReplayOutcome.Rejected, "replay_access_changed_before_audit");
 
         var outcome = comparisons.All(row => row.Matches) ? RecordedReplayOutcome.ReproducedWithinScope : RecordedReplayOutcome.DriftDetected;
@@ -185,7 +190,7 @@ public sealed class RecordedHistoricalReplay
         await DurableAuditLogRetry.LogOrThrowAsync(token => audit.LogAsync(evt, token), logger,
             "historical recorded replay completion", ct, maxAttempts: 1,
             auditEventTypeForMetrics: AuditEventTypes.HistoricalRecordedReplayCompleted);
-        if (!await RecheckAsync())
+        if (!await RecheckAsync(ct))
             return Result(RecordedReplayOutcome.Rejected, "replay_access_changed_before_report");
 
         return new(outcome, mode, "recorded_input_projection_only", assessment, auditId, FreezeRows(comparisons));

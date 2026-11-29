@@ -1,12 +1,14 @@
 using System.Diagnostics;
 
 using ArchLucid.Application.Agents.IaC;
+using ArchLucid.Application.Analysis.HistoricalImpact;
 using ArchLucid.Application.Coordination;
 using ArchLucid.Application.Findings;
 using ArchLucid.Application.Provenance;
 using ArchLucid.Application.Runs.Orchestration;
 using ArchLucid.Application.Runs.Orchestration.Events;
 using ArchLucid.Application.Runs.Sample;
+using ArchLucid.Core.Analysis.HistoricalImpact;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Diagnostics;
 using ArchLucid.Core.Manifest;
@@ -282,6 +284,9 @@ public sealed class PostCommitProjectionOutboxProcessor(
 
                 await scope.ServiceProvider.GetRequiredService<IProvenanceGraphAccessService>()
                     .TryMaterializeSnapshotAsync(binding, detail, ct).ConfigureAwait(false);
+                if (scope.ServiceProvider.GetService<HistoricalImpactCapture>() is { } impact)
+                    await impact.CapturePublishedAsync(HistoricalImpactProjection.Product.Authority, run.RunId, ct)
+                        .ConfigureAwait(false);
                 break;
 
             case PostCommitProjectionWorkTypes.ReviewCompletedEvent:
