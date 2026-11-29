@@ -4,6 +4,7 @@ using ArchLucid.Application.Governance;
 
 using FluentAssertions;
 
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using Polly;
@@ -102,5 +103,50 @@ public sealed class GovernanceSlaEscalationWebhookRetryPipelineTests
 
         capturing.SendInvocationCount.Should().Be(1);
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExecuteAsync_disposes_discarded_response_once_and_leaves_terminal_response_to_caller(bool logWarnings)
+    {
+        TrackingResponse retryResponse = new(HttpStatusCode.ServiceUnavailable);
+        using TrackingResponse terminalResponse = new(HttpStatusCode.OK);
+        ILogger logger = logWarnings ? new WarningLogger() : NullLogger.Instance;
+        ResiliencePipeline<HttpResponseMessage> pipeline =
+            GovernanceSlaEscalationWebhookRetryPipeline.Create(logger, "test-approval", static _ => TimeSpan.Zero);
+        int attempts = 0;
+
+        HttpResponseMessage result = await pipeline.ExecuteAsync(
+            _ => new ValueTask<HttpResponseMessage>(++attempts == 1 ? retryResponse : terminalResponse),
+            CancellationToken.None);
+
+        Assert.Equal(2, attempts);
+        Assert.Same(terminalResponse, result);
+        Assert.Equal(1, retryResponse.DisposeCount);
+        Assert.Equal(0, terminalResponse.DisposeCount);
+    }
+
+    private sealed class TrackingResponse(HttpStatusCode status) : HttpResponseMessage(status)
+    {
+        public int DisposeCount { get; private set; }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+                DisposeCount++;
+
+            base.Dispose(disposing);
+        }
+    }
+
+    private sealed class WarningLogger : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => logLevel == LogLevel.Warning;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter) { }
     }
 }
