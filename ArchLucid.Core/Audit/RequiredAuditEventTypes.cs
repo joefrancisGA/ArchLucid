@@ -67,6 +67,8 @@ public static class RequiredAuditEventTypes
         AuditEventTypes.DraftIntakeForceOverwriteApplied,
         AuditEventTypes.ArchitectureWorkLeaseAcquired,
         AuditEventTypes.ArchitectureWorkLeaseStolen,
+        AuditEventTypes.HistoricalIndependentAssuranceCompleted,
+        AuditEventTypes.HistoricalRecordedReplayCompleted,
         AuditEventTypes.HistoricalReplayArtifactErased,
         AuditEventTypes.HistoricalReplayArtifactVerifiedForUse,
     ];
@@ -109,6 +111,8 @@ public static class RequiredAuditEventTypes
         nameof(AuditEventTypes.DraftIntakeForceOverwriteApplied),
         nameof(AuditEventTypes.ArchitectureWorkLeaseAcquired),
         nameof(AuditEventTypes.ArchitectureWorkLeaseStolen),
+        nameof(AuditEventTypes.HistoricalIndependentAssuranceCompleted),
+        nameof(AuditEventTypes.HistoricalRecordedReplayCompleted),
         nameof(AuditEventTypes.HistoricalReplayArtifactErased),
         nameof(AuditEventTypes.HistoricalReplayArtifactVerifiedForUse),
     ];
