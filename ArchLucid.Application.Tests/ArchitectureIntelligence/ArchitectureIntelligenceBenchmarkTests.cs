@@ -1,6 +1,7 @@
 using ArchLucid.Application.ArchitectureIntelligence;
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using FluentAssertions;
+using Moq;
 using Xunit;
 
 namespace ArchLucid.Application.Tests.ArchitectureIntelligence;
@@ -200,5 +201,49 @@ public sealed class ArchitectureIntelligenceBenchmarkTests
 
         scores.Should().HaveCount(4);
         scores.Select(score => score.Category).Should().Contain(BenchmarkScoreCategory.Review);
+    }
+
+    [Fact]
+    public void MutationChangesFindings_preserves_provisional_state_and_detaches_provenance()
+    {
+        ArchitectureIntelligenceBenchmark benchmark = new(new ExtractionFidelityBenchmark());
+        ArchitectureKnowledgeModel model = new()
+        {
+            IsProvisionalSynthesis = true,
+            Elements =
+            [
+                new()
+                {
+                    ElementId = "source-element",
+                    Name = "Work queue",
+                    Kind = ArchitectureElementKind.Component,
+                    Provenance = new() { Notes = "original evidence", PassageLocator = new() },
+                },
+            ],
+        };
+        ArchitectureKnowledgeModel? after = null;
+        Mock<ISpecialistReviewService> reviewer = new();
+        reviewer.Setup(service => service.Review(
+                It.Is<ArchitectureKnowledgeModel>(candidate => candidate == model), null))
+            .Returns(new SpecialistReviewResult());
+        reviewer.Setup(service => service.Review(
+                It.Is<ArchitectureKnowledgeModel>(candidate => candidate != model), null))
+            .Callback<ArchitectureKnowledgeModel, IReadOnlyList<QualityDimension>?>((candidate, _) => after = candidate)
+            .Returns(new SpecialistReviewResult());
+        BenchmarkMutation mutation = benchmark.GetMutationTests()
+            .Single(candidate => candidate.MutationId == "mutate-rto-30m");
+
+        bool changed = benchmark.MutationChangesFindings(model, mutation, reviewer.Object);
+
+        Assert.False(changed);
+        Assert.NotNull(after);
+        Assert.True(after.IsProvisionalSynthesis);
+        ClaimProvenance original = model.Elements[0].Provenance;
+        ClaimProvenance cloned = after.Elements[0].Provenance;
+        Assert.NotSame(original, cloned);
+        Assert.NotSame(original.PassageLocator, cloned.PassageLocator);
+        Assert.Equal(original.Notes, cloned.Notes);
+        Assert.Single(model.Elements);
+        Assert.Contains(after.Elements, element => element.Kind == ArchitectureElementKind.RecoveryObjective);
     }
 }

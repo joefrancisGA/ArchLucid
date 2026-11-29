@@ -329,4 +329,45 @@ public sealed class ChangeImpactAnalyzerTests
         impact.RequiresFullReReview.Should().BeFalse();
         impact.ImpactedItems.Should().NotContain(item => item.ElementId == "tb-existing");
     }
+
+    [Fact]
+    public void Analyze_does_not_connect_elements_through_a_missing_node()
+    {
+        ArchitectureKnowledgeModel model = new()
+        {
+            Elements =
+            [
+                new()
+                {
+                    ElementId = "seed",
+                    Name = "Billing scheduler",
+                    Kind = ArchitectureElementKind.Component,
+                    RelatedElementIds = ["missing", "linked"],
+                },
+                new()
+                {
+                    ElementId = "unrelated",
+                    Name = "Report archive",
+                    Kind = ArchitectureElementKind.Component,
+                    RelatedElementIds = ["missing"],
+                },
+                new()
+                {
+                    ElementId = "linked",
+                    Name = "Job queue",
+                    Kind = ArchitectureElementKind.Component,
+                },
+            ],
+        };
+        ArchitectureRecommendation recommendation = new()
+        {
+            RecommendationId = "recommendation",
+            AffectedRequirementOrQualityAttribute = "Reliability",
+            ProposedChange = "Update the Billing scheduler.",
+        };
+
+        ChangeImpactResult result = _analyzer.Analyze(model, recommendation);
+
+        result.ImpactedItems.Select(item => item.ElementId).Should().BeEquivalentTo("seed", "linked");
+    }
 }
