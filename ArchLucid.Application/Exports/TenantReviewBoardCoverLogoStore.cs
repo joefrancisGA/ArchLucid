@@ -45,8 +45,7 @@ public sealed class TenantReviewBoardCoverLogoStore : ITenantReviewBoardCoverLog
         ArgumentNullException.ThrowIfNull(logoBytes);
         ArchitectureReviewBoardCoverLogoValidator.ValidateLogo(logoBytes);
 
-        string extension = IsPng(logoBytes) ? ".png" : ".jpg";
-        string logicalPath = TenantReviewBoardCoverLogoBlobPaths.CoverLogoRelativePath + extension;
+        string logicalPath = TenantReviewBoardCoverLogoBlobPaths.CoverLogoRelativePath;
 
         if (_regionalClients is not null && _credential is not null)
         {
@@ -66,27 +65,34 @@ public sealed class TenantReviewBoardCoverLogoStore : ITenantReviewBoardCoverLog
     /// <inheritdoc />
     public async Task<byte[]?> TryGetBytesAsync(CancellationToken cancellationToken)
     {
+        string currentPath = TenantReviewBoardCoverLogoBlobPaths.CoverLogoRelativePath;
+        byte[]? current = await TryReadLogicalPathAsync(currentPath, cancellationToken).ConfigureAwait(false);
+
+        // A current object, even if corrupt, is authoritative. Do not resurrect superseded branding.
+        if (current is not null)
+            return ValidateStoredLogo(current);
+
         foreach (string suffix in new[] { ".png", ".jpg", ".jpeg" })
         {
-            string logicalPath = TenantReviewBoardCoverLogoBlobPaths.CoverLogoRelativePath + suffix;
-            byte[]? bytes = await TryReadLogicalPathAsync(logicalPath, cancellationToken).ConfigureAwait(false);
-
-            if (bytes is { Length: > 0 })
-            {
-                try
-                {
-                    ArchitectureReviewBoardCoverLogoValidator.ValidateLogo(bytes);
-                }
-                catch (ArgumentException)
-                {
-                    return null;
-                }
-
-                return bytes;
-            }
+            byte[]? legacy = await TryReadLogicalPathAsync(currentPath + suffix, cancellationToken).ConfigureAwait(false);
+            if (legacy is { Length: > 0 })
+                return ValidateStoredLogo(legacy);
         }
 
         return null;
+    }
+
+    private static byte[]? ValidateStoredLogo(byte[] bytes)
+    {
+        try
+        {
+            ArchitectureReviewBoardCoverLogoValidator.ValidateLogo(bytes);
+            return bytes;
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
     }
 
     private async Task UploadAzureAsync(string logicalPath, byte[] logoBytes, CancellationToken cancellationToken)
