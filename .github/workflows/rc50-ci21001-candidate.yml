@@ -41,7 +41,7 @@ jobs:
           ARCHLUCID_SQL_TEST: "Server=127.0.0.1,1433;User Id=sa;Password=LocalTesting123!;TrustServerCertificate=True;Initial Catalog=master"
         run: |
           dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release \
-            --filter 'FullyQualifiedName~FinalizeConflictSqlIntegrationTests|FullyQualifiedName~ArchitectureEvidenceTests|FullyQualifiedName~ArchitectureTraceTests|FullyQualifiedName~HealthEndpointSecurityIntegrationTests|FullyQualifiedName~ArchitectureCommitConflictTests' \
+            --filter 'FullyQualifiedName~FinalizeConflictSqlIntegrationTests|FullyQualifiedName~ArchitectureEvidenceTests|FullyQualifiedName~ArchitectureTraceTests|FullyQualifiedName~HealthEndpointSecurityIntegrationTests|FullyQualifiedName~ArchitectureCommitConflictTests|FullyQualifiedName~ProblemJsonContentTypeMiddlewareTests' \
             --results-directory "$RUNNER_TEMP/rc50-candidate" --logger 'trx;LogFileName=sql-lifecycle.trx'
       - uses: actions/upload-artifact@v7
         if: always()
@@ -70,6 +70,7 @@ jobs:
             --filter 'FullyQualifiedName~ArchitectureInventorySnapshotFreshnessTests|FullyQualifiedName~CloudResourceEvidenceHubServiceTests|FullyQualifiedName~SecurityEvidencePathExplanationServiceTests|FullyQualifiedName~EvidenceValidationPipelineTests|FullyQualifiedName~FindingVerificationReportExportApplicationServiceTests|FullyQualifiedName~DeclarationInventoryContradictionAnalyzerTests|FullyQualifiedName~AuthorityPipelineFindingsStageLegacyRunIdTests|FullyQualifiedName~SecureNowRecoverySessionTests|FullyQualifiedName~SecureNowGraphRecoveryTests|FullyQualifiedName~Fnd083ShadowProtocolRehearsalTests|FullyQualifiedName~AuthorityAnalysisBudgetTests|FullyQualifiedName~AnalysisDependencyFingerprintTests|FullyQualifiedName~AuthorityPipelineDecisioningStageTests|FullyQualifiedName~ArchitectureRequestIntakeTrailProviderTests|FullyQualifiedName~AuthorityPipelineStagesExecutorTests' \
             --results-directory "$RUNNER_TEMP/rc50-candidate" --logger 'trx;LogFileName=shared-seams.trx'
       - name: Verify architecture ownership, tenant parity and unchanged namespace gates
+        if: ${{ !cancelled() }}
         run: |
           dotnet test ArchLucid.Architecture.Tests/ArchLucid.Architecture.Tests.csproj -c Release \
             --filter 'FullyQualifiedName~SecureNowProductBoundaryTests|FullyQualifiedName~ProductCapabilityNamespaceRatchetTests|FullyQualifiedName~TenantScopedTablesJsonParityTests|FullyQualifiedName~ProductCapabilityMapCoverageTests|FullyQualifiedName~ProductCapabilityWorkerMapCoverageTests' \
