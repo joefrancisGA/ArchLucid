@@ -70,6 +70,22 @@ describe("resolveInfraEvidenceAskSnapshotFreshness", () => {
     expect(freshness?.statusLabel).toBe("Stale snapshot");
   });
 
+  it("needs attention for a snapshot whose capture time is in the future", () => {
+    const nowMs = Date.parse("2026-09-10T00:00:00Z");
+    const freshness = resolveInfraEvidenceAskSnapshotFreshness("snapshot-id", "2026-09-11T00:00:00Z", nowMs);
+
+    expect(freshness?.statusKind).toBe("needs-attention");
+    expect(freshness?.statusLabel).toBe("Future-dated snapshot");
+  });
+
+  it("still marks a snapshot captured at the current time as current", () => {
+    const now = "2026-09-10T00:00:00Z";
+    const freshness = resolveInfraEvidenceAskSnapshotFreshness("snapshot-id", now, Date.parse(now));
+
+    expect(freshness?.statusKind).toBe("ready");
+    expect(freshness?.statusLabel).toBe("Current snapshot");
+  });
+
   it("reports unknown freshness when a capture time cannot be read", () => {
     const freshness = resolveInfraEvidenceAskSnapshotFreshness("snapshot-id", "invalid-timestamp");
 
