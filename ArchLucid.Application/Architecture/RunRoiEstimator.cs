@@ -7,9 +7,10 @@ using Microsoft.Extensions.Options;
 namespace ArchLucid.Application.Architecture;
 
 /// <inheritdoc cref = "IRunRoiEstimator"/>
-public sealed class RunRoiEstimator(IOptions<RunRoiEstimatorOptions>? optionsMonitor) : IRunRoiEstimator
+public sealed class RunRoiEstimator(IOptions<RunRoiEstimatorOptions>? optionsMonitor, TimeProvider timeProvider) : IRunRoiEstimator
 {
     private readonly RunRoiEstimatorOptions _opts = optionsMonitor?.Value ?? throw new ArgumentNullException(nameof(optionsMonitor));
+    private readonly TimeProvider _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
 
     /// <inheritdoc/>
     public RunRoiScorecardDto Estimate(ArchitectureRunDetail detail)
@@ -37,7 +38,7 @@ public sealed class RunRoiEstimator(IOptions<RunRoiEstimatorOptions>? optionsMon
             ManifestModeledElementApproxCount = manifestElements,
             DecisionTraceCount = traceCount,
             EstimatedManualHoursSaved = hours,
-            EstimatedUtc = TimeProvider.System.UtcNowDateTime(),
+            EstimatedUtc = _timeProvider.GetUtcNow().UtcDateTime,
             ComputationNotes = "Directional analyst-hour estimate from committed run aggregates; not financial advice. " +
                                "Multipliers configured under Architecture:RunRoiEstimator."
         };
