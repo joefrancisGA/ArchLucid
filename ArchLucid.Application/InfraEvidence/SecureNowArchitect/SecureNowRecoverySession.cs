@@ -5,6 +5,7 @@ using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Audit;
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.Common.Analysis;
 using ArchLucid.Core.Analysis;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 using ArchLucid.Persistence.Serialization;
@@ -25,7 +26,7 @@ internal sealed class SecureNowRecoverySession(
     private readonly Dictionary<string, (string Version, string Reference)> _completedCheckpoints = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _outputWitnesses = new(StringComparer.Ordinal);
     private AnalysisDependencyExecution? _planner = useGraph || observeGraph
-        ? new(AnalysisDependencyGraphs.SecurePrelude, Scope(job), job.SnapshotId) : null;
+        ? new(SecureNowDependencyGraphs.SecurePrelude, Scope(job), job.SnapshotId) : null;
     private string? _snapshot;
     private string? _diff;
     private string? _graphPlan;
@@ -57,7 +58,7 @@ internal sealed class SecureNowRecoverySession(
         if (snapshotBId != job.SnapshotId || snapshotAId != PriorSnapshotId || diffId == Guid.Empty)
         {
             if (useGraph)
-                throw new AnalysisDependencyRejectionException(AnalysisDependencyGraphs.Audit, "stale_dependencies");
+                throw new AnalysisDependencyRejectionException(SecureNowDependencyGraphs.Audit, "stale_dependencies");
 
             return;
         }
@@ -77,19 +78,19 @@ internal sealed class SecureNowRecoverySession(
 
         if (_planner is not null)
         {
-            string? priorWitness = _planner.OutputWitness(AnalysisDependencyGraphs.Prior);
+            string? priorWitness = _planner.OutputWitness(SecureNowDependencyGraphs.Prior);
 
             if (useGraph && !string.IsNullOrWhiteSpace(job.SubscriptionId) && priorWitness is null)
-                throw new AnalysisDependencyRejectionException(AnalysisDependencyGraphs.Plan, "incomplete_engine_coverage");
+                throw new AnalysisDependencyRejectionException(SecureNowDependencyGraphs.Plan, "incomplete_engine_coverage");
 
             _graphPlan = AnalysisDependencyFingerprint.Digest(new
             {
                 Plan = planInput,
                 Prior = priorWitness,
                 Diff = _diff,
-                Audit = _planner.OutputWitness(AnalysisDependencyGraphs.Audit),
+                Audit = _planner.OutputWitness(SecureNowDependencyGraphs.Audit),
             });
-            _planner = new(decision == "carry_forward" ? AnalysisDependencyGraphs.SecureCarry : AnalysisDependencyGraphs.SecureFull,
+            _planner = new(decision == "carry_forward" ? SecureNowDependencyGraphs.SecureCarry : SecureNowDependencyGraphs.SecureFull,
                 Scope(job), job.SnapshotId);
         }
 
@@ -273,8 +274,8 @@ internal sealed class SecureNowRecoverySession(
             return;
         }
 
-        AnalysisDependencyBinding binding = BindStage(AnalysisDependencyGraphs.Job)!;
-        AnalysisDependencyDecision decision = _planner.Observe(AnalysisDependencyGraphs.Job, binding,
+        AnalysisDependencyBinding binding = BindStage(SecureNowDependencyGraphs.Job)!;
+        AnalysisDependencyDecision decision = _planner.Observe(SecureNowDependencyGraphs.Job, binding,
             "checkpoint_not_successful", legacyReuse: false, useGraph, logger);
 
         if (useGraph)
@@ -282,7 +283,7 @@ internal sealed class SecureNowRecoverySession(
             foreach (var (stage, witness) in _outputWitnesses)
             {
                 if (witness != await ReadOutputWitnessAsync(stage, lease.Token))
-                    throw new AnalysisDependencyRejectionException(AnalysisDependencyGraphs.Job, "upstream_changed_during_execution");
+                    throw new AnalysisDependencyRejectionException(SecureNowDependencyGraphs.Job, "upstream_changed_during_execution");
             }
 
             await CompleteWithLineageAsync(lease, key, binding, decision, reference, recheckUpstream: true);
@@ -298,20 +299,20 @@ internal sealed class SecureNowRecoverySession(
             job.InputVersion,
             job.SnapshotId,
             Capture = _snapshot,
-            Configuration = stage == AnalysisDependencyGraphs.Prior ? null : _configuration?.ForStage(stage),
-            Prior = stage == AnalysisDependencyGraphs.Prior ? null : _priorEvidence,
-            Plan = stage is AnalysisDependencyGraphs.Prior or AnalysisDependencyGraphs.Audit ? null : _graphPlan,
-            Diff = stage == AnalysisDependencyGraphs.Prior ? null : _diff,
+            Configuration = stage == SecureNowDependencyGraphs.Prior ? null : _configuration?.ForStage(stage),
+            Prior = stage == SecureNowDependencyGraphs.Prior ? null : _priorEvidence,
+            Plan = stage is SecureNowDependencyGraphs.Prior or SecureNowDependencyGraphs.Audit ? null : _graphPlan,
+            Diff = stage == SecureNowDependencyGraphs.Prior ? null : _diff,
         });
 
     private async Task<string> ReadOutputWitnessAsync(string stage, CancellationToken ct)
     {
         // These stages persist their entire result in the checkpoint or bind an independently verified diff.
 
-        if (stage is AnalysisDependencyGraphs.Prior or AnalysisDependencyGraphs.Plan)
+        if (stage is SecureNowDependencyGraphs.Prior or SecureNowDependencyGraphs.Plan)
             return AnalysisDependencyFingerprint.Digest(stage);
 
-        if (stage == AnalysisDependencyGraphs.Audit && _diff is not null)
+        if (stage == SecureNowDependencyGraphs.Audit && _diff is not null)
             return _diff;
 
         string? witness = _outputWitness is null ? null : await _outputWitness(stage, ct);

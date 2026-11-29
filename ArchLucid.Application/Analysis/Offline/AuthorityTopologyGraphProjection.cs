@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
+using ArchLucid.Application.Common.Analysis;
 using ArchLucid.Contracts.Persistence.Graph;
 
 namespace ArchLucid.Application.Analysis;

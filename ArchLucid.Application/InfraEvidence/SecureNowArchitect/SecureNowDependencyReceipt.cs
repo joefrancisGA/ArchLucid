@@ -1,4 +1,4 @@
-namespace ArchLucid.Application.Analysis;
+namespace ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 
 /// <summary>Witness for an exact complete search domain, including an empty path set and optional coverage gaps.</summary>
 internal sealed record SecureNowDependencyReceipt(int Schema, Guid SnapshotId, string Evidence, string Configuration, string Paths,

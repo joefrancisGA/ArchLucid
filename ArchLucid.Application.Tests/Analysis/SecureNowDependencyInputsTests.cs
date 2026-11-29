@@ -1,6 +1,7 @@
 using System.Text.Json;
 
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Application.InfraEvidence.SecurityAssetAssertions;
 using ArchLucid.Core.InfraEvidence;
@@ -54,7 +55,7 @@ public sealed class SecureNowDependencyInputsTests
         paths.Setup(repo => repo.ListWithHopsBySnapshotAsync(
             ProjectSnapshotScopeKey.Create(ProjectScopeKey.From(scope), sourceId), CancellationToken.None)).ReturnsAsync([]);
         Mock<IAnalysisRecoveryRepository> checkpoints = new(MockBehavior.Strict);
-        SecureNowDependencyInputs inputs = new(new AnalysisDependencyConfiguration(new ConfigurationBuilder().Build()),
+        SecureNowDependencyInputs inputs = new(new SecureNowDependencyConfiguration(new ConfigurationBuilder().Build()),
             snapshots.Object, paths.Object, coverage.Object, Mock.Of<ISecurityAssetAssertionResolver>(),
             Mock.Of<ISecurityEvidencePathRankRepository>(), Mock.Of<IRemediationPatternRepository>(),
             checkpoints.Object, Mock.Of<IArchitectureDiagramReconciliationRepository>(), clock);

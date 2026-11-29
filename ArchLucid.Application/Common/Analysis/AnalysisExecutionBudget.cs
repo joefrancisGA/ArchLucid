@@ -5,7 +5,7 @@ using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Diagnostics;
 using ArchLucid.Core.Http;
 
-namespace ArchLucid.Application.Analysis;
+namespace ArchLucid.Application.Common.Analysis;
 
 /// <summary>Owns one logical analysis window. Stages and opt-in read retries consume that window.</summary>
 internal sealed class AnalysisExecutionBudget : IDisposable

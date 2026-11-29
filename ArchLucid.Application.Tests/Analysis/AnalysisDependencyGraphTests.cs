@@ -1,4 +1,6 @@
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
+using ArchLucid.Application.Common.Analysis;
 using ArchLucid.Application.Runs.Orchestration.Pipeline;
 using ArchLucid.Core.Scoping;
 
@@ -34,14 +36,14 @@ public sealed class AnalysisDependencyGraphTests
     [Fact]
     public void Failed_upstream_blocks_dependents_without_blocking_other_work()
     {
-        var graph = AnalysisDependencyGraphs.SecureFull;
+        var graph = SecureNowDependencyGraphs.SecureFull;
         var plan = graph.Plan(new Dictionary<string, AnalysisDependencyDecision>
         {
             ["securenow.privilege"] = new(AnalysisDependencyAction.Blocked, "incomplete_engine_coverage"),
         });
 
         Assert.Equal(AnalysisDependencyAction.Blocked, plan["securenow.toxic"].Action);
-        Assert.Equal(AnalysisDependencyAction.Blocked, plan[AnalysisDependencyGraphs.Job].Action);
+        Assert.Equal(AnalysisDependencyAction.Blocked, plan[SecureNowDependencyGraphs.Job].Action);
         Assert.Equal(AnalysisDependencyAction.Reuse, plan["securenow.reachability"].Action);
         Assert.Equal(AnalysisDependencyAction.Reuse, plan["securenow.capability_flow"].Action);
     }
@@ -49,7 +51,7 @@ public sealed class AnalysisDependencyGraphTests
     [Fact]
     public void Ranking_policy_change_does_not_invalidate_verified_paths_in_either_route()
     {
-        foreach (var graph in new[] { AnalysisDependencyGraphs.SecureFull, AnalysisDependencyGraphs.SecureCarry })
+        foreach (var graph in new[] { SecureNowDependencyGraphs.SecureFull, SecureNowDependencyGraphs.SecureCarry })
         {
             var plan = graph.Plan(new Dictionary<string, AnalysisDependencyDecision>
             {
@@ -57,18 +59,18 @@ public sealed class AnalysisDependencyGraphTests
             });
 
             Assert.Equal(AnalysisDependencyAction.Recompute, plan["securenow.cut_point"].Action);
-            Assert.Equal(AnalysisDependencyAction.Recompute, plan[AnalysisDependencyGraphs.Job].Action);
+            Assert.Equal(AnalysisDependencyAction.Recompute, plan[SecureNowDependencyGraphs.Job].Action);
             Assert.Equal(AnalysisDependencyAction.Reuse, plan["securenow.drift"].Action);
-            Assert.Equal(AnalysisDependencyAction.Reuse, plan[AnalysisDependencyGraphs.Plan].Action);
+            Assert.Equal(AnalysisDependencyAction.Reuse, plan[SecureNowDependencyGraphs.Plan].Action);
         }
 
-        Assert.DoesNotContain("securenow.privilege", AnalysisDependencyGraphs.SecureCarry.Order);
+        Assert.DoesNotContain("securenow.privilege", SecureNowDependencyGraphs.SecureCarry.Order);
     }
 
     [Fact]
     public void Unknown_seeds_trigger_wider_invalidation_and_bad_topologies_are_rejected()
     {
-        var graph = AnalysisDependencyGraphs.Authority;
+        var graph = AuthorityDependencyGraph.Definition;
         var plan = graph.Plan(new Dictionary<string, AnalysisDependencyDecision>
         {
             ["unclassified_input"] = new(AnalysisDependencyAction.Recompute, "stale_dependencies"),
@@ -83,7 +85,7 @@ public sealed class AnalysisDependencyGraphTests
     [Fact]
     public void Missing_prerequisite_is_only_observed_in_shadow_and_blocks_in_enforce()
     {
-        var execution = new AnalysisDependencyExecution(AnalysisDependencyGraphs.Authority, Scope(), Guid.NewGuid());
+        var execution = new AnalysisDependencyExecution(AuthorityDependencyGraph.Definition, Scope(), Guid.NewGuid());
         const string stage = AuthorityPipelineStageNames.Findings;
         var binding = execution.Bind(stage, "same-input");
 

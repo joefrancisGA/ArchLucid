@@ -30,6 +30,7 @@ using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
 
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.Common.Analysis;
 using ArchLucid.Application.Runs.Orchestration.Pipeline;
 
 using JetBrains.Annotations;

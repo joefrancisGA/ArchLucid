@@ -1,4 +1,4 @@
-namespace ArchLucid.Application.Analysis;
+namespace ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 
 /// <summary>Separates path evidence from downstream ranking and remediation policy.</summary>
 internal sealed record SecureNowDependencyVersions(string Paths, string Ranking, string CutPoints, string Drift)

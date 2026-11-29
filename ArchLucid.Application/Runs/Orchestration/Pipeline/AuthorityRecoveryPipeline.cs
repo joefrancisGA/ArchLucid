@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.Common.Analysis;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Integration;
@@ -30,7 +31,7 @@ public sealed class AuthorityRecoveryPipeline(
     IAuditRepository? dependencyAudit = null)
 {
     private const string Pipeline = "authority";
-    private const string Publish = AnalysisDependencyGraphs.AuthorityPublish;
+    private const string Publish = AuthorityDependencyGraph.Publish;
     private static readonly string[] ResumableStages =
     [
         AuthorityPipelineStageNames.ContextIngestion, AuthorityPipelineStageNames.Graph, AuthorityPipelineStageNames.Findings
@@ -70,7 +71,7 @@ public sealed class AuthorityRecoveryPipeline(
         bool useGraph = versioned && policy.EnableAnalyticalDependencyGraph;
         ProjectScopeKey scope = ProjectScopeKey.From(context.Scope);
         AnalysisDependencyExecution? planner = versioned && (useGraph || policy.ObserveAnalyticalDependencyGraph)
-            ? new(AnalysisDependencyGraphs.Authority, scope, context.Run.RunId) : null;
+            ? new(AuthorityDependencyGraph.Definition, scope, context.Run.RunId) : null;
 
         if (useGraph && dependencyAudit is null)
             throw new AnalysisDependencyRejectionException(Publish, "dependency_provider_unavailable");

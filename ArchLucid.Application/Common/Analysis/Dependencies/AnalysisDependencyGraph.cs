@@ -1,4 +1,4 @@
-namespace ArchLucid.Application.Analysis;
+namespace ArchLucid.Application.Common.Analysis;
 
 /// <summary>Validated, immutable stage topology shared by both recovery pipelines.</summary>
 internal sealed class AnalysisDependencyGraph

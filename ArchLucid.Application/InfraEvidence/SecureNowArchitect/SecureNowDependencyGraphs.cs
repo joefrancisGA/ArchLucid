@@ -1,25 +1,15 @@
-using ArchLucid.Application.Runs.Orchestration.Pipeline;
+using ArchLucid.Application.Common.Analysis;
 
-namespace ArchLucid.Application.Analysis;
+namespace ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 
-/// <summary>Canonical declarations for the active branches. Inapplicable branches are not missing dependencies.</summary>
-internal static class AnalysisDependencyGraphs
+/// <summary>SecureNow dependencies for the applicable analysis branch.</summary>
+internal static class SecureNowDependencyGraphs
 {
-    internal const string AuthorityPublish = "seal_and_publish";
     internal const string Prior = "securenow.prior_snapshot";
     internal const string Audit = "securenow.audit_readiness";
     internal const string Plan = "securenow.reuse_plan";
     internal const string Job = "securenow.job";
     internal const string Carry = "securenow.carry_forward";
-
-    internal static AnalysisDependencyGraph Authority { get; } = new("authority/v1",
-        new(AuthorityPipelineStageNames.ContextIngestion, ["request", "engine", "configuration"]),
-        new(AuthorityPipelineStageNames.Graph, ["evidence", "architecture", "knowledge", "configuration"],
-            AuthorityPipelineStageNames.ContextIngestion),
-        new(AuthorityPipelineStageNames.Findings, ["policy", "evidence", "engine", "configuration", "agent_results"],
-            AuthorityPipelineStageNames.ContextIngestion, AuthorityPipelineStageNames.Graph),
-        new(AuthorityPublish, ["publication_policy", "engine", "configuration"],
-            AuthorityPipelineStageNames.ContextIngestion, AuthorityPipelineStageNames.Graph, AuthorityPipelineStageNames.Findings));
 
     internal static AnalysisDependencyGraph SecurePrelude { get; } = new("securenow/prelude/v1",
         new(Prior, ["capture", "subscription"]),

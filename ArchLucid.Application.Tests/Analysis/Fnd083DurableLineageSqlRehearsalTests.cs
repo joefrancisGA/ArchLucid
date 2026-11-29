@@ -1,6 +1,8 @@
 using System.Text.Json;
 
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
+using ArchLucid.Application.Common.Analysis;
 using ArchLucid.Application.Runs.Orchestration.Pipeline;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
@@ -85,9 +87,9 @@ public sealed class Fnd083DurableLineageSqlRehearsalTests
             FakeTimeProvider clock = new();
             ProjectScopeKey project = ProjectScopeKey.From(scope);
 
-            await VerifyAsync(AnalysisDependencyGraphs.Authority, "authority", AuthorityPipelineStageNames.ContextIngestion);
-            await VerifyAsync(AnalysisDependencyGraphs.SecureFull, "securenow", AnalysisDependencyGraphs.Plan);
-            await VerifyAsync(AnalysisDependencyGraphs.SecureCarry, "securenow", AnalysisDependencyGraphs.Plan);
+            await VerifyAsync(AuthorityDependencyGraph.Definition, "authority", AuthorityPipelineStageNames.ContextIngestion);
+            await VerifyAsync(SecureNowDependencyGraphs.SecureFull, "securenow", SecureNowDependencyGraphs.Plan);
+            await VerifyAsync(SecureNowDependencyGraphs.SecureCarry, "securenow", SecureNowDependencyGraphs.Plan);
 
             async Task VerifyAsync(AnalysisDependencyGraph graph, string pipeline, string stage)
             {

@@ -1,4 +1,5 @@
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.Common.Analysis;
 using ArchLucid.Contracts.Agents;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Manifest;

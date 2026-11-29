@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.Common.Analysis;
 using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Scoping;
@@ -30,8 +31,8 @@ ILogger<SecureNowAnalysisDurableRecovery> logger, SecureNowResourceCoverageArtif
 
     private static readonly string GraphVersion = AnalysisDependencyFingerprint.Digest(new
     {
-        Version, Prelude = AnalysisDependencyGraphs.SecurePrelude.Version,
-        Full = AnalysisDependencyGraphs.SecureFull.Version, Carry = AnalysisDependencyGraphs.SecureCarry.Version,
+        Version, Prelude = SecureNowDependencyGraphs.SecurePrelude.Version,
+        Full = SecureNowDependencyGraphs.SecureFull.Version, Carry = SecureNowDependencyGraphs.SecureCarry.Version,
     });
 
     private static string SelectedVersion(AnalysisStageExecutionOptions policy) =>

@@ -1,6 +1,7 @@
 using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.Common.Analysis;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 
 using Microsoft.Extensions.Logging.Abstractions;

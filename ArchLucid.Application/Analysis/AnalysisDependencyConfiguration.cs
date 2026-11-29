@@ -1,3 +1,4 @@
+using ArchLucid.Application.Common.Analysis;
 using ArchLucid.Application.Runs.Orchestration.Pipeline;
 using ArchLucid.Application.Runs;
 using ArchLucid.Application.Tenancy;
@@ -42,14 +43,6 @@ public sealed class AnalysisDependencyConfiguration(
             results = rows.Select(result => AnalysisDependencyFingerprint.Digest(result)).Order(StringComparer.Ordinal).ToArray();
         }
 
-        return AnalysisDependencyFingerprint.Digest(new { Settings = Snapshot(sections), Tenant = tenant, AgentResults = results });
+        return AnalysisDependencyFingerprint.Digest(new { Settings = AnalysisDependencySettings.Snapshot(configuration, sections), Tenant = tenant, AgentResults = results });
     }
-
-    internal string ForSecureNow() => AnalysisDependencyFingerprint.Digest(Snapshot(
-        ["ArchLucid:SecureNowArchitect", "SecureNowArchitect", "InfraEvidence:SecureNowArchitect"]));
-
-    private KeyValuePair<string, string?>[] Snapshot(string[] paths) =>
-        paths.SelectMany(path => configuration.GetSection(path).AsEnumerable())
-            .OrderBy(item => item.Key, StringComparer.Ordinal)
-            .ToArray();
 }

@@ -3,6 +3,7 @@ using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using System.Linq.Expressions;
 
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.Common.Analysis;
 using ArchLucid.Application.Runs;
 using ArchLucid.Application.Runs.Orchestration.Pipeline;
 using ArchLucid.Application.Runs.Orchestration.Pipeline.Stages;
@@ -124,8 +125,8 @@ public sealed class Fnd083ShadowProtocolRehearsalTests
             var log = new DecisionLogger<SecureNowRecoverySession>();
             FakeTimeProvider clock = new();
             int effects = 0;
-            string[] stages = (route == "carry_forward" ? AnalysisDependencyGraphs.SecureCarry : AnalysisDependencyGraphs.SecureFull)
-                .Order.Where(s => s != AnalysisDependencyGraphs.Plan && s != AnalysisDependencyGraphs.Job).ToArray();
+            string[] stages = (route == "carry_forward" ? SecureNowDependencyGraphs.SecureCarry : SecureNowDependencyGraphs.SecureFull)
+                .Order.Where(s => s != SecureNowDependencyGraphs.Plan && s != SecureNowDependencyGraphs.Job).ToArray();
 
             for (int delivery = 0; delivery < 2; delivery++)
             {

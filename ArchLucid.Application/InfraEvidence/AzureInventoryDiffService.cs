@@ -1,5 +1,6 @@
 using ArchLucid.Application.InfraEvidence.AuditEvidence;
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.Common.Analysis;
 
 using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Core.InfraEvidence;

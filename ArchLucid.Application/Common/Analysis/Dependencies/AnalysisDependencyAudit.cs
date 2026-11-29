@@ -5,7 +5,7 @@ using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Audit;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 
-namespace ArchLucid.Application.Analysis;
+namespace ArchLucid.Application.Common.Analysis;
 
 /// <summary>Append-only exact lineage metadata, with no raw effective configuration or engine payloads.</summary>
 internal static class AnalysisDependencyAudit

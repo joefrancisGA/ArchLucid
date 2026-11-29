@@ -1,4 +1,5 @@
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.Common.Analysis;
 using ArchLucid.Application.ArchitectureIntelligence;
 using ArchLucid.Application.Common;
 using ArchLucid.Application.Graphviz;
@@ -78,6 +79,7 @@ public static class InfraEvidenceCompositionModule
         services.AddScoped<CoverageEngineeringRecorder>();
         services.AddScoped<SecureNowResourceCoverageArtifact>();
         services.AddScoped<SecureNowCoverageReceiptReader>();
+        services.AddScoped<SecureNowDependencyConfiguration>();
         services.AddAnalyticalCapabilityEngine<IFourRealityDriftEngine, FourRealityDriftEngine>();
         services.AddScoped<SecureNowArchitectPathCarryForwardService>();
         services.AddScoped<ISecureNowArchitectNeighborhoodRunner, SecureNowArchitectNeighborhoodRunner>();
