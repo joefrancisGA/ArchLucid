@@ -68,7 +68,8 @@ public sealed class FinalizeReadinessService(
     IOptions<FinalizeQualityGateOptions> finalizeQualityGateOptions,
     IOptions<ExplainGovernanceBlocksOptions> explainGovernanceBlocksOptions,
     IFindingSemanticSupportBandFinalizeJudge semanticSupportBandFinalizeJudge,
-    ILogger<FinalizeReadinessService> logger) : IFinalizeReadinessService
+    ILogger<FinalizeReadinessService> logger,
+    PreSealFindingConflictReviewService? preSealReview = null) : IFinalizeReadinessService
 {
     private readonly IScopeContextProvider _scopeContextProvider =
         scopeContextProvider ?? throw new ArgumentNullException(nameof(scopeContextProvider));
@@ -279,21 +280,10 @@ public sealed class FinalizeReadinessService(
 
         if (gateOptions.Enabled)
         {
-            List<Finding> scorecardFindings = await PreFinalizeGateParityFindingLoader
-                .LoadAsync(
-                    runId,
-                    scope,
-                    runRecord,
-                    _findingsSnapshotRepository,
-                    _technologyLedgerRepository,
-                    _technologyConsistencyFindingEngine,
-                    _technologyConsistencyFindingEngineOptions,
-                    _findingEvidenceLinkageFindingEngine,
-                    _findingEvidenceLinkageFindingEngineOptions,
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            FindingsSnapshot scorecardFindingsSnapshot = new()
+            FindingsSnapshot? draft = preSealReview is not null && runRecord.FindingsSnapshotId is null
+                ? await preSealReview.ReadCurrentDraftAsync(scope, runKey, cancellationToken).ConfigureAwait(false)
+                : null;
+            FindingsSnapshot scorecardFindingsSnapshot = draft ?? new FindingsSnapshot
             {
                 FindingsSnapshotId = findings.FindingsSnapshotId,
                 RunId = findings.RunId,
@@ -301,12 +291,24 @@ public sealed class FinalizeReadinessService(
                 GraphSnapshotId = findings.GraphSnapshotId,
                 CreatedUtc = findings.CreatedUtc,
                 GenerationStatus = findings.GenerationStatus,
-                Findings = scorecardFindings,
+                Findings = await PreFinalizeGateParityFindingLoader
+                    .LoadAsync(
+                        runId,
+                        scope,
+                        runRecord,
+                        _findingsSnapshotRepository,
+                        _technologyLedgerRepository,
+                        _technologyConsistencyFindingEngine,
+                        _technologyConsistencyFindingEngineOptions,
+                        _findingEvidenceLinkageFindingEngine,
+                        _findingEvidenceLinkageFindingEngineOptions,
+                        cancellationToken)
+                    .ConfigureAwait(false),
             };
 
             IReadOnlyDictionary<string, Disposition> latestDispositions =
                 await PreFinalizeLatestDispositionLoader
-                    .LoadAsync(_findingReviewTrailRepository, scope, scorecardFindings, cancellationToken)
+                    .LoadAsync(_findingReviewTrailRepository, scope, scorecardFindingsSnapshot.Findings, cancellationToken)
                     .ConfigureAwait(false);
 
             scorecardCounts = FinalizeQualityScorecardEvaluator.Compute(

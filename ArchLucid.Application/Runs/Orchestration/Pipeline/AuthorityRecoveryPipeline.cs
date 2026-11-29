@@ -4,12 +4,15 @@ using System.Text.Json;
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.Common.Analysis;
 using ArchLucid.Application.Findings;
+using ArchLucid.Application.Runs.Finalization;
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Contracts.Requests;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Integration;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Audit;
+using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.Persistence.Models;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 using ArchLucid.Persistence.Serialization;
@@ -31,7 +34,9 @@ public sealed class AuthorityRecoveryPipeline(
     AnalysisDependencyConfiguration? dependencies = null,
     IAuditRepository? dependencyAudit = null,
     PreSealFindingConflictReviewService? conflictReview = null,
-    IAuthorityFindingsReviewDraftRepository? reviewDrafts = null)
+    IAuthorityFindingsReviewDraftRepository? reviewDrafts = null,
+    IArchitectureRequestRepository? requests = null,
+    IFinalizeQualityGate? finalizeQualityGate = null)
 {
     private const string Pipeline = "authority";
     private const string Publish = AuthorityDependencyGraph.Publish;
@@ -133,6 +138,13 @@ public sealed class AuthorityRecoveryPipeline(
             reviewed = PreSealFindingConflictReviewService.ForPublication(draft, approved);
             if (versioned && reviewed.GenerationStatus != FindingsSnapshotGenerationStatus.Complete)
                 throw new AnalysisDependencyRejectionException(AuthorityPipelineStageNames.Findings, "incomplete_findings");
+
+            if (requests is null || finalizeQualityGate is null || string.IsNullOrWhiteSpace(context.Run.ArchitectureRequestId))
+                throw new ConflictException("Authority draft scorecard validation is not configured.");
+            CancellationToken reviewToken = context.ExecutionBudget!.Token;
+            ArchitectureRequest original = await requests.GetByIdAsync(context.Run.ArchitectureRequestId, reviewToken)
+                ?? throw new ConflictException("The original Authority draft request is unavailable.");
+            await finalizeQualityGate.EnsurePassOrThrowAsync(context.Scope, original, reviewed, reviewToken);
         }
 
         await ExecuteBoundaryAsync(Publish, async (lease, uow, binding, decision, token) =>

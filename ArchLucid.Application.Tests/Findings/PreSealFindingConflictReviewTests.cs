@@ -1,12 +1,14 @@
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.Common.Analysis;
 using ArchLucid.Application.Runs;
+using ArchLucid.Application.Runs.Finalization;
 using ArchLucid.Application.Runs.Orchestration.Pipeline;
 using ArchLucid.Application.Runs.Orchestration.Pipeline.Stages;
 using ArchLucid.Contracts.Persistence.Context;
 using ArchLucid.Contracts.Persistence.DecisionTraces;
 using ArchLucid.Contracts.Persistence.Graph;
 using ArchLucid.Contracts.Persistence.Ports;
+using ArchLucid.Contracts.Requests;
 using ArchLucid.Core.Integration;
 using ArchLucid.Core.Manifest;
 using ArchLucid.Core.Persistence.ApplicationPorts.Runs;
@@ -21,6 +23,7 @@ using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Decisioning.Services;
 using ArchLucid.Persistence.Audit;
+using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
@@ -179,9 +182,19 @@ public sealed class PreSealFindingConflictReviewTests
             unit.Object, It.IsAny<CancellationToken>())).ReturnsAsync(true);
         Mock<IOptionsMonitor<IntegrationEventsOptions>> integration = new();
         integration.SetupGet(item => item.CurrentValue).Returns(new IntegrationEventsOptions());
+        const string requestId = "original-authority-request";
+        run.ArchitectureRequestId = requestId;
+        ArchitectureRequest request = new() { RequestId = requestId };
+        Mock<IArchitectureRequestRepository> requests = new(MockBehavior.Strict);
+        requests.Setup(repository => repository.GetByIdAsync(requestId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(request);
+        Mock<IFinalizeQualityGate> scorecard = new(MockBehavior.Strict);
+        scorecard.Setup(gate => gate.EnsurePassOrThrowAsync(scope, request,
+            It.Is<FindingsSnapshot>(snapshot => snapshot.FindingsSnapshotId != test.Snapshot.FindingsSnapshotId &&
+                snapshot.EngineFailures.Count == 0), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
         var recovery = new AuthorityRecoveryPipeline(checkpoints.Object, transactions.Object, executor, test.Options,
             TimeProvider.System, NullLogger<AuthorityRecoveryPipeline>.Instance, integration.Object,
-            conflictReview: test.Service, reviewDrafts: test.Drafts);
+            conflictReview: test.Service, reviewDrafts: test.Drafts, requests: requests.Object, finalizeQualityGate: scorecard.Object);
 
         using var budget = new AnalysisExecutionBudget(test.Options.CurrentValue, TimeProvider.System,
             TimeSpan.FromMinutes(1), CancellationToken.None);
@@ -195,6 +208,7 @@ public sealed class PreSealFindingConflictReviewTests
             (_, _) => throw new InvalidOperationException("Unreviewed findings cannot publish."), CancellationToken.None));
         checkpoints.Verify(repository => repository.ClaimAsync(publishKey, It.IsAny<string>(), It.IsAny<Guid>(),
             It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+        scorecard.VerifyNoOtherCalls();
         Assert.Null(run.FindingsSnapshotId);
         Assert.Null(run.GoldenManifestId);
 
@@ -209,6 +223,7 @@ public sealed class PreSealFindingConflictReviewTests
         Assert.NotNull(completed.FindingsSnapshotId);
         findingsStage.Verify(stage => stage.PersistPreparedFindingsAsync(It.IsAny<AuthorityPipelineContext>(),
             It.IsAny<CancellationToken>()), Times.Once);
+        scorecard.VerifyAll();
     }
 
     private sealed class Fixture

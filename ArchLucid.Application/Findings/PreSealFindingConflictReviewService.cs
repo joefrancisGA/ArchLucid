@@ -126,6 +126,9 @@ public sealed class PreSealFindingConflictReviewService(
         return true;
     }
 
+    internal async Task<FindingsSnapshot?> ReadCurrentDraftAsync(ScopeContext scope, Guid runId, CancellationToken ct) =>
+        (await LoadAsync(scope, runId, ct))?.Snapshot;
+
     internal async Task<IReadOnlyList<Approval>> RequireApprovalsAsync(
         ProjectScopeKey scope, FindingsSnapshot snapshot, CancellationToken ct)
     {
@@ -222,6 +225,7 @@ public sealed class PreSealFindingConflictReviewService(
         run.RunId == runId && key.Matches(run.TenantId, run.WorkspaceId, run.ScopeProjectId) &&
         run.ArchivedUtc is null && run.FindingsSnapshotId is null && run.GoldenManifestId is null &&
         run.DecisionTraceId is null && run.ArtifactBundleId is null &&
+        string.IsNullOrWhiteSpace(run.CurrentManifestVersion) &&
         !string.Equals(run.LegacyRunStatus, nameof(ArchitectureRunStatus.Committed), StringComparison.OrdinalIgnoreCase);
 
     private async Task<bool> HasApprovalAsync(ProjectScopeKey scope, Approval candidate, CancellationToken ct) =>
