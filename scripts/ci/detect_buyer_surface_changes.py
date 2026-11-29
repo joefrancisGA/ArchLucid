@@ -17,6 +17,8 @@ BUYER_SURFACE_PREFIXES: tuple[str, ...] = (
     "docs/go-to-market/",
     "docs/BUYER_FIRST_30_MINUTES.md",
     "docs/library/V1_SCOPE.md",
+    "docs/library/PUBLIC_CLAIM_BOUNDARY_GUIDE.md",
+    "docs/security/TENANT_ISOLATION_DEFENSE_IN_DEPTH.md",
     "archlucid-ui/src/app/(marketing)/",
     "archlucid-ui/src/lib/vocabulary/buyer-surface-vocabulary.ts",
     "archlucid-ui/src/lib/marketing-",
