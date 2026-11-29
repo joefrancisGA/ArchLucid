@@ -28,7 +28,9 @@ public sealed class ArchitectureCommitConflictTests
     public async Task CommitBeforeExecute_Returns409Conflict()
     {
         await using QueuedAuthoritySqlApiFactory factory = new();
-        using HttpClient client = await IntegrationTestSqlClientBootstrap.CreateSqlIntegrationClientAsync(factory);
+        await factory.EnsureServicesStartedAsync();
+        using HttpClient client = factory.CreateClient();
+        IntegrationTestSqlClientBootstrap.WireDefaultSqlIntegrationScopeHeaders(client);
         string runId = await IntegrationTestRunLifecycleSupport.CreateArchitectureRunForTestAsync(
             client, JsonOptions, TestRequestIds.ForScenario(nameof(ArchitectureCommitConflictTests)));
 
@@ -61,7 +63,7 @@ public sealed class ArchitectureCommitConflictTests
             ProjectId = ScopeIds.DefaultProject,
         };
 
-        RunRecord? row = await repository.GetByIdAsync(scope, runId);
+        RunRecord? row = await repository.GetByIdAsync(scope, runId, CancellationToken.None);
         row.Should().NotBeNull("create must persist this run in the disposable SQL catalog");
         row!.GoldenManifestId.Should().BeNull("this case must never exercise sealed-run idempotency");
         row.ContextSnapshotId.Should().BeNull("the API-only host must leave the queued pipeline pending");
@@ -81,6 +83,7 @@ public sealed class ArchitectureCommitConflictTests
                 ["Hosting:Role"] = "Api",
                 ["HotPathCache:Enabled"] = "false",
                 ["FeatureManagement:FeatureFlags:AsyncAuthorityPipeline"] = "true",
+                ["FeatureManagement:AsyncAuthorityPipeline"] = "true",
             };
     }
 }

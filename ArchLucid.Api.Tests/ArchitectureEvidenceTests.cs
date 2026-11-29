@@ -1,5 +1,4 @@
-using System.Net;
-using System.Net.Http.Json;
+using System.Text.Json;
 
 using ArchLucid.Api.Tests.TestDtos;
 
@@ -11,13 +10,20 @@ namespace ArchLucid.Api.Tests;
 ///     Tests for Architecture Evidence.
 /// </summary>
 [Trait("Category", "Integration")]
-public sealed class ArchitectureEvidenceTests(ArchLucidApiFactory factory) : IntegrationTestBase(factory)
+[Collection("ArchLucidEnvMutation")]
+public sealed class ArchitectureEvidenceTests
 {
     [SkippableFact]
     public async Task GetRunEvidence_ReturnsEvidencePackageAfterExecute()
     {
-        CreatedRunForTest created = await RunReadyForExecuteAsync();
-        AgentEvidencePackageResponse payload = await created.GetEvidenceAsync(Client, JsonOptions);
+        await using ArchLucidApiFactory factory = new(sqlAuthorityStorage: true);
+        await factory.EnsureServicesStartedAsync();
+        using HttpClient client = factory.CreateClient();
+        IntegrationTestSqlClientBootstrap.WireDefaultSqlIntegrationScopeHeaders(client);
+        JsonSerializerOptions jsonOptions = IntegrationTestBase.CreateApiJsonOptions();
+        CreatedRunForTest created = await AgentTaskSqlIntegrationFixture.CreateAndExecuteAsync(
+            factory, client, nameof(ArchitectureEvidenceTests), jsonOptions);
+        AgentEvidencePackageResponse payload = await created.GetEvidenceAsync(client, jsonOptions);
         payload.Evidence.RunId.Should().Be(created.RunId);
         payload.Evidence.SystemName.Should().Be($"<untrusted_input>{created.SystemName}</untrusted_input>");
         payload.Evidence.Request.Description.Should().Contain("secure Azure RAG system");
