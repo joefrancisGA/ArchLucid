@@ -65,7 +65,7 @@ public sealed class ItsmConnectorOAuthTokenExchanger(HttpClient http, ILogger<It
         {
             response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             if (_logger.IsEnabled(LogLevel.Warning))
                 _logger.LogWarning(ex, "ITSM OAuth token exchange failed: transport error for {Provider}.", provider);
@@ -137,7 +137,7 @@ public sealed class ItsmConnectorOAuthTokenExchanger(HttpClient http, ILogger<It
         {
             response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             if (_logger.IsEnabled(LogLevel.Warning))
                 _logger.LogWarning(ex, "Atlassian OAuth authorization-code exchange failed: transport error.");
