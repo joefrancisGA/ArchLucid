@@ -26,12 +26,21 @@ public sealed class QuestionSelectionEngine(IEffectiveGovernanceLoader effective
             projectId,
             cancellationToken);
 
-        List<DraftElicitationQuestion> selected = [];
-        selected.AddRange(UniversalIntakeQuestions.MustQuestions);
-        selected.AddRange(MapExplicitPackQuestions(effectiveContent.ElicitationQuestions));
-        selected.AddRange(DerivePackQuestions(effectiveContent));
+        Dictionary<string, DraftElicitationQuestion> byKey = new(StringComparer.OrdinalIgnoreCase);
+        AddQuestionsByKey(byKey, UniversalIntakeQuestions.MustQuestions);
+        AddQuestionsByKey(byKey, MapExplicitPackQuestions(effectiveContent.ElicitationQuestions));
 
-        List<DraftElicitationQuestion> distinctOrdered = DeduplicateByQuestionKey(selected);
+        HashSet<string> coveredRuleKeys = byKey.Values
+            .Where(static question => question.Source == ElicitationQuestionSource.L1PackExplicit)
+            .SelectMany(static question => question.RuleKeys)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        AddQuestionsByKey(byKey, DerivePackQuestions(effectiveContent.ComplianceRuleKeys, coveredRuleKeys));
+
+        List<DraftElicitationQuestion> distinctOrdered = byKey.Values
+            .OrderBy(static question => question.Source)
+            .ThenBy(static question => question.QuestionKey, StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
         List<string> requiredMustKeys = [];
         List<DraftElicitationQuestion> pendingMust = [];
@@ -80,30 +89,23 @@ public sealed class QuestionSelectionEngine(IEffectiveGovernanceLoader effective
         }
     }
 
-    private static IEnumerable<DraftElicitationQuestion> DerivePackQuestions(PolicyPackContentDocument effectiveContent)
+    private static IEnumerable<DraftElicitationQuestion> DerivePackQuestions(
+        IReadOnlyList<string> complianceRuleKeys,
+        HashSet<string> coveredRuleKeys)
     {
-        HashSet<string> coveredRuleKeys = effectiveContent.ElicitationQuestions
-            .SelectMany(static question => question.RuleKeys)
-            .Where(static key => !string.IsNullOrWhiteSpace(key))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        foreach (string ruleKey in effectiveContent.ComplianceRuleKeys.OrderBy(static key => key, StringComparer.OrdinalIgnoreCase))
+        foreach (string ruleKey in complianceRuleKeys.OrderBy(static key => key, StringComparer.OrdinalIgnoreCase))
         {
-            if (string.IsNullOrWhiteSpace(ruleKey))
-                continue;
-
-            if (coveredRuleKeys.Contains(ruleKey))
+            if (string.IsNullOrWhiteSpace(ruleKey) || coveredRuleKeys.Contains(ruleKey.Trim()))
                 continue;
 
             yield return ComplianceRuleKeyQuestionDeriver.Derive(ruleKey);
         }
     }
 
-    private static List<DraftElicitationQuestion> DeduplicateByQuestionKey(IEnumerable<DraftElicitationQuestion> questions)
+    private static void AddQuestionsByKey(
+        Dictionary<string, DraftElicitationQuestion> byKey,
+        IEnumerable<DraftElicitationQuestion> questions)
     {
-        Dictionary<string, DraftElicitationQuestion> byKey =
-            new(StringComparer.OrdinalIgnoreCase);
-
         foreach (DraftElicitationQuestion question in questions)
         {
             if (string.IsNullOrWhiteSpace(question.QuestionKey))
@@ -111,11 +113,6 @@ public sealed class QuestionSelectionEngine(IEffectiveGovernanceLoader effective
 
             byKey.TryAdd(question.QuestionKey.Trim(), question);
         }
-
-        return byKey.Values
-            .OrderBy(static question => question.Source)
-            .ThenBy(static question => question.QuestionKey, StringComparer.OrdinalIgnoreCase)
-            .ToList();
     }
 
     private static bool HasAnswer(DraftRequestDocument document, string questionKey)

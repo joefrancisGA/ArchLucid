@@ -115,4 +115,63 @@ public sealed class QuestionSelectionEngineTests
         result.RequiredMustQuestionKeys.Should().Contain("pack.logging");
         result.RequiredMustQuestionKeys.Should().NotContain("l1.rule.saas-ctrl-002");
     }
+
+    [Theory]
+    [InlineData("pack.logging", " ")]
+    [InlineData(" ", "Is centralized logging required?")]
+    [InlineData("L0.PILLAR.SECURITY", "Is centralized logging required?")]
+    public async Task SelectAsync_DerivesQuestionWhenExplicitEntryIsDiscarded(string questionKey, string prompt)
+    {
+        QuestionSelectionResult result = await SelectWithOnePackQuestionAsync(
+            questionKey, prompt, "logging", "logging");
+
+        result.AllQuestions.Should().ContainSingle(question =>
+            question.QuestionKey == "l1.rule.logging"
+            && question.Source == ElicitationQuestionSource.L1PackDerived
+            && question.Tier == ElicitationQuestionTier.Should);
+        result.AllQuestions.Should().NotContain(question => question.Source == ElicitationQuestionSource.L1PackExplicit);
+        result.RequiredMustQuestionKeys.Should().NotContain("l1.rule.logging");
+    }
+
+    [Theory]
+    [InlineData(" logging ", "LOGGING")]
+    [InlineData("LOGGING", " logging ")]
+    public async Task SelectAsync_UsesExplicitQuestionForNormalizedRuleKey(string mappedRuleKey, string activeRuleKey)
+    {
+        QuestionSelectionResult result = await SelectWithOnePackQuestionAsync(
+            "pack.logging", "Is centralized logging required?", mappedRuleKey, activeRuleKey);
+
+        result.AllQuestions.Should().ContainSingle(question =>
+            question.QuestionKey == "pack.logging" && question.Source == ElicitationQuestionSource.L1PackExplicit);
+        result.AllQuestions.Should().NotContain(question => question.Source == ElicitationQuestionSource.L1PackDerived);
+        result.RequiredMustQuestionKeys.Should().Contain("pack.logging");
+    }
+
+    private Task<QuestionSelectionResult> SelectWithOnePackQuestionAsync(
+        string questionKey,
+        string prompt,
+        string mappedRuleKey,
+        string activeRuleKey)
+    {
+        _governanceLoader
+            .Setup(static loader => loader.LoadEffectiveContentAsync(
+                It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PolicyPackContentDocument
+            {
+                ComplianceRuleKeys = [activeRuleKey],
+                ElicitationQuestions =
+                [
+                    new ElicitationQuestion
+                    {
+                        QuestionKey = questionKey,
+                        Prompt = prompt,
+                        Tier = ElicitationQuestionTier.Must,
+                        RuleKeys = [mappedRuleKey],
+                    },
+                ],
+            });
+
+        return _engine.SelectAsync(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), new DraftRequestDocument(), CancellationToken.None);
+    }
 }

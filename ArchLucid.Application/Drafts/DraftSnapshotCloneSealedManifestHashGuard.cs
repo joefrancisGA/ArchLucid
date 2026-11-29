@@ -16,7 +16,9 @@ public static class DraftSnapshotCloneSealedManifestHashGuard
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(spawnedRunId))
-            return Task.CompletedTask;
+        {
+            throw new ConflictException("Draft snapshot clone blocked: spawned run id is missing.");
+        }
 
         if (!Guid.TryParse(spawnedRunId.Trim(), out Guid runGuid) || runGuid == Guid.Empty)
         {
