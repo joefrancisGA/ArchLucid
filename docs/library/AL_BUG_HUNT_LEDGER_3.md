@@ -381,6 +381,7 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-29 thorough hunt (hit): hint override `ui-lib-remediation-factory` (pass-345 queue). **proven** `parseRemediationFactoryDisclosureOpenFromSearch` — disclosure tokens with CJK radical repeat (U+2E80) and CJK radical cliff (U+2E81) inside `true` stayed closed because the CJK radicals supplement was absent from the strip class. Close U+2E80 through U+2EFF. U+2E9F folds to ideograph mother and U+2EF3 folds to ideograph turtle; neither is an open token. Kangxi radical one (U+2F00) folds to ideograph one, which already opens the panel, so it must stay outside the strip class. Pass-346 starts at U+2F01. **valid-no-repro** pass-345 monitors (metrics open over padded `ON`, duplicate `ON`/`1` first-wins, pathname href preserves open metrics when clearing path and finding). Pass-346 reseed below. Scoped vitest **1043/1043**. Private beta: Invited operators who deep-link with CJK radical supplement characters inside `remediationFactoryMetricsOpen` on/true tokens open the executive metrics summary instead of landing with the panel closed.
 2026-11-29 thorough hunt (hit): hint override `ui-lib-remediation-factory` (pass-344 queue). **proven** `parseRemediationFactoryDisclosureOpenFromSearch` — disclosure tokens with right angle substitution marker (U+2E00) and right angle dotted substitution marker (U+2E01) inside `true` stayed closed because supplemental punctuation was absent from the strip class. Close U+2E00 through U+2E7F. No enclosed-one or decimal-one scalar in that block, and none of those marks NFKC-fold. **valid-no-repro** pass-344 monitors (metrics close drops padded `OFF`, duplicate `off`/`1` first-wins, pathname href preserves foreign params when clearing all selection). Pass-345 reseed below. Scoped vitest **1041/1041**. Private beta: Invited operators who deep-link with supplemental punctuation inside `remediationFactoryMetricsOpen` on/true tokens open the executive metrics summary instead of landing with the panel closed.
 2026-11-29 thorough hunt (hit): hint override `ui-lib-remediation-factory` (pass-343 queue). **proven** `parseRemediationFactoryDisclosureOpenFromSearch` — disclosure tokens with Ethiopic syllable loa (U+2D80) and Ethiopic syllable moa (U+2D81) inside `true` stayed closed because Ethiopic Extended was absent from the strip class. Close U+2D80 through U+2DDF. No enclosed-one or decimal-one scalar in that block, and none of those syllables NFKC-fold. Combining Cyrillic U+2DE0 through U+2DFF is already removed as marks, so pass-344 starts at supplemental punctuation. **valid-no-repro** pass-343 monitors (metrics open over padded `ON`, duplicate `ON`/`1` first-wins, pathname href preserves open metrics when clearing path and finding). Pass-344 reseed below. Scoped vitest **1039/1039**. Private beta: Invited operators who deep-link with Ethiopic Extended syllables inside `remediationFactoryMetricsOpen` on/true tokens open the executive metrics summary instead of landing with the panel closed.
 2026-11-29 thorough hunt (hit): hint override `ui-lib-remediation-factory` (pass-342 queue). **proven** `parseRemediationFactoryDisclosureOpenFromSearch` — disclosure tokens with Tifinagh letter ya (U+2D30) and Tifinagh letter yab (U+2D31) inside `true` stayed closed because the Tifinagh block was absent from the strip class. Close U+2D30 through U+2D7F. U+2D6F folds to Tifinagh letter yan (U+2D61), which is not an open token. No enclosed-one or decimal-one scalar in that block. **valid-no-repro** pass-342 monitors (metrics close drops padded `OFF`, duplicate `off`/`1` first-wins, pathname href preserves foreign params when clearing all selection). Pass-343 reseed below. Scoped vitest **1037/1037**. Private beta: Invited operators who deep-link with Tifinagh letters inside `remediationFactoryMetricsOpen` on/true tokens open the executive metrics summary instead of landing with the panel closed.
@@ -2586,11 +2587,20 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 
 - [x] (superseded) pass-344 `(candidate)` queue — **superseded 2026-11-29 thorough hunt (hit):** pass-345 reseed.
 
-- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — CJK radical repeat U+2E80 inside true — locus: So strip gap; input: `tr` + U+2E80 + `ue`; pass-345 reseed.
-- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — CJK radical cliff U+2E81 inside true — locus: So strip gap; input: `tr` + U+2E81 + `ue`; pass-345 reseed.
-- [ ] (candidate) `remediationFactoryUrlStateToSearchParams` — metrics open over padded `ON` base — locus: writer; input: open over padded ON base; pass-345 reseed.
-- [ ] (candidate) `parseRemediationFactoryUrlStateFromSearch` — duplicate metrics `ON` then `1` — locus: first-wins; input: repeated param; pass-345 reseed.
-- [ ] (candidate) `remediationFactoryHrefFromSearch` — preserves open metrics when clearing path and finding on pathname-only href — locus: href; input: clear path and finding; pass-345 reseed.
+- [x] (superseded) pass-345 `(candidate)` queue — **superseded 2026-11-29 thorough hunt (hit):** pass-346 reseed.
+
+- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — Kangxi radical line U+2F01 inside true — locus: So strip gap; input: `tr` + U+2F01 + `ue`; pass-346 reseed. Keep U+2F00 out of the strip class because it folds to ideograph one.
+- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — Kangxi radical dot U+2F02 inside true — locus: So strip gap; input: `tr` + U+2F02 + `ue`; pass-346 reseed. Keep U+2F00 out of the strip class because it folds to ideograph one.
+- [ ] (candidate) `remediationFactoryUrlStateToSearchParams` — metrics close drops padded `OFF` base — locus: writer; input: close over padded OFF base; pass-346 reseed.
+- [ ] (candidate) `parseRemediationFactoryUrlStateFromSearch` — duplicate metrics `off` then `1` — locus: first-wins; input: repeated param; pass-346 reseed.
+- [ ] (candidate) `remediationFactoryHrefFromSearch` — preserves foreign params when clearing all selection on pathname-only href — locus: href; input: clear all selection; pass-346 reseed.
+
+
+- [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — CJK radical repeat U+2E80 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with CJK radical repeat inside the word as open on read`.
+- [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — CJK radical cliff U+2E81 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with CJK radical cliff inside the word as open on read`.
+- [x] (valid-no-repro) `remediationFactoryUrlStateToSearchParams` — metrics open over padded `ON` base — **cheap-disproof 2026-11-29 thorough hunt (hit):** regression `canonicalizes metrics open to 1 when writing open state from a padded ON base`.
+- [x] (valid-no-repro) `parseRemediationFactoryUrlStateFromSearch` — duplicate metrics `ON` then `1` — **cheap-disproof 2026-11-29 thorough hunt (hit):** regression `uses the first metrics disclosure token when ON precedes 1 in the query string`.
+- [x] (valid-no-repro) `remediationFactoryHrefFromSearch` — preserves open metrics when clearing path and finding on pathname-only href — **cheap-disproof 2026-11-29 thorough hunt (hit):** regression `remediationFactoryHrefFromSearch preserves open metrics when clearing path and finding on pathname-only href`.
 
 
 - [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — right angle substitution marker U+2E00 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with right angle substitution marker inside the word as open on read`.
@@ -3353,8 +3363,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 365
-- **bugs-found:** 351
+- **hunts:** 366
+- **bugs-found:** 352
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-27
 - **last-bug:** 2026-11-27
