@@ -2,22 +2,29 @@ using System.IO.Compression;
 using System.Text;
 
 using ArchLucid.Application;
+using ArchLucid.Application.Exports;
 using ArchLucid.Application.Findings;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Findings.Payloads;
+using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Configuration;
+using ArchLucid.Core.Findings;
+using ArchLucid.Core.InfraEvidence.AnalyticalCapabilities;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Decisioning.Compliance.Loaders;
 using ArchLucid.Decisioning.Compliance.Models;
 using ArchLucid.Decisioning.Models;
+using ArchLucid.Decisioning.Services.Findings;
 using ArchLucid.KnowledgeGraph;
 using ArchLucid.KnowledgeGraph.Models;
 using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.Persistence.Models;
+using ArchLucid.Persistence.Queries;
 
 using FluentAssertions;
 
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 using Moq;
@@ -190,9 +197,95 @@ public sealed class AzureInventorySecurityBaselineFindingEngineTests
         payload.RequirementText.Should().Contain(value == "null" ? "Insufficient evidence" : "local authentication is enabled");
     }
 
+    [Theory]
+    [InlineData("true", "false", true, true, false)]
+    [InlineData("false", "true", true, true, false)]
+    [InlineData("true", "true", true, false, false)]
+    [InlineData("true", "false", false, false, false)]
+    [InlineData("true", "false", true, true, true)]
+    public async Task Pinned_storage_rows_hold_authority_only_when_explicit_observations_conflict(
+        string first, string second, bool sameAccount, bool expectedConflict, bool fillCoverageWindow)
+    {
+        const string account = "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/first";
+        string secondAccount = sameAccount ? account.ToUpperInvariant() : account.Replace("/first", "/second", StringComparison.Ordinal);
+        string filler = fillCoverageWindow
+            ? string.Concat(Enumerable.Range(0, ResourceAnalysisCoverageProjection.MaximumVisibleRows)
+                .Select(i => $$"""{"resourceType":"Microsoft.Example/unmapped","resourceId":"unmapped-{{i}}"},"""))
+            : string.Empty;
+        var package = CreatePackage($$"""
+            [
+              {{filler}}
+              {"resourceType":"Microsoft.Storage/storageAccounts","resourceId":"{{account}}",
+               "properties":{"allowBlobPublicAccess":{{first}}} },
+              {"resourceType":"Microsoft.Storage/storageAccounts","resourceId":"{{secondAccount}}",
+               "properties":{"allowBlobPublicAccess":{{second}}} }
+            ]
+            """);
+        var type = typeof(AzureInventorySecurityBaselineFindingEngine);
+        var registry = new AnalyticalCapabilityRegistry(
+        [
+            new(new(AzureInventorySecurityBaselineFindingEngine.CapabilityRelease, type.Module.ModuleVersionId),
+                AzureInventorySecurityBaselineFindingEngine.DescribeAnalyticalCapability()),
+        ]);
+        var (engine, pinned) = CreateSut(package, CreatePack("cis-az-006"), registry);
+        FindingAnalysisContext analysis = new()
+        {
+            RunId = pinned.RunId,
+            ContextSnapshotId = pinned.ContextSnapshotId,
+            EvidencePin = pinned.EvidencePin,
+            HeldCheckLedger = new HeldCheckLedger(),
+        };
+        GraphSnapshot graph = new() { GraphSnapshotId = Guid.NewGuid() };
+        var findings = await engine.AnalyzeAsync(graph, analysis, CancellationToken.None);
+
+        FindingsStageContext context = new()
+        {
+            RunId = analysis.RunId,
+            ContextSnapshotId = analysis.ContextSnapshotId,
+            GraphSnapshot = graph,
+            AnalysisContext = analysis,
+            Snapshot = new FindingsSnapshot
+            {
+                FindingsSnapshotId = Guid.NewGuid(),
+                RunId = analysis.RunId,
+                ContextSnapshotId = analysis.ContextSnapshotId,
+                GraphSnapshotId = graph.GraphSnapshotId,
+                Findings = findings.ToList(),
+            },
+        };
+        FindingsSnapshot snapshot = await new FindingsSnapshotEmitStage(NullLogger<FindingsSnapshotEmitStage>.Instance)
+            .ExecuteAsync(context, CancellationToken.None);
+        var coverage = RunFindingCoverageProjection.Build(snapshot).Summary!.AnalysisCoverage;
+        Assert.NotNull(coverage);
+        Assert.Equal(expectedConflict, AuthorityAnalysisCoverage.HasUnresolvedEvidenceConflict(snapshot));
+
+        if (!expectedConflict)
+        {
+            Assert.NotEmpty(findings);
+            Assert.DoesNotContain("unresolved_evidence_conflict", coverage.ReasonCodes);
+            return;
+        }
+
+        Assert.Empty(findings);
+        Assert.True(AuthorityAnalysisCoverage.HasCommitBlockingFailures(snapshot));
+        Assert.False(coverage.CanAssertAbsence);
+        Assert.Contains("unresolved_evidence_conflict", coverage.ReasonCodes);
+        Assert.Equal(package.PackageId, coverage.ResourceCoverage!.EvidenceArtifactId);
+        Assert.Equal(fillCoverageWindow ? 1 : 0, coverage.ResourceCoverage.OmittedRows);
+        var row = Assert.Single(coverage.ResourceCoverage.Rows, r => r.Reason == "unresolved_evidence_conflict");
+        Assert.Equal("AllowBlobPublicAccess", row.Dimension);
+        Assert.Equal("unresolved_evidence_conflict", row.Reason);
+        Assert.Null(row.FindingCount);
+        string export = CareerExportCoverageHonestyComposer.FormatPlainText(new(
+            new(analysis.RunId.ToString("D"), null, true, 1), 1, false, null, FindingsSnapshot: snapshot));
+        Assert.Contains("unresolved evidence conflict", export, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("absence of findings cannot be established", export, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static (AzureInventorySecurityBaselineFindingEngine Engine, FindingAnalysisContext Context) CreateSut(
         AzureExtractorPackageDownloadRecord package,
-        ComplianceRulePack? rulePack = null)
+        ComplianceRulePack? rulePack = null,
+        AnalyticalCapabilityRegistry? registry = null)
     {
         Mock<IScopeContextProvider> scopeProvider = new();
         scopeProvider.Setup(static provider => provider.GetCurrentScope()).Returns(TestScope);
@@ -213,7 +306,8 @@ public sealed class AzureInventorySecurityBaselineFindingEngineTests
             packageRepository.Object,
             new StubComplianceRulePackProvider(rulePack ?? CreateFailOpenPack()),
             TimeProvider.System,
-            Options.Create(new RoiCostEvidenceFreshnessOptions { StaleAfterDays = 30 }));
+            Options.Create(new RoiCostEvidenceFreshnessOptions { StaleAfterDays = 30 }),
+            registry);
 
         return (engine, context);
     }

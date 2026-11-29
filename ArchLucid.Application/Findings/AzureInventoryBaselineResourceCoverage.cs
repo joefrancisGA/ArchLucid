@@ -4,7 +4,9 @@ using System.Text.Json;
 
 using ArchLucid.ArtifactSynthesis.Classifiers;
 using ArchLucid.Contracts.Common;
+using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Core.InfraEvidence.AnalyticalCapabilities;
+using ArchLucid.Decisioning.Governance.PolicyPacks;
 using ArchLucid.Core.Scoping;
 
 using static ArchLucid.Core.InfraEvidence.AnalyticalCapabilities.ResourceAnalysisCoverage;
@@ -20,6 +22,10 @@ internal sealed class AzureInventoryBaselineResourceCoverage(AnalyticalCapabilit
         typeof(AzureInventorySecurityBaselineFindingEngine).Module.ModuleVersionId);
     private readonly List<Resource> _resources = [];
     private readonly List<Receipt> _receipts = [];
+    private readonly AzureStorageBlobObservationConflicts _blobConflicts = new();
+
+
+    private const string DataProtection = "data-protection";
 
     public static AzureInventoryBaselineResourceCoverage? TryCreate(AnalyticalCapabilityRegistry registry, ScopeContext scope,
         Guid packageId, string resourcesJson, IReadOnlySet<string> activeRuleIds)
@@ -43,15 +49,20 @@ internal sealed class AzureInventoryBaselineResourceCoverage(AnalyticalCapabilit
         if (string.IsNullOrWhiteSpace(identity) || string.IsNullOrWhiteSpace(type))
             return;
 
+        _ = row.TryGetProperty("properties", out var properties);
+
+        if (DeclarationSignalPolicyGate.ShouldEmitTheme(DataProtection, activeRuleIds)
+            && ReadBlobAccess(properties) is bool value)
+            _blobConflicts.Observe(identity, type, value);
+
         var rules = registry.Registrations.FirstOrDefault(r => r.Deployment.Release == _engine.Release)?.Declaration.Rules ?? [];
 
         foreach (var rule in rules.Where(r => string.Equals(r.ResourceType, type, StringComparison.OrdinalIgnoreCase)))
         {
-            _ = row.TryGetProperty("properties", out var properties);
             Dictionary<string, bool> observations = new(StringComparer.Ordinal) { ["azure.scoped-inventory-resource"] = true };
             bool understood = rule.SecurityDimension switch
             {
-                "data-protection" => ExplicitBlobAccess(properties),
+                DataProtection => ReadBlobAccess(properties) is not null,
                 "event-grid-local-authentication" => AzureInventorySecurityBaselineClassifier.EvaluateEventGridLocalAuthentication(properties)
                     != AzureInventorySecurityBaselineClassifier.EventGridLocalAuthenticationPosture.InsufficientEvidence,
                 _ => false,
@@ -72,14 +83,29 @@ internal sealed class AzureInventoryBaselineResourceCoverage(AnalyticalCapabilit
         }
     }
 
-    public Report Assess(CancellationToken cancellationToken) => new ResourceAnalysisCoverageEvaluator(registry).Assess(
-        binding, new(binding, Capture.Complete, _resources), _engine, _receipts, cancellationToken);
+    public bool IsDisputed(InventorySecurityBaselineFinding finding) =>
+        finding.ControlFamily == DataProtection && _blobConflicts.IsDisputed(finding.ResourceId, finding.ResourceType);
 
-    private static bool ExplicitBlobAccess(JsonElement properties) => properties.ValueKind == JsonValueKind.Object
-        && properties.TryGetProperty("allowBlobPublicAccess", out var value)
-        && (value.ValueKind is JsonValueKind.True or JsonValueKind.False
-            || value.ValueKind == JsonValueKind.String && (string.Equals(value.GetString(), "true", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(value.GetString(), "false", StringComparison.OrdinalIgnoreCase)));
+    public Report Assess(CancellationToken cancellationToken) => _blobConflicts.Apply(
+        new ResourceAnalysisCoverageEvaluator(registry).Assess(
+            binding, new(binding, Capture.Complete, _resources), _engine, _receipts, cancellationToken),
+        cancellationToken);
+
+    private static bool? ReadBlobAccess(JsonElement properties)
+    {
+        if (properties.ValueKind != JsonValueKind.Object
+            || !properties.TryGetProperty("allowBlobPublicAccess", out var value))
+            return null;
+
+        return value.ValueKind switch
+        {
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            JsonValueKind.String when string.Equals(value.GetString(), "true", StringComparison.OrdinalIgnoreCase) => true,
+            JsonValueKind.String when string.Equals(value.GetString(), "false", StringComparison.OrdinalIgnoreCase) => false,
+            _ => null,
+        };
+    }
 
     private static string Text(JsonElement row, string property) => row.ValueKind == JsonValueKind.Object
         && row.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String

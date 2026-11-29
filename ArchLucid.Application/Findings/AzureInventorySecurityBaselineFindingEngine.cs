@@ -97,7 +97,7 @@ public sealed class AzureInventorySecurityBaselineFindingEngine(
         ComplianceRulePack rulePack = await _rulePackProvider.GetRulePackAsync(ct).ConfigureAwait(false);
         HashSet<string> activeRuleIds = DeclarationSignalPolicyKeyMap.CollectActiveRuleIds(rulePack);
 
-        var coverage = resourceCapabilities is not null && analysisContext?.HeldCheckLedger is not null
+        var coverage = resourceCapabilities is not null
             ? AzureInventoryBaselineResourceCoverage.TryCreate(resourceCapabilities, scope, download.PackageId, resourcesJson, activeRuleIds)
             : null;
         Action<System.Text.Json.JsonElement, InventorySecurityBaselineFinding?>? observe = coverage is null ? null : coverage.Record;
@@ -122,7 +122,8 @@ public sealed class AzureInventorySecurityBaselineFindingEngine(
 
         foreach (InventorySecurityBaselineFinding gap in gaps)
         {
-            if (!DeclarationSignalPolicyGate.ShouldEmitTheme(gap.ControlFamily, activeRuleIds))
+            if (coverage?.IsDisputed(gap) == true
+                || !DeclarationSignalPolicyGate.ShouldEmitTheme(gap.ControlFamily, activeRuleIds))
                 continue;
 
             string? policyRuleId = DeclarationSignalPolicyGate.TryGetPolicyRuleId(gap.ControlFamily, activeRuleIds);
