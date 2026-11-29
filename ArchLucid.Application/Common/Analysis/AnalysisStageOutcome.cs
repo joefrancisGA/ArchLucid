@@ -1,4 +1,4 @@
-namespace ArchLucid.Application.Analysis;
+namespace ArchLucid.Application.Common.Analysis;
 
 /// <summary>Stable stage status values. Existing Authority timeline states remain valid.</summary>
 internal static class AnalysisStageOutcome

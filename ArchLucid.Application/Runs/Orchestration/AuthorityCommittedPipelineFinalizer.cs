@@ -3,6 +3,7 @@ using System.Data;
 using System.Text.Json;
 
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.Common.Analysis;
 using ArchLucid.Application.Integration;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Persistence.Context;

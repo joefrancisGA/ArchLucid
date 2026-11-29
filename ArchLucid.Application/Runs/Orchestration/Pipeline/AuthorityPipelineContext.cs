@@ -1,6 +1,7 @@
 using System.Diagnostics;
 
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.Common.Analysis;
 using ArchLucid.Core.Persistence.ApplicationPorts.Runs;
 
 using ArchLucid.Contracts.Persistence.Context;

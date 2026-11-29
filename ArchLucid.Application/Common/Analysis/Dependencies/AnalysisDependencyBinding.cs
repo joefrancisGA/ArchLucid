@@ -1,4 +1,4 @@
-namespace ArchLucid.Application.Analysis;
+namespace ArchLucid.Application.Common.Analysis;
 
 internal sealed record AnalysisDependencyBinding(
     string GraphVersion, string LocalWitness, string InputVersion, IReadOnlyList<KeyValuePair<string, string>> Upstream,

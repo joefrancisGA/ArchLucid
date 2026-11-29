@@ -2,7 +2,7 @@ using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Connections;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 
-namespace ArchLucid.Application.Analysis;
+namespace ArchLucid.Application.Common.Analysis;
 
 /// <summary>Heartbeat for one SQL claim. The authoritative fence is checked again in the output transaction.</summary>
 internal sealed class AnalysisRecoveryLease : IAsyncDisposable

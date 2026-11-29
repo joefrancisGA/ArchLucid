@@ -6,7 +6,7 @@ using ArchLucid.Core.Scoping;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
 
-namespace ArchLucid.Application.Analysis;
+namespace ArchLucid.Application.Common.Analysis;
 
 /// <summary>Consumes already-sealed analysis evidence, never read-side guesses or customer-environment changes.</summary>
 public sealed class CoverageEngineeringRecorder(ICoverageEngineeringRepository repository, ILogger<CoverageEngineeringRecorder> logger)

@@ -1,4 +1,4 @@
-namespace ArchLucid.Application.Analysis;
+namespace ArchLucid.Application.Common.Analysis;
 
 internal sealed record AnalysisDependencyDecision(AnalysisDependencyAction Action, string Reason, string? Trigger = null)
 {

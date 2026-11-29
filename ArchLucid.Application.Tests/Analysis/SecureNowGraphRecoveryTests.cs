@@ -3,6 +3,7 @@ using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using System.Text.Json;
 
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.Common.Analysis;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 using ArchLucid.Persistence.Serialization;
 
@@ -29,16 +30,16 @@ public sealed class SecureNowGraphRecoveryTests
         var session = new SecureNowRecoverySession(store.Object, job, 3, new FakeTimeProvider(),
             NullLogger.Instance, CancellationToken.None, versioned: true, useGraph: true);
         var scope = SecureNowRecoverySession.Scope(job);
-        var plan = new AnalysisRecoveryStageKey(scope, "securenow", job.SnapshotId, AnalysisDependencyGraphs.Plan);
-        var carry = new AnalysisRecoveryStageKey(scope, "securenow", job.SnapshotId, AnalysisDependencyGraphs.Carry);
-        MockReadAndClaim(plan, "carry_forward", AnalysisDependencyFingerprint.Digest(AnalysisDependencyGraphs.Plan));
+        var plan = new AnalysisRecoveryStageKey(scope, "securenow", job.SnapshotId, SecureNowDependencyGraphs.Plan);
+        var carry = new AnalysisRecoveryStageKey(scope, "securenow", job.SnapshotId, SecureNowDependencyGraphs.Carry);
+        MockReadAndClaim(plan, "carry_forward", AnalysisDependencyFingerprint.Digest(SecureNowDependencyGraphs.Plan));
         MockReadAndClaim(carry, 1, "original-path-witness");
 
         Assert.Equal("carry_forward", await session.PinPlanAsync("pinned-diff", "carry_forward", CancellationToken.None));
         session.BindOutputWitness((_, _) => Task.FromResult<string?>("changed-path-witness"));
 
         var failure = await Assert.ThrowsAsync<AnalysisDependencyRejectionException>(() =>
-            session.ExecuteAsync(AnalysisDependencyGraphs.Carry, _ => Task.FromResult(2), null, CancellationToken.None));
+            session.ExecuteAsync(SecureNowDependencyGraphs.Carry, _ => Task.FromResult(2), null, CancellationToken.None));
         Assert.Equal("output_missing", failure.Reason);
         store.VerifyAll();
 

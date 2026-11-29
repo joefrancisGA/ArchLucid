@@ -4,7 +4,7 @@ using System.Text.Json;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 
-namespace ArchLucid.Application.Analysis;
+namespace ArchLucid.Application.Common.Analysis;
 
 /// <summary>Exact input identity, not semantic equivalence. Ordered input positions form a versioned contract.</summary>
 internal static class AnalysisDependencyFingerprint

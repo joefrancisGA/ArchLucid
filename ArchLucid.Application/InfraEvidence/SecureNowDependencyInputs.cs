@@ -1,6 +1,8 @@
 using System.Text.Json;
 
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
+using ArchLucid.Application.Common.Analysis;
 using ArchLucid.Application.InfraEvidence.SecurityAssetAssertions;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
@@ -12,7 +14,7 @@ namespace ArchLucid.Application.InfraEvidence;
 
 /// <summary>Resolves the concrete inputs required by the scoped SecureNow incremental coordinator.</summary>
 public sealed class SecureNowDependencyInputs(
-    AnalysisDependencyConfiguration configuration,
+    SecureNowDependencyConfiguration configuration,
     IAzureInventorySnapshotRepository snapshots,
     ISecurityEvidencePathRepository paths,
     ISecurityEvidencePathSearchCoverageRepository searchCoverage,
@@ -34,7 +36,7 @@ public sealed class SecureNowDependencyInputs(
         string pathsVersion = AnalysisDependencyFingerprint.Digest(new
         {
             Engine = typeof(SecureNowDependencyInputs).Module.ModuleVersionId,
-            Settings = configuration.ForSecureNow()
+            Settings = configuration.GetFingerprint()
         });
         string ranking = AnalysisDependencyFingerprint.Digest(new { Paths = pathsVersion, Assertions = assertionIds.Order().ToArray(), Weights = weights });
         string cuts = AnalysisDependencyFingerprint.Digest(new
@@ -91,7 +93,7 @@ public sealed class SecureNowDependencyInputs(
             _ => null,
         };
 
-        if (kind is null && stage != AnalysisDependencyGraphs.Carry)
+        if (kind is null && stage != SecureNowDependencyGraphs.Carry)
             return null;
 
         var scopedPaths = await paths.ListWithHopsBySnapshotAsync(key, ct);
@@ -169,7 +171,7 @@ public sealed class SecureNowDependencyInputs(
             return ("dependency_receipt_invalid", null);
         }
 
-        if (receipt is not { Schema: 2 } || receipt.SnapshotId != snapshot.SnapshotId ||
+        if (receipt is not { Schema: SecureNowDependencyReceipt.CurrentSchema } || receipt.SnapshotId != snapshot.SnapshotId ||
             receipt.Evidence != Evidence(snapshot))
             return ("stale_inventory_binding", null);
 

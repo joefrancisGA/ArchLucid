@@ -1,4 +1,4 @@
-namespace ArchLucid.Application.Analysis;
+namespace ArchLucid.Application.Common.Analysis;
 
 /// <summary>A bounded execution outcome that must not be mistaken for an ordinary failed read or a complete run.</summary>
 internal class AnalysisStageExecutionException(string stage, string outcome, Exception? cause = null, string? reason = null)

@@ -1,4 +1,5 @@
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.Common.Analysis;
 
 using static ArchLucid.Application.InfraEvidence.RemediationPortfolio.PortfolioOptimizationModel;
 

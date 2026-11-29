@@ -4,7 +4,7 @@ using ArchLucid.Core.Scoping;
 
 using Microsoft.Extensions.Logging;
 
-namespace ArchLucid.Application.Analysis;
+namespace ArchLucid.Application.Common.Analysis;
 
 /// <summary>Per-run planner. The graph is shared, but only same-run witnessed outputs satisfy its edges.</summary>
 internal sealed class AnalysisDependencyExecution(AnalysisDependencyGraph graph, ProjectScopeKey scope, Guid executionId)
