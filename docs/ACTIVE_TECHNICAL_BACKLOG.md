@@ -19,6 +19,8 @@
 - 'Immediate' is reserved for **freshly verified current release blockers**; no unverified historical row is automatically labeled Immediate. The top Critical items are first to validate.
 - This is a technical backlog; commercial outreach and marketing execution stay in the separate [GTM backlog](go-to-market/GTM_BACKLOG.md), though technical release-enablement is included here.
 
+- **Reconciled TB-935:** Removed from the active Critical queue on 2026-11-29. The [source backlog](library/TECH_BACKLOG.md) records acceptance on 2026-08-08, and current code retains the alerts and audit implementations. The original reviews-hub pagination waiver and closure remain in the source backlog.
+
 ## Triage and execution policy
 
 1. Verify status and acceptance criteria on current master/RC48 before starting an inherited row; close or remove it from this active backlog if already delivered.
@@ -32,7 +34,7 @@
 | Priority | QA & stabilization | Release readiness | 2.0 foundations | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Immediate | 0 | 0 | 0 | 0 |
-| Critical | 108 | 5 | 0 | 113 |
+| Critical | 107 | 5 | 0 | 112 |
 | High | 270 | 141 | 0 | 411 |
 | Medium | 11 | 2 | 15 | 28 |
 | Low | 0 | 0 | 63 | 63 |
@@ -45,11 +47,10 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 
 ### Critical
 
-#### QA & stabilization (108)
+#### QA & stabilization (107)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
-| TB-935 | TanStack Query + virtualization for alerts / reviews hub / audit lists | TECH_BACKLOG_OPEN.md; Performance P0 **V1** — extends **TB-694**/**TB-695**; peer **TB-2023**; promoted 2026-08-06 |
 | TB-1152 | Azure Boards page load — isolate failures (no Promise.all wipe) | TECH_BACKLOG_OPEN.md; Reliability P0 **V1** — with **TB-1151** |
 | TB-1153 | Azure Boards — never show raw Database Query Failed as status | TECH_BACKLOG_OPEN.md; Trustworthiness P0 **V1** — with **TB-1151** |
 | TB-1162 | ServiceNow page load — isolate failures (no Promise.all wipe) | TECH_BACKLOG_OPEN.md; Reliability P0 **V1** — with **TB-1161**; cf. **TB-1152** |
