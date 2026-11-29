@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "scope": "fnd129-synthetic-posture",
+  "limits": {"maxPathChecksPerWorld": 200, "maxMillisPerWorld": 5000},
+  "worlds": [
+    {
+      "id": "six-month-gradual-deterioration",
+      "scenario": "ordered",
+      "facts": ["a", "b", "c", "d", "e", "f"],
+      "exposures": [
+        {"id": "a", "weight": 2, "critical": false, "paths": [["a"], ["a", "b"]]},
+        {"id": "b", "weight": 2, "critical": false, "paths": [["b"]]},
+        {"id": "c", "weight": 2, "critical": false, "paths": [["c"]]},
+        {"id": "d", "weight": 3, "critical": false, "paths": [["d"]]},
+        {"id": "e", "weight": 2, "critical": false, "paths": [["e"]]},
+        {"id": "f", "weight": 3, "critical": false, "paths": [["f"]]}
+      ],
+      "policy": {"baseline": 0, "scoreVersion": "v1", "openDelta": 10, "recoverDelta": 4},
+      "checkpoints": [
+        {"day": 0, "scoreVersion": "v1", "coverage": true, "inventory": [], "reconcile": true, "deliveries": [],
+         "expected": {"day": 0, "state": "comparable", "score": 0, "critical": false, "action": "none", "episodeOpenedDay": null}},
+        {"day": 30, "scoreVersion": "v1", "coverage": true, "inventory": ["a"], "reconcile": false, "deliveries": [{"sequence": 1, "fact": "a", "present": true}],
+         "expected": {"day": 30, "state": "comparable", "score": 2, "critical": false, "action": "none", "episodeOpenedDay": null}},
+        {"day": 60, "scoreVersion": "v1", "coverage": true, "inventory": ["a", "b"], "reconcile": false, "deliveries": [{"sequence": 2, "fact": "b", "present": true}],
+         "expected": {"day": 60, "state": "comparable", "score": 4, "critical": false, "action": "none", "episodeOpenedDay": null}},
+        {"day": 90, "scoreVersion": "v1", "coverage": true, "inventory": ["a", "b", "c"], "reconcile": false, "deliveries": [{"sequence": 3, "fact": "c", "present": true}],
+         "expected": {"day": 90, "state": "comparable", "score": 6, "critical": false, "action": "none", "episodeOpenedDay": null}},
+        {"day": 120, "scoreVersion": "v1", "coverage": true, "inventory": ["a", "b", "c", "d"], "reconcile": false, "deliveries": [{"sequence": 4, "fact": "d", "present": true}],
+         "expected": {"day": 120, "state": "comparable", "score": 9, "critical": false, "action": "none", "episodeOpenedDay": null}},
+        {"day": 150, "scoreVersion": "v1", "coverage": true, "inventory": ["a", "b", "c", "d", "e"], "reconcile": false, "deliveries": [{"sequence": 5, "fact": "e", "present": true}],
+         "expected": {"day": 150, "state": "comparable", "score": 11, "critical": false, "action": "open-material", "episodeOpenedDay": 150}},
+        {"day": 180, "scoreVersion": "v1", "coverage": true, "inventory": ["a", "b", "c", "d", "e", "f"], "reconcile": false, "deliveries": [{"sequence": 6, "fact": "f", "present": true}],
+         "expected": {"day": 180, "state": "comparable", "score": 14, "critical": false, "action": "none", "episodeOpenedDay": 150}}
+      ]
+    },
+    {
+      "id": "loss-duplicate-late-and-negative-dependency",
+      "scenario": "disrupted",
+      "facts": ["edge", "route", "service", "unrelated"],
+      "exposures": [{"id": "newly-possible", "weight": 12, "critical": false, "paths": [["edge", "route", "service"]]}],
+      "policy": {"baseline": 0, "scoreVersion": "v1", "openDelta": 10, "recoverDelta": 4},
+      "checkpoints": [
+        {"day": 0, "scoreVersion": "v1", "coverage": true, "inventory": ["service"], "reconcile": true, "deliveries": [],
+         "expected": {"day": 0, "state": "comparable", "score": 0, "critical": false, "action": "none", "episodeOpenedDay": null}},
+        {"day": 1, "scoreVersion": "v1", "coverage": true, "inventory": ["service", "edge"], "reconcile": false, "deliveries": [{"sequence": 1, "fact": "edge", "present": true}, {"sequence": 1, "fact": "edge", "present": true}],
+         "expected": {"day": 1, "state": "comparable", "score": 0, "critical": false, "action": "none", "episodeOpenedDay": null}},
+        {"day": 2, "scoreVersion": "v1", "coverage": true, "inventory": ["service", "edge", "route"], "reconcile": true, "deliveries": [{"sequence": 3, "fact": "service", "present": true}],
+         "expected": {"day": 2, "state": "comparable", "score": 12, "critical": false, "action": "open-material", "episodeOpenedDay": 2}},
+        {"day": 3, "scoreVersion": "v1", "coverage": true, "inventory": ["service", "edge"], "reconcile": false, "deliveries": [{"sequence": 4, "fact": "route", "present": false}, {"sequence": 2, "fact": "route", "present": true}],
+         "expected": {"day": 3, "state": "comparable", "score": 0, "critical": false, "action": "recover", "episodeOpenedDay": null}},
+        {"day": 4, "scoreVersion": "v1", "coverage": true, "inventory": ["service", "edge", "unrelated"], "reconcile": true, "deliveries": [{"sequence": 4, "fact": "route", "present": false}, {"sequence": 6, "fact": "edge", "present": true}],
+         "expected": {"day": 4, "state": "comparable", "score": 0, "critical": false, "action": "none", "episodeOpenedDay": null}}
+      ]
+    },
+    {
+      "id": "benign-score-fluctuations",
+      "scenario": "benign",
+      "facts": ["base", "noise"],
+      "exposures": [{"id": "base", "weight": 2, "critical": false, "paths": [["base"]]}, {"id": "noise", "weight": 8, "critical": false, "paths": [["noise"]]}],
+      "policy": {"baseline": 2, "scoreVersion": "v1", "openDelta": 10, "recoverDelta": 4},
+      "checkpoints": [
+        {"day": 0, "scoreVersion": "v1", "coverage": true, "inventory": ["base"], "reconcile": true, "deliveries": [],
+         "expected": {"day": 0, "state": "comparable", "score": 2, "critical": false, "action": "none", "episodeOpenedDay": null}},
+        {"day": 4, "scoreVersion": "v1", "coverage": true, "inventory": ["base", "noise"], "reconcile": false, "deliveries": [{"sequence": 1, "fact": "noise", "present": true}],
+         "expected": {"day": 4, "state": "comparable", "score": 10, "critical": false, "action": "none", "episodeOpenedDay": null}},
+        {"day": 8, "scoreVersion": "v1", "coverage": true, "inventory": ["base"], "reconcile": false, "deliveries": [{"sequence": 2, "fact": "noise", "present": false}],
+         "expected": {"day": 8, "state": "comparable", "score": 2, "critical": false, "action": "none", "episodeOpenedDay": null}},
+        {"day": 12, "scoreVersion": "v1", "coverage": true, "inventory": ["base", "noise"], "reconcile": false, "deliveries": [{"sequence": 3, "fact": "noise", "present": true}],
+         "expected": {"day": 12, "state": "comparable", "score": 10, "critical": false, "action": "none", "episodeOpenedDay": null}}
+      ]
+    },
+    {
+      "id": "score-version-is-not-deterioration",
+      "scenario": "score-version",
+      "facts": ["path"],
+      "exposures": [{"id": "exposure", "weight": 11, "critical": false, "paths": [["path"]]}],
+      "policy": {"baseline": 0, "scoreVersion": "v1", "openDelta": 10, "recoverDelta": 4},
+      "checkpoints": [
+        {"day": 0, "scoreVersion": "v1", "coverage": true, "inventory": [], "reconcile": true, "deliveries": [],
+         "expected": {"day": 0, "state": "comparable", "score": 0, "critical": false, "action": "none", "episodeOpenedDay": null}},
+        {"day": 1, "scoreVersion": "v2", "coverage": true, "inventory": ["path"], "reconcile": true, "deliveries": [{"sequence": 1, "fact": "path", "present": true}],
+         "expected": {"day": 1, "state": "incomparable", "score": null, "critical": false, "action": "none", "episodeOpenedDay": null}},
+        {"day": 2, "scoreVersion": "v1", "coverage": true, "inventory": ["path"], "reconcile": true, "deliveries": [],
+         "expected": {"day": 2, "state": "comparable", "score": 11, "critical": false, "action": "open-material", "episodeOpenedDay": 2}}
+      ]
+    },
+    {
+      "id": "coverage-loss-cannot-clear-episode",
+      "scenario": "coverage",
+      "facts": ["path"],
+      "exposures": [{"id": "exposure", "weight": 12, "critical": false, "paths": [["path"]]}],
+      "policy": {"baseline": 0, "scoreVersion": "v1", "openDelta": 10, "recoverDelta": 4},
+      "checkpoints": [
+        {"day": 0, "scoreVersion": "v1", "coverage": true, "inventory": ["path"], "reconcile": true, "deliveries": [],
+         "expected": {"day": 0, "state": "comparable", "score": 12, "critical": false, "action": "open-material", "episodeOpenedDay": 0}},
+        {"day": 1, "scoreVersion": "v1", "coverage": false, "inventory": [], "reconcile": false, "deliveries": [],
+         "expected": {"day": 1, "state": "insufficient", "score": null, "critical": null, "action": "none", "episodeOpenedDay": 0}},
+        {"day": 2, "scoreVersion": "v1", "coverage": true, "inventory": [], "reconcile": true, "deliveries": [],
+         "expected": {"day": 2, "state": "comparable", "score": 0, "critical": false, "action": "recover", "episodeOpenedDay": null}}
+      ]
+    },
+    {
+      "id": "critical-threshold-bypass-and-escalation",
+      "scenario": "critical",
+      "facts": ["ordinary", "critical"],
+      "exposures": [{"id": "ordinary", "weight": 11, "critical": false, "paths": [["ordinary"]]}, {"id": "crown-jewel", "weight": 1, "critical": true, "paths": [["critical"]]}],
+      "policy": {"baseline": 0, "scoreVersion": "v1", "openDelta": 10, "recoverDelta": 4},
+      "checkpoints": [
+        {"day": 0, "scoreVersion": "v1", "coverage": true, "inventory": ["critical"], "reconcile": true, "deliveries": [],
+         "expected": {"day": 0, "state": "comparable", "score": 1, "critical": true, "action": "open-critical", "episodeOpenedDay": 0}},
+        {"day": 1, "scoreVersion": "v1", "coverage": true, "inventory": [], "reconcile": true, "deliveries": [],
+         "expected": {"day": 1, "state": "comparable", "score": 0, "critical": false, "action": "recover", "episodeOpenedDay": null}},
+        {"day": 2, "scoreVersion": "v1", "coverage": true, "inventory": ["ordinary"], "reconcile": false, "deliveries": [{"sequence": 1, "fact": "ordinary", "present": true}],
+         "expected": {"day": 2, "state": "comparable", "score": 11, "critical": false, "action": "open-material", "episodeOpenedDay": 2}},
+        {"day": 3, "scoreVersion": "v1", "coverage": true, "inventory": ["ordinary", "critical"], "reconcile": false, "deliveries": [{"sequence": 2, "fact": "critical", "present": true}],
+         "expected": {"day": 3, "state": "comparable", "score": 12, "critical": true, "action": "escalate-critical", "episodeOpenedDay": 2}},
+        {"day": 4, "scoreVersion": "v1", "coverage": true, "inventory": ["ordinary", "critical"], "reconcile": false, "deliveries": [{"sequence": 2, "fact": "critical", "present": true}],
+         "expected": {"day": 4, "state": "comparable", "score": 12, "critical": true, "action": "none", "episodeOpenedDay": 2}}
+      ]
+    }
+  ]
+}

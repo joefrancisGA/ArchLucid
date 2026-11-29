@@ -1,0 +1,23 @@
+name: FND-129 Cumulative Posture Replay Assurance
+on:
+  pull_request:
+    branches: [master, main]
+    paths:
+      - '.github/workflows/fnd129-cumulative-posture-replay.yml'
+      - 'scripts/assurance/evaluate_cumulative_posture_replay.py'
+      - 'scripts/assurance/paired_engine_evaluation.py'
+      - 'scripts/ci/tests/test_evaluate_cumulative_posture_replay.py'
+      - 'tests/assurance/fnd129/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fnd129-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s scripts/ci/tests -p test_evaluate_cumulative_posture_replay.py -v
