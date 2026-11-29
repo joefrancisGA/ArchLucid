@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-29 thorough hunt (hit): hint override `ui-lib-remediation-factory` (pass-368 queue). **proven** `parseRemediationFactoryDisclosureOpenFromSearch` — disclosure tokens with modifier letter Chinese tone yin ping (U+A700) and yang ping (U+A701) inside `true` stayed closed because modifier tone letters U+A700 through U+A71F were absent from the strip class. Close U+A700 through U+A71F. All 32 scalars are identity symbols, and none NFKC-fold to an open token. **valid-no-repro** pass-368 monitors (metrics close drops padded `OFF`, duplicate `off`/`1` first-wins, pathname href preserves foreign params when clearing all selection). Pass-369 reseed below. Scoped vitest **892/892**. Private beta: Invited operators who deep-link with modifier tone letters inside `remediationFactoryMetricsOpen` on/true tokens open the executive metrics summary instead of landing with the panel closed.
+
 2026-11-29 thorough hunt (hit): hint override `ui-lib-remediation-factory` (pass-367 queue). **proven** `parseRemediationFactoryDisclosureOpenFromSearch` — disclosure tokens with Bamum letter a (U+A6A0) and Bamum letter ka (U+A6A1) inside `true` stayed closed because Bamum U+A6A0 through U+A6FF was absent from the strip class. Close U+A6A0 through U+A6FF. Bamum combining marks koqndon (U+A6F0) and tukwentis (U+A6F1) are combining marks already removed as marks and sit in the same range. Unassigned U+A6F8 through U+A6FF are included. None of the block NFKC-folds to an open token. **valid-no-repro** pass-367 monitors (metrics open over padded `ON`, duplicate `ON`/`1` first-wins, pathname href preserves open metrics when clearing path and finding). Pass-368 reseed below. Scoped vitest **890/890**. Private beta: Invited operators who deep-link with Bamum characters inside `remediationFactoryMetricsOpen` on/true tokens open the executive metrics summary instead of landing with the panel closed.
 
 2026-11-29 thorough hunt (hit): hint override `ui-lib-remediation-factory` (pass-366 queue). **proven** `parseRemediationFactoryDisclosureOpenFromSearch` — disclosure tokens with Cyrillic capital letter zemlya (U+A640) and Cyrillic small letter zemlya (U+A641) inside `true` stayed closed because Cyrillic Extended-B U+A640 through U+A69F was absent from the strip class. Close U+A640 through U+A69F. Modifier letter Cyrillic hard sign (U+A69C) folds to the hard sign and modifier letter Cyrillic soft sign (U+A69D) folds to the soft sign; neither is an open token. Combining marks in the block are already removed as marks and sit in the same range. None of the block NFKC-folds to an open token. **valid-no-repro** pass-366 monitors (metrics close drops padded `OFF`, duplicate `off`/`1` first-wins, pathname href preserves foreign params when clearing all selection). Pass-367 reseed below. Scoped vitest **888/888**. Private beta: Invited operators who deep-link with Cyrillic Extended-B characters inside `remediationFactoryMetricsOpen` on/true tokens open the executive metrics summary instead of landing with the panel closed.
@@ -2725,11 +2727,19 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 
 - [x] (superseded) pass-367 `(candidate)` queue — **superseded 2026-11-29 thorough hunt (hit):** pass-368 reseed.
 
-- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — modifier letter Chinese tone yin ping U+A700 inside true — locus: Sk strip gap; input: `tr` + U+A700 + `ue`; pass-368 reseed. Probe modifier tone letters U+A700 through U+A71F and keep any scalar that NFKC-folds to an open token out of the strip class.
-- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — modifier letter Chinese tone yang ping U+A701 inside true — locus: Sk strip gap; input: `tr` + U+A701 + `ue`; pass-368 reseed. Probe modifier tone letters U+A700 through U+A71F and keep any scalar that NFKC-folds to an open token out of the strip class.
-- [ ] (candidate) `remediationFactoryUrlStateToSearchParams` — metrics close drops padded `OFF` base — locus: writer; input: close over padded OFF base; pass-368 reseed.
-- [ ] (candidate) `parseRemediationFactoryUrlStateFromSearch` — duplicate metrics `off` then `1` — locus: first-wins; input: repeated param; pass-368 reseed.
-- [ ] (candidate) `remediationFactoryHrefFromSearch` — preserves foreign params when clearing all selection on pathname-only href — locus: href; input: clear all selection; pass-368 reseed.
+- [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — modifier letter Chinese tone yin ping U+A700 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with modifier letter Chinese tone yin ping inside the word as open on read`.
+- [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — modifier letter Chinese tone yang ping U+A701 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with modifier letter Chinese tone yang ping inside the word as open on read`.
+- [x] (valid-no-repro) `remediationFactoryUrlStateToSearchParams` — metrics close drops padded `OFF` base — **cheap-disproof 2026-11-29 thorough hunt (hit):** regression `drops padded OFF metrics disclosure token from base search when writing closed state`.
+- [x] (valid-no-repro) `parseRemediationFactoryUrlStateFromSearch` — duplicate metrics `off` then `1` — **cheap-disproof 2026-11-29 thorough hunt (hit):** regression `uses the first metrics disclosure token when off precedes 1 in the query string`.
+- [x] (valid-no-repro) `remediationFactoryHrefFromSearch` — preserves foreign params when clearing all selection on pathname-only href — **cheap-disproof 2026-11-29 thorough hunt (hit):** regression `remediationFactoryHrefFromSearch preserves foreign params when clearing all selection on pathname-only href`.
+
+- [x] (superseded) pass-368 `(candidate)` queue — **superseded 2026-11-29 thorough hunt (hit):** pass-369 reseed.
+
+- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — modifier letter stress and high tone U+A720 inside true — locus: Lm strip gap; input: `tr` + U+A720 + `ue`; pass-369 reseed. Probe Latin Extended-D U+A720 through U+A7FF and keep any scalar that NFKC-folds to an open token out of the strip class.
+- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — modifier letter stress and low tone U+A721 inside true — locus: Lm strip gap; input: `tr` + U+A721 + `ue`; pass-369 reseed. Probe Latin Extended-D U+A720 through U+A7FF and keep any scalar that NFKC-folds to an open token out of the strip class.
+- [ ] (candidate) `remediationFactoryUrlStateToSearchParams` — metrics open over padded `ON` base — locus: writer; input: open over padded ON base; pass-369 reseed.
+- [ ] (candidate) `parseRemediationFactoryUrlStateFromSearch` — duplicate metrics `ON` then `1` — locus: first-wins; input: repeated param; pass-369 reseed.
+- [ ] (candidate) `remediationFactoryHrefFromSearch` — preserves open metrics when clearing path and finding on pathname-only href — locus: href; input: clear path and finding; pass-369 reseed.
 - [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — parenthesized hangul kiyeok U+3200 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with parenthesized hangul kiyeok inside the word as open on read`.
 - [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — parenthesized hangul nieun U+3201 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with parenthesized hangul nieun inside the word as open on read`.
 - [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — circled ideograph one U+3280 stays open — **proven 2026-11-29 thorough hunt (hit):** regression `treats circled ideograph one metrics disclosure token as open on read`.
@@ -3573,8 +3583,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 388
-- **bugs-found:** 374
+- **hunts:** 389
+- **bugs-found:** 375
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-29
 - **last-bug:** 2026-11-29
