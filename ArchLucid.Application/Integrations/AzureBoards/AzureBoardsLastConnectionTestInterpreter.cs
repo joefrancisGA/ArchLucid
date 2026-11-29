@@ -1,10 +1,12 @@
+using System.Text.RegularExpressions;
+
 namespace ArchLucid.Application.Integrations.AzureBoards;
 
 /// <summary>
 /// Interprets the last persisted Azure Boards connection test without calling Azure DevOps.
-/// Success copy historically includes "reachable" (live probe) or "succeed" (UI test feedback).
+/// Recognizes the whole persisted success summary, not words that can also appear in a failure diagnostic.
 /// </summary>
-public static class AzureBoardsLastConnectionTestInterpreter
+public static partial class AzureBoardsLastConnectionTestInterpreter
 {
     public static bool? TryInterpret(DateTime? lastTestUtc, string? lastTestSummary)
     {
@@ -28,9 +30,11 @@ public static class AzureBoardsLastConnectionTestInterpreter
             return false;
         }
 
-        string lowered = summary.Trim().ToLowerInvariant();
-
-        return lowered.Contains("reachable", StringComparison.Ordinal)
-            || lowered.Contains("succeed", StringComparison.Ordinal);
+        return SuccessSummaryPattern().IsMatch(summary.Trim());
     }
+
+    // Keep in sync with the stored-health fallback in azure-boards-stored-health.ts.
+    [GeneratedRegex(@"\A(?:Azure Boards reachable(?: \([0-9]+ project\(s\) discovered\))?|Connection check succeeded)\.?\z",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex SuccessSummaryPattern();
 }

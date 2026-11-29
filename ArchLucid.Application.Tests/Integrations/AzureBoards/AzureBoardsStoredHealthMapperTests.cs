@@ -10,6 +10,19 @@ namespace ArchLucid.Application.Tests.Integrations.AzureBoards;
 public sealed class AzureBoardsStoredHealthMapperTests
 {
     [Fact]
+    public void Map_preserves_stored_failure_when_diagnostic_mentions_reachability()
+    {
+        const string summary = "Azure Boards is not reachable.";
+        AzureBoardsStoredHealth health = AzureBoardsStoredHealthMapper.Map(
+            credentialsConfigured: true,
+            new TenantAzureBoardsOutboundSettings { LastConnectionTestUtc = DateTime.UtcNow, LastConnectionTestSummary = summary });
+
+        health.Status.Should().Be(AzureBoardsStoredHealthStatuses.Unhealthy);
+        health.Reachable.Should().BeFalse();
+        health.Summary.Should().Be(summary);
+    }
+
+    [Fact]
     public void AreCredentialsConfigured_requires_organization_and_secret_name()
     {
         AzureBoardsStoredHealthMapper.AreCredentialsConfigured(null).Should().BeFalse();

@@ -15,19 +15,16 @@ export type AzureBoardsStoredHealthInput = {
   readonly lastConnectionTestSummary?: string | null;
 };
 
-/** True when the persisted last-test summary is a successful probe or operator test. */
+// Keep in sync with AzureBoardsLastConnectionTestInterpreter's persisted success-summary pattern.
+const azureBoardsStoredSuccessSummary = /^(?:Azure Boards reachable(?: \([0-9]+ project\(s\) discovered\))?|Connection check succeeded)\.?$/i;
+
+/** True when the whole persisted last-test summary is a successful probe or operator test. */
 export function isAzureBoardsLastConnectionTestSuccessSummary(summary: string | null | undefined): boolean {
   if (summary === null || summary === undefined) {
     return false;
   }
 
-  const lowered = summary.trim().toLowerCase();
-
-  if (lowered.length === 0) {
-    return false;
-  }
-
-  return lowered.includes("reachable") || lowered.includes("succeed");
+  return azureBoardsStoredSuccessSummary.test(summary.trim());
 }
 
 /** null = never tested; true/false = last stored result. */
