@@ -12,7 +12,7 @@ public sealed class HistoricalImpactCapture(
     IHistoricalImpactStore index,
     IScopeContextProvider scopeProvider,
     IEnumerable<IHistoricalImpactProjectionReader> readers,
-    ILogger<HistoricalImpactCapture> logger)
+    ILogger<HistoricalImpactCapture> logger) : IHistoricalImpactCapture
 {
     public sealed record BackfillResult(Guid? NextAfterSourceId, int Created, int AlreadyCurrent, int Unavailable, int Conflicts);
 

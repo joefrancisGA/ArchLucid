@@ -1,4 +1,3 @@
-using ArchLucid.Application.ArchitectureIntelligence;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Core.Findings;
 using ArchLucid.Core.InfraEvidence.AnalyticalCapabilities;
@@ -9,7 +8,6 @@ namespace ArchLucid.Application.InfraEvidence.EvidenceReconciliation;
 
 /// <summary>Reconciles recorded property evidence without treating a configuration result as network reachability.</summary>
 public sealed class ScopedEvidenceReconciler(
-    IEvidenceValidationPipeline pipeline,
     EvidenceAuthorityRegistry authority,
     TimeProvider clock)
 {
@@ -180,9 +178,9 @@ public sealed class ScopedEvidenceReconciler(
             };
     }
 
-    private ScopedEvidenceAssertions.Report Detect(EvidenceAuthority.Query query,
+    private static ScopedEvidenceAssertions.Report Detect(EvidenceAuthority.Query query,
         IReadOnlyList<VersionedAssertion> submitted, CancellationToken cancellationToken) =>
-        pipeline.DetectContradictions(query.AuthorizedBinding,
+        ScopedEvidenceContradictionDetector.DetectContradictions(query.AuthorizedBinding,
             submitted.Where(row => row?.Assertion is { } assertion && assertion.Binding == query.AuthorizedBinding
                     && assertion.CloudResourceId == query.CloudResourceId)
                 .Select(row => row.Assertion).ToArray(), cancellationToken);

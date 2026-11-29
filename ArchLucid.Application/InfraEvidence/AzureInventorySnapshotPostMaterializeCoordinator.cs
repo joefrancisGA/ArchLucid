@@ -1,10 +1,10 @@
-using ArchLucid.Application.Analysis.HistoricalImpact;
 using ArchLucid.Application.Common.Analysis;
 using ArchLucid.Core.Analysis.HistoricalImpact;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Resilience;
 using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Core.InfraEvidence;
+using ArchLucid.Core.Persistence.ApplicationPorts.HistoricalImpact;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
@@ -42,7 +42,7 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
     SecureNowAnalysisDurableRecovery? durableRecovery = null,
     SecureNowDependencyInputs? dependencyInputs = null,
     ILogger<AzureInventorySnapshotPostMaterializeCoordinator>? logger = null,
-    HistoricalImpactCapture? historicalImpact = null) : IAzureInventorySnapshotPostMaterializeCoordinator
+    IHistoricalImpactCapture? historicalImpact = null) : IAzureInventorySnapshotPostMaterializeCoordinator
 {
     public async Task OnSnapshotMaterializedAsync(
         ScopeContext scope,

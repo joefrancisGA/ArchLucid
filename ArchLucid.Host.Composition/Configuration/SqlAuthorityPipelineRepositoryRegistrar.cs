@@ -57,6 +57,7 @@ internal static class SqlAuthorityPipelineRepositoryRegistrar
         services.AddScoped<IHistoricalImpactProjectionReader, AuthorityHistoricalImpactProjection>();
         services.AddScoped<IHistoricalImpactProjectionReader, SecureNowHistoricalImpactProjection>();
         services.AddScoped<HistoricalImpactCapture>();
+        services.AddScoped<IHistoricalImpactCapture>(provider => provider.GetRequiredService<HistoricalImpactCapture>());
         services.AddScoped<HistoricalImpactQuery>();
         services.AddScoped<AnalysisDependencyConfiguration>();
         services.AddScoped<SecureNowDependencyInputs>();
