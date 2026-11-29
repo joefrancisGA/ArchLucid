@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-29 thorough hunt (hit): hint override `ui-lib-remediation-factory` (pass-360 queue). **proven** `parseRemediationFactoryDisclosureOpenFromSearch` — disclosure tokens with the Yijing hexagram for the creative heaven (U+4DC0) and the receptive earth (U+4DC1) inside `true` stayed closed because Yijing hexagram symbols U+4DC0 through U+4DFF were absent from the strip class. Close U+4DC0 through U+4DFF. Every scalar in that block is an identity symbol, and none NFKC-fold to an open token. Ideograph one (U+4E00) follows the block and stays outside the strip class; regression `treats CJK and hangzhou one metrics disclosure tokens as open on read` still expects a lone U+4E00 to open the panel. **valid-no-repro** pass-360 monitors (metrics close drops padded `OFF`, duplicate `off`/`1` first-wins, pathname href preserves foreign params when clearing all selection). Pass-361 reseed below. Scoped vitest **876/876**. Private beta: Invited operators who deep-link with Yijing hexagram symbols inside `remediationFactoryMetricsOpen` on/true tokens open the executive metrics summary instead of landing with the panel closed. A lone ideograph one still opens the panel.
+
 2026-11-29 thorough hunt (hit): hint override `ui-lib-remediation-factory` (pass-359 queue). **proven** `parseRemediationFactoryDisclosureOpenFromSearch` — disclosure tokens with CJK extension A ideograph U+3400 and CJK extension A ideograph U+3401 inside `true` stayed closed because CJK Unified Ideographs Extension A was absent from the strip class. Close U+3400 through U+4DBF. Every scalar in that block is an identity ideograph, and none NFKC-fold to an open token. **valid-no-repro** pass-359 monitors (metrics open over padded `ON`, duplicate `ON`/`1` first-wins, pathname href preserves open metrics when clearing path and finding). Pass-360 reseed below. Scoped vitest **874/874**. Private beta: Invited operators who deep-link with CJK Unified Ideographs Extension A inside `remediationFactoryMetricsOpen` on/true tokens open the executive metrics summary instead of landing with the panel closed.
 
 2026-11-29 thorough hunt (hit): hint override `ui-lib-remediation-factory` (pass-358 queue). **proven** `parseRemediationFactoryDisclosureOpenFromSearch` — disclosure tokens with square apaato (U+3300) and square aruhua (U+3301) inside `true` stayed closed because CJK compatibility U+3300 through U+33FF was absent from the strip class. Close U+3300 through U+33FF. Every scalar in that block is a compatibility character, and none NFKC-fold to an open token. **valid-no-repro** pass-358 monitors (metrics close drops padded `OFF`, duplicate `off`/`1` first-wins, pathname href preserves foreign params when clearing all selection). Pass-359 reseed below. Scoped vitest **872/872**. Private beta: Invited operators who deep-link with CJK compatibility characters inside `remediationFactoryMetricsOpen` on/true tokens open the executive metrics summary instead of landing with the panel closed.
@@ -2645,11 +2647,19 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 
 - [x] (superseded) pass-359 `(candidate)` queue — **superseded 2026-11-29 thorough hunt (hit):** pass-360 reseed.
 
-- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — Yijing hexagram for the creative heaven U+4DC0 inside true — locus: So strip gap; input: `tr` + U+4DC0 + `ue`; pass-360 reseed. Probe Yijing hexagram symbols U+4DC0 through U+4DFF and keep any scalar that NFKC-folds to an open token out of the strip class. Ideograph one U+4E00 follows that block and must stay outside the strip class.
-- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — Yijing hexagram for the receptive earth U+4DC1 inside true — locus: So strip gap; input: `tr` + U+4DC1 + `ue`; pass-360 reseed. Probe Yijing hexagram symbols U+4DC0 through U+4DFF and keep any scalar that NFKC-folds to an open token out of the strip class. Ideograph one U+4E00 follows that block and must stay outside the strip class.
-- [ ] (candidate) `remediationFactoryUrlStateToSearchParams` — metrics close drops padded `OFF` base — locus: writer; input: close over padded OFF base; pass-360 reseed.
-- [ ] (candidate) `parseRemediationFactoryUrlStateFromSearch` — duplicate metrics `off` then `1` — locus: first-wins; input: repeated param; pass-360 reseed.
-- [ ] (candidate) `remediationFactoryHrefFromSearch` — preserves foreign params when clearing all selection on pathname-only href — locus: href; input: clear all selection; pass-360 reseed.
+- [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — Yijing hexagram for the creative heaven U+4DC0 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with Yijing hexagram for the creative heaven inside the word as open on read`.
+- [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — Yijing hexagram for the receptive earth U+4DC1 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with Yijing hexagram for the receptive earth inside the word as open on read`.
+- [x] (valid-no-repro) `remediationFactoryUrlStateToSearchParams` — metrics close drops padded `OFF` base — **cheap-disproof 2026-11-29 thorough hunt (hit):** regression `drops padded OFF metrics disclosure token from base search when writing closed state`.
+- [x] (valid-no-repro) `parseRemediationFactoryUrlStateFromSearch` — duplicate metrics `off` then `1` — **cheap-disproof 2026-11-29 thorough hunt (hit):** regression `uses the first metrics disclosure token when off precedes 1 in the query string`.
+- [x] (valid-no-repro) `remediationFactoryHrefFromSearch` — preserves foreign params when clearing all selection on pathname-only href — **cheap-disproof 2026-11-29 thorough hunt (hit):** regression `remediationFactoryHrefFromSearch preserves foreign params when clearing all selection on pathname-only href`.
+
+- [x] (superseded) pass-360 `(candidate)` queue — **superseded 2026-11-29 thorough hunt (hit):** pass-361 reseed.
+
+- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — CJK unified ideograph U+4E01 inside true — locus: Lo strip gap; input: `tr` + U+4E01 + `ue`; pass-361 reseed. Probe CJK Unified Ideographs from U+4E01 and keep ideograph one U+4E00, plus any scalar that NFKC-folds to an open token, out of the strip class.
+- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — CJK unified ideograph U+4E02 inside true — locus: Lo strip gap; input: `tr` + U+4E02 + `ue`; pass-361 reseed. Probe CJK Unified Ideographs from U+4E01 and keep ideograph one U+4E00, plus any scalar that NFKC-folds to an open token, out of the strip class.
+- [ ] (candidate) `remediationFactoryUrlStateToSearchParams` — metrics open over padded `ON` base — locus: writer; input: open over padded ON base; pass-361 reseed.
+- [ ] (candidate) `parseRemediationFactoryUrlStateFromSearch` — duplicate metrics `ON` then `1` — locus: first-wins; input: repeated param; pass-361 reseed.
+- [ ] (candidate) `remediationFactoryHrefFromSearch` — preserves open metrics when clearing path and finding on pathname-only href — locus: href; input: clear path and finding; pass-361 reseed.
 - [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — parenthesized hangul kiyeok U+3200 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with parenthesized hangul kiyeok inside the word as open on read`.
 - [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — parenthesized hangul nieun U+3201 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with parenthesized hangul nieun inside the word as open on read`.
 - [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — circled ideograph one U+3280 stays open — **proven 2026-11-29 thorough hunt (hit):** regression `treats circled ideograph one metrics disclosure token as open on read`.
@@ -3493,8 +3503,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 380
-- **bugs-found:** 366
+- **hunts:** 381
+- **bugs-found:** 367
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-29
 - **last-bug:** 2026-11-29
