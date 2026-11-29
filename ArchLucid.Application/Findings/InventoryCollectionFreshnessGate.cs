@@ -14,9 +14,10 @@ public static class InventoryCollectionFreshnessGate
             return true;
 
         int thresholdDays = staleAfterDays <= 0 ? 90 : staleAfterDays;
-        DateTime normalizedUtc = collectionTimestampUtc.Value.Kind == DateTimeKind.Utc
-            ? collectionTimestampUtc.Value
-            : collectionTimestampUtc.Value.ToUniversalTime();
+        // The collection value is UTC by contract; some persisted values omit the kind.
+        DateTime normalizedUtc = collectionTimestampUtc.Value.Kind == DateTimeKind.Local
+            ? collectionTimestampUtc.Value.ToUniversalTime()
+            : DateTime.SpecifyKind(collectionTimestampUtc.Value, DateTimeKind.Utc);
         double ageDays = (utcNow - normalizedUtc).TotalDays;
 
         return ageDays > thresholdDays;
