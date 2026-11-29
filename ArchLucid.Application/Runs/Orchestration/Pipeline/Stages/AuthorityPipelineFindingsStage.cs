@@ -208,12 +208,14 @@ public sealed class AuthorityPipelineFindingsStage(
 
         if (_semanticSupportBandOverlayWriter is not null)
         {
+            // Overlay rows reference the finding rows that were just saved in this transaction.
             await _semanticSupportBandOverlayWriter
                 .PersistSnapshotOverlaysAsync(
                     findingsSnapshot.FindingsSnapshotId,
                     scope,
                     findingsSnapshot.Findings,
-                    cancellationToken)
+                    cancellationToken,
+                    context.UnitOfWork)
                 .ConfigureAwait(false);
         }
 
@@ -228,7 +230,7 @@ public sealed class AuthorityPipelineFindingsStage(
             if (_semanticSupportBandOverlayWriter is not null)
             {
                 await _semanticSupportBandOverlayWriter
-                    .FreezeSnapshotOverlaysAsync(findingsSnapshot.FindingsSnapshotId, scope, cancellationToken)
+                    .FreezeSnapshotOverlaysAsync(findingsSnapshot.FindingsSnapshotId, scope, cancellationToken, context.UnitOfWork)
                     .ConfigureAwait(false);
             }
 
