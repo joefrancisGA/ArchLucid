@@ -7,6 +7,8 @@ import { OperatorPageContainer } from "@/components/operator/OperatorPageContain
 import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
 import { SecureNowFixtureWorkspaceNotEntitlementLine } from "@/components/product-line/SecureNowFixtureWorkspaceNotEntitlementLine";
 import { SecureNowInvestigationEffortMissingFieldLabelsLine } from "@/components/product-line/SecureNowInvestigationEffortMissingFieldLabelsLine";
+import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
+import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 import { SecureNowInvestigationEffortScopeLine } from "@/components/product-line/SecureNowInvestigationEffortScopeLine";
 import { SecureNowInvestigationEffortSyntheticExamplePanel } from "@/components/product-line/SecureNowInvestigationEffortSyntheticExamplePanel";
 import { useLatestPartialCaptureSnapshotId } from "@/hooks/use-latest-partial-capture-snapshot-id";
@@ -138,6 +140,11 @@ export function SecureNowInvestigationEffortPageView(): React.JSX.Element {
             </p>
           </div>
         ) : null}
+        <SecureNowCuttingEdgeSubstrateAuto testId="securenow-investigation-effort-cutting-edge-substrate" />
+        <SecureNowTimeToValueNextStepAuto
+          testId="securenow-investigation-effort-time-to-value-next-step"
+          returnPath="/administration/securenow-investigation-effort"
+        />
         <SecureNowInvestigationEffortScopeLine />
         <p
           className={OPERATOR_TYPOGRAPHY.helper}

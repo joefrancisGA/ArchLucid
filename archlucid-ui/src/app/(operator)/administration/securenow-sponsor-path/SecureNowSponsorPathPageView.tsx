@@ -37,6 +37,8 @@ import { useLatestSnapshotCaptureIsPartial } from "@/hooks/use-latest-snapshot-c
 import { useLatestPartialCaptureSnapshotId } from "@/hooks/use-latest-partial-capture-snapshot-id";
 import { useSecureNowPartialCaptureReturnPath } from "@/hooks/use-securenow-partial-capture-return-path";
 import { SecureNowFixtureWorkspaceNotEntitlementLine } from "@/components/product-line/SecureNowFixtureWorkspaceNotEntitlementLine";
+import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
+import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 import { SecureNowPartialCaptureRecoveryParagraph } from "@/components/product-line/SecureNowPartialCaptureRecoveryLinks";
 import { cn } from "@/lib/utils";
 
@@ -153,6 +155,11 @@ function SecureNowSponsorPathContent({ pathId }: { readonly pathId: string }): R
             extractUploadTestId="securenow-sponsor-path-partial-capture-extract-upload"
           />
         ) : null}
+        <SecureNowCuttingEdgeSubstrateAuto testId="securenow-sponsor-path-cutting-edge-substrate" />
+        <SecureNowTimeToValueNextStepAuto
+          testId="securenow-sponsor-path-time-to-value-next-step"
+          returnPath="/administration/securenow-sponsor-path"
+        />
         {pathId.length === 0 ? (
           <section className="space-y-3" data-testid="securenow-sponsor-path-no-path">
             <p className={OPERATOR_TYPOGRAPHY.body}>{SECURENOW_SPONSOR_PATH_NO_PATH_LEAD}</p>

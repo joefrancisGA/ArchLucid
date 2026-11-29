@@ -6,6 +6,12 @@
 # ArchLucid changelog
 
 
+## 2026-11-29 - Score lift round 162 (SecureNow light-desk suggestions)
+
+**Outcome.** Self-service, sponsor path, investigation effort, compliance notes, accessibility, cloud connections, accelerator index, scenario walks, diagram question queue, and digests browse mount cutting-edge substrate beside existing honesty strips; sponsor and investigation effort also mount time-to-value next steps; first hour and pilot decision complete round-161 substrate and next-step mounts; compare quality delta links the ArchLucid sealed-review buyer path — PathRankingEngine weights unchanged.
+
+**Surfaces.** Admin spine pages, cloud connections hub, SecureNow question queue, digests browse, compare quality delta, drift guard and mounted-contract tests.
+
 ## 2026-11-29 - Score lift round 161 (SecureNow light-desk suggestions)
 
 **Outcome.** Connection status, workspace health, pilot decision, reviewer home, diagram reconcile, findings queue header, and needs-attention all-clear mount cutting-edge substrate beside existing honesty strips; first hour mounts time-to-value next steps — PathRankingEngine weights unchanged.
