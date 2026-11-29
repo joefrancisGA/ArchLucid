@@ -104,25 +104,25 @@ public sealed class SqlBrandAssetRepository(ISqlConnectionFactory connectionFact
                 cancellationToken: cancellationToken));
     }
 
-    private static BrandAssetRecord Map(Row row) =>
+    internal static BrandAssetRecord Map(Row row) =>
         new()
         {
             AssetId = row.AssetId,
             TenantId = row.TenantId,
-            AssetType = (BrandAssetType)row.AssetType,
+            AssetType = SecurityEvidenceSqlEnum.RequireOrdinal<BrandAssetType>(row.AssetType, nameof(row.AssetType)),
             OriginalFileName = row.OriginalFileName,
             MimeType = row.MimeType,
             Width = row.Width,
             Height = row.Height,
             StorageReference = row.StorageReference,
             ChecksumSha256 = row.ChecksumSha256,
-            Status = (BrandAssetStatus)row.Status,
+            Status = SecurityEvidenceSqlEnum.RequireOrdinal<BrandAssetStatus>(row.Status, nameof(row.Status)),
             CreatedUtc = row.CreatedUtc,
             UpdatedUtc = row.UpdatedUtc,
             CreatedBy = row.CreatedBy,
         };
 
-    private sealed class Row
+    internal sealed class Row
     {
         public Guid AssetId
         {
@@ -136,7 +136,7 @@ public sealed class SqlBrandAssetRepository(ISqlConnectionFactory connectionFact
             init;
         }
 
-        public int AssetType
+        public int? AssetType
         {
             get;
             init;
@@ -178,7 +178,7 @@ public sealed class SqlBrandAssetRepository(ISqlConnectionFactory connectionFact
             init;
         } = [];
 
-        public int Status
+        public int? Status
         {
             get;
             init;

@@ -87,13 +87,16 @@ FOCUSED = {
         "FeasibilityVerdictDeserializationTests", "ArchitectureIntelligenceMissingEvidenceTests",
         "AgentResultClaimListJsonConverterEvidenceRefsTests",
     ],
+    "ArchLucid.Core.Tests": ["FindingJsonConverterTests"],
     "ArchLucid.Persistence.Tests": [
         "FindingsSnapshotJsonFallbackMapperTests", "FindingsCoverageProjectionMapperTests",
         "ArtifactBundleStatusParserTests", "SynthesizedArtifactSliceStatusParserTests",
         "AgentModelCatalogRepositoryCoreTests", "BillingWebhookTrialActivatorTests",
         "SqlSecurityEvidenceEnumBoundaryTests", "SqlAuditEnumBoundaryTests",
+        "SqlProvenanceEnumBoundaryTests", "FindingInsightDensityColumnCodecTests",
     ],
     "ArchLucid.Application.Tests": [
+        "FocusedPilotCloudProviderEnumBoundaryTests",
         "DraftRequestListStatusFilterTests", "AgentOutputQualityGateOptionsResolverTests",
         "ArchitectureIntelligenceLlmResponseMapperMissingValueTests",
         "TenantAzureOpenAiConnectionUpsertValidationTests",
@@ -114,8 +117,13 @@ FOCUSED = {
 CI_FOCUSED = {
     "ArchLucid.Analyzers.Tests": ["EnumBoundaryReviewAnalyzerTests"],
     "ArchLucid.Contracts.Tests": ["AuthorityEnumPresenceTests"],
-    "ArchLucid.Persistence.Tests": ["SqlSecurityEvidenceEnumBoundaryTests", "SqlAuditEnumBoundaryTests", "SqlLifecycleEnumBoundaryTests", "SqlManifestFinalizationRepositoryTests"],
-}
+    "ArchLucid.Core.Tests": ["FindingJsonConverterTests"],
+    "ArchLucid.Application.Tests": ["FocusedPilotCloudProviderEnumBoundaryTests"],
+    "ArchLucid.Persistence.Tests": [
+        "SqlSecurityEvidenceEnumBoundaryTests", "SqlAuditEnumBoundaryTests",
+        "SqlProvenanceEnumBoundaryTests", "FindingInsightDensityColumnCodecTests",
+        "SqlLifecycleEnumBoundaryTests", "SqlManifestFinalizationRepositoryTests",
+    ],}
 
 def check_report_coverage(directory):
     projects = subprocess.check_output(

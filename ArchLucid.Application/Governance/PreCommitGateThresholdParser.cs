@@ -35,8 +35,7 @@ public static class PreCommitGateThresholdParser
         if (!ordinal.HasValue)
             return null;
 
-        FindingSeverity severity = (FindingSeverity)ordinal.Value;
-        return Enum.IsDefined(severity) ? ordinal : null;
+        return Enum.IsDefined(typeof(FindingSeverity), ordinal.Value) ? ordinal : null;
     }
 
     /// <summary>Reads pack metadata severity keys through <see cref="TryParseMinimumSeverity"/> (same rules as global pre-commit threshold config).</summary>

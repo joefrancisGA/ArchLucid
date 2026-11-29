@@ -29,8 +29,8 @@ public static class ArchitectureRiskRegisterHumanReviewLabel
 
         if (TryParseWholeNumberString(trimmed, out int numeric))
         {
-            if (Enum.IsDefined(typeof(FindingHumanReviewStatus), numeric))
-                return (FindingHumanReviewStatus)numeric;
+            if (global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(numeric.ToString(global::System.Globalization.CultureInfo.InvariantCulture), ignoreCase: false, out FindingHumanReviewStatus ordinalValue))
+                return ordinalValue;
 
             return FindingHumanReviewStatus.NotRequired;
         }

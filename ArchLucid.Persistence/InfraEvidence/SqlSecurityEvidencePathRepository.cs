@@ -281,8 +281,8 @@ public sealed partial class SqlSecurityEvidencePathRepository(ISqlConnectionFact
             WorkspaceId = row.WorkspaceId,
             ProjectId = row.ProjectId,
             SnapshotId = row.SnapshotId,
-            PathKind = (PathKind)row.PathKind,
-            PathConfidenceBand = (PathConfidenceBand)row.PathConfidenceBand,
+            PathKind = SecurityEvidenceSqlEnum.RequireOrdinal<PathKind>(row.PathKind, nameof(row.PathKind)),
+            PathConfidenceBand = SecurityEvidenceSqlEnum.RequireOrdinal<PathConfidenceBand>(row.PathConfidenceBand, nameof(row.PathConfidenceBand)),
             CanonicalHopHashSha256 = row.CanonicalHopHashSha256,
             WeakestHopOrdinal = row.WeakestHopOrdinal,
             WeakestHopReason = row.WeakestHopReason,
@@ -301,8 +301,8 @@ public sealed partial class SqlSecurityEvidencePathRepository(ISqlConnectionFact
             FromNodeId = row.FromNodeId,
             ToNodeId = row.ToNodeId,
             EdgeType = row.EdgeType,
-            ProvenanceKind = (ProvenanceKind)row.ProvenanceKind,
-            HopConfidenceBand = (PathConfidenceBand)row.HopConfidenceBand,
+            ProvenanceKind = SecurityEvidenceSqlEnum.RequireOrdinal<ProvenanceKind>(row.ProvenanceKind, nameof(row.ProvenanceKind)),
+            HopConfidenceBand = SecurityEvidenceSqlEnum.RequireOrdinal<PathConfidenceBand>(row.HopConfidenceBand, nameof(row.HopConfidenceBand)),
             InferenceSource = row.InferenceSource,
             EvidenceReference = row.EvidenceReference,
             CloudResourceId = row.CloudResourceId,
@@ -340,13 +340,13 @@ public sealed partial class SqlSecurityEvidencePathRepository(ISqlConnectionFact
             init;
         }
 
-        public int PathKind
+        public int? PathKind
         {
             get;
             init;
         }
 
-        public int PathConfidenceBand
+        public int? PathConfidenceBand
         {
             get;
             init;
@@ -433,13 +433,13 @@ public sealed partial class SqlSecurityEvidencePathRepository(ISqlConnectionFact
             init;
         } = string.Empty;
 
-        public int ProvenanceKind
+        public int? ProvenanceKind
         {
             get;
             init;
         }
 
-        public int HopConfidenceBand
+        public int? HopConfidenceBand
         {
             get;
             init;

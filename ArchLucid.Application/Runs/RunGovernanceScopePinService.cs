@@ -32,9 +32,7 @@ public sealed class RunGovernanceScopePinService : IRunGovernanceScopePinService
         if (header?.PinnedFocusedPilotModeEnabled != true)
             return NoOpDisposable.Instance;
 
-        CloudProvider cloudProvider = header.PinnedFocusedPilotCloudProvider is int raw
-            ? (CloudProvider)raw
-            : CloudProvider.None;
+        CloudProvider cloudProvider = RunHeaderFocusedPilotPinFingerprint.ResolveCloudProvider(header);
 
         return PilotModeGovernanceScope.Begin(cloudProvider);
     }

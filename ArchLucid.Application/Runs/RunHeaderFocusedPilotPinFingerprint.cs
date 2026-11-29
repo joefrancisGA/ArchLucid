@@ -14,11 +14,17 @@ public static class RunHeaderFocusedPilotPinFingerprint
     public static string? FormatCloudProvider(int? cloudProvider) =>
         cloudProvider?.ToString();
 
-    public static CloudProvider ResolveCloudProvider(RunRecord? header)
+    public static CloudProvider ResolveCloudProvider(RunRecord? header) =>
+        ResolveCloudProviderFromOrdinal(header?.PinnedFocusedPilotCloudProvider);
+
+    internal static CloudProvider ResolveCloudProviderFromOrdinal(int? ordinal)
     {
-        if (header?.PinnedFocusedPilotCloudProvider is not int raw)
+        if (ordinal is not int raw)
             return CloudProvider.None;
 
-        return (CloudProvider)raw;
+        if (global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(raw.ToString(global::System.Globalization.CultureInfo.InvariantCulture), ignoreCase: false, out CloudProvider declaredProvider))
+            return declaredProvider;
+
+        throw new InvalidDataException("The persisted focused-pilot cloud provider is not a declared ordinal.");
     }
 }

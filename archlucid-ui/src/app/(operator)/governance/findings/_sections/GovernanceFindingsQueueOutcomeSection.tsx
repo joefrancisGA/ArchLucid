@@ -298,7 +298,6 @@ export function GovernanceFindingsQueueOutcomeSection(
                       testIdPrefix="governance-assigned-findings-empty"
                     />
                   ) : null}
-                  <Button asChild size="sm" variant="outline">
                   {isSecureNowProductLine(productLine) && !secureNowCollectionMissing && props.rows.length === 0 && !props.loadFailed ? (
                     <div className="space-y-3" data-testid="governance-assigned-to-me-empty-stickiness">
                       <p

@@ -103,13 +103,13 @@ public sealed class SqlSecurityCrosswalkRepository(ISqlConnectionFactory connect
             {
                 MappingId = row.MappingId,
                 TenantId = row.TenantId,
-                SourceEndpointKind = (SecurityCrosswalkEndpointKind)row.SourceEndpointKind,
+                SourceEndpointKind = SecurityEvidenceSqlEnum.RequireOrdinal<SecurityCrosswalkEndpointKind>(row.SourceEndpointKind, nameof(row.SourceEndpointKind)),
                 SourceEndpointId = row.SourceEndpointId,
-                TargetEndpointKind = (SecurityCrosswalkEndpointKind)row.TargetEndpointKind,
+                TargetEndpointKind = SecurityEvidenceSqlEnum.RequireOrdinal<SecurityCrosswalkEndpointKind>(row.TargetEndpointKind, nameof(row.TargetEndpointKind)),
                 TargetEndpointId = row.TargetEndpointId,
-                MappingType = (SecurityCrosswalkMappingType)row.MappingType,
+                MappingType = SecurityEvidenceSqlEnum.RequireOrdinal<SecurityCrosswalkMappingType>(row.MappingType, nameof(row.MappingType)),
                 Confidence = row.Confidence,
-                MappingSource = (SecurityCrosswalkMappingSource)row.MappingSource,
+                MappingSource = SecurityEvidenceSqlEnum.RequireOrdinal<SecurityCrosswalkMappingSource>(row.MappingSource, nameof(row.MappingSource)),
                 Version = row.Version,
                 Rationale = row.Rationale,
                 HumanVerified = row.HumanVerified,
@@ -133,7 +133,7 @@ public sealed class SqlSecurityCrosswalkRepository(ISqlConnectionFactory connect
             init;
         }
 
-        public int SourceEndpointKind
+        public int? SourceEndpointKind
         {
             get;
             init;
@@ -145,7 +145,7 @@ public sealed class SqlSecurityCrosswalkRepository(ISqlConnectionFactory connect
             init;
         } = string.Empty;
 
-        public int TargetEndpointKind
+        public int? TargetEndpointKind
         {
             get;
             init;
@@ -157,7 +157,7 @@ public sealed class SqlSecurityCrosswalkRepository(ISqlConnectionFactory connect
             init;
         } = string.Empty;
 
-        public int MappingType
+        public int? MappingType
         {
             get;
             init;
@@ -169,7 +169,7 @@ public sealed class SqlSecurityCrosswalkRepository(ISqlConnectionFactory connect
             init;
         }
 
-        public int MappingSource
+        public int? MappingSource
         {
             get;
             init;

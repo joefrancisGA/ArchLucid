@@ -15,10 +15,10 @@ public sealed partial class FindingJsonConverter
         if (int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int numeric)
             || TryParseWholeNumberString(raw, out numeric))
         {
-            if (!Enum.IsDefined(typeof(FindingEnforcementTier), numeric))
+            if (!global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(numeric.ToString(global::System.Globalization.CultureInfo.InvariantCulture), ignoreCase: false, out FindingEnforcementTier ordinalValue))
                 throw new JsonException($"Unknown finding enforcement tier value '{raw}'.");
 
-            return (FindingEnforcementTier)numeric;
+            return ordinalValue;
         }
 
         if (global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(raw, ignoreCase: true, out FindingEnforcementTier parsed))
@@ -31,10 +31,10 @@ public sealed partial class FindingJsonConverter
     {
         if (element.ValueKind == JsonValueKind.Number && TryReadWholeNumberInt32(element, out int numeric))
         {
-            if (!Enum.IsDefined(typeof(FindingEnforcementTier), numeric))
+            if (!global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(numeric.ToString(global::System.Globalization.CultureInfo.InvariantCulture), ignoreCase: false, out FindingEnforcementTier ordinalValue))
                 throw new JsonException($"Unknown finding enforcement tier value '{numeric}'.");
 
-            return (FindingEnforcementTier)numeric;
+            return ordinalValue;
         }
 
         if (element.ValueKind != JsonValueKind.String)
@@ -52,10 +52,10 @@ public sealed partial class FindingJsonConverter
     {
         if (element.ValueKind == JsonValueKind.Number && TryReadWholeNumberInt32(element, out int numeric))
         {
-            if (!Enum.IsDefined(typeof(FindingClassification), numeric))
+            if (!global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(numeric.ToString(global::System.Globalization.CultureInfo.InvariantCulture), ignoreCase: false, out FindingClassification ordinalValue))
                 throw new JsonException($"Unknown finding classification value '{numeric}'.");
 
-            return (FindingClassification)numeric;
+            return ordinalValue;
         }
 
         if (element.ValueKind != JsonValueKind.String)
@@ -69,10 +69,10 @@ public sealed partial class FindingJsonConverter
         if (int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int numericFromString)
             || TryParseWholeNumberString(raw, out numericFromString))
         {
-            if (!Enum.IsDefined(typeof(FindingClassification), numericFromString))
+            if (!global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(numericFromString.ToString(global::System.Globalization.CultureInfo.InvariantCulture), ignoreCase: false, out FindingClassification ordinalValue))
                 throw new JsonException($"Unknown finding classification value '{raw}'.");
 
-            return (FindingClassification)numericFromString;
+            return ordinalValue;
         }
 
         if (global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(raw, ignoreCase: true, out FindingClassification parsed))

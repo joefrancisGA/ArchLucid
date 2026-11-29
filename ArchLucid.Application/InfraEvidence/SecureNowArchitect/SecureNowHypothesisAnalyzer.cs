@@ -214,15 +214,20 @@ internal static class SecureNowHypothesisAnalyzer
 
     private static PathConfidenceBand WeakestConfidence(
         SecurityEvidencePathRecord path,
-        IReadOnlyList<SecurityEvidencePathHopRecord> hops) =>
-        (PathConfidenceBand)Math.Max(
-            (int)path.PathConfidenceBand,
-            hops.Count == 0 ? (int)path.PathConfidenceBand : hops.Max(hop => (int)hop.HopConfidenceBand));
+        IReadOnlyList<SecurityEvidencePathHopRecord> hops)
+    {
+        if (hops.Count == 0)
+            return path.PathConfidenceBand;
+
+        PathConfidenceBand weakestHop = hops.Max(hop => hop.HopConfidenceBand);
+
+        return (int)path.PathConfidenceBand >= (int)weakestHop ? path.PathConfidenceBand : weakestHop;
+    }
 
     private static PathConfidenceBand WeakestConfidence(IReadOnlyList<SecurityEvidencePathHopRecord> hops) =>
         hops.Count == 0
             ? PathConfidenceBand.InsufficientEvidence
-            : (PathConfidenceBand)hops.Max(hop => (int)hop.HopConfidenceBand);
+            : hops.Max(hop => hop.HopConfidenceBand);
 
     private static string ResolveSeparationDimension(IReadOnlyList<string> dependents)
     {
