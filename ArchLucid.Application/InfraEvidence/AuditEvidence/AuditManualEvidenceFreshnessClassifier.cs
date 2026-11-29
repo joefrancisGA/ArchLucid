@@ -10,11 +10,8 @@ public static class AuditManualEvidenceFreshnessClassifier
         if (expirationUtc is null)
             return AuditEvidenceFreshnessStatus.Unknown;
 
-        DateTime normalizedExpirationUtc = expirationUtc.Value.Kind == DateTimeKind.Utc
-            ? expirationUtc.Value
-            : expirationUtc.Value.ToUniversalTime();
-
-        if (referenceUtc >= normalizedExpirationUtc)
+        if (AuditEvidenceFreshnessClassifier.NormalizeUtcTimestamp(referenceUtc)
+            >= AuditEvidenceFreshnessClassifier.NormalizeUtcTimestamp(expirationUtc.Value))
             return AuditEvidenceFreshnessStatus.Expired;
 
         return AuditEvidenceFreshnessStatus.Current;

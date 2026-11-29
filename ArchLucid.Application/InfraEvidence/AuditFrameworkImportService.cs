@@ -270,7 +270,17 @@ public sealed class AuditFrameworkImportService(IAuditFrameworkRepository reposi
         foreach (AuditFrameworkCatalogControlDocument controlDoc in document.Controls)
         {
             Guid controlId = Guid.NewGuid();
-            controlNumberToId[controlDoc.ControlNumber] = controlId;
+
+            if (!controlNumberToId.TryAdd(controlDoc.ControlNumber, controlId))
+            {
+                return new AuditFrameworkImportResult
+                {
+                    Succeeded = false,
+                    ErrorCode = "DuplicateControlNumber",
+                    ErrorMessage = "Control numbers in an audit framework must be unique.",
+                };
+            }
+
             metadataByControlId[controlId] = controlDoc.Metadata;
         }
 
