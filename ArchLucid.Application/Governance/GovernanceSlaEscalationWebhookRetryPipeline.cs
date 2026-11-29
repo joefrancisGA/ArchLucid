@@ -72,7 +72,7 @@ internal static class GovernanceSlaEscalationWebhookRetryPipeline
         if (args.Outcome.Result is { } response)
         {
             HttpStatusCode code = response.StatusCode;
-            response.Dispose();
+            // Polly disposes the discarded response after the retry callback.
 
             logger.LogWarning(
                 "SLA escalation webhook scheduling retry after HTTP {StatusCode}; attempt {RetryAttempt} of {MaxRetries} (next delay {RetryDelay}). ApprovalRequestId={ApprovalRequestId}.",
