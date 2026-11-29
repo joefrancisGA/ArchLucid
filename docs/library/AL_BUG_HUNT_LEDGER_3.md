@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-29 thorough hunt (hit): hint override `ui-lib-remediation-factory` (pass-358 queue). **proven** `parseRemediationFactoryDisclosureOpenFromSearch` — disclosure tokens with square apaato (U+3300) and square aruhua (U+3301) inside `true` stayed closed because CJK compatibility U+3300 through U+33FF was absent from the strip class. Close U+3300 through U+33FF. Every scalar in that block is a compatibility character, and none NFKC-fold to an open token. **valid-no-repro** pass-358 monitors (metrics close drops padded `OFF`, duplicate `off`/`1` first-wins, pathname href preserves foreign params when clearing all selection). Pass-359 reseed below. Scoped vitest **872/872**. Private beta: Invited operators who deep-link with CJK compatibility characters inside `remediationFactoryMetricsOpen` on/true tokens open the executive metrics summary instead of landing with the panel closed.
+
 2026-11-29 thorough hunt (hit): hint override `ui-lib-remediation-factory` (pass-357 queue). **proven** `parseRemediationFactoryDisclosureOpenFromSearch` — disclosure tokens with parenthesized Hangul kiyeok (U+3200) and parenthesized Hangul nieun (U+3201) inside `true` stayed closed because enclosed CJK letters and months U+3200 through U+32FF were absent from the strip class. Close U+3200 through U+327F and U+3281 through U+32FF. Circled ideograph one (U+3280) stays out because its NFKC fold is ideographic one; regression `treats circled ideograph one metrics disclosure token as open on read` expects a lone U+3280 to open the panel. Other compatibility folds in the block are not open tokens. **valid-no-repro** pass-357 monitors (metrics open over padded `ON`, duplicate `ON`/`1` first-wins, pathname href preserves open metrics when clearing path and finding). Pass-358 reseed below. Scoped vitest **870/870** in `src/lib/remediation-factory`. Private beta: Invited operators who deep-link with enclosed CJK letters and months other than circled ideograph one inside `remediationFactoryMetricsOpen` on/true tokens open the executive metrics summary instead of landing with the panel closed.
 2026-11-29 thorough hunt (hit): hint override `ui-lib-remediation-factory` (pass-356 queue). **proven** `parseRemediationFactoryDisclosureOpenFromSearch` — disclosure tokens with katakana letter small ku (U+31F0) and katakana letter small si (U+31F1) inside `true` stayed closed because katakana phonetic extensions U+31F0 through U+31FF were absent from the strip class. Close that block. No scalar in it NFKC-folds to an open token. **valid-no-repro** pass-356 monitors (metrics close drops padded `OFF`, duplicate `off`/`1` first-wins, pathname href preserves foreign params when clearing all selection). Pass-357 reseed below. Scoped vitest **867/867** in `src/lib/remediation-factory`. Private beta: Invited operators who deep-link with katakana phonetic extensions inside `remediationFactoryMetricsOpen` on/true tokens open the executive metrics summary instead of landing with the panel closed.
 2026-11-29 thorough hunt (hit): hint override `ui-lib-remediation-factory` (pass-355 queue). **proven** `parseRemediationFactoryDisclosureOpenFromSearch` — disclosure tokens with CJK stroke t (U+31C0) and CJK stroke wg (U+31C1) inside `true` stayed closed because CJK strokes U+31C0 through U+31EF were absent from the strip class. Close that block. U+31E6 through U+31EE are unassigned, and no scalar in the block NFKC-folds to an open token. **valid-no-repro** pass-355 monitors (metrics open over padded `ON`, duplicate `ON`/`1` first-wins, pathname href preserves open metrics when clearing path and finding). Pass-356 reseed below. Scoped vitest **865/865** in `src/lib/remediation-factory`. Private beta: Invited operators who deep-link with CJK strokes inside `remediationFactoryMetricsOpen` on/true tokens open the executive metrics summary instead of landing with the panel closed.
@@ -2625,11 +2627,19 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 
 - [x] (superseded) pass-357 `(candidate)` queue — **superseded 2026-11-29 thorough hunt (hit):** pass-358 reseed.
 
-- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — square apaato U+3300 inside true — locus: So strip gap; input: `tr` + U+3300 + `ue`; pass-358 reseed. Probe the CJK compatibility block and keep any scalar that NFKC-folds to an open token out of the strip class.
-- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — square aruhua U+3301 inside true — locus: So strip gap; input: `tr` + U+3301 + `ue`; pass-358 reseed. Probe the CJK compatibility block and keep any scalar that NFKC-folds to an open token out of the strip class.
-- [ ] (candidate) `remediationFactoryUrlStateToSearchParams` — metrics close drops padded `OFF` base — locus: writer; input: close over padded OFF base; pass-358 reseed.
-- [ ] (candidate) `parseRemediationFactoryUrlStateFromSearch` — duplicate metrics `off` then `1` — locus: first-wins; input: repeated param; pass-358 reseed.
-- [ ] (candidate) `remediationFactoryHrefFromSearch` — preserves foreign params when clearing all selection on pathname-only href — locus: href; input: clear all selection; pass-358 reseed.
+- [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — square apaato U+3300 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with square apaato inside the word as open on read`.
+- [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — square aruhua U+3301 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with square aruhua inside the word as open on read`.
+- [x] (valid-no-repro) `remediationFactoryUrlStateToSearchParams` — metrics close drops padded `OFF` base — **cheap-disproof 2026-11-29 thorough hunt (hit):** regression `drops padded OFF metrics disclosure token from base search when writing closed state`.
+- [x] (valid-no-repro) `parseRemediationFactoryUrlStateFromSearch` — duplicate metrics `off` then `1` — **cheap-disproof 2026-11-29 thorough hunt (hit):** regression `uses the first metrics disclosure token when off precedes 1 in the query string`.
+- [x] (valid-no-repro) `remediationFactoryHrefFromSearch` — preserves foreign params when clearing all selection on pathname-only href — **cheap-disproof 2026-11-29 thorough hunt (hit):** regression `remediationFactoryHrefFromSearch preserves foreign params when clearing all selection on pathname-only href`.
+
+- [x] (superseded) pass-358 `(candidate)` queue — **superseded 2026-11-29 thorough hunt (hit):** pass-359 reseed.
+
+- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — CJK extension A ideograph U+3400 inside true — locus: Lo strip gap; input: `tr` + U+3400 + `ue`; pass-359 reseed. Probe CJK Unified Ideographs Extension A and keep any scalar that NFKC-folds to an open token out of the strip class.
+- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — CJK extension A ideograph U+3401 inside true — locus: Lo strip gap; input: `tr` + U+3401 + `ue`; pass-359 reseed. Probe CJK Unified Ideographs Extension A and keep any scalar that NFKC-folds to an open token out of the strip class.
+- [ ] (candidate) `remediationFactoryUrlStateToSearchParams` — metrics open over padded `ON` base — locus: writer; input: open over padded ON base; pass-359 reseed.
+- [ ] (candidate) `parseRemediationFactoryUrlStateFromSearch` — duplicate metrics `ON` then `1` — locus: first-wins; input: repeated param; pass-359 reseed.
+- [ ] (candidate) `remediationFactoryHrefFromSearch` — preserves open metrics when clearing path and finding on pathname-only href — locus: href; input: clear path and finding; pass-359 reseed.
 
 - [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — parenthesized hangul kiyeok U+3200 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with parenthesized hangul kiyeok inside the word as open on read`.
 - [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — parenthesized hangul nieun U+3201 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with parenthesized hangul nieun inside the word as open on read`.
@@ -3474,8 +3484,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 378
-- **bugs-found:** 364
+- **hunts:** 379
+- **bugs-found:** 365
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-29
 - **last-bug:** 2026-11-29
