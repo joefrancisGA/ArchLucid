@@ -39,7 +39,11 @@ internal static class DiagramInfrastructureEdgeGapMatcher
 
         Dictionary<string, string> nodeIdToAzureResourceId = BuildStrongNodeAzureMap(rows);
         Dictionary<string, Guid> azureResourceIdToCloudResourceId = BuildAzureToCloudMap(rows);
-        Dictionary<string, string> cloudResourceIdToNodeId = BuildCloudToNodeMap(rows, nodeIdToAzureResourceId, azureResourceIdToCloudResourceId);
+        HashSet<Guid> drawnCloudResourceIds = nodeIdToAzureResourceId.Values
+            .Where(azureResourceIdToCloudResourceId.ContainsKey)
+            .Select(azureId => azureResourceIdToCloudResourceId[azureId])
+            .ToHashSet();
+        HashSet<(Guid, Guid)> drawnResourcePairs = [];
 
         List<DiagramInfrastructureEdgeGapRow> gaps = [];
         HashSet<string> seenGapKeys = new(StringComparer.Ordinal);
@@ -57,6 +61,8 @@ internal static class DiagramInfrastructureEdgeGapMatcher
             {
                 continue;
             }
+
+            drawnResourcePairs.Add(UnorderedPair(sourceCloudId, targetCloudId));
 
             if (HasStructuralRelationship(snapshot, sourceAzureId, targetAzureId))
             {
@@ -93,15 +99,9 @@ internal static class DiagramInfrastructureEdgeGapMatcher
                 continue;
             }
 
-            string fromNodeId = cloudResourceIdToNodeId.GetValueOrDefault(fromCloudId.ToString("D"), string.Empty);
-            string toNodeId = cloudResourceIdToNodeId.GetValueOrDefault(toCloudId.ToString("D"), string.Empty);
-
-            if (fromNodeId.Length == 0 || toNodeId.Length == 0)
-            {
-                continue;
-            }
-
-            if (HasDiagramEdge(diagram, fromNodeId, toNodeId))
+            if (!drawnCloudResourceIds.Contains(fromCloudId)
+                || !drawnCloudResourceIds.Contains(toCloudId)
+                || drawnResourcePairs.Contains(UnorderedPair(fromCloudId, toCloudId)))
             {
                 continue;
             }
@@ -162,25 +162,8 @@ internal static class DiagramInfrastructureEdgeGapMatcher
         return map;
     }
 
-    private static Dictionary<string, string> BuildCloudToNodeMap(
-        IReadOnlyList<DiagramInfrastructureCorrespondenceRow> rows,
-        Dictionary<string, string> nodeIdToAzureResourceId,
-        Dictionary<string, Guid> azureResourceIdToCloudResourceId)
-    {
-        Dictionary<string, string> map = new(StringComparer.Ordinal);
-
-        foreach (KeyValuePair<string, string> pair in nodeIdToAzureResourceId)
-        {
-            if (!azureResourceIdToCloudResourceId.TryGetValue(pair.Value, out Guid cloudResourceId))
-            {
-                continue;
-            }
-
-            map[cloudResourceId.ToString("D")] = pair.Key;
-        }
-
-        return map;
-    }
+    private static (Guid, Guid) UnorderedPair(Guid first, Guid second) =>
+        first.CompareTo(second) <= 0 ? (first, second) : (second, first);
 
     private static bool HasStructuralRelationship(
         AzureInventorySnapshotDetailReadModel snapshot,
@@ -193,15 +176,5 @@ internal static class DiagramInfrastructureEdgeGapMatcher
                     && string.Equals(relationship.ToAzureResourceId, targetAzureId, StringComparison.OrdinalIgnoreCase))
                 || (string.Equals(relationship.FromAzureResourceId, targetAzureId, StringComparison.OrdinalIgnoreCase)
                     && string.Equals(relationship.ToAzureResourceId, sourceAzureId, StringComparison.OrdinalIgnoreCase))));
-    }
-
-    private static bool HasDiagramEdge(ArchitectureDiagramModelRecord diagram, string fromNodeId, string toNodeId)
-    {
-        return diagram.Edges.Any(edge =>
-            !edge.Removed
-            && ((string.Equals(edge.SourceId, fromNodeId, StringComparison.Ordinal)
-                    && string.Equals(edge.TargetId, toNodeId, StringComparison.Ordinal))
-                || (string.Equals(edge.SourceId, toNodeId, StringComparison.Ordinal)
-                    && string.Equals(edge.TargetId, fromNodeId, StringComparison.Ordinal))));
     }
 }

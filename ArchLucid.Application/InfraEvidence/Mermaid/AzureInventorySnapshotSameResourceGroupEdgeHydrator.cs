@@ -25,8 +25,10 @@ internal static class AzureInventorySnapshotSameResourceGroupEdgeHydrator
         ArgumentNullException.ThrowIfNull(edgeKeys);
 
         ILookup<string, AzureInventoryResourceRecord> byResourceGroup = snapshot.Resources
-            .Where(resource => !string.IsNullOrWhiteSpace(resource.ResourceGroup))
-            .ToLookup(resource => resource.ResourceGroup!, StringComparer.OrdinalIgnoreCase);
+            .Select(resource => (Resource: resource, GroupId: AzureInventorySnapshotResourceGroupScope.Resolve(
+                resource.AzureResourceId, resource.SubscriptionId, resource.ResourceGroup)))
+            .Where(item => item.GroupId is not null)
+            .ToLookup(item => item.GroupId!, item => item.Resource, StringComparer.OrdinalIgnoreCase);
 
         foreach (IGrouping<string, AzureInventoryResourceRecord> group in byResourceGroup)
         {
