@@ -1,0 +1,1282 @@
+{
+  "schemaVersion": 1,
+  "scope": "fnd156-synthetic-authorization",
+  "worlds": [
+    {
+      "id": "incompatible-identity",
+      "scope": "reviewed-fixture",
+      "nodes": ["start", "station", "done"],
+      "principals": ["role-a", "role-b"],
+      "initial": {"node": "start", "principal": "role-a", "tick": 0, "permitUntil": 0},
+      "goal": "done",
+      "severity": "critical",
+      "horizon": 5,
+      "frames": [
+        {
+          "id": "all-hops-individually-confirmed",
+          "budget": 64,
+          "coverage": true,
+          "revision": "v1",
+          "transitions": [
+            {
+              "id": "enter",
+              "from": "start",
+              "to": "station",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "finish",
+              "from": "station",
+              "to": "done",
+              "principal": "role-b",
+              "nextPrincipal": "role-b",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            }
+          ],
+          "expected": {"status": "infeasible", "reason": "no-compatible-state", "gate": "withhold", "witness": []}
+        }
+      ]
+    },
+    {
+      "id": "verified-handoff",
+      "scope": "reviewed-fixture",
+      "nodes": ["start", "station", "done"],
+      "principals": ["role-a", "role-b"],
+      "initial": {"node": "start", "principal": "role-a", "tick": 0, "permitUntil": 3},
+      "goal": "done",
+      "severity": "critical",
+      "horizon": 5,
+      "frames": [
+        {
+          "id": "known-handoff",
+          "budget": 64,
+          "coverage": true,
+          "revision": "v1",
+          "transitions": [
+            {
+              "id": "handoff",
+              "from": "start",
+              "to": "station",
+              "principal": "role-a",
+              "nextPrincipal": "role-b",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "finish",
+              "from": "station",
+              "to": "done",
+              "principal": "role-b",
+              "nextPrincipal": "role-b",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            }
+          ],
+          "expected": {
+            "status": "feasible",
+            "reason": "verified-model",
+            "gate": "model-supported",
+            "witness": [
+              {"via": null, "node": "start", "principal": "role-a", "tick": 0, "permitUntil": 3},
+              {"via": "handoff", "node": "station", "principal": "role-b", "tick": 1, "permitUntil": 0},
+              {"via": "finish", "node": "done", "principal": "role-b", "tick": 2, "permitUntil": 0}
+            ]
+          }
+        },
+        {
+          "id": "permit-not-transferable",
+          "budget": 64,
+          "coverage": true,
+          "revision": "v1",
+          "transitions": [
+            {
+              "id": "handoff",
+              "from": "start",
+              "to": "station",
+              "principal": "role-a",
+              "nextPrincipal": "role-b",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "finish",
+              "from": "station",
+              "to": "done",
+              "principal": "role-b",
+              "nextPrincipal": "role-b",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": true,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            }
+          ],
+          "expected": {"status": "infeasible", "reason": "no-compatible-state", "gate": "withhold", "witness": []}
+        }
+      ]
+    },
+    {
+      "id": "conditional-or-denied",
+      "scope": "reviewed-fixture",
+      "nodes": ["start", "station", "done"],
+      "principals": ["role-a", "role-b"],
+      "initial": {"node": "start", "principal": "role-a", "tick": 0, "permitUntil": 0},
+      "goal": "done",
+      "severity": "critical",
+      "horizon": 5,
+      "frames": [
+        {
+          "id": "unchecked-condition",
+          "budget": 64,
+          "coverage": true,
+          "revision": "v1",
+          "transitions": [
+            {
+              "id": "enter",
+              "from": "start",
+              "to": "station",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "finish",
+              "from": "station",
+              "to": "done",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "unknown",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            }
+          ],
+          "expected": {"status": "unknown", "reason": "conditional", "gate": "withhold", "witness": []}
+        },
+        {
+          "id": "negative-condition",
+          "budget": 64,
+          "coverage": true,
+          "revision": "v1",
+          "transitions": [
+            {
+              "id": "enter",
+              "from": "start",
+              "to": "station",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "finish",
+              "from": "station",
+              "to": "done",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "not-met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            }
+          ],
+          "expected": {"status": "infeasible", "reason": "no-compatible-state", "gate": "withhold", "witness": []}
+        },
+        {
+          "id": "explicit-denial",
+          "budget": 64,
+          "coverage": true,
+          "revision": "v1",
+          "transitions": [
+            {
+              "id": "enter",
+              "from": "start",
+              "to": "station",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "finish",
+              "from": "station",
+              "to": "done",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "denied",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            }
+          ],
+          "expected": {"status": "infeasible", "reason": "no-compatible-state", "gate": "withhold", "witness": []}
+        },
+        {
+          "id": "missing-evidence",
+          "budget": 64,
+          "coverage": true,
+          "revision": "v1",
+          "transitions": [
+            {
+              "id": "enter",
+              "from": "start",
+              "to": "station",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "finish",
+              "from": "station",
+              "to": "done",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "missing",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            }
+          ],
+          "expected": {"status": "unknown", "reason": "conditional", "gate": "withhold", "witness": []}
+        },
+        {
+          "id": "checked-condition",
+          "budget": 64,
+          "coverage": true,
+          "revision": "v1",
+          "transitions": [
+            {
+              "id": "enter",
+              "from": "start",
+              "to": "station",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "finish",
+              "from": "station",
+              "to": "done",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            }
+          ],
+          "expected": {
+            "status": "feasible",
+            "reason": "verified-model",
+            "gate": "model-supported",
+            "witness": [
+              {"via": null, "node": "start", "principal": "role-a", "tick": 0, "permitUntil": 0},
+              {"via": "enter", "node": "station", "principal": "role-a", "tick": 1, "permitUntil": 0},
+              {"via": "finish", "node": "done", "principal": "role-a", "tick": 2, "permitUntil": 0}
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "revisit-with-permit",
+      "scope": "reviewed-fixture",
+      "nodes": ["start", "desk", "done"],
+      "principals": ["role-a", "role-b"],
+      "initial": {"node": "start", "principal": "role-a", "tick": 0, "permitUntil": 0},
+      "goal": "done",
+      "severity": "critical",
+      "horizon": 5,
+      "frames": [
+        {
+          "id": "verified-revisit",
+          "budget": 64,
+          "coverage": true,
+          "revision": "v1",
+          "transitions": [
+            {
+              "id": "issue",
+              "from": "start",
+              "to": "desk",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 5,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "return",
+              "from": "desk",
+              "to": "start",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "use",
+              "from": "start",
+              "to": "done",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": true,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            }
+          ],
+          "expected": {
+            "status": "feasible",
+            "reason": "verified-model",
+            "gate": "model-supported",
+            "witness": [
+              {"via": null, "node": "start", "principal": "role-a", "tick": 0, "permitUntil": 0},
+              {"via": "issue", "node": "desk", "principal": "role-a", "tick": 1, "permitUntil": 5},
+              {"via": "return", "node": "start", "principal": "role-a", "tick": 2, "permitUntil": 5},
+              {"via": "use", "node": "done", "principal": "role-a", "tick": 3, "permitUntil": 5}
+            ]
+          }
+        },
+        {
+          "id": "same-node-same-time-different-permits",
+          "budget": 64,
+          "coverage": true,
+          "revision": "v1",
+          "transitions": [
+            {
+              "id": "a-empty",
+              "from": "start",
+              "to": "desk",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "b-issued",
+              "from": "start",
+              "to": "desk",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 5,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "use",
+              "from": "desk",
+              "to": "done",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": true,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            }
+          ],
+          "expected": {
+            "status": "feasible",
+            "reason": "verified-model",
+            "gate": "model-supported",
+            "witness": [
+              {"via": null, "node": "start", "principal": "role-a", "tick": 0, "permitUntil": 0},
+              {"via": "b-issued", "node": "desk", "principal": "role-a", "tick": 1, "permitUntil": 5},
+              {"via": "use", "node": "done", "principal": "role-a", "tick": 2, "permitUntil": 5}
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "temporal-and-expiry",
+      "scope": "reviewed-fixture",
+      "nodes": ["start", "station", "done"],
+      "principals": ["role-a", "role-b"],
+      "initial": {"node": "start", "principal": "role-a", "tick": 0, "permitUntil": 0},
+      "goal": "done",
+      "severity": "critical",
+      "horizon": 5,
+      "frames": [
+        {
+          "id": "non-overlapping-validity",
+          "budget": 64,
+          "coverage": true,
+          "revision": "v1",
+          "transitions": [
+            {
+              "id": "enter",
+              "from": "start",
+              "to": "station",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "finish",
+              "from": "station",
+              "to": "done",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 1,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            }
+          ],
+          "expected": {"status": "infeasible", "reason": "no-compatible-state", "gate": "withhold", "witness": []}
+        },
+        {
+          "id": "expired-at-boundary",
+          "budget": 64,
+          "coverage": true,
+          "revision": "v1",
+          "transitions": [
+            {
+              "id": "enter",
+              "from": "start",
+              "to": "station",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 1,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "finish",
+              "from": "station",
+              "to": "done",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": true,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            }
+          ],
+          "expected": {"status": "infeasible", "reason": "no-compatible-state", "gate": "withhold", "witness": []}
+        },
+        {
+          "id": "fresh-at-use",
+          "budget": 64,
+          "coverage": true,
+          "revision": "v1",
+          "transitions": [
+            {
+              "id": "enter",
+              "from": "start",
+              "to": "station",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 3,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "finish",
+              "from": "station",
+              "to": "done",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": true,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            }
+          ],
+          "expected": {
+            "status": "feasible",
+            "reason": "verified-model",
+            "gate": "model-supported",
+            "witness": [
+              {"via": null, "node": "start", "principal": "role-a", "tick": 0, "permitUntil": 0},
+              {"via": "enter", "node": "station", "principal": "role-a", "tick": 1, "permitUntil": 3},
+              {"via": "finish", "node": "done", "principal": "role-a", "tick": 2, "permitUntil": 3}
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "alternate-route",
+      "scope": "reviewed-fixture",
+      "nodes": ["start", "dead-end", "alternate", "done"],
+      "principals": ["role-a", "role-b"],
+      "initial": {"node": "start", "principal": "role-a", "tick": 0, "permitUntil": 0},
+      "goal": "done",
+      "severity": "critical",
+      "horizon": 5,
+      "frames": [
+        {
+          "id": "deny-does-not-hide-alternate",
+          "budget": 64,
+          "coverage": true,
+          "revision": "v1",
+          "transitions": [
+            {
+              "id": "a-enter",
+              "from": "start",
+              "to": "dead-end",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "a-finish",
+              "from": "dead-end",
+              "to": "done",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "denied",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "b-enter",
+              "from": "start",
+              "to": "alternate",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "b-finish",
+              "from": "alternate",
+              "to": "done",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            }
+          ],
+          "expected": {
+            "status": "feasible",
+            "reason": "verified-model",
+            "gate": "model-supported",
+            "witness": [
+              {"via": null, "node": "start", "principal": "role-a", "tick": 0, "permitUntil": 0},
+              {"via": "b-enter", "node": "alternate", "principal": "role-a", "tick": 1, "permitUntil": 0},
+              {"via": "b-finish", "node": "done", "principal": "role-a", "tick": 2, "permitUntil": 0}
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bounded-search",
+      "scope": "reviewed-fixture",
+      "nodes": ["start", "station", "done"],
+      "principals": ["role-a", "role-b"],
+      "initial": {"node": "start", "principal": "role-a", "tick": 0, "permitUntil": 0},
+      "goal": "done",
+      "severity": "critical",
+      "horizon": 5,
+      "frames": [
+        {
+          "id": "truncated",
+          "budget": 1,
+          "coverage": true,
+          "revision": "v1",
+          "transitions": [
+            {
+              "id": "enter",
+              "from": "start",
+              "to": "station",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "finish",
+              "from": "station",
+              "to": "done",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            }
+          ],
+          "expected": {"status": "unknown", "reason": "budget", "gate": "withhold", "witness": []}
+        },
+        {
+          "id": "no-search",
+          "budget": 0,
+          "coverage": true,
+          "revision": "v1",
+          "transitions": [
+            {
+              "id": "enter",
+              "from": "start",
+              "to": "station",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "finish",
+              "from": "station",
+              "to": "done",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            }
+          ],
+          "expected": {"status": "unknown", "reason": "budget", "gate": "withhold", "witness": []}
+        },
+        {
+          "id": "completed",
+          "budget": 64,
+          "coverage": true,
+          "revision": "v1",
+          "transitions": [
+            {
+              "id": "enter",
+              "from": "start",
+              "to": "station",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "finish",
+              "from": "station",
+              "to": "done",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            }
+          ],
+          "expected": {
+            "status": "feasible",
+            "reason": "verified-model",
+            "gate": "model-supported",
+            "witness": [
+              {"via": null, "node": "start", "principal": "role-a", "tick": 0, "permitUntil": 0},
+              {"via": "enter", "node": "station", "principal": "role-a", "tick": 1, "permitUntil": 0},
+              {"via": "finish", "node": "done", "principal": "role-a", "tick": 2, "permitUntil": 0}
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "incremental-revocation",
+      "scope": "reviewed-fixture",
+      "nodes": ["start", "station", "done"],
+      "principals": ["role-a", "role-b"],
+      "initial": {"node": "start", "principal": "role-a", "tick": 0, "permitUntil": 0},
+      "goal": "done",
+      "severity": "critical",
+      "horizon": 5,
+      "frames": [
+        {
+          "id": "before",
+          "budget": 64,
+          "coverage": true,
+          "revision": "v1",
+          "transitions": [
+            {
+              "id": "enter",
+              "from": "start",
+              "to": "station",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "finish",
+              "from": "station",
+              "to": "done",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            }
+          ],
+          "expected": {
+            "status": "feasible",
+            "reason": "verified-model",
+            "gate": "model-supported",
+            "witness": [
+              {"via": null, "node": "start", "principal": "role-a", "tick": 0, "permitUntil": 0},
+              {"via": "enter", "node": "station", "principal": "role-a", "tick": 1, "permitUntil": 0},
+              {"via": "finish", "node": "done", "principal": "role-a", "tick": 2, "permitUntil": 0}
+            ]
+          }
+        },
+        {
+          "id": "same-unordered-input",
+          "budget": 64,
+          "coverage": true,
+          "revision": "v1",
+          "transitions": [
+            {
+              "id": "finish",
+              "from": "station",
+              "to": "done",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "enter",
+              "from": "start",
+              "to": "station",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            }
+          ],
+          "expected": {
+            "status": "feasible",
+            "reason": "verified-model",
+            "gate": "model-supported",
+            "witness": [
+              {"via": null, "node": "start", "principal": "role-a", "tick": 0, "permitUntil": 0},
+              {"via": "enter", "node": "station", "principal": "role-a", "tick": 1, "permitUntil": 0},
+              {"via": "finish", "node": "done", "principal": "role-a", "tick": 2, "permitUntil": 0}
+            ]
+          }
+        },
+        {
+          "id": "revoked",
+          "budget": 64,
+          "coverage": true,
+          "revision": "v2",
+          "transitions": [
+            {
+              "id": "enter",
+              "from": "start",
+              "to": "station",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "finish",
+              "from": "station",
+              "to": "done",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "denied",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            }
+          ],
+          "expected": {"status": "infeasible", "reason": "no-compatible-state", "gate": "withhold", "witness": []}
+        },
+        {
+          "id": "removed",
+          "budget": 64,
+          "coverage": true,
+          "revision": "v3",
+          "transitions": [
+            {
+              "id": "enter",
+              "from": "start",
+              "to": "station",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            }
+          ],
+          "expected": {"status": "infeasible", "reason": "no-compatible-state", "gate": "withhold", "witness": []}
+        },
+        {
+          "id": "restored",
+          "budget": 64,
+          "coverage": true,
+          "revision": "v4",
+          "transitions": [
+            {
+              "id": "enter",
+              "from": "start",
+              "to": "station",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "finish",
+              "from": "station",
+              "to": "done",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            }
+          ],
+          "expected": {
+            "status": "feasible",
+            "reason": "verified-model",
+            "gate": "model-supported",
+            "witness": [
+              {"via": null, "node": "start", "principal": "role-a", "tick": 0, "permitUntil": 0},
+              {"via": "enter", "node": "station", "principal": "role-a", "tick": 1, "permitUntil": 0},
+              {"via": "finish", "node": "done", "principal": "role-a", "tick": 2, "permitUntil": 0}
+            ]
+          }
+        },
+        {
+          "id": "reissued-evidence",
+          "budget": 64,
+          "coverage": true,
+          "revision": "v5",
+          "transitions": [
+            {
+              "id": "enter",
+              "from": "start",
+              "to": "station",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "finish",
+              "from": "station",
+              "to": "done",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            }
+          ],
+          "expected": {
+            "status": "feasible",
+            "reason": "verified-model",
+            "gate": "model-supported",
+            "witness": [
+              {"via": null, "node": "start", "principal": "role-a", "tick": 0, "permitUntil": 0},
+              {"via": "enter", "node": "station", "principal": "role-a", "tick": 1, "permitUntil": 0},
+              {"via": "finish", "node": "done", "principal": "role-a", "tick": 2, "permitUntil": 0}
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "scope-and-coverage",
+      "scope": "reviewed-fixture",
+      "nodes": ["start", "station", "done"],
+      "principals": ["role-a", "role-b"],
+      "initial": {"node": "start", "principal": "role-a", "tick": 0, "permitUntil": 0},
+      "goal": "done",
+      "severity": "critical",
+      "horizon": 5,
+      "frames": [
+        {
+          "id": "wrong-scope",
+          "budget": 64,
+          "coverage": true,
+          "revision": "v1",
+          "transitions": [
+            {
+              "id": "enter",
+              "from": "start",
+              "to": "station",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "finish",
+              "from": "station",
+              "to": "done",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "unrelated-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            }
+          ],
+          "expected": {"status": "infeasible", "reason": "no-compatible-state", "gate": "withhold", "witness": []}
+        },
+        {
+          "id": "known-local-witness-in-incomplete-view",
+          "budget": 64,
+          "coverage": false,
+          "revision": "v1",
+          "transitions": [
+            {
+              "id": "enter",
+              "from": "start",
+              "to": "station",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "finish",
+              "from": "station",
+              "to": "done",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            }
+          ],
+          "expected": {"status": "unknown", "reason": "coverage", "gate": "withhold", "witness": []}
+        },
+        {
+          "id": "complete-local-view",
+          "budget": 64,
+          "coverage": true,
+          "revision": "v1",
+          "transitions": [
+            {
+              "id": "enter",
+              "from": "start",
+              "to": "station",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            },
+            {
+              "id": "finish",
+              "from": "station",
+              "to": "done",
+              "principal": "role-a",
+              "nextPrincipal": "role-a",
+              "scope": "reviewed-fixture",
+              "begin": 0,
+              "end": 6,
+              "evidence": "known",
+              "condition": "met",
+              "needsPermit": false,
+              "grantUntil": 0,
+              "individualConfidence": "confirmed"
+            }
+          ],
+          "expected": {
+            "status": "feasible",
+            "reason": "verified-model",
+            "gate": "model-supported",
+            "witness": [
+              {"via": null, "node": "start", "principal": "role-a", "tick": 0, "permitUntil": 0},
+              {"via": "enter", "node": "station", "principal": "role-a", "tick": 1, "permitUntil": 0},
+              {"via": "finish", "node": "done", "principal": "role-a", "tick": 2, "permitUntil": 0}
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
