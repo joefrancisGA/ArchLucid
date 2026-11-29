@@ -52,6 +52,8 @@
     "dbo.GovernancePromotionRecords",
     "dbo.HistoricalImpactComponents",
     "dbo.HistoricalImpactSources",
+    "dbo.HistoricalRevalidationCampaigns",
+    "dbo.HistoricalRevalidationResults",
     "dbo.IntegrationEventOutbox",
     "dbo.OperatorInferredConnections",
     "dbo.PilotCloseouts",

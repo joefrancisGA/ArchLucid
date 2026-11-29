@@ -6,13 +6,17 @@ namespace ArchLucid.Application.Replay.Historical.Execution;
 public sealed record RecordedReplayImage(HistoricalReplayProduct Product, HistoricalReplayMode Mode,
     HistoricalExecutionVersions Versions, string ImageId);
 
-public enum RecordedReplayOutcome { Rejected, Partial, Unavailable, ReproducedWithinScope, DriftDetected }
+public enum RecordedReplayOutcome { Rejected, Partial, Unavailable, ReproducedWithinScope, DriftDetected, SelectiveVerified, SelectiveDisagreed }
 
 public sealed record RecordedReplayComparison(string Subject, bool Matches);
 
 public sealed record RecordedReplayResult(RecordedReplayOutcome Outcome, HistoricalReplayMode Mode,
     string Reason, HistoricalReplayAssessment? Assessment = null, Guid? AuditId = null,
-    IReadOnlyList<RecordedReplayComparison>? Comparisons = null);
+    IReadOnlyList<RecordedReplayComparison>? Comparisons = null)
+{
+    internal RecordedReplayWorkerOutput? VerifiedOutput { get; init; }
+    internal Func<CancellationToken, Task<bool>>? CanPublish { get; init; }
+}
 
 /// <summary>Only the selected recipe's authorized inputs are passed to the isolated worker.</summary>
 public sealed record RecordedReplayWorkerInput(HistoricalRunIdentity Run, HistoricalReplayMode Mode,
