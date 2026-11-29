@@ -47,6 +47,9 @@ public sealed class TerraformGitHubPrService(
         TerraformGitHubPrOptions opts = _optionsMonitor.CurrentValue;
         ValidateOptions(opts);
 
+        // Finish local archive reads before creating a remote branch.
+        IReadOnlyList<(string Path, string Content)> files = ExtractFilesFromZip(terraformZipContent);
+
         string owner = opts.Owner!;
         string repo = opts.Repo!;
         string baseBranch = opts.BaseBranch;
@@ -57,8 +60,6 @@ public sealed class TerraformGitHubPrService(
 
         string baseSha = await GetBaseShaAsync(client, owner, repo, baseBranch, cancellationToken);
         await CreateBranchAsync(client, owner, repo, branch, baseSha, cancellationToken);
-
-        IReadOnlyList<(string Path, string Content)> files = ExtractFilesFromZip(terraformZipContent);
 
         foreach ((string filePath, string content) in files)
         {

@@ -87,6 +87,8 @@ public sealed class ArchitectureIdentityBackfillService(
             if (drafts.Count == 0)
                 break;
 
+            int linkedBeforeBatch = linked;
+
             foreach (DraftRequestResponse draft in drafts)
             {
                 if (string.IsNullOrWhiteSpace(draft.SpawnedRunId))
@@ -118,7 +120,8 @@ public sealed class ArchitectureIdentityBackfillService(
                     linked++;
             }
 
-            if (drafts.Count < BatchSize)
+            // The repository returns the first page again until its eligible rows are linked.
+            if (drafts.Count < BatchSize || linked == linkedBeforeBatch)
                 break;
         }
 
@@ -140,6 +143,8 @@ public sealed class ArchitectureIdentityBackfillService(
 
             if (runs.Count == 0)
                 break;
+
+            int linkedBeforeBatch = linked;
 
             foreach (RunRecord run in runs)
             {
@@ -169,7 +174,7 @@ public sealed class ArchitectureIdentityBackfillService(
                 }
             }
 
-            if (runs.Count < BatchSize)
+            if (runs.Count < BatchSize || linked == linkedBeforeBatch)
                 break;
         }
 
@@ -190,6 +195,8 @@ public sealed class ArchitectureIdentityBackfillService(
 
             if (runs.Count == 0)
                 break;
+
+            int linkedBeforeBatch = linked;
 
             foreach (RunRecord run in runs)
             {
@@ -215,7 +222,7 @@ public sealed class ArchitectureIdentityBackfillService(
                     linked++;
             }
 
-            if (runs.Count < BatchSize)
+            if (runs.Count < BatchSize || linked == linkedBeforeBatch)
                 break;
         }
 
@@ -242,6 +249,8 @@ public sealed class ArchitectureIdentityBackfillService(
             if (drafts.Count == 0)
                 break;
 
+            int linkedBeforeBatch = linked;
+
             foreach (DraftRequestResponse draft in drafts)
             {
                 if (draft.ArchitectureId.HasValue)
@@ -257,7 +266,7 @@ public sealed class ArchitectureIdentityBackfillService(
                     linked++;
             }
 
-            if (drafts.Count < BatchSize)
+            if (drafts.Count < BatchSize || linked == linkedBeforeBatch)
                 break;
         }
 
