@@ -5,6 +5,7 @@ using ArchLucid.Core.Persistence;
 using ArchLucid.Core.Persistence.ApplicationPorts.Findings;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Connections;
+using ArchLucid.Core.Transactions;
 
 using Dapper;
 
@@ -19,11 +20,11 @@ public sealed class DapperFindingSemanticSupportBandOverlayRepository(ISqlConnec
     private readonly ISqlConnectionFactory _connectionFactory =
         connectionFactory ?? throw new ArgumentNullException(nameof(connectionFactory));
 
-    public async Task UpsertAsync(
-        Guid findingsSnapshotId,
-        ScopeContext scope,
-        FindingSemanticSupportBandOverlayRecord overlay,
-        CancellationToken cancellationToken = default)
+    public Task UpsertAsync(Guid findingsSnapshotId, ScopeContext scope, FindingSemanticSupportBandOverlayRecord overlay,
+        CancellationToken cancellationToken = default) => UpsertAsync(findingsSnapshotId, scope, overlay, cancellationToken, null);
+
+    public async Task UpsertAsync(Guid findingsSnapshotId, ScopeContext scope, FindingSemanticSupportBandOverlayRecord overlay,
+        CancellationToken cancellationToken, IArchLucidUnitOfWork? unitOfWork)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(overlay);
@@ -71,7 +72,10 @@ public sealed class DapperFindingSemanticSupportBandOverlayRepository(ISqlConnec
                                    @UpdatedUtc);
                            """;
 
-        await using SqlConnection connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        bool joinTransaction = unitOfWork is { SupportsExternalTransaction: true };
+        await using SqlConnection? ownedConnection = joinTransaction ? null
+            : await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        var connection = joinTransaction ? unitOfWork!.Connection : ownedConnection!;
 
         int rows = await connection.ExecuteAsync(
             new CommandDefinition(
@@ -89,6 +93,7 @@ public sealed class DapperFindingSemanticSupportBandOverlayRepository(ISqlConnec
                     ScoredAtUtc = overlay.ScoredAtUtc == default ? utcNow : overlay.ScoredAtUtc,
                     UpdatedUtc = utcNow,
                 },
+                transaction: joinTransaction ? unitOfWork!.Transaction : null,
                 cancellationToken: cancellationToken));
 
         if (rows == 0)
@@ -160,10 +165,11 @@ public sealed class DapperFindingSemanticSupportBandOverlayRepository(ISqlConnec
         return map;
     }
 
-    public async Task FreezeSnapshotAsync(
-        Guid findingsSnapshotId,
-        ScopeContext scope,
-        CancellationToken cancellationToken = default)
+    public Task FreezeSnapshotAsync(Guid findingsSnapshotId, ScopeContext scope, CancellationToken cancellationToken = default) =>
+        FreezeSnapshotAsync(findingsSnapshotId, scope, cancellationToken, null);
+
+    public async Task FreezeSnapshotAsync(Guid findingsSnapshotId, ScopeContext scope, CancellationToken cancellationToken,
+        IArchLucidUnitOfWork? unitOfWork)
     {
         ArgumentNullException.ThrowIfNull(scope);
 
@@ -179,7 +185,10 @@ public sealed class DapperFindingSemanticSupportBandOverlayRepository(ISqlConnec
 
         DateTime utcNow = TimeProvider.System.GetUtcNow().UtcDateTime;
 
-        await using SqlConnection connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        bool joinTransaction = unitOfWork is { SupportsExternalTransaction: true };
+        await using SqlConnection? ownedConnection = joinTransaction ? null
+            : await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        var connection = joinTransaction ? unitOfWork!.Connection : ownedConnection!;
 
         await connection.ExecuteAsync(
             new CommandDefinition(
@@ -193,6 +202,7 @@ public sealed class DapperFindingSemanticSupportBandOverlayRepository(ISqlConnec
                     FrozenAtUtc = utcNow,
                     UpdatedUtc = utcNow,
                 },
+                transaction: joinTransaction ? unitOfWork!.Transaction : null,
                 cancellationToken: cancellationToken));
     }
 

@@ -1,6 +1,7 @@
 using System.Text.Json;
 
 using ArchLucid.Application.InfraEvidence;
+using ArchLucid.Application.InfraEvidence.Mermaid;
 using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Contracts.Analysis;
 using ArchLucid.Contracts.InfraEvidence;
@@ -49,6 +50,20 @@ public sealed class Fnd116StorageCaptureCoverageTests
                 new() { ResourceRowId = second, PropertyKey = "AllowBlobPublicAccess", PropertyValue = secondValue, IsRedacted = secondRedacted },
             ],
         };
+        var topology = new SecureNowAnalysisSnapshot(inventory);
+        Assert.Single(topology.Snapshot.Resources);
+        Assert.Single(topology.ResourcesByArmId);
+        Assert.Equal(2, topology.EvidenceSnapshot.Properties.Count);
+
+        if (hasConflict)
+            Assert.Empty(topology.Snapshot.Properties);
+
+        var graph = new AzureInventorySnapshotGraphResolver(Mock.Of<IAzureInventorySnapshotRepository>())
+            .ResolveGraphFromSnapshot(inventory);
+        Assert.True(graph.Succeeded);
+        Assert.Single(graph.Graph!.Nodes);
+        Assert.Equal(2, graph.Snapshot!.Resources.Count);
+
         var registry = new AnalyticalCapabilityRegistry(
         [
             new(new(FourRealityDriftEngine.CapabilityRelease, typeof(FourRealityDriftEngine).Module.ModuleVersionId),

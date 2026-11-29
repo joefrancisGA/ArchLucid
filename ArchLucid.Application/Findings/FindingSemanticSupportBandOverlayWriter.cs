@@ -2,6 +2,7 @@ using ArchLucid.Contracts.Findings;
 using ArchLucid.Core.Persistence;
 using ArchLucid.Core.Persistence.ApplicationPorts.Findings;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Decisioning.Findings;
 
 namespace ArchLucid.Application.Findings;
@@ -17,13 +18,14 @@ public sealed class FindingSemanticSupportBandOverlayWriter(
         Guid findingsSnapshotId,
         ScopeContext scope,
         IReadOnlyList<Finding> findings,
-        CancellationToken cancellationToken = default) =>
+        CancellationToken cancellationToken = default,
+        IArchLucidUnitOfWork? unitOfWork = null) =>
         PersistSnapshotOverlaysCoreAsync(
             findingsSnapshotId,
             scope,
             findings,
             FindingSemanticSupportBandScorerVersions.As057QuoteOverlapV1,
-            cancellationToken);
+            cancellationToken, unitOfWork);
 
     /// <summary>
     ///     Persist already-assigned bands (ADR 0099 LLM finalize) without re-running the heuristic scorer version stamp.
@@ -50,7 +52,8 @@ public sealed class FindingSemanticSupportBandOverlayWriter(
         ScopeContext scope,
         IReadOnlyList<Finding> findings,
         string scorerVersion,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IArchLucidUnitOfWork? unitOfWork = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(findings);
@@ -77,8 +80,10 @@ public sealed class FindingSemanticSupportBandOverlayWriter(
                 ScoredAtUtc = scoredAtUtc,
             };
 
-            await _overlayRepository.UpsertAsync(findingsSnapshotId, scope, overlay, cancellationToken)
-                .ConfigureAwait(false);
+            if (unitOfWork is { SupportsExternalTransaction: true })
+                await _overlayRepository.UpsertAsync(findingsSnapshotId, scope, overlay, cancellationToken, unitOfWork).ConfigureAwait(false);
+            else
+                await _overlayRepository.UpsertAsync(findingsSnapshotId, scope, overlay, cancellationToken).ConfigureAwait(false);
 
             finding.SemanticSupportBand = score.Band;
         }
@@ -87,6 +92,9 @@ public sealed class FindingSemanticSupportBandOverlayWriter(
     public Task FreezeSnapshotOverlaysAsync(
         Guid findingsSnapshotId,
         ScopeContext scope,
-        CancellationToken cancellationToken = default) =>
-        _overlayRepository.FreezeSnapshotAsync(findingsSnapshotId, scope, cancellationToken);
+        CancellationToken cancellationToken = default,
+        IArchLucidUnitOfWork? unitOfWork = null) =>
+        unitOfWork is { SupportsExternalTransaction: true }
+            ? _overlayRepository.FreezeSnapshotAsync(findingsSnapshotId, scope, cancellationToken, unitOfWork)
+            : _overlayRepository.FreezeSnapshotAsync(findingsSnapshotId, scope, cancellationToken);
 }

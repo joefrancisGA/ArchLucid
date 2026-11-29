@@ -197,7 +197,8 @@ public sealed class AuthorityPipelineFindingsStage(
                     findingsSnapshot.FindingsSnapshotId,
                     scope,
                     findingsSnapshot.Findings,
-                    cancellationToken)
+                    cancellationToken,
+                    context.UnitOfWork)
                 .ConfigureAwait(false);
         }
 
@@ -212,7 +213,7 @@ public sealed class AuthorityPipelineFindingsStage(
             if (_semanticSupportBandOverlayWriter is not null)
             {
                 await _semanticSupportBandOverlayWriter
-                    .FreezeSnapshotOverlaysAsync(findingsSnapshot.FindingsSnapshotId, scope, cancellationToken)
+                    .FreezeSnapshotOverlaysAsync(findingsSnapshot.FindingsSnapshotId, scope, cancellationToken, context.UnitOfWork)
                     .ConfigureAwait(false);
             }
 

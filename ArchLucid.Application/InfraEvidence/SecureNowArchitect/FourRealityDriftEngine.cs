@@ -144,7 +144,7 @@ public sealed class FourRealityDriftEngine(
 
         var resourceCoverage = resourceCapabilities is not null && sourcePaths.All(path => path.TenantId == scope.TenantId
             && path.WorkspaceId == scope.WorkspaceId && path.ProjectId == scope.ProjectId && path.SnapshotId == snapshotId)
-            ? FourRealityDriftResourceCoverage.TryCreate(resourceCapabilities, scope, snapshotId, currentSnapshot) : null;
+            ? FourRealityDriftResourceCoverage.TryCreate(resourceCapabilities, scope, snapshotId, analysisSnapshot!.EvidenceSnapshot) : null;
         IReadOnlyList<FourRealityDriftCandidate> candidates = FourRealityDriftAnalyzer.Analyze(
             new FourRealityDriftAnalysisInputs
             {

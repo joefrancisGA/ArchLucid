@@ -116,10 +116,12 @@ public sealed class SecureNowDependencyInputs(
 
         // Zero observed paths is still a dependency on the entire captured search domain.
         // A same-content diff is not an absence proof across collector or scope changes.
+
         if (!KnownDomain(scope, source) || !KnownDomain(scope, target))
             return "negative_dependency_domain_unknown";
 
         string domain = Evidence(source);
+
         if (!string.Equals(domain, Evidence(target), StringComparison.Ordinal))
             return "negative_dependency_domain_changed";
 
@@ -169,7 +171,7 @@ public sealed class SecureNowDependencyInputs(
             return ("dependency_receipt_invalid", null);
         }
 
-        if (receipt is not { Schema: 2 } || receipt.SnapshotId != snapshot.SnapshotId ||
+        if (receipt is not { Schema: SecureNowDependencyReceipt.CurrentSchema } || receipt.SnapshotId != snapshot.SnapshotId ||
             receipt.Evidence != Evidence(snapshot))
             return ("stale_inventory_binding", null);
 
