@@ -2,6 +2,7 @@ using ArchLucid.Application.ArchitectureIntelligence;
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.Models;
 
 namespace ArchLucid.Application.ArchitectureIntelligence;
 
@@ -13,7 +14,7 @@ public interface IArchitectureIntelligenceAuthorityFindingsContributor
 {
     Task<IReadOnlyList<Finding>> ContributeAsync(
         ScopeContext scope,
-        string runId,
+        RunRecord run,
         CancellationToken cancellationToken = default);
 }
 
@@ -33,17 +34,17 @@ public sealed class ArchitectureIntelligenceAuthorityFindingsContributor(
 
     public async Task<IReadOnlyList<Finding>> ContributeAsync(
         ScopeContext scope,
-        string runId,
+        RunRecord run,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(scope);
-        ArgumentException.ThrowIfNullOrWhiteSpace(runId);
+        ArgumentNullException.ThrowIfNull(run);
 
-        if (_knowledgeModelAccess is null || !Guid.TryParse(runId, out Guid parsedRunId))
+        if (_knowledgeModelAccess is null)
             return [];
 
         ArchitectureKnowledgeModel? model = await _knowledgeModelAccess
-            .GetForRunAsync(scope, parsedRunId, cancellationToken)
+            .GetForLoadedRunAsync(scope, run, cancellationToken)
             .ConfigureAwait(false);
 
         if (model is null)

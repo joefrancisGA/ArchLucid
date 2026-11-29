@@ -14,6 +14,7 @@ using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Decisioning.Findings;
 using ArchLucid.Persistence.Interfaces;
+using ArchLucid.Persistence.Models;
 
 namespace ArchLucid.Application.Runs.Orchestration.Pipeline;
 
@@ -25,6 +26,15 @@ public interface IFindingAnalysisContextBuilder
     Task<FindingAnalysisContext> BuildAsync(
         ScopeContext scope,
         Guid runId,
+        ContextSnapshot contextSnapshot,
+        ArchitectureKnowledgeModel? knowledgeModel,
+        ArchitectureRequest? request,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Uses the scoped run header already updated by the active pipeline transaction.</summary>
+    Task<FindingAnalysisContext> BuildForLoadedRunAsync(
+        ScopeContext scope,
+        RunRecord header,
         ContextSnapshot contextSnapshot,
         ArchitectureKnowledgeModel? knowledgeModel,
         ArchitectureRequest? request,
@@ -82,9 +92,43 @@ public sealed partial class FindingAnalysisContextBuilder(
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(contextSnapshot);
 
-        Persistence.Models.RunRecord? header =
+        RunRecord? header =
             await _runRepository.GetByIdAsync(scope, runId, cancellationToken).ConfigureAwait(false);
 
+        return await BuildWithHeaderAsync(scope, runId, header, contextSnapshot, knowledgeModel, request, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public Task<FindingAnalysisContext> BuildForLoadedRunAsync(
+        ScopeContext scope,
+        RunRecord header,
+        ContextSnapshot contextSnapshot,
+        ArchitectureKnowledgeModel? knowledgeModel,
+        ArchitectureRequest? request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(header);
+        ArgumentNullException.ThrowIfNull(contextSnapshot);
+
+        if (scope.TenantId == Guid.Empty || header.TenantId != scope.TenantId ||
+            header.WorkspaceId != scope.WorkspaceId || header.ScopeProjectId != scope.ProjectId || header.ArchivedUtc.HasValue)
+        {
+            throw new ArgumentException("The run must be active and belong to the supplied scope.", nameof(header));
+        }
+
+        return BuildWithHeaderAsync(scope, header.RunId, header, contextSnapshot, knowledgeModel, request, cancellationToken);
+    }
+
+    private async Task<FindingAnalysisContext> BuildWithHeaderAsync(
+        ScopeContext scope,
+        Guid runId,
+        RunRecord? header,
+        ContextSnapshot contextSnapshot,
+        ArchitectureKnowledgeModel? knowledgeModel,
+        ArchitectureRequest? request,
+        CancellationToken cancellationToken)
+    {
         await VerifyPinIntegrityAsync(header, scope, cancellationToken).ConfigureAwait(false);
 
         PriorReviewSnapshots? prior = await TryResolvePriorAsync(scope, header, request, cancellationToken)

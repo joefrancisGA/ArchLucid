@@ -127,6 +127,33 @@ class AssertK6CiSmokeSummaryTests(unittest.TestCase):
         finally:
             tmp_path.unlink(missing_ok=True)
 
+    def test_native_summary_export_flat_rate_value_keeps_failure_and_check_limits(self):
+        cases = (
+            (0, 1, 0, "k6 smoke gate OK"),
+            (0.021, 1, 1, "http_req_failed rate 0.021000 exceeds cap 0.020000"),
+            (0, 0.99, 1, "check rate 0.99 below minimum 1"),
+            (None, 1, 1, "http_req_failed rate missing"),
+            (False, 1, 1, "invalid k6 metric"),
+            (0, 1.5, 1, "invalid k6 Rate metric"),
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            summary = Path(temp) / "summary.json"
+            for failures, checks, exit_code, message in cases:
+                with self.subTest(failures=failures, checks=checks):
+                    summary.write_text(json.dumps({"metrics": {
+                        "http_req_failed": {"value": failures, "passes": 0, "fails": 7278},
+                        "checks": {"value": checks, "passes": 7291, "fails": 0},
+                        "http_req_duration": {"p(95)": 73.48},
+                        "http_reqs": {"count": 7278, "rate": 239.39},
+                    }}), encoding="utf-8")
+                    proc = subprocess.run(
+                        [PYTHON, str(SCRIPT), str(summary), "--max-failed-rate", "0.02",
+                         "--min-check-rate", "1", "--min-http-requests", "1"],
+                        capture_output=True, text=True,
+                    )
+                    self.assertEqual(proc.returncode, exit_code, proc.stdout + proc.stderr)
+                    self.assertIn(message, proc.stdout + proc.stderr)
+
     def test_missing_failure_rate_cannot_pass(self):
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as tmp:
             json.dump({"metrics": {"http_req_duration": {"values": {"p(95)": 100}}}}, tmp)
