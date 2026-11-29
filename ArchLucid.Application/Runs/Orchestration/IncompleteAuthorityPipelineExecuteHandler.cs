@@ -1,3 +1,4 @@
+using ArchLucid.Application.Findings;
 using ArchLucid.Application.Runs;
 using ArchLucid.Application.Runs.Async;
 using ArchLucid.ContextIngestion.Mapping;
@@ -24,7 +25,8 @@ public sealed class IncompleteAuthorityPipelineExecuteHandler(
     IRunGovernanceScopePinService runGovernanceScopePinService,
     IRunStateTransitionService runStateTransitionService,
     IFailedRunRetryAdmission failedRunRetryAdmission,
-    ILogger<IncompleteAuthorityPipelineExecuteHandler> logger) : IIncompleteAuthorityPipelineExecuteHandler
+    ILogger<IncompleteAuthorityPipelineExecuteHandler> logger,
+    PreSealFindingConflictReviewService? preSealReview = null) : IIncompleteAuthorityPipelineExecuteHandler
 {
     private readonly IAuthorityRunOrchestrator _authorityRunOrchestrator =
         authorityRunOrchestrator ?? throw new ArgumentNullException(nameof(authorityRunOrchestrator));
@@ -61,15 +63,15 @@ public sealed class IncompleteAuthorityPipelineExecuteHandler(
 
         int scheduledTaskCount = run.TaskIds?.Count ?? 0;
 
-        if (!_runStateTransitionService.ShouldResumeDeferredAuthorityPipelineOnExecute(
-                run.Status,
-                run.ContextSnapshotId,
-                scheduledTaskCount))
-        {
-            return null;
-        }
-
         if (!TryParseRunGuid(runId, out Guid runGuid))
+            return null;
+
+        bool deferred = _runStateTransitionService.ShouldResumeDeferredAuthorityPipelineOnExecute(
+            run.Status, run.ContextSnapshotId, scheduledTaskCount);
+        ScopeContext scope = _scopeContextProvider.GetCurrentScope();
+
+        if (!deferred && (scheduledTaskCount > 0 || preSealReview is null ||
+            !await preSealReview.CanResumeAsync(scope, runGuid, cancellationToken)))
             return null;
 
         if (string.IsNullOrWhiteSpace(run.RequestId))
@@ -86,7 +88,6 @@ public sealed class IncompleteAuthorityPipelineExecuteHandler(
         ContextIngestionRequest ingestionRequest = ContextIngestionRequestMapper.FromArchitectureRequest(request);
         ingestionRequest.RunId = runGuid;
 
-        ScopeContext scope = _scopeContextProvider.GetCurrentScope();
         await _failedRunRetryAdmission.TryMarkRetryingAsync(scope, runGuid, cancellationToken);
 
         RunRecord? runHeader = await _runRepository
@@ -113,7 +114,7 @@ public sealed class IncompleteAuthorityPipelineExecuteHandler(
 
         await _authorityRunOrchestrator.CompleteQueuedAuthorityPipelineAsync(ingestionRequest, cancellationToken);
 
-        return new ExecuteRunResult { RunId = runId, Results = [] };
+        return new ExecuteRunResult { RunId = runId, Results = [], PreSealAuthorityResumed = !deferred };
     }
 
     private static bool TryParseRunGuid(string runId, out Guid runGuid)
