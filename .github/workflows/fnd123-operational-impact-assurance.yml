@@ -5,8 +5,13 @@ on:
     paths:
       - '.github/workflows/fnd123-operational-impact-assurance.yml'
       - 'scripts/assurance/evaluate_operational_impact.py'
+      - 'scripts/assurance/run_operational_impact_adapter.py'
+      - 'scripts/assurance/operational_impact_adapter_protocol.py'
       - 'scripts/assurance/paired_engine_evaluation.py'
       - 'scripts/ci/tests/test_evaluate_operational_impact.py'
+      - 'scripts/ci/tests/test_run_operational_impact_adapter.py'
+      - 'scripts/ci/tests/test_paired_engine_evaluation.py'
+      - 'tests/golden-corpus/agent-output-reference-cases.json'
       - 'tests/assurance/fnd123/**'
   workflow_dispatch:
 permissions:
@@ -20,4 +25,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: python -m unittest discover -s scripts/ci/tests -p test_evaluate_operational_impact.py -v
+      - run: |
+          python -m unittest discover -s scripts/ci/tests -p test_evaluate_operational_impact.py -v
+          python -m unittest discover -s scripts/ci/tests -p test_run_operational_impact_adapter.py -v
+          python -m unittest discover -s scripts/ci/tests -p test_paired_engine_evaluation.py -v

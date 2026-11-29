@@ -303,7 +303,7 @@ def _digest_file(path):
     return digest.hexdigest()
 
 
-def _execute(path, payload, scratch, role, timeout):
+def _execute(path, payload, scratch, role, timeout, *, env=None):
     command = [sys.executable, str(path)] if path.suffix == ".py" else [str(path)]
     result = queue.Queue(maxsize=1)
     deadline = time.monotonic() + timeout
@@ -311,7 +311,7 @@ def _execute(path, payload, scratch, role, timeout):
         input_file.write(payload)
         input_file.seek(0)
         process = subprocess.Popen(command, stdin=input_file, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                                   cwd=scratch)
+                                   cwd=scratch, env=env)
 
         def read_output():
             try:
