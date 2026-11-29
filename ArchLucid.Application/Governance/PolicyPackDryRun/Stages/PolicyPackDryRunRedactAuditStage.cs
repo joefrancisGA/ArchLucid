@@ -31,7 +31,9 @@ public sealed class PolicyPackDryRunRedactAuditStage(
         {
             if (string.IsNullOrWhiteSpace(entry.Key) || string.IsNullOrWhiteSpace(entry.Value)) continue;
 
-            if (!double.TryParse(entry.Value.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double value)) continue;
+            if (!double.TryParse(entry.Value.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
+                || !double.IsFinite(value))
+                continue;
             parsed[entry.Key.Trim()] = value;
         }
         return parsed;

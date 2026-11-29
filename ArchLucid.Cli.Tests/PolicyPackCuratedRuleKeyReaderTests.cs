@@ -43,4 +43,16 @@ public sealed class PolicyPackCuratedRuleKeyReaderTests
 
         ids.Should().BeEquivalentTo(["network-encryption-at-rest", "identity-mfa-required"]);
     }
+
+
+    [Fact]
+    public void ReadRuleIdsFromMetadata_skips_null_rows_without_losing_neighboring_rules()
+    {
+        var metadata = new Dictionary<string, string>
+        {
+            ["pack.curatedRules.v1"] = """{"rules":[null,{"id":"kept-rule"}]}""",
+        };
+
+        Assert.Equal(new[] { "kept-rule" }, PolicyPackCuratedRuleKeyReader.ReadRuleIdsFromMetadata(metadata));
+    }
 }

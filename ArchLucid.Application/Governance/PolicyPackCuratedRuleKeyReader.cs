@@ -35,10 +35,11 @@ internal static class PolicyPackCuratedRuleKeyReader
 
         List<string> ids = new(document.Rules.Count);
 
-        foreach (CuratedRulesMetadataRuleEntry rule in document.Rules)
+        foreach (CuratedRulesMetadataRuleEntry? rule in document.Rules)
         {
-            if (!string.IsNullOrWhiteSpace(rule.Id))
-                ids.Add(rule.Id.Trim());
+            string? id = rule?.Id;
+            if (!string.IsNullOrWhiteSpace(id))
+                ids.Add(id.Trim());
         }
 
         return ids;
@@ -46,7 +47,7 @@ internal static class PolicyPackCuratedRuleKeyReader
 
     private sealed class CuratedRulesMetadataDocument
     {
-        public List<CuratedRulesMetadataRuleEntry>? Rules
+        public List<CuratedRulesMetadataRuleEntry?>? Rules
         {
             get;
             set;

@@ -43,8 +43,11 @@ public sealed class PolicyPackContentAuthoringValidationService(
             knownRuleKeys,
             "complianceRuleKeys");
 
-        foreach (ElicitationQuestion question in document.ElicitationQuestions)
+        foreach (ElicitationQuestion? question in document.ElicitationQuestions)
         {
+            if (question is null)
+                continue;
+
             AppendUnknownRuleKeyWarnings(
                 issues,
                 question.RuleKeys,
