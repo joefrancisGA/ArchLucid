@@ -13,6 +13,10 @@ on:
       - 'scripts/ci/tests/test_paired_engine_evaluation.py'
       - 'tests/golden-corpus/agent-output-reference-cases.json'
       - 'tests/assurance/fnd123/**'
+      - 'ArchLucid.Application/InfraEvidence/OperationalImpact/**'
+      - 'scripts/assurance/fnd123-runtime/**'
+      - 'scripts/ci/tests/verify_operational_impact_runtime.py'
+      - 'global.json'
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,7 +29,14 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
       - run: |
           python -m unittest discover -s scripts/ci/tests -p test_evaluate_operational_impact.py -v
           python -m unittest discover -s scripts/ci/tests -p test_run_operational_impact_adapter.py -v
           python -m unittest discover -s scripts/ci/tests -p test_paired_engine_evaluation.py -v
+          dotnet build scripts/assurance/fnd123-runtime/OperationalImpactRuntime.csproj -c Release
+          python scripts/ci/tests/verify_operational_impact_runtime.py \
+            --dotnet "$(command -v dotnet)" \
+            --assembly scripts/assurance/fnd123-runtime/bin/Release/net10.0/OperationalImpactRuntime.dll

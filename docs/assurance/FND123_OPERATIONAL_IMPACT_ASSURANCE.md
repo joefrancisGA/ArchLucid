@@ -60,6 +60,21 @@ python scripts/assurance/run_operational_impact_adapter.py \
 
 The runner checks the executable pin before and after execution, uses a temporary working directory and a minimal environment, and bounds time and JSON output. It does not sandbox the executable or its subprocesses. Run only trusted offline builds in a network-disabled CI environment with no customer access. The runner uses the same exit codes as the evaluator. A wrong artifact pin, invalid response, timeout, or process failure exits 2 without a passing report. An optional prediction output path must not exist. Tests use a separately launched synthetic test double to check the wire contract and genuine process failures, not to claim runtime accuracy.
 
+## Application APIs and compiled candidate
+
+`OperationalImpactEvaluator.Assess` evaluates a single, already scoped dependency snapshot without querying inventory or contacting a provider. Every required group needs one surviving alternative. The model returns per-service availability and bounds on total critical outages after the proposed removal. It propagates optimistic and pessimistic assignments over the dependency graph. The monotonic dependency model makes those extremes sufficient for the bounds, including shared dependencies. Unsupported cycles are not assumed available. A cycle without enough evidence to anchor availability remains unknown unless another constraint establishes its state. Missing references are rejected instead of being ignored. Callers can represent missing evidence as an explicit unknown node or mark the whole snapshot incomplete. In the latter case, the assessment does not claim any service definitely available.
+
+`OperationalImpactEvaluator.Review` checks the numeric outage budget, protected services, and explicit preflight, rollback and approval facts. A definite violation is unsafe. A potentially binding constraint, incomplete topology, or unverified prerequisite remains unknown. A safe decision means only that the supplied inputs meet the modeled checks. The caller remains responsible for authorization, scope isolation, freshness, policy ownership and evidence verification. This slice does not load tenant data, perform approvals, register an HTTP route, or authorize remediation.
+
+The offline .NET candidate uses the exact application source and answers the FND-123 v1 protocol. It uses only the input graph and proposed change, never the oracle or expected outcomes. The focused workflow runs it through the pinned adapter on all seven checked-in worlds, compares 32 additional generated cases with the independent enumeration oracle, and exercises malformed input, unresolved cycles and a removed cyclic dependency.
+
+```sh
+dotnet build scripts/assurance/fnd123-runtime/OperationalImpactRuntime.csproj -c Release
+python scripts/ci/tests/verify_operational_impact_runtime.py \
+  --dotnet "$(command -v dotnet)" \
+  --assembly scripts/assurance/fnd123-runtime/bin/Release/net10.0/OperationalImpactRuntime.dll
+```
+
 ## Remaining product integration
 
-The harness and wire contract are available, but the FND-117–122 operational-impact runtime is not implemented on the reviewed master revision. Existing architecture change-impact lists, portfolio recommendations and preliminary remediation gates do not return the required service availability, outage bounds and operational safety decision. The production-facing translator must call the actual runtime once available. Release owners must then connect the reviewed candidate artifacts and exact report to an authoritative release caller. This PR does not wire deployment, change mandatory release policy or mark FND-123 complete.
+This is the bounded operational prediction and safety slice that the assurance adapter calls, not a completion of FND-117–122. Live graph discovery, evidence freshness and authorization, tenant policy and override provenance, portfolio optimization, and an authoritative release caller are separate work. No production changes, customer mutation, or release authorization are made here.
