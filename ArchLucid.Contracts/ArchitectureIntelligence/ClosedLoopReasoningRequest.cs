@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 using ArchLucid.Contracts.Serialization;
 
 namespace ArchLucid.Contracts.ArchitectureIntelligence;
@@ -37,12 +39,18 @@ public class ClosedLoopReasoningRequest
     public List<ClosedLoopReasoningSourceText> SourceTexts
     {
         get => sourceTexts;
-        set => sourceTexts = value is null
-            ? []
-            : value.Any(static source => source is null)
-                ? value.OfType<ClosedLoopReasoningSourceText>().ToList()
-                : value;
+        set
+        {
+            SourceTextsContainedNullElements = value?.Any(static source => source is null) == true;
+            sourceTexts = SourceTextsContainedNullElements
+                ? value!.OfType<ClosedLoopReasoningSourceText>().ToList()
+                : value ?? [];
+        }
     }
+
+    /// <summary>Records rejected entries from the most recent assignment for inbound body validation.</summary>
+    [JsonIgnore]
+    public bool SourceTextsContainedNullElements { get; private set; }
 
     private List<string> declaredPriorities = [];
 
