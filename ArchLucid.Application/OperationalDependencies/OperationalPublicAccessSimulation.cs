@@ -36,12 +36,7 @@ public static class OperationalPublicAccessSimulation
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (targetId.Length > 2048 || !OperationalDatastorePublicAccessCapture.IsSupportedStorageId(targetId)
-            || coverage.ServiceId != request.ServiceId || coverage.Environment != request.Environment
-            || coverage.FromUtc != request.FromUtc || coverage.ToUtc != request.ToUtc
-            || coverage.Sources.Count != graph.Sources.Count
-            || !coverage.Sources.Zip(graph.Sources).All(pair => pair.First.SnapshotId == pair.Second.SnapshotId
-                && pair.First.Source == pair.Second.Source.ToString() && pair.First.Version == pair.Second.SourceVersion
-                && pair.First.RecordedUtc == OperationalDependencyCoverageEvaluator.AsUtc(pair.Second.RecordedUtc)))
+            || !CoverageMatches(graph, request, coverage))
         {
             return null;
         }
@@ -148,6 +143,14 @@ public static class OperationalPublicAccessSimulation
                 impact?.MaximumCriticalOutages, limits.AsReadOnly(), modeled);
     }
 
+    internal static bool CoverageMatches(OperationalDependencyGraph graph, OperationalDependencyCoverageRequest request,
+        OperationalDependencyCoverageAssessment coverage) => coverage.ServiceId == request.ServiceId
+        && coverage.Environment == request.Environment && coverage.FromUtc == request.FromUtc && coverage.ToUtc == request.ToUtc
+        && coverage.Sources.Count == graph.Sources.Count
+        && coverage.Sources.Zip(graph.Sources).All(pair => pair.First.SnapshotId == pair.Second.SnapshotId
+            && pair.First.Source == pair.Second.Source.ToString() && pair.First.Version == pair.Second.SourceVersion
+            && pair.First.RecordedUtc == OperationalDependencyCoverageEvaluator.AsUtc(pair.Second.RecordedUtc));
+
     private static bool IsQualified(DatastoreRouteWitness witness, OperationalDependencyGraph graph,
         OperationalDependencyCoverageRequest request, string clientId, string targetId) =>
         witness.Scope == graph.Scope && witness.Source.Source == OperationalDependencySource.AzureInventory
@@ -158,7 +161,7 @@ public static class OperationalPublicAccessSimulation
         && (witness.Finding == DatastoreRouteFinding.PublicOnly && witness.OtherRoutesRuledOut
             || witness.Finding == DatastoreRouteFinding.Private && witness.PrivateVerification == AzurePrivateConnectivityState.Verified);
 
-    private static HashSet<string> GetTracedDependents(OperationalDependencyGraph graph, string serviceId,
+    internal static HashSet<string> GetTracedDependents(OperationalDependencyGraph graph, string serviceId,
         string targetId, CancellationToken cancellationToken)
     {
         var incoming = (graph.TraceDependencies(serviceId, cancellationToken) ?? []).ToLookup(edge => edge.DependencyId, StringComparer.Ordinal);

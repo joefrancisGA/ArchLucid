@@ -23145,6 +23145,28 @@
               }
             ]
           },
+          "privateDnsLinkSimulation": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OperationalPrivateDnsLinkImpact"
+              }
+            ]
+          },
+          "privateDnsLinks": {
+            "items": {
+              "$ref": "#/components/schemas/OperationalPrivateDnsLinkOption"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "privateDnsLinksTruncated": {
+            "type": "boolean"
+          },
           "publicAccessSimulation": {
             "anyOf": [
               {
@@ -23335,6 +23357,135 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "OperationalPrivateDnsClientImpact": {
+        "properties": {
+          "clientId": {
+            "type": "string"
+          },
+          "clientLabel": {
+            "type": "string"
+          },
+          "combinedChange": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "datastoreId": {
+            "type": "string"
+          },
+          "datastoreLabel": {
+            "type": "string"
+          },
+          "dnsChange": {
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/OperationalDependencyCoverageCitation"
+            },
+            "type": "array"
+          },
+          "publicAccessChange": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "verifiedRoutes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "clientId",
+          "clientLabel",
+          "combinedChange",
+          "datastoreId",
+          "datastoreLabel",
+          "dnsChange",
+          "evidence",
+          "publicAccessChange",
+          "verifiedRoutes"
+        ],
+        "type": "object"
+      },
+      "OperationalPrivateDnsLinkImpact": {
+        "properties": {
+          "clients": {
+            "items": {
+              "$ref": "#/components/schemas/OperationalPrivateDnsClientImpact"
+            },
+            "type": "array"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "link": {
+            "$ref": "#/components/schemas/OperationalPrivateDnsLinkOption"
+          },
+          "publicAccessEvidence": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OperationalDependencyCoverageCitation"
+              }
+            ]
+          },
+          "publicAccessTargetId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "clients",
+          "limitations",
+          "link",
+          "publicAccessEvidence",
+          "publicAccessTargetId",
+          "status"
+        ],
+        "type": "object"
+      },
+      "OperationalPrivateDnsLinkOption": {
+        "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/OperationalDependencyCoverageCitation"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "networkId": {
+            "type": "string"
+          },
+          "zoneId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "evidence",
+          "id",
+          "label",
+          "networkId",
+          "zoneId"
+        ],
         "type": "object"
       },
       "OperationalPublicAccessClientImpact": {
@@ -209800,6 +209951,13 @@
           {
             "in": "query",
             "name": "disablePublicAccessOn",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "removePrivateDnsLink",
             "schema": {
               "type": "string"
             }

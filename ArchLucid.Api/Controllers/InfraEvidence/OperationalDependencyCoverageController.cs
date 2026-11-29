@@ -78,7 +78,7 @@ public sealed class OperationalDependencyCoverageController(
     public async Task<IActionResult> GetForSnapshot(Guid snapshotId, [FromQuery] string? serviceId, [FromQuery] string? environment,
         [FromQuery] DateTimeOffset? fromUtc, [FromQuery] DateTimeOffset? toUtc, [FromQuery] string? dependencyClasses,
         [FromQuery] Guid? declarationRunId, [FromQuery] Guid? declarationGraphId, CancellationToken cancellationToken,
-        [FromQuery] string? disablePublicAccessOn = null)
+        [FromQuery] string? disablePublicAccessOn = null, [FromQuery] string? removePrivateDnsLink = null)
     {
         ScopeContext scope = scopeProvider.GetCurrentScope();
         // ReadAuthority and CommercialTenantTier bind this operator surface. The evidence exchange gate's
@@ -114,9 +114,11 @@ public sealed class OperationalDependencyCoverageController(
                 reconciliation, authorityQueries, manifestHashes, (runId, ct) => citedRunAccess.CanReadRunAsync(scope, runId, ct),
                 cancellationToken);
             OperationalDependencyGraph? graph = declarations is { } pin
-                ? await dependencies.ReadForSecureNowInventoryAsync(scope, snapshotId, pin, cancellationToken, disablePublicAccessOn)
-                : await dependencies.ReadForSecureNowInventoryAsync(scope, snapshotId, cancellationToken, disablePublicAccessOn);
-            return Present(graph, serviceId, environment, fromUtc, toUtc, dependencyClasses, disablePublicAccessOn, cancellationToken);
+                ? await dependencies.ReadForSecureNowInventoryAsync(scope, snapshotId, pin, cancellationToken, disablePublicAccessOn,
+                    includeDnsLinkCatalog: serviceId is null, dnsLinkId: removePrivateDnsLink)
+                : await dependencies.ReadForSecureNowInventoryAsync(scope, snapshotId, cancellationToken, disablePublicAccessOn,
+                    includeDnsLinkCatalog: serviceId is null, dnsLinkId: removePrivateDnsLink);
+            return Present(graph, serviceId, environment, fromUtc, toUtc, dependencyClasses, disablePublicAccessOn, cancellationToken, removePrivateDnsLink);
         }
         catch (ConflictException ex)
         {
@@ -139,7 +141,7 @@ public sealed class OperationalDependencyCoverageController(
     }
 
     private IActionResult Present(OperationalDependencyGraph? graph, string? serviceId, string? environment,
-        DateTimeOffset? fromUtc, DateTimeOffset? toUtc, string? dependencyClasses, string? disablePublicAccessOn, CancellationToken ct)
+        DateTimeOffset? fromUtc, DateTimeOffset? toUtc, string? dependencyClasses, string? disablePublicAccessOn, CancellationToken ct, string? removePrivateDnsLink = null)
     {
         if (graph is null)
             return Unavailable();
@@ -156,14 +158,28 @@ public sealed class OperationalDependencyCoverageController(
         OperationalDependencyCoverageResponse? response = OperationalDependencyCoverageEvaluator.Evaluate(graph, request, ct);
         if (response is null)
             return Unavailable();
-        if (disablePublicAccessOn is null)
+        if (request is null && graph.PrivateDnsLinks is { } catalog)
+            response = response with { PrivateDnsLinks = catalog.Options, PrivateDnsLinksTruncated = catalog.OptionsTruncated };
+        if (disablePublicAccessOn is null && removePrivateDnsLink is null)
             return Ok(response);
         if (request is null || response.Assessment is null)
-            return this.BadRequestProblem("A public-access preview requires a complete coverage selection.", ProblemTypes.ValidationFailed);
+            return this.BadRequestProblem("An impact preview requires a complete coverage selection.", ProblemTypes.ValidationFailed);
 
-        OperationalPublicAccessImpact? simulation = OperationalPublicAccessSimulation.Evaluate(graph, request, response.Assessment,
-            disablePublicAccessOn, ct);
-        return simulation is null ? Unavailable() : Ok(response with { PublicAccessSimulation = simulation });
+        if (removePrivateDnsLink is not null)
+        {
+            OperationalPrivateDnsLinkImpact? impact = OperationalPrivateDnsLinkSimulation.Evaluate(graph, request, response.Assessment,
+                removePrivateDnsLink, disablePublicAccessOn, ct);
+            return impact is null ? Unavailable() : Ok(response with { PrivateDnsLinkSimulation = impact });
+        }
+
+        if (disablePublicAccessOn is not null)
+        {
+            OperationalPublicAccessImpact? simulation = OperationalPublicAccessSimulation.Evaluate(graph, request, response.Assessment,
+                disablePublicAccessOn, ct);
+            return simulation is null ? Unavailable() : Ok(response with { PublicAccessSimulation = simulation });
+        }
+
+        return Ok(response);
     }
 
     private IActionResult Unavailable() => this.NotFoundProblem("Dependency coverage is unavailable for this scope or source.",

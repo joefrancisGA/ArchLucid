@@ -70,4 +70,36 @@ describe("OperationalDependencyCoveragePanel", () => {
     expect(screen.getByText(/Setting evidence snap-1 \/ row-1/)).toBeInTheDocument();
     expect(new URL(apiGet.mock.calls[1][0], "https://operator.invalid").searchParams.get("disablePublicAccessOn")).toBe(id);
   });
+  it("shows separate DNS, public access, and combined outcomes for the selected association", async () => {
+    const store = "arm:/subscriptions/sub/resourcegroups/rg/providers/microsoft.storage/storageaccounts/orders";
+    const link = { id: "a".repeat(64), label: "privatelink.blob → shared-vnet", zoneId: "zone-1", networkId: "vnet-1",
+      evidence: { snapshotId: "snap-1", recordId: "association-1" } };
+    const retained = "verified-route-retained-in-model";
+    apiGet.mockResolvedValueOnce({ targets: [...response.targets, { id: store, label: "Orders data", kind: "Data" }], privateDnsLinks: [link] })
+      .mockResolvedValueOnce({ ...response, privateDnsLinkSimulation: {
+        status: "modeled", link, publicAccessTargetId: store, limitations: ["route-model-not-service-continuity"],
+        clients: [{ clientId: "app-1", clientLabel: "Orders client", datastoreId: store, datastoreLabel: "Orders data",
+          verifiedRoutes: ["uses-selected-dns-link", "verified-public-route"], dnsChange: retained, publicAccessChange: retained,
+          combinedChange: "all-evidenced-routes-lost-in-model", evidence: [] }],
+      } });
+    render(<OperationalDependencyCoveragePanel source="inventory" sourceId="record" />);
+    fireEvent.click(screen.getByRole("button", { name: "Load dependency coverage" }));
+    fireEvent.change(await screen.findByLabelText("Service or component"), { target: { value: "graph:orders" } });
+    fireEvent.change(screen.getByLabelText("Environment"), { target: { value: "production" } });
+    fireEvent.change(screen.getByLabelText("Optional private DNS change"), { target: { value: link.id } });
+    expect(screen.getByText("Selected DNS zone zone-1 on network vnet-1")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Optional read-only simulation"), { target: { value: store } });
+    fireEvent.click(screen.getByRole("button", { name: "Assess coverage" }));
+    expect(await screen.findByRole("heading", { name: `Preview removing ${link.label}` })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "DNS link removed" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Public access disabled" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Both changes" })).toBeInTheDocument();
+    expect(screen.getAllByText("A verified route remains in the model")).toHaveLength(2);
+    expect(screen.getByText("All verified routes lost in the model")).toBeInTheDocument();
+    expect(screen.getByText(/does not establish resolver behavior or overall service continuity/)).toBeInTheDocument();
+    const params = new URL(apiGet.mock.calls[1][0], "https://operator.invalid").searchParams;
+    expect(params.get("removePrivateDnsLink")).toBe(link.id);
+    expect(params.get("disablePublicAccessOn")).toBe(store);
+  });
+
 });
