@@ -504,6 +504,15 @@ function PathExplanationSection(props: {
           {SECURENOW_PATH_INSPECT_CITATION_ALLOWED_REFS_LEAD}
         </p>
       ) : null}
+      {citedEvidenceRefs.length > 0 ? (
+        <p
+          className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}
+          data-testid="security-evidence-path-explanation-citation-count"
+        >
+          Stored explanation cites {citedEvidenceRefs.length} hop evidence reference
+          {citedEvidenceRefs.length === 1 ? "" : "s"} — not a completeness or coverage score.
+        </p>
+      ) : null}
       {showCitationRejection ? (
         <div data-testid="security-evidence-path-explanation-citation-rejection">
           <StatusTag kind="needs-attention" label={SECURENOW_PATH_INSPECT_EXPLANATION_CITATION_REJECTION_TAG} />

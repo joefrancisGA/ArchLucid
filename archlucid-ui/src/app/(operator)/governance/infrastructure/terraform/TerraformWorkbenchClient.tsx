@@ -38,6 +38,7 @@ import {
 } from "@/lib/infra-evidence/infra-evidence-hub-api";
 import { buildInfrastructureAskHandoffHref } from "@/lib/infra-evidence/infrastructure-ask-drawer-url";
 import { RemediationFactoryRankedPathAskHandoff } from "@/components/remediation-factory/RemediationFactoryRankedPathAskHandoff";
+import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { TERRAFORM_WORKBENCH_RANKED_PATH_ASK_SCOPE_LINE } from "@/lib/infra-evidence/terraform-workbench-ranked-path-ask-handoff-copy";
 import { RESOURCE_HUB_SECURITY_EVIDENCE_PATH_ID_PARAM, resourceHubFilterHrefFromSearch } from "@/lib/infra-evidence/infra-evidence-hub-filter-url";
 import type { CloudResourceEvidenceHubResponse } from "@/lib/infra-evidence/infra-evidence-hub-types";
@@ -542,6 +543,10 @@ export function TerraformWorkbenchClient() {
         <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)} data-testid="infra-terraform-advisory-snapshot-honesty">
           {TERRAFORM_ADVISORY_SNAPSHOT_HONESTY_LINE}
         </p>
+
+        {isSecureNowProductLine(productLine) ? (
+          <SecureNowCuttingEdgeSubstrateAuto testId="infra-terraform-cutting-edge-substrate" />
+        ) : null}
 
         {urlSecurityEvidencePathId.length > 0 && resolvedSnapshotId.length > 0 ? (
           <RemediationFactoryRankedPathAskHandoff

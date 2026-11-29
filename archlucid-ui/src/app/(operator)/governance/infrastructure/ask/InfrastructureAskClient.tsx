@@ -149,6 +149,7 @@ import {
   INFRASTRUCTURE_ASK_RANKED_PATH_SCOPE_LINE,
 } from "@/lib/infra-evidence/infrastructure-ask-ranked-path-honesty-copy";
 import { INFRASTRUCTURE_ASK_RANKED_PATH_TOPIC_REQUIRES_PATH_LINE } from "@/lib/infra-evidence/infrastructure-ask-ranked-path-topic-gate-copy";
+import { INFRASTRUCTURE_ASK_DRIFT_TOPIC_SCOPE_LINE } from "@/lib/infra-evidence/infrastructure-ask-drift-topic-scope-copy";
 
 type ScopeBackLink = {
   readonly href: string;
@@ -1073,15 +1074,30 @@ export function InfrastructureAskClient({ presentation = "page" }: Infrastructur
         {INFRASTRUCTURE_ASK_INSUFFICIENT_EVIDENCE_HONESTY_LINE}
       </p>
 
-      {!drawerPresentation && isSecureNowProductLine(productLine) && partialCapture ? (
-        <div className="space-y-2" data-testid="infrastructure-ask-page-partial-capture">
+      {isSecureNowProductLine(productLine) && partialCapture ? (
+        <div
+          className="space-y-2"
+          data-testid={drawerPresentation ? "infrastructure-ask-drawer-partial-capture" : "infrastructure-ask-page-partial-capture"}
+        >
           <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}>{INFRASTRUCTURE_ASK_PARTIAL_CAPTURE_HONESTY_LINE}</p>
           <SecureNowPartialCaptureRecoveryParagraph
-            testId="infrastructure-ask-page-partial-capture-recovery"
+            testId={
+              drawerPresentation
+                ? "infrastructure-ask-drawer-partial-capture-recovery"
+                : "infrastructure-ask-page-partial-capture-recovery"
+            }
             partialCaptureSnapshotId={partialCaptureSnapshotId}
             returnPath={partialCaptureReturnPath}
-            cloudConnectionsTestId="infrastructure-ask-page-partial-capture-cloud-connections"
-            extractUploadTestId="infrastructure-ask-page-partial-capture-extract-upload"
+            cloudConnectionsTestId={
+              drawerPresentation
+                ? "infrastructure-ask-drawer-partial-capture-cloud-connections"
+                : "infrastructure-ask-page-partial-capture-cloud-connections"
+            }
+            extractUploadTestId={
+              drawerPresentation
+                ? "infrastructure-ask-drawer-partial-capture-extract-upload"
+                : "infrastructure-ask-page-partial-capture-extract-upload"
+            }
           />
         </div>
       ) : null}
@@ -1143,6 +1159,19 @@ export function InfrastructureAskClient({ presentation = "page" }: Infrastructur
               >
                 {INFRASTRUCTURE_ASK_RANKED_PATH_TOPIC_REQUIRES_PATH_LINE}
               </p>
+            ) : null}
+            {diffId.length > 0 && isSecureNowProductLine(productLine) ? (
+              <div className="grid gap-1" data-testid="infra-ask-drift-topic-scope">
+                <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}>{INFRASTRUCTURE_ASK_DRIFT_TOPIC_SCOPE_LINE}</p>
+                <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)} data-testid="infra-ask-drift-insufficient-evidence-honesty">
+                  {INFRASTRUCTURE_ASK_INSUFFICIENT_EVIDENCE_HONESTY_LINE}
+                </p>
+                {snapshotFreshness != null && snapshotFreshness.statusKind === "needs-attention" ? (
+                  <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)} data-testid="infra-ask-drift-stale-snapshot-honesty">
+                    Snapshot {snapshotFreshness.snapshotId} · {snapshotFreshness.ageLabel} — stale inventory age can narrow what drift rows support.
+                  </p>
+                ) : null}
+              </div>
             ) : null}
           </div>
           {!drawerPresentation && scopeBackLinks.length > 0 ? (

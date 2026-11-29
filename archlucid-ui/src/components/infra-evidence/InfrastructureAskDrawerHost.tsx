@@ -158,18 +158,6 @@ export function InfrastructureAskDrawerHost() {
               {GOVERNANCE_INFRASTRUCTURE_ASK_DRAWER_FULL_PAGE_ACTION}
             </Link>
           </p>
-          {secureNowLine && partialCapture ? (
-            <div className="space-y-2 pt-1" data-testid="infrastructure-ask-drawer-partial-capture">
-              <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}>{INFRASTRUCTURE_ASK_PARTIAL_CAPTURE_HONESTY_LINE}</p>
-              <SecureNowPartialCaptureRecoveryParagraph
-                testId="infrastructure-ask-drawer-partial-capture-recovery"
-                partialCaptureSnapshotId={partialCaptureSnapshotId}
-                returnPath={partialCaptureReturnPath}
-                cloudConnectionsTestId="infrastructure-ask-drawer-partial-capture-cloud-connections"
-                extractUploadTestId="infrastructure-ask-drawer-partial-capture-extract-upload"
-              />
-            </div>
-          ) : null}
         </DialogHeader>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
