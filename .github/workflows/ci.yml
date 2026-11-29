@@ -679,7 +679,19 @@ jobs:
 
       - name: Score lift round 153 batch drift guard
         continue-on-error: true
-        run: python scripts/ci/assert-score-lift-round157-batch.py
+        run: python scripts/ci/assert-score-lift-round153-batch.py
+
+      - name: Score lift round 154 batch drift guard
+        continue-on-error: true
+        run: python scripts/ci/assert-score-lift-round154-batch.py
+
+      - name: Score lift round 155 batch drift guard
+        continue-on-error: true
+        run: python scripts/ci/assert-score-lift-round155-batch.py
+
+      - name: Score lift round 158 batch drift guard
+        continue-on-error: true
+        run: python scripts/ci/assert-score-lift-round158-batch.py
       - name: SecureNow procurement packaging copy sync
         continue-on-error: true
         run: python scripts/ci/check_securenow_procurement_packaging_copy_sync.py
