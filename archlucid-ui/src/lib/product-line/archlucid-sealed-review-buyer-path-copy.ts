@@ -1,3 +1,5 @@
+import { FIRST_ARCHITECTURE_REVIEW_HELP_PATH } from "@/lib/first-architecture-review-help-route";
+
 export const ARCHLUCID_SEALED_REVIEW_BUYER_PATH_LEAD =
   "A sealed review record is the buyer-facing authority — drafts, compare deltas, and exports stay subordinate until finalize commits the manifest." as const;
 
@@ -10,5 +12,5 @@ export const ARCHLUCID_SEALED_REVIEW_COMPARE_LABEL = "Compare two reviews" as co
 export const ARCHLUCID_SEALED_REVIEW_SEALED_RECORDS_HREF = "/governance/sealed-records" as const;
 export const ARCHLUCID_SEALED_REVIEW_SEALED_RECORDS_LABEL = "Sealed records" as const;
 
-export const ARCHLUCID_SEALED_REVIEW_FINALIZE_HELP_HREF = "/help/first-architecture-review#finalize" as const;
+export const ARCHLUCID_SEALED_REVIEW_FINALIZE_HELP_HREF = `${FIRST_ARCHITECTURE_REVIEW_HELP_PATH}#run-the-first-review` as const;
 export const ARCHLUCID_SEALED_REVIEW_FINALIZE_HELP_LABEL = "Finalize discipline" as const;
