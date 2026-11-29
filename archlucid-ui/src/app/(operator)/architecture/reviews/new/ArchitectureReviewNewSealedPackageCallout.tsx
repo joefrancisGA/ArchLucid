@@ -1,4 +1,5 @@
 import { ARCHITECTURE_REVIEW_NEW_SEALED_PACKAGE_LINE } from "@/lib/architecture/architecture-review-new-sealed-package-copy";
+import { ARCHITECTURE_REVIEW_NEW_TENANT_VS_SAMPLE_LINE } from "@/lib/architecture/architecture-review-new-tenant-vs-sample-copy";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
 
@@ -13,7 +14,8 @@ export function ArchitectureReviewNewSealedPackageCallout(): React.JSX.Element {
       role="status"
       data-testid="architecture-review-new-sealed-package-callout"
     >
-      {ARCHITECTURE_REVIEW_NEW_SEALED_PACKAGE_LINE}
+      {ARCHITECTURE_REVIEW_NEW_SEALED_PACKAGE_LINE}{" "}
+      <span data-testid="architecture-review-new-tenant-vs-sample-line">{ARCHITECTURE_REVIEW_NEW_TENANT_VS_SAMPLE_LINE}</span>
     </p>
   );
 }

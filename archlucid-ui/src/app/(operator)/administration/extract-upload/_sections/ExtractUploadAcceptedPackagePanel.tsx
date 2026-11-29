@@ -38,6 +38,7 @@ import { showSuccess } from "@/lib/toast";
 import { EXTRACT_UPLOAD_ACCEPTED_NOT_EVALUATION_COMPLETE_LINE } from "@/lib/extract-upload/extract-upload-accepted-evaluation-honesty-copy";
 import { EXTRACT_UPLOAD_EVALUATION_PENDING_NOT_LOAD_FAILURE_LINE } from "@/lib/extract-upload/extract-upload-evaluation-pending-not-load-failure-copy";
 import { ExtractUploadPartialCaptureStrip } from "@/components/product-line/ExtractUploadPartialCaptureStrip";
+import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 
 export type ExtractUploadAcceptedPackagePanelProps = {
   readonly record: ExtractUploadAcceptedPackageRecord;
@@ -132,7 +133,16 @@ export function ExtractUploadAcceptedPackagePanel(
               {EXTRACT_UPLOAD_EVALUATION_PENDING_NOT_LOAD_FAILURE_LINE}
             </p>
           ) : null}
-          {isSecureNowProductLine(props.productLineId ?? "architecture") ? <ExtractUploadPartialCaptureStrip /> : null}
+          {isSecureNowProductLine(props.productLineId ?? "architecture") ? (
+            <>
+              <ExtractUploadPartialCaptureStrip />
+              <SecureNowTimeToValueNextStepAuto
+                testId="extract-upload-accepted-time-to-value-next-step"
+                cloudConnectionsTestId="extract-upload-accepted-time-to-value-cloud-connections"
+                extractUploadTestId="extract-upload-accepted-time-to-value-extract-upload"
+              />
+            </>
+          ) : null}
           <dl className="m-0 grid gap-2 sm:grid-cols-2">
             <div>
               <dt className={cn("font-semibold uppercase tracking-wide text-neutral-500", OPERATOR_TYPOGRAPHY.helper)}>

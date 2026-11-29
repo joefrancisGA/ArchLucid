@@ -32,4 +32,17 @@ describe("resolveSecureNowTimeToValueNextStep", () => {
 
     expect(phase).toBe("needs-second-capture");
   });
+
+  it("routes two or more captures to ranked paths", () => {
+    const phase = resolveSecureNowTimeToValuePhase({
+      successfulCaptureCount: 2,
+      collectionInput: {
+        hasConfiguredProvider: true,
+        azureSubscriptionIdsPresent: true,
+        hasSuccessfulPull: true,
+      },
+    });
+    expect(phase).toBe("explore-stored-paths");
+    expect(resolveSecureNowTimeToValueNextStep({ phase: phase! }).href).toContain("remediation-factory");
+  });
 });

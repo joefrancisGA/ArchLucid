@@ -351,6 +351,13 @@ export function GovernanceFindingsQueueOutcomeSection(
                       testIdPrefix="governance-findings-empty"
                     />
                   ) : null}
+                  {isSecureNowProductLine(productLine) && secureNowCaptureEvaluatedEmpty && !props.loadFailed && props.rows.length === 0 && !props.isAssignedToMe ? (
+                    <SecureNowTimeToValueNextStepAuto
+                      testId="governance-findings-empty-time-to-value-next-step"
+                      cloudConnectionsTestId="governance-findings-empty-time-to-value-cloud-connections"
+                      extractUploadTestId="governance-findings-empty-time-to-value-extract-upload"
+                    />
+                  ) : null}
                   <Link className={OPERATOR_LINK.inline} href={secureNowEmptyState.policyPacksHref}>
                     {secureNowCollectionMissing ? "Open cloud connections" : "View policy packs"}
                   </Link>
