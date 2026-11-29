@@ -131,9 +131,6 @@ function FirstReviewGuideStepCard({
           <Link
             href={step.actionHref}
             className={cn(OPERATOR_LINK.inline, OPERATOR_TYPOGRAPHY.body)}
-            onFocus={() => {
-              onFocusStep(stepNumber);
-            }}
           >
             {step.actionLabel}
           </Link>

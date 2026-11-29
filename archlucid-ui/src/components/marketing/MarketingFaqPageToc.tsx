@@ -82,6 +82,17 @@ export function MarketingFaqPageToc(props: MarketingFaqPageTocProps): React.JSX.
                 href={`#${category.id}`}
                 aria-current={active ? "location" : undefined}
                 onClick={(event) => {
+                  if (
+                    event.defaultPrevented ||
+                    event.button !== 0 ||
+                    event.ctrlKey ||
+                    event.metaKey ||
+                    event.shiftKey ||
+                    event.altKey
+                  ) {
+                    return;
+                  }
+
                   event.preventDefault();
                   window.history.pushState(null, "", `#${category.id}`);
                   window.dispatchEvent(new HashChangeEvent("hashchange"));

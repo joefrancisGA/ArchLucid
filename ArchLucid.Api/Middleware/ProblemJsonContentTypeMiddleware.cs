@@ -26,8 +26,15 @@ internal sealed class ProblemJsonContentTypeMiddleware(RequestDelegate next)
             if (!MediaTypeHeaderValue.TryParse(httpContext.Response.ContentType, out MediaTypeHeaderValue? contentType))
                 return Task.CompletedTask;
 
+            if (contentType.Contains("problem+json", StringComparison.OrdinalIgnoreCase))
+            {
+                httpContext.Response.ContentType = ApplicationProblemMapper.ProblemJsonMediaType;
+                return Task.CompletedTask;
+            }
+
             if (!contentType.MediaType.Equals("application/json", StringComparison.OrdinalIgnoreCase) &&
                 !contentType.MediaType.Equals("text/json", StringComparison.OrdinalIgnoreCase))
+                return Task.CompletedTask;
                 return Task.CompletedTask;
 
             httpContext.Response.ContentType = ApplicationProblemMapper.ProblemJsonMediaType;

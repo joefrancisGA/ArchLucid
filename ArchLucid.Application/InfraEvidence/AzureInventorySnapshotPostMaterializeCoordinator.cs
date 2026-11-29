@@ -235,14 +235,16 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
         if (receipt is null)
             throw new AnalysisDependencyRejectionException("securenow.job", "incomplete_path_coverage");
 
-        // Carry-forward copies path artifacts and never substitutes today's algorithm identity for the source's pin.
         recovery.Receipt = receipt with
         {
             SettingsSha256 = version.PathsSettingsSha256,
             AlgorithmSetVersion = plan == "full_recompute" && !recovery.ReusedPathStage
                 ? PathAlgorithmSetVersion() : predecessor?.AlgorithmSetVersion,
             PriorSnapshotId = predecessor?.SnapshotId,
-            PriorPathReceiptSha256 = predecessor is { } inherited ? AnalysisDependencyFingerprint.Digest(inherited) : null
+            PriorPathReceiptSha256 = predecessor is { } inherited ? AnalysisDependencyFingerprint.Digest(inherited) : null,
+            ResourceAnalysisCoverageIncomplete = recovery.ResourceAnalysisCoverageIncomplete ?? true,
+            ResourceAnalysisCoverageModuleBuildId = FourRealityDriftResourceCoverage.ModuleBuildId,
+            ResourceAnalysisCoverageDigest = recovery.ResourceAnalysisCoverageDigest,
         };
     }
 

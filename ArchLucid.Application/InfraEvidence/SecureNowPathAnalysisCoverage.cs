@@ -18,8 +18,11 @@ internal static class SecureNowPathAnalysisCoverage
         bool hasUnevaluatedPaths,
         bool hasUnrankedPaths,
         DateTime nowUtc,
-        int maximumAgeHours)
+        int maximumAgeHours,
+        bool resourceAnalysisGap = false,
+        ResourceAnalysisCoverageDetail? resourceCoverage = null)
     {
+        resourceAnalysisGap |= resourceCoverage is { State: not (AnalysisCoverageStates.Complete or AnalysisCoverageStates.NotApplicable) };
         const string inventory = "inventory_capture";
         const string paths = "path_engines";
         const string ranking = "path_ranking";
@@ -32,6 +35,10 @@ internal static class SecureNowPathAnalysisCoverage
             AzureInventoryCaptureStatus.Partial => AnalysisCoverageStates.Incomplete,
             _ => AnalysisCoverageStates.Unknown,
         };
+        // The lease release and job outcome are separate writes. Only a matching terminal claim describes this job.
+        AnalysisRecoveryClaim? failedClaim = job is not null && claim is { State: "failed" }
+            && string.Equals(claim.InputVersion, job.InputVersion, StringComparison.Ordinal) ? claim : null;
+
         string recovery = job?.Outcome switch
         {
             "retry_exhausted" => "retry_exhausted",
@@ -40,6 +47,7 @@ internal static class SecureNowPathAnalysisCoverage
             "succeeded" when hasVerifiedReceipt && claim is { Attempts: > 1 } => "recovered",
             "succeeded" => "completed",
             _ when job is null => AnalysisCoverageStates.Unknown,
+            null when failedClaim is not null => "failed",
             _ when nowUtc >= job.DeadlineUtc => "deadline_elapsed",
             _ when claim is { State: "retry" } => "retry_pending",
             _ when claim is { State: "running" } => "running",
@@ -70,12 +78,12 @@ internal static class SecureNowPathAnalysisCoverage
         string pathState = job?.Outcome is { } outcome
             ? AnalysisCoverageStates.FromStageOutcome(outcome)
             : job is null ? AnalysisCoverageStates.Unknown
-                : recovery == "deadline_elapsed" ? AnalysisCoverageStates.Failed : AnalysisCoverageStates.Pending;
+                : recovery is "deadline_elapsed" or "failed" ? AnalysisCoverageStates.Failed : AnalysisCoverageStates.Pending;
 
         if (pathState == AnalysisCoverageStates.Complete && !hasVerifiedReceipt)
             pathState = receiptRejection is null ? AnalysisCoverageStates.Unknown : AnalysisCoverageStates.Stale;
 
-        string? failureReason = claim is { State: "failed" } ? AnalysisCoverageReasons.ReadKnown(claim.CoverageReason) : null;
+        string? failureReason = AnalysisCoverageReasons.ReadKnown(failedClaim?.CoverageReason);
 
         if (pathState != AnalysisCoverageStates.Complete)
         {
@@ -116,13 +124,27 @@ internal static class SecureNowPathAnalysisCoverage
         if (freshness == AnalysisCoverageStates.Stale)
             reasons.Add("inventory_stale");
 
+        const string resources = "resource_analysis";
+
+        if (resourceAnalysisGap)
+        {
+            reasons.Add("resource_analysis_coverage_incomplete");
+            missing.Add(resources);
+        }
+
         string state = captureState != AnalysisCoverageStates.Complete ? captureState
             : pathState != AnalysisCoverageStates.Complete ? pathState
-            : hasUnrankedPaths ? AnalysisCoverageStates.Incomplete
+            : hasUnrankedPaths || resourceAnalysisGap ? AnalysisCoverageStates.Incomplete
             : AnalysisCoverageStates.Complete;
         // Prior-snapshot diff is optional without a subscription. Missing records otherwise are not proof of exclusion.
         string diffState = job is not null && string.IsNullOrWhiteSpace(job.SubscriptionId)
             ? AnalysisCoverageStates.NotApplicable : AnalysisCoverageStates.Unknown;
+
+        List<AnalysisStageCoverage> stages = [new(inventory, captureState), new("prior_snapshot_diff", diffState), new(paths, pathState),
+            new(ranking, hasUnrankedPaths ? AnalysisCoverageStates.Incomplete : pathState)];
+
+        stages.Add(new(resources, resourceCoverage?.State
+            ?? (resourceAnalysisGap ? AnalysisCoverageStates.Incomplete : AnalysisCoverageStates.Unknown)));
 
         return new AnalysisCoverageSummary
         {
@@ -133,8 +155,8 @@ internal static class SecureNowPathAnalysisCoverage
             Recovery = recovery,
             ReasonCodes = reasons,
             MissingSources = missing,
-            Stages = [new(inventory, captureState), new("prior_snapshot_diff", diffState), new(paths, pathState),
-                new(ranking, hasUnrankedPaths ? AnalysisCoverageStates.Incomplete : pathState)],
+            Stages = stages,
+            ResourceCoverage = resourceCoverage,
         };
     }
 

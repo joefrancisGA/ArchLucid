@@ -24,6 +24,33 @@ public sealed class StrictSchemaVersionReaderExactIntegerTests
         StrictSchemaVersionReader.TryParseWholeNumberString(raw, out _).Should().BeFalse();
     }
 
+    public static TheoryData<JsonNode, int> TypedWholeNumbers => new()
+    {
+        { JsonValue.Create(7L)!, 7 },
+        { JsonValue.Create(8.000m)!, 8 },
+        { JsonValue.Create(9U)!, 9 },
+        { JsonValue.Create(10f)!, 10 },
+    };
+
+    [Theory]
+    [MemberData(nameof(TypedWholeNumbers), DisableDiscoveryEnumeration = true)]
+    public void Typed_whole_numbers_match_their_serialized_json(JsonNode value, int expected)
+    {
+        using JsonDocument document = JsonDocument.Parse(value.ToJsonString());
+        StrictSchemaVersionReader.TryReadSchemaVersion(document.RootElement, out int serialized).Should().BeTrue();
+        serialized.Should().Be(expected);
+        StrictSchemaVersionReader.TryReadSchemaVersion(value, out int typed).Should().BeTrue();
+        typed.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Typed_fractional_and_out_of_range_numbers_remain_invalid()
+    {
+        StrictSchemaVersionReader.TryReadSchemaVersion(JsonValue.Create(1.00000000000000001m), out _).Should().BeFalse();
+        StrictSchemaVersionReader.TryReadSchemaVersion(JsonValue.Create((long)int.MaxValue + 1), out _).Should().BeFalse();
+        StrictSchemaVersionReader.TryReadSchemaVersion(JsonValue.Create(1.5f), out _).Should().BeFalse();
+    }
+
     [Theory]
     [InlineData("1.000", 1)]
     [InlineData("100e-2", 1)]

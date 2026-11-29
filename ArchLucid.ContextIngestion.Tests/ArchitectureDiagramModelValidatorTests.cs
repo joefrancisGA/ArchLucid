@@ -102,4 +102,39 @@ public sealed class ArchitectureDiagramModelValidatorTests
         result.Warnings.Should().ContainSingle()
             .Which.Should().Contain("null entries");
     }
+
+    [Theory]
+    [InlineData("""{"subgraphs":[{"id":"lane","parentSubgraphId":" LANE "}]}""")]
+    [InlineData("""{"subgraphs":[{"id":"root"},{"id":"a","parentSubgraphId":"B"},{"id":"b","parentSubgraphId":"c"},{"id":"c","parentSubgraphId":" a "}]}""")]
+    public void ArchLucidDiagramJsonParser_rejects_circular_subgraph_parent_links(string json)
+    {
+        ArchLucidDiagramJsonParser parser = new();
+        DiagramParseResult result = parser.Parse(new DiagramSourceReference
+        {
+            Name = "diagram.json",
+            Format = DiagramSourceFormats.ArchLucidDiagramJson,
+            Content = json,
+        });
+
+        result.Warnings.Should().ContainSingle().Which.Should().Contain("cycle");
+    }
+
+    [Fact]
+    public void TryValidate_accepts_forward_parent_references_and_shared_ancestors()
+    {
+        ArchitectureDiagramModelRecord model = new()
+        {
+            Subgraphs =
+            [
+                new ArchitectureDiagramSubgraphRecord { Id = "a", ParentSubgraphId = " MIDDLE " },
+                new ArchitectureDiagramSubgraphRecord { Id = "b", ParentSubgraphId = "middle" },
+                new ArchitectureDiagramSubgraphRecord { Id = "middle", ParentSubgraphId = "ROOT" },
+                new ArchitectureDiagramSubgraphRecord { Id = "root" },
+                new ArchitectureDiagramSubgraphRecord { Id = "second-root" },
+            ],
+        };
+
+        ArchitectureDiagramModelValidator.TryValidate(model, out string? failureReason).Should().BeTrue();
+        failureReason.Should().BeNull();
+    }
 }

@@ -21,7 +21,7 @@ The repo includes **`stryker-config.persistence.json`** (and the equivalent root
 - **`stryker-config.application.json`** — `ArchLucid.Application` + `ArchLucid.Application.Tests`
 - **`stryker-config.agentruntime.json`** — `ArchLucid.AgentRuntime` + `ArchLucid.AgentRuntime.Tests`
 - **`stryker-config.decisioning.json`** — `ArchLucid.Decisioning` + `ArchLucid.Decisioning.Tests`
-- **`stryker-config.persistence-coordination.json`** — `ArchLucid.Persistence.Coordination` + `ArchLucid.Persistence.Tests` (scheduled workflow label **PersistenceCoordination**)
+- **`stryker-config.persistence-coordination.json`** — mutates `ArchLucid.Persistence/Coordination/**` (excluding `Dapper*`; SQL I/O stays covered by **Persistence** / integration tests) + all non-integration `ArchLucid.Persistence.Tests` (scheduled workflow label **PersistenceCoordination**)
 - **`stryker-config.api.json`** — `ArchLucid.Api` + `ArchLucid.Api.Tests` (scheduled workflow label **Api**, added 2026-04-20). HTTP wiring code is mutation-rich, so this config starts at an honest **`thresholds.break = 55`** floor and a baseline of **55.0**, not the **70** used by the older configs. The intent is to ratchet upward on every `refresh_stryker_baselines.py` run that follows a coverage uplift PR — see § "API target (advisory ratchet)" below.
 - **`stryker-config.decisioning-merge.json`** — mutates only **`ArchLucid.Decisioning/Merge/**/*.cs`** (label **DecisioningMerge**). Baseline **55.0** / **break 55** until CI establishes a measured ratchet (seven-improvements 2026-04-21).
 - **`stryker-config.application-governance.json`** — mutates only **`ArchLucid.Application/Governance/**/*.cs`** (label **ApplicationGovernance**). Same baseline policy as **DecisioningMerge**.

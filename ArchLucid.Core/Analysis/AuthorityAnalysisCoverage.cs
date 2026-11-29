@@ -98,8 +98,23 @@ public static class AuthorityAnalysisCoverage
             missing.Add("requirement_comparison");
         }
 
-        string state = engineState == AnalysisCoverageStates.Complete && comparisonState == AnalysisCoverageStates.Failed
+        var resourceCoverage = snapshot.ResourceCoverage is { Schema: 1 } detail ? detail : null;
+        bool resourceGap = snapshot.ResourceAnalysisCoverageIncomplete
+            || resourceCoverage is { State: not (AnalysisCoverageStates.Complete or AnalysisCoverageStates.NotApplicable) };
+
+        if (resourceGap)
+        {
+            reasons.Add("resource_analysis_coverage_incomplete");
+            missing.Add("resource_analysis");
+        }
+
+        string state = engineState == AnalysisCoverageStates.Complete &&
+            (comparisonState == AnalysisCoverageStates.Failed || resourceGap)
             ? AnalysisCoverageStates.Incomplete : engineState;
+        List<AnalysisStageCoverage> stages = [new(stage, engineState), new("requirement_comparison", comparisonState)];
+
+        stages.Add(new("resource_analysis", resourceCoverage?.State
+            ?? (resourceGap ? AnalysisCoverageStates.Incomplete : AnalysisCoverageStates.Unknown)));
         return new AnalysisCoverageSummary
         {
             Scope = "authority_findings",
@@ -112,7 +127,8 @@ public static class AuthorityAnalysisCoverage
                 && comparisonState != AnalysisCoverageStates.Failed,
             ReasonCodes = reasons,
             MissingSources = missing,
-            Stages = [new(stage, engineState), new("requirement_comparison", comparisonState)],
+            Stages = stages,
+            ResourceCoverage = resourceCoverage,
         };
     }
 }

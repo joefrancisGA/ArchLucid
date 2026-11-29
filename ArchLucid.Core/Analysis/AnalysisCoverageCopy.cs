@@ -16,8 +16,41 @@ public static class AnalysisCoverageCopy
         if (coverage.Recovery == "recovered")
             statements.Add("Analysis completed after recovery.");
 
-        return string.Join(' ', statements);
+        string lead = string.Join(' ', statements);
+        return coverage.ResourceCoverage is { } resources
+            ? lead + "\n\n" + string.Join("\n", ResourceLines(resources))
+            : coverage.Stages.Any(stage => stage.Stage == "resource_analysis")
+                ? lead + " Per-resource execution detail was not verified for this record."
+                : lead;
     }
+
+    private static IEnumerable<string> ResourceLines(ResourceAnalysisCoverageDetail coverage)
+    {
+        yield return $"Resource analysis coverage: {Words(coverage.State)}. Evidence artifact: {coverage.EvidenceArtifactId:D}.";
+
+        if (coverage.Counts.Count > 0)
+            yield return string.Join("; ", coverage.Counts.Select(p => $"{Words(p.Key)}: {p.Value}")) + ".";
+
+        foreach (var row in coverage.Rows)
+        {
+            string outcome = row.FindingCount is int findings ? $" ({findings} findings)" : string.Empty;
+            yield return $"- {Literal(row.ResourceName)} [{Literal(row.ResourceType)}] {Literal(row.ResourceId)}"
+                + $" / {Literal(row.Dimension ?? "no declared dimension")}: {Words(row.State)}{outcome}. {Words(row.Reason)}.";
+        }
+
+        if (coverage.OmittedRows > 0)
+            yield return $"{coverage.OmittedRows} additional resource and dimension rows are included only in the totals.";
+    }
+
+    private static string Words(string? token) => Literal(token?.Replace('_', ' ') ?? "unknown");
+
+    private static string Literal(string value) => System.Net.WebUtility.HtmlEncode(
+        string.Concat(value.Select(character => char.IsControl(character) ? ' ' : character)))
+        .Replace("\\", "&#92;", StringComparison.Ordinal)
+        .Replace("[", "&#91;", StringComparison.Ordinal)
+        .Replace("]", "&#93;", StringComparison.Ordinal)
+        .Replace("`", "&#96;", StringComparison.Ordinal)
+        .Replace("*", "&#42;", StringComparison.Ordinal);
 
     private static string? SourceName(string source) => source switch
     {
@@ -26,6 +59,7 @@ public static class AnalysisCoverageCopy
         "inventory_capture" => "inventory capture",
         "path_engines" => "path engines",
         "path_ranking" => "path ranking",
+        "resource_analysis" => "resource analysis",
         _ => null,
     };
 
