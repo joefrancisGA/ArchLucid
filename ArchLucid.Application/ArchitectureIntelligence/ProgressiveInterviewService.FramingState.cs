@@ -29,19 +29,17 @@ public sealed partial class ProgressiveInterviewService
 
         foreach (FramingQuestionTemplate template in FramingTemplates)
         {
+            if (model.FramingAnswers.TryGetValue(template.QuestionId, out string? existingAnswer)
+                && !string.IsNullOrWhiteSpace(existingAnswer))
+            {
+                continue;
+            }
+
             string? inferredAnswer = TryInferAnswer(template.QuestionId, combinedText, model);
 
             if (!string.IsNullOrWhiteSpace(inferredAnswer))
             {
                 model.FramingAnswers[template.QuestionId] = inferredAnswer;
-            }
-
-            bool isAnswered = !string.IsNullOrWhiteSpace(inferredAnswer)
-                || model.FramingAnswers.TryGetValue(template.QuestionId, out string? existingAnswer)
-                    && !string.IsNullOrWhiteSpace(existingAnswer);
-
-            if (isAnswered)
-            {
                 continue;
             }
 
