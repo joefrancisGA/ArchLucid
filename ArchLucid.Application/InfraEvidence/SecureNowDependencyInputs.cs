@@ -21,7 +21,8 @@ public sealed class SecureNowDependencyInputs(
     IRemediationPatternRepository remediationPatterns,
     IAnalysisRecoveryRepository checkpoints,
     IArchitectureDiagramReconciliationRepository reconciliations,
-    TimeProvider clock)
+    TimeProvider clock, ISecurityEvidenceCutPointRepository? cutPoints = null,
+    ISecurityEvidencePathRoutingRepository? routing = null)
 {
     internal async Task<SecureNowDependencyVersions> ConfigurationAsync(ProjectScopeKey scope, Guid snapshotId, CancellationToken ct)
     {
@@ -50,6 +51,57 @@ public sealed class SecureNowDependencyInputs(
         return new SecureNowDependencyVersions(pathsVersion, ranking, cuts, drift);
     }
 
+    internal async Task<string?> ReadGraphOutputWitnessAsync(ScopeContext scope, Guid snapshotId, string stage, CancellationToken ct)
+    {
+        ProjectSnapshotScopeKey key = ProjectSnapshotScopeKey.Create(ProjectScopeKey.From(scope), snapshotId);
+
+        if (stage == "securenow.ranking")
+        {
+            var rows = await ranks.ListBySnapshotAsync(key, ct);
+
+            return AnalysisDependencyFingerprint.Digest(rows.OrderBy(row => row.PathId).ToArray());
+        }
+
+        if (stage == "securenow.cut_point" && cutPoints is not null)
+        {
+            var rows = await cutPoints.ListBySnapshotAsync(key, ct);
+
+            return AnalysisDependencyFingerprint.Digest(rows.OrderBy(row => row.CutPointId).ToArray());
+        }
+
+        if (stage == "securenow.routing" && routing is not null)
+        {
+            List<SecurityEvidencePathRoutingRecord> routes = [];
+            var rows = await paths.ListBySnapshotAsync(key, ct);
+
+            foreach (SecurityEvidencePathRecord row in rows)
+                routes.AddRange(await routing.ListByPathIdInScopeAsync(ProjectScopeKey.From(scope), row.PathId, ct));
+
+            return AnalysisDependencyFingerprint.Digest(routes.OrderBy(row => row.RoutingRowId).ToArray());
+        }
+
+        PathKind? kind = stage switch
+        {
+            "securenow.privilege" => PathKind.Privilege,
+            "securenow.reachability" => PathKind.IntendedReachability,
+            "securenow.toxic" => PathKind.ToxicCombination,
+            "securenow.capability_flow" => PathKind.CapabilityToFlow,
+            "securenow.shared_control" => PathKind.SharedControlBlastRadius,
+            "securenow.drift" => PathKind.FourRealityDrift,
+            _ => null,
+        };
+
+        if (kind is null && stage != AnalysisDependencyGraphs.Carry)
+            return null;
+
+        var scopedPaths = await paths.ListWithHopsBySnapshotAsync(key, ct);
+
+        return AnalysisDependencyFingerprint.Digest(scopedPaths.Where(row => kind is { } selected
+                ? row.Path.PathKind == selected : CarryForwardPathKind(row.Path.PathKind))
+            .OrderBy(row => row.Path.PathId)
+            .Select(row => new { row.Path, Hops = row.Hops.OrderBy(hop => hop.HopOrdinal).ToArray() }).ToArray());
+    }
+
     internal async Task<string?> CarryForwardRejectionAsync(ScopeContext scope, AzureInventorySnapshotRecord target,
         Guid sourceId, string version, int maxAgeHours, CancellationToken ct)
     {
@@ -61,6 +113,15 @@ public sealed class SecureNowDependencyInputs(
         if (!string.Equals(source.SubscriptionId, target.SubscriptionId, StringComparison.OrdinalIgnoreCase)
             || !source.ContentHashSha256!.SequenceEqual(target.ContentHashSha256!))
             return "changed_inventory";
+
+        // Zero observed paths is still a dependency on the entire captured search domain.
+        // A same-content diff is not an absence proof across collector or scope changes.
+        if (!KnownDomain(scope, source) || !KnownDomain(scope, target))
+            return "negative_dependency_domain_unknown";
+
+        string domain = Evidence(source);
+        if (!string.Equals(domain, Evidence(target), StringComparison.Ordinal))
+            return "negative_dependency_domain_changed";
 
         var key = new AnalysisRecoveryStageKey(ProjectScopeKey.From(scope), "securenow", sourceId, "job");
         AnalysisRecoveryClaim? predecessor = await checkpoints.ReadAsync(key, ct);
@@ -80,14 +141,37 @@ public sealed class SecureNowDependencyInputs(
             return "source_lineage_missing";
         }
 
-        if (receipt is not { Schema: 2 } || receipt.SnapshotId != sourceId ||
+        if (receipt is not { Schema: SecureNowDependencyReceipt.CurrentSchema } || receipt.SnapshotId != sourceId ||
             !string.Equals(receipt.Configuration, version, StringComparison.Ordinal) ||
-            !string.Equals(receipt.Evidence, Evidence(source), StringComparison.Ordinal))
+            !string.Equals(receipt.Evidence, domain, StringComparison.Ordinal))
             return "source_lineage_incompatible";
 
         string? witness = await PathWitnessAsync(scope, sourceId, ct);
 
         return witness is not null && witness == receipt.Paths ? null : "source_outputs_missing_or_changed";
+    }
+
+    internal async Task<string?> VerifyReportReceiptAsync(ScopeContext scope, AzureInventorySnapshotRecord snapshot,
+        string reference, CancellationToken ct)
+    {
+        SecureNowDependencyReceipt? receipt;
+
+        try
+        {
+            receipt = JsonSerializer.Deserialize<SecureNowDependencyReceipt>(reference);
+        }
+        catch (JsonException)
+        {
+            return "dependency_receipt_invalid";
+        }
+
+        if (receipt is not { Schema: 2 } || receipt.SnapshotId != snapshot.SnapshotId ||
+            receipt.Evidence != Evidence(snapshot))
+            return "stale_inventory_binding";
+
+        string? witness = await PathWitnessAsync(scope, snapshot.SnapshotId, ct);
+
+        return witness is null || witness != receipt.Paths ? "stale_path_outputs" : null;
     }
 
     internal async Task<SecureNowDependencyReceipt?> CreateReceiptAsync(ScopeContext scope,
@@ -98,12 +182,24 @@ public sealed class SecureNowDependencyInputs(
 
         string? witness = await PathWitnessAsync(scope, snapshot.SnapshotId, ct);
 
-        return witness is null ? null : new SecureNowDependencyReceipt(2, snapshot.SnapshotId, Evidence(snapshot), version, witness);
+        return witness is null ? null : new SecureNowDependencyReceipt(
+            SecureNowDependencyReceipt.CurrentSchema, snapshot.SnapshotId, Evidence(snapshot), version, witness);
     }
 
-    // Capture time is part of each execution binding, but not exact cross-snapshot evidence equivalence.
+    private static bool KnownDomain(ScopeContext scope, AzureInventorySnapshotRecord snapshot) =>
+        snapshot.TenantId != Guid.Empty && snapshot.WorkspaceId != Guid.Empty && snapshot.ProjectId != Guid.Empty
+        && snapshot.TenantId == scope.TenantId && snapshot.WorkspaceId == scope.WorkspaceId && snapshot.ProjectId == scope.ProjectId
+        && !string.IsNullOrWhiteSpace(snapshot.SubscriptionId)
+        && !string.IsNullOrWhiteSpace(snapshot.CaptureVersion) && !string.IsNullOrWhiteSpace(snapshot.CollectorVersion)
+        && (snapshot.CaptureMethod is AzureInventoryCaptureMethod.CustomerScript or AzureInventoryCaptureMethod.HostedReader)
+        && snapshot.ResourceCount >= 0 && snapshot.RelationshipCount >= 0;
+
+    // Capture time binds the execution separately. Scope, collection contract, and cardinalities bind the
+    // negative search domain even when the result witness contains no path rows.
     internal static string Evidence(AzureInventorySnapshotRecord snapshot) => AnalysisDependencyFingerprint.Digest(new
     {
+        snapshot.TenantId, snapshot.WorkspaceId, snapshot.ProjectId, snapshot.CaptureMethod,
+        snapshot.ResourceCount, snapshot.RelationshipCount,
         snapshot.SubscriptionId, snapshot.ContentHashSha256, snapshot.CaptureVersion, snapshot.CollectorVersion,
         snapshot.CaptureStatus, snapshot.ErrorCount, snapshot.WarningCount, snapshot.CompletenessScore
     });

@@ -16,6 +16,6 @@ describe("score lift round149 wave H1 mounted contract", () => {
     expect(findings).toContain("governance-findings-time-to-value-next-step");
     expect(findings).toContain("SecureNowTimeToValueNextStepAuto");
     const drift = readUiSource("app/(operator)/governance/infrastructure/drift/DriftWorkbenchClient.tsx");
-    expect(drift).toContain("infra-drift-time-to-value-next-step");
+    expect(drift).toMatch(/<SecureNowAdoptionFrictionNextStepAuto\s+testId="infra-drift-adoption-friction-next-step"/);
   });
 });

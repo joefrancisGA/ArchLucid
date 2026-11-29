@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/hooks/use-operator-scope-query-key", () => ({
@@ -91,9 +91,8 @@ describe("RunDetailFirstReviewSpineBand", () => {
       />,
     );
 
-    expect(screen.getByTestId("run-detail-first-review-spine-manifest")).toHaveTextContent(
-      "Review snapshot: v2026.11.12",
-    );
+    const drawer = screen.getByTestId("review-workspace-deferred-notifications-drawer");
+    expect(within(drawer).getByText("Review snapshot: v2026.11.12")).toBeInTheDocument();
   });
 
   it("shows no open gate when the summary is clear", () => {

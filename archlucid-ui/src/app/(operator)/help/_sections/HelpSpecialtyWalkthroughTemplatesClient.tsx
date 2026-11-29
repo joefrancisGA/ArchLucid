@@ -40,6 +40,7 @@ import {
   OPERATOR_LINK,
   OPERATOR_TYPOGRAPHY,
 } from "@/lib/design-tokens";
+import { HelpSpecialtyWalkthroughTemplateGridFooter } from "@/components/help/HelpSpecialtyWalkthroughTemplateGridFooter";
 import { HELP_PAGE_LAYOUT, resolveHelpPageContentGridClass } from "@/lib/help/help-page-layout";
 import type { ProductDocumentationEntry } from "@/lib/product-documentation-registry";
 import { REVIEW_START_PREPARING_LABEL } from "@/lib/review-start-progress-copy";
@@ -465,6 +466,7 @@ export function HelpSpecialtyWalkthroughTemplatesClient(
                   />
                 ))}
               </div>
+              <HelpSpecialtyWalkthroughTemplateGridFooter />
             </section>
 
             {showCloudContextPicker ? (
