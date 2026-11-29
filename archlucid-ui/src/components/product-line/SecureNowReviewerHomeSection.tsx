@@ -6,6 +6,7 @@ import {
   SECURENOW_REVIEWER_HOME_SECTION_LEAD,
 } from "@/lib/product-line/securenow-reviewer-home-copy";
 
+import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { SecureNowMarketabilityBuyerPathAuto } from "@/components/product-line/SecureNowMarketabilityBuyerPathAuto";
 import { SecureNowHomeDestinationSection } from "@/components/product-line/SecureNowHomeDestinationSection";
 
