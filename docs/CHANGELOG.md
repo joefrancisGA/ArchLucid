@@ -5,6 +5,12 @@
 
 # ArchLucid changelog
 
+## 2026-11-29 - Score lift round 158 (SecureNow cutting-edge surface parity)
+
+**Outcome.** Infrastructure Ask and the remediation factory security header mount the cutting-edge substrate strip next to agent readiness, and unscoped SecureNow Ask states that RankedPath topic applies only with a stored security evidence path id — PathRankingEngine weights unchanged.
+
+**Surfaces.** Infrastructure Ask, remediation factory header, ranked-path topic gate copy, drift guard and mounted-contract tests.
+
 ## 2026-11-29 - Score lift round 157 (SecureNow stickiness parity)
 
 **Outcome.** SecureNow return home shows canonical four-reason fallback when live rows are empty, adds open diagram question rows from the latest snapshot, mounts second-capture path-delta honesty on remediation factory ranked paths, attack-path report, and pilot decision, and exposes browser-local path pins on ranked path rows. Not a usage score or reminder service.

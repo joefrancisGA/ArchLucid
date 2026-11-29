@@ -22,6 +22,7 @@ import { useLatestPartialCaptureSnapshotId } from "@/hooks/use-latest-partial-ca
 import { useSecureNowPartialCaptureReturnPath } from "@/hooks/use-securenow-partial-capture-return-path";
 import { SecureNowPartialCaptureRecoveryParagraph } from "@/components/product-line/SecureNowPartialCaptureRecoveryLinks";
 import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
+import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { isSecureNowProductLine } from "@/lib/product-line/securenow-cloud-platform-policy";
 import { INFRASTRUCTURE_ASK_PARTIAL_CAPTURE_HONESTY_LINE } from "@/lib/infra-evidence/infrastructure-ask-partial-capture-honesty-copy";
 import { resolveSecureNowPageHeading } from "@/lib/product-line/securenow-page-heading";
@@ -147,6 +148,7 @@ import {
   INFRASTRUCTURE_ASK_EVIDENCE_ROW_CAP_LINE,
   INFRASTRUCTURE_ASK_RANKED_PATH_SCOPE_LINE,
 } from "@/lib/infra-evidence/infrastructure-ask-ranked-path-honesty-copy";
+import { INFRASTRUCTURE_ASK_RANKED_PATH_TOPIC_REQUIRES_PATH_LINE } from "@/lib/infra-evidence/infrastructure-ask-ranked-path-topic-gate-copy";
 
 type ScopeBackLink = {
   readonly href: string;
@@ -1063,6 +1065,10 @@ export function InfrastructureAskClient({ presentation = "page" }: Infrastructur
         <SecureNowAgentReadinessSubstrateAuto testId="infra-ask-agent-readiness-substrate" />
       ) : null}
 
+      {isSecureNowProductLine(productLine) ? (
+        <SecureNowCuttingEdgeSubstrateAuto testId="infra-ask-cutting-edge-substrate" />
+      ) : null}
+
 <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)} data-testid="infra-ask-insufficient-evidence-honesty">
         {INFRASTRUCTURE_ASK_INSUFFICIENT_EVIDENCE_HONESTY_LINE}
       </p>
@@ -1130,6 +1136,13 @@ export function InfrastructureAskClient({ presentation = "page" }: Infrastructur
                 <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}>{INFRASTRUCTURE_ASK_RANKED_PATH_SCOPE_LINE}</p>
                 <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}>{INFRASTRUCTURE_ASK_EVIDENCE_ROW_CAP_LINE}</p>
               </div>
+            ) : isSecureNowProductLine(productLine) ? (
+              <p
+                className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}
+                data-testid="infra-ask-ranked-path-topic-gate"
+              >
+                {INFRASTRUCTURE_ASK_RANKED_PATH_TOPIC_REQUIRES_PATH_LINE}
+              </p>
             ) : null}
           </div>
           {!drawerPresentation && scopeBackLinks.length > 0 ? (
