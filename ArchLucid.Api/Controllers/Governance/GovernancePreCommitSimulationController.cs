@@ -8,6 +8,7 @@ using ArchLucid.Api.ProblemDetails;
 using ArchLucid.Application;
 using ArchLucid.Application.Common;
 using ArchLucid.Application.Governance;
+using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Authorization;
@@ -188,11 +189,18 @@ public sealed partial class GovernancePreCommitSimulationController(
                     ProblemTypes.RunNotFound);
             }
 
-            IActionResult? sealedGuardResult =
-                await EnsurePreCommitSimulationSealedManifestAllowedAsync(runGuid, scope, cancellationToken);
+            // Readiness is a scoped read before first seal. Keep fail-closed verification for
+            // every header with a seal indicator, including inconsistent committed headers.
+            if (run.GoldenManifestId.HasValue
+                || !string.IsNullOrWhiteSpace(run.CurrentManifestVersion)
+                || string.Equals(run.LegacyRunStatus, nameof(ArchitectureRunStatus.Committed), StringComparison.OrdinalIgnoreCase))
+            {
+                IActionResult? sealedGuardResult =
+                    await EnsurePreCommitSimulationSealedManifestAllowedAsync(runGuid, scope, cancellationToken);
 
-            if (sealedGuardResult is not null)
-                return sealedGuardResult;
+                if (sealedGuardResult is not null)
+                    return sealedGuardResult;
+            }
 
             FinalizeReadinessResult readiness = await finalizeReadinessService
                 .BuildAsync(runIdNormalized, acknowledgedAssumptionIds, cancellationToken)

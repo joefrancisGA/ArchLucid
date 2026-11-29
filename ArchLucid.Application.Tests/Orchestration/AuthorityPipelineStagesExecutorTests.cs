@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 
@@ -118,12 +119,12 @@ public sealed class AuthorityPipelineStagesExecutorTests
     [SkippableFact]
     public async Task ExecuteAfterRunPersistedAsync_records_orchestrator_state_transition_events()
     {
-        List<Activity> stopped = [];
+        ConcurrentQueue<Activity> stopped = new();
 
         using ActivityListener listener = new();
         listener.ShouldListenTo = s => s.Name == AuthorityRunSourceName;
         listener.Sample = (ref _) => ActivitySamplingResult.AllDataAndRecorded;
-        listener.ActivityStopped = stopped.Add;
+        listener.ActivityStopped = stopped.Enqueue;
 
         ActivitySource.AddActivityListener(listener);
 
@@ -138,7 +139,9 @@ public sealed class AuthorityPipelineStagesExecutorTests
 
         List<ActivityEvent> transitionEvents = stopped
             .SelectMany(a => a.Events)
-            .Where(e => e.Name == "orchestrator.state_transition")
+            .Where(e => e.Name == "orchestrator.state_transition"
+                && e.Tags.Any(tag => tag.Key == "archlucid.run_id"
+                    && string.Equals(tag.Value as string, ctx.Run.RunId.ToString("D"), StringComparison.Ordinal)))
             .ToList();
 
         transitionEvents.Should().HaveCount(5);

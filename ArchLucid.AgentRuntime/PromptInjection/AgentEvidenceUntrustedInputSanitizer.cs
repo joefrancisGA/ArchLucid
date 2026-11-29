@@ -88,7 +88,10 @@ public sealed class AgentEvidenceUntrustedInputSanitizer : IAgentEvidenceUntrust
 
     private static void SanitizeEvidencePackageScalars(AgentEvidencePackage evidence)
     {
-        evidence.EvidencePackageId = SanitizePromptIdentifier(evidence.EvidencePackageId);
+        // DefaultEvidenceBuilder creates a 32-character hexadecimal GUID. Keep that
+        // canonical storage key intact. All other identifiers still pass through quarantine.
+        if (evidence.EvidencePackageId is not { Length: 32 } id || !id.All(char.IsAsciiHexDigit))
+            evidence.EvidencePackageId = SanitizePromptIdentifier(evidence.EvidencePackageId);
         evidence.SystemName = AzureResourceTagPromptSanitizer.SanitizeScalar(evidence.SystemName);
         evidence.Environment = AzureResourceTagPromptSanitizer.SanitizeScalar(evidence.Environment);
     }

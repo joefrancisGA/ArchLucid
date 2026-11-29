@@ -7,6 +7,7 @@ using ArchLucid.Core.Tenancy;
 using ArchLucid.Decisioning.Interfaces;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
+using ArchLucid.Persistence.Queries;
 using ArchLucid.TestSupport.SealedManifest;
 
 using FluentAssertions;
@@ -169,6 +170,35 @@ public sealed class FinalizeReadinessControllerTests
         action.Should().BeOfType<ObjectResult>().Subject.StatusCode.Should().Be(StatusCodes.Status404NotFound);
     }
 
+    [Theory]
+    [InlineData("Committed", null)]
+    [InlineData(null, "v1")]
+    public async Task GetReadiness_rejects_a_seal_indicator_without_a_valid_manifest(string? status, string? version)
+    {
+        Guid runId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd");
+        Mock<IRunRepository> runs = new();
+        runs.Setup(repository => repository.GetByIdAsync(Scope, runId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RunRecord
+            {
+                RunId = runId,
+                LegacyRunStatus = status,
+                CurrentManifestVersion = version,
+            });
+
+        Mock<IFinalizeReadinessService> readiness = new(MockBehavior.Strict);
+        Mock<IAuthorityQueryService> authority = new();
+        authority.Setup(service => service.GetRunDetailForManifestCompareAsync(
+                Scope, runId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((RunDetailDto?)null);
+        GovernancePreCommitSimulationController sut = CreateController(runs.Object, readiness.Object, authority.Object);
+        sut.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
+
+        IActionResult action = await sut.GetReadinessAsync(runId.ToString("D"), null, CancellationToken.None);
+
+        action.Should().BeOfType<ObjectResult>().Subject.StatusCode.Should().Be(StatusCodes.Status409Conflict);
+        readiness.VerifyNoOtherCalls();
+    }
+
     // CS8122: Moq It.Is compiles to an expression tree and cannot contain `is not null`.
     private static bool ContainsAcknowledgedAssumptionIds(IReadOnlyList<string>? ids)
     {
@@ -180,7 +210,8 @@ public sealed class FinalizeReadinessControllerTests
 
     private static GovernancePreCommitSimulationController CreateController(
         IRunRepository runRepository,
-        IFinalizeReadinessService finalizeReadinessService)
+        IFinalizeReadinessService finalizeReadinessService,
+        IAuthorityQueryService? authority = null)
     {
         Mock<IScopeContextProvider> scopeProvider = new();
         scopeProvider.Setup(provider => provider.GetCurrentScope()).Returns(Scope);
@@ -209,7 +240,7 @@ public sealed class FinalizeReadinessControllerTests
             runRepository,
             scopeProvider.Object,
             tenants.Object,
-            SealedManifestHashTestSupport.CreateAuthorityQueryServiceForAnyRun(),
+            authority ?? SealedManifestHashTestSupport.CreateAuthorityQueryServiceForAnyRun(),
             SealedManifestHashTestSupport.CreateManifestHashService());
     }
 }
