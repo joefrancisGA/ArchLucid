@@ -328,7 +328,7 @@ def classify_controller(type_name: str) -> dict[str, object]:
 def discover_application_namespace_prefixes() -> list[str]:
     prefixes = ["ArchLucid.Application"]
     for child in sorted(APPLICATION_ROOT.iterdir()):
-        if not child.is_dir():
+        if not child.is_dir() or child.name in {"bin", "obj"}:
             continue
 
         prefixes.append(f"ArchLucid.Application.{child.name}")
