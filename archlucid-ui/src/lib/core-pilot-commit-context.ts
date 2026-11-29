@@ -29,6 +29,8 @@ export type SealedReviewRecordSummary = {
 export type CorePilotCommitContext = {
   /** True when tenant has at least one authority-committed manifest (trial anchor or run row). */
   hasCommittedManifest: boolean;
+  /** The inventory lookup failed or its response could not establish workspace review state. */
+  readonly reviewLookupUnavailable?: true;
   /** Committed reviews visible in the first-page scan (trial anchor counts as one when present). */
   committedReviewCount: number;
   /** Newest run id on the first page, if any — useful for “open run detail” deep links. */
@@ -168,6 +170,13 @@ export async function resolveCorePilotCommitContextFromRunItems(
   return buildCorePilotCommitContextFromRunItems(items, trialAnchor.anchored, trialAnchor.firstCommitUtc);
 }
 
+function unavailableReviewInventory(anchor: TrialCommitAnchor): CorePilotCommitContext {
+  return {
+    ...buildCorePilotCommitContextFromRunItems([], anchor.anchored, anchor.firstCommitUtc),
+    reviewLookupUnavailable: true,
+  };
+}
+
 /**
  * Client-only: resolves Core Pilot “commit happened” signals without new API routes.
  * Prefer `GET /v1/tenant/trial-status.firstCommitUtc`; fall back to scanning run summaries.
@@ -200,7 +209,7 @@ export async function fetchCorePilotCommitContext(): Promise<CorePilotCommitCont
     const coerced = coerceRunSummaryPaged(raw);
 
     if (!coerced.ok) {
-      return buildCorePilotCommitContextFromRunItems([], trialAnchor.anchored, trialAnchor.firstCommitUtc);
+      return unavailableReviewInventory(trialAnchor);
     }
 
     return buildCorePilotCommitContextFromRunItems(
@@ -209,7 +218,7 @@ export async function fetchCorePilotCommitContext(): Promise<CorePilotCommitCont
       trialAnchor.firstCommitUtc,
     );
   } catch {
-    return buildCorePilotCommitContextFromRunItems([], trialAnchor.anchored, trialAnchor.firstCommitUtc);
+    return unavailableReviewInventory(trialAnchor);
   }
 }
 

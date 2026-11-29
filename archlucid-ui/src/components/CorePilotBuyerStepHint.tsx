@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { CorePilotReviewStatusUnavailable } from "@/components/CorePilotReviewStatusUnavailable";
 import { OperatorHomeGuidanceLink } from "@/components/operator-home/OperatorHomeGuidanceLink";
 import { OperatorHomeGuidanceLinks } from "@/components/operator-home/OperatorHomeGuidanceLinks";
 import { useCorePilotCommitContextQuery } from "@/hooks/use-core-pilot-commit-context-query";
@@ -82,12 +83,14 @@ function buyerHintBody(
 
   return (
     <>
-      Export sponsor-facing outputs from the finalized review.{" "}
+      {firstCommittedRunId !== null
+        ? "Export sponsor-facing outputs from the finalized review."
+        : "Find the finalized review in Reviews before exporting."}{" "}
       <Link
         href={href}
         className={OPERATOR_BODY_INLINE_LINK_CLASS}
       >
-        Open review
+        {firstCommittedRunId !== null ? "Open review" : "Open Reviews"}
       </Link>
       .
     </>
@@ -106,11 +109,12 @@ export function CorePilotBuyerStepHint() {
     return null;
   }
 
-  const progress: CorePilotCommitProgressState = isError ? "no-run" : corePilotCommitProgressFromContext(data);
-  const latestRunId = isError ? null : data.latestRunId;
-  const firstCommittedRunId = isError ? null : data.firstCommittedRunId;
+  if (isError || (data.reviewLookupUnavailable && !data.hasCommittedManifest)) {
+    return <CorePilotReviewStatusUnavailable />;
+  }
 
-  const readyToFinalize = !isError && data.latestRunReadyToFinalize;
+  const progress = corePilotCommitProgressFromContext(data);
+  const { latestRunId, firstCommittedRunId, latestRunReadyToFinalize: readyToFinalize } = data;
   const badge = corePilotStepBadgeLabel(progress, readyToFinalize);
 
   return (

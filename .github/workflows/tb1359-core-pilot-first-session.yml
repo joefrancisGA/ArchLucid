@@ -1,0 +1,48 @@
+name: Core Pilot first-session honesty
+on:
+  pull_request:
+    branches: [master, main]
+    paths:
+      - ".github/workflows/tb1359-core-pilot-first-session.yml"
+      - "archlucid-ui/package*.json"
+      - "archlucid-ui/vitest*"
+      - "archlucid-ui/src/components/CorePilotNextStepsCard*.tsx"
+      - "archlucid-ui/src/components/CorePilotBuyerStepHint*.tsx"
+      - "archlucid-ui/src/components/CorePilotReviewStatusUnavailable.tsx"
+      - "archlucid-ui/src/components/CorePilotFirstReviewCheckpointStrip*.tsx"
+      - "archlucid-ui/src/components/core-pilot-first-review-checkpoints*.ts"
+      - "archlucid-ui/src/hooks/use-core-pilot-commit-context-query.ts"
+      - "archlucid-ui/src/lib/core-pilot-commit-*.ts"
+      - "archlucid-ui/src/lib/api/reviews-paged-inventory.ts"
+      - "archlucid-ui/src/lib/reviews-new-path-copy*.ts"
+      - "archlucid-ui/src/app/(operator)/architecture/reviews/new/ArchitectureReviewNewSealedPackageCallout*.tsx"
+      - "docs/quality/CORE_PILOT_FIRST_SESSION_ACCEPTANCE.md"
+
+permissions:
+  contents: read
+
+jobs:
+  first-session-honesty:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: archlucid-ui
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: archlucid-ui/package-lock.json
+      - run: npm ci
+      - name: Check Core Pilot first-session acceptance cases
+        run: >-
+          npm run test:vitest-single-worker --
+          src/lib/core-pilot-commit-context.test.ts
+          src/lib/core-pilot-commit-progress.test.ts
+          src/components/CorePilotNextStepsCard.test.tsx
+          src/components/CorePilotBuyerStepHint.test.tsx
+          src/components/CorePilotFirstReviewCheckpointStrip.test.tsx
+          src/lib/reviews-new-path-copy.test.ts
+          'src/app/(operator)/architecture/reviews/new/ArchitectureReviewNewSealedPackageCallout.test.tsx'

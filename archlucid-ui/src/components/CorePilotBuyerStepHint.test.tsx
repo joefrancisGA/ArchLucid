@@ -70,6 +70,26 @@ describe("CorePilotBuyerStepHint", () => {
     expect(container.firstChild).toBeNull();
   });
 
+  it("does not present Intake as verified when review inventory is unavailable", async () => {
+    mockedFetch.mockResolvedValueOnce({
+      hasCommittedManifest: false,
+      latestRunId: null,
+      firstCommittedRunId: null,
+      latestRunReadyToFinalize: false,
+      committedReviewCount: 0,
+      secondCommittedRunId: null,
+      sealedReviewRecord: null,
+      reviewLookupUnavailable: true,
+    });
+
+    renderWithOperatorQuery(<CorePilotBuyerStepHint />);
+
+    expect(await screen.findByTestId("core-pilot-review-status-unavailable")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Reviews" })).toHaveAttribute("href", "/architecture/reviews");
+    expect(screen.queryByTestId("core-pilot-buyer-step-badge")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: START_REVIEW_LABEL })).not.toBeInTheDocument();
+  });
+
   it("shows Step 1 of 5 · Intake and Start review when no runs", async () => {
     renderWithOperatorQuery(<CorePilotBuyerStepHint />);
 

@@ -132,7 +132,9 @@ export function CorePilotNextStepsCommittedState(props: CorePilotNextStepsCardSt
         latestRunReadyToFinalize={props.latestRunReadyToFinalize}
       />
       <p className={cn("mb-3 mt-0 text-neutral-700 dark:text-neutral-300", OPERATOR_TYPOGRAPHY.body)}>
-        First review is finalized. Open the Sponsor packet to export and share the review outputs.
+        {props.firstCommittedRunId !== null
+          ? "First review is finalized. Open the Sponsor packet to export and share the review outputs."
+          : "First review is finalized. Find it in Reviews before exporting."}
       </p>
 
       <div className="mb-3 flex flex-wrap gap-x-4 gap-y-2">
@@ -145,7 +147,7 @@ export function CorePilotNextStepsCommittedState(props: CorePilotNextStepsCardSt
           href={reviewHref}
           className={OPERATOR_LINK.nav}
         >
-          Open architecture review detail
+          {props.firstCommittedRunId !== null ? "Open architecture review detail" : "Open Reviews"}
         </Link>
       </div>
 

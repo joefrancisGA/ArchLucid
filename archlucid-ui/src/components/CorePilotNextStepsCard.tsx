@@ -2,6 +2,7 @@
 
 import type { ReactElement } from "react";
 
+import { CorePilotReviewStatusUnavailable } from "@/components/CorePilotReviewStatusUnavailable";
 import { useCorePilotCommitContextQuery } from "@/hooks/use-core-pilot-commit-context-query";
 import { deriveCorePilotCommitProgressState } from "@/lib/core-pilot-commit-progress";
 
@@ -30,12 +31,12 @@ export function CorePilotNextStepsCard(): ReactElement | null {
     return null;
   }
 
-  const hasCommit = !isError && data.hasCommittedManifest;
-  const latestRunId = isError ? null : data.latestRunId;
-  const firstCommittedRunId = isError ? null : data.firstCommittedRunId;
-  const latestRunReadyToFinalize = !isError && data.latestRunReadyToFinalize;
+  if (isError || (data.reviewLookupUnavailable && !data.hasCommittedManifest)) {
+    return <CorePilotReviewStatusUnavailable />;
+  }
 
-  const pilotState = deriveCorePilotCommitProgressState(hasCommit, latestRunId);
+  const { hasCommittedManifest, latestRunId, firstCommittedRunId, latestRunReadyToFinalize } = data;
+  const pilotState = deriveCorePilotCommitProgressState(hasCommittedManifest, latestRunId);
 
   const stateProps = {
     pilotState,
