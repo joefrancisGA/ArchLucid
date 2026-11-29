@@ -23145,6 +23145,16 @@
               }
             ]
           },
+          "publicAccessSimulation": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OperationalPublicAccessImpact"
+              }
+            ]
+          },
           "targets": {
             "items": {
               "$ref": "#/components/schemas/OperationalDependencyCoverageTarget"
@@ -23156,9 +23166,9 @@
           }
         },
         "required": [
-          "assessment",
           "targets",
-          "targetsTruncated"
+          "targetsTruncated",
+          "assessment"
         ],
         "type": "object"
       },
@@ -23325,6 +23335,108 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "OperationalPublicAccessClientImpact": {
+        "properties": {
+          "clientId": {
+            "type": "string"
+          },
+          "clientLabel": {
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/OperationalDependencyCoverageCitation"
+            },
+            "type": "array"
+          },
+          "modeledAvailabilityAfter": {
+            "type": "string"
+          },
+          "modeledAvailabilityBefore": {
+            "type": "string"
+          },
+          "pathClassification": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "clientId",
+          "clientLabel",
+          "pathClassification",
+          "modeledAvailabilityBefore",
+          "modeledAvailabilityAfter",
+          "evidence"
+        ],
+        "type": "object"
+      },
+      "OperationalPublicAccessImpact": {
+        "properties": {
+          "baselineEvidence": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OperationalDependencyCoverageCitation"
+              }
+            ]
+          },
+          "clients": {
+            "items": {
+              "$ref": "#/components/schemas/OperationalPublicAccessClientImpact"
+            },
+            "type": "array"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "maximumModeledCriticalClientOutages": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "minimumModeledCriticalClientOutages": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "recordedPublicAccess": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "targetId": {
+            "type": "string"
+          },
+          "targetLabel": {
+            "type": "string"
+          },
+          "topologyComplete": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "status",
+          "targetId",
+          "targetLabel",
+          "recordedPublicAccess",
+          "baselineEvidence",
+          "topologyComplete",
+          "minimumModeledCriticalClientOutages",
+          "maximumModeledCriticalClientOutages",
+          "limitations",
+          "clients"
+        ],
         "type": "object"
       },
       "OperationalSecurityFindingBatchIngestResult": {
@@ -209686,6 +209798,13 @@
             }
           },
           {
+            "in": "query",
+            "name": "disablePublicAccessOn",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "description": "Optional product shell hint: architecture or security. Omitted inherits ProductLine:Deployment. Cannot escalate past deployment; invalid values are ignored.",
             "in": "header",
             "name": "X-ArchLucid-Product-Line",
@@ -209726,12 +209845,12 @@
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson; charset=utf-8": {
+              "application/problem+json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -209751,12 +209870,12 @@
           },
           "401": {
             "content": {
-              "application/problem\u002Bjson": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson; charset=utf-8": {
+              "application/problem+json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -209766,12 +209885,12 @@
           },
           "403": {
             "content": {
-              "application/problem\u002Bjson": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson; charset=utf-8": {
+              "application/problem+json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -209786,12 +209905,12 @@
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson; charset=utf-8": {
+              "application/problem+json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -209811,12 +209930,12 @@
           },
           "405": {
             "content": {
-              "application/problem\u002Bjson": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson; charset=utf-8": {
+              "application/problem+json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -209831,12 +209950,12 @@
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson; charset=utf-8": {
+              "application/problem+json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -209856,12 +209975,12 @@
           },
           "413": {
             "content": {
-              "application/problem\u002Bjson": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson; charset=utf-8": {
+              "application/problem+json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -209871,12 +209990,12 @@
           },
           "415": {
             "content": {
-              "application/problem\u002Bjson": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson; charset=utf-8": {
+              "application/problem+json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -209886,12 +210005,12 @@
           },
           "422": {
             "content": {
-              "application/problem\u002Bjson": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson; charset=utf-8": {
+              "application/problem+json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -209901,12 +210020,12 @@
           },
           "429": {
             "content": {
-              "application/problem\u002Bjson": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson; charset=utf-8": {
+              "application/problem+json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -209916,12 +210035,12 @@
           },
           "500": {
             "content": {
-              "application/problem\u002Bjson": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson; charset=utf-8": {
+              "application/problem+json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -209931,12 +210050,12 @@
           },
           "503": {
             "content": {
-              "application/problem\u002Bjson": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson; charset=utf-8": {
+              "application/problem+json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -272030,6 +272149,13 @@
             }
           },
           {
+            "in": "query",
+            "name": "disablePublicAccessOn",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "description": "Optional product shell hint: architecture or security. Omitted inherits ProductLine:Deployment. Cannot escalate past deployment; invalid values are ignored.",
             "in": "header",
             "name": "X-ArchLucid-Product-Line",
@@ -272070,12 +272196,12 @@
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson; charset=utf-8": {
+              "application/problem+json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -272095,12 +272221,12 @@
           },
           "401": {
             "content": {
-              "application/problem\u002Bjson": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson; charset=utf-8": {
+              "application/problem+json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -272110,12 +272236,12 @@
           },
           "403": {
             "content": {
-              "application/problem\u002Bjson": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson; charset=utf-8": {
+              "application/problem+json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -272130,12 +272256,12 @@
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson; charset=utf-8": {
+              "application/problem+json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -272155,12 +272281,12 @@
           },
           "405": {
             "content": {
-              "application/problem\u002Bjson": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson; charset=utf-8": {
+              "application/problem+json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -272175,12 +272301,12 @@
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson; charset=utf-8": {
+              "application/problem+json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -272200,12 +272326,12 @@
           },
           "413": {
             "content": {
-              "application/problem\u002Bjson": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson; charset=utf-8": {
+              "application/problem+json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -272215,12 +272341,12 @@
           },
           "415": {
             "content": {
-              "application/problem\u002Bjson": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson; charset=utf-8": {
+              "application/problem+json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -272230,12 +272356,12 @@
           },
           "422": {
             "content": {
-              "application/problem\u002Bjson": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson; charset=utf-8": {
+              "application/problem+json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -272245,12 +272371,12 @@
           },
           "429": {
             "content": {
-              "application/problem\u002Bjson": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson; charset=utf-8": {
+              "application/problem+json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -272260,12 +272386,12 @@
           },
           "500": {
             "content": {
-              "application/problem\u002Bjson": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson; charset=utf-8": {
+              "application/problem+json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -272275,12 +272401,12 @@
           },
           "503": {
             "content": {
-              "application/problem\u002Bjson": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               },
-              "application/problem\u002Bjson; charset=utf-8": {
+              "application/problem+json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }

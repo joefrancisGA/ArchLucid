@@ -49,4 +49,25 @@ describe("OperationalDependencyCoveragePanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Download coverage report" }));
     expect(download).toHaveBeenCalledWith("operational-dependency-coverage.md", response.assessment.reportMarkdown, "text/markdown;charset=utf-8");
   });
+
+  it("requests only the selected read-only public-access scenario and does not show safe when the route is unknown", async () => {
+    const id = "arm:/subscriptions/sub/resourcegroups/rg/providers/microsoft.storage/storageaccounts/orders";
+    apiGet.mockResolvedValueOnce({ targets: [...response.targets, { id, label: "Orders data", kind: "Data" }] })
+      .mockResolvedValueOnce({ ...response, publicAccessSimulation: {
+        targetLabel: "Orders data", recordedPublicAccess: "enabled", baselineEvidence: { snapshotId: "snap-1", recordId: "row-1" },
+        limitations: ["dependency-coverage-incomplete", "one-or-more-client-routes-unknown"],
+        clients: [{ clientId: "app-1", clientLabel: "Orders client", pathClassification: "unknown", modeledAvailabilityAfter: "unknown" }],
+      } });
+    render(<OperationalDependencyCoveragePanel source="inventory" sourceId="record" />);
+    fireEvent.click(screen.getByRole("button", { name: "Load dependency coverage" }));
+    fireEvent.change(await screen.findByLabelText("Service or component"), { target: { value: "graph:orders" } });
+    fireEvent.change(screen.getByLabelText("Environment"), { target: { value: "production" } });
+    fireEvent.change(screen.getByLabelText("Optional read-only simulation"), { target: { value: id } });
+    fireEvent.click(screen.getByRole("button", { name: "Assess coverage" }));
+    expect(await screen.findByRole("heading", { name: "Simulate disabling public access to Orders data" })).toBeInTheDocument();
+    expect(screen.getByText(/Client route unknown.*modeled availability after change: unknown/)).toBeInTheDocument();
+    expect(screen.getByText(/No cloud configuration changed/)).toBeInTheDocument();
+    expect(screen.getByText(/Setting evidence snap-1 \/ row-1/)).toBeInTheDocument();
+    expect(new URL(apiGet.mock.calls[1][0], "https://operator.invalid").searchParams.get("disablePublicAccessOn")).toBe(id);
+  });
 });

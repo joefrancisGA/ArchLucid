@@ -102173,6 +102173,7 @@ export interface paths {
                     dependencyClasses?: string;
                     declarationRunId?: string;
                     declarationGraphId?: string;
+                    disablePublicAccessOn?: string;
                 };
                 header?: {
                     /** @description Optional product shell hint: architecture or security. Omitted inherits ProductLine:Deployment. Cannot escalate past deployment; invalid values are ignored. */
@@ -141486,6 +141487,7 @@ export interface paths {
                     fromUtc?: string;
                     toUtc?: string;
                     dependencyClasses?: string;
+                    disablePublicAccessOn?: string;
                 };
                 header?: {
                     /** @description Optional product shell hint: architecture or security. Omitted inherits ProductLine:Deployment. Cannot escalate past deployment; invalid values are ignored. */

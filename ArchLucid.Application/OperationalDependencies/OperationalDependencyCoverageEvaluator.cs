@@ -151,11 +151,11 @@ public static class OperationalDependencyCoverageEvaluator
         };
     }
 
-    private static bool IsInWindow(OperationalDependencySnapshot source, OperationalDependencyCoverageRequest request) =>
+    internal static bool IsInWindow(OperationalDependencySnapshot source, OperationalDependencyCoverageRequest request) =>
         AsUtc(source.RecordedUtc) is { } observed && observed >= request.FromUtc && observed <= request.ToUtc
         && !ArchitectureInventorySnapshotFreshness.IsStale(observed.UtcDateTime, request.ToUtc.UtcDateTime);
 
-    private static DateTimeOffset? AsUtc(DateTime? value) => value is DateTime time
+    internal static DateTimeOffset? AsUtc(DateTime? value) => value is DateTime time
         ? new DateTimeOffset(time.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(time, DateTimeKind.Utc) : time.ToUniversalTime())
         : null;
 

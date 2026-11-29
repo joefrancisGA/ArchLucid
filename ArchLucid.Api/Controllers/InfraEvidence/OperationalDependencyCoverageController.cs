@@ -46,7 +46,7 @@ public sealed class OperationalDependencyCoverageController(
     [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> GetForRun(Guid runId, [FromQuery] string? serviceId, [FromQuery] string? environment,
         [FromQuery] DateTimeOffset? fromUtc, [FromQuery] DateTimeOffset? toUtc, [FromQuery] string? dependencyClasses,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, [FromQuery] string? disablePublicAccessOn = null)
     {
         ScopeContext scope = scopeProvider.GetCurrentScope();
         IActionResult? denied = await shareAccessGate.EnsureRunReadAllowedAsync(this, User, scope, runId, cancellationToken);
@@ -60,7 +60,7 @@ public sealed class OperationalDependencyCoverageController(
                 return Unavailable();
 
             OperationalDependencyGraph? graph = await dependencies.ReadForArchitectureRunAsync(scope, anchor.Value, cancellationToken);
-            return Present(graph, serviceId, environment, fromUtc, toUtc, dependencyClasses, cancellationToken);
+            return Present(graph, serviceId, environment, fromUtc, toUtc, dependencyClasses, disablePublicAccessOn, cancellationToken);
         }
         catch (ConflictException ex)
         {
@@ -77,7 +77,8 @@ public sealed class OperationalDependencyCoverageController(
     [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> GetForSnapshot(Guid snapshotId, [FromQuery] string? serviceId, [FromQuery] string? environment,
         [FromQuery] DateTimeOffset? fromUtc, [FromQuery] DateTimeOffset? toUtc, [FromQuery] string? dependencyClasses,
-        [FromQuery] Guid? declarationRunId, [FromQuery] Guid? declarationGraphId, CancellationToken cancellationToken)
+        [FromQuery] Guid? declarationRunId, [FromQuery] Guid? declarationGraphId, CancellationToken cancellationToken,
+        [FromQuery] string? disablePublicAccessOn = null)
     {
         ScopeContext scope = scopeProvider.GetCurrentScope();
         // ReadAuthority and CommercialTenantTier bind this operator surface. The evidence exchange gate's
@@ -113,9 +114,9 @@ public sealed class OperationalDependencyCoverageController(
                 reconciliation, authorityQueries, manifestHashes, (runId, ct) => citedRunAccess.CanReadRunAsync(scope, runId, ct),
                 cancellationToken);
             OperationalDependencyGraph? graph = declarations is { } pin
-                ? await dependencies.ReadForSecureNowInventoryAsync(scope, snapshotId, pin, cancellationToken)
-                : await dependencies.ReadForSecureNowInventoryAsync(scope, snapshotId, cancellationToken);
-            return Present(graph, serviceId, environment, fromUtc, toUtc, dependencyClasses, cancellationToken);
+                ? await dependencies.ReadForSecureNowInventoryAsync(scope, snapshotId, pin, cancellationToken, disablePublicAccessOn)
+                : await dependencies.ReadForSecureNowInventoryAsync(scope, snapshotId, cancellationToken, disablePublicAccessOn);
+            return Present(graph, serviceId, environment, fromUtc, toUtc, dependencyClasses, disablePublicAccessOn, cancellationToken);
         }
         catch (ConflictException ex)
         {
@@ -138,7 +139,7 @@ public sealed class OperationalDependencyCoverageController(
     }
 
     private IActionResult Present(OperationalDependencyGraph? graph, string? serviceId, string? environment,
-        DateTimeOffset? fromUtc, DateTimeOffset? toUtc, string? dependencyClasses, CancellationToken ct)
+        DateTimeOffset? fromUtc, DateTimeOffset? toUtc, string? dependencyClasses, string? disablePublicAccessOn, CancellationToken ct)
     {
         if (graph is null)
             return Unavailable();
@@ -153,7 +154,16 @@ public sealed class OperationalDependencyCoverageController(
         }
 
         OperationalDependencyCoverageResponse? response = OperationalDependencyCoverageEvaluator.Evaluate(graph, request, ct);
-        return response is null ? Unavailable() : Ok(response);
+        if (response is null)
+            return Unavailable();
+        if (disablePublicAccessOn is null)
+            return Ok(response);
+        if (request is null || response.Assessment is null)
+            return this.BadRequestProblem("A public-access preview requires a complete coverage selection.", ProblemTypes.ValidationFailed);
+
+        OperationalPublicAccessImpact? simulation = OperationalPublicAccessSimulation.Evaluate(graph, request, response.Assessment,
+            disablePublicAccessOn, ct);
+        return simulation is null ? Unavailable() : Ok(response with { PublicAccessSimulation = simulation });
     }
 
     private IActionResult Unavailable() => this.NotFoundProblem("Dependency coverage is unavailable for this scope or source.",

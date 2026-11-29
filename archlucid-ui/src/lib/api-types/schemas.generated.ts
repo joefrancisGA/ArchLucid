@@ -6680,6 +6680,7 @@ export interface components {
         };
         OperationalDependencyCoverageResponse: {
             assessment: null | components["schemas"]["OperationalDependencyCoverageAssessment"];
+            publicAccessSimulation?: null | components["schemas"]["OperationalPublicAccessImpact"];
             targets: components["schemas"]["OperationalDependencyCoverageTarget"][];
             targetsTruncated: boolean;
         };
@@ -6725,6 +6726,28 @@ export interface components {
             tenantId?: null | string;
             /** Format: uuid */
             workspaceId?: null | string;
+        };
+        OperationalPublicAccessClientImpact: {
+            clientId: string;
+            clientLabel: string;
+            evidence: components["schemas"]["OperationalDependencyCoverageCitation"][];
+            modeledAvailabilityAfter: string;
+            modeledAvailabilityBefore: string;
+            pathClassification: string;
+        };
+        OperationalPublicAccessImpact: {
+            baselineEvidence: null | components["schemas"]["OperationalDependencyCoverageCitation"];
+            clients: components["schemas"]["OperationalPublicAccessClientImpact"][];
+            limitations: string[];
+            /** Format: int32 */
+            maximumModeledCriticalClientOutages: null | number;
+            /** Format: int32 */
+            minimumModeledCriticalClientOutages: null | number;
+            recordedPublicAccess: string;
+            status: string;
+            targetId: string;
+            targetLabel: string;
+            topologyComplete: boolean;
         };
         OperationalSecurityFindingBatchIngestResult: {
             /** Format: int32 */

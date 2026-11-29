@@ -25,8 +25,8 @@ public sealed class OperationalDependencyGraphQuery(
             : ReadArchitectureAsync(CaptureScope(scope), expected.RunId, expected.GraphSnapshotId, cancellationToken);
 
     public Task<OperationalDependencyGraph?> ReadForSecureNowInventoryAsync(
-        ScopeContext scope, Guid snapshotId, CancellationToken cancellationToken = default) =>
-        ReadInventoryAsync(CaptureScope(scope), snapshotId, cancellationToken);
+        ScopeContext scope, Guid snapshotId, CancellationToken cancellationToken = default, string? publicAccessTarget = null) =>
+        ReadInventoryAsync(CaptureScope(scope), snapshotId, cancellationToken, publicAccessTarget);
 
     /// <summary>
     /// Adds explicitly selected, independently authorized architecture declarations to captured inventory.
@@ -34,7 +34,7 @@ public sealed class OperationalDependencyGraphQuery(
     /// </summary>
     public async Task<OperationalDependencyGraph?> ReadForSecureNowInventoryAsync(
         ScopeContext scope, Guid snapshotId, OperationalArchitectureEvidencePin declarations,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, string? publicAccessTarget = null)
     {
         OperationalDependencyScope requested = CaptureScope(scope);
         cancellationToken.ThrowIfCancellationRequested();
@@ -46,7 +46,7 @@ public sealed class OperationalDependencyGraphQuery(
         if (architecture is null)
             return null;
 
-        OperationalDependencyGraph? captured = await ReadInventoryAsync(requested, snapshotId, cancellationToken);
+        OperationalDependencyGraph? captured = await ReadInventoryAsync(requested, snapshotId, cancellationToken, publicAccessTarget);
         cancellationToken.ThrowIfCancellationRequested();
         return captured is null ? null : OperationalDependencyProjection.AttachArchitectureDeclarations(captured, architecture);
     }
@@ -75,7 +75,7 @@ public sealed class OperationalDependencyGraphQuery(
     }
 
     private async Task<OperationalDependencyGraph?> ReadInventoryAsync(
-        OperationalDependencyScope scope, Guid snapshotId, CancellationToken cancellationToken)
+        OperationalDependencyScope scope, Guid snapshotId, CancellationToken cancellationToken, string? publicAccessTarget)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (!scope.IsComplete || snapshotId == Guid.Empty)
@@ -89,7 +89,7 @@ public sealed class OperationalDependencyGraphQuery(
             return null;
         }
 
-        return OperationalDependencyProjection.FromInventory(scope, snapshot, cancellationToken);
+        return OperationalDependencyProjection.FromInventory(scope, snapshot, cancellationToken, publicAccessTarget);
     }
 
     private static OperationalDependencyScope CaptureScope(ScopeContext scope)
