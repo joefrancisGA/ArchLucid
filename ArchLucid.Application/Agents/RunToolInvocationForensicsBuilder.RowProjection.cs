@@ -22,19 +22,6 @@ public static partial class RunToolInvocationForensicsBuilder
         _ => $"{agentType}-agent",
     };
 
-    private static string TruncatePreview(string? raw)
-    {
-        if (string.IsNullOrWhiteSpace(raw))
-            return "User prompt was not stored.";
-
-        string trimmed = raw.Trim().ReplaceLineEndings(" ");
-
-        if (trimmed.Length <= ArgsPreviewMaxChars)
-            return trimmed;
-
-        return trimmed[..ArgsPreviewMaxChars] + "…";
-    }
-
     private static string? BuildCompletenessNote(AgentExecutionTrace trace)
     {
         if (trace.BlobUploadFailed == true)

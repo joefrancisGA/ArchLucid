@@ -57,7 +57,7 @@ public static class AgentToolInvocationRecordProjector
         _ => $"{agentType}-agent",
     };
 
-    private static string TruncatePreview(string? raw)
+    internal static string TruncatePreview(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw))
             return "User prompt was not stored.";
@@ -67,7 +67,11 @@ public static class AgentToolInvocationRecordProjector
         if (trimmed.Length <= ArgsPreviewMaxChars)
             return trimmed;
 
-        return trimmed[..ArgsPreviewMaxChars] + "…";
+        int cut = ArgsPreviewMaxChars;
+        if (char.IsSurrogatePair(trimmed[cut - 1], trimmed[cut]))
+            cut--;
+
+        return string.Concat(trimmed.AsSpan(0, cut), "…");
     }
 
     private static string? BuildCompletenessNote(AgentExecutionTrace trace)
