@@ -26,27 +26,31 @@ internal static partial class ArchitectureReviewDocxOpenXmlPrimitives
 {
     internal static void AddKeyValueTable(Body body, IEnumerable<(string Key, string Value)> rows)
     {
+        const string KeyColumnWidth = "2800";
+        const string ValueColumnWidth = "6200";
         WpTable table = new();
 
         WpTableProperties props = new(
+            new TableWidth { Width = "9000", Type = TableWidthUnitValues.Dxa },
             new TableBorders(
                 new WpTopBorder { Val = BorderValues.Single, Size = 8 },
-                new WpBottomBorder { Val = BorderValues.Single, Size = 8 },
                 new WpLeftBorder { Val = BorderValues.Single, Size = 8 },
+                new WpBottomBorder { Val = BorderValues.Single, Size = 8 },
                 new WpRightBorder { Val = BorderValues.Single, Size = 8 },
                 new WpInsideHorizontalBorder { Val = BorderValues.Single, Size = 6 },
-                new WpInsideVerticalBorder { Val = BorderValues.Single, Size = 6 }),
-            new TableWidth { Width = "9000", Type = TableWidthUnitValues.Dxa });
+                new WpInsideVerticalBorder { Val = BorderValues.Single, Size = 6 }));
 
-        table.AppendChild(props);
+        table.Append(props, new TableGrid(
+            new GridColumn { Width = KeyColumnWidth },
+            new GridColumn { Width = ValueColumnWidth }));
 
         foreach ((string key, string value) in rows)
         {
             WpTableRow tr = new();
 
             tr.Append(
-                BuildCell(key, true, "2800"),
-                BuildCell(value, false, "6200"));
+                BuildCell(key, true, KeyColumnWidth),
+                BuildCell(value, false, ValueColumnWidth));
 
             table.Append(tr);
         }
