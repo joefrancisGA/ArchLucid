@@ -10,4 +10,9 @@ public interface IStripeWalletGateway
         decimal amountUsd,
         Guid correlationId,
         CancellationToken cancellationToken = default);
+
+    Task<StripeWalletRefillPayment> GetRefillPaymentAsync(
+        Guid tenantId,
+        string paymentIntentId,
+        CancellationToken cancellationToken = default);
 }

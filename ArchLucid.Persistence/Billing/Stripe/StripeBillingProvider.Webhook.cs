@@ -189,7 +189,7 @@ public sealed partial class StripeBillingProvider
 
         if (!intent.Metadata.TryGetValue("purpose", out string? purpose)
             || string.IsNullOrWhiteSpace(purpose)
-            || !string.Equals(purpose.Trim(), "llm_wallet_refill", StringComparison.OrdinalIgnoreCase))
+            || !string.Equals(purpose.Trim(), StripeWalletGateway.RefillPurpose, StringComparison.OrdinalIgnoreCase))
         {
             return;
         }
@@ -229,7 +229,9 @@ public sealed partial class StripeBillingProvider
                 stripeEvent.Type,
                 intent.Id,
                 tenantIdRaw,
-                intent.Amount,
+                string.Equals(stripeEvent.Type, "payment_intent.succeeded", StringComparison.OrdinalIgnoreCase)
+                    ? intent.AmountReceived
+                    : intent.Amount,
                 intent.LastPaymentError?.DeclineCode,
                 correlationId,
                 cancellationToken)

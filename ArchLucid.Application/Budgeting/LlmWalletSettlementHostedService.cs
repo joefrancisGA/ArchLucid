@@ -38,7 +38,7 @@ public sealed class LlmWalletSettlementHostedService(
                             .ConfigureAwait(false);
                     }
                 }
-                else if (item.Kind == LlmWalletSettlementKind.RefillCredit)
+                else if (item.Kind == LlmWalletSettlementKind.ConfirmedRefillCredit)
                 {
                     await walletService
                         .ApplyWebhookPaymentIntentSucceededAsync(

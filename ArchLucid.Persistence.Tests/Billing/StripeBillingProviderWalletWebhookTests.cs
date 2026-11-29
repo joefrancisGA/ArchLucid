@@ -75,6 +75,7 @@ public sealed class StripeBillingProviderWalletWebhookTests
     {
         Id = "pi_missing_tenant",
         Amount = 1000,
+        AmountReceived = 1000,
         Metadata = new Dictionary<string, string> { { "purpose", "llm_wallet_refill" } },
     };
 
@@ -169,6 +170,7 @@ public sealed class StripeBillingProviderWalletWebhookTests
     {
         Id = "pi_subscription_route",
         Amount = 2500,
+        AmountReceived = 2500,
         Metadata = new Dictionary<string, string> { { "purpose", "subscription_checkout" } },
     };
 
@@ -256,6 +258,7 @@ public sealed class StripeBillingProviderWalletWebhookTests
     {
         Id = "pi_missing_purpose_key",
         Amount = 2500,
+        AmountReceived = 2500,
         Metadata = new Dictionary<string, string> { { "tenant_id", Guid.NewGuid().ToString("D") } },
     };
 
@@ -557,6 +560,7 @@ public sealed class StripeBillingProviderWalletWebhookTests
     {
         Id = "pi_no_purpose",
         Amount = 1500,
+        AmountReceived = 1500,
         Metadata = new Dictionary<string, string> { { "tenant_id", Guid.NewGuid().ToString() } },
     };
 
@@ -650,7 +654,8 @@ public sealed class StripeBillingProviderWalletWebhookTests
     PaymentIntent intent = new()
     {
         Id = "pi_padded_purpose",
-        Amount = 2500,
+        Amount = 3000,
+        AmountReceived = 2500,
         Metadata = new Dictionary<string, string>
         {
             { "purpose", " llm_wallet_refill " },
@@ -750,6 +755,7 @@ public sealed class StripeBillingProviderWalletWebhookTests
     {
         Id = "pi_padded_correlation",
         Amount = 500,
+        AmountReceived = 500,
         Metadata = new Dictionary<string, string>
         {
             { "purpose", "llm_wallet_refill" },
@@ -852,6 +858,7 @@ public sealed class StripeBillingProviderWalletWebhookTests
     {
         Id = "pi_idempotent_skip",
         Amount = 1000,
+        AmountReceived = 1000,
         Metadata = new Dictionary<string, string>
         {
             { "purpose", "llm_wallet_refill" },
@@ -956,6 +963,7 @@ public sealed class StripeBillingProviderWalletWebhookTests
     {
         Id = "pi_retry_credit",
         Amount = 2500,
+        AmountReceived = 2500,
         Metadata = new Dictionary<string, string>
         {
             { "purpose", "llm_wallet_refill" },
@@ -1068,6 +1076,7 @@ public sealed class StripeBillingProviderWalletWebhookTests
     {
         Id = "pi_no_correlation",
         Amount = 1500,
+        AmountReceived = 1500,
         Metadata = new Dictionary<string, string>
         {
             { "purpose", "llm_wallet_refill" },
@@ -1171,6 +1180,7 @@ public sealed class StripeBillingProviderWalletWebhookTests
     {
         Id = "pi_bad_correlation",
         Amount = 1500,
+        AmountReceived = 1500,
         Metadata = new Dictionary<string, string>
         {
             { "purpose", "llm_wallet_refill" },
@@ -1264,6 +1274,7 @@ public sealed class StripeBillingProviderWalletWebhookTests
     {
         Id = "pi_failed_ledger_retry",
         Amount = 2000,
+        AmountReceived = 2000,
         Metadata = new Dictionary<string, string>
         {
             { "purpose", "llm_wallet_refill" },
@@ -1465,6 +1476,7 @@ public sealed class StripeBillingProviderWalletWebhookTests
     {
         Id = "pi_padded_tenant",
         Amount = 900,
+        AmountReceived = 900,
         Metadata = new Dictionary<string, string>
         {
             { "purpose", "llm_wallet_refill" },

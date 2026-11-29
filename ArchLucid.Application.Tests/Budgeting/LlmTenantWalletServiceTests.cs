@@ -1581,7 +1581,7 @@ public sealed class LlmTenantWalletServiceTests
         chargeCalls.Should().Be(1);
 
         queue.Reader.TryRead(out LlmWalletSettlementWorkItem queued).Should().BeTrue();
-        queued.Kind.Should().Be(LlmWalletSettlementKind.RefillCredit);
+        queued.Kind.Should().Be(LlmWalletSettlementKind.ConfirmedRefillCredit);
         queued.StripePaymentIntentId.Should().Be("pi_pending_credit");
 
         bool second = await service.TryAutoRefillAsync(tenantId, Guid.NewGuid(), CancellationToken.None);
@@ -1636,6 +1636,8 @@ public sealed class LlmTenantWalletServiceTests
                 It.IsAny<Guid>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(StripeWalletChargeResult.AwaitingCompletion("pi_pending_guard_once", "processing"));
+        stripe.Setup(s => s.GetRefillPaymentAsync(tenantId, "pi_pending_guard_once", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new StripeWalletRefillPayment(StripeWalletRefillPaymentStatus.Succeeded, 50m));
 
         LlmTenantWalletService service = CreateService(
             repository,
@@ -1701,6 +1703,8 @@ public sealed class LlmTenantWalletServiceTests
 
                 return Task.FromResult(StripeWalletChargeResult.AwaitingCompletion("pi_processing", "processing"));
             });
+        stripe.Setup(s => s.GetRefillPaymentAsync(tenantId, "pi_processing", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new StripeWalletRefillPayment(StripeWalletRefillPaymentStatus.Pending));
 
         Mock<IAuditService> audit = new();
         audit.Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
@@ -1712,9 +1716,9 @@ public sealed class LlmTenantWalletServiceTests
         first.Should().BeFalse();
         chargeCalls.Should().Be(1);
 
-        queue.Reader.TryRead(out LlmWalletSettlementWorkItem queued).Should().BeTrue();
-        queued.Kind.Should().Be(LlmWalletSettlementKind.RefillCredit);
-        queued.StripePaymentIntentId.Should().Be("pi_processing");
+        queue.Reader.TryRead(out _).Should().BeFalse("an unsettled payment must not be queued for credit");
+        (await service.TryAutoRefillAsync(tenantId, Guid.NewGuid(), CancellationToken.None)).Should().BeFalse();
+        (await service.GetWalletAsync(tenantId, CancellationToken.None)).BalanceUsd.Should().Be(5m);
 
         audit.Verify(
             a => a.LogAsync(
@@ -1731,10 +1735,102 @@ public sealed class LlmTenantWalletServiceTests
 
         webhookCredited.Should().BeTrue();
 
+        (await service.ApplyWebhookPaymentIntentSucceededAsync(
+            tenantId, "pi_processing", 50m, Guid.NewGuid())).Should().BeTrue("the same confirmed payment is idempotent");
+
         bool second = await service.TryAutoRefillAsync(tenantId, Guid.NewGuid(), CancellationToken.None);
-        second.Should().BeTrue();
+        second.Should().BeFalse("the confirmed webhook already settled the refill");
         chargeCalls.Should().Be(1);
-        (await service.GetWalletAsync(tenantId, CancellationToken.None)).BalanceUsd.Should().Be(55m);
+        LlmTenantWalletView wallet = await service.GetWalletAsync(tenantId, CancellationToken.None);
+        wallet.BalanceUsd.Should().Be(55m);
+        wallet.AutoRefillsThisUtcMonthCount.Should().Be(2, "one seeded refill and one confirmed automatic refill");
+    }
+
+    [Theory]
+    [InlineData(StripeWalletRefillPaymentStatus.Pending)]
+    [InlineData(StripeWalletRefillPaymentStatus.Unverified)]
+    public async Task TryAutoRefillAsync_reconciles_same_intent_when_webhook_is_delayed(StripeWalletRefillPaymentStatus firstRead)
+    {
+        var (repository, tenantId, stripe, queue, service) = await CreatePendingRefillFixtureAsync();
+        stripe.SetupSequence(s => s.GetRefillPaymentAsync(tenantId, "pi_delayed", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new StripeWalletRefillPayment(firstRead))
+            .ReturnsAsync(new StripeWalletRefillPayment(StripeWalletRefillPaymentStatus.Succeeded, 25.42m));
+
+        (await service.TryAutoRefillAsync(tenantId, Guid.NewGuid())).Should().BeFalse();
+        (await service.TryAutoRefillAsync(tenantId, Guid.NewGuid())).Should().BeFalse();
+        (await service.GetWalletAsync(tenantId)).BalanceUsd.Should().Be(0m);
+        queue.Reader.TryRead(out _).Should().BeFalse();
+
+        (await service.TryAutoRefillAsync(tenantId, Guid.NewGuid())).Should().BeTrue();
+        (await service.ApplyWebhookPaymentIntentSucceededAsync(tenantId, "pi_delayed", 25.42m, Guid.NewGuid()))
+            .Should().BeTrue("a delayed delivery of the same successful payment is idempotent");
+
+        LlmTenantWalletView wallet = await service.GetWalletAsync(tenantId);
+        wallet.BalanceUsd.Should().Be(25.42m);
+        wallet.AutoRefillsThisUtcMonthCount.Should().Be(1);
+        (await repository.LedgerContainsPaymentIntentAsync("pi_delayed")).Should().BeTrue();
+        stripe.Verify(s => s.ChargeRefillAsync(tenantId, "cus_test", "pm_test", 50m,
+            It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task TryAutoRefillAsync_cancelled_lookup_keeps_the_pending_intent_for_reconciliation()
+    {
+        var (_, tenantId, stripe, _, service) = await CreatePendingRefillFixtureAsync();
+        (await service.TryAutoRefillAsync(tenantId, Guid.NewGuid())).Should().BeFalse();
+        stripe.SetupSequence(s => s.GetRefillPaymentAsync(tenantId, "pi_delayed", It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new OperationCanceledException())
+            .ReturnsAsync(new StripeWalletRefillPayment(StripeWalletRefillPaymentStatus.Succeeded, 50m));
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => service.TryAutoRefillAsync(tenantId, Guid.NewGuid()));
+        (await service.GetWalletAsync(tenantId)).BalanceUsd.Should().Be(0m);
+        (await service.TryAutoRefillAsync(tenantId, Guid.NewGuid())).Should().BeTrue();
+        (await service.GetWalletAsync(tenantId)).BalanceUsd.Should().Be(50m);
+        stripe.Verify(s => s.ChargeRefillAsync(tenantId, "cus_test", "pm_test", 50m,
+            It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task TryAutoRefillAsync_failed_intent_leaves_no_credit_and_allows_a_future_attempt()
+    {
+        var (_, tenantId, stripe, queue, service) = await CreatePendingRefillFixtureAsync();
+        (await service.TryAutoRefillAsync(tenantId, Guid.NewGuid())).Should().BeFalse();
+        stripe.Setup(s => s.GetRefillPaymentAsync(tenantId, "pi_delayed", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new StripeWalletRefillPayment(StripeWalletRefillPaymentStatus.Failed));
+
+        (await service.TryAutoRefillAsync(tenantId, Guid.NewGuid())).Should().BeFalse();
+        (await service.GetWalletAsync(tenantId)).BalanceUsd.Should().Be(0m);
+        queue.Reader.TryRead(out _).Should().BeFalse();
+        stripe.Verify(s => s.ChargeRefillAsync(tenantId, "cus_test", "pm_test", 50m,
+            It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Once);
+
+        stripe.Setup(s => s.ChargeRefillAsync(tenantId, "cus_test", "pm_test", 50m,
+                It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(StripeWalletChargeResult.Ok("pi_replacement"));
+        (await service.TryAutoRefillAsync(tenantId, Guid.NewGuid())).Should().BeTrue();
+        (await service.GetWalletAsync(tenantId)).BalanceUsd.Should().Be(50m);
+    }
+
+    private static async Task<(InMemoryLlmTenantWalletRepository Repository, Guid TenantId,
+        Mock<IStripeWalletGateway> Stripe, LlmWalletSettlementQueue Queue, LlmTenantWalletService Service)> CreatePendingRefillFixtureAsync()
+    {
+        InMemoryLlmTenantWalletRepository repository = new();
+        Guid tenantId = Guid.NewGuid();
+        await repository.GetOrCreateAsync(tenantId);
+        await repository.UpdateSettingsAsync(new LlmTenantWalletUpdateSettingsRequest
+        {
+            TenantId = tenantId,
+            AutoReplenishEnabled = true,
+            MonthlyCapUsd = 100m,
+            StripeCustomerId = "cus_test",
+            StripePaymentMethodId = "pm_test",
+        });
+        Mock<IStripeWalletGateway> stripe = new();
+        stripe.Setup(s => s.ChargeRefillAsync(tenantId, "cus_test", "pm_test", 50m,
+                It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(StripeWalletChargeResult.AwaitingCompletion("pi_delayed", "processing"));
+        LlmWalletSettlementQueue queue = new();
+        return (repository, tenantId, stripe, queue, CreateService(repository, stripe.Object, queue));
     }
 
     [SkippableFact]

@@ -6,12 +6,12 @@ public interface ILlmTenantWalletRefillStage
 {
     Task<bool> TryAutoRefillAsync(Guid tenantId, Guid correlationId, CancellationToken cancellationToken = default);
 
-    Task<LlmTenantWalletCreditResult> CreditRefillWithRetryAsync(
+    /// <summary>Credits a verified successful payment or retries an already-confirmed credit.</summary>
+    Task<LlmTenantWalletCreditResult> CreditConfirmedPaymentAsync(
         Guid tenantId,
         decimal amountUsd,
         Guid correlationId,
         string paymentIntentId,
-        bool incrementMonthlyAutoRefillCount = true,
         CancellationToken cancellationToken = default);
 
     /// <summary>

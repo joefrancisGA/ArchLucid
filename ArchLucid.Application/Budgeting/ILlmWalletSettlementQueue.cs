@@ -7,5 +7,6 @@ public interface ILlmWalletSettlementQueue
 
     void EnqueueAutoRefill(Guid tenantId, Guid correlationId);
 
-    void EnqueueRefillCredit(Guid tenantId, decimal amountUsd, Guid correlationId, string stripePaymentIntentId);
+    /// <summary>Retry a repository credit after the provider confirmed payment. Never enqueue pending payment here.</summary>
+    void EnqueueConfirmedRefillCredit(Guid tenantId, decimal amountUsd, Guid correlationId, string stripePaymentIntentId);
 }
