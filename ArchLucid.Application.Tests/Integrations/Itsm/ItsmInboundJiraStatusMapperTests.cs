@@ -24,6 +24,23 @@ public sealed class ItsmInboundJiraStatusMapperTests
         (string humanReview, bool mapped) = sut.MapToHumanReview("Custom", options);
 
         mapped.Should().BeFalse();
-        humanReview.Should().BeEmpty("whitespace-only configured enum values are filtered before mapping");
+        humanReview.Should().BeEmpty("blank configured values do not specify a human-review status");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void MapToHumanReview_does_not_use_vendor_default_when_configured_value_is_blank(string value)
+    {
+        IntegrationsItsmInboundOptions options = new()
+        {
+            JiraStatusHumanReviewMap = new Dictionary<string, string> { ["Done"] = value },
+        };
+
+        (string humanReview, bool mapped) = new ItsmInboundJiraStatusMapper()
+            .MapToHumanReview("Done", options);
+
+        mapped.Should().BeFalse();
+        humanReview.Should().BeEmpty();
     }
 }
