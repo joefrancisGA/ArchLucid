@@ -83,9 +83,7 @@ public sealed class EvidenceContradictionReporterTests
     {
         var f = new Fixture();
         var workflow = new EvidenceContradictionWorkflow(
-            new ScopedEvidenceReconciler(new EvidenceValidationPipeline(),
-                new EvidenceAuthorityRegistry(new AnalyticalCapabilityRegistry([]), 1, []), new FakeTimeProvider(Instant)),
-            f.Reporter);
+            new ScopedEvidenceReconciler(new EvidenceValidationPipeline(), f.Authority, new FakeTimeProvider(Instant)), f.Reporter);
         var pin = new EvidenceContradictionReporter.EvidencePin(f.Query.AuthorizedBinding, Guid.NewGuid(),
             f.Query.AuthorizedBinding.Scope.SnapshotId);
         var snapshot = new FindingsSnapshot
@@ -102,6 +100,9 @@ public sealed class EvidenceContradictionReporterTests
             FindingSeverity.Critical, ConsequenceMateriality.Significant, pin);
         var report = Assert.IsType<EvidenceContradictionReport>(assessment.Report);
         Assert.Equal(Reconciliation.Outcome.Inconclusive, assessment.Reconciliation.Outcome);
+        var authority = f.Authority.Assess(f.Query, assessment.Reconciliation.Original.Observations
+            .Select(observation => observation.Canonical).OfType<EvidenceAuthority.EvidenceReceipt>().ToArray());
+        Assert.Equal(EvidenceAuthority.Reason.EqualPrecedenceDisagreement, authority.Reason);
         Assert.Null(assessment.Reconciliation.SupportedValue);
         Assert.Equal("false / true", report.AlternativesText);
         Assert.False(report.CanAssertExposure);
@@ -246,6 +247,7 @@ public sealed class EvidenceContradictionReporterTests
     private sealed class Fixture
     {
         public EvidenceAuthority.Query Query { get; }
+        public EvidenceAuthorityRegistry Authority { get; }
         public Reconciliation.Result Result { get; }
         public IReadOnlyList<Reconciliation.VersionedAssertion> Assertions { get; }
         public Mock<ICoverageEngineeringRepository> Repository { get; } = new(MockBehavior.Strict);
@@ -261,8 +263,18 @@ public sealed class EvidenceContradictionReporterTests
                 EvidenceAuthority.AssertionState.Observed, EvidenceAuthority.EvidencePlane.ControlPlane);
             var release = new AnalyticalCapability.EngineRelease(new(AnalyticalCapability.Product.ArchLucid, "inventory"), 1);
             var schema = new AnalyticalCapability.EvidenceSchema("inventory", 1);
+            const string dimension = "data-protection";
+            var deployment = new AnalyticalCapability.Deployment(release, Guid.NewGuid());
+            var registry = new AnalyticalCapabilityRegistry(
+                [new(deployment, new(AnalyticalCapability.ContractVersion, release, schema,
+                    [new(claim.Provider, claim.ResourceType, dimension, [claim.Property],
+                        [new(["captured"])], [])]))]);
+            Authority = new(registry, 1, new[] { "canonical-a", "canonical-b" }
+                .Select(source => new EvidenceAuthority.SourceRule(claim, source, schema, ProvenanceKind.ObservedFact,
+                    1, Instant.AddDays(-1), null, TimeSpan.FromHours(1))));
             Query = new(1, binding, resource, claim, Instant,
-                new(release, claim.Provider, claim.ResourceType, "data-protection", schema, Guid.NewGuid()), null);
+                new(release, claim.Provider, claim.ResourceType, dimension, schema, deployment.ModuleBuildId),
+                new(binding, resource, new(new Dictionary<string, bool>(), new Dictionary<string, bool> { ["captured"] = true })));
             Reporter = new(Repository.Object);
 
             Assertions = [new(Row("canonical-a", "true"), "v1"), new(Row("canonical-b", "false"), "v1")];
