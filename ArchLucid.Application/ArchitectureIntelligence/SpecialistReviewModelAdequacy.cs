@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using ArchLucid.Contracts.ArchitectureIntelligence;
 
@@ -223,7 +224,11 @@ internal static partial class SpecialistReviewModelAdequacy
             return null;
         }
 
-        if (!decimal.TryParse(match.Groups["amount"].Value, out decimal amount))
+        if (!decimal.TryParse(
+                match.Groups["amount"].Value,
+                NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture,
+                out decimal amount))
         {
             return null;
         }

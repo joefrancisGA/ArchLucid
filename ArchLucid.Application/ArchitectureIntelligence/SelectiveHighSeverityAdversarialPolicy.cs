@@ -17,11 +17,8 @@ internal static class SelectiveHighSeverityAdversarialPolicy
         return IsHighOrCriticalSeverity(finding.Severity);
     }
 
-    internal static bool IsHighOrCriticalSeverity(string severity)
-    {
-        return severity.Equals("Critical", StringComparison.OrdinalIgnoreCase)
-            || severity.Equals("High", StringComparison.OrdinalIgnoreCase);
-    }
+    internal static bool IsHighOrCriticalSeverity(string severity) =>
+        ArchitectureRecommendationSeverityLabel.IsCriticalOrHigh(severity);
 
     internal static AdversarialChallenge CreateRecheckChallenge(SpecialistReviewFinding finding)
     {
