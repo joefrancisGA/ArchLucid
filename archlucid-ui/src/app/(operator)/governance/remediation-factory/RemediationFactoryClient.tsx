@@ -30,6 +30,9 @@ import { isSecureNowCollectionSetupComplete } from "@/lib/product-line/format-se
 import { SecureNowPilotWalkthroughBanner } from "@/components/product-line/SecureNowPilotWalkthroughBanner";
 import { SecureNowRemediationFactoryStepFocusBanner } from "@/components/product-line/SecureNowRemediationFactoryStepFocusBanner";
 import { SecureNowRemediationFactoryCollectionSetupBanner } from "@/components/product-line/SecureNowRemediationFactoryCollectionSetupBanner";
+import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
+import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
+import { SecureNowAdoptionFrictionNextStepAuto } from "@/components/product-line/SecureNowAdoptionFrictionNextStepAuto";
 import { SecureNowReaderScopeWorkbenchStrip } from "@/components/product-line/SecureNowReaderScopeWorkbenchStrip";
 import { SecureNowSponsorRoiCollectionScopeHonestyLine } from "@/components/product-line/SecureNowSponsorRoiCollectionScopeHonestyLine";
 import { StatusTag } from "@/components/ui/status-tag";
@@ -76,6 +79,7 @@ import {
   useRemediationRankedFindingsQuery,
 } from "@/hooks/use-remediation-factory-query";
 import { useSecurityEvidenceRankedPathsQuery } from "@/hooks/use-security-evidence-ranked-paths-query";
+import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { useSecurityEvidencePathReportQuery } from "@/hooks/use-security-evidence-path-report-query";
 import { useOperatorRelativeFreshnessNowMs } from "@/hooks/use-operator-relative-freshness-now-ms";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens-shell-typography";
@@ -784,7 +788,11 @@ export function RemediationFactoryClient() {
       ) : null}
 
       {productLine === "security" ? (
-        <SecureNowReaderScopeWorkbenchStrip testId="remediation-factory-reader-scope-workbench" />
+        <>
+          <SecureNowAgentReadinessSubstrateAuto testId="remediation-factory-agent-readiness-substrate" />
+          <SecureNowAdoptionFrictionNextStepAuto testId="remediation-factory-adoption-friction-next-step" />
+          <SecureNowReaderScopeWorkbenchStrip testId="remediation-factory-reader-scope-workbench" />
+        </>
       ) : null}
 
       <SecureNowPilotWalkthroughBanner productLine={productLine} />
@@ -1001,6 +1009,9 @@ export function RemediationFactoryClient() {
         ) : null}
         <header className="space-y-1">
           <h2 className={OPERATOR_TYPOGRAPHY.sectionTitle}>{SECURENOW_PATH_RANKED_PATHS_TITLE}</h2>
+          {productLine === "security" ? (
+            <SecureNowCuttingEdgeSubstrateAuto testId="remediation-ranked-paths-cutting-edge-substrate" />
+          ) : null}
           {productLine === "security" && selectedPathId !== null && selectedPathId.trim().length > 0 && !pathViewFiltersExpanded ? null : (
             <>
               <p className={OPERATOR_TYPOGRAPHY.helper}>{SECURENOW_PATH_RANKED_PATHS_LEAD}</p>
@@ -1008,6 +1019,9 @@ export function RemediationFactoryClient() {
             </>
           )}
         </header>
+        {productLine === "security" ? (
+          <SecureNowCuttingEdgeSubstrateAuto testId="remediation-ranked-paths-cutting-edge-substrate" />
+        ) : null}
         {productLine === "security" && selectedPathId !== null && selectedPathId.trim().length > 0 && !pathViewFiltersExpanded ? null : (
           <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)} data-testid="remediation-ranked-path-filters-scope">
             These filters narrow the path list only. Counts are for paths on this page.

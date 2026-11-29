@@ -42,22 +42,31 @@ public sealed class ImportRequestFileService(
 
     private const int MaxFileBytes = 512 * 1024;
     private const int MaxSourceFileNameLength = 400;
+    private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     public async Task<ImportRequestFileResult> ImportAsync(IFormFile? file, CancellationToken ct, string? correlationId = null)
     {
         ct.ThrowIfCancellationRequested();
+
         if (file is null)
             return Fail("No file was uploaded (expected form field 'file').");
+
         if (string.IsNullOrWhiteSpace(file.FileName))
             return Fail("Uploaded file must include a name with a .json or .toml extension.");
+
         if (!TryGetFormat(file.FileName, out string format, out string? formatError))
             return Fail(formatError!);
+
         if (file.Length > MaxFileBytes)
             return Fail($"File exceeds maximum size of {MaxFileBytes} bytes.");
         string text;
         try
         {
             text = await ReadUtf8CappedAsync(file, ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -82,6 +91,7 @@ public sealed class ImportRequestFileService(
         }
 
         RequestContentSafetyResult safety = await requestContentSafetyPrecheck.EvaluateAsync(request, ct);
+
         if (!safety.IsAllowed)
         {
             return new ImportRequestFileResult
@@ -91,6 +101,7 @@ public sealed class ImportRequestFileService(
         }
 
         ArchitectureRequestImportValidationResult validation = await architectureRequestImportValidator.ValidateAsync(request, ct);
+
         if (!validation.IsValid)
         {
             return new ImportRequestFileResult
@@ -102,6 +113,7 @@ public sealed class ImportRequestFileService(
         ScopeContext scope = scopeContextProvider.GetCurrentScope();
         string actor = actorContext.GetActor();
         string safeName = Path.GetFileName(file.FileName.Trim());
+
         if (safeName.Length > MaxSourceFileNameLength)
             safeName = safeName[..MaxSourceFileNameLength];
         string requestJson = JsonSerializer.Serialize(request, ImportArchitectureRequestSerializerOptions.StrictDeserialize);
@@ -138,6 +150,7 @@ public sealed class ImportRequestFileService(
         error = null;
         format = string.Empty;
         string ext = Path.GetExtension(fileName).TrimStart('.').ToLowerInvariant();
+
         if (ext is "json")
         {
             format = "json";
@@ -170,14 +183,16 @@ public sealed class ImportRequestFileService(
         while (true)
         {
             int read = await stream.ReadAsync(buffer, ct);
+
             if (read == 0)
                 break;
             total += read;
+
             if (total > MaxFileBytes)
                 throw new InvalidOperationException($"Import file exceeds maximum size of {MaxFileBytes} bytes.");
             ms.Write(buffer, 0, read);
         }
 
-        return Encoding.UTF8.GetString(ms.ToArray());
+        return StrictUtf8.GetString(ms.ToArray());
     }
 }

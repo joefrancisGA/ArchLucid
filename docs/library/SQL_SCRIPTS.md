@@ -222,6 +222,9 @@ sequenceDiagram
 | **437_OutboundWebhookDispatchClaims.sql** | Adds tenant-local atomic send reservations for queued webhook events. Rollback: **`Rollback/R437_OutboundWebhookDispatchClaims.sql`** (empty table only). |
 
 **Note:** Authority-chain tables also appear in **`ArchLucid.sql`** for Persistence bootstrap parity.
+| **439_AnalysisStageRecovery.sql** | Adds tenant-scoped fenced stage checkpoints and SecureNow recovery jobs. Rollback: **`Rollback/R439_AnalysisStageRecovery.sql`**. |
+| **440_AnalysisStageRecoveryHistory.sql** | Adds append-only superseded stage checkpoints. Rollback: **`Rollback/R440_AnalysisStageRecoveryHistory.sql`**. |
+| **441_AnalysisStageCoverageReason.sql** | Adds nullable sanitized coverage reasons to current and historical checkpoints and restricts the current value to failed stages. Rollback: **`Rollback/R441_AnalysisStageCoverageReason.sql`**. |
 
 ### 4.3 Adding a new migration `0NN_…`
 

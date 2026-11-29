@@ -167,6 +167,7 @@ public static class ValueReportReviewCycleSectionFormatter
     {
         if (sb is null)
             throw new ArgumentNullException(nameof(sb));
+
         if (snapshot is null)
             throw new ArgumentNullException(nameof(snapshot));
 
@@ -212,6 +213,14 @@ public static class ValueReportReviewCycleSectionFormatter
             return deltaPct is { } warnPct
                 ? $"Directional delta (estimate basis): {FormatHours(delta)} h ({warnPct.ToString("0.##", CultureInfo.InvariantCulture)}% vs baseline) — **WARN: not customer-specific**"
                 : $"Directional delta (estimate basis): {FormatHours(delta)} h — **WARN: not customer-specific**";
+        }
+
+        if (delta < 0m)
+        {
+            string longer = $"Delta: {FormatHours(Math.Abs(delta))} h longer per run";
+            return deltaPct is { } slowerPct
+                ? $"{longer} ({Math.Abs(slowerPct).ToString("0.##", CultureInfo.InvariantCulture)}% longer than baseline)"
+                : longer;
         }
 
         return deltaPct is { } pct
