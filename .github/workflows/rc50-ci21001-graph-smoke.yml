@@ -22,7 +22,7 @@ jobs:
       - name: Verify graph checkpoint reuse, model pins and scope isolation
         run: |
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release \
-            --filter 'FullyQualifiedName~ArchitectureKnowledgeModelAccessTests|FullyQualifiedName~AuthorityPipelineGraphStageTests'
+            --filter 'FullyQualifiedName~ArchitectureKnowledgeModelAccessTests|FullyQualifiedName~AuthorityPipelineGraphStageTests|FullyQualifiedName~ArchitectureIntelligenceAuthorityFindingsContributorTests'
 
   k6-write-smoke:
     runs-on: ubuntu-latest

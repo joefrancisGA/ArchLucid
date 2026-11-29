@@ -131,7 +131,7 @@ public sealed class AuthorityPipelineFindingsStage(
         if (_authorityFindingsContributor is not null)
         {
             IReadOnlyList<Finding> contributedFindings = await _authorityFindingsContributor
-                .ContributeAsync(scope, run.RunId.ToString("D"), cancellationToken)
+                .ContributeAsync(scope, run, cancellationToken)
                 .ConfigureAwait(false);
 
             FindingsSnapshotAuthorityMerger.MergeAdditionalFindings(
@@ -307,7 +307,7 @@ public sealed class AuthorityPipelineFindingsStage(
         if (_knowledgeModelAccess is not null)
         {
             knowledgeModel = await _knowledgeModelAccess
-                .GetForRunAsync(context.Scope, context.Run.RunId, cancellationToken)
+                .GetForLoadedRunAsync(context.Scope, context.Run, cancellationToken)
                 .ConfigureAwait(false);
         }
 
