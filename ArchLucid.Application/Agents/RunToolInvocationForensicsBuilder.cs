@@ -5,8 +5,6 @@ namespace ArchLucid.Application.Agents;
 /// <summary>Projects redacted invocation rows from persisted agent execution traces (TB-110).</summary>
 public static partial class RunToolInvocationForensicsBuilder
 {
-    private const int ArgsPreviewMaxChars = 160;
-
     private const string TraceDerivedDisclaimer =
         "Rows are derived from persisted LLM execution traces, not a structured tool-call ledger. " +
         "Argument previews are truncated user-turn prompts; do not treat them as external API payloads.";
