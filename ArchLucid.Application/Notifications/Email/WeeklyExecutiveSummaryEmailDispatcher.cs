@@ -102,18 +102,18 @@ public sealed class WeeklySponsorReportEmailDispatcher(
         };
 
         string idempotencyKey = $"weekly-sponsor-report:{tenantId:N}:{normalizedIsoWeekKey}";
-        string html = await _templateRenderer.RenderHtmlAsync(TemplateId, model, cancellationToken);
-        string text = await _templateRenderer.RenderTextAsync(TemplateId, model, cancellationToken);
         string subject = $"{productName} weekly Sponsor report — {displayWeekLabel}";
 
-        return await MultiRecipientEmailDispatch.TrySendToMailboxesAsync(
+        return await MultiRecipientEmailDispatch.TrySendTemplatedToMailboxesAsync(
             tenantId,
             idempotencyKey,
             TemplateId,
             normalizedMailboxes,
             _sentEmailLedger,
             _emailProvider,
-            mailbox => new EmailMessage
+            _templateRenderer,
+            model,
+            (mailbox, html, text) => new EmailMessage
             {
                 To = mailbox,
                 Subject = subject,

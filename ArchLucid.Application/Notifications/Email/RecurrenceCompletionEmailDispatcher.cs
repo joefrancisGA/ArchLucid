@@ -95,33 +95,30 @@ public sealed class RecurrenceCompletionEmailDispatcher(
         };
 
         string idempotencyKey = $"recurrence-completion:{tenantId:N}:{scheduleId:N}:{runHex}";
-        Task<(string Html, string Text)>? renderedBody = null;
         string subject =
             $"{productName}: your scheduled architecture review is ready — {newFindingCount} new finding(s)";
 
-        return await MultiRecipientEmailDispatch.TrySendToMailboxesAsync(
+        return await MultiRecipientEmailDispatch.TrySendTemplatedToMailboxesAsync(
             tenantId,
             idempotencyKey,
             TemplateId,
             normalizedMailboxes,
             _sentEmailLedger,
             _emailProvider,
-            async (mailbox, ct) =>
+            _templateRenderer,
+            model,
+            (mailbox, html, text) => new EmailMessage
             {
-                (string html, string text) = await (renderedBody ??= RenderBodyAsync(model, ct)).ConfigureAwait(false);
-                return new EmailMessage
+                To = mailbox,
+                Subject = subject,
+                HtmlBody = html,
+                TextBody = text,
+                IdempotencyKey = MultiRecipientEmailDispatch.BuildMailboxIdempotencyKey(idempotencyKey, mailbox),
+                Tags = new EmailMessageTags
                 {
-                    To = mailbox,
-                    Subject = subject,
-                    HtmlBody = html,
-                    TextBody = text,
-                    IdempotencyKey = MultiRecipientEmailDispatch.BuildMailboxIdempotencyKey(idempotencyKey, mailbox),
-                    Tags = new EmailMessageTags
-                    {
-                        TenantId = tenantId,
-                        EventType = TemplateId,
-                    },
-                };
+                    TenantId = tenantId,
+                    EventType = TemplateId,
+                },
             },
             (ex, mailbox) =>
             {
@@ -138,14 +135,5 @@ public sealed class RecurrenceCompletionEmailDispatcher(
                 }
             },
             cancellationToken).ConfigureAwait(false);
-    }
-
-    private async Task<(string Html, string Text)> RenderBodyAsync(
-        RecurrenceCompletionEmailModel model,
-        CancellationToken cancellationToken)
-    {
-        string html = await _templateRenderer.RenderHtmlAsync(TemplateId, model, cancellationToken).ConfigureAwait(false);
-        string text = await _templateRenderer.RenderTextAsync(TemplateId, model, cancellationToken).ConfigureAwait(false);
-        return (html, text);
     }
 }
