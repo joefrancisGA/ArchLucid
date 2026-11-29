@@ -49,6 +49,10 @@ public sealed class AuthorityPipelineGraphStage(
         ArgumentNullException.ThrowIfNull(context);
 
         RunRecord run = context.Run;
+        // Context ingestion updated this header inside the stage unit of work.
+        // A separate SQL connection must not reread that uncommitted row.
+        ArchitectureKnowledgeModel? knowledgeModel = _knowledgeModelAccess is null ? null
+            : await _knowledgeModelAccess.GetForLoadedRunAsync(context.Scope, run, cancellationToken);
 
         GraphSnapshotResolutionResult? committedReuse = context.RebuildGraphForDependencyChange
             ? null : await GraphSnapshotCommittedReuseResolver.TryResolveAsync(
@@ -59,7 +63,7 @@ public sealed class AuthorityPipelineGraphStage(
             _graphSnapshotRepository,
             cancellationToken,
             context.ContextSnapshot,
-            await TryLoadKnowledgeModelAsync(context.Scope, run.RunId, cancellationToken),
+            knowledgeModel,
             run.ArchitectureVersionId,
             run);
 
@@ -86,16 +90,14 @@ public sealed class AuthorityPipelineGraphStage(
             return;
         }
 
-        ArchitectureKnowledgeModel? knowledgeModel = await TryLoadKnowledgeModelAsync(context.Scope, run.RunId, cancellationToken);
         ContextSnapshot? compatiblePrior = context.RebuildGraphForDependencyChange ? null : context.PriorCommittedContext;
         ArchitectureKnowledgeModel? priorKnowledgeModel = null;
 
         if (compatiblePrior is not null)
         {
-            priorKnowledgeModel = await TryLoadKnowledgeModelAsync(
-                context.Scope,
-                compatiblePrior.RunId,
-                cancellationToken);
+            priorKnowledgeModel = compatiblePrior.RunId == run.RunId
+                ? knowledgeModel
+                : await TryLoadKnowledgeModelAsync(context.Scope, compatiblePrior.RunId, cancellationToken);
         }
 
         GraphSnapshotResolutionResult graphResolution;
