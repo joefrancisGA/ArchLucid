@@ -153,19 +153,24 @@ public sealed class SecureNowDependencyInputs(
     }
 
     internal async Task<string?> VerifyReportReceiptAsync(ScopeContext scope, AzureInventorySnapshotRecord snapshot,
-        string reference, CancellationToken ct)
+        string reference, CancellationToken ct) =>
+        (await ReadVerifiedReportReceiptAsync(scope, snapshot, reference, ct)).Rejection;
+
+    internal async Task<(string? Rejection, SecureNowDependencyReceipt? Receipt)> ReadVerifiedReportReceiptAsync(
+        ScopeContext scope, AzureInventorySnapshotRecord snapshot, string reference, CancellationToken ct)
     {
         var receipt = ParseReceipt(reference);
 
         if (receipt is null)
-            return "dependency_receipt_invalid";
+            return ("dependency_receipt_invalid", null);
 
         if (!MatchesEvidence(receipt, snapshot))
-            return "stale_inventory_binding";
+            return ("stale_inventory_binding", null);
 
         var witness = await ReadPathWitnessAsync(scope, snapshot.SnapshotId, ct);
 
-        return witness is null || witness.Value.Digest != receipt.Paths ? "stale_path_outputs" : null;
+        return witness is null || witness.Value.Digest != receipt.Paths
+            ? ("stale_path_outputs", null) : (null, receipt);
     }
 
     internal async Task<SecureNowDependencyReceipt?> CreateReceiptAsync(ScopeContext scope,
