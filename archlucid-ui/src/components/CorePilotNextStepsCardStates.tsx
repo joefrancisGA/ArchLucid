@@ -15,7 +15,6 @@ import {
   corePilotStepBadgeLabel,
   type CorePilotCommitProgressState,
 } from "@/lib/core-pilot-commit-progress";
-import { SPONSOR_DASHBOARD_HREF } from "@/lib/sponsor-dashboard-route";
 import { FIRST_ARCHITECTURE_REVIEW_PAGE_TITLE } from "@/lib/first-architecture-review-help-copy";
 import { GOVERNANCE_WORKSPACE_HEALTH_HREF } from "@/lib/governance/governance-route-paths";
 import { OPERATOR_HOME_DISCLOSURE_STORAGE_KEYS } from "@/lib/operator/operator-home-disclosure-storage";
@@ -114,7 +113,7 @@ export function CorePilotNextStepsCommittedState(props: CorePilotNextStepsCardSt
 
   return (
     <OperatorHomeDisclosureSection
-      title="Review workflow complete"
+      title="First review finalized"
       titleId="core-pilot-next-steps-complete"
       sectionTestId="core-pilot-next-steps-complete"
       storageKey={OPERATOR_HOME_DISCLOSURE_STORAGE_KEYS.recommendedFirstSessionPath}
@@ -123,7 +122,7 @@ export function CorePilotNextStepsCommittedState(props: CorePilotNextStepsCardSt
       expanded={nextStepsCompleteExpanded}
       onExpandedChange={setNextStepsCompleteExpanded}
       collapsedSummary="First review finalized — open detail, CLI shortcuts, and optional Operate links."
-      headerAside={<StepBadge label={corePilotStepBadgeLabel("committed")} />}
+      headerAside={<StepBadge label={corePilotStepBadgeLabel(props.pilotState, props.latestRunReadyToFinalize)} />}
     >
       <CorePilotFirstReviewCheckpointStrip
         pilotState={props.pilotState}
@@ -199,8 +198,8 @@ export function CorePilotNextStepsHasRunState(props: CorePilotNextStepsCardState
       defaultExpanded={false}
       expanded={nextStepsExpanded}
       onExpandedChange={setNextStepsExpanded}
-      collapsedSummary={`${corePilotStepBadgeLabel("has-run")} — evidence and finalize steps for your in-progress review.`}
-      headerAside={<StepBadge label={corePilotStepBadgeLabel("has-run")} />}
+      collapsedSummary={`${corePilotStepBadgeLabel(props.pilotState, props.latestRunReadyToFinalize)} — evidence and finalize steps for your in-progress review.`}
+      headerAside={<StepBadge label={corePilotStepBadgeLabel(props.pilotState, props.latestRunReadyToFinalize)} />}
     >
       <CorePilotFirstReviewCheckpointStrip
         pilotState={props.pilotState}
@@ -216,13 +215,12 @@ export function CorePilotNextStepsHasRunState(props: CorePilotNextStepsCardState
 
       {props.latestRunId !== null ? <RunIdNote runId={props.latestRunId} /> : null}
 
-      <ol className={cn("m-0 mt-3 list-none space-y-2 p-0 text-neutral-800 dark:text-neutral-200", OPERATOR_TYPOGRAPHY.body)}>
-        <li className="flex items-start gap-2 text-neutral-400 dark:text-neutral-500" aria-label="Step 1 complete">
+      <ul aria-label="Review guidance" className={cn("m-0 mt-3 list-none space-y-2 p-0 text-neutral-800 dark:text-neutral-200", OPERATOR_TYPOGRAPHY.body)}>
+        <li className="flex items-start gap-2 text-neutral-400 dark:text-neutral-500">
           <span aria-hidden className={cn("mt-0.5 shrink-0 font-bold text-neutral-600 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}>✓</span>
           <span className="line-through">{OPERATOR_START_REVIEW_QUICK_ACTION_LABEL}</span>
         </li>
-        <li className="flex items-start gap-2" aria-label="Step 2 active">
-          <span aria-hidden className={cn("mt-0.5 shrink-0 font-bold text-al-text-secondary dark:text-neutral-300", OPERATOR_TYPOGRAPHY.helper)}>▶</span>
+        <li className="flex items-start gap-2">
           <Link
             href={props.latestRunId !== null ? `/insights/evidence-graph?runId=${encodeURIComponent(props.latestRunId)}` : "/insights/evidence-graph"}
             className={OPERATOR_LINK.nav}
@@ -231,8 +229,7 @@ export function CorePilotNextStepsHasRunState(props: CorePilotNextStepsCardState
             Evidence — open evidence trail
           </Link>
         </li>
-        <li className="flex items-start gap-2" aria-label="Step 3 active">
-          <span aria-hidden className={cn("mt-0.5 shrink-0 font-bold text-al-text-secondary dark:text-neutral-300", OPERATOR_TYPOGRAPHY.helper)}>▶</span>
+        <li className="flex items-start gap-2">
           <Link
             href={
               props.latestRunId !== null
@@ -245,17 +242,10 @@ export function CorePilotNextStepsHasRunState(props: CorePilotNextStepsCardState
             Review — complete the assessment and finalize the review
           </Link>
         </li>
-        <li className="flex items-start gap-2 text-neutral-500 dark:text-neutral-400" aria-label="Step 4 pending">
-          <span aria-hidden className={cn("mt-0.5 shrink-0 text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}>4.</span>
-          <span>
-            Report — sponsor-facing summary on{" "}
-            <Link href={SPONSOR_DASHBOARD_HREF} className={OPERATOR_LINK.nav}>
-              Report
-            </Link>{" "}
-            after outputs land.
-          </span>
+        <li className="flex items-start gap-2 text-neutral-500 dark:text-neutral-400">
+          <span>Sponsor report — available after the review is finalized and exported.</span>
         </li>
-      </ol>
+      </ul>
 
       <SkipForNowNote />
       <RescueLink />
@@ -272,8 +262,8 @@ export function CorePilotNextStepsNoRunState(props: CorePilotNextStepsCardStateP
       storageKey={OPERATOR_HOME_DISCLOSURE_STORAGE_KEYS.recommendedFirstSessionPath}
       legacyStorageKeys={[NEXT_STEPS_LEGACY_MINIMIZED_STORAGE_KEY]}
       defaultExpanded={false}
-      collapsedSummary={`${corePilotStepBadgeLabel("no-run")} — start your first review and follow the four-step path.`}
-      headerAside={<StepBadge label={corePilotStepBadgeLabel("no-run")} />}
+      collapsedSummary={`${corePilotStepBadgeLabel(props.pilotState, props.latestRunReadyToFinalize)} — start your first review and follow the review checkpoints.`}
+      headerAside={<StepBadge label={corePilotStepBadgeLabel(props.pilotState, props.latestRunReadyToFinalize)} />}
     >
       <CorePilotFirstReviewCheckpointStrip
         pilotState={props.pilotState}
@@ -287,9 +277,8 @@ export function CorePilotNextStepsNoRunState(props: CorePilotNextStepsCardStateP
         className="mb-2 inline-block"
       />
 
-      <ol className={cn("m-0 mt-0 list-none space-y-2 p-0 text-neutral-800 dark:text-neutral-200", OPERATOR_TYPOGRAPHY.body)}>
-        <li className="flex items-start gap-2" aria-label="Step 1 active">
-          <span aria-hidden className={cn("mt-0.5 shrink-0 font-bold text-al-text-secondary dark:text-neutral-300", OPERATOR_TYPOGRAPHY.helper)}>▶</span>
+      <ul aria-label="Review guidance" className={cn("m-0 mt-0 list-none space-y-2 p-0 text-neutral-800 dark:text-neutral-200", OPERATOR_TYPOGRAPHY.body)}>
+        <li className="flex items-start gap-2">
           <Link
             href="/architecture/reviews/new"
             className={OPERATOR_LINK.nav}
@@ -298,19 +287,16 @@ export function CorePilotNextStepsNoRunState(props: CorePilotNextStepsCardStateP
             {OPERATOR_START_REVIEW_QUICK_ACTION_LABEL}
           </Link>
         </li>
-        <li className="flex items-start gap-2 text-neutral-500 dark:text-neutral-400" aria-label="Step 2 pending">
-          <span aria-hidden className={cn("mt-0.5 shrink-0 text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}>2.</span>
+        <li className="flex items-start gap-2 text-neutral-500 dark:text-neutral-400">
           <span>Evidence — open the evidence trail after your review starts.</span>
         </li>
-        <li className="flex items-start gap-2 text-neutral-500 dark:text-neutral-400" aria-label="Step 3 pending">
-          <span aria-hidden className={cn("mt-0.5 shrink-0 text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}>3.</span>
+        <li className="flex items-start gap-2 text-neutral-500 dark:text-neutral-400">
           <span>Review — complete the assessment and finalize the review from review detail.</span>
         </li>
-        <li className="flex items-start gap-2 text-neutral-500 dark:text-neutral-400" aria-label="Step 4 pending">
-          <span aria-hidden className={cn("mt-0.5 shrink-0 text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}>4.</span>
+        <li className="flex items-start gap-2 text-neutral-500 dark:text-neutral-400">
           <span>Report — sponsor report and sponsor-facing outputs when ready.</span>
         </li>
-      </ol>
+      </ul>
 
       <SkipForNowNote />
       <RescueLink />

@@ -14,8 +14,8 @@ import {
 /**
  * Core Pilot first-session status panel for operator home.
  *
- * Derives which of the four pilot steps is active from commit-context signals and renders:
- * - Current step indicator (Step N of 4)
+ * Derives the active first-review checkpoint from commit-context signals and renders:
+ * - Current first-review checkpoint
  * - Next action CTA
  * - "Skip for now" note naming advanced features to ignore
  * - Rescue link when blocked

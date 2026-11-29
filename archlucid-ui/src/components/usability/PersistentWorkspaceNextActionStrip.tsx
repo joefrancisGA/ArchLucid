@@ -123,11 +123,11 @@ export function PersistentWorkspaceNextActionStrip(): React.JSX.Element | null {
             "[&::-webkit-details-marker]:hidden",
           )}
         >
-          <span className={cn(OPERATOR_BODY_INLINE_LINK_CLASS, "font-medium")}>Show all 7 steps</span>
+          <span className={cn(OPERATOR_BODY_INLINE_LINK_CLASS, "font-medium")}>Show workspace checklist</span>
         </summary>
         <ol
           className="m-0 mt-2 list-none space-y-2 p-0"
-          aria-label="First review progress steps"
+          aria-label="Workspace checklist tasks"
           data-testid="persistent-workspace-first-review-steps"
         >
           {CORE_PILOT_STEPS.map((step, index) => {

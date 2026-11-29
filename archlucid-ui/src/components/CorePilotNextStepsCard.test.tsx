@@ -64,18 +64,19 @@ describe("CorePilotNextStepsCard", () => {
       latestRunReadyToFinalize: false,
       committedReviewCount: 0,
       secondCommittedRunId: null,
+      sealedReviewRecord: null,
     });
   });
 
   describe("no-run state (first-time operator)", () => {
-    it("shows Step 1 of 4 badge so the operator knows where they are", async () => {
+    it("shows Step 1 of 5 · Intake badge so the operator knows where they are", async () => {
       renderWithOperatorQuery(<CorePilotNextStepsCard />);
 
       await waitFor(() => {
         expect(screen.getByTestId("core-pilot-next-steps")).toBeInTheDocument();
       });
 
-      expect(screen.getByTestId("pilot-step-badge")).toHaveTextContent("Step 1 of 4");
+      expect(screen.getByTestId("pilot-step-badge")).toHaveTextContent("Step 1 of 5 · Intake");
 
       await expandNextStepsCardIfMinimized();
 
@@ -172,15 +173,35 @@ describe("CorePilotNextStepsCard", () => {
         latestRunReadyToFinalize: false,
         committedReviewCount: 0,
         secondCommittedRunId: null,
+        sealedReviewRecord: null,
       });
     });
 
-    it("shows Step 2–3 of 4 badge", async () => {
+    it("shows Step 2 of 5 · Execute badge", async () => {
       renderWithOperatorQuery(<CorePilotNextStepsCard />);
 
       await waitFor(() => {
-        expect(screen.getByTestId("pilot-step-badge")).toHaveTextContent("Step 2–3 of 4");
+        expect(screen.getByTestId("pilot-step-badge")).toHaveTextContent("Step 2 of 5 · Execute");
       });
+    });
+
+    it("uses the same Finalize checkpoint in the card badge and expanded strip", async () => {
+      mockedFetchCorePilotCommitContext.mockResolvedValue({
+        hasCommittedManifest: false,
+        latestRunId: "run-abc-123",
+        firstCommittedRunId: null,
+        latestRunReadyToFinalize: true,
+        committedReviewCount: 0,
+        secondCommittedRunId: null,
+        sealedReviewRecord: null,
+      });
+
+      renderWithOperatorQuery(<CorePilotNextStepsCard />);
+      await expandNextStepsCardIfMinimized();
+
+      expect(screen.getByTestId("pilot-step-badge")).toHaveTextContent("Step 3 of 5 · Finalize");
+      expect(within(screen.getByTestId("first-review-checkpoint-strip")).getByText("Step 3 of 5 · Finalize"))
+        .toBeInTheDocument();
     });
 
     it("shows the run ID for support correlation", async () => {
@@ -258,7 +279,7 @@ describe("CorePilotNextStepsCard", () => {
   });
 
   describe("committed state", () => {
-    it("shows Step 4 of 4 badge and Operate links as secondary", async () => {
+    it("shows Step 4 of 5 · Export badge and Operate links as secondary", async () => {
       mockedFetchCorePilotCommitContext.mockResolvedValueOnce({
         hasCommittedManifest: true,
         latestRunId: "r1",
@@ -266,6 +287,7 @@ describe("CorePilotNextStepsCard", () => {
         latestRunReadyToFinalize: true,
         committedReviewCount: 1,
         secondCommittedRunId: null,
+        sealedReviewRecord: null,
       });
 
       renderWithOperatorQuery(<CorePilotNextStepsCard />);
@@ -274,7 +296,7 @@ describe("CorePilotNextStepsCard", () => {
         expect(screen.getByTestId("core-pilot-next-steps-complete")).toBeInTheDocument();
       });
 
-      expect(screen.getByTestId("pilot-step-badge")).toHaveTextContent("Step 4 of 4");
+      expect(screen.getByTestId("pilot-step-badge")).toHaveTextContent("Step 4 of 5 · Export");
       expect(screen.getByRole("link", { name: TENANT_SYSTEM_WORKSPACE_HEALTH_WORKSPACE_LINK.label })).toHaveAttribute(
         "href",
         GOVERNANCE_WORKSPACE_HEALTH_HREF,
@@ -290,6 +312,7 @@ describe("CorePilotNextStepsCard", () => {
         latestRunReadyToFinalize: true,
         committedReviewCount: 1,
         secondCommittedRunId: null,
+        sealedReviewRecord: null,
       });
 
       renderWithOperatorQuery(<CorePilotNextStepsCard />);
@@ -314,6 +337,7 @@ describe("CorePilotNextStepsCard", () => {
         latestRunReadyToFinalize: true,
         committedReviewCount: 1,
         secondCommittedRunId: null,
+        sealedReviewRecord: null,
       });
 
       renderWithOperatorQuery(<CorePilotNextStepsCard />);
@@ -333,6 +357,7 @@ describe("CorePilotNextStepsCard", () => {
         latestRunReadyToFinalize: true,
         committedReviewCount: 1,
         secondCommittedRunId: null,
+        sealedReviewRecord: null,
       });
 
       renderWithOperatorQuery(<CorePilotNextStepsCard />);
@@ -355,6 +380,7 @@ describe("CorePilotNextStepsCard", () => {
         latestRunReadyToFinalize: true,
         committedReviewCount: 1,
         secondCommittedRunId: null,
+        sealedReviewRecord: null,
       });
 
       renderWithOperatorQuery(<CorePilotNextStepsCard />);
@@ -377,6 +403,7 @@ describe("CorePilotNextStepsCard", () => {
         latestRunReadyToFinalize: true,
         committedReviewCount: 1,
         secondCommittedRunId: null,
+        sealedReviewRecord: null,
       });
 
       renderWithOperatorQuery(<CorePilotNextStepsCard />);
@@ -394,6 +421,7 @@ describe("CorePilotNextStepsCard", () => {
         latestRunReadyToFinalize: true,
         committedReviewCount: 1,
         secondCommittedRunId: null,
+        sealedReviewRecord: null,
       });
 
       renderWithOperatorQuery(<CorePilotNextStepsCard />);
