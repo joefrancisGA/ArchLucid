@@ -66,4 +66,29 @@ public sealed class FindingTrustLabelEnricherTests
         capturedContext!.IsSimulatorDerived.Should().BeTrue();
         finding.TrustLabel.Should().Be(nameof(FindingTrustLabel.SimulatorDerived));
     }
+    [Theory]
+    [InlineData(StructuralExecutionMode.Mixed, StructuralExecutionMode.Simulator, FindingTrustLabel.SimulatorDerived)]
+    [InlineData(StructuralExecutionMode.Real, StructuralExecutionMode.Simulator, FindingTrustLabel.SimulatorDerived)]
+    [InlineData(StructuralExecutionMode.Real, StructuralExecutionMode.Fallback, FindingTrustLabel.DeterministicFallback)]
+    [InlineData(StructuralExecutionMode.Mixed, StructuralExecutionMode.Real, FindingTrustLabel.EvidenceBacked)]
+    [InlineData(StructuralExecutionMode.Real, StructuralExecutionMode.Real, FindingTrustLabel.RealModel)]
+    [InlineData(StructuralExecutionMode.Real, null, FindingTrustLabel.RealModel)]
+    public void Apply_UsesPersistedTaskModeWithoutUpgradingRunPosture(
+        StructuralExecutionMode runMode,
+        StructuralExecutionMode? taskMode,
+        FindingTrustLabel expected)
+    {
+        ArchitectureRun run = new() { StructuralExecutionMode = runMode };
+        ArchitectureFinding finding = new() { EvidenceRefs = ["ref-1"], EvaluationConfidenceScore = 95 };
+        AgentResult result = new()
+        {
+            AgentType = AgentType.Compliance,
+            TaskStructuralExecutionMode = taskMode,
+            Findings = [finding],
+        };
+
+        FindingTrustLabelEnricher.Apply(run, [result], new FindingTrustLabelMapper());
+
+        Assert.Equal(expected.ToString(), finding.TrustLabel);
+    }
 }

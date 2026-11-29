@@ -16,12 +16,15 @@ public static class FindingTrustLabelEnricher
         ArgumentNullException.ThrowIfNull(results);
         ArgumentNullException.ThrowIfNull(mapper);
 
-        bool isSimulator = run.StructuralExecutionMode == StructuralExecutionMode.Simulator;
+        bool isSimulatorRun = run.StructuralExecutionMode == StructuralExecutionMode.Simulator;
         bool isRealRun = run.StructuralExecutionMode == StructuralExecutionMode.Real;
 
         foreach (AgentResult result in results)
         {
-            bool isDegraded = !string.IsNullOrWhiteSpace(result.DegradationReasonCode);
+            bool isSimulator = isSimulatorRun
+                || result.TaskStructuralExecutionMode == StructuralExecutionMode.Simulator;
+            bool isDegraded = result.TaskStructuralExecutionMode == StructuralExecutionMode.Fallback
+                || !string.IsNullOrWhiteSpace(result.DegradationReasonCode);
             bool isRealModel = isRealRun && !isDegraded && !isSimulator;
             AgentTrustContext context = new(IsSimulatorDerived: isSimulator, IsDegraded: isDegraded, IsRealModel: isRealModel);
 
