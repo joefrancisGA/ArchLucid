@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 using ArchLucid.Contracts.Governance.Preview;
 using ArchLucid.Contracts.Manifest;
 
@@ -19,9 +21,17 @@ public static class GovernanceManifestComparer
     /// </exception>
     public static List<GovernanceDiffItem> Compare(object? currentGovernance, object? previewGovernance)
     {
-        Dictionary<string, string?> current = ExtractGovernanceFields(ToManifestGovernance(currentGovernance));
-        Dictionary<string, string?> preview = ExtractGovernanceFields(ToManifestGovernance(previewGovernance));
-        return CompareDictionaries(current, preview);
+        ManifestGovernance? current = ToManifestGovernance(currentGovernance);
+        ManifestGovernance? preview = ToManifestGovernance(previewGovernance);
+        List<GovernanceDiffItem> items = [];
+
+        AddListDiff(items, nameof(ManifestGovernance.ComplianceTags), current?.ComplianceTags, preview?.ComplianceTags);
+        AddTextDiff(items, nameof(ManifestGovernance.CostClassification), current?.CostClassification, preview?.CostClassification);
+        AddListDiff(items, nameof(ManifestGovernance.PolicyConstraints), current?.PolicyConstraints, preview?.PolicyConstraints);
+        AddListDiff(items, nameof(ManifestGovernance.RequiredControls), current?.RequiredControls, preview?.RequiredControls);
+        AddTextDiff(items, nameof(ManifestGovernance.RiskClassification), current?.RiskClassification, preview?.RiskClassification);
+
+        return items;
     }
 
     private static ManifestGovernance? ToManifestGovernance(object? o)
@@ -37,65 +47,56 @@ public static class GovernanceManifestComparer
         };
     }
 
-    /// <summary>
-    ///     Maps <see cref = "ManifestGovernance"/> properties to stable string keys for diffing.
-    /// </summary>
-    private static Dictionary<string, string?> ExtractGovernanceFields(ManifestGovernance? g)
+    private static void AddListDiff(
+        List<GovernanceDiffItem> items, string key, IReadOnlyList<string>? current, IReadOnlyList<string>? preview)
     {
-        if (g is null)
-            return [];
-        return new Dictionary<string, string?>(StringComparer.Ordinal)
-        {
-            ["ComplianceTags"] = NormalizeList(g.ComplianceTags),
-            ["PolicyConstraints"] = NormalizeList(g.PolicyConstraints),
-            ["RequiredControls"] = NormalizeList(g.RequiredControls),
-            ["RiskClassification"] = NullIfWhiteSpace(g.RiskClassification),
-            ["CostClassification"] = NullIfWhiteSpace(g.CostClassification)
-        };
+        List<string> currentItems = NormalizeList(current);
+        List<string> previewItems = NormalizeList(preview);
+
+        if (currentItems.SequenceEqual(previewItems, StringComparer.Ordinal))
+            return;
+
+        // Keep the existing display when separators cannot be mistaken for entry content.
+        bool quoteEntries = currentItems.Any(static value => value.Contains(','))
+            || previewItems.Any(static value => value.Contains(','));
+
+        AddChange(items, key, FormatList(currentItems, quoteEntries), FormatList(previewItems, quoteEntries));
     }
 
-    private static string? NullIfWhiteSpace(string? s)
-    {
-        return string.IsNullOrWhiteSpace(s) ? null : s.Trim();
-    }
+    private static List<string> NormalizeList(IReadOnlyList<string>? values) =>
+        values is null
+            ? []
+            : values.Where(static value => !string.IsNullOrWhiteSpace(value))
+                .Select(static value => value.Trim())
+                .OrderBy(static value => value, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(static value => value, StringComparer.Ordinal)
+                .ToList();
 
-    private static string? NormalizeList(IReadOnlyList<string>? list)
+    private static string? FormatList(List<string> values, bool quoteEntries)
     {
-        if (list is null || list.Count == 0)
+        if (values.Count == 0)
             return null;
-        List<string> ordered = list.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()).OrderBy(s => s, StringComparer.OrdinalIgnoreCase).ToList();
-        return ordered.Count == 0 ? null : string.Join(", ", ordered);
+
+        return quoteEntries ? JsonSerializer.Serialize(values) : string.Join(", ", values);
     }
 
-    private static List<GovernanceDiffItem> CompareDictionaries(IReadOnlyDictionary<string, string?> current, IReadOnlyDictionary<string, string?> preview)
+    private static void AddTextDiff(List<GovernanceDiffItem> items, string key, string? current, string? preview)
     {
-        List<string> keys = current.Keys.Union(preview.Keys, StringComparer.Ordinal).ToList();
-        keys.Sort(StringComparer.Ordinal);
-        List<GovernanceDiffItem> items = [];
-        foreach (string key in keys)
-        {
-            current.TryGetValue(key, out string? cur);
-            preview.TryGetValue(key, out string? prev);
-            string curN = cur ?? string.Empty;
-            string prevN = prev ?? string.Empty;
-            if (curN == prevN)
-                continue;
-            string changeType;
-            if (string.IsNullOrEmpty(curN) && !string.IsNullOrEmpty(prevN))
-                changeType = GovernanceDiffChangeType.Added;
-            else if (!string.IsNullOrEmpty(curN) && string.IsNullOrEmpty(prevN))
-                changeType = GovernanceDiffChangeType.Removed;
-            else
-                changeType = GovernanceDiffChangeType.Changed;
-            items.Add(new GovernanceDiffItem
-            {
-                Key = key,
-                ChangeType = changeType,
-                CurrentValue = string.IsNullOrEmpty(curN) ? null : cur,
-                PreviewValue = string.IsNullOrEmpty(prevN) ? null : prev
-            });
-        }
+        current = string.IsNullOrWhiteSpace(current) ? null : current.Trim();
+        preview = string.IsNullOrWhiteSpace(preview) ? null : preview.Trim();
 
-        return items;
+        if (!string.Equals(current, preview, StringComparison.Ordinal))
+            AddChange(items, key, current, preview);
     }
+
+    private static void AddChange(List<GovernanceDiffItem> items, string key, string? current, string? preview) =>
+        items.Add(new GovernanceDiffItem
+        {
+            Key = key,
+            ChangeType = current is null ? GovernanceDiffChangeType.Added
+                : preview is null ? GovernanceDiffChangeType.Removed
+                : GovernanceDiffChangeType.Changed,
+            CurrentValue = current,
+            PreviewValue = preview,
+        });
 }

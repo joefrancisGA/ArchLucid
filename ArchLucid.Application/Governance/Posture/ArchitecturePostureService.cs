@@ -61,6 +61,10 @@ public sealed class ArchitecturePostureService(
         {
             readModel = await _reader.ReadAsync(tenantId, workspaceId, projectId, cancellationToken);
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception)
         {
             return BuildDegradedSummary();
