@@ -21,6 +21,7 @@
     "dbo.ArtifactBundles",
     "dbo.AuditAssessments",
     "dbo.AuditEvents",
+    "dbo.AuthorityFindingsReviewDrafts",
     "dbo.AuthorityPipelineWorkOutbox",
     "dbo.AzureInventoryBaselines",
     "dbo.AzureInventoryDiffs",

@@ -920,14 +920,14 @@ public sealed partial class SqlOperationalSecurityFindingRepository(ISqlConnecti
             finding.UpdatedUtc,
         };
 
-    private static OperationalSecurityFindingRecord MapFinding(FindingRow row) =>
+    internal static OperationalSecurityFindingRecord MapFinding(FindingRow row) =>
         new()
         {
             FindingId = row.FindingId,
             TenantId = row.TenantId,
             WorkspaceId = row.WorkspaceId,
             ProjectId = row.ProjectId,
-            Provider = (CloudProvider)row.Provider,
+            Provider = SecurityEvidenceSqlEnum.RequireOrdinal<CloudProvider>(row.Provider, nameof(row.Provider)),
             SourceSystem = row.SourceSystem,
             SourceFindingId = row.SourceFindingId,
             CloudResourceId = row.CloudResourceId,
@@ -946,7 +946,7 @@ public sealed partial class SqlOperationalSecurityFindingRepository(ISqlConnecti
             BlastRadius = row.BlastRadius,
             FirstObservedUtc = row.FirstObservedUtc,
             LastObservedUtc = row.LastObservedUtc,
-            Status = (OperationalSecurityFindingStatus)row.Status,
+            Status = SecurityEvidenceSqlEnum.RequireOrdinal<OperationalSecurityFindingStatus>(row.Status, nameof(row.Status)),
             RawEvidenceReference = row.RawEvidenceReference,
             AssessmentId = row.AssessmentId,
             InventoryDiffId = row.InventoryDiffId,
@@ -967,14 +967,14 @@ public sealed partial class SqlOperationalSecurityFindingRepository(ISqlConnecti
             MetadataValue = row.MetadataValue,
         };
 
-    private static OperationalSecurityFindingObservationRecord MapObservation(ObservationRow row) =>
+    internal static OperationalSecurityFindingObservationRecord MapObservation(ObservationRow row) =>
         new()
         {
             ObservationId = row.ObservationId,
             FindingId = row.FindingId,
             TenantId = row.TenantId,
             ObservedUtc = row.ObservedUtc,
-            Status = (OperationalSecurityFindingStatus)row.Status,
+            Status = SecurityEvidenceSqlEnum.RequireOrdinal<OperationalSecurityFindingStatus>(row.Status, nameof(row.Status)),
             Severity = row.Severity,
             RiskScore = row.RiskScore,
             Summary = row.Summary,
@@ -982,7 +982,7 @@ public sealed partial class SqlOperationalSecurityFindingRepository(ISqlConnecti
             SourceSystem = row.SourceSystem,
         };
 
-    private sealed class FindingRow
+    internal sealed class FindingRow
     {
         public Guid FindingId
         {
@@ -1008,7 +1008,7 @@ public sealed partial class SqlOperationalSecurityFindingRepository(ISqlConnecti
             init;
         }
 
-        public int Provider
+        public int? Provider
         {
             get;
             init;
@@ -1122,7 +1122,7 @@ public sealed partial class SqlOperationalSecurityFindingRepository(ISqlConnecti
             init;
         }
 
-        public int Status
+        public int? Status
         {
             get;
             init;
@@ -1210,7 +1210,7 @@ public sealed partial class SqlOperationalSecurityFindingRepository(ISqlConnecti
         }
     }
 
-    private sealed class ObservationRow
+    internal sealed class ObservationRow
     {
         public Guid ObservationId
         {
@@ -1236,7 +1236,7 @@ public sealed partial class SqlOperationalSecurityFindingRepository(ISqlConnecti
             init;
         }
 
-        public int Status
+        public int? Status
         {
             get;
             init;

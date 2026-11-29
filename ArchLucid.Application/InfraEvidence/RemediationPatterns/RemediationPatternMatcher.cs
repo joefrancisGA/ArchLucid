@@ -127,18 +127,35 @@ public static class RemediationPatternMatcher
                 return true;
             }
 
-            bool contradictory = exactMatches
-                .Select(candidate => candidate.ApprovedVersion.Version.AutomationLevel)
-                .Distinct()
-                .Count() > 1;
+            bool differentAutomation = exactMatches.Select(candidate => candidate.ApprovedVersion.Version.AutomationLevel)
+                .Distinct().Count() > 1;
+            var first = exactMatches[0].ApprovedVersion.Version;
+            JsonElement? baseline = null;
+            bool differentStrategy = false;
+            bool unverified = false;
+            foreach (var match in exactMatches)
+            {
+                var version = match.ApprovedVersion.Version;
+                differentStrategy |= !string.Equals(first.ControlObjective, version.ControlObjective, StringComparison.Ordinal);
+                JsonElement? content = TryReadStrategy(version.ContentJson);
+                if (content is null)
+                    unverified = true;
+                else if (baseline is { } canonical)
+                    differentStrategy |= !JsonElement.DeepEquals(canonical, content.Value);
+                else
+                    baseline = content;
+            }
 
-            conflictType = contradictory
+            conflictType = differentAutomation || differentStrategy
                 ? RemediationPatternMatchConflictType.ContradictoryStrategy
                 : RemediationPatternMatchConflictType.DuplicateExactMatch;
-
-            description = contradictory
-                ? "Multiple exact matches propose contradictory automation strategies."
-                : "Multiple distinct patterns exact-matched the same finding.";
+            description = (differentAutomation, differentStrategy, unverified) switch
+            {
+                (true, _, _) => "Multiple exact matches propose different automation strategies. Review is required.",
+                (_, true, _) => "Multiple exact matches propose different approved remediation content. Review is required.",
+                (_, _, true) => "Multiple exact matches have remediation content that could not be compared reliably. Review is required.",
+                _ => "Multiple distinct patterns exact-matched the same finding.",
+            };
 
             return true;
         }
@@ -146,6 +163,22 @@ public static class RemediationPatternMatcher
         conflictType = null;
         description = null;
         return false;
+    }
+
+    private static JsonElement? TryReadStrategy(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+            return null;
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(json, new JsonDocumentOptions { AllowDuplicateProperties = false });
+            return document.RootElement.ValueKind == JsonValueKind.Object ? document.RootElement.Clone() : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     private static bool TryClassify(
@@ -270,7 +303,8 @@ public static class RemediationPatternMatcher
         if (string.IsNullOrWhiteSpace(findingSeverity))
             return false;
 
-        return SeverityRank(findingSeverity) >= SeverityRank(severityMin);
+        int minimumRank = SeverityRank(severityMin);
+        return minimumRank > 0 && SeverityRank(findingSeverity) >= minimumRank;
     }
 
     private static int SeverityRank(string severity) =>

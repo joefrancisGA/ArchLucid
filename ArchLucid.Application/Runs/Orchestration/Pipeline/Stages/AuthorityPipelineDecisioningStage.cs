@@ -1,8 +1,8 @@
-using ArchLucid.Decisioning.Feasibility;
 
-using ArchLucid.Contracts.Architecture;
 
 using ArchLucid.Application.ArchitectureIntelligence;
+using ArchLucid.Contracts.Architecture;
+using ArchLucid.Decisioning.Feasibility;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Core.Analysis;
 using ArchLucid.Contracts.Persistence.DecisionTraces;

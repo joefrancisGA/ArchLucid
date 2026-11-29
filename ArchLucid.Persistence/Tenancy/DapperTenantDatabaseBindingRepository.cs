@@ -1,5 +1,6 @@
 using ArchLucid.Core.Tenancy;
 using ArchLucid.Persistence.Connections;
+using ArchLucid.Persistence.InfraEvidence;
 
 using Dapper;
 
@@ -142,6 +143,7 @@ public sealed class DapperTenantDatabaseBindingRepository(ISystemSqlConnectionFa
         CancellationToken cancellationToken)
     {
         string trimmed = errorMessage.Trim();
+
         if (trimmed.Length > 4000)
             trimmed = trimmed[..4000];
 
@@ -181,7 +183,7 @@ public sealed class DapperTenantDatabaseBindingRepository(ISystemSqlConnectionFa
         return flag != 0;
     }
 
-    private sealed class BindingRow
+    internal sealed class BindingRow
     {
         public Guid TenantId
         {
@@ -195,7 +197,7 @@ public sealed class DapperTenantDatabaseBindingRepository(ISystemSqlConnectionFa
             init;
         } = string.Empty;
 
-        public byte ProvisioningState
+        public byte? ProvisioningState
         {
             get;
             init;
@@ -213,7 +215,7 @@ public sealed class DapperTenantDatabaseBindingRepository(ISystemSqlConnectionFa
             {
                 TenantId = TenantId,
                 SqlLogicalDatabaseName = SqlLogicalDatabaseName,
-                ProvisioningState = (TenantDatabaseProvisioningState)ProvisioningState,
+                ProvisioningState = SecurityEvidenceSqlEnum.RequireOrdinal<TenantDatabaseProvisioningState>(ProvisioningState, nameof(ProvisioningState)),
                 LastError = LastError,
             };
         }

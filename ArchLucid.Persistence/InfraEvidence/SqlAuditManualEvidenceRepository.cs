@@ -71,6 +71,7 @@ public sealed class SqlAuditManualEvidenceRepository(ISqlConnectionFactory conne
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(mutation);
+
         if (mutation.EvidenceHashSha256 is null || mutation.EvidenceHashSha256.Length != 32)
             throw new ArgumentException("Audit evidence SHA-256 must contain exactly 32 bytes.", nameof(mutation));
 
@@ -308,6 +309,7 @@ public sealed class SqlAuditManualEvidenceRepository(ISqlConnectionFactory conne
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(link);
+
         if (link.TenantId != scope.TenantId)
             throw new ArgumentException(
                 "Scoped audit architecture link contains foreign tenant authority.",
@@ -439,6 +441,7 @@ public sealed class SqlAuditManualEvidenceRepository(ISqlConnectionFactory conne
         cancellationToken.ThrowIfCancellationRequested();
 
         List<Guid> distinctAssessmentIds = assessmentIds.Where(id => id != Guid.Empty).Distinct().ToList();
+
         if (distinctAssessmentIds.Count == 0)
             return [];
 

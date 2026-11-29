@@ -3,6 +3,7 @@ using System.Text.Json;
 
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.Common.Analysis;
+using ArchLucid.Application.Findings;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Integration;
@@ -28,7 +29,9 @@ public sealed class AuthorityRecoveryPipeline(
     ILogger<AuthorityRecoveryPipeline> logger,
     IOptionsMonitor<IntegrationEventsOptions> integrationOptions,
     AnalysisDependencyConfiguration? dependencies = null,
-    IAuditRepository? dependencyAudit = null)
+    IAuditRepository? dependencyAudit = null,
+    PreSealFindingConflictReviewService? conflictReview = null,
+    IAuthorityFindingsReviewDraftRepository? reviewDrafts = null)
 {
     private const string Pipeline = "authority";
     private const string Publish = AuthorityDependencyGraph.Publish;
@@ -97,12 +100,20 @@ public sealed class AuthorityRecoveryPipeline(
                     await executor.ExecuteRecoveryStageAsync(context, stage, token);
                 }
 
-                string output = RequireOutput(context.Run, stage);
+                string output = RequireOutput(context, stage);
 
                 if (output.Length == 0)
                     throw new ConflictException($"Authority stage '{stage}' returned without a durable output.");
 
                 EnsureCoverage(stage);
+                if (stage == AuthorityPipelineStageNames.Findings && context.PreSealFindingsDraftId is not null)
+                {
+                    if (reviewDrafts is null || conflictReview is null)
+                        throw new ConflictException("Authority pre-seal draft storage is not configured.");
+
+                    await reviewDrafts.InsertAsync(scope, context.FindingsSnapshot!, uow, token);
+                }
+
                 await VerifyPublicationInputsAsync(stage, uow, token);
                 await AppendLineageAsync(stage, binding, decision, output, lease, uow, token);
                 await lease.CompleteAsync(output, uow, token);
@@ -111,12 +122,39 @@ public sealed class AuthorityRecoveryPipeline(
             });
         }
 
+        // Wait for human review before acquiring the publication lease or spending its attempt.
+        FindingsSnapshot? reviewed = null;
+        if (context.PreSealFindingsDraftId is not null)
+        {
+            if (conflictReview is null || !policy.EnablePreSealFindingConflictReview || context.FindingsSnapshot is not { } draft)
+                throw new ConflictException("Authority pre-seal review is not configured.");
+
+            var approved = await conflictReview.RequireApprovalsAsync(scope, draft, context.ExecutionBudget!.Token);
+            reviewed = PreSealFindingConflictReviewService.ForPublication(draft, approved);
+            if (versioned && reviewed.GenerationStatus != FindingsSnapshotGenerationStatus.Complete)
+                throw new AnalysisDependencyRejectionException(AuthorityPipelineStageNames.Findings, "incomplete_findings");
+        }
+
         await ExecuteBoundaryAsync(Publish, async (lease, uow, binding, decision, token) =>
         {
             using IDisposable pins = executor.BeginRecoveryGovernanceScope(context);
+            if (reviewed is not null)
+            {
+                context.FindingsSnapshot = reviewed;
+                await executor.PersistReviewedFindingsAsync(context, token);
+            }
+
             await executor.ExecuteRecoveryStageAsync(context, AuthorityPipelineStageNames.Decisioning, token);
             await executor.ExecuteRecoveryStageAsync(context, AuthorityPipelineStageNames.Artifacts, token);
             context.ExecutionBudget!.EnsureCanContinue("authority.finalize");
+            if (reviewed is not null && !versioned)
+            {
+                var saved = inputs[AuthorityPipelineStageNames.Findings];
+                if (!await checkpoints.IsCurrentAsync(Key(context.Scope, context.Run.RunId, AuthorityPipelineStageNames.Findings),
+                    saved.Version, saved.Result, uow, token))
+                    throw new AnalysisDependencyRejectionException(Publish, "upstream_changed_during_execution");
+            }
+
             await VerifyPublicationInputsAsync(Publish, uow, token);
             string manifestId = context.Run.GoldenManifestId!.Value.ToString("D");
             await AppendLineageAsync(Publish, binding, decision, manifestId, lease, uow, token);
@@ -153,11 +191,27 @@ public sealed class AuthorityRecoveryPipeline(
                 if (stage == Publish)
                     throw new AnalysisRecoveryLeaseLostException(stage); // Reload the committed header on redelivery.
 
-                if (!string.Equals(lease.Claim.ResultReference, RequireOutput(context.Run, stage), StringComparison.Ordinal))
-                    throw new AnalysisRecoveryLeaseLostException(stage); // Another worker committed after our header read.
+                bool hydrated;
+                if (stage == AuthorityPipelineStageNames.Findings &&
+                    PreSealFindingConflictReviewService.TryParseDraftReference(lease.Claim.ResultReference, out Guid draftId))
+                {
+                    if (!policy.EnablePreSealFindingConflictReview || reviewDrafts is null)
+                        throw new ConflictException("Authority pre-seal draft storage is not configured.");
 
-                bool hydrated = await budget.ExecuteAsync($"authority.{stage}",
-                    token => executor.HydrateRecoveryStageAsync(context, stage, token), budget.Token);
+                    context.FindingsSnapshot = await budget.ExecuteAsync($"authority.{stage}",
+                        token => PreSealFindingConflictReviewService.ReadDraftAsync(reviewDrafts, scope, context.Run, draftId, token),
+                        budget.Token);
+                    hydrated = context.FindingsSnapshot is not null;
+                    context.PreSealFindingsDraftId = hydrated ? draftId : null;
+                }
+                else
+                {
+                    if (!string.Equals(lease.Claim.ResultReference, RequireOutput(context, stage), StringComparison.Ordinal))
+                        throw new AnalysisRecoveryLeaseLostException(stage); // Another worker committed after our header read.
+
+                    hydrated = await budget.ExecuteAsync($"authority.{stage}",
+                        token => executor.HydrateRecoveryStageAsync(context, stage, token), budget.Token);
+                }
 
                 if (versioned && AnalysisDependencyFingerprint.Rejection(lease.Claim, stageVersion, hydrated, true) is { } reason)
                     throw new AnalysisDependencyRejectionException(stage, reason);
@@ -190,7 +244,7 @@ public sealed class AuthorityRecoveryPipeline(
 
                 if (stage != Publish)
                 {
-                    string output = RequireOutput(context.Run, stage);
+                    string output = RequireOutput(context, stage);
                     inputs[stage] = (stageVersion, output);
                     planner?.Record(stage, stageVersion, output, lease.Claim.Fence);
                 }
@@ -281,7 +335,8 @@ public sealed class AuthorityRecoveryPipeline(
         void EnsureCoverage(string stage)
         {
             if (versioned && stage == AuthorityPipelineStageNames.Findings &&
-                context.FindingsSnapshot?.GenerationStatus != FindingsSnapshotGenerationStatus.Complete)
+                context.FindingsSnapshot?.GenerationStatus != FindingsSnapshotGenerationStatus.Complete &&
+                context.PreSealFindingsDraftId is null)
                 throw new AnalysisDependencyRejectionException(stage, "incomplete_findings");
         }
 
@@ -351,8 +406,12 @@ public sealed class AuthorityRecoveryPipeline(
     internal static AnalysisRecoveryStageKey Key(ScopeContext scope, Guid runId, string stage) =>
         new(ProjectScopeKey.From(scope), Pipeline, runId, stage);
 
-    private static string RequireOutput(RunRecord run, string stage)
+    private static string RequireOutput(AuthorityPipelineContext context, string stage)
     {
+        if (stage == AuthorityPipelineStageNames.Findings && context.PreSealFindingsDraftId is Guid draftId)
+            return PreSealFindingConflictReviewService.DraftReference(draftId);
+
+        RunRecord run = context.Run;
         Guid? id = stage switch
         {
             AuthorityPipelineStageNames.ContextIngestion => run.ContextSnapshotId,

@@ -45,9 +45,7 @@ public sealed class AuthorityPipelineExecuteWorkHandler(
             .ConfigureAwait(false);
 
         IAuthorityRunOrchestrator orchestrator = scope.ServiceProvider.GetRequiredService<IAuthorityRunOrchestrator>();
-        ContextIngestionRequest request = payload.ContextIngestionRequest;
-        request.RunId = entry.RunId;
-        request.ProjectId = persistedRun.ProjectId;
+        var request = AuthorityPipelineWorkHandlerCore.BindIngestionRequest(payload, persistedRun);
 
         _logger.LogInformationAgentExecutionStateTransitionDeferredOutbox(
             entry.RunId,

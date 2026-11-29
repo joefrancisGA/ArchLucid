@@ -66,6 +66,28 @@ public sealed class RemediationPatternMatcherServiceTests
         matchRepository.Conflicts.Should().ContainSingle();
     }
 
+    [Theory]
+    [InlineData("{\"SafeRolloutSteps\":[\"retain\"]}", RemediationPatternMatchConflictType.ContradictoryStrategy)]
+    [InlineData("{ \"SafeRolloutSteps\":[\"change\"] }", RemediationPatternMatchConflictType.DuplicateExactMatch)]
+    [InlineData("{", RemediationPatternMatchConflictType.DuplicateExactMatch)]
+    public async Task Same_automation_level_does_not_hide_different_approved_strategies(string alternate,
+        RemediationPatternMatchConflictType expected)
+    {
+        Guid findingId = Guid.NewGuid();
+        InMemoryOperationalSecurityFindingRepository findings = new();
+        findings.Findings.Add(CreateFinding(findingId));
+        InMemoryRemediationPatternRepository patterns = new();
+        patterns.ApprovedVersions.Add(CreateApprovedVersion(Guid.NewGuid(), "pattern.a", content: """{"SafeRolloutSteps":["change"]}"""));
+        patterns.ApprovedVersions.Add(CreateApprovedVersion(Guid.NewGuid(), "pattern.b", content: alternate));
+        RemediationPatternMatcherService service = CreateSut(findings, patterns, new InMemoryRemediationPatternMatchRepository());
+
+        var result = await service.MatchFindingAsync(CreateScope(), findingId);
+        result.Succeeded.Should().BeTrue();
+        result.MatchKind.Should().Be(RemediationPatternMatchKind.Conflict);
+        result.Conflict!.ConflictType.Should().Be(expected);
+        RemediationPatternMatchGuard.IsEligibleForExecution(result.PrimaryMatch).Should().BeFalse();
+    }
+
     [Fact]
     public void MatchGuard_rejects_ai_exact_match()
     {
@@ -163,7 +185,7 @@ public sealed class RemediationPatternMatcherServiceTests
     private static RemediationPatternApprovedVersionRecord CreateApprovedVersion(
         Guid patternId,
         string patternKey,
-        RemediationAutomationLevel automation = RemediationAutomationLevel.Guided) =>
+        RemediationAutomationLevel automation = RemediationAutomationLevel.Guided, string content = "{}") =>
         new()
         {
             Pattern = new RemediationPatternRecord
@@ -176,13 +198,13 @@ public sealed class RemediationPatternMatcherServiceTests
                 CreatedUtc = DateTime.UtcNow,
                 UpdatedUtc = DateTime.UtcNow,
             },
-            Version = CreateApprovedVersionRecord(patternId, "1.0.0", automation),
+            Version = CreateApprovedVersionRecord(patternId, "1.0.0", automation, content),
         };
 
     private static RemediationPatternVersionRecord CreateApprovedVersionRecord(
         Guid patternId,
         string version,
-        RemediationAutomationLevel automation = RemediationAutomationLevel.Guided) =>
+        RemediationAutomationLevel automation = RemediationAutomationLevel.Guided, string content = "{}") =>
         new()
         {
             VersionId = Guid.NewGuid(),
@@ -191,7 +213,7 @@ public sealed class RemediationPatternMatcherServiceTests
             Version = version,
             Status = RemediationPatternStatus.Approved,
             ControlObjective = "Restrict inbound access",
-            ContentJson = "{}",
+            ContentJson = content,
             MatchProvider = CloudProvider.Azure,
             MatchResourceType = "Microsoft.Network/networkSecurityGroups",
             MatchControlId = "SC-7",

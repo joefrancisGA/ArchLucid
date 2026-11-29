@@ -105,7 +105,7 @@ public static partial class AuthConfigurationDiagnosticsComposer
                 return (false, protocol);
 
             bool roleClaimPresent = !string.IsNullOrWhiteSpace(mapping.RoleClaimName);
-            bool hasEntries = mapping.Mappings.Count > 0;
+            bool hasEntries = mapping.Mappings is { Count: > 0 };
 
             return (roleClaimPresent && hasEntries, protocol);
         }

@@ -1,0 +1,74 @@
+name: RC50 pre-seal SQL proof
+on:
+  push:
+    branches: [integration/rc50-ci21001-preseal-proof]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rc50-ci21001-preseal-proof
+  cancel-in-progress: true
+
+jobs:
+  numbering:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify tracked tenant and capability inventories
+        run: |
+          python3 scripts/ci/generate_tenant_scoped_tables_json.py
+          python3 scripts/ci/build_product_capability_map.py
+          git diff --exit-code -- scripts/ci/data/tenant_scoped_tables.v1.json docs/architecture/data/product-capability-map.json
+      - name: Run the unmodified migration numbering guard
+        run: python3 scripts/ci/check_migration_numbering.py
+
+  disposable-sql:
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [Api, Persistence]
+    runs-on: ubuntu-latest
+    timeout-minutes: 23
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: Y
+          MSSQL_SA_PASSWORD: "LocalTesting123!"
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'LocalTesting123!' -C -b -Q \"SELECT 1\" || exit 1"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 30
+          --health-start-period 60s
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: ./.github/actions/wait-for-sqlserver
+      - name: Verify the actual SQL path and controls
+        env:
+          ARCHLUCID_API_TEST_SQL: "Server=127.0.0.1,1433;User Id=sa;Password=LocalTesting123!;TrustServerCertificate=True;Initial Catalog=master"
+          ARCHLUCID_SQL_TEST: "Server=127.0.0.1,1433;User Id=sa;Password=LocalTesting123!;TrustServerCertificate=True;Initial Catalog=master"
+          TEST_PROJECT: ${{ matrix.project }}
+          API_FILTER: FullyQualifiedName~PreSealFindingConflictSqlIntegrationTests|FullyQualifiedName~ArchitectureCommitConflictTests|FullyQualifiedName~AuthorityPipelineCommittedInventorySqlIntegrationTests
+          PERSISTENCE_FILTER: FullyQualifiedName~DatabaseMigratorUpgradePathSqlIntegrationTests
+        run: |
+          filter="$PERSISTENCE_FILTER"
+          if [[ "$TEST_PROJECT" == Api ]]; then
+            filter="$API_FILTER"
+          fi
+          dotnet test "ArchLucid.$TEST_PROJECT.Tests/ArchLucid.$TEST_PROJECT.Tests.csproj" -c Release \
+            --filter "$filter" --results-directory "$RUNNER_TEMP/rc50-preseal" \
+            --logger "trx;LogFileName=proof.trx" --logger 'console;verbosity=normal'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: rc50-preseal-${{ matrix.project }}-trx
+          path: ${{ runner.temp }}/rc50-preseal/proof.trx
+          retention-days: 7
+          if-no-files-found: warn

@@ -136,6 +136,9 @@ public sealed class EvolutionSimulationService(
         if (snapshot is null)
             throw new InvalidOperationException("Stored plan snapshot is invalid JSON.");
 
+        if (!EvolutionPlanSnapshotDocument.HasWellFormedLinkedRunIds(snapshot.LinkedArchitectureRunIds))
+            throw new InvalidOperationException("Stored plan snapshot has invalid linked architecture run IDs.");
+
         if (deleteExistingRunsForCandidate)
             await simulationRunRepository.DeleteByCandidateAsync(candidateChangeSetId, cancellationToken);
 

@@ -56,4 +56,7 @@ public sealed class EvolutionPlanSnapshotDocument
         get;
         init;
     } = [];
+
+    internal static bool HasWellFormedLinkedRunIds(IReadOnlyList<string>? runIds) =>
+        runIds is not null && !runIds.Any(string.IsNullOrWhiteSpace);
 }

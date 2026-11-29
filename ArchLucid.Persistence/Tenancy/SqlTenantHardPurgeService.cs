@@ -114,6 +114,15 @@ public sealed partial class SqlTenantHardPurgeService(ISqlConnectionFactory conn
 
         totalDeleted += await DeleteLoopAsync(
             connection,
+            "DELETE TOP (@Cap) FROM dbo.AuthorityFindingsReviewDrafts WHERE TenantId = @TenantId",
+            tenantId,
+            options.MaxRowsPerStatement,
+            counts,
+            "AuthorityFindingsReviewDrafts",
+            cancellationToken);
+
+        totalDeleted += await DeleteLoopAsync(
+            connection,
             "DELETE TOP (@Cap) FROM dbo.FindingsSnapshots WHERE RunId IN (SELECT RunId FROM dbo.Runs WHERE TenantId = @TenantId)",
             tenantId,
             options.MaxRowsPerStatement,

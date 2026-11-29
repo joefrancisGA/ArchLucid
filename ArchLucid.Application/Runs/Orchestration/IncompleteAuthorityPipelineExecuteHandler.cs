@@ -1,5 +1,7 @@
+using ArchLucid.Application.Findings;
 using ArchLucid.Application.Runs;
 using ArchLucid.Application.Runs.Async;
+using ArchLucid.Application.Runs.Orchestration.Pipeline;
 using ArchLucid.ContextIngestion.Mapping;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Metadata;
@@ -10,6 +12,7 @@ using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
+using ArchLucid.Persistence.Orchestration;
 
 using Microsoft.Extensions.Logging;
 
@@ -24,7 +27,9 @@ public sealed class IncompleteAuthorityPipelineExecuteHandler(
     IRunGovernanceScopePinService runGovernanceScopePinService,
     IRunStateTransitionService runStateTransitionService,
     IFailedRunRetryAdmission failedRunRetryAdmission,
-    ILogger<IncompleteAuthorityPipelineExecuteHandler> logger) : IIncompleteAuthorityPipelineExecuteHandler
+    ILogger<IncompleteAuthorityPipelineExecuteHandler> logger,
+    PreSealFindingConflictReviewService? preSealReview = null,
+    IAuthorityPipelineWorkRepository? workRepository = null) : IIncompleteAuthorityPipelineExecuteHandler
 {
     private readonly IAuthorityRunOrchestrator _authorityRunOrchestrator =
         authorityRunOrchestrator ?? throw new ArgumentNullException(nameof(authorityRunOrchestrator));
@@ -61,38 +66,57 @@ public sealed class IncompleteAuthorityPipelineExecuteHandler(
 
         int scheduledTaskCount = run.TaskIds?.Count ?? 0;
 
-        if (!_runStateTransitionService.ShouldResumeDeferredAuthorityPipelineOnExecute(
-                run.Status,
-                run.ContextSnapshotId,
-                scheduledTaskCount))
-        {
-            return null;
-        }
-
         if (!TryParseRunGuid(runId, out Guid runGuid))
             return null;
 
-        if (string.IsNullOrWhiteSpace(run.RequestId))
+        bool deferred = _runStateTransitionService.ShouldResumeDeferredAuthorityPipelineOnExecute(
+            run.Status, run.ContextSnapshotId, scheduledTaskCount);
+        ScopeContext scope = _scopeContextProvider.GetCurrentScope();
+
+        if (!deferred && (scheduledTaskCount > 0 || preSealReview is null ||
+            !await preSealReview.CanResumeAsync(scope, runGuid, cancellationToken)))
+            return null;
+
+        ContextIngestionRequest ingestionRequest;
+        RunRecord? runHeader;
+        if (deferred)
         {
-            throw new InvalidOperationException(
-                $"Run '{runId}' has no architecture request id; cannot resume the deferred authority pipeline.");
+            if (string.IsNullOrWhiteSpace(run.RequestId))
+            {
+                throw new InvalidOperationException(
+                    $"Run '{runId}' has no architecture request id; cannot resume the deferred authority pipeline.");
+            }
+
+            ArchitectureRequest request =
+                await _requestRepository.GetByIdAsync(run.RequestId, cancellationToken)
+                ?? throw new InvalidOperationException(
+                    $"Request '{run.RequestId}' not found; cannot resume the deferred authority pipeline.");
+
+            ingestionRequest = ContextIngestionRequestMapper.FromArchitectureRequest(request);
+            ingestionRequest.RunId = runGuid;
+        }
+        else
+        {
+            runHeader = await AuthorityPipelineWorkHandlerCore.FindBoundActiveRunAsync(
+                _runRepository, scope, runGuid, cancellationToken);
+            if (runHeader is null || workRepository is null)
+                throw new ConflictException("The original queued input is unavailable for this pre-seal review.");
+
+            string? original = await workRepository.ReadUniqueRetainedPayloadAsync(
+                ProjectScopeKey.From(scope), runGuid, cancellationToken);
+            if (original is null ||
+                AuthorityPipelineWorkPayloadJson.Deserialize(original) is not { WorkKind: AuthorityPipelineWorkKind.Execute } payload ||
+                !payload.IsValidForProcessing() || payload.ContextIngestionRequest.RunId != runGuid)
+            {
+                throw new ConflictException("The original queued input is unavailable, ambiguous, or invalid for this pre-seal review.");
+            }
+
+            ingestionRequest = AuthorityPipelineWorkHandlerCore.BindIngestionRequest(payload, runHeader);
         }
 
-        ArchitectureRequest request =
-            await _requestRepository.GetByIdAsync(run.RequestId, cancellationToken)
-            ?? throw new InvalidOperationException(
-                $"Request '{run.RequestId}' not found; cannot resume the deferred authority pipeline.");
-
-        ContextIngestionRequest ingestionRequest = ContextIngestionRequestMapper.FromArchitectureRequest(request);
-        ingestionRequest.RunId = runGuid;
-
-        ScopeContext scope = _scopeContextProvider.GetCurrentScope();
         await _failedRunRetryAdmission.TryMarkRetryingAsync(scope, runGuid, cancellationToken);
 
-        RunRecord? runHeader = await _runRepository
-            .GetByIdAsync(scope, runGuid, cancellationToken)
-            .ConfigureAwait(false);
-
+        runHeader = await _runRepository.GetByIdAsync(scope, runGuid, cancellationToken);
         if (runHeader is null)
         {
             throw new InvalidOperationException(
@@ -113,7 +137,7 @@ public sealed class IncompleteAuthorityPipelineExecuteHandler(
 
         await _authorityRunOrchestrator.CompleteQueuedAuthorityPipelineAsync(ingestionRequest, cancellationToken);
 
-        return new ExecuteRunResult { RunId = runId, Results = [] };
+        return new ExecuteRunResult { RunId = runId, Results = [], PreSealAuthorityResumed = !deferred };
     }
 
     private static bool TryParseRunGuid(string runId, out Guid runGuid)

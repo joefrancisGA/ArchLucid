@@ -15,6 +15,69 @@ namespace ArchLucid.Persistence.Tests;
 [Trait("Category", "SqlServerContainer")]
 public sealed class DatabaseMigratorUpgradePathSqlIntegrationTests(SqlServerPersistenceFixture fixture)
 {
+    [SkippableTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Duplicate_443_deployed_identities_are_distinct_on_fresh_and_upgrade_catalogs(bool upgrade)
+    {
+        Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
+
+        const string authority = ".443_AuthorityFindingsReviewDrafts.sql";
+        const string historical = ".443_HistoricalImpactIndex.sql";
+        string connectionString = new SqlConnectionStringBuilder(fixture.ConnectionString)
+        {
+            InitialCatalog = $"ArchLucidMigr443_{Guid.NewGuid():N}",
+        }.ConnectionString;
+        CancellationToken ct = CancellationToken.None;
+        await SqlServerTestCatalogCommands.EnsureCatalogExistsAsync(connectionString, ct);
+
+        try
+        {
+            if (upgrade)
+            {
+                IReadOnlyList<string> ordered = DatabaseMigrator.GetOrderedTenantMigrationResourceNames();
+                int throughAuthority = ordered
+                    .TakeWhile(name => !name.EndsWith(authority, StringComparison.Ordinal))
+                    .Count() + 1;
+                Assert.InRange(throughAuthority, 1, ordered.Count - 1);
+                DatabaseMigrator.RunExcludingTrailingScripts(connectionString, ordered.Count - throughAuthority);
+                Assert.Equal(1, await CountJournalRowsAsync(authority));
+                Assert.Equal(0, await CountJournalRowsAsync(historical));
+            }
+
+            DatabaseMigrator.Run(connectionString);
+            Assert.False(DatabaseMigrator.IsTenantUpgradeRequired(connectionString));
+            DatabaseMigrator.Run(connectionString);
+            Assert.Equal(1, await CountJournalRowsAsync(authority));
+            Assert.Equal(1, await CountJournalRowsAsync(historical));
+
+            await using SqlConnection connection = new(connectionString);
+            await connection.OpenAsync(ct);
+            await using SqlCommand tables = new("""
+                SELECT COUNT(*) FROM sys.tables
+                WHERE object_id IN (OBJECT_ID(N'dbo.AuthorityFindingsReviewDrafts'),
+                    OBJECT_ID(N'dbo.HistoricalImpactSources'), OBJECT_ID(N'dbo.HistoricalImpactComponents'))
+                """, connection);
+            Assert.Equal(3, Convert.ToInt32(await tables.ExecuteScalarAsync(ct), CultureInfo.InvariantCulture));
+        }
+        finally
+        {
+            SqlServerTestCatalogCommands.DropCatalogIfExists(connectionString);
+        }
+
+        async Task<int> CountJournalRowsAsync(string suffix)
+        {
+            await using SqlConnection connection = new(connectionString);
+            await connection.OpenAsync(ct);
+            await using SqlCommand command = new("""
+                SELECT COUNT(*) FROM dbo.SchemaVersions
+                WHERE RIGHT(ScriptName, LEN(@suffix)) = @suffix
+                """, connection);
+            command.Parameters.AddWithValue("@suffix", suffix);
+            return Convert.ToInt32(await command.ExecuteScalarAsync(ct), CultureInfo.InvariantCulture);
+        }
+    }
+
     [SkippableFact]
     public async Task RunExcludingLatest_then_full_run_succeeds()
     {

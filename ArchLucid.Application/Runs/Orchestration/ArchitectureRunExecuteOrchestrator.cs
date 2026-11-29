@@ -422,6 +422,10 @@ public sealed class ArchitectureRunExecuteOrchestrator(
         ExecuteRunResult? resumed =
             await _incompleteAuthorityPipelineExecuteHandler.TryResumeAsync(run, runId, cancellationToken);
 
+        // A reviewed durable draft completed the Authority pipeline, not an agent-loop execution.
+        if (resumed?.PreSealAuthorityResumed == true)
+            return resumed;
+
         if (resumed is not null)
         {
             ArchitectureRun? reloadedRun =

@@ -17,6 +17,8 @@ public sealed class AnalysisStageExecutionOptions
 
     public bool EnableDurableAuthorityRecovery { get; set; }
 
+    public bool EnablePreSealFindingConflictReview { get; set; }
+
     public bool EnableDurableSecureNowRecovery { get; set; }
 
     public int RecoveryMaxAttempts { get; set; } = 3;
