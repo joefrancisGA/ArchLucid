@@ -59,7 +59,6 @@ import { DECLARED_CONNECTIONS_EXPIRY_HONESTY_LINE } from "@/lib/governance/decla
 import { DECLARED_CONNECTIONS_EMPTY_PARTIAL_CAPTURE_LINE } from "@/lib/governance/declared-connections-empty-partial-capture-copy";
 import { useLatestSnapshotCaptureIsPartial } from "@/hooks/use-latest-snapshot-capture-partial";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
-import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { isSecureNowProductLine } from "@/lib/product-line/securenow-cloud-platform-policy";
 import {
   DECLARED_CONNECTION_ROW_EXPIRY_HONESTY_LINE,
