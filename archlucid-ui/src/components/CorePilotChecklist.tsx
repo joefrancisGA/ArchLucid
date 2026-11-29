@@ -148,7 +148,7 @@ export function CorePilotChecklist(props: CorePilotChecklistProps = {}) {
 
         onExpandedChange={setChecklistExpanded}
 
-        collapsedSummary={`${CORE_PILOT_STEPS.length} steps to your first architecture review.`}
+        collapsedSummary={`${CORE_PILOT_STEPS.length} checklist tasks for your workspace.`}
 
       >
 
@@ -192,7 +192,7 @@ export function CorePilotChecklist(props: CorePilotChecklistProps = {}) {
 
       onExpandedChange={setChecklistExpanded}
 
-      collapsedSummary={`${CORE_PILOT_STEPS.length} steps from empty tenant to first architecture review.`}
+      collapsedSummary={`${CORE_PILOT_STEPS.length} checklist tasks for your workspace.`}
     >
 
       <OperatorHomeGuidanceLink

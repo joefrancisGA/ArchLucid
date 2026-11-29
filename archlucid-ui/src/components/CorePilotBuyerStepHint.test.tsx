@@ -52,6 +52,10 @@ describe("CorePilotBuyerStepHint", () => {
       hasCommittedManifest: false,
       latestRunId: null,
       firstCommittedRunId: null,
+      latestRunReadyToFinalize: false,
+      committedReviewCount: 0,
+      secondCommittedRunId: null,
+      sealedReviewRecord: null,
     });
   });
 
@@ -66,28 +70,32 @@ describe("CorePilotBuyerStepHint", () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it("shows Step 1 of 4 and Start review when no runs", async () => {
+  it("shows Step 1 of 5 · Intake and Start review when no runs", async () => {
     renderWithOperatorQuery(<CorePilotBuyerStepHint />);
 
     await waitFor(() => {
       expect(screen.getByTestId("core-pilot-buyer-step-hint")).toBeInTheDocument();
     });
 
-    expect(screen.getByTestId("core-pilot-buyer-step-badge")).toHaveTextContent("Step 1 of 4");
+    expect(screen.getByTestId("core-pilot-buyer-step-badge")).toHaveTextContent("Step 1 of 5 · Intake");
     expect(screen.getByRole("link", { name: START_REVIEW_LABEL })).toHaveAttribute("href", "/architecture/reviews/new");
   });
 
-  it("shows Step 2–3 of 4 when a run exists without commit", async () => {
+  it("shows Step 2 of 5 · Execute when a run exists without commit", async () => {
     mockedFetch.mockResolvedValue({
       hasCommittedManifest: false,
       latestRunId: "run-abc",
       firstCommittedRunId: null,
+      latestRunReadyToFinalize: false,
+      committedReviewCount: 0,
+      secondCommittedRunId: null,
+      sealedReviewRecord: null,
     });
 
     renderWithOperatorQuery(<CorePilotBuyerStepHint />);
 
     await waitFor(() => {
-      expect(screen.getByTestId("core-pilot-buyer-step-badge")).toHaveTextContent("Step 2–3 of 4");
+      expect(screen.getByTestId("core-pilot-buyer-step-badge")).toHaveTextContent("Step 2 of 5 · Execute");
     });
 
     expect(screen.getByRole("link", { name: "Open your in-progress review" })).toHaveAttribute(
@@ -96,17 +104,37 @@ describe("CorePilotBuyerStepHint", () => {
     );
   });
 
-  it("shows Step 4 of 4 when committed", async () => {
+  it("shows the same Finalize checkpoint when the review is ready", async () => {
+    mockedFetch.mockResolvedValue({
+      hasCommittedManifest: false,
+      latestRunId: "run-abc",
+      firstCommittedRunId: null,
+      latestRunReadyToFinalize: true,
+      committedReviewCount: 0,
+      secondCommittedRunId: null,
+      sealedReviewRecord: null,
+    });
+
+    renderWithOperatorQuery(<CorePilotBuyerStepHint />);
+
+    expect(await screen.findByTestId("core-pilot-buyer-step-badge")).toHaveTextContent("Step 3 of 5 · Finalize");
+  });
+
+  it("shows Step 4 of 5 · Export when committed", async () => {
     mockedFetch.mockResolvedValue({
       hasCommittedManifest: true,
       latestRunId: "run-latest",
       firstCommittedRunId: "run-gold",
+      latestRunReadyToFinalize: false,
+      committedReviewCount: 0,
+      secondCommittedRunId: null,
+      sealedReviewRecord: null,
     });
 
     renderWithOperatorQuery(<CorePilotBuyerStepHint />);
 
     await waitFor(() => {
-      expect(screen.getByTestId("core-pilot-buyer-step-badge")).toHaveTextContent("Step 4 of 4");
+      expect(screen.getByTestId("core-pilot-buyer-step-badge")).toHaveTextContent("Step 4 of 5 · Export");
     });
 
     expect(screen.getByRole("link", { name: "Open review" })).toHaveAttribute("href", "/architecture/reviews/run-gold");
