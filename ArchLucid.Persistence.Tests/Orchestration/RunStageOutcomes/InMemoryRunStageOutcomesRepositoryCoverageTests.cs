@@ -50,7 +50,7 @@ public sealed class InMemoryRunStageOutcomesRepositoryCoverageTests
     }
 
     [Fact]
-    public async Task RecordStageCompleted_without_prior_start_creates_completed_row()
+    public async Task RecordStageCompleted_without_prior_start_does_not_create_a_stage_row()
     {
         InMemoryRunStageOutcomesRepository sut = new();
         Guid runId = Guid.NewGuid();
@@ -61,8 +61,6 @@ public sealed class InMemoryRunStageOutcomesRepositoryCoverageTests
         IReadOnlyList<StageTimelineSummary> timeline =
             await sut.ListByRunIdAsync(runId, CancellationToken.None);
 
-        timeline.Should().ContainSingle();
-        timeline[0].StageName.Should().Be("decisioning");
-        timeline[0].StartedUtc.Should().Be(completedUtc);
+        timeline.Should().BeEmpty("a completion must not manufacture an unobserved stage start");
     }
 }
