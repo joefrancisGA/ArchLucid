@@ -87,6 +87,9 @@ it("shows IPv4, recorded restrictions, capture gaps, and row citations without a
   expect(within(rows[1]!).getByText("recorded")).toBeInTheDocument();
   expect(rows[1]).toHaveTextContent("Recorded public network access disabled");
   expect(rows[1]).toHaveTextContent("Recorded inbound deny rule");
+  fireEvent.click(within(rows[1]!).getByText("Technical justification"));
+  expect(rows[1]).toHaveTextContent("whether that rule matches this IP's traffic or takes precedence");
+  expect(rows[1]).toHaveTextContent("Observed reachability remains not assessed");
   expect(rows[2]).toHaveTextContent("Address unavailable");
   expect(rows[2]).toHaveTextContent("Attachment unknown");
   expect(rows[2]).toHaveTextContent("Insufficient evidence");

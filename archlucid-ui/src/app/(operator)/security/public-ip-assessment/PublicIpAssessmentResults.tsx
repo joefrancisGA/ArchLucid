@@ -16,6 +16,7 @@ import { formatAzureResourceDisplay } from "@/lib/infra-evidence/format-azure-re
 import { infraEvidenceSnapshotCaptureStatusTagProps } from "@/lib/infra-evidence/infra-evidence-snapshot-capture-status";
 
 import type { PublicIpAssessment, PublicIpAssessmentItem } from "./public-ip-assessment-api";
+import { publicIpAssessmentJustification } from "./public-ip-assessment-justification";
 
 const PUBLIC_NETWORK_ACCESS = "Recorded public network access disabled";
 const INBOUND_DENY = "Recorded inbound deny rule";
@@ -63,7 +64,10 @@ function RecordedControls({ item }: { readonly item: PublicIpAssessmentItem }) {
   return <>Insufficient evidence to describe restrictive controls</>;
 }
 
-function AssessmentRow({ item }: { readonly item: PublicIpAssessmentItem }) {
+function AssessmentRow({ item, hasCaptureGaps }: {
+  readonly item: PublicIpAssessmentItem;
+  readonly hasCaptureGaps: boolean;
+}) {
   const ipLabel = item.ipAddress ?? "Address unavailable";
   const targetId = item.attachmentStatus === "attached" ? item.attachedResourceId : null;
 
@@ -83,7 +87,15 @@ function AssessmentRow({ item }: { readonly item: PublicIpAssessmentItem }) {
           </span>
         ) : null}
       </EnterpriseTableCell>
-      <EnterpriseTableCell className="align-top"><RecordedControls item={item} /></EnterpriseTableCell>
+      <EnterpriseTableCell className="align-top">
+        <RecordedControls item={item} />
+        <details className="mt-2">
+          <summary className="cursor-pointer">Technical justification</summary>
+          <div className="mt-2 space-y-2 whitespace-normal">
+            {publicIpAssessmentJustification(item, hasCaptureGaps).map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+          </div>
+        </details>
+      </EnterpriseTableCell>
       <EnterpriseTableCell className="align-top">
         <details>
           <summary className="cursor-pointer">Evidence references ({item.evidence.length})</summary>
@@ -155,7 +167,7 @@ export function PublicIpAssessmentResults({ assessment }: { readonly assessment:
             </EnterpriseTableHeadRow>
           </EnterpriseTableHead>
           <EnterpriseTableBody>
-            {items.map((item) => <AssessmentRow key={item.publicIpResourceId} item={item} />)}
+            {items.map((item) => <AssessmentRow key={item.publicIpResourceId} item={item} hasCaptureGaps={hasCaptureGaps} />)}
           </EnterpriseTableBody>
         </EnterpriseTable>
       )}
