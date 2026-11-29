@@ -1,6 +1,9 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text.Json;
 
 using ArchLucid.Api.Controllers.InfraEvidence;
+using ArchLucid.Api.Security;
 using ArchLucid.Api.Support;
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Application.OperationalDependencies;
@@ -17,6 +20,7 @@ using ArchLucid.Persistence.Queries;
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using Moq;
 
 namespace ArchLucid.Api.Tests.InfraEvidence;
@@ -41,10 +45,13 @@ public sealed class OperationalDependencyCoverageControllerTests
         var fixture = new Fixture();
         Guid snapshotId = Guid.NewGuid();
         fixture.BindSnapshot(snapshotId, inScope: false);
+        var routeSource = new Mock<IOperationalPrivateRouteReceiptSource>(MockBehavior.Strict);
+        fixture.RouteEvidence = new OperationalRouteEvidenceReader(routeSource.Object, TimeProvider.System);
         IActionResult result = await fixture.Controller.GetForSnapshot(snapshotId, null, null, null, null, null,
             Guid.NewGuid(), Guid.NewGuid(), CancellationToken.None, removePrivateDnsLink: new string('a', 64));
         Assert.Equal(StatusCodes.Status404NotFound, Assert.IsAssignableFrom<ObjectResult>(result).StatusCode);
         fixture.Shares.VerifyNoOtherCalls();
+        routeSource.VerifyNoOtherCalls();
         fixture.VerifyNoMaterialReads();
     }
 
@@ -137,6 +144,157 @@ public sealed class OperationalDependencyCoverageControllerTests
         Assert.Equal(StatusCodes.Status404NotFound, Assert.IsAssignableFrom<ObjectResult>(mismatched).StatusCode);
     }
 
+
+    [Theory]
+    [InlineData("fresh")]
+    [InlineData("foreign-workspace")]
+    [InlineData("foreign-version")]
+    [InlineData("foreign-endpoint")]
+    [InlineData("wrong-zone")]
+    [InlineData("before-capture")]
+    [InlineData("stale")]
+    [InlineData("future")]
+    [InlineData("expired")]
+    [InlineData("tampered")]
+    [InlineData("wrong-purpose")]
+    [InlineData("wrong-key")]
+    [InlineData("different-measurement")]
+    [InlineData("configuration-only")]
+    [InlineData("wrong-subresource")]
+    [InlineData("conflicting-dns")]
+    [InlineData("unprovisioned")]
+    public async Task Staged_signed_route_only_upgrades_the_exact_authorized_observed_flow(string variant)
+    {
+        var fixture = new Fixture();
+        Guid snapshotId = Guid.NewGuid();
+        const string prefix = "/subscriptions/sub/resourcegroups/rg/providers/";
+        const string network = prefix + "microsoft.network/";
+        const string endpoint = network + "privateendpoints/orders";
+        const string client = prefix + "microsoft.web/sites/orders";
+        const string storage = prefix + "microsoft.storage/storageaccounts/orders";
+        const string zone = network + "privatednszones/private.blob";
+        const string vnet = network + "virtualnetworks/shared";
+        const string version = "staging-v1";
+        var captured = new DateTimeOffset(2026, 11, 25, 12, 0, 0, TimeSpan.Zero);
+        var clock = new FixedClock(captured.AddMinutes(10));
+        fixture.ReturnInventory(snapshotId, client, captured, storage, includeDns: true, captureVersion: version);
+        using var tmp = new TemporaryEvidenceSpool();
+        using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var otherSigner = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        const string keyId = "staging-route-observer";
+        var context = new OperationalPrivateRouteReceiptContext(fixture.Scope.TenantId, fixture.Scope.WorkspaceId,
+            fixture.Scope.ProjectId, snapshotId, version, "arm:" + client, "staging");
+        string configRoot = SignedOperationalRouteEvidenceSource.SectionPath;
+        string scopeKey = $"{configRoot}:Scopes:{context.TenantId:N}:{context.WorkspaceId:N}:{context.ProjectId:N}";
+        IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            [$"{configRoot}:Enabled"] = "true",
+            [$"{configRoot}:SpoolRoot"] = tmp.Root,
+            [$"{scopeKey}:Enabled"] = variant == "unprovisioned" ? "false" : "true",
+            [$"{scopeKey}:KeyId"] = keyId,
+            [$"{scopeKey}:PublicKeyBase64"] = Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo()),
+        }).Build();
+
+        var flow = new AzurePrivateFlow(context.TenantId, snapshotId, client,
+            variant == "foreign-endpoint" ? endpoint + "-other" : endpoint,
+            storage, "orders.blob.core.windows.net", "10.0.0.2", 50000, "10.0.0.4", 443, "Tcp");
+        var observation = new AzurePrivateFlowMeasurement(
+            variant == "different-measurement" ? flow with { DestinationIp = "10.0.0.5" } : flow,
+            variant switch
+            {
+                "before-capture" => captured.AddMinutes(-1),
+                "stale" => captured.AddMinutes(-6),
+                "future" => captured.AddMinutes(11),
+                _ => captured.AddMinutes(5),
+            },
+            variant != "configuration-only");
+        var checks = new OperationalRouteChecks(
+            new Dictionary<string, string>
+            {
+                ["privateLinkServiceConnections"] = JsonSerializer.Serialize(new[]
+                {
+                    new { properties = new { privateLinkServiceId = storage,
+                        groupIds = new[] { variant == "wrong-subresource" ? "file" : "blob" },
+                        privateLinkServiceConnectionState = new { status = "Approved" } } },
+                }),
+            },
+            [flow.DestinationIp], [variant == "conflicting-dns" ? "10.0.0.5" : flow.DestinationIp], false, true, null, null,
+            [new() { AddressPrefix = "10.0.0.0/24", NextHopType = "VnetLocal" }], true,
+            new Dictionary<string, AzureInventoryReachabilityResourceProperties>(), [], true);
+        var routedContext = variant switch
+        {
+            "foreign-workspace" => context with { WorkspaceId = Guid.NewGuid() },
+            "foreign-version" => context with { SnapshotVersion = "staging-old" },
+            _ => context,
+        };
+        var proof = new OperationalRouteAttestation(
+            variant == "wrong-purpose" ? "different-purpose" : SignedOperationalRouteEvidenceSource.Purpose, 1, routedContext,
+            captured.AddMinutes(8), captured.AddMinutes(variant == "expired" ? 9 : 12), flow, observation,
+            variant == "wrong-zone" ? zone + "-other" : zone, vnet, checks);
+        byte[] payload = JsonSerializer.SerializeToUtf8Bytes(proof);
+        byte[] signature = (variant == "wrong-key" ? otherSigner : signer).SignData(payload, HashAlgorithmName.SHA256,
+            DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+        if (variant == "tampered")
+            signature[0] ^= 1;
+        byte[] published = JsonSerializer.SerializeToUtf8Bytes(new OperationalRouteEvidenceEnvelope(keyId, payload, signature));
+        string filePath = await tmp.PublishAsync(context, published);
+        fixture.RouteEvidence = new OperationalRouteEvidenceReader(new SignedOperationalRouteEvidenceSource(configuration, clock), clock);
+
+        IActionResult catalog = await fixture.Controller.GetForSnapshot(snapshotId, null, null, null, null, null,
+            null, null, CancellationToken.None);
+        var options = Assert.IsType<OperationalDependencyCoverageResponse>(Assert.IsType<OkObjectResult>(catalog).Value);
+        var link = Assert.Single(options.PrivateDnsLinks!);
+        IActionResult combined = await fixture.Controller.GetForSnapshot(snapshotId, context.ServiceId, context.Environment,
+            captured.AddHours(-1), captured.AddHours(1), null, null, null, CancellationToken.None,
+            disablePublicAccessOn: "arm:" + storage, removePrivateDnsLink: link.Id);
+        var response = Assert.IsType<OperationalDependencyCoverageResponse>(Assert.IsType<OkObjectResult>(combined).Value);
+        var impact = Assert.IsType<OperationalPrivateDnsLinkImpact>(response.PrivateDnsLinkSimulation);
+        var route = Assert.Single(impact.Clients);
+        Assert.Equal("unknown", route.DnsChange);
+        Assert.Equal("unknown", route.CombinedChange);
+        if (variant == "fresh")
+        {
+            Assert.Equal("verified-route-retained-in-model", route.PublicAccessChange);
+            Assert.Equal("uses-selected-dns-link", Assert.Single(route.VerifiedRoutes));
+            Assert.StartsWith("signed-private-route:sha256:", Assert.Single(route.Evidence).RecordId);
+        }
+        else
+        {
+            Assert.Equal("unknown", route.PublicAccessChange);
+            Assert.Empty(route.Evidence);
+        }
+
+        IActionResult ingress = await fixture.Controller.GetForSnapshot(snapshotId, context.ServiceId, context.Environment,
+            captured.AddHours(-1), captured.AddHours(1), null, null, null, CancellationToken.None, disablePublicAccessOn: "arm:" + storage);
+        var standalone = Assert.IsType<OperationalDependencyCoverageResponse>(Assert.IsType<OkObjectResult>(ingress).Value);
+        var privateRoute = Assert.Single(Assert.IsType<OperationalPublicAccessImpact>(standalone.PublicAccessSimulation).Clients);
+        Assert.Equal(variant is "fresh" or "wrong-zone" ? "verified-private" : "unknown", privateRoute.PathClassification);
+        Assert.Equal("unknown", privateRoute.ModeledAvailabilityAfter);
+        Assert.Equal(published, await File.ReadAllBytesAsync(filePath));
+    }
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    private sealed class TemporaryEvidenceSpool : IDisposable
+    {
+        public string Root { get; } = Directory.CreateTempSubdirectory("fnd119-route-").FullName;
+
+        public async Task<string> PublishAsync(OperationalPrivateRouteReceiptContext context, byte[] bytes)
+        {
+            string directory = Path.Combine(Root, context.TenantId.ToString("N"), context.WorkspaceId.ToString("N"),
+                context.ProjectId.ToString("N"));
+            Directory.CreateDirectory(directory);
+            string path = Path.Combine(directory, context.SnapshotId.ToString("N") + ".json");
+            await File.WriteAllBytesAsync(path, bytes);
+            return path;
+        }
+
+        public void Dispose() => Directory.Delete(Root, recursive: true);
+    }
+
     private sealed class Fixture
     {
         public readonly ScopeContext Scope = new() { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() };
@@ -147,11 +305,13 @@ public sealed class OperationalDependencyCoverageControllerTests
         private readonly Mock<IGraphSnapshotRepository> _graphs = new(MockBehavior.Strict);
         private readonly Mock<IAzureInventorySnapshotRepository> _inventory = new(MockBehavior.Strict);
 
+        public OperationalRouteEvidenceReader? RouteEvidence { get; set; }
+
         public OperationalDependencyCoverageController Controller => new(
             Mock.Of<IScopeContextProvider>(provider => provider.GetCurrentScope() == Scope), Shares.Object,
             _inventory.Object, _authority.Object, Mock.Of<IManifestHashService>(),
             _reconciliation.Object, Mock.Of<IInfraEvidenceRunReadAccess>(),
-            new OperationalDependencyGraphQuery(_runs.Object, _graphs.Object, _inventory.Object))
+            new OperationalDependencyGraphQuery(_runs.Object, _graphs.Object, _inventory.Object), RouteEvidence)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };
@@ -163,7 +323,8 @@ public sealed class OperationalDependencyCoverageControllerTests
                 ProjectId = inScope ? Scope.ProjectId : Guid.NewGuid(),
             }).Verifiable();
 
-        public void ReturnInventory(Guid id, string armId, DateTimeOffset observed, string? storage = null, bool includeDns = false)
+        public void ReturnInventory(Guid id, string armId, DateTimeOffset observed, string? storage = null,
+            bool includeDns = false, string? captureVersion = null)
         {
             BindSnapshot(id, inScope: true);
             const string network = "/subscriptions/sub/resourcegroups/rg/providers/microsoft.network/";
@@ -179,11 +340,13 @@ public sealed class OperationalDependencyCoverageControllerTests
                     const string zone = network + "privatednszones/private.blob";
                     const string vnet = network + "virtualnetworks/shared";
                     const string endpoint = network + "privateendpoints/orders";
+                    const string subnet = vnet + "/subnets/app";
                     resources.AddRange([Resource(zone, "Microsoft.Network/privateDnsZones"), Resource(vnet, "Microsoft.Network/virtualNetworks"),
-                        Resource(endpoint, "Microsoft.Network/privateEndpoints")]);
+                        Resource(endpoint, "Microsoft.Network/privateEndpoints"), Resource(subnet, "Microsoft.Network/virtualNetworks/subnets")]);
                     relationships.AddRange([Edge(zone, vnet, AzureInventoryRelationshipAssociationTypes.PrivateDnsVnetLink),
                         Edge(endpoint, zone, AzureInventoryRelationshipAssociationTypes.PeDnsZoneGroup),
-                        Edge(endpoint, storage, AzureInventoryRelationshipAssociationTypes.PrivateEndpointTarget)]);
+                        Edge(endpoint, storage, AzureInventoryRelationshipAssociationTypes.PrivateEndpointTarget),
+                        Edge(armId, subnet, AzureInventoryRelationshipAssociationTypes.AppServiceToSubnet)]);
                 }
             }
             _reconciliation.Setup(repo => repo.ListRunIdsBySnapshotAsync(Scope.TenantId, id, CancellationToken.None))
@@ -196,6 +359,7 @@ public sealed class OperationalDependencyCoverageControllerTests
                     {
                         SnapshotId = id, TenantId = Scope.TenantId, WorkspaceId = Scope.WorkspaceId, ProjectId = Scope.ProjectId,
                         CapturedUtc = observed.UtcDateTime, CaptureStatus = AzureInventoryCaptureStatus.Succeeded,
+                        CaptureVersion = captureVersion ?? "staging-baseline",
                     },
                     Resources = resources,
                     Properties = storage is null ? [] : [new AzureInventoryResourcePropertyReadModel

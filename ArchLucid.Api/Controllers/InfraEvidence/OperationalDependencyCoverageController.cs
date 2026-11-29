@@ -36,7 +36,7 @@ public sealed class OperationalDependencyCoverageController(
     IScopeContextProvider scopeProvider, IArchitectureShareAccessGate shareAccessGate,
     IAzureInventorySnapshotRepository inventory, IAuthorityQueryService authorityQueries, IManifestHashService manifestHashes,
     IArchitectureDiagramReconciliationRepository reconciliation, IInfraEvidenceRunReadAccess citedRunAccess,
-    OperationalDependencyGraphQuery dependencies) : ControllerBase
+    OperationalDependencyGraphQuery dependencies, OperationalRouteEvidenceReader? routeEvidence = null) : ControllerBase
 {
     /// <summary>Assessment and evidence drill-down for an authorized architecture review's recorded dependency graph.</summary>
     [HttpGet("runs/{runId:guid}/operational-dependency-coverage")]
@@ -60,7 +60,7 @@ public sealed class OperationalDependencyCoverageController(
                 return Unavailable();
 
             OperationalDependencyGraph? graph = await dependencies.ReadForArchitectureRunAsync(scope, anchor.Value, cancellationToken);
-            return Present(graph, serviceId, environment, fromUtc, toUtc, dependencyClasses, disablePublicAccessOn, cancellationToken);
+            return await PresentAsync(graph, serviceId, environment, fromUtc, toUtc, dependencyClasses, disablePublicAccessOn, cancellationToken);
         }
         catch (ConflictException ex)
         {
@@ -118,7 +118,7 @@ public sealed class OperationalDependencyCoverageController(
                     includeDnsLinkCatalog: serviceId is null, dnsLinkId: removePrivateDnsLink)
                 : await dependencies.ReadForSecureNowInventoryAsync(scope, snapshotId, cancellationToken, disablePublicAccessOn,
                     includeDnsLinkCatalog: serviceId is null, dnsLinkId: removePrivateDnsLink);
-            return Present(graph, serviceId, environment, fromUtc, toUtc, dependencyClasses, disablePublicAccessOn, cancellationToken, removePrivateDnsLink);
+            return await PresentAsync(graph, serviceId, environment, fromUtc, toUtc, dependencyClasses, disablePublicAccessOn, cancellationToken, removePrivateDnsLink);
         }
         catch (ConflictException ex)
         {
@@ -140,7 +140,7 @@ public sealed class OperationalDependencyCoverageController(
         return new OperationalArchitectureEvidencePin(runId, graphId);
     }
 
-    private IActionResult Present(OperationalDependencyGraph? graph, string? serviceId, string? environment,
+    private async Task<IActionResult> PresentAsync(OperationalDependencyGraph? graph, string? serviceId, string? environment,
         DateTimeOffset? fromUtc, DateTimeOffset? toUtc, string? dependencyClasses, string? disablePublicAccessOn, CancellationToken ct, string? removePrivateDnsLink = null)
     {
         if (graph is null)
@@ -167,15 +167,17 @@ public sealed class OperationalDependencyCoverageController(
 
         if (removePrivateDnsLink is not null)
         {
-            OperationalPrivateDnsLinkImpact? impact = OperationalPrivateDnsLinkSimulation.Evaluate(graph, request, response.Assessment,
-                removePrivateDnsLink, disablePublicAccessOn, ct);
+            OperationalPrivateDnsLinkImpact? impact = routeEvidence is null
+                ? OperationalPrivateDnsLinkSimulation.Evaluate(graph, request, response.Assessment, removePrivateDnsLink, disablePublicAccessOn, ct)
+                : await routeEvidence.EvaluateDnsAsync(graph, request, response.Assessment, removePrivateDnsLink, disablePublicAccessOn, ct);
             return impact is null ? Unavailable() : Ok(response with { PrivateDnsLinkSimulation = impact });
         }
 
         if (disablePublicAccessOn is not null)
         {
-            OperationalPublicAccessImpact? simulation = OperationalPublicAccessSimulation.Evaluate(graph, request, response.Assessment,
-                disablePublicAccessOn, ct);
+            OperationalPublicAccessImpact? simulation = routeEvidence is null || graph.Snapshot.Source != OperationalDependencySource.AzureInventory
+                ? OperationalPublicAccessSimulation.Evaluate(graph, request, response.Assessment, disablePublicAccessOn, ct)
+                : await routeEvidence.EvaluatePublicAccessAsync(graph, request, response.Assessment, disablePublicAccessOn, ct);
             return simulation is null ? Unavailable() : Ok(response with { PublicAccessSimulation = simulation });
         }
 
