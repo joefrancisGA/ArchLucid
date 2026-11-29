@@ -75,6 +75,9 @@ public sealed partial class RiskExceptionService
             ActorUserId = revokedByUserId.Trim(),
             ActorUserName = revokedByUserId.Trim(),
             TenantId = tenantId,
+            WorkspaceId = existing.WorkspaceId,
+            ProjectId = existing.ProjectId,
+            RunId = existing.RunId,
             DataJson = JsonSerializer.Serialize(new { riskExceptionId }, AuditJsonSerializationOptions.Instance),
         };
 
