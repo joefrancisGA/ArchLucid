@@ -61,7 +61,7 @@ public sealed partial class DraftAdmissionService
 
         ArchitectureRequest architectureRequest = _projector.Project(existing.Document, draftId);
 
-        await ValidateProjectedArchitectureRequestOrThrowAsync(architectureRequest, cancellationToken);
+        await ValidateProjectedArchitectureRequestOrThrowAsync(architectureRequest, draftId, cancellationToken);
 
         CreateRunCommandResult createResult = await _architectureRunCommandService.CreateRunAsync(
             scope,
@@ -223,10 +223,13 @@ public sealed partial class DraftAdmissionService
 
     private async Task ValidateProjectedArchitectureRequestOrThrowAsync(
         ArchitectureRequest architectureRequest,
+        Guid draftId,
         CancellationToken cancellationToken)
     {
+        var context = DraftProjectedArchitectureRequestValidation.CreateContext(architectureRequest, draftId);
+
         FluentValidation.Results.ValidationResult validation =
-            await _architectureRequestValidator.ValidateAsync(architectureRequest, cancellationToken);
+            await _architectureRequestValidator.ValidateAsync(context, cancellationToken);
 
         if (validation.IsValid)
             return;
