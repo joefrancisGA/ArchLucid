@@ -6,6 +6,12 @@
 # ArchLucid changelog
 
 
+## 2026-11-29 - Score lift round 160 (SecureNow light-desk suggestions)
+
+**Outcome.** Diagrams, declared connections, resource hub, infrastructure overview, and assigned path inspect mount cutting-edge substrate beside ranked-path Ask handoffs; scenario walks add fixture-path-04 marketing/sample parity, time-to-value next steps, and an eighth walk row — PathRankingEngine weights unchanged.
+
+**Surfaces.** Infra diagrams, declared connections, resource hub, infrastructure overview, assigned path inspect, scenario walks, marketing sample, drift guard and mounted-contract tests.
+
 ## 2026-11-29 - Score lift round 159 (SecureNow light-desk top 12)
 
 **Outcome.** Infrastructure evidence workbenches mount cutting-edge substrate beside ranked-path Ask handoffs; diagram reconcile adds second-capture stickiness; needs-attention all-clear mounts time-to-value next steps; template copy names fixture-path-04; quote packet exposes checkout honesty; path inspect shows citation count; Infrastructure Ask drawer body carries partial capture recovery and drift diff topic scope beside the ranked-path gate — PathRankingEngine weights unchanged.

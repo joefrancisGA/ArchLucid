@@ -51,6 +51,30 @@ export const SECURENOW_SAMPLE_THIRD_FIXTURE_SPONSOR_HREF =
 export const SECURENOW_SAMPLE_THIRD_FIXTURE_SPONSOR_LABEL =
   "Open sponsor path rehearsal (fixture)" as const;
 
+export const SECURENOW_SAMPLE_FOURTH_FIXTURE_PATH_ID = "fixture-path-04" as const;
+
+export const SECURENOW_SAMPLE_FOURTH_FIXTURE_SECTION_ID = "fixture-path-04" as const;
+
+export type SecureNowSampleFourthFixtureHop = {
+  readonly hopOrdinal: number;
+  readonly label: string;
+};
+
+export const SECURENOW_SAMPLE_FOURTH_FIXTURE_HOPS: readonly SecureNowSampleFourthFixtureHop[] = [
+  { hopOrdinal: 1, label: "Reader on the subscription" },
+  { hopOrdinal: 2, label: "Managed Identity Operator on a user-assigned identity" },
+  { hopOrdinal: 3, label: "SQL DB Contributor on a logical server" },
+] as const;
+
+export const SECURENOW_SAMPLE_FOURTH_FIXTURE_CUT_POINT =
+  "Remove standing SQL Contributor on that server and tighten managed-identity role assignments." as const;
+
+export const SECURENOW_SAMPLE_FOURTH_FIXTURE_INSPECT_HREF =
+  "/security/remediation-factory?pathId=fixture-path-04" as const;
+
+export const SECURENOW_SAMPLE_FOURTH_FIXTURE_INSPECT_LABEL =
+  "Open fixture-path-04 in Path inspect" as const;
+
 export type SecureNowSampleFixtureHop = {
   readonly hopOrdinal: number;
   readonly label: string;

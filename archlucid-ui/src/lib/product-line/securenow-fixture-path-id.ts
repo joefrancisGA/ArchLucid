@@ -6,6 +6,7 @@ export const SECURENOW_SYNTHETIC_FIXTURE_PATH_IDS = [
   "fixture-path-01",
   "fixture-path-02",
   "fixture-path-03",
+  "fixture-path-04",
 ] as const;
 
 const SECURENOW_SYNTHETIC_FIXTURE_PATH_ID_SET = new Set<string>(SECURENOW_SYNTHETIC_FIXTURE_PATH_IDS);

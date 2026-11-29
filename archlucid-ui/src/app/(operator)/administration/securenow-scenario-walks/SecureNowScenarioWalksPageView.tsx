@@ -8,12 +8,14 @@ import { SecureNowAcceleratorFamilyProgressStrip } from "@/components/product-li
 import { SecureNowAcceleratorPinnedPathsStrip } from "@/components/product-line/SecureNowAcceleratorPinnedPathsStrip";
 import { SecureNowAcceleratorScenarioRelatedRail } from "@/components/product-line/SecureNowAcceleratorScenarioRelatedRail";
 import { SecureNowAdminSecondCapturePathDeltaStrip } from "@/components/product-line/SecureNowAdminSecondCapturePathDeltaStrip";
+import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 import { SecureNowAcceleratorTemplateRichnessHonestyStrip } from "@/components/product-line/SecureNowAcceleratorTemplateRichnessHonestyStrip";
 import { resolveSecureNowAcceleratorTemplateRichnessHonesty } from "@/lib/product-line/resolve-securenow-accelerator-template-richness-honesty";
 import { SecureNowAdminPartialCaptureStrip } from "@/components/product-line/SecureNowAdminPartialCaptureStrip";
 import { SecureNowFixtureWorkspaceNotEntitlementLine } from "@/components/product-line/SecureNowFixtureWorkspaceNotEntitlementLine";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import {
+  SECURENOW_SAMPLE_FOURTH_FIXTURE_SECTION_ID,
   SECURENOW_SAMPLE_SECOND_FIXTURE_SECTION_ID,
   SECURENOW_SAMPLE_THIRD_FIXTURE_SECTION_ID,
 } from "@/lib/marketing/securenow-sample-copy";
@@ -39,6 +41,11 @@ export function SecureNowScenarioWalksPageView(): React.JSX.Element {
       />
 
       <main id="main-content" tabIndex={-1} className="mt-6 max-w-4xl space-y-6">
+        <SecureNowTimeToValueNextStepAuto
+          testId="securenow-scenario-walks-time-to-value-next-step"
+          returnPath="/administration/securenow-scenario-walks"
+        />
+
         <SecureNowAdminPartialCaptureStrip
           testId="securenow-scenario-walks-partial-capture"
           cloudConnectionsTestId="securenow-scenario-walks-partial-capture-cloud-connections"
@@ -57,7 +64,7 @@ export function SecureNowScenarioWalksPageView(): React.JSX.Element {
 
         <section aria-labelledby="securenow-scenario-walks-list-heading" className="space-y-2">
           <h2 id="securenow-scenario-walks-list-heading" className={OPERATOR_TYPOGRAPHY.cardTitle}>
-            Seven scenarios
+            Eight scenarios
           </h2>
           <ul className="space-y-4">
             {SECURENOW_SCENARIO_WALKS.map((scenario) => (
@@ -85,7 +92,8 @@ export function SecureNowScenarioWalksPageView(): React.JSX.Element {
                   </p>
                 ) : null}
                 {scenario.id === SECURENOW_SAMPLE_SECOND_FIXTURE_SECTION_ID ||
-                scenario.id === SECURENOW_SAMPLE_THIRD_FIXTURE_SECTION_ID ? (
+                scenario.id === SECURENOW_SAMPLE_THIRD_FIXTURE_SECTION_ID ||
+                scenario.id === SECURENOW_SAMPLE_FOURTH_FIXTURE_SECTION_ID ? (
                   <p className={OPERATOR_TYPOGRAPHY.body}>
                     <Link className={OPERATOR_LINK.inline} href={`${SECURENOW_SAMPLE_MARKETING_PATH}#${scenario.id}`}>
                       Open {scenario.id} on the public sample
