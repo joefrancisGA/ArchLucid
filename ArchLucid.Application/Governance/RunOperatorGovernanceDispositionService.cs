@@ -88,6 +88,9 @@ public sealed class RunOperatorGovernanceDispositionService(
         {
             OccurredUtc = occurredUtc.UtcDateTime,
             EventType = AuditEventTypes.RunOperatorGovernanceDispositionRecorded,
+            TenantId = scope.TenantId,
+            WorkspaceId = scope.WorkspaceId,
+            ProjectId = scope.ProjectId,
             RunId = runId,
             DataJson = JsonSerializer.Serialize(
                 new
