@@ -21,6 +21,8 @@
 
 - **Reconciled TB-935:** Removed from the active Critical queue on 2026-11-29. The [source backlog](library/TECH_BACKLOG.md) records acceptance on 2026-08-08, and current code retains the alerts and audit implementations. The original reviews-hub pagination waiver and closure remain in the source backlog.
 
+- **Reconciled V1 implementations (2026-11-29):** TB-1355 ([#8522](https://github.com/joefrancisGA/ArchLucid/pull/8522)), TB-1356 ([#8526](https://github.com/joefrancisGA/ArchLucid/pull/8526)), TB-1357 ([#8527](https://github.com/joefrancisGA/ArchLucid/pull/8527)), TB-1358 ([#8530](https://github.com/joefrancisGA/ArchLucid/pull/8530)), TB-1359 ([#8533](https://github.com/joefrancisGA/ArchLucid/pull/8533)), TB-1365 ([#8535](https://github.com/joefrancisGA/ArchLucid/pull/8535)), TB-1366 ([#8539](https://github.com/joefrancisGA/ArchLucid/pull/8539)), TB-1418 ([#8541](https://github.com/joefrancisGA/ArchLucid/pull/8541)), TB-1419 ([#8543](https://github.com/joefrancisGA/ArchLucid/pull/8543)) merged to master and were removed from the active queue. TB-1365 documentation is complete. The signed-in rehearsal was not performed and was not required for this closure. Historical source backlogs were not changed.
+
 ## Triage and execution policy
 
 1. Verify status and acceptance criteria on current master/RC48 before starting an inherited row; close or remove it from this active backlog if already delivered.
@@ -33,9 +35,9 @@
 
 | Priority | QA & stabilization | Release readiness | 2.0 foundations | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Immediate | 0 | 0 | 0 | 0 |
-| Critical | 107 | 5 | 0 | 112 |
-| High | 270 | 141 | 0 | 411 |
+| Immediate | 3 | 0 | 0 | 3 |
+| Critical | 106 | 5 | 0 | 111 |
+| High | 267 | 136 | 0 | 403 |
 | Medium | 11 | 2 | 15 | 28 |
 | Low | 0 | 0 | 63 | 63 |
 
@@ -45,9 +47,17 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 
 ### Immediate
 
+#### QA & stabilization (3)
+
+| Verified V1 blocker | Evidence and acceptance |
+| --- | --- |
+| API OpenAPI enum analyzer failure | [Push corset](https://github.com/joefrancisGA/ArchLucid/actions/runs/46309304777) reports ENUM002 in `MicrosoftOpenApiStringEnumParameterDefaultOperationTransformer`. Use a validated boundary conversion and verify the affected Release API build and OpenAPI contract tests. |
+| Architecture backfill tests do not compile | [OpenAPI build](https://github.com/joefrancisGA/ArchLucid/actions/runs/46305669796) reports CS7036 in `ArchitectureIdentityBackfillProgressTests`. Bring mocks and assertions in line with cursor-aware repository signatures and run the targeted tests. |
+| Operator UI cannot typecheck | [Push typecheck](https://github.com/joefrancisGA/ArchLucid/actions/runs/46305669891) reports TypeScript syntax errors in `NeedsAttentionInboxAllClearPartialHonesty.tsx` and `SecureNowReturnHomeSection.tsx`. Verify the latest source before editing and rerun targeted UI checks. |
+
 ### Critical
 
-#### QA & stabilization (107)
+#### QA & stabilization (106)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
@@ -56,14 +66,13 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 | TB-1162 | ServiceNow page load — isolate failures (no Promise.all wipe) | TECH_BACKLOG_OPEN.md; Reliability P0 **V1** — with **TB-1161**; cf. **TB-1152** |
 | TB-1163 | ServiceNow — never show raw API/problem titles as connection status | TECH_BACKLOG_OPEN.md; Trustworthiness P0 **V1** — with **TB-1162**; cf. **TB-1153** |
 | TB-1175 | Teams draft vs saved honesty (prefilled recommended + example fields) | TECH_BACKLOG_OPEN.md; Trustworthiness P0 **V1** — with **TB-1174** |
-| TB-1418 | Tenant isolation DiD structural vs convention vs too-strong map (ADR 0037 / RLS non-control) | TECH_BACKLOG_OPEN.md; Trustworthiness P1 **V1** — PA DiD class map; GTM **M-255**/**M-256** |
 | FND-061 | Mandatory authorization before evidence and cache access | Critical hardening of existing EvidenceReadAuthorizationGate/FND017002; extends FND-010. Verify successful tenant/workspace/project authorization on every path before reads or cache hits; add control-flow and HTTP cross-tenant regression tests; ratchet to merge-blocking after validation. |
 | FND-062 | Shared versioned finding identity normalization | Critical production integration slice of FND-006. Reconcile policy-rule casing in NormalizedFindingFingerprintNormalizer and FindingSnapshotMergeKey through shared versioned logic; preserve historical IDs, provenance and compatibility; test case variants, scope and collisions. |
 | FND-063 | SecureNow snapshot cache oversized-entry retention | Critical candidate from static review of SecureNowAnalysisRun; confirm completed oversized entries remain strongly referenced outside LRU accounting; correct retention without breaking single-flight, cancellation isolation or concurrency limits; add retention-pressure regression. |
 | FND-064 | Consumer-specific authorized evidence freshness policy | Critical extension of FND-005/FND-011/FND-024. Reuse canonical IE collector and snapshot cache; support live/no-cache, bounded-age and pinned historical reads; verify scope and capture timestamps, fail explicitly on unmet freshness, never silently refresh historical evidence. |
 | FND-065 | Outbound resilience policy hardening and adoption | Critical audit of OutboundExternalHttpResiliencePolicy and provider integrations; validate retry/breaker ordering, jitter, Retry-After, operation deadlines, retry budgets, idempotency and bulkhead isolation; measure adoption and test outage behavior; reuse existing policy rather than fork. See the [adoption and completion evidence](library/FND065_OUTBOUND_RESILIENCE_ADOPTION.md). |
 | FND-066 | Evidence-bound AI-assisted finding deduplication | Critical distinct semantic-matching slice of FND-006; deterministic equivalence first, AI proposes evidence-backed matches, uncertain matches require human review; preserve originals and tenant/asset scope; no automatic transfer of dispositions or unsupported destructive merging; gate rollout. |
-| FND-067 | Canonical finding severity and remediation conflict resolution | Critical extension of FND-005/FND-007 and existing finding engines; shared typed severity/evidence standards, explicit conflict adjudication, source provenance and human review where necessary; preserve specialized analysis and separate finding streams; test contradictory recommendations. |
+| FND-067 | Canonical finding severity and remediation conflict resolution | Critical extension of FND-005/FND-007 and existing finding engines; shared typed severity/evidence standards, explicit conflict adjudication, source provenance and human review where necessary; preserve specialized analysis and separate finding streams; test contradictory recommendations. **Verified residual (2026-11-29):** the merger captures bounded evidence but does not pass it to the stored review marker consumed by the pre-seal service. Eight scoped review tests stop before valid candidate retrieval. Restore the scoped draft handoff without publishing withheld alternatives or weakening the seal, then verify scoped listing, approval, resume and publication. |
 | FND-068 | Persistence tenant and scope boundary enforcement audit | Critical targeted implementation slice of FND-047/TB-1418/TB-1232. Preserve ADR 0037 database-per-tenant topology; validate authorized connection resolution, workspace/project predicates, trusted background scopes and direct SQL bypasses; fail closed and add cross-scope tests; do not reinstate retired RLS. |
 | FND-069 | Mandatory independent factual verification of decision-grade AI findings | Critical hardening of TB-1981/TB-1221/TB-1230/TB-2034 and FND-005/FND-008; reuse existing grounding, authority and commit gates across both products. Resolve scoped evidence, verify claim semantics deterministically where feasible, distinguish unsupported or contradicted claims from confirmed facts; never grant decision-grade authority solely on model confidence, citation presence or model agreement. Test plausible false claims, missing evidence and bypass paths; revalidate current runtime coverage before enforcement. |
 | FND-070 | Executable adversarial falsification tests | Critical implementation slice of TB-1983/FND-026/TB-2409. Extend existing adversarial review to execute safe read-only deterministic counterexample probes where feasible; record refuted, survived within tested scope, untestable or human review required. Keep hypotheses outside authoritative findings; verify negative controls and incomplete coverage; no customer mutation. |
@@ -171,7 +180,7 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 
 ### High
 
-#### QA & stabilization (270)
+#### QA & stabilization (267)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
@@ -289,12 +298,9 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 | TB-1335 | `/help/first-architecture-review` — related-guides IA canonicalize | TECH_BACKLOG_OPEN.md; Adoption friction P1 **V1** — with **TB-1331**; pairs **TB-1258** |
 | TB-1336 | 100× review-volume fail-first order + option-preserving capacity ledger | TECH_BACKLOG_OPEN.md; Scalability P1 **V1** — PA Q20 100× reviews; GTM **M-237**/**M-238** |
 | TB-1337 | Anti-SQL-fails-first-at-100x / premature-blob-or-DTF / replicas-fix-TPM honesty CI | TECH_BACKLOG_OPEN.md; Testability P1 **V1** — after **TB-1336**; pairs **M-237** |
-| TB-1357 | Purge first-session CLI / PowerShell proof theater (home + reviews/new) | TECH_BACKLOG_OPEN.md; Trustworthiness P1 **V1** — with **TB-1355**; parity **TB-1346** |
-| TB-1366 | Anti-beats-ChatGPT / cheaper-TCO-than-seats honesty CI | TECH_BACKLOG_OPEN.md; Testability P2 **V1** — after **TB-1365**; pairs **M-243** |
 | TB-1394 | `/help/repeat-review-loop` — specialty second-review companion + Compare CTA | TECH_BACKLOG_OPEN.md; Adoption friction P1 **V1** — owner HRX ~40/100; traffic **HRX** |
 | TB-1415 | Anti-bare-HelpTopicMarkdownView / ungated-technical-doc honesty CI + ≤~50 inventory | TECH_BACKLOG_OPEN.md; Testability P1 **V1** — after **TB-1414**; pairs **M-251** |
 | TB-1416 | INV-001 / decide-once / committed-manifest PA triad challenge matrix | TECH_BACKLOG_OPEN.md; Trustworthiness P1 **V1** — PA decide triad; GTM **M-253**/**M-254** |
-| TB-1419 | Anti-convention-as-structural / RLS-as-control / WHERE-equals-boundary honesty CI | TECH_BACKLOG_OPEN.md; Testability P2 **V1** — after **TB-1418**; pairs **M-255** |
 | TB-1423 | Deployment status — StatusTag/overall pill honesty (StatusPill → design-system) | TECH_BACKLOG_OPEN.md; Trustworthiness P1 **V1** — with **TB-1422**; pairs **TB-116**/**TB-1285** |
 | TB-1426 | Deployment status — related-links external honesty + BUILD_ID chrome soften | TECH_BACKLOG_OPEN.md; Trustworthiness P1 **V1** — with **TB-1422** |
 | TB-1447 | Architectures list — drafts vs packages title hierarchy honesty | TECH_BACKLOG_OPEN.md; Trustworthiness P1 **V1** — with **TB-1446**; pairs **TB-1026**/**TB-1400** |
@@ -446,7 +452,7 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 | FND-170 | Risk-adjusted integrated test verification evidence | High TG-AUD-08; [test governance audit](quality/AI_ASSISTED_TEST_GOVERNANCE_AUDIT.md#tg-aud-08--high-risk-adjusted-verification-evidence-and-integration-review). Extend common AI governance, existing result artifacts, Test Aspects and independent review practices to map changed contracts and affected consumers to actual commands, test identities/outcomes and source/integrated revisions. Distinguish mock-only versus actual integration, clean first-pass versus flake retry, manual witness versus deterministic tests, skipped/unrun versus verified. Require relevant negative controls for material boundary changes; compare selective versus full verification on authorized release samples and report escaped regressions, review false positives, gaps and cost separately from production defect density. Test stale evidence, missing shard, partial results and unsupported independent-review claims; no broad build authorization. |
 | FND-172 | Test Aspects independent-oracle audit and traceability assurance | High implementation slice of FND-171/163/165/166/170; extend existing [Test Aspects review commands and ledger](engineering/ASPECTS_REVIEW_COMMANDS.md), which already identify coupled-oracle findings. Review representative risk-prioritized tests for independently sourced expected outcomes, circular expected-value computation, shared implementation helpers, unvalidated golden output, missing requirement coverage, and false-negative controls. Record test identity, requirement/oracle provenance and revision, classification (independent, characterized, coupled, uncertain), concrete counterexample and actual verification where feasible; only count a confirmed defect with demonstrated contract and gap, and maintain separate test-review metrics. Add independently derived cases or reuse appropriate reference/property/metamorphic tests when justified; use existing mutation/revert mechanisms to demonstrate sensitivity where authorized. Acceptance: detect deliberately coupled test fixtures, distinguish legitimate characterization/refactoring checks from correctness claims, avoid counting missing provenance alone as a proven defect, and reconcile reported coverage against inspected scope. Begin with targeted existing review lanes; no full master build or additional parallel test infrastructure. |
 
-#### Release readiness (141)
+#### Release readiness (136)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
@@ -490,14 +496,9 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 | TB-1323 | `/demo/explain` — conversion CTA auth honesty | TECH_BACKLOG_OPEN.md; Trustworthiness P1 **V1** — with **TB-1319** |
 | TB-1343 | WHAT_NOT_TO_PROMISE → UI/copy over-promise + highest buyer-risk page matrix | TECH_BACKLOG_OPEN.md; Commercial P1 **V1** — PA WNTP UI risk; GTM **M-239**/**M-240**; canonical table in `PUBLIC_CLAIM_BOUNDARY_GUIDE.md#gtm-do-not-promise` |
 | TB-1344 | Anti-WNTP-forbidden-phrase-in-buyer-UI / billing-checkout-theater honesty CI | TECH_BACKLOG_OPEN.md; Testability P1 **V1** — after **TB-1343**; pairs **M-239** |
-| TB-1355 | Core Pilot home checkpoint strip honesty | TECH_BACKLOG_OPEN.md; Trustworthiness P1 **V1** — PA Core Pilot happy path; GTM **M-241**/**M-242** |
-| TB-1356 | Core Pilot first-session spine vocabulary unify (4/5/7) | TECH_BACKLOG_OPEN.md; Adoption friction P1 **V1** — with **TB-1355**; pairs **TB-1331**/**TB-1007** |
-| TB-1358 | Core Pilot happy-path stick + dishonest empty-state matrix contract | TECH_BACKLOG_OPEN.md; Adoption friction P1 **V1** — PA walkthrough; GTM **M-241**/**M-242** |
-| TB-1359 | Anti-Core-Pilot-path-dishonesty honesty CI | TECH_BACKLOG_OPEN.md; Testability P2 **V1** — after **TB-1358**; pairs **M-241** |
 | TB-1361 | Evidence trail help — finding deep-link / `mode=` honesty | TECH_BACKLOG_OPEN.md; Trustworthiness P1 **V1** — with **TB-1360** |
 | TB-1362 | Evidence trail help — Related guides density | TECH_BACKLOG_OPEN.md; Adoption friction P1 **V1** — with **TB-1360**; pairs **TB-1258** |
 | TB-1364 | Evidence trail help — Open sample / Load CTA chrome parity | TECH_BACKLOG_OPEN.md; Adoption friction P1 **V1** — with **TB-1360** |
-| TB-1365 | Why-not-ChatGPT/Copilot 2-min talk track + live anchors contract | TECH_BACKLOG_OPEN.md; Commercial P1 **V1** — PA differentiation; GTM **M-243**/**M-244** |
 | TB-1375 | First-hour help — purge Pilot / operator-path jargon + slug honesty | TECH_BACKLOG_OPEN.md; Trustworthiness P1 **V1** — with **TB-1374** |
 | TB-1376 | First-hour help — inbound first-review pointers → core-pilot | TECH_BACKLOG_OPEN.md; Adoption friction P1 **V1** — with **TB-1374**; pairs **TB-1352**/**TB-1335** |
 | TB-1377 | First-hour help — discovery / featured / search twin collapse | TECH_BACKLOG_OPEN.md; Adoption friction P1 **V1** — with **TB-1374** |
