@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -35,8 +36,10 @@ public sealed class PwnedPasswordRangeClient(HttpClient httpClient, IMemoryCache
         string cacheKey = CacheKeyPrefix + prefix;
         if (_cache.TryGetValue(cacheKey, out IReadOnlySet<string>? suffixes) && suffixes is not null)
             return suffixes.Contains(suffix);
-        using HttpResponseMessage response =
-            await _httpClient.GetAsync(new Uri($"https://api.pwnedpasswords.com/range/{prefix}", UriKind.Absolute), cancellationToken);
+        using HttpRequestMessage request = new(
+            HttpMethod.Get, new Uri($"https://api.pwnedpasswords.com/range/{prefix}", UriKind.Absolute));
+        request.Headers.Add("Add-Padding", "true");
+        using HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
         response.EnsureSuccessStatusCode();
         string body = await response.Content.ReadAsStringAsync(cancellationToken);
         HashSet<string> set = ParseRangeBody(body);
@@ -51,7 +54,9 @@ public sealed class PwnedPasswordRangeClient(HttpClient httpClient, IMemoryCache
         while (reader.ReadLine() is { } line)
         {
             int colon = line.IndexOf(':', StringComparison.Ordinal);
-            if (colon <= 0)
+            if (colon <= 0
+                || !long.TryParse(line.AsSpan(colon + 1), NumberStyles.Integer, CultureInfo.InvariantCulture, out long count)
+                || count <= 0)
                 continue;
             string suffix = line[..colon].Trim();
             if (suffix.Length > 0)

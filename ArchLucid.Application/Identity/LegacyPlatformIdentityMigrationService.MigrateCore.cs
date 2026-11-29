@@ -12,7 +12,7 @@ public sealed partial class LegacyPlatformIdentityMigrationService
         int membershipsCreated = 0;
         int reviewItemsCreated = 0;
 
-        Dictionary<Guid, Guid> scimToPlatformUser = [];
+        Dictionary<Guid, (Guid UserId, bool Active)> scimToPlatformUser = [];
 
         IReadOnlyList<LegacyScimUserMigrationRow> scimUsers =
             await _legacySource.ListScimUsersAsync(cancellationToken).ConfigureAwait(false);
@@ -21,7 +21,7 @@ public sealed partial class LegacyPlatformIdentityMigrationService
         {
             if (scimUser.PlatformUserId is Guid existingPlatformUserId)
             {
-                scimToPlatformUser[scimUser.ScimUserId] = existingPlatformUserId;
+                scimToPlatformUser[scimUser.ScimUserId] = (existingPlatformUserId, scimUser.Active);
 
                 continue;
             }
@@ -79,7 +79,7 @@ public sealed partial class LegacyPlatformIdentityMigrationService
             await _legacySource.LinkScimUserAsync(scimUser.ScimUserId, createdUser.Id, cancellationToken)
                 .ConfigureAwait(false);
 
-            scimToPlatformUser[scimUser.ScimUserId] = createdUser.Id;
+            scimToPlatformUser[scimUser.ScimUserId] = (createdUser.Id, scimUser.Active);
         }
 
         IReadOnlyList<LegacyTrialIdentityMigrationRow> trialUsers =
@@ -162,12 +162,12 @@ public sealed partial class LegacyPlatformIdentityMigrationService
 
         foreach (LegacyProjectRoleAssignmentMigrationRow assignment in projectRoles)
         {
-            if (!scimToPlatformUser.TryGetValue(assignment.ScimUserId, out Guid platformUserId))
+            if (!scimToPlatformUser.TryGetValue(assignment.ScimUserId, out var platformUser))
             {
                 continue;
             }
 
-            (Guid UserId, Guid WorkspaceId) key = (platformUserId, assignment.WorkspaceId);
+            (Guid UserId, Guid WorkspaceId) key = (platformUser.UserId, assignment.WorkspaceId);
 
             if (!membershipKeys.Add(key))
             {
@@ -177,11 +177,13 @@ public sealed partial class LegacyPlatformIdentityMigrationService
             if (!await TryCreateMembershipAsync(
                     new WorkspaceMembershipInsert
                     {
-                        UserId = platformUserId,
+                        UserId = platformUser.UserId,
                         TenantId = assignment.TenantId,
                         WorkspaceId = assignment.WorkspaceId,
                         Role = MapProjectRole(assignment.Role),
-                        Status = WorkspaceMembershipStatus.Active
+                        Status = platformUser.Active
+                            ? WorkspaceMembershipStatus.Active
+                            : WorkspaceMembershipStatus.Suspended
                     },
                     now,
                     cancellationToken)
@@ -195,7 +197,7 @@ public sealed partial class LegacyPlatformIdentityMigrationService
 
         foreach (LegacyScimUserMigrationRow scimUser in scimUsers)
         {
-            if (!scimToPlatformUser.TryGetValue(scimUser.ScimUserId, out Guid platformUserId))
+            if (!scimToPlatformUser.TryGetValue(scimUser.ScimUserId, out var platformUser))
             {
                 continue;
             }
@@ -227,7 +229,7 @@ public sealed partial class LegacyPlatformIdentityMigrationService
                 continue;
             }
 
-            (Guid UserId, Guid WorkspaceId) key = (platformUserId, defaultWorkspaceId.Value);
+            (Guid UserId, Guid WorkspaceId) key = (platformUser.UserId, defaultWorkspaceId.Value);
 
             if (!membershipKeys.Add(key))
             {
@@ -237,11 +239,11 @@ public sealed partial class LegacyPlatformIdentityMigrationService
             if (!await TryCreateMembershipAsync(
                     new WorkspaceMembershipInsert
                     {
-                        UserId = platformUserId,
+                        UserId = platformUser.UserId,
                         TenantId = scimUser.TenantId,
                         WorkspaceId = defaultWorkspaceId.Value,
                         Role = MapScimResolvedRole(scimUser.ResolvedRole),
-                        Status = scimUser.Active
+                        Status = platformUser.Active
                             ? WorkspaceMembershipStatus.Active
                             : WorkspaceMembershipStatus.Suspended
                     },
