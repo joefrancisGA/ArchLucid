@@ -35,6 +35,7 @@ public sealed class PortfolioRunScanSource(
     private async Task<Dictionary<string, RunSummary>> CollectLatestCommittedRunPerSystemAsync(CancellationToken ct)
     {
         Dictionary<string, RunSummary> latestBySystem = new(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> seenContinuations = new(StringComparer.Ordinal);
         string? cursor = null;
         int pageCount = 0;
 
@@ -70,6 +71,12 @@ public sealed class PortfolioRunScanSource(
 
             if (!hasMore || string.IsNullOrEmpty(next))
                 break;
+
+            if (!seenContinuations.Add(next))
+            {
+                _logger.LogWarning("CollectLatestCommittedRunPerSystemAsync: repeated continuation cursor; stopping early.");
+                break;
+            }
 
             cursor = next;
         }

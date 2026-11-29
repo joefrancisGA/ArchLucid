@@ -135,4 +135,35 @@ public sealed class OpenCommitmentClassifierTests
 
     signals.Should().NotContain(s => s.Kind == OpenCommitmentSignalKind.OverdueDeferral);
   }
+  [Theory]
+  [InlineData(FindingDisposition.Deferred, OpenCommitmentSignalKind.OverdueDeferral)]
+  [InlineData(FindingDisposition.NeedsEvidence, OpenCommitmentSignalKind.UnansweredEvidenceRequest)]
+  public void Classify_uses_dates_from_the_disposition_not_a_later_trail_event(
+      FindingDisposition disposition,
+      OpenCommitmentSignalKind expectedKind)
+  {
+    DateTimeOffset decided = Now.AddDays(-9);
+    DateTimeOffset revisit = Now.AddDays(-3);
+    FindingReviewEventRecord decision = new()
+    {
+      FindingId = "finding-1",
+      Action = FindingReviewAction.RecordDisposition,
+      Disposition = disposition,
+      OccurredAtUtc = decided,
+      RevisitDueUtc = revisit,
+    };
+    FindingReviewEventRecord laterNote = new()
+    {
+      FindingId = "FINDING-1",
+      Action = FindingReviewAction.Escalate,
+      OccurredAtUtc = Now.AddDays(-1),
+    };
+
+    OpenCommitmentSignal signal = Assert.Single(OpenCommitmentClassifier.Classify(
+      [laterNote, decision], [], new Dictionary<string, DateTimeOffset?>(), Now, 30));
+
+    Assert.Equal(expectedKind, signal.Kind);
+    Assert.Equal(disposition == FindingDisposition.Deferred ? revisit : decided, signal.DueOrExpiryUtc);
+    Assert.Equal(disposition == FindingDisposition.Deferred ? 3 : 9, signal.DaysOverdueOrUntilExpiry);
+  }
 }
