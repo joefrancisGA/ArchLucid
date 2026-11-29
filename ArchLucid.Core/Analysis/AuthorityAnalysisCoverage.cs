@@ -12,6 +12,9 @@ public static class AuthorityAnalysisCoverage
     public const string EvidenceConflictMessage =
         "Recorded evidence conflicts remain unresolved. Resolve the conflicts before making an authoritative conclusion.";
 
+    public const string ScopedContradictionFindingType = "EvidenceContradiction";
+    public const string ScopedContradictionRuleId = "unresolved-evidence-contradiction";
+
     public const string MergeConflictFindingType = "FindingMergeConflict";
     public const string ResolvedMergeConflictFindingType = "FindingMergeConflictResolved";
     public const string MergeConflictEngineType = "finding-merge-conflict";
@@ -23,7 +26,11 @@ public static class AuthorityAnalysisCoverage
         ArgumentNullException.ThrowIfNull(snapshot);
 
         return snapshot.Findings.Exists(IsUnresolvedMergeConflictRow)
-            || snapshot.ChecklistCoverage.Exists(IsUnresolvedMergeConflictRow)
+            || snapshot.ChecklistCoverage.Exists(static finding => IsUnresolvedMergeConflictRow(finding)
+                || (finding?.FindingType == ScopedContradictionFindingType
+                    && finding.PolicyRuleId == ScopedContradictionRuleId))
+            || (snapshot.ResourceCoverage is { Schema: 1, EvidenceArtifactId: var artifact, Rows: { } rows }
+                && artifact != Guid.Empty && rows.Any(static row => row?.Reason == EvidenceConflictReasonCode))
             || snapshot.EngineFailures.Exists(static failure =>
                 string.Equals(failure?.EngineType, MergeConflictEngineType, StringComparison.Ordinal));
     }

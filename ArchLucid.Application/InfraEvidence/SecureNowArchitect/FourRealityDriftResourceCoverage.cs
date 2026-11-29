@@ -1,4 +1,5 @@
 using ArchLucid.Contracts.Common;
+using ArchLucid.Core.Findings;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.InfraEvidence.AnalyticalCapabilities;
 using ArchLucid.Core.Scoping;
@@ -80,7 +81,30 @@ internal sealed class FourRealityDriftResourceCoverage(AnalyticalCapabilityRegis
             _ => Capture.Unknown,
         };
         var resources = inventory.Resources.Select(row => new Resource(row.AzureResourceId, row.ResourceType)).ToArray();
-        return new ResourceAnalysisCoverageEvaluator(registry).Assess(binding, new(binding, capture, resources), _engine,
+        Report evaluated = new ResourceAnalysisCoverageEvaluator(registry).Assess(binding, new(binding, capture, resources), _engine,
             _receipts.Values, cancellationToken);
+
+        if (!evaluated.TrustworthyScope || capture is not (Capture.Complete or Capture.Partial))
+            return evaluated;
+
+        // Use retained resource/property rows from this bound snapshot. Do not consult newer inventory or external sources.
+        AzureStorageBlobObservationConflicts conflicts = new();
+        var observedValues = inventory.Properties.Where(property => !property.IsRedacted
+                && string.Equals(property.PropertyKey, DeclarationSecurityPropertyLogicalNames.AllowBlobPublicAccess,
+                    StringComparison.OrdinalIgnoreCase))
+            .ToLookup(property => property.ResourceRowId);
+
+        foreach (var resource in inventory.Resources)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            foreach (var observation in observedValues[resource.ResourceRowId])
+            {
+                if (bool.TryParse(observation.PropertyValue, out bool value))
+                    conflicts.Observe(resource.AzureResourceId, resource.ResourceType, value);
+            }
+        }
+
+        return conflicts.Apply(evaluated, cancellationToken);
     }
 }

@@ -1,6 +1,7 @@
 using ArchLucid.ArtifactSynthesis.Interfaces;
 using ArchLucid.ArtifactSynthesis.Models;
 using ArchLucid.ContextIngestion.Interfaces;
+using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Scoping;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Decisioning.Interfaces;
@@ -321,6 +322,63 @@ public sealed class AuthorityQueryServiceGetRunDetailArtifactBundleTests
             });
 
         return traceRows;
+    }
+
+    [Theory]
+    [InlineData(typeof(InMemoryAuthorityQueryService), 46, true)]
+    [InlineData(typeof(DapperAuthorityQueryService), 47, true)]
+    [InlineData(typeof(InMemoryAuthorityQueryService), 47, false)]
+    [InlineData(typeof(DapperAuthorityQueryService), 47, false)]
+    public async Task Export_detail_reports_coverage_only_for_its_persisted_run_snapshot(
+        Type implementationType,
+        int measuredEngines,
+        bool matchesRun)
+    {
+        ScopeContext scope = new() { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() };
+        RunRecord run = new()
+        {
+            RunId = Guid.NewGuid(),
+            TenantId = scope.TenantId,
+            WorkspaceId = scope.WorkspaceId,
+            ProjectId = scope.ProjectId.ToString("D"),
+            FindingsSnapshotId = Guid.NewGuid(),
+        };
+        FindingsSnapshot snapshot = new()
+        {
+            RunId = matchesRun ? run.RunId : Guid.NewGuid(),
+            FindingsSnapshotId = run.FindingsSnapshotId.Value,
+            GenerationStatus = FindingsSnapshotGenerationStatus.Complete,
+            Findings = Enumerable.Range(1, measuredEngines)
+                .Select(i => new Finding
+                {
+                    FindingId = $"export-coverage-{i:D2}",
+                    EngineType = $"fixture-engine-{i:D2}",
+                })
+                .ToList(),
+        };
+        Mock<IRunRepository> runs = new(MockBehavior.Strict);
+        runs.Setup(r => r.GetByIdAsync(scope, run.RunId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(run);
+        Mock<IFindingsSnapshotRepository> findings = new(MockBehavior.Strict);
+        findings.Setup(r => r.GetByIdAsync(scope, snapshot.FindingsSnapshotId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(snapshot);
+        IAuthorityQueryService sut = CreateQueryService(
+            implementationType,
+            runs.Object,
+            Mock.Of<IContextSnapshotRepository>(MockBehavior.Strict),
+            Mock.Of<IGraphSnapshotRepository>(MockBehavior.Strict),
+            findings.Object,
+            Mock.Of<IDecisionTraceRepository>(MockBehavior.Strict),
+            Mock.Of<IGoldenManifestRepository>(MockBehavior.Strict),
+            Mock.Of<IArtifactBundleRepository>(MockBehavior.Strict),
+            Mock.Of<IAgentExecutionTraceRepository>(MockBehavior.Strict));
+
+        RunDetailDto? result = await sut.GetRunDetailForExportAsync(scope, run.RunId, CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Equal(matchesRun ? measuredEngines : (int?)null, result.FindingCoverageSummary?.EnginesSucceeded);
+        Assert.Same(matchesRun ? snapshot : null, result.FindingsSnapshot);
+        findings.Verify(r => r.GetByIdAsync(scope, snapshot.FindingsSnapshotId, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     private static IAuthorityQueryService CreateQueryService(

@@ -98,6 +98,7 @@ public sealed partial class InMemoryAuthorityQueryService
         return await AuthorityRunDetailInternalLoader.LoadForExportAsync(
             run,
             decisionTraceRepository,
+            findingsSnapshotRepository,
             goldenManifestRepository,
             scope,
             ct);

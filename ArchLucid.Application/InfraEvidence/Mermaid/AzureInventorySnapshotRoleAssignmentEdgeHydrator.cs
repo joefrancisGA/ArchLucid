@@ -123,25 +123,29 @@ internal static class AzureInventorySnapshotRoleAssignmentEdgeHydrator
         IReadOnlyDictionary<string, string> nodeIdByArmId)
     {
         Dictionary<string, string> nodeIdByPrincipalId = new(StringComparer.OrdinalIgnoreCase);
-        Dictionary<string, AzureInventoryResourceRecord> resourcesByArmId = snapshot.Resources
+        var resourcesByArmId = snapshot.Resources
             .Where(resource => !string.IsNullOrWhiteSpace(resource.AzureResourceId))
-            .ToDictionary(
-                resource => ArmResourceIdNormalizer.Normalize(resource.AzureResourceId),
-                resource => resource,
-                StringComparer.OrdinalIgnoreCase);
+            .ToLookup(resource => ArmResourceIdNormalizer.Normalize(resource.AzureResourceId), StringComparer.OrdinalIgnoreCase);
 
         foreach (GraphNode node in nodes)
         {
             string armId = ArmResourceIdNormalizer.Normalize(DiagramAstGraphNodeClassifier.ReadArmId(node));
 
-            if (!resourcesByArmId.TryGetValue(armId, out AzureInventoryResourceRecord? resource)
-                || !principalIdsByResourceRowId.TryGetValue(
-                    resource.ResourceRowId,
-                    out List<string>? principalIds)
-                || !nodeIdByArmId.TryGetValue(armId, out string? nodeId))
-            {
+            if (!nodeIdByArmId.TryGetValue(armId, out string? nodeId))
                 continue;
-            }
+
+            // Only common observed principal IDs may decorate a node represented by multiple rows.
+            var observations = resourcesByArmId[armId].Select(resource =>
+                principalIdsByResourceRowId.GetValueOrDefault(resource.ResourceRowId) ?? []);
+            using var rows = observations.GetEnumerator();
+
+            if (!rows.MoveNext())
+                continue;
+
+            HashSet<string> principalIds = new(rows.Current, StringComparer.OrdinalIgnoreCase);
+
+            while (rows.MoveNext())
+                principalIds.IntersectWith(rows.Current);
 
             foreach (string principalId in principalIds)
             {

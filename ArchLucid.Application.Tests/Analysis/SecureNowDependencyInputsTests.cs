@@ -73,13 +73,28 @@ public sealed class SecureNowDependencyInputsTests
 
             if (change == "none")
             {
-                Assert.Null(await inputs.VerifyReportReceiptAsync(scope, source, reference, CancellationToken.None));
+                SecureNowDependencyReceipt withCoverage = receipt with
+                {
+                    ResourceAnalysisCoverageIncomplete = true,
+                    ResourceAnalysisCoverageDigest = new string('A', 64)
+                };
+                var verified = await inputs.ReadVerifiedReportReceiptAsync(scope, source,
+                    JsonSerializer.Serialize(withCoverage), CancellationToken.None);
+                Assert.Null(verified.Rejection);
+                Assert.Equal(withCoverage, verified.Receipt);
                 Assert.Equal("stale_inventory_binding",
                     await inputs.VerifyReportReceiptAsync(scope, target, reference, CancellationToken.None));
                 Assert.Equal("stale_path_outputs",
                     await inputs.VerifyReportReceiptAsync(scope, source,
                         JsonSerializer.Serialize(receipt with { Paths = "wrong-witness" }), CancellationToken.None));
             }
+
+            if (change == "legacy_receipt")
+            {
+                Assert.Equal("stale_inventory_binding",
+                    await inputs.VerifyReportReceiptAsync(scope, source, reference, CancellationToken.None));
+            }
+
             checkpoints.Setup(repo => repo.ReadAsync(
                     new AnalysisRecoveryStageKey(ProjectScopeKey.From(scope), "securenow", sourceId, "job"),
                     CancellationToken.None))

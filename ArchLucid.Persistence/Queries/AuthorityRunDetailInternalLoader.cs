@@ -1,4 +1,6 @@
+using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Persistence.DecisionTraces;
+using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
@@ -13,6 +15,7 @@ internal static class AuthorityRunDetailInternalLoader
     public static async Task<RunDetailDto?> LoadForExportAsync(
         RunRecord? run,
         IDecisionTraceRepository decisionTraceRepository,
+        IFindingsSnapshotRepository findingsSnapshotRepository,
         IGoldenManifestRepository goldenManifestRepository,
         ScopeContext scope,
         CancellationToken ct)
@@ -27,14 +30,30 @@ internal static class AuthorityRunDetailInternalLoader
             ? goldenManifestRepository.GetByIdAsync(scope, run.GoldenManifestId.Value, ct)
             : Task.FromResult<ManifestDocument?>(null);
 
-        await Task.WhenAll(traceTask, manifestTask);
+        Task<FindingsSnapshot?> findingsTask = run.FindingsSnapshotId is Guid snapshotId
+            ? findingsSnapshotRepository.GetByIdAsync(scope, snapshotId, ct)
+            : Task.FromResult<FindingsSnapshot?>(null);
 
-        return new RunDetailDto
+        await Task.WhenAll(traceTask, manifestTask, findingsTask);
+
+        FindingsSnapshot? findings = await findingsTask;
+
+        if (findings is not null
+            && (findings.FindingsSnapshotId != run.FindingsSnapshotId || findings.RunId != run.RunId))
+        {
+            findings = null;
+        }
+
+        RunDetailDto detail = new()
         {
             Run = run,
             AuthorityTrace = await traceTask,
             GoldenManifest = await manifestTask,
+            FindingsSnapshot = findings,
         };
+
+        RunFindingCoverageProjection.Apply(detail, findings);
+        return detail;
     }
 
     public static async Task<RunDetailDto?> LoadForManifestCompareAsync(

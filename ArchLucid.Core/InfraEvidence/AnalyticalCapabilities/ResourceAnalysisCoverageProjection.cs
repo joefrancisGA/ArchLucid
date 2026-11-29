@@ -22,7 +22,8 @@ public static class ResourceAnalysisCoverageProjection
             .OrderBy(group => group.Key, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
         ResourceAnalysisCoverageRow[] rows = report.Cells
-            .OrderBy(cell => cell.State is ResourceAnalysisCoverage.State.EvaluatedWithoutFindings or ResourceAnalysisCoverage.State.NotApplicable)
+            .OrderByDescending(cell => cell.Reason == ResourceAnalysisCoverage.Reason.UnresolvedEvidenceConflict)
+            .ThenBy(cell => cell.State is ResourceAnalysisCoverage.State.EvaluatedWithoutFindings or ResourceAnalysisCoverage.State.NotApplicable)
             .Take(MaximumVisibleRows)
             .Select(cell => new ResourceAnalysisCoverageRow(
                 cell.Resource.Id, cell.Resource.Name ?? DisplayName(cell.Resource.Id), cell.Resource.Type, cell.Dimension,

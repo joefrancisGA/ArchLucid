@@ -1,13 +1,17 @@
+using System.Text.Json;
+
 using ArchLucid.Application.ArchitectureIntelligence;
 using ArchLucid.Application.InfraEvidence.EvidenceContradictions;
 using ArchLucid.Application.InfraEvidence.EvidenceReconciliation;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core.Analysis;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.InfraEvidence.AnalyticalCapabilities;
 using ArchLucid.Core.Persistence.ApplicationPorts.AnalysisRecovery;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.Queries;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -72,6 +76,71 @@ public sealed class EvidenceContradictionReporterTests
         snapshot.GenerationStatus = FindingsSnapshotGenerationStatus.Complete;
         Assert.False(AuthorityAnalysisCoverage.Evaluate(snapshot).CanAssertAbsence);
         Assert.False(EvidenceContradictionReporter.ApplyToUnsealedFindings(snapshot, report, pin));
+    }
+
+    [Fact]
+    public async Task Azure_storage_receipts_stay_unresolved_in_persisted_coverage_and_do_not_become_a_finding()
+    {
+        var f = new Fixture();
+        var workflow = new EvidenceContradictionWorkflow(
+            new ScopedEvidenceReconciler(new EvidenceValidationPipeline(), f.Authority, new FakeTimeProvider(Instant)), f.Reporter);
+        var pin = new EvidenceContradictionReporter.EvidencePin(f.Query.AuthorizedBinding, Guid.NewGuid(),
+            f.Query.AuthorizedBinding.Scope.SnapshotId);
+        var snapshot = new FindingsSnapshot
+        {
+            FindingsSnapshotId = Guid.NewGuid(),
+            RunId = pin.AssessmentId,
+            CreatedUtc = Instant.UtcDateTime,
+            GenerationStatus = FindingsSnapshotGenerationStatus.Generating,
+        };
+        f.Repository.Setup(repository => repository.ObserveAsync(f.Query.AuthorizedBinding.Scope.Project,
+            It.IsAny<CoverageEngineeringSignal>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+
+        var assessment = await workflow.AssessAsync(new(f.Query, Reconciliation.Mode.Current), f.Assertions,
+            FindingSeverity.Critical, ConsequenceMateriality.Significant, pin);
+        var report = Assert.IsType<EvidenceContradictionReport>(assessment.Report);
+        Assert.Equal(Reconciliation.Outcome.Inconclusive, assessment.Reconciliation.Outcome);
+        var authority = f.Authority.Assess(f.Query, assessment.Reconciliation.Original.Observations
+            .Select(observation => observation.Canonical).OfType<EvidenceAuthority.EvidenceReceipt>().ToArray());
+        Assert.Equal(EvidenceAuthority.Reason.EqualPrecedenceDisagreement, authority.Reason);
+        Assert.Null(assessment.Reconciliation.SupportedValue);
+        Assert.Equal("false / true", report.AlternativesText);
+        Assert.False(report.CanAssertExposure);
+        Assert.False(report.CanAssertAbsence);
+        Assert.True(EvidenceContradictionReporter.ApplyToUnsealedFindings(snapshot, report, pin));
+        Assert.True(EvidenceContradictionReporter.ApplyToUnsealedFindings(snapshot, report, pin));
+        snapshot.GenerationStatus = FindingsSnapshotGenerationStatus.Complete;
+
+        var json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        var persisted = JsonSerializer.Deserialize<FindingsSnapshot>(JsonSerializer.Serialize(snapshot, json), json)!;
+        Assert.Empty(persisted.Findings);
+        Assert.Single(persisted.ChecklistCoverage);
+        // Header-only query projections may not load the checklist. The coverage marker still blocks authority.
+        persisted.ChecklistCoverage.Clear();
+        Assert.True(AuthorityAnalysisCoverage.HasCommitBlockingFailures(persisted));
+        var api = RunFindingCoverageProjection.Build(persisted).Summary!.AnalysisCoverage!;
+        Assert.Contains("unresolved_evidence_conflict", api.ReasonCodes);
+        Assert.False(api.CanAssertAbsence);
+        var detail = Assert.IsType<ArchLucid.Contracts.Analysis.ResourceAnalysisCoverageDetail>(api.ResourceCoverage);
+        var row = Assert.Single(detail.Rows);
+        Assert.Equal("unresolved_evidence_conflict", row.Reason);
+        Assert.Null(row.FindingCount);
+        Assert.Equal(1, detail.Counts["partial"]);
+
+        var diagram = new InfraEvidenceMermaidPreviewResponse
+        {
+            SnapshotId = f.Query.AuthorizedBinding.Scope.SnapshotId,
+            ResourceCoverage = detail,
+        };
+        using var payload = JsonDocument.Parse(JsonSerializer.Serialize(diagram, json));
+        Assert.Equal("unresolved_evidence_conflict",
+            payload.RootElement.GetProperty("resourceCoverage").GetProperty("rows")[0].GetProperty("reason").GetString());
+        string exported = AnalysisCoverageCopy.Explain(api);
+        Assert.Contains("unresolved evidence conflict", exported, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("absence of findings cannot be established", exported, StringComparison.OrdinalIgnoreCase);
+        f.Repository.Verify(repository => repository.ObserveAsync(f.Query.AuthorizedBinding.Scope.Project,
+            It.Is<CoverageEngineeringSignal>(signal => signal.AssessmentId == pin.AssessmentId
+                && signal.EvidenceArtifactId == pin.EvidenceArtifactId), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -178,6 +247,7 @@ public sealed class EvidenceContradictionReporterTests
     private sealed class Fixture
     {
         public EvidenceAuthority.Query Query { get; }
+        public EvidenceAuthorityRegistry Authority { get; }
         public Reconciliation.Result Result { get; }
         public IReadOnlyList<Reconciliation.VersionedAssertion> Assertions { get; }
         public Mock<ICoverageEngineeringRepository> Repository { get; } = new(MockBehavior.Strict);
@@ -193,8 +263,18 @@ public sealed class EvidenceContradictionReporterTests
                 EvidenceAuthority.AssertionState.Observed, EvidenceAuthority.EvidencePlane.ControlPlane);
             var release = new AnalyticalCapability.EngineRelease(new(AnalyticalCapability.Product.ArchLucid, "inventory"), 1);
             var schema = new AnalyticalCapability.EvidenceSchema("inventory", 1);
+            const string dimension = "data-protection";
+            var deployment = new AnalyticalCapability.Deployment(release, Guid.NewGuid());
+            var registry = new AnalyticalCapabilityRegistry(
+                [new(deployment, new(AnalyticalCapability.ContractVersion, release, schema,
+                    [new(claim.Provider, claim.ResourceType, dimension, [claim.Property],
+                        [new(["captured"])], [])]))]);
+            Authority = new(registry, 1, new[] { "canonical-a", "canonical-b" }
+                .Select(source => new EvidenceAuthority.SourceRule(claim, source, schema, ProvenanceKind.ObservedFact,
+                    1, Instant.AddDays(-1), null, TimeSpan.FromHours(1))));
             Query = new(1, binding, resource, claim, Instant,
-                new(release, claim.Provider, claim.ResourceType, "data-protection", schema, Guid.NewGuid()), null);
+                new(release, claim.Provider, claim.ResourceType, dimension, schema, deployment.ModuleBuildId),
+                new(binding, resource, new(new Dictionary<string, bool>(), new Dictionary<string, bool> { ["captured"] = true })));
             Reporter = new(Repository.Object);
 
             Assertions = [new(Row("canonical-a", "true"), "v1"), new(Row("canonical-b", "false"), "v1")];

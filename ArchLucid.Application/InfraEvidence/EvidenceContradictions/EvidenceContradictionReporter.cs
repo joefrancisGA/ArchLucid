@@ -2,8 +2,11 @@ using System.Security.Cryptography;
 using System.Text;
 
 using ArchLucid.Application.InfraEvidence.EvidenceReconciliation;
+using ArchLucid.Contracts.Analysis;
+using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Core.Analysis;
+using ArchLucid.Core.Findings;
 using ArchLucid.Core.InfraEvidence.AnalyticalCapabilities;
 using ArchLucid.Core.Persistence.ApplicationPorts.AnalysisRecovery;
 
@@ -124,7 +127,42 @@ public sealed class EvidenceContradictionReporter(ICoverageEngineeringRepository
             snapshot.ChecklistCoverage.Add(note);
 
         snapshot.ResourceAnalysisCoverageIncomplete = true;
+
+        if (report.Claim.Provider == CloudProvider.Azure
+            && report.Claim.State == EvidenceAuthority.AssertionState.Observed
+            && report.Claim.Plane == EvidenceAuthority.EvidencePlane.ControlPlane
+            && string.Equals(report.Claim.ResourceType, "Microsoft.Storage/storageAccounts", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(report.Claim.Property, DeclarationSecurityPropertyLogicalNames.AllowBlobPublicAccess, StringComparison.OrdinalIgnoreCase))
+            AttachStorageCoverage(snapshot, report);
+
         return true;
+    }
+
+    private static void AttachStorageCoverage(FindingsSnapshot snapshot, EvidenceContradictionReport report)
+    {
+        var existing = snapshot.ResourceCoverage;
+        Guid inventory = report.Binding.Scope.SnapshotId;
+
+        if (existing is not null
+            && (existing.Schema != ResourceAnalysisCoverageProjection.Schema || existing.EvidenceArtifactId != inventory))
+            return;
+
+        const string state = "partial";
+        const string dimension = DeclarationSecurityPropertyLogicalNames.AllowBlobPublicAccess;
+        const string reason = AuthorityAnalysisCoverage.EvidenceConflictReasonCode;
+        string resourceId = report.ResourceId.ToString("D");
+        ResourceAnalysisCoverageRow conflict = new(resourceId, "Azure Storage account", report.Claim.ResourceType,
+            dimension, state, reason, null, null, null);
+        IReadOnlyList<ResourceAnalysisCoverageRow> priorRows = existing?.Rows ?? [];
+
+        if (priorRows.Any(row => row.Reason == reason && row.ResourceId == resourceId && row.Dimension == dimension))
+            return;
+
+        var rows = priorRows.Prepend(conflict).Take(ResourceAnalysisCoverageProjection.MaximumVisibleRows).ToArray();
+        var counts = existing is null ? new Dictionary<string, int>(StringComparer.Ordinal) : new(existing.Counts, StringComparer.Ordinal);
+        counts[state] = counts.GetValueOrDefault(state) + 1;
+        snapshot.ResourceCoverage = new(ResourceAnalysisCoverageProjection.Schema, AnalysisCoverageStates.Incomplete,
+            inventory, counts, (existing?.OmittedRows ?? 0) + priorRows.Count + 1 - rows.Length, rows);
     }
 
     public static Finding ToAdvisoryFinding(EvidenceContradictionReport report)
@@ -134,8 +172,8 @@ public sealed class EvidenceContradictionReporter(ICoverageEngineeringRepository
         return new()
         {
             FindingId = Hash($"contradiction-note/v1|{report.Binding.Scope.SnapshotId:N}|{report.SubjectKey}"),
-            FindingType = "EvidenceContradiction",
-            PolicyRuleId = "unresolved-evidence-contradiction",
+            FindingType = AuthorityAnalysisCoverage.ScopedContradictionFindingType,
+            PolicyRuleId = AuthorityAnalysisCoverage.ScopedContradictionRuleId,
             EngineType = "evidence-reconciliation",
             Category = "Evidence",
             Severity = FindingSeverity.Info,
