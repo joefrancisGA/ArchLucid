@@ -58,11 +58,16 @@ public sealed class ConversationContextCompressor(
                 .CompleteJsonAsync(SystemPrompt, olderText, maxTokens: 800, temperature: 0.1f, cancellationToken)
                 .ConfigureAwait(false);
 
-            return new CompressedConversationContext
+            if (!string.IsNullOrWhiteSpace(summary))
             {
-                CompressedSummary = string.IsNullOrWhiteSpace(summary) ? "" : summary.Trim(),
-                RecentVerbatim = recent
-            };
+                return new CompressedConversationContext
+                {
+                    CompressedSummary = summary.Trim(),
+                    RecentVerbatim = recent
+                };
+            }
+
+            _logger.LogWarning("Ask conversation compression returned no summary; using full verbatim history.");
         }
         catch (OperationCanceledException)
         {
@@ -71,12 +76,13 @@ public sealed class ConversationContextCompressor(
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Ask conversation compression failed; using full verbatim history.");
-            return new CompressedConversationContext
-            {
-                CompressedSummary = "",
-                RecentVerbatim = history
-            };
         }
+
+        return new CompressedConversationContext
+        {
+            CompressedSummary = "",
+            RecentVerbatim = history
+        };
     }
 
     private static string BuildPlainHistory(IReadOnlyList<ConversationMessage> messages) =>

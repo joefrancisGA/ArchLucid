@@ -143,35 +143,32 @@ public sealed class AzureExtractorAutoPullOrchestrator(
                                         config.SubscriptionId,
                                         result.ResourceCount);
                                 }
-
-                                continue;
                             }
-
-                            failed++;
-
-                            if (result.FailureKind == HostedAzureExtractorRunFailureKind.Throttled)
+                            else
                             {
-                                throttled++;
+                                failed++;
 
-                                if (_logger.IsEnabled(LogLevel.Warning))
+                                if (result.FailureKind == HostedAzureExtractorRunFailureKind.Throttled)
+                                {
+                                    throttled++;
+
+                                    if (_logger.IsEnabled(LogLevel.Warning))
+                                    {
+                                        _logger.LogWarning(
+                                            "Azure extractor auto-pull throttled for tenant {TenantId} subscription {SubscriptionId} after ARM retries; continuing pass. Detail: {Detail}",
+                                            tenant.Id,
+                                            config.SubscriptionId,
+                                            result.FailureDetail ?? result.FailureKind.ToString());
+                                    }
+                                }
+                                else if (_logger.IsEnabled(LogLevel.Warning))
                                 {
                                     _logger.LogWarning(
-                                        "Azure extractor auto-pull throttled for tenant {TenantId} subscription {SubscriptionId} after ARM retries; continuing pass. Detail: {Detail}",
+                                        "Azure extractor auto-pull failed for tenant {TenantId} subscription {SubscriptionId}: {Detail}",
                                         tenant.Id,
                                         config.SubscriptionId,
                                         result.FailureDetail ?? result.FailureKind.ToString());
                                 }
-
-                                continue;
-                            }
-
-                            if (_logger.IsEnabled(LogLevel.Warning))
-                            {
-                                _logger.LogWarning(
-                                    "Azure extractor auto-pull failed for tenant {TenantId} subscription {SubscriptionId}: {Detail}",
-                                    tenant.Id,
-                                    config.SubscriptionId,
-                                    result.FailureDetail ?? result.FailureKind.ToString());
                             }
                         }
                         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
