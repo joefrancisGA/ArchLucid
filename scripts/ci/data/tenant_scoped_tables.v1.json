@@ -53,6 +53,8 @@
     "dbo.GovernanceEnvironmentDefinitions",
     "dbo.GovernanceEnvironmentTransitions",
     "dbo.GovernancePromotionRecords",
+    "dbo.HistoricalImpactComponents",
+    "dbo.HistoricalImpactSources",
     "dbo.IntegrationEventOutbox",
     "dbo.OperatorInferredConnections",
     "dbo.PilotCloseouts",

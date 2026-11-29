@@ -5,7 +5,7 @@ using ArchLucid.Core;
 
 namespace ArchLucid.Application.ArchitectureIntelligence;
 
-public sealed class EvidenceValidationPipeline : IEvidenceValidationPipeline
+public sealed partial class EvidenceValidationPipeline : IEvidenceValidationPipeline
 {
     private readonly IArchitectureIntelligenceLlmGateway? _llmGateway;
 
@@ -250,6 +250,7 @@ public sealed class EvidenceValidationPipeline : IEvidenceValidationPipeline
         {
             cancellationToken.ThrowIfCancellationRequested();
             string quote = citedQuotes[index];
+
             if (!string.IsNullOrWhiteSpace(quote) && !citedArtifactIds.Any(id => sourceStore.VerifyIntegrity(id, quote)))
                 return (false, CitationProbeOutcome.Refuted);
         }

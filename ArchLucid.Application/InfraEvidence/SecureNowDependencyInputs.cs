@@ -1,6 +1,5 @@
 using System.Text.Json;
 
-using ArchLucid.Application.Analysis;
 using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Application.Common.Analysis;
 using ArchLucid.Application.InfraEvidence.SecurityAssetAssertions;
@@ -9,6 +8,8 @@ using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
+
+using static ArchLucid.Core.Analysis.HistoricalImpact.HistoricalImpactProjection;
 
 namespace ArchLucid.Application.InfraEvidence;
 
@@ -33,10 +34,11 @@ public sealed class SecureNowDependencyInputs(
         var patterns = await remediationPatterns.ListApprovedVersionsForTenantAsync(scope.TenantId, ct);
 
         var diagrams = await reconciliations.ListBySnapshotAsync(scope.TenantId, snapshotId, ct);
+        string settings = configuration.GetFingerprint();
         string pathsVersion = AnalysisDependencyFingerprint.Digest(new
         {
             Engine = typeof(SecureNowDependencyInputs).Module.ModuleVersionId,
-            Settings = configuration.GetFingerprint()
+            Settings = settings
         });
         string ranking = AnalysisDependencyFingerprint.Digest(new { Paths = pathsVersion, Assertions = assertionIds.Order().ToArray(), Weights = weights });
         string cuts = AnalysisDependencyFingerprint.Digest(new
@@ -50,7 +52,7 @@ public sealed class SecureNowDependencyInputs(
             Diagrams = diagrams.Select(item => AnalysisDependencyFingerprint.Digest(item)).Order(StringComparer.Ordinal).ToArray()
         });
 
-        return new SecureNowDependencyVersions(pathsVersion, ranking, cuts, drift);
+        return new SecureNowDependencyVersions(pathsVersion, ranking, cuts, drift) { PathsSettingsSha256 = settings };
     }
 
     internal async Task<string?> ReadGraphOutputWitnessAsync(ScopeContext scope, Guid snapshotId, string stage, CancellationToken ct)
@@ -105,52 +107,48 @@ public sealed class SecureNowDependencyInputs(
     }
 
     internal async Task<string?> CarryForwardRejectionAsync(ScopeContext scope, AzureInventorySnapshotRecord target,
-        Guid sourceId, string version, int maxAgeHours, CancellationToken ct)
+        Guid sourceId, string version, int maxAgeHours, CancellationToken ct) =>
+        (await VerifyCarryForwardAsync(scope, target, sourceId, version, maxAgeHours, ct)).Rejection;
+
+    internal async Task<(string? Rejection, SecureNowDependencyReceipt? Receipt)> VerifyCarryForwardAsync(
+        ScopeContext scope, AzureInventorySnapshotRecord target, Guid sourceId, string version, int maxAgeHours, CancellationToken ct)
     {
         AzureInventorySnapshotRecord? source = await snapshots.TryGetBySnapshotIdAsync(scope, sourceId, ct);
 
         if (source is null || !Eligible(source, maxAgeHours) || !Eligible(target, maxAgeHours))
-            return "incomplete_or_stale_inventory";
+            return ("incomplete_or_stale_inventory", null);
 
         if (!string.Equals(source.SubscriptionId, target.SubscriptionId, StringComparison.OrdinalIgnoreCase)
             || !source.ContentHashSha256!.SequenceEqual(target.ContentHashSha256!))
-            return "changed_inventory";
+            return ("changed_inventory", null);
 
         // Zero observed paths is still a dependency on the entire captured search domain.
         // A same-content diff is not an absence proof across collector or scope changes.
         if (!KnownDomain(scope, source) || !KnownDomain(scope, target))
-            return "negative_dependency_domain_unknown";
+            return ("negative_dependency_domain_unknown", null);
 
         string domain = Evidence(source);
         if (!string.Equals(domain, Evidence(target), StringComparison.Ordinal))
-            return "negative_dependency_domain_changed";
+            return ("negative_dependency_domain_changed", null);
 
         var key = new AnalysisRecoveryStageKey(ProjectScopeKey.From(scope), "securenow", sourceId, "job");
         AnalysisRecoveryClaim? predecessor = await checkpoints.ReadAsync(key, ct);
 
         if (predecessor is not { State: "succeeded", ResultReference: { } reference } ||
             !reference.StartsWith('{'))
-            return "source_lineage_missing";
+            return ("source_lineage_missing", null);
 
-        SecureNowDependencyReceipt? receipt;
-
-        try
-        {
-            receipt = JsonSerializer.Deserialize<SecureNowDependencyReceipt>(reference);
-        }
-        catch (JsonException)
-        {
-            return "source_lineage_missing";
-        }
+        SecureNowDependencyReceipt? receipt = ParseReceipt(reference);
 
         if (receipt is not { Schema: SecureNowDependencyReceipt.CurrentSchema } || receipt.SnapshotId != sourceId ||
             !string.Equals(receipt.Configuration, version, StringComparison.Ordinal) ||
             !string.Equals(receipt.Evidence, domain, StringComparison.Ordinal))
-            return "source_lineage_incompatible";
+            return ("source_lineage_incompatible", null);
 
-        string? witness = await PathWitnessAsync(scope, sourceId, ct);
+        var witness = await ReadPathWitnessAsync(scope, sourceId, ct);
 
-        return witness is not null && witness == receipt.Paths ? null : "source_outputs_missing_or_changed";
+        return witness is not null && witness.Value.Digest == receipt.Paths
+            ? (null, receipt) : ("source_outputs_missing_or_changed", null);
     }
 
     internal async Task<string?> VerifyReportReceiptAsync(ScopeContext scope, AzureInventorySnapshotRecord snapshot,
@@ -160,24 +158,17 @@ public sealed class SecureNowDependencyInputs(
     internal async Task<(string? Rejection, SecureNowDependencyReceipt? Receipt)> ReadVerifiedReportReceiptAsync(
         ScopeContext scope, AzureInventorySnapshotRecord snapshot, string reference, CancellationToken ct)
     {
-        SecureNowDependencyReceipt? receipt;
+        var receipt = ParseReceipt(reference);
 
-        try
-        {
-            receipt = JsonSerializer.Deserialize<SecureNowDependencyReceipt>(reference);
-        }
-        catch (JsonException)
-        {
+        if (receipt is null)
             return ("dependency_receipt_invalid", null);
-        }
 
-        if (receipt is not { Schema: SecureNowDependencyReceipt.CurrentSchema } || receipt.SnapshotId != snapshot.SnapshotId ||
-            receipt.Evidence != Evidence(snapshot))
+        if (!MatchesEvidence(receipt, snapshot))
             return ("stale_inventory_binding", null);
 
-        string? witness = await PathWitnessAsync(scope, snapshot.SnapshotId, ct);
+        var witness = await ReadPathWitnessAsync(scope, snapshot.SnapshotId, ct);
 
-        return witness is null || witness != receipt.Paths ? ("stale_path_outputs", null) : (null, receipt);
+        return witness is null || witness.Value.Digest != receipt.Paths ? ("stale_path_outputs", null) : (null, receipt);
     }
 
     internal async Task<SecureNowDependencyReceipt?> CreateReceiptAsync(ScopeContext scope,
@@ -186,10 +177,9 @@ public sealed class SecureNowDependencyInputs(
         if (!complete || !Eligible(snapshot, maxAgeHours))
             return null;
 
-        string? witness = await PathWitnessAsync(scope, snapshot.SnapshotId, ct);
+        var witness = await ReadPathWitnessAsync(scope, snapshot.SnapshotId, ct);
 
-        return witness is null ? null : new SecureNowDependencyReceipt(
-            SecureNowDependencyReceipt.CurrentSchema, snapshot.SnapshotId, Evidence(snapshot), version, witness);
+        return witness is null ? null : new SecureNowDependencyReceipt(SecureNowDependencyReceipt.CurrentSchema, snapshot.SnapshotId, Evidence(snapshot), version, witness.Value.Digest);
     }
 
     private static bool KnownDomain(ScopeContext scope, AzureInventorySnapshotRecord snapshot) =>
@@ -219,18 +209,61 @@ public sealed class SecureNowDependencyInputs(
                && captured <= now && now - captured < TimeSpan.FromHours(Math.Clamp(maxAgeHours, 1, 720));
     }
 
-    private async Task<string?> PathWitnessAsync(ScopeContext scope, Guid snapshotId, CancellationToken ct)
+    internal async Task<(SecureNowDependencyReceipt Receipt, string RecoveryVersion, Guid[] Paths)?> ReadHistoricalWitnessAsync(
+        ScopeContext scope, Guid snapshotId, CancellationToken ct)
+    {
+        var project = ProjectScopeKey.From(scope);
+        AzureInventorySnapshotRecord? snapshot = await snapshots.TryGetBySnapshotIdAsync(scope, snapshotId, ct);
+
+        // Freshness is not evidence of historical correctness. Verify the originally captured identity, not its current age.
+        if (snapshot is not { CaptureStatus: AzureInventoryCaptureStatus.Succeeded, ErrorCount: 0, WarningCount: 0,
+                CompletenessScore: 1m, ContentHashSha256.Length: 32, CapturedUtc: not null }
+            || snapshot.SnapshotId != snapshotId || !project.Matches(snapshot.TenantId, snapshot.WorkspaceId, snapshot.ProjectId))
+            return null;
+
+        var claim = await checkpoints.ReadAsync(new AnalysisRecoveryStageKey(project, "securenow", snapshotId, "job"), ct);
+
+        if (claim is not { State: "succeeded", ResultReference: { } reference } || !IsDigest(claim.InputVersion) ||
+            ParseReceipt(reference) is not { } receipt || !MatchesEvidence(receipt, snapshot) || !IsDigest(receipt.Configuration))
+            return null;
+
+        var witness = await ReadPathWitnessAsync(scope, snapshotId, ct);
+
+        return witness is not null && witness.Value.Digest == receipt.Paths
+            ? (receipt, claim.InputVersion, witness.Value.Ids) : null;
+    }
+
+    private async Task<(string Digest, Guid[] Ids)?> ReadPathWitnessAsync(ScopeContext scope, Guid snapshotId, CancellationToken ct)
     {
         if ((await searchCoverage.ListBySnapshotAsync(scope, snapshotId, ct)).Count != 0)
             return null;
 
         IReadOnlyList<SecurityEvidencePathWithHops> source = await paths.ListWithHopsBySnapshotAsync(
             ProjectSnapshotScopeKey.Create(ProjectScopeKey.From(scope), snapshotId), ct);
-
-        return AnalysisDependencyFingerprint.Digest(source.Where(row => CarryForwardPathKind(row.Path.PathKind)).OrderBy(row => row.Path.PathId)
+        var witnesses = source.Where(row => CarryForwardPathKind(row.Path.PathKind)).OrderBy(row => row.Path.PathId)
             .Select(row => new { row.Path.PathId, row.Path.CanonicalHopHashSha256, row.Path.PathKind,
                 row.Path.CrownJewelAssertionId, row.Path.PathConfidenceBand,
-                Hops = row.Hops.OrderBy(hop => hop.HopOrdinal).ToArray() }).ToArray());
+                Hops = row.Hops.OrderBy(hop => hop.HopOrdinal).ToArray() }).ToArray();
+
+        return (AnalysisDependencyFingerprint.Digest(witnesses), witnesses.Select(row => row.PathId).ToArray());
+    }
+
+    private static bool MatchesEvidence(SecureNowDependencyReceipt receipt, AzureInventorySnapshotRecord snapshot) =>
+        receipt.Schema == SecureNowDependencyReceipt.CurrentSchema && receipt.SnapshotId == snapshot.SnapshotId && receipt.Evidence == Evidence(snapshot);
+
+    private static SecureNowDependencyReceipt? ParseReceipt(string reference)
+    {
+        if (!reference.StartsWith('{'))
+            return null;
+
+        try
+        {
+            return JsonSerializer.Deserialize<SecureNowDependencyReceipt>(reference);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     internal static bool CarryForwardPathKind(PathKind kind) => kind is PathKind.Privilege or PathKind.IntendedReachability
