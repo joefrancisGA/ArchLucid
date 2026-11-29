@@ -23,6 +23,11 @@ internal static class SecureNowAnalysisRun
 
     public static AnalysisExecutionBudget? ExecutionBudget => Current.Value is { Active: true } run ? run.Budget : null;
 
+    public static SecureNowRecoverySession? RecoverySession => GetRecoverySession(ExecutionBudget);
+
+    public static SecureNowRecoverySession? GetRecoverySession(AnalysisExecutionBudget? budget) =>
+        budget?.StageRecovery as SecureNowRecoverySession;
+
     public static IDisposable Begin(AnalysisExecutionBudget? budget = null) => new RunLease(budget);
 
     public static IDisposable JoinOrBegin(AnalysisExecutionBudget? budget = null) => Current.Value is { Active: true }

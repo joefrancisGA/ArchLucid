@@ -120,16 +120,17 @@ ILogger<SecureNowAnalysisDurableRecovery> logger, SecureNowResourceCoverageArtif
                     admissionBudget.EnsureCanContinue("securenow.job");
                     using AnalysisExecutionBudget budget = new(policy, clock,
                         job.DeadlineUtc - clock.UtcNowDateTime(), lease.Token);
-                    budget.RecoverySession = new SecureNowRecoverySession(checkpoints, job, policy.RecoveryMaxAttempts,
+                    SecureNowRecoverySession recovery = new(checkpoints, job, policy.RecoveryMaxAttempts,
                         clock, logger, caller, versioned, useGraph,
                         versioned && policy.ObserveAnalyticalDependencyGraph, dependencyAudit, transactions,
                         coverageArtifact);
+                    budget.StageRecovery = recovery;
                     using IDisposable fence = lease.EnterSqlFence(job.AdmittedUtc);
                     await execute(budget, lease.Token);
                     budget.EnsureCanContinue("securenow.job");
-                    string reference = budget.RecoverySession.Receipt is { } receipt
+                    string reference = recovery.Receipt is { } receipt
                         ? System.Text.Json.JsonSerializer.Serialize(receipt) : job.SnapshotId.ToString("D");
-                    await budget.RecoverySession.CompleteJobAsync(lease, key, reference);
+                    await recovery.CompleteJobAsync(lease, key, reference);
                 }
                 catch (Exception ex)
                 {

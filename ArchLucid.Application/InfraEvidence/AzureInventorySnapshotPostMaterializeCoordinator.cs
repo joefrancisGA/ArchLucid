@@ -83,7 +83,7 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
 
             SecureNowDependencyVersions? version = null;
 
-            if (budget.RecoverySession is { Versioned: true } session)
+            if (SecureNowAnalysisRun.GetRecoverySession(budget) is { Versioned: true } session)
             {
                 if (dependencyInputs is null)
                     throw new AnalysisDependencyRejectionException("securenow.job", "dependency_provider_unavailable");
@@ -126,7 +126,7 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
 
             if (priorSnapshotId is not null)
             {
-                if (budget.RecoverySession is { Versioned: true } session)
+                if (SecureNowAnalysisRun.GetRecoverySession(budget) is { Versioned: true } session)
                 {
                     AzureInventorySnapshotRecord? source = await snapshotRepository.TryGetBySnapshotIdAsync(
                         scope, priorSnapshotId.Value, cancellationToken);
@@ -139,14 +139,14 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
             }
         }
 
-        if (budget.RecoverySession is { Versioned: true } recovery)
+        if (SecureNowAnalysisRun.GetRecoverySession(budget) is { Versioned: true } recovery)
         {
             await RunVersionedAsync(scope, target!, version!, priorSnapshotId, diffResult, budget, recovery, cancellationToken);
 
             return;
         }
 
-        if (budget.RecoverySession is not null &&
+        if (SecureNowAnalysisRun.GetRecoverySession(budget) is not null &&
             diffResult is ({ Succeeded: false } or { ConsumerFanOutSucceeded: false }))
             throw new AnalysisStageExecutionException("securenow.diff", AnalysisStageOutcome.Failed);
 

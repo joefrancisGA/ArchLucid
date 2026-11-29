@@ -4,13 +4,14 @@ using ArchLucid.Core.Scoping;
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Audit;
-using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
+using ArchLucid.Application.Analysis;
+using ArchLucid.Core.Analysis;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 using ArchLucid.Persistence.Serialization;
 
 using Microsoft.Extensions.Logging;
 
-namespace ArchLucid.Application.Analysis;
+namespace ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 
 /// <summary>Recovers only named, replay-safe SQL units projected from a single pinned inventory admission.</summary>
 internal sealed class SecureNowRecoverySession(
@@ -18,7 +19,7 @@ internal sealed class SecureNowRecoverySession(
     TimeProvider clock, ILogger logger, CancellationToken workerToken, bool versioned = false,
     bool useGraph = false, bool observeGraph = false, IAuditRepository? audit = null,
     IArchLucidUnitOfWorkFactory? transactions = null,
-    SecureNowResourceCoverageArtifact? coverageArtifact = null)
+    SecureNowResourceCoverageArtifact? coverageArtifact = null) : IAnalysisStageRecovery
 {
     private readonly Dictionary<string, string> _outputs = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (string Version, string Reference)> _completedCheckpoints = new(StringComparer.Ordinal);
@@ -97,7 +98,7 @@ internal sealed class SecureNowRecoverySession(
 
     public bool FullRecompute => job.FullRecompute;
 
-    public static bool CanCheckpoint(string stage) => stage is
+    public bool CanCheckpoint(string stage) => stage is
         "securenow.prior_snapshot" or "securenow.carry_forward" or "securenow.neighborhood.carry_forward" or
         "securenow.privilege" or "securenow.reachability" or "securenow.toxic" or "securenow.capability_flow" or
         "securenow.shared_control" or "securenow.drift" or "securenow.ranking" or "securenow.cut_point" or

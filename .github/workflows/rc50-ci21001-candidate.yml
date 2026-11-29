@@ -67,7 +67,7 @@ jobs:
       - name: Verify behavior at the shared evidence seams
         run: |
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release \
-            --filter 'FullyQualifiedName~ArchitectureInventorySnapshotFreshnessTests|FullyQualifiedName~CloudResourceEvidenceHubServiceTests|FullyQualifiedName~SecurityEvidencePathExplanationServiceTests|FullyQualifiedName~EvidenceValidationPipelineTests|FullyQualifiedName~FindingVerificationReportExportApplicationServiceTests|FullyQualifiedName~DeclarationInventoryContradictionAnalyzerTests|FullyQualifiedName~AuthorityPipelineFindingsStageLegacyRunIdTests' \
+            --filter 'FullyQualifiedName~ArchitectureInventorySnapshotFreshnessTests|FullyQualifiedName~CloudResourceEvidenceHubServiceTests|FullyQualifiedName~SecurityEvidencePathExplanationServiceTests|FullyQualifiedName~EvidenceValidationPipelineTests|FullyQualifiedName~FindingVerificationReportExportApplicationServiceTests|FullyQualifiedName~DeclarationInventoryContradictionAnalyzerTests|FullyQualifiedName~AuthorityPipelineFindingsStageLegacyRunIdTests|FullyQualifiedName~SecureNowRecoverySessionTests|FullyQualifiedName~SecureNowGraphRecoveryTests|FullyQualifiedName~Fnd083ShadowProtocolRehearsalTests|FullyQualifiedName~AuthorityAnalysisBudgetTests|FullyQualifiedName~AnalysisDependencyFingerprintTests' \
             --results-directory "$RUNNER_TEMP/rc50-candidate" --logger 'trx;LogFileName=shared-seams.trx'
       - name: Verify architecture ownership, tenant parity and unchanged namespace gates
         run: |

@@ -93,7 +93,7 @@ public sealed class FourRealityDriftEngine(
 
         if (!string.IsNullOrWhiteSpace(currentSnapshot.Header.SubscriptionId))
         {
-            Guid? priorSnapshotId = SecureNowAnalysisRun.ExecutionBudget?.RecoverySession is { Versioned: true } recovery
+            Guid? priorSnapshotId = SecureNowAnalysisRun.RecoverySession is { Versioned: true } recovery
                 ? recovery.PriorSnapshotId : await snapshotRepository.TryGetPriorMaterializedSnapshotIdAsync(
                 scope,
                 currentSnapshot.Header.SubscriptionId,

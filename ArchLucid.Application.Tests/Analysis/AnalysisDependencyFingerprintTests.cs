@@ -1,3 +1,5 @@
+using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
+
 using ArchLucid.Application.Analysis;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;

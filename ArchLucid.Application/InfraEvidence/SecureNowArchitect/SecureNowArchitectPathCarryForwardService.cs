@@ -40,7 +40,7 @@ public sealed class SecureNowArchitectPathCarryForwardService(ISecurityEvidenceP
 
             // Drift reads prior inventory and current diagram reconciliation; rebuild it on the target.
 
-            if (SecureNowAnalysisRun.ExecutionBudget?.RecoverySession is { Versioned: true } &&
+            if (SecureNowAnalysisRun.RecoverySession is { Versioned: true } &&
                 !SecureNowDependencyInputs.CarryForwardPathKind(sourcePath.PathKind))
                 continue;
 

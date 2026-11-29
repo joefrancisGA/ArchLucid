@@ -1,5 +1,6 @@
 using System.Diagnostics;
 
+using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Diagnostics;
 using ArchLucid.Core.Http;
@@ -24,7 +25,7 @@ internal sealed class AnalysisExecutionBudget : IDisposable
         _runDeadline = runTimeout > TimeSpan.Zero ? new OutboundOperationDeadline(clock, runTimeout, caller) : null;
     }
 
-    internal SecureNowRecoverySession? RecoverySession { get; set; }
+    internal IAnalysisStageRecovery? StageRecovery { get; set; }
 
     public CancellationToken Token => _runDeadline?.Token ?? _caller;
 
@@ -63,7 +64,7 @@ internal sealed class AnalysisExecutionBudget : IDisposable
         Func<T, bool>? succeeded = null,
         Activity? stageActivity = null)
     {
-        if (RecoverySession is { } recovery && SecureNowRecoverySession.CanCheckpoint(stage))
+        if (StageRecovery is { } recovery && recovery.CanCheckpoint(stage))
         {
             return recovery.ExecuteAsync(stage,
                 token => ExecuteStageCoreAsync(stage, work, token, retrySafeRead, observe, succeeded, stageActivity),

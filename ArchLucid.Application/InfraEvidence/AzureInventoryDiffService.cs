@@ -144,14 +144,15 @@ public sealed class AzureInventoryDiffService(
         {
             try
             {
-                if (SecureNowAnalysisRun.ExecutionBudget is { RecoverySession: not null } budget &&
+                if (SecureNowAnalysisRun.ExecutionBudget is { } budget &&
+                    SecureNowAnalysisRun.RecoverySession is { } session &&
                     consumer is AuditContinuousReadinessDiffConsumer)
                 {
-                    budget.RecoverySession.BindDiff(summary.DiffId, summary.SnapshotAId, summary.SnapshotBId);
+                    session.BindDiff(summary.DiffId, summary.SnapshotAId, summary.SnapshotBId);
                     await budget.ExecuteAsync("securenow.audit_readiness",
                         token => consumer.OnDiffComputedAsync(summary, changes, token), cancellationToken);
                 }
-                else if (SecureNowAnalysisRun.ExecutionBudget?.RecoverySession is not null &&
+                else if (SecureNowAnalysisRun.RecoverySession is not null &&
                          consumer is not SecureNowArchitectDiffConsumer)
                 {
                     throw new AnalysisStageExecutionException("securenow.diff_consumer", AnalysisStageOutcome.Failed);
