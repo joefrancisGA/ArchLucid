@@ -153,6 +153,26 @@ public sealed class ArchitecturePostureServiceTests
         summary.PrimaryPillarKey.Should().Be(nameof(ArchitecturePillar.CostEffectiveness));
     }
 
+    [Fact]
+    public async Task GetSummaryAsync_propagates_caller_cancellation_during_posture_read()
+    {
+        using CancellationTokenSource cancellation = new();
+        Mock<IArchitecturePostureReader> reader = new();
+        reader.Setup(r => r.ReadAsync(TenantId, WorkspaceId, ProjectId, cancellation.Token))
+            .Returns(() =>
+            {
+                cancellation.Cancel();
+                return Task.FromCanceled<ArchitecturePostureReadModel>(cancellation.Token);
+            });
+
+        ArchitecturePostureService sut = CreateSut(reader.Object);
+
+        OperationCanceledException error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            sut.GetSummaryAsync(TenantId, WorkspaceId, ProjectId, cancellationToken: cancellation.Token));
+
+        Assert.Equal(cancellation.Token, error.CancellationToken);
+    }
+
     private static ArchitecturePostureService CreateSut(IArchitecturePostureReader reader)
     {
         Mock<IRunDetailQueryService> runQuery = new();
