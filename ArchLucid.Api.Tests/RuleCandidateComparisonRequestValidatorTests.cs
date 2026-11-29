@@ -16,6 +16,17 @@ public sealed class RuleCandidateComparisonRequestValidatorTests
     private readonly RuleCandidateComparisonRequestValidator _validator = new();
 
     [Fact]
+    public void Missing_rule_kind_yields_validation_error_without_candidate_errors()
+    {
+        RuleCandidateComparisonRequest request = new();
+
+        ValidationResult result = _validator.Validate(request);
+
+        result.Errors.Should().NotBeEmpty().And.OnlyContain(e =>
+            e.PropertyName == nameof(RuleCandidateComparisonRequest.RuleKind));
+    }
+
+    [Fact]
     public void Simple_kind_requires_both_simple_candidates()
     {
         RuleCandidateComparisonRequest request = new()

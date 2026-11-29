@@ -93,7 +93,12 @@ public static class EvolutionSimulationReportBuilder
 
         try
         {
-            return JsonSerializer.Deserialize<EvolutionSimulationPlanSnapshotPayload>(json, JsonOptions);
+            EvolutionSimulationPlanSnapshotPayload? snapshot =
+                JsonSerializer.Deserialize<EvolutionSimulationPlanSnapshotPayload>(json, JsonOptions);
+            return snapshot is not null
+                   && EvolutionPlanSnapshotDocument.HasWellFormedLinkedRunIds(snapshot.LinkedArchitectureRunIds)
+                ? snapshot
+                : null;
         }
         catch (JsonException)
         {

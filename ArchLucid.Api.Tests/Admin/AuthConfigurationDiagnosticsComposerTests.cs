@@ -11,6 +11,32 @@ namespace ArchLucid.Api.Tests.Admin;
 [Trait("Suite", "Core")]
 public sealed class AuthConfigurationDiagnosticsComposerTests
 {
+    [Theory]
+    [InlineData("""{"roleClaimName":"groups","mappings":null}""", false)]
+    [InlineData("""{"roleClaimName":"groups"}""", false)]
+    [InlineData("""{"roleClaimName":"groups","mappings":[{"idpValue":"operators","archLucidRole":"Operator"}]}""", true)]
+    public void Compose_checks_persisted_mapping_presence_without_throwing(string mappingJson, bool expected)
+    {
+        AdminAuthConfigurationDiagnosticsResponse response = AuthConfigurationDiagnosticsComposer.Compose(
+            new AdminOidcDiagnosticsResponse
+            {
+                AuthMode = "JwtBearer",
+                ConfiguredAuthority = "https://idp.example/",
+                ConfiguredAudience = "api",
+            },
+            new AdminSamlOperationalHealthResponse(),
+            new ArchLucidSamlAuthOptions(),
+            new TenantIdentityProviderConfigurationRecord
+            {
+                Protocol = TenantIdentityProtocol.Oidc,
+                ClaimMappingJson = mappingJson,
+            });
+
+        response.TenantClaimMappingConfigured.Should().Be(expected);
+        response.RoleClaimNameConfigured.Should().Be(expected);
+        AuthConfigurationDiagnosticsComposer.HasBlockingMisconfiguration(response).Should().Be(!expected);
+    }
+
     [Fact]
     public void Compose_JwtBearer_missing_authority_and_audience_emits_hints()
     {

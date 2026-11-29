@@ -26,8 +26,10 @@ public sealed class CreatePolicyPackRequestValidator : AbstractValidator<CreateP
                 $"Name must be at most {PolicyPackRequestValidationRules.PackNameMaxLength} characters.");
 
         RuleFor(x => x.Description)
-            .Must(description => description.Length == 0 || description.Trim().Length > 0)
-            .WithMessage("Description cannot be empty or whitespace.")
+            .Cascade(CascadeMode.Stop)
+            .NotNull().WithMessage("Description must not be null.")
+            .Must(description => description.Length == 0 || !string.IsNullOrWhiteSpace(description))
+            .WithMessage("Description cannot contain only whitespace.")
             .Must(description => PolicyPackRequestValidationRules.BeWithinTrimmedMaxLength(
                 description,
                 PolicyPackRequestValidationRules.PackDescriptionMaxLength))
