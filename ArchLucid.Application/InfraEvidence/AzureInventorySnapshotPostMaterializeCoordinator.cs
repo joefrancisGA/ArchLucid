@@ -244,7 +244,17 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
             PriorPathReceiptSha256 = predecessor is { } inherited ? AnalysisDependencyFingerprint.Digest(inherited) : null,
             ResourceAnalysisCoverageIncomplete = recovery.ResourceAnalysisCoverageIncomplete ?? true,
             ResourceAnalysisCoverageModuleBuildId = FourRealityDriftResourceCoverage.ModuleBuildId,
-        };    }
+            ResourceAnalysisCoverageDigest = recovery.ResourceAnalysisCoverageDigest,
+        };
+    }
+
+    private string PathAlgorithmSetVersion()
+    {
+        Type[] engines = [privilegePathEngine.GetType(), intendedReachabilityEngine.GetType(),
+            toxicCombinationEngine.GetType(), capabilityToFlowEngine.GetType(), sharedControlBlastRadiusEngine.GetType()];
+        return AnalysisDependencyFingerprint.Digest(engines
+            .Select(type => new { type.FullName, type.Module.ModuleVersionId }).ToArray());
+    }
 
     private static string SnapshotBinding(AzureInventorySnapshotRecord snapshot) => AnalysisDependencyFingerprint.Digest(new
     {
