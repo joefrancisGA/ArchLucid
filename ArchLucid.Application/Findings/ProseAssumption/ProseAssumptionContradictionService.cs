@@ -101,6 +101,7 @@ public sealed class ProseAssumptionContradictionService(
             CloudProvider.Aws,
             InventoryTopologyCloudProvider.Aws,
             maxFindings,
+            maxRegisterEntries > 0,
             cancellationToken).ConfigureAwait(false);
 
         await AppendCloudInventoryAsync(
@@ -113,6 +114,7 @@ public sealed class ProseAssumptionContradictionService(
             CloudProvider.Gcp,
             InventoryTopologyCloudProvider.Gcp,
             maxFindings,
+            maxRegisterEntries > 0,
             cancellationToken).ConfigureAwait(false);
 
         List<Finding> findings = [];
@@ -149,9 +151,10 @@ public sealed class ProseAssumptionContradictionService(
         CloudProvider cloudProvider,
         InventoryTopologyCloudProvider inventoryCloudProvider,
         int maxFindings,
+        bool includeRegisterInventory,
         CancellationToken cancellationToken)
     {
-        if (matches.Count >= maxFindings)
+        if (!includeRegisterInventory && matches.Count >= maxFindings)
             return;
 
         if (!EffectfulFindingEngineCollectionFreshness.TryGetPinnedCollectionUtc(
@@ -183,6 +186,8 @@ public sealed class ProseAssumptionContradictionService(
         });
 
         int remaining = maxFindings - matches.Count;
+        if (remaining <= 0)
+            return;
 
         matches.AddRange(
             ProseAssumptionContradictionPass.Analyze(

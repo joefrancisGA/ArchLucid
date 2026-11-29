@@ -1,4 +1,3 @@
-using ArchLucid.Application.Governance;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Governance;
 
@@ -18,21 +17,18 @@ public static class OpenCommitmentClassifier
         ArgumentNullException.ThrowIfNull(activeWaivers);
         ArgumentNullException.ThrowIfNull(remediationDueByFindingId);
 
-        Dictionary<string, FindingDisposition> latestDisposition = BuildLatestDispositionMap(trailEvents);
-        Dictionary<string, FindingReviewEventRecord> latestEventByFindingId =
-            BuildLatestEventByFindingId(trailEvents);
-
+        IReadOnlyList<FindingReviewEventRecord> dispositionEvents =
+            CrossReviewLatestDispositionMap.SelectLatestEvents(trailEvents);
+        HashSet<string> remediatedFindings = new(StringComparer.OrdinalIgnoreCase);
         List<OpenCommitmentSignal> signals = [];
 
-        foreach (KeyValuePair<string, FindingReviewEventRecord> pair in latestEventByFindingId)
+        foreach (FindingReviewEventRecord latestEvent in dispositionEvents)
         {
-            string findingId = pair.Key;
-            FindingReviewEventRecord latestEvent = pair.Value;
+            string findingId = latestEvent.FindingId.Trim();
+            FindingDisposition? disposition = latestEvent.Disposition;
 
-            if (!latestDisposition.TryGetValue(findingId, out FindingDisposition disposition))
-            {
-                continue;
-            }
+            if (disposition == FindingDisposition.Remediated)
+                remediatedFindings.Add(findingId);
 
             if (disposition == FindingDisposition.Deferred
                 && latestEvent.RevisitDueUtc is DateTimeOffset revisitDue
@@ -117,8 +113,7 @@ public static class OpenCommitmentClassifier
 
             string findingId = pair.Key;
 
-            if (latestDisposition.TryGetValue(findingId, out FindingDisposition disposition)
-                && disposition == FindingDisposition.Remediated)
+            if (remediatedFindings.Contains(findingId))
             {
                 continue;
             }
@@ -135,47 +130,5 @@ public static class OpenCommitmentClassifier
         }
 
         return signals;
-    }
-
-    private static Dictionary<string, FindingDisposition> BuildLatestDispositionMap(
-        IReadOnlyList<FindingReviewEventRecord> events)
-    {
-        Dictionary<string, FindingDisposition> latestDisposition = new(StringComparer.OrdinalIgnoreCase);
-
-        foreach (FindingReviewEventRecord eventRecord in events.OrderBy(static e => e.OccurredAtUtc))
-        {
-            if (string.IsNullOrWhiteSpace(eventRecord.FindingId))
-            {
-                continue;
-            }
-
-            if (eventRecord.Disposition is null)
-            {
-                continue;
-            }
-
-            latestDisposition[eventRecord.FindingId.Trim()] = eventRecord.Disposition.Value;
-        }
-
-        return latestDisposition;
-    }
-
-    private static Dictionary<string, FindingReviewEventRecord> BuildLatestEventByFindingId(
-        IReadOnlyList<FindingReviewEventRecord> events)
-    {
-        Dictionary<string, FindingReviewEventRecord> latestEventByFindingId =
-            new(StringComparer.OrdinalIgnoreCase);
-
-        foreach (FindingReviewEventRecord eventRecord in events.OrderBy(static e => e.OccurredAtUtc))
-        {
-            if (string.IsNullOrWhiteSpace(eventRecord.FindingId))
-            {
-                continue;
-            }
-
-            latestEventByFindingId[eventRecord.FindingId.Trim()] = eventRecord;
-        }
-
-        return latestEventByFindingId;
     }
 }
