@@ -310,15 +310,20 @@ export function RunDetailFirstReviewSpineBand(props: RunDetailFirstReviewSpineBa
         )}
       </p>
 
-      {openGateLinkEnabled && openGateHref !== null && props.suppressOpenGatePrimaryForTabCognitiveStrip !== true ? (
+      {openGateLinkEnabled && openGateHref !== null && (
+        props.suppressOpenGatePrimaryForTabCognitiveStrip !== true
+        || (summary.showDispositionNextAction && recordDispositionHref !== null)
+      ) ? (
         <div className="mt-2 flex flex-wrap gap-2">
-          <Button asChild size="sm" data-testid="run-detail-first-review-spine-open-gate-primary">
-            <Link href={openGateHref} aria-label={openGateLinkAriaLabel}>
-              {summary.openGateLabel !== null && summary.openGateLabel.trim().length > 0
-                ? `Open gate: ${summary.openGateLabel}`
-                : "Open the gate"}
-            </Link>
-          </Button>
+          {props.suppressOpenGatePrimaryForTabCognitiveStrip !== true ? (
+            <Button asChild size="sm" data-testid="run-detail-first-review-spine-open-gate-primary">
+              <Link href={openGateHref} aria-label={openGateLinkAriaLabel}>
+                {summary.openGateLabel !== null && summary.openGateLabel.trim().length > 0
+                  ? `Open gate: ${summary.openGateLabel}`
+                  : "Open the gate"}
+              </Link>
+            </Button>
+          ) : null}
           {summary.showDispositionNextAction && recordDispositionHref !== null ? (
             <Link
               href={recordDispositionHref}

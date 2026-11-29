@@ -26,13 +26,14 @@ import {
   REMEDIATION_FACTORY_ATTACK_PATH_REPORT_TITLE,
   REMEDIATION_FACTORY_ATTACK_PATH_UNEVALUATED_EMPTY,
   REMEDIATION_FACTORY_ATTACK_PATH_UNEVALUATED_TITLE,
-  REMEDIATION_FACTORY_ATTACK_PATH_VULNERABLE_EMPTY,
   REMEDIATION_FACTORY_ATTACK_PATH_VULNERABLE_TITLE,
 } from "./remediation-factory-attack-path-report-copy";
 import { formatRemediationFactoryAttackPathOverflowLine } from "@/lib/remediation-factory/remediation-factory-attack-path-overflow-honesty-copy";
 import { INFRASTRUCTURE_ASK_EVIDENCE_ROW_CAP_LINE } from "@/lib/infra-evidence/infrastructure-ask-ranked-path-honesty-copy";
 import { SecureNowPartialCaptureRecoveryParagraph } from "@/components/product-line/SecureNowPartialCaptureRecoveryLinks";
+import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
+import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { REMEDIATION_FACTORY_ATTACK_PATH_PARTIAL_RERANK_LINE } from "@/lib/remediation-factory/remediation-factory-attack-path-partial-rerank-copy";
 import { REMEDIATION_FACTORY_ATTACK_PATH_TABLE_PARTIAL_CAPTURE_LINE } from "@/lib/remediation-factory/remediation-factory-attack-path-table-partial-capture-copy";
 import { REMEDIATION_FACTORY_ATTACK_PATH_TABLE_PARTIAL_CAPTURE_NOT_LOAD_FAILURE_LINE } from "@/lib/remediation-factory/remediation-factory-attack-path-table-partial-capture-not-load-failure-copy";
@@ -53,6 +54,9 @@ import {
   ATTACK_PATH_REPORT_NO_SNAPSHOT,
   ATTACK_PATH_REPORT_RANKED_SNAPSHOT_HINT,
 } from "./resolve-attack-path-report-snapshot-id";
+
+import { AnalysisCoverageNotice } from "@/components/ui/analysis-coverage-notice";
+import { canAssertScopedAbsence } from "@/lib/analysis-coverage";
 
 const MAX_PATH_LINKS = 5;
 
@@ -108,6 +112,7 @@ export function RemediationFactoryAttackPathReportSection(props: {
       <header className="space-y-1">
         <h2 className={OPERATOR_TYPOGRAPHY.sectionTitle}>{REMEDIATION_FACTORY_ATTACK_PATH_REPORT_TITLE}</h2>
         <p className={OPERATOR_TYPOGRAPHY.helper}>{REMEDIATION_FACTORY_ATTACK_PATH_REPORT_LEAD}</p>
+        <SecureNowCuttingEdgeSubstrateAuto testId="attack-path-cutting-edge-substrate" />
         <p className={OPERATOR_TYPOGRAPHY.helper} data-testid="attack-path-report-ask-row-cap-honesty">
           {INFRASTRUCTURE_ASK_EVIDENCE_ROW_CAP_LINE}
         </p>
@@ -127,6 +132,7 @@ export function RemediationFactoryAttackPathReportSection(props: {
           />
         ) : null}
         <SecureNowAgentReadinessSubstrateAuto testId="attack-path-agent-readiness-substrate" />
+        <SecureNowCuttingEdgeSubstrateAuto testId="attack-path-cutting-edge-substrate" />
       </header>
 
       {props.reportQuery.isLoading ? (
@@ -163,7 +169,8 @@ export function RemediationFactoryAttackPathReportSection(props: {
         </div>
         ) : props.reportQuery.isSuccess && props.reportQuery.data ? (
         <>
-                    {props.partialCapture === true ? (
+          <AnalysisCoverageNotice coverage={props.reportQuery.data.analysisCoverage ?? null} />
+          {props.partialCapture === true ? (
             <div className="space-y-1">
               <p
                 className={OPERATOR_TYPOGRAPHY.helper}
@@ -223,7 +230,9 @@ export function RemediationFactoryAttackPathReportSection(props: {
           <RemediationFactoryAttackPathReportSubsection
             title={REMEDIATION_FACTORY_ATTACK_PATH_VULNERABLE_TITLE}
             emptyTestId="attack-path-report-vulnerable-empty"
-            emptyCopy={REMEDIATION_FACTORY_ATTACK_PATH_VULNERABLE_EMPTY}
+            emptyCopy={props.partialCapture !== true && canAssertScopedAbsence(props.reportQuery.data.analysisCoverage)
+              ? "No vulnerable paths were found in the evaluated snapshot."
+              : "No vulnerable paths are available to display. This does not establish their absence."}
             notLoadFailureTestId="attack-path-report-vulnerable-empty-not-load-failure"
             notLoadFailureLine={ATTACK_PATH_REPORT_VULNERABLE_EMPTY_NOT_LOAD_FAILURE_LINE}
             isEmpty={props.reportQuery.data.vulnerableAttackPaths.length === 0}
@@ -243,7 +252,9 @@ export function RemediationFactoryAttackPathReportSection(props: {
           <RemediationFactoryAttackPathReportSubsection
             title={REMEDIATION_FACTORY_ATTACK_PATH_UNEVALUATED_TITLE}
             emptyTestId="attack-path-report-unevaluated-empty"
-            emptyCopy={REMEDIATION_FACTORY_ATTACK_PATH_UNEVALUATED_EMPTY}
+            emptyCopy={props.partialCapture !== true && canAssertScopedAbsence(props.reportQuery.data.analysisCoverage)
+              ? REMEDIATION_FACTORY_ATTACK_PATH_UNEVALUATED_EMPTY
+              : "No unevaluated groups were recorded. Coverage can still be incomplete."}
             notLoadFailureTestId="attack-path-report-unevaluated-empty-not-load-failure"
             notLoadFailureLine={ATTACK_PATH_REPORT_UNEVALUATED_EMPTY_NOT_LOAD_FAILURE_LINE}
             isEmpty={props.reportQuery.data.unevaluatedGroups.length === 0}

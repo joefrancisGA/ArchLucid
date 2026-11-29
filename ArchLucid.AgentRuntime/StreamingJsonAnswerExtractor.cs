@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
 
 namespace ArchLucid.AgentRuntime;
 
@@ -53,6 +54,7 @@ public sealed class StreamingJsonAnswerExtractor
 
         ReadOnlySpan<char> span = json.AsSpan();
         int start = SkipJsonWhitespace(span, 0);
+
         if (start >= span.Length || span[start] != '{')
             return null;
 
@@ -62,12 +64,14 @@ public sealed class StreamingJsonAnswerExtractor
             if (span[cursor] == '"')
             {
                 int end = FindStringEnd(span, cursor + 1);
+
                 if (end < 0)
                     return null;
 
                 int separator = SkipJsonWhitespace(span, end + 1);
+
                 if (depth == 1 && separator < span.Length && span[separator] == ':'
-                    && span[(cursor + 1)..end].Equals("answer", StringComparison.OrdinalIgnoreCase))
+                    && IsAnswerProperty(span[cursor..(end + 1)]))
                 {
                     int valueStart = SkipJsonWhitespace(span, separator + 1);
                     return valueStart < span.Length && span[valueStart] == '"'
@@ -91,6 +95,24 @@ public sealed class StreamingJsonAnswerExtractor
         return null;
     }
 
+    private static bool IsAnswerProperty(ReadOnlySpan<char> quotedName)
+    {
+        ReadOnlySpan<char> name = quotedName[1..^1];
+
+        if (!name.Contains('\\'))
+            return name.Equals("answer", StringComparison.OrdinalIgnoreCase);
+
+        try
+        {
+            string? decoded = JsonSerializer.Deserialize<string>(quotedName);
+            return string.Equals(decoded, "answer", StringComparison.OrdinalIgnoreCase);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
     private static int FindStringEnd(ReadOnlySpan<char> span, int start)
     {
         for (int i = start; i < span.Length; i++)
@@ -110,6 +132,7 @@ public sealed class StreamingJsonAnswerExtractor
         while (cursor < span.Length)
         {
             char current = span[cursor++];
+
             if (current == '"')
                 return value.ToString();
 
@@ -119,6 +142,7 @@ public sealed class StreamingJsonAnswerExtractor
                     break;
 
                 char escaped = span[cursor++];
+
                 if (escaped == 'u')
                 {
                     if (!TryReadHexChar(span, ref cursor, out current))
@@ -130,6 +154,7 @@ public sealed class StreamingJsonAnswerExtractor
                             break;
 
                         cursor += 2;
+
                         if (!TryReadHexChar(span, ref cursor, out char low) || !char.IsLowSurrogate(low))
                             break;
 
@@ -140,6 +165,7 @@ public sealed class StreamingJsonAnswerExtractor
                 else
                 {
                     current = UnescapeJsonChar(escaped);
+
                     if (current == '\0')
                         break;
                 }
@@ -166,6 +192,7 @@ public sealed class StreamingJsonAnswerExtractor
     private static bool TryReadHexChar(ReadOnlySpan<char> span, ref int cursor, out char result)
     {
         result = default;
+
         if (span.Length - cursor < 4 || !ushort.TryParse(span.Slice(cursor, 4),
                 NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out ushort codeUnit))
             return false;
