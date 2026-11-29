@@ -195,11 +195,11 @@ public sealed partial class SqlAzureInventorySnapshotRepository(ISqlConnectionFa
             SubscriptionId = subscriptionId,
             SubscriptionName = subscriptionName,
             CapturedUtc = row.CapturedUtc,
-            CaptureStatus = (AzureInventoryCaptureStatus)row.CaptureStatus,
+            CaptureStatus = SecurityEvidenceSqlEnum.RequireOrdinal<AzureInventoryCaptureStatus>(row.CaptureStatus, nameof(row.CaptureStatus)),
             CaptureVersion = row.CaptureVersion,
             ResourceCount = row.ResourceCount,
             RelationshipCount = row.RelationshipCount,
-            CaptureMethod = (AzureInventoryCaptureMethod)row.CaptureMethod,
+            CaptureMethod = SecurityEvidenceSqlEnum.RequireOrdinal<AzureInventoryCaptureMethod>(row.CaptureMethod, nameof(row.CaptureMethod)),
             CollectorVersion = row.CollectorVersion,
             RequestedBy = row.RequestedBy,
             DurationMs = row.DurationMs,
@@ -263,7 +263,7 @@ public sealed partial class SqlAzureInventorySnapshotRepository(ISqlConnectionFa
             init;
         }
 
-        public int CaptureStatus
+        public int? CaptureStatus
         {
             get;
             init;
@@ -287,7 +287,7 @@ public sealed partial class SqlAzureInventorySnapshotRepository(ISqlConnectionFa
             init;
         }
 
-        public int CaptureMethod
+        public int? CaptureMethod
         {
             get;
             init;

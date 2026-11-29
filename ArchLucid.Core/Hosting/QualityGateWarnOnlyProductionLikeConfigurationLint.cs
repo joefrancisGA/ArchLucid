@@ -55,10 +55,10 @@ public static class QualityGateWarnOnlyProductionLikeConfigurationLint
 
         if (TryParseWholeNumberString(modeRaw, out int numeric))
         {
-            if (!Enum.IsDefined(typeof(AgentOutputQualityGateMode), numeric))
+            if (!global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(numeric.ToString(global::System.Globalization.CultureInfo.InvariantCulture), ignoreCase: false, out AgentOutputQualityGateMode ordinalValue))
                 return true;
 
-            return (AgentOutputQualityGateMode)numeric == AgentOutputQualityGateMode.WarnOnly;
+            return ordinalValue == AgentOutputQualityGateMode.WarnOnly;
         }
 
         if (global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(modeRaw, ignoreCase: true, out AgentOutputQualityGateMode parsed))

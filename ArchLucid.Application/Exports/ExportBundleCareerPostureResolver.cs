@@ -240,9 +240,9 @@ public static class ExportBundleCareerPostureResolver
 
         if (modeEl.ValueKind == JsonValueKind.Number
             && modeEl.TryGetInt32(out int modeInt)
-            && Enum.IsDefined(typeof(StructuralExecutionMode), modeInt))
+            && global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(modeInt.ToString(global::System.Globalization.CultureInfo.InvariantCulture), ignoreCase: false, out StructuralExecutionMode ordinalValue))
         {
-            return (StructuralExecutionMode)modeInt;
+            return ordinalValue;
         }
 
         return null;

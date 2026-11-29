@@ -164,9 +164,9 @@ public sealed class SqlSecureNowQuestionDispositionRepository(ISqlConnectionFact
             SubscriptionId = row.SubscriptionId,
             ResourceId = row.ResourceId,
             QuestionKey = row.QuestionKey,
-            Source = (SecureNowQuestionSource)row.Source,
-            ScopeKind = (SecureNowQuestionScopeKind)row.ScopeKind,
-            Status = (SecureNowQuestionDispositionStatus)row.Status,
+            Source = SecurityEvidenceSqlEnum.RequireOrdinal<SecureNowQuestionSource>(row.Source, nameof(row.Source)),
+            ScopeKind = SecurityEvidenceSqlEnum.RequireOrdinal<SecureNowQuestionScopeKind>(row.ScopeKind, nameof(row.ScopeKind)),
+            Status = SecurityEvidenceSqlEnum.RequireOrdinal<SecureNowQuestionDispositionStatus>(row.Status, nameof(row.Status)),
             AnswerCode = row.AnswerCode,
             AnswerText = row.AnswerText,
             Reason = row.Reason,
@@ -197,9 +197,9 @@ public sealed class SqlSecureNowQuestionDispositionRepository(ISqlConnectionFact
         public string ResourceId { get; init; } = string.Empty;
         public string QuestionKey { get; init; } = string.Empty;
         public byte[] IdentityHashSha256 { get; init; } = [];
-        public int Source { get; init; }
-        public int ScopeKind { get; init; }
-        public int Status { get; init; }
+        public int? Source { get; init; }
+        public int? ScopeKind { get; init; }
+        public int? Status { get; init; }
         public string? AnswerCode { get; init; }
         public string? AnswerText { get; init; }
         public string Reason { get; init; } = string.Empty;

@@ -10,6 +10,7 @@ import {
 import { ARCHITECTURE_COMPARE_DELTA_COUNTS_TWO_SEALED_FOOTNOTE } from "@/lib/architecture/compare-delta-counts-two-sealed-footnote-copy";
 import { ARCHITECTURE_COMPARE_SECOND_SEALED_REVIEW_LINE } from "@/lib/architecture/compare-second-sealed-review-honesty-copy";
 import { CompareInsufficientFinalizedPartialCaptureHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareInsufficientFinalizedPartialCaptureHonesty";
+import { ArchLucidSealedReviewBuyerPathAuto } from "@/components/product-line/ArchLucidSealedReviewBuyerPathAuto";
 import { COMPARE_INSUFFICIENT_FINALIZED_ONE_FINALIZED_SECOND_EMPTY_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-insufficient-finalized-one-finalized-second-empty-not-load-failure-copy";
 import { COMPARE_RUN_PICKERS_CORRELATION_EMPTY_AND_SEAL_LINE } from "@/lib/architecture/compare-run-pickers-correlation-empty-and-seal-copy";
 import { CompareInsufficientFinalizedOneFinalizedSecondEmptyPartialHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareInsufficientFinalizedOneFinalizedSecondEmptyPartialHonesty";
@@ -78,6 +79,7 @@ export function CompareInsufficientFinalizedEmptyState(props: CompareInsufficien
           ) : null}
           <CompareRunPickersPartialInventoryFootnote />
           <CompareInsufficientFinalizedPartialCaptureHonesty />
+          <ArchLucidSealedReviewBuyerPathAuto testId="compare-insufficient-finalized-sealed-review-buyer-path" />
           <CompareSampleComparisonAction onLoadSampleComparison={onLoadSampleComparison} />
         </div>
       }

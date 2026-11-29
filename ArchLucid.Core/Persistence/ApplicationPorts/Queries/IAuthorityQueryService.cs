@@ -118,8 +118,8 @@ public interface IAuthorityQueryService
         CancellationToken ct);
 
     /// <summary>
-    ///     Export packaging path (TB-931): run header, golden manifest, and authority trace without context/graph,
-    ///     findings snapshot, or artifact bundle bodies.
+    ///     Export packaging path (TB-931): run header, golden manifest, authority trace, and the scoped
+    ///     findings snapshot and coverage required by export gates. Does not load context, graph or artifact bundles.
     /// </summary>
     Task<RunDetailDto?> GetRunDetailForExportAsync(
         ScopeContext scope,

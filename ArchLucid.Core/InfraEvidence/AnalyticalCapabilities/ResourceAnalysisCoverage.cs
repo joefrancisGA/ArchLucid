@@ -16,7 +16,7 @@ public static class ResourceAnalysisCoverage
         ScopeMismatch, AmbiguousInventoryIdentity, AmbiguousReceipt, InvalidOrUnboundReceipt,
         CapabilityUnsupported, ExplicitExclusion, ApplicabilityUnknown, MissingEvidence, UnknownEvidence,
         PermissionDenied, IncompleteCollection, InvalidInput, NotRun, Skipped, ExecutionPartial, ExecutionFailed,
-        TimedOut, VerifiedEvaluation,
+        TimedOut, VerifiedEvaluation, UnresolvedEvidenceConflict,
     }
 
     public sealed record Binding(ProjectSnapshotScopeKey Scope, string EvidenceFingerprint);

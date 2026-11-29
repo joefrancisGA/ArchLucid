@@ -1,5 +1,6 @@
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Application.InfraEvidence.EvidenceReconciliation;
+using ArchLucid.Application.InfraEvidence.EvidenceContradictions;
 using ArchLucid.Core.InfraEvidence.AnalyticalCapabilities;
 
 namespace ArchLucid.Host.Composition.Startup;
@@ -51,6 +52,8 @@ internal static class AnalyticalCapabilityEngineRegistration
         services.AddSingleton(registry);
         services.AddSingleton(AzureEvidenceAuthorityPolicy.Create(registry));
         services.AddScoped<ScopedEvidenceReconciler>();
+        services.AddScoped<EvidenceContradictionReporter>();
+        services.AddScoped<EvidenceContradictionWorkflow>();
     }
 
     private sealed record Binding(ServiceDescriptor Descriptor, bool Collection, AnalyticalCapability.Registration Metadata);

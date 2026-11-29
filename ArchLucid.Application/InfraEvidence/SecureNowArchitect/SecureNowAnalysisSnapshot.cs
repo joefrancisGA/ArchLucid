@@ -16,11 +16,45 @@ internal sealed class SecureNowAnalysisSnapshot
 
     public SecureNowAnalysisSnapshot(AzureInventorySnapshotDetailReadModel source)
     {
+        // Topology needs one node per ARM ID, but evidence coverage must see every captured row.
+        EvidenceSnapshot = source;
+        var duplicateGroups = source.Resources.GroupBy(resource => ArmResourceIdNormalizer.Normalize(resource.AzureResourceId),
+                StringComparer.OrdinalIgnoreCase)
+            .Where(group => group.Key.Length > 0 && group.Skip(1).Any()).ToArray();
+        var canonical = duplicateGroups.Select(group => group.MinBy(resource => resource.ResourceRowId)!).ToArray();
+        var duplicateRowIds = duplicateGroups.SelectMany(group => group).Select(resource => resource.ResourceRowId).ToHashSet();
+        var byRow = source.Properties.ToLookup(property => property.ResourceRowId);
+        var properties = source.Properties.Where(property => !duplicateRowIds.Contains(property.ResourceRowId)).ToList();
+
+        for (int i = 0; i < duplicateGroups.Length; i++)
+        {
+            var group = duplicateGroups[i];
+            int rowCount = group.Count();
+
+            foreach (var values in group.SelectMany(resource => byRow[resource.ResourceRowId])
+                         .GroupBy(property => property.PropertyKey, StringComparer.OrdinalIgnoreCase))
+            {
+                var first = values.First();
+
+                if (values.Select(value => value.ResourceRowId).Distinct().Count() != rowCount
+                    || values.Any(value => value.IsRedacted != first.IsRedacted
+                        || !string.Equals(value.PropertyValue, first.PropertyValue, StringComparison.Ordinal)))
+                    continue;
+
+                properties.Add(new AzureInventoryResourcePropertyReadModel
+                {
+                    ResourceRowId = canonical[i].ResourceRowId, PropertyKey = first.PropertyKey,
+                    PropertyValue = first.PropertyValue, IsRedacted = first.IsRedacted,
+                });
+            }
+        }
+
         Snapshot = new AzureInventorySnapshotDetailReadModel
         {
             Header = source.Header,
-            Resources = Array.AsReadOnly(source.Resources.ToArray()),
-            Properties = Array.AsReadOnly(source.Properties.ToArray()),
+            Resources = Array.AsReadOnly(source.Resources.Where(resource => !duplicateRowIds.Contains(resource.ResourceRowId))
+                .Concat(canonical).ToArray()),
+            Properties = properties.AsReadOnly(),
             Tags = Array.AsReadOnly(source.Tags.ToArray()),
             Relationships = Array.AsReadOnly(source.Relationships.ToArray()),
             AdfExternalSources = Array.AsReadOnly(source.AdfExternalSources.ToArray()),
@@ -57,6 +91,9 @@ internal sealed class SecureNowAnalysisSnapshot
     }
 
     public AzureInventorySnapshotDetailReadModel Snapshot { get; }
+
+    /// <summary>Raw captured rows remain available to the scope-bound evidence coverage evaluator.</summary>
+    public AzureInventorySnapshotDetailReadModel EvidenceSnapshot { get; }
     public IReadOnlyDictionary<string, AzureInventoryResourceRecord> ResourcesByArmId => _resourcesByArmId.Value;
     public IReadOnlyDictionary<Guid, IReadOnlyList<AzureInventoryTagReadModel>> TagsByResourceRowId => _tagsByRowId.Value;
     public IReadOnlyDictionary<Guid, IReadOnlyList<AzureInventoryResourcePropertyReadModel>> PropertiesByResourceRowId => _propertiesByRowId.Value;

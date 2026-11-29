@@ -216,8 +216,8 @@ internal static partial class CreatedSampleWorkspaceSeed
                     Format = "text/markdown",
                     Content =
                         "# Created architecture package — synthetic export scaffold\n\n"
-                        + "**Organization:** Enterprise sample (fabricated)\\n\\n"
-                        + "**System:** Enterprise.Copilot.RagPlatform\\n\\n"
+                        + "**Organization:** Enterprise sample (fabricated)\n\n"
+                        + "**System:** Enterprise.Copilot.RagPlatform\n\n"
                         + "Demonstrates a born-governed package produced from guided intake — findings, manifest, and export without a separate review pass.",
                     ContentHash = "sha256:created-sample-export-seed-v1",
                     Metadata = new Dictionary<string, string> { ["workspace"] = "created-sample" },

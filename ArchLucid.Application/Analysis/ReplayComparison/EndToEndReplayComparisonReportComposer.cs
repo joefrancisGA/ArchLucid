@@ -11,10 +11,12 @@ public sealed class EndToEndReplayComparisonReportComposer(IEnumerable<IReplayCo
     public async Task ComposeAsync(ReplayComparisonBuildContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
+        cancellationToken.ThrowIfCancellationRequested();
 
         foreach (IReplayComparisonDiffSlice slice in _slices)
         {
             await slice.ApplyAsync(context, cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
         }
     }
 }

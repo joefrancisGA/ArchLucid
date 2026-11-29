@@ -21,6 +21,10 @@ internal static class ImmutableSourceExcerptReader
             return trimmed;
         }
 
-        return trimmed[..maxChars];
+        int end = char.IsSurrogatePair(trimmed[maxChars - 1], trimmed[maxChars])
+            ? maxChars - 1
+            : maxChars;
+
+        return trimmed[..end];
     }
 }

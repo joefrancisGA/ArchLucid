@@ -42,3 +42,15 @@ The later PR #8415 CI artifact contained 60 compiler reports, 118 unreviewed `EN
 This slice handles the 19 lifecycle and identity casts from that inventory. Required remediation, operational finding, and tenant routing fields no longer turn missing or undeclared data into a domain state. The optional remediation match provider stays optional. SCIM's documented legacy absence remains `Unknown`; collection failures remain failed; an unreadable Quick Scan override cannot switch to normal operation. Manifest finalization retains its known exception mapping and still returns unrecognized SQL exceptions unchanged. SQL predicates, schema, and persisted enum values are unchanged.
 
 The full solution and live historical SQL are not recertified by this focused pass. Leave the policy on `changed-files` and rebase the remaining inventory on the next full compiler artifact.
+
+## Persistence follow-up against `9dbd9a9c`
+
+The prior completed solution inventory (fast-core run [46159512392](https://github.com/joefrancisGA/ArchLucid/actions/runs/46159512392), artifact 15270696683) found 118 ENUM001 and zero ENUM002 diagnostics. This follow-up addresses all 46 provenance, applicability and inventory sites and all nine display and metadata sites from that inventory. It is independent of the 19 lifecycle, collection and identity sites in open PR #8457. These counts describe that prior inventory, not a new full-solution result.
+
+Required readers distinguish missing/null projections from legitimate zero and reject undeclared ordinals. Optional finding JSON and SQL metadata continue to treat an undeclared number as absent. The focused tests exercise explicit zero, other declared values, missing values and invalid values. They do not establish that any live catalog is ready for stricter reads.
+
+No exceptions or enforcement changes are included. Keep ENUM001 in changed-files mode and ENUM002 blocking. Before promotion, obtain current full-solution and release evidence, classify the outstanding diagnostics, and verify read-only historical compatibility against authorized catalogs. Do not treat the existing SQL preflight as coverage of every newly validated column.
+
+The same PR also covers the final 44 Core, Application, CLI and Decisioning sites in the prior inventory. Guarded conversions use the shared declared-value parser or keep the comparison on the already-typed side. The finding converter retains historical whole-number spellings, existing aliases and its existing fallback and error behavior. A present but undefined focused-pilot provider fails closed rather than restoring a scope with an invented provider. Provider-specific hosted result adapters explicitly map their declared failure states. The open lifecycle PR still owns its 19 sites.
+
+The PR also removes the duplicate early return in problem JSON normalization. That fix retains already valid problem JSON headers, including parameters, and only rewrites ordinary JSON error responses.

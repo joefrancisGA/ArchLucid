@@ -57,6 +57,31 @@ public sealed class AdversarialReviewRouterServiceTests
         result.Challenges[0].Hypothesis.Should().Contain("Challenge finding");
     }
 
+    [Fact]
+    public async Task ReviewAsync_uses_heuristic_when_gateway_returns_a_blank_hypothesis()
+    {
+        Mock<IArchitectureIntelligenceReviewRouter> router = new();
+        router.SetupGet(r => r.IsLlmReviewEnabled).Returns(true);
+        Mock<IArchitectureIntelligenceLlmGateway> gateway = new();
+        gateway.Setup(g => g.GenerateAdversarialChallengesAsync(
+                It.IsAny<IReadOnlyList<SpecialistReviewFinding>>(), CancellationToken.None))
+            .ReturnsAsync(
+            [
+                new AdversarialChallenge
+                {
+                    ChallengeId = "incomplete",
+                    Hypothesis = "   ",
+                    FalsificationEvidenceNeeded = "Compare the chart with the recorded totals.",
+                    Lane = AdversarialLane.AdversarialChallenge,
+                },
+            ]);
+        AdversarialReviewRouterService service = new(router.Object, gateway.Object, new AdversarialReviewService());
+
+        AdversarialReviewResult result = await service.ReviewAsync([CreateChallengeableFinding("f4")]);
+
+        Assert.Contains("Challenge finding", Assert.Single(result.Challenges).Hypothesis, StringComparison.Ordinal);
+    }
+
     private static AdversarialReviewRouterService CreateService(
         bool useLlmReview,
         bool clientAvailable,

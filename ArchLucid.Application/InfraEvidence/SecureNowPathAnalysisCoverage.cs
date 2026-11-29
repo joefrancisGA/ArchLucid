@@ -129,6 +129,10 @@ internal static class SecureNowPathAnalysisCoverage
         if (resourceAnalysisGap)
         {
             reasons.Add("resource_analysis_coverage_incomplete");
+
+            if (resourceCoverage?.Rows.Any(row => row?.Reason == AuthorityAnalysisCoverage.EvidenceConflictReasonCode) == true)
+                reasons.Add(AuthorityAnalysisCoverage.EvidenceConflictReasonCode);
+
             missing.Add(resources);
         }
 

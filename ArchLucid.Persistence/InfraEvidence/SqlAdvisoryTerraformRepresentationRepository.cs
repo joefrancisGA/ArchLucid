@@ -46,7 +46,7 @@ public sealed class SqlAdvisoryTerraformRepresentationRepository(ISqlConnectionF
                 AzureResourceId = r.AzureResourceId,
                 TerraformAddress = r.TerraformAddress,
                 CategoryFolder = r.CategoryFolder,
-                GenerationMethod = (AdvisoryTerraformGenerationMethod)r.GenerationMethod,
+                GenerationMethod = SecurityEvidenceSqlEnum.RequireOrdinal<AdvisoryTerraformGenerationMethod>(r.GenerationMethod, nameof(r.GenerationMethod)),
                 UncertaintyNotes = r.UncertaintyNotes,
             })
             .ToList();
@@ -99,7 +99,7 @@ public sealed class SqlAdvisoryTerraformRepresentationRepository(ISqlConnectionF
             AzureResourceId = row.AzureResourceId,
             TerraformAddress = row.TerraformAddress,
             CategoryFolder = row.CategoryFolder,
-            GenerationMethod = (AdvisoryTerraformGenerationMethod)row.GenerationMethod,
+            GenerationMethod = SecurityEvidenceSqlEnum.RequireOrdinal<AdvisoryTerraformGenerationMethod>(row.GenerationMethod, nameof(row.GenerationMethod)),
             UncertaintyNotes = row.UncertaintyNotes,
         };
     }
@@ -219,7 +219,7 @@ public sealed class SqlAdvisoryTerraformRepresentationRepository(ISqlConnectionF
             init;
         } = string.Empty;
 
-        public int GenerationMethod
+        public int? GenerationMethod
         {
             get;
             init;

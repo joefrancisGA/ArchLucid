@@ -97,7 +97,7 @@ public sealed class ArchLucidApiClientHttpTests
     }
 
     [Fact]
-    public async Task GetRunAsync_On200_ReturnsGetRunResult()
+    public async Task GetRunAsync_On200_UsesArchitectureReviewGetAndReturnsGetRunResult()
     {
         string runId = "run-x";
         string json = JsonSerializer.Serialize(
@@ -121,9 +121,14 @@ public sealed class ArchLucidApiClientHttpTests
         };
         response.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
 
-        ArchLucidApiClient client = CreateClient(response);
+        CapturingHttpMessageHandler handler = new(response);
+        using HttpClient http = new(handler) { BaseAddress = new Uri("http://localhost") };
+        ArchLucidApiClient client = new(http);
         ArchLucidApiClient.GetRunResult? result = await client.GetRunAsync(runId);
 
+        // The coverage-engineering POST also ends in "review" but must never serve this read.
+        handler.RequestMethod.Should().Be(HttpMethod.Get);
+        handler.RequestUri.Should().Be(new Uri("http://localhost/v1/architecture/review/run-x"));
         result.Should().NotBeNull();
         result.Run.RunId.Should().Be(runId);
         result.Tasks.Should().BeEmpty();
@@ -329,11 +334,15 @@ public sealed class ArchLucidApiClientHttpTests
     private sealed class CapturingHttpMessageHandler(HttpResponseMessage response) : HttpMessageHandler
     {
         public string? RequestBody { get; private set; }
+        public HttpMethod? RequestMethod { get; private set; }
+        public Uri? RequestUri { get; private set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
             CancellationToken cancellationToken)
         {
+            RequestMethod = request.Method;
+            RequestUri = request.RequestUri;
             RequestBody = request.Content is null
                 ? null
                 : await request.Content.ReadAsStringAsync(cancellationToken);

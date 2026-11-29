@@ -157,4 +157,36 @@ public sealed class ProgressiveInterviewServiceTests
         questions.Should().ContainSingle();
         questions[0].Source.Should().Be(FramingQuestionSource.EvidenceDriven);
     }
+
+    [Fact]
+    public void BuildFramingState_keeps_a_previously_confirmed_answer_when_inference_disagrees()
+    {
+        ArchitectureKnowledgeModel model = new ArchitectureOntologyService().CreateEmptyModel("tenant-1");
+        ProgressiveInterviewState initial = _service.BuildFramingState(model, []);
+        const string confirmedBoundary = "Only the reporting worker";
+        _service.ApplyAnswers(model, initial, new Dictionary<string, string> { ["system-boundary"] = confirmedBoundary });
+
+        ProgressiveInterviewState rebuilt = _service.BuildFramingState(model,
+        [
+            new() { Content = "System boundary: Includes every regional datastore." },
+        ]);
+
+        model.FramingAnswers["system-boundary"].Should().Be(confirmedBoundary);
+        rebuilt.FramingQuestions.Should().NotContain(question => question.QuestionId == "system-boundary");
+    }
+
+    [Fact]
+    public void BuildFramingState_still_infers_an_answer_for_a_blank_saved_entry()
+    {
+        ArchitectureKnowledgeModel model = new ArchitectureOntologyService().CreateEmptyModel("tenant-1");
+        model.FramingAnswers["system-boundary"] = " ";
+
+        ProgressiveInterviewState state = _service.BuildFramingState(model,
+        [
+            new() { Content = "System boundary: Reporting worker only." },
+        ]);
+
+        model.FramingAnswers["system-boundary"].Should().Contain("Reporting worker only");
+        state.FramingQuestions.Should().NotContain(question => question.QuestionId == "system-boundary");
+    }
 }

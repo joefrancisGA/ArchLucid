@@ -8,8 +8,56 @@ namespace ArchLucid.Core.Analysis;
 /// <summary>Maps sealed engine evidence into bounded coverage without changing commit policy.</summary>
 public static class AuthorityAnalysisCoverage
 {
+    public const string EvidenceConflictReasonCode = "unresolved_evidence_conflict";
+    public const string EvidenceConflictMessage =
+        "Recorded evidence conflicts remain unresolved. Resolve the conflicts before making an authoritative conclusion.";
+
+    public const string ScopedContradictionFindingType = "EvidenceContradiction";
+    public const string ScopedContradictionRuleId = "unresolved-evidence-contradiction";
+
+    public const string MergeConflictFindingType = "FindingMergeConflict";
+    public const string ResolvedMergeConflictFindingType = "FindingMergeConflictResolved";
+    public const string MergeConflictEngineType = "finding-merge-conflict";
+
+    // Either channel can outlive the other in projections of older snapshots. Do not use severity,
+    // muting, ordinary review/disposition status, or the selected display member as proof of resolution.
+    public static bool HasUnresolvedEvidenceConflict(FindingsSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+
+        return snapshot.Findings.Exists(IsUnresolvedMergeConflictRow)
+            || snapshot.ChecklistCoverage.Exists(static finding => IsUnresolvedMergeConflictRow(finding)
+                || (finding?.FindingType == ScopedContradictionFindingType
+                    && finding.PolicyRuleId == ScopedContradictionRuleId))
+            || (snapshot.ResourceCoverage is { Schema: 1, EvidenceArtifactId: var artifact, Rows: { } rows }
+                && artifact != Guid.Empty && rows.Any(static row => row?.Reason == EvidenceConflictReasonCode))
+            || snapshot.EngineFailures.Exists(static failure =>
+                string.Equals(failure?.EngineType, MergeConflictEngineType, StringComparison.Ordinal));
+    }
+
+    public static bool IsMergeConflictTriageRow(Finding? finding) =>
+        finding?.FindingType is MergeConflictFindingType or ResolvedMergeConflictFindingType;
+
+    public const string MergeConflictResolutionActionProperty = "findingMerge.resolutionAction";
+
+    public static bool IsUnresolvedMergeConflictRow(Finding? finding)
+    {
+        if (finding?.FindingType == MergeConflictFindingType)
+            return true;
+
+        if (finding?.FindingType != ResolvedMergeConflictFindingType)
+            return false;
+
+        // A prior KeepBoth action (or absent receipt) did not select a supported assertion.
+        return finding.Properties is null
+            || !finding.Properties.TryGetValue(MergeConflictResolutionActionProperty, out string? action)
+            || action is not (nameof(FindingMergeConflictResolutionAction.AcceptPrimary)
+                or nameof(FindingMergeConflictResolutionAction.AcceptAlternate));
+    }
+
     public static bool HasCommitBlockingFailures(FindingsSnapshot snapshot) =>
-        FindingEngineFailureCommitClassifier.HasCommitBlockingFailures(snapshot.EngineFailures);
+        HasUnresolvedEvidenceConflict(snapshot)
+        || FindingEngineFailureCommitClassifier.HasCommitBlockingFailures(snapshot.EngineFailures);
 
     public static bool IsPartiallyComplete(FindingsSnapshot snapshot) =>
         snapshot.GenerationStatus == FindingsSnapshotGenerationStatus.PartiallyComplete
@@ -47,7 +95,9 @@ public static class AuthorityAnalysisCoverage
             };
         }
 
-        bool blocking = HasCommitBlockingFailures(snapshot);
+        bool unresolvedConflict = HasUnresolvedEvidenceConflict(snapshot);
+        bool blockingEngine = FindingEngineFailureCommitClassifier.HasCommitBlockingFailures(snapshot.EngineFailures);
+        bool blocking = unresolvedConflict || blockingEngine;
         string? comparison = snapshot.RequirementComparisonRecovery;
         string comparisonState = comparison switch
         {
@@ -70,25 +120,32 @@ public static class AuthorityAnalysisCoverage
         {
             FindingsSnapshotGenerationStatus.Generating => AnalysisCoverageStates.Pending,
             FindingsSnapshotGenerationStatus.Failed => AnalysisCoverageStates.Failed,
-            _ when IsPartiallyComplete(snapshot) => AnalysisCoverageStates.Incomplete,
+            _ when unresolvedConflict || IsPartiallyComplete(snapshot) => AnalysisCoverageStates.Incomplete,
             FindingsSnapshotGenerationStatus.Complete when snapshot.HasRecordedGenerationStatus && !snapshot.CoverageOutputUnavailable => AnalysisCoverageStates.Complete,
             _ => AnalysisCoverageStates.Unknown,
         };
         List<string> reasons = [];
         List<string> missing = [];
 
+        if (unresolvedConflict)
+            reasons.Add(EvidenceConflictReasonCode);
+
         if (engineState != AnalysisCoverageStates.Complete)
         {
-            reasons.Add(engineState switch
-            {
-                AnalysisCoverageStates.Pending => "findings_pending",
-                AnalysisCoverageStates.Failed => "findings_failed",
-                AnalysisCoverageStates.Incomplete when blocking => "required_engines_failed",
-                AnalysisCoverageStates.Incomplete when snapshot.EngineFailures.Count > 0 => "advisory_engines_failed",
-                AnalysisCoverageStates.Incomplete => "engine_coverage_incomplete",
-                _ when snapshot.CoverageOutputUnavailable => "findings_output_missing",
-                _ => "generation_status_unverified",
-            });
+            if (!unresolvedConflict || engineState != AnalysisCoverageStates.Incomplete
+                || snapshot.EngineFailures.Exists(static failure => failure is not null
+                    && !string.Equals(failure.EngineType, MergeConflictEngineType, StringComparison.Ordinal)))
+                reasons.Add(engineState switch
+                {
+                    AnalysisCoverageStates.Pending => "findings_pending",
+                    AnalysisCoverageStates.Failed => "findings_failed",
+                    AnalysisCoverageStates.Incomplete when blockingEngine => "required_engines_failed",
+                    AnalysisCoverageStates.Incomplete when snapshot.EngineFailures.Count > 0 => "advisory_engines_failed",
+                    AnalysisCoverageStates.Incomplete => "engine_coverage_incomplete",
+                    _ when snapshot.CoverageOutputUnavailable => "findings_output_missing",
+                    _ => "generation_status_unverified",
+                });
+
             missing.Add(stage);
         }
 

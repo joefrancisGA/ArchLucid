@@ -89,6 +89,8 @@ public sealed class ArchitectureIdentityBackfillService(
             if (drafts.Count == 0)
                 break;
 
+            int linkedBeforeBatch = linked;
+
             // Advance even when no row in the page can be linked.
             DraftRequestResponse last = drafts[^1];
             after = (last.CreatedUtc, last.DraftId);
@@ -126,7 +128,8 @@ public sealed class ArchitectureIdentityBackfillService(
                     linked++;
             }
 
-            if (drafts.Count < BatchSize)
+            // The repository returns the first page again until its eligible rows are linked.
+            if (drafts.Count < BatchSize || linked == linkedBeforeBatch)
                 break;
         }
 
@@ -149,6 +152,8 @@ public sealed class ArchitectureIdentityBackfillService(
 
             if (runs.Count == 0)
                 break;
+
+            int linkedBeforeBatch = linked;
 
             RunRecord last = runs[^1];
             after = (last.CreatedUtc, last.RunId);
@@ -183,7 +188,7 @@ public sealed class ArchitectureIdentityBackfillService(
                 }
             }
 
-            if (runs.Count < BatchSize)
+            if (runs.Count < BatchSize || linked == linkedBeforeBatch)
                 break;
         }
 
@@ -205,6 +210,8 @@ public sealed class ArchitectureIdentityBackfillService(
 
             if (runs.Count == 0)
                 break;
+
+            int linkedBeforeBatch = linked;
 
             RunRecord last = runs[^1];
             after = (last.CreatedUtc, last.RunId);
@@ -235,7 +242,7 @@ public sealed class ArchitectureIdentityBackfillService(
                     linked++;
             }
 
-            if (runs.Count < BatchSize)
+            if (runs.Count < BatchSize || linked == linkedBeforeBatch)
                 break;
         }
 
@@ -264,6 +271,8 @@ public sealed class ArchitectureIdentityBackfillService(
             if (drafts.Count == 0)
                 break;
 
+            int linkedBeforeBatch = linked;
+
             DraftRequestResponse last = drafts[^1];
             after = (last.CreatedUtc, last.DraftId);
 
@@ -284,7 +293,7 @@ public sealed class ArchitectureIdentityBackfillService(
                     linked++;
             }
 
-            if (drafts.Count < BatchSize)
+            if (drafts.Count < BatchSize || linked == linkedBeforeBatch)
                 break;
         }
 

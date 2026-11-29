@@ -187,6 +187,7 @@ public sealed partial class DapperAuthorityQueryService
         return await AuthorityRunDetailInternalLoader.LoadForExportAsync(
             run,
             decisionTraceRepository,
+            findingsSnapshotRepository,
             goldenManifestRepository,
             scope,
             ct);

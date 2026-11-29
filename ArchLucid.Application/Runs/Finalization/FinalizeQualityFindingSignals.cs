@@ -1,4 +1,5 @@
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Core.Analysis;
 
 namespace ArchLucid.Application.Runs.Finalization;
 
@@ -103,6 +104,9 @@ public static class FinalizeQualityFindingSignals
         if (finding.IsMuted)
             return false;
 
+        if (AuthorityAnalysisCoverage.IsMergeConflictTriageRow(finding))
+            return AuthorityAnalysisCoverage.IsUnresolvedMergeConflictRow(finding);
+
         if (string.Equals(finding.PolicyRuleId?.Trim(), "finding-merge-conflict", StringComparison.Ordinal))
             return true;
 
@@ -153,6 +157,7 @@ public static class FinalizeQualityFindingSignals
 
         // UI: AI-generated + Ungrounded with Heuristic/MissingCitation label. Without a policy rule and without
         // evidence refs the inferred label is always one of those two, so ungrounded alone is sufficient here.
+
         if (IsUngrounded(finding))
             return true;
 

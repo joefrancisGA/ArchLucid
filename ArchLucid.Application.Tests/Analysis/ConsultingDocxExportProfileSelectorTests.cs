@@ -10,8 +10,10 @@ namespace ArchLucid.Application.Tests.Analysis;
 [Trait("Suite", "Core")]
 public sealed class ConsultingDocxExportProfileSelectorTests
 {
-    [Fact]
-    public void Resolve_uses_explicit_profile_when_catalog_contains_match()
+    [Theory]
+    [InlineData("sponsor")]
+    [InlineData("  SPONSOR  ")]
+    public void Resolve_uses_explicit_profile_when_catalog_contains_match(string requestedProfile)
     {
         Mock<IConsultingDocxTemplateProfileResolver> resolver = new();
         resolver.Setup(r => r.GetCatalog()).Returns(new ConsultingDocxTemplateProfileCatalog
@@ -29,7 +31,7 @@ public sealed class ConsultingDocxExportProfileSelectorTests
         ConsultingDocxExportProfileSelector sut = new(resolver.Object, recommendation.Object);
 
         ResolvedConsultingDocxExportProfile resolved = sut.Resolve(
-            "sponsor",
+            requestedProfile,
             new ConsultingDocxProfileRecommendationRequest());
 
         resolved.SelectedProfileName.Should().Be("sponsor");

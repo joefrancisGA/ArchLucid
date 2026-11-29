@@ -29,6 +29,18 @@ public sealed class DemoSeedScenarioRegistryTests
     }
 
     [Fact]
+    public void ListSeedSteps_does_not_allow_in_place_edits_to_the_registry()
+    {
+        IReadOnlyList<DemoSeedScenarioDefinition> steps = DemoSeedScenarioRegistry.ListSeedSteps();
+
+        if (steps is IList<DemoSeedScenarioDefinition> list)
+        {
+            DemoSeedScenarioDefinition first = steps[0];
+            Assert.Throws<NotSupportedException>(() => { list[0] = first; });
+        }
+    }
+
+    [Fact]
     public void ResolveByUiSampleSlug_finds_customer_intake_retail_steps()
     {
         DemoSeedScenarioDefinition? first = DemoSeedScenarioRegistry.ResolveByUiSampleSlug("customer-intake");

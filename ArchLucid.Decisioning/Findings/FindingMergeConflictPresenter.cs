@@ -1,4 +1,5 @@
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Findings;
 
 namespace ArchLucid.Decisioning.Findings;
@@ -9,7 +10,7 @@ namespace ArchLucid.Decisioning.Findings;
 /// </summary>
 internal static class FindingMergeConflictPresenter
 {
-    internal const string FindingType = FindingMergeReviewEvidence.ConflictType;
+    internal const string FindingType = AuthorityAnalysisCoverage.MergeConflictFindingType;
     internal const string PolicyRuleId = "finding-merge-conflict";
 
     public static IReadOnlyList<Finding> PresentAsFindings(
@@ -23,7 +24,7 @@ internal static class FindingMergeConflictPresenter
 
         foreach (FindingSnapshotMergeConflict conflict in conflicts)
         {
-            rows.Add(MapConflict(conflict.Failure, clock, conflict.ConflictFindingId, conflict.ReviewEvidence));
+            rows.Add(MapConflict(conflict.Failure, clock, conflict.ConflictFindingId));
         }
 
         return rows;
@@ -57,8 +58,7 @@ internal static class FindingMergeConflictPresenter
     private static Finding MapConflict(
         FindingEngineFailure conflict,
         TimeProvider clock,
-        string? findingId = null,
-        FindingMergeReviewEvidence? review = null)
+        string? findingId = null)
     {
         Dictionary<string, string> properties = new(StringComparer.Ordinal)
         {
@@ -67,12 +67,6 @@ internal static class FindingMergeConflictPresenter
             ["findingMerge.engineType"] = conflict.EngineType ?? string.Empty,
             ["findingMerge.occurredUtc"] = conflict.OccurredUtc.ToString("O"),
         };
-
-        if (review is not null)
-        {
-            properties[FindingMergeReviewEvidence.PropertyKey] = review.ToJson();
-            properties[FindingMergeReviewEvidence.PrimaryIdPropertyKey] = review.PrimaryFindingId;
-        }
 
         string conflictFindingId = string.IsNullOrWhiteSpace(findingId)
             ? Guid.NewGuid().ToString("N")
@@ -91,8 +85,8 @@ internal static class FindingMergeConflictPresenter
             Severity = FindingSeverity.Warning,
             Title = "Finding merge conflict row (not a stored architecture finding)",
             Rationale = string.IsNullOrWhiteSpace(conflict.ErrorMessage)
-                ? "Conflicting findings share an ADR 0063 key with different payloads." + FindingMergeReviewEvidence.MarkerSuffix
-                : conflict.ErrorMessage.Trim() + FindingMergeReviewEvidence.MarkerSuffix,
+                ? "Conflicting findings share an ADR 0063 key with different payloads. This row summarizes the merge conflict; it is not a stored finding from an engine."
+                : $"{conflict.ErrorMessage.Trim()} This row summarizes the merge conflict; it is not a stored finding from an engine.",
             ConfidenceScore = 1.0,
             HumanReviewStatus = FindingHumanReviewStatus.Pending,
             Properties = properties,

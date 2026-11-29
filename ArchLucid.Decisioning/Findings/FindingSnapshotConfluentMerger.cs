@@ -1,4 +1,5 @@
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Core.Analysis;
 
 namespace ArchLucid.Decisioning.Findings;
 
@@ -9,9 +10,9 @@ namespace ArchLucid.Decisioning.Findings;
 /// </summary>
 internal static class FindingSnapshotConfluentMerger
 {
-    internal const string ConflictEngineType = FindingMergeReviewEvidence.ConflictEngine;
+    internal const string ConflictEngineType = AuthorityAnalysisCoverage.MergeConflictEngineType;
 
-    internal const string ConflictExceptionType = FindingMergeReviewEvidence.ConflictType;
+    internal const string ConflictExceptionType = AuthorityAnalysisCoverage.MergeConflictFindingType;
 
     public static FindingSnapshotMergeResult Merge(IReadOnlyList<Finding> findings, TimeProvider clock)
     {
@@ -36,9 +37,10 @@ internal static class FindingSnapshotConfluentMerger
                 continue;
 
             Finding primary = SelectPrimary(members);
+            PreserveMuteFromPartition(primary, members);
+
             if (members.Count == 1 || AreAllPayloadEqual(members))
             {
-                PreserveMuteFromPartition(primary, members);
                 kept.Add(primary);
                 continue;
             }
@@ -62,8 +64,7 @@ internal static class FindingSnapshotConfluentMerger
                 new FindingSnapshotMergeConflict(
                     CreateConflictFailure(members, clock),
                     conflictFindingId,
-                    dropped,
-                    FindingMergeReviewEvidence.Capture(primary, members)));
+                    dropped));
         }
 
         return new FindingSnapshotMergeResult(kept, conflicts);
@@ -101,13 +102,25 @@ internal static class FindingSnapshotConfluentMerger
     {
         Finding primary = SelectPrimary(members);
 
+        string engineTypes = string.Join(
+            ", ",
+            members
+                .Select(static f => f.EngineType ?? string.Empty)
+                .Distinct(StringComparer.Ordinal)
+                .OrderBy(static id => id, StringComparer.Ordinal));
+
+        string findingIds = string.Join(
+            ", ",
+            members
+                .Select(static f => f.FindingId ?? string.Empty)
+                .OrderBy(static id => id, StringComparer.Ordinal));
+
         return new FindingEngineFailure
         {
             EngineType = ConflictEngineType,
             Category = primary.Category ?? string.Empty,
-            ErrorMessage = FindingMergeReviewEvidence.DescribeFailure(
-                members.Select(member => member.EngineType ?? string.Empty),
-                members.Select(member => member.FindingId ?? string.Empty)),
+            ErrorMessage =
+                $"Finding merge conflict on ADR 0063 key. EngineTypes=[{engineTypes}]; FindingIds=[{findingIds}]",
             ExceptionType = ConflictExceptionType,
             DurationMs = 0,
             OccurredUtc = clock.UtcNowDateTime(),

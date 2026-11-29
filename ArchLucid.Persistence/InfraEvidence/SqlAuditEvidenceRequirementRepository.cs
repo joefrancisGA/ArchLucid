@@ -76,7 +76,7 @@ public sealed class SqlAuditEvidenceRequirementRepository(ISqlConnectionFactory 
             EvaluationMethod = row.EvaluationMethod,
             ManualEvidenceAllowed = row.ManualEvidenceAllowed,
             RequiredFreshness = row.RequiredFreshness,
-            AutomationClass = (AuditEvidenceAutomationClass)row.AutomationClass,
+            AutomationClass = SecurityEvidenceSqlEnum.RequireOrdinal<AuditEvidenceAutomationClass>(row.AutomationClass, nameof(row.AutomationClass)),
         };
 
     private sealed class RequirementRow
@@ -165,7 +165,7 @@ public sealed class SqlAuditEvidenceRequirementRepository(ISqlConnectionFactory 
             init;
         }
 
-        public int AutomationClass
+        public int? AutomationClass
         {
             get;
             init;

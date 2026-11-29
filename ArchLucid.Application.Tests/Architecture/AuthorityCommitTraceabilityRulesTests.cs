@@ -52,4 +52,25 @@ public sealed class AuthorityCommitTraceabilityRulesTests
         IReadOnlyList<string> gaps = AuthorityCommitTraceabilityRules.GetLinkageGaps(m, [trace]);
         gaps.Should().NotBeEmpty();
     }
+
+    [Fact]
+    public void GetLinkageGaps_reports_uninitialized_RuleAudit_identifier()
+    {
+        GoldenManifest manifest = new()
+        {
+            RunId = "n",
+            SystemName = "s",
+            Services = [],
+            Datastores = [],
+            Relationships = [],
+            Governance = new(),
+            Metadata = new ManifestMetadata { ManifestVersion = "v1", DecisionTraceIds = [] },
+        };
+        RuleAuditTrace trace = RuleAuditTrace.From(
+            new RuleAuditTracePayload { DecisionTraceId = Guid.Empty, RunId = Guid.NewGuid() });
+
+        IReadOnlyList<string> gaps = AuthorityCommitTraceabilityRules.GetLinkageGaps(manifest, [trace]);
+
+        Assert.Equal("A rule-audit decision trace has an empty DecisionTraceId.", Assert.Single(gaps));
+    }
 }

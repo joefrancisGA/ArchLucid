@@ -3,6 +3,7 @@ using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Governance;
+using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Decisioning.Findings;
 
@@ -271,6 +272,13 @@ public sealed class CareerArtifactCompletenessValidator : ICareerArtifactComplet
         if (input.ArtifactKind != CareerArtifactKind.Export || !input.WorkingDesk || input.FindingsSnapshot is null)
         {
             return;
+        }
+
+        if (AuthorityAnalysisCoverage.HasUnresolvedEvidenceConflict(input.FindingsSnapshot))
+        {
+            blockReasons.Add(new CareerArtifactBlockReason(
+                AuthorityAnalysisCoverage.EvidenceConflictReasonCode,
+                AuthorityAnalysisCoverage.EvidenceConflictMessage));
         }
 
         foreach (string violation in DecisionGradeFindingProvenanceValidator.GetViolations(input.FindingsSnapshot))
