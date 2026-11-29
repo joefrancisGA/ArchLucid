@@ -91,7 +91,7 @@ public sealed class ChangeImpactAnalyzer : IChangeImpactAnalyzer
 
                 foreach (string relatedElementId in element.RelatedElementIds)
                 {
-                    if (!visitedElementIds.Add(relatedElementId))
+                    if (visitedElementIds.Contains(relatedElementId))
                     {
                         continue;
                     }
@@ -104,6 +104,7 @@ public sealed class ChangeImpactAnalyzer : IChangeImpactAnalyzer
                         continue;
                     }
 
+                    visitedElementIds.Add(relatedElementId);
                     impactedItems.Add(new ChangeImpactItem
                     {
                         ElementId = relatedElement.ElementId,

@@ -23,7 +23,7 @@ public static class ArchitectureKnowledgeModelCloner
                 .Select(CloneElement)
                 .ToList(),
             DeclaredPriorities = [.. source.DeclaredPriorities],
-            FramingAnswers = new Dictionary<string, string>(source.FramingAnswers),
+            FramingAnswers = new Dictionary<string, string>(source.FramingAnswers, source.FramingAnswers.Comparer),
             IsProvisionalSynthesis = source.IsProvisionalSynthesis,
         };
     }
@@ -42,7 +42,7 @@ public static class ArchitectureKnowledgeModelCloner
             ExtractionConfidence = element.ExtractionConfidence,
             SourcePassageIds = [.. element.SourcePassageIds],
             RelatedElementIds = [.. element.RelatedElementIds],
-            Properties = new Dictionary<string, string>(element.Properties),
+            Properties = new Dictionary<string, string>(element.Properties, element.Properties.Comparer),
             LifecycleScope = element.LifecycleScope,
         };
     }
