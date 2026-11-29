@@ -80,6 +80,15 @@ public static class TenantItsmOutboundSettingsUpsertValidation
 
                 return false;
             }
+
+            foreach (JsonProperty property in document.RootElement.EnumerateObject())
+            {
+                if (property.Value.ValueKind is not (JsonValueKind.String or JsonValueKind.Null))
+                {
+                    errorMessage = "JiraIssueTypeBySeverityJson values must be a string or null.";
+                    return false;
+                }
+            }
         }
         catch (JsonException)
         {
