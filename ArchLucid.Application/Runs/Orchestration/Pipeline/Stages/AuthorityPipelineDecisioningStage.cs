@@ -1,4 +1,6 @@
 using ArchLucid.Application.ArchitectureIntelligence;
+using ArchLucid.Contracts.Architecture;
+using ArchLucid.Decisioning.Feasibility;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Persistence.DecisionTraces;
 using ArchLucid.Core.Authority;
@@ -20,7 +22,8 @@ public sealed class AuthorityPipelineDecisioningStage(
     IClosedLoopStrengtheningScoreSyncService closedLoopScoreSyncService,
     IManifestHashService manifestHashService,
     IOptionsMonitor<AuthorityPipelineOptions> authorityPipelineOptions,
-    ILogger<AuthorityPipelineDecisioningStage> logger) : IAuthorityPipelineDecisioningStage
+    ILogger<AuthorityPipelineDecisioningStage> logger,
+    IDecisionIntakeTrailProvider intakeTrailProvider) : IAuthorityPipelineDecisioningStage
 {
     private readonly IDecisionEngine _decisionEngine =
         decisionEngine ?? throw new ArgumentNullException(nameof(decisionEngine));
@@ -53,11 +56,14 @@ public sealed class AuthorityPipelineDecisioningStage(
 
         EnforceFindingsReadyForDecisioning(context.FindingsSnapshot!, run.RunId);
 
-        (ManifestDocument manifest, DecisionTraceDto trace) = await _decisionEngine.DecideAsync(
+        TransparencyTrail? intakeTrail = await intakeTrailProvider
+            .TryGetTransparencyTrailForLoadedRunAsync(scope, run, cancellationToken);
+        (ManifestDocument manifest, DecisionTraceDto trace) = await _decisionEngine.DecideWithIntakeTrailAsync(
             run.RunId,
             context.ContextSnapshot!.SnapshotId,
             context.GraphSnapshot!,
             context.FindingsSnapshot!,
+            intakeTrail,
             cancellationToken);
 
         ApplyScope(trace, scope);
