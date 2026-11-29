@@ -4,6 +4,8 @@
 
 Use this workflow after [expert-level miss review](EXPERT_LEVEL_MISS_REVIEW.md) when a material FND-078 disagreement remains unresolved by FND-079. The input is the FND-079 version 1 verification report, not the engine receipts or a list of raw findings. Intake selects one exact comparison row with an `inconclusive` or `not_testable` result. Triage material cases by severity first, then select within the declared scope. A disagreement, an incomparable partition, and a negative finding are different things.
 
+For an unknown or confirmed common-mode error from [FND-082 agreement sampling](FND082_ENGINE_AGREEMENT_SAMPLING.md), use the FND-082 report and its review-queue row pin instead. That path reuses the same reviewer independence, evidence custody, and history rules. Its replay and export commands are documented there. Neither intake treats shared silence as a finding.
+
 ## Custody and reviewer assignment
 
 1. The authorized operator confirms that the fixture, report, evidence cards, and any future export contain only reviewed synthetic data. Reject tenant data and secrets, including in copied free text, paths, IDs, provenance, or evidence references. This tool does not try to sanitize arbitrary input or authenticate a reviewer.
