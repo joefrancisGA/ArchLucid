@@ -1,3 +1,4 @@
+using ArchLucid.Application.Drafts;
 using ArchLucid.Contracts.Requests;
 
 using FluentValidation;
@@ -31,6 +32,8 @@ public sealed class ArchitectureRequestValidator : AbstractValidator<Architectur
 
         RuleFor(x => x.Environment)
             .NotEmpty().WithMessage("Environment is required.")
+            .Unless((_, context) => DraftProjectedArchitectureRequestValidation.IsTrustedProjection(context),
+                ApplyConditionTo.CurrentValidator)
             .MaximumLength(50).WithMessage("Environment must not exceed 50 characters.");
 
         RuleFor(x => x.CloudProvider)
@@ -111,7 +114,8 @@ public sealed class ArchitectureRequestValidator : AbstractValidator<Architectur
 
         RuleFor(x => x.RequestSource)
             .MaximumLength(32).WithMessage("RequestSource must not exceed 32 characters.")
-            .Must(source => source is null || WizardPilotRequestSourceValues.IsKnown(source))
+            .Must((_, source, context) => source is null || WizardPilotRequestSourceValues.IsKnown(source)
+                || DraftProjectedArchitectureRequestValidation.IsTrustedProjection(context))
             .WithMessage("RequestSource must be 'wizard', 'cli', or 'recurrence' when provided.");
 
         RuleFor(x => x.WizardPresetUsed)

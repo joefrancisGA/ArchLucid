@@ -85,7 +85,8 @@ internal static class DraftRequestServiceTestFactory
         Mock<IValidator<ArchitectureRequest>> requestValidator = new();
         requestValidator
             .Setup(validator => validator.ValidateAsync(
-                It.IsAny<ArchitectureRequest>(),
+                It.Is<IValidationContext>(context => context is ValidationContext<ArchitectureRequest>
+                    && DraftProjectedArchitectureRequestValidation.IsTrustedProjection((ValidationContext<ArchitectureRequest>)context)),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new FluentValidation.Results.ValidationResult());
 
