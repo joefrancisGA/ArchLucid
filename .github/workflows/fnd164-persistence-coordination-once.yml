@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      MEASURED_SHA: 036f4e1ee1fcfe9357737c364023b72b060b9979
+      MEASURED_SHA: 88deb5ceb607a2583381430a38113a564b68f1aa
     steps:
       - uses: actions/checkout@v7
         with:
@@ -34,24 +34,6 @@ jobs:
             ArchLucid.Persistence/ArchLucid.Persistence.csproj \
             ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj
           dotnet restore ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj
-      - name: Independently run the configured non-integration baseline
-        shell: bash
-        run: |
-          set -euo pipefail
-          STAMP_ROOT="$RUNNER_TEMP/fnd164"
-          dotnet build "$STAMP_ROOT/PersistenceCoordination.sln" -c Debug --no-restore
-          test_filter="$(python3 -c 'import json; print(json.load(open("stryker-config.persistence-coordination.json"))["stryker-config"]["test-case-filter"])')"
-          dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj -c Debug --no-build --no-restore \
-            --filter "$test_filter" --results-directory "$STAMP_ROOT/test-results" \
-            --logger 'trx;LogFileName=baseline.trx' --diag "$STAMP_ROOT/vstest.log"
-          python3 - "$STAMP_ROOT/test-results/baseline.trx" <<'PYTHON'
-          import sys
-          from xml.etree import ElementTree as ET
-          counts = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
-          print(counts)
-          if int(counts["passed"]) < 1 or int(counts["failed"]):
-              raise SystemExit("The pinned project did not establish a passing baseline")
-          PYTHON
       - name: Run the pinned target and reconcile the baseline
         shell: bash
         run: |
@@ -68,10 +50,16 @@ jobs:
           SH
           chmod +x "$STAMP_ROOT/bin/dotnet"
           export PATH="$STAMP_ROOT/bin:$PATH"
+          # Reproduce the exact stale generated sidecar without altering tracked sources.
+          test_output=ArchLucid.Persistence.Tests/bin/Debug/net10.0
+          sidecar="$test_output/ArchLucid.Persistence.Tests.runtimeconfig.dev.json"
+          mkdir -p "$test_output"
+          printf '%s\n' '{"runtimeOptions":{}}' > "$sidecar"
           python3 scripts/ci/stryker_evidence.py --head "$MEASURED_SHA" \
             --target PersistenceCoordination --config stryker-config.persistence-coordination.json \
             --solution "$STAMP_ROOT/PersistenceCoordination.sln" \
             --output "$STAMP_ROOT/evidence" --budget-seconds 2100 | tee "$STAMP_ROOT/summary.json"
+          test ! -e "$sidecar"
           python3 scripts/ci/assert_stryker_score_vs_baseline.py \
             --baseline scripts/ci/stryker-baselines.json --label PersistenceCoordination \
             --head "$MEASURED_SHA" --stryker-root "$STAMP_ROOT/evidence" --tolerance 0.10 \
@@ -90,5 +78,3 @@ jobs:
             ${{ runner.temp }}/fnd164/baseline.txt
             ${{ runner.temp }}/fnd164/evidence/**/log.txt
             ${{ runner.temp }}/fnd164/evidence/**/logs/**
-            ${{ runner.temp }}/fnd164/vstest*.log
-            ${{ runner.temp }}/fnd164/test-results/baseline.trx
