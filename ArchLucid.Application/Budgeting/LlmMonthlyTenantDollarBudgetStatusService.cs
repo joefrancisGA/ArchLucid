@@ -86,10 +86,11 @@ public sealed class LlmMonthlyTenantDollarBudgetStatusService(
 
         if (assumedUsd <= 0m)
         {
+            // Missing pricing prevents a projection, not reporting a stop the policy already established.
             return new LlmMonthlyTenantDollarBudgetStatusResult
             {
                 MonthlyBudgetMonitoringActive = true,
-                BlocksAdditionalLlmExecution = false,
+                BlocksAdditionalLlmExecution = policy.HardStopEnabled && policy.BlocksAdditionalLlmExecution,
                 UtcMonth = utcMonth,
                 HardCutoffUsdPerUtcMonth = opts.HardCutoffUsdPerUtcMonth,
                 EffectiveHardCapUsd = effectiveMax,

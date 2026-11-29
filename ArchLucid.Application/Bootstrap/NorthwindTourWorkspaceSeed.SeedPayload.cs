@@ -118,8 +118,8 @@ internal static partial class NorthwindTourWorkspaceSeed
                     Format = "text/markdown",
                     Content =
                         "# Architecture review tour — synthetic export scaffold\n\n"
-                        + "**Reviewer firm:** Product Tour reviewer (fabricated)\\n\\n"
-                        + "**Subject system:** Cloud Platform (synthetic modernization narrative)\\n\\n"
+                        + "**Reviewer firm:** Product Tour reviewer (fabricated)\n\n"
+                        + "**Subject system:** Cloud Platform (synthetic modernization narrative)\n\n"
                         + "Demonstrates how evaluators finalize a workspace and initiate export without mutating seeded authority rows.",
                     ContentHash = "sha256:product-tour-export-seed-v1",
                     Metadata = new Dictionary<string, string> { ["workspace"] = "product-tour" },

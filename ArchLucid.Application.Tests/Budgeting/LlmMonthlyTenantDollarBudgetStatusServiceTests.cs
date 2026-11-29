@@ -184,6 +184,42 @@ public sealed class LlmMonthlyTenantDollarBudgetStatusServiceTests
         r.AssumedNextCallReservationUsd.Should().BeNull();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GetStatusAsync_WhenEstimateUnavailable_PreservesConfirmedTenantHardStop(bool estimateIsZero)
+    {
+        Guid tenantId = Guid.Parse("55555555-5555-5555-5555-555555555555");
+        InMemoryLlmTenantBudgetRepository repo = new();
+        Mock<IScopeContextProvider> scope = new();
+        scope.Setup(s => s.GetCurrentScope()).Returns(new ScopeContext { TenantId = tenantId });
+        Mock<ILlmCostEstimator> cost = new();
+        cost.Setup(c => c.EstimateUsd(It.IsAny<int>(), It.IsAny<int>(), 0, null, null))
+            .Returns(estimateIsZero ? 0m : (decimal?)null);
+        Mock<IOptionsMonitor<LlmMonthlyTenantDollarBudgetOptions>> monitor = new();
+        monitor.Setup(m => m.CurrentValue).Returns(
+            new LlmMonthlyTenantDollarBudgetOptions { Enabled = true, HardCutoffUsdPerUtcMonth = 75m });
+        Mock<ITenantAiBudgetPolicyResolver> policy = new();
+        policy.Setup(p => p.ResolveAsync(tenantId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TenantAiBudgetPolicySnapshot
+            {
+                WorkspaceKind = AiUsageWorkspaceKind.Paid,
+                BudgetAmountUsd = 75m,
+                HardStopEnabled = true,
+                BlocksAdditionalLlmExecution = true,
+            });
+
+        LlmMonthlyTenantDollarBudgetStatusService sut = new(
+            new FixedUtcTimeProvider(new DateTime(2026, 5, 14, 12, 0, 0, DateTimeKind.Utc)),
+            monitor.Object, cost.Object, repo, scope.Object, policy.Object);
+
+        LlmMonthlyTenantDollarBudgetStatusResult result = await sut.GetStatusAsync();
+
+        Assert.True(result.MonthlyBudgetMonitoringActive);
+        Assert.True(result.BlocksAdditionalLlmExecution);
+        Assert.Null(result.AssumedNextCallReservationUsd);
+    }
+
     private static Mock<ITenantAiBudgetPolicyResolver> CreatePaidPolicyResolver()
     {
         Mock<ITenantAiBudgetPolicyResolver> policy = new();
