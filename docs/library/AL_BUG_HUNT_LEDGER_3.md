@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-29 thorough hunt (hit): hint override `ui-lib-remediation-factory` (pass-363 queue). **proven** `parseRemediationFactoryDisclosureOpenFromSearch` — disclosure tokens with Yi radical qot (U+A490) and Yi radical li (U+A491) inside `true` stayed closed because Yi radicals U+A490 through U+A4CF were absent from the strip class. Close U+A490 through U+A4CF. The assigned radicals are identity symbols. Unassigned U+A4C7 through U+A4CF sit in the same range and none of the block NFKC-folds to an open token. **valid-no-repro** pass-363 monitors (metrics open over padded `ON`, duplicate `ON`/`1` first-wins, pathname href preserves open metrics when clearing path and finding). Pass-364 reseed below. Scoped vitest **882/882**. Private beta: Invited operators who deep-link with Yi radicals inside `remediationFactoryMetricsOpen` on/true tokens open the executive metrics summary instead of landing with the panel closed.
+
 2026-11-29 thorough hunt (hit): hint override `ui-lib-remediation-factory` (pass-362 queue). **proven** `parseRemediationFactoryDisclosureOpenFromSearch` — disclosure tokens with Yi syllable it (U+A000) and Yi syllable ix (U+A001) inside `true` stayed closed because Yi syllables U+A000 through U+A48F were absent from the strip class. Close U+A000 through U+A48F. The assigned syllables are identity letters. Unassigned U+A48D through U+A48F sit in the same range and none of the block NFKC-folds to an open token. **valid-no-repro** pass-362 monitors (metrics close drops padded `OFF`, duplicate `off`/`1` first-wins, pathname href preserves foreign params when clearing all selection). Pass-363 reseed below. Scoped vitest **880/880**. Private beta: Invited operators who deep-link with Yi syllables inside `remediationFactoryMetricsOpen` on/true tokens open the executive metrics summary instead of landing with the panel closed.
 
 2026-11-29 thorough hunt (hit): hint override `ui-lib-remediation-factory` (pass-361 queue). **proven** `parseRemediationFactoryDisclosureOpenFromSearch` — disclosure tokens with CJK unified ideograph U+4E01 and CJK unified ideograph U+4E02 inside `true` stayed closed because CJK Unified Ideographs U+4E01 through U+9FFF were absent from the strip class. Close U+4E01 through U+9FFF. Ideograph one (U+4E00) is the only open-token scalar in U+4E00 through U+9FFF and stays outside the strip class; regression `treats CJK and hangzhou one metrics disclosure tokens as open on read` still expects a lone U+4E00 to open the panel. **valid-no-repro** pass-361 monitors (metrics open over padded `ON`, duplicate `ON`/`1` first-wins, pathname href preserves open metrics when clearing path and finding). Pass-362 reseed below. Scoped vitest **878/878**. Private beta: Invited operators who deep-link with CJK unified ideographs other than ideograph one inside `remediationFactoryMetricsOpen` on/true tokens open the executive metrics summary instead of landing with the panel closed.
@@ -2675,11 +2677,19 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 
 - [x] (superseded) pass-362 `(candidate)` queue — **superseded 2026-11-29 thorough hunt (hit):** pass-363 reseed.
 
-- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — Yi radical qot U+A490 inside true — locus: So strip gap; input: `tr` + U+A490 + `ue`; pass-363 reseed. Probe Yi radicals U+A490 through U+A4CF and keep any scalar that NFKC-folds to an open token out of the strip class.
-- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — Yi radical li U+A491 inside true — locus: So strip gap; input: `tr` + U+A491 + `ue`; pass-363 reseed. Probe Yi radicals U+A490 through U+A4CF and keep any scalar that NFKC-folds to an open token out of the strip class.
-- [ ] (candidate) `remediationFactoryUrlStateToSearchParams` — metrics open over padded `ON` base — locus: writer; input: open over padded ON base; pass-363 reseed.
-- [ ] (candidate) `parseRemediationFactoryUrlStateFromSearch` — duplicate metrics `ON` then `1` — locus: first-wins; input: repeated param; pass-363 reseed.
-- [ ] (candidate) `remediationFactoryHrefFromSearch` — preserves open metrics when clearing path and finding on pathname-only href — locus: href; input: clear path and finding; pass-363 reseed.
+- [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — Yi radical qot U+A490 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with Yi radical qot inside the word as open on read`.
+- [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — Yi radical li U+A491 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with Yi radical li inside the word as open on read`.
+- [x] (valid-no-repro) `remediationFactoryUrlStateToSearchParams` — metrics open over padded `ON` base — **cheap-disproof 2026-11-29 thorough hunt (hit):** regression `canonicalizes metrics open to 1 when writing open state from a padded ON base`.
+- [x] (valid-no-repro) `parseRemediationFactoryUrlStateFromSearch` — duplicate metrics `ON` then `1` — **cheap-disproof 2026-11-29 thorough hunt (hit):** regression `uses the first metrics disclosure token when ON precedes 1 in the query string`.
+- [x] (valid-no-repro) `remediationFactoryHrefFromSearch` — preserves open metrics when clearing path and finding on pathname-only href — **cheap-disproof 2026-11-29 thorough hunt (hit):** regression `remediationFactoryHrefFromSearch preserves open metrics when clearing path and finding on pathname-only href`.
+
+- [x] (superseded) pass-363 `(candidate)` queue — **superseded 2026-11-29 thorough hunt (hit):** pass-364 reseed.
+
+- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — Lisu letter ba U+A4D0 inside true — locus: Lo strip gap; input: `tr` + U+A4D0 + `ue`; pass-364 reseed. Probe Lisu U+A4D0 through U+A4FF and keep any scalar that NFKC-folds to an open token out of the strip class.
+- [ ] (candidate) `parseRemediationFactoryDisclosureOpenFromSearch` — Lisu letter pa U+A4D1 inside true — locus: Lo strip gap; input: `tr` + U+A4D1 + `ue`; pass-364 reseed. Probe Lisu U+A4D0 through U+A4FF and keep any scalar that NFKC-folds to an open token out of the strip class.
+- [ ] (candidate) `remediationFactoryUrlStateToSearchParams` — metrics close drops padded `OFF` base — locus: writer; input: close over padded OFF base; pass-364 reseed.
+- [ ] (candidate) `parseRemediationFactoryUrlStateFromSearch` — duplicate metrics `off` then `1` — locus: first-wins; input: repeated param; pass-364 reseed.
+- [ ] (candidate) `remediationFactoryHrefFromSearch` — preserves foreign params when clearing all selection on pathname-only href — locus: href; input: clear all selection; pass-364 reseed.
 - [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — parenthesized hangul kiyeok U+3200 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with parenthesized hangul kiyeok inside the word as open on read`.
 - [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — parenthesized hangul nieun U+3201 inside true — **proven 2026-11-29 thorough hunt (hit):** regression `treats true metrics disclosure token with parenthesized hangul nieun inside the word as open on read`.
 - [x] (proven) `parseRemediationFactoryDisclosureOpenFromSearch` — circled ideograph one U+3280 stays open — **proven 2026-11-29 thorough hunt (hit):** regression `treats circled ideograph one metrics disclosure token as open on read`.
@@ -3523,8 +3533,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 383
-- **bugs-found:** 369
+- **hunts:** 384
+- **bugs-found:** 370
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-29
 - **last-bug:** 2026-11-29
