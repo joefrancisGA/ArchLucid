@@ -14,6 +14,46 @@ namespace ArchLucid.Application.Tests.Ask;
 [Trait("Category", "Unit")]
 public sealed class ConversationContextCompressorTests
 {
+    [Theory]
+    [InlineData("")]
+    [InlineData(" \t\r\n ")]
+    public async Task CompressAsync_preserves_full_ordered_history_when_summary_is_blank(string summary)
+    {
+        ConversationMessage[] history =
+        [
+            new() { Role = ConversationMessageRole.User, Content = "original requirement" },
+            new() { Role = ConversationMessageRole.Assistant, Content = "prior answer" },
+            new() { Role = ConversationMessageRole.User, Content = "new question" },
+        ];
+
+        Mock<IAgentCompletionClient> llm = new();
+        llm.Setup(c => c.CompleteJsonAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int?>(), It.IsAny<float?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(summary);
+
+        ConversationContextCompressor sut = new(llm.Object, NullLogger<ConversationContextCompressor>.Instance);
+
+        CompressedConversationContext result = await sut.CompressAsync(history, maxTurnsToKeepVerbatim: 1, CancellationToken.None);
+
+        Assert.Empty(result.CompressedSummary);
+        Assert.Equal(history, result.RecentVerbatim);
+    }
+
+    [Fact]
+    public async Task CompressAsync_propagates_provider_cancellation()
+    {
+        using CancellationTokenSource cts = new();
+        Mock<IAgentCompletionClient> llm = new();
+        llm.Setup(c => c.CompleteJsonAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int?>(), It.IsAny<float?>(), cts.Token))
+            .ThrowsAsync(new OperationCanceledException(cts.Token));
+
+        ConversationContextCompressor sut = new(llm.Object, NullLogger<ConversationContextCompressor>.Instance);
+
+        OperationCanceledException error = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => sut.CompressAsync([new(), new()], maxTurnsToKeepVerbatim: 1, cts.Token));
+
+        Assert.Equal(cts.Token, error.CancellationToken);
+    }
+
     [Fact]
     public async Task CompressAsync_keeps_recent_turns_verbatim_and_summarizes_older()
     {
