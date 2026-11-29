@@ -322,9 +322,9 @@ public sealed class AuthorityPipelineFindingsStage(
         }
 
         return await _findingAnalysisContextBuilder
-            .BuildAsync(
+            .BuildForLoadedRunAsync(
                 context.Scope,
-                context.Run.RunId,
+                context.Run,
                 context.ContextSnapshot,
                 knowledgeModel,
                 request,
