@@ -20,6 +20,43 @@ namespace ArchLucid.Api.Tests.Services.Evolution;
 [Trait("Suite", "Core")]
 public sealed class EvolutionSimulationServiceInvalidPlanSnapshotJsonTests
 {
+    [Theory]
+    [InlineData("null")]
+    [InlineData("[null]")]
+    [InlineData("[\"   \"]")]
+    public async Task Full_resimulation_preserves_prior_results_when_linked_run_list_is_invalid(string linkedRunIds)
+    {
+        Guid candidateId = Guid.NewGuid();
+        ProductLearningScope scope = new()
+        {
+            TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid()
+        };
+        EvolutionCandidateChangeSetRecord candidate = new()
+        {
+            CandidateChangeSetId = candidateId,
+            PlanSnapshotJson =
+                $$"""{"title":"Plan","summary":"Summary","status":"Open","linkedArchitectureRunIds":{{linkedRunIds}}}""",
+        };
+
+        Mock<IEvolutionCandidateChangeSetRepository> candidates = new();
+        candidates.Setup(c => c.GetByIdAsync(candidateId, scope, It.IsAny<CancellationToken>())).ReturnsAsync(candidate);
+        Mock<IEvolutionSimulationRunRepository> runs = new();
+        Mock<IArchitectureAnalysisService> analysis = new();
+        EvolutionSimulationService sut = new(
+            Mock.Of<IProductLearningPlanningRepository>(), candidates.Object, runs.Object,
+            analysis.Object, Mock.Of<ISimulationEvaluationService>());
+
+        Exception? error = await Record.ExceptionAsync(
+            () => sut.SimulateCandidateWithEvaluationAsync(candidateId, scope, CancellationToken.None));
+
+        runs.Verify(r => r.DeleteByCandidateAsync(candidateId, It.IsAny<CancellationToken>()), Times.Never);
+        runs.Verify(r => r.InsertAsync(It.IsAny<EvolutionSimulationRunRecord>(), It.IsAny<CancellationToken>()), Times.Never);
+        candidates.Verify(r => r.UpdateStatusAsync(candidateId, scope, It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+        analysis.VerifyNoOtherCalls();
+        error.Should().BeOfType<InvalidOperationException>().Which.Message.Should().Contain("Stored plan snapshot");
+    }
+
     [SkippableFact]
     public async Task RunShadowEvaluationAsync_throws_when_plan_snapshot_json_is_invalid()
     {
