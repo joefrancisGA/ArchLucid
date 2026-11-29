@@ -55,7 +55,7 @@ public sealed class DocumentTextExtractionService(ILogger<DocumentTextExtraction
         {
             bytes = await ReadCappedAsync(file, cancellationToken);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogWarningWithSanitizedUserArg(
                 ex,
@@ -64,6 +64,8 @@ public sealed class DocumentTextExtractionService(ILogger<DocumentTextExtraction
 
             return DocumentTextExtractionResult.Fail("Could not read uploaded file.");
         }
+
+        cancellationToken.ThrowIfCancellationRequested();
 
         string extractedText;
 
@@ -76,7 +78,7 @@ public sealed class DocumentTextExtractionService(ILogger<DocumentTextExtraction
                 _ => string.Empty,
             };
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogWarningWithSanitizedUserArg(
                 ex,
@@ -85,6 +87,8 @@ public sealed class DocumentTextExtractionService(ILogger<DocumentTextExtraction
 
             return DocumentTextExtractionResult.Fail("Could not extract text from the uploaded document.");
         }
+
+        cancellationToken.ThrowIfCancellationRequested();
 
         string normalizedText = NormalizeExtractedText(extractedText);
 
@@ -97,7 +101,14 @@ public sealed class DocumentTextExtractionService(ILogger<DocumentTextExtraction
 
         if (normalizedText.Length > DocumentTextExtractionLimits.MaxOutputCharacters)
         {
-            normalizedText = normalizedText[..DocumentTextExtractionLimits.MaxOutputCharacters];
+            int length = DocumentTextExtractionLimits.MaxOutputCharacters;
+
+            if (char.IsSurrogatePair(normalizedText, length - 1))
+            {
+                length--;
+            }
+
+            normalizedText = normalizedText[..length];
             truncated = true;
         }
 

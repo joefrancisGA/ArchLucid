@@ -10,6 +10,20 @@ namespace ArchLucid.Application.Tests.Drafts;
 [Trait("Category", "Unit")]
 public sealed class ArchitectureDraftReviewReadinessValidatorTests
 {
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(" 123456789 ")]
+    public void Missing_or_short_outcome_blocks_create_architecture_review(string? businessOutcome)
+    {
+        DraftRequestDocument draft = CreateReadyDocument();
+        draft.BusinessOutcome = businessOutcome;
+
+        Assert.Equal(new[] { "business outcome" }, ArchitectureDraftReviewReadinessValidator.EvaluateBlockers(draft));
+        Assert.Throws<InvalidOperationException>(() => ArchitectureDraftReviewReadinessValidator.EnsureReviewReady(draft));
+    }
+
     [Fact]
     public void EvaluateBlockers_WhenOnlyUnknownQualityAttribute_ReturnsStructuredBriefPlaceholderBlocker()
     {

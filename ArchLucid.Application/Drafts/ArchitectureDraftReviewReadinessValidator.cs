@@ -24,7 +24,7 @@ public static class ArchitectureDraftReviewReadinessValidator
         if (document.FreeTextIntent.Trim().Length < DraftIntakeValidation.MinimumFreeTextIntentLength)
             blockers.Add("architecture overview");
 
-        if (document.BusinessOutcome?.Trim().Length < MinimumOutcomeLength)
+        if ((document.BusinessOutcome?.Trim().Length ?? 0) < MinimumOutcomeLength)
             blockers.Add("business outcome");
 
         if (!HasConfirmedActor(document.ActorSet))
