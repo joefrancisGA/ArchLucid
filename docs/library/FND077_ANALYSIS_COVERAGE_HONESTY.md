@@ -1,3 +1,5 @@
+> **Scope:** Contributor reference for recorded Authority and SecureNow analysis coverage. This does not certify an environment or authorize remediation.
+
 # FND-077 analysis coverage and recovery honesty
 
 ## Contract

@@ -71,6 +71,12 @@ public sealed class BrandAssetController(
         {
             return StatusCode(StatusCodes.Status503ServiceUnavailable, ex.Message);
         }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return this.BadRequestProblem(
+                "Brand asset upload could not be completed.",
+                ProblemTypes.ValidationFailed);
+        }
 
         if (!result.Succeeded || result.Asset is null)
             return this.BadRequestProblem(result.ErrorMessage ?? "Brand asset upload failed.", ProblemTypes.ValidationFailed);
@@ -95,7 +101,7 @@ public sealed class BrandAssetController(
             cancellationToken).ConfigureAwait(false);
 
         return CreatedAtAction(
-            nameof(GetContentAsync),
+            nameof(GetContent),
             new { assetId = result.Asset.AssetId },
             MapResponse(result.Asset));
     }
@@ -124,7 +130,7 @@ public sealed class BrandAssetController(
     [HttpGet("{assetId:guid}/content")]
     [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetContentAsync(Guid assetId, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetContent(Guid assetId, CancellationToken cancellationToken)
     {
         if (assetId == Guid.Empty)
             return this.BadRequestProblem("AssetId is required.", ProblemTypes.ValidationFailed);

@@ -5,6 +5,8 @@ using ArchLucid.Application.Analysis;
 using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
+using ArchLucid.Persistence.Audit;
 using ArchLucid.Persistence.Connections;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 
@@ -17,22 +19,31 @@ namespace ArchLucid.Application.InfraEvidence;
 public sealed class SecureNowAnalysisDurableRecovery(
     ISecureNowAnalysisRecoveryJobs jobs, IAnalysisRecoveryRepository checkpoints,
     IOptionsMonitor<AnalysisStageExecutionOptions> options, TimeProvider clock,
-    ILogger<SecureNowAnalysisDurableRecovery> logger, SecureNowResourceCoverageArtifact? coverageArtifact = null,
-    CoverageEngineeringRecorder? coverageEngineering = null)
+ILogger<SecureNowAnalysisDurableRecovery> logger, SecureNowResourceCoverageArtifact? coverageArtifact = null,
+    CoverageEngineeringRecorder? coverageEngineering = null, IAuditRepository? dependencyAudit = null,
+    IArchLucidUnitOfWorkFactory? transactions = null)
 {
     private static readonly string Version = Convert.ToHexString(SHA256.HashData(
         Encoding.UTF8.GetBytes($"securenow-recovery-v1:{typeof(SecureNowAnalysisDurableRecovery).Module.ModuleVersionId:D}")));
 
     private static readonly string DependencyVersion = AnalysisDependencyFingerprint.Digest(new { Version, Schema = 2 });
 
-    private string SelectedVersion => options.CurrentValue.EnableDependencyAwareAnalysisReuse ? DependencyVersion : Version;
+    private static readonly string GraphVersion = AnalysisDependencyFingerprint.Digest(new
+    {
+        Version, Prelude = AnalysisDependencyGraphs.SecurePrelude.Version,
+        Full = AnalysisDependencyGraphs.SecureFull.Version, Carry = AnalysisDependencyGraphs.SecureCarry.Version,
+    });
+
+    private static string SelectedVersion(AnalysisStageExecutionOptions policy) =>
+        !policy.EnableDependencyAwareAnalysisReuse ? Version
+        : policy.EnableAnalyticalDependencyGraph ? GraphVersion : DependencyVersion;
 
     internal SecureNowAnalysisRecoveryAdmission? PrepareAdmission(bool fullRecompute)
     {
         AnalysisStageExecutionOptions policy = options.CurrentValue;
 
         return policy.EnableDurableSecureNowRecovery
-            ? new SecureNowAnalysisRecoveryAdmission(SelectedVersion, fullRecompute, (int)policy.GetSecureNowRunTimeout().TotalSeconds)
+            ? new SecureNowAnalysisRecoveryAdmission(SelectedVersion(policy), fullRecompute, (int)policy.GetSecureNowRunTimeout().TotalSeconds)
             : null;
     }
 
@@ -40,9 +51,10 @@ public sealed class SecureNowAnalysisDurableRecovery(
         ScopeContext scope, Guid snapshotId, string? subscriptionId, bool fullRecompute, CancellationToken ct)
     {
         DateTime admittedUtc = clock.UtcNowDateTime();
+        AnalysisStageExecutionOptions policy = options.CurrentValue;
 
-        return await jobs.AdmitAsync(ProjectScopeKey.From(scope), snapshotId, subscriptionId, fullRecompute, SelectedVersion,
-            admittedUtc, admittedUtc + options.CurrentValue.GetSecureNowRunTimeout(), ct);
+        return await jobs.AdmitAsync(ProjectScopeKey.From(scope), snapshotId, subscriptionId, fullRecompute, SelectedVersion(policy),
+            admittedUtc, admittedUtc + policy.GetSecureNowRunTimeout(), ct);
     }
 
     internal async Task ExecuteAsync(SecureNowAnalysisRecoveryJob job,
@@ -96,7 +108,11 @@ public sealed class SecureNowAnalysisDurableRecovery(
             {
                 try
                 {
-                    bool versioned = string.Equals(DependencyVersion, job.InputVersion, StringComparison.Ordinal);
+                    bool useGraph = string.Equals(GraphVersion, job.InputVersion, StringComparison.Ordinal);
+                    bool versioned = useGraph || string.Equals(DependencyVersion, job.InputVersion, StringComparison.Ordinal);
+
+                    if (useGraph && (dependencyAudit is null || transactions is null))
+                        throw new AnalysisDependencyRejectionException("securenow.job", "dependency_provider_unavailable");
 
                     if (!versioned && !string.Equals(Version, job.InputVersion, StringComparison.Ordinal))
                         throw new AnalysisStageExecutionException("securenow.job", AnalysisStageOutcome.Failed);
@@ -105,13 +121,15 @@ public sealed class SecureNowAnalysisDurableRecovery(
                     using AnalysisExecutionBudget budget = new(policy, clock,
                         job.DeadlineUtc - clock.UtcNowDateTime(), lease.Token);
                     budget.RecoverySession = new SecureNowRecoverySession(checkpoints, job, policy.RecoveryMaxAttempts,
-                        clock, logger, caller, versioned, coverageArtifact);
+                        clock, logger, caller, versioned, useGraph,
+                        versioned && policy.ObserveAnalyticalDependencyGraph, dependencyAudit, transactions,
+                        coverageArtifact);
                     using IDisposable fence = lease.EnterSqlFence(job.AdmittedUtc);
                     await execute(budget, lease.Token);
                     budget.EnsureCanContinue("securenow.job");
                     string reference = budget.RecoverySession.Receipt is { } receipt
                         ? System.Text.Json.JsonSerializer.Serialize(receipt) : job.SnapshotId.ToString("D");
-                    await lease.CompleteAsync(reference, null, lease.Token);
+                    await budget.RecoverySession.CompleteJobAsync(lease, key, reference);
                 }
                 catch (Exception ex)
                 {
@@ -159,7 +177,7 @@ public sealed class SecureNowAnalysisDurableRecovery(
             return;
         }
 
-        if (receipt is not { Schema: 2 } || receipt.SnapshotId != job.SnapshotId ||
+        if (receipt is not { Schema: SecureNowDependencyReceipt.CurrentSchema } || receipt.SnapshotId != job.SnapshotId ||
             receipt.ResourceAnalysisCoverageModuleBuildId != FourRealityDriftResourceCoverage.ModuleBuildId)
             return;
 

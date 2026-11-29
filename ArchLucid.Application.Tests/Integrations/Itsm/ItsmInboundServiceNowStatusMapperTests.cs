@@ -46,4 +46,21 @@ public sealed class ItsmInboundServiceNowStatusMapperTests
 
         disposition.Should().Be(FindingDisposition.Remediated);
     }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void MapToHumanReview_does_not_use_vendor_default_when_configured_value_is_blank(string value)
+    {
+        IntegrationsItsmInboundOptions options = new()
+        {
+            ServiceNowStateHumanReviewMap = new Dictionary<string, string> { ["6"] = value },
+        };
+
+        (string humanReview, bool mapped) = new ItsmInboundServiceNowStatusMapper()
+            .MapToHumanReview("6", options);
+
+        mapped.Should().BeFalse();
+        humanReview.Should().BeEmpty();
+    }
 }
