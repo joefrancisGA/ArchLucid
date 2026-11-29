@@ -96,11 +96,17 @@ public static class InfraEvidenceMermaidCompletenessSummaryBuilder
             return false;
         }
 
-        return string.Equals(
-                   edge.InferenceSource,
-                   GraphEdgeInferenceSources.InventoryResourceGroupCollocation,
-                   StringComparison.OrdinalIgnoreCase)
-               || (edge.Label ?? string.Empty).Contains("likely", StringComparison.OrdinalIgnoreCase)
-                  && (edge.Label ?? string.Empty).Contains("in", StringComparison.OrdinalIgnoreCase);
+        if (string.Equals(
+                edge.InferenceSource,
+                GraphEdgeInferenceSources.InventoryResourceGroupCollocation,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        string? label = edge.Label?.Trim();
+        return string.Equals(label, "likely · in", StringComparison.OrdinalIgnoreCase)
+               || string.Equals(label, "likely in", StringComparison.OrdinalIgnoreCase)
+               || string.Equals(label, "likely-in", StringComparison.OrdinalIgnoreCase);
     }
 }

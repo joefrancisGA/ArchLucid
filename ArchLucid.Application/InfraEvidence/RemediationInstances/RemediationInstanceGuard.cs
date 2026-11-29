@@ -2,11 +2,18 @@ using System.Text.Json;
 
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.Persistence.Serialization;
 
 namespace ArchLucid.Application.InfraEvidence.RemediationInstances;
 
 public static class RemediationInstanceGuard
 {
+    // The pattern service writes camelCase; older stored records may use CLR property names.
+    private static readonly JsonSerializerOptions PatternContentReadOptions = new(AuditJsonSerializationOptions.Instance)
+    {
+        PropertyNameCaseInsensitive = true,
+    };
+
     public static bool CanTransition(
         RemediationInstanceStatus current,
         RemediationInstanceStatus next,
@@ -48,7 +55,7 @@ public static class RemediationInstanceGuard
 
         try
         {
-            content = JsonSerializer.Deserialize<RemediationPatternVersionContent>(version.ContentJson);
+            content = JsonSerializer.Deserialize<RemediationPatternVersionContent>(version.ContentJson, PatternContentReadOptions);
             errorMessage = null;
             return content is not null;
         }
