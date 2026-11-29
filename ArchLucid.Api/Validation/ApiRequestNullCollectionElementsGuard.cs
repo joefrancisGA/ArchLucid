@@ -189,6 +189,7 @@ public static class ApiRequestNullCollectionElementsGuard
         }
 
         // The contract filters these entries for non-HTTP readers; still reject them at the HTTP boundary.
+
         if (value is ClosedLoopReasoningRequest { SourceTextsContainedNullElements: true })
             return true;
 
