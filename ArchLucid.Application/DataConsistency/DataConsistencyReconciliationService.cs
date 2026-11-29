@@ -166,14 +166,19 @@ public sealed class DataConsistencyReconciliationService(
             _logger.LogError("Data consistency [run_cache_database_divergence]: mismatches={MismatchCount} on sampled rows.", mismatched.Count);
     }
 
-    private static bool NullableUtcEquals(DateTime? a, DateTime? b)
+    internal static bool NullableUtcEquals(DateTime? a, DateTime? b)
     {
         if (!a.HasValue && !b.HasValue)
             return true;
         if (a.HasValue != b.HasValue)
             return false;
-        return a!.Value.ToUniversalTime() == b!.Value.ToUniversalTime();
+        return NormalizeUtc(a!.Value) == NormalizeUtc(b!.Value);
     }
+
+    // SQL datetime2 omits Kind. CompletedUtc is stored as UTC, not in the host's local time zone.
+    private static DateTime NormalizeUtc(DateTime value) => value.Kind == DateTimeKind.Local
+        ? value.ToUniversalTime()
+        : DateTime.SpecifyKind(value, DateTimeKind.Utc);
 
     private static string NormalizeStatus(string? value)
     {

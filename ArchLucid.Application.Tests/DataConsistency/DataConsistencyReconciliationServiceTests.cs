@@ -14,6 +14,19 @@ namespace ArchLucid.Application.Tests.DataConsistency;
 
 public sealed class DataConsistencyReconciliationServiceTests
 {
+    [Fact]
+    public void CompletedUtc_comparison_preserves_sql_utc_ticks_and_detects_real_drift()
+    {
+        DateTime utc = new(2026, 11, 29, 12, 0, 0, DateTimeKind.Utc);
+        DateTime hydratedSqlUtc = DateTime.SpecifyKind(utc, DateTimeKind.Unspecified);
+
+        Assert.True(DataConsistencyReconciliationService.NullableUtcEquals(utc, hydratedSqlUtc));
+        Assert.True(DataConsistencyReconciliationService.NullableUtcEquals(utc.ToLocalTime(), hydratedSqlUtc));
+        Assert.False(DataConsistencyReconciliationService.NullableUtcEquals(utc, hydratedSqlUtc.AddMinutes(1)));
+        Assert.False(DataConsistencyReconciliationService.NullableUtcEquals(null, hydratedSqlUtc));
+        Assert.True(DataConsistencyReconciliationService.NullableUtcEquals(null, null));
+    }
+
     [SkippableFact]
     public async Task RunReconciliationAsync_when_storage_is_in_memory_skips_sql_and_is_healthy()
     {
