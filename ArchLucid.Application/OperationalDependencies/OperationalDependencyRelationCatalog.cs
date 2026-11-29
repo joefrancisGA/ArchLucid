@@ -52,5 +52,10 @@ internal static class OperationalDependencyRelationCatalog
         return null;
     }
 
+    internal static bool CanRepresent(OperationalDependencySource source, OperationalDependencyKind kind) =>
+        InventoryMappings.Any(mapping => mapping.Kind == kind)
+        || (source == OperationalDependencySource.ArchitectureGraph
+            && kind is OperationalDependencyKind.Service or OperationalDependencyKind.Identity);
+
     private static bool Same(string left, string right) => left.Equals(right, StringComparison.OrdinalIgnoreCase);
 }

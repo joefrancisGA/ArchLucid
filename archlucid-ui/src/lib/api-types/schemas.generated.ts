@@ -6635,6 +6635,67 @@ export interface components {
         };
         /** @enum {string} */
         OperationState: "Pending" | "Running" | "Succeeded" | "Failed" | "Canceled" | "CancelRequested";
+        OperationalDependencyClassCoverage: {
+            canAssertScopedAbsence: boolean;
+            checks: components["schemas"]["OperationalDependencyCoverageCitation"][];
+            dependencyClass: string;
+            readOnlyVerification: string;
+            reasons: string[];
+            status: string;
+        };
+        OperationalDependencyCoverageAssessment: {
+            classes: components["schemas"]["OperationalDependencyClassCoverage"][];
+            diagramMermaid: string;
+            environment: string;
+            /** Format: date-time */
+            fromUtc: string;
+            relationships: components["schemas"]["OperationalDependencyCoverageEdge"][];
+            relationshipsTruncated: boolean;
+            reportMarkdown: string;
+            /** Format: int32 */
+            schemaVersion: number;
+            serviceId: string;
+            serviceLabel: string;
+            sources: components["schemas"]["OperationalDependencyCoverageSource"][];
+            /** Format: date-time */
+            toUtc: string;
+        };
+        OperationalDependencyCoverageCitation: {
+            nativeRelationship: string;
+            provenance: null | string;
+            recordId: string;
+            /** Format: uuid */
+            snapshotId: string;
+            sourceRule: null | string;
+        };
+        OperationalDependencyCoverageEdge: {
+            dependencyClass: string;
+            dependencyId: string;
+            dependencyLabel: string;
+            dependentId: string;
+            dependentLabel: string;
+            evidence: components["schemas"]["OperationalDependencyCoverageCitation"];
+            reason: string;
+            status: string;
+        };
+        OperationalDependencyCoverageResponse: {
+            assessment: null | components["schemas"]["OperationalDependencyCoverageAssessment"];
+            targets: components["schemas"]["OperationalDependencyCoverageTarget"][];
+            targetsTruncated: boolean;
+        };
+        OperationalDependencyCoverageSource: {
+            /** Format: date-time */
+            recordedUtc: null | string;
+            /** Format: uuid */
+            snapshotId: string;
+            source: string;
+            version: null | string;
+        };
+        OperationalDependencyCoverageTarget: {
+            id: string;
+            kind: string;
+            label: string;
+        };
         OperationalErrorRecord: {
             actorUserId?: null | string;
             category?: string;

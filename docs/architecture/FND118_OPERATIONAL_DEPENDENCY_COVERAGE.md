@@ -1,0 +1,17 @@
+# FND-118 — Scoped dependency completeness and evidence drill-down
+
+The result separates a **recorded relationship** from a **claim about coverage**. For example, an Azure capture can verify a specific private endpoint while leaving DNS and external dependency coverage unknown. Directory or subscription visibility, source freshness, and declared failover semantics are not inferred from capture success.
+
+## Operator surfaces
+
+- `GET /v1/runs/{runId}/operational-dependency-coverage` uses the architecture share gate, sealed-manifest check when applicable, and the exact FND-117 graph anchor.
+- `GET /v1/infra-evidence/snapshots/{snapshotId}/operational-dependency-coverage` uses the existing SecureNow authority and commercial-tier authorization, then checks the native inventory header for the exact snapshot and tenant/workspace/project scope before reading material. Readable run citations retain the same seal checks as the existing diagram. Optional `declarationRunId` and `declarationGraphId` must be supplied together and pass their own architecture-share and run-pin checks.
+- No query parameters lists available service or component roots. An assessment requires `serviceId`, `environment`, `fromUtc`, and `toUtc`. `dependencyClasses` optionally narrows the assessment to comma-separated FND-117 kinds. Windows are explicit UTC instants and bounded to 366 days. The existing seven-day source freshness expectation applies relative to the requested window's end, not the server clock. No automatic recollection or fallback is performed.
+- Both operator workbenches have an on-demand panel. It shows the same service, declared environment, window, class coverage, relationship states, reasons and citations as the JSON. The API builds the Mermaid representation and Markdown export from that same result. Limits of 500 targets, 500 displayed relationships and 30 diagram relationships are visible. Those limits are not successful discovery.
+
+## How to interpret the results
+
+- `verified` describes an attributed observation in the selected window, not completeness for the environment. `inferred` preserves assertions and derivations without promoting them to observed reality. Old or out-of-window observations are `stale`. Unattributed, untimed or conflicting material remains `unknown`.
+- Class coverage is separate. The capture adapter reuses existing canonical inventory diagnostics, warning decoding, unknown-resource flags, and supported relationship types. Unsupported types, missing capabilities, materialization errors, permission warnings and unobserved external dependencies remain visible limits. A snapshot-level warning does not identify a specific affected service or dependency class by itself.
+- Explicit scoped absence or coverage may be accepted by the evaluator only from a trusted check that covers the same scope, source pin, service, environment, dependency class and full interval and verifies source capability and permissions. The current production graph readers do not emit such receipts, and the HTTP route does not accept them from callers. Until a collector supplies one, missing relationships are unknown. The scoped-check contract has independent positive, negative and conflict tests. Conflicting evidence is retained and does not authorize either conclusion.
+- The task does not calculate outage propagation, recommend a change as safe, verify actual use of a failover, or make a global completeness claim. Operational impact modeling belongs to FND-119.
