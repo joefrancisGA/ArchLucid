@@ -88,6 +88,49 @@ public sealed class FindingSnapshotConfluentMergerPolicyRuleTests
             failure.EngineType == "finding-merge-conflict");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Merge_captures_only_bounded_review_evidence_without_promoting_the_alternate(bool oversized)
+    {
+        Finding primary = new()
+        {
+            FindingId = "primary",
+            EngineType = "engine-a",
+            Category = "Security",
+            PolicyRuleId = "rule-1",
+            Title = "Shared title",
+            Rationale = "Primary rationale",
+            EvidenceRefs = ["fixture:primary"],
+        };
+        Finding alternate = new()
+        {
+            FindingId = "alternate",
+            EngineType = "engine-b",
+            Category = primary.Category,
+            PolicyRuleId = primary.PolicyRuleId,
+            Title = primary.Title,
+            Rationale = oversized ? new string('x', 2049) : "Alternate rationale",
+            EvidenceRefs = ["fixture:alternate"],
+        };
+
+        var result = FindingSnapshotConfluentMerger.Merge([alternate, primary], TimeProvider.System);
+
+        Assert.Same(primary, Assert.Single(result.Findings));
+        var conflict = Assert.Single(result.Conflicts);
+        Assert.Single(conflict.Dropped);
+        if (oversized)
+        {
+            Assert.Null(conflict.ReviewEvidence);
+            return;
+        }
+
+        var evidence = Assert.IsType<FindingMergeReviewEvidence>(conflict.ReviewEvidence);
+        Assert.Equal(primary.FindingId, evidence.PrimaryFindingId);
+        Assert.Equal(new[] { "primary", "alternate" }, evidence.Candidates.Select(candidate => candidate.FindingId));
+        Assert.Equal("fixture:alternate", Assert.Single(evidence.Candidates[1].EvidenceReferences));
+    }
+
     [Fact]
     public void Merge_preserves_mute_when_incoming_payload_matches_muted_primary()
     {
