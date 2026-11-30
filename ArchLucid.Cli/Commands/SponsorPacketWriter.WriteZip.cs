@@ -17,29 +17,30 @@ internal static partial class SponsorPacketWriter
         if (!Directory.Exists(fullSource))
             throw new DirectoryNotFoundException(fullSource);
 
-        string? zipDirectory = Path.GetDirectoryName(Path.GetFullPath(zipPath));
-
-        if (!string.IsNullOrEmpty(zipDirectory))
-            Directory.CreateDirectory(zipDirectory);
-
-        if (File.Exists(zipPath))
-            File.Delete(zipPath);
-
-        string[] files = Directory.GetFiles(fullSource);
+        cancellationToken.ThrowIfCancellationRequested();
+        string fullZipPath = Path.GetFullPath(zipPath);
+        StringComparison pathComparison = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
+            ? StringComparison.OrdinalIgnoreCase
+            : StringComparison.Ordinal;
+        string[] files = Directory.GetFiles(fullSource)
+            .Where(file => !string.Equals(file, fullZipPath, pathComparison))
+            .ToArray();
         Array.Sort(files, StringComparer.Ordinal);
 
-        await using FileStream zipStream = new(zipPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-        using ZipArchive archive = new(zipStream, ZipArchiveMode.Create);
-
-        foreach (string filePath in files)
+        await ProofPacketZipWriter.WriteArchiveSafelyAsync(fullZipPath, async (zipStream, token) =>
         {
-            string entryName = Path.GetFileName(filePath);
-            ZipArchiveEntry entry = archive.CreateEntry(entryName, CompressionLevel.Optimal);
+            using ZipArchive archive = new(zipStream, ZipArchiveMode.Create, leaveOpen: true);
 
-            await using Stream entryStream = entry.Open();
-            await using FileStream input = new(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            await input.CopyToAsync(entryStream, cancellationToken);
-        }
+            foreach (string filePath in files)
+            {
+                token.ThrowIfCancellationRequested();
+                ZipArchiveEntry entry = archive.CreateEntry(Path.GetFileName(filePath), CompressionLevel.Optimal);
+
+                await using Stream entryStream = entry.Open();
+                await using FileStream input = new(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+                await input.CopyToAsync(entryStream, token);
+            }
+        }, cancellationToken);
 
         return CliExitCode.Success;
     }

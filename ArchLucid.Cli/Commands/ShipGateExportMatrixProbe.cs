@@ -143,7 +143,9 @@ internal static class ShipGateExportMatrixProbe
     }
 
     private static bool HasZipMagicBytes(byte[] body) =>
-        body.Length >= 2 && body[0] == 0x50 && body[1] == 0x4B;
+        body.Length >= 4
+        && body[0] == 0x50 && body[1] == 0x4B
+        && ((body[2] == 0x03 && body[3] == 0x04) || (body[2] == 0x05 && body[3] == 0x06));
 
     private static ShipGateExportMatrixProbeResult Fail(ShipGateExportMatrixProbeDefinition probe, string detail) =>
         new()
