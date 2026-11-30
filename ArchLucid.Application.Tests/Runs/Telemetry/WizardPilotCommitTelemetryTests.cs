@@ -1,6 +1,9 @@
+using System.Diagnostics.Metrics;
+
 using ArchLucid.Application.Runs.Telemetry;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Requests;
+using ArchLucid.Core.Diagnostics;
 using ArchLucid.Persistence.Models;
 
 using FluentAssertions;
@@ -63,5 +66,55 @@ public sealed class WizardPilotCommitTelemetryTests
                 new DateTime(2026, 6, 1, 12, 15, 0, DateTimeKind.Utc));
 
         act.Should().NotThrow();
+    }
+
+    [Theory]
+    [InlineData("quick-review")]
+    [InlineData(" QUICK-REVIEW ")]
+    public void NormalizePresetUsed_keeps_first_run_quick_review_distinct(string preset)
+    {
+        WizardPilotCommitTelemetry.NormalizePresetUsed(preset).Should().Be("quick-review");
+    }
+
+    [Fact]
+    public void RecordIfWizardSourced_tags_quick_review_measurement()
+    {
+        const double elapsedMinutes = 17.375;
+        DateTime created = new(2026, 11, 30, 12, 0, 0, DateTimeKind.Utc);
+        List<(double Minutes, string? Preset, string? Mode)> measurements = [];
+        Histogram<double> histogram = ArchLucidInstrumentation.WizardToCommittedMinutes;
+
+        using MeterListener listener = new();
+        listener.InstrumentPublished = (instrument, activeListener) =>
+        {
+            if (ReferenceEquals(instrument, histogram))
+                activeListener.EnableMeasurementEvents(instrument);
+        };
+        listener.SetMeasurementEventCallback<double>((_, value, tags, _) =>
+        {
+            if (value != elapsedMinutes)
+                return;
+
+            string? preset = null;
+            string? mode = null;
+
+            foreach (KeyValuePair<string, object?> tag in tags)
+            {
+                if (tag.Key == "preset_used")
+                    preset = tag.Value as string;
+                else if (tag.Key == "execution_mode")
+                    mode = tag.Value as string;
+            }
+
+            measurements.Add((value, preset, mode));
+        });
+        listener.Start();
+
+        WizardPilotCommitTelemetry.RecordIfWizardSourced(
+            new ArchitectureRequest { RequestSource = "wizard", WizardPresetUsed = "quick-review" },
+            new RunRecord { CreatedUtc = created, StructuralExecutionMode = StructuralExecutionMode.Simulator },
+            created.AddMinutes(elapsedMinutes));
+
+        measurements.Should().ContainSingle().Which.Should().Be((elapsedMinutes, "quick-review", "simulator"));
     }
 }
