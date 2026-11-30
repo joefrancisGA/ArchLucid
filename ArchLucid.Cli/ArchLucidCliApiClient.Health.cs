@@ -52,7 +52,7 @@ public sealed partial class ArchLucidApiClient
     {
         try
         {
-            HttpResponseMessage response = await _http.GetAsync("/health/live", ct);
+            using HttpResponseMessage response = await _http.GetAsync("/health/live", ct);
 
             return response.IsSuccessStatusCode;
         }
@@ -73,7 +73,7 @@ public sealed partial class ArchLucidApiClient
 
         try
         {
-            HttpResponseMessage response = await _http.GetAsync(normalized, ct);
+            using HttpResponseMessage response = await _http.GetAsync(normalized, ct);
             string body = await response.Content.ReadAsStringAsync(ct);
 
             return ((int)response.StatusCode, body);
