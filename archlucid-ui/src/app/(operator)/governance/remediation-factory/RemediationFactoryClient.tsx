@@ -24,6 +24,7 @@ import {
   formatSecurityEvidencePathKindLabel,
   formatSecurityEvidencePathRankOrderDisplay,
 } from "@/lib/security-evidence-path-presentation";
+import { resolveRemediationPriorityQueueRankOrder } from "@/lib/remediation-priority-when-band";
 import { useLatestSnapshotCaptureIsPartial } from "@/hooks/use-latest-snapshot-capture-partial";
 import { useLatestPartialCaptureSnapshotId } from "@/hooks/use-latest-partial-capture-snapshot-id";
 import { useSecureNowCollectionSetupInput } from "@/hooks/use-securenow-collection-setup-input";
@@ -575,7 +576,11 @@ export function RemediationFactoryClient() {
 
   const selectionLabel = useMemo(() => {
     if (selectedFinding != null) {
-      return `Finding ${selectedFinding.controlId ?? "—"} · rank ${ranked.indexOf(selectedFinding) + 1}`;
+      const rowIndex = ranked.indexOf(selectedFinding);
+      // The queue row shows a stored rank when the payload includes one.
+      const queueRank = resolveRemediationPriorityQueueRankOrder(selectedFinding.rankOrder, rowIndex + 1);
+
+      return `Finding ${selectedFinding.controlId ?? "—"} · rank ${queueRank}`;
     }
 
     if (selectedPath != null) {

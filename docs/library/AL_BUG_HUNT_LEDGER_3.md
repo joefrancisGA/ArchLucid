@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the context strip numbered a selected finding by its place in the loaded list. The queue row uses the stored rank. The strip now uses that same rank. Regression `shows the stored queue rank in the context strip`. Scoped vitest 1 passed after 1 failed before the fix. Private beta: Invited operators who select a priority-queue finding now see that finding's stored rank in the context strip. A finding stored at rank 26 no longer shows as rank 1 because it is first on the page.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** an omitted priority-queue rank was stored as 0. The ranked payload has no rank field, so every row looked like rank 0 and This week. An omitted rank now stays unset and the queue uses the row position. A stored rank such as 26 is kept. Regression `keeps an omitted queue rank unset`. Scoped vitest 3 passed after 1 failed before the fix. Private beta: Invited operators reading the priority queue now see each finding's place in the queue when the server does not send a rank. Those rows no longer all say rank 0 and This week.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the context strip printed the stored path-kind token and the word null when rank was missing. The strip now uses the path-kind name and the rank omission sentence. Regression `names the selected path kind and omits a missing rank`. Scoped vitest 1 passed after 1 failed before the fix. Private beta: Invited operators who select a four-reality drift path now see that kind by name in the context strip. A path with no stored rank no longer says rank null.
@@ -4700,8 +4702,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 572
-- **bugs-found:** 558
+- **hunts:** 573
+- **bugs-found:** 559
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30

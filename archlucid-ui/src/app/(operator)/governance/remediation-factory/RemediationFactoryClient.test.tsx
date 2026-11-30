@@ -812,4 +812,28 @@ describe("RemediationFactoryClient", () => {
     expect(selection).not.toHaveTextContent("FourRealityDrift");
     expect(selection).not.toHaveTextContent("rank null");
   });
+
+  it("shows the stored queue rank in the context strip", () => {
+    mockedFindingId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+    mockRankedFindingsQuery({
+      data: [
+        {
+          findingId: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+          rankOrder: 26,
+          totalScore: 0.42,
+          explanationSummary: "first",
+          breakdownJson: "[]",
+          controlId: "AC-2",
+          patternKey: null,
+        },
+      ],
+    });
+
+    render(<RemediationFactoryClient />);
+
+    const selection = screen.getByTestId("remediation-factory-context-selection");
+
+    expect(selection).toHaveTextContent("rank 26");
+    expect(selection).not.toHaveTextContent("rank 1");
+  });
 });
