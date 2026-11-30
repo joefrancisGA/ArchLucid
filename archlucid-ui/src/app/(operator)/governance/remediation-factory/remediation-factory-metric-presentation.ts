@@ -21,7 +21,7 @@ export const REMEDIATION_FACTORY_METRICS_MEASUREMENT_TITLE = "How these figures 
 
 // The week count includes verified instances, not only status Closed.
 export const REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY =
-  `Open findings uses the factory metrics count. The governance queue can count open rows differently. Risk-weighted open uses remediation prioritization rule IE15-priority-v1. Net burn is findings opened minus remediation instances verified. ${REMEDIATION_FACTORY_NET_BURN_INFORMATIONAL_EXCLUSION} It is not cloud spend.` as const;
+  `Open findings uses the factory metrics count. The governance queue can count open rows differently. Risk-weighted open uses remediation prioritization rule IE15-priority-v1. Net burn is findings opened minus remediation instances verified in the past seven days. ${REMEDIATION_FACTORY_NET_BURN_INFORMATIONAL_EXCLUSION} It is not cloud spend.` as const;
 
 // The factory open count includes status Open and status Recurred.
 export const REMEDIATION_FACTORY_OPEN_FINDINGS_HELPER = "SecureNow findings that are still open, including findings that are still recurred." as const;
@@ -32,8 +32,9 @@ export const REMEDIATION_FACTORY_RISK_WEIGHTED_HELPER =
 
 export const REMEDIATION_FACTORY_CRITICAL_EXPOSURE_HELPER = `Open findings with ${REMEDIATION_FACTORY_CRITICAL_EXPOSURE_POPULATION}.` as const;
 
+// weekStart is utcNow minus seven days, so this window is already in the past.
 export const REMEDIATION_FACTORY_NET_BURN_HELPER =
-  `Findings opened minus remediation instances verified in seven days. ${REMEDIATION_FACTORY_NET_BURN_INFORMATIONAL_EXCLUSION}` as const;
+  `Findings opened minus remediation instances verified in the past seven days. ${REMEDIATION_FACTORY_NET_BURN_INFORMATIONAL_EXCLUSION}` as const;
 
 export const REMEDIATION_FACTORY_PATTERN_EXACT_HELPER =
   REMEDIATION_FACTORY_PATTERN_EXACT_POPULATION;

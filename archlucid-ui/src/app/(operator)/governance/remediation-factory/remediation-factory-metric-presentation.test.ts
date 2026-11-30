@@ -1425,3 +1425,17 @@ it("counts recurrence when a closed finding is reported open again", () => {
   expect(windowLine).toContain("reported open again");
   expect(windowLine).not.toContain("after remediation");
 });
+it("counts net burn over the past seven days", () => {
+  expect(REMEDIATION_FACTORY_NET_BURN_HELPER).toContain("past seven days");
+  expect(REMEDIATION_FACTORY_NET_BURN_HELPER).not.toContain("in seven days");
+  expect(REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY).toContain("past seven days");
+
+  const rows = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { netBurn: 1, createdThisWeek: 3, remediatedThisWeek: 2 } as RemediationFactoryMetrics,
+    openFindingsHref: "/governance/findings?filter=open",
+  });
+  const scopeNote = rows.find((row) => row.key === "net-burn")?.presentation.scopeNote ?? "";
+
+  expect(scopeNote).toContain("past seven days");
+  expect(scopeNote).toContain("instances verified");
+});
