@@ -5,6 +5,7 @@ import type { KeyboardEvent, MouseEvent } from "react";
 import Link from "next/link";
 
 import { ArchitecturePackageOriginBadge } from "@/components/operator-home/runs-dashboard-helpers";
+import { ReviewClarificationOutcome } from "@/components/runs/ReviewClarificationOutcome";
 import { RunProvenanceInline } from "@/components/runs/RunProvenanceInline";
 import { RunsRowBaselineMenu } from "@/components/runs/RunsRowBaselineMenu";
 import { RunTableRowErrorBoundary } from "@/components/runs/RunTableRowErrorBoundary";
@@ -210,6 +211,7 @@ export function RunsListWorkQueueTable(props: RunsListWorkQueueTableProps): Reac
                           <div className="mt-1.5">
                             <RunProvenanceInline run={run} buyerPolished={props.buyerPolished} summaryOnly={props.buyerPolished} />
                           </div>
+                          <ReviewClarificationOutcome run={run} />
                           {countsLine !== null ? (
                             <p
                               className={cn("m-0 mt-1 font-medium text-neutral-700 dark:text-neutral-300", OPERATOR_TYPOGRAPHY.micro)}
