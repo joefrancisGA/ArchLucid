@@ -242,6 +242,8 @@ const PATH_RELATIONSHIP_LABELS: Readonly<Record<string, string>> = {
   CAN_READ: "Role allows read. This is not observed use.",
   HAS_ROLE: "Role is assigned. Observed use was not stored.",
   CAN_GRANT_ROLE: "Role can grant role. This is not observed use.",
+  CAN_CONTROL_CODE: "Role can control code. This is not an observed deployment.",
+  CAN_ADD_CREDENTIAL: "Role can add credential. This is not observed use.",
   CAN_WRITE: "Role allows write. This is not observed use.",
   USES_IDENTITY: "Identity is assigned. Use of that identity was not stored.",
   CAN_ASSUME: "May assume this identity. An assumption was not observed.",

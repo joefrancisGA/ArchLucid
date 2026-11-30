@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `formatSecurityEvidencePathRelationshipLabel` left stored `CAN_CONTROL_CODE` and `CAN_ADD_CREDENTIAL` privilege hops as unrecognized relationship tokens; regression `names privilege escalation control hops with configured-not-observed honesty`. Scoped vitest 1 failed before the fix, then 32 passed. Private beta: Invited operators reading privilege escalation paths now see honest code-control and add-credential hop labels instead of unrecognized relationship types.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `formatSecurityEvidencePathRelationshipLabel` left stored `CAN_ASSUME` and `FEDERATES_AS` identity hops as unrecognized relationship tokens; regression `names identity assume and federate hop edge types with configured-not-observed honesty`. Scoped vitest 1 failed before the fix, then 31 passed. Private beta: Invited operators reading privilege paths now see honest assume-identity and federated-credential hop labels instead of unrecognized relationship types.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `formatSecurityEvidencePathRelationshipLabel` left stored privilege-path hop types `HAS_ROLE` and `CAN_GRANT_ROLE` as unrecognized relationship tokens; regression `names privilege-path RBAC hop edge types with configured-not-observed honesty`. Scoped vitest 1 failed before the fix, then 30 passed. Private beta: Invited operators reading privilege-path hops now see honest RBAC assignment and grant-role labels instead of unrecognized relationship types.
@@ -4764,8 +4766,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 604
-- **bugs-found:** 590
+- **hunts:** 605
+- **bugs-found:** 591
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30

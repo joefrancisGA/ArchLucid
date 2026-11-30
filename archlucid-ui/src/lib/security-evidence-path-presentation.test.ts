@@ -166,6 +166,17 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathRelationshipLabel("FEDERATES_AS")).not.toMatch(/not recognized/i);
   });
 
+  it("names privilege escalation control hops with configured-not-observed honesty", () => {
+    expect(formatSecurityEvidencePathRelationshipLabel("CAN_CONTROL_CODE")).toBe(
+      "Role can control code. This is not an observed deployment.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("CAN_ADD_CREDENTIAL")).toBe(
+      "Role can add credential. This is not observed use.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("CAN_CONTROL_CODE")).not.toMatch(/not recognized/i);
+    expect(formatSecurityEvidencePathRelationshipLabel("CAN_ADD_CREDENTIAL")).not.toMatch(/not recognized/i);
+  });
+
   it("uses an explicit absence label when a relationship is not stored", () => {
     expect(formatSecurityEvidencePathRelationshipLabel("RoleAssignment")).toBe(
       "Relationship type RoleAssignment has no reviewer label.",
