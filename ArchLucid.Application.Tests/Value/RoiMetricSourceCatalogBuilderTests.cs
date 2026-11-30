@@ -64,6 +64,54 @@ public sealed class RoiMetricSourceCatalogBuilderTests
         md.Should().Contain("not realized customer outcomes");
     }
 
+    [Fact]
+    public void Review_cycle_baseline_does_not_make_hours_saved_or_dollar_value_customer_provided()
+    {
+        ValueReportSnapshot snapshot = CreateSnapshot(40m, ReviewCycleBaselineProvenance.TenantSuppliedAtSignup, null);
+
+        IReadOnlyList<RoiMetricSourceRow> rows = RoiMetricSourceCatalogBuilder.Build(snapshot);
+
+        rows.Single(r => r.MetricKey == "tenant-baseline-review-cycle-hours")
+            .SourceKind.Should().Be(RoiMetricSourceKind.CustomerProvided);
+        rows.Single(r => r.MetricKey == "estimated-architect-hours-saved-total")
+            .SourceKind.Should().Be(RoiMetricSourceKind.BenchmarkAssumption);
+        rows.Single(r => r.MetricKey == "annualized-hours-value-usd")
+            .SourceKind.Should().Be(RoiMetricSourceKind.BenchmarkAssumption);
+    }
+
+    [Fact]
+    public void People_per_review_is_a_dollar_scaling_input_but_not_an_hours_saved_input()
+    {
+        ValueReportSnapshot snapshot = CreateSnapshot(null, ReviewCycleBaselineProvenance.NoMeasurementYet, null)
+            with { TenantBaselinePeoplePerReview = 2 };
+
+        IReadOnlyList<RoiMetricSourceRow> rows = RoiMetricSourceCatalogBuilder.Build(snapshot);
+
+        rows.Single(r => r.MetricKey == "estimated-architect-hours-saved-total")
+            .SourceKind.Should().Be(RoiMetricSourceKind.BenchmarkAssumption);
+        RoiMetricSourceRow dollars = rows.Single(r => r.MetricKey == "annualized-hours-value-usd");
+        dollars.SourceKind.Should().Be(RoiMetricSourceKind.CustomerProvided);
+        dollars.CitationDetail.Should().Contain("people-per-review");
+    }
+
+    [Fact]
+    public void AppendMarkdownSection_keeps_multiline_citation_within_its_table_row()
+    {
+        StringBuilder text = new();
+
+        RoiMetricSourceMarkdownFormatter.AppendMarkdownSection(text,
+        [
+            new RoiMetricSourceRow("baseline", "Baseline", "20", RoiMetricSourceKind.CustomerProvided,
+                "April planning\r\nTwo teams | Ops\nValidated"),
+            new RoiMetricSourceRow("next", "Next", "10", RoiMetricSourceKind.BenchmarkAssumption, "Model"),
+        ]);
+
+        string[] lines = text.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+        lines.Should().ContainInOrder(
+            "| Baseline | 20 | **CustomerProvided** | April planning Two teams / Ops Validated |",
+            "| Next | 10 | **BenchmarkAssumption** | Model |");
+    }
+
     private static ValueReportSnapshot CreateSnapshot(
         decimal? tenantBaselineReviewCycleHours,
         ReviewCycleBaselineProvenance reviewProvenance,

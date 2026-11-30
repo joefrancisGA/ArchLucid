@@ -37,5 +37,5 @@ public static class RoiMetricSourceMarkdownFormatter
     }
 
     private static string EscapeCell(string value) =>
-        value.Replace("|", "/");
+        value.ReplaceLineEndings(" ").Replace("|", "/", StringComparison.Ordinal);
 }

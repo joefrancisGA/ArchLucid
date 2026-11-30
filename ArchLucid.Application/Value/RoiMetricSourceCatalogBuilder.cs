@@ -14,7 +14,14 @@ public static class RoiMetricSourceCatalogBuilder
     {
         ArgumentNullException.ThrowIfNull(snapshot);
 
-        RoiMetricSourceKind hoursSource = ResolveHoursSavedSource(snapshot);
+        bool hasCustomerPrepHours = snapshot.TenantBaselineManualPrepHoursPerReview is not null;
+        bool hasCustomerStaffingInput = snapshot.TenantBaselinePeoplePerReview is not null;
+        RoiMetricSourceKind hoursSource = hasCustomerPrepHours
+            ? RoiMetricSourceKind.CustomerProvided
+            : RoiMetricSourceKind.BenchmarkAssumption;
+        RoiMetricSourceKind hoursValueSource = hasCustomerPrepHours || hasCustomerStaffingInput
+            ? RoiMetricSourceKind.CustomerProvided
+            : RoiMetricSourceKind.BenchmarkAssumption;
         RoiMetricSourceKind reviewBaselineSource = ResolveReviewBaselineSource(snapshot);
 
         List<RoiMetricSourceRow> rows =
@@ -24,13 +31,17 @@ public static class RoiMetricSourceCatalogBuilder
                 "Estimated architect hours saved (total)",
                 snapshot.EstimatedTotalArchitectHoursSaved.ToString(CultureInfo.InvariantCulture),
                 hoursSource,
-                HoursSavedCitation(snapshot, hoursSource)),
+                hasCustomerPrepHours
+                    ? "Uses tenant-captured manual prep hours per review and model assumptions for savings, governance, and drift."
+                    : "Uses ROI model default hours-per-manifest/governance/drift heuristics — illustrative until buyer prep hours are captured."),
             Row(
                 "annualized-hours-value-usd",
                 "Annualized hours value (USD)",
                 snapshot.AnnualizedHoursValueUsd.ToString(CultureInfo.InvariantCulture),
-                hoursSource,
-                "Derived from estimated hours saved × fully loaded hourly rate from ROI model options."),
+                hoursValueSource,
+                hasCustomerStaffingInput
+                    ? "Estimated hours saved × model hourly rate, with tenant people-per-review scaling when a positive team size is available."
+                    : "Derived from estimated hours saved × fully loaded hourly rate from ROI model options."),
             Row(
                 "estimated-llm-cost-window-usd",
                 "Estimated LLM cost for window (USD)",
@@ -82,23 +93,6 @@ public static class RoiMetricSourceCatalogBuilder
         return rows;
     }
 
-    private static RoiMetricSourceKind ResolveHoursSavedSource(ValueReportSnapshot snapshot)
-    {
-        if (snapshot.TenantBaselineManualPrepHoursPerReview is not null
-            || snapshot.TenantBaselinePeoplePerReview is not null)
-        {
-            return RoiMetricSourceKind.CustomerProvided;
-        }
-
-        if (snapshot.ReviewCycleBaselineProvenance is ReviewCycleBaselineProvenance.TenantSuppliedAtSignup
-            or ReviewCycleBaselineProvenance.TenantSuppliedViaSettings)
-        {
-            return RoiMetricSourceKind.CustomerProvided;
-        }
-
-        return RoiMetricSourceKind.BenchmarkAssumption;
-    }
-
     private static RoiMetricSourceKind ResolveReviewBaselineSource(ValueReportSnapshot snapshot)
     {
         return snapshot.ReviewCycleBaselineProvenance switch
@@ -109,16 +103,6 @@ public static class RoiMetricSourceCatalogBuilder
             ReviewCycleBaselineProvenance.NoMeasurementYet => RoiMetricSourceKind.NotEstimated,
             _ => RoiMetricSourceKind.BenchmarkAssumption,
         };
-    }
-
-    private static string HoursSavedCitation(ValueReportSnapshot snapshot, RoiMetricSourceKind source)
-    {
-        if (source is RoiMetricSourceKind.CustomerProvided)
-        {
-            return "Uses tenant-captured baseline prep or review-cycle inputs where present.";
-        }
-
-        return "Uses ROI model default hours-per-manifest/governance/drift heuristics — illustrative until buyer baselines are captured.";
     }
 
     private static string ReviewBaselineCitation(ValueReportSnapshot snapshot, RoiMetricSourceKind source)
