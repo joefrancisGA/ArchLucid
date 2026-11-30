@@ -104,7 +104,19 @@ public sealed partial class TrialSmokeRunner
 
             TrialSmokePilotRunDeltasShape? body200 =
                 await res.Content.ReadFromJsonAsync<TrialSmokePilotRunDeltasShape>(ContractJson.CamelCaseIgnoreNullCompactCaseInsensitive, ct);
-            string seconds = body200?.TimeToCommittedManifestTotalSeconds is { } s
+
+            if (body200 is null)
+            {
+                return new TrialSmokeStepResult
+                {
+                    Name = name,
+                    Passed = false,
+                    Detail = $"GET {path} returned 200 without a pilot run deltas object.",
+                    FailureHint = hint
+                };
+            }
+
+            string seconds = body200.TimeToCommittedManifestTotalSeconds is { } s
                 ? s.ToString("0.##", CultureInfo.InvariantCulture)
                 : "<null>";
 

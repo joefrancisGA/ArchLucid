@@ -207,7 +207,7 @@ public sealed class TrialSmokeCommandOptions
 
     private static bool TryReadValue(string[] args, ref int i, string flag, out string? value, out string? error)
     {
-        if (i + 1 >= args.Length)
+        if (i + 1 >= args.Length || args[i + 1].StartsWith("--", StringComparison.Ordinal))
         {
             value = null;
             error = $"Missing value for {flag}.";
