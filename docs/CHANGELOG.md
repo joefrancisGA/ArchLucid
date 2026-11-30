@@ -7,6 +7,13 @@
 
 
 
+
+## 2026-11-30 - Score lift round 175 (semantic band and secondary export honesty)
+
+**Outcome.** Compare semantic support band shows non-zero unsealed honesty when a review is not sealed; run detail deliverables repeat secondary-export finalize discipline while the package is unsealed — PathRankingEngine weights unchanged.
+
+**Surfaces.** Compare semantic support band, run detail deliverables, drift guard and mounted-contract tests.
+
 ## 2026-11-30 - Score lift round 174 (deliverables and compare quality delta honesty)
 
 **Outcome.** Run detail deliverables repeat primary export finalize-not-load-failure when the package is unsealed; compare quality delta panel surfaces non-zero unsealed honesty and pipeline-incomplete discipline with picked summaries wired from verdict chrome — PathRankingEngine weights unchanged.

@@ -194,6 +194,10 @@ export function CompareResultsPanelVerdictChrome({
             semanticSupportBandDeltaState.semanticBandAllZero && ((viewModel.leftSummaryBlockedReason ?? null) !== null
               || (viewModel.rightSummaryBlockedReason ?? null) !== null)
           }
+          showNonZeroCountsUnsealedHonesty={
+            !semanticSupportBandDeltaState.semanticBandAllZero && ((viewModel.leftSummaryBlockedReason ?? null) !== null
+              || (viewModel.rightSummaryBlockedReason ?? null) !== null)
+          }
         />
       ) : null}
 
