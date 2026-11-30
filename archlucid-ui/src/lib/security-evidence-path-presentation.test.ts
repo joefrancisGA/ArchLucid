@@ -8,6 +8,7 @@ import {
   formatSecurityEvidencePathHopCalloutPrefix,
   formatSecurityEvidencePathDimensionLine,
   formatSecurityEvidencePathRoutingRoleLabel,
+  formatSecurityEvidencePathRoutingProvenanceKindLabel,
   formatSecurityEvidencePathHopNarrative,
   formatSecurityEvidencePathOmissionSummary,
   formatSecurityEvidencePathHopOrdinalDisplay,
