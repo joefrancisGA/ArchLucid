@@ -105,11 +105,19 @@ public sealed class AuditExportTenantIsolationIntegrationTests
         using HttpResponseMessage detail = await owner.GetAsync($"/v1/runs/{review:D}");
         RunDetailDto stored = await detail.ReadJsonForTestAsync<RunDetailDto>(JsonOptions);
         Assert.NotNull(stored.GoldenManifest);
+        Assert.Equal(WorkingCareerRehearsalDoorValues.Rehearsal, stored.Run.WorkingCareerRehearsalDoor);
+        Assert.NotNull(stored.Run.ExecutePostureCapturedUtc);
         RunFindingCoverageSummary coverage = Assert.IsType<RunFindingCoverageSummary>(stored.FindingCoverageSummary);
         Assert.True(coverage.EnginesSucceeded >= InsightDensityMeasurementFloorPresenter.CareerExportMeasurementFloorMinEngines,
             $"The sealed test review only measured {coverage.EnginesSucceeded} finding engines.");
         using HttpResponseMessage eligible = await owner.GetAsync($"/v1/architecture/review/{review:D}/exports");
         await eligible.EnsureSuccessForTestAsync();
+
+        // A later preference must not change the posture already bound to the sealed review.
+        using HttpResponseMessage changedPreference = await owner.PutAsJsonAsync(
+            "/v1/user/preferences/working-career-rehearsal-door",
+            new SetWorkingCareerRehearsalDoorRequest { Door = WorkingCareerRehearsalDoorValues.Career });
+        Assert.Equal(HttpStatusCode.NoContent, changedPreference.StatusCode);
         using HttpClient other = factory.CreateClient();
         WireScope(other, TenantB, WorkspaceB, ProjectB);
 
