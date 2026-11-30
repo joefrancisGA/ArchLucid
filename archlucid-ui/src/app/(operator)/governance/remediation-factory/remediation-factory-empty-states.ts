@@ -18,7 +18,7 @@ export const REMEDIATION_FACTORY_EXECUTIVE_METRICS_LOADING =
 export const REMEDIATION_FACTORY_PRIORITY_QUEUE_EMPTY: EnterpriseCompactEmptyStateProps = {
   title: "Priority queue empty",
   description:
-    "No open operational security findings to rank in the current workspace scope. Refresh after new findings arrive or widen scope via inventory snapshots.",
+    "No open operational security findings to rank in this workspace. Refresh after new findings arrive.",
   actions: [{ label: "Start an architecture review", href: REVIEWS_NEW_PATH, variant: "primary" }],
   testId: "remediation-factory-priority-queue-empty",
 };
