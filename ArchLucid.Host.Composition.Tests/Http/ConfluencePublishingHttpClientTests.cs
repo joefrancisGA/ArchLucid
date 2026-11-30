@@ -143,7 +143,9 @@ public sealed class ConfluencePublishingHttpClientTests
 
     private sealed class TestAuthenticator : IConfluencePublishingHttpAuthenticator
     {
-        public Task<AuthenticationHeaderValue?> TryCreateAuthorizationHeaderAsync(CancellationToken cancellationToken) =>
+        public Task<AuthenticationHeaderValue?> TryCreateAuthorizationHeaderAsync(
+            ConfluencePublishingOptions options,
+            CancellationToken cancellationToken) =>
             Task.FromResult<AuthenticationHeaderValue?>(new AuthenticationHeaderValue("Basic", "test"));
     }
 }

@@ -8,7 +8,7 @@ This matrix complements **[PRODUCT_PACKAGING.md](PRODUCT_PACKAGING.md)** four-bo
 
 | Signal | Current value |
 | --- | --- |
-| Registry rows | **258** controller route families (`route-tier-policy-nav-registry-count`) |
+| Registry rows | **260** controller route families (`route-tier-policy-nav-registry-count`) |
 | Executable registry | `scripts/ci/data/route_tier_policy_nav_registry.json` |
 | CI command | `python scripts/ci/assert_route_tier_policy_nav.py` |
 | Regenerate intentionally | `python scripts/ci/assert_route_tier_policy_nav.py --sync` |
@@ -68,7 +68,7 @@ Merge-blocking check: `python scripts/ci/assert_route_tier_policy_nav.py` after 
 - **Allowlist / exemption reasons:** `scripts/ci/data/route_tier_policy_nav_exemptions.json`.
 - **Nav / exemption overrides:** `scripts/ci/data/route_tier_policy_nav_overrides.json`.
 
-<!-- route-tier-policy-nav-registry-count:258 -->
+<!-- route-tier-policy-nav-registry-count:260 -->
 
 | Controller source | API prefix (normalized) | commercial_tier (class) | class_policy | Operator nav href (parity only) | Exemption code |
 | --- | --- | --- | --- | --- | --- |
@@ -240,6 +240,7 @@ Merge-blocking check: `python scripts/ci/assert_route_tier_policy_nav.py` after 
 | `InfraEvidence/InfraEvidenceSecureNowQuestionsController.cs` | `/v1/infra-evidence/snapshots/{snapshotId:guid}/questions` | standard | ReadAuthority |  |  |
 | `InfraEvidence/InfraEvidenceSnapshotsController.cs` | `/v1/infra-evidence/snapshots` | standard | ReadAuthority |  |  |
 | `InfraEvidence/InfrastructureDiagramComparisonsController.cs` | `/v1/infrastructure/diagram-comparisons` | standard | ReadAuthority |  |  |
+| `InfraEvidence/OperationalDependencyCoverageController.cs` | `/v1` | none | ReadAuthority |  |  |
 | `InfraEvidence/RemediationFactoryWorkbenchController.cs` | `/v1/infra-evidence/remediation-factory` | standard | ReadAuthority |  |  |
 | `InfraEvidence/RemediationInstancesController.cs` | `/v1/infra-evidence/remediation-instances` | standard | ReadAuthority |  |  |
 | `InfraEvidence/TenantBrandingAdminController.cs` | `/v1/infra-evidence/branding/admin` | standard | AdminAuthority |  |  |
@@ -271,6 +272,7 @@ Merge-blocking check: `python scripts/ci/assert_route_tier_policy_nav.py` after 
 | `Notifications/ExecDigestSponsorDeepLinkController.cs` | `/v1/notifications/exec-digest` | none | AllowAnonymous |  |  |
 | `Notifications/ExecDigestUnsubscribeController.cs` | `/v1/notifications/exec-digest` | none | AllowAnonymous |  | signed_token_unsubscribe |
 | `Notifications/SponsorDigestUnsubscribeController.cs` | `/v1/notifications/sponsor-digest` | none | AllowAnonymous |  |  |
+| `OperationalSecurity/MaliciousDependencyAuthorizedEvidenceController.cs` | `/v1/operational-security/malicious-dependency` | none | ExecuteAuthority |  |  |
 | `OperationalSecurity/OperationalSecurityArchitectMetricsController.cs` | `/v1/operational-security/architect-metrics` | standard | ReadAuthority |  |  |
 | `OperationalSecurity/OperationalSecurityAssetAssertionsController.cs` | `/v1/operational-security/asset-assertions` | standard | ReadAuthority |  |  |
 | `OperationalSecurity/OperationalSecurityDeclaredConnectionsController.cs` | `/v1/operational-security/declared-connections` | standard | ReadAuthority | /governance/infrastructure/declared-connections |  |
