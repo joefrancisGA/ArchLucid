@@ -1142,13 +1142,13 @@ describe("remediation-factory-metric-presentation", () => {
     ).toContain("1 resources");
   });
 
-  it("omits net-burn table hint when net burn is measuredZero", () => {
+  it("shows created and verified counts when net burn is measuredZero", () => {
     const table = buildRemediationFactoryExecutiveMetricPresentations({
       metrics: { netBurn: 0, createdThisWeek: 0, remediatedThisWeek: 0 } as RemediationFactoryMetrics,
       openFindingsHref: "/security/findings",
     });
 
-    expect(table.find((row) => row.key === "net-burn")?.hint).toBeUndefined();
+    expect(table.find((row) => row.key === "net-burn")?.hint).toBe("Created 0 findings · Verified 0 instances");
   });
 
   it("automation tile never carries a valueFootnote when percent is measuredZero", () => {
@@ -1438,4 +1438,20 @@ it("counts net burn over the past seven days", () => {
 
   expect(scopeNote).toContain("past seven days");
   expect(scopeNote).toContain("instances verified");
+});
+it("shows the created and verified counts on the net burn row", () => {
+  const rows = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { netBurn: 2, createdThisWeek: 5, remediatedThisWeek: 3 } as RemediationFactoryMetrics,
+    openFindingsHref: "/governance/findings?filter=open",
+  });
+  const hint = rows.find((row) => row.key === "net-burn")?.hint ?? "";
+
+  expect(hint).toBe("Created 5 findings · Verified 3 instances");
+
+  const disagree = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { netBurn: 9, createdThisWeek: 5, remediatedThisWeek: 3 } as RemediationFactoryMetrics,
+    openFindingsHref: "/governance/findings?filter=open",
+  });
+
+  expect(disagree.find((row) => row.key === "net-burn")?.hint).toBeUndefined();
 });

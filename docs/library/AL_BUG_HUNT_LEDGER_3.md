@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the live net-burn row showed only the result. The metric tile already shows findings opened and instances verified when those sides add up to the figure. The table row now shows that same line, and hides it when the sides disagree. Regression `shows the created and verified counts on the net burn row`. Scoped vitest **152/152**. Private beta: Invited operators reading net burn now see the findings opened and the instances verified that produce the figure, when those two sides add up to it.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** net burn is findings opened and instances verified since utcNow minus seven days, and the helper said in seven days. The helper, the measurement disclosure, and the operator guide now say the past seven days. Regression `counts net burn over the past seven days`. Scoped vitest **153/153**. Private beta: Invited operators reading net burn now see that the seven-day window is the past seven days, not the seven days ahead.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** recurrence said findings reopened after remediation. Recurred is a closed finding ingested as open again. That close is a finding status, not a verified remediation instance. The snapshot and the table scope note now say the finding was closed and then reported open again. Regression `counts recurrence when a closed finding is reported open again`. Scoped vitest **150/150**. Private beta: Invited operators reading recurrence now see that the count is findings that were closed and then reported open again, including when that close was not a verified remediation instance.
@@ -4662,8 +4664,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 553
-- **bugs-found:** 539
+- **hunts:** 554
+- **bugs-found:** 540
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30

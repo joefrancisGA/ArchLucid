@@ -73,11 +73,11 @@ function netBurnWeeklyCountsDisagree(
   return created - remediated !== netBurn;
 }
 
-function netBurnWeeklyFootnoteWhenLoaded(
-  metricsLoaded: boolean,
-  metrics: RemediationFactoryMetrics | undefined,
+/** The line is the two sides of net burn. Hide it when those sides do not add up to the figure. */
+export function remediationFactoryNetBurnWeeklyLine(
+  metrics: RemediationFactoryMetrics | null | undefined,
 ): string | null {
-  if (!metricsLoaded || metrics === undefined) {
+  if (metrics == null) {
     return null;
   }
 
@@ -100,6 +100,17 @@ function netBurnWeeklyFootnoteWhenLoaded(
 
   // RemediatedThisWeek counts instance rows by VerifiedUtc, not ClosedUtc. One finding can have more than one instance.
   return `Created ${created} findings · Verified ${remediated} instances`;
+}
+
+function netBurnWeeklyFootnoteWhenLoaded(
+  metricsLoaded: boolean,
+  metrics: RemediationFactoryMetrics | undefined,
+): string | null {
+  if (!metricsLoaded) {
+    return null;
+  }
+
+  return remediationFactoryNetBurnWeeklyLine(metrics);
 }
 
 /** Expiring soon is the part of the active snapshot that expires inside the forward window. */
