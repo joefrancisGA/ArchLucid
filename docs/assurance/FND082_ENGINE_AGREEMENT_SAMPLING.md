@@ -79,4 +79,16 @@ Provide the original `--comparison` to `export-agreement` if used to produce the
 
 For [FND-081 advisory evaluation](https://github.com/joefrancisGA/ArchLucid/pull/8371), the cohort custodian reviews the regression and fresh handoff, adds the scoped `label` to the matching case, attaches any `adjudications` to the matching run, and issues new trusted pins. Asserted findings use FND-081's accepted-adjudication contract. The current FND-081 schema represents a proved absence as an independent corpus label, so the custodian must recheck `sourceLedgerHeadSha256` and retire or repin that label if disputed. The original sampler's `fnd081LabelCandidates` remain unadjudicated proposals. A gate with a critical recall floor must block an approved shared miss even if neither engine regressed relative to the other.
 
-The workflow and tests exercise reviewed synthetic fixtures only. No live reviewers, production promotion, or mandatory release enforcement is activated here.
+## Actual product-binary control
+
+The offline pilot builds two pinned historical SecureNow revisions and one corrected control using the unmodified FND-078 adapter and source-closure builder. All binaries receive the same synthetic archive fixture. The historical revisions share the affected enumerator, deliberately reproducing a common-mode error rather than claiming to be independent implementations.
+
+The pilot freezes the exact native finding identity, target manifest and independently authored bounded-graph witnesses before either historical engine runs. Two complete scopes produce silent receipts from both historical revisions. The independent FND-079 oracle confirms a shared miss for the qualifying two-hop route and correct silence for the isolated archive. The scope with an unexplored continuation remains unknown because paired engine coverage is partial. The corrected binary emits the pre-registered finding, so that pair's complete-route result is a divergence and is excluded from agreement sampling. The corrected receipt validates the registered identity but is not the truth source.
+
+With .NET SDK 10.0.100 and the pinned Git snapshots available locally, run:
+
+```bash
+python3 scripts/assurance/run_product_agreement_pilot.py --output /tmp/fnd082-product-agreement
+```
+
+The path-filtered PR job fetches exactly those snapshots. It retains the frozen inputs, build fingerprints, raw receipts, paired comparisons and sampling reports. Both comparisons are repeated in reverse execution order. Treat this deliberate, three-scope historical control as test evidence, not an estimate of a present-day product error rate or independent approval of a release cohort. No Azure access, customer data, live reviewer activity, promotion, or release enforcement is involved.
