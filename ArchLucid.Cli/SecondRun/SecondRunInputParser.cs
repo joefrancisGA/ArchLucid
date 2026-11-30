@@ -251,8 +251,8 @@ public static class SecondRunInputParser
         return source is null
             ? []
             : source
-                .Select(static s => s.Trim())
                 .Where(static s => !string.IsNullOrWhiteSpace(s))
+                .Select(static s => s.Trim())
                 .ToList();
     }
 }
