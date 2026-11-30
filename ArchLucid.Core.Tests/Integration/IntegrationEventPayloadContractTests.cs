@@ -498,6 +498,7 @@ public sealed class IntegrationEventPayloadContractTests
             ["alert-resolved.v1.schema.json"] = IntegrationEventTypes.AlertResolvedV1,
             ["advisory-scan-completed.v1.schema.json"] = IntegrationEventTypes.AdvisoryScanCompletedV1,
             ["compliance-drift-escalated.v1.schema.json"] = IntegrationEventTypes.ComplianceDriftEscalatedV1,
+            ["coverage-engineering-escalated.v1.schema.json"] = IntegrationEventTypes.CoverageEngineeringEscalatedV1,
             ["seat-reservation-released.v1.schema.json"] = IntegrationEventTypes.SeatReservationReleasedV1,
             ["trial-lifecycle-email.v1.schema.json"] = IntegrationEventTypes.TrialLifecycleEmailV1,
             ["billing-marketplace-webhook-received.v1.schema.json"] =

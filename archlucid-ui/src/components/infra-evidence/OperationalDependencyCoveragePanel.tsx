@@ -263,9 +263,18 @@ export function OperationalDependencyCoveragePanel({ source, sourceId }: Props) 
           <div className="flex flex-wrap gap-2">
             {assessment.diagramMermaid && <Button type="button" variant="outline" aria-expanded={diagramOpen}
               onClick={() => setDiagramOpen(!diagramOpen)}>{diagramOpen ? "Hide dependency diagram" : "Show dependency diagram"}</Button>}
-            {assessment.reportMarkdown && <Button type="button" variant="outline" onClick={() => downloadBrowserTextFile(
-              "operational-dependency-coverage.md", assessment.reportMarkdown ?? "", "text/markdown;charset=utf-8",
-            )}>Download coverage report</Button>}
+            {assessment.reportMarkdown ? (
+              <Button type="button" variant="outline" onClick={() => downloadBrowserTextFile(
+                "operational-dependency-coverage.md", assessment.reportMarkdown ?? "", "text/markdown;charset=utf-8",
+              )}>Download coverage report</Button>
+            ) : (
+              <p
+                className="text-sm text-al-text-secondary"
+                data-testid="operational-dependency-coverage-report-export-empty-not-load-failure"
+              >
+                {OPERATIONAL_DEPENDENCY_COVERAGE_REPORT_EXPORT_EMPTY_NOT_LOAD_FAILURE_LINE}
+              </p>
+            )}
           </div>
           {diagramOpen && assessment.diagramMermaid && <CoverageDiagram source={assessment.diagramMermaid}
             accessibleName="Operational dependency coverage diagram" description="Recorded dependencies and coverage limits for the selected scope." />}

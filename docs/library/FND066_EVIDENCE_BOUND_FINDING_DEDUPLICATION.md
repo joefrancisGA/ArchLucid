@@ -1,3 +1,5 @@
+> **Scope:** Contributor and operator reference for evidence-bound finding deduplication posture (FND-066).
+
 # FND-066 evidence-bound finding deduplication
 
 The first slice is a read-only pair classifier. FND-062's canonical scope-bound correlation key determines candidate identity, and ADR 0063's existing ordered payload comparer checks exact equivalence. Existing live V1 correlation and merge paths are unchanged. The caller must supply findings, immutable snapshot IDs, canonical asset keys and resolved evidence from already-authorized project reads. The classifier accepts an optional untrusted model proposal; it does not invoke a model or enable a runtime route.

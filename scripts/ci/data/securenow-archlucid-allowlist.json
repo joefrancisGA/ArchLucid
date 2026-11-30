@@ -853,6 +853,10 @@
     {
       "path": "src/lib/why-page-copy.ts",
       "reason": "Architecture/marketing copy — out of Security-shell scope"
+    },
+    {
+      "path": "src/lib/product-line/product-line-route-blocked-time-to-value-copy.ts",
+      "reason": "Names the separate Architecture product when explaining SecureNow time-to-value routing honesty (SN-01)."
     }
   ],
   "strictPaths": [

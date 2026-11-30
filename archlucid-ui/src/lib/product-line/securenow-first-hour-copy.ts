@@ -49,4 +49,4 @@ export const SECURENOW_FIRST_HOUR_TERMS: readonly string[] = [
 ] as const;
 
 export const SECURENOW_FIRST_HOUR_GUARDRAIL =
-  "This page does not promise a timed SLA, hands-free Azure repair, or a CPA attestation." as const;
+  "This page does not promise a timed SLA, hands-free Azure repair, a CPA attestation, or a NO_GO-free beta readout." as const;

@@ -322,6 +322,7 @@ export function GovernanceFindingsQueueHeader({
       />
       {secureNowProductLine ? (
         <div className="mt-2 space-y-1">
+          <SecureNowCuttingEdgeSubstrateAuto testId="governance-findings-cutting-edge-substrate" />
           <SecureNowTimeToValueNextStepAuto
             testId="governance-findings-time-to-value-next-step"
             enabled={!isAssignedToMe}

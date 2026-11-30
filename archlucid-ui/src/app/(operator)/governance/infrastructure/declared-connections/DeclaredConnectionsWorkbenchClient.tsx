@@ -404,6 +404,9 @@ export function DeclaredConnectionsWorkbenchClient() {
         }
       />
 
+      {isSecureNowProductLine(productLine) ? (
+        <SecureNowCuttingEdgeSubstrateAuto testId="infra-declared-connections-cutting-edge-substrate" />
+      ) : null}
       <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)} data-testid="infra-declared-connections-expiry-honesty">
         {DECLARED_CONNECTIONS_EXPIRY_HONESTY_LINE}
       </p>
