@@ -1,0 +1,68 @@
+name: FND-081 engine promotion preflight
+description: Recompute the pinned two-product decision and check isolated rollback evidence before release.
+inputs:
+  mode:
+    description: Protected environment setting, empty or off for current release behavior, required to enforce.
+    required: false
+  candidate:
+    description: Exact immutable release commit SHA.
+    required: true
+  evidence-run-id:
+    description: Same-repository Actions run that publishes the approved evidence artifact.
+    required: false
+  approval-pins:
+    description: Protected environment secret holding current approval pins and their validity interval.
+    required: false
+  token:
+    description: Repository token with Actions read access to the approved evidence run.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Check enforcement configuration
+      shell: bash
+      env:
+        MODE: ${{ inputs.mode }}
+        EVIDENCE_RUN_ID: ${{ inputs.evidence-run-id }}
+      run: |
+        set -euo pipefail
+        case "$MODE" in
+          ''|off) echo 'FND-081 enforcement is not enrolled for this environment.' ;;
+          required)
+            if [[ ! "$EVIDENCE_RUN_ID" =~ ^[1-9][0-9]*$ ]]; then
+              echo 'FND-081 required mode needs an approved evidence run ID.' >&2
+              exit 1
+            fi
+            mkdir -p "${RUNNER_TEMP}/fnd081-release"
+            ;;
+          *) echo 'Unrecognized FND-081 enforcement mode.' >&2; exit 1 ;;
+        esac
+
+    - name: Download the selected release evidence
+      if: inputs.mode == 'required'
+      uses: actions/download-artifact@v8
+      with:
+        name: fnd081-engine-promotion-evidence
+        path: ${{ runner.temp }}/fnd081-release/input
+        github-token: ${{ inputs.token }}
+        run-id: ${{ inputs.evidence-run-id }}
+
+    - name: Enforce the pinned release decision
+      if: inputs.mode == 'required'
+      shell: bash
+      env:
+        CANDIDATE: ${{ inputs.candidate }}
+        FND081_APPROVAL_PINS: ${{ inputs.approval-pins }}
+      run: >-
+        python3 "${GITHUB_ACTION_PATH}/../../../scripts/assurance/check_engine_release_promotion.py"
+        --candidate "$CANDIDATE" --bundle "${RUNNER_TEMP}/fnd081-release/input"
+        --receipt "${RUNNER_TEMP}/fnd081-release/decision.json"
+
+    - name: Retain the bounded release preflight receipt
+      if: always() && inputs.mode == 'required'
+      uses: actions/upload-artifact@v7
+      with:
+        name: fnd081-engine-promotion-preflight
+        path: ${{ runner.temp }}/fnd081-release/decision.json
+        if-no-files-found: ignore
+        retention-days: 30

@@ -55,6 +55,23 @@ jobs:
     env:
       TF_DIR: ${{ secrets.TF_WORKING_DIRECTORY }}
     steps:
+      - name: Check out the workflow revision for the release preflight
+        if: vars.FND081_ENFORCEMENT != '' && vars.FND081_ENFORCEMENT != 'off'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+
+      - name: Require approved FND-081 evidence for enrolled staging releases
+        if: vars.FND081_ENFORCEMENT != '' && vars.FND081_ENFORCEMENT != 'off'
+        uses: ./.github/actions/fnd081-engine-promotion
+        with:
+          mode: ${{ vars.FND081_ENFORCEMENT }}
+          candidate: ${{ inputs.target_sha }}
+          evidence-run-id: ${{ vars.FND081_EVIDENCE_RUN_ID }}
+          approval-pins: ${{ secrets.FND081_APPROVAL_PINS }}
+          token: ${{ github.token }}
+
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.target_sha || github.event.workflow_run.head_sha }}

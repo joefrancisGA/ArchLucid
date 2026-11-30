@@ -31,7 +31,7 @@ public sealed partial class SqlAzureInventorySnapshotRepository
             await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
         string batchSql = $"""
-                                {SnapshotHeaderSelectSql};
+                                {ScopedSnapshotHeaderAndGuardSql}
 
                                 SELECT r.ResourceRowId, r.SnapshotId, r.TenantId, r.CloudResourceId, r.AzureResourceId,
                                        r.ResourceType, r.Region, r.ResourceGroup, r.SubscriptionId, r.ParentResourceId,

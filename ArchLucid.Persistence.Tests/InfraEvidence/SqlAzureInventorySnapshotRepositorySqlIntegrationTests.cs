@@ -123,6 +123,11 @@ public sealed class SqlAzureInventorySnapshotRepositorySqlIntegrationTests(SqlSe
     visible.Properties.Should().BeEmpty();
     visible.Relationships.Should().BeEmpty();
     (await snapshotRepository.TryGetCanonicalSnapshotDetailAsync(scopeB, header.SnapshotId)).Should().BeNull();
+    (await snapshotRepository.TryGetSnapshotDetailAsync(scopeB, header.SnapshotId)).Should().BeNull();
+    (await snapshotRepository.TryGetAdvisoryTerraformVisibleSnapshotAsync(scopeB, header.SnapshotId, CancellationToken.None))
+      .Should().BeNull();
+    (await snapshotRepository.TryGetPublicIpAssessmentInventoryAsync(scopeB, header.SnapshotId, CancellationToken.None))
+      .Should().BeNull();
 
   }
 

@@ -130,6 +130,16 @@ jobs:
           CD_MAINTENANCE_WINDOW_OVERRIDE: ${{ vars.CD_MAINTENANCE_WINDOW_OVERRIDE }}
         run: bash scripts/ci/cd-maintenance-window-guard.sh "${{ github.event.inputs.target || 'dev' }}"
 
+      - name: Require approved FND-081 evidence for enrolled releases
+        if: inputs.target == 'staging' || inputs.target == 'production'
+        uses: ./.github/actions/fnd081-engine-promotion
+        with:
+          mode: ${{ vars.FND081_ENFORCEMENT }}
+          candidate: ${{ github.sha }}
+          evidence-run-id: ${{ vars.FND081_EVIDENCE_RUN_ID }}
+          approval-pins: ${{ secrets.FND081_APPROVAL_PINS }}
+          token: ${{ github.token }}
+
       - name: Azure login (OIDC)
         uses: azure/login@v3
         with:

@@ -86,16 +86,17 @@ public sealed class SqlSecureNowAnalysisRecoveryJobs(ISqlConnectionFactory facto
         await using SqlConnection db = await factory.CreateOpenConnectionAsync(ct);
         const string sql = $"""
             UPDATE dbo.SecureNowAnalysisRecoveryJobs SET Outcome = @Outcome
-             WHERE {Key} AND Outcome IS NULL
+             WHERE {Key} AND Outcome IS NULL AND InputVersion = @InputVersion
                AND ((@Outcome = N'timed_out' AND DeadlineUtc <= SYSUTCDATETIME())
                 OR EXISTS (SELECT 1 FROM dbo.AnalysisStageRecovery
                    WHERE TenantId = @TenantId AND WorkspaceId = @WorkspaceId AND ProjectId = @ProjectId
                      AND RunId = @SnapshotId AND Pipeline = N'securenow' AND Stage = N'job'
+                     AND InputVersion = @InputVersion
                      AND State = CASE WHEN @Outcome = N'succeeded' THEN N'succeeded' ELSE N'failed' END));
             """;
         await db.ExecuteAsync(new CommandDefinition(sql, new
         {
-            job.TenantId, job.WorkspaceId, job.ProjectId, job.SnapshotId, Outcome = outcome
+            job.TenantId, job.WorkspaceId, job.ProjectId, job.SnapshotId, job.InputVersion, Outcome = outcome
         }, cancellationToken: ct));
     }
 
