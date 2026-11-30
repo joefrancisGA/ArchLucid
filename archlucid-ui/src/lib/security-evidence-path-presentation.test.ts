@@ -120,6 +120,13 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathRelationshipLabel("public-network-access")).not.toMatch(/not recognized/i);
   });
 
+  it("names a stored four-reality drift hop", () => {
+    expect(formatSecurityEvidencePathRelationshipLabel("four-reality-drift")).toBe(
+      "Four-reality drift. This hop is the stored widening of public access.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("four-reality-drift")).not.toMatch(/not recognized/i);
+  });
+
 
   it("explains derived and observed provenance without overstating observation", () => {
     expect(explainSecurityEvidenceProvenanceKind("DerivedFact")).toBe(

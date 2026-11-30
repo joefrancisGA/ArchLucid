@@ -178,6 +178,8 @@ const PATH_RELATIONSHIP_LABELS: Readonly<Record<string, string>> = {
   "unrestricted-egress": "Declared NSG allow. Observed egress was not stored.",
   "shared-control-fan-out": "Shared control fan-out. This line is not one observed path.",
   "egress-not-collected-or-unverified": "Egress was not stored as verified. This is not a partial pass.",
+  // The drift materializer stores this edge type on the terminal hop.
+  "four-reality-drift": "Four-reality drift. This hop is the stored widening of public access.",
 };
 
 export function formatSecurityEvidencePathRelationshipLabel(edgeType: string | null | undefined): string {
