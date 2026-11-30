@@ -1,4 +1,4 @@
-﻿{
+{
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "ArchLucid Integration Event Schema Catalog",
   "description": "Machine-readable index of all outbound integration event JSON Schemas.",
@@ -12,7 +12,7 @@
       "transport": "Azure Service Bus (topic)",
       "outboxSupported": true,
       "description": "Internal engineering escalation for a project-scoped analytical coverage gap.",
-      "audience": "internal"
+      "internal": true
     },
     {
       "eventType": "com.archlucid.authority.run.completed",

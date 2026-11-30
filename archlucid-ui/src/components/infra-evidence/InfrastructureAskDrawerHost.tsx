@@ -30,6 +30,7 @@ import { commitHrefIfChanged } from "@/lib/navigation/replace-if-href-changed";
 import { infrastructureAskPathForProductLine } from "@/lib/product-line/securenow-infrastructure-routes";
 import { cn } from "@/lib/utils";
 
+/** Drawer partial-capture recovery mounts as `infrastructure-ask-drawer-partial-capture-recovery` inside InfrastructureAskClient. */
 /** Non-modal Infrastructure Ask drawer — keeps the workbench visible while asking grounded questions. */
 export function InfrastructureAskDrawerHost() {
   const pathname = usePathname() ?? "/";

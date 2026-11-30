@@ -148,6 +148,8 @@
     "POST /v1/operational-security/declared-connections/{connectionId}/renew": "operator-documented-safe-retry",
     "POST /v1/operational-security/declared-connections/{connectionId}/revoke": "operator-documented-safe-retry",
     "POST /v1/operational-security/findings/ingest": "operator-documented-safe-retry",
+    "POST /v1/operational-security/malicious-dependency/assess-ingest": "operator-documented-safe-retry",
+    "POST /v1/operational-security/malicious-dependency/pre-install-gate": "dry-run-no-persist",
     "POST /v1/operational-security/paths/{pathId}/explanations": "operator-documented-safe-retry",
     "POST /v1/operational-security/remediation-patterns/draft": "operator-documented-safe-retry",
     "POST /v1/operational-security/remediation-patterns/import/bulk": "operator-documented-safe-retry",

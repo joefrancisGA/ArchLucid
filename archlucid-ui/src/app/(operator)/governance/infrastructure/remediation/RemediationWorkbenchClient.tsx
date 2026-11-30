@@ -966,7 +966,7 @@ export function RemediationWorkbenchClient() {
         {REMEDIATION_WORKBENCH_WORKFLOW_HONESTY_LINE}
       </p>
 
-            {isSecureNowProductLine(productLine) ? (
+      {isSecureNowProductLine(productLine) ? (
         <>
           <SecureNowCuttingEdgeSubstrateAuto testId="infra-remediation-cutting-edge-substrate" />
           <SecureNowAgentReadinessSubstrateAuto testId="infra-remediation-agent-readiness-substrate" />

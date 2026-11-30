@@ -119,6 +119,11 @@ export function CompareVerdictSummary(props: CompareVerdictSummaryProps): ReactE
           </Link>
         </p>
       ) : null}
+
+      <CompareVerdictPipelineIncompleteHonesty
+        baselinePickedSummary={props.baselinePickedSummary}
+        updatedPickedSummary={props.updatedPickedSummary}
+      />
     </section>
   );
 }

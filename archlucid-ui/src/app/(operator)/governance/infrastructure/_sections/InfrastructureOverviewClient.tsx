@@ -120,7 +120,10 @@ export function InfrastructureOverviewClient(props: InfrastructureOverviewClient
         data-testid="governance-infrastructure-overview-primary-content"
       >
         {showSecureNowGroupedHomeSections ? (
-          <SecureNowAdoptionFrictionNextStepAuto testId="infrastructure-overview-adoption-friction-next-step" />
+          <>
+            <SecureNowCuttingEdgeSubstrateAuto testId="infrastructure-overview-cutting-edge-substrate" />
+            <SecureNowAdoptionFrictionNextStepAuto testId="infrastructure-overview-adoption-friction-next-step" />
+          </>
         ) : null}
         {showSecureNowGroupedHomeSections ? (
           <>
