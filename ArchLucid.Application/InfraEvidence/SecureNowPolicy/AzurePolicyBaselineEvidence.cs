@@ -175,6 +175,9 @@ internal sealed class AzurePolicyBaselineEvidence
             _ when inherited is null || actionConflict || exemptionMatches.Contains(null) => AzurePolicyBaselineEnforcement.Unknown,
             _ when mode == AzurePolicyBaselineEnforcementMode.DoNotEnforce
                 || configured == AzurePolicyBaselineEffect.Disabled => AzurePolicyBaselineEnforcement.NotEnforced,
+            // A Policy Insights action does not prove that an unsupported
+            // initiative version enforces the same member parameter contract.
+            _ when !supportedVersion => AzurePolicyBaselineEnforcement.Unknown,
             _ when !exemptionsCovered || (_declaredLinkCoverage
                 && mode == AzurePolicyBaselineEnforcementMode.Enroll && enrollment != AzurePolicyBaselineEnrollment.Enrolled) =>
                 AzurePolicyBaselineEnforcement.Unknown,
