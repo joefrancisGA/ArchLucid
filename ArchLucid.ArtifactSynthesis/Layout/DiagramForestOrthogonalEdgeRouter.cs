@@ -397,7 +397,7 @@ public static class DiagramForestOrthogonalEdgeRouter
         return new RouteResult(BuildPathData(segments), segments, UsedFallback: false);
     }
 
-    private static bool SegmentIntersectsAnyObstacle(
+    internal static bool SegmentIntersectsAnyObstacle(
         double x1,
         double y1,
         double x2,
