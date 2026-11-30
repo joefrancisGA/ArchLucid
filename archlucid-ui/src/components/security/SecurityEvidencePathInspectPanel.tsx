@@ -111,7 +111,7 @@ import {
   parseSecurityEvidencePathStoredUtc,
   securityEvidencePathNonBlankLines,
 } from "@/lib/security-evidence-path-text";
-import { formatCutPointExplanationSummary, formatSecurityEvidencePathCutEndpointSuffix } from "@/lib/security-evidence-path-cut-point-presentation";
+import { formatCutPointExplanationSummary, formatCutPointHeadline } from "@/lib/security-evidence-path-cut-point-presentation";
 import {
   pathInspectDetailLoadErrorRecovery,
   pathInspectRankLoadErrorRecovery,
@@ -1221,8 +1221,7 @@ export function SecurityEvidencePathInspectPanel(props: {
                     data-testid={`security-evidence-path-cut-point-${cutPoint.cutPointId}`}
                   >
                     <p className={cn("m-0", OPERATOR_TYPOGRAPHY.body)}>
-                      {cutPoint.cutKind}
-                      {formatSecurityEvidencePathCutEndpointSuffix(cutPoint.fromNodeLabel, cutPoint.toNodeLabel)}
+                      {formatCutPointHeadline(cutPoint)}
                     </p>
                     <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>{formatCutPointExplanationSummary(cutPoint)}</p>
                     <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>

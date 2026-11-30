@@ -34,9 +34,24 @@ export function formatSecurityEvidencePathCutEndpointSuffix(
   return ` · ${fromLabel} → ${toLabel}`;
 }
 
+const CUT_KIND_LABELS: Readonly<Record<string, string>> = {
+  Node: "Resource cut",
+  Edge: "Relationship cut",
+};
+
+function formatStoredCutKindLabel(cutKind: string): string {
+  const trimmed = cutKind.trim();
+
+  if (trimmed.length === 0) {
+    return SECURITY_EVIDENCE_PATH_CUT_KIND_NOT_STORED;
+  }
+
+  // The API stores the enum name. Node and Edge are not reviewer words.
+  return CUT_KIND_LABELS[trimmed] ?? trimmed;
+}
+
 export function formatCutPointHeadline(cutPoint: SecurityEvidencePathCutPoint): string {
-  const cutKindLabel =
-    cutPoint.cutKind.trim().length > 0 ? cutPoint.cutKind.trim() : SECURITY_EVIDENCE_PATH_CUT_KIND_NOT_STORED;
+  const cutKindLabel = formatStoredCutKindLabel(cutPoint.cutKind);
   const fromLabel = cutPoint.fromNodeLabel?.trim() ?? "";
   const toLabel = cutPoint.toNodeLabel?.trim() ?? "";
 
