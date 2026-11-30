@@ -12,6 +12,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+import regression_product_replay as product
 from regression_ledger import DEFECT_ID, REVISION, TEST_DISPOSITIONS, matches, parse_json, validate
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -40,6 +41,10 @@ PROBES = {
         "regression_ledger.enforce_rejects_missing_defects", "FND-166-MISSING-DEFECTS",
         "Enforcement rejects a ledger envelope without a defect list.",
         "enforcement accepted a ledger envelope without a defect list",
+    ),
+    product.KEY: Probe(
+        product.TEST_IDENTITY, "FND-171-INCLUSIVE-REACHABILITY-LIMIT",
+        product.BEHAVIOR, product.FAILURE, product.BASELINE, product.CORRECTED,
     ),
 }
 
@@ -159,10 +164,32 @@ def exercise(repo: Path, revision: str, key: str, fetch_missing: bool) -> dict:
     raise ValueError("replay failed for an unexpected reason")
 
 
+def exercise_product(repo: Path, revision: str, fetch_missing: bool) -> dict:
+    for pin in dict.fromkeys((revision, product.CORRECTED)):
+        require_revision(repo, pin, fetch_missing)
+
+    def read_source(pin: str, name: str) -> bytes:
+        blob = git(repo, "show", f"{pin}:{name}")
+        if blob.returncode != 0:
+            raise ValueError(f"product replay uncheckable: pinned source unavailable ({name})")
+        return blob.stdout
+
+    try:
+        return product.exercise(revision, read_source)
+    except FileNotFoundError as exc:
+        raise ValueError("product replay not run: .NET SDK or fixture unavailable") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise ValueError("product replay uncheckable: .NET test timed out") from exc
+
+
 def replay(repo: Path, key: str, fetch_missing: bool) -> dict:
     probe = PROBES[key]
-    red = exercise(repo, probe.baseline, key, fetch_missing)
-    green = exercise(repo, probe.corrected, key, fetch_missing)
+    if key == product.KEY:
+        red = exercise_product(repo, probe.baseline, fetch_missing)
+        green = exercise_product(repo, probe.corrected, fetch_missing)
+    else:
+        red = exercise(repo, probe.baseline, key, fetch_missing)
+        green = exercise(repo, probe.corrected, key, fetch_missing)
     if red["outcome"] != "assertion-failed" or green["outcome"] != "passed":
         raise ValueError("replay did not observe the expected baseline failure and corrected pass")
     return {
