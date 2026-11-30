@@ -98,16 +98,17 @@ internal static class PolicyPackKnownRuleKeyResolver
         if (document?.Rules is null)
             return;
 
-        foreach (ComplianceRuleFileEntry rule in document.Rules)
+        foreach (ComplianceRuleFileEntry? rule in document.Rules)
         {
-            if (!string.IsNullOrWhiteSpace(rule.RuleId))
-                known.Add(rule.RuleId.Trim());
+            string? ruleId = rule?.RuleId;
+            if (!string.IsNullOrWhiteSpace(ruleId))
+                known.Add(ruleId.Trim());
         }
     }
 
     private sealed class ComplianceRulePackFileDocument
     {
-        public List<ComplianceRuleFileEntry>? Rules
+        public List<ComplianceRuleFileEntry?>? Rules
         {
             get;
             set;
