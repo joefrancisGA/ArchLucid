@@ -485,22 +485,23 @@ export function RemediationFactoryClient() {
   }, [rankedPage, rankedPathsQuery.data?.totalCount, visibleRankedPaths.length]);
 
   const rankedPathsComputedLine = useMemo(() => {
-    if (rankedPaths.length === 0) {
+    if (visibleRankedPaths.length === 0) {
       return null;
     }
 
-    const computedTimes = rankedPaths
+    // The path view hides rows. The time line is for the rows still listed.
+    const computedTimes = visibleRankedPaths
       .map((row) => row.computedUtc.trim())
       .filter((computedUtc) => computedUtc.length > 0 && !Number.isNaN(Date.parse(computedUtc)));
 
-    if (computedTimes.length !== rankedPaths.length) {
+    if (computedTimes.length !== visibleRankedPaths.length) {
       return null;
     }
 
     return computedTimes.every((computedUtc) => computedUtc === computedTimes[0])
       ? `Computed ${formatIsoUtcForDisplay(computedTimes[0]!)}.`
       : "Computed times differ across this page.";
-  }, [rankedPaths]);
+  }, [visibleRankedPaths]);
 
   const setPathView = useCallback((value: string) => {
     if (value === pathView) {

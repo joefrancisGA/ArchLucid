@@ -836,4 +836,59 @@ describe("RemediationFactoryClient", () => {
     expect(selection).toHaveTextContent("rank 26");
     expect(selection).not.toHaveTextContent("rank 1");
   });
+
+  it("describes the computed time of paths still in the selected view", () => {
+    searchParams = new URLSearchParams("pathView=public-exposure");
+    mockRankedPathsQuery({
+      data: {
+        items: [
+          {
+            pathId: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+            snapshotId: "cccccccc-cccc-cccc-cccc-cccccccccccc",
+            rankOrder: 1,
+            ruleVersion: "SA-09-v1",
+            technicalExposureScore: 0.9,
+            privilegeDepthScore: 0.8,
+            blastRadiusScore: 0.7,
+            businessConsequenceScore: null,
+            confidenceBandScore: 0.6,
+            compositeSortScore: 0.8,
+            explanationSummary: "reachability",
+            pathKind: "IntendedReachability",
+            pathConfidenceBand: "HighlyLikely",
+            computedUtc: "2026-01-01T00:00:00Z",
+            relatedCutPoints: [],
+          },
+          {
+            pathId: "dddddddd-dddd-dddd-dddd-dddddddddddd",
+            snapshotId: "cccccccc-cccc-cccc-cccc-cccccccccccc",
+            rankOrder: 2,
+            ruleVersion: "SA-09-v1",
+            technicalExposureScore: 0.4,
+            privilegeDepthScore: 0.3,
+            blastRadiusScore: 0.2,
+            businessConsequenceScore: null,
+            confidenceBandScore: 0.5,
+            compositeSortScore: 0.3,
+            explanationSummary: "privilege",
+            pathKind: "Privilege",
+            pathConfidenceBand: "HighlyLikely",
+            computedUtc: "2026-06-01T00:00:00Z",
+            relatedCutPoints: [],
+          },
+        ],
+        totalCount: 2,
+        page: 1,
+        pageSize: 25,
+        topCutPoints: [],
+      },
+    });
+
+    render(<RemediationFactoryClient />);
+
+    const computed = screen.getByTestId("remediation-ranked-paths-computed");
+
+    expect(computed).toHaveTextContent(/Computed .+ UTC/);
+    expect(computed).not.toHaveTextContent("differ");
+  });
 });

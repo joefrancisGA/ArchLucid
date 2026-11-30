@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the computed-time line used every loaded ranked path. A path view can hide some of those paths, so the line said times differ when the listed path had one time. The line now uses the paths still in the selected view. Regression `describes the computed time of paths still in the selected view`. Scoped vitest 1 passed after 1 failed before the fix. Private beta: Invited operators who filter ranked paths to public exposure now see the computed time for the paths still in that view. A privilege path with a different time no longer makes that line say the times differ.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the context strip numbered a selected finding by its place in the loaded list. The queue row uses the stored rank. The strip now uses that same rank. Regression `shows the stored queue rank in the context strip`. Scoped vitest 1 passed after 1 failed before the fix. Private beta: Invited operators who select a priority-queue finding now see that finding's stored rank in the context strip. A finding stored at rank 26 no longer shows as rank 1 because it is first on the page.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** an omitted priority-queue rank was stored as 0. The ranked payload has no rank field, so every row looked like rank 0 and This week. An omitted rank now stays unset and the queue uses the row position. A stored rank such as 26 is kept. Regression `keeps an omitted queue rank unset`. Scoped vitest 3 passed after 1 failed before the fix. Private beta: Invited operators reading the priority queue now see each finding's place in the queue when the server does not send a rank. Those rows no longer all say rank 0 and This week.
@@ -4702,8 +4704,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 573
-- **bugs-found:** 559
+- **hunts:** 574
+- **bugs-found:** 560
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30
