@@ -5,6 +5,13 @@
 
 # ArchLucid changelog
 
+## 2026-11-30 - Score lift round 170 (SecureNow administration AR parity)
+
+**Outcome.** SecureNow administration spine pages that already mounted cutting-edge substrate now mount agent-readiness substrate beside cutting-edge on the same view — PathRankingEngine weights unchanged.
+
+**Surfaces.** Accelerator index, accessibility, compliance notes, first hour, investigation effort, pilot decision, pilot spine, quote packet, readout pack, return reasons, reviewer packet, scenario walks, self-service, sponsor path, drift guard and mounted-contract tests.
+
+
 ## 2026-11-30 - Score lift round 169 (infra Ask substrate pair + admin AR parity)
 
 **Outcome.** Infrastructure Ask groups agent-readiness and cutting-edge substrates in one SecureNow fragment; connection status, workspace health, needs-attention all-clear, and reviewer home mount agent readiness beside cutting-edge — PathRankingEngine weights unchanged.

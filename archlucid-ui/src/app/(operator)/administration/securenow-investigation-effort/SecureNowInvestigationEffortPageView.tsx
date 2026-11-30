@@ -8,6 +8,7 @@ import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
 import { SecureNowFixtureWorkspaceNotEntitlementLine } from "@/components/product-line/SecureNowFixtureWorkspaceNotEntitlementLine";
 import { SecureNowInvestigationEffortMissingFieldLabelsLine } from "@/components/product-line/SecureNowInvestigationEffortMissingFieldLabelsLine";
 import { SecureNowMarketabilityBuyerPathAuto } from "@/components/product-line/SecureNowMarketabilityBuyerPathAuto";
+import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 import { SecureNowInvestigationEffortScopeLine } from "@/components/product-line/SecureNowInvestigationEffortScopeLine";
@@ -143,6 +144,7 @@ export function SecureNowInvestigationEffortPageView(): React.JSX.Element {
           </div>
         ) : null}
         <SecureNowCuttingEdgeSubstrateAuto testId="securenow-investigation-effort-cutting-edge-substrate" />
+        <SecureNowAgentReadinessSubstrateAuto testId="securenow-investigation-effort-agent-readiness-substrate" />
         <SecureNowTimeToValueNextStepAuto
           testId="securenow-investigation-effort-time-to-value-next-step"
           cloudConnectionsTestId="securenow-investigation-effort-time-to-value-cloud-connections"

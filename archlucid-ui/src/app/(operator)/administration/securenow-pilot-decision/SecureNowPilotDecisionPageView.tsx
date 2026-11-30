@@ -14,6 +14,7 @@ import { SecureNowFixtureWorkspaceNotEntitlementLine } from "@/components/produc
 import { SecureNowPilotSpineAcceleratorIndex } from "@/components/product-line/SecureNowPilotSpineAcceleratorIndex";
 
 import { SecureNowAdminSecondCapturePathDeltaStrip } from "@/components/product-line/SecureNowAdminSecondCapturePathDeltaStrip";
+import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 import { SecureNowPilotDecisionInProgressCtaStrip } from "@/components/product-line/SecureNowPilotDecisionInProgressCtaStrip";
@@ -158,6 +159,7 @@ export function SecureNowPilotDecisionPageView(): React.JSX.Element {
           />
         ) : null}
         <SecureNowCuttingEdgeSubstrateAuto testId="securenow-pilot-decision-cutting-edge-substrate" />
+        <SecureNowAgentReadinessSubstrateAuto testId="securenow-pilot-decision-agent-readiness-substrate" />
         <SecureNowTimeToValueNextStepAuto
           testId="securenow-pilot-decision-time-to-value-next-step"
           cloudConnectionsTestId="securenow-pilot-decision-time-to-value-cloud-connections"

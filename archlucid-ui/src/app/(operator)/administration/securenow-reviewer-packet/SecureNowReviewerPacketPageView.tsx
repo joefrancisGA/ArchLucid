@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { ProcurementEvidenceMapSection } from "@/components/procurement/ProcurementEvidenceMapSection";
 import { SecureNowAdminPartialCaptureStrip } from "@/components/product-line/SecureNowAdminPartialCaptureStrip";
+import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 import { SecureNowFixtureWorkspaceNotEntitlementLine } from "@/components/product-line/SecureNowFixtureWorkspaceNotEntitlementLine";
@@ -44,6 +45,7 @@ export function SecureNowReviewerPacketPageView(): React.JSX.Element {
           extractUploadTestId="securenow-reviewer-packet-partial-capture-extract-upload"
         />
         <SecureNowCuttingEdgeSubstrateAuto testId="securenow-reviewer-packet-cutting-edge-substrate" />
+        <SecureNowAgentReadinessSubstrateAuto testId="securenow-reviewer-packet-agent-readiness-substrate" />
         <SecureNowTimeToValueNextStepAuto
           testId="securenow-reviewer-packet-time-to-value-next-step"
           cloudConnectionsTestId="securenow-reviewer-packet-time-to-value-cloud-connections"

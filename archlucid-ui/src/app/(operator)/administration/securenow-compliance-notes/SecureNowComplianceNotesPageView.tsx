@@ -3,6 +3,7 @@ import Link from "next/link";
 import { OperatorPageContainer } from "@/components/operator/OperatorPageContainer";
 import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
 import { SecureNowAdminPartialCaptureStrip } from "@/components/product-line/SecureNowAdminPartialCaptureStrip";
+import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 import { SecureNowFixtureWorkspaceNotEntitlementLine } from "@/components/product-line/SecureNowFixtureWorkspaceNotEntitlementLine";
@@ -39,6 +40,7 @@ export function SecureNowComplianceNotesPageView(): React.JSX.Element {
         />
 
         <SecureNowCuttingEdgeSubstrateAuto testId="securenow-compliance-notes-cutting-edge-substrate" />
+        <SecureNowAgentReadinessSubstrateAuto testId="securenow-compliance-notes-agent-readiness-substrate" />
         <SecureNowTimeToValueNextStepAuto
           testId="securenow-compliance-notes-time-to-value-next-step"
           cloudConnectionsTestId="securenow-compliance-notes-time-to-value-cloud-connections"

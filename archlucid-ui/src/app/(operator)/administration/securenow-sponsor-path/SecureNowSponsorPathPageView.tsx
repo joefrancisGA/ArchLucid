@@ -38,6 +38,7 @@ import { useLatestPartialCaptureSnapshotId } from "@/hooks/use-latest-partial-ca
 import { useSecureNowPartialCaptureReturnPath } from "@/hooks/use-securenow-partial-capture-return-path";
 import { SecureNowFixtureWorkspaceNotEntitlementLine } from "@/components/product-line/SecureNowFixtureWorkspaceNotEntitlementLine";
 import { SecureNowMarketabilityBuyerPathAuto } from "@/components/product-line/SecureNowMarketabilityBuyerPathAuto";
+import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 import { SecureNowPartialCaptureRecoveryParagraph } from "@/components/product-line/SecureNowPartialCaptureRecoveryLinks";
@@ -158,6 +159,7 @@ function SecureNowSponsorPathContent({ pathId }: { readonly pathId: string }): R
           />
         ) : null}
         <SecureNowCuttingEdgeSubstrateAuto testId="securenow-sponsor-path-cutting-edge-substrate" />
+        <SecureNowAgentReadinessSubstrateAuto testId="securenow-sponsor-path-agent-readiness-substrate" />
         <SecureNowTimeToValueNextStepAuto
           testId="securenow-sponsor-path-time-to-value-next-step"
           cloudConnectionsTestId="securenow-sponsor-path-time-to-value-cloud-connections"

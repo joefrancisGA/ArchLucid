@@ -711,6 +711,9 @@ jobs:
       - name: Score lift round 169 batch drift guard
         continue-on-error: true
         run: python scripts/ci/assert-score-lift-round169-batch.py
+      - name: Score lift round 170 batch drift guard
+        continue-on-error: true
+        run: python scripts/ci/assert-score-lift-round170-batch.py
 
       - name: Score lift round 167 batch drift guard
         continue-on-error: true

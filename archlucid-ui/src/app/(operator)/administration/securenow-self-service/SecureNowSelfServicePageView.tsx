@@ -3,6 +3,7 @@ import Link from "next/link";
 import { OperatorPageContainer } from "@/components/operator/OperatorPageContainer";
 import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
 import { SecureNowAdminPartialCaptureStrip } from "@/components/product-line/SecureNowAdminPartialCaptureStrip";
+import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 import { SecureNowMarketabilityBuyerPathAuto } from "@/components/product-line/SecureNowMarketabilityBuyerPathAuto";
@@ -37,6 +38,7 @@ export function SecureNowSelfServicePageView(): React.JSX.Element {
           extractUploadTestId="securenow-self-service-partial-capture-extract-upload"
         />
         <SecureNowCuttingEdgeSubstrateAuto testId="securenow-self-service-cutting-edge-substrate" />
+        <SecureNowAgentReadinessSubstrateAuto testId="securenow-self-service-agent-readiness-substrate" />
         <SecureNowTimeToValueNextStepAuto
           testId="securenow-self-service-time-to-value-next-step"
           cloudConnectionsTestId="securenow-self-service-time-to-value-cloud-connections"

@@ -11,6 +11,7 @@ import { SecureNowPilotSpineAcceleratorIndex } from "@/components/product-line/S
 import { SecureNowFirstHourCollectionSetupSection } from "@/components/product-line/SecureNowFirstHourCollectionSetupSection";
 import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 import { SecureNowMarketabilityBuyerPathAuto } from "@/components/product-line/SecureNowMarketabilityBuyerPathAuto";
+import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { SecureNowFirstHourMarketingSkuBand } from "@/components/product-line/SecureNowFirstHourMarketingSkuBand";
 import { SECURENOW_PILOT_SPINE_PATH } from "@/lib/product-line/securenow-pilot-spine-copy";
@@ -50,6 +51,7 @@ export function SecureNowFirstHourPageView(): React.JSX.Element {
           extractUploadTestId="securenow-first-hour-time-to-value-extract-upload"
         />
         <SecureNowCuttingEdgeSubstrateAuto testId="securenow-first-hour-cutting-edge-substrate" />
+        <SecureNowAgentReadinessSubstrateAuto testId="securenow-first-hour-agent-readiness-substrate" />
         <SecureNowMarketabilityBuyerPathAuto testId="securenow-first-hour-marketability-buyer-path" />
         <SecureNowAdminSecondCapturePathDeltaStrip testIdPrefix="securenow-first-hour" />
         <SecureNowFirstHourMarketingSkuBand />
