@@ -246,6 +246,13 @@ describe("security-evidence-path-presentation", () => {
     );
     expect(narrative).not.toContain("..");
   });
+  it("names a hop when DNS was not collected or verified", () => {
+    expect(formatSecurityEvidencePathRelationshipLabel("dns-not-collected-or-unverified")).toBe(
+      "DNS was not collected or verified. This is not a partial pass.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("dns-not-collected-or-unverified")).not.toMatch(/not recognized/i);
+  });
+
 
   it("keeps one period when the provenance label has none", () => {
     expect(

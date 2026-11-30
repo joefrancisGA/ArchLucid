@@ -263,6 +263,9 @@ const PATH_RELATIONSHIP_LABELS: Readonly<Record<string, string>> = {
     "Network edge control was not collected or verified. This is not a partial pass.",  // Reachability materializer stores this when NSG association was not collected.
   "nsg-not-collected-or-unassociated":
     "NSG was not collected or associated with this hop. This is not a partial pass.",
+  // Reachability materializer stores this when DNS was not collected or verified.
+  "dns-not-collected-or-unverified":
+    "DNS was not collected or verified. This is not a partial pass.",
 };
 
 function finishStoredSentence(label: string): string {
