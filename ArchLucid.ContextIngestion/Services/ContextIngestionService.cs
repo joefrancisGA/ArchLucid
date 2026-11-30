@@ -143,7 +143,7 @@ public class ContextIngestionService(
     {
         try
         {
-            List<ActorDescriptor>? actors = JsonSerializer.Deserialize<List<ActorDescriptor>>(
+            List<ActorDescriptor?>? actors = JsonSerializer.Deserialize<List<ActorDescriptor?>>(
                 actorsJson,
                 ActorJsonDeserializeOptions);
 
@@ -151,6 +151,7 @@ public class ContextIngestionService(
                 return actorsJson.Trim();
 
             List<ActorDescriptor> orderedActors = actors
+                .OfType<ActorDescriptor>()
                 .OrderBy(static actor => actor.Label ?? string.Empty, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(static actor => actor.Kind)
                 .ThenBy(static actor => actor.TrustOrigin)

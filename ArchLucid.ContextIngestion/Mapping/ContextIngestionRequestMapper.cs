@@ -23,6 +23,7 @@ public static class ContextIngestionRequestMapper
             Description = request.Description,
             InlineRequirements = request.InlineRequirements.ToList(),
             Documents = request.Documents
+                .Where(static document => document is not null)
                 .Select(d => new ContextDocumentReference
                 {
                     DocumentId = ContextIngestionStableReferenceIds.ForDocument(d.Name, d.ContentType),
@@ -42,6 +43,7 @@ public static class ContextIngestionRequestMapper
             FailureModeNote = request.FailureModeNoteSnapshot,
             EffectiveModelAliasId = request.EffectiveModelAliasId,
             InfrastructureDeclarations = request.InfrastructureDeclarations
+                .Where(static declaration => declaration is not null)
                 .Select(x => new InfrastructureDeclarationReference
                 {
                     DeclarationId = ContextIngestionStableReferenceIds.ForInfrastructureDeclaration(x.Name, x.Format),
