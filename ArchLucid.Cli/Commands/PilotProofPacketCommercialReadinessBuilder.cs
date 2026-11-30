@@ -124,7 +124,9 @@ public static class PilotProofPacketCommercialReadinessBuilder
         if (string.Equals(roiBasisStatus, "hold_missing_sources", StringComparison.Ordinal))
             return "HOLD";
 
-        if (string.Equals(explanationConfidenceDisposition, "WARN", StringComparison.Ordinal))
+        if (string.Equals(dataConsistencyDisposition, "WARN", StringComparison.Ordinal)
+            || string.Equals(roiFreshnessDisposition, "WARN", StringComparison.Ordinal)
+            || string.Equals(explanationConfidenceDisposition, "WARN", StringComparison.Ordinal))
             return "WARN";
 
         return "READY";
