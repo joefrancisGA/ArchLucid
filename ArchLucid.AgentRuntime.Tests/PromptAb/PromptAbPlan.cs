@@ -28,24 +28,37 @@ internal sealed record PromptAbPlan(
 
     internal static (PromptAbPlan Plan, string PlanSha256) Read(string path, GoldenCohortDocument cohort)
     {
+        var (plan, digest) = ReadBounded<PromptAbPlan>(path);
+        plan.Validate(cohort);
+        return (plan, digest);
+    }
+
+    internal static (T Plan, string PlanSha256) ReadBounded<T>(string path, params JsonConverter[] additionalConverters) where T : class
+    {
         using FileStream stream = File.OpenRead(path);
         if (stream.Length is <= 0 or > MaxPlanBytes)
-            throw new InvalidOperationException("Use a non-empty prompt A/B plan no larger than 512 KiB.");
+            throw new InvalidOperationException("Use a non-empty evaluation plan no larger than 512 KiB.");
 
         byte[] bytes = new byte[checked((int)stream.Length)];
         stream.ReadExactly(bytes);
         JsonSerializerOptions options = new(JsonSerializerDefaults.Web)
         {
             UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-            Converters = { new JsonStringEnumConverter<AgentType>(allowIntegerValues: false) },
+            Converters =
+            {
+                new JsonStringEnumConverter<AgentType>(allowIntegerValues: false),
+                new JsonStringEnumConverter<LlmModelTier>(allowIntegerValues: false),
+            },
         };
-        PromptAbPlan plan = JsonSerializer.Deserialize<PromptAbPlan>(bytes, options)
-            ?? throw new InvalidOperationException("Prompt A/B plan is missing.");
-        plan.Validate(cohort);
+        foreach (JsonConverter converter in additionalConverters)
+            options.Converters.Add(converter);
+
+        T plan = JsonSerializer.Deserialize<T>(bytes, options)
+            ?? throw new InvalidOperationException("Evaluation plan is missing.");
         return (plan, PromptAbHashes.Bytes(bytes));
     }
 
-    internal void Validate(GoldenCohortDocument cohort)
+    internal void Validate(GoldenCohortDocument cohort, bool fixedPrompt = false)
     {
         ArgumentNullException.ThrowIfNull(cohort);
         if (SchemaVersion != 1 || !IsKey(Deployment) || !IsKey(ModelId)
@@ -64,11 +77,11 @@ internal sealed record PromptAbPlan(
         {
             if (experiment is null || !Enum.IsDefined(experiment.Agent) || !agents.Add(experiment.Agent)
                 || !IsKey(experiment.BaselineKey) || !IsKey(experiment.CandidateKey)
-                || string.Equals(experiment.BaselineKey, experiment.CandidateKey, StringComparison.Ordinal)
+                || string.Equals(experiment.BaselineKey, experiment.CandidateKey, StringComparison.Ordinal) != fixedPrompt
                 || !ValidPrompt(experiment.CandidatePrompt)
                 || (experiment.BaselinePrompt is not null && !ValidPrompt(experiment.BaselinePrompt))
                 || experiment.Cases is null || experiment.Cases.Length is < 1 or > MaxPairs)
-                throw new InvalidOperationException("Use one valid variant pair per agent and distinct variant keys.");
+                throw new InvalidOperationException("Use one valid pair per agent with the expected variant identity.");
 
             caseCount += experiment.Cases.Length;
             if (caseCount > MaxPairs)
@@ -90,7 +103,7 @@ internal sealed record PromptAbPlan(
         }
     }
 
-    private static bool IsKey(string? value) =>
+    internal static bool IsKey(string? value) =>
         value is { Length: > 0 and <= 96 }
         && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-');
 
