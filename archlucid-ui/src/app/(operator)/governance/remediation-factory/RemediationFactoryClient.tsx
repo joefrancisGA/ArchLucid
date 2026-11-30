@@ -70,6 +70,7 @@ import {
   remediationFactoryPriorityQueueErrorRecovery,
   remediationFactoryRankedPathsErrorRecovery,
 } from "@/lib/remediation-factory/remediation-factory-error-recovery";
+import { remediationFactoryRankedPathsEmptyForProductLine } from "@/lib/remediation-factory/remediation-factory-inventory-upload-href";
 import { REMEDIATION_WAVES_SECTION_ID } from "@/lib/remediation-wave-list-copy";
 import type {
   RemediationFactoryMetrics,
@@ -322,13 +323,14 @@ export function RemediationFactoryClient() {
   const partialCaptureSnapshotId = useLatestPartialCaptureSnapshotId(latestCapturePartial);
   const partialCaptureReturnPath = useSecureNowPartialCaptureReturnPath();
   const rankedPathsEmptyState = useMemo((): typeof REMEDIATION_FACTORY_RANKED_PATHS_EMPTY => {
-    if (productLine !== "security" || collectionInputPending || collectionInput === null) {
-      return REMEDIATION_FACTORY_RANKED_PATHS_EMPTY;
-    }
+    const base =
+      productLine !== "security" || collectionInputPending || collectionInput === null
+        ? REMEDIATION_FACTORY_RANKED_PATHS_EMPTY
+        : resolveRemediationFactoryRankedPathsEmptyState(
+            isSecureNowCollectionSetupComplete(collectionInput),
+          );
 
-    return resolveRemediationFactoryRankedPathsEmptyState(
-      isSecureNowCollectionSetupComplete(collectionInput),
-    );
+    return remediationFactoryRankedPathsEmptyForProductLine(productLine, base);
   }, [collectionInput, collectionInputPending, productLine]);
   const priorityQueueEmptyState = useMemo((): typeof REMEDIATION_FACTORY_PRIORITY_QUEUE_EMPTY => {
     if (productLine !== "security" || collectionInputPending || collectionInput === null) {
