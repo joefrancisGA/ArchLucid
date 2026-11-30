@@ -1,7 +1,8 @@
 using ArchLucid.AgentRuntime.Prompts;
 using ArchLucid.AgentRuntime.Tests.Support;
 using ArchLucid.AgentRuntime.Tests.TestSupport;
-using ArchLucid.Capabilities.Cost;
+using ArchLucid.Contracts.Abstractions.Agents;
+using ArchLucid.Retrieval.Pricing;
 using CapabilitiesCostAgentHandler = ArchLucid.Capabilities.Cost.CostAgentHandler;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Configuration;
@@ -37,12 +38,8 @@ internal static class GoldenCohortLiveAoaiExecutorFactory
             deploymentTrimmed,
             AzureOpenAiCompletionClient.DefaultMaxCompletionTokens);
 
-        AgentResultParser parser = new();
         GoldenCohortDriftTokenRecorder recorder = new();
         IAgentSystemPromptCatalog promptCatalog = AgentPromptCatalogTestFactory.Create();
-
-        Mock<IAuditService> audit = new();
-        audit.Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
         Mock<IScopeContextProvider> scopeProvider = new();
 
@@ -54,57 +51,13 @@ internal static class GoldenCohortLiveAoaiExecutorFactory
                 ProjectId = ScopeIds.DefaultProject,
             });
 
-        IOptionsMonitor<AgentSchemaRemediationOptions> schemaRemediation =
-            AgentSchemaRemediationOptionsMonitorTestFactory.Create();
-
-        TopologyAgentHandler topology = new(
-            AgentTierCompletionRouterTestFactory.CreatePassThrough(completion),
-            SchemaRemediationCompletionClientTestFactory.Create(completion),
-            parser,
-            recorder,
-            promptCatalog,
-            audit.Object,
-            scopeProvider.Object,
-            TopologyAgentHandlerTestFactory.CreateEmptyLedgerRepository(),
-            ComplianceAgentHandlerTestDependencies.CreateEmptyRetrievalQueryService(),
-            ComplianceAgentHandlerTestDependencies.CreatePolicyPackRetrievalAppender(scopeProvider.Object),
-            ComplianceAgentHandlerTestDependencies.CreateNoOpGroundingTraceWriter(),
-            schemaRemediation,
-            ComplianceAgentHandlerTestDependencies.CreateTopologyNullLogger());
-
-        ComplianceAgentHandler compliance = new(
-            AgentTierCompletionRouterTestFactory.CreatePassThrough(completion),
-            SchemaRemediationCompletionClientTestFactory.Create(completion),
-            parser,
-            recorder,
-            promptCatalog,
-            audit.Object,
-            scopeProvider.Object,
-            TopologyAgentHandlerTestFactory.CreateEmptyLedgerRepository(),
-            ComplianceAgentHandlerTestDependencies.CreatePolicyPackRetrievalAppender(scopeProvider.Object),
-            schemaRemediation,
-            ComplianceAgentHandlerTestDependencies.CreateNullLogger());
-
-        CapabilitiesCostAgentHandler cost = new();
-
-        CriticAgentHandler critic = new(
-            AgentTierCompletionRouterTestFactory.CreatePassThrough(completion),
-            SchemaRemediationCompletionClientTestFactory.Create(completion),
-            parser,
-            recorder,
-            promptCatalog,
-            audit.Object,
-            scopeProvider.Object,
-            TopologyAgentHandlerTestFactory.CreateEmptyLedgerRepository(),
-            schemaRemediation,
-            DeterministicInsightDensityGate.CreateDefault(),
-            NoOpInsightDensityLlmJudge.Instance);
+        IReadOnlyList<IAgentHandler> handlers = CreateHandlers(completion, promptCatalog, recorder, scopeProvider.Object);
 
         IOptions<AgentExecutionResilienceOptions> resilience = Options.Create(
             new AgentExecutionResilienceOptions { MaxConcurrentHandlers = 0, PerHandlerTimeoutSeconds = 0 });
 
         RealAgentExecutor executor = new(
-            [topology, compliance, cost, critic],
+            handlers,
             NullLogger<RealAgentExecutor>.Instance,
             new DriftMixedModePromptCatalogMonitor(new AgentPromptCatalogOptions()),
             scopeProvider.Object,
@@ -122,6 +75,84 @@ internal static class GoldenCohortLiveAoaiExecutorFactory
             new FixedValueOptionsMonitor<AgentExecutionOptions>(new AgentExecutionOptions { Mode = "Real" }));
 
         return (executor, recorder);
+    }
+
+    internal static IReadOnlyList<IAgentHandler> CreateHandlers(
+        IAgentCompletionClient completion,
+        IAgentSystemPromptCatalog promptCatalog,
+        IAgentExecutionTraceRecorder recorder,
+        IScopeContextProvider scopeProvider,
+        bool usePromptDrivenCost = false)
+    {
+        AgentResultParser parser = new();
+        Mock<IAuditService> audit = new();
+        audit.Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+
+        IOptionsMonitor<AgentSchemaRemediationOptions> schemaRemediation =
+            AgentSchemaRemediationOptionsMonitorTestFactory.Create();
+
+        TopologyAgentHandler topology = new(
+            AgentTierCompletionRouterTestFactory.CreatePassThrough(completion),
+            SchemaRemediationCompletionClientTestFactory.Create(completion),
+            parser,
+            recorder,
+            promptCatalog,
+            audit.Object,
+            scopeProvider,
+            TopologyAgentHandlerTestFactory.CreateEmptyLedgerRepository(),
+            ComplianceAgentHandlerTestDependencies.CreateEmptyRetrievalQueryService(),
+            ComplianceAgentHandlerTestDependencies.CreatePolicyPackRetrievalAppender(scopeProvider),
+            ComplianceAgentHandlerTestDependencies.CreateNoOpGroundingTraceWriter(),
+            schemaRemediation,
+            ComplianceAgentHandlerTestDependencies.CreateTopologyNullLogger());
+
+        ComplianceAgentHandler compliance = new(
+            AgentTierCompletionRouterTestFactory.CreatePassThrough(completion),
+            SchemaRemediationCompletionClientTestFactory.Create(completion),
+            parser,
+            recorder,
+            promptCatalog,
+            audit.Object,
+            scopeProvider,
+            TopologyAgentHandlerTestFactory.CreateEmptyLedgerRepository(),
+            ComplianceAgentHandlerTestDependencies.CreatePolicyPackRetrievalAppender(scopeProvider),
+            schemaRemediation,
+            ComplianceAgentHandlerTestDependencies.CreateNullLogger());
+
+        IAgentHandler cost = usePromptDrivenCost
+            ? new CostAgentHandler(
+                AgentTierCompletionRouterTestFactory.CreatePassThrough(completion),
+                SchemaRemediationCompletionClientTestFactory.Create(completion),
+                parser,
+                recorder,
+                promptCatalog,
+                audit.Object,
+                scopeProvider,
+                TopologyAgentHandlerTestFactory.CreateEmptyLedgerRepository(),
+                new CostRetailGroundingLookups(
+                    new InMemoryAzureRetailPriceStructuredLookup(),
+                    new InMemoryAwsRetailPriceStructuredLookup(),
+                    new InMemoryGcpRetailPriceStructuredLookup()),
+                ComplianceAgentHandlerTestDependencies.CreatePolicyPackRetrievalAppender(scopeProvider),
+                ComplianceAgentHandlerTestDependencies.CreateNoOpGroundingTraceWriter(),
+                schemaRemediation,
+                NullLogger<CostAgentHandler>.Instance)
+            : new CapabilitiesCostAgentHandler();
+
+        CriticAgentHandler critic = new(
+            AgentTierCompletionRouterTestFactory.CreatePassThrough(completion),
+            SchemaRemediationCompletionClientTestFactory.Create(completion),
+            parser,
+            recorder,
+            promptCatalog,
+            audit.Object,
+            scopeProvider,
+            TopologyAgentHandlerTestFactory.CreateEmptyLedgerRepository(),
+            schemaRemediation,
+            DeterministicInsightDensityGate.CreateDefault(),
+            NoOpInsightDensityLlmJudge.Instance);
+
+        return [topology, compliance, cost, critic];
     }
 
     private sealed class DriftMixedModePromptCatalogMonitor(AgentPromptCatalogOptions value)
