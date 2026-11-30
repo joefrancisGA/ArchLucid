@@ -48,7 +48,7 @@ public static class WizardPilotCommitTelemetry
 
         string normalized = raw.Trim().ToLowerInvariant();
 
-        if (normalized is "greenfield" or "modernize" or "blank")
+        if (normalized is "greenfield" or "modernize" or "blank" or QuickStartWizardPresetValues.QuickReview)
         {
             return normalized;
         }
