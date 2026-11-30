@@ -89,7 +89,7 @@ internal static class CitationIntegrityCommand
             Console.WriteLine(markdown);
         }
 
-        return finalReport.FailThresholdExceeded ? CliExitCode.OperationFailed : CliExitCode.Success;
+        return finalReport.OverallVerdict == CitationIntegrityVerdict.Fail ? CliExitCode.OperationFailed : CliExitCode.Success;
     }
 
     private static async Task WriteArtifactsAsync(
@@ -130,6 +130,9 @@ internal static class CitationIntegrityCommand
         Console.WriteLine($"overall: {FormatVerdict(report.OverallVerdict)}");
         Console.WriteLine($"sample: {report.SampleSize} of {report.CommittedRunsConsidered} committed runs");
 
+        if (report.SamplingError is not null)
+            Console.WriteLine($"sampling error: {report.SamplingError}");
+
         if (!string.IsNullOrWhiteSpace(report.JsonArtifactPath))
             Console.WriteLine($"json artifact: {report.JsonArtifactPath}");
 
@@ -165,6 +168,9 @@ internal static class CitationIntegrityCommand
         sb.AppendLine($"Overall verdict: **{FormatVerdict(report.OverallVerdict)}**");
         sb.AppendLine($"Sample size: {report.SampleSize} (committed pool: {report.CommittedRunsConsidered})");
         sb.AppendLine($"Runs with FAIL issues: {report.RunsWithFailIssues} (threshold: {report.FailThreshold})");
+
+        if (report.SamplingError is not null)
+            sb.AppendLine($"Sampling error: {report.SamplingError}");
 
         if (!string.IsNullOrWhiteSpace(report.JsonArtifactPath))
             sb.AppendLine($"JSON artifact: `{report.JsonArtifactPath}`");
@@ -205,7 +211,7 @@ internal static class CitationIntegrityCommand
         sb.AppendLine("## Notes");
         sb.AppendLine();
         sb.AppendLine("- Deterministic sampler over committed runs; offline fixtures default to `fixtures/citation-integrity/manifest.v1.json`.");
-        sb.AppendLine("- Non-zero exit when FAIL run count meets or exceeds `--fail-threshold`.");
+        sb.AppendLine("- Non-zero exit when live sampling fails or the FAIL run count meets or exceeds `--fail-threshold`.");
 
         return sb.ToString();
     }

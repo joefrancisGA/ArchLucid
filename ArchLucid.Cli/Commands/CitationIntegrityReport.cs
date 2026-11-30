@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace ArchLucid.Cli.Commands;
 
 internal sealed class CitationIntegrityReport
@@ -20,6 +22,9 @@ internal sealed class CitationIntegrityReport
 
     public bool FailThresholdExceeded => RunsWithFailIssues >= FailThreshold;
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SamplingError { get; init; }
+
     public IReadOnlyList<CitationIntegrityRunResult> Runs { get; init; } = [];
 
     public string? JsonArtifactPath { get; init; }
@@ -39,6 +44,7 @@ internal sealed class CitationIntegrityReport
             CommittedRunsConsidered = CommittedRunsConsidered,
             RunsWithFailIssues = RunsWithFailIssues,
             FailThreshold = FailThreshold,
+            SamplingError = SamplingError,
             Runs = Runs,
             JsonArtifactPath = jsonArtifactPath,
             MarkdownArtifactPath = markdownArtifactPath,

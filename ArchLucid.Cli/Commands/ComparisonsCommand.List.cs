@@ -91,37 +91,40 @@ internal static partial class ComparisonsCommand
             skip,
             limit);
 
+        return WriteListResult(result, asJson, asTable, Console.Out);
+    }
+
+    internal static int WriteListResult(
+        ArchLucidApiClient.ComparisonHistoryResult? result,
+        bool asJson,
+        bool asTable,
+        TextWriter output)
+    {
         if (result is null)
         {
-            Console.WriteLine("No comparison records found or request failed.");
+            output.WriteLine("No comparison records found or request failed.");
 
             return CliExitCode.OperationFailed;
-        }
-
-        if (result.Records.Count == 0)
-        {
-            Console.WriteLine("No comparison records matched the filters.");
-
-            return CliExitCode.Success;
         }
 
         if (asJson)
         {
             string json = JsonSerializer.Serialize(result, CliCommandShared.JsonWriteIndented);
-            Console.WriteLine(json);
+            output.WriteLine(json);
 
-            if (string.IsNullOrWhiteSpace(result.NextCursor))
-                return CliExitCode.Success;
+            return CliExitCode.Success;
+        }
 
-            Console.WriteLine();
-            Console.WriteLine($"nextCursor: {result.NextCursor}");
+        if (result.Records.Count == 0)
+        {
+            output.WriteLine("No comparison records matched the filters.");
 
             return CliExitCode.Success;
         }
 
         if (asTable)
         {
-            PrintComparisonTable(result.Records);
+            PrintComparisonTable(result.Records, output);
 
             return CliExitCode.Success;
         }
@@ -130,14 +133,14 @@ internal static partial class ComparisonsCommand
         {
             string labelPart = string.IsNullOrEmpty(r.Label) ? "" : $" Label={r.Label}";
             string tagsPart = r.Tags.Count == 0 ? "" : " Tags=[" + string.Join(",", r.Tags) + "]";
-            Console.WriteLine(
+            output.WriteLine(
                 $"{r.CreatedUtc:O} | {r.ComparisonRecordId} | {r.ComparisonType} | LeftRun={r.LeftRunId} RightRun={r.RightRunId}{labelPart}{tagsPart}");
         }
 
         return CliExitCode.Success;
     }
 
-    private static void PrintComparisonTable(IReadOnlyList<ArchLucidApiClient.ComparisonRecordSummary> records)
+    private static void PrintComparisonTable(IReadOnlyList<ArchLucidApiClient.ComparisonRecordSummary> records, TextWriter output)
     {
         List<string[]> rows = records.Select(r => new[]
             {
@@ -162,11 +165,11 @@ internal static partial class ComparisonsCommand
         for (int i = 0; i < rows.Count; i++)
         {
             string line = string.Join(" | ", rows[i].Select((cell, idx) => cell.PadRight(widths[idx])));
-            Console.WriteLine(line);
+            output.WriteLine(line);
 
             if (i == 0)
 
-                Console.WriteLine(string.Join("-+-", widths.Select(w => new string('-', w))));
+                output.WriteLine(string.Join("-+-", widths.Select(w => new string('-', w))));
         }
     }
 }
