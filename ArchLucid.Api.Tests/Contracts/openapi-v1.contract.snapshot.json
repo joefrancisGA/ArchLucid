@@ -21630,6 +21630,149 @@
         },
         "type": "object"
       },
+      "MaliciousDependencyAuthorizedEvidenceRequest": {
+        "properties": {
+          "artifacts": {
+            "items": {
+              "$ref": "#/components/schemas/MaliciousDependencyEvidenceArtifactInput"
+            },
+            "type": "array"
+          },
+          "identityBindingMaximumAge": {
+            "pattern": "^-?(\\d\u002B\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$",
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/MaliciousDependencyObservationScope"
+          }
+        },
+        "required": [
+          "artifacts",
+          "identityBindingMaximumAge",
+          "scope"
+        ],
+        "type": "object"
+      },
+      "MaliciousDependencyAuthorizedEvidenceResult": {
+        "properties": {
+          "actionableFindingCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "catalogAvailable": {
+            "type": "boolean"
+          },
+          "identityExposureCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "identityExposures": {
+            "items": {
+              "$ref": "#/components/schemas/MaliciousDependencyIdentityExposureSummary"
+            },
+            "type": "array"
+          },
+          "ingestedBlastRadiusFindingCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "ingestedFindingCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "inventoriesParsedCompletely": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "actionableFindingCount",
+          "catalogAvailable",
+          "identityExposureCount",
+          "identityExposures",
+          "ingestedBlastRadiusFindingCount",
+          "ingestedFindingCount",
+          "inventoriesParsedCompletely"
+        ],
+        "type": "object"
+      },
+      "MaliciousDependencyEvidenceArtifactInput": {
+        "properties": {
+          "evidenceId": {
+            "type": "string"
+          },
+          "json": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "observedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "evidenceId",
+          "json",
+          "kind",
+          "observedAt"
+        ],
+        "type": "object"
+      },
+      "MaliciousDependencyIdentityExposureSummary": {
+        "properties": {
+          "bindingEvidenceFingerprint": {
+            "type": "string"
+          },
+          "grantedCapabilityCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "identityFingerprint": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "bindingEvidenceFingerprint",
+          "grantedCapabilityCount",
+          "identityFingerprint"
+        ],
+        "type": "object"
+      },
+      "MaliciousDependencyObservationScope": {
+        "properties": {
+          "deploymentGeneration": {
+            "type": "string"
+          },
+          "projectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "resourceId": {
+            "type": "string"
+          },
+          "runtimeFamily": {
+            "type": "string"
+          },
+          "tenantId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "workspaceId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deploymentGeneration",
+          "projectId",
+          "resourceId",
+          "runtimeFamily",
+          "tenantId",
+          "workspaceId"
+        ],
+        "type": "object"
+      },
       "ManifestBundleResponse": {
         "properties": {
           "diagram": {
@@ -240512,6 +240655,285 @@
         "x-archlucid-audience": "operator"
       }
     },
+    "/v1/operational-security/malicious-dependency/assess-ingest": {
+      "post": {
+        "parameters": [
+          {
+            "description": "Optional product shell hint: architecture or security. Omitted inherits ProductLine:Deployment. Cannot escalate past deployment; invalid values are ignored.",
+            "in": "header",
+            "name": "X-ArchLucid-Product-Line",
+            "schema": {
+              "enum": [
+                "architecture",
+                "security"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*\u002Bjson": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/MaliciousDependencyAuthorizedEvidenceRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/MaliciousDependencyAuthorizedEvidenceRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/MaliciousDependencyAuthorizedEvidenceRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaliciousDependencyAuthorizedEvidenceResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaliciousDependencyAuthorizedEvidenceResult"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaliciousDependencyAuthorizedEvidenceResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem\u002Bjson; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem\u002Bjson; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthorized."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem\u002Bjson; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden."
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem\u002Bjson; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found."
+          },
+          "405": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem\u002Bjson; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Method Not Allowed."
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem\u002Bjson; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict."
+          },
+          "413": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem\u002Bjson; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Payload Too Large."
+          },
+          "415": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem\u002Bjson; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unsupported Media Type."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem\u002Bjson; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unprocessable Entity."
+          },
+          "429": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem\u002Bjson; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Too Many Requests."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem\u002Bjson; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal Server Error."
+          },
+          "503": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem\u002Bjson; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service Unavailable."
+          }
+        },
+        "tags": [
+          "MaliciousDependencyAuthorizedEvidence"
+        ],
+        "x-archlucid-audience": "operator"
+      }
+    },
     "/v1/operational-security/paths": {
       "get": {
         "parameters": [
@@ -291808,6 +292230,9 @@
     },
     {
       "name": "Learning"
+    },
+    {
+      "name": "MaliciousDependencyAuthorizedEvidence"
     },
     {
       "name": "Manifests"

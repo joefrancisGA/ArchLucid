@@ -1,0 +1,17 @@
+{
+  "evidenceId": "owner-catalog-sample",
+  "verifiedAt": "2026-01-01T00:00:00Z",
+  "validUntil": "2026-07-01T00:00:00Z",
+  "completeEcosystems": ["npm", "nuget", "pypi"],
+  "entries": [
+    {
+      "ecosystem": "npm",
+      "package": "left-pad",
+      "version": "1.2.3",
+      "advisoryId": "GHSA-SAMPLE",
+      "source": "https://github.com/advisories/GHSA-sample",
+      "verifiedAt": "2026-01-01T00:00:00Z",
+      "validUntil": "2026-07-01T00:00:00Z"
+    }
+  ]
+}

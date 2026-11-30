@@ -60,6 +60,7 @@ internal static class RuntimeTelemetryRegistration
         services.AddScoped<RuntimeAttestationPublisher>();
         services.AddScoped<RuntimeSecurityExecutionService>();
         services.AddHostedService<RuntimeSecurityScheduledWorker>();
+        services.AddHostedService<MaliciousDependencyScheduledAssessWorker>();
         return services;
     }
 }

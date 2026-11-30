@@ -25,17 +25,20 @@ internal sealed class MaliciousDependencyAuthorizedEvidenceService(
     {
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
-        MaliciousDependencyAuthorizedEvidenceResult Unavailable() => new(false, false, 0, 0, 0);
+        MaliciousDependencyAuthorizedEvidenceResult Unavailable() =>
+            new(false, false, 0, 0, 0, 0, []);
+
         if (scope.TenantId == Guid.Empty || scope.WorkspaceId == Guid.Empty || scope.ProjectId == Guid.Empty ||
             request.Artifacts is not { Count: > 0 and <= 100 } ||
             request.IdentityBindingMaximumAge <= TimeSpan.Zero ||
             request.Scope.TenantId != scope.TenantId || request.Scope.WorkspaceId != scope.WorkspaceId ||
             request.Scope.ProjectId != scope.ProjectId ||
             string.IsNullOrWhiteSpace(request.Scope.ResourceId) ||
-            string.IsNullOrWhiteSpace(request.Scope.DeploymentGeneration) || string.IsNullOrWhiteSpace(request.Scope.RuntimeFamily))
+            string.IsNullOrWhiteSpace(request.Scope.DeploymentGeneration) ||
+            string.IsNullOrWhiteSpace(request.Scope.RuntimeFamily))
             return Unavailable();
 
-                RuntimeObservationRequest observationScope = new(
+        RuntimeObservationRequest observationScope = new(
             request.Scope.TenantId,
             request.Scope.WorkspaceId,
             request.Scope.ProjectId,
@@ -45,6 +48,7 @@ internal sealed class MaliciousDependencyAuthorizedEvidenceService(
 
         VerifiedDependencyCatalog? catalog = await catalogSource.ReadAsync(observationScope, cancellationToken);
         DateTimeOffset now = clock.GetUtcNow();
+
         if (catalog is null)
             return Unavailable();
 
@@ -52,7 +56,7 @@ internal sealed class MaliciousDependencyAuthorizedEvidenceService(
         foreach (MaliciousDependencyEvidenceArtifactInput artifact in request.Artifacts)
         {
             if (!MaliciousDependencyEvidenceArtifactMapper.TryMap(artifact, out DependencyEvidenceArtifact mappedArtifact))
-                return new(true, false, 0, 0, 0);
+                return new(true, false, 0, 0, 0, 0, []);
 
             mapped.Add(mappedArtifact);
         }
@@ -60,7 +64,9 @@ internal sealed class MaliciousDependencyAuthorizedEvidenceService(
         AuthorizedDependencyAssessmentResult assessment =
             DependencyEvidenceAssessment.AssessAuthorizedArtifacts(mapped, catalog, now);
         List<OperationalSecurityFindingIngestItem> ingestItems = [];
+        List<MaliciousDependencyIdentityExposureSummary> exposureSummaries = [];
         int identityExposureCount = 0;
+        List<bool> ingestIsBlastRadius = [];
 
         foreach (MaliciousDependencyActionableFinding finding in assessment.ActionableFindings)
         {
@@ -77,58 +83,121 @@ internal sealed class MaliciousDependencyAuthorizedEvidenceService(
                 new DependencyMatch(DependencyMatchState.Affected, finding.AdvisoryIds, finding.EvidenceId),
                 request.IdentityBindingMaximumAge,
                 cancellationToken);
-            int perFindingExposureCount = identityAssessment.BindingEvidenceAvailable
-                ? identityAssessment.Exposures.Count
-                : 0;
+
+            int perFindingExposureCount = 0;
+            string advisoryList = string.Join(",", finding.AdvisoryIds);
+            string dependencySourceFindingId = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+                $"{finding.Ecosystem}|{finding.Package}|{finding.Version}|{finding.EvidenceId}|{advisoryList}")));
+
+            if (identityAssessment.BindingEvidenceAvailable)
+            {
+                foreach (DependencyIdentityExposure exposure in identityAssessment.Exposures)
+                {
+                    MaliciousDependencyIdentityExposureSummary summary =
+                        MaliciousDependencyIdentityBlastRadiusPresenter.ToSummary(exposure);
+                    exposureSummaries.Add(summary);
+                    perFindingExposureCount++;
+                    ingestIsBlastRadius.Add(true);
+                    string blastSourceId = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+                        $"{finding.EvidenceId}|{summary.IdentityFingerprint}|{summary.BindingEvidenceFingerprint}")));
+                    ingestItems.Add(new OperationalSecurityFindingIngestItem
+                    {
+                        Provider = CloudProvider.Azure,
+                        SourceSystem = SecureNowArchitectConstants.SourceSystem,
+                        SourceFindingId = blastSourceId,
+                        ControlId = SecureNowArchitectConstants.DependencyIdentityBlastRadiusControlId,
+                        ControlFramework = SecureNowArchitectConstants.SourceSystem,
+                        Title = "Potential dependency identity blast radius (unverified reachability)",
+                        Description = MaliciousDependencyIdentityBlastRadiusPresenter.SummarizeExposure(summary),
+                        Severity = "Medium",
+                        Status = OperationalSecurityFindingStatus.Open,
+                        RawEvidenceReference = finding.EvidenceId,
+                        Metadata = new Dictionary<string, string?>
+                        {
+                            ["maliciousDependency.parentSourceFindingId"] = dependencySourceFindingId,
+                            ["maliciousDependency.identityFingerprint"] = summary.IdentityFingerprint,
+                            ["maliciousDependency.grantedCapabilityCount"] =
+                                summary.GrantedCapabilityCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                            ["maliciousDependency.bindingEvidenceFingerprint"] = summary.BindingEvidenceFingerprint,
+                            ["maliciousDependency.advisoryIds"] = advisoryList,
+                            ["maliciousDependency.package"] = finding.Package,
+                            ["maliciousDependency.version"] = finding.Version,
+                        },
+                    });
+                }
+            }
+
             identityExposureCount += perFindingExposureCount;
 
-            string advisoryList = string.Join(",", finding.AdvisoryIds);
-            string summary = string.Join(";", MaliciousDependencyFindingPresenter.Summarize(finding));
-            string sourceFindingId = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-                $"{finding.Ecosystem}|{finding.Package}|{finding.Version}|{finding.EvidenceId}|{advisoryList}")));
+            string findingSummary = string.Join(";", MaliciousDependencyFindingPresenter.Summarize(finding));
+            var metadata = new Dictionary<string, string?>
+            {
+                ["maliciousDependency.ecosystem"] = finding.Ecosystem,
+                ["maliciousDependency.package"] = finding.Package,
+                ["maliciousDependency.version"] = finding.Version,
+                ["maliciousDependency.advisoryIds"] = advisoryList,
+                ["maliciousDependency.evidenceKind"] = finding.EvidenceKind.ToString(),
+                ["maliciousDependency.catalogEvidenceId"] = catalog.EvidenceId,
+                ["maliciousDependency.identityExposureCount"] = perFindingExposureCount.ToString(),
+            };
+
+            if (perFindingExposureCount > 0)
+            {
+                metadata["maliciousDependency.identityFingerprints"] = string.Join(",",
+                    exposureSummaries.TakeLast(perFindingExposureCount).Select(row => row.IdentityFingerprint));
+            }
+
             ingestItems.Add(new OperationalSecurityFindingIngestItem
             {
                 Provider = CloudProvider.Azure,
                 SourceSystem = SecureNowArchitectConstants.SourceSystem,
-                SourceFindingId = sourceFindingId,
+                SourceFindingId = dependencySourceFindingId,
                 ControlId = SecureNowArchitectConstants.MaliciousDependencyControlId,
                 ControlFramework = SecureNowArchitectConstants.SourceSystem,
                 Title = $"Malicious dependency evidence: {finding.Package}@{finding.Version}",
-                Description = summary,
+                Description = findingSummary,
                 Severity = "High",
                 Status = OperationalSecurityFindingStatus.Open,
                 RawEvidenceReference = finding.EvidenceId,
-                Metadata = new Dictionary<string, string?>
-                {
-                    ["maliciousDependency.ecosystem"] = finding.Ecosystem,
-                    ["maliciousDependency.package"] = finding.Package,
-                    ["maliciousDependency.version"] = finding.Version,
-                    ["maliciousDependency.advisoryIds"] = advisoryList,
-                    ["maliciousDependency.evidenceKind"] = finding.EvidenceKind.ToString(),
-                    ["maliciousDependency.catalogEvidenceId"] = catalog.EvidenceId,
-                    ["maliciousDependency.identityExposureCount"] = perFindingExposureCount.ToString(),
-                },
+                Metadata = metadata,
             });
+            ingestIsBlastRadius.Add(false);
         }
 
         if (ingestItems.Count == 0)
-            return new(true, assessment.AllInventoriesParsedCompletely, 0, 0, identityExposureCount);
+        {
+            return new(true, assessment.AllInventoriesParsedCompletely, 0, 0, 0, identityExposureCount,
+                exposureSummaries);
+        }
 
         OperationalSecurityFindingBatchIngestResult ingestResult = await findingIngestService.IngestBatchAsync(
             scope,
             ingestItems,
             actorId,
             cancellationToken);
-        int ingested = ingestResult.Items.Count(static item => item.Succeeded);
-        if (ingested != ingestItems.Count)
+        int succeeded = ingestResult.Items.Count(static item => item.Succeeded);
+        if (succeeded != ingestItems.Count)
         {
             logger.LogWarning(
                 "Malicious dependency ingest partial success. Requested={Requested} Succeeded={Succeeded}.",
                 ingestItems.Count,
-                ingested);
+                succeeded);
         }
 
-        return new(true, assessment.AllInventoriesParsedCompletely, assessment.ActionableFindings.Count, ingested,
-            identityExposureCount);
+        int dependencyIngested = 0;
+        int blastRadiusIngested = 0;
+        for (int i = 0; i < ingestResult.Items.Count && i < ingestIsBlastRadius.Count; i++)
+        {
+            if (!ingestResult.Items[i].Succeeded)
+                continue;
+            if (ingestIsBlastRadius[i])
+                blastRadiusIngested++;
+            else
+                dependencyIngested++;
+        }
+
+        return new(true, assessment.AllInventoriesParsedCompletely, assessment.ActionableFindings.Count,
+            dependencyIngested, blastRadiusIngested, identityExposureCount, exposureSummaries);
     }
 }
+

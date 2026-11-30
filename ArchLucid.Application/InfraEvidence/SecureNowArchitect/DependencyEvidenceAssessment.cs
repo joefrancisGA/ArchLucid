@@ -5,7 +5,7 @@ namespace ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 internal sealed record VerifiedDependencyCatalog(
     string EvidenceId, DateTimeOffset VerifiedAt, DateTimeOffset ValidUntil,
     IReadOnlyList<VerifiedMaliciousVersion> Entries,
-    IReadOnlySet<string> CompleteEcosystems);
+    IReadOnlyList<string> CompleteEcosystems);
 
 internal sealed record DependencyAssessmentResult(
     bool InventoryParsedCompletely, bool CatalogCurrent,

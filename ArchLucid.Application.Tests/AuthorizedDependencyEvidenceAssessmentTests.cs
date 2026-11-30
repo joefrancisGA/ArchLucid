@@ -15,7 +15,7 @@ public sealed class AuthorizedDependencyEvidenceAssessmentTests
         new("npm", "left-pad", "1.2.3", "GHSA-PRIMARY", Source, Now.AddDays(-2), Now.AddDays(1),
             ["ghsa-alias", "CVE-2026-0001"]),
     ],
-        new HashSet<string>(StringComparer.Ordinal) { "npm" });
+        ["npm"]);
 
     [Fact]
     public void HistoricalCiLockfileAndSbomDedupesAdvisoryAliases()

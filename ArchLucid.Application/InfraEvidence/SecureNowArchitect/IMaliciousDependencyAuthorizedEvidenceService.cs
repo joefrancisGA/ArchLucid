@@ -26,7 +26,9 @@ public sealed record MaliciousDependencyAuthorizedEvidenceResult(
     bool InventoriesParsedCompletely,
     int ActionableFindingCount,
     int IngestedFindingCount,
-    int IdentityExposureCount);
+    int IngestedBlastRadiusFindingCount,
+    int IdentityExposureCount,
+    IReadOnlyList<MaliciousDependencyIdentityExposureSummary> IdentityExposures);
 
 public interface IMaliciousDependencyAuthorizedEvidenceService
 {
