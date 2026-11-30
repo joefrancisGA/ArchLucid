@@ -29,6 +29,8 @@ public interface IRecentPilotRunDeltasService
     ///     Returns the most recent <paramref name="count" /> committed runs in scope (newest first), with
     ///     server-computed median aggregates over <c>TotalFindings</c> and <c>TimeToCommittedManifest</c>.
     ///     <paramref name="count" /> is clamped to <see cref="MinCount" />..<see cref="MaxCount" />.
+    ///     Unavailable runs may be skipped and backfilled within the newest <see cref="MaxCount" />
+    ///     committed candidates. If that candidate window is exhausted, fewer rows are returned.
     /// </summary>
     Task<RecentPilotRunDeltasResponse> GetRecentDeltasAsync(
         int count,
