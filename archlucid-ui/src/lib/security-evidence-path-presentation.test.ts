@@ -225,6 +225,13 @@ describe("security-evidence-path-presentation", () => {
       "Relationship type FutureRelationship was not recognized.",
     );
   });
+  it("names a hop when an NSG was not collected or associated", () => {
+    expect(formatSecurityEvidencePathRelationshipLabel("nsg-not-collected-or-unassociated")).toBe(
+      "NSG was not collected or associated with this hop. This is not a partial pass.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("nsg-not-collected-or-unassociated")).not.toMatch(/not recognized/i);
+  });
+
 
   it("does not add a second period when the hop sentence already ends", () => {
     const narrative = formatSecurityEvidencePathHopNarrative(

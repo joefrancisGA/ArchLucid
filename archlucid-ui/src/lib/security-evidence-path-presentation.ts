@@ -260,7 +260,9 @@ const PATH_RELATIONSHIP_LABELS: Readonly<Record<string, string>> = {
   "network-edge-control-allowed": "Network edge control allowed this hop. Observed traffic was not stored.",
   // Reachability materializer stores this when edge controls were not collected or verified.
   "network-edge-control-not-collected-or-unverified":
-    "Network edge control was not collected or verified. This is not a partial pass.",
+    "Network edge control was not collected or verified. This is not a partial pass.",  // Reachability materializer stores this when NSG association was not collected.
+  "nsg-not-collected-or-unassociated":
+    "NSG was not collected or associated with this hop. This is not a partial pass.",
 };
 
 function finishStoredSentence(label: string): string {
