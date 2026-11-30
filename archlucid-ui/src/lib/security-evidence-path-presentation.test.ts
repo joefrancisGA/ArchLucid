@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   explainSecurityEvidenceProvenanceKind,
   formatSecurityEvidencePathConfidenceBandLabel,
+  formatSecurityEvidencePathConfidenceWhyMessage,
   formatSecurityEvidencePathHopBandMeaning,
   formatSecurityEvidencePathWeakestHopCapLine,
   formatSecurityEvidencePathHopCalloutPrefix,
@@ -328,6 +329,15 @@ describe("security-evidence-path-presentation", () => {
     );
     expect(securityEvidencePathHopNodeName("Internet")).toBe("Internet");
     expect(securityEvidencePathHopNodeName("")).toBe("Node name was stored empty.");
+  });
+
+  it("builds confidence why copy for Possible and InsufficientEvidence regardless of casing", () => {
+    expect(formatSecurityEvidencePathConfidenceWhyMessage("insufficientevidence")).toBe(
+      "This result stays open because the cited evidence does not support a stronger band.",
+    );
+    expect(formatSecurityEvidencePathConfidenceWhyMessage("possible")).toContain("Possible");
+    expect(formatSecurityEvidencePathConfidenceWhyMessage("Confirmed")).toBeNull();
+    expect(formatSecurityEvidencePathConfidenceWhyMessage("highlylikely")).toBeNull();
   });
 
   it("separates a short hop band from the observed-flow note", () => {

@@ -202,6 +202,28 @@ export function formatSecurityEvidencePathHopBandMeaning(band: string | null | u
   return `${label}${separator}An observed flow was not stored.`;
 }
 
+export function formatSecurityEvidencePathConfidenceWhyMessage(
+  band: string | null | undefined,
+): string | null {
+  const parsed = parseSecurityEvidencePathConfidenceBand(band);
+
+  if (parsed.isMissing || parsed.isStoredEmpty) {
+    return null;
+  }
+
+  const bandLower = parsed.trimmed.toLowerCase();
+
+  if (bandLower === "insufficientevidence") {
+    return "This result stays open because the cited evidence does not support a stronger band.";
+  }
+
+  if (bandLower === "possible") {
+    return `Stored confidence band is ${formatSecurityEvidencePathConfidenceBandLabel(band)}. An observed flow was not stored.`;
+  }
+
+  return null;
+}
+
 function formatSecurityEvidencePathConfidenceBandCapNoun(band: string | null | undefined): string {
   const parsed = parseSecurityEvidencePathConfidenceBand(band);
 

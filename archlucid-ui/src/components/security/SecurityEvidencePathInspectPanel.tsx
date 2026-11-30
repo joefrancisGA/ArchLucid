@@ -98,6 +98,7 @@ import {
 import {
   explainSecurityEvidenceProvenanceKind,
   formatSecurityEvidencePathConfidenceBandLabel,
+  formatSecurityEvidencePathConfidenceWhyMessage,
   formatSecurityEvidencePathHopBandMeaning,
   formatSecurityEvidencePathWeakestHopCapLine,
   formatSecurityEvidencePathDimensionLine,
@@ -330,16 +331,11 @@ function PathBandWeakestHopLimitNote(props: {
 }
 
 function PathConfidenceWhy(props: { readonly band: string }): React.JSX.Element | null {
-  const band = props.band.trim();
+  const message = formatSecurityEvidencePathConfidenceWhyMessage(props.band);
 
-  if (band !== "InsufficientEvidence" && band !== "Possible") {
+  if (message === null) {
     return null;
   }
-
-  const message =
-    band === "InsufficientEvidence"
-      ? "This result stays open because the cited evidence does not support a stronger band."
-      : `Stored confidence band is ${formatSecurityEvidencePathConfidenceBandLabel(props.band)}. An observed flow was not stored.`;
 
   return (
     <details className="text-sm" data-testid="security-evidence-path-confidence-why">
