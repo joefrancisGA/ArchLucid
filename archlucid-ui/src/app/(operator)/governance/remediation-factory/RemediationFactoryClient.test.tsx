@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { REMEDIATION_FACTORY_FINDINGS_AUDIENCE_LINE } from "@/lib/remediation-factory/remediation-factory-priority-queue-audience";
+
 const selectFinding = vi.fn();
 const selectPath = vi.fn();
 const setSnapshotPair = vi.fn();
@@ -264,7 +266,7 @@ describe("RemediationFactoryClient", () => {
 
     const audienceLine = screen.getByTestId("remediation-factory-findings-audience-line");
 
-    expect(audienceLine).toHaveTextContent("These are SecureNow findings for the current inventory snapshot.");
+    expect(audienceLine).toHaveTextContent(REMEDIATION_FACTORY_FINDINGS_AUDIENCE_LINE);
     expect(audienceLine).not.toHaveTextContent(/not architecture review findings/i);
     expect(audienceLine).not.toHaveTextContent(/not architecture findings/i);
   });

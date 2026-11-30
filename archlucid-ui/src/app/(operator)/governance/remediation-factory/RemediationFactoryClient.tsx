@@ -87,6 +87,10 @@ import { useOperatorRelativeFreshnessNowMs } from "@/hooks/use-operator-relative
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens-shell-typography";
 import { OPERATOR_NAV_LINK_LABELS } from "@/lib/i18n";
 import { remediationFactoryOpenFindingsHref } from "@/lib/remediation-factory/remediation-factory-open-findings-href";
+import {
+  REMEDIATION_FACTORY_FINDINGS_AUDIENCE_LINE,
+  remediationFactoryPriorityQueueFocusLine,
+} from "@/lib/remediation-factory/remediation-factory-priority-queue-audience";
 import { SECURENOW_REMEDIATION_FACTORY_PATH } from "@/lib/governance/governance-route-paths";
 import { resolveSecureNowPageHeading } from "@/lib/product-line/securenow-page-heading";
 import { remediationFactoryPathForProductLine } from "@/lib/product-line/securenow-remediation-factory-route";
@@ -939,8 +943,7 @@ export function RemediationFactoryClient() {
         ) : null}
         {productLine === "security" && selectedPathId !== null && selectedPathId.trim().length > 0 ? (
           <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)} data-testid="remediation-factory-priority-queue-collapsed">
-            Priority queue: {ranked.length} finding{ranked.length === 1 ? "" : "s"} on this snapshot. Step focus is on the
-            selected path below.
+            {remediationFactoryPriorityQueueFocusLine(ranked.length)}
           </p>
         ) : (
           <>
@@ -953,7 +956,7 @@ export function RemediationFactoryClient() {
               {REMEDIATION_FACTORY_OPEN_WAVES_LABEL}
             </Link>
             <p className={OPERATOR_TYPOGRAPHY.helper} data-testid="remediation-factory-findings-audience-line">
-              These are SecureNow findings for the current inventory snapshot.
+              {REMEDIATION_FACTORY_FINDINGS_AUDIENCE_LINE}
             </p>
             {productLine === "security" && latestCapturePartial ? (
               <p className={OPERATOR_TYPOGRAPHY.helper} data-testid="remediation-factory-priority-queue-partial-rank">
