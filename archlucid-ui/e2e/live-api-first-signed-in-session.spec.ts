@@ -7,6 +7,7 @@ import { strToU8, unzipSync, zipSync } from "fflate";
 
 import { PRODUCT_LINE_COOKIE } from "@/lib/product-line/product-line-storage";
 import { BFF_SESSION_COOKIE_NAME } from "@/lib/proxy/bff-session-cookie";
+import { BFF_CSRF_COOKIE_NAME, BFF_CSRF_HEADER } from "@/lib/proxy/bff-session-constants";
 
 import {
   getRunDetailsWithTransientRetries, liveApiBase, toRunGuidPathSegment, waitForReadyForCommit,
@@ -67,6 +68,16 @@ async function signIn(page: Page, product: SessionProduct): Promise<void> {
   expect(readClaimValue(me.claims, "tenant_id")).toBe(LIVE_E2E_DEFAULT_TENANT_ID);
 }
 
+async function authenticatedMutationHeaders(page: Page, product: SessionProduct): Promise<Record<string, string>> {
+  // Playwright's request client shares browser cookies but does not use the app's fetch wrapper.
+  const csrf = (await page.context().cookies(appOrigin))
+    .find((cookie) => cookie.name === BFF_CSRF_COOKIE_NAME && !cookie.httpOnly);
+  if (!csrf?.value) {
+    throw new Error("The signed-in test session has no CSRF token.");
+  }
+  return { Origin: appOrigin, "X-ArchLucid-Product-Line": product, [BFF_CSRF_HEADER]: csrf.value };
+}
+
 async function captureAzureEvidence(page: Page, partial: boolean): Promise<Capture> {
   const subscriptionId = randomUUID();
   const scope = `/subscriptions/${subscriptionId}`;
@@ -97,7 +108,7 @@ async function captureAzureEvidence(page: Page, partial: boolean): Promise<Captu
     "resources.json": strToU8(JSON.stringify(resources)),
   });
   const response = await page.request.post("/api/proxy/v1/azure-extractor/upload", {
-    headers: { Origin: appOrigin, "X-ArchLucid-Product-Line": "security" },
+    headers: await authenticatedMutationHeaders(page, "security"),
     multipart: { file: { name: "first-session.zip", mimeType: "application/zip", buffer: Buffer.from(zip) } },
     maxRedirects: 0,
     timeout: 90_000,
@@ -153,9 +164,9 @@ async function readPathReport(page: Page, capture: Capture, partial: boolean): P
   }
 }
 
-async function requestArchReview(page: Page, runId: string, continuation: string, method: "get" | "post"): Promise<APIResponse> {
-  return page.request[method](`/api/proxy/v1/architecture/review/${encodeURIComponent(runId)}/${continuation}`, {
-    headers: { Origin: appOrigin, "X-ArchLucid-Product-Line": "architecture" }, timeout: 90_000,
+async function finalizeArchReview(page: Page, runId: string): Promise<APIResponse> {
+  return page.request.post(`/api/proxy/v1/architecture/review/${encodeURIComponent(runId)}/finalize`, {
+    headers: await authenticatedMutationHeaders(page, "architecture"), timeout: 90_000,
   });
 }
 
@@ -236,7 +247,7 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
       });
 
       if (partial) {
-        const finalization = await requestArchReview(page, runId, "finalize", "post");
+        const finalization = await finalizeArchReview(page, runId);
         expect(finalization.status(), await finalization.text()).toBe(409);
         expect(await finalization.text()).toMatch(/recorded evidence conflicts remain unresolved/i);
         // Match the exact GET used by the UI download button. A generic route 404 would not
@@ -251,7 +262,7 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
         // The wizard may have already sealed the review. The first session must not repeat that mutation.
         const { run } = await getRunDetailsWithTransientRetries(request, runId);
         if (run?.status !== 5 && run?.status !== "Committed") {
-          await expect(await requestArchReview(page, runId, "finalize", "post")).toBeOK();
+          await expect(await finalizeArchReview(page, runId)).toBeOK();
         }
         await page.goto(`/architecture/reviews/${encodeURIComponent(runId)}`, { waitUntil: "domcontentloaded" });
         await expectFinalizedManifestLinkVisible(page, { runId, timeoutMs: 90_000 });
