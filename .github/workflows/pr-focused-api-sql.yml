@@ -24,6 +24,8 @@ on:
       - 'ArchLucid.Decisioning/Findings/EvidenceBoundFindingDeduplication.cs'
       - 'ArchLucid.Decisioning.Tests/Findings/EvidenceBoundFindingDeduplicationTests.cs'
       - 'ArchLucid.Application.Tests/Runs/Orchestration/Commit/AuthorityCommitRecoveryVerifierTests.cs'
+      - 'ArchLucid.Api.Tests/OperationalSecurity/SecureNowPublicIpAssessmentHttpTests.cs'
+      - 'ArchLucid.Api/Controllers/OperationalSecurity/SecureNowFreeArchitectureDiagramController.cs'
       - 'ArchLucid.Api.Tests/Security/AuditExportTenantIsolationIntegrationTests.cs'
       - 'ArchLucid.Application/Runs/Finalization/**'
       - 'ArchLucid.Application/Runs/Orchestration/Pipeline/Stages/AuthorityPipelineArtifactsStage.cs'
@@ -65,7 +67,7 @@ jobs:
             echo "fnd116=true" >> "$GITHUB_OUTPUT"
           fi
 
-          if grep -Eq '(^|/)(SecureNowPublicIpAssessmentHttpTests|SecureNowFreeArchitectureDiagramController|AuditExportTenantIsolationIntegrationTests)\.cs$' <<<"$paths"; then
+          if grep -Eq '(^|/)(pr-focused-api-sql\.yml|focused-api-sql-cases\.txt|SecureNowPublicIpAssessmentHttpTests\.cs|SecureNowFreeArchitectureDiagramController\.cs|AuditExportTenantIsolationIntegrationTests\.cs)$' <<<"$paths"; then
             echo "first_session_boundaries=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -127,16 +129,33 @@ jobs:
           --case ArchLucid.Api.Tests.Fnd116StorageConflictSqlIntegrationTests.Storage_capture_conflict_is_not_adjudicated_by_finding_merge_and_fresh_control_can_seal
 
       - name: Verify free-preview entitlement with signed HTTP requests
+        id: first_session_free_preview
         if: steps.finding_checks.outputs.first_session_boundaries == 'true'
         run: >-
           exec bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/focused-api-sql-free-preview"
           --case ArchLucid.Api.Tests.OperationalSecurity.SecureNowPublicIpAssessmentHttpTests.Explicit_free_grant_allows_only_the_SecureNow_read_and_does_not_unlock_premium_paths
 
       - name: Verify copied sealed-review download links remain tenant-scoped
+        id: first_session_tenant_download
         if: steps.finding_checks.outputs.first_session_boundaries == 'true'
         run: >-
           exec bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/focused-api-sql-review-downloads"
           --case ArchLucid.Api.Tests.Security.AuditExportTenantIsolationIntegrationTests.Copying_sealed_review_download_links_cannot_cross_tenant_scope
+
+      - name: Require passing results for both selected first-session boundary tests
+        if: ${{ !cancelled() && steps.finding_checks.outputs.first_session_boundaries == 'true' }}
+        env:
+          FREE_PREVIEW_OUTCOME: ${{ steps.first_session_free_preview.outcome }}
+          TENANT_DOWNLOAD_OUTCOME: ${{ steps.first_session_tenant_download.outcome }}
+        run: |
+          set -euo pipefail
+          # Each runner invocation succeeds only with the exact named test reported Passed.
+          if [[ "$FREE_PREVIEW_OUTCOME" != success || "$TENANT_DOWNLOAD_OUTCOME" != success ]]; then
+            printf 'Required first-session SQL tests did not both pass (free preview: %s, tenant download: %s).\n' \
+              "${FREE_PREVIEW_OUTCOME:-missing}" "${TENANT_DOWNLOAD_OUTCOME:-missing}" >&2
+            exit 1
+          fi
+          echo 'Both exact first-session SQL tests passed.'
 
       - name: Run three cases against disposable SQL Server
         run: exec bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/focused-api-sql"
