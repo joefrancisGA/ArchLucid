@@ -3,64 +3,57 @@ using System.Text.RegularExpressions;
 namespace ArchLucid.Application.Runs.Orchestration;
 
 /// <summary>
-/// Reads the resource type token from a Terraform source id.
+/// Reads the resource type token from a Terraform source id, excluding instance keys.
 /// The lookbehind keeps the token from matching inside a longer identifier.
 /// <c>azurerm_</c> returns the slug. <c>azuread_</c> returns the full
 /// <c>azuread_&lt;slug&gt;</c> token so it cannot collide with an azurerm slug.
 /// </summary>
 internal static partial class TerraformAzurermResourceTypeParser
 {
-    [GeneratedRegex(@"(?i)(?<![A-Za-z0-9_])azurerm_([A-Za-z0-9_]+)", RegexOptions.CultureInvariant)]
-    private static partial Regex AzurermToken();
-
-    [GeneratedRegex(@"(?i)(?<![A-Za-z0-9_])azuread_([A-Za-z0-9_]+)", RegexOptions.CultureInvariant)]
-    private static partial Regex AzureadToken();
+    [GeneratedRegex(@"(?i)(?<![A-Za-z0-9_])(azurerm_|azuread_)([A-Za-z0-9_]+)", RegexOptions.CultureInvariant)]
+    private static partial Regex ProviderTypeToken();
 
     internal static string? TryParseSlug(string? sourceId)
     {
         if (string.IsNullOrWhiteSpace(sourceId))
             return null;
 
-        string trimmed = sourceId.Trim();
-        MatchCollection azurermMatches = AzurermToken().Matches(trimmed);
-        MatchCollection azureadMatches = AzureadToken().Matches(trimmed);
+        Match? token = FindLastTypeToken(sourceId.Trim());
 
-        Match? azurerm = azurermMatches.Count == 0 ? null : azurermMatches[azurermMatches.Count - 1];
-        Match? azuread = azureadMatches.Count == 0 ? null : azureadMatches[azureadMatches.Count - 1];
-
-        if (azurerm is null && azuread is null)
+        if (token is null)
             return null;
 
-        if (azuread is null || (azurerm is not null && azurerm.Index > azuread.Index))
-            return azurerm!.Groups[1].Value;
-
-        return "azuread_" + azuread.Groups[1].Value;
+        string slug = token.Groups[2].Value;
+        return token.Groups[1].Value.Equals("azuread_", StringComparison.OrdinalIgnoreCase) ? "azuread_" + slug : slug;
     }
 
-    /// <summary>
-    ///     Returns the root Terraform resource address suffix (e.g. <c>azurerm_app_service.main</c>)
-    ///     when <paramref name="sourceId" /> is module-qualified.
-    /// </summary>
+    /// <summary>Normalizes the trailing instance key for endpoint lookup without erasing structural delimiters.</summary>
     internal static string CanonicalizeTerraformAddressForLookup(string terraformAddress)
     {
         if (string.IsNullOrWhiteSpace(terraformAddress))
             return terraformAddress;
 
         string trimmed = terraformAddress.Trim();
-        int bracket = trimmed.LastIndexOf('[');
+        int bracket = FindTrailingInstanceKeyStart(trimmed);
 
-        if (bracket <= 0 || trimmed[^1] != ']')
+        if (bracket <= 0)
             return trimmed;
 
-        string prefix = trimmed[..bracket];
         string interior = trimmed[(bracket + 1)..^1].Trim();
 
-        if (interior.Length >= 2 && interior[0] == '"' && interior[^1] == '"')
-            interior = interior[1..^1];
-        else if (interior.Length >= 2 && interior[0] == '\'' && interior[^1] == '\'')
-            interior = interior[1..^1];
+        if (interior.Length >= 2
+            && (interior[0] is '"' or '\'')
+            && interior[^1] == interior[0])
+        {
+            string key = interior[1..^1];
 
-        return prefix + "[" + interior + "]";
+            // Unquoted aliases are supported for simple keys. Keep quotes when removing
+            // them would make brackets or escaped syntax part of the address grammar.
+            if (key.Length > 0 && key.Length == key.Trim().Length && key.IndexOfAny(['[', ']', '\\', '"', '\'']) < 0)
+                interior = key;
+        }
+
+        return trimmed[..bracket] + "[" + interior + "]";
     }
 
     internal static string? TryParseLeafResourceAddress(string? sourceId)
@@ -68,29 +61,19 @@ internal static partial class TerraformAzurermResourceTypeParser
         if (string.IsNullOrWhiteSpace(sourceId))
             return null;
 
-        string trimmed = CanonicalizeTerraformAddressForLookup(sourceId.Trim());
-        MatchCollection azurermMatches = AzurermToken().Matches(trimmed);
-        MatchCollection azureadMatches = AzureadToken().Matches(trimmed);
+        string trimmed = sourceId.Trim();
+        Match? token = FindLastTypeToken(trimmed);
 
-        Match? azurerm = azurermMatches.Count == 0 ? null : azurermMatches[^1];
-        Match? azuread = azureadMatches.Count == 0 ? null : azureadMatches[^1];
-
-        if (azurerm is null && azuread is null)
+        if (token is null)
             return null;
 
-        int leafStart;
+        string leaf = trimmed[token.Index..];
 
-        if (azuread is null || (azurerm is not null && azurerm.Index > azuread.Index))
-            leafStart = azurerm!.Index;
-        else
-            leafStart = azuread!.Index;
-
-        string leaf = trimmed[leafStart..];
-
-        if (leaf.IndexOf('.', StringComparison.Ordinal) < 0)
+        // A dot inside an instance key is not the separator after a resource type.
+        if (leaf.Length <= token.Length || leaf[token.Length] != '.')
             return null;
 
-        return leaf;
+        return CanonicalizeTerraformAddressForLookup(leaf);
     }
 
     /// <summary>
@@ -102,17 +85,92 @@ internal static partial class TerraformAzurermResourceTypeParser
         if (string.IsNullOrWhiteSpace(terraformAddress))
             return null;
 
-        string trimmed = CanonicalizeTerraformAddressForLookup(terraformAddress.Trim());
-        int bracket = trimmed.LastIndexOf('[');
+        string trimmed = terraformAddress.Trim();
+        int bracket = FindTrailingInstanceKeyStart(trimmed);
 
-        if (bracket <= 0 || trimmed[^1] != ']')
+        if (bracket <= 0)
             return null;
 
         string resourceAddress = trimmed[..bracket];
 
-        if (resourceAddress.IndexOf('.', StringComparison.Ordinal) < 0)
-            return null;
+        return resourceAddress.Contains('.', StringComparison.Ordinal) ? resourceAddress : null;
+    }
 
-        return resourceAddress;
+    private static Match? FindLastTypeToken(string source)
+    {
+        Match? last = null;
+        int start = 0;
+
+        while (start < source.Length)
+        {
+            int bracket = source.IndexOf('[', start);
+            int end = bracket < 0 ? source.Length : bracket;
+
+            for (Match match = ProviderTypeToken().Match(source, start, end - start); match.Success; match = match.NextMatch())
+                last = match;
+
+            if (bracket < 0)
+                break;
+
+            int close = FindInstanceKeyEnd(source, bracket);
+
+            if (close < 0)
+                break;
+
+            start = close + 1;
+        }
+
+        return last;
+    }
+
+    private static int FindTrailingInstanceKeyStart(string source)
+    {
+        if (!source.EndsWith(']'))
+            return -1;
+
+        int start = 0;
+
+        while (start < source.Length)
+        {
+            int bracket = source.IndexOf('[', start);
+            if (bracket < 0)
+                break;
+
+            int close = FindInstanceKeyEnd(source, bracket);
+            if (close < 0)
+                break;
+
+            if (close == source.Length - 1)
+                return bracket;
+
+            start = close + 1;
+        }
+
+        return -1;
+    }
+
+    private static int FindInstanceKeyEnd(string source, int open)
+    {
+        int start = open + 1;
+
+        while (start < source.Length && char.IsWhiteSpace(source[start]))
+            start++;
+
+        if (start < source.Length && (source[start] is '"' or '\''))
+        {
+            char quote = source[start++];
+
+            while (start < source.Length)
+            {
+                char ch = source[start++];
+
+                if (ch == '\\')
+                    start++;
+                else if (ch == quote)
+                    break;
+            }
+        }
+
+        return start < source.Length ? source.IndexOf(']', start) : -1;
     }
 }
