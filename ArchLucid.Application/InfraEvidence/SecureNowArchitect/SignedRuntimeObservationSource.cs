@@ -60,17 +60,7 @@ internal sealed class SignedRuntimeObservationSource(
             byte[]? publicKey = await reader.ReadAuthorizedSigningKeyAsync(
                 request, envelope.KeyId, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            if (publicKey is not { Length: > 0 and <= 512 })
-            {
-                return null;
-            }
-
-            using ECDsa verifier = ECDsa.Create();
-            verifier.ImportSubjectPublicKeyInfo(publicKey, out int bytesRead);
-            if (bytesRead != publicKey.Length
-                || verifier.ExportParameters(false).Curve.Oid.Value != "1.2.840.10045.3.1.7"
-                || !verifier.VerifyData(payload, signature, HashAlgorithmName.SHA256,
-                    DSASignatureFormat.IeeeP1363FixedFieldConcatenation))
+            if (!RuntimeAttestationSignature.Verify(publicKey, payload, signature))
             {
                 return null;
             }
