@@ -29,6 +29,8 @@
 
 - **Reconciled TB-686 (2026-11-30): Evaluated, not adopted.** Removed from the active Medium QA queue. The [offline chunking comparison](quality/TB686_CHUNKING_COMPARISON.md) found 25/36 top-five evidence hits for structure-aware chunking versus 24/36 for simple chunking, below the predefined improvement bar. Simple remains the default and the structure-aware option remains available. Reopen only if a representative staging comparison shows a meaningful gain without material regression. TB-595 is unchanged.
 
+- **Transferred TB-872 staging verification (2026-11-30):** Removed the duplicate rows from the active technical queue. The outstanding two-tenant staging evidence is tracked as [G-OPS-03](go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution). The runtime changes are tracked separately in [PR #8642](https://github.com/joefrancisGA/ArchLucid/pull/8642). This transfer does not certify hosted readiness or clear the TB-873 dependency.
+
 ## Triage and execution policy
 
 1. Verify status and acceptance criteria on current master/RC48 before starting an inherited row; close or remove it from this active backlog if already delivered.
@@ -44,7 +46,7 @@
 | Immediate | 3 | 0 | 0 | 3 |
 | Critical | 105 | 5 | 0 | 110 |
 | High | 267 | 136 | 0 | 403 |
-| Medium | 10 | 2 | 15 | 27 |
+| Medium | 8 | 2 | 15 | 25 |
 | Low | 0 | 0 | 62 | 62 |
 
 ## Ordered active backlog
@@ -600,7 +602,7 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 
 ### Medium
 
-#### QA & stabilization (10)
+#### QA & stabilization (8)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
@@ -611,8 +613,6 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 | SA-19/SA-20 | Entra Graph + CI federated adapters fail-soft | securenow/TECHNICAL_BACKLOG.md; Inventory files exist; Graph forbidden → warnings. Deep adapter work only on owner row. |
 | SN-PE-regression | Golden fixtures for new association types | securenow/TECHNICAL_BACKLOG.md; Add AST tests when AX-DE catalog grows — do not reopen SN-PE collection. |
 | SN-RT-ops | Hosted auto-pull includes new companions by default | securenow/TECHNICAL_BACKLOG.md; When operators expect LAW/SQL principal companions without Tier-1 flags — document in runbook first. |
-| TB-872 | Customer-provided Azure OpenAI connection (first BYO path) | TECH_BACKLOG_OPEN.md; AI model chooser P2 **V1.1** |
-| TB-872 | Customer-provided Azure OpenAI connection (first BYO path) | TECH_BACKLOG_OPEN.md; Cost-effectiveness P2 **V1.1** — re-sequenced to ship first by ADR 0065 D7; builds the per-tenant connection + Key Vault boundary later engines reuse |
 | TB-2107 | Per-engine tokenizer + USD rate profiles | TECH_BACKLOG_OPEN.md; Cost-effectiveness P2 **V1.1** — ADR 0065 D6; after **TB-2103** |
 
 #### Release readiness (2)
