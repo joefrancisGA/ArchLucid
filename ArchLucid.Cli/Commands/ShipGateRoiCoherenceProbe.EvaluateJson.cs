@@ -16,7 +16,9 @@ internal static partial class ShipGateRoiCoherenceProbe
             using JsonDocument doc = JsonDocument.Parse(json);
             JsonElement root = doc.RootElement;
 
-            return EvaluateRoot(root);
+            return root.ValueKind == JsonValueKind.Object
+                ? EvaluateRoot(root)
+                : [Fail("json-shape", "Expected a JSON object for ROI sponsor evidence")];
         }
         catch (JsonException ex)
         {
@@ -43,9 +45,7 @@ internal static partial class ShipGateRoiCoherenceProbe
 
     private static ShipGateRoiCoherenceProbeResult EvaluateHeadlineTotal(JsonElement root)
     {
-        if (!root.TryGetProperty("totalEstimatedUsdSavings", out JsonElement totalElement)
-            || totalElement.ValueKind != JsonValueKind.Number
-            || !totalElement.TryGetDecimal(out _))
+        if (!TryReadDecimal(root, "totalEstimatedUsdSavings", out _))
         {
             return Fail("headline-total-present", "totalEstimatedUsdSavings missing or not numeric");
         }
@@ -183,8 +183,7 @@ internal static partial class ShipGateRoiCoherenceProbe
 
     private static ShipGateRoiCoherenceProbeResult EvaluateHeadlineMath(JsonElement root)
     {
-        if (!root.TryGetProperty("totalEstimatedUsdSavings", out JsonElement totalElement)
-            || !totalElement.TryGetDecimal(out decimal headlineTotal))
+        if (!TryReadDecimal(root, "totalEstimatedUsdSavings", out decimal headlineTotal))
         {
             return Fail("headline-math-coherent", "totalEstimatedUsdSavings unavailable for math check");
         }
@@ -201,7 +200,15 @@ internal static partial class ShipGateRoiCoherenceProbe
             return Fail("headline-math-coherent", "basisBreakdown open/needsEvidence buckets unavailable");
         }
 
-        decimal expectedHeadline = openUsd + needsEvidenceUsd;
+        decimal expectedHeadline;
+        try
+        {
+            expectedHeadline = openUsd + needsEvidenceUsd;
+        }
+        catch (OverflowException)
+        {
+            return Fail("headline-math-coherent", "basisBreakdown open+needsEvidence exceeds the supported numeric range");
+        }
 
         if (headlineTotal != expectedHeadline)
         {
