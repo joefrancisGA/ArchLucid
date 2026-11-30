@@ -164,6 +164,56 @@ public sealed class FinalizeReadinessService(
     private readonly ILogger<FinalizeReadinessService> _logger =
         logger ?? throw new ArgumentNullException(nameof(logger));
 
+    public async Task<FinalizeReadinessResult?> TryBuildPendingPreSealAsync(
+        Guid runId,
+        CancellationToken cancellationToken)
+    {
+        if (preSealReview is null || runId == Guid.Empty)
+            return null;
+
+        ScopeContext scope = _scopeContextProvider.GetCurrentScope();
+        RunRecord? run = await _runRepository.GetByIdAsync(scope, runId, cancellationToken).ConfigureAwait(false);
+        return run is null ? null : await TryBuildPendingPreSealAsync(scope, run, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<FinalizeReadinessResult?> TryBuildPendingPreSealAsync(
+        ScopeContext scope,
+        RunRecord run,
+        CancellationToken cancellationToken)
+    {
+        if (preSealReview is null ||
+            !await preSealReview.HasPendingReviewCheckpointAsync(scope, run, cancellationToken).ConfigureAwait(false))
+            return null;
+
+        // The status-only response deliberately does not inspect a draft, evaluate scorecards, or load a manifest.
+        string runId = run.RunId.ToString("D");
+        FinalizeReadinessBlock pending = new()
+        {
+            Code = "authority_preseal_review_pending",
+            Layer = FinalizeReadinessLayers.Integrity,
+            Message = "Awaiting review or explicit resume of the finding-conflict draft.",
+        };
+        return BuildResult(runId, [pending], FinalizeQualityScorecardCounts.Empty, [],
+            _finalizeQualityGateOptions.Value.Enabled, new PreFinalizeChecklistResult
+            {
+                RunId = runId,
+                ReadyToFinalize = false,
+                BlockingCount = 1,
+                PreCommitGateEnabled = _preCommitGovernanceGateOptions.Value.PreCommitGateEnabled,
+                Items =
+                [
+                    new()
+                    {
+                        ItemId = pending.Code,
+                        Title = "Pre-seal finding review",
+                        Detail = pending.Message,
+                        Status = PreFinalizeChecklistItemStatus.Blocking,
+                        Count = 1,
+                    },
+                ],
+            });
+    }
+
     public async Task<FinalizeReadinessResult> BuildAsync(
         string runId,
         IReadOnlyList<string>? requestAcknowledgedAssumptionIds = null,
@@ -208,6 +258,11 @@ public sealed class FinalizeReadinessService(
                 gateOptions.Enabled,
                 checklist);
         }
+
+        FinalizeReadinessResult? pendingPreSeal = await TryBuildPendingPreSealAsync(scope, runRecord, cancellationToken)
+            .ConfigureAwait(false);
+        if (pendingPreSeal is not null)
+            return pendingPreSeal;
 
         ArchitectureRun? architectureRun = await ArchitectureRunAuthorityReader
             .TryGetArchitectureRunFromRecordAsync(
@@ -255,17 +310,6 @@ public sealed class FinalizeReadinessService(
         IReadOnlyList<string> degradedLabels = coverageSummary?.FailedEngineLabels ?? [];
 
         List<FinalizeReadinessBlock> blocks = [];
-
-        if (preSealReview is not null &&
-            await preSealReview.HasPendingReviewCheckpointAsync(scope, runRecord, cancellationToken).ConfigureAwait(false))
-        {
-            blocks.Add(new FinalizeReadinessBlock
-            {
-                Code = "authority_preseal_review_pending",
-                Layer = FinalizeReadinessLayers.Integrity,
-                Message = "Awaiting review or explicit resume of the finding-conflict draft.",
-            });
-        }
 
         AppendCareerArtifactBlocks(
             blocks,
