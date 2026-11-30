@@ -475,8 +475,9 @@ export function RemediationFactoryClient() {
       return null;
     }
 
-    return `Showing page ${rankedPage} (${rankedPaths.length} rows) of ${totalCount} ranked paths.`;
-  }, [rankedPaths.length, rankedPage, rankedPathsQuery.data?.totalCount]);
+    // The path view hides rows on this page. Count the rows still listed.
+    return `Showing page ${rankedPage} (${visibleRankedPaths.length} rows) of ${totalCount} ranked paths.`;
+  }, [rankedPage, rankedPathsQuery.data?.totalCount, visibleRankedPaths.length]);
 
   const rankedPathsComputedLine = useMemo(() => {
     if (rankedPaths.length === 0) {

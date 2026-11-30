@@ -762,4 +762,15 @@ describe("RemediationFactoryClient", () => {
       expect(syncSelection).toHaveBeenCalledWith({ pathId: null });
     });
   });
+
+  it("counts only ranked paths still in the selected view", () => {
+    searchParams = new URLSearchParams("pathView=public-exposure");
+    mockRankedPathsQuery();
+
+    render(<RemediationFactoryClient />);
+
+    expect(screen.getByTestId("remediation-ranked-paths-pagination")).toHaveTextContent(
+      "Showing page 1 (0 rows) of 1 ranked paths.",
+    );
+  });
 });
