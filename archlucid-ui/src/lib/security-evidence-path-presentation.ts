@@ -90,6 +90,9 @@ const PATH_KIND_LABELS: Readonly<Record<string, string>> = {
   IntendedReachability: "Intended reachability. Observed reachability was not stored.",
   Privilege: "Privilege",
   CapabilityToFlow: "May access. Observed use was not stored.",
+  SharedControlBlastRadius: "Shared control blast radius",
+  ToxicCombination: "Toxic combination",
+  FourRealityDrift: "Four-reality drift",
 };
 
 export function formatSecurityEvidencePathKindLabel(kind: string | null | undefined): string {

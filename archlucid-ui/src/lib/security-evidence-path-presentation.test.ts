@@ -67,6 +67,14 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathKindLabel(null)).toBe("Path kind was not stored.");
     expect(formatSecurityEvidencePathKindLabel("")).toBe("Path kind was stored empty.");
   });
+  it("names the stored blast-radius, toxic-combination, and four-reality path kinds", () => {
+    expect(formatSecurityEvidencePathKindLabel("SharedControlBlastRadius")).toBe("Shared control blast radius");
+    expect(formatSecurityEvidencePathKindLabel("ToxicCombination")).toBe("Toxic combination");
+    expect(formatSecurityEvidencePathKindLabel("FourRealityDrift")).toBe("Four-reality drift");
+    expect(formatSecurityEvidencePathKindLabel("SharedControlBlastRadius")).not.toBe("Path kind was not recognized.");
+    expect(formatSecurityEvidencePathKindLabel("FutureKind")).toBe("Path kind was not recognized.");
+  });
+
 
   it("maps confidence bands to enterprise status kinds without percentages", () => {
     expect(securityEvidencePathConfidenceBandStatusKind("Confirmed")).toBe("ready");

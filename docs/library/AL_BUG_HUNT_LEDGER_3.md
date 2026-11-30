@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the ranked-path kind cell called SharedControlBlastRadius, ToxicCombination, and FourRealityDrift unrecognized. Those values are stored PathKind classifications. The kind label now names them. Unknown kinds stay unrecognized. Regression `names the stored blast-radius, toxic-combination, and four-reality path kinds`. Scoped vitest 10 passed. Private beta: Invited operators reading a ranked path of kind shared-control blast radius, toxic combination, or four-reality drift now see that kind by name. The row no longer says the path kind was not recognized.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** an insufficient-evidence reachability path was counted in public exposure. Selecting that path already classifies it as insufficient evidence only. The page count and the path list now use that same classification. Regression `keeps an insufficient-evidence reachability path out of public exposure`. Scoped vitest 2 passed. Private beta: Invited operators filtering ranked paths now see an insufficient-evidence reachability or privilege path only in the insufficient-evidence view. Public exposure and privilege counts no longer include that path.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the empty priority queue told operators to widen scope via inventory snapshots. RankOpenFindingsAsync lists workspace findings with status Open and takes no snapshot id. The empty description now says this workspace. Regression `does not tell an empty priority queue to widen an inventory snapshot`. Scoped vitest 11 passed. Private beta: Invited operators who open an empty priority queue now see that the list is this workspace's open findings. The empty state no longer tells them to widen an inventory snapshot.
@@ -4686,8 +4688,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 565
-- **bugs-found:** 551
+- **hunts:** 566
+- **bugs-found:** 552
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30
