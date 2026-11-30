@@ -177,6 +177,17 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathRelationshipLabel("CAN_ADD_CREDENTIAL")).not.toMatch(/not recognized/i);
   });
 
+  it("names reach and may-access hop edge types with configured-not-observed honesty", () => {
+    expect(formatSecurityEvidencePathRelationshipLabel("CAN_REACH")).toBe(
+      "Reachable target was stored. Observed reachability was not stored.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("MAY_ACCESS")).toBe(
+      "Authorization may allow access. Observed use was not stored.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("CAN_REACH")).not.toMatch(/not recognized/i);
+    expect(formatSecurityEvidencePathRelationshipLabel("MAY_ACCESS")).not.toMatch(/not recognized/i);
+  });
+
   it("uses an explicit absence label when a relationship is not stored", () => {
     expect(formatSecurityEvidencePathRelationshipLabel("RoleAssignment")).toBe(
       "Relationship type RoleAssignment has no reviewer label.",

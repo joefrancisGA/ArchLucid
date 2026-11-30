@@ -248,6 +248,8 @@ const PATH_RELATIONSHIP_LABELS: Readonly<Record<string, string>> = {
   USES_IDENTITY: "Identity is assigned. Use of that identity was not stored.",
   CAN_ASSUME: "May assume this identity. An assumption was not observed.",
   FEDERATES_AS: "Federated credential is configured. This is not an observed sign-in.",
+  CAN_REACH: "Reachable target was stored. Observed reachability was not stored.",
+  MAY_ACCESS: "Authorization may allow access. Observed use was not stored.",
   MEMBER_OF: "Group membership was stored. Observed use of that membership was not stored.",
   PossibleMovement: "Possible movement. An observed move was not stored.",
   UnrestrictedEgress: "Declared NSG allow. Observed egress was not stored.",
