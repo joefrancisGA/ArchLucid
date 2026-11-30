@@ -1,5 +1,6 @@
 import { buildGovernanceFindingsQueueHref } from "@/lib/metric-count-presentation";
 import type { RemediationFactoryMetrics } from "@/lib/remediation-factory-types";
+import { formatRemediationFactoryFixedDecimal } from "@/lib/remediation-factory/remediation-factory-fixed-decimal";
 import { parseFiniteNumber, parseNonNegativeFiniteNumber } from "@/lib/parse-finite-number";
 import {
   formatRemediationFactoryPercentPoints,
@@ -106,7 +107,7 @@ export function remediationFactoryDecimalMetricPresentation(input: {
   }
 
   return {
-    displayValue: normalized.toFixed(input.fractionDigits ?? 2),
+    displayValue: formatRemediationFactoryFixedDecimal(normalized, input.fractionDigits ?? 2),
     scopeNote: input.scopeNote,
     state: normalized === 0 ? "measuredZero" : "measured",
   };

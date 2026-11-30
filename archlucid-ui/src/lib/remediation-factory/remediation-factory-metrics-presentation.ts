@@ -4,6 +4,7 @@ import {
   REMEDIATION_FACTORY_PERCENT_POPULATION_LINE,
 } from "@/lib/remediation-factory/remediation-factory-percent-format";
 import type { RemediationFactoryMetrics } from "@/lib/remediation-factory-types";
+import { formatRemediationFactoryFixedDecimal } from "@/lib/remediation-factory/remediation-factory-fixed-decimal";
 import { parseFiniteNumber, parseNonNegativeFiniteNumber } from "@/lib/parse-finite-number";
 
 export type RemediationFactoryMetricTile = {
@@ -114,7 +115,7 @@ export function buildRemediationFactoryExecutiveMetricTiles(
 
     const normalized = parseNonNegativeFiniteNumber(value);
 
-    return normalized === null ? null : normalized.toFixed(digits);
+    return normalized === null ? null : formatRemediationFactoryFixedDecimal(normalized, digits);
   }
 
 
