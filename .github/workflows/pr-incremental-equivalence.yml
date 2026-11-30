@@ -56,7 +56,7 @@ jobs:
       - name: Test scoped dependency and coordinator behavior in Release
         run: >-
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
-          --filter 'FullyQualifiedName~SecureNowDependencyInputsTests|FullyQualifiedName~SecureNowArchitectPostMaterializeCoordinatorTests|FullyQualifiedName~SecureNowArchitectDiffConsumerTests'
+          --filter 'FullyQualifiedName~SecureNowDependencyInputsTests|FullyQualifiedName~SecureNowArchitectPostMaterializeCoordinatorTests|FullyQualifiedName~SecureNowArchitectDiffConsumerTests|FullyQualifiedName~SecureNowArchitectProductReachabilityShadowTests'
           --results-directory "$RUNNER_TEMP/incremental-equivalence"
           --logger 'trx;LogFileName=application.trx'
       - name: Require executed passing tests
@@ -67,11 +67,29 @@ jobs:
           from xml.etree import ElementTree
 
           result = Path(os.environ["RUNNER_TEMP"]) / "incremental-equivalence" / "application.trx"
-          counters = ElementTree.parse(result).find(".//{*}Counters")
+          trx = ElementTree.parse(result)
+          counters = trx.find(".//{*}Counters")
           if counters is None:
               raise SystemExit("Test result does not contain counters")
           total, executed, passed = (int(counters.attrib[key]) for key in ("total", "executed", "passed"))
           if not total or total != executed or executed != passed:
               raise SystemExit(f"total={total}, executed={executed}, passed={passed}")
+          prefix = "ArchLucid.Application.Tests.InfraEvidence.SecureNowArchitectProductReachabilityShadowTests."
+          expected = sorted([
+              (prefix + "Added_relationship_discovers_the_same_new_reachability_as_an_independent_full_run", "Passed"),
+              (prefix + "An_actual_empty_witness_is_reusable_only_with_complete_unchanged_evidence", "Passed"),
+          ])
+          observed = sorted((row.get("testName"), row.get("outcome"))
+                            for row in trx.findall(".//{*}UnitTestResult")
+                            if row.get("testName", "").startswith(prefix))
+          if observed != expected:
+              raise SystemExit(f"Expected exactly both product reachability shadow cases passing; observed {observed}")
           print(f"{passed} tests passed")
           PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: incremental-equivalence-application-results
+          path: ${{ runner.temp }}/incremental-equivalence/application.trx
+          if-no-files-found: ignore
+          retention-days: 7

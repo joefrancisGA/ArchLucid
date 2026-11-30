@@ -31,3 +31,16 @@ Use `--prepare` to inspect the exact synthetic fixture, pair plan, and target-do
 | `block_insufficient` | No confirmed mismatch, but at least one query has incomplete coverage or lacks an independently provable outcome. |
 
 The command returns 1 for either blocking result, 2 for invalid inputs, and 0 for a fixture pass. Every report sets `rolloutAuthorized: false`. Review the recorded dependency changes, fallback decisions, and exact fixture/comparison pins before considering a wider rollout. Run the same checks against approved product adapters and a pinned release cohort before any deployment decision. These fixture and coordinator tests do not validate the production equivalence of neighborhood reuse for changed inventories.
+
+## Product reachability shadow tests
+
+The focused Release lane also runs the production SecureNow inventory comparer, diff consumer, neighborhood runner and intended-reachability engine on a fixed synthetic inventory. Before the added relationship, the inventory contains a public-IP start and an adjacent interface but neither storage account is reachable. The new interface-to-storage relationship must produce exactly the expected two observed hops to the first account. A fresh full engine uses the same target capture and an independent empty path store. Both walks must emit the same expected path and one finding, with no search-limit rows. The second storage account is a disconnected control.
+
+A separate case derives an empty output witness from an actual reachability run. The versioned dependency check accepts that witness for complete unchanged evidence, rejects the changed relationship, and rejects an incomplete target even with the same content hash and an empty diff. It must not issue a reusable receipt for the incomplete target.
+
+```bash
+dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release \
+  --filter 'FullyQualifiedName~SecureNowArchitectProductReachabilityShadowTests'
+```
+
+This probe uses in-memory I/O doubles and substitutes neutral results for the unrelated privilege and toxic-combination engines. It exercises the neighborhood entry point and the versioned reuse guard separately, not the full hosted scheduler, SQL repositories, other path families, or a release cohort. It does not enable neighborhood mode or authorize rollout.
