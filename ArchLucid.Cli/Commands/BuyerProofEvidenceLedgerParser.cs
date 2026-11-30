@@ -72,10 +72,14 @@ internal static class BuyerProofEvidenceLedgerParser
             using JsonDocument document = JsonDocument.Parse(File.ReadAllText(filePath));
             JsonElement root = document.RootElement;
 
-            if (!root.TryGetProperty("schema", out JsonElement schemaElement))
+            if (root.ValueKind != JsonValueKind.Object
+                || !root.TryGetProperty("schema", out JsonElement schemaElement)
+                || schemaElement.ValueKind != JsonValueKind.String)
+            {
                 continue;
+            }
 
-            string schema = schemaElement.GetString() ?? string.Empty;
+            string? schema = schemaElement.GetString();
 
             if (string.Equals(schema, PaidPilotLedgerSchema, StringComparison.Ordinal))
             {
