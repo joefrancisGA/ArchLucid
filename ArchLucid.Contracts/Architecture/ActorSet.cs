@@ -41,10 +41,10 @@ public sealed class ActorSet
     }
 
     /// <summary>
-    ///     Returns <see langword="true" /> when the set contains at least one actor, satisfying the
-    ///     minimum-to-admit requirement from ADR 0048.
+    ///     Returns <see langword="true" /> when the set contains at least one actor and every entry
+    ///     describes an actor, satisfying the minimum-to-admit requirement from ADR 0048.
     /// </summary>
-    public bool MeetsAdmissionMinimum => Actors.Count > 0;
+    public bool MeetsAdmissionMinimum => Actors.Count > 0 && Actors.All(static actor => actor is not null);
 
     /// <summary>
     ///     Returns all actors whose <see cref="ActorDescriptor.Origin" /> is
@@ -52,12 +52,12 @@ public sealed class ActorSet
     ///     trail's <c>Inferred[]</c> section (ADR 0050 / R4).
     /// </summary>
     public IEnumerable<ActorDescriptor> InferredActors =>
-        Actors.Where(static a => a.Origin == ActorOrigin.Inferred);
+        Actors.Where(static a => a is not null && a.Origin == ActorOrigin.Inferred);
 
     /// <summary>
     ///     Returns all actors whose <see cref="ActorDescriptor.Origin" /> is
     ///     <see cref="ActorOrigin.Asserted" />.
     /// </summary>
     public IEnumerable<ActorDescriptor> AssertedActors =>
-        Actors.Where(static a => a.Origin == ActorOrigin.Asserted);
+        Actors.Where(static a => a is not null && a.Origin == ActorOrigin.Asserted);
 }
