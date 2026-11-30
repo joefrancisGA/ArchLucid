@@ -7,7 +7,7 @@ call Azure. Evidence plane semantics align with ArchLucid.Core EvidenceAuthority
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from enum import Enum
 from typing import Mapping, Sequence
 from uuid import UUID
@@ -41,6 +41,8 @@ class ChannelCoverage(Enum):
     RETENTION_GAP = "retention-gap"
     UNAUTHORIZED = "unauthorized"
     STALE = "stale"
+    CONFLICTING_EVENTS = "conflicting-events"
+    CONFLICTING_RETENTION = "conflicting-retention"
 
 
 class CorrelationConclusion(Enum):
@@ -132,6 +134,7 @@ class TelemetryCorrelationAssessment:
     anomaly_observed: bool
     advisory_compromise_inferred: bool
     reason: str
+    conflicting_event_ids: int = 0
 
 
 def _scope_match(left: ProjectScope, right: ProjectScope) -> bool:
@@ -153,28 +156,40 @@ def target_is_resolved(target: TelemetryTarget) -> bool:
     return _text(target.resource_id) and _text(target.evidence_ref)
 
 
-def deduplicate_events(events: Sequence[TelemetryEvent]) -> tuple[TelemetryEvent, int]:
-    seen: dict[tuple[str, str, str, str], TelemetryEvent] = {}
-    suppressed = 0
-
+def _reconcile_events(
+    events: Sequence[TelemetryEvent],
+    target: TelemetryTarget | None = None,
+) -> tuple[tuple[TelemetryEvent, ...], int, dict[TelemetrySource, int]]:
+    grouped: dict[tuple[str, str, TelemetrySource, str], list[TelemetryEvent]] = {}
     for event in events:
-        if not _text(event.event_id):
+        if not _text(event.event_id) or (target is not None and not _scope_match(event.scope, target.scope)):
             continue
+        key = (event.scope.tenant_id, event.scope.project_id, event.source, event.event_id)
+        grouped.setdefault(key, []).append(event)
 
-        key = (
-            event.scope.tenant_id,
-            event.scope.project_id,
-            event.source.value,
-            event.event_id,
-        )
-
-        if key in seen:
-            suppressed += 1
+    accepted: list[TelemetryEvent] = []
+    suppressed = 0
+    conflicts: dict[TelemetrySource, int] = {}
+    for group in grouped.values():
+        # Reconcile within the project before filtering down to the resource. A
+        # second copy with another target (or none) still invalidates the ID.
+        if target is not None and not any(_event_matches_target(event, target) for event in group):
             continue
+        representative = group[0]
+        if any(event != representative for event in group[1:]):
+            source = representative.source
+            conflicts[source] = conflicts.get(source, 0) + 1
+            continue
+        accepted.append(representative)
+        suppressed += len(group) - 1
 
-        seen[key] = event
+    return tuple(accepted), suppressed, conflicts
 
-    return tuple(seen.values()), suppressed
+
+def deduplicate_events(events: Sequence[TelemetryEvent]) -> tuple[TelemetryEvent, int]:
+    """Return uncontested rows and the number of redundant copies removed from them."""
+    accepted, suppressed, _ = _reconcile_events(events)
+    return accepted, suppressed
 
 
 def _event_matches_target(event: TelemetryEvent, target: TelemetryTarget) -> bool:
@@ -184,21 +199,39 @@ def _event_matches_target(event: TelemetryEvent, target: TelemetryTarget) -> boo
     return event.target_resource_id is not None and event.target_resource_id == target.resource_id
 
 
-def _retention_for(
+def _retention_boundary(
     retention_windows: Sequence[RetentionWindow],
     scope: ProjectScope,
     source: TelemetrySource,
-) -> RetentionWindow | None:
-    for window in retention_windows:
-        if not _scope_match(window.scope, scope):
+    *,
+    now: datetime,
+    max_age: timedelta,
+) -> tuple[datetime | None, ChannelCoverage | None]:
+    matching = [
+        window for window in retention_windows
+        if _scope_match(window.scope, scope) and window.source is source
+    ]
+    if not matching:
+        return None, ChannelCoverage.UNAVAILABLE
+
+    current = [window for window in matching if _fresh(window.observed_at, now, max_age)]
+    if not current:
+        return None, ChannelCoverage.STALE
+
+    boundaries: set[datetime] = set()
+    unusable = False
+    for window in current:
+        earliest = window.earliest_available_at
+        if earliest is None or earliest.utcoffset() is None or earliest > window.observed_at:
+            unusable = True
             continue
+        boundaries.add(earliest.astimezone(timezone.utc))
 
-        if window.source is not source:
-            continue
-
-        return window
-
-    return None
+    if len(boundaries) > 1:
+        return None, ChannelCoverage.CONFLICTING_RETENTION
+    if unusable or not boundaries:
+        return None, ChannelCoverage.UNAVAILABLE
+    return next(iter(boundaries)), None
 
 
 def assess_source_coverage(
@@ -209,26 +242,25 @@ def assess_source_coverage(
     *,
     now: datetime,
     max_age: timedelta,
+    conflicting_events: bool = False,
 ) -> ChannelCoverage:
     matches = [event for event in scoped_events if event.source is source]
-
+    earliest, retention_problem = _retention_boundary(
+        retention_windows, target.scope, source, now=now, max_age=max_age,
+    )
+    if retention_problem is ChannelCoverage.CONFLICTING_RETENTION:
+        return retention_problem
+    if conflicting_events:
+        return ChannelCoverage.CONFLICTING_EVENTS
     if not matches:
         return ChannelCoverage.MISSING
 
-    # Any unauthorized row for this channel makes the whole channel unauthorized.
+    # Any uncontested unauthorized row makes the channel unauthorized.
     if any(not event.authorized for event in matches):
         return ChannelCoverage.UNAUTHORIZED
-
-    window = _retention_for(retention_windows, target.scope, source)
-
-    if window is None:
-        return ChannelCoverage.UNAVAILABLE
-
-    if not _fresh(window.observed_at, now, max_age):
-        return ChannelCoverage.STALE
-
-    earliest = window.earliest_available_at
-    if earliest is None or earliest.utcoffset() is None or earliest > window.observed_at:
+    if retention_problem is not None:
+        return retention_problem
+    if earliest is None:
         return ChannelCoverage.UNAVAILABLE
 
     # A known retention boundary explains an old event more precisely than freshness alone.
@@ -261,8 +293,7 @@ def correlate_telemetry_evidence(
             "target-resource-unresolved",
         )
 
-    scoped = [event for event in events if _event_matches_target(event, target)]
-    unique, suppressed = deduplicate_events(scoped)
+    unique, suppressed, conflicted = _reconcile_events(events, target)
 
     control_count = sum(1 for event in unique if event.plane is EvidencePlane.CONTROL_PLANE)
     data_count = sum(1 for event in unique if event.plane is EvidencePlane.DATA_PLANE)
@@ -278,6 +309,7 @@ def correlate_telemetry_evidence(
             retention_windows,
             now=now,
             max_age=max_age,
+            conflicting_events=source in conflicted,
         )
         statuses.append(SourceChannelStatus(source, coverage))
 
@@ -297,6 +329,10 @@ def correlate_telemetry_evidence(
     if not statuses:
         conclusion = CorrelationConclusion.INSUFFICIENT_EVIDENCE
         reason = "no-required-channels-defined"
+    elif any(status.coverage in (ChannelCoverage.CONFLICTING_EVENTS, ChannelCoverage.CONFLICTING_RETENTION)
+             for status in statuses):
+        conclusion = CorrelationConclusion.PARTIAL
+        reason = "conflicting-telemetry-evidence"
     elif any(status.coverage is ChannelCoverage.MISSING for status in statuses):
         conclusion = CorrelationConclusion.PARTIAL
         reason = "missing-required-channel"
@@ -319,6 +355,7 @@ def correlate_telemetry_evidence(
         anomaly,
         False,
         reason,
+        conflicting_event_ids=sum(conflicted.values()),
     )
 
 
