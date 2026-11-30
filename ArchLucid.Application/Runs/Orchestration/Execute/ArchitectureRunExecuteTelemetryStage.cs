@@ -1,6 +1,7 @@
 using System.Diagnostics;
 
 using ArchLucid.Application.Diagnostics;
+using ArchLucid.Application.Findings;
 using ArchLucid.Application.Operations;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Core;
@@ -57,6 +58,13 @@ public sealed class ArchitectureRunExecuteTelemetryStage(
         }
         catch (OperationCooperativeCanceledException)
         {
+            throw;
+        }
+        catch (ConflictException ex) when (ex.Code is PreSealFindingConflictReviewService.AwaitingReviewCode
+            or AuthorityRunOrchestrator.AdmissionEvidencePinsPendingCode)
+        {
+            // A request that arrives before its prerequisites is a conflict, not an execution failure.
+            runActivity?.SetTag("archlucid.execute.deferred_reason", ex.Code);
             throw;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

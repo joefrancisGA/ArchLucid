@@ -137,11 +137,14 @@ public sealed class IncompleteAuthorityPipelineExecuteHandler(
 
         try
         {
-            await _authorityRunOrchestrator.CompleteQueuedAuthorityPipelineAsync(ingestionRequest, cancellationToken);
+            if (deferred)
+                await _authorityRunOrchestrator.CompleteQueuedAuthorityPipelineAsync(ingestionRequest, cancellationToken);
+            else
+                await _authorityRunOrchestrator.ResumeApprovedPreSealReviewAsync(ingestionRequest, cancellationToken);
         }
         catch (AuthorityRunOrchestrator.AdmissionEvidencePinsPendingException ex)
         {
-            throw new ConflictException(ex.Message, ex);
+            throw new ConflictException(ex.Message, AuthorityRunOrchestrator.AdmissionEvidencePinsPendingCode);
         }
 
         return new ExecuteRunResult { RunId = runId, Results = [], PreSealAuthorityResumed = !deferred };

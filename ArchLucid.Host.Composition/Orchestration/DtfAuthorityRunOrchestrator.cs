@@ -30,4 +30,10 @@ internal sealed class DtfAuthorityRunOrchestrator(AuthorityRunOrchestrator inner
         ContextIngestionRequest request,
         CancellationToken cancellationToken = default)
         => _innerOrchestrator.CompleteQueuedAuthorityPipelineAsync(request, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<RunRecord> ResumeApprovedPreSealReviewAsync(
+        ContextIngestionRequest request,
+        CancellationToken cancellationToken = default)
+        => _innerOrchestrator.ResumeApprovedPreSealReviewAsync(request, cancellationToken);
 }

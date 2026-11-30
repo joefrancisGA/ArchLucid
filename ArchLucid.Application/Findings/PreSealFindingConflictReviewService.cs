@@ -31,6 +31,7 @@ public sealed class PreSealFindingConflictReviewService(
     IAuthorityFindingsReviewDraftRepository? drafts = null)
 {
     private const string EventType = AuditEventTypes.PreSealFindingConflictAccepted;
+    internal const string AwaitingReviewCode = "authority_preseal_review_pending";
     private const string ConflictReason = "The run is paused for pre-seal finding conflict review.";
 
     public sealed record Review(string ConflictId, string EvidenceRevision, FindingMergeReviewEvidence Evidence, bool Accepted);
@@ -117,6 +118,8 @@ public sealed class PreSealFindingConflictReviewService(
         return true;
     }
 
+    internal static ConflictException AwaitingReview() => new(ConflictReason, AwaitingReviewCode);
+
     internal async Task<bool> CanResumeAsync(ScopeContext scope, Guid runId, CancellationToken ct)
     {
         var saved = await LoadAsync(scope, runId, ct);
@@ -138,11 +141,11 @@ public sealed class PreSealFindingConflictReviewService(
         foreach (Approval candidate in candidates)
         {
             if (!matched.Add(candidate.Failure) || !await HasApprovalAsync(scope, candidate, ct))
-                throw new ConflictException(ConflictReason);
+                throw AwaitingReview();
         }
 
         if (snapshot.EngineFailures.Any(failure => IsMergeFailure(failure) && !matched.Contains(failure)))
-            throw new ConflictException(ConflictReason);
+            throw AwaitingReview();
 
         return candidates;
     }

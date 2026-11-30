@@ -58,7 +58,8 @@ public sealed class AuthorityRecoveryPipeline(
         AuthorityPipelineContext context,
         Func<IArchLucidUnitOfWork, CancellationToken, Task> prepare,
         Func<IArchLucidUnitOfWork, CancellationToken, Task<RunRecord>> publish,
-        CancellationToken caller)
+        CancellationToken caller,
+        bool resumeApprovedPreSealReview = false)
     {
         if (!integrationOptions.CurrentValue.TransactionalOutboxEnabled &&
             !string.IsNullOrWhiteSpace(integrationOptions.CurrentValue.QueueOrTopicName))
@@ -128,14 +129,24 @@ public sealed class AuthorityRecoveryPipeline(
         FindingsSnapshot? reviewed = null;
         if (context.PreSealFindingsDraftId is not null)
         {
+            // A redelivery can arrive after the receipt was committed. Only the separate
+            // authorized execute may enter publication for this draft.
+            if (!resumeApprovedPreSealReview)
+                throw PreSealFindingConflictReviewService.AwaitingReview();
+
             if (conflictReview is null || !policy.EnablePreSealFindingConflictReview || context.FindingsSnapshot is not { } draft)
                 throw new ConflictException("Authority pre-seal review is not configured.");
 
             var approved = await conflictReview.RequireApprovalsAsync(scope, draft, context.ExecutionBudget!.Token);
+            if (approved.Count == 0)
+                throw new ConflictException("The approved pre-seal findings checkpoint is no longer current.");
             reviewed = PreSealFindingConflictReviewService.ForPublication(draft, approved);
             if (versioned && reviewed.GenerationStatus != FindingsSnapshotGenerationStatus.Complete)
                 throw new AnalysisDependencyRejectionException(AuthorityPipelineStageNames.Findings, "incomplete_findings");
         }
+
+        if (resumeApprovedPreSealReview && reviewed is null)
+            throw new ConflictException("The approved pre-seal findings checkpoint is no longer current.");
 
         await ExecuteBoundaryAsync(Publish, async (lease, uow, binding, decision, token) =>
         {

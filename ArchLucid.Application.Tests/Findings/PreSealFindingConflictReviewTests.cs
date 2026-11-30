@@ -203,9 +203,16 @@ public sealed class PreSealFindingConflictReviewTests
         Assert.True(await test.Service.AcceptPrimaryAsync(scope, run.RunId, review.ConflictId, review.EvidenceRevision,
             "The retained finding is supported by the pinned evidence.", "jwt:reviewer", CancellationToken.None));
 
+        ConflictException redelivery = await Assert.ThrowsAsync<ConflictException>(() => recovery.ExecuteAsync(Context(),
+            (_, _) => throw new InvalidOperationException("A checkpointed run must not regenerate inputs."),
+            (_, _) => throw new InvalidOperationException("Approval alone cannot publish."), CancellationToken.None));
+        Assert.Equal(PreSealFindingConflictReviewService.AwaitingReviewCode, redelivery.Code);
+        checkpoints.Verify(repository => repository.ClaimAsync(publishKey, It.IsAny<string>(), It.IsAny<Guid>(),
+            It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+
         RunRecord completed = await recovery.ExecuteAsync(Context(),
             (_, _) => throw new InvalidOperationException("A checkpointed run must not regenerate inputs."),
-            (_, _) => Task.FromResult(run), CancellationToken.None);
+            (_, _) => Task.FromResult(run), CancellationToken.None, resumeApprovedPreSealReview: true);
         Assert.Equal(manifestId, completed.GoldenManifestId);
         Assert.NotNull(completed.FindingsSnapshotId);
         findingsStage.Verify(stage => stage.PersistPreparedFindingsAsync(It.IsAny<AuthorityPipelineContext>(),
