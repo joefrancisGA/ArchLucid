@@ -10,7 +10,8 @@ import { BFF_SESSION_COOKIE_NAME } from "@/lib/proxy/bff-session-cookie";
 import { BFF_CSRF_COOKIE_NAME, BFF_CSRF_HEADER } from "@/lib/proxy/bff-session-constants";
 
 import {
-  getRunDetailsWithTransientRetries, liveApiBase, toRunGuidPathSegment, waitForReadyForCommit,
+  getRunDetailsWithTransientRetries, isArchitectureRunStatusCommitted, liveApiBase, toRunGuidPathSegment,
+  waitForAuthorityBuyerSummaryGoldenManifest, waitForReadyForCommit,
 } from "./helpers/live-api-client";
 import {
   fetchAuthMeViaProxy, LIVE_E2E_DEFAULT_TENANT_ID, readClaimValue, writeJwtBrowserSession,
@@ -20,7 +21,9 @@ import {
   ensureBuyerDeliverablesSectionExpanded, expectFinalizedManifestLinkVisible, expectLiveRunDetailPageReady,
   openReviewDetailWorkspaceTab,
 } from "./helpers/operator-journey";
-import { submitPrivateBetaSimplifiedPilotWizard } from "./helpers/private-beta-simplified-pilot-wizard";
+import {
+  submitPrivateBetaSimplifiedPilotWizard, type PilotEvidenceZip,
+} from "./helpers/private-beta-simplified-pilot-wizard";
 
 const enabled = process.env.LIVE_E2E_FIRST_SIGNED_IN_SESSION === "1";
 const partialWarning = "partial-child-enumeration";
@@ -32,7 +35,7 @@ const emptyInventoryCompanions = [
 ];
 
 type SessionProduct = "architecture" | "security";
-type Capture = { snapshotId: string; subscriptionId: string; resourceId: string };
+type Capture = { snapshotId: string; subscriptionId: string; resourceId: string; evidenceZip: PilotEvidenceZip };
 type PathReport = {
   snapshotId?: string;
   analysisCoverage?: {
@@ -107,16 +110,17 @@ async function captureAzureEvidence(page: Page, partial: boolean): Promise<Captu
     })),
     "resources.json": strToU8(JSON.stringify(resources)),
   });
+  const evidenceZip = { name: "first-session.zip", mimeType: "application/zip", buffer: Buffer.from(zip) };
   const response = await page.request.post("/api/proxy/v1/azure-extractor/upload", {
     headers: await authenticatedMutationHeaders(page, "security"),
-    multipart: { file: { name: "first-session.zip", mimeType: "application/zip", buffer: Buffer.from(zip) } },
+    multipart: { file: evidenceZip },
     maxRedirects: 0,
     timeout: 90_000,
   });
   expect(response.status(), await response.text()).toBe(202);
   const accepted = (await response.json()) as { snapshotId?: string };
   expect(accepted.snapshotId, "upload returns an exact snapshot ID").toMatch(/^[a-f0-9-]{36}$/i);
-  return { snapshotId: accepted.snapshotId!, subscriptionId, resourceId };
+  return { snapshotId: accepted.snapshotId!, subscriptionId, resourceId, evidenceZip };
 }
 
 function securityReportPath(snapshotId: string): string {
@@ -229,7 +233,15 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
       await timed("capture accepted to analysis evidence ready", () => readPathReport(page, capture, partial));
       const runId = await timed("analysis evidence ready to review findings visible", async () => {
         await page.context().addCookies([{ name: PRODUCT_LINE_COOKIE, value: "architecture", url: appOrigin }]);
-        const id = await submitPrivateBetaSimplifiedPilotWizard(page);
+        // The ZIP is attached after create. Supply asserted topology as part of the review
+        // request, so its evidence-backed export does not depend on a brief-only intake.
+        const marker = capture.snapshotId.slice(0, 8);
+        const diagram = {
+          name: "first-session-architecture.mmd",
+          contentType: "text/vnd.mermaid",
+          content: `flowchart LR\n  network["First Session Network ${marker}"] --> storage["First Session Storage ${marker}"]`,
+        };
+        const id = await submitPrivateBetaSimplifiedPilotWizard(page, capture.evidenceZip, diagram);
         await page.goto(`/architecture/reviews/${encodeURIComponent(id)}`, { waitUntil: "domcontentloaded" });
         await expectLiveRunDetailPageReady(page, 90_000);
         await openReviewDetailWorkspaceTab(page, id, "findings");
@@ -271,9 +283,17 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
           await waitForReadyForCommit(request, runId, 90_000);
           // The wizard may have already sealed the review. The first session must not repeat that mutation.
           const { run } = await getRunDetailsWithTransientRetries(request, runId);
-          if (run?.status !== 5 && run?.status !== "Committed") {
+          if (!isArchitectureRunStatusCommitted(run?.status)) {
             await expect(await finalizeArchReview(page, runId)).toBeOK();
           }
+          // The run status alone is not the published seal that the review page reads.
+          await waitForAuthorityBuyerSummaryGoldenManifest(request, runId, 90_000);
+          const exportsResponse = await page.request.get(
+            `/api/proxy/v1/architecture/review/${encodeURIComponent(runId)}/exports`,
+            { headers: { "X-ArchLucid-Product-Line": "architecture" }, timeout: 20_000 },
+          );
+          await expect(exportsResponse, "the signed-in review must be eligible for evidence-backed export").toBeOK();
+
           await page.goto(`/architecture/reviews/${encodeURIComponent(runId)}`, { waitUntil: "domcontentloaded" });
           await expectFinalizedManifestLinkVisible(page, { runId, timeoutMs: 90_000 });
           await ensureBuyerDeliverablesSectionExpanded(page, runId);
