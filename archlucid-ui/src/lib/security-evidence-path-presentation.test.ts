@@ -7,6 +7,7 @@ import {
   formatSecurityEvidencePathWeakestHopCapLine,
   formatSecurityEvidencePathHopCalloutPrefix,
   formatSecurityEvidencePathHopOrdinalDisplay,
+  formatSecurityEvidencePathRankLead,
   formatSecurityEvidencePathRankTagLabel,
   formatSecurityEvidencePathKindLabel,
   formatSecurityEvidencePathRelationshipLabel,
@@ -195,5 +196,12 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathRankTagLabel(2)).toBe("Rank 2");
     expect(formatSecurityEvidencePathHopCalloutPrefix(null)).toBe("Hop order was not stored.");
     expect(formatSecurityEvidencePathHopCalloutPrefix(3)).toBe("Hop 3:");
+  });
+
+  it("does not prefix path rank onto the omitted rank sentence", () => {
+    expect(formatSecurityEvidencePathRankLead(null, "Path rank")).toBe("Rank was not stored.");
+    expect(formatSecurityEvidencePathRankLead(2, "Path rank")).toBe("Path rank 2");
+    expect(formatSecurityEvidencePathRankLead(null, "rank")).toBe("Rank was not stored.");
+    expect(formatSecurityEvidencePathRankLead(4, "rank")).toBe("rank 4");
   });
 });

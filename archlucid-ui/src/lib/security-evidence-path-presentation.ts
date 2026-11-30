@@ -45,6 +45,20 @@ export function formatSecurityEvidencePathRankTagLabel(rankOrder: number | null 
   return `Rank ${display}`;
 }
 
+export function formatSecurityEvidencePathRankLead(
+  rankOrder: number | null | undefined,
+  storedPrefix: string,
+): string {
+  const display = formatSecurityEvidencePathRankOrderDisplay(rankOrder);
+
+  // The omission sentence already names the rank. A prefix repeats that word.
+  if (display === "Rank was not stored.") {
+    return display;
+  }
+
+  return `${storedPrefix} ${display}`;
+}
+
 export function formatSecurityEvidencePathHopCalloutPrefix(hopOrdinal: number | null | undefined): string {
   const display = formatSecurityEvidencePathHopOrdinalDisplay(hopOrdinal);
 

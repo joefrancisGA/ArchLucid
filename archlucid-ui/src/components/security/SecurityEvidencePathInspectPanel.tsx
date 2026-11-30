@@ -102,6 +102,7 @@ import {
   formatSecurityEvidencePathHopOrdinalDisplay,
   formatSecurityEvidencePathHopCalloutPrefix,
   formatSecurityEvidencePathRankTagLabel,
+  formatSecurityEvidencePathRankLead,
   formatSecurityEvidencePathKindLabel,
   formatSecurityEvidencePathRelationshipLabel,
   isSecurityEvidenceStoredFieldOmission,
@@ -668,11 +669,9 @@ function InspectSelectionIdentityHeader(props: {
     return (
       <div className="space-y-2" data-testid="security-evidence-path-inspect-identity">
         <p className={cn("m-0", OPERATOR_TYPOGRAPHY.body)}>
-          Path rank{" "}
-          {props.pathSummary.rankOrder !== null && props.pathSummary.rankOrder !== undefined
-            ? props.pathSummary.rankOrder
-            : "Rank was not stored"}{" "}
-          · {formatSecurityEvidencePathKindLabel(props.pathSummary.pathKind)}
+          {formatSecurityEvidencePathRankLead(props.pathSummary.rankOrder, "Path rank")}
+          {" · "}
+          {formatSecurityEvidencePathKindLabel(props.pathSummary.pathKind)}
         </p>
         <SecurityEvidencePathRankReaderDisclosures rank={props.pathSummary} />
         <Link
@@ -760,11 +759,11 @@ function resolvePathInspectSubjectLabel(input: {
         ? input.selectedFinding.patternKey.trim()
         : "Pattern key was not stored.";
 
-    return `Finding ${rankHint} · rank ${input.selectedFinding.rankOrder ?? "Rank was not stored"} · control ${input.selectedFinding.controlId ?? "Control id was not stored"} · Pattern key ${patternKey}`;
+    return `Finding ${rankHint} · ${formatSecurityEvidencePathRankLead(input.selectedFinding.rankOrder, "rank")} · control ${input.selectedFinding.controlId ?? "Control id was not stored"} · Pattern key ${patternKey}`;
   }
 
   if (input.selectedPath != null) {
-    return `Path ${formatSecurityEvidencePathKindLabel(input.selectedPath.pathKind)} · rank ${input.selectedPath.rankOrder ?? "Rank was not stored"} · ${input.selectedPath.pathId?.trim() || "Path id was not stored."}`;
+    return `Path ${formatSecurityEvidencePathKindLabel(input.selectedPath.pathKind)} · ${formatSecurityEvidencePathRankLead(input.selectedPath.rankOrder, "rank")} · ${input.selectedPath.pathId?.trim() || "Path id was not stored."}`;
   }
 
   if (input.findingId != null) {
