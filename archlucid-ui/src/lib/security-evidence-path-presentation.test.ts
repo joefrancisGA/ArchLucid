@@ -203,6 +203,21 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathRelationshipLabel("CONNECTS_TO")).not.toMatch(/not recognized/i);
   });
 
+  it("names structural inventory hop edge types with configured-not-observed honesty", () => {
+    expect(formatSecurityEvidencePathRelationshipLabel("DEPENDS_ON")).toBe(
+      "Dependency was stored. Observed use was not stored.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("PROTECTS")).toBe(
+      "Protection link was stored. Observed protection was not stored.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("APPLIES_TO")).toBe(
+      "Applies-to link was stored. Enforcement was not observed.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("DEPENDS_ON")).not.toMatch(/not recognized/i);
+    expect(formatSecurityEvidencePathRelationshipLabel("PROTECTS")).not.toMatch(/not recognized/i);
+    expect(formatSecurityEvidencePathRelationshipLabel("APPLIES_TO")).not.toMatch(/not recognized/i);
+  });
+
   it("uses an explicit absence label when a relationship is not stored", () => {
     expect(formatSecurityEvidencePathRelationshipLabel("RoleAssignment")).toBe(
       "Relationship type RoleAssignment has no reviewer label.",
