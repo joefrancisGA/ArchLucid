@@ -81,6 +81,17 @@ def observe_trx(path: Path, exit_code: int, revision: str) -> dict:
     raise ValueError("product replay uncheckable: unexpected assertion, outcome or exit status")
 
 
+def source_paths() -> tuple[str, ...]:
+    names = tuple((FIXTURE / "sources.txt").read_text(encoding="utf-8").splitlines())
+    for name in names:
+        path = Path(name)
+        if not name or path.is_absolute() or ".." in path.parts or name == PRODUCTION:
+            raise ValueError("product replay source path is outside the fixture allowlist")
+    if not names or len(names) != len(set(names)):
+        raise ValueError("product replay source list is empty or contains duplicates")
+    return names
+
+
 def exercise(revision: str, read_source: Callable[[str, str], bytes]) -> dict:
     # Only version-controlled, allowlisted sources enter the disposable project. Keep test/oracle
     # and support sources on the corrected pin in both runs; only the real enumerator changes.
@@ -88,11 +99,8 @@ def exercise(revision: str, read_source: Callable[[str, str], bytes]) -> dict:
         work = Path(directory)
         project = work / "ReachabilityReplay.csproj"
         project.write_bytes((FIXTURE / project.name).read_bytes())
-        for name in (FIXTURE / "sources.txt").read_text(encoding="utf-8").splitlines():
-            path = Path(name)
-            if not name or path.is_absolute() or ".." in path.parts:
-                raise ValueError("product replay source path is outside the fixture")
-            target = work / path
+        for name in source_paths():
+            target = work / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(read_source(CORRECTED, name))
         target = work / PRODUCTION
