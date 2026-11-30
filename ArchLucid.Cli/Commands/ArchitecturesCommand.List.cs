@@ -6,8 +6,9 @@ namespace ArchLucid.Cli.Commands;
 
 internal static partial class ArchitecturesCommand
 {
-    private static async Task<int> ListAsync(ArchLucidApiClient client, string[] args)
+    internal static async Task<int> ListAsync(ArchLucidApiClient client, string[] args, TextWriter? output = null)
     {
+        output ??= Console.Out;
         int page = 1;
         int pageSize = 50;
         bool asJson = CliExecutionContext.JsonOutput;
@@ -38,50 +39,51 @@ internal static partial class ArchitecturesCommand
 
         if (response is null)
         {
-            Console.WriteLine("Failed to list architecture identities (unauthorized, out of scope, or request failed).");
+            output.WriteLine("Failed to list architecture identities (unauthorized, out of scope, or request failed).");
 
             return CliExitCode.OperationFailed;
-        }
-
-        if (response.Items.Count == 0)
-        {
-            Console.WriteLine("No architecture identities matched the current scope.");
-
-            return CliExitCode.Success;
         }
 
         if (asJson)
         {
             string json = JsonSerializer.Serialize(response, CliCommandShared.JsonWriteIndented);
-            Console.WriteLine(json);
+            output.WriteLine(json);
+
+            return CliExitCode.Success;
+        }
+
+        if (response.Items.Count == 0)
+        {
+            output.WriteLine("No architecture identities matched the current scope.");
 
             return CliExitCode.Success;
         }
 
         if (asTable)
         {
-            PrintArchitectureListTable(response.Items);
+            PrintArchitectureListTable(response.Items, output);
 
             return CliExitCode.Success;
         }
 
         foreach (ArchitectureIdentityListItem item in response.Items)
         {
-            Console.WriteLine(
+            output.WriteLine(
                 $"{item.ArchitectureId} | {item.DisplayName} | UpdatedUtc={item.UpdatedUtc:O} | DraftCount={item.DraftCount} | ReviewCount={item.ReviewCount}");
         }
 
         if (response.HasMore)
         {
-            Console.WriteLine();
-            Console.WriteLine($"Showing page {response.Page} (pageSize={response.PageSize}, totalCount={response.TotalCount}). Use --page to fetch more.");
+            output.WriteLine();
+            output.WriteLine($"Showing page {response.Page} (pageSize={response.PageSize}, totalCount={response.TotalCount}). Use --page to fetch more.");
         }
 
         return CliExitCode.Success;
     }
 
-    internal static void PrintArchitectureListTable(IReadOnlyList<ArchitectureIdentityListItem> items)
+    internal static void PrintArchitectureListTable(IReadOnlyList<ArchitectureIdentityListItem> items, TextWriter? output = null)
     {
+        output ??= Console.Out;
         List<string[]> rows = items
             .Select(item => new[]
             {
@@ -109,11 +111,11 @@ internal static partial class ArchitecturesCommand
         for (int i = 0; i < rows.Count; i++)
         {
             string line = string.Join(" | ", rows[i].Select((cell, idx) => cell.PadRight(widths[idx])));
-            Console.WriteLine(line);
+            output.WriteLine(line);
 
             if (i == 0)
 
-                Console.WriteLine(string.Join("-+-", widths.Select(width => new string('-', width))));
+                output.WriteLine(string.Join("-+-", widths.Select(width => new string('-', width))));
         }
     }
 }
