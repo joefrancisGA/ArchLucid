@@ -23,7 +23,7 @@ export const REMEDIATION_FACTORY_METRICS_MEASUREMENT_TITLE = "How these figures 
 
 // The week count includes verified instances, not only status Closed.
 export const REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY =
-  `Open findings uses the factory metrics count. The governance queue can count open rows differently. Risk-weighted open uses remediation prioritization rule IE15-priority-v1. Net burn is findings opened minus remediation instances verified in the past seven days. ${REMEDIATION_FACTORY_NET_BURN_INFORMATIONAL_EXCLUSION} It is not cloud spend.` as const;
+  `Open findings uses the factory metrics count. The findings queue can count open rows differently. Risk-weighted open uses remediation prioritization rule IE15-priority-v1. Net burn is findings opened minus remediation instances verified in the past seven days. ${REMEDIATION_FACTORY_NET_BURN_INFORMATIONAL_EXCLUSION} It is not cloud spend.` as const;
 
 // The factory open count includes status Open and status Recurred.
 export const REMEDIATION_FACTORY_OPEN_FINDINGS_HELPER = "SecureNow findings that are still open, including findings that are still recurred." as const;

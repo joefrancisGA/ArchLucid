@@ -1040,7 +1040,7 @@ describe("remediation-factory-metric-presentation", () => {
     const openFindings = tiles.filter((tile) => tile.label === "Open findings");
 
     expect(openFindings).toHaveLength(1);
-    expect(openFindings[0]?.presentation.scopeNote).toBe("SecureNow findings that are still open, including findings that are still recurred. This number is the factory metrics count. The link opens the governance queue, which can list a different set.");
+    expect(openFindings[0]?.presentation.scopeNote).toBe("SecureNow findings that are still open, including findings that are still recurred. This number is the factory metrics count. The link opens the findings queue, which can list a different set.");
     expect(tiles.map((tile) => tile.presentation.scopeNote).join(" ")).not.toContain("IE15-priority-v1");
     expect(tiles.map((tile) => tile.presentation.scopeNote).join(" ")).not.toContain("factory metrics API");
     expect(tiles.map((tile) => tile.presentation.scopeNote).join(" ")).not.toContain("may differ");
@@ -1258,7 +1258,7 @@ it("does not label the factory open count as the governance queue count", () => 
   expect(factory?.value).toBe("12");
   expect(linked?.label).toBe("Open findings (factory count)");
   expect(linked?.windowLine).toBe(
-    "This number is the factory metrics count. The link opens the governance queue, which can list a different set.",
+    "This number is the factory metrics count. The link opens the findings queue, which can list a different set.",
   );
   expect(factory?.valueFootnote).toBe("Factory metrics API count. The linked tile shows this same count.");
 });
@@ -1279,7 +1279,7 @@ it("says recurred findings are included in the open findings count", () => {
   });
 
   expect(rows.find((row) => row.key === "open-findings")?.presentation.scopeNote).toBe(
-    "SecureNow findings that are still open, including findings that are still recurred. This number is the factory metrics count. The link opens the governance queue, which can list a different set.",
+    "SecureNow findings that are still open, including findings that are still recurred. This number is the factory metrics count. The link opens the findings queue, which can list a different set.",
   );
   expect(rows.find((row) => row.key === "recurrence")?.presentation.scopeNote).toContain(
     "included in the open findings count",
@@ -1387,7 +1387,7 @@ it("names the critical exposure link as critical and error severity", () => {
   expect(windowLine).toContain("critical and error severity");
   expect(windowLine).not.toContain("may differ");
 });
-it("says the open findings link opens the governance queue", () => {
+it("says the open findings link opens the findings queue", () => {
   const rows = buildRemediationFactoryExecutiveMetricPresentations({
     metrics: { openFindings: 4 } as RemediationFactoryMetrics,
     openFindingsHref: "/governance/findings",
@@ -1395,7 +1395,7 @@ it("says the open findings link opens the governance queue", () => {
   const scopeNote = rows.find((row) => row.key === "open-findings")?.presentation.scopeNote ?? "";
 
   expect(scopeNote).toContain("including findings that are still recurred");
-  expect(scopeNote).toContain("The link opens the governance queue, which can list a different set.");
+  expect(scopeNote).toContain("The link opens the findings queue, which can list a different set.");
 
   const tiles = buildRemediationFactoryExecutiveMetricTiles(
     { openFindings: 4 } as RemediationFactoryMetrics,
@@ -1403,7 +1403,7 @@ it("says the open findings link opens the governance queue", () => {
   );
   const windowLine = tiles.find((tile) => tile.id === "open-findings-queue")?.windowLine ?? "";
 
-  expect(windowLine).toBe("This number is the factory metrics count. The link opens the governance queue, which can list a different set.");
+  expect(windowLine).toBe("This number is the factory metrics count. The link opens the findings queue, which can list a different set.");
 });
 it("counts recurrence when a closed finding is reported open again", () => {
   const rows = buildRemediationFactoryExecutiveMetricPresentations({
@@ -1475,5 +1475,23 @@ it("opens critical exposure on the product-line findings queue", () => {
 
   expect(architecture.find((row) => row.key === "critical-exposure")?.presentation.href).toBe(
     "/governance/findings?filter=critical-error",
+  );
+});
+it("does not call the security open-findings link the governance queue", () => {
+  const rows = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { openFindings: 4 } as RemediationFactoryMetrics,
+    openFindingsHref: "/compliance/findings?filter=open",
+    productLine: "security",
+  });
+  const scopeNote = rows.find((row) => row.key === "open-findings")?.presentation.scopeNote ?? "";
+
+  expect(rows.find((row) => row.key === "open-findings")?.presentation.href).toBe(
+    "/compliance/findings?filter=open",
+  );
+  expect(scopeNote).toContain("The link opens the findings queue, which can list a different set.");
+  expect(scopeNote).not.toMatch(/governance queue/i);
+  expect(REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY).not.toMatch(/governance queue/i);
+  expect(REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY).toContain(
+    "The findings queue can count open rows differently.",
   );
 });
