@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { StatusTag } from "@/components/ui/status-tag";
 import { CollapsibleSection } from "@/components/CollapsibleSection";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
+import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
 import { secureNowQuestionAnswerLabel } from "@/lib/infra-evidence/securenow-question-answer-label";
 import {
   secureNowQuestionDispositionMutationResourceId,
@@ -237,6 +238,7 @@ export function SecureNowQuestionQueueBar(props: SecureNowQuestionQueueBarProps)
       aria-label="SecureNow subscription questions"
     >
       <SecureNowCuttingEdgeSubstrateAuto testId="securenow-question-queue-cutting-edge-substrate" />
+      <SecureNowAgentReadinessSubstrateAuto testId="securenow-question-queue-agent-readiness-substrate" />
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0" data-testid="infra-diagrams-question-resource-identity">
