@@ -773,4 +773,43 @@ describe("RemediationFactoryClient", () => {
       "Showing page 1 (0 rows) of 1 ranked paths.",
     );
   });
+
+  it("names the selected path kind and omits a missing rank", () => {
+    mockedPathId = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
+    mockRankedPathsQuery({
+      data: {
+        items: [
+          {
+            pathId: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+            snapshotId: "cccccccc-cccc-cccc-cccc-cccccccccccc",
+            rankOrder: null,
+            ruleVersion: "SA-09-v1",
+            technicalExposureScore: 0.9,
+            privilegeDepthScore: 0.8,
+            blastRadiusScore: 0.7,
+            businessConsequenceScore: null,
+            confidenceBandScore: 0.6,
+            compositeSortScore: 0.8123,
+            explanationSummary: "SA09-rank-v1",
+            pathKind: "FourRealityDrift",
+            pathConfidenceBand: "HighlyLikely",
+            computedUtc: "2026-01-01T00:00:00Z",
+            relatedCutPoints: [],
+          },
+        ],
+        totalCount: 1,
+        page: 1,
+        pageSize: 25,
+        topCutPoints: [],
+      },
+    });
+
+    render(<RemediationFactoryClient />);
+
+    const selection = screen.getByTestId("remediation-factory-context-selection");
+
+    expect(selection).toHaveTextContent("Path Four-reality drift · Rank was not stored.");
+    expect(selection).not.toHaveTextContent("FourRealityDrift");
+    expect(selection).not.toHaveTextContent("rank null");
+  });
 });

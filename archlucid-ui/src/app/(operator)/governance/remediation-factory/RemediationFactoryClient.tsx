@@ -20,6 +20,10 @@ import {
 } from "@/components/security/SecureNowArchitectOutcomeMetricsPanel";
 import { useProductLine } from "@/components/product-line/ProductLineProvider";
 import type { ProductLineId } from "@/lib/product-line/product-line-id";
+import {
+  formatSecurityEvidencePathKindLabel,
+  formatSecurityEvidencePathRankOrderDisplay,
+} from "@/lib/security-evidence-path-presentation";
 import { useLatestSnapshotCaptureIsPartial } from "@/hooks/use-latest-snapshot-capture-partial";
 import { useLatestPartialCaptureSnapshotId } from "@/hooks/use-latest-partial-capture-snapshot-id";
 import { useSecureNowCollectionSetupInput } from "@/hooks/use-securenow-collection-setup-input";
@@ -575,7 +579,11 @@ export function RemediationFactoryClient() {
     }
 
     if (selectedPath != null) {
-      return `Path ${selectedPath.pathKind} · rank ${selectedPath.rankOrder}`;
+      const rankLabel = formatSecurityEvidencePathRankOrderDisplay(selectedPath.rankOrder);
+      // A missing rank must stay the omission sentence. Do not print the word null.
+      const rankText = rankLabel === "Rank was not stored." ? rankLabel : `rank ${rankLabel}`;
+
+      return `Path ${formatSecurityEvidencePathKindLabel(selectedPath.pathKind)} · ${rankText}`;
     }
 
     return null;
