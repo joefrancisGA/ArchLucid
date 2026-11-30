@@ -720,6 +720,9 @@ jobs:
       - name: Score lift round 172 batch drift guard
         continue-on-error: true
         run: python scripts/ci/assert-score-lift-round172-batch.py
+      - name: Score lift round 173 batch drift guard
+        continue-on-error: true
+        run: python scripts/ci/assert-score-lift-round173-batch.py
 
       - name: Score lift round 167 batch drift guard
         continue-on-error: true
@@ -6799,4 +6802,5 @@ jobs:
             artifacts/ci/release-signal-health.json
             artifacts/ci/release-signal-health.md
           if-no-files-found: warn
+
 

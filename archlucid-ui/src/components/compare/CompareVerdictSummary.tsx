@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { compareRunHeadingLabel } from "@/lib/compare-run-display";
 import { buildCompareVerdictSummary } from "@/lib/build-compare-verdict-summary";
 import { COMPARE_VERDICT_ZERO_CHANGES_TEACHING } from "@/lib/compare-empty-diff-teaching";
+import { ARCHITECTURE_COMPARE_DELTA_COUNTS_TWO_SEALED_FOOTNOTE } from "@/lib/architecture/compare-delta-counts-two-sealed-footnote-copy";
 import { COMPARE_VERDICT_ADD_REMOVE_TWO_SEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-verdict-add-remove-two-sealed-not-load-failure-copy";
 import { CompareVerdictAddRemoveTwoSealedPartialHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareVerdictAddRemoveTwoSealedPartialHonesty";
 import { CompareVerdictPipelineIncompleteHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareVerdictPipelineIncompleteHonesty";
@@ -71,6 +72,12 @@ export function CompareVerdictSummary(props: CompareVerdictSummaryProps): ReactE
 
       {verdict.totalChanges > 0 ? (
         <>
+          <p
+            className={cn("m-0 mt-3 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+            data-testid="compare-verdict-delta-counts-two-sealed"
+          >
+            {ARCHITECTURE_COMPARE_DELTA_COUNTS_TWO_SEALED_FOOTNOTE}
+          </p>
           <p
             className={cn("m-0 mt-3 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
             data-testid="compare-verdict-add-remove-two-sealed-not-load-failure"
