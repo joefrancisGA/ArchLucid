@@ -79,7 +79,7 @@ internal static class ComplianceReportAuditLiveSampleFetcher
 
             return new ComplianceReportAuditLiveSample(true, null, page.Items.Count, counts, min, max);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             return new ComplianceReportAuditLiveSample(
                 false,

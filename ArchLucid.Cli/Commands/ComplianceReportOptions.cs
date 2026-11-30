@@ -48,7 +48,7 @@ internal sealed class ComplianceReportOptions
 
             if (string.Equals(arg, "--out", StringComparison.OrdinalIgnoreCase))
             {
-                if (i + 1 >= args.Length)
+                if (!HasPathValue(args, i))
                 {
                     error = "Missing value for --out.";
 
@@ -62,7 +62,7 @@ internal sealed class ComplianceReportOptions
 
             if (string.Equals(arg, "--repo", StringComparison.OrdinalIgnoreCase))
             {
-                if (i + 1 >= args.Length)
+                if (!HasPathValue(args, i))
                 {
                     error = "Missing value for --repo.";
 
@@ -88,4 +88,9 @@ internal sealed class ComplianceReportOptions
 
         return new ComplianceReportOptions(outPath, repoRoot, withLiveAudit);
     }
+
+    private static bool HasPathValue(string[] args, int optionIndex)
+        => optionIndex + 1 < args.Length
+            && !string.IsNullOrWhiteSpace(args[optionIndex + 1])
+            && !args[optionIndex + 1].StartsWith("--", StringComparison.Ordinal);
 }

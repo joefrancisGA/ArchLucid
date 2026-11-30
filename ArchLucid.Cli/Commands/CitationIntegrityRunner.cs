@@ -43,10 +43,27 @@ internal sealed class CitationIntegrityRunner
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(rules);
 
-        IReadOnlyList<CitationIntegrityRunBundle> candidates = await LoadCommittedRunsFromApiAsync(http, cancellationToken);
         int sampleSize = options.SampleSize ?? rules.DefaultSampleSize;
         int failThreshold = options.FailThreshold ?? rules.FailThresholdDefault;
         string? baseUrl = http.BaseAddress?.ToString()?.Trim().TrimEnd('/');
+        IReadOnlyList<CitationIntegrityRunBundle> candidates;
+
+        try
+        {
+            candidates = await LoadCommittedRunsFromApiAsync(http, cancellationToken);
+        }
+        catch (HttpRequestException ex)
+        {
+            string message = ex.StatusCode is HttpStatusCode status
+                ? $"Could not list runs for citation sampling (HTTP {(int)status})."
+                : "Could not reach the run listing for citation sampling.";
+
+            return BuildSamplingFailure(repositoryRoot, baseUrl, failThreshold, message);
+        }
+        catch (JsonException)
+        {
+            return BuildSamplingFailure(repositoryRoot, baseUrl, failThreshold, "The run listing was not a usable citation sampling response.");
+        }
 
         return BuildReport(
             repositoryRoot,
@@ -56,6 +73,20 @@ internal sealed class CitationIntegrityRunner
             failThreshold,
             rules);
     }
+
+    private static CitationIntegrityReport BuildSamplingFailure(
+        string repositoryRoot,
+        string? baseUrl,
+        int failThreshold,
+        string message) => new()
+    {
+        RepositoryRoot = repositoryRoot,
+        BaseUrl = baseUrl,
+        GeneratedUtc = TimeProvider.System.GetUtcNow().UtcDateTime,
+        OverallVerdict = CitationIntegrityVerdict.Fail,
+        FailThreshold = failThreshold,
+        SamplingError = message,
+    };
 
     private static CitationIntegrityReport BuildReport(
         string repositoryRoot,
@@ -123,14 +154,18 @@ internal sealed class CitationIntegrityRunner
         using HttpResponseMessage listResponse = await http.GetAsync("/v1/runs?limit=100", cancellationToken);
 
         if (listResponse.StatusCode != HttpStatusCode.OK)
-            return bundles;
+            throw new HttpRequestException("Unexpected run listing status.", null, listResponse.StatusCode);
 
         string listJson = await listResponse.Content.ReadAsStringAsync(cancellationToken);
         using JsonDocument listDoc = JsonDocument.Parse(listJson);
         JsonElement root = listDoc.RootElement;
 
-        if (!root.TryGetProperty("items", out JsonElement items) || items.ValueKind != JsonValueKind.Array)
-            return bundles;
+        if (root.ValueKind != JsonValueKind.Object
+            || !root.TryGetProperty("items", out JsonElement items)
+            || items.ValueKind != JsonValueKind.Array)
+        {
+            throw new JsonException("The run listing must contain an items array.");
+        }
 
         foreach (JsonElement item in items.EnumerateArray())
         {
