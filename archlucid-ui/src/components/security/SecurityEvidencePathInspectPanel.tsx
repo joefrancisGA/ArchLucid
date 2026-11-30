@@ -100,8 +100,9 @@ import {
   formatSecurityEvidencePathHopBandMeaning,
   formatSecurityEvidencePathWeakestHopCapLine,
   formatSecurityEvidencePathHopOrdinalDisplay,
+  formatSecurityEvidencePathHopCalloutPrefix,
+  formatSecurityEvidencePathRankTagLabel,
   formatSecurityEvidencePathKindLabel,
-  formatSecurityEvidencePathRankOrderDisplay,
   formatSecurityEvidencePathRelationshipLabel,
   isSecurityEvidenceStoredFieldOmission,
   securityEvidencePathConfidenceBandCode,
@@ -361,7 +362,7 @@ function PathRankSection(props: { readonly rank: SecurityEvidencePathRankDetail 
         <StatusTag
           kind="neutral"
           label={
-              `Rank ${formatSecurityEvidencePathRankOrderDisplay(props.rank.rankOrder)}`
+              formatSecurityEvidencePathRankTagLabel(props.rank.rankOrder)
           }
         />
       </div>
@@ -1154,7 +1155,7 @@ export function SecurityEvidencePathInspectPanel(props: {
                   : "This is the stored weakest hop."}
               </p>
               <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.body)}>
-                Hop {formatSecurityEvidencePathHopOrdinalDisplay(pathQuery.data.weakestHop.hopOrdinal)}:{" "}
+                {formatSecurityEvidencePathHopCalloutPrefix(pathQuery.data.weakestHop.hopOrdinal)}{" "}
                 {formatSecurityEvidencePathRelationshipLabel(pathQuery.data.weakestHop.edgeType)}
               </p>
               <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>

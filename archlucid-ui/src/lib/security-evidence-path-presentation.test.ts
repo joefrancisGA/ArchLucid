@@ -5,7 +5,9 @@ import {
   formatSecurityEvidencePathConfidenceBandLabel,
   formatSecurityEvidencePathHopBandMeaning,
   formatSecurityEvidencePathWeakestHopCapLine,
+  formatSecurityEvidencePathHopCalloutPrefix,
   formatSecurityEvidencePathHopOrdinalDisplay,
+  formatSecurityEvidencePathRankTagLabel,
   formatSecurityEvidencePathKindLabel,
   formatSecurityEvidencePathRelationshipLabel,
   formatSecurityEvidenceProvenanceKindLabel,
@@ -186,5 +188,12 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathWeakestHopCapLine("Confirmed", 2, "HighlyLikely")).not.toContain(
       "Stored band:",
     );
+  });
+
+  it("does not repeat rank or hop when the order was not stored", () => {
+    expect(formatSecurityEvidencePathRankTagLabel(null)).toBe("Rank was not stored.");
+    expect(formatSecurityEvidencePathRankTagLabel(2)).toBe("Rank 2");
+    expect(formatSecurityEvidencePathHopCalloutPrefix(null)).toBe("Hop order was not stored.");
+    expect(formatSecurityEvidencePathHopCalloutPrefix(3)).toBe("Hop 3:");
   });
 });

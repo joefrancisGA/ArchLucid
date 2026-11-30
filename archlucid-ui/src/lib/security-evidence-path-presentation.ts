@@ -34,6 +34,28 @@ export function formatSecurityEvidencePathRankOrderDisplay(rankOrder: number | n
   return String(rankOrder);
 }
 
+export function formatSecurityEvidencePathRankTagLabel(rankOrder: number | null | undefined): string {
+  const display = formatSecurityEvidencePathRankOrderDisplay(rankOrder);
+
+  // The omission sentence already starts with Rank.
+  if (display === "Rank was not stored.") {
+    return display;
+  }
+
+  return `Rank ${display}`;
+}
+
+export function formatSecurityEvidencePathHopCalloutPrefix(hopOrdinal: number | null | undefined): string {
+  const display = formatSecurityEvidencePathHopOrdinalDisplay(hopOrdinal);
+
+  // The omission sentence already starts with Hop.
+  if (display === SECURITY_EVIDENCE_PATH_HOP_ORDER_NOT_STORED) {
+    return display;
+  }
+
+  return `Hop ${display}:`;
+}
+
 /** Reader-facing hop order cell — numeric when stored, otherwise one omission label. */
 export function formatSecurityEvidencePathHopOrdinalDisplay(hopOrdinal: number | null | undefined): string {
   if (
