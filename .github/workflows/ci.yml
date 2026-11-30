@@ -337,6 +337,10 @@ jobs:
         with:
           python-version: "3.12"
 
+      # Check the committed registry before the more expensive documentation tests.
+      - name: Route tier policy nav registry vs controllers + matrix
+        run: python scripts/ci/assert_route_tier_policy_nav.py
+
       - name: Install book PDF test dependencies
         run: python -m pip install markdown reportlab pypdf
 
@@ -839,10 +843,6 @@ jobs:
       - name: OpenAPI audit matrix guard unit tests
         continue-on-error: true
         run: python -m unittest discover -s scripts/ci/tests -p "test_assert_openapi_mutations_in_audit_matrix.py"
-
-      - name: Route tier policy nav registry vs controllers + matrix
-        continue-on-error: true
-        run: python scripts/ci/assert_route_tier_policy_nav.py
 
       - name: Route tier policy nav guard unit tests
         continue-on-error: true
