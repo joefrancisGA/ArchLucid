@@ -84,9 +84,19 @@ public sealed class TenantEstimatedUsdSavingsResolver(
             if (string.IsNullOrWhiteSpace(resourceId))
                 continue;
 
-            decimal coverage = await _reservationCoverageProvider
-                .GetCoverageAsync(resourceId, cancellationToken)
-                .ConfigureAwait(false);
+            decimal coverage;
+            try
+            {
+                coverage = await _reservationCoverageProvider
+                    .GetCoverageAsync(resourceId, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                _logger.LogDebug(ex, "Reservation coverage diagnostics unavailable for finding {FindingId}.", finding.FindingId);
+                continue;
+            }
 
             if (coverage <= 0m)
                 continue;

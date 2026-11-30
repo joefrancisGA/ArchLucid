@@ -74,6 +74,7 @@ public sealed class ReplayRunCloneStage : IReplayRunCloneStage
                     ExistingRequiredControls = original.PriorManifest.ExistingRequiredControls.ToList()
                 },
             Notes = original.Notes.Select(n => new EvidenceNote { NoteType = n.NoteType, Message = n.Message }).ToList(),
+            StructuralGroundingDropLog = original.StructuralGroundingDropLog.ToList(),
             CreatedUtc = TimeProvider.System.UtcNowDateTime()
         };
     }
@@ -89,6 +90,8 @@ public sealed class ReplayRunCloneStage : IReplayRunCloneStage
             TaskId = Guid.NewGuid().ToString("N"),
             RunId = replayRunId,
             AgentType = t.AgentType,
+            AgentTypeKey = t.AgentTypeKey,
+            ModelTierOverride = t.ModelTierOverride,
             Objective = t.Objective,
             Status = AgentTaskStatus.Created,
             CreatedUtc = TimeProvider.System.UtcNowDateTime(),
