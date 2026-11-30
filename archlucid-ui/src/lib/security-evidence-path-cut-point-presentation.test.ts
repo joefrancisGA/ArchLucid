@@ -8,6 +8,7 @@ import {
   SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED,
 } from "@/lib/security-evidence-path-cut-point-presentation";
 import type { SecurityEvidencePathCutPoint } from "@/lib/security-evidence-path-types";
+import { SECURITY_EVIDENCE_PATH_NODE_NAME_NOT_STORED } from "@/lib/security-evidence-path-types";
 
 describe("formatSecurityEvidencePathCutEndpointSuffix", () => {
   it("renders a trimmed from→to pair", () => {
@@ -51,6 +52,42 @@ describe("formatCutPointHeadline", () => {
 
     expect(formatCutPointHeadline(base)).toBe("Resource cut · a → b");
     expect(formatCutPointHeadline({ ...base, cutKind: "Edge" })).toBe("Relationship cut · a → b");
+  });
+
+  it("normalizes hop node omission copy on ARM-qualified cut endpoint labels", () => {
+    const cutPoint: SecurityEvidencePathCutPoint = {
+      cutPointId: "cp-1",
+      cutKind: "Node",
+      fromNodeLabel:
+        "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/Node name was not stored",
+      toNodeLabel: "storage-account",
+      collapsedPathIds: [],
+    };
+
+    expect(formatCutPointHeadline(cutPoint)).toBe(
+      `Resource cut · ${SECURITY_EVIDENCE_PATH_NODE_NAME_NOT_STORED} → storage-account`,
+    );
+    expect(
+      formatSecurityEvidencePathCutEndpointSuffix(cutPoint.fromNodeLabel, cutPoint.toNodeLabel),
+    ).toBe(` · ${SECURITY_EVIDENCE_PATH_NODE_NAME_NOT_STORED} → storage-account`);
+  });
+
+  it("normalizes hop node omission copy on ARM-qualified cut endpoint labels", () => {
+    const cutPoint: SecurityEvidencePathCutPoint = {
+      cutPointId: "cp-1",
+      cutKind: "Node",
+      fromNodeLabel:
+        "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/Node name was not stored",
+      toNodeLabel: "storage-account",
+      collapsedPathIds: [],
+    };
+
+    expect(formatCutPointHeadline(cutPoint)).toBe(
+      `Resource cut · ${SECURITY_EVIDENCE_PATH_NODE_NAME_NOT_STORED} → storage-account`,
+    );
+    expect(
+      formatSecurityEvidencePathCutEndpointSuffix(cutPoint.fromNodeLabel, cutPoint.toNodeLabel),
+    ).toBe(` · ${SECURITY_EVIDENCE_PATH_NODE_NAME_NOT_STORED} → storage-account`);
   });
 
   it("normalizes persisted cut endpoint omission sentences on headlines", () => {

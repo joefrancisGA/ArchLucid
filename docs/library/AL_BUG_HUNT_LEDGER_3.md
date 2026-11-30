@@ -1,5 +1,7 @@
 > **Scope:** Contributor-reference record of historical /al-bug3 review and regression results.
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `formatCutPointHeadline` and `formatSecurityEvidencePathCutEndpointSuffix` left ARM-qualified cut endpoint labels showing unpunctuated hop node omission copy in the tail segment instead of canonical node-name honesty; regression `normalizes hop node omission copy on ARM-qualified cut endpoint labels`. Scoped vitest 1 failed before the fix, then 10 passed. Private beta: Invited operators see canonical node-name omission copy on top cut points and path inspect cut lists when the API stored omission text as the ARM path tail.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `formatCutPointHeadline` and `formatSecurityEvidencePathCutEndpointSuffix` left unpunctuated cut-endpoint omission copy on the headline and path inspect when the API persisted `Source endpoint was not stored` without a period; regressions `normalizes persisted cut endpoint omission sentences on headlines` and `normalizes persisted source-endpoint omission copy without a period`. Scoped vitest 2 failed before the fix, then 8 passed. Private beta: Invited operators see canonical cut-endpoint omission copy on top cut points and path inspect cut lists.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `formatStoredCutKindLabel` only mapped exact PascalCase `Node` and `Edge` enum names, so lowercase stored cut kinds showed raw enum tokens in remediation-factory top cut point headlines; regression `names stored cut kinds regardless of casing`. Scoped vitest 1 failed before the fix, then 6 passed. Private beta: Invited operators see Resource cut and Relationship cut headlines even when the API stored cut kind enums with different casing.
@@ -4820,8 +4822,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 627
-- **bugs-found:** 613
+- **hunts:** 628
+- **bugs-found:** 614
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30

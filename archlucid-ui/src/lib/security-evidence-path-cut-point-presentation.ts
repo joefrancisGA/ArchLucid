@@ -1,4 +1,5 @@
 import type { SecurityEvidencePathCutPoint } from "@/lib/security-evidence-path-types";
+import { securityEvidencePathHopNodeName } from "@/lib/security-evidence-path-types";
 
 export const SECURITY_EVIDENCE_PATH_CUT_KIND_NOT_STORED = "Cut kind was not stored." as const;
 
@@ -10,6 +11,25 @@ export const SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED =
 
 export const SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_NOT_STORED =
   "Destination endpoint was not stored." as const;
+
+function formatSecurityEvidenceCutEndpointLabel(
+  label: string | null | undefined,
+  endpointNotStored: string,
+): string {
+  const trimmed = label?.trim() ?? "";
+
+  if (trimmed.length === 0) {
+    return "";
+  }
+
+  const omissionNormalized = normalizeSecurityEvidenceCutEndpointDisplay(trimmed, endpointNotStored);
+
+  if (omissionNormalized !== trimmed) {
+    return omissionNormalized;
+  }
+
+  return securityEvidencePathHopNodeName(trimmed);
+}
 
 function normalizeSecurityEvidenceCutEndpointDisplay(label: string, notStored: string): string {
   const trimmed = label.trim();
@@ -32,12 +52,12 @@ export function formatSecurityEvidencePathCutEndpointSuffix(
   fromNodeLabel: string | null | undefined,
   toNodeLabel: string | null | undefined,
 ): string {
-  const fromLabel = normalizeSecurityEvidenceCutEndpointDisplay(
-    fromNodeLabel?.trim() ?? "",
+  const fromLabel = formatSecurityEvidenceCutEndpointLabel(
+    fromNodeLabel,
     SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED,
   );
-  const toLabel = normalizeSecurityEvidenceCutEndpointDisplay(
-    toNodeLabel?.trim() ?? "",
+  const toLabel = formatSecurityEvidenceCutEndpointLabel(
+    toNodeLabel,
     SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_NOT_STORED,
   );
 
@@ -112,12 +132,12 @@ function formatStoredCutKindLabel(cutKind: string): string {
 
 export function formatCutPointHeadline(cutPoint: SecurityEvidencePathCutPoint): string {
   const cutKindLabel = formatStoredCutKindLabel(cutPoint.cutKind);
-  const fromLabel = normalizeSecurityEvidenceCutEndpointDisplay(
-    cutPoint.fromNodeLabel?.trim() ?? "",
+  const fromLabel = formatSecurityEvidenceCutEndpointLabel(
+    cutPoint.fromNodeLabel,
     SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED,
   );
-  const toLabel = normalizeSecurityEvidenceCutEndpointDisplay(
-    cutPoint.toNodeLabel?.trim() ?? "",
+  const toLabel = formatSecurityEvidenceCutEndpointLabel(
+    cutPoint.toNodeLabel,
     SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_NOT_STORED,
   );
 
