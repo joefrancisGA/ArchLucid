@@ -156,7 +156,13 @@ export function securityEvidencePathConfidenceBandCode(band: string): string {
 }
 
 export function isInsufficientEvidencePathConfidenceBand(band: string): boolean {
-  return securityEvidencePathConfidenceBandCode(band) === "InsufficientEvidence";
+  const parsed = parseSecurityEvidencePathConfidenceBand(band);
+
+  if (parsed.isMissing || parsed.isStoredEmpty) {
+    return false;
+  }
+
+  return parsed.trimmed.toLowerCase() === "insufficientevidence";
 }
 
 export function formatSecurityEvidencePathConfidenceBandLabel(band: string | null | undefined): string {

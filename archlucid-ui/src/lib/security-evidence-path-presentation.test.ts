@@ -17,6 +17,7 @@ import {
   formatSecurityEvidencePathKindLabel,
   formatSecurityEvidencePathRelationshipLabel,
   formatSecurityEvidenceProvenanceKindLabel,
+  isInsufficientEvidencePathConfidenceBand,
   securityEvidencePathConfidenceBandStatusKind,
   securityEvidencePathStoredText,
 } from "@/lib/security-evidence-path-presentation";
@@ -105,6 +106,13 @@ describe("security-evidence-path-presentation", () => {
     expect(securityEvidencePathConfidenceBandStatusKind("confirmed")).toBe("ready");
     expect(securityEvidencePathConfidenceBandStatusKind("insufficientevidence")).toBe("needs-attention");
     expect(securityEvidencePathConfidenceBandStatusKind("highlylikely")).not.toBe("neutral");
+  });
+
+  it("classifies insufficient-evidence bands case-insensitively for remediation filters", () => {
+    expect(isInsufficientEvidencePathConfidenceBand("InsufficientEvidence")).toBe(true);
+    expect(isInsufficientEvidencePathConfidenceBand("insufficientevidence")).toBe(true);
+    expect(isInsufficientEvidencePathConfidenceBand("HighlyLikely")).toBe(false);
+    expect(isInsufficientEvidencePathConfidenceBand("")).toBe(false);
   });
 
   it("maps confidence bands to enterprise status kinds without percentages", () => {

@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `isInsufficientEvidencePathConfidenceBand` required exact `InsufficientEvidence` casing, so remediation factory insufficient-evidence filters and counts missed lowercase stored bands; regression `classifies insufficient-evidence bands case-insensitively for remediation filters`. Scoped vitest 1 failed before the fix, then 43 passed. Private beta: Invited operators using remediation factory path views now see insufficient-evidence rows in the capped-evidence filter when bands are stored with mismatched casing.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `securityEvidencePathConfidenceBandStatusKind` required exact band casing, so stored `highlylikely` and `insufficientevidence` mapped to neutral instead of ready or needs-attention; regression `maps confidence bands to enterprise status kinds regardless of casing`. Scoped vitest 1 failed before the fix, then 42 passed. Private beta: Invited operators see correct status chips on path inspect when hop or path bands are stored with mismatched casing.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** path kind, provenance, and confidence formatters required exact enum casing, so values such as `privilege`, `derivedfact`, and `highlylikely` read as not recognized; regression `names path kind, provenance, and confidence enums regardless of stored casing`. Scoped vitest 1 failed before the fix, then 41 passed. Private beta: Invited operators reading path inspect with mismatched enum casing on bands or provenance now see honest labels instead of not-recognized copy.
@@ -4786,8 +4788,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 610
-- **bugs-found:** 596
+- **hunts:** 611
+- **bugs-found:** 597
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30
