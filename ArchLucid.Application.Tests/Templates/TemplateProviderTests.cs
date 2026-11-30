@@ -100,4 +100,41 @@ public sealed class TemplateProviderTests
         gcp.Should().NotBeNull();
         gcp!.CloudProvider.Should().Be(CloudProvider.Gcp);
     }
+
+    [Fact]
+    public void Lookup_returns_independent_request_and_collections()
+    {
+        TemplateProvider provider = new();
+        Assert.True(provider.TryGetArchitectureRequest("  WEBAPP-SQL ", out ArchitectureRequest? first));
+        Assert.NotNull(first);
+        first.RequestId = "local-copy";
+        first.Constraints.Clear();
+        first.Documents.Add(new ContextDocumentRequest { Name = "Local note", Content = "Example" });
+        first.IntakeQuestionAnswers.Add("owner", "sample");
+
+        Assert.True(provider.TryGetArchitectureRequest("webapp-sql", out ArchitectureRequest? second));
+        Assert.NotNull(second);
+        Assert.Equal("TEMPLATE-WEBAPP-SQL", second.RequestId);
+        Assert.NotEmpty(second.Constraints);
+        Assert.Empty(second.Documents);
+        Assert.Empty(second.IntakeQuestionAnswers);
+    }
+
+    [Fact]
+    public void Catalog_does_not_expose_writable_entries()
+    {
+        TemplateProvider provider = new();
+        IReadOnlyList<ArchitectureRequestTemplateSummary> summaries = provider.GetSummaries();
+
+        if (summaries is IList<ArchitectureRequestTemplateSummary> list)
+        {
+            ArchitectureRequestTemplateSummary original = list[0];
+            Assert.Throws<NotSupportedException>(() =>
+            {
+                list[0] = original with { Name = "Modified during lookup" };
+            });
+        }
+
+        Assert.Equal("Web application with SQL", provider.GetSummaries()[0].Name);
+    }
 }

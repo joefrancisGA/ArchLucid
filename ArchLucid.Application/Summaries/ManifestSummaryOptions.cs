@@ -5,11 +5,8 @@ namespace ArchLucid.Application.Summaries;
 /// </summary>
 public sealed class ManifestSummaryOptions
 {
-    /// <summary>Pre-built instance with all sections enabled and no relationship limit.</summary>
-    public static ManifestSummaryOptions Default
-    {
-        get;
-    } = new();
+    /// <summary>Fresh options with all sections enabled and no relationship limit.</summary>
+    public static ManifestSummaryOptions Default => new();
 
     /// <summary>Include the manifest-level required-controls section. Defaults to <c>true</c>.</summary>
     public bool IncludeRequiredControls
