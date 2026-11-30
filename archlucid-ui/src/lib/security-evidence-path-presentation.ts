@@ -373,6 +373,22 @@ export function formatSecurityEvidencePathDimensionLine(label: string, value: st
 
   return `${label}: ${trimmed}`;
 }
+
+function resolvePathRelationshipMappedLabel(trimmed: string): string | undefined {
+  const direct = PATH_RELATIONSHIP_LABELS[trimmed];
+
+  if (direct !== undefined) {
+    return direct;
+  }
+
+  // Kebab-case hop tokens must match exactly. Only fold underscore graph tokens.
+  if (/^[A-Za-z0-9_]+$/.test(trimmed)) {
+    return PATH_RELATIONSHIP_LABELS[trimmed.toUpperCase()];
+  }
+
+  return undefined;
+}
+
 export function formatSecurityEvidencePathOmissionSummary(labels: readonly string[]): string {
   // A missing problem statement is not an evidence citation.
   return `Not stored on this path: ${labels.join(", ")}.`;
@@ -399,7 +415,7 @@ export function formatSecurityEvidencePathRelationshipLabel(edgeType: string | n
     return trimmed;
   }
 
-  const mapped = PATH_RELATIONSHIP_LABELS[trimmed];
+  const mapped = resolvePathRelationshipMappedLabel(trimmed);
 
   if (mapped !== undefined) {
     return mapped;

@@ -144,6 +144,18 @@ describe("security-evidence-path-presentation", () => {
     );
   });
 
+
+  it("names data-plane read and write hops with configured-not-observed honesty", () => {
+    expect(formatSecurityEvidencePathRelationshipLabel("CAN_WRITE")).toBe(
+      "Role allows write. This is not observed use.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("can_write")).toBe(
+      "Role allows write. This is not observed use.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("CAN_WRITE")).not.toMatch(/not recognized/i);
+    expect(formatSecurityEvidencePathRelationshipLabel("can_write")).not.toMatch(/not recognized/i);
+  });
+
   it("names privilege-path RBAC hop edge types with configured-not-observed honesty", () => {
     expect(formatSecurityEvidencePathRelationshipLabel("HAS_ROLE")).toBe(
       "Role is assigned. Observed use was not stored.",
