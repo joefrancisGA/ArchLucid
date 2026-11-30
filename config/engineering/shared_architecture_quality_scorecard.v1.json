@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "tracking_issue": 5390,
+  "title": "Shared architecture quality scorecard (evidence-weighted, not product scores)",
+  "weight_total": 100,
+  "dimensions": [
+    {
+      "id": "tenant_isolation_depth",
+      "weight": 8,
+      "evidence_command": "dotnet test ArchLucid.Architecture.Tests --filter FullyQualifiedName~TenantIsolation",
+      "archlucid_lane": "ArchLucid",
+      "securenow_lane": "SecureNow",
+      "status": "UNKNOWN",
+      "last_observed_run": "UNKNOWN",
+      "gap": "Owner must record PASS/FAIL with workflow URL and SHA; this file does not invent ArchLucid review category scores."
+    },
+    {
+      "id": "openapi_contract_drift",
+      "weight": 7,
+      "evidence_command": "dotnet test ArchLucid.Api.Tests --filter FullyQualifiedName~OpenApiContractSnapshotTests",
+      "archlucid_lane": "ArchLucid",
+      "securenow_lane": "SecureNow",
+      "status": "UNKNOWN",
+      "last_observed_run": "UNKNOWN",
+      "gap": "Owner must record PASS/FAIL with workflow URL and SHA; this file does not invent ArchLucid review category scores."
+    },
+    {
+      "id": "test_integrity_guards",
+      "weight": 7,
+      "evidence_command": "python3 scripts/ci/check_real_agent_failure_triage.py",
+      "archlucid_lane": "ArchLucid",
+      "securenow_lane": "SecureNow",
+      "status": "UNKNOWN",
+      "last_observed_run": "UNKNOWN",
+      "gap": "Owner must record PASS/FAIL with workflow URL and SHA; this file does not invent ArchLucid review category scores."
+    },
+    {
+      "id": "architecture_invariants",
+      "weight": 6,
+      "evidence_command": "dotnet test ArchLucid.Architecture.Tests --filter FullyQualifiedName~ArchitectureInvariant",
+      "archlucid_lane": "ArchLucid",
+      "securenow_lane": "SecureNow",
+      "status": "UNKNOWN",
+      "last_observed_run": "UNKNOWN",
+      "gap": "Owner must record PASS/FAIL with workflow URL and SHA; this file does not invent ArchLucid review category scores."
+    },
+    {
+      "id": "securenow_product_boundary",
+      "weight": 6,
+      "evidence_command": "dotnet test ArchLucid.Architecture.Tests --filter FullyQualifiedName~SecureNowProductBoundaryTests",
+      "archlucid_lane": "SecureNow",
+      "securenow_lane": "SecureNow",
+      "status": "UNKNOWN",
+      "last_observed_run": "UNKNOWN",
+      "gap": "Owner must record PASS/FAIL with workflow URL and SHA; this file does not invent ArchLucid review category scores."
+    },
+    {
+      "id": "epistemic_honesty",
+      "weight": 6,
+      "evidence_command": "dotnet test ArchLucid.Core.Tests --filter FullyQualifiedName~SecurityEvidencePathGuardTests",
+      "archlucid_lane": "SecureNow",
+      "securenow_lane": "SecureNow",
+      "status": "UNKNOWN",
+      "last_observed_run": "UNKNOWN",
+      "gap": "Owner must record PASS/FAIL with workflow URL and SHA; this file does not invent ArchLucid review category scores."
+    },
+    {
+      "id": "readonly_collection_hold",
+      "weight": 6,
+      "evidence_command": "docs/library/SECURENOW_ARCHITECT_HOLD.md",
+      "archlucid_lane": "SecureNow",
+      "securenow_lane": "SecureNow",
+      "status": "UNKNOWN",
+      "last_observed_run": "UNKNOWN",
+      "gap": "Owner must record PASS/FAIL with workflow URL and SHA; this file does not invent ArchLucid review category scores."
+    },
+    {
+      "id": "ci_corset_health",
+      "weight": 8,
+      "evidence_command": ".github/workflows/ui-typecheck-on-push.yml",
+      "archlucid_lane": "ArchLucid",
+      "securenow_lane": "SecureNow",
+      "status": "UNKNOWN",
+      "last_observed_run": "UNKNOWN",
+      "gap": "Owner must record PASS/FAIL with workflow URL and SHA; this file does not invent ArchLucid review category scores."
+    },
+    {
+      "id": "secret_scanning",
+      "weight": 5,
+      "evidence_command": ".github/workflows/ui-typecheck-on-push.yml (gitleaks)",
+      "archlucid_lane": "ArchLucid",
+      "securenow_lane": "SecureNow",
+      "status": "UNKNOWN",
+      "last_observed_run": "UNKNOWN",
+      "gap": "Owner must record PASS/FAIL with workflow URL and SHA; this file does not invent ArchLucid review category scores."
+    },
+    {
+      "id": "securenow_beta_evidence_gate",
+      "weight": 6,
+      "evidence_command": "python3 scripts/ci/check_securenow_beta_evidence.py",
+      "archlucid_lane": "SecureNow",
+      "securenow_lane": "SecureNow",
+      "status": "UNKNOWN",
+      "last_observed_run": "UNKNOWN",
+      "gap": "Owner must record PASS/FAIL with workflow URL and SHA; this file does not invent ArchLucid review category scores."
+    },
+    {
+      "id": "arch_review_quality_roi",
+      "weight": 6,
+      "evidence_command": "docs/architecture/V13_QUALITY_ROI_COMPOSER_PROMPTS.md",
+      "archlucid_lane": "ArchLucid",
+      "securenow_lane": "ArchLucid",
+      "status": "UNKNOWN",
+      "last_observed_run": "UNKNOWN",
+      "gap": "Owner must record PASS/FAIL with workflow URL and SHA; this file does not invent ArchLucid review category scores."
+    },
+    {
+      "id": "failure_triage_catalog",
+      "weight": 6,
+      "evidence_command": "python3 scripts/ci/check_real_agent_failure_triage.py",
+      "archlucid_lane": "ArchLucid",
+      "securenow_lane": "SecureNow",
+      "status": "UNKNOWN",
+      "last_observed_run": "UNKNOWN",
+      "gap": "Owner must record PASS/FAIL with workflow URL and SHA; this file does not invent ArchLucid review category scores."
+    },
+    {
+      "id": "protected_master_ruleset",
+      "weight": 7,
+      "evidence_command": ".github/rulesets/golden-cohort-gate-required-check.json",
+      "archlucid_lane": "ArchLucid",
+      "securenow_lane": "SecureNow",
+      "status": "UNKNOWN",
+      "last_observed_run": "UNKNOWN",
+      "gap": "Owner must record PASS/FAIL with workflow URL and SHA; this file does not invent ArchLucid review category scores."
+    },
+    {
+      "id": "docs_to_code_drift_guards",
+      "weight": 5,
+      "evidence_command": "python3 scripts/ci/check_securenow_beta_evidence.py",
+      "archlucid_lane": "ArchLucid",
+      "securenow_lane": "SecureNow",
+      "status": "UNKNOWN",
+      "last_observed_run": "UNKNOWN",
+      "gap": "Owner must record PASS/FAIL with workflow URL and SHA; this file does not invent ArchLucid review category scores."
+    },
+    {
+      "id": "mutation_adaptive_evidence",
+      "weight": 5,
+      "evidence_command": ".github/workflows/fnd162-adaptive-investigation.yml",
+      "archlucid_lane": "ArchLucid",
+      "securenow_lane": "SecureNow",
+      "status": "UNKNOWN",
+      "last_observed_run": "UNKNOWN",
+      "gap": "Owner must record PASS/FAIL with workflow URL and SHA; this file does not invent ArchLucid review category scores."
+    },
+    {
+      "id": "remediation_verification_honesty",
+      "weight": 6,
+      "evidence_command": "dotnet test ArchLucid.Application.Tests --filter FullyQualifiedName~RemediationInstanceVerification",
+      "archlucid_lane": "ArchLucid",
+      "securenow_lane": "SecureNow",
+      "status": "UNKNOWN",
+      "last_observed_run": "UNKNOWN",
+      "gap": "Owner must record PASS/FAIL with workflow URL and SHA; this file does not invent ArchLucid review category scores."
+    }
+  ]
+}

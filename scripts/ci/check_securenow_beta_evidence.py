@@ -21,6 +21,16 @@ IDS = (
     "NFR-01", "NFR-02", "NFR-03", "NFR-04", "NFR-05", "NFR-06",
 )
 VALID = {"PASS", "FAIL", "UNKNOWN", "NOT_RUN", "BLOCKED"}
+
+PLANNING_FIELDS = (
+    "summary",
+    "source_endpoints",
+    "candidate_tests",
+    "candidate_test_command",
+    "related_ci_workflows",
+    "gap",
+    "last_observed_run",
+)
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MATRIX = ROOT / "docs/securenow/BETA_EVIDENCE_MATRIX.json"
 
@@ -32,6 +42,10 @@ def validate(matrix: object, *, strict: bool = False) -> list[str]:
     entries = matrix.get("requirements")
     if not isinstance(entries, list):
         return ["requirements must be an array"]
+    schema_version = matrix.get("schema_version", 1)
+    if not isinstance(schema_version, int):
+        errors.append("schema_version must be an integer")
+        schema_version = 1
     ids: list[str] = []
     for index, item in enumerate(entries):
         if not isinstance(item, dict):
@@ -62,6 +76,18 @@ def validate(matrix: object, *, strict: bool = False) -> list[str]:
             reference = item.get("result_reference")
             if isinstance(reference, str) and reference.strip().lower() in {"passed", "pass", "yes", "true"}:
                 errors.append(f"{rid}: result_reference must identify a traceable run or artifact")
+
+        if schema_version >= 2:
+            for field in PLANNING_FIELDS:
+                value = item.get(field)
+                if field == "source_endpoints" or field == "candidate_tests" or field == "related_ci_workflows":
+                    if not isinstance(value, list) or not value:
+                        errors.append(f"{rid}: schema v2 requires non-empty {field}")
+                    continue
+                if not isinstance(value, str) or not str(value).strip():
+                    errors.append(f"{rid}: schema v2 requires {field}")
+                elif field == "last_observed_run" and str(value).strip() != "UNKNOWN" and status != "PASS":
+                    errors.append(f"{rid}: last_observed_run may only differ from UNKNOWN when status is PASS")
         if strict and status != "PASS":
             errors.append(f"{rid}: strict beta gate requires PASS, got {status}")
     missing = sorted(set(IDS) - set(ids))

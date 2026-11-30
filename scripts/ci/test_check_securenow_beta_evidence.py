@@ -16,10 +16,22 @@ spec.loader.exec_module(module)
 
 class BetaMatrixProvenanceTests(unittest.TestCase):
     def matrix(self):
-        return {"requirements": [
-            {"id": item, "status": "UNKNOWN", "evidence": "No independently verified result."}
-            for item in module.IDS
-        ]}
+        base = {
+            "summary": "summary",
+            "source_endpoints": ["GET v1/example"],
+            "candidate_tests": ["ExampleTests"],
+            "candidate_test_command": "dotnet test Example.Tests",
+            "related_ci_workflows": ["ci.yml"],
+            "gap": "fixture gap",
+            "last_observed_run": "UNKNOWN",
+        }
+        return {
+            "schema_version": 2,
+            "requirements": [
+                {"id": item, "status": "UNKNOWN", "evidence": "No independently verified result.", **base}
+                for item in module.IDS
+            ],
+        }
 
     def test_unknown_matrix_is_structurally_valid_not_release_ready(self):
         matrix = self.matrix()

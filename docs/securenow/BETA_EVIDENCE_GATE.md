@@ -6,6 +6,16 @@ This is a **non-deploying**, offline release-evidence control for the SecureNow 
 
 All 22 requirements are **UNKNOWN** for execution evidence until an operator or CI workflow records an observed result. Existing test files and shipped backlog entries are not proof of a passing run. The starter matrix records concrete test candidates only when source was inspected, not full coverage.
 
+
+## Requirements-to-tests matrix (issue #5367)
+
+- Planning catalog: `docs/securenow/beta_requirements_test_catalog.json`
+- Execution matrix: `docs/securenow/BETA_EVIDENCE_MATRIX.json` (**schema_version: 2**)
+- Hardening audit: `docs/securenow/BETA_HARDENING_AUDIT.md`
+- Witness checklist: `docs/securenow/BETA_WITNESS_CHECKLIST.md`
+- Fixture smoke route: `docs/securenow/BETA_FIXTURE_SMOKE_ROUTE.md`
+
+Regenerate matrix from catalog: `python3 scripts/ci/materialize_securenow_beta_matrix.py`
 ## Commands
 
 ```bash
