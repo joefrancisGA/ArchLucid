@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the cut explanation printed the stored operational-cost enum. NetworkNsG stayed in the sentence the operator reads. The explanation now names that class, including on path inspect. Regression `names the stored operational cost`. Scoped vitest 1 failed before the fix, then 6 passed. Private beta: Invited operators reading a cut point now see the operational cost in words. A network security group cost no longer shows as NetworkNsG.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the priority reader sentence treated the scorer's rollback sources as a missing plan. `no-rollback` and `rollback-defined` both said the plan was not stored. Those sources now say no rollback was recorded, or that a rollback plan is recorded. Regression `names the stored rollback sources`. Scoped vitest 1 failed before the fix, then 7 passed. Private beta: Invited operators reading a priority-queue finding now see whether a rollback plan was recorded. A stored rollback no longer reads as if that plan was missing, and a stored no-rollback no longer reads as if the plan was never saved.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the computed-time line used every loaded ranked path. A path view can hide some of those paths, so the line said times differ when the listed path had one time. The line now uses the paths still in the selected view. Regression `describes the computed time of paths still in the selected view`. Scoped vitest 1 passed after 1 failed before the fix. Private beta: Invited operators who filter ranked paths to public exposure now see the computed time for the paths still in that view. A privilege path with a different time no longer makes that line say the times differ.
@@ -4706,8 +4708,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 575
-- **bugs-found:** 561
+- **hunts:** 576
+- **bugs-found:** 562
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30

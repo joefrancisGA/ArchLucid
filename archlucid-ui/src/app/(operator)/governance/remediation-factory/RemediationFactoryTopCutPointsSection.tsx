@@ -9,7 +9,7 @@ import { RefreshButton } from "@/components/ui/refresh-button";
 import { EnterpriseCompactEmptyState } from "@/components/EnterpriseCompactEmptyState";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens-shell-typography";
 import { remediationFactoryTopCutPointsErrorRecovery } from "@/lib/remediation-factory/remediation-factory-error-recovery";
-import { formatCutPointHeadline } from "@/lib/security-evidence-path-cut-point-presentation";
+import { formatCutPointExplanationSummary, formatCutPointHeadline } from "@/lib/security-evidence-path-cut-point-presentation";
 import type { SecurityEvidencePathCutPoint } from "@/lib/security-evidence-path-types";
 import { cn } from "@/lib/utils";
 import type { ProductLineId } from "@/lib/product-line/product-line-id";
@@ -131,7 +131,7 @@ export function RemediationFactoryTopCutPointsSection(props: {
                   {" "}
                   {formatCutPointHeadline(cutPoint)}
                 </p>
-                <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>{cutPoint.explanationSummary}</p>
+                <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>{formatCutPointExplanationSummary(cutPoint)}</p>
                 <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>
                   {patternKey.length > 0 ? (
                     <>

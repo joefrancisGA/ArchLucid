@@ -111,7 +111,7 @@ import {
   parseSecurityEvidencePathStoredUtc,
   securityEvidencePathNonBlankLines,
 } from "@/lib/security-evidence-path-text";
-import { formatSecurityEvidencePathCutEndpointSuffix } from "@/lib/security-evidence-path-cut-point-presentation";
+import { formatCutPointExplanationSummary, formatSecurityEvidencePathCutEndpointSuffix } from "@/lib/security-evidence-path-cut-point-presentation";
 import {
   pathInspectDetailLoadErrorRecovery,
   pathInspectRankLoadErrorRecovery,
@@ -1224,7 +1224,7 @@ export function SecurityEvidencePathInspectPanel(props: {
                       {cutPoint.cutKind}
                       {formatSecurityEvidencePathCutEndpointSuffix(cutPoint.fromNodeLabel, cutPoint.toNodeLabel)}
                     </p>
-                    <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>{cutPoint.explanationSummary}</p>
+                    <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>{formatCutPointExplanationSummary(cutPoint)}</p>
                     <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>
                       {cutPoint.suggestedPatternKey != null && cutPoint.suggestedPatternKey.trim().length > 0
                         ? `Pattern: ${cutPoint.suggestedPatternKey}`
@@ -1245,14 +1245,14 @@ export function SecurityEvidencePathInspectPanel(props: {
           <div className="space-y-2" data-testid="security-evidence-path-what-could-break">
             <h3 className={OPERATOR_TYPOGRAPHY.cardTitle}>What could break</h3>
             {pathQuery.data.relatedCutPoints
-              .map((cutPoint) => cutPoint.explanationSummary.trim())
+              .map((cutPoint) => formatCutPointExplanationSummary(cutPoint).trim())
               .filter((summary) => summary.length > 0).length > 0 ? (
               <ul className="m-0 list-disc space-y-1 pl-5">
                 {pathQuery.data.relatedCutPoints
-                  .filter((cutPoint) => cutPoint.explanationSummary.trim().length > 0)
+                  .filter((cutPoint) => formatCutPointExplanationSummary(cutPoint).trim().length > 0)
                   .map((cutPoint) => (
                     <li key={cutPoint.cutPointId} className={OPERATOR_TYPOGRAPHY.body}>
-                      {cutPoint.explanationSummary.trim()}
+                      {formatCutPointExplanationSummary(cutPoint).trim()}
                     </li>
                   ))}
               </ul>

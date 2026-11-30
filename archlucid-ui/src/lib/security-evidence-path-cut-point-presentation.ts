@@ -54,3 +54,33 @@ export function formatCutPointHeadline(cutPoint: SecurityEvidencePathCutPoint): 
 
   return `${cutKindLabel} · ${fromLabel} → ${toLabel}`;
 }
+
+const CUT_OPERATIONAL_COST_LABELS: Readonly<Record<string, string>> = {
+  PublicAccessProperty: "a public access setting",
+  PrivateEndpointDns: "private endpoint DNS",
+  NetworkNsG: "a network security group",
+  RoleAssignment: "a role assignment",
+  IdentityFederation: "identity federation",
+  Unknown: "not classified",
+};
+
+/** The explanation embeds the cost enum. Name that class in the sentence the operator reads. */
+export function formatCutPointExplanationSummary(
+  cutPoint: Pick<SecurityEvidencePathCutPoint, "explanationSummary" | "operationalCostClass">,
+): string {
+  const summary = cutPoint.explanationSummary;
+  const costClass = cutPoint.operationalCostClass.trim();
+  const label = CUT_OPERATIONAL_COST_LABELS[costClass];
+
+  if (label === undefined || costClass.length === 0) {
+    return summary;
+  }
+
+  const rawPhrase = `operational cost ${costClass}`;
+
+  if (!summary.includes(rawPhrase)) {
+    return summary;
+  }
+
+  return summary.replaceAll(rawPhrase, `operational cost ${label}`);
+}

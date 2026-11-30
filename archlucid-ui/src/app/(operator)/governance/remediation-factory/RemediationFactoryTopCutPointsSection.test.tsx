@@ -158,4 +158,31 @@ describe("RemediationFactoryTopCutPointsSection", () => {
     expect(row).not.toHaveTextContent("Resource id:");
     expect(screen.getByRole("button", { name: "Copy cut-point resource name" })).toBeInTheDocument();
   });
+
+  it("names the stored operational cost", () => {
+    render(
+      <RemediationFactoryTopCutPointsSection
+        cutPoints={[
+          baseCutPoint({
+            operationalCostClass: "NetworkNsG",
+            explanationSummary:
+              "SA10-cut-v1: removing node storage collapses 2 ranked path(s) with operational cost NetworkNsG (leverage 1.2).",
+          }),
+        ]}
+        isLoading={false}
+        isError={false}
+        isFetching={false}
+        isSuccess={true}
+        refetch={vi.fn()}
+        selectedPathId={null}
+        onSelectPath={vi.fn()}
+        productLine="security"
+      />,
+    );
+
+    const card = screen.getByTestId("remediation-factory-top-cut-point-1");
+
+    expect(card).toHaveTextContent("operational cost a network security group");
+    expect(card).not.toHaveTextContent("NetworkNsG");
+  });
 });
