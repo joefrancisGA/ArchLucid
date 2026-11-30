@@ -219,8 +219,7 @@ export function buildRemediationFactoryExecutiveMetricTiles(
       label: "Open findings (factory metrics)",
       scopeLine:
         openFindingsFactoryValue !== null ? scopeLineWhenLoaded(WORKSPACE_SCOPE) : undefined,
-      ruleLine:
-        metricsLoaded && openFindingsFactoryValue !== null ? PRIORITIZATION_RULE : undefined,
+      // Open count is status Open or Recurred. IE15-priority-v1 is the risk-weighted sum, not this count.
       valueFootnote:
         metricsLoaded && openFindingsFactoryValue !== null
           ? "Factory metrics API count. The linked tile shows this same count."

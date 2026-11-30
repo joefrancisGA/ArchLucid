@@ -1107,11 +1107,11 @@ describe("remediation-factory-metric-presentation", () => {
     expect(tiles.find((tile) => tile.key === "exceptions-active")?.hint).toBeUndefined();
   });
 
-  it("keeps ruleLine on open-findings-factory when open findings count is zero", () => {
+  it("omits the prioritization rule on open-findings-factory when the count is zero", () => {
     const metrics = { openFindings: 0 } as RemediationFactoryMetrics;
     const tiles = buildRemediationFactoryExecutiveMetricTiles(metrics, true);
 
-    expect(tiles.find((tile) => tile.id === "open-findings-factory")?.ruleLine).toContain("IE15-priority-v1");
+    expect(tiles.find((tile) => tile.id === "open-findings-factory")?.ruleLine).toBeUndefined();
   });
   it("omits exceptions-active table hint when expiring-soon count is not returned", () => {
     const metrics = { exceptionsActive: 3 } as RemediationFactoryMetrics;
@@ -1256,4 +1256,14 @@ it("does not label the factory open count as the governance queue count", () => 
     "This number is the factory metrics count. The link opens the governance queue, which can list a different set.",
   );
   expect(factory?.valueFootnote).toBe("Factory metrics API count. The linked tile shows this same count.");
+});
+it("does not attach the prioritization rule to the open findings count", () => {
+  const tiles = buildRemediationFactoryExecutiveMetricTiles({
+    openFindings: 4,
+    riskWeightedOpen: 9,
+  } as RemediationFactoryMetrics, true);
+
+  expect(tiles.find((tile) => tile.id === "open-findings-factory")?.ruleLine).toBeUndefined();
+  expect(tiles.find((tile) => tile.id === "risk-weighted-open")?.ruleLine).toContain("IE15-priority-v1");
+  expect(tiles.find((tile) => tile.id === "risk-weighted-open")?.ruleLine).toContain("weighted sum");
 });
