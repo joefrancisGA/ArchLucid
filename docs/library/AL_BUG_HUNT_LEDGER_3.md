@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** path inspect prefixed the dimension name onto rank prose that already starts with that name. The rank explanation builder stores sentences such as Technical exposure 2.5 of 4, and the dimension list printed Technical exposure in front of them. Regression `does not prefix a dimension name the stored prose already starts with`. Scoped vitest 1 failed before the fix, then 22 passed. Private beta: Invited operators reading a path rank dimension now see the stored sentence once. The line no longer repeats the dimension name in front of prose that already starts with that name.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the recommended-action summary called a missing problem statement an evidence citation. Path inspect collapses omitted fields into that line, and the problem field is the architect sentence, not a citation. Regression `does not call a missing problem statement an evidence citation`. Scoped vitest 1 failed before the fix, then 20 passed. The recommended-action omission inspect test passed with the new sentence. Private beta: Invited operators reading recommended action when several fields were not stored now see that those fields were not stored. The line no longer calls a missing problem statement an evidence citation.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the hop narrative added a period after a relationship label and a provenance label that already ended with a period. Path inspect prints that narrative in the hop cell. Regression `does not add a second period when the hop sentence already ends`. Scoped vitest 1 failed before the fix, then 19 passed. Private beta: Invited operators reading a hop whose relationship or provenance already ends with a period now see one period before the next sentence. The hop line no longer shows a blank sentence from a doubled period.
@@ -4746,8 +4748,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 595
-- **bugs-found:** 581
+- **hunts:** 596
+- **bugs-found:** 582
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30

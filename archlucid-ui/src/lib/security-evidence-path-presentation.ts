@@ -281,6 +281,21 @@ export function formatSecurityEvidencePathHopNarrative(
   return `${fromName} to ${toName} by ${relationship} Source: ${provenance}`;
 }
 
+
+export function formatSecurityEvidencePathDimensionLine(label: string, value: string): string {
+  const trimmed = value.trim();
+
+  if (trimmed.length === 0) {
+    return `${label} was not stored.`;
+  }
+
+  // Stored rank prose already starts with this name. A label in front repeats it.
+  if (trimmed.startsWith(label)) {
+    return trimmed;
+  }
+
+  return `${label}: ${trimmed}`;
+}
 export function formatSecurityEvidencePathOmissionSummary(labels: readonly string[]): string {
   // A missing problem statement is not an evidence citation.
   return `Not stored on this path: ${labels.join(", ")}.`;

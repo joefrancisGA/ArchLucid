@@ -99,6 +99,7 @@ import {
   formatSecurityEvidencePathConfidenceBandLabel,
   formatSecurityEvidencePathHopBandMeaning,
   formatSecurityEvidencePathWeakestHopCapLine,
+  formatSecurityEvidencePathDimensionLine,
   formatSecurityEvidencePathHopNarrative,
   formatSecurityEvidencePathOmissionSummary,
   formatSecurityEvidencePathHopOrdinalDisplay,
@@ -407,8 +408,7 @@ function PathRankSection(props: { readonly rank: SecurityEvidencePathRankDetail 
               className={OPERATOR_TYPOGRAPHY.helper}
               data-testid={`security-evidence-path-rank-dimension-${entry.key}`}
             >
-              <span className="font-medium text-foreground">{entry.label}:</span>{" "}
-              {entry.value.trim().length > 0 ? entry.value : `${entry.label} was not stored.`}
+              {formatSecurityEvidencePathDimensionLine(entry.label, entry.value)}
             </li>
           ))}
         </ul>

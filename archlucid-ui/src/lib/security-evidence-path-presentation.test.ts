@@ -6,6 +6,7 @@ import {
   formatSecurityEvidencePathHopBandMeaning,
   formatSecurityEvidencePathWeakestHopCapLine,
   formatSecurityEvidencePathHopCalloutPrefix,
+  formatSecurityEvidencePathDimensionLine,
   formatSecurityEvidencePathHopNarrative,
   formatSecurityEvidencePathOmissionSummary,
   formatSecurityEvidencePathHopOrdinalDisplay,
@@ -250,5 +251,22 @@ describe("security-evidence-path-presentation", () => {
       "Not stored on this path: Problem, Weakest-hop reason, Hop evidence.",
     );
     expect(summary).not.toContain("Evidence citation");
+  });
+
+  it("does not prefix a dimension name the stored prose already starts with", () => {
+    const line = formatSecurityEvidencePathDimensionLine(
+      "Technical exposure",
+      "Technical exposure 2.5 of 4 from network and path-kind signals.",
+    );
+
+    expect(line).toBe("Technical exposure 2.5 of 4 from network and path-kind signals.");
+    expect(line).not.toContain("Technical exposure: Technical exposure");
+  });
+
+  it("keeps the dimension label when the stored prose uses other words", () => {
+    expect(formatSecurityEvidencePathDimensionLine("Blast radius", "Wide.")).toBe("Blast radius: Wide.");
+    expect(formatSecurityEvidencePathDimensionLine("Business consequence", "")).toBe(
+      "Business consequence was not stored.",
+    );
   });
 });
