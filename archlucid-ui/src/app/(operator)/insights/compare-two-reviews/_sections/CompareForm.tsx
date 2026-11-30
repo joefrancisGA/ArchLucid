@@ -303,6 +303,8 @@ export function CompareForm(props: CompareFormProps = {}) {
           summarizeButtonLabel={buyerPolished ? "Summarize for leadership" : "Summarize for sponsor"}
           compareButtonLabel={buyerPolished ? buyerComparePrimaryActionLabel : "Compare two reviews"}
           collapseBelowResults={(compareInsightFirstLayout && buyerPolished) || urlPairComplete}
+          leftPickedSummary={leftPickedSummary}
+          rightPickedSummary={rightPickedSummary}
           correlationMetadataEmpty={
             urlPairComplete
             && !compareScopeCorrelation.loading

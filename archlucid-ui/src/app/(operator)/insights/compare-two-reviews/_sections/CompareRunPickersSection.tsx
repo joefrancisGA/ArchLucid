@@ -27,6 +27,7 @@ import { COMPARE_RUN_PICKERS_SECOND_REVIEW_NOT_SEALED_LINE } from "@/lib/archite
 import { CompareRunPickersFirstSelectedSecondEmptyPartialHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareRunPickersFirstSelectedSecondEmptyPartialHonesty";
 import { COMPARE_RUN_PICKERS_FIRST_SELECTED_SECOND_EMPTY_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-run-pickers-first-selected-second-empty-not-load-failure-copy";
 import { COMPARE_RUN_PICKERS_SAME_REVIEW_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-run-pickers-same-review-not-load-failure-copy";
+import { CompareRunPickerFinalizedDiscipline } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareRunPickerFinalizedDiscipline";
 
 export type CompareRunPickersSectionProps = {
   leftPickerLabel: string;
@@ -58,6 +59,8 @@ export type CompareRunPickersSectionProps = {
   /** Buyer shell: collapse pickers below results when comparison is on screen. */
   collapseBelowResults?: boolean;
   correlationMetadataEmpty?: boolean;
+  leftPickedSummary?: RunSummary | null;
+  rightPickedSummary?: RunSummary | null;
 };
 
 export function CompareRunPickersSection(props: CompareRunPickersSectionProps) {
@@ -193,6 +196,11 @@ export function CompareRunPickersSection(props: CompareRunPickersSectionProps) {
             <span className="font-medium text-al-text-primary">Showing:</span> {leftFootnote}
           </p>
         ) : null}
+        <CompareRunPickerFinalizedDiscipline
+          runId={leftRunId}
+          pickedSummary={props.leftPickedSummary ?? null}
+          testId="compare-run-picker-finalized-discipline-left"
+        />
         {leftSummaryBlockedReason !== null ? (
           <p
             role="alert"
@@ -227,6 +235,11 @@ export function CompareRunPickersSection(props: CompareRunPickersSectionProps) {
             <span className="font-medium text-al-text-primary">Showing:</span> {rightFootnote}
           </p>
         ) : null}
+        <CompareRunPickerFinalizedDiscipline
+          runId={rightRunId}
+          pickedSummary={props.rightPickedSummary ?? null}
+          testId="compare-run-picker-finalized-discipline-right"
+        />
         {rightSummaryBlockedReason !== null ? (
           <p
             role="alert"

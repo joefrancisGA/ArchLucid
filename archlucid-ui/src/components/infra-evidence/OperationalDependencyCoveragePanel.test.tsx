@@ -102,4 +102,17 @@ describe("OperationalDependencyCoveragePanel", () => {
     expect(params.get("disablePublicAccessOn")).toBe(store);
   });
 
+  it("distinguishes catalog load failure from empty targets honesty", async () => {
+    apiGet.mockRejectedValueOnce(new Error("denied"));
+    render(<OperationalDependencyCoveragePanel source="architecture" sourceId="record" />);
+    fireEvent.click(screen.getByRole("button", { name: "Load dependency coverage" }));
+    expect(await screen.findByTestId("operational-dependency-coverage-unavailable-not-load-failure")).toBeInTheDocument();
+  });
+
+  it("distinguishes empty targets from transport failure", async () => {
+    apiGet.mockResolvedValueOnce({ targets: [] });
+    render(<OperationalDependencyCoveragePanel source="architecture" sourceId="record" />);
+    fireEvent.click(screen.getByRole("button", { name: "Load dependency coverage" }));
+    expect(await screen.findByTestId("operational-dependency-coverage-empty-targets-not-load-failure")).toBeInTheDocument();
+  });
 });

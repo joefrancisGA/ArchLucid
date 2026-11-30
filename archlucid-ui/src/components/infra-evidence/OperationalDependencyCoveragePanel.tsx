@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import { StatusTag } from "@/components/ui/status-tag";
 import { apiGet } from "@/lib/api-client";
 import { downloadBrowserTextFile } from "@/lib/graph-view-model-export";
+import { OPERATIONAL_DEPENDENCY_COVERAGE_EMPTY_TARGETS_NOT_LOAD_FAILURE_LINE } from "@/lib/infra-evidence/operational-dependency-coverage-empty-targets-not-load-failure-copy";
+import { OPERATIONAL_DEPENDENCY_COVERAGE_UNAVAILABLE_NOT_LOAD_FAILURE_LINE } from "@/lib/infra-evidence/operational-dependency-coverage-unavailable-not-load-failure-copy";
 import type { components } from "@/lib/openapi-schemas";
 
 const CoverageDiagram = dynamic(
@@ -179,12 +181,23 @@ export function OperationalDependencyCoveragePanel({ source, sourceId }: Props) 
           {dnsLink && datastore && <p className="w-full text-sm">Preview each change on its own and both together.</p>}
           {catalog.privateDnsLinksTruncated && <p className="w-full text-sm">Only the first 200 recorded DNS associations are listed.</p>}
           <Button type="submit" disabled={busy || !serviceId || !environment.trim() || !start || !end || end < start}>Assess coverage</Button>
-          {!catalog.targets?.length && <p className="w-full text-sm">This source did not record assessable dependency targets.</p>}
+          {!catalog.targets?.length ? (
+            <p className="w-full text-sm" data-testid="operational-dependency-coverage-empty-targets-not-load-failure">
+              {OPERATIONAL_DEPENDENCY_COVERAGE_EMPTY_TARGETS_NOT_LOAD_FAILURE_LINE}
+            </p>
+          ) : null}
           {catalog.targetsTruncated && <p className="w-full text-sm">Only the first 500 recorded targets are listed.</p>}
         </form>
       )}
       {busy && <p role="status" className="text-sm">Loading dependency evidence…</p>}
-      {error && <p role="alert" className="text-sm">{error}</p>}
+      {error ? (
+        <div className="grid gap-1" role="alert">
+          <p className="text-sm">{error}</p>
+          <p className="text-sm text-al-text-secondary" data-testid="operational-dependency-coverage-unavailable-not-load-failure">
+            {OPERATIONAL_DEPENDENCY_COVERAGE_UNAVAILABLE_NOT_LOAD_FAILURE_LINE}
+          </p>
+        </div>
+      ) : null}
       {simulation && <PublicAccessPreview result={simulation} />}
       {dnsSimulation && <PrivateDnsPreview result={dnsSimulation} />}
       {assessment && (
