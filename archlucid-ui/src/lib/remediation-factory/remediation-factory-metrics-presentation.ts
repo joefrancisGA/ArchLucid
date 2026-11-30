@@ -92,8 +92,8 @@ function netBurnWeeklyFootnoteWhenLoaded(
     return null;
   }
 
-  // RemediatedThisWeek counts instance rows. One finding can have more than one instance.
-  return `Created ${created} findings · Remediated ${remediated} instances`;
+  // RemediatedThisWeek counts instance rows by VerifiedUtc, not ClosedUtc. One finding can have more than one instance.
+  return `Created ${created} findings · Verified ${remediated} instances`;
 }
 
 /** Expiring soon is the part of the active snapshot that expires inside the forward window. */
@@ -284,7 +284,7 @@ export function buildRemediationFactoryExecutiveMetricTiles(
           ? windowLineWhenLoaded(
               netBurnWeeklyCountsDisagree(metricsLoaded, metrics)
                 ? `${METRICS_WINDOW} · not cloud spend`
-                : `${METRICS_WINDOW} · findings opened minus remediation instances remediated — not cloud spend. ${REMEDIATION_FACTORY_NET_BURN_INFORMATIONAL_EXCLUSION}`,
+                : `${METRICS_WINDOW} · findings opened minus remediation instances verified — not cloud spend. ${REMEDIATION_FACTORY_NET_BURN_INFORMATIONAL_EXCLUSION}`,
             )
           : undefined,
       valueFootnote:
