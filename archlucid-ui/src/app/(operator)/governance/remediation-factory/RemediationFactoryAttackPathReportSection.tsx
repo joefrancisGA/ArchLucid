@@ -129,8 +129,10 @@ export function RemediationFactoryAttackPathReportSection(props: {
             extractUploadTestId="attack-path-report-partial-capture-extract-upload"
           />
         ) : null}
-        <SecureNowAgentReadinessSubstrateAuto testId="attack-path-agent-readiness-substrate" />
-        <SecureNowCuttingEdgeSubstrateAuto testId="attack-path-cutting-edge-substrate" />
+        <>
+          <SecureNowCuttingEdgeSubstrateAuto testId="attack-path-cutting-edge-substrate" />
+          <SecureNowAgentReadinessSubstrateAuto testId="attack-path-agent-readiness-substrate" />
+        </>
       </header>
 
       {props.reportQuery.isLoading ? (

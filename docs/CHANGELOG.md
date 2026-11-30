@@ -5,6 +5,13 @@
 
 # ArchLucid changelog
 
+## 2026-11-30 - Score lift round 171 (open-gate and partial-capture substrate parity)
+
+**Outcome.** Operator home open-gate collection blocker, needs-attention all-clear partial-capture branch, attack path report header, path inspect panel, and cloud connections wrap cutting-edge and agent-readiness substrates in shared fragments — PathRankingEngine weights unchanged.
+
+**Surfaces.** Operator home collection blocker strip, needs-attention inbox, attack path report, path inspect, cloud connections, drift guard and mounted-contract tests.
+
+
 ## 2026-11-30 - Score lift round 170 (SecureNow administration AR parity)
 
 **Outcome.** SecureNow administration spine pages that already mounted cutting-edge substrate now mount agent-readiness substrate beside cutting-edge on the same view — PathRankingEngine weights unchanged.

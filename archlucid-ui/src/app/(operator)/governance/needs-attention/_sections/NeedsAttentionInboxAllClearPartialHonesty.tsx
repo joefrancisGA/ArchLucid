@@ -28,7 +28,7 @@ export function NeedsAttentionInboxAllClearPartialHonesty(
 
   if (partialCapture) {
     return (
-      <div className={cn("mt-4", OPERATOR_TYPOGRAPHY.helper)}>
+      <div className={cn("mt-4 space-y-3", OPERATOR_TYPOGRAPHY.helper)} data-testid="needs-attention-inbox-all-clear-partial-capture-substrates">
         <SecureNowPartialCaptureRecoveryParagraph
           testId="needs-attention-inbox-all-clear-partial-capture"
           partialCaptureSnapshotId={partialCaptureSnapshotId}
@@ -37,6 +37,8 @@ export function NeedsAttentionInboxAllClearPartialHonesty(
           cloudConnectionsTestId="needs-attention-inbox-all-clear-partial-capture-cloud"
           extractUploadTestId="needs-attention-inbox-all-clear-partial-capture-extract"
         />
+        <SecureNowCuttingEdgeSubstrateAuto testId="needs-attention-inbox-all-clear-partial-capture-cutting-edge-substrate" />
+        <SecureNowAgentReadinessSubstrateAuto testId="needs-attention-inbox-all-clear-partial-capture-agent-readiness-substrate" />
       </div>
     );
   }

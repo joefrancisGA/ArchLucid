@@ -940,8 +940,10 @@ export function SecurityEvidencePathInspectPanel(props: {
           ) : null}
         </div>
         <p className={OPERATOR_TYPOGRAPHY.helper}>{SECURENOW_PATH_INSPECT_PANEL_LEAD}</p>
-        <SecureNowCuttingEdgeSubstrateAuto testId="path-inspect-cutting-edge-substrate" />
-        <SecureNowAgentReadinessSubstrateAuto testId="path-inspect-agent-readiness-substrate" />
+        <>
+          <SecureNowCuttingEdgeSubstrateAuto testId="path-inspect-cutting-edge-substrate" />
+          <SecureNowAgentReadinessSubstrateAuto testId="path-inspect-agent-readiness-substrate" />
+        </>
         {resolvedPathId != null ? (
           <SecureNowInfraPartialCaptureStrip
             testId="security-evidence-path-inspect-partial-capture"
