@@ -49,6 +49,11 @@ internal static class InventoryDiagramGraphPeelFilter
 
         return new GraphSnapshot
         {
+            SchemaVersion = graph.SchemaVersion,
+            GraphSnapshotId = graph.GraphSnapshotId,
+            ContextSnapshotId = graph.ContextSnapshotId,
+            RunId = graph.RunId,
+            CreatedUtc = graph.CreatedUtc,
             Nodes = keptNodes,
             Edges = keptEdges,
             Warnings = graph.Warnings,

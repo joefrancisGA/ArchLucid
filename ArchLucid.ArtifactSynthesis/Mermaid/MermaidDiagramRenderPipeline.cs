@@ -41,29 +41,12 @@ public sealed class MermaidDiagramRenderPipeline : IMermaidDiagramRenderPipeline
         string mermaid = this.diagramRenderer.Render(repaired);
         MermaidDiagramComplexityMetrics metrics = this.complexityAnalyzer.Analyze(repaired, mermaid);
 
-        if (metrics.ExceedsReadableThresholds(request.Thresholds))
-        {
-            IReadOnlyList<MermaidDiagramRenderArtifact> fallbacks = sourceGraph is null
-                ? []
-                : this.fallbackSetBuilder.BuildFallbackSet(sourceGraph, request.Thresholds);
-
-            return new MermaidDiagramRenderResult
-            {
-                Status = MermaidDiagramRenderStatus.Partitioned,
-                PrimaryMermaid = mermaid,
-                Metrics = metrics,
-                FallbackArtifacts = fallbacks,
-                IndexMarkdown = fallbacks.Count > 0
-                    ? MermaidDiagramFallbackSetBuilder.BuildIndexMarkdown(fallbacks)
-                    : null,
-                CollapseReport = repairCollapse,
-                RepairedAst = repaired,
-            };
-        }
-
         if (!this.structuralValidator.TryValidate(mermaid, out IReadOnlyList<string> validationErrors))
         {
-            DiagramAst? aiRepaired = await TryAiRepairAsync(request, repaired, validationErrors, cancellationToken);
+            // Report invalid oversized output without expanding the AI repair budget.
+            DiagramAst? aiRepaired = metrics.ExceedsReadableThresholds(request.Thresholds)
+                ? null
+                : await TryAiRepairAsync(request, repaired, validationErrors, cancellationToken);
 
             if (aiRepaired is not null)
             {
