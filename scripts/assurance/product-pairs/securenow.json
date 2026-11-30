@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "product": "SecureNow",
+  "cohortVersion": "offline-product-pilot-v1",
+  "caseId": "intended-reachability-one-hop",
+  "partitions": [
+    {"family": "securenow-intended-reachability", "scopeKey": "complete", "identityScheme": "authoritative-source-v1"},
+    {"family": "securenow-intended-reachability", "scopeKey": "truncated", "identityScheme": "authoritative-source-v1"}
+  ],
+  "policy": {"contract": "bounded-inventory-paths-v1"},
+  "scope": {"mode": "synthetic", "keys": ["complete", "truncated"]},
+  "configuration": {"maxDepth": 1, "maxPaths": 25},
+  "evidence": {
+    "complete": {
+      "starts": ["start"],
+      "assets": {"alpha": "Microsoft.Web/sites"},
+      "edges": [{"from": "start", "to": "alpha", "kind": "EXPOSES"}]
+    },
+    "truncated": {
+      "starts": ["start"],
+      "assets": {"alpha": "Microsoft.Web/sites", "beta": "Microsoft.Web/sites"},
+      "edges": [
+        {"from": "start", "to": "alpha", "kind": "EXPOSES"},
+        {"from": "alpha", "to": "beta", "kind": "CONNECTS_TO"}
+      ]
+    }
+  }
+}

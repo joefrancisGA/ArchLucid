@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "product": "ArchLucid",
+  "cohortVersion": "offline-product-pilot-v1",
+  "caseId": "declared-security-control",
+  "partitions": [
+    {"family": "security-baseline", "scopeKey": "declared-control", "identityScheme": "authoritative-source-v1"}
+  ],
+  "policy": {"contract": "declared-controls-v1"},
+  "scope": {"mode": "synthetic", "keys": ["declared-control"]},
+  "configuration": {"allowEvidenceDiscovery": false},
+  "evidence": {
+    "declared-control": {
+      "nodes": [
+        {"nodeId": "control-node", "label": "Encryption at rest", "nodeType": "SecurityBaseline", "properties": {"controlId": "demo-encryption", "status": "missing"}},
+        {"nodeId": "database-node", "label": "Example database", "nodeType": "Resource"}
+      ],
+      "edges": [
+        {"edgeId": "control-scope", "fromNodeId": "control-node", "toNodeId": "database-node", "edgeType": "PROTECTS", "weight": 1}
+      ]
+    }
+  }
+}

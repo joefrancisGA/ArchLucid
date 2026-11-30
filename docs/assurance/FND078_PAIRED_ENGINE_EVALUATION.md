@@ -8,7 +8,27 @@ The offline harness compares observations from two independently instantiated ve
 python3 -m unittest discover -s scripts/ci/tests -p 'test_paired_engine_evaluation.py' -v
 ```
 
-The executable tests reuse the [ArchLucid golden topology case](../../tests/golden-corpus/agent-output-reference-cases.json) and the [neutral SecureNow reference graph](INDEPENDENT_ORACLE_WORKED_CASES.md#simple-directed-walk-edge-budget). They run the two pinned, deterministic fixture adapters in fresh subprocesses, then reverse the order and compare the results. The independently enumerated first slice expects one new and one agreed observation for each product. Separately specified tests exercise removed, changed and incomparable cases. These are harness acceptance cases, not benchmarks of production engine quality. No production engine-release adapter, live corpus execution, independent human labels, or promotion gate is bundled.
+The harness acceptance tests reuse the [ArchLucid golden topology case](../../tests/golden-corpus/agent-output-reference-cases.json) and the [neutral SecureNow reference graph](INDEPENDENT_ORACLE_WORKED_CASES.md#simple-directed-walk-edge-budget). They run deterministic fixture adapters in fresh subprocesses and exercise all five comparison classes. These cases test the harness, not product behavior.
+
+## Reproduce the product pilot
+
+The [retained source pilot](../../scripts/assurance/product-pairs/evidence/) runs two repository-owned deterministic product analyses on the same synthetic fixture per pair. It executes both orders and retains the plan, two receipts, comparison, and compiled-adapter digests. It is not a live product benchmark or promotion decision.
+
+| Product | Production analysis | Independently specified outcome |
+| --- | --- | --- |
+| ArchLucid | `SecurityBaselineFindingEngine` on one declared missing control with a `PROTECTS` edge. Both pins serve as an unchanged control. | The one missing-control finding agrees at Error severity and includes both the control and protected resource. |
+| SecureNow | `IntendedReachabilityPathEnumerator` and the production path identity hash at the [pre-fix and corrected revisions](https://github.com/joefrancisGA/ArchLucid/pull/8349). | In the complete fixture the candidate adds the terminal at exactly one hop. The other partition exceeds the hop budget and remains incomparable in both runs. See the [approved inclusive limit](INDEPENDENT_ORACLE_WORKED_CASES.md#inclusive-intended-reachability-hop-limit). |
+
+Use .NET SDK **10.0.100**. The pinned commits and their source blobs must already be available locally. For a regular shallow checkout from this repository:
+
+```bash
+git fetch --no-tags --depth=1 --no-write-fetch-head origin \
+  1118f429d56e6cdcc06f5a0acf70289a69233e81 6604b63a24def3d3e33a19f997f63e6a0db5f5da
+python3 scripts/assurance/run_paired_product_engines.py --output /tmp/fnd078-product-evidence
+diff -ru scripts/assurance/product-pairs/evidence /tmp/fnd078-product-evidence
+```
+
+The offline runner builds the allowlisted production sources at each revision with no NuGet dependencies. Its launcher verifies the compiled adapter hash, and the resulting receipt binds the exact input bytes and assembly revision. This covers the declared graph finding and path candidate generation only. SecureNow records the cap as incomplete rather than turning a missing path into a removal. It does not exercise provider reads, tenant or storage plumbing, finding ingestion or ranking, external models, broad cohorts, or independent human truth labels.
 
 ## Run an engine pair or compare existing receipts
 

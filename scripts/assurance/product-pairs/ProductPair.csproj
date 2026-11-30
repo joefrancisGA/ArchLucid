@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=/product-pair</PathMap>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>EngineRevision</_Parameter1>
+      <_Parameter2>$(EngineRevision)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+  <ItemGroup Condition="'$(PairProduct)' == 'ArchLucid'">
+    <Using Include="ArchLucid.Core" />
+    <Using Include="ArchLucid.Contracts.Persistence.Graph" />
+    <Using Include="ArchLucid.Contracts.Findings" />
+    <Using Include="ArchLucid.Contracts.Findings.Payloads" />
+  </ItemGroup>
+</Project>
