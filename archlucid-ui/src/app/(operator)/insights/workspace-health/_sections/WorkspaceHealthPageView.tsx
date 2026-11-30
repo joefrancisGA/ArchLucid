@@ -60,7 +60,11 @@ export function WorkspaceHealthPageView(): React.JSX.Element {
           {isSecureNowProductLine(productLine) ? (
             <>
               <SecureNowCuttingEdgeSubstrateAuto testId="workspace-health-cutting-edge-substrate" />
-              <SecureNowTimeToValueNextStepAuto testId="workspace-health-time-to-value-next-step" returnPath="/insights/workspace-health" />
+              <SecureNowTimeToValueNextStepAuto
+                testId="workspace-health-time-to-value-next-step"
+                cloudConnectionsTestId="workspace-health-time-to-value-cloud-connections"
+                extractUploadTestId="workspace-health-time-to-value-extract-upload"
+              />
             </>
           ) : null}
           <SponsorWorkspaceHealthDashboard standalonePage externalPageHeader />

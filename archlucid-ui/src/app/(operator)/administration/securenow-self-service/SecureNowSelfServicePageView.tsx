@@ -39,7 +39,8 @@ export function SecureNowSelfServicePageView(): React.JSX.Element {
         <SecureNowCuttingEdgeSubstrateAuto testId="securenow-self-service-cutting-edge-substrate" />
         <SecureNowTimeToValueNextStepAuto
           testId="securenow-self-service-time-to-value-next-step"
-          returnPath="/administration/securenow-self-service"
+          cloudConnectionsTestId="securenow-self-service-time-to-value-cloud-connections"
+          extractUploadTestId="securenow-self-service-time-to-value-extract-upload"
         />
         <SecureNowMarketabilityBuyerPathAuto testId="securenow-self-service-marketability-buyer-path" />
         <SecureNowCollectionSetupStatusSection

@@ -160,7 +160,8 @@ function SecureNowSponsorPathContent({ pathId }: { readonly pathId: string }): R
         <SecureNowCuttingEdgeSubstrateAuto testId="securenow-sponsor-path-cutting-edge-substrate" />
         <SecureNowTimeToValueNextStepAuto
           testId="securenow-sponsor-path-time-to-value-next-step"
-          returnPath="/administration/securenow-sponsor-path"
+          cloudConnectionsTestId="securenow-sponsor-path-time-to-value-cloud-connections"
+          extractUploadTestId="securenow-sponsor-path-time-to-value-extract-upload"
         />
         {pathId.length === 0 ? (
           <section className="space-y-3" data-testid="securenow-sponsor-path-no-path">

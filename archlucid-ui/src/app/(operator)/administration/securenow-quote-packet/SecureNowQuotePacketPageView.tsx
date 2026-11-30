@@ -52,7 +52,8 @@ export function SecureNowQuotePacketPageView(): React.JSX.Element {
         <SecureNowCuttingEdgeSubstrateAuto testId="securenow-quote-packet-cutting-edge-substrate" />
         <SecureNowTimeToValueNextStepAuto
           testId="securenow-quote-packet-time-to-value-next-step"
-          returnPath="/administration/securenow-quote-packet"
+          cloudConnectionsTestId="securenow-quote-packet-time-to-value-cloud-connections"
+          extractUploadTestId="securenow-quote-packet-time-to-value-extract-upload"
         />
 
         <section

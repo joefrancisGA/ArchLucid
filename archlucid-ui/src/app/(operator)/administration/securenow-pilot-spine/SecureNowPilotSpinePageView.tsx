@@ -38,7 +38,8 @@ export function SecureNowPilotSpinePageView(): React.JSX.Element {
         <SecureNowCuttingEdgeSubstrateAuto testId="securenow-pilot-spine-cutting-edge-substrate" />
         <SecureNowTimeToValueNextStepAuto
           testId="securenow-pilot-spine-time-to-value-next-step"
-          returnPath="/administration/securenow-pilot-spine"
+          cloudConnectionsTestId="securenow-pilot-spine-time-to-value-cloud-connections"
+          extractUploadTestId="securenow-pilot-spine-time-to-value-extract-upload"
         />
         <ol className="m-0 list-decimal space-y-4 pl-5" aria-label="SecureNow pilot walkthrough beats">
           {SECURENOW_PILOT_SPINE_STEPS.map((step) => (

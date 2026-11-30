@@ -40,7 +40,8 @@ export function SecureNowAccessibilityPageView(): React.JSX.Element {
         <SecureNowCuttingEdgeSubstrateAuto testId="securenow-accessibility-cutting-edge-substrate" />
         <SecureNowTimeToValueNextStepAuto
           testId="securenow-accessibility-time-to-value-next-step"
-          returnPath="/administration/securenow-accessibility"
+          cloudConnectionsTestId="securenow-accessibility-time-to-value-cloud-connections"
+          extractUploadTestId="securenow-accessibility-time-to-value-extract-upload"
         />
 
         <section aria-labelledby="securenow-accessibility-context-heading" className="space-y-2">

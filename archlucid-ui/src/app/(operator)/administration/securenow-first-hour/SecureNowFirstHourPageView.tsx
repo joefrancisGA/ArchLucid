@@ -46,7 +46,8 @@ export function SecureNowFirstHourPageView(): React.JSX.Element {
         />
         <SecureNowTimeToValueNextStepAuto
           testId="securenow-first-hour-time-to-value-next-step"
-          returnPath="/administration/securenow-first-hour"
+          cloudConnectionsTestId="securenow-first-hour-time-to-value-cloud-connections"
+          extractUploadTestId="securenow-first-hour-time-to-value-extract-upload"
         />
         <SecureNowCuttingEdgeSubstrateAuto testId="securenow-first-hour-cutting-edge-substrate" />
         <SecureNowMarketabilityBuyerPathAuto testId="securenow-first-hour-marketability-buyer-path" />
