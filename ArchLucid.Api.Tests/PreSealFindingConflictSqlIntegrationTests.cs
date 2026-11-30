@@ -5,9 +5,13 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text.Json;
 
+using ArchLucid.Application.Architecture;
 using ArchLucid.Contracts.Architecture;
+using ArchLucid.Contracts.ArchitectureIntelligence;
+using ArchLucid.Contracts.Requests;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Persistence.Graph;
+using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Authorization;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Decisioning.Services;
@@ -72,6 +76,9 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
                 "SELECT CreatedUtc FROM dbo.Runs WHERE RunId=@run", ct);
             string list = $"/v1/governance/runs/{runId:D}/pre-seal-finding-conflicts";
             string execute = IntegrationTestRunLifecycleSupport.ExecuteReviewRelativeUrl(runId);
+            if (!blocked)
+                await AssertWorkerWaitsForVersionPinAsync(host, runId, ct);
+
             JsonElement review = await WaitForDraftAsync(reviewer, list, ct);
             string marker = review.GetProperty("conflictId").GetString()!;
             string revision = review.GetProperty("evidenceRevision").GetString()!;
@@ -143,6 +150,28 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
                 SELECT COUNT(*) FROM dbo.AnalysisStageRecovery WHERE RunId=@run AND Stage=N'seal_and_publish'
                     AND State=N'succeeded' AND Attempts=1
                 """, ct));
+            string persistedFindings = await ScalarAsync<string>(host, runId, """
+                SELECT s.FindingsJson FROM dbo.FindingsSnapshots AS s
+                JOIN dbo.Runs AS r ON r.FindingsSnapshotId = s.FindingsSnapshotId AND r.RunId = s.RunId
+                WHERE r.RunId = @run
+                """, ct);
+            Assert.DoesNotContain(FindingMergeReviewEvidence.PropertyKey, persistedFindings, StringComparison.Ordinal);
+            Assert.Equal(0, await CountAsync(host, runId, """
+                SELECT COUNT(*) FROM dbo.FindingProperties AS p
+                JOIN dbo.FindingRecords AS f ON p.FindingRecordId = f.FindingRecordId
+                JOIN dbo.Runs AS r ON f.FindingsSnapshotId = r.FindingsSnapshotId
+                WHERE r.RunId = @run AND p.PropertyKey = N'findingMerge.reviewEvidence.v1'
+                """, ct));
+            string publishedReceipt = await ScalarAsync<string>(host, runId, """
+                SELECT p.PropertyValue FROM dbo.FindingProperties AS p
+                JOIN dbo.FindingRecords AS f ON p.FindingRecordId = f.FindingRecordId
+                JOIN dbo.Runs AS r ON f.FindingsSnapshotId = r.FindingsSnapshotId
+                WHERE r.RunId = @run AND p.PropertyKey = N'findingMerge.preSealReceipt.v1'
+                """, ct);
+            Assert.Equal(revision, publishedReceipt);
+            Assert.Contains(AuthorityAnalysisCoverage.MergeConflictResolutionActionProperty, persistedFindings,
+                StringComparison.Ordinal);
+            Assert.DoesNotContain("Change the fixture rule", persistedFindings, StringComparison.Ordinal);
             Assert.Equal(admittedUtc, await ScalarAsync<DateTime>(host, runId,
                 "SELECT CreatedUtc FROM dbo.Runs WHERE RunId=@run", ct));
             using HttpResponseMessage afterSeal = await reviewer.PostAsJsonAsync(accept, valid, ct);
@@ -150,6 +179,45 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
             Assert.Equal(1, await CountReceiptsAsync(host, runId, ct));
             output.WriteLine("The same run sealed on its first publication attempt without resetting its admission time.");
         }
+    }
+
+    private async Task AssertWorkerWaitsForVersionPinAsync(ReviewFactory host, Guid runId, CancellationToken ct)
+    {
+        try
+        {
+            using CancellationTokenSource observation = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            observation.CancelAfter(TimeSpan.FromSeconds(60));
+            CancellationToken observed = observation.Token;
+            Assert.Equal(runId, await host.PinGate.Entered.Task.WaitAsync(observed));
+
+            int state;
+            do
+            {
+                state = await ScalarAsync<int>(host, runId, """
+                    SELECT CASE
+                        WHEN EXISTS (SELECT 1 FROM dbo.AnalysisStageRecovery
+                                     WHERE RunId = @run AND Stage = N'context_ingestion') THEN 2
+                        WHEN EXISTS (SELECT 1 FROM dbo.AuthorityPipelineWorkOutbox
+                                     WHERE RunId = @run AND LastAttemptError LIKE N'%waiting for its admission evidence pins%') THEN 1
+                        ELSE 0
+                    END
+                    """, observed);
+                if (state == 0)
+                    await Task.Delay(TimeSpan.FromMilliseconds(200), observed);
+            } while (state == 0);
+
+            Assert.True(state == 1, "Worker claimed context_ingestion before the admission version pin was committed.");
+            Assert.Equal(1, await CountAsync(host, runId, """
+                SELECT COUNT(*) FROM dbo.Runs
+                WHERE RunId = @run AND KnowledgeModelId IS NOT NULL AND ArchitectureVersionId IS NULL
+                """, observed));
+        }
+        finally
+        {
+            host.PinGate.Release.TrySetResult(true);
+        }
+
+        output.WriteLine("The worker deferred before claiming context ingestion while the real admission version pin was held.");
     }
 
     private static Task<int> CountReceiptsAsync(ReviewFactory host, Guid runId, CancellationToken ct) =>
@@ -197,6 +265,7 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
         private readonly string _pem;
 
         public ConflictFixture Fixture { get; } = new();
+        public AdmissionVersionPinGate PinGate { get; } = new();
 
         public ReviewFactory() : base(sqlAuthorityStorage: true)
         {
@@ -267,6 +336,10 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
                 });
                 services.RemoveAll<IFindingsOrchestrator>();
                 services.AddSingleton<IFindingsOrchestrator>(Fixture);
+                services.RemoveAll<IArchitectureVersionService>();
+                services.AddScoped<IArchitectureVersionService>(provider =>
+                    new PausedAdmissionVersionService(
+                        ActivatorUtilities.CreateInstance<ArchitectureVersionService>(provider), PinGate));
             });
         }
 
@@ -279,6 +352,26 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
                 JwtIntegrationTestEnvironmentOverrides.Clear();
                 File.Delete(_pem);
             }
+        }
+    }
+
+    private sealed class AdmissionVersionPinGate
+    {
+        public TaskCompletionSource<Guid> Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource<bool> Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+
+    private sealed class PausedAdmissionVersionService(
+        IArchitectureVersionService inner, AdmissionVersionPinGate gate) : IArchitectureVersionService
+    {
+        public async Task<ArchitectureVersionRecord> EnsureRunVersionPinnedAsync(
+            ScopeContext scope, Guid runId, Guid architectureId, ArchitectureRequest request,
+            ArchitectureKnowledgeModel? knowledgeModel = null, CancellationToken cancellationToken = default)
+        {
+            gate.Entered.TrySetResult(runId);
+            await gate.Release.Task.WaitAsync(cancellationToken);
+            return await inner.EnsureRunVersionPinnedAsync(
+                scope, runId, architectureId, request, knowledgeModel, cancellationToken);
         }
     }
 

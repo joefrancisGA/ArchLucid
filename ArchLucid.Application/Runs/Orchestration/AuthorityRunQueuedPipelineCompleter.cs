@@ -43,11 +43,9 @@ public sealed partial class AuthorityRunOrchestrator
             bool recover = durableRecovery is not null && uow.SupportsExternalTransaction &&
                            executionOptions?.CurrentValue.EnableDurableAuthorityRecovery == true;
 
-            if (recover)
-                await _runRepository.EvictCachedRunAsync(scope, request.RunId, cancellationToken);
-
             RunRecord existing = recover
-                ? await _runRepository.GetByIdAsync(scope, request.RunId, cancellationToken)
+                ? await AuthorityPipelineWorkHandlerCore.FindBoundActiveRunAsync(
+                    _runRepository, scope, request.RunId, cancellationToken)
                     ?? throw new ConflictException("Queued Authority run not found in the authorized project.")
                 : await ResolvePreAllocatedRunHeaderAsync(scope, request.RunId, cancellationToken);
 
@@ -84,6 +82,19 @@ public sealed partial class AuthorityRunOrchestrator
 
                 if (queueAge > TimeSpan.Zero)
                     pipelineTimeout -= queueAge;
+            }
+
+            // The durable outbox can be visible before the post-create model and version pin.
+            // Let the outbox retry without taking a recovery-stage attempt on that incomplete header.
+            if (recover && existing.ContextSnapshotId is null &&
+                !string.IsNullOrWhiteSpace(request.ArchitectureRequestId) &&
+                (existing.ArchitectureId is null || existing.ArchitectureId == Guid.Empty ||
+                 existing.ArchitectureVersionId is null || existing.ArchitectureVersionId == Guid.Empty ||
+                 existing.PinnedArchitectureVersionContentHashSha256 is not { Length: 32 } ||
+                 string.IsNullOrWhiteSpace(existing.KnowledgeModelId) ||
+                 existing.PinnedKnowledgeModelContentHashSha256 is not { Length: 32 }))
+            {
+                throw new AdmissionEvidencePinsPendingException();
             }
 
             using AnalysisExecutionBudget budget = BeginAnalysisBudget(pipelineTimeout, cancellationToken);
@@ -199,6 +210,11 @@ public sealed partial class AuthorityRunOrchestrator
 
             return stageResult.CompletedRun;
         }
+        catch (AdmissionEvidencePinsPendingException)
+        {
+            await uow.RollbackAsync(CancellationToken.None);
+            throw;
+        }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested &&
                                    (ex is OperationCanceledException ||
                                     ex is AnalysisStageExecutionException { Outcome: AnalysisStageOutcome.TimedOut or AnalysisStageOutcome.NotStarted }))
@@ -230,4 +246,7 @@ public sealed partial class AuthorityRunOrchestrator
             throw;
         }
     }
+
+    internal sealed class AdmissionEvidencePinsPendingException()
+        : InvalidOperationException("Deferred Authority run is waiting for its admission evidence pins.");
 }
