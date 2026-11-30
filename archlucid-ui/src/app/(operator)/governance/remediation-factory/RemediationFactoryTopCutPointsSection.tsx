@@ -149,8 +149,9 @@ export function RemediationFactoryTopCutPointsSection(props: {
                 </p>
                 {(cutPoint.toNodeLabel?.trim().length ?? 0) > 0 ? (
                   <p className={cn("m-0 mt-2 inline-flex flex-wrap items-center gap-1", OPERATOR_TYPOGRAPHY.helper)}>
-                    Resource id: <span className="font-mono text-xs">{cutPoint.toNodeLabel ?? ""}</span>
-                    <CopyIdButton value={cutPoint.toNodeLabel ?? ""} aria-label="Copy cut-point resource id" />
+                    {/* The API sends the node name, the last segment of the id, not the full resource id. */}
+                    Resource name: <span className="font-mono text-xs">{cutPoint.toNodeLabel ?? ""}</span>
+                    <CopyIdButton value={cutPoint.toNodeLabel ?? ""} aria-label="Copy cut-point resource name" />
                   </p>
                 ) : null}
                 {highlightPathId != null ? (

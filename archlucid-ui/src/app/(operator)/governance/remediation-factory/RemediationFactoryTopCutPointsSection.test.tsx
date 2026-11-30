@@ -136,4 +136,26 @@ describe("RemediationFactoryTopCutPointsSection", () => {
       "/governance/remediation-patterns",
     );
   });
+
+  it("calls the short cut-point node a resource name", () => {
+    render(
+      <RemediationFactoryTopCutPointsSection
+        cutPoints={[baseCutPoint({ fromNodeLabel: null, toNodeLabel: "storage-account" })]}
+        isLoading={false}
+        isError={false}
+        isFetching={false}
+        isSuccess={true}
+        refetch={vi.fn()}
+        selectedPathId={null}
+        onSelectPath={vi.fn()}
+        productLine="architecture"
+      />,
+    );
+
+    const row = screen.getByTestId("remediation-factory-top-cut-point-1");
+
+    expect(row).toHaveTextContent("Resource name: storage-account");
+    expect(row).not.toHaveTextContent("Resource id:");
+    expect(screen.getByRole("button", { name: "Copy cut-point resource name" })).toBeInTheDocument();
+  });
 });

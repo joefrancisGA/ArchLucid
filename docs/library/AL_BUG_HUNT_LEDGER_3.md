@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the top cut-point line called the short node name a resource id. The API sends the last segment of the node id. The line now says resource name, and the copy control copies that name. Regression `calls the short cut-point node a resource name`. Scoped vitest 5 passed after 1 failed before the fix. Private beta: Invited operators reading a cut point now see the short node name called a resource name. The copy control copies that name and no longer calls it the resource id.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the ranked-path page line counted a privilege path after Public exposure hid it. The line now counts rows still in the selected view. Regression `counts only ranked paths still in the selected view`. Scoped vitest: the new test failed before the fix, then that test and the two existing pagination tests passed. Private beta: Invited operators who filter ranked paths to public exposure now see the page line count only the paths still in that view. A privilege path that the filter hides is no longer counted as a row on the page.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the pattern exact-match note called the executive metrics table a tile. That figure is a row in the executive metrics table. The note now says this row. Regression `does not call the pattern exact match row a tile`. Scoped vitest 155 passed. Private beta: Invited operators reading Pattern exact match on the executive metrics table now see that the pattern keys are on the priority queue, not a drill-through from this row. The note no longer calls that table row a tile.
@@ -4694,8 +4696,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 569
-- **bugs-found:** 555
+- **hunts:** 570
+- **bugs-found:** 556
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30
