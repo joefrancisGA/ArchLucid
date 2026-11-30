@@ -14,6 +14,7 @@ from test_paired_engine_evaluation import (
 )
 
 import paired_engine_evaluation as paired
+import run_paired_product_engines as product_pair
 import verify_divergent_findings as check
 
 
@@ -48,6 +49,156 @@ def inputs(*, base=(), candidate=(), facts=(), entries=(), coverage_rows=None, p
 
 def run(args, **kwargs):
     return check.verify(*args, paired.sha(paired.canonical(args[-1])), **kwargs)
+
+
+def graph_case(graph, *, status="complete", query=None):
+    query = graph["query"] if query is None else query
+    assertion = check.reachability_assertion_id(query)
+    row = report_finding("path", True)
+    row["semantics"]["assertionId"] = assertion
+    entry = oracle("path", "inventory", op="bounded_reachability", kind="boolean")
+    entry["assertionId"] = assertion
+    return inputs(candidate=[row], facts=[fact("inventory", graph, status=status)], entries=[entry])
+
+
+class ReachabilityTests(unittest.TestCase):
+    def setUp(self):
+        self.graph = {
+            "query": {"start": "source", "target": "terminal", "maxHops": 2},
+            "nodes": ["source", "relay", "terminal"],
+            "edges": [["source", "relay"], ["relay", "source"], ["relay", "terminal"]],
+        }
+
+    def test_directed_graph_respects_inclusive_hop_limit_and_cycles(self):
+        for hops, observed in [(0, False), (1, False), (2, True), (32, True)]:
+            with self.subTest(hops=hops):
+                self.graph["query"]["maxHops"] = hops
+                result = run(graph_case(self.graph))
+                row, = result["results"]
+                self.assertEqual(row["verdict"], "supported" if observed else "refuted")
+                self.assertIs(row["attempts"][0]["observed"], observed)
+                self.assertEqual(result["budget"]["workUsed"], 8)
+        self.graph["query"] = {"start": "terminal", "target": "source", "maxHops": 2}
+        row, = run(graph_case(self.graph))["results"]
+        self.assertEqual(row["verdict"], "refuted")
+
+    def test_complete_disconnected_witness_refutes_but_partial_or_mismatched_does_not(self):
+        self.graph["edges"].pop()
+        cases = [
+            (graph_case(self.graph), "refuted", "verified_exact_assertion"),
+            (graph_case(self.graph, status="partial"), "inconclusive", "evidence_incomplete"),
+            (graph_case(self.graph, query={**self.graph["query"], "maxHops": 3}),
+             "inconclusive", "evidence_query_mismatch"),
+        ]
+        for args, verdict, reason in cases:
+            with self.subTest(reason=reason):
+                row, = run(args)["results"]
+                self.assertEqual((row["verdict"], row["reason"]), (verdict, reason))
+
+    def test_malformed_or_oversized_graph_never_serves_as_a_witness(self):
+        cases = [
+            ({"edges": self.graph["edges"] + [["terminal", "unknown"]]}, "invalid_graph_inventory"),
+            ({"edges": self.graph["edges"] * 2}, "invalid_graph_inventory"),
+            ({"edges": [None]}, "invalid_graph_inventory"),
+            ({"edges": [None] * (check.MAX_GRAPH_EDGES + 1)}, "unsupported_evidence_shape"),
+            ({"nodes": self.graph["nodes"] + ["source"]}, "invalid_graph_inventory"),
+            ({"nodes": ["source", "relay"]}, "invalid_graph_inventory"),
+            ({"nodes": ["too-many"] * (check.MAX_GRAPH_NODES + 1)}, "unsupported_evidence_shape"),
+            ({"query": {**self.graph["query"], "maxHops": True}}, "check_failed"),
+        ]
+        for changes, reason in cases:
+            with self.subTest(fields=list(changes), reason=reason):
+                row, = run(graph_case(self.graph | changes, query=self.graph["query"]))["results"]
+                self.assertEqual((row["verdict"], row["reason"]), ("inconclusive", reason))
+                self.assertNotIn("observed", row["attempts"][0])
+
+    def test_graph_work_is_reserved_before_traversal_and_timeout_discards_result(self):
+        args = graph_case(self.graph)
+        with patch.object(check, "_bounded_reachability") as evaluate:
+            row, = run(args, limits=check.Limits(work=7))["results"]
+            self.assertEqual((row["verdict"], row["reason"]), ("inconclusive", "budget_exhausted"))
+            evaluate.assert_not_called()
+        clock = iter([0.0, 0.001, 0.020]).__next__
+        row, = run(args, limits=check.Limits(deadline_ms=10), clock=clock)["results"]
+        self.assertEqual((row["verdict"], row["reason"]), ("inconclusive", "deadline_exceeded"))
+        self.assertNotIn("observed", row["attempts"][0])
+
+    def test_check_cannot_use_scalar_oracle_or_integer_type_for_query_bound_assertion(self):
+        for changes, reason in [
+            ({"oracle": "read_scalar"}, "requires the bounded reachability oracle"),
+            ({"valueType": "integer"}, "requires a query-bound Boolean"),
+            ({"assertionId": "generic-boolean"}, "requires a query-bound Boolean"),
+        ]:
+            with self.subTest(changes=changes), self.assertRaisesRegex(check.InputError, reason):
+                args = graph_case(self.graph)
+                args[-1]["checks"][0].update(changes)
+                run(args)
+
+    def test_published_securenow_pair_supports_real_added_observation_only_in_complete_scope(self):
+        location = product_pair.CASES / "evidence/securenow"
+        _, upstream = product_pair.read_evidence("SecureNow", location)
+        world = paired.read(product_pair.CASES / "securenow.json")
+        plan = paired.read(location / "plan.json")
+        baseline, candidate = (paired.read(location / "receipts" / (role + ".json"))
+                               for role in paired.ROLES)
+        raw_report = paired.read(location / "report.json")
+        self.assertEqual(world["caseId"], "intended-reachability-one-hop")
+        original_pins = {role: upstream["runs"][role]["receiptSha256"] for role in paired.ROLES}
+        self.assertEqual(original_pins, {
+            role: paired.sha(paired.canonical(receipt))
+            for role, receipt in zip(paired.ROLES, (baseline, candidate))
+        })
+        self.assertEqual(world["evidence"]["complete"], {
+            "starts": ["start"], "assets": {"alpha": "Microsoft.Web/sites"},
+            "edges": [{"from": "start", "to": "alpha", "kind": "EXPOSES"}],
+        })
+        self.assertEqual(world["configuration"]["maxDepth"], 1)
+        family = "securenow-intended-reachability"
+        identity = "49b0889e6eb58ad78f29496024dc25eb33aec6107f097b58e10931051812961b"
+        query = {"start": "start", "target": "alpha", "maxHops": 1}
+        # Independent hand-transcription of the published input, not of either output.
+        witness = {"query": query, "nodes": ["start", "alpha"], "edges": [["start", "alpha"]]}
+        source_revision = plan["fixtureSha256"]
+        assertion = check.reachability_assertion_id(query)
+        world["evidence"]["verificationFacts"] = [fact(
+            "one-hop-inventory", witness, family=family, scope="complete",
+        )]
+        world["evidence"]["projectedFromFnd078"] = {
+            "comparisonSha256": paired.sha(paired.canonical(raw_report)),
+            "fixtureSha256": source_revision, "receiptSha256": original_pins,
+        }
+        # Derive an explicit Boolean claim from the actual positive product observation.
+        # Preserve its source ID, scope, provenance and native semantics. Do not infer
+        # a negative claim from baseline silence or a result in the truncated partition.
+        self.assertEqual(baseline["findings"], [])
+        self.assertEqual(len(candidate["findings"]), 2)
+        for row in candidate["findings"]:
+            self.assertEqual((row["family"], row["identity"]), (family, identity))
+            self.assertEqual(row["semantics"]["terminal"], query["target"])
+            self.assertEqual(row["semantics"]["hopCount"], 1)
+            self.assertIs(row["semantics"]["insufficientEvidence"], False)
+            if row["scopeKey"] == "complete":
+                row["semantics"].update(assertionId=assertion, asserted=True)
+        fixture_pin = paired.sha(paired.canonical(world))
+        for document in (plan, baseline, candidate):
+            document["fixtureSha256"] = fixture_pin
+        entry = oracle(identity, "one-hop-inventory", op="bounded_reachability",
+                       kind="boolean", family=family, scope="complete")
+        entry.update(assertionId=assertion, source={
+            "id": "fnd078-securenow-input", "revision": source_revision,
+            "locator": "securenow.json#/evidence/complete",
+        })
+        inputs = (world, plan, baseline, candidate,
+                  {"schemaVersion": 1, "fixtureSha256": fixture_pin, "checks": [entry]})
+        rows = {row["scopeKey"]: row for row in run(inputs)["results"]}
+        self.assertEqual(set(rows), {"complete", "truncated"})
+        self.assertEqual((rows["complete"]["comparison"], rows["complete"]["side"],
+                          rows["complete"]["verdict"]), ("added", "candidate", "supported"))
+        self.assertIs(rows["complete"]["attempts"][0]["observed"], True)
+        self.assertEqual((rows["truncated"]["comparison"], rows["truncated"]["verdict"],
+                          rows["truncated"]["reason"]),
+                         ("incomparable", "inconclusive", "coverage_not_complete"))
+        self.assertEqual(rows["truncated"]["attempts"], [])
 
 
 class VerdictTests(unittest.TestCase):

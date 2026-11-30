@@ -12,6 +12,7 @@ from test_paired_engine_evaluation import ROOT, finding, fixture, plan_for, rece
 
 import paired_engine_evaluation as paired
 import review_divergent_findings as adjudication
+import verify_divergent_findings as verification
 
 SECRET = b"A" * 32
 SOURCE = {"id": "independent-source", "revision": "d" * 40, "locator": "synthetic/spec.json"}
@@ -21,7 +22,7 @@ ASSERTION = "private-assertion-id"
 REFERENCE = "private-source-reference"
 
 
-def sample(value=True, *, oracle="read_scalar", fact=True):
+def sample(value=True, *, oracle="read_scalar", fact=True, assertion=ASSERTION):
     world = fixture()
     world["evidence"]["verificationFacts"] = [{
         **SCOPE, "factId": "fact-1", "status": "complete", "value": fact, "references": [REFERENCE],
@@ -30,7 +31,7 @@ def sample(value=True, *, oracle="read_scalar", fact=True):
 
     def observation(asserted):
         row = finding(IDENTITY)
-        row["semantics"] = {"assertionId": ASSERTION, "asserted": asserted, "severity": "critical"}
+        row["semantics"] = {"assertionId": assertion, "asserted": asserted, "severity": "critical"}
         return row
 
     before = receipt(plan, "baseline", [observation(False if type(value) is bool else value + 1)])
@@ -40,7 +41,7 @@ def sample(value=True, *, oracle="read_scalar", fact=True):
     outcome = part["outcomes"][0]
     row_pin = adjudication.digest({**SCOPE, **outcome})
     checks = {"schemaVersion": 1, "fixtureSha256": plan["fixtureSha256"], "checks": [{
-        **SCOPE, "checkId": "pinned-check", "version": "1", "identity": IDENTITY, "assertionId": ASSERTION,
+        **SCOPE, "checkId": "pinned-check", "version": "1", "identity": IDENTITY, "assertionId": assertion,
         "valueType": "boolean" if type(value) is bool else "integer",
         "oracle": oracle, "factId": "fact-1", "source": SOURCE,
     }]}
@@ -60,7 +61,7 @@ def sample(value=True, *, oracle="read_scalar", fact=True):
         ],
     }
     proof = copy.deepcopy(original)
-    proof["results"][1].update(verdict="supported", assertionId=ASSERTION, reason="verified_exact_assertion",
+    proof["results"][1].update(verdict="supported", assertionId=assertion, reason="verified_exact_assertion",
                                attempts=[{"checkId": "pinned-check", "checkVersion": "1",
                                           "oracle": oracle, "source": copy.deepcopy(SOURCE),
                                           "factId": "fact-1", "evidenceReferences": [REFERENCE],
@@ -299,6 +300,35 @@ class AdjudicationTest(unittest.TestCase):
             2, oracle="count_distinct", fact=["a", "a", "b"])
         review = self.review()
         self.assertEqual(self.export(review, self.accepted(review))["expected"]["asserted"], 2)
+
+    def test_reachability_regression_replays_the_exact_query(self):
+        query = {"start": "start", "target": "target", "maxHops": 1}
+        assertion = verification.reachability_assertion_id(query)
+        self.world, self.plan, self.before, self.after, self.checks, self.report, _, self.policy = sample(
+            oracle="bounded_reachability", assertion=assertion,
+            fact={"query": query, "nodes": ["start", "target"], "edges": [["start", "target"]]},
+        )
+        self.proof = verification.verify(
+            self.world, self.plan, self.before, self.after, self.checks, adjudication.digest(self.checks),
+        )
+        review = self.review()
+        ledger = self.accepted(review)
+        regression = self.export(review, ledger)
+        self.assertEqual((regression["expected"]["assertionId"], regression["expected"]["asserted"]),
+                         (assertion, True))
+
+        def replay(observed):
+            return adjudication.check_regression(
+                regression, adjudication.digest(regression), current(ledger), self.world, self.plan, observed,
+            )
+
+        self.assertEqual(replay(self.after)["status"], "passed")
+        changed = copy.deepcopy(self.after)
+        changed["findings"][0]["semantics"]["assertionId"] = verification.reachability_assertion_id(
+            {**query, "maxHops": 2},
+        )
+        with self.assertRaisesRegex(ValueError, "did not reproduce"):
+            replay(changed)
 
     def test_regression_is_repeatable_and_failed_or_missing_outputs_do_not_pass(self):
         review = self.review()
