@@ -5,12 +5,19 @@ import {
   formatCutPointHeadline,
   formatSecurityEvidencePathCutEndpointSuffix,
   SECURITY_EVIDENCE_PATH_CUT_ENDPOINT_PAIR_NOT_STORED,
+  SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED,
 } from "@/lib/security-evidence-path-cut-point-presentation";
 import type { SecurityEvidencePathCutPoint } from "@/lib/security-evidence-path-types";
 
 describe("formatSecurityEvidencePathCutEndpointSuffix", () => {
   it("renders a trimmed from→to pair", () => {
     expect(formatSecurityEvidencePathCutEndpointSuffix("  src ", " dst ")).toBe(" · src → dst");
+  });
+
+  it("normalizes persisted source-endpoint omission copy without a period", () => {
+    expect(
+      formatSecurityEvidencePathCutEndpointSuffix("Source endpoint was not stored", "storage"),
+    ).toBe(` · ${SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED} → storage`);
   });
 
   it("degrades missing endpoints", () => {
@@ -44,6 +51,20 @@ describe("formatCutPointHeadline", () => {
 
     expect(formatCutPointHeadline(base)).toBe("Resource cut · a → b");
     expect(formatCutPointHeadline({ ...base, cutKind: "Edge" })).toBe("Relationship cut · a → b");
+  });
+
+  it("normalizes persisted cut endpoint omission sentences on headlines", () => {
+    const cutPoint: SecurityEvidencePathCutPoint = {
+      cutPointId: "cp-1",
+      cutKind: "Node",
+      fromNodeLabel: "Source endpoint was not stored",
+      toNodeLabel: "storage-account",
+      collapsedPathIds: [],
+    };
+
+    expect(formatCutPointHeadline(cutPoint)).toBe(
+      "Resource cut · Source endpoint was not stored. → storage-account",
+    );
   });
 
   it("names stored cut kinds regardless of casing", () => {
