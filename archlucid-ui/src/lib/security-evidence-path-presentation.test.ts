@@ -209,6 +209,13 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathRankLead(4, "rank")).toBe("rank 4");
   });
 
+  it("names a hop when network edge control was not collected or verified", () => {
+    expect(formatSecurityEvidencePathRelationshipLabel("network-edge-control-not-collected-or-unverified")).toBe(
+      "Network edge control was not collected or verified. This is not a partial pass.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("network-edge-control-not-collected-or-unverified")).not.toMatch(/not recognized/i);
+  });
+
   it("names a stored network edge control that allowed the hop", () => {
     expect(formatSecurityEvidencePathRelationshipLabel("network-edge-control-allowed")).toBe(
       "Network edge control allowed this hop. Observed traffic was not stored.",

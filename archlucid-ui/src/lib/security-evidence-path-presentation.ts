@@ -258,6 +258,9 @@ const PATH_RELATIONSHIP_LABELS: Readonly<Record<string, string>> = {
   "four-reality-drift": "Four-reality drift. This hop is the stored widening of public access.",
   // Reachability materializer stores this when a network edge control allows the hop.
   "network-edge-control-allowed": "Network edge control allowed this hop. Observed traffic was not stored.",
+  // Reachability materializer stores this when edge controls were not collected or verified.
+  "network-edge-control-not-collected-or-unverified":
+    "Network edge control was not collected or verified. This is not a partial pass.",
 };
 
 function finishStoredSentence(label: string): string {
