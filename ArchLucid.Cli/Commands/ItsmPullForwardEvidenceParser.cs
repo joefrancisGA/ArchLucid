@@ -88,7 +88,9 @@ internal static class ItsmPullForwardEvidenceParser
         {
             using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
 
-            if (!document.RootElement.TryGetProperty("schema", out JsonElement schemaElement))
+            if (document.RootElement.ValueKind != JsonValueKind.Object
+                || !document.RootElement.TryGetProperty("schema", out JsonElement schemaElement)
+                || schemaElement.ValueKind != JsonValueKind.String)
                 return false;
 
             if (!string.Equals(schemaElement.GetString(), LedgerSchema, StringComparison.Ordinal))
@@ -108,7 +110,9 @@ internal static class ItsmPullForwardEvidenceParser
 
             foreach (JsonElement blocker in blockersElement.EnumerateArray())
             {
-                if (!blocker.TryGetProperty("category", out JsonElement categoryElement))
+                if (blocker.ValueKind != JsonValueKind.Object
+                    || !blocker.TryGetProperty("category", out JsonElement categoryElement)
+                    || categoryElement.ValueKind != JsonValueKind.String)
                     continue;
 
                 string? category = categoryElement.GetString();
