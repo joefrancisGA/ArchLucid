@@ -4,13 +4,16 @@ import {
   isArchitectureRequestCreateResponse,
   readCreatedRunIdFromArchitectureRequestCreate,
 } from "./architecture-request-create-response";
-import { liveE2eArchitectureDescription, uniquePrivateBetaSystemName } from "./live-api-client";
+import {
+  liveE2eArchitectureDescription, normalizeRunIdForCompare, uniquePrivateBetaSystemName,
+} from "./live-api-client";
 import { formatSimplifiedPilotWizardMountFailure } from "./simplified-pilot-wizard-mount-failure";
 import { clickThroughBlockingOverlays } from "./dismiss-blocking-modal-overlays";
 import {
   ensureFirstSessionPurposeChooserClosed,
   waitAndDismissFirstSessionPurposeChooser,
 } from "./live-seat-scope-assertions";
+import { expandWizardBaselineZipEvidence } from "./wizard-baseline-zip-evidence";
 
 /**
  * Working desks redirect `/architecture/reviews/new` when `path` is absent (DA-09).
@@ -19,11 +22,16 @@ import {
 export const PRIVATE_BETA_SIMPLIFIED_PILOT_WIZARD_HREF =
   "/architecture/reviews/new?path=detailed&baseline=1";
 
+export type PilotEvidenceZip = { name: string; mimeType: string; buffer: Buffer };
+
 /**
  * Submits the baseline simplified pilot wizard (`?baseline=1`) and returns the created run id.
- * Skips optional ZIP evidence on step 2 to keep private-beta invitee journeys within CI budget.
+ * With a ZIP, wait for the wizard to attach it to this review before the caller navigates away.
  */
-export async function submitPrivateBetaSimplifiedPilotWizard(page: Page): Promise<string> {
+export async function submitPrivateBetaSimplifiedPilotWizard(
+  page: Page,
+  evidenceZip?: PilotEvidenceZip,
+): Promise<string> {
   await page.goto(PRIVATE_BETA_SIMPLIFIED_PILOT_WIZARD_HREF, { waitUntil: "domcontentloaded" });
   await waitAndDismissFirstSessionPurposeChooser(page);
 
@@ -91,6 +99,13 @@ export async function submitPrivateBetaSimplifiedPilotWizard(page: Page): Promis
     timeout: 30_000,
   });
 
+  if (evidenceZip !== undefined) {
+    await expandWizardBaselineZipEvidence(page);
+    await page.getByTestId("wizard-baseline-zip-field-input").setInputFiles(evidenceZip);
+    await expect(page.getByTestId("wizard-azure-zip-ready")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("wizard-azure-zip-error")).toHaveCount(0);
+  }
+
   await ensureFirstSessionPurposeChooserClosed(page, 60_000);
   await clickThroughBlockingOverlays(page, forward);
 
@@ -104,14 +119,17 @@ export async function submitPrivateBetaSimplifiedPilotWizard(page: Page): Promis
     timeout: 60_000,
   });
 
-  const createRespPromise = page.waitForResponse(
-    (response) => isArchitectureRequestCreateResponse(toCreateResponseArgs(response)),
-    { timeout: liveE2ePrivateBetaWizardCreateTimeoutMs() },
-  );
-
-  await page.getByRole("button", { name: "Start an architecture review" }).click();
-
-  const createResp = await createRespPromise;
+  const startReview = page.getByRole("button", { name: "Start an architecture review" });
+  const [createResp, uploadResp] = await Promise.all([
+    page.waitForResponse(
+      (response) => isArchitectureRequestCreateResponse(toCreateResponseArgs(response)),
+      { timeout: liveE2ePrivateBetaWizardCreateTimeoutMs() },
+    ),
+    evidenceZip === undefined
+      ? Promise.resolve(null)
+      : page.waitForResponse(isRunScopedAzureEvidenceUpload, { timeout: 120_000 }),
+    startReview.click(),
+  ]);
   const bodyText = await createResp.text();
 
   expect(
@@ -122,11 +140,27 @@ export async function submitPrivateBetaSimplifiedPilotWizard(page: Page): Promis
   // Async create admits with 202 + Location while LegacyRunStatus stays Created, so
   // GET /v1/operations/run:{id} stays Pending. Polling for Succeeded times out after a
   // successful pipeline (run 38402768097). Callers wait on the reviews list instead.
-  return readCreatedRunIdFromArchitectureRequestCreate({
+  const runId = readCreatedRunIdFromArchitectureRequestCreate({
     status: createResp.status(),
     bodyText,
     location: createResp.headers()["location"],
   });
+
+  if (uploadResp !== null) {
+    const uploadedRunId = new URL(uploadResp.url()).searchParams.get("runId") ?? "";
+    expect(normalizeRunIdForCompare(uploadedRunId), "inventory was attached to the created review")
+      .toBe(normalizeRunIdForCompare(runId));
+    expect(uploadResp.ok(), `run-bound inventory upload returned HTTP ${uploadResp.status()}`).toBe(true);
+  }
+
+  return runId;
+}
+
+function isRunScopedAzureEvidenceUpload(response: Response): boolean {
+  const url = new URL(response.url());
+  return response.request().method() === "POST"
+    && url.pathname === "/api/proxy/v1/azure-extractor/upload"
+    && (url.searchParams.get("runId")?.trim().length ?? 0) > 0;
 }
 
 /** Step 0 requires a lifecycle environment; Radix Select is not filled by `fill()` on System Name. */
