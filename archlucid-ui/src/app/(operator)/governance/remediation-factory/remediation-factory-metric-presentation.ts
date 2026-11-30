@@ -222,7 +222,8 @@ export function buildRemediationFactoryExecutiveMetricPresentations(input: {
     },
     {
       key: "pattern-exact-match",
-      label: "Pattern ExactMatch %",
+      // ExactMatch is the stored match kind. The label uses the same words as the metric tile.
+      label: "Pattern exact match %",
       presentation: patternExactMatchPresentation,
       hint:
         patternExactMatchPresentation.state === "notMeasured"

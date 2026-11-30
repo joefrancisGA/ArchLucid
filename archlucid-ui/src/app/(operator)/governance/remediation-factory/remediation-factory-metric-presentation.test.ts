@@ -1345,3 +1345,13 @@ it("does not call every measured figure a count in the disclosure title", () => 
   expect(REMEDIATION_FACTORY_METRICS_MEASUREMENT_TITLE).toBe("How these figures are measured");
   expect(REMEDIATION_FACTORY_METRICS_MEASUREMENT_TITLE).not.toContain("counts");
 });
+it("names pattern coverage in words on the executive table", () => {
+  const rows = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { patternCoverageExactMatchPercent: 25 } as RemediationFactoryMetrics,
+    openFindingsHref: "/security/findings",
+  });
+  const row = rows.find((item) => item.key === "pattern-exact-match");
+
+  expect(row?.label).toBe("Pattern exact match %");
+  expect(row?.label).not.toContain("ExactMatch");
+});
