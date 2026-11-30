@@ -7,6 +7,7 @@ using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Contracts.Manifest;
 using ArchLucid.Contracts.Exports;
+using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Metadata;
 using ArchLucid.Contracts.Roi;
 
@@ -18,6 +19,24 @@ namespace ArchLucid.Application.Tests.Exports;
 [Trait("Category", "Unit")]
 public sealed class SponsorReviewPacketComposerTests
 {
+    [Fact]
+    public void Sponsor_trace_only_links_a_supporting_finding_in_the_same_stored_review()
+    {
+        Guid review = Guid.Parse("9aa4b1aa-9942-46a4-a8f0-098ec0c78006");
+        FindingsSnapshot stored = new()
+        {
+            RunId = review,
+            Findings = [new Finding { FindingId = "sealed-finding-1" }],
+        };
+
+        SponsorReviewPacketBuilder.ResolveFindingInspectHref(review, ["other", "sealed-finding-1"], stored).Should().Be(
+            "/architecture/reviews/9aa4b1aa-9942-46a4-a8f0-098ec0c78006/findings/sealed-finding-1/evidence-trace");
+        SponsorReviewPacketBuilder.ResolveFindingInspectHref(review, ["invented"], stored).Should().BeEmpty();
+        SponsorReviewPacketBuilder.ResolveFindingInspectHref(Guid.NewGuid(), ["sealed-finding-1"], stored).Should().BeEmpty();
+        stored.CoverageOutputUnavailable = true;
+        SponsorReviewPacketBuilder.ResolveFindingInspectHref(review, ["sealed-finding-1"], stored).Should().BeEmpty();
+    }
+
     [Fact]
     public void ComposeMarkdown_marks_demo_run_evidence_badges_demo_derived()
     {

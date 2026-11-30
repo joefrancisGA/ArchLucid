@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useOperatorScopeQueryKey } from "@/hooks/use-operator-scope-query-key";
 import { isApiRequestError } from "@/lib/api-request-error";
+import { downloadScopedProxyFileGet } from "@/lib/api/downloads-blob-trigger-scoped-proxy";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import type { OperatorScopeQueryKey } from "@/lib/operator/operator-scope-query-key";
 
@@ -33,12 +34,50 @@ function describeLoadError(error: unknown): string {
   }
 }
 
+function FreeArchitectureDiagramDownload({ snapshotId }: { readonly snapshotId: string }) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function download() {
+    const id = parsePublicIpAssessmentSnapshotId(snapshotId);
+    if (id === null) {
+      return;
+    }
+    setBusy(true);
+    setFailed(false);
+    try {
+      await downloadScopedProxyFileGet(`/api/proxy/v1/securenow/free/architecture-diagram/${id}`, {
+        accept: "text/x-mermaid",
+        defaultFileName: `architecture-${id}.mmd`,
+        expectedContentTypePrefixes: ["text/x-mermaid"],
+      });
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <Button type="button" variant="outline" disabled={busy} onClick={() => void download()}>
+        {busy ? "Preparing diagram…" : "Download full architecture diagram"}
+      </Button>
+      {failed ? <p role="alert" className={OPERATOR_TYPOGRAPHY.helper}>
+        A full diagram is unavailable for this snapshot and scope.
+      </p> : null}
+    </div>
+  );
+}
+
 function ScopedAssessment({
   initialSnapshotId,
   scopeKey,
+  diagramEnabled,
 }: {
   readonly initialSnapshotId: string;
   readonly scopeKey: OperatorScopeQueryKey;
+  readonly diagramEnabled: boolean;
 }) {
   const [draft, setDraft] = useState(initialSnapshotId);
   const [snapshotId, setSnapshotId] = useState(() => parsePublicIpAssessmentSnapshotId(initialSnapshotId));
@@ -115,7 +154,12 @@ function ScopedAssessment({
             </Button>
           </div>
         ) : assessment.data !== undefined ? (
-          <PublicIpAssessmentResults assessment={assessment.data} />
+          <>
+            {diagramEnabled ? (
+              <FreeArchitectureDiagramDownload key={assessment.data.snapshotId} snapshotId={assessment.data.snapshotId} />
+            ) : null}
+            <PublicIpAssessmentResults assessment={assessment.data} />
+          </>
         ) : null}
         {snapshotId !== null ? (
           <PublicIpAssessmentPagination
@@ -129,7 +173,9 @@ function ScopedAssessment({
   );
 }
 
-export function PublicIpAssessmentClient({ initialSnapshotId }: { readonly initialSnapshotId: string }) {
+export function PublicIpAssessmentClient({
+  initialSnapshotId, diagramEnabled = false,
+}: { readonly initialSnapshotId: string; readonly diagramEnabled?: boolean }) {
   const { productLine } = useProductLine();
   const scopeKey = useOperatorScopeQueryKey();
 
@@ -144,6 +190,7 @@ export function PublicIpAssessmentClient({ initialSnapshotId }: { readonly initi
       key={JSON.stringify([scopeKey, initialSnapshotId])}
       initialSnapshotId={initialSnapshotId}
       scopeKey={scopeKey}
+      diagramEnabled={diagramEnabled}
     />
   );
 }

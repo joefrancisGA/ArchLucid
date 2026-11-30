@@ -4,6 +4,12 @@
 
 Governed remediation instances apply **approved** remediation pattern versions through a state machine. **Execute never mutates customer Azure** — advisory artifacts only.
 
+Before producing the advisory, Execute checks the approval's frozen pattern, scope,
+and exact preflight evidence hash. It uses the approved inventory snapshot only if
+it is still the latest materialized capture of that subscription in the same scope.
+If there is a newer capture or the approval provenance is missing, start a fresh
+preflight and approval. This is a check on stored evidence, not a live Azure read.
+
 ## State machine
 
 ```

@@ -113,14 +113,14 @@ public sealed class SponsorReviewPacketBuilder(
                 cancellationToken);
         }
 
-        int? findingsSnapshotFindingCount = null;
+        FindingsSnapshot? sealedFindingsSnapshot = null;
         if (Guid.TryParse(runId.Trim(), out Guid runGuidForSnapshot))
         {
             RunDetailDto? exportDetail = await _authorityQueryService
                 .GetRunDetailForExportAsync(scope, runGuidForSnapshot, cancellationToken)
                 .ConfigureAwait(false);
 
-            findingsSnapshotFindingCount = exportDetail?.FindingsSnapshot?.Findings?.Count;
+            sealedFindingsSnapshot = exportDetail?.FindingsSnapshot;
         }
 
         SponsorRoiSummaryResponse roiSummary =
@@ -134,7 +134,7 @@ public sealed class SponsorReviewPacketBuilder(
             .ToList();
 
         string SponsorReport = BuildDeterministicSponsorReport(detail, topFindings);
-        TopDecisionsExportSlice topDecisions = await BuildTopDecisionsAsync(runId.Trim(), cancellationToken)
+        TopDecisionsExportSlice topDecisions = await BuildTopDecisionsAsync(runId.Trim(), sealedFindingsSnapshot, cancellationToken)
             .ConfigureAwait(false);
         SponsorReviewPacketPortfolioSignals portfolioSignals =
             SponsorReviewPacketPortfolioSignalsFactory.Create(roiSummary);
@@ -177,7 +177,7 @@ public sealed class SponsorReviewPacketBuilder(
             architectRestatements,
             topDecisions.OmittedCount,
             omittedPortfolioNextActions,
-            findingsSnapshotFindingCount,
+            sealedFindingsSnapshot?.Findings.Count,
             topDecisions.ReviewIdNotGuid);
     }
 
@@ -208,6 +208,7 @@ public sealed class SponsorReviewPacketBuilder(
 
     private async Task<TopDecisionsExportSlice> BuildTopDecisionsAsync(
         string runId,
+        FindingsSnapshot? sealedFindings,
         CancellationToken cancellationToken)
     {
         if (!Guid.TryParse(runId.Trim(), out Guid runGuid))
@@ -235,7 +236,7 @@ public sealed class SponsorReviewPacketBuilder(
                     entry.BuyerConfidenceSource,
                     entry.ConfidenceSource,
                     entry.Confidence),
-                EvidenceHref = string.Empty,
+                EvidenceHref = ResolveFindingInspectHref(runGuid, entry.SupportingFindingIds, sealedFindings),
                 SupportingFindingIdsSummary =
                     SponsorReviewPacketExportHonestyCopy.FormatSupportingFindingIdsSummary(entry.SupportingFindingIds),
                 Rationale = entry.Rationale,
@@ -247,4 +248,16 @@ public sealed class SponsorReviewPacketBuilder(
         return new TopDecisionsExportSlice(rows, omitted);
     }
 
+    internal static string ResolveFindingInspectHref(
+        Guid runId, IReadOnlyList<string> supportingIds, FindingsSnapshot? sealedFindings)
+    {
+        if (sealedFindings is null || sealedFindings.RunId != runId || sealedFindings.CoverageOutputUnavailable)
+            return string.Empty;
+
+        HashSet<string> storedIds = sealedFindings.Findings.Select(f => f.FindingId).ToHashSet(StringComparer.Ordinal);
+        string? matched = supportingIds.FirstOrDefault(id => !string.IsNullOrWhiteSpace(id) && storedIds.Contains(id));
+        return matched is null
+            ? string.Empty
+            : $"/architecture/reviews/{runId:D}/findings/{Uri.EscapeDataString(matched)}/evidence-trace";
+    }
 }

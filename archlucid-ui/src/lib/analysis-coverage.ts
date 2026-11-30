@@ -2,6 +2,10 @@ import type { components } from "@/lib/api-types.generated";
 
 export type ResourceAnalysisCoverageDetail = components["schemas"]["ResourceAnalysisCoverageDetail"];
 
+/** Applies to the recorded inventory, not just to any one presentation of it. */
+export const PARTIAL_INVENTORY_EVIDENCE_NOTICE =
+  "Inventory may omit resources and relationships. This evidence does not establish absence of risk.";
+
 export function coverageTokenLabel(value: string): string {
   const label = value.replaceAll("_", " ");
   return label.length > 0 ? label[0].toUpperCase() + label.slice(1) : "Unknown";
@@ -107,6 +111,9 @@ export function analysisCoverageDetails(coverage: AnalysisCoverage | null | unde
     : [];
   if (gaps.length > 0) {
     details.push(`Coverage gaps include ${gaps.join(", ")}.`);
+  }
+  if (gaps.includes(sources.inventory_capture) && !canAssertScopedAbsence(coverage)) {
+    details.push(PARTIAL_INVENTORY_EVIDENCE_NOTICE);
   }
 
   if (coverage.recovery === "recovered") {

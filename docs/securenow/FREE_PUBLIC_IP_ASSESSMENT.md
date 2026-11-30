@@ -6,6 +6,13 @@ known Azure inventory snapshot in the current tenant, workspace and project.
 Optional `page` and `pageSize` parameters default to 1 and 50. Page size is
 limited to 200. This increment does not onboard tenants or collect snapshots.
 
+The same preview grant allows a download from
+`GET /v1/securenow/free/architecture-diagram/{snapshotId}`. It returns only the
+full-inventory Mermaid diagram using the standard diagram visibility rules.
+Other modes, fallback selectors and filter overrides are not accepted.
+Neither endpoint grants access to paid reports, broader diagram views or
+remediation. The diagram describes stored inventory, not live reachability.
+
 ## Access
 
 The route is off by default and is not part of the published OpenAPI
@@ -50,6 +57,12 @@ and project, then enter a known Azure inventory snapshot ID. A direct link may
 include `?snapshotId=<uuid>`. The page uses the ordinary authenticated UI proxy
 and requests up to 50 records at a time. A missing snapshot and an ungranted
 scope display the same unavailable state.
+
+To opt the preview into diagrams, also set
+`SecureNow:FreePublicIpAssessment:EnableFullArchitectureDiagram=true` on the API
+and `SECURENOW_FREE_ARCHITECTURE_DIAGRAM_UI_ENABLED=true` on the UI server.
+After loading the assessment, choose **Download full architecture diagram**
+to download the diagram for that same snapshot. An IP-only preview is unchanged.
 
 Under **Evidence references**, compare the inventory row IDs with the
 enclosing **Snapshot reference**. A row can have more than one citation. The

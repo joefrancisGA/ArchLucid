@@ -9,6 +9,8 @@ public sealed class SecureNowFreePublicIpAssessmentOptions
 
     public bool Enabled { get; set; }
 
+    public bool EnableFullArchitectureDiagram { get; set; }
+
     public ScopeContext[] AllowedScopes { get; set; } = [];
 
     public bool Allows(ScopeContext scope) =>

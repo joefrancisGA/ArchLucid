@@ -30,6 +30,7 @@ export default async function PublicIpAssessmentPage({
   return (
     <PublicIpAssessmentClient
       initialSnapshotId={typeof snapshotId === "string" ? snapshotId : ""}
+      diagramEnabled={process.env.SECURENOW_FREE_ARCHITECTURE_DIAGRAM_UI_ENABLED === "true"}
     />
   );
 }

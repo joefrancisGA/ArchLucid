@@ -80,6 +80,29 @@ public sealed class AuditExportTenantIsolationIntegrationTests
     }
 
     [SkippableFact]
+    public async Task Copying_sealed_review_download_links_cannot_cross_tenant_scope()
+    {
+        Skip.IfNot(AuditTrailCommitIntegrityIntegrationTestsHelpers.IsSqlReachable(), SqlExplicitUnavailable);
+        GreenfieldSqlIntegrationWarmup.Shared.SkipIfShardWarmupAlreadyTimedOut();
+
+        await using IdorGreenfieldSqlApiFactory factory = new();
+        Guid review = await SeedTenantACommittedRunAsync(factory);
+        using HttpClient owner = factory.CreateClient();
+        WireScope(owner, ScopeIds.DefaultTenant, ScopeIds.DefaultWorkspace, ScopeIds.DefaultProject);
+        using HttpClient other = factory.CreateClient();
+        WireScope(other, TenantB, WorkspaceB, ProjectB);
+
+        foreach (string url in new[] { $"/v1/runs/{review:D}/export/docx", $"/v1/pilots/runs/{review:D}/sponsor-review-packet" })
+        {
+            using HttpResponseMessage allowed = await owner.GetAsync(url);
+            await allowed.EnsureSuccessForTestAsync();
+            using HttpResponseMessage rejected = await other.GetAsync(url);
+            rejected.StatusCode.Should().Be(HttpStatusCode.NotFound);
+            rejected.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
+        }
+    }
+
+    [SkippableFact]
     public async Task Tenant_b_audit_search_by_tenant_a_run_id_returns_empty_items_sql_tb295()
     {
         Skip.IfNot(AuditTrailCommitIntegrityIntegrationTestsHelpers.IsSqlReachable(), SqlExplicitUnavailable);
