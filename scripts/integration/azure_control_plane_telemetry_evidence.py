@@ -139,10 +139,10 @@ def _scope_match(left: ProjectScope, right: ProjectScope) -> bool:
 
 
 def _fresh(observed_at: datetime, now: datetime, max_age: timedelta) -> bool:
-    if observed_at.tzinfo is None or now.tzinfo is None:
+    if observed_at.utcoffset() is None or now.utcoffset() is None:
         return False
 
-    return now - observed_at <= max_age
+    return timedelta(0) <= now - observed_at <= max_age
 
 
 def _text(value: str | None) -> bool:
@@ -181,13 +181,7 @@ def _event_matches_target(event: TelemetryEvent, target: TelemetryTarget) -> boo
     if not _scope_match(event.scope, target.scope):
         return False
 
-    if event.target_resource_id is None:
-        return True
-
-    if target.resource_id is None:
-        return False
-
-    return event.target_resource_id == target.resource_id
+    return event.target_resource_id is not None and event.target_resource_id == target.resource_id
 
 
 def _retention_for(
@@ -233,14 +227,16 @@ def assess_source_coverage(
     if not _fresh(window.observed_at, now, max_age):
         return ChannelCoverage.STALE
 
-    fresh_events = [event for event in matches if _fresh(event.observed_at, now, max_age)]
+    earliest = window.earliest_available_at
+    if earliest is None or earliest.utcoffset() is None or earliest > window.observed_at:
+        return ChannelCoverage.UNAVAILABLE
 
-    if not fresh_events:
+    # A known retention boundary explains an old event more precisely than freshness alone.
+    if any(event.observed_at.utcoffset() is not None and event.observed_at < earliest for event in matches):
+        return ChannelCoverage.RETENTION_GAP
+
+    if not any(_fresh(event.observed_at, now, max_age) for event in matches):
         return ChannelCoverage.STALE
-
-    if window.earliest_available_at is not None:
-        if any(event.observed_at < window.earliest_available_at for event in fresh_events):
-            return ChannelCoverage.RETENTION_GAP
 
     return ChannelCoverage.AUTHORIZED
 
