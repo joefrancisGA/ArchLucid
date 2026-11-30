@@ -43,7 +43,9 @@ export const REMEDIATION_FACTORY_AUTOMATION_HELPER =
 
 export const REMEDIATION_FACTORY_EXCEPTIONS_HELPER = "Risk exceptions still in force." as const;
 
-export const REMEDIATION_FACTORY_AVERAGE_AGE_HELPER = "Average age of the open findings, in days." as const;
+// Average age is DATEDIFF from FirstObservedUtc. Recurrence does not reset that clock.
+export const REMEDIATION_FACTORY_AVERAGE_AGE_HELPER =
+  "Average age of the open findings since they were first observed, in days." as const;
 
 // Automation and exceptions are not counts of open findings, so the header must not say every figure is.
 export const REMEDIATION_FACTORY_EXECUTIVE_METRICS_SCOPE =

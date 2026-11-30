@@ -6,6 +6,7 @@ import {
   formatArchitectOutcomeDeltaValue,
   REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY,
   REMEDIATION_FACTORY_METRICS_MEASUREMENT_TITLE,
+  REMEDIATION_FACTORY_AVERAGE_AGE_HELPER,
   REMEDIATION_FACTORY_NET_BURN_HELPER,
   REMEDIATION_FACTORY_RISK_WEIGHTED_HELPER,
   REMEDIATION_FACTORY_CRITICAL_EXPOSURE_HELPER,
@@ -1354,4 +1355,15 @@ it("names pattern coverage in words on the executive table", () => {
 
   expect(row?.label).toBe("Pattern exact match %");
   expect(row?.label).not.toContain("ExactMatch");
+});
+it("measures average age from when the finding was first observed", () => {
+  expect(REMEDIATION_FACTORY_AVERAGE_AGE_HELPER).toContain("first observed");
+  expect(REMEDIATION_FACTORY_AVERAGE_AGE_HELPER).not.toBe("Average age of the open findings, in days.");
+
+  const rows = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { averageAgeDays: 12.4, openFindings: 2, recurrenceCount: 1 } as RemediationFactoryMetrics,
+    openFindingsHref: "/security/findings",
+  });
+
+  expect(rows.find((row) => row.key === "average-age")?.presentation.scopeNote).toContain("first observed");
 });
