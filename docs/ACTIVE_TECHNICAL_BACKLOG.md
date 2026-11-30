@@ -25,6 +25,8 @@
 
 - **Reconciled FND-164:** Closed at the verified scoring, evidence validation, and PersistenceCoordination scope. The [target closeout](library/MUTATION_TESTING_STRYKER.md#fnd-164-persistencecoordination-closeout) records separate score and assertion-kill rates, the exact hosted artifact replay, and unchanged thresholds. FND-169 remains separate.
 
+- **Reconciled TB-883 (2026-11-30):** Closed engineering tracking for the shipped Graph-RAG ablation tooling. Reassessment on real pilot evidence is tracked under [G-REAL-06](go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution); the pilot status is unchanged.
+
 ## Triage and execution policy
 
 1. Verify status and acceptance criteria on current master/RC48 before starting an inherited row; close or remove it from this active backlog if already delivered.
@@ -41,7 +43,7 @@
 | Critical | 105 | 5 | 0 | 110 |
 | High | 267 | 136 | 0 | 403 |
 | Medium | 11 | 2 | 15 | 28 |
-| Low | 0 | 0 | 63 | 63 |
+| Low | 0 | 0 | 62 | 62 |
 
 ## Ordered active backlog
 
@@ -641,7 +643,7 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 
 ### Low
 
-#### 2.0 foundations (63)
+#### 2.0 foundations (62)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
@@ -695,7 +697,6 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 | TB-688 | Per-tier model-generation refresh cadence | TECH_BACKLOG_OPEN.md; P2 **V2** |
 | TB-690 | Fine-tuning activation gate | TECH_BACKLOG_OPEN.md; P2 **V2** |
 | TB-873 | Generic OpenAI-compatible endpoint adapter | TECH_BACKLOG_OPEN.md; P3 **V1.1/V2 boundary** — promoted by ADR 0065 D7; after **TB-872**; gates retained via ADR 0065 D3/D4 (**TB-2104**, **TB-2105**) |
-| TB-883 | RAG-V2 live-model Graph-RAG ablation signal | TECH_BACKLOG_OPEN.md; P2 **V1**; Tier 3 hold |
 | TB-886 | Surface tamper-evident manifest-verify in buyer-facing material | TECH_BACKLOG_OPEN.md; P3 **V1** (docs); cheapest early pilot-packet candidate |
 | TB-932 | Offload large JSON payloads to blob storage | TECH_BACKLOG_OPEN.md; P3 **V2**; after **TB-929**–**TB-931** + measured sizes |
 | TB-2108 | First non-Azure ArchLucid-managed engine adapter | TECH_BACKLOG_OPEN.md; P3 **V2**; ADR 0065 D1; gated on **TB-2103**–**TB-2107**, **TB-2109**, **TB-872** |
