@@ -35,6 +35,8 @@
 
 - **Transferred TB-690 fine-tuning activation readiness (2026-11-30):** Removed from the active technical queue. The owner decision and required evidence are tracked as [G-OPS-06](go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution). Fine-tuning remains deferred for V2 and off by default. Tenant opt-in, the signed addendum, corpus and cohort readiness, and the existing promotion gate are unchanged.
 
+- **Transferred TB-2108 managed engine decision (2026-11-30):** Removed the V2 item from the active technical queue. The decision on whether to sponsor a first managed completion engine beyond Azure OpenAI is tracked as [G-OPS-07](go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution). The [ADR 0065](architecture/adrs/0065-curated-multi-engine-model-catalog.md) prerequisites and sequencing remain unchanged. No adapter was implemented or enabled, and **TB-873** remains separate.
+
 - **Reconciled TB-876 (2026-11-30):** The [source backlog](library/TECH_BACKLOG.md#tb-876--customer-controlled-tier-1-awsgcp-inventory-zip-p1--done-2026-07-21) records the Tier 1 feature as shipped. This closeout repaired the AWS/GCP customer-run packagers so they preserve resource-array shape, verify requested collection scope, and do not publish a new ZIP on failed or incomplete collection. The existing upload routes and schema remain unchanged. [Customer scope and limits](library/customer-facing/CLOUD_CONNECTIONS.md#choose-your-cloud-platform).
 
 - **Reconciled TB-877 (2026-11-30): Implemented, off by default.** Removed from the active High QA queue. Graph community detection, summarization and indexing are present, and [PR #1990](https://github.com/joefrancisGA/ArchLucid/pull/1990) added gated Premium Insight Generator use. No flag was changed. The [TB-883 evaluation](quality/rag-live-model-faithfulness-summary.md#graph-rag-ablation-tb-883) isolates neighbor expansion and does not establish community-summary uplift. Any future comparison should isolate community summaries and use the existing [G-REAL-06 pilot follow-up](go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution); no hosted or buyer-facing validation is claimed.
@@ -55,7 +57,7 @@
 | Critical | 105 | 5 | 0 | 110 |
 | High | 265 | 136 | 0 | 401 |
 | Medium | 8 | 2 | 15 | 25 |
-| Low | 0 | 0 | 60 | 60 |
+| Low | 0 | 0 | 59 | 59 |
 
 ## Ordered active backlog
 
@@ -650,7 +652,7 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 
 ### Low
 
-#### 2.0 foundations (60)
+#### 2.0 foundations (59)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
@@ -704,7 +706,6 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 | TB-873 | Generic OpenAI-compatible endpoint adapter | TECH_BACKLOG_OPEN.md; P3 **V1.1/V2 boundary** — promoted by ADR 0065 D7; after **TB-872**; gates retained via ADR 0065 D3/D4 (**TB-2104**, **TB-2105**) |
 | TB-886 | Surface tamper-evident manifest-verify in buyer-facing material | TECH_BACKLOG_OPEN.md; P3 **V1** (docs); cheapest early pilot-packet candidate |
 | TB-932 | Offload large JSON payloads to blob storage | TECH_BACKLOG_OPEN.md; P3 **V2**; after **TB-929**–**TB-931** + measured sizes |
-| TB-2108 | First non-Azure ArchLucid-managed engine adapter | TECH_BACKLOG_OPEN.md; P3 **V2**; ADR 0065 D1; gated on **TB-2103**–**TB-2107**, **TB-2109**, **TB-872** |
 | TB-2408 | Paired engine-strength evaluation | TECH_BACKLOG_OPEN.md; P2 **V2**; candidate versus baseline cohort comparisons; no unsupported buyer-facing Elo |
 | TB-2409 | Stable-conclusion gate for decision-grade findings | TECH_BACKLOG_OPEN.md; P1 **V2**; after **TB-2404**/**TB-2405** |
 | TB-2410 | Ordered SecureNow remediation paths | TECH_BACKLOG_OPEN.md; P1 **V2**; extends **SA-10**/**SA-13** |
