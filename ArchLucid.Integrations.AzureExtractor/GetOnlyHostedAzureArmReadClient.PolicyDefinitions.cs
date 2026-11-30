@@ -6,6 +6,8 @@ namespace ArchLucid.Integrations.AzureExtractor;
 public sealed partial class GetOnlyHostedAzureArmReadClient
 {
     private const string PolicyDefinitionsApiVersion = "2021-06-01";
+    // The raw document feeds baseline evaluation and must preserve the Enroll mode.
+    private const string PolicyAssignmentDocumentsApiVersion = "2025-11-01";
 
     public async Task<IReadOnlyList<JsonElement>> ListSubscriptionPolicyDefinitionDocumentsAsync(
         string accessToken,
@@ -52,7 +54,7 @@ public sealed partial class GetOnlyHostedAzureArmReadClient
 
         return await ListPolicyDefinitionDocumentsAtRestPathAsync(
             accessToken,
-            $"https://management.azure.com/subscriptions/{subscriptionId.Trim()}/providers/Microsoft.Authorization/policyAssignments?api-version={PolicyAssignmentsApiVersion}",
+            $"https://management.azure.com/subscriptions/{subscriptionId.Trim()}/providers/Microsoft.Authorization/policyAssignments?api-version={PolicyAssignmentDocumentsApiVersion}",
             subscriptionId,
             validateSubscriptionNextLink: true,
             subscriptionListingRelativePath:
