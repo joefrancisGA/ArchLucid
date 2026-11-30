@@ -8,6 +8,8 @@ namespace ArchLucid.ArtifactSynthesis.Packaging;
 
 public partial class ArtifactPackagingService
 {
+    private static readonly UTF8Encoding Utf8WithoutBom = new(encoderShouldEmitUTF8Identifier: false);
+
     private static void RecordTextEntry(
         ZipArchive archive,
         List<(string Path, byte[] Content)> recordedEntries,
@@ -63,7 +65,7 @@ public partial class ArtifactPackagingService
     {
         ZipArchiveEntry entry = archive.CreateEntry(entryName.Replace('\\', '/'), CompressionLevel.Fastest);
         using Stream entryStream = entry.Open();
-        using StreamWriter writer = new(entryStream, Encoding.UTF8);
+        using StreamWriter writer = new(entryStream, Utf8WithoutBom);
         writer.Write(content);
     }
 

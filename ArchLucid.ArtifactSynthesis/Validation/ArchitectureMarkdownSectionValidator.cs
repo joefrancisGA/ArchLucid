@@ -30,30 +30,40 @@ public static class ArchitectureMarkdownSectionValidator
             return [.. RequiredSectionTitles];
 
         bool[] found = new bool[RequiredSectionTitles.Length];
+        int fenceLength = 0;
+        char fenceMarker = default;
 
         foreach (string rawLine in markdown.Split(['\r', '\n'], StringSplitOptions.None))
         {
-            string trimmedStart = rawLine.TrimStart();
+            ReadOnlySpan<char> line = rawLine.AsSpan().TrimStart(' ');
 
-            if (trimmedStart.Length < 3)
+            if (rawLine.Length - line.Length > 3 || line.IsEmpty || line[0] == '\t')
                 continue;
 
-            if (trimmedStart[0] != '#' || trimmedStart[1] != '#')
+            if (TryReadFence(line, out char marker, out int markerLength))
+            {
+                ReadOnlySpan<char> remainder = line[markerLength..];
+
+                if (fenceLength == 0 && (marker != '`' || !remainder.Contains('`')))
+                {
+                    fenceMarker = marker;
+                    fenceLength = markerLength;
+                    continue;
+                }
+
+                if (fenceLength > 0 && marker == fenceMarker && markerLength >= fenceLength
+                    && remainder.Trim().IsEmpty)
+                {
+                    fenceLength = 0;
+                    continue;
+                }
+            }
+
+            if (fenceLength > 0 || line.Length < 3 || !line.StartsWith("##", StringComparison.Ordinal)
+                || line[2] is not (' ' or '\t'))
                 continue;
 
-            // Require exactly "##", not "###".
-            if (trimmedStart.Length > 2 && trimmedStart[2] == '#')
-                continue;
-
-            int titleStart = 2;
-
-            while (titleStart < trimmedStart.Length && trimmedStart[titleStart] == ' ')
-                titleStart++;
-
-            if (titleStart >= trimmedStart.Length)
-                continue;
-
-            string headingText = trimmedStart.Substring(titleStart).TrimEnd();
+            ReadOnlySpan<char> headingText = line[3..].Trim();
 
             for (int i = 0; i < RequiredSectionTitles.Length; i++)
             {
@@ -71,5 +81,19 @@ public static class ArchitectureMarkdownSectionValidator
         }
 
         return missing;
+    }
+
+    private static bool TryReadFence(ReadOnlySpan<char> line, out char marker, out int length)
+    {
+        marker = line[0];
+        length = 0;
+
+        if (marker is not ('`' or '~'))
+            return false;
+
+        while (length < line.Length && line[length] == marker)
+            length++;
+
+        return length >= 3;
     }
 }

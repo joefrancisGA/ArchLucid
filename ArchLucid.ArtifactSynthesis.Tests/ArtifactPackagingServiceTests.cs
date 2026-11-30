@@ -1,8 +1,11 @@
 using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 
 using ArchLucid.ArtifactSynthesis.Models;
 using ArchLucid.ArtifactSynthesis.Packaging;
+using ArchLucid.ArtifactSynthesis.Services;
 
 using FluentAssertions;
 
@@ -78,6 +81,36 @@ public sealed class ArtifactPackagingServiceTests
         archive.GetEntry("package-metadata.json").Should().NotBeNull();
         archive.GetEntry("a.txt").Should().NotBeNull();
         archive.GetEntry("b.txt").Should().NotBeNull();
+    }
+
+    [Fact]
+    public void BuildBundlePackage_entry_bytes_match_single_file_and_published_hash()
+    {
+        ArtifactPackagingService sut = new(new FixedContentTypeResolver());
+        const string content = "storage — café";
+        SynthesizedArtifact artifact = new()
+        {
+            Name = "evidence.txt",
+            Content = content,
+            Format = "text",
+            ContentHash = ArtifactHashing.ComputeHash(content),
+            ArtifactType = "Evidence",
+        };
+
+        ArtifactPackage package = sut.BuildBundlePackage(Guid.NewGuid(), [artifact]);
+        using MemoryStream stream = new(package.Content);
+        using ZipArchive archive = new(stream, ZipArchiveMode.Read);
+        using Stream entryStream = archive.GetEntry("evidence.txt")!.Open();
+        using MemoryStream bytes = new();
+        entryStream.CopyTo(bytes);
+        using Stream indexStream = archive.GetEntry("bundle-index.json")!.Open();
+        using StreamReader indexReader = new(indexStream, Encoding.UTF8);
+        using JsonDocument index = JsonDocument.Parse(indexReader.ReadToEnd());
+
+        byte[] payload = bytes.ToArray();
+        payload.Should().Equal(sut.BuildSingleFileExport(artifact).Content);
+        Convert.ToHexString(SHA256.HashData(payload)).Should().Be(
+            index.RootElement[0].GetProperty("ContentHash").GetString());
     }
 
     [Fact]
