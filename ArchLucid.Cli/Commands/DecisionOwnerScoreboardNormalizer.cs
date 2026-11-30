@@ -60,6 +60,9 @@ internal static class DecisionOwnerScoreboardNormalizer
         if (records.Count == 0)
             return DecisionOwnerScoreboardVerdict.Warn;
 
+        if (HasAttributedChangeMissingOutcome(records, rules))
+            return DecisionOwnerScoreboardVerdict.Fail;
+
         if (records.Any(static record => record.NoDecisionChangesConfirmed) && rows.Count == 0)
             return DecisionOwnerScoreboardVerdict.Pass;
 
@@ -67,9 +70,6 @@ internal static class DecisionOwnerScoreboardNormalizer
             return DecisionOwnerScoreboardVerdict.Fail;
 
         if (rows.Any(static row => row.AccountabilityStatus == "owned-overdue"))
-            return DecisionOwnerScoreboardVerdict.Fail;
-
-        if (HasAttributedChangeMissingOutcome(records, rules))
             return DecisionOwnerScoreboardVerdict.Fail;
 
         if (rows.Any(static row => row.AccountabilityStatus == "owned-pending"))
@@ -109,6 +109,9 @@ internal static class DecisionOwnerScoreboardNormalizer
                 .Where(static change => change.ChangedBecauseOfArchLucidFinding)
                 .Select(static change => change.DecisionId)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            if (!attributedDecisionIds.IsSubsetOf(record.Decisions.Select(static decision => decision.DecisionId)))
+                return true;
 
             foreach (DecisionOwnerLedgerDecision decision in record.Decisions)
             {

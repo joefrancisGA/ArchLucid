@@ -49,10 +49,7 @@ internal static partial class DoctorCommand
 
         try
         {
-            Directory.CreateDirectory(outputsDir);
-            string probe = Path.Combine(outputsDir, ".archlucid-write-probe");
-            File.WriteAllText(probe, "ok");
-            File.Delete(probe);
+            ProbeOutputDirectory(outputsDir);
             Console.WriteLine($"Outputs dir: OK — {config.Outputs.LocalCacheDir} is writable");
         }
         catch (Exception ex)
@@ -61,6 +58,15 @@ internal static partial class DoctorCommand
         }
 
         Console.WriteLine();
+    }
+
+    internal static void ProbeOutputDirectory(string outputsDir)
+    {
+        Directory.CreateDirectory(outputsDir);
+        string probe = Path.Combine(outputsDir, $".archlucid-write-probe-{Guid.NewGuid():N}");
+        using FileStream stream = new(probe, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, FileOptions.DeleteOnClose);
+        stream.WriteByte(1);
+        stream.Flush();
     }
 
     private static void PrintSaaSProfileHints()

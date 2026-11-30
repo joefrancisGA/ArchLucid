@@ -119,17 +119,6 @@ internal sealed class DecisionOwnerScoreboardRunner
         IReadOnlyList<DecisionOwnerScoreboardRow> rows,
         DecisionOwnerScoreboardVerdict rowVerdict)
     {
-        if (rows.Count == 0)
-        {
-            return new DecisionOwnerScoreboardCheckResult
-            {
-                Name = "Accountability coverage",
-                Verdict = DecisionOwnerScoreboardVerdict.Warn,
-                Evidence = "No decision rows loaded from ledgers.",
-                Resolution = "File pilot-decision-ledger.json with decisionsUnderReview and owner fields.",
-            };
-        }
-
         int resolvedCount = rows.Count(static row =>
             row.AccountabilityStatus is "owned-and-resolved" or "not-applicable");
 
@@ -139,9 +128,21 @@ internal sealed class DecisionOwnerScoreboardRunner
             {
                 Name = "Accountability coverage",
                 Verdict = DecisionOwnerScoreboardVerdict.Fail,
-                Evidence =
-                    $"{resolvedCount}/{rows.Count} decisions resolved; unowned, overdue, or attributed-without-outcome rows present.",
-                Resolution = "Assign buyer-side decision owners and record ownerOutcome before sponsor send.",
+                Evidence = rows.Count == 0
+                    ? "An attributed change has no corresponding decision row or owner outcome."
+                    : $"{resolvedCount}/{rows.Count} decisions resolved; unowned, overdue, or attributed changes missing a decision or outcome.",
+                Resolution = "Link every attributed change to a decision with a buyer-side owner and record ownerOutcome before sponsor send.",
+            };
+        }
+
+        if (rows.Count == 0)
+        {
+            return new DecisionOwnerScoreboardCheckResult
+            {
+                Name = "Accountability coverage",
+                Verdict = DecisionOwnerScoreboardVerdict.Warn,
+                Evidence = "No decision rows loaded from ledgers.",
+                Resolution = "File pilot-decision-ledger.json with decisionsUnderReview and owner fields.",
             };
         }
 

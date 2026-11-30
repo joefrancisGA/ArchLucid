@@ -64,8 +64,8 @@ internal static partial class DeploymentEvidenceProbeRunner
             probes.Add(
                 new DeploymentEvidenceProbeResult(
                     "GET " + syntheticPath + " (synthetic)",
-                    200,
-                    version is { Passed: true, StatusCode: 200 },
+                    version.StatusCode,
+                    version.Passed,
                     version.Passed
                         ? "Skipped separate request — same path as /version (already probed)."
                         : "/version did not pass; synthetic path is /version by convention.",
