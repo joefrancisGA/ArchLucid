@@ -36,8 +36,7 @@ public sealed partial class LlmCompletionAccountingClient
             return guardResult.CachedResponseJson;
         }
 
-        if (!_usesCustomerCredential)
-            _spendCapPolicy?.EnsureBilledAttemptAllowed();
+        _spendCapPolicy?.EnsureBilledAttemptAllowed();
 
         long? dailyReserved = null;
         decimal? monthlyReserved = null;
