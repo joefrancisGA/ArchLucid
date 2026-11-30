@@ -3,8 +3,8 @@ using System.Text.Json;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Persistence.InfraEvidence;
 
-if (args.Length != 1)
-    throw new ArgumentException("Provide the reviewed symbolic fixture.");
+if (args.Length is < 1 or > 2)
+    throw new ArgumentException("Provide the reviewed symbolic fixture and an optional native result file.");
 using JsonDocument fixture = JsonDocument.Parse(File.ReadAllBytes(args[0]),
     new JsonDocumentOptions { AllowDuplicateProperties = false, MaxDepth = 16 });
 JsonElement root = fixture.RootElement;
@@ -44,3 +44,22 @@ foreach (string world in new[] { "incompatible-identity", "verified-handoff" })
     count++;
 }
 Console.WriteLine($"{count} native structural fixtures matched. Structural confidence did not establish whole-chain authorization.");
+
+var reportCases = NativeReportBoundaryAssurance.Run();
+Console.WriteLine($"{reportCases.Count} native report boundary cases matched.");
+if (args.Length == 2)
+{
+    var result = new
+    {
+        SchemaVersion = 1,
+        Scope = "fnd156-native-boundaries",
+        StructuralFixturesChecked = count,
+        ReportCases = reportCases,
+        PipelineReceiptsProduced = 0,
+        PromotionAuthorized = false,
+    };
+    File.WriteAllText(args[1], JsonSerializer.Serialize(result, new JsonSerializerOptions(JsonSerializerDefaults.Web)
+    {
+        WriteIndented = true,
+    }) + Environment.NewLine);
+}
