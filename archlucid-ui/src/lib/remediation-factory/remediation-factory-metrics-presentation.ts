@@ -1,7 +1,6 @@
 import { buildGovernanceFindingsQueueHref } from "@/lib/metric-count-presentation";
 import {
   formatRemediationFactoryPercentPoints,
-  REMEDIATION_FACTORY_PERCENT_POPULATION_LINE,
 } from "@/lib/remediation-factory/remediation-factory-percent-format";
 import type { RemediationFactoryMetrics } from "@/lib/remediation-factory-types";
 import { formatRemediationFactoryFixedDecimal } from "@/lib/remediation-factory/remediation-factory-fixed-decimal";
@@ -31,6 +30,12 @@ export const REMEDIATION_FACTORY_RECURRENCE_SNAPSHOT =
 /** Table scope for the same snapshot. The count is not a rolling 7-day window. */
 export const REMEDIATION_FACTORY_RECURRENCE_SCOPE_SENTENCE =
   "Findings that reopened after remediation and are still recurred. Not a rolling 7-day window." as const;
+/** Exact pattern matches divided by open findings. This percent does not use the prioritization rule. */
+export const REMEDIATION_FACTORY_PATTERN_EXACT_POPULATION =
+  "Share of open findings whose pattern matched exactly." as const;
+/** Automated or semi-automated remediation instances divided by all instances in scope. */
+export const REMEDIATION_FACTORY_AUTOMATION_POPULATION =
+  "Share of remediation instances that are automated or semi-automated." as const;
 const PRIORITIZATION_RULE = "Remediation prioritization rule IE15-priority-v1";
 
 
@@ -289,7 +294,7 @@ export function buildRemediationFactoryExecutiveMetricTiles(
         patternExactPercentValue !== null ? scopeLineWhenLoaded(WORKSPACE_SCOPE) : undefined,
       windowLine:
         patternExactPercentValue !== null
-          ? windowLineWhenLoaded(REMEDIATION_FACTORY_PERCENT_POPULATION_LINE)
+          ? windowLineWhenLoaded(REMEDIATION_FACTORY_PATTERN_EXACT_POPULATION)
           : undefined,
       value: patternExactPercentValue,
     },
@@ -300,7 +305,7 @@ export function buildRemediationFactoryExecutiveMetricTiles(
         automationPercentValue !== null ? scopeLineWhenLoaded(WORKSPACE_SCOPE) : undefined,
       windowLine:
         automationPercentValue !== null
-          ? windowLineWhenLoaded(REMEDIATION_FACTORY_PERCENT_POPULATION_LINE)
+          ? windowLineWhenLoaded(REMEDIATION_FACTORY_AUTOMATION_POPULATION)
           : undefined,
       value: automationPercentValue,
     },

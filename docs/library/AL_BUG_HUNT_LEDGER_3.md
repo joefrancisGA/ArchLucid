@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** automation percent was described as a share of open findings under rule IE15-priority-v1. The metric is automated or semi-automated remediation instances divided by all instances in scope. Pattern exact match is a share of open findings and no longer cites that rule. Regression `describes automation as a share of remediation instances, not open findings`. Scoped vitest **136/136**. Private beta: Invited operators who read automation no longer see it described as a share of open findings under the prioritization rule.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** recurrence was labeled a rolling 7-day window. The factory count is every finding still in recurred status, including ones that reopened before this week. The tile label, window line, and table scope now say it is a current snapshot. Regression `describes recurrence as the current recurred snapshot, not a rolling 7-day window`. Scoped vitest **135/135**. Private beta: Invited operators who read recurrence no longer see a last-seven-days window on a count that includes older recurred findings.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** critical exposure copy said findings marked critical, and a zero count said critical-or-error. The factory count is severity critical, or exposure high or critical. The helper, the zero footnote, and the table hint now say that. The linked queue still uses its own critical-error filter. Regression `describes critical exposure as critical severity or high exposure`. Scoped vitest **134/134**. Private beta: Invited operators who read critical exposure see that the count includes high exposure, so a high-exposure finding is no longer described as only marked critical.
@@ -4626,8 +4628,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 537
-- **bugs-found:** 523
+- **hunts:** 538
+- **bugs-found:** 524
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30

@@ -1,7 +1,7 @@
 import { buildGovernanceFindingsQueueHref } from "@/lib/metric-count-presentation";
 import type { RemediationFactoryMetrics } from "@/lib/remediation-factory-types";
 import { formatRemediationFactoryFixedDecimal } from "@/lib/remediation-factory/remediation-factory-fixed-decimal";
-import { REMEDIATION_FACTORY_CRITICAL_EXPOSURE_POPULATION, REMEDIATION_FACTORY_RECURRENCE_SCOPE_SENTENCE, remediationFactoryExceptionsExpiringLine } from "@/lib/remediation-factory/remediation-factory-metrics-presentation";
+import { REMEDIATION_FACTORY_AUTOMATION_POPULATION, REMEDIATION_FACTORY_CRITICAL_EXPOSURE_POPULATION, REMEDIATION_FACTORY_PATTERN_EXACT_POPULATION, REMEDIATION_FACTORY_RECURRENCE_SCOPE_SENTENCE, remediationFactoryExceptionsExpiringLine } from "@/lib/remediation-factory/remediation-factory-metrics-presentation";
 import { parseFiniteNumber, parseNonNegativeFiniteNumber } from "@/lib/parse-finite-number";
 import {
   formatRemediationFactoryPercentPoints,
@@ -33,10 +33,10 @@ export const REMEDIATION_FACTORY_NET_BURN_HELPER =
   "Findings opened minus findings remediated in seven days." as const;
 
 export const REMEDIATION_FACTORY_PATTERN_EXACT_HELPER =
-  "Share of open findings whose pattern matched exactly." as const;
+  REMEDIATION_FACTORY_PATTERN_EXACT_POPULATION;
 
 export const REMEDIATION_FACTORY_AUTOMATION_HELPER =
-  "Share of open findings with an automated check." as const;
+  REMEDIATION_FACTORY_AUTOMATION_POPULATION;
 
 export const REMEDIATION_FACTORY_EXCEPTIONS_HELPER = "Risk exceptions still in force." as const;
 

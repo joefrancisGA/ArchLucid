@@ -1206,3 +1206,33 @@ it("describes recurrence as the current recurred snapshot, not a rolling 7-day w
     "Operational security · this workspace. Findings that reopened after remediation and are still recurred. Not a rolling 7-day window.",
   );
 });
+it("describes automation as a share of remediation instances, not open findings", () => {
+  const tiles = buildRemediationFactoryExecutiveMetricTiles({
+    automationPercent: 40,
+    patternCoverageExactMatchPercent: 25,
+  } as RemediationFactoryMetrics, true);
+  const automation = tiles.find((tile) => tile.id === "automation");
+  const pattern = tiles.find((tile) => tile.id === "pattern-exact");
+
+  expect(automation?.windowLine).toBe(
+    "Share of remediation instances that are automated or semi-automated.",
+  );
+  expect(pattern?.windowLine).toBe("Share of open findings whose pattern matched exactly.");
+  expect(automation?.windowLine).not.toContain("IE15");
+  expect(pattern?.windowLine).not.toContain("IE15");
+
+  const rows = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: {
+      automationPercent: 40,
+      patternCoverageExactMatchPercent: 25,
+    } as RemediationFactoryMetrics,
+    openFindingsHref: "/security/findings",
+  });
+
+  expect(rows.find((row) => row.key === "automation")?.presentation.scopeNote).toBe(
+    "Share of remediation instances that are automated or semi-automated.",
+  );
+  expect(rows.find((row) => row.key === "pattern-exact-match")?.presentation.scopeNote).toBe(
+    "Share of open findings whose pattern matched exactly.",
+  );
+});
