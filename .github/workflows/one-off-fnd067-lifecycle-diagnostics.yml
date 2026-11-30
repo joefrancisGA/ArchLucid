@@ -1,0 +1,70 @@
+name: One-off FND-067 disposable SQL verification
+
+on:
+  push:
+    branches: [verify-fnd067-lifecycle-diagnostics]
+    paths: ['.github/workflows/one-off-fnd067-lifecycle-diagnostics.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  fnd067:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SQL_TEST: ArchLucid.Api.Tests.PreSealFindingConflictSqlIntegrationTests.Approved_run_reuses_original_sql_queue_input_and_seals_only_without_other_blockers
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Run the failing lifecycle case with its TRX
+        shell: bash
+        run: |
+          set -euo pipefail
+          password="Fnd067!$(openssl rand -hex 20)"
+          echo "::add-mask::$password"
+          trap 'docker rm -f fnd067-sql >/dev/null 2>&1 || true' EXIT
+          dotnet build ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release -p:TreatWarningsAsErrors=true
+          image='mcr.microsoft.com/mssql/server:2022-CU22-ubuntu-22.04@sha256:db9a8fe3098b7e8bbde41106bdc7caee942e97124e5fdb71b872ca208de3092d'
+          docker run -d --name fnd067-sql -e ACCEPT_EULA=Y -e MSSQL_PID=Developer \
+            -e MSSQL_SA_PASSWORD="$password" -p 127.0.0.1:1433:1433 "$image"
+          ready=false
+          for i in $(seq 1 50); do
+            if timeout 5s docker exec -e SQLCMDPASSWORD="$password" fnd067-sql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -Q 'SELECT 1' >/dev/null 2>&1; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" != true ]; then echo 'Disposable SQL did not become ready.' >&2; exit 1; fi
+          export ARCHLUCID_API_TEST_SQL="Server=127.0.0.1,1433;Initial Catalog=master;User ID=sa;Password=$password;Encrypt=True;TrustServerCertificate=True;Connect Timeout=8"
+          echo "::add-mask::$ARCHLUCID_API_TEST_SQL"
+          dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release --no-build --no-restore \
+            --filter "FullyQualifiedName=$SQL_TEST" --logger 'trx;LogFileName=candidate.trx' --results-directory TestResults/fnd067
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          rows = ET.parse(Path("TestResults/fnd067/candidate.trx")).findall(".//{*}UnitTestResult")
+          results = [(row.get("testName"), row.get("outcome")) for row in rows]
+          if results != [(os.environ["SQL_TEST"], "Passed")]:
+              raise SystemExit(f"Expected one non-skipped passing FND-067 SQL test. Got: {results}")
+          print("Verified exactly one FND-067 SQL integration test passed.")
+          PY
+      - name: Verify the FND-066 exact project
+        if: always()
+        run: >-
+          dotnet test ArchLucid.Decisioning.Tests/ArchLucid.Decisioning.Tests.csproj
+          -c Release -p:TreatWarningsAsErrors=true --filter 'FullyQualifiedName~EvidenceBoundFindingDeduplicationTests'
+      - name: Preserve test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fnd067-sql-trx
+          path: TestResults/fnd067/*.trx
+          retention-days: 3
+          if-no-files-found: ignore
