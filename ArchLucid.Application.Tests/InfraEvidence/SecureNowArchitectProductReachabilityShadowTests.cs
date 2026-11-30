@@ -170,7 +170,9 @@ public sealed class SecureNowArchitectProductReachabilityShadowTests
         var repository = new Mock<IAzureInventorySnapshotRepository>(MockBehavior.Strict);
         foreach (var capture in captures)
         {
-            repository.Setup(r => r.TryGetSnapshotDetailAsync(Scope, capture.Header.SnapshotId, It.IsAny<CancellationToken>()))
+            repository.Setup(r => r.TryGetSnapshotDetailAsync(
+                    It.Is<ScopeContext>(s => s.TenantId == Scope.TenantId && s.WorkspaceId == Scope.WorkspaceId &&
+                        s.ProjectId == Scope.ProjectId), capture.Header.SnapshotId, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(capture);
             repository.Setup(r => r.TryGetBySnapshotIdAsync(Scope, capture.Header.SnapshotId, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(capture.Header);
