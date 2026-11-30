@@ -38,12 +38,22 @@ public static class DiagramResourceGroupCellFlowPlanner
             ordered.AddRange(layer);
         }
 
-        if (ordered.Count == 0 && participatingCellIndexes.Count > 0)
+        bool hasRankedCells = ordered.Count > 0;
+        List<DiagramResourceGroupPacker.ResourceGroupCell> unrankedParticipants =
+            ResolveUnrankedParticipatingCells(cells, rank, participatingCellIndexes);
+
+        if (!hasRankedCells)
         {
-            ordered.AddRange(ResolveParticipatingCellsInSourceOrder(cells, participatingCellIndexes));
+            ordered.AddRange(unrankedParticipants);
         }
 
         SeatAdjacentCrossGroupCells(ordered, cells, visibleEdges, participatingCellIndexes);
+
+        if (hasRankedCells)
+        {
+            ordered.AddRange(unrankedParticipants);
+        }
+
         ordered.AddRange(ResolveUnrankedTail(cells, participatingCellIndexes));
 
         return ordered;
@@ -52,6 +62,7 @@ public static class DiagramResourceGroupCellFlowPlanner
     /// <summary>
     /// Each inner list is one left-to-right rank. Inter-group edges hop from
     /// layer n to layer n+1 so Visio-style frames stack in columns.
+    /// A fallback layer keeps cells with no rank visible without changing the ranked columns.
     /// </summary>
     public static IReadOnlyList<IReadOnlyList<DiagramResourceGroupPacker.ResourceGroupCell>> GroupByLayers(
         IReadOnlyList<DiagramResourceGroupPacker.ResourceGroupCell> cells,
@@ -73,7 +84,25 @@ public static class DiagramResourceGroupCellFlowPlanner
         HashSet<int> participatingCellIndexes = ResolveParticipatingCellIndexes(cells, visibleEdges);
         CellRank rank = RankCells(cells, visibleEdges, participatingCellIndexes);
 
-        return BuildLayers(cells, rank, participatingCellIndexes);
+        List<IReadOnlyList<DiagramResourceGroupPacker.ResourceGroupCell>> layers =
+            BuildLayers(cells, rank, participatingCellIndexes);
+        List<DiagramResourceGroupPacker.ResourceGroupCell> unrankedCells =
+            cells.Where((_, index) => !rank.Visited[index]).ToList();
+
+        if (unrankedCells.Count > 0)
+        {
+            // Preserve the renderer's compact grid when there is no multi-column rank to paint.
+            if (layers.Count == 1)
+            {
+                layers[0] = layers[0].Concat(unrankedCells).ToList();
+            }
+            else
+            {
+                layers.Add(unrankedCells);
+            }
+        }
+
+        return layers;
     }
 
     private static List<IReadOnlyList<DiagramResourceGroupPacker.ResourceGroupCell>> BuildLayers(
@@ -106,15 +135,16 @@ public static class DiagramResourceGroupCellFlowPlanner
         return layers.ConvertAll(static layer => (IReadOnlyList<DiagramResourceGroupPacker.ResourceGroupCell>)layer);
     }
 
-    private static List<DiagramResourceGroupPacker.ResourceGroupCell> ResolveParticipatingCellsInSourceOrder(
+    private static List<DiagramResourceGroupPacker.ResourceGroupCell> ResolveUnrankedParticipatingCells(
         IReadOnlyList<DiagramResourceGroupPacker.ResourceGroupCell> cells,
+        CellRank rank,
         IReadOnlySet<int> participatingCellIndexes)
     {
         List<DiagramResourceGroupPacker.ResourceGroupCell> participatingCells = [];
 
         for (int cellIndex = 0; cellIndex < cells.Count; cellIndex++)
         {
-            if (participatingCellIndexes.Contains(cellIndex))
+            if (participatingCellIndexes.Contains(cellIndex) && !rank.Visited[cellIndex])
             {
                 participatingCells.Add(cells[cellIndex]);
             }
