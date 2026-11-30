@@ -16,24 +16,41 @@ internal static class ProofPacketZipWriter
         if (!Directory.Exists(sourceDirectory))
             throw new DirectoryNotFoundException($"Proof packet directory not found: {sourceDirectory}");
 
+        cancellationToken.ThrowIfCancellationRequested();
+        string sourcePath = Path.GetFullPath(sourceDirectory);
         string fullZipPath = Path.GetFullPath(zipPath);
-        string? zipDirectory = Path.GetDirectoryName(fullZipPath);
+        string relativeOutput = Path.GetRelativePath(sourcePath, fullZipPath);
 
-        if (!string.IsNullOrEmpty(zipDirectory))
-            Directory.CreateDirectory(zipDirectory);
+        if (!Path.IsPathRooted(relativeOutput)
+            && relativeOutput != ".."
+            && !relativeOutput.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+        {
+            throw new ArgumentException("The output ZIP must be outside the proof packet source directory.", nameof(zipPath));
+        }
 
-        if (File.Exists(fullZipPath))
-            File.Delete(fullZipPath);
+        string zipDirectory = Path.GetDirectoryName(fullZipPath)
+            ?? throw new ArgumentException("An output ZIP filename is required.", nameof(zipPath));
+        Directory.CreateDirectory(zipDirectory);
+        string temporaryZip = Path.Combine(zipDirectory, $".archlucid-proof-{Guid.NewGuid():N}.tmp");
+        bool ownsTemporaryZip = false;
 
-        await Task.Run(
-            () =>
+        try
+        {
+            await using (FileStream archive = new(temporaryZip, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, useAsync: true))
             {
-                ZipFile.CreateFromDirectory(
-                    sourceDirectory,
-                    fullZipPath,
-                    CompressionLevel.Optimal,
-                    includeBaseDirectory: false);
-            },
-            cancellationToken);
+                ownsTemporaryZip = true;
+                await ZipFile.CreateFromDirectoryAsync(sourcePath, archive, CompressionLevel.Optimal,
+                    includeBaseDirectory: false, cancellationToken);
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            File.Move(temporaryZip, fullZipPath, overwrite: true);
+            ownsTemporaryZip = false;
+        }
+        finally
+        {
+            if (ownsTemporaryZip)
+                File.Delete(temporaryZip);
+        }
     }
 }

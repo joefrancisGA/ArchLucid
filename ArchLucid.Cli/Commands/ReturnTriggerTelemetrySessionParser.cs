@@ -101,7 +101,9 @@ internal static class ReturnTriggerTelemetrySessionParser
             using JsonDocument document = JsonDocument.Parse(json);
             JsonElement root = document.RootElement;
 
-            if (!root.TryGetProperty("schema", out JsonElement schemaElement))
+            if (root.ValueKind != JsonValueKind.Object
+                || !root.TryGetProperty("schema", out JsonElement schemaElement)
+                || schemaElement.ValueKind != JsonValueKind.String)
                 continue;
 
             string schema = schemaElement.GetString() ?? string.Empty;
@@ -145,16 +147,21 @@ internal static class ReturnTriggerTelemetrySessionParser
             && noDismissalElement.ValueKind == JsonValueKind.True;
 
         if (root.TryGetProperty("dismissalAssessment", out JsonElement assessment))
-            dismissalCode = ReadString(assessment, "primaryTriggerCode");
+            dismissalCode = ReadString(assessment, "primaryTriggerCode")?.Trim();
+
+        bool explicitDismissal = dismissalCode is { Length: 2 }
+            && (dismissalCode[0] is 'D' or 'd')
+            && (dismissalCode[1] is >= '1' and <= '7');
+        bool explicitNoDismissal = string.Equals(dismissalCode, "D8", StringComparison.OrdinalIgnoreCase);
 
         return new ReturnTriggerTelemetrySessionRecord
         {
             SourcePath = filePath,
             Schema = "archlucid.principal-architect-dismissal-log.v1",
             SessionId = ReadString(root, "sessionId"),
-            DismissalTriggerCode = dismissalCode,
-            DismissalObserved = !noDismissal && !string.Equals(dismissalCode, "D8", StringComparison.OrdinalIgnoreCase),
-            NoDismissalObserved = noDismissal || string.Equals(dismissalCode, "D8", StringComparison.OrdinalIgnoreCase),
+            DismissalTriggerCode = explicitDismissal || explicitNoDismissal ? dismissalCode : null,
+            DismissalObserved = !noDismissal && explicitDismissal,
+            NoDismissalObserved = noDismissal || explicitNoDismissal,
         };
     }
 
@@ -192,6 +199,7 @@ internal static class ReturnTriggerTelemetrySessionParser
         string? reuseIntent = null;
 
         if (root.TryGetProperty("followUp", out JsonElement followUp)
+            && followUp.ValueKind == JsonValueKind.Object
             && followUp.TryGetProperty("day30", out JsonElement day30))
         {
             string usageState = ReadString(day30, "usageState") ?? string.Empty;
@@ -215,7 +223,7 @@ internal static class ReturnTriggerTelemetrySessionParser
 
     private static string? ReadString(JsonElement element, string propertyName)
     {
-        if (!element.TryGetProperty(propertyName, out JsonElement value))
+        if (element.ValueKind != JsonValueKind.Object || !element.TryGetProperty(propertyName, out JsonElement value))
             return null;
 
         return value.ValueKind == JsonValueKind.String ? value.GetString() : null;
