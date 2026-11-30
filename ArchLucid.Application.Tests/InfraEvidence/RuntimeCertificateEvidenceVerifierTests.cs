@@ -9,7 +9,7 @@ using ArchLucid.Core.Security;
 
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
-[Trait("Suite", "Application")]
+[Trait("Suite", "Core")]
 [Trait("Category", "Unit")]
 public sealed class RuntimeCertificateEvidenceVerifierTests : IDisposable
 {
