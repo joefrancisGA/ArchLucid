@@ -1,3 +1,3 @@
-/** Shared when hop-scoped inventory diagrams or attack-path views match zero nodes. */
+/** Empty attack-path report. This read is not an inventory diagram and has no diagram-node filter. */
 export const SECURENOW_DIAGRAM_FILTER_EMPTY_LINE =
-  "Inventory diagram had no nodes for this path filter. Use the tables below as authoritative — an empty diagram is not a clean bill of health." as const;
+  "This attack path report stored no vulnerable paths and no unevaluated groups. An empty report is not proof of zero risk." as const;

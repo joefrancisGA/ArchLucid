@@ -30,7 +30,7 @@ describe("score-lift round 40 product-line contracts", () => {
     expect(SECURENOW_SYNTHETIC_FIXTURE_DISCIPLINE).toContain("Synthetic fixture");
     expect(SECURENOW_SECOND_CAPTURE_PATH_DELTA_LINE).toContain("second successful capture");
     expect(SECURENOW_PATH_INSPECT_RANK_STORED_PATH_DISCIPLINE).toContain("stored path snapshot");
-    expect(ATTACK_PATH_REPORT_DIAGRAM_FILTER_EMPTY).toContain("empty diagram");
+    expect(ATTACK_PATH_REPORT_DIAGRAM_FILTER_EMPTY).toContain("no vulnerable paths");
     expect(resolveGettingStartedHelpHostedSaasOpenAiCopy("security")).toBe(SECURENOW_HOSTED_SAAS_OPENAI_COPY);
   });
 

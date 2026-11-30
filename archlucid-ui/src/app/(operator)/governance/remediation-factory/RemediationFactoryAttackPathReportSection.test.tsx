@@ -353,4 +353,35 @@ describe("RemediationFactoryAttackPathReportSection", () => {
       "and 5 more stored paths are not listed on this row.",
     );
   });
+
+  it("does not call an empty attack path report an inventory diagram", () => {
+    render(
+      <RemediationFactoryAttackPathReportSection
+        snapshotId={snapshotId}
+        selectedPathId={null}
+        onSelectPath={vi.fn()}
+        awaitingRankedSnapshot={false}
+        showRankedSnapshotHint={false}
+        reportQuery={{
+          isLoading: false,
+          isError: false,
+          isFetching: false,
+          isSuccess: true,
+          refetch: vi.fn(),
+          data: {
+            snapshotId,
+            vulnerableAttackPaths: [],
+            unevaluatedGroups: [],
+          },
+        }}
+      />,
+    );
+
+    const empty = screen.getByTestId("attack-path-report-diagram-filter-empty");
+    expect(empty).toHaveTextContent(
+      "This attack path report stored no vulnerable paths and no unevaluated groups.",
+    );
+    expect(empty).not.toHaveTextContent("Inventory diagram");
+    expect(empty).not.toHaveTextContent("diagram filter");
+  });
 });
