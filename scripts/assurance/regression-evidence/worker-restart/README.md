@@ -21,3 +21,30 @@ rehearsal.
 ```sh
 dotnet run -c Release --project scripts/assurance/regression-evidence/worker-restart/SecureNowRestartRehearsal.csproj
 ```
+
+## Actual Worker host
+
+The focused workflow also runs a separate, opt-in SQL integration case that
+launches the real `ArchLucid.Worker.dll` twice. The existing API test host
+materializes a synthetic extractor capture without doing analysis. The fixture
+admits it with the legacy recovery pin from the built Worker and places a
+temporary SQL application-lock pause on the next stage claim for that one job.
+The test confirms the prior-snapshot checkpoint committed before it kills
+the first Worker. It releases the pause only after the original process exits.
+The replacement must complete the same admission without refreshing the
+deadline or rewriting the committed checkpoint. The original fence must not
+accept a stale terminal write.
+
+To run on a machine with the SDK and Docker, build `ArchLucid.Api.Tests`
+and `ArchLucid.Worker` in Release, point `ARCHLUCID_FULL_WORKER_REHEARSAL_DLL`
+at the Worker DLL, and run the existing disposable SQL wrapper with the case
+below. The wrapper fails if the selected case is skipped or did not pass.
+
+```sh
+bash scripts/ci/run_disposable_api_sql_smoke.sh /tmp/new-full-worker-result \
+  --case ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests.Actual_worker_restarts_from_a_durable_secure_now_checkpoint
+```
+
+This is local hosted process recovery in the synthetic single-catalog
+topology. It does not connect to Azure, validate staging rollback, or claim
+coverage of versioned-graph replay.
