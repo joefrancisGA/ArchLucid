@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Security;
 using System.Xml.Linq;
 
 namespace ArchLucid.ArtifactSynthesis.Layout;
@@ -28,7 +27,7 @@ public static class DiagramForestNestedFrameSvgEmitter
                 svgNamespace + "g",
                 new XAttribute("class", ResolveFrameClass(frame.Kind)),
                 new XAttribute("data-frame-id", frame.FrameId),
-                new XElement(svgNamespace + "title", SecurityElement.Escape(frame.Label) ?? string.Empty),
+                new XElement(svgNamespace + "title", frame.Label),
                 new XElement(
                     svgNamespace + "rect",
                     new XAttribute("x", Format(frame.X)),
@@ -90,7 +89,7 @@ public static class DiagramForestNestedFrameSvgEmitter
             new XAttribute("font-weight", isVnet ? "700" : "600"),
             new XAttribute("fill", isVnet ? "#334155" : "#64748b"),
             new XAttribute("pointer-events", "none"),
-            SecurityElement.Escape(frame.Label) ?? string.Empty));
+            frame.Label));
         return group;
     }
 

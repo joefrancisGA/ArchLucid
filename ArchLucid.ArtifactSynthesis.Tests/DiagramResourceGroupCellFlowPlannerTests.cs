@@ -203,6 +203,51 @@ public sealed class DiagramResourceGroupCellFlowPlannerTests
             .Equal(orderedPaintedOnly.Select(cell => cell.Nodes.Single().NodeId));
     }
 
+    [Fact]
+    public void OrderCells_keeps_cycle_members_and_cells_blocked_by_the_cycle()
+    {
+        DiagramResourceGroupPacker.ResourceGroupCell[] cells = MixedCells();
+        DiagramEdge[] edges = MixedEdges();
+
+        DiagramResourceGroupCellFlowPlanner.OrderCells(cells, edges)
+            .Select(cell => cell.Nodes.Single().NodeId)
+            .Should().Equal("source", "sink", "blocked", "cycle-b", "cycle-a", "isolated");
+    }
+
+    [Fact]
+    public void GroupByLayers_keeps_every_cell_when_ranked_layout_is_used()
+    {
+        DiagramResourceGroupPacker.ResourceGroupCell[] cells = MixedCells();
+        DiagramEdge[] edges = MixedEdges();
+
+        IReadOnlyList<IReadOnlyList<DiagramResourceGroupPacker.ResourceGroupCell>> layers =
+            DiagramResourceGroupCellFlowPlanner.GroupByLayers(cells, edges);
+
+        layers.Should().HaveCount(3);
+        layers[0].Select(cell => cell.Nodes.Single().NodeId).Should().Equal("source");
+        layers[1].Select(cell => cell.Nodes.Single().NodeId).Should().Equal("sink");
+        layers[2].Select(cell => cell.Nodes.Single().NodeId)
+            .Should().Equal("isolated", "blocked", "cycle-b", "cycle-a");
+    }
+
+    private static DiagramResourceGroupPacker.ResourceGroupCell[] MixedCells() =>
+    [
+        Singleton("isolated", 0),
+        Singleton("blocked", 1),
+        Singleton("cycle-b", 2),
+        Singleton("sink", 3),
+        Singleton("cycle-a", 4),
+        Singleton("source", 5),
+    ];
+
+    private static DiagramEdge[] MixedEdges() =>
+    [
+        Edge("source", "sink"),
+        Edge("cycle-a", "cycle-b"),
+        Edge("cycle-b", "cycle-a"),
+        Edge("cycle-b", "blocked"),
+    ];
+
     private static DiagramResourceGroupPacker.ResourceGroupCell Singleton(
         string nodeId,
         int orderKey,
