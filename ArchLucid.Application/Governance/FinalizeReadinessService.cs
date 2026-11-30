@@ -69,7 +69,8 @@ public sealed class FinalizeReadinessService(
     IOptions<FinalizeQualityGateOptions> finalizeQualityGateOptions,
     IOptions<ExplainGovernanceBlocksOptions> explainGovernanceBlocksOptions,
     IFindingSemanticSupportBandFinalizeJudge semanticSupportBandFinalizeJudge,
-    ILogger<FinalizeReadinessService> logger) : IFinalizeReadinessService
+    ILogger<FinalizeReadinessService> logger,
+    PreSealFindingConflictReviewService? preSealReview = null) : IFinalizeReadinessService
 {
     private readonly IScopeContextProvider _scopeContextProvider =
         scopeContextProvider ?? throw new ArgumentNullException(nameof(scopeContextProvider));
@@ -254,6 +255,17 @@ public sealed class FinalizeReadinessService(
         IReadOnlyList<string> degradedLabels = coverageSummary?.FailedEngineLabels ?? [];
 
         List<FinalizeReadinessBlock> blocks = [];
+
+        if (preSealReview is not null &&
+            await preSealReview.HasPendingReviewCheckpointAsync(scope, runRecord, cancellationToken).ConfigureAwait(false))
+        {
+            blocks.Add(new FinalizeReadinessBlock
+            {
+                Code = "authority_preseal_review_pending",
+                Layer = FinalizeReadinessLayers.Integrity,
+                Message = "Awaiting review or explicit resume of the finding-conflict draft.",
+            });
+        }
 
         AppendCareerArtifactBlocks(
             blocks,

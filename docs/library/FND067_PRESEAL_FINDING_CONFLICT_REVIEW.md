@@ -13,3 +13,11 @@ A normal review pause acknowledges the background delivery and retains its origi
 This route cannot promote a withheld alternate. If an alternate should win, a run must be generated with that source as the authoritative finding through normal validation. Missing original review evidence, an unverified audit receipt, a stale revision, or a sealed run does not grant pre-seal approval. Historical merge rows are not eligible retroactively.
 
 The two review routes are an opt-in operator preview and are not advertised in the public OpenAPI contract.
+
+
+## Operator verification and rollout
+
+- The existing finalize-readiness response exposes a scoped `authority_preseal_review_pending` block. The readiness display shows “Awaiting review or explicit resume” without loading or returning candidate evidence. A failed or completed run does not receive that label. No new public response shape or finalize override is involved.
+- The worker emits `awaiting_preseal_review` as an expected state transition. Count that separately from processor backoff and outbox dead-letter signals. The SQL regression checks the work row is acknowledged without a dead-letter or an additional retry, and separately checks genuine engine failure still prevents publication.
+- Finish outstanding drafts on the old binary before upgrading replicas. Recovery binds the checkpoint to the pipeline assembly MVID as well as its input. A different binary can reject resume even when its JSON input is unchanged. If a draft cannot be drained, retain its evidence and receipt. Do not rewrite the checkpoint or replay an approval on a new run. An incompatible build fingerprint is a verification case, not a tested rolling upgrade.
+- The hosted worker regression stops the old worker between draft commit and acknowledgement, expires only the abandoned fixture lease, and starts a fresh hosted worker on the same database. It also checks that concurrent approved executes leave one authoritative snapshot and manifest. The focused API SQL workflow runs this regression for relevant PR changes.
