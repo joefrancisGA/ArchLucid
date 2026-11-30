@@ -78,4 +78,27 @@ public sealed class ArchitectureMarkdownSectionValidatorTests
             .Should()
             .NotContain("Objective");
     }
+
+    [Theory]
+    [InlineData("##Objective")]
+    [InlineData("    ## Objective")]
+    [InlineData("~~~markdown\n## Objective\n~~~")]
+    [InlineData("````markdown\n```\n## Objective\n````")]
+    [InlineData("~~~\n~~~ not a closing fence\n## Objective\n~~~")]
+    public void GetMissingSectionHeaders_ignores_text_that_is_not_a_section_heading(string markdown)
+    {
+        ArchitectureMarkdownSectionValidator.GetMissingSectionHeaders(markdown)
+            .Should().Contain("Objective");
+    }
+
+    [Theory]
+    [InlineData("   ## Objective")]
+    [InlineData("##\tObjective")]
+    [InlineData("~~~markdown\nexample\n~~~\n## Objective")]
+    [InlineData("````markdown\n```\n~~~~\n`````\n## Objective")]
+    public void GetMissingSectionHeaders_recognizes_headings_outside_fences(string markdown)
+    {
+        ArchitectureMarkdownSectionValidator.GetMissingSectionHeaders(markdown)
+            .Should().NotContain("Objective");
+    }
 }
