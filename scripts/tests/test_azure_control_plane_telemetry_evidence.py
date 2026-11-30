@@ -105,6 +105,107 @@ class ControlPlaneTelemetryEvidenceTests(unittest.TestCase):
         self.assertEqual(2, len(deduped))
         self.assertEqual(1, suppressed)
 
+    def test_conflicting_copies_cannot_contribute_coverage_or_anomalies(self):
+        original = activity("contested")
+        windows = (
+            retention(TelemetrySource.ACTIVITY_LOG, T0 - timedelta(days=30)),
+            retention(TelemetrySource.RESOURCE_DIAGNOSTIC, T0 - timedelta(days=30)),
+        )
+        for changed in (
+            replace(original, anomaly_observed=True),
+            replace(original, authorized=False, anomaly_observed=True),
+            replace(original, observed_at=T0 - timedelta(seconds=1), anomaly_observed=True),
+        ):
+            with self.subTest(changed=changed):
+                for copies in ((original, original, changed), (changed, original, original)):
+                    result = correlate_telemetry_evidence(
+                        target(), (*copies, diagnostic("d1")), windows, now=T0, max_age=MAX_AGE,
+                    )
+                    self.assertIs(CorrelationConclusion.PARTIAL, result.conclusion)
+                    self.assertEqual("conflicting-telemetry-evidence", result.reason)
+                    self.assertIs(ChannelCoverage.CONFLICTING_EVENTS, result.channel_statuses[0].coverage)
+                    self.assertEqual(1, result.conflicting_event_ids)
+                    self.assertEqual(0, result.control_plane_event_count)
+                    self.assertEqual(1, result.data_plane_event_count)
+                    self.assertFalse(result.anomaly_observed)
+                    self.assertEqual(((), 0), deduplicate_events(copies))
+
+    def test_event_id_conflicts_are_detected_before_filtering_to_the_target(self):
+        original = activity("contested", anomaly_observed=True)
+        windows = (retention(TelemetrySource.ACTIVITY_LOG, T0 - timedelta(days=30)),)
+        for other in (RESOURCE + "-elsewhere", None):
+            with self.subTest(other_target=other):
+                copy = replace(original, target_resource_id=other, anomaly_observed=False)
+                results = [
+                    correlate_telemetry_evidence(target(), events, windows, now=T0, max_age=MAX_AGE)
+                    for events in ((original, copy), (copy, original))
+                ]
+                self.assertEqual(*results)
+                self.assertIs(ChannelCoverage.CONFLICTING_EVENTS, results[0].channel_statuses[0].coverage)
+                self.assertEqual(1, results[0].conflicting_event_ids)
+                self.assertEqual(0, results[0].control_plane_event_count)
+                self.assertFalse(results[0].anomaly_observed)
+
+    def test_reused_ids_in_other_scopes_or_sources_do_not_create_conflicts(self):
+        original = activity("reused")
+        sibling = diagnostic("reused")
+        windows = (
+            retention(TelemetrySource.ACTIVITY_LOG, T0 - timedelta(days=30)),
+            retention(TelemetrySource.RESOURCE_DIAGNOSTIC, T0 - timedelta(days=30)),
+        )
+        result = correlate_telemetry_evidence(
+            target(),
+            (original, sibling,
+             replace(original, scope=replace(SCOPE, tenant_id=OTHER_TENANT), anomaly_observed=True),
+             replace(original, scope=replace(SCOPE, project_id="another"), anomaly_observed=True)),
+            windows, now=T0, max_age=MAX_AGE,
+        )
+        self.assertIs(CorrelationConclusion.CORRELATED, result.conclusion)
+        self.assertEqual(0, result.conflicting_event_ids)
+        self.assertEqual(1, result.control_plane_event_count)
+        self.assertEqual(1, result.data_plane_event_count)
+        self.assertFalse(result.anomaly_observed)
+
+    def test_conflicting_current_retention_boundaries_are_order_independent(self):
+        event = activity("a1", at=T0 - timedelta(hours=1))
+        early = retention(TelemetrySource.ACTIVITY_LOG, T0 - timedelta(days=30))
+        late = replace(early, earliest_available_at=T0 - timedelta(minutes=30), evidence_ref="another")
+        diag_window = retention(TelemetrySource.RESOURCE_DIAGNOSTIC, T0 - timedelta(days=30))
+        for observations in ((early, late), (late, early)):
+            result = correlate_telemetry_evidence(
+                target(), (event, diagnostic("d1")), (*observations, diag_window), now=T0, max_age=MAX_AGE,
+            )
+            self.assertIs(CorrelationConclusion.PARTIAL, result.conclusion)
+            self.assertEqual("conflicting-telemetry-evidence", result.reason)
+            self.assertIs(ChannelCoverage.CONFLICTING_RETENTION, result.channel_statuses[0].coverage)
+            self.assertIs(ChannelCoverage.AUTHORIZED, result.channel_statuses[1].coverage)
+
+    def test_equivalent_current_boundaries_do_not_conflict_with_old_or_foreign_records(self):
+        oldest = T0 - timedelta(days=30)
+        current = retention(TelemetrySource.ACTIVITY_LOG, oldest)
+        agreeing = replace(current, earliest_available_at=oldest.astimezone(timezone(timedelta(hours=1))),
+                            observed_at=T0 - timedelta(minutes=10), evidence_ref="another")
+        stale = replace(current, earliest_available_at=oldest - timedelta(days=1),
+                        observed_at=T0 - timedelta(days=2))
+        foreign = replace(current, scope=replace(SCOPE, project_id="another"), earliest_available_at=T0)
+        diag_window = retention(TelemetrySource.RESOURCE_DIAGNOSTIC, T0 - timedelta(days=30))
+        windows = (stale, foreign, current, agreeing, diag_window)
+        for order in (windows, tuple(reversed(windows))):
+            result = correlate_telemetry_evidence(
+                target(), (activity("a1"), diagnostic("d1")), order, now=T0, max_age=MAX_AGE,
+            )
+            self.assertIs(CorrelationConclusion.CORRELATED, result.conclusion)
+            self.assertIs(ChannelCoverage.AUTHORIZED, result.channel_statuses[0].coverage)
+
+    def test_an_unusable_current_boundary_cannot_be_hidden_by_a_usable_record(self):
+        usable = retention(TelemetrySource.ACTIVITY_LOG, T0 - timedelta(days=30))
+        unusable = replace(usable, earliest_available_at=None)
+        for windows in ((usable, unusable), (unusable, usable)):
+            result = correlate_telemetry_evidence(
+                target(), (activity("a1"),), windows, now=T0, max_age=MAX_AGE,
+            )
+            self.assertIs(ChannelCoverage.UNAVAILABLE, result.channel_statuses[0].coverage)
+
     def test_retention_gap_partial(self):
         events = (
             activity("a1", at=T0 - timedelta(days=40)),
