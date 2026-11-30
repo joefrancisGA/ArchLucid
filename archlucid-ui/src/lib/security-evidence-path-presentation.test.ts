@@ -188,6 +188,21 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathRelationshipLabel("MAY_ACCESS")).not.toMatch(/not recognized/i);
   });
 
+  it("names reachability inventory hop edge types with configured-not-observed honesty", () => {
+    expect(formatSecurityEvidencePathRelationshipLabel("ROUTES_TO")).toBe(
+      "Route was stored. Observed traffic was not stored.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("EXPOSES")).toBe(
+      "Exposure target was stored. A public IP attachment was not stored.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("CONNECTS_TO")).toBe(
+      "Connection was stored. Observed traffic was not stored.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("ROUTES_TO")).not.toMatch(/not recognized/i);
+    expect(formatSecurityEvidencePathRelationshipLabel("EXPOSES")).not.toMatch(/not recognized/i);
+    expect(formatSecurityEvidencePathRelationshipLabel("CONNECTS_TO")).not.toMatch(/not recognized/i);
+  });
+
   it("uses an explicit absence label when a relationship is not stored", () => {
     expect(formatSecurityEvidencePathRelationshipLabel("RoleAssignment")).toBe(
       "Relationship type RoleAssignment has no reviewer label.",
