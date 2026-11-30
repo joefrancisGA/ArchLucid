@@ -6,6 +6,12 @@
 # ArchLucid changelog
 
 
+## 2026-11-29 - Score lift round 164 (SecureNow light-desk suggestions)
+
+**Outcome.** Reviewer packet, return reasons, and readout pack mount time-to-value next steps; self-service, first hour, accelerator index, and scenario walks mount marketability buyer path; digests browse and diagram question queue mount agent readiness; compare governance diff panel links the ArchLucid sealed-review buyer path when policy data loads — PathRankingEngine weights unchanged.
+
+**Surfaces.** Procurement spine TTV parity, adoption spine marketability, digests and question queue agent readiness, compare governance diff loaded state, drift guard and mounted-contract tests.
+
 ## 2026-11-29 - Score lift round 163 (SecureNow light-desk suggestions)
 
 **Outcome.** Quote packet, reviewer packet, pilot spine, return reasons, and readout pack mount cutting-edge substrate beside partial-capture honesty; quote packet, pilot spine, compliance notes, pilot decision, connection status, and workspace health mount time-to-value next steps; cloud connections mounts agent readiness; sponsor path and investigation effort mount marketability buyer path; compare governance diff empty honesty links the ArchLucid sealed-review buyer path — PathRankingEngine weights unchanged.

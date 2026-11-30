@@ -20,6 +20,7 @@ import {
 } from "@/lib/policy-packs-review-handoff";
 import { COMPARE_GOVERNANCE_DIFF_EMPTY_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-governance-diff-empty-not-load-failure-copy";
 import { CompareGovernanceDiffEmptyPartialHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareGovernanceDiffEmptyPartialHonesty";
+import { ArchLucidSealedReviewBuyerPathAuto } from "@/components/product-line/ArchLucidSealedReviewBuyerPathAuto";
 
 export type CompareGovernanceDiffPanelProps = {
   readonly view: CompareGovernanceDiffView | null;
@@ -315,6 +316,8 @@ export function CompareGovernanceDiffPanel(props: CompareGovernanceDiffPanelProp
           </p>
         </div>
       ) : null}
+
+      <ArchLucidSealedReviewBuyerPathAuto testId="compare-governance-diff-sealed-review-buyer-path" />
     </section>
   );
 }

@@ -10,6 +10,7 @@ import { SecureNowFixtureWorkspaceNotEntitlementLine } from "@/components/produc
 import { SecureNowPilotSpineAcceleratorIndex } from "@/components/product-line/SecureNowPilotSpineAcceleratorIndex";
 import { SecureNowFirstHourCollectionSetupSection } from "@/components/product-line/SecureNowFirstHourCollectionSetupSection";
 import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
+import { SecureNowMarketabilityBuyerPathAuto } from "@/components/product-line/SecureNowMarketabilityBuyerPathAuto";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { SecureNowFirstHourMarketingSkuBand } from "@/components/product-line/SecureNowFirstHourMarketingSkuBand";
 import { SECURENOW_PILOT_SPINE_PATH } from "@/lib/product-line/securenow-pilot-spine-copy";
@@ -48,6 +49,7 @@ export function SecureNowFirstHourPageView(): React.JSX.Element {
           returnPath="/administration/securenow-first-hour"
         />
         <SecureNowCuttingEdgeSubstrateAuto testId="securenow-first-hour-cutting-edge-substrate" />
+        <SecureNowMarketabilityBuyerPathAuto testId="securenow-first-hour-marketability-buyer-path" />
         <SecureNowAdminSecondCapturePathDeltaStrip testIdPrefix="securenow-first-hour" />
         <SecureNowFirstHourMarketingSkuBand />
         <SecureNowFirstHourCollectionSetupSection />

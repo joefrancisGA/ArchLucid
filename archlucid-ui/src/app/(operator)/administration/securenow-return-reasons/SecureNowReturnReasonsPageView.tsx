@@ -4,6 +4,7 @@ import { OperatorPageContainer } from "@/components/operator/OperatorPageContain
 import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
 import { SecureNowAdminPartialCaptureStrip } from "@/components/product-line/SecureNowAdminPartialCaptureStrip";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
+import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 import { SecureNowFixtureWorkspaceNotEntitlementLine } from "@/components/product-line/SecureNowFixtureWorkspaceNotEntitlementLine";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import {
@@ -33,6 +34,10 @@ export function SecureNowReturnReasonsPageView(): React.JSX.Element {
           extractUploadTestId="securenow-return-reasons-partial-capture-extract-upload"
         />
         <SecureNowCuttingEdgeSubstrateAuto testId="securenow-return-reasons-cutting-edge-substrate" />
+        <SecureNowTimeToValueNextStepAuto
+          testId="securenow-return-reasons-time-to-value-next-step"
+          returnPath="/administration/securenow-return-reasons"
+        />
 
         <section aria-labelledby="securenow-return-reasons-list-heading" className="space-y-2">
           <h2 id="securenow-return-reasons-list-heading" className={OPERATOR_TYPOGRAPHY.cardTitle}>
