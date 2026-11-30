@@ -16,15 +16,24 @@ internal static class MaliciousDependencyIdentityBlastRadiusPresenter
     internal static MaliciousDependencyIdentityExposureSummary ToSummary(DependencyIdentityExposure exposure)
     {
         ArgumentNullException.ThrowIfNull(exposure);
+        (string evidenceClass, IReadOnlyList<string> resources, IReadOnlyList<string> containment) =
+            DependencyReachabilityRanker.Rank(exposure);
+
         return new(
             Fingerprint(exposure.IdentityId),
             exposure.GrantedCapabilities.Count,
-            Fingerprint(exposure.BindingEvidenceId));
+            Fingerprint(exposure.BindingEvidenceId),
+            evidenceClass,
+            resources,
+            containment);
     }
 
     internal static string SummarizeExposure(MaliciousDependencyIdentityExposureSummary summary) =>
         string.Join(';',
             summary.IdentityFingerprint,
             summary.GrantedCapabilityCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            summary.BindingEvidenceFingerprint);
+            summary.BindingEvidenceFingerprint,
+            summary.ReachabilityEvidenceClass,
+            string.Join(',', summary.ReachableResourceFingerprints),
+            string.Join(',', summary.ContainmentRecommendations));
 }

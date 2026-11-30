@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.InfraEvidence;
 
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
@@ -98,6 +99,24 @@ public sealed class RuntimeSecurityExecutionServiceTests
             Task.FromResult<byte[]?>(key.ExportSubjectPublicKeyInfo());
     }
 
+
+    private sealed class BlastRadiusIngestStub : IVerifiedDependencyIdentityBindingSource
+    {
+        public Task<IReadOnlyList<VerifiedDependencyIdentityBinding>?> ReadAsync(RuntimeObservationRequest request, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<VerifiedDependencyIdentityBinding>?>([]);
+    }
+
+    private sealed class IngestStub : IOperationalSecurityFindingIngestService
+    {
+        public Task<OperationalSecurityFindingBatchIngestResult> IngestBatchAsync(
+            ScopeContext scope, IReadOnlyList<OperationalSecurityFindingIngestItem> items, string actorId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new OperationalSecurityFindingBatchIngestResult { Items = [] });
+
+        public Task<OperationalSecurityFindingDetailResult> TryGetDetailAsync(
+            ScopeContext scope, Guid findingId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new OperationalSecurityFindingDetailResult { Succeeded = false });
+    }
+
     private sealed class CatalogFixture : IVerifiedRuntimeAdvisoryCatalogSource
     {
         public int Calls { get; private set; }
@@ -142,7 +161,10 @@ public sealed class RuntimeSecurityExecutionServiceTests
             var assessment = new RuntimeAdvisoryFindingService(Catalog, new RuntimeDeploymentAdvisoryEvaluator(source),
                 clock, new RuntimeDeploymentLifecycleEvaluator(source));
             Executor = new(new RuntimeAttestationPublisher(Producer, Authority, Transport, clock),
-                new RuntimeFindingPersistenceService(assessment, Journal), Authority);
+                new RuntimeFindingPersistenceService(assessment, Journal,
+                    new RuntimeAdvisoryIdentityBlastRadiusIngestService(Catalog,
+                        new RuntimeAdvisoryIdentityBlastRadiusService(new BlastRadiusIngestStub(), clock),
+                        new IngestStub())), Authority);
         }
         public void Dispose() => key.Dispose();
     }

@@ -7,6 +7,7 @@ using ArchLucid.Core.Scoping;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace ArchLucid.Api.Controllers.OperationalSecurity;
 
@@ -40,6 +41,33 @@ public sealed class MaliciousDependencyAuthorizedEvidenceController(
             scope,
             request,
             actorContext.GetActorId(),
+            cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpPost("pre-install-gate")]
+    [MutatingAuditExcluded("Pre-install gate is evaluation-only; no durable tenant mutations.")]
+    [ProducesResponseType(typeof(MaliciousDependencyPreInstallGateResult), StatusCodes.Status200OK)]
+    public async Task<IActionResult> EvaluatePreInstallGateAsync(
+        [FromBody] MaliciousDependencyAuthorizedEvidenceRequest? request,
+        [FromQuery] string mode = MaliciousDependencyInstallPolicyMode.Audit,
+        CancellationToken cancellationToken = default)
+    {
+        if (request is null || request.Artifacts.Count == 0)
+            return this.BadRequestProblem("At least one authorized evidence artifact is required.");
+
+        ScopeContext scope = scopeProvider.GetCurrentScope();
+        if (request.Scope.TenantId != scope.TenantId || request.Scope.WorkspaceId != scope.WorkspaceId ||
+            request.Scope.ProjectId != scope.ProjectId)
+            return this.BadRequestProblem("Request scope must match the authenticated workspace scope.");
+
+        IMaliciousDependencyPreInstallGateService gate = HttpContext.RequestServices
+            .GetRequiredService<IMaliciousDependencyPreInstallGateService>();
+        MaliciousDependencyPreInstallGateResult result = await gate.EvaluateAsync(
+            scope,
+            request,
+            mode,
+            request.PreInstallExceptions,
             cancellationToken);
         return Ok(result);
     }

@@ -21642,6 +21642,21 @@
             "pattern": "^-?(\\d\u002B\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$",
             "type": "string"
           },
+          "preInstallExceptions": {
+            "items": {
+              "$ref": "#/components/schemas/MaliciousDependencyInstallPolicyException"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "preInstallPolicyMode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "scope": {
             "$ref": "#/components/schemas/MaliciousDependencyObservationScope"
           }
@@ -21682,6 +21697,16 @@
           },
           "inventoriesParsedCompletely": {
             "type": "boolean"
+          },
+          "preInstallGate": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MaliciousDependencyPreInstallGateResult"
+              }
+            ]
           }
         },
         "required": [
@@ -21724,18 +21749,64 @@
           "bindingEvidenceFingerprint": {
             "type": "string"
           },
+          "containmentRecommendations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "grantedCapabilityCount": {
             "format": "int32",
             "type": "integer"
           },
           "identityFingerprint": {
             "type": "string"
+          },
+          "reachabilityEvidenceClass": {
+            "type": "string"
+          },
+          "reachableResourceFingerprints": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "required": [
           "bindingEvidenceFingerprint",
+          "containmentRecommendations",
           "grantedCapabilityCount",
-          "identityFingerprint"
+          "identityFingerprint",
+          "reachabilityEvidenceClass",
+          "reachableResourceFingerprints"
+        ],
+        "type": "object"
+      },
+      "MaliciousDependencyInstallPolicyException": {
+        "properties": {
+          "ecosystem": {
+            "type": "string"
+          },
+          "package": {
+            "type": "string"
+          },
+          "reviewedBy": {
+            "type": "string"
+          },
+          "validUntilUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ecosystem",
+          "package",
+          "reviewedBy",
+          "validUntilUtc",
+          "version"
         ],
         "type": "object"
       },
@@ -21770,6 +21841,59 @@
           "runtimeFamily",
           "tenantId",
           "workspaceId"
+        ],
+        "type": "object"
+      },
+      "MaliciousDependencyPreInstallDecision": {
+        "properties": {
+          "advisoryId": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "ecosystem": {
+            "type": "string"
+          },
+          "package": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "advisoryId",
+          "decision",
+          "ecosystem",
+          "package",
+          "reason",
+          "version"
+        ],
+        "type": "object"
+      },
+      "MaliciousDependencyPreInstallGateResult": {
+        "properties": {
+          "dataUnavailable": {
+            "type": "boolean"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/MaliciousDependencyPreInstallDecision"
+            },
+            "type": "array"
+          },
+          "mode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataUnavailable",
+          "decisions",
+          "mode"
         ],
         "type": "object"
       },
