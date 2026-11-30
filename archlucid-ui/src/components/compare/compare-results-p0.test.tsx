@@ -68,6 +68,7 @@ describe("Compare verdict and trust banner", () => {
     expect(screen.getByTestId("compare-verdict-category-counts")).toHaveTextContent("Decisions");
     expect(screen.getByTestId("compare-top-change-highlight")).toHaveTextContent("Region changed for residency");
     expect(screen.getByTestId("compare-top-change-highlight")).toHaveTextContent("from structured comparison summary");
+    expect(screen.getByTestId("compare-verdict-delta-counts-two-sealed")).toBeInTheDocument();
     expect(screen.queryByTestId("compare-verdict-zero-changes-teaching")).not.toBeInTheDocument();
   });
 
