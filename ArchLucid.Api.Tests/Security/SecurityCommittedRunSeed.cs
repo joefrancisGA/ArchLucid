@@ -30,7 +30,8 @@ internal static class SecurityCommittedRunSeed
 
     internal static async Task<Result> SeedCommittedRunOnWarmFactoryAsync(
         GreenfieldSqlApiFactory factory,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Func<string, object>? requestFactory = null)
     {
         ArgumentNullException.ThrowIfNull(factory);
 
@@ -42,7 +43,7 @@ internal static class SecurityCommittedRunSeed
         HttpResponseMessage create = await ArchitectureRequestConcurrencyTestSupport
             .PostSingleArchitectureRequestWithGreenfieldTransientRetryAsync(
                 clientA,
-                TestRequestFactory.CreateArchitectureRequest(requestId),
+                requestFactory?.Invoke(requestId) ?? TestRequestFactory.CreateArchitectureRequest(requestId),
                 idempotencyKey,
                 cancellationToken).ConfigureAwait(false);
 

@@ -1,6 +1,8 @@
+using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 using ArchLucid.Api.Tests.TestDtos;
@@ -13,6 +15,8 @@ using FluentAssertions;
 
 using Microsoft.Data.SqlClient;
 
+using Xunit.Abstractions;
+
 namespace ArchLucid.Api.Tests.Security;
 
 /// <summary>
@@ -20,7 +24,7 @@ namespace ArchLucid.Api.Tests.Security;
 /// </summary>
 [Trait("Category", "Slow")]
 [Collection("ArchLucidEnvMutation")]
-public sealed class AuditExportTenantIsolationIntegrationTests
+public sealed class AuditExportTenantIsolationIntegrationTests(ITestOutputHelper output)
 {
     private const string SqlExplicitUnavailable =
         "TB-295 audit export isolation tests: set "
@@ -85,19 +89,40 @@ public sealed class AuditExportTenantIsolationIntegrationTests
         Skip.IfNot(AuditTrailCommitIntegrityIntegrationTestsHelpers.IsSqlReachable(), SqlExplicitUnavailable);
         GreenfieldSqlIntegrationWarmup.Shared.SkipIfShardWarmupAlreadyTimedOut();
 
+        FocusedBoundaryTestEvidence.Stage(output, "seed-sealed-review");
         await using IdorGreenfieldSqlApiFactory factory = new();
-        Guid review = await SeedTenantACommittedRunAsync(factory);
+        Guid review = await SeedTenantACommittedRunAsync(factory, CreateEvidenceBackedRequest);
         using HttpClient owner = factory.CreateClient();
         WireScope(owner, ScopeIds.DefaultTenant, ScopeIds.DefaultWorkspace, ScopeIds.DefaultProject);
         using HttpClient other = factory.CreateClient();
         WireScope(other, TenantB, WorkspaceB, ProjectB);
 
-        foreach (string url in new[] { $"/v1/runs/{review:D}/export/docx", $"/v1/pilots/runs/{review:D}/sponsor-review-packet" })
+        foreach ((string kind, string url, string mediaType) in new[]
+                 {
+                     ("docx", $"/v1/runs/{review:D}/export/docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+                     ("packet", $"/v1/pilots/runs/{review:D}/sponsor-review-packet", "text/markdown"),
+                 })
         {
+            FocusedBoundaryTestEvidence.Stage(output, $"{kind}-owner");
             using HttpResponseMessage allowed = await owner.GetAsync(url);
-            await allowed.EnsureSuccessForTestAsync();
+            FocusedBoundaryTestEvidence.ExpectStatus(output, $"{kind}-owner", HttpStatusCode.OK, allowed);
+            FocusedBoundaryTestEvidence.Stage(output, $"{kind}-payload");
+            Assert.Equal(mediaType, allowed.Content.Headers.ContentType?.MediaType);
+            if (kind == "docx")
+            {
+                using MemoryStream bytes = new(await allowed.Content.ReadAsByteArrayAsync());
+                using ZipArchive zip = new(bytes, ZipArchiveMode.Read);
+                Assert.NotNull(zip.GetEntry("word/document.xml"));
+            }
+            else
+            {
+                Assert.NotEmpty((await allowed.Content.ReadAsStringAsync()).Trim());
+            }
+
+            FocusedBoundaryTestEvidence.Stage(output, $"{kind}-foreign");
             using HttpResponseMessage rejected = await other.GetAsync(url);
-            rejected.StatusCode.Should().Be(HttpStatusCode.NotFound);
+            FocusedBoundaryTestEvidence.ExpectStatus(output, $"{kind}-foreign", HttpStatusCode.NotFound, rejected);
+            FocusedBoundaryTestEvidence.Stage(output, $"{kind}-foreign-problem");
             rejected.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
         }
     }
@@ -125,7 +150,25 @@ public sealed class AuditExportTenantIsolationIntegrationTests
         page!.Items.Should().BeEmpty(because: "tenant B scoped audit search must not return tenant A run events");
     }
 
-    private static async Task<Guid> SeedTenantACommittedRunAsync(IdorGreenfieldSqlApiFactory factory)
+    private static object CreateEvidenceBackedRequest(string requestId)
+    {
+        JsonObject request = JsonSerializer.SerializeToNode(TestRequestFactory.CreateArchitectureRequest(requestId))!.AsObject();
+        // Supply real topology at intake so export eligibility does not depend on a brief-only review.
+        request["documents"] = JsonSerializer.SerializeToNode(new[]
+        {
+            new
+            {
+                name = "sealed-review-topology.mmd",
+                contentType = "text/vnd.mermaid",
+                content = "flowchart LR\n  app[\"Review application\"] --> store[\"Review database\"]",
+            },
+        });
+        return request;
+    }
+
+    private static async Task<Guid> SeedTenantACommittedRunAsync(
+        IdorGreenfieldSqlApiFactory factory,
+        Func<string, object>? requestFactory = null)
     {
         using (HttpClient primer = factory.CreateClient())
         {
@@ -136,7 +179,7 @@ public sealed class AuditExportTenantIsolationIntegrationTests
         await EnsureAlternateTenantAndWorkspaceAsync(factory.SqlConnectionString, TenantB, WorkspaceB, ProjectB);
 
         SecurityCommittedRunSeed.Result seed =
-            await SecurityCommittedRunSeed.SeedCommittedRunOnWarmFactoryAsync(factory);
+            await SecurityCommittedRunSeed.SeedCommittedRunOnWarmFactoryAsync(factory, requestFactory: requestFactory);
 
         using HttpClient clientA = factory.CreateClient();
         WireScope(clientA, ScopeIds.DefaultTenant, ScopeIds.DefaultWorkspace, ScopeIds.DefaultProject);

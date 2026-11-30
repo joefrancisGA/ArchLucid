@@ -214,6 +214,29 @@ class FocusedApiSqlResultTests(TestCase):
         self.assertEqual(self.inventory_report(output, name=CASE), ("failed", None, None))
         self.assertEqual(self.inventory_report(output, timed_out=True), ("interrupted", None, "watchdog-timeout"))
 
+    def test_failed_boundary_reports_only_known_stage_and_numeric_status(self):
+        name = ("ArchLucid.Api.Tests.OperationalSecurity.SecureNowPublicIpAssessmentHttpTests."
+                "Explicit_free_grant_allows_only_the_SecureNow_read_and_does_not_unlock_premium_paths")
+        marker = "ARCHLUCID_SQL_BOUNDARY "
+        output = f"{marker}diagram-wrong-product 403\n{marker}docx-owner 500\nprivate-response"
+        self.assertEqual(self.inventory_report(output, name=name),
+                         ("failed", {"stage": "diagram-wrong-product", "expected": 404, "actual": 403}, None))
+        self.assertEqual(self.inventory_report(output + f"\n{marker}diagram-wrong-product-problem", name=name),
+                         ("failed", {"stage": "diagram-wrong-product-problem"}, None))
+        self.assertEqual(self.inventory_report(output, outcome="Passed", name=name), ("passed", None, None))
+        self.assertEqual(self.inventory_report(output, name=CASE), ("failed", None, None))
+
+    def test_failed_download_boundary_never_publishes_an_assertion_message_or_payload(self):
+        name = ("ArchLucid.Api.Tests.Security.AuditExportTenantIsolationIntegrationTests."
+                "Copying_sealed_review_download_links_cannot_cross_tenant_scope")
+        marker = "ARCHLUCID_SQL_BOUNDARY "
+        output = (f"{marker}docx-foreign 200\n{marker}docx-owner 200 private-response\n"
+                  f"{marker}packet-foreign 799\n{marker}unrecognized private-token")
+        self.assertEqual(self.inventory_report(output, name=name),
+                         ("failed", {"stage": "docx-foreign", "expected": 404, "actual": 200}, None))
+        self.assertEqual(self.inventory_report(f"{marker}docx-owner ignored-value", name=name),
+                         ("failed", {"stage": "not-reported"}, None))
+
     def test_distinguishes_pass_fail_and_skip(self):
         for status, code, expected in [("Passed", 0, "passed"), ("Failed", 1, "failed"), ("NotExecuted", 0, "skipped")]:
             with self.subTest(status=status):
@@ -254,6 +277,16 @@ class FocusedApiSqlCheckpointTests(TestCase):
         self.assertEqual(result["selected"], 3)
         self.assertEqual([row["case"] for row in result["cases"]], self.names)
         return result
+
+    def test_failed_assertion_does_not_skip_a_later_named_case(self):
+        self.run_case.side_effect = [
+            {"case": name, "outcome": outcome, "exit_code": int(outcome == "failed"), "artifact_dir": f"{i:02d}"}
+            for i, (name, outcome) in enumerate(zip(self.names, ("failed", "passed", "passed")), 1)
+        ]
+        with patch.dict(os.environ, {"ARCHLUCID_API_TEST_SQL": "synthetic-fixture"}):
+            self.assertEqual(RUNNER.main(self.args), 1)
+        self.assertEqual([call.args[0] for call in self.run_case.call_args_list], self.names)
+        self.assertEqual([row["outcome"] for row in self.read_summary()["cases"]], ["failed", "passed", "passed"])
 
     def test_stopped_before_first_case_retains_the_selection_without_sql(self):
         self.assertEqual(RUNNER.main(self.args + ["--prepare-only"]), 0)
