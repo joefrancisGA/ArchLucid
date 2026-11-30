@@ -19,6 +19,10 @@ public static class SecureNowArchitectConstants
 
     public const string SharedControlBlastRadiusControlId = "securenow.shared-control-blast-radius";
 
+    public const string MaliciousDependencyControlId = "securenow.malicious-dependency";
+
+    public const string DependencyIdentityBlastRadiusControlId = "securenow.dependency-identity-blast-radius";
+
     public const string FourRealityDriftControlId = "securenow.four-reality-drift";
 
     public const string FourRealityDriftHopEdgeType = "four-reality-drift";

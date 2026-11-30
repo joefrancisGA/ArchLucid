@@ -16,7 +16,7 @@ public sealed class DependencyEvidenceAssessmentTests
         """;
     private static VerifiedDependencyCatalog Catalog() => new("catalog-1", Now, Now.AddDays(1),
         [new("nuget", "example", "1.2.3", "TEST-1", new Uri("https://example.org/test"), Now, Now.AddDays(1))],
-        new HashSet<string>(StringComparer.Ordinal) { "nuget", "npm" });
+        ["nuget", "npm"]);
 
     [Fact]
     public void MatchesNugetAndScopesNegativeResultsToCompleteEcosystems()

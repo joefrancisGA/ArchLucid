@@ -21630,6 +21630,149 @@
         },
         "type": "object"
       },
+      "MaliciousDependencyAuthorizedEvidenceRequest": {
+        "properties": {
+          "artifacts": {
+            "items": {
+              "$ref": "#/components/schemas/MaliciousDependencyEvidenceArtifactInput"
+            },
+            "type": "array"
+          },
+          "identityBindingMaximumAge": {
+            "pattern": "^-?(\\d\u002B\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$",
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/MaliciousDependencyObservationScope"
+          }
+        },
+        "required": [
+          "artifacts",
+          "identityBindingMaximumAge",
+          "scope"
+        ],
+        "type": "object"
+      },
+      "MaliciousDependencyAuthorizedEvidenceResult": {
+        "properties": {
+          "actionableFindingCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "catalogAvailable": {
+            "type": "boolean"
+          },
+          "identityExposureCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "identityExposures": {
+            "items": {
+              "$ref": "#/components/schemas/MaliciousDependencyIdentityExposureSummary"
+            },
+            "type": "array"
+          },
+          "ingestedBlastRadiusFindingCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "ingestedFindingCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "inventoriesParsedCompletely": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "actionableFindingCount",
+          "catalogAvailable",
+          "identityExposureCount",
+          "identityExposures",
+          "ingestedBlastRadiusFindingCount",
+          "ingestedFindingCount",
+          "inventoriesParsedCompletely"
+        ],
+        "type": "object"
+      },
+      "MaliciousDependencyEvidenceArtifactInput": {
+        "properties": {
+          "evidenceId": {
+            "type": "string"
+          },
+          "json": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "observedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "evidenceId",
+          "json",
+          "kind",
+          "observedAt"
+        ],
+        "type": "object"
+      },
+      "MaliciousDependencyIdentityExposureSummary": {
+        "properties": {
+          "bindingEvidenceFingerprint": {
+            "type": "string"
+          },
+          "grantedCapabilityCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "identityFingerprint": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "bindingEvidenceFingerprint",
+          "grantedCapabilityCount",
+          "identityFingerprint"
+        ],
+        "type": "object"
+      },
+      "MaliciousDependencyObservationScope": {
+        "properties": {
+          "deploymentGeneration": {
+            "type": "string"
+          },
+          "projectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "resourceId": {
+            "type": "string"
+          },
+          "runtimeFamily": {
+            "type": "string"
+          },
+          "tenantId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "workspaceId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deploymentGeneration",
+          "projectId",
+          "resourceId",
+          "runtimeFamily",
+          "tenantId",
+          "workspaceId"
+        ],
+        "type": "object"
+      },
       "ManifestBundleResponse": {
         "properties": {
           "diagram": {
@@ -53199,6 +53342,9 @@
     },
     {
       "name": "Learning"
+    },
+    {
+      "name": "MaliciousDependencyAuthorizedEvidence"
     },
     {
       "name": "Manifests"

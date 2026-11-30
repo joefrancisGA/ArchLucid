@@ -6275,6 +6275,48 @@ export interface components {
             stripeCustomerId?: null | string;
             stripePaymentMethodId?: null | string;
         };
+        MaliciousDependencyAuthorizedEvidenceRequest: {
+            artifacts: components["schemas"]["MaliciousDependencyEvidenceArtifactInput"][];
+            identityBindingMaximumAge: string;
+            scope: components["schemas"]["MaliciousDependencyObservationScope"];
+        };
+        MaliciousDependencyAuthorizedEvidenceResult: {
+            /** Format: int32 */
+            actionableFindingCount: number;
+            catalogAvailable: boolean;
+            /** Format: int32 */
+            identityExposureCount: number;
+            identityExposures: components["schemas"]["MaliciousDependencyIdentityExposureSummary"][];
+            /** Format: int32 */
+            ingestedBlastRadiusFindingCount: number;
+            /** Format: int32 */
+            ingestedFindingCount: number;
+            inventoriesParsedCompletely: boolean;
+        };
+        MaliciousDependencyEvidenceArtifactInput: {
+            evidenceId: string;
+            json: string;
+            kind: string;
+            /** Format: date-time */
+            observedAt: string;
+        };
+        MaliciousDependencyIdentityExposureSummary: {
+            bindingEvidenceFingerprint: string;
+            /** Format: int32 */
+            grantedCapabilityCount: number;
+            identityFingerprint: string;
+        };
+        MaliciousDependencyObservationScope: {
+            deploymentGeneration: string;
+            /** Format: uuid */
+            projectId: string;
+            resourceId: string;
+            runtimeFamily: string;
+            /** Format: uuid */
+            tenantId: string;
+            /** Format: uuid */
+            workspaceId: string;
+        };
         ManifestBundleResponse: {
             diagram?: string;
             manifest?: components["schemas"]["GoldenManifest"];

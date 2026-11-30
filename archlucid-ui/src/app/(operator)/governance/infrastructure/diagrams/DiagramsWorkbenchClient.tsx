@@ -196,7 +196,6 @@ import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/Sec
 
 import { DIAGRAMS_WORKBENCH_RANKED_PATH_ASK_SCOPE_LINE } from "@/lib/infra-evidence/diagrams-workbench-ranked-path-ask-handoff-copy";
 import { isSecureNowProductLine } from "@/lib/product-line/securenow-cloud-platform-policy";
-import { isSecureNowProductLine } from "@/lib/product-line/securenow-cloud-platform-policy";
 import { RESOURCE_HUB_SECURITY_EVIDENCE_PATH_ID_PARAM, resourceHubFilterHrefFromSearch } from "@/lib/infra-evidence/infra-evidence-hub-filter-url";
 import {
   INFRA_DIAGRAMS_RESOURCE_ID_DISCLOSURE_OPEN_PARAM,

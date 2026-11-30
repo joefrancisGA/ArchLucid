@@ -1,4 +1,6 @@
-import { EmptyState } from "@/components/EmptyState";
+"use client";
+
+import { EnterpriseCompactEmptyState } from "@/components/EnterpriseCompactEmptyState";
 import { InfraEvidenceSnapshotCapturedTime } from "@/components/infra-evidence/InfraEvidenceSnapshotCapturedTime";
 import { Button } from "@/components/ui/button";
 import {
@@ -150,7 +152,7 @@ export function PublicIpAssessmentResults({ assessment }: { readonly assessment:
         </details>
       </div>
       {items.length === 0 ? (
-        <EmptyState
+        <EnterpriseCompactEmptyState
           title={totalCount === 0 ? "No public IP addresses recorded" : "No results on this page"}
           description={totalCount === 0
             ? "No public IP entries were returned for this capture. This does not establish that the environment has none."

@@ -60,4 +60,19 @@ public sealed class MaliciousDependencyMatcherTests
         Assert.Equal(DependencyMatchState.Unknown,
             MaliciousDependencyMatcher.Assess(Observation() with { Ecosystem = "unsupported" },
                 [], Now, true).State);
+
+    [Fact]
+    public void AdvisoryAliasesCollapseToCanonicalGhsaId()
+    {
+        var result = MaliciousDependencyMatcher.Assess(Observation(),
+        [
+            Advisory() with
+            {
+                AdvisoryId = "GHSA-PRIMARY",
+                AdvisoryAliases = ["ghsa-example", "CVE-2026-0001"],
+            },
+        ], Now, false);
+        Assert.Equal(DependencyMatchState.Affected, result.State);
+        Assert.Equal("GHSA-PRIMARY", Assert.Single(result.AdvisoryIds));
+    }
 }

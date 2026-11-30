@@ -45,7 +45,8 @@ export function SecureNowScenarioWalksPageView(): React.JSX.Element {
       <main id="main-content" tabIndex={-1} className="mt-6 max-w-4xl space-y-6">
         <SecureNowTimeToValueNextStepAuto
           testId="securenow-scenario-walks-time-to-value-next-step"
-          returnPath="/administration/securenow-scenario-walks"
+          cloudConnectionsTestId="securenow-scenario-walks-partial-capture-cloud-connections"
+          extractUploadTestId="securenow-scenario-walks-partial-capture-extract-upload"
         />
 
         <SecureNowCuttingEdgeSubstrateAuto testId="securenow-scenario-walks-cutting-edge-substrate" />

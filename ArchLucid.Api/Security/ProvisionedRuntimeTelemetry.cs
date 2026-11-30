@@ -26,9 +26,11 @@ internal static class RuntimeTelemetryRegistration
         services.AddScoped<RuntimeDeploymentAdvisoryEvaluator>();
         services.AddScoped<RuntimeDeploymentLifecycleEvaluator>();
         services.AddScoped<IVerifiedRuntimeAdvisoryCatalogSource, ProvisionedRuntimeAdvisoryCatalogSource>();
+        services.AddScoped<IVerifiedMaliciousDependencyCatalogSource, ProvisionedMaliciousDependencyCatalogSource>();
         services.AddScoped<RuntimeAdvisoryFindingService>();
         services.AddScoped<IVerifiedDependencyIdentityBindingSource, ProvisionedDependencyIdentityBindingSource>();
         services.AddScoped<DependencyIdentityEvidenceService>();
+        services.AddScoped<IMaliciousDependencyAuthorizedEvidenceService, MaliciousDependencyAuthorizedEvidenceService>();
         services.AddScoped<IRuntimeFindingJournal>(provider => new SqlRuntimeFindingJournal(
             provider.GetService<ArchLucid.Persistence.Connections.ISqlConnectionFactory>(),
             provider.GetRequiredService<IConfiguration>(),
@@ -58,6 +60,7 @@ internal static class RuntimeTelemetryRegistration
         services.AddScoped<RuntimeAttestationPublisher>();
         services.AddScoped<RuntimeSecurityExecutionService>();
         services.AddHostedService<RuntimeSecurityScheduledWorker>();
+        services.AddHostedService<MaliciousDependencyScheduledAssessWorker>();
         return services;
     }
 }
