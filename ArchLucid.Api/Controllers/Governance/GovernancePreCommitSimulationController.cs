@@ -192,7 +192,15 @@ public sealed partial class GovernancePreCommitSimulationController(
                 await EnsurePreCommitSimulationSealedManifestAllowedAsync(runGuid, scope, cancellationToken);
 
             if (sealedGuardResult is not null)
+            {
+                // An exact pre-seal pause cannot have a sealed manifest. Expose only its blocked status,
+                // without opening the checklist, simulation, or mutation routes to unsealed evidence.
+                if (run.GoldenManifestId is null &&
+                    await finalizeReadinessService.TryBuildPendingPreSealAsync(runGuid, cancellationToken) is { } pending)
+                    return Ok(pending);
+
                 return sealedGuardResult;
+            }
 
             FinalizeReadinessResult readiness = await finalizeReadinessService
                 .BuildAsync(runIdNormalized, acknowledgedAssumptionIds, cancellationToken)
