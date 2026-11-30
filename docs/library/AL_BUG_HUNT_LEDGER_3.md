@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** an omitted priority-queue rank was stored as 0. The ranked payload has no rank field, so every row looked like rank 0 and This week. An omitted rank now stays unset and the queue uses the row position. A stored rank such as 26 is kept. Regression `keeps an omitted queue rank unset`. Scoped vitest 3 passed after 1 failed before the fix. Private beta: Invited operators reading the priority queue now see each finding's place in the queue when the server does not send a rank. Those rows no longer all say rank 0 and This week.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the context strip printed the stored path-kind token and the word null when rank was missing. The strip now uses the path-kind name and the rank omission sentence. Regression `names the selected path kind and omits a missing rank`. Scoped vitest 1 passed after 1 failed before the fix. Private beta: Invited operators who select a four-reality drift path now see that kind by name in the context strip. A path with no stored rank no longer says rank null.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the top cut-point line called the short node name a resource id. The API sends the last segment of the node id. The line now says resource name, and the copy control copies that name. Regression `calls the short cut-point node a resource name`. Scoped vitest 5 passed after 1 failed before the fix. Private beta: Invited operators reading a cut point now see the short node name called a resource name. The copy control copies that name and no longer calls it the resource id.
@@ -4698,8 +4700,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 571
-- **bugs-found:** 557
+- **hunts:** 572
+- **bugs-found:** 558
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30
