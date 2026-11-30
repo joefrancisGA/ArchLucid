@@ -7,6 +7,7 @@ import { strToU8, unzipSync, zipSync } from "fflate";
 
 import { PRODUCT_LINE_COOKIE } from "@/lib/product-line/product-line-storage";
 import { BFF_SESSION_COOKIE_NAME } from "@/lib/proxy/bff-session-cookie";
+import { BFF_CSRF_COOKIE_NAME, BFF_CSRF_HEADER } from "@/lib/proxy/bff-session-constants";
 
 import {
   getRunDetailsWithTransientRetries, liveApiBase, toRunGuidPathSegment, waitForReadyForCommit,
@@ -67,6 +68,16 @@ async function signIn(page: Page, product: SessionProduct): Promise<void> {
   expect(readClaimValue(me.claims, "tenant_id")).toBe(LIVE_E2E_DEFAULT_TENANT_ID);
 }
 
+async function authenticatedMutationHeaders(page: Page, product: SessionProduct): Promise<Record<string, string>> {
+  // Playwright's request client shares browser cookies but does not use the app's fetch wrapper.
+  const csrf = (await page.context().cookies(appOrigin))
+    .find((cookie) => cookie.name === BFF_CSRF_COOKIE_NAME && !cookie.httpOnly);
+  if (!csrf?.value) {
+    throw new Error("The signed-in test session has no CSRF token.");
+  }
+  return { Origin: appOrigin, "X-ArchLucid-Product-Line": product, [BFF_CSRF_HEADER]: csrf.value };
+}
+
 async function captureAzureEvidence(page: Page, partial: boolean): Promise<Capture> {
   const subscriptionId = randomUUID();
   const scope = `/subscriptions/${subscriptionId}`;
@@ -97,7 +108,7 @@ async function captureAzureEvidence(page: Page, partial: boolean): Promise<Captu
     "resources.json": strToU8(JSON.stringify(resources)),
   });
   const response = await page.request.post("/api/proxy/v1/azure-extractor/upload", {
-    headers: { Origin: appOrigin, "X-ArchLucid-Product-Line": "security" },
+    headers: await authenticatedMutationHeaders(page, "security"),
     multipart: { file: { name: "first-session.zip", mimeType: "application/zip", buffer: Buffer.from(zip) } },
     maxRedirects: 0,
     timeout: 90_000,
@@ -114,12 +125,18 @@ function securityReportPath(snapshotId: string): string {
 
 async function timed<T>(phase: string, work: () => Promise<T>): Promise<T> {
   const started = performance.now();
-  const result = await test.step(phase, work);
-  const elapsedMs = Math.round(performance.now() - started);
-  // This line is retained in the Actions log even when the next phase fails.
-  // Only timing and static scenario labels are logged, never session or capture identifiers.
-  console.info("[first-session timing]", JSON.stringify({ scenario: test.info().title, phase, elapsedMs }));
-  return result;
+  let status: "passed" | "failed" = "failed";
+  try {
+    const result = await test.step(phase, work);
+    status = "passed";
+    return result;
+  } finally {
+    // Failed timings locate blockers but do not establish a successful baseline.
+    // Only timing and static scenario labels are logged, never session or capture identifiers.
+    console.info("[first-session timing]", JSON.stringify({
+      scenario: test.info().title, phase, status, elapsedMs: Math.round(performance.now() - started),
+    }));
+  }
 }
 
 async function readPathReport(page: Page, capture: Capture, partial: boolean): Promise<void> {
@@ -153,9 +170,9 @@ async function readPathReport(page: Page, capture: Capture, partial: boolean): P
   }
 }
 
-async function requestArchReview(page: Page, runId: string, continuation: string, method: "get" | "post"): Promise<APIResponse> {
-  return page.request[method](`/api/proxy/v1/architecture/review/${encodeURIComponent(runId)}/${continuation}`, {
-    headers: { Origin: appOrigin, "X-ArchLucid-Product-Line": "architecture" }, timeout: 90_000,
+async function finalizeArchReview(page: Page, runId: string): Promise<APIResponse> {
+  return page.request.post(`/api/proxy/v1/architecture/review/${encodeURIComponent(runId)}/finalize`, {
+    headers: await authenticatedMutationHeaders(page, "architecture"), timeout: 90_000,
   });
 }
 
@@ -169,11 +186,11 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
   for (const partial of [false, true]) {
     const label = partial ? "partial evidence" : "complete evidence";
     test(`SecureNow: signed in → findings → diagram → Mermaid export (${label})`, async ({ page }) => {
-      await signIn(page, "security");
-      const capture = await captureAzureEvidence(page, partial);
+      await timed("sign-in to authenticated session", () => signIn(page, "security"));
+      const capture = await timed("submit evidence to capture accepted", () => captureAzureEvidence(page, partial));
+      await timed("capture accepted to analysis evidence ready", () => readPathReport(page, capture, partial));
       const panel = page.getByTestId("attack-path-report-section");
-      await timed("capture accepted to findings visible", async () => {
-        await readPathReport(page, capture, partial);
+      await timed("analysis evidence ready to findings visible", async () => {
         await page.goto(`/governance/remediation-factory?toSnapshot=${capture.snapshotId}#attack-path-report`, {
           waitUntil: "domcontentloaded",
         });
@@ -195,20 +212,22 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
         await expect(page.getByTestId("archlucid-wordmark-link")).toHaveText(/SecureNow/, { timeout: 60_000 });
         await expect(page.locator('[data-testid="architecture-diagram-svg-host"] svg').first()).toBeVisible({ timeout: 90_000 });
       });
-      const downloadControl = page.getByTestId("infra-diagrams-export-mmd");
-      await expect(downloadControl).toBeEnabled();
-      const [download] = await Promise.all([page.waitForEvent("download"), downloadControl.click()]);
-      expect(download.suggestedFilename()).toMatch(/\.mmd$/i);
-      const data = await readFile(await download.path(), "utf8");
-      expect(data).toMatch(/\b(?:flowchart|graph)\s+(?:TD|TB|LR|RL|BT)\b/);
-      expect(data).toMatch(/firstsession(?:storage|network)/i);
+      await timed("rendered diagram to Mermaid download verified", async () => {
+        const downloadControl = page.getByTestId("infra-diagrams-export-mmd");
+        await expect(downloadControl).toBeEnabled();
+        const [download] = await Promise.all([page.waitForEvent("download"), downloadControl.click()]);
+        expect(download.suggestedFilename()).toMatch(/\.mmd$/i);
+        const data = await readFile(await download.path(), "utf8");
+        expect(data).toMatch(/\b(?:flowchart|graph)\s+(?:TD|TB|LR|RL|BT)\b/);
+        expect(data).toMatch(/firstsession(?:storage|network)/i);
+      });
     });
 
     test(`ArchLucid: signed in → review → findings and diagram → export decision (${label})`, async ({ page, request }) => {
-      await signIn(page, "security");
-      const capture = await captureAzureEvidence(page, partial);
-      const runId = await timed("capture accepted to review findings visible", async () => {
-        await readPathReport(page, capture, partial);
+      await timed("sign-in to authenticated session", () => signIn(page, "security"));
+      const capture = await timed("submit evidence to capture accepted", () => captureAzureEvidence(page, partial));
+      await timed("capture accepted to analysis evidence ready", () => readPathReport(page, capture, partial));
+      const runId = await timed("analysis evidence ready to review findings visible", async () => {
         await page.context().addCookies([{ name: PRODUCT_LINE_COOKIE, value: "architecture", url: appOrigin }]);
         const id = await submitPrivateBetaSimplifiedPilotWizard(page);
         await page.goto(`/architecture/reviews/${encodeURIComponent(id)}`, { waitUntil: "domcontentloaded" });
@@ -235,36 +254,39 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
         }, { timeout: 90_000, message: "the architecture tab has a graph generated for this review" }).toBeGreaterThan(0);
       });
 
-      if (partial) {
-        const finalization = await requestArchReview(page, runId, "finalize", "post");
-        expect(finalization.status(), await finalization.text()).toBe(409);
-        expect(await finalization.text()).toMatch(/recorded evidence conflicts remain unresolved/i);
-        // Match the exact GET used by the UI download button. A generic route 404 would not
-        // prove that the downloadable review package was correctly gated.
-        const exportResponse = await page.request.get(`/api/proxy/v1/runs/${encodeURIComponent(runId)}/export/docx`, {
-          headers: { "X-ArchLucid-Product-Line": "architecture" }, timeout: 90_000,
-        });
-        expect(exportResponse.status(), "an unsealed review must not return a Word package").toBe(409);
-        expect(await exportResponse.text()).toMatch(/export requires a finalized review/i);
-      } else {
-        await waitForReadyForCommit(request, runId, 90_000);
-        // The wizard may have already sealed the review. The first session must not repeat that mutation.
-        const { run } = await getRunDetailsWithTransientRetries(request, runId);
-        if (run?.status !== 5 && run?.status !== "Committed") {
-          await expect(await requestArchReview(page, runId, "finalize", "post")).toBeOK();
+      const exportPhase = partial ? "review graph to export denial verified" : "review graph to Word download verified";
+      await timed(exportPhase, async () => {
+        if (partial) {
+          const finalization = await finalizeArchReview(page, runId);
+          expect(finalization.status(), await finalization.text()).toBe(409);
+          expect(await finalization.text()).toMatch(/recorded evidence conflicts remain unresolved/i);
+          // Match the exact GET used by the UI download button. A generic route 404 would not
+          // prove that the downloadable review package was correctly gated.
+          const exportResponse = await page.request.get(`/api/proxy/v1/runs/${encodeURIComponent(runId)}/export/docx`, {
+            headers: { "X-ArchLucid-Product-Line": "architecture" }, timeout: 90_000,
+          });
+          expect(exportResponse.status(), "an unsealed review must not return a Word package").toBe(409);
+          expect(await exportResponse.text()).toMatch(/export requires a finalized review/i);
+        } else {
+          await waitForReadyForCommit(request, runId, 90_000);
+          // The wizard may have already sealed the review. The first session must not repeat that mutation.
+          const { run } = await getRunDetailsWithTransientRetries(request, runId);
+          if (run?.status !== 5 && run?.status !== "Committed") {
+            await expect(await finalizeArchReview(page, runId)).toBeOK();
+          }
+          await page.goto(`/architecture/reviews/${encodeURIComponent(runId)}`, { waitUntil: "domcontentloaded" });
+          await expectFinalizedManifestLinkVisible(page, { runId, timeoutMs: 90_000 });
+          await ensureBuyerDeliverablesSectionExpanded(page, runId);
+          const exportButton = page.locator("#artifacts-exports").getByRole("button", {
+            name: "Download architecture review report (DOCX)",
+          });
+          await expect(exportButton).toBeEnabled({ timeout: 60_000 });
+          const [download] = await Promise.all([page.waitForEvent("download"), exportButton.click()]);
+          expect(download.suggestedFilename()).toMatch(/\.docx$/i);
+          const document = await readFile(await download.path());
+          expect(unzipSync(document)["word/document.xml"]?.length).toBeGreaterThan(0);
         }
-        await page.goto(`/architecture/reviews/${encodeURIComponent(runId)}`, { waitUntil: "domcontentloaded" });
-        await expectFinalizedManifestLinkVisible(page, { runId, timeoutMs: 90_000 });
-        await ensureBuyerDeliverablesSectionExpanded(page, runId);
-        const exportButton = page.locator("#artifacts-exports").getByRole("button", {
-          name: "Download architecture review report (DOCX)",
-        });
-        await expect(exportButton).toBeEnabled({ timeout: 60_000 });
-        const [download] = await Promise.all([page.waitForEvent("download"), exportButton.click()]);
-        expect(download.suggestedFilename()).toMatch(/\.docx$/i);
-        const document = await readFile(await download.path());
-        expect(unzipSync(document)["word/document.xml"]?.length).toBeGreaterThan(0);
-      }
+      });
     });
   }
 });
