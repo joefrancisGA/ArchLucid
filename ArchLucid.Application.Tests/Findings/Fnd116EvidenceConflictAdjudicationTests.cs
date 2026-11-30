@@ -1,4 +1,5 @@
 using ArchLucid.Application.Findings;
+using ArchLucid.Contracts.Analysis;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Persistence.Ports;
@@ -67,6 +68,31 @@ public sealed class Fnd116EvidenceConflictAdjudicationTests
                 It.IsAny<FindingsSnapshot>(), It.IsAny<CancellationToken>(),
                 It.IsAny<System.Data.IDbConnection?>(), It.IsAny<System.Data.IDbTransaction?>()),
             Times.Never);
+    }
+
+    [Fact]
+    public async Task Resolving_finding_merges_does_not_adjudicate_the_immutable_storage_observations()
+    {
+        var fixture = new ConflictFixture();
+        var evidence = new ResourceAnalysisCoverageDetail(
+            1, "incomplete", Guid.NewGuid(), new Dictionary<string, int>(), 0,
+            [new("/subscriptions/s/resourceGroups/g/providers/Microsoft.Storage/storageAccounts/a",
+                "a", "Microsoft.Storage/storageAccounts", "AllowBlobPublicAccess", "partial",
+                AuthorityAnalysisCoverage.EvidenceConflictReasonCode, null, null, null)]);
+        fixture.Snapshot.ResourceCoverage = evidence;
+
+        Assert.Equal(FindingMergeConflictResolveResult.NotFound, await fixture.Service.TryResolveAsync(
+            fixture.Scope, fixture.Snapshot.RunId, "AllowBlobPublicAccess", FindingMergeConflictResolutionAction.AcceptPrimary));
+        foreach (string merge in new[] { "conflict-a", "conflict-b" })
+            Assert.Equal(FindingMergeConflictResolveResult.Resolved, await fixture.Service.TryResolveAsync(
+                fixture.Scope, fixture.Snapshot.RunId, merge, FindingMergeConflictResolutionAction.AcceptPrimary));
+
+        Assert.Empty(fixture.Snapshot.EngineFailures);
+        Assert.Same(evidence, fixture.Snapshot.ResourceCoverage);
+        Assert.True(AuthorityAnalysisCoverage.HasCommitBlockingFailures(fixture.Snapshot));
+        AnalysisCoverageSummary coverage = AuthorityAnalysisCoverage.Evaluate(fixture.Snapshot);
+        Assert.Contains(AuthorityAnalysisCoverage.EvidenceConflictReasonCode, coverage.ReasonCodes);
+        Assert.False(coverage.CanAssertAbsence);
     }
 
     private sealed class ConflictFixture
