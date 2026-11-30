@@ -58,9 +58,7 @@ public sealed partial class ArchitectureDecisionRegisterReader
                       WHERE m.TenantId = @TenantId AND m.WorkspaceId = @WorkspaceId{projectFilter}{filterSql}
                       """
             + PersistenceTenantScope.AndTripleWhere(PersistenceTenantScope.TrustedJobScope)
-            + """
-                      ORDER BY m.CreatedUtc DESC, d.SortOrder ASC;
-                      """;
+            + " ORDER BY m.CreatedUtc DESC, d.SortOrder ASC;";
 
         using System.Data.IDbConnection conn = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
