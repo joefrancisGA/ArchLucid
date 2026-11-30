@@ -1,5 +1,7 @@
 "use client";
 
+import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
+import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { SecureNowCollectionPrimaryBlockerLine } from "@/components/product-line/SecureNowCollectionPrimaryBlockerLine";
 import { useProductLine } from "@/components/product-line/ProductLineProvider";
 import { useSecureNowCollectionSetupInput } from "@/hooks/use-securenow-collection-setup-input";
@@ -47,6 +49,8 @@ export function OperatorHomeSecureNowCollectionBlockerStrip(
         {props.notLoadFailureLine ?? OPERATOR_HOME_OPEN_GATE_COLLECTION_BLOCKER_NOT_LOAD_FAILURE_LINE}
       </p>
       <SecureNowCollectionPrimaryBlockerLine input={collectionInput} testIdPrefix="operator-home-open-gate" />
+      <SecureNowCuttingEdgeSubstrateAuto testId="operator-home-open-gate-cutting-edge-substrate" />
+      <SecureNowAgentReadinessSubstrateAuto testId="operator-home-open-gate-agent-readiness-substrate" />
     </div>
   );
 }
