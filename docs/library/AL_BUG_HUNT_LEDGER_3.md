@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the ranked-path Ask handoff stayed off when the latest capture was partial, but the disabled line still told the operator to select a ranked path. The factory page already had a selected path and a capture snapshot, and every Ask handoff caller sets that disabled flag only for a partial capture. Regression `names a partial capture when the path and snapshot are already selected`. Scoped vitest 1 failed before the fix, then 5 passed. Private beta: Invited operators who already selected a ranked path and its capture snapshot now see that Ask stays off while the latest capture is partial. The line no longer tells them to select a path.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** a stored hop edge type network-edge-control-allowed was shown as an unrecognized relationship. The reachability materializer writes that type when a network edge control allows the hop, and path inspect prints the relationship label. The hop now says the control allowed it and that observed traffic was not stored. Other unrecognized relationship types still say they were not recognized. Regression `names a stored network edge control that allowed the hop`. Scoped vitest 1 failed before the fix, then 17 passed. Private beta: Invited operators reading a hop that a network edge control allowed now see that the control allowed the hop. The hop no longer says the relationship type was not recognized.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the path identity line and the inspect subject prefixed Path rank or rank onto the sentence that already says the rank was not stored. A missing rank now reads once. A stored rank still says Path rank or rank and the number. Regression `does not prefix path rank onto the omitted rank sentence`. Scoped vitest 1 failed before the fix, then 16 passed. Private beta: Invited operators reading a path with no stored rank now see that the rank was not stored on the path identity line. That line no longer says Path rank and Rank together.
@@ -4740,8 +4742,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 592
-- **bugs-found:** 578
+- **hunts:** 593
+- **bugs-found:** 579
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30
