@@ -1060,14 +1060,11 @@ export function InfrastructureAskClient({ presentation = "page" }: Infrastructur
         )}
         data-testid="infra-ask-primary-content"
       >
-
-      
       {isSecureNowProductLine(productLine) ? (
-        <SecureNowAgentReadinessSubstrateAuto testId="infra-ask-agent-readiness-substrate" />
-      ) : null}
-
-      {isSecureNowProductLine(productLine) ? (
-        <SecureNowCuttingEdgeSubstrateAuto testId="infra-ask-cutting-edge-substrate" />
+        <>
+          <SecureNowAgentReadinessSubstrateAuto testId="infra-ask-agent-readiness-substrate" />
+          <SecureNowCuttingEdgeSubstrateAuto testId="infra-ask-cutting-edge-substrate" />
+        </>
       ) : null}
 
 <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)} data-testid="infra-ask-insufficient-evidence-honesty">

@@ -5,6 +5,13 @@
 
 # ArchLucid changelog
 
+## 2026-11-30 - Score lift round 169 (infra Ask substrate pair + admin AR parity)
+
+**Outcome.** Infrastructure Ask groups agent-readiness and cutting-edge substrates in one SecureNow fragment; connection status, workspace health, needs-attention all-clear, and reviewer home mount agent readiness beside cutting-edge — PathRankingEngine weights unchanged.
+
+**Surfaces.** Infrastructure Ask, administration connection status, workspace health, needs-attention all-clear inbox, SecureNow reviewer home section, drift guard and mounted-contract tests.
+
+
 
 ## 2026-11-30 - Score lift round 168 (infra agent-readiness parity)
 
