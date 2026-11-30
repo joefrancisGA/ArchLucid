@@ -18,7 +18,12 @@ public static class DiagramAstStructuralCopy
             Subgraphs = source.Subgraphs.Select(DiagramSubgraphStructuralCopy.Clone).ToList(),
             FlowchartDirection = source.FlowchartDirection,
             CaptionLines = source.CaptionLines.ToList(),
-            LedgerDrops = source.LedgerDrops.ToList(),
+            LedgerDrops = source.LedgerDrops.Select(row => new DiagramMermaidLedgerDrop
+            {
+                Reason = row.Reason,
+                FromNodeId = row.FromNodeId,
+                ToNodeId = row.ToNodeId,
+            }).ToList(),
         };
     }
 
