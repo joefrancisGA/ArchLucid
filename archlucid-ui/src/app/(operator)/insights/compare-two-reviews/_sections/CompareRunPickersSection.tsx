@@ -27,6 +27,7 @@ import { COMPARE_RUN_PICKERS_SECOND_REVIEW_NOT_SEALED_LINE } from "@/lib/archite
 import { CompareRunPickersFirstSelectedSecondEmptyPartialHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareRunPickersFirstSelectedSecondEmptyPartialHonesty";
 import { COMPARE_RUN_PICKERS_FIRST_SELECTED_SECOND_EMPTY_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-run-pickers-first-selected-second-empty-not-load-failure-copy";
 import { COMPARE_RUN_PICKERS_SAME_REVIEW_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-run-pickers-same-review-not-load-failure-copy";
+import { COMPARE_RUN_PICKER_FINALIZED_DISCIPLINE_LINE } from "@/lib/architecture/compare-run-picker-finalized-discipline-copy";
 import { CompareRunPickerFinalizedDiscipline } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareRunPickerFinalizedDiscipline";
 
 export type CompareRunPickersSectionProps = {
@@ -350,6 +351,14 @@ export function CompareRunPickersSection(props: CompareRunPickersSectionProps) {
           >
             {ARCHITECTURE_COMPARE_SECOND_SEALED_REVIEW_LINE}
           </p>
+          {props.leftPickedSummary !== null || props.rightPickedSummary !== null ? (
+            <p
+              className={cn("m-0 mt-2", OPERATOR_TYPOGRAPHY.helper)}
+              data-testid="compare-change-reviews-collapsed-finalized-discipline"
+            >
+              {COMPARE_RUN_PICKER_FINALIZED_DISCIPLINE_LINE}
+            </p>
+          ) : null}
           <div className="mt-3 space-y-4">{pickerFields}</div>
         </details>
       ) : (

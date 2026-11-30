@@ -10,7 +10,10 @@ import { StatusTag } from "@/components/ui/status-tag";
 import { apiGet } from "@/lib/api-client";
 import { downloadBrowserTextFile } from "@/lib/graph-view-model-export";
 import { OPERATIONAL_DEPENDENCY_COVERAGE_EMPTY_TARGETS_NOT_LOAD_FAILURE_LINE } from "@/lib/infra-evidence/operational-dependency-coverage-empty-targets-not-load-failure-copy";
+import { OPERATIONAL_DEPENDENCY_COVERAGE_ASSESSMENT_MISSING_NOT_LOAD_FAILURE_LINE } from "@/lib/infra-evidence/operational-dependency-coverage-assessment-missing-not-load-failure-copy";
+import { OPERATIONAL_DEPENDENCY_COVERAGE_REPORT_EXPORT_EMPTY_NOT_LOAD_FAILURE_LINE } from "@/lib/infra-evidence/operational-dependency-coverage-report-export-empty-not-load-failure-copy";
 import { OPERATIONAL_DEPENDENCY_COVERAGE_UNAVAILABLE_NOT_LOAD_FAILURE_LINE } from "@/lib/infra-evidence/operational-dependency-coverage-unavailable-not-load-failure-copy";
+import { OperationalDependencyCoverageEmptyTargetsPartialHonesty } from "@/components/infra-evidence/OperationalDependencyCoverageEmptyTargetsPartialHonesty";
 import type { components } from "@/lib/openapi-schemas";
 
 const CoverageDiagram = dynamic(
@@ -77,6 +80,7 @@ export function OperationalDependencyCoveragePanel({ source, sourceId }: Props) 
   const [busy, setBusy] = useState(false);
   const [diagramOpen, setDiagramOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorKind, setErrorKind] = useState<"unavailable" | "assessment-missing" | null>(null);
 
   const path = source === "architecture"
     ? `/v1/runs/${encodeURIComponent(sourceId)}/operational-dependency-coverage`
@@ -90,6 +94,7 @@ export function OperationalDependencyCoveragePanel({ source, sourceId }: Props) 
     active.current = request;
     setBusy(true);
     setError(null);
+    setErrorKind(null);
     setAssessment(null);
     setSimulation(null);
     setDnsSimulation(null);
@@ -101,7 +106,10 @@ export function OperationalDependencyCoveragePanel({ source, sourceId }: Props) 
         setAssessment(result.assessment ?? null);
         setSimulation(result.publicAccessSimulation ?? null);
         setDnsSimulation(result.privateDnsLinkSimulation ?? null);
-        if (!result.assessment) setError("The source did not return an assessment for that selection.");
+        if (!result.assessment) {
+          setError("The source did not return an assessment for that selection.");
+          setErrorKind("assessment-missing");
+        }
       } else {
         setCatalog(result);
         const now = new Date();
@@ -109,7 +117,10 @@ export function OperationalDependencyCoveragePanel({ source, sourceId }: Props) 
         setStart(new Date(now.getTime() - 6 * 86_400_000).toISOString().slice(0, 10));
       }
     } catch {
-      if (!request.signal.aborted) setError("Dependency coverage is unavailable for this selection. Check the selected source and try again.");
+      if (!request.signal.aborted) {
+        setError("Dependency coverage is unavailable for this selection. Check the selected source and try again.");
+        setErrorKind("unavailable");
+      }
     } finally {
       if (!request.signal.aborted) setBusy(false);
     }
@@ -182,9 +193,12 @@ export function OperationalDependencyCoveragePanel({ source, sourceId }: Props) 
           {catalog.privateDnsLinksTruncated && <p className="w-full text-sm">Only the first 200 recorded DNS associations are listed.</p>}
           <Button type="submit" disabled={busy || !serviceId || !environment.trim() || !start || !end || end < start}>Assess coverage</Button>
           {!catalog.targets?.length ? (
-            <p className="w-full text-sm" data-testid="operational-dependency-coverage-empty-targets-not-load-failure">
-              {OPERATIONAL_DEPENDENCY_COVERAGE_EMPTY_TARGETS_NOT_LOAD_FAILURE_LINE}
-            </p>
+            <div className="grid w-full gap-1">
+              <p className="w-full text-sm" data-testid="operational-dependency-coverage-empty-targets-not-load-failure">
+                {OPERATIONAL_DEPENDENCY_COVERAGE_EMPTY_TARGETS_NOT_LOAD_FAILURE_LINE}
+              </p>
+              <OperationalDependencyCoverageEmptyTargetsPartialHonesty enabled={source === "inventory"} />
+            </div>
           ) : null}
           {catalog.targetsTruncated && <p className="w-full text-sm">Only the first 500 recorded targets are listed.</p>}
         </form>
@@ -193,9 +207,16 @@ export function OperationalDependencyCoveragePanel({ source, sourceId }: Props) 
       {error ? (
         <div className="grid gap-1" role="alert">
           <p className="text-sm">{error}</p>
-          <p className="text-sm text-al-text-secondary" data-testid="operational-dependency-coverage-unavailable-not-load-failure">
-            {OPERATIONAL_DEPENDENCY_COVERAGE_UNAVAILABLE_NOT_LOAD_FAILURE_LINE}
-          </p>
+          {errorKind === "unavailable" ? (
+            <p className="text-sm text-al-text-secondary" data-testid="operational-dependency-coverage-unavailable-not-load-failure">
+              {OPERATIONAL_DEPENDENCY_COVERAGE_UNAVAILABLE_NOT_LOAD_FAILURE_LINE}
+            </p>
+          ) : null}
+          {errorKind === "assessment-missing" ? (
+            <p className="text-sm text-al-text-secondary" data-testid="operational-dependency-coverage-assessment-missing-not-load-failure">
+              {OPERATIONAL_DEPENDENCY_COVERAGE_ASSESSMENT_MISSING_NOT_LOAD_FAILURE_LINE}
+            </p>
+          ) : null}
         </div>
       ) : null}
       {simulation && <PublicAccessPreview result={simulation} />}

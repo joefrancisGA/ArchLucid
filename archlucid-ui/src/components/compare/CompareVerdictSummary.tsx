@@ -9,6 +9,7 @@ import { buildCompareVerdictSummary } from "@/lib/build-compare-verdict-summary"
 import { COMPARE_VERDICT_ZERO_CHANGES_TEACHING } from "@/lib/compare-empty-diff-teaching";
 import { COMPARE_VERDICT_ADD_REMOVE_TWO_SEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-verdict-add-remove-two-sealed-not-load-failure-copy";
 import { CompareVerdictAddRemoveTwoSealedPartialHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareVerdictAddRemoveTwoSealedPartialHonesty";
+import { CompareVerdictPipelineIncompleteHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareVerdictPipelineIncompleteHonesty";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import type { GoldenManifestComparison } from "@/types/comparison";
 import type { RunSummary } from "@/types/authority";
