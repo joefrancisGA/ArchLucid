@@ -34,23 +34,23 @@ public static class AuthorityCommitCreateTimePinBinder
         manifest.CreateTimeEvidencePackagePins = [];
         manifest.CreateTimeEvidencePackagePinsHashSha256 = null;
 
-        if (string.IsNullOrWhiteSpace(runRecord.PinnedEvidencePackagePinsJson))
-            return;
-
-        if (!RunHeaderPinDeserializer.TryDeserializeEvidenceRows(
-                runRecord.PinnedEvidencePackagePinsJson,
-                out PinnedEvidencePackageRow[] evidenceRows))
+        if (!string.IsNullOrWhiteSpace(runRecord.PinnedEvidencePackagePinsJson))
         {
-            throw new ConflictException(
-                "Commit blocked: evidence package pin JSON is not a valid PinnedEvidencePackageRow array.");
-        }
+            if (!RunHeaderPinDeserializer.TryDeserializeEvidenceRows(
+                    runRecord.PinnedEvidencePackagePinsJson,
+                    out PinnedEvidencePackageRow[] evidenceRows))
+            {
+                throw new ConflictException(
+                    "Commit blocked: evidence package pin JSON is not a valid PinnedEvidencePackageRow array.");
+            }
 
-        manifest.CreateTimeEvidencePackagePins.AddRange(evidenceRows);
+            manifest.CreateTimeEvidencePackagePins.AddRange(evidenceRows);
 
-        if (runRecord.PinnedEvidencePackagePinsHashSha256 is { Length: > 0 })
-        {
-            manifest.CreateTimeEvidencePackagePinsHashSha256 =
-                Convert.ToHexString(runRecord.PinnedEvidencePackagePinsHashSha256);
+            if (runRecord.PinnedEvidencePackagePinsHashSha256 is { Length: > 0 })
+            {
+                manifest.CreateTimeEvidencePackagePinsHashSha256 =
+                    Convert.ToHexString(runRecord.PinnedEvidencePackagePinsHashSha256);
+            }
         }
 
         if (runRecord.PinnedArchitectureVersionContentHashSha256 is { Length: > 0 })
