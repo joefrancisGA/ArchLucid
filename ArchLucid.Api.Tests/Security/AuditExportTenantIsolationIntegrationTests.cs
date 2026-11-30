@@ -2,10 +2,12 @@ using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 using ArchLucid.Api.Tests.TestDtos;
+using ArchLucid.Application.Drafts;
+using ArchLucid.Contracts.Drafts;
+using ArchLucid.Contracts.User;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Pagination;
 using ArchLucid.Core.Scoping;
@@ -91,9 +93,14 @@ public sealed class AuditExportTenantIsolationIntegrationTests(ITestOutputHelper
 
         FocusedBoundaryTestEvidence.Stage(output, "seed-sealed-review");
         await using IdorGreenfieldSqlApiFactory factory = new();
-        Guid review = await SeedTenantACommittedRunAsync(factory, CreateEvidenceBackedRequest);
         using HttpClient owner = factory.CreateClient();
         WireScope(owner, ScopeIds.DefaultTenant, ScopeIds.DefaultWorkspace, ScopeIds.DefaultProject);
+        // The disposable host runs simulated engines. Exercise a sealed rehearsal export without disabling any career gate.
+        using HttpResponseMessage posture = await owner.PutAsJsonAsync(
+            "/v1/user/preferences/working-career-rehearsal-door",
+            new SetWorkingCareerRehearsalDoorRequest { Door = WorkingCareerRehearsalDoorValues.Rehearsal });
+        Assert.Equal(HttpStatusCode.NoContent, posture.StatusCode);
+        Guid review = await SeedDownloadableSealedReviewAsync(factory, owner);
         using HttpClient other = factory.CreateClient();
         WireScope(other, TenantB, WorkspaceB, ProjectB);
 
@@ -150,25 +157,63 @@ public sealed class AuditExportTenantIsolationIntegrationTests(ITestOutputHelper
         page!.Items.Should().BeEmpty(because: "tenant B scoped audit search must not return tenant A run events");
     }
 
-    private static object CreateEvidenceBackedRequest(string requestId)
+    private static async Task<Guid> SeedDownloadableSealedReviewAsync(IdorGreenfieldSqlApiFactory factory, HttpClient owner)
     {
-        JsonObject request = JsonSerializer.SerializeToNode(TestRequestFactory.CreateArchitectureRequest(requestId))!.AsObject();
-        // Supply real topology at intake so export eligibility does not depend on a brief-only review.
-        request["documents"] = JsonSerializer.SerializeToNode(new[]
+        await GreenfieldSqlIntegrationWarmup.WarmArchitectureRequestHostAsync(owner);
+        await EnsureAlternateTenantAndWorkspaceAsync(factory.SqlConnectionString, TenantB, WorkspaceB, ProjectB);
+
+        // Only an admitted draft carries its asserted intake into the persisted verdict.
+        const string draftRoot = "/v1/architecture/draft";
+        using HttpResponseMessage create = await owner.PostAsJsonAsync(draftRoot, new CreateDraftRequest
         {
-            new
+            FreeTextIntent = "Design an internal Azure document search application with private SQL, managed identity, and Microsoft Entra authentication.",
+            SystemName = "Sealed review scope fixture",
+        });
+        DraftRequestResponse draft = await create.ReadJsonForTestAsync<DraftRequestResponse>(JsonOptions);
+        string path = $"{draftRoot}/{draft.DraftId:D}";
+        using HttpResponseMessage update = await owner.PatchAsJsonAsync(path, new
+        {
+            expectedUpdatedUtc = draft.UpdatedUtc,
+            businessOutcome = "Let authorized employees find internal documents without broadening access.",
+            actorSet = new
             {
-                name = "sealed-review-topology.mmd",
-                contentType = "text/vnd.mermaid",
-                content = "flowchart LR\n  app[\"Review application\"] --> store[\"Review database\"]",
+                actors = new[]
+                {
+                    new { label = "Document reader", kind = "Human", trustOrigin = "Internal", contract = "Sync", origin = "Asserted", confidence = 100 },
+                },
             },
         });
-        return request;
+        await update.EnsureSuccessForTestAsync();
+        using HttpResponseMessage admit = await owner.PostAsync($"{path}/admit", null);
+        Assert.True((await admit.ReadJsonForTestAsync<DraftAdmissionResponse>(JsonOptions)).Admitted);
+        using HttpResponseMessage questions = await owner.GetAsync($"{path}/questions");
+        DraftQuestionsResponse questionSet = await questions.ReadJsonForTestAsync<DraftQuestionsResponse>(JsonOptions);
+        foreach (DraftElicitationQuestion question in questionSet.Selection.PendingMustQuestions)
+        {
+            string answer = question.QuestionKey switch
+            {
+                DraftIntakeQuestionKeys.CloudTarget => "Azure",
+                "l0.actor.additional-kinds" => "No additional actor kinds.",
+                "l0.pillar.reliability" => "Restore within one business day, with daily backups.",
+                "l0.pillar.security" => "Internal documents are restricted to authenticated employees.",
+                "l0.pillar.cost" => "Use consumption pricing and monitor monthly costs.",
+                "l0.pillar.operations" => "The application team monitors errors and access audit events.",
+                "l0.pillar.performance" => "Serve 100 concurrent readers with a two-second response target.",
+                "l0.pillar.sustainability" => "Scale down when idle and keep audit events for 90 days.",
+                _ => throw new InvalidOperationException("The sealed review fixture has an unexpected required question."),
+            };
+            using HttpResponseMessage answered = await owner.PostAsJsonAsync($"{path}/answer",
+                new AnswerDraftQuestionRequest { QuestionKey = question.QuestionKey, Answer = answer });
+            await answered.EnsureSuccessForTestAsync();
+        }
+
+        using HttpResponseMessage submitted = await owner.PostAsJsonAsync($"{path}/submit", new { });
+        SubmitDraftResponse run = await submitted.ReadJsonForTestAsync<SubmitDraftResponse>(JsonOptions);
+        await ArchitectureRequestConcurrencyTestSupport.PostExecuteAndCommitUnderGreenfieldBootstrapBudgetAsync(owner, run.RunId);
+        return Guid.Parse(run.RunId);
     }
 
-    private static async Task<Guid> SeedTenantACommittedRunAsync(
-        IdorGreenfieldSqlApiFactory factory,
-        Func<string, object>? requestFactory = null)
+    private static async Task<Guid> SeedTenantACommittedRunAsync(IdorGreenfieldSqlApiFactory factory)
     {
         using (HttpClient primer = factory.CreateClient())
         {
@@ -179,7 +224,7 @@ public sealed class AuditExportTenantIsolationIntegrationTests(ITestOutputHelper
         await EnsureAlternateTenantAndWorkspaceAsync(factory.SqlConnectionString, TenantB, WorkspaceB, ProjectB);
 
         SecurityCommittedRunSeed.Result seed =
-            await SecurityCommittedRunSeed.SeedCommittedRunOnWarmFactoryAsync(factory, requestFactory: requestFactory);
+            await SecurityCommittedRunSeed.SeedCommittedRunOnWarmFactoryAsync(factory);
 
         using HttpClient clientA = factory.CreateClient();
         WireScope(clientA, ScopeIds.DefaultTenant, ScopeIds.DefaultWorkspace, ScopeIds.DefaultProject);
