@@ -39,6 +39,9 @@ internal static class CliApiFailureDiagnostics
             using JsonDocument doc = JsonDocument.Parse(responseBody);
             JsonElement root = doc.RootElement;
 
+            if (root.ValueKind != JsonValueKind.Object)
+                return null;
+
             if (root.TryGetProperty(propertyName, out JsonElement direct) && direct.ValueKind == JsonValueKind.String)
                 return direct.GetString();
 
