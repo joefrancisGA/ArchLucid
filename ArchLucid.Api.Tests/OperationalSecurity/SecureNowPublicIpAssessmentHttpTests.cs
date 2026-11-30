@@ -24,9 +24,6 @@ namespace ArchLucid.Api.Tests.OperationalSecurity;
 public sealed class SecureNowPublicIpAssessmentHttpTests(JwtLocalSigningWebAppFactory factory)
     : IClassFixture<JwtLocalSigningWebAppFactory>
 {
-    private const string AssessmentNotFoundDetail = "The public IP assessment was not found.";
-    private const string DiagramNotFoundDetail = "The architecture diagram was not found.";
-
     [Fact]
     public async Task Explicit_free_grant_allows_only_the_SecureNow_read_and_does_not_unlock_premium_paths()
     {
@@ -132,25 +129,25 @@ public sealed class SecureNowPublicIpAssessmentHttpTests(JwtLocalSigningWebAppFa
         Assert.Equal(HttpStatusCode.BadRequest, otherMode.StatusCode);
 
         using HttpResponseMessage architecture = await ReadAsync(url, "architecture", scope);
-        await AssertGenericNotFoundAsync(architecture, AssessmentNotFoundDetail);
+        await AssertGenericNotFoundAsync(architecture);
         using HttpResponseMessage architectureDiagram = await ReadAsync(diagramUrl, "architecture", scope);
-        await AssertGenericNotFoundAsync(architectureDiagram, DiagramNotFoundDetail);
+        await AssertGenericNotFoundAsync(architectureDiagram);
 
         foreach (ScopeContext deniedScope in new[] { otherTenant, otherWorkspace, otherProject })
         {
             using HttpResponseMessage denied = await ReadAsync(url, "security", deniedScope);
-            await AssertGenericNotFoundAsync(denied, AssessmentNotFoundDetail);
+            await AssertGenericNotFoundAsync(denied);
             using HttpResponseMessage deniedDiagram = await ReadAsync(diagramUrl, "security", deniedScope);
-            await AssertGenericNotFoundAsync(deniedDiagram, DiagramNotFoundDetail);
+            await AssertGenericNotFoundAsync(deniedDiagram);
         }
 
         using HttpResponseMessage ungrantedInvalidPage = await ReadAsync($"{url}?page=0", "security", otherProject);
-        await AssertGenericNotFoundAsync(ungrantedInvalidPage, AssessmentNotFoundDetail);
+        await AssertGenericNotFoundAsync(ungrantedInvalidPage);
         using HttpResponseMessage grantedInvalidPage = await ReadAsync($"{url}?page=0", "security", scope);
         Assert.Equal(HttpStatusCode.BadRequest, grantedInvalidPage.StatusCode);
         using HttpResponseMessage missing = await ReadAsync($"/v1/securenow/free/public-ip-assessment/{missingSnapshotId:D}",
             "security", scope);
-        await AssertGenericNotFoundAsync(missing, AssessmentNotFoundDetail);
+        await AssertGenericNotFoundAsync(missing);
         using HttpResponseMessage premium = await ReadAsync(
             $"/v1/operational-security/paths/report?snapshotId={snapshotId:D}", "security", scope);
         Assert.Equal(HttpStatusCode.Forbidden, premium.StatusCode);
@@ -166,7 +163,7 @@ public sealed class SecureNowPublicIpAssessmentHttpTests(JwtLocalSigningWebAppFa
         diagrams.VerifyNoOtherCalls();
     }
 
-    private static async Task AssertGenericNotFoundAsync(HttpResponseMessage response, string expectedDetail)
+    private static async Task AssertGenericNotFoundAsync(HttpResponseMessage response)
     {
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.True(response.Headers.CacheControl?.NoStore);
@@ -177,7 +174,7 @@ public sealed class SecureNowPublicIpAssessmentHttpTests(JwtLocalSigningWebAppFa
         Assert.Equal((int)HttpStatusCode.NotFound, problem.Status);
         Assert.Equal(ProblemTypes.ResourceNotFound, problem.Type);
         Assert.Equal("Not Found", problem.Title);
-        Assert.Equal(expectedDetail, problem.Detail);
+        Assert.Equal("The public IP assessment was not found.", problem.Detail);
     }
 
     [Fact]
