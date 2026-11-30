@@ -58,9 +58,14 @@ public static class CanonicalInfrastructureJsonElementReader
         if (string.IsNullOrEmpty(propertyName))
             return propertyName;
 
-        Span<char> buffer = propertyName.Length + 8 <= 128
-            ? stackalloc char[propertyName.Length + 8]
-            : new char[propertyName.Length + 8];
+        int length = propertyName.Length;
+        for (int i = 1; i < propertyName.Length; i++)
+        {
+            if (char.IsUpper(propertyName[i]))
+                length++;
+        }
+
+        Span<char> buffer = length <= 128 ? stackalloc char[length] : new char[length];
         int writeIndex = 0;
 
         for (int i = 0; i < propertyName.Length; i++)

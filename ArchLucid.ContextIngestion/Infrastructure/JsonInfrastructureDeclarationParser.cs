@@ -42,16 +42,16 @@ public class JsonInfrastructureDeclarationParser(ILogger<JsonInfrastructureDecla
 
         List<CanonicalObject> results = [];
 
-        foreach (ResourceDeclarationItem resource in resources)
+        foreach (ResourceDeclarationItem? resource in resources)
         {
-            if (string.IsNullOrWhiteSpace(resource.Type) || string.IsNullOrWhiteSpace(resource.Name))
+            if (resource is null || string.IsNullOrWhiteSpace(resource.Type) || string.IsNullOrWhiteSpace(resource.Name))
                 continue;
 
             string objectType = ResolveObjectType(resource.Type);
 
             Dictionary<string, string> properties = new(StringComparer.OrdinalIgnoreCase);
 
-            foreach (KeyValuePair<string, string> property in resource.Properties)
+            foreach (KeyValuePair<string, string> property in resource.Properties ?? [])
             {
                 if (string.IsNullOrWhiteSpace(property.Value))
                     continue;
