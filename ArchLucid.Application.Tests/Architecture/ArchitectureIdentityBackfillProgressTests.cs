@@ -34,7 +34,7 @@ public sealed class ArchitectureIdentityBackfillProgressTests
             .ToList();
         int reads = 0;
         drafts.Setup(repository => repository.ListWithNullArchitectureIdAsync(
-                Scope.TenantId, Scope.WorkspaceId, Scope.ProjectId, PageSize, CancellationToken.None))
+                Scope.TenantId, Scope.WorkspaceId, Scope.ProjectId, PageSize, null, CancellationToken.None))
             .ReturnsAsync(() => ReadBoundedPage(pending, ref reads));
         identities.Setup(service => service.EnsureForDraftAsync(
                 Scope, It.IsAny<Guid>(), It.IsAny<string>(), CancellationToken.None))
@@ -44,7 +44,7 @@ public sealed class ArchitectureIdentityBackfillProgressTests
                 return new ArchitectureIdentityRecord { ArchitectureId = Guid.NewGuid() };
             });
         Mock<IRunRepository> runs = new();
-        runs.Setup(repository => repository.ListWithNullArchitectureIdAsync(Scope, PageSize, CancellationToken.None))
+        runs.Setup(repository => repository.ListWithNullArchitectureIdAsync(Scope, PageSize, null, CancellationToken.None))
             .ReturnsAsync(Array.Empty<RunRecord>());
 
         ArchitectureIdentityBackfillReport report = await Create(identities, drafts, runs).BackfillScopeAsync(Scope);
@@ -63,7 +63,7 @@ public sealed class ArchitectureIdentityBackfillProgressTests
             .Select(_ => new RunRecord { RunId = Guid.NewGuid(), PackageOrigin = ArchitecturePackageOrigin.Reviewed })
             .ToList();
         int reads = 0;
-        runs.Setup(repository => repository.ListWithNullArchitectureIdAsync(Scope, PageSize, CancellationToken.None))
+        runs.Setup(repository => repository.ListWithNullArchitectureIdAsync(Scope, PageSize, null, CancellationToken.None))
             .ReturnsAsync(() => ReadBoundedPage(pending, ref reads));
 
         ArchitectureIdentityBackfillReport report = await Create(identities, EmptyDrafts(), runs).BackfillScopeAsync(Scope);
@@ -81,7 +81,7 @@ public sealed class ArchitectureIdentityBackfillProgressTests
             .Select(_ => new RunRecord { RunId = Guid.NewGuid(), PackageOrigin = ArchitecturePackageOrigin.Created })
             .ToList();
         int reads = 0;
-        runs.Setup(repository => repository.ListWithNullArchitectureIdAsync(Scope, PageSize, CancellationToken.None))
+        runs.Setup(repository => repository.ListWithNullArchitectureIdAsync(Scope, PageSize, null, CancellationToken.None))
             .ReturnsAsync(() => ReadBoundedPage(pending, ref reads));
         identities.Setup(service => service.EnsureCreatedRunIdentityAsync(
                 Scope, It.IsAny<Guid>(), It.IsAny<string?>(), CancellationToken.None))
@@ -111,7 +111,7 @@ public sealed class ArchitectureIdentityBackfillProgressTests
     {
         Mock<IDraftRequestRepository> drafts = new();
         drafts.Setup(repository => repository.ListWithNullArchitectureIdAsync(
-                Scope.TenantId, Scope.WorkspaceId, Scope.ProjectId, PageSize, CancellationToken.None))
+                Scope.TenantId, Scope.WorkspaceId, Scope.ProjectId, PageSize, null, CancellationToken.None))
             .ReturnsAsync(Array.Empty<DraftRequestResponse>());
         return drafts;
     }

@@ -9,7 +9,8 @@ internal sealed record DependencyObservation(
 
 internal sealed record VerifiedMaliciousVersion(
     string Ecosystem, string Package, string Version, string AdvisoryId,
-    Uri Source, DateTimeOffset VerifiedAt, DateTimeOffset ValidUntil);
+    Uri Source, DateTimeOffset VerifiedAt, DateTimeOffset ValidUntil,
+    IReadOnlyList<string>? AdvisoryAliases = null);
 
 internal sealed record DependencyMatch(
     DependencyMatchState State, IReadOnlyList<string> AdvisoryIds, string EvidenceId);
@@ -43,8 +44,11 @@ internal static class MaliciousDependencyMatcher
             a.ValidUntil >= now && a.ValidUntil >= a.VerifiedAt && NormalizeVersion(ecosystem, a.Version) is not null;
         var ids = relevant.Where(a => Current(a) &&
                 string.Equals(NormalizeVersion(ecosystem, a.Version), version, StringComparison.Ordinal))
-            .Select(a => a.AdvisoryId.Trim().ToUpperInvariant())
-            .Distinct(StringComparer.Ordinal).OrderBy(a => a, StringComparer.Ordinal).ToArray();
+            .Select(a => MaliciousDependencyAdvisoryId.Normalize(a.AdvisoryId))
+            .Where(id => id.Length > 0)
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(a => a, StringComparer.Ordinal)
+            .ToArray();
         if (ids.Length > 0) return Result(DependencyMatchState.Affected, ids);
         if (!catalogComplete || relevant.Any(a => !Current(a)))
             return Result(DependencyMatchState.Unknown);
@@ -68,8 +72,8 @@ internal static class MaliciousDependencyMatcher
             return segments.Length == 3 && segments.All(p => p.Length == 1 || p[0] != '0')
                 ? value : null;
         }
-        if (ecosystem == "nuget" && value.Split('.').Length > 4) return null;
-        if (ecosystem is not ("pypi" or "nuget")) return null;
+        if (ecosystem is "nuget" or "docker" && value.Split('.').Length > 4) return null;
+        if (ecosystem is not ("pypi" or "nuget" or "docker")) return null;
         var parts = value.Split('.').Select(p => p.TrimStart('0'))
             .Select(p => p.Length == 0 ? "0" : p).ToList();
         while (parts.Count > 1 && parts[^1] == "0") parts.RemoveAt(parts.Count - 1);
@@ -89,6 +93,9 @@ internal static class MaliciousDependencyMatcher
                 @"\A[A-Za-z0-9][A-Za-z0-9._-]*\z") => value.ToLowerInvariant(),
             "npm" when System.Text.RegularExpressions.Regex.IsMatch(value,
                 @"\A(?:@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*\z") => value,
+            "docker" when System.Text.RegularExpressions.Regex.IsMatch(value,
+                @"\A[a-z0-9](?:[a-z0-9._/:-]*[a-z0-9])?\z", System.Text.RegularExpressions.RegexOptions.IgnoreCase) =>
+                value.ToLowerInvariant(),
             _ => null
         };
     }
