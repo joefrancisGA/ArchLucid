@@ -9,7 +9,7 @@ internal static class BicepParamFileParser
 {
     private static readonly Regex UsingRegex = new(
         """
-        using\s+['"](?<path>[^'"]+)['"]
+        ^\s*using\s+['"](?<path>[^'"]+)['"]\s*$
         """,
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
@@ -32,22 +32,26 @@ internal static class BicepParamFileParser
             return false;
         }
 
-        Match usingMatch = UsingRegex.Match(content);
-
-        if (!usingMatch.Success)
+        bool inBlockComment = false;
+        foreach (string rawLine in content.Split('\n'))
         {
-            return false;
-        }
+            string line = rawLine;
+            if (InfrastructureDeclarationLineCommentScanner.TryConsumeBlockComment(ref line, ref inBlockComment))
+                continue;
 
-        bicepRelativePath = usingMatch.Groups["path"].Value.Trim();
+            line = CanonicalInfrastructurePropertyBag.StripTrailingSlashSlashComment(line);
 
-        if (string.IsNullOrWhiteSpace(bicepRelativePath))
-        {
-            return false;
-        }
+            if (bicepRelativePath is null)
+            {
+                Match usingMatch = UsingRegex.Match(line);
 
-        foreach (string line in content.Split('\n'))
-        {
+                if (usingMatch.Success)
+                {
+                    bicepRelativePath = usingMatch.Groups["path"].Value.Trim();
+                    continue;
+                }
+            }
+
             Match paramMatch = ParamRegex.Match(line);
 
             if (!paramMatch.Success)
@@ -57,8 +61,6 @@ internal static class BicepParamFileParser
 
             string name = paramMatch.Groups["name"].Value.Trim();
             string rawValue = paramMatch.Groups["value"].Value.Trim();
-            rawValue = CanonicalInfrastructurePropertyBag.StripTrailingSlashSlashComment(rawValue);
-            rawValue = CanonicalInfrastructurePropertyBag.StripTrailingBlockComment(rawValue);
             string value = CanonicalInfrastructurePropertyBag.UnquoteInfrastructureScalar(rawValue);
 
             if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(value))
@@ -67,6 +69,12 @@ internal static class BicepParamFileParser
             }
 
             parameters[name] = value;
+        }
+
+        if (string.IsNullOrWhiteSpace(bicepRelativePath))
+        {
+            parameters.Clear();
+            return false;
         }
 
         return parameters.Count > 0;

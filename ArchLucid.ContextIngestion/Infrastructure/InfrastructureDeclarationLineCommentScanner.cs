@@ -81,7 +81,13 @@ internal static class InfrastructureDeclarationLineCommentScanner
                 continue;
             }
 
-            if (character == '/' && line[index + 1] == '*' && !inDoubleQuotes && !inSingleQuotes)
+            if (character != '/' || inDoubleQuotes || inSingleQuotes)
+                continue;
+
+            if (line[index + 1] == '/')
+                break;
+
+            if (line[index + 1] == '*')
                 return index;
         }
 
