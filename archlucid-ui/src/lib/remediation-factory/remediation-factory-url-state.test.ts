@@ -214,6 +214,27 @@ describe("remediation-factory-url-state", () => {
     ).toBe(false);
   });
 
+  it("treats leading-minus metrics disclosure tokens as closed on read", () => {
+    expect(
+      parseRemediationFactoryUrlStateFromSearch(`?${REMEDIATION_FACTORY_METRICS_SUMMARY_OPEN_PARAM}=-1`).metricsSummaryOpen,
+    ).toBe(false);
+    expect(
+      parseRemediationFactoryUrlStateFromSearch(`?${REMEDIATION_FACTORY_METRICS_SUMMARY_OPEN_PARAM}=-1.0`).metricsSummaryOpen,
+    ).toBe(false);
+    expect(
+      parseRemediationFactoryUrlStateFromSearch(`?${REMEDIATION_FACTORY_METRICS_SUMMARY_OPEN_PARAM}=-true`).metricsSummaryOpen,
+    ).toBe(false);
+    expect(
+      parseRemediationFactoryUrlStateFromSearch(`?${REMEDIATION_FACTORY_METRICS_SUMMARY_OPEN_PARAM}=-10e-1`).metricsSummaryOpen,
+    ).toBe(false);
+    expect(
+      parseRemediationFactoryUrlStateFromSearch(`?${REMEDIATION_FACTORY_METRICS_SUMMARY_OPEN_PARAM}=%EF%BC%8D1`).metricsSummaryOpen,
+    ).toBe(false);
+    expect(
+      parseRemediationFactoryUrlStateFromSearch(`?${REMEDIATION_FACTORY_METRICS_SUMMARY_OPEN_PARAM}=1e%2B1`).metricsSummaryOpen,
+    ).toBe(false);
+  });
+
   it("treats NFKC fullwidth ON metrics disclosure token as open on read", () => {
     expect(
       parseRemediationFactoryUrlStateFromSearch(`?${REMEDIATION_FACTORY_METRICS_SUMMARY_OPEN_PARAM}=\uFF4F\uFF4E`).metricsSummaryOpen,

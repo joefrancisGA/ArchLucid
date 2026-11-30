@@ -181,10 +181,23 @@ function remediationFactoryDisclosureScalarIsExponentSign(
   return previousLetter === "e" && nextCode !== undefined && nextCode >= 0x30 && nextCode <= 0x39;
 }
 
+function remediationFactoryDisclosureScalarIsLeadingMinus(
+  char: string,
+  previousChars: readonly string[],
+): boolean {
+  if (!/\p{Pd}/u.test(char)) {
+    return false;
+  }
+
+  // Dash punctuation before any open constituent is a sign. A hyphen inside on/true/yes still drops.
+  return previousChars.every((previous) => !remediationFactoryDisclosureScalarIsOpenConstituent(previous));
+}
+
 function remediationFactoryDisclosureTrimFormatChars(value: string): string {
   // Padding that is not part of on/true/yes/1 is ignored. Listing Unicode blocks never finishes,
   // and a compatibility fold to an open letter still has to survive so fullwidth on/true/yes stay open.
   // An exponent sign is not padding: 10e-1 is numeric one, and dropping the minus turns it into 10e1.
+  // A leading minus is not padding either: -1 and -10e-1 are not numeric one, and dropping it leaves an open token.
   const chars = Array.from(value);
   const kept = chars
     .filter((char, index) => {
@@ -192,7 +205,11 @@ function remediationFactoryDisclosureTrimFormatChars(value: string): string {
         return true;
       }
 
-      return remediationFactoryDisclosureScalarIsExponentSign(char, chars[index - 1], chars[index + 1]);
+      if (remediationFactoryDisclosureScalarIsExponentSign(char, chars[index - 1], chars[index + 1])) {
+        return true;
+      }
+
+      return remediationFactoryDisclosureScalarIsLeadingMinus(char, chars.slice(0, index));
     })
     .join("");
 
