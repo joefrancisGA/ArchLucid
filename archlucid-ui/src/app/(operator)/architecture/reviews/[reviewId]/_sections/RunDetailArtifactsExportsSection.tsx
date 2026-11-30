@@ -355,12 +355,20 @@ export function RunDetailArtifactsExportsSection(
             {RUN_DETAIL_DELIVERABLES_INTRO}
           </p>
           {!packageSealedForDeliverables ? (
-            <p
-              className={cn("m-0 mb-4 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
-              data-testid="run-detail-commit-evidence-before-seal"
-            >
-              {REVIEW_COMMIT_EVIDENCE_BEFORE_SEAL_LINE}
-            </p>
+            <div className="mb-4 space-y-2">
+              <p
+                className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+                data-testid="run-detail-commit-evidence-before-seal"
+              >
+                {REVIEW_COMMIT_EVIDENCE_BEFORE_SEAL_LINE}
+              </p>
+              <p
+                className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+                data-testid="run-detail-deliverables-primary-export-finalize-when-unsealed"
+              >
+                {RUN_DETAIL_DELIVERABLES_PRIMARY_EXPORT_FINALIZE_NOT_LOAD_FAILURE_LINE}
+              </p>
+            </div>
           ) : null}
           <div className="mb-4 flex flex-wrap gap-3">
             {showDecisionReceipt ? (

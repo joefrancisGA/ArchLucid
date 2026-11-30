@@ -6,6 +6,13 @@
 # ArchLucid changelog
 
 
+
+## 2026-11-30 - Score lift round 174 (deliverables and compare quality delta honesty)
+
+**Outcome.** Run detail deliverables repeat primary export finalize-not-load-failure when the package is unsealed; compare quality delta panel surfaces non-zero unsealed honesty and pipeline-incomplete discipline with picked summaries wired from verdict chrome — PathRankingEngine weights unchanged.
+
+**Surfaces.** Run detail deliverables, compare quality delta, drift guard and mounted-contract tests.
+
 ## 2026-11-30 - Score lift round 173 (compare seal parity and pairing unit coverage)
 
 **Outcome.** Compare verdict summary mounts the two-sealed delta-count footnote beside non-zero change totals; CE+AR pairing guard exposes collect API and unittest coverage — PathRankingEngine weights unchanged.

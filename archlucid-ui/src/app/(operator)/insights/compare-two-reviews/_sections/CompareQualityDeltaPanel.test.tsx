@@ -46,4 +46,24 @@ describe("CompareQualityDeltaPanel", () => {
     expect(screen.getByText("Policy / compliance engine")).toBeTruthy();
     expect(screen.getByText("2")).toBeTruthy();
   });
+
+  it("mounts non-zero unsealed honesty when compare includes unsealed review", () => {
+    render(
+      <CompareQualityDeltaPanel
+        compareIncludesUnsealedReview
+        counts={{
+          unsupportedAssumptionsBefore: 2,
+          unsupportedAssumptionsAfter: 1,
+          highSeverityBefore: 1,
+          highSeverityAfter: 0,
+          uncoveredMandatoryBefore: 0,
+          uncoveredMandatoryAfter: 0,
+          evidenceBackedDecisionsBefore: 1,
+          evidenceBackedDecisionsAfter: 2,
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId("compare-quality-delta-nonzero-one-unsealed-not-load-failure")).toBeTruthy();
+  });
 });

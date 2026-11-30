@@ -13,13 +13,18 @@ import { ARCHITECTURE_COMPARE_SECOND_SEALED_REVIEW_LINE } from "@/lib/architectu
 import { ARCHITECTURE_COMPARE_DELTA_COUNTS_TWO_SEALED_FOOTNOTE } from "@/lib/architecture/compare-delta-counts-two-sealed-footnote-copy";
 import { COMPARE_QUALITY_DELTA_ZERO_COUNTS_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-quality-delta-zero-counts-one-unsealed-not-load-failure-copy";
 import { CompareQualityDeltaZeroCountsOneUnsealedPartialHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareQualityDeltaZeroCountsOneUnsealedPartialHonesty";
+import { COMPARE_QUALITY_DELTA_NONZERO_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-quality-delta-nonzero-one-unsealed-not-load-failure-copy";
 import { CompareQualityDeltaPartialInventoryFootnote } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareQualityDeltaPartialInventoryFootnote";
+import { CompareVerdictPipelineIncompleteHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareVerdictPipelineIncompleteHonesty";
+import type { RunSummary } from "@/types/authority";
 import { ArchLucidSealedReviewBuyerPathAuto } from "@/components/product-line/ArchLucidSealedReviewBuyerPathAuto";
 
 export type CompareQualityDeltaPanelProps = {
   readonly counts: CompareQualityDeltaCounts;
   readonly newFindingTrustLanes?: readonly CompareTrustLaneBreakdownRow[];
   readonly compareIncludesUnsealedReview?: boolean;
+  readonly baselinePickedSummary?: RunSummary | null;
+  readonly updatedPickedSummary?: RunSummary | null;
 };
 
 /** TB-2317: stratified auditable improvement counts on compare. */
@@ -28,6 +33,9 @@ export function CompareQualityDeltaPanel(props: CompareQualityDeltaPanelProps): 
   const trustLanes = props.newFindingTrustLanes ?? [];
   const showZeroCountsUnsealedHonesty =
     compareQualityDeltaCountsAllZero(props.counts) && props.compareIncludesUnsealedReview === true;
+  const showNonZeroCountsUnsealedHonesty =
+    !compareQualityDeltaCountsAllZero(props.counts) && props.compareIncludesUnsealedReview === true;
+
 
   return (
     <section
@@ -70,6 +78,18 @@ export function CompareQualityDeltaPanel(props: CompareQualityDeltaPanelProps): 
           </div>
         ))}
       </dl>
+      {showNonZeroCountsUnsealedHonesty ? (
+        <p
+          className={cn("m-0 mt-3 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+          data-testid="compare-quality-delta-nonzero-one-unsealed-not-load-failure"
+        >
+          {COMPARE_QUALITY_DELTA_NONZERO_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE}
+        </p>
+      ) : null}
+      <CompareVerdictPipelineIncompleteHonesty
+        baselinePickedSummary={props.baselinePickedSummary}
+        updatedPickedSummary={props.updatedPickedSummary}
+      />
       {trustLanes.length > 0 ? (
         <div className="mt-4" data-testid="compare-quality-delta-trust-lanes">
           <h3 className={cn("m-0 text-al-text-primary", OPERATOR_TYPOGRAPHY.helper)}>
