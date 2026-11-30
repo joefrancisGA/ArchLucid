@@ -77,14 +77,21 @@ public sealed class AzureLabCommandLineParser
     {
         int valueIndex = index + 1;
 
-        if (valueIndex >= args.Count || string.IsNullOrWhiteSpace(args[valueIndex]))
+        if (valueIndex >= args.Count)
+        {
+            throw new AzureLabCommandLineException($"{option} requires a value.");
+        }
+
+        string value = args[valueIndex];
+
+        if (string.IsNullOrWhiteSpace(value) || value == "-h" || value.StartsWith("--", StringComparison.Ordinal))
         {
             throw new AzureLabCommandLineException($"{option} requires a value.");
         }
 
         index = valueIndex;
 
-        return args[valueIndex];
+        return value;
     }
 
     private static AzureLabScenarioSelection ParseScenario(string value)

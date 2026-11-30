@@ -36,7 +36,8 @@ public static class AzureLabProgram
 
             return 0;
         }
-        catch (Exception exception) when (exception is AzureLabCommandLineException or ArgumentException)
+        catch (Exception exception) when (
+            exception is AzureLabCommandLineException or ArgumentException or IOException or UnauthorizedAccessException)
         {
             Console.Error.WriteLine(exception.Message);
 

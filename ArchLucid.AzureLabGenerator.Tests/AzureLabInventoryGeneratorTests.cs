@@ -110,4 +110,69 @@ public sealed class AzureLabInventoryGeneratorTests
             }
         }
     }
+
+    [Theory]
+    [InlineData("--force")]
+    [InlineData("--help")]
+    [InlineData("--unknown-option")]
+    public void Parser_rejects_options_in_place_of_the_output_path(string option)
+    {
+        AzureLabCommandLineParser parser = new();
+        AzureLabCommandLineException exception = Assert.Throws<AzureLabCommandLineException>(() =>
+            parser.Parse(["--scenario", "messy-estate", "--out", option]));
+        Assert.Equal("--out requires a value.", exception.Message);
+    }
+
+    [Fact]
+    public void Parser_preserves_explicit_paths_and_overwrite_control()
+    {
+        string path = Path.Combine(".", "--example.zip");
+        AzureLabCommandLineOptions options = new AzureLabCommandLineParser()
+            .Parse(["--scenario", "messy-estate", "--out", path, "--force"]);
+
+        Assert.Equal(Path.GetFullPath(path), options.OutputPath);
+        Assert.True(options.Force);
+    }
+
+    [Fact]
+    public void Run_returns_failure_when_the_zip_destination_is_a_directory()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), $"archlucid-azure-lab-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+
+        try
+        {
+            int exitCode = AzureLabProgram.Run(["--scenario", "messy-estate", "--out", directory]);
+            Assert.Equal(1, exitCode);
+            Assert.Empty(Directory.EnumerateFileSystemEntries(directory));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(AzureLabScenarioId.LandingZone)]
+    [InlineData(AzureLabScenarioId.LandingZoneLater)]
+    [InlineData(AzureLabScenarioId.MessyEstate)]
+    public void Package_manifest_scope_covers_all_inventory_resource_groups(AzureLabScenarioId scenarioId)
+    {
+        AzureLabScenario scenario = new AzureLabScenarioCatalog(new AzureLabInventoryGenerator()).Get(scenarioId);
+        byte[] package = new AzureLabPackageWriter().Build(scenario);
+        using MemoryStream bytes = new(package);
+        using ZipArchive archive = new(bytes, ZipArchiveMode.Read);
+        using Stream manifestStream = archive.GetEntry("manifest.json")!.Open();
+        using JsonDocument manifest = JsonDocument.Parse(manifestStream);
+        using Stream resourceStream = archive.GetEntry("resources.json")!.Open();
+        using JsonDocument resources = JsonDocument.Parse(resourceStream);
+
+        string? scope = manifest.RootElement.GetProperty("scope").GetString();
+        Assert.Equal($"/subscriptions/{scenario.SubscriptionId}", scope);
+        Assert.True(resources.RootElement.EnumerateArray()
+            .Select(row => row.GetProperty("resourceGroup").GetString())
+            .Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1);
+        Assert.All(resources.RootElement.EnumerateArray(), row =>
+            Assert.StartsWith(scope + "/", row.GetProperty("id").GetString(), StringComparison.OrdinalIgnoreCase));
+    }
 }
