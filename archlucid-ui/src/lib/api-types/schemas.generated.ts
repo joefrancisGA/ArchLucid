@@ -6278,6 +6278,8 @@ export interface components {
         MaliciousDependencyAuthorizedEvidenceRequest: {
             artifacts: components["schemas"]["MaliciousDependencyEvidenceArtifactInput"][];
             identityBindingMaximumAge: string;
+            preInstallExceptions?: null | components["schemas"]["MaliciousDependencyInstallPolicyException"][];
+            preInstallPolicyMode?: null | string;
             scope: components["schemas"]["MaliciousDependencyObservationScope"];
         };
         MaliciousDependencyAuthorizedEvidenceResult: {
@@ -6292,6 +6294,7 @@ export interface components {
             /** Format: int32 */
             ingestedFindingCount: number;
             inventoriesParsedCompletely: boolean;
+            preInstallGate?: null | components["schemas"]["MaliciousDependencyPreInstallGateResult"];
         };
         MaliciousDependencyEvidenceArtifactInput: {
             evidenceId: string;
@@ -6302,9 +6305,20 @@ export interface components {
         };
         MaliciousDependencyIdentityExposureSummary: {
             bindingEvidenceFingerprint: string;
+            containmentRecommendations: string[];
             /** Format: int32 */
             grantedCapabilityCount: number;
             identityFingerprint: string;
+            reachabilityEvidenceClass: string;
+            reachableResourceFingerprints: string[];
+        };
+        MaliciousDependencyInstallPolicyException: {
+            ecosystem: string;
+            package: string;
+            reviewedBy: string;
+            /** Format: date-time */
+            validUntilUtc: string;
+            version: string;
         };
         MaliciousDependencyObservationScope: {
             deploymentGeneration: string;
@@ -6316,6 +6330,19 @@ export interface components {
             tenantId: string;
             /** Format: uuid */
             workspaceId: string;
+        };
+        MaliciousDependencyPreInstallDecision: {
+            advisoryId: string;
+            decision: string;
+            ecosystem: string;
+            package: string;
+            reason: string;
+            version: string;
+        };
+        MaliciousDependencyPreInstallGateResult: {
+            dataUnavailable: boolean;
+            decisions: components["schemas"]["MaliciousDependencyPreInstallDecision"][];
+            mode: string;
         };
         ManifestBundleResponse: {
             diagram?: string;
