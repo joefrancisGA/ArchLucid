@@ -653,6 +653,23 @@ describe("remediation-factory-url-state", () => {
     ).toBe(false);
   });
 
+  it("treats fullwidth curly-brace one metrics disclosure token as closed on read", () => {
+    expect(
+      parseRemediationFactoryUrlStateFromSearch(
+        `?${REMEDIATION_FACTORY_METRICS_SUMMARY_OPEN_PARAM}=%EF%BD%9B1%EF%BD%9D`,
+      ).metricsSummaryOpen,
+    ).toBe(false);
+  });
+
+  it("treats doubled curly-brace one metrics disclosure token as closed on read", () => {
+    expect(
+      parseRemediationFactoryUrlStateFromSearch(`?${REMEDIATION_FACTORY_METRICS_SUMMARY_OPEN_PARAM}=%7B%7B1%7D%7D`).metricsSummaryOpen,
+    ).toBe(false);
+    expect(
+      parseRemediationFactoryUrlStateFromSearch(`?${REMEDIATION_FACTORY_METRICS_SUMMARY_OPEN_PARAM}=%7B1%7D%E2%80%8B`).metricsSummaryOpen,
+    ).toBe(false);
+  });
+
   it("treats true metrics disclosure token with a non-open ASCII letter inside the word as open on read", () => {
     expect(
       parseRemediationFactoryUrlStateFromSearch(`?${REMEDIATION_FACTORY_METRICS_SUMMARY_OPEN_PARAM}=trque`).metricsSummaryOpen,

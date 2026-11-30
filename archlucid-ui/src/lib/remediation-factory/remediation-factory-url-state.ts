@@ -169,6 +169,23 @@ function remediationFactoryDisclosureTrimFormatChars(value: string): string {
   return kept.trim();
 }
 
+function remediationFactoryDisclosureScalarIsCurlyBrace(char: string): boolean {
+  const folded = char.normalize("NFKC");
+
+  return folded === "{" || folded === "}";
+}
+
+function remediationFactoryDisclosureIsClosedCurlyBraceOne(value: string): boolean {
+  const hasCurlyBrace = Array.from(value).some((char) => remediationFactoryDisclosureScalarIsCurlyBrace(char));
+
+  if (!hasCurlyBrace) {
+    return false;
+  }
+
+  // Braces are not open-token constituents, so they would otherwise disappear and leave digit one.
+  return remediationFactoryDisclosureTrimFormatChars(value) === "1";
+}
+
 function remediationFactoryDisclosureNormalizeTokenSurface(value: string): string {
   const withoutFormat = remediationFactoryDisclosureTrimFormatChars(value);
 
@@ -183,8 +200,8 @@ function normalizeRemediationFactoryDisclosureOpenToken(raw: string | null | und
 
   const trimmedRaw = raw.trim();
 
-  // `{1}` is a closed token. Dropping the braces would leave digit one and open the panel.
-  if (trimmedRaw === "{1}") {
+  // `{1}` is a closed token, including fullwidth and repeated braces. Dropping them would leave digit one.
+  if (remediationFactoryDisclosureIsClosedCurlyBraceOne(trimmedRaw)) {
     return undefined;
   }
 
