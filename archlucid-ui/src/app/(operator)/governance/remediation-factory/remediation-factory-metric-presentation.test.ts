@@ -715,6 +715,24 @@ describe("remediation-factory-metric-presentation", () => {
     expect(tiles.find((tile) => tile.id === "exceptions-active")?.valueFootnote).toBeNull();
   });
 
+  it("labels expiring exceptions as the next 14 days", () => {
+    const metrics = { exceptionsActive: 2, exceptionsExpiringSoon: 1 } as RemediationFactoryMetrics;
+    const tiles = buildRemediationFactoryExecutiveMetricTiles(metrics, true);
+    const footnote = tiles.find((tile) => tile.id === "exceptions-active")?.valueFootnote ?? "";
+
+    expect(footnote).toContain("Next 14 days");
+    expect(footnote).not.toContain("7-day");
+
+    const table = buildRemediationFactoryExecutiveMetricPresentations({
+      metrics,
+      openFindingsHref: "/security/findings",
+    });
+    const hint = table.find((tile) => tile.key === "exceptions-active")?.hint ?? "";
+
+    expect(hint).toContain("Next 14 days");
+    expect(hint).not.toContain("7-day");
+  });
+
   it("keeps exceptions-active expiring footnote when active and expiring counts are zero", () => {
     const metrics = { exceptionsActive: 0, exceptionsExpiringSoon: 0 } as RemediationFactoryMetrics;
     const tiles = buildRemediationFactoryExecutiveMetricTiles(metrics, true);

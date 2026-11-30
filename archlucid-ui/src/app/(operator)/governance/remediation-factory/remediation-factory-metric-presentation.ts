@@ -1,6 +1,7 @@
 import { buildGovernanceFindingsQueueHref } from "@/lib/metric-count-presentation";
 import type { RemediationFactoryMetrics } from "@/lib/remediation-factory-types";
 import { formatRemediationFactoryFixedDecimal } from "@/lib/remediation-factory/remediation-factory-fixed-decimal";
+import { REMEDIATION_FACTORY_EXCEPTIONS_EXPIRING_WINDOW } from "@/lib/remediation-factory/remediation-factory-metrics-presentation";
 import { parseFiniteNumber, parseNonNegativeFiniteNumber } from "@/lib/parse-finite-number";
 import {
   formatRemediationFactoryPercentPoints,
@@ -248,7 +249,7 @@ export function buildRemediationFactoryExecutiveMetricPresentations(input: {
           return undefined;
         }
 
-        return `7-day window · ${expiringSoon} expiring soon`;
+        return `${REMEDIATION_FACTORY_EXCEPTIONS_EXPIRING_WINDOW} · ${expiringSoon} expiring soon`;
       })(),
     },
     {

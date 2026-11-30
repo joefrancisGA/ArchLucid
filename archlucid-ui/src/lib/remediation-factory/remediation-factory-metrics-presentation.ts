@@ -20,6 +20,8 @@ export type RemediationFactoryMetricTile = {
 
 const WORKSPACE_SCOPE = "Operational security · this workspace";
 const METRICS_WINDOW = "Rolling 7-day window";
+/** Exceptions expire inside this forward window. The metrics service uses 14 days, not the rolling lookback above. */
+export const REMEDIATION_FACTORY_EXCEPTIONS_EXPIRING_WINDOW = "Next 14 days";
 const PRIORITIZATION_RULE = "Remediation prioritization rule IE15-priority-v1";
 
 
@@ -96,7 +98,7 @@ function exceptionsExpiringFootnoteWhenLoaded(
     return null;
   }
 
-  return `${METRICS_WINDOW} · ${expiringSoon} expiring soon`;
+  return `${REMEDIATION_FACTORY_EXCEPTIONS_EXPIRING_WINDOW} · ${expiringSoon} expiring soon`;
 }
 export function buildRemediationFactoryExecutiveMetricTiles(
   metrics: RemediationFactoryMetrics | undefined,

@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `exceptionsExpiringFootnoteWhenLoaded` — the exceptions footnote said Rolling 7-day window. The metrics service counts exceptions that expire in the next 14 days. The footnote and the table hint now say Next 14 days. The active count stays a current snapshot. Regression `labels expiring exceptions as the next 14 days`. Scoped vitest **132/132**. Private beta: Invited operators who read the exceptions tile see that the expiring count is the next 14 days, so that count is no longer described as a 7-day window.
+- [x] (proven) `exceptionsExpiringFootnoteWhenLoaded` — expiring count labeled as a 7-day window — **proven 2026-11-30 seed hunt.**
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY` — the disclosure and the net-burn helper said opened minus closed. Remediated this week counts verified or closed instances, and the tile already says remediated. Both sentences now say remediated, and the operator guide uses the same sentence. Regression `describes net burn as opened minus remediated`. Scoped vitest **133/133**. Private beta: Invited operators who open How these counts are measured, or read the net-burn helper, see opened minus remediated, the same population the tile uses.
 - [x] (proven) `REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY` — disclosure said opened minus closed — **proven 2026-11-30 seed hunt.**
 - [ ] (candidate) `REMEDIATION_FACTORY_NET_BURN_HELPER` — the seven-day window follows verification time — locus: helper sentence; input: an instance closed this week whose VerifiedUtc is before the week; pass-512 reseed.
@@ -4614,8 +4616,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 532
-- **bugs-found:** 518
+- **hunts:** 533
+- **bugs-found:** 519
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30
