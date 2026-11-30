@@ -1,7 +1,7 @@
 import { buildGovernanceFindingsQueueHref } from "@/lib/metric-count-presentation";
 import type { RemediationFactoryMetrics } from "@/lib/remediation-factory-types";
 import { formatRemediationFactoryFixedDecimal } from "@/lib/remediation-factory/remediation-factory-fixed-decimal";
-import { REMEDIATION_FACTORY_CRITICAL_EXPOSURE_POPULATION, remediationFactoryExceptionsExpiringLine } from "@/lib/remediation-factory/remediation-factory-metrics-presentation";
+import { REMEDIATION_FACTORY_CRITICAL_EXPOSURE_POPULATION, REMEDIATION_FACTORY_RECURRENCE_SCOPE_SENTENCE, remediationFactoryExceptionsExpiringLine } from "@/lib/remediation-factory/remediation-factory-metrics-presentation";
 import { parseFiniteNumber, parseNonNegativeFiniteNumber } from "@/lib/parse-finite-number";
 import {
   formatRemediationFactoryPercentPoints,
@@ -201,10 +201,10 @@ export function buildRemediationFactoryExecutiveMetricPresentations(input: {
     },
     {
       key: "recurrence",
-      label: "Recurrence (7d)",
+      label: "Recurrence",
       presentation: remediationFactoryCountMetricPresentation({
         value: metrics?.recurrenceCount,
-        scopeNote: `${WORKSPACE_METRICS_SCOPE}. Findings that reopened after remediation in the rolling 7-day window.`,
+        scopeNote: `${WORKSPACE_METRICS_SCOPE}. ${REMEDIATION_FACTORY_RECURRENCE_SCOPE_SENTENCE}`,
       }),
     },
     {

@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** recurrence was labeled a rolling 7-day window. The factory count is every finding still in recurred status, including ones that reopened before this week. The tile label, window line, and table scope now say it is a current snapshot. Regression `describes recurrence as the current recurred snapshot, not a rolling 7-day window`. Scoped vitest **135/135**. Private beta: Invited operators who read recurrence no longer see a last-seven-days window on a count that includes older recurred findings.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** critical exposure copy said findings marked critical, and a zero count said critical-or-error. The factory count is severity critical, or exposure high or critical. The helper, the zero footnote, and the table hint now say that. The linked queue still uses its own critical-error filter. Regression `describes critical exposure as critical severity or high exposure`. Scoped vitest **134/134**. Private beta: Invited operators who read critical exposure see that the count includes high exposure, so a high-exposure finding is no longer described as only marked critical.
 - [x] (proven) `REMEDIATION_FACTORY_CRITICAL_EXPOSURE_POPULATION` — critical exposure copy omitted high exposure — **proven 2026-11-30 seed hunt.**
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** command palette on the remediation factory listed next, previous, inspect, and explain, and omitted open evidence and return to queue. Those two moves are page shortcuts alt+o and alt+q, and the palette now dispatches them. Regressions `lists open evidence and return to queue on the remediation factory` and `opens evidence and returns to the queue from the palette`. Scoped vitest **15/15**. Private beta: Invited operators who open the command palette on the remediation factory can open evidence and return to the queue, the same moves as alt+o and alt+q.
@@ -4624,8 +4626,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 536
-- **bugs-found:** 522
+- **hunts:** 537
+- **bugs-found:** 523
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30

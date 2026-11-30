@@ -1182,3 +1182,27 @@ describe("remediation-factory-metric-presentation", () => {
 
     expect(tiles.find((tile) => tile.id === "critical-exposure")?.valueFootnote).toContain("high or critical exposure");
   });
+
+
+it("describes recurrence as the current recurred snapshot, not a rolling 7-day window", () => {
+  const tiles = buildRemediationFactoryExecutiveMetricTiles({
+    recurrenceCount: 4,
+  } as RemediationFactoryMetrics, true);
+  const tile = tiles.find((item) => item.id === "recurrence");
+
+  expect(tile?.label).toBe("Recurrence");
+  expect(tile?.windowLine).toBe(
+    "Current snapshot — findings that reopened after remediation and are still recurred",
+  );
+
+  const rows = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { recurrenceCount: 4 } as RemediationFactoryMetrics,
+    openFindingsHref: "/security/findings",
+  });
+  const row = rows.find((item) => item.key === "recurrence");
+
+  expect(row?.label).toBe("Recurrence");
+  expect(row?.presentation.scopeNote).toBe(
+    "Operational security · this workspace. Findings that reopened after remediation and are still recurred. Not a rolling 7-day window.",
+  );
+});

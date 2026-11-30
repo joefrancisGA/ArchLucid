@@ -25,6 +25,12 @@ export const REMEDIATION_FACTORY_CRITICAL_EXPOSURE_POPULATION =
   "critical severity, or high or critical exposure" as const;
 /** Exceptions expire inside this forward window. The metrics service uses 14 days, not the rolling lookback above. */
 export const REMEDIATION_FACTORY_EXCEPTIONS_EXPIRING_WINDOW = "Next 14 days";
+/** Recurrence counts findings that are still recurred. The aggregate is not limited to the rolling lookback. */
+export const REMEDIATION_FACTORY_RECURRENCE_SNAPSHOT =
+  "Current snapshot — findings that reopened after remediation and are still recurred" as const;
+/** Table scope for the same snapshot. The count is not a rolling 7-day window. */
+export const REMEDIATION_FACTORY_RECURRENCE_SCOPE_SENTENCE =
+  "Findings that reopened after remediation and are still recurred. Not a rolling 7-day window." as const;
 const PRIORITIZATION_RULE = "Remediation prioritization rule IE15-priority-v1";
 
 
@@ -251,14 +257,12 @@ export function buildRemediationFactoryExecutiveMetricTiles(
     },
     {
       id: "recurrence",
-      label: "Recurrence (7d)",
+      label: "Recurrence",
       scopeLine:
         recurrenceCountValue !== null ? scopeLineWhenLoaded(WORKSPACE_SCOPE) : undefined,
       windowLine:
         recurrenceCountValue !== null
-          ? windowLineWhenLoaded(
-              `${METRICS_WINDOW} · findings that reopened after remediation in this metric`,
-            )
+          ? windowLineWhenLoaded(REMEDIATION_FACTORY_RECURRENCE_SNAPSHOT)
           : undefined,
       value: recurrenceCountValue,
     },
