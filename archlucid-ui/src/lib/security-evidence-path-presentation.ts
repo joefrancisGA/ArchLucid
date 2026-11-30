@@ -147,6 +147,19 @@ export function formatSecurityEvidencePathConfidenceBandLabel(band: string | nul
   return PATH_CONFIDENCE_BAND_LABELS[trimmed] ?? "Confidence band was not recognized.";
 }
 
+export function formatSecurityEvidencePathHopBandMeaning(band: string | null | undefined): string | null {
+  const label = formatSecurityEvidencePathConfidenceBandLabel(band);
+
+  if (label === "Confidence band was not stored.") {
+    return null;
+  }
+
+  // Short bands such as Probable have no period. The next sentence needs one.
+  const separator = label.endsWith(".") ? " " : ". ";
+
+  return `${label}${separator}An observed flow was not stored.`;
+}
+
 export function formatSecurityEvidenceProvenanceKindLabel(kind: string | null | undefined): string {
   if (kind === null || kind === undefined) {
     return "Provenance kind was not stored.";

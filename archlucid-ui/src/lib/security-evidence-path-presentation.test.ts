@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   explainSecurityEvidenceProvenanceKind,
   formatSecurityEvidencePathConfidenceBandLabel,
+  formatSecurityEvidencePathHopBandMeaning,
   formatSecurityEvidencePathHopOrdinalDisplay,
   formatSecurityEvidencePathKindLabel,
   formatSecurityEvidencePathRelationshipLabel,
@@ -159,5 +160,21 @@ describe("security-evidence-path-presentation", () => {
     );
     expect(securityEvidencePathHopNodeName("Internet")).toBe("Internet");
     expect(securityEvidencePathHopNodeName("")).toBe("Node name was stored empty.");
+  });
+
+  it("separates a short hop band from the observed-flow note", () => {
+    expect(formatSecurityEvidencePathHopBandMeaning("Probable")).toBe(
+      "Probable. An observed flow was not stored.",
+    );
+    expect(formatSecurityEvidencePathHopBandMeaning("Possible")).toBe(
+      "Possible. An observed flow was not stored.",
+    );
+    expect(formatSecurityEvidencePathHopBandMeaning("InsufficientEvidence")).toBe(
+      "Insufficient evidence. An observed flow was not stored.",
+    );
+    expect(formatSecurityEvidencePathHopBandMeaning("Confirmed")).toBe(
+      "Stored band: Confirmed. Not observed traffic. An observed flow was not stored.",
+    );
+    expect(formatSecurityEvidencePathHopBandMeaning(null)).toBeNull();
   });
 });

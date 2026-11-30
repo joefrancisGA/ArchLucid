@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** a hop band of Probable, Possible, or Insufficient evidence was joined to the next sentence with no stop. Path inspect prints that note under the band. A short band now ends before the observed-flow sentence. A band that already ends with a period keeps a single stop. A missing band still omits the note. Regression `separates a short hop band from the observed-flow note`. Scoped vitest 1 failed before the fix, then 13 passed. Private beta: Invited operators reading a probable, possible, or insufficient-evidence hop now see the band and the observed-flow note as two sentences. The band no longer runs into the next sentence.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** a stored four-reality drift hop was shown as an unrecognized relationship type. The drift materializer writes that edge type on the terminal hop, and path inspect prints the relationship label. The hop now says it is the stored widening of public access. Other unrecognized relationship types still say they were not recognized. Regression `names a stored four-reality drift hop`. Scoped vitest 1 failed before the fix, then 12 passed. Private beta: Invited operators reading a four-reality drift hop now see that the hop is the stored widening of public access. The hop no longer says the relationship type was not recognized.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the priority reader sentence called every stored severity high. The scorer stores low, medium, critical, and informational as their own words. Those words now name that severity. A stored high severity still says high. Regression `does not call a low severity finding high severity`. Scoped vitest 1 failed before the fix, then 9 passed. Private beta: Invited operators reading a priority-queue finding now see when its severity is low, medium, critical, or informational. A low severity finding no longer says it is high severity.
@@ -4730,8 +4732,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 587
-- **bugs-found:** 573
+- **hunts:** 588
+- **bugs-found:** 574
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30

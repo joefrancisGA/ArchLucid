@@ -97,6 +97,7 @@ import {
 import {
   explainSecurityEvidenceProvenanceKind,
   formatSecurityEvidencePathConfidenceBandLabel,
+  formatSecurityEvidencePathHopBandMeaning,
   formatSecurityEvidencePathHopOrdinalDisplay,
   formatSecurityEvidencePathKindLabel,
   formatSecurityEvidencePathRankOrderDisplay,
@@ -158,16 +159,6 @@ function PathHopsTable(props: {
       securityEvidencePathHopNodeName(hop.fromNodeLabel) === "Internet"
       || securityEvidencePathHopNodeName(hop.toNodeLabel) === "Internet",
   )?.hopOrdinal;
-
-  const bandMeaning = (band: string): string | null => {
-    const label = formatSecurityEvidencePathConfidenceBandLabel(band);
-
-    if (label === "Confidence band was not stored.") {
-      return null;
-    }
-
-    return `${label} An observed flow was not stored.`;
-  };
 
   return (
     <EnterpriseTable ariaLabel={SECURENOW_PATH_INSPECT_HOPS_TITLE}>
@@ -295,9 +286,9 @@ function PathHopsTable(props: {
                   kind={securityEvidencePathConfidenceBandStatusKind(hop.hopConfidenceBand)}
                   label={formatSecurityEvidencePathConfidenceBandLabel(hop.hopConfidenceBand)}
                 />
-                {bandMeaning(hop.hopConfidenceBand) != null ? (
+                {formatSecurityEvidencePathHopBandMeaning(hop.hopConfidenceBand) != null ? (
                   <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>
-                    {bandMeaning(hop.hopConfidenceBand)}
+                    {formatSecurityEvidencePathHopBandMeaning(hop.hopConfidenceBand)}
                   </p>
                 ) : null}
               </EnterpriseTableCell>
