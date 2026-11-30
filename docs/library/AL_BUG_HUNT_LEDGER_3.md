@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the live critical-exposure row links to the findings queue filter for critical and error severity, and that row did not say so. The count uses exposure. The link does not. The table scope note and the metric-tile window line now name that filter. Regression `names the critical exposure link as critical and error severity`. Scoped vitest **148/148**. Private beta: Invited operators reading critical exposure now see that the link opens the findings queue on critical and error severity, and that this count uses exposure instead of that filter.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** average age is the time since FirstObservedUtc, and recurrence does not reset that clock. The helper now says since they were first observed. Regression `measures average age from when the finding was first observed`. Scoped vitest **147/147**. Private beta: Invited operators reading average age now see that the age starts when the finding was first observed, including findings that later recurred.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the live pattern-coverage label said Pattern ExactMatch %. The metric tile already says pattern exact match. The table label and the patterns help step now use those words. Regression `names pattern coverage in words on the executive table`. Scoped vitest **146/146**. Private beta: Invited operators reading pattern coverage now see pattern exact match, not the ExactMatch code name.
@@ -4654,8 +4656,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 549
-- **bugs-found:** 535
+- **hunts:** 550
+- **bugs-found:** 536
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30

@@ -1,7 +1,7 @@
 import { buildGovernanceFindingsQueueHref } from "@/lib/metric-count-presentation";
 import type { RemediationFactoryMetrics } from "@/lib/remediation-factory-types";
 import { formatRemediationFactoryFixedDecimal } from "@/lib/remediation-factory/remediation-factory-fixed-decimal";
-import { REMEDIATION_FACTORY_AUTOMATION_POPULATION, REMEDIATION_FACTORY_CRITICAL_EXPOSURE_POPULATION, REMEDIATION_FACTORY_NET_BURN_INFORMATIONAL_EXCLUSION, REMEDIATION_FACTORY_PATTERN_EXACT_POPULATION, REMEDIATION_FACTORY_RECURRENCE_SCOPE_SENTENCE, remediationFactoryExceptionsExpiringLine } from "@/lib/remediation-factory/remediation-factory-metrics-presentation";
+import { REMEDIATION_FACTORY_AUTOMATION_POPULATION, REMEDIATION_FACTORY_CRITICAL_EXPOSURE_LINK_NOTE, REMEDIATION_FACTORY_CRITICAL_EXPOSURE_POPULATION, REMEDIATION_FACTORY_NET_BURN_INFORMATIONAL_EXCLUSION, REMEDIATION_FACTORY_PATTERN_EXACT_POPULATION, REMEDIATION_FACTORY_RECURRENCE_SCOPE_SENTENCE, remediationFactoryExceptionsExpiringLine } from "@/lib/remediation-factory/remediation-factory-metrics-presentation";
 import { parseFiniteNumber, parseNonNegativeFiniteNumber } from "@/lib/parse-finite-number";
 import {
   formatRemediationFactoryPercentPoints,
@@ -167,7 +167,7 @@ export function buildRemediationFactoryExecutiveMetricPresentations(input: {
 
   const criticalExposurePresentation = remediationFactoryCountMetricPresentation({
     value: metrics?.criticalExposureCount,
-    scopeNote: REMEDIATION_FACTORY_CRITICAL_EXPOSURE_HELPER,
+    scopeNote: `${REMEDIATION_FACTORY_CRITICAL_EXPOSURE_HELPER} ${REMEDIATION_FACTORY_CRITICAL_EXPOSURE_LINK_NOTE}`,
     href: buildGovernanceFindingsQueueHref({ filter: "critical-error" }),
   });
 

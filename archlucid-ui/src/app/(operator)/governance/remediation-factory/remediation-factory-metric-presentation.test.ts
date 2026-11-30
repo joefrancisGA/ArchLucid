@@ -1367,3 +1367,23 @@ it("measures average age from when the finding was first observed", () => {
 
   expect(rows.find((row) => row.key === "average-age")?.presentation.scopeNote).toContain("first observed");
 });
+it("names the critical exposure link as critical and error severity", () => {
+  const rows = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { criticalExposureCount: 2 } as RemediationFactoryMetrics,
+    openFindingsHref: "/security/findings",
+  });
+  const scopeNote = rows.find((row) => row.key === "critical-exposure")?.presentation.scopeNote ?? "";
+
+  expect(scopeNote).toContain("critical and error severity");
+  expect(scopeNote).toContain("high or critical exposure");
+  expect(scopeNote).not.toContain("may differ");
+
+  const tiles = buildRemediationFactoryExecutiveMetricTiles(
+    { criticalExposureCount: 2 } as RemediationFactoryMetrics,
+    true,
+  );
+  const windowLine = tiles.find((tile) => tile.id === "critical-exposure")?.windowLine ?? "";
+
+  expect(windowLine).toContain("critical and error severity");
+  expect(windowLine).not.toContain("may differ");
+});

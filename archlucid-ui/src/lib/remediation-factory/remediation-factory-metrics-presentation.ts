@@ -22,6 +22,9 @@ const METRICS_WINDOW = "Rolling 7-day window";
 /** Factory critical exposure counts severity critical, or exposure high or critical. */
 export const REMEDIATION_FACTORY_CRITICAL_EXPOSURE_POPULATION =
   "critical severity, or high or critical exposure" as const;
+/** Queue filter critical-error is severity critical or error. It does not use exposure. */
+export const REMEDIATION_FACTORY_CRITICAL_EXPOSURE_LINK_NOTE =
+  "The link opens the findings queue on critical and error severity. That filter does not use exposure." as const;
 /** Exceptions expire inside this forward window. The metrics service uses 14 days, not the rolling lookback above. */
 export const REMEDIATION_FACTORY_EXCEPTIONS_EXPIRING_WINDOW = "Next 14 days";
 /** Recurrence counts findings that are still recurred. The aggregate is not limited to the rolling lookback. */
@@ -249,7 +252,7 @@ export function buildRemediationFactoryExecutiveMetricTiles(
       windowLine:
         criticalExposureValue !== null
           ? windowLineWhenLoaded(
-              "Factory metric — linked queue uses critical-error filter and may differ.",
+              REMEDIATION_FACTORY_CRITICAL_EXPOSURE_LINK_NOTE,
             )
           : undefined,
       valueFootnote:
