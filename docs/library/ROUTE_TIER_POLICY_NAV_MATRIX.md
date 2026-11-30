@@ -1,4 +1,4 @@
-﻿> **Scope:** Authoritative crosswalk of HTTP route families → commercial tier gate (if any), ASP.NET authorization policy, and operator nav visibility — for procurement reviewers and contributors avoiding “UI link implies HTTP access” confusion.
+> **Scope:** Authoritative crosswalk of HTTP route families → commercial tier gate (if any), ASP.NET authorization policy, and operator nav visibility — for procurement reviewers and contributors avoiding “UI link implies HTTP access” confusion.
 
 # Route, tier, policy, and navigation matrix
 
@@ -240,7 +240,7 @@ Merge-blocking check: `python scripts/ci/assert_route_tier_policy_nav.py` after 
 | `InfraEvidence/InfraEvidenceSecureNowQuestionsController.cs` | `/v1/infra-evidence/snapshots/{snapshotId:guid}/questions` | standard | ReadAuthority |  |  |
 | `InfraEvidence/InfraEvidenceSnapshotsController.cs` | `/v1/infra-evidence/snapshots` | standard | ReadAuthority |  |  |
 | `InfraEvidence/InfrastructureDiagramComparisonsController.cs` | `/v1/infrastructure/diagram-comparisons` | standard | ReadAuthority |  |  |
-| `InfraEvidence/OperationalDependencyCoverageController.cs` | `/v1` | none | ReadAuthority |  |  |
+| `InfraEvidence/OperationalDependencyCoverageController.cs` | `/v1` | none | ReadAuthority | `/governance/infrastructure/drift` |  |
 | `InfraEvidence/RemediationFactoryWorkbenchController.cs` | `/v1/infra-evidence/remediation-factory` | standard | ReadAuthority |  |  |
 | `InfraEvidence/RemediationInstancesController.cs` | `/v1/infra-evidence/remediation-instances` | standard | ReadAuthority |  |  |
 | `InfraEvidence/TenantBrandingAdminController.cs` | `/v1/infra-evidence/branding/admin` | standard | AdminAuthority |  |  |

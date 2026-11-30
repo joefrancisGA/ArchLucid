@@ -85,6 +85,7 @@
     "Tenancy/TenantPilotValueReportController.cs": "/insights/sponsor-report",
     "Tenancy/TenantTrialController.cs": "/administration/workspace-settings",
     "ValueReports/ValueReportController.cs": "/insights/sponsor-report",
-    "OperationalSecurity/OperationalSecurityDeclaredConnectionsController.cs": "/governance/infrastructure/declared-connections"
+    "OperationalSecurity/OperationalSecurityDeclaredConnectionsController.cs": "/governance/infrastructure/declared-connections",
+    "InfraEvidence/OperationalDependencyCoverageController.cs": "/governance/infrastructure/drift"
   }
 }
