@@ -131,13 +131,7 @@ public static class AwsInventorySecurityBaselineClassifier
 
     private static bool IsStorageEncryptionDisabled(JsonElement properties)
     {
-        if (!properties.TryGetProperty("storageEncrypted", out JsonElement encrypted))
-        {
-            return false;
-        }
-
-        return encrypted.ValueKind is JsonValueKind.False
-               || string.Equals(encrypted.GetString(), "false", StringComparison.OrdinalIgnoreCase);
+        return IsFalse(properties, "storageEncrypted");
     }
 
     private static bool IsFalse(JsonElement row, string propertyName)

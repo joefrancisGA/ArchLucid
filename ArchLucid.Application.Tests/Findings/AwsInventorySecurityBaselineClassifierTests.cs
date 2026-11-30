@@ -88,4 +88,34 @@ public sealed class AwsInventorySecurityBaselineClassifierTests
 
         AwsInventorySecurityBaselineClassifier.ClassifyFromResourcesJson(resourcesJson).Should().BeEmpty();
     }
+
+    [Theory]
+    [InlineData("true", "false")]
+    [InlineData("\"true\"", "\"false\"")]
+    public void ClassifyFromResourcesJson_keeps_scanning_after_compliant_storage_encryption(
+        string enabled,
+        string disabled)
+    {
+        string resourcesJson = $$"""
+            [
+              {
+                "name": "compliant-db",
+                "resourceType": "AWS::RDS::DBInstance",
+                "properties": { "storageEncrypted": {{enabled}} }
+              },
+              {
+                "name": "noncompliant-db",
+                "resourceType": "AWS::RDS::DBInstance",
+                "properties": { "storageEncrypted": {{disabled}} }
+              }
+            ]
+            """;
+
+        IReadOnlyList<InventorySecurityBaselineFinding> findings =
+            AwsInventorySecurityBaselineClassifier.ClassifyFromResourcesJson(resourcesJson);
+
+        findings.Should().ContainSingle();
+        findings[0].ResourceId.Should().Be("noncompliant-db");
+        findings[0].ControlFamily.Should().Be("encryption");
+    }
 }
