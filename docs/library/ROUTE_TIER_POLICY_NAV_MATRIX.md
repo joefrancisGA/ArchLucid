@@ -1,4 +1,4 @@
-﻿> **Scope:** Authoritative crosswalk of HTTP route families → commercial tier gate (if any), ASP.NET authorization policy, and operator nav visibility — for procurement reviewers and contributors avoiding “UI link implies HTTP access” confusion.
+> **Scope:** Authoritative crosswalk of HTTP route families → commercial tier gate (if any), ASP.NET authorization policy, and operator nav visibility — for procurement reviewers and contributors avoiding “UI link implies HTTP access” confusion.
 
 # Route, tier, policy, and navigation matrix
 
@@ -8,7 +8,7 @@ This matrix complements **[PRODUCT_PACKAGING.md](PRODUCT_PACKAGING.md)** four-bo
 
 | Signal | Current value |
 | --- | --- |
-| Registry rows | **258** controller route families (`route-tier-policy-nav-registry-count`) |
+| Registry rows | **259** controller route families (`route-tier-policy-nav-registry-count`) |
 | Executable registry | `scripts/ci/data/route_tier_policy_nav_registry.json` |
 | CI command | `python scripts/ci/assert_route_tier_policy_nav.py` |
 | Regenerate intentionally | `python scripts/ci/assert_route_tier_policy_nav.py --sync` |
@@ -68,7 +68,7 @@ Merge-blocking check: `python scripts/ci/assert_route_tier_policy_nav.py` after 
 - **Allowlist / exemption reasons:** `scripts/ci/data/route_tier_policy_nav_exemptions.json`.
 - **Nav / exemption overrides:** `scripts/ci/data/route_tier_policy_nav_overrides.json`.
 
-<!-- route-tier-policy-nav-registry-count:258 -->
+<!-- route-tier-policy-nav-registry-count:259 -->
 
 | Controller source | API prefix (normalized) | commercial_tier (class) | class_policy | Operator nav href (parity only) | Exemption code |
 | --- | --- | --- | --- | --- | --- |
@@ -240,6 +240,7 @@ Merge-blocking check: `python scripts/ci/assert_route_tier_policy_nav.py` after 
 | `InfraEvidence/InfraEvidenceSecureNowQuestionsController.cs` | `/v1/infra-evidence/snapshots/{snapshotId:guid}/questions` | standard | ReadAuthority |  |  |
 | `InfraEvidence/InfraEvidenceSnapshotsController.cs` | `/v1/infra-evidence/snapshots` | standard | ReadAuthority |  |  |
 | `InfraEvidence/InfrastructureDiagramComparisonsController.cs` | `/v1/infrastructure/diagram-comparisons` | standard | ReadAuthority |  |  |
+| `InfraEvidence/OperationalDependencyCoverageController.cs` | `/v1` | none | ReadAuthority | `/governance/infrastructure/drift` |  |
 | `InfraEvidence/RemediationFactoryWorkbenchController.cs` | `/v1/infra-evidence/remediation-factory` | standard | ReadAuthority |  |  |
 | `InfraEvidence/RemediationInstancesController.cs` | `/v1/infra-evidence/remediation-instances` | standard | ReadAuthority |  |  |
 | `InfraEvidence/TenantBrandingAdminController.cs` | `/v1/infra-evidence/branding/admin` | standard | AdminAuthority |  |  |

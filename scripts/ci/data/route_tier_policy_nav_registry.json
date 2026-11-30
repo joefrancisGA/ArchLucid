@@ -1682,6 +1682,16 @@
       "nav_operator_href": null
     },
     {
+      "controller_file": "InfraEvidence/OperationalDependencyCoverageController.cs",
+      "class_name": "OperationalDependencyCoverageController",
+      "route_template": "v{version:apiVersion}",
+      "normalized_prefix": "/v1",
+      "commercial_tier": "none",
+      "class_policy": "ReadAuthority",
+      "exemption": null,
+      "nav_operator_href": "/governance/infrastructure/drift"
+    },
+    {
       "controller_file": "InfraEvidence/RemediationFactoryWorkbenchController.cs",
       "class_name": "RemediationFactoryWorkbenchController",
       "route_template": "v{version:apiVersion}/infra-evidence/remediation-factory",
