@@ -15,7 +15,9 @@ internal static class DecisionOwnerScoreboardParseCore
         using JsonDocument document = JsonDocument.Parse(File.ReadAllText(filePath));
         JsonElement root = document.RootElement;
 
-        if (!root.TryGetProperty("schema", out JsonElement schemaElement)
+        if (root.ValueKind != JsonValueKind.Object
+            || !root.TryGetProperty("schema", out JsonElement schemaElement)
+            || schemaElement.ValueKind != JsonValueKind.String
             || !string.Equals(schemaElement.GetString(), LedgerSchema, StringComparison.Ordinal))
         {
             return null;
