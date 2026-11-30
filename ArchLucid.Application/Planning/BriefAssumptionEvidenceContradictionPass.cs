@@ -40,6 +40,7 @@ public sealed class BriefAssumptionEvidenceContradictionPass(
     {
         ArgumentNullException.ThrowIfNull(overviewText);
         ArgumentNullException.ThrowIfNull(confirmedAssumptions);
+        cancellationToken.ThrowIfCancellationRequested();
 
         string[] normalizedAssumptions = NormalizeConfirmedAssumptions(confirmedAssumptions);
 
@@ -57,6 +58,8 @@ public sealed class BriefAssumptionEvidenceContradictionPass(
                 temperature: 0.1f,
                 cancellationToken: cancellationToken);
 
+            cancellationToken.ThrowIfCancellationRequested();
+
             ContradictionResponseShape? response =
                 JsonSerializer.Deserialize<ContradictionResponseShape>(responseJson, JsonOptions);
 
@@ -65,8 +68,13 @@ public sealed class BriefAssumptionEvidenceContradictionPass(
 
             return MapContradictions(normalizedAssumptions, response.Contradictions);
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             return [];
         }
     }

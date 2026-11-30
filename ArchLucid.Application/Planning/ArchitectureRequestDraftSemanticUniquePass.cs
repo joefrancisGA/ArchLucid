@@ -45,6 +45,7 @@ public sealed class ArchitectureRequestDraftSemanticUniquePass(
     {
         ArgumentNullException.ThrowIfNull(existingItems);
         ArgumentNullException.ThrowIfNull(candidates);
+        cancellationToken.ThrowIfCancellationRequested();
 
         string[] normalizedExisting = NormalizeExact(existingItems);
         List<string> exactUniqueCandidates = FilterExactDuplicates(normalizedExisting, candidates);
@@ -66,6 +67,8 @@ public sealed class ArchitectureRequestDraftSemanticUniquePass(
                 temperature: 0.1f,
                 cancellationToken: cancellationToken);
 
+            cancellationToken.ThrowIfCancellationRequested();
+
             SemanticUniqueResponseShape? response =
                 JsonSerializer.Deserialize<SemanticUniqueResponseShape>(responseJson, JsonOptions);
 
@@ -74,8 +77,13 @@ public sealed class ArchitectureRequestDraftSemanticUniquePass(
 
             return ApplyDecisions(exactUniqueCandidates, response.Decisions);
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             return exactUniqueCandidates.ToArray();
         }
     }

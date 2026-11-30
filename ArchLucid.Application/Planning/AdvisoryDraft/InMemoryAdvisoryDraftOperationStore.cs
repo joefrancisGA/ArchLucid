@@ -137,11 +137,6 @@ public sealed class InMemoryAdvisoryDraftOperationStore : IAdvisoryDraftOperatio
     {
         UpdateRecord(scope, operationId, record =>
         {
-            if (record.State is OperationState.Succeeded or OperationState.Failed or OperationState.Canceled)
-            {
-                return;
-            }
-
             record.State = OperationState.Canceled;
             record.StepLabel = AdvisoryDraftOperationSteps.Canceled;
             record.CompletedUtc = TimeProvider.System.GetUtcNow();
@@ -172,7 +167,15 @@ public sealed class InMemoryAdvisoryDraftOperationStore : IAdvisoryDraftOperatio
             return;
         }
 
-        mutate(record);
+        lock (record)
+        {
+            if (record.State is OperationState.Succeeded or OperationState.Failed or OperationState.Canceled)
+            {
+                return;
+            }
+
+            mutate(record);
+        }
     }
 
     internal static string BuildKey(ScopeContext scope, Guid operationId) =>

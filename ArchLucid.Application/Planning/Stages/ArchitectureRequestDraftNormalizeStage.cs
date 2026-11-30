@@ -23,6 +23,7 @@ public sealed class ArchitectureRequestDraftNormalizeStage(
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(extraction);
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (progress is not null)
             await progress.ReportStepAsync(AdvisoryDraftOperationSteps.PostProcessing, 3, AdvisoryDraftOperationSteps.TotalSteps);
@@ -46,6 +47,7 @@ public sealed class ArchitectureRequestDraftNormalizeStage(
                 cancellationToken);
 
         await Task.WhenAll(filteredConstraintsTask, filteredAssumptionsTask, contradictionsTask);
+        cancellationToken.ThrowIfCancellationRequested();
 
         string[] filteredConstraints = await filteredConstraintsTask;
         string[] filteredAssumptions = await filteredAssumptionsTask;
@@ -54,6 +56,8 @@ public sealed class ArchitectureRequestDraftNormalizeStage(
 
         if (progress is not null)
             await progress.ReportStepAsync(AdvisoryDraftOperationSteps.Completing, 4, AdvisoryDraftOperationSteps.TotalSteps);
+
+        cancellationToken.ThrowIfCancellationRequested();
 
         return new DraftArchitectureRequestResponse
         {
