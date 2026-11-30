@@ -6,6 +6,7 @@ import {
   formatSecurityEvidencePathHopBandMeaning,
   formatSecurityEvidencePathWeakestHopCapLine,
   formatSecurityEvidencePathHopCalloutPrefix,
+  formatSecurityEvidencePathHopNarrative,
   formatSecurityEvidencePathHopOrdinalDisplay,
   formatSecurityEvidencePathRankLead,
   formatSecurityEvidencePathRankTagLabel,
@@ -212,6 +213,28 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathRelationshipLabel("network-edge-control-allowed")).not.toMatch(/not recognized/i);
     expect(formatSecurityEvidencePathRelationshipLabel("FutureRelationship")).toBe(
       "Relationship type FutureRelationship was not recognized.",
+    );
+  });
+
+  it("does not add a second period when the hop sentence already ends", () => {
+    const narrative = formatSecurityEvidencePathHopNarrative(
+      "Internet",
+      "VM",
+      "public-network-access",
+      "ObservedFact",
+    );
+
+    expect(narrative).toBe(
+      "Internet to VM by Public network hop. Observed traffic was not stored. Source: Read from collected evidence. Not observed traffic by itself.",
+    );
+    expect(narrative).not.toContain("..");
+  });
+
+  it("keeps one period when the provenance label has none", () => {
+    expect(
+      formatSecurityEvidencePathHopNarrative("Internet", "VM", "public-network-access", "DerivedFact"),
+    ).toBe(
+      "Internet to VM by Public network hop. Observed traffic was not stored. Source: Derived fact.",
     );
   });
 });

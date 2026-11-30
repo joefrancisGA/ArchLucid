@@ -99,6 +99,7 @@ import {
   formatSecurityEvidencePathConfidenceBandLabel,
   formatSecurityEvidencePathHopBandMeaning,
   formatSecurityEvidencePathWeakestHopCapLine,
+  formatSecurityEvidencePathHopNarrative,
   formatSecurityEvidencePathHopOrdinalDisplay,
   formatSecurityEvidencePathHopCalloutPrefix,
   formatSecurityEvidencePathRankTagLabel,
@@ -230,9 +231,7 @@ function PathHopsTable(props: {
               </EnterpriseTableCell>
               <EnterpriseTableCell>
                 <p className={cn("m-0", OPERATOR_TYPOGRAPHY.body)}>
-                  {securityEvidencePathHopNodeName(hop.fromNodeLabel)} to {securityEvidencePathHopNodeName(hop.toNodeLabel)} by{" "}
-                  {formatSecurityEvidencePathRelationshipLabel(hop.edgeType)}. Source:{" "}
-                  {formatSecurityEvidenceProvenanceKindLabel(hop.provenanceKind)}.
+                  {formatSecurityEvidencePathHopNarrative(securityEvidencePathHopNodeName(hop.fromNodeLabel), securityEvidencePathHopNodeName(hop.toNodeLabel), hop.edgeType, hop.provenanceKind)}
                 </p>
                 {hop.hopOrdinal === internetHopOrdinal ? (
                   <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)} data-testid="security-evidence-path-internet-boundary">

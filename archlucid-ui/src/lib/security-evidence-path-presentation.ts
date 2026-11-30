@@ -260,6 +260,26 @@ const PATH_RELATIONSHIP_LABELS: Readonly<Record<string, string>> = {
   "network-edge-control-allowed": "Network edge control allowed this hop. Observed traffic was not stored.",
 };
 
+function finishStoredSentence(label: string): string {
+  if (label.endsWith(".")) {
+    return label;
+  }
+
+  return `${label}.`;
+}
+
+export function formatSecurityEvidencePathHopNarrative(
+  fromName: string,
+  toName: string,
+  edgeType: string | null | undefined,
+  provenanceKind: string | null | undefined,
+): string {
+  const relationship = finishStoredSentence(formatSecurityEvidencePathRelationshipLabel(edgeType));
+  const provenance = finishStoredSentence(formatSecurityEvidenceProvenanceKindLabel(provenanceKind));
+
+  // The stored labels already end with a period. Another period reads as a blank sentence.
+  return `${fromName} to ${toName} by ${relationship} Source: ${provenance}`;
+}
 export function formatSecurityEvidencePathRelationshipLabel(edgeType: string | null | undefined): string {
   if (edgeType === null || edgeType === undefined) {
     return SECURITY_EVIDENCE_PATH_RELATIONSHIP_TYPE_NOT_STORED;
