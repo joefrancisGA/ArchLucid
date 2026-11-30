@@ -23,3 +23,15 @@ An authorized request selects the claim index and, optionally, supplies separate
 | SecureNow | Recorded projection found a hop, but there is no canonical observed setting | Ready | Matches | Indeterminate |
 
 Expected answers are authored independently from the worker. The focused PR check requires all six positive-control/negative-control evidence files from the tested image, in addition to the existing tests and encrypted restore receipts. A gate that treats a replay match as truth cannot pass these fixtures. The suite also covers model retirement and changed runtime pins, partial reconstruction, restoration, stale and conflicting observations, tampered data, scope rejection, authorization changes, cancellation, audit failure and sealed-artifact immutability. Production observation availability, archived image approval, and findings outside these two narrow schemas are not established by fixture evidence.
+
+## Persisted ArchLucid artifact control
+
+The focused PR lane also writes an ArchLucid descriptor and its pinned synthetic artifacts to the actual local-file artifact store. It then opens a fresh store and passes the bytes through the governed reader and the same provider-disabled worker. A fixture-only table maps exact sealed run, role, schema, stage and attempt identities to local file paths. No production Authority bundle schema, custody policy, or store registration is changed.
+
+| Persisted inputs | Reconstruction | Recorded replay | Independent verdict |
+| --- | --- | --- | --- |
+| Intact sealed claim and contradictory observation | Ready | Matches | Refuted |
+| Missing historical typed input, exact copy under another project | Ready | Partial, no worker execution | Refuted |
+| Same-length altered independent observation, exact copy in the permitted archive | Ready | Matches | Indeterminate |
+
+The altered observation is not needed to reconstruct or reproduce the original output. Its invalid bytes are refused, and the intact archive cannot replace tampered primary content. The missing typed input is needed only for replay, and the reader does not look in another project to fill it. All three cases preserve the on-disk descriptor and artifacts during inspection. The PR check requires the three outcome records from the tested image. This is a persisted test of the local file and governed-read boundaries, not evidence of production archive or SQL custody.

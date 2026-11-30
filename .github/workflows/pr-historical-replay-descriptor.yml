@@ -13,6 +13,7 @@ on:
       - 'ArchLucid.Core/InfraEvidence/AzureInventoryPublicNetworkAccessResolver.cs'
       - 'ArchLucid.Application.Tests/Replay/RecordedHistoricalReplayTests.cs'
       - 'ArchLucid.Application.Tests/Replay/HistoricalReplayAssuranceTests.cs'
+      - 'ArchLucid.Application.Tests/Replay/PersistedHistoricalReplayAssuranceTests.cs'
       - 'ArchLucid.Application.Tests/Replay/Campaigns/**'
       - 'ArchLucid.Core/Analysis/HistoricalRevalidation/**'
       - 'docs/assurance/FND108_SELECTIVE_HISTORICAL_REVALIDATION.md'
@@ -89,7 +90,7 @@ jobs:
           FND096_RESTORE_EVIDENCE: ${{ runner.temp }}/historical-replay-descriptor/fnd096-restore.json
         run: >-
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
-          --filter 'FullyQualifiedName~HistoricalReplayCompletenessTests|FullyQualifiedName~HistoricalReplayRetentionTests|FullyQualifiedName~ReplayRunPrepareStageTests|FullyQualifiedName~SecureNowOfflineQuestionReplayTests|FullyQualifiedName~RecordedHistoricalReplayTests|FullyQualifiedName~RecordedReplayWorkerIntegrationTests|FullyQualifiedName~HistoricalReplayAssuranceTests|FullyQualifiedName~HistoricalCampaignCoordinatorTests|FullyQualifiedName~SelectiveHistoricalReplayTests'
+          --filter 'FullyQualifiedName~HistoricalReplayCompletenessTests|FullyQualifiedName~HistoricalReplayRetentionTests|FullyQualifiedName~ReplayRunPrepareStageTests|FullyQualifiedName~SecureNowOfflineQuestionReplayTests|FullyQualifiedName~RecordedHistoricalReplayTests|FullyQualifiedName~RecordedReplayWorkerIntegrationTests|FullyQualifiedName~HistoricalReplayAssuranceTests|FullyQualifiedName~PersistedHistoricalReplayAssuranceTests|FullyQualifiedName~HistoricalCampaignCoordinatorTests|FullyQualifiedName~SelectiveHistoricalReplayTests'
           --results-directory "$RUNNER_TEMP/historical-replay-descriptor"
           --logger 'trx;LogFileName=application.trx'
       - name: Require executed passing descriptor and adjacent replay tests
@@ -116,6 +117,7 @@ jobs:
           for suite in ("HistoricalReplayCompletenessTests", "HistoricalReplayRetentionTests",
                         "ReplayRunPrepareStageTests", "SecureNowOfflineQuestionReplayTests",
                         "RecordedHistoricalReplayTests", "RecordedReplayWorkerIntegrationTests", "HistoricalReplayAssuranceTests",
+                        "PersistedHistoricalReplayAssuranceTests",
                         "HistoricalCampaignCoordinatorTests", "SelectiveHistoricalReplayTests"):
               suite_ids = {
                   unit.attrib["id"]
@@ -149,6 +151,18 @@ jobs:
                       product, "Ready", "ReproducedWithinScope", verdict, os.environ["FND095_TEST_IMAGE"]
                   ):
                       raise SystemExit(f"Three-way outcome separation not established for {product}, {verdict}")
+          for variation, reproduction, verdict, calls in (
+              ("intact", "ReproducedWithinScope", "Refuted", 1),
+              ("missing", "Partial", "Refuted", 0),
+              ("tampered", "ReproducedWithinScope", "Indeterminate", 1),
+          ):
+              path = result.parent / "assurance" / f"ArchLucid-Persisted-{variation}.json"
+              fixture = json.loads(path.read_text(encoding="utf-8"))
+              if (fixture["variation"], fixture["reconstruction"], fixture["reproduction"], fixture["verdict"],
+                  fixture["workerCalls"], fixture["image"]) != (
+                  variation, "Ready", reproduction, verdict, calls, os.environ["FND095_TEST_IMAGE"]
+              ):
+                  raise SystemExit(f"Persisted historical assurance control failed for {variation}")
           print(f"{passed} tests passed")
           PY
       - name: Publish restoration, replay and independent assurance evidence
