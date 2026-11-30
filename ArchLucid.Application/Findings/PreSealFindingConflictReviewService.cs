@@ -118,6 +118,25 @@ public sealed class PreSealFindingConflictReviewService(
         return true;
     }
 
+    internal async Task<bool> HasPendingReviewCheckpointAsync(ScopeContext scope, RunRecord run, CancellationToken ct)
+    {
+        if (!options.CurrentValue.EnableDurableAuthorityRecovery ||
+            !options.CurrentValue.EnablePreSealFindingConflictReview ||
+            checkpoints is null || run.CompletedUtc is not null ||
+            string.Equals(run.LegacyRunStatus, nameof(ArchitectureRunStatus.Failed), StringComparison.OrdinalIgnoreCase) ||
+            scope.TenantId == Guid.Empty || scope.WorkspaceId == Guid.Empty || scope.ProjectId == Guid.Empty)
+            return false;
+
+        ProjectScopeKey key = ProjectScopeKey.From(scope);
+        if (!IsOpenDraftRun(key, run, run.RunId))
+            return false;
+
+        // A status label needs only the scoped checkpoint pointer, never the private draft.
+        var saved = await checkpoints.ReadAsync(
+            new AnalysisRecoveryStageKey(key, "authority", run.RunId, AuthorityPipelineStageNames.Findings), ct);
+        return saved is { State: "succeeded" } && TryParseDraftReference(saved.ResultReference, out _);
+    }
+
     internal static ConflictException AwaitingReview() => new(ConflictReason, AwaitingReviewCode);
 
     internal async Task<bool> CanResumeAsync(ScopeContext scope, Guid runId, CancellationToken ct)

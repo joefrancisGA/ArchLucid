@@ -1,3 +1,4 @@
+using System.Data;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Json;
@@ -17,6 +18,7 @@ using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Authorization;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Decisioning.Services;
+using ArchLucid.Host.Core.Hosted;
 using ArchLucid.Persistence.Orchestration;
 using ArchLucid.TestSupport;
 
@@ -27,6 +29,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 
 using Xunit.Abstractions;
@@ -62,16 +65,27 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
         Assert.Equal(1, await CountAsync(host, Guid.Empty,
             "SELECT COUNT(*) FROM sys.tables WHERE object_id=OBJECT_ID(N'dbo.AuthorityFindingsReviewDrafts')", ct));
 
-        await ExerciseAsync(blocked: false, expired: false);
-        host.Fixture.IncludeUnrelatedFailure = true;
-        await ExerciseAsync(blocked: true, expired: false);
-        host.Fixture.IncludeUnrelatedFailure = false;
-        await ExerciseAsync(blocked: false, expired: true);
-
-        async Task ExerciseAsync(bool blocked, bool expired)
+        using var replacementWorker = ActivatorUtilities.CreateInstance<AuthorityPipelineWorkHostedService>(host.Services);
+        try
         {
-            bool verifyRedelivery = !blocked && !expired;
-            string scenario = blocked ? "SQL-PRESEAL-BLOCKED" : expired ? "SQL-PRESEAL-EXPIRED" : "SQL-PRESEAL-APPROVED";
+            await ExerciseAsync(blocked: false, expired: false, oldBuild: false);
+            host.Fixture.IncludeUnrelatedFailure = true;
+            await ExerciseAsync(blocked: true, expired: false, oldBuild: false);
+            host.Fixture.IncludeUnrelatedFailure = false;
+            await ExerciseAsync(blocked: false, expired: true, oldBuild: false);
+            await ExerciseAsync(blocked: false, expired: false, oldBuild: true);
+        }
+        finally
+        {
+            using CancellationTokenSource stop = new(TimeSpan.FromSeconds(15));
+            await replacementWorker.StopAsync(stop.Token);
+        }
+
+        async Task ExerciseAsync(bool blocked, bool expired, bool oldBuild)
+        {
+            bool verifyRedelivery = !blocked && !expired && !oldBuild;
+            string scenario = blocked ? "SQL-PRESEAL-BLOCKED" : expired ? "SQL-PRESEAL-EXPIRED"
+                : oldBuild ? "SQL-PRESEAL-OLD-BUILD" : "SQL-PRESEAL-APPROVED";
             using HttpResponseMessage admit = await reviewer.PostAsJsonAsync("/v1/architecture/request/async",
                 TestRequestFactory.CreateArchitectureRequest(TestRequestIds.ForScenario(scenario)), ct);
             Assert.True(admit.StatusCode == HttpStatusCode.Accepted, await admit.Content.ReadAsStringAsync(ct));
@@ -94,6 +108,20 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
                 "SELECT COUNT(*) FROM dbo.AuthorityFindingsReviewDrafts WHERE RunId=@run", ct));
             Assert.Equal(0, await CountAsync(host, runId,
                 "SELECT COUNT(*) FROM dbo.AnalysisStageRecovery WHERE RunId=@run AND Stage=N'seal_and_publish'", ct));
+
+            if (verifyRedelivery)
+            {
+                await RestartAtAckBoundaryAsync(host, replacementWorker, runId, ct);
+                using HttpResponseMessage readiness = await reviewer.GetAsync($"/v1/governance/pre-finalize/readiness/{runId:D}", ct);
+                string readinessBody = await readiness.Content.ReadAsStringAsync(ct);
+                Assert.True(readiness.IsSuccessStatusCode, readinessBody);
+                Assert.Contains("authority_preseal_review_pending", readinessBody, StringComparison.Ordinal);
+                Assert.Contains("Awaiting review", readinessBody, StringComparison.Ordinal);
+                Assert.DoesNotContain("Change the fixture rule", readinessBody, StringComparison.Ordinal);
+                using HttpResponseMessage otherRead = await other.GetAsync($"/v1/governance/pre-finalize/readiness/{runId:D}", ct);
+                Assert.DoesNotContain("authority_preseal_review_pending",
+                    await otherRead.Content.ReadAsStringAsync(ct), StringComparison.Ordinal);
+            }
 
             await WaitForWorkerPauseAsync(host, runId, ct);
             int attempts = await ScalarAsync<int>(host, runId,
@@ -153,12 +181,49 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
             if (expired)
                 await MoveAdmissionBeyondDeadlineAsync(host, runId, ct);
 
-            using HttpResponseMessage resumed = await reviewer.PostAsync(execute, null, ct);
-            string body = await resumed.Content.ReadAsStringAsync(ct);
+            if (oldBuild)
+            {
+                await SetPriorBuildFingerprintAsync(host, runId, ct);
+                using HttpResponseMessage rejected = await reviewer.PostAsync(execute, null, ct);
+                Assert.Equal(HttpStatusCode.Conflict, rejected.StatusCode);
+                Assert.Contains("Pinned inputs do not match", await rejected.Content.ReadAsStringAsync(ct), StringComparison.Ordinal);
+                Assert.Equal(1, await CountAsync(host, runId,
+                    "SELECT COUNT(*) FROM dbo.AuthorityFindingsReviewDrafts WHERE RunId=@run", ct));
+                Assert.Equal(0, await CountAsync(host, runId,
+                    "SELECT COUNT(*) FROM dbo.AnalysisStageRecovery WHERE RunId=@run AND Stage=N'seal_and_publish'", ct));
+                output.WriteLine("An incompatible build fingerprint blocked resume without rewriting or publishing the retained draft.");
+                return;
+            }
+
+            string body;
+            HttpStatusCode resumeStatus;
+            if (verifyRedelivery)
+            {
+                HttpResponseMessage[] concurrent = await Task.WhenAll(
+                    reviewer.PostAsync(execute, null, ct), reviewer.PostAsync(execute, null, ct));
+                try
+                {
+                    body = string.Join(Environment.NewLine, await Task.WhenAll(
+                        concurrent.Select(response => response.Content.ReadAsStringAsync(ct))));
+                    Assert.True(concurrent.Any(response => response.IsSuccessStatusCode), body);
+                    resumeStatus = HttpStatusCode.OK;
+                }
+                finally
+                {
+                    foreach (HttpResponseMessage response in concurrent)
+                        response.Dispose();
+                }
+            }
+            else
+            {
+                using HttpResponseMessage resumed = await reviewer.PostAsync(execute, null, ct);
+                resumeStatus = resumed.StatusCode;
+                body = await resumed.Content.ReadAsStringAsync(ct);
+            }
 
             if (expired)
             {
-                Assert.Equal(HttpStatusCode.BadRequest, resumed.StatusCode);
+                Assert.Equal(HttpStatusCode.BadRequest, resumeStatus);
                 Assert.Contains("authority.queue", body, StringComparison.Ordinal);
                 Assert.Equal(0, await CountAsync(host, runId,
                     "SELECT COUNT(*) FROM dbo.AnalysisStageRecovery WHERE RunId=@run AND Stage=N'seal_and_publish'", ct));
@@ -170,7 +235,7 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
 
             if (blocked)
             {
-                Assert.False(resumed.IsSuccessStatusCode, body);
+                Assert.False((int)resumeStatus is >= 200 and < 300, body);
                 Assert.DoesNotContain("Pinned inputs do not match", body, StringComparison.Ordinal);
                 Assert.Equal(0, await CountAsync(host, runId,
                     "SELECT COUNT(*) FROM dbo.Runs WHERE RunId=@run AND (GoldenManifestId IS NOT NULL OR FindingsSnapshotId IS NOT NULL)", ct));
@@ -183,7 +248,10 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
                 return;
             }
 
-            Assert.True(resumed.IsSuccessStatusCode, $"Resume status {(int)resumed.StatusCode}: {body}");
+            Assert.True((int)resumeStatus is >= 200 and < 300, $"Resume status {(int)resumeStatus}: {body}");
+            Assert.Equal(1, await CountAsync(host, runId, "SELECT COUNT(*) FROM dbo.FindingsSnapshots WHERE RunId=@run", ct));
+            Assert.Equal(1, await CountAsync(host, runId, "SELECT COUNT(*) FROM dbo.GoldenManifests WHERE RunId=@run", ct));
+            Assert.NotEqual("Failed", await ReadStatusAsync(host, runId, ct));
             Assert.Equal(1, await CountAsync(host, runId,
                 "SELECT COUNT(*) FROM dbo.Runs WHERE RunId=@run AND GoldenManifestId IS NOT NULL AND FindingsSnapshotId IS NOT NULL", ct));
             Assert.Equal(1, await CountAsync(host, runId, """
@@ -290,6 +358,42 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
         Assert.True(disposition == 1, "Worker dead-lettered the reviewable draft and marked the run failed.");
     }
 
+    private static async Task RestartAtAckBoundaryAsync(
+        ReviewFactory host, AuthorityPipelineWorkHostedService replacement, Guid runId, CancellationToken ct)
+    {
+        using var observation = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        observation.CancelAfter(TimeSpan.FromSeconds(42));
+        Guid outboxId = await host.AckGate.Entered.Task.WaitAsync(observation.Token);
+        Assert.Equal(outboxId, await ScalarAsync<Guid>(host, runId, """
+            SELECT OutboxId FROM dbo.AuthorityPipelineWorkOutbox WHERE RunId=@run AND ProcessedUtc IS NULL
+            """, ct));
+        Assert.Equal(1, await CountAsync(host, runId,
+            "SELECT COUNT(*) FROM dbo.AuthorityFindingsReviewDrafts WHERE RunId=@run", ct));
+        var original = host.Services.GetServices<IHostedService>().OfType<AuthorityPipelineWorkHostedService>().Single();
+        await original.StopAsync(observation.Token);
+        // Advance only the abandoned delivery lease in the fixture; the real worker still performs claim and replay.
+        await UpdateFixtureAsync(host, runId, """
+            UPDATE dbo.AuthorityPipelineWorkOutbox SET LockedUntilUtc = DATEADD(second, -1, SYSUTCDATETIME())
+            WHERE RunId=@run AND ProcessedUtc IS NULL AND DeadLetteredUtc IS NULL
+            """, ct);
+        await replacement.StartAsync(ct);
+    }
+
+    private static Task SetPriorBuildFingerprintAsync(ReviewFactory host, Guid runId, CancellationToken ct) =>
+        UpdateFixtureAsync(host, runId, """
+            UPDATE dbo.AnalysisStageRecovery SET InputVersion = REPLICATE(N'0', 64)
+            WHERE RunId=@run AND Pipeline=N'authority' AND Stage=N'context_ingestion' AND State=N'succeeded'
+            """, ct);
+
+    private static async Task UpdateFixtureAsync(ReviewFactory host, Guid runId, string sql, CancellationToken ct)
+    {
+        await using SqlConnection db = new(host.SqlConnectionString);
+        await db.OpenAsync(ct);
+        using SqlCommand command = new(sql, db);
+        command.Parameters.AddWithValue("@run", runId);
+        Assert.Equal(1, await command.ExecuteNonQueryAsync(ct));
+    }
+
     private static Task<string> ReadStatusAsync(ReviewFactory host, Guid runId, CancellationToken ct) =>
         ScalarAsync<string>(host, runId, "SELECT ISNULL(LegacyRunStatus, N'') FROM dbo.Runs WHERE RunId=@run", ct);
 
@@ -385,6 +489,7 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
         private readonly string _pem;
 
         public ConflictFixture Fixture { get; } = new();
+        public WorkerAckGate AckGate { get; } = new();
         public AdmissionVersionPinGate PinGate { get; } = new();
 
         public ReviewFactory() : base(sqlAuthorityStorage: true)
@@ -456,6 +561,9 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
                 });
                 services.RemoveAll<IFindingsOrchestrator>();
                 services.AddSingleton<IFindingsOrchestrator>(Fixture);
+                services.RemoveAll<IAuthorityPipelineWorkRepository>();
+                services.AddScoped<IAuthorityPipelineWorkRepository>(provider => new StopBeforeAckOutbox(
+                    ActivatorUtilities.CreateInstance<DapperAuthorityPipelineWorkRepository>(provider), AckGate));
                 services.RemoveAll<IArchitectureVersionService>();
                 services.AddScoped<IArchitectureVersionService>(provider =>
                     new PausedAdmissionVersionService(
@@ -473,6 +581,46 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
                 File.Delete(_pem);
             }
         }
+    }
+
+    private sealed class WorkerAckGate
+    {
+        private int _held;
+        public TaskCompletionSource<Guid> Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public bool TryHold(Guid id) => Interlocked.Exchange(ref _held, 1) == 0 && Entered.TrySetResult(id);
+    }
+
+    private sealed class StopBeforeAckOutbox(IAuthorityPipelineWorkRepository inner, WorkerAckGate gate)
+        : IAuthorityPipelineWorkRepository
+    {
+        public async Task MarkProcessedAsync(Guid outboxId, CancellationToken cancellationToken)
+        {
+            if (gate.TryHold(outboxId))
+                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            await inner.MarkProcessedAsync(outboxId, cancellationToken);
+        }
+
+        public Task EnqueueAsync(Guid runId, Guid tenantId, Guid workspaceId, Guid projectId, string payloadJson,
+            CancellationToken cancellationToken = default) =>
+            inner.EnqueueAsync(runId, tenantId, workspaceId, projectId, payloadJson, cancellationToken);
+        public Task EnqueueAsync(Guid runId, Guid tenantId, Guid workspaceId, Guid projectId, string payloadJson,
+            IDbConnection connection, IDbTransaction transaction, CancellationToken cancellationToken = default) =>
+            inner.EnqueueAsync(runId, tenantId, workspaceId, projectId, payloadJson, connection, transaction, cancellationToken);
+        public Task<IReadOnlyList<AuthorityPipelineWorkOutboxEntry>> DequeuePendingAsync(
+            int maxBatch, int leaseDurationSeconds, CancellationToken cancellationToken) =>
+            inner.DequeuePendingAsync(maxBatch, leaseDurationSeconds, cancellationToken);
+        public Task RecordBackoffAfterProcessingFailureAsync(Guid outboxId, DateTime nextAttemptUtc,
+            string failedAttemptErrorSummaryTruncatedTo400, CancellationToken cancellationToken) =>
+            inner.RecordBackoffAfterProcessingFailureAsync(outboxId, nextAttemptUtc, failedAttemptErrorSummaryTruncatedTo400, cancellationToken);
+        public Task RecordDeadLetterAsync(Guid outboxId, string failedAttemptErrorSummaryTruncatedTo400,
+            CancellationToken cancellationToken) =>
+            inner.RecordDeadLetterAsync(outboxId, failedAttemptErrorSummaryTruncatedTo400, cancellationToken);
+        public Task<string?> ReadUniqueRetainedPayloadAsync(ProjectScopeKey scope, Guid runId, CancellationToken cancellationToken) =>
+            inner.ReadUniqueRetainedPayloadAsync(scope, runId, cancellationToken);
+        public Task<long> CountPendingAsync(CancellationToken cancellationToken = default) => inner.CountPendingAsync(cancellationToken);
+        public Task<long> CountActionablePendingAsync(CancellationToken cancellationToken = default) =>
+            inner.CountActionablePendingAsync(cancellationToken);
+        public Task<long> CountDeadLetteredAsync(CancellationToken cancellationToken = default) => inner.CountDeadLetteredAsync(cancellationToken);
     }
 
     private sealed class AdmissionVersionPinGate
