@@ -325,6 +325,18 @@ describe("security-evidence-path-presentation", () => {
   });
 
 
+
+  it("treats stored provenance-kind omission sentences as missing kind values", () => {
+    expect(formatSecurityEvidenceProvenanceKindLabel("Provenance kind was not stored.")).toBe(
+      "Provenance kind was not stored.",
+    );
+    expect(formatSecurityEvidenceProvenanceKindLabel("Provenance kind was stored empty.")).toBe(
+      "Provenance kind was stored empty.",
+    );
+    expect(formatSecurityEvidenceProvenanceKindLabel("Provenance kind was not stored.")).not.toMatch(/not recognized/i);
+    expect(explainSecurityEvidenceProvenanceKind("Provenance kind was not stored.")).toBeNull();
+  });
+
   it("treats stored confidence-band omission sentences as missing band values", () => {
     expect(formatSecurityEvidencePathConfidenceBandLabel("Confidence band was not stored.")).toBe(
       "Confidence band was not stored.",

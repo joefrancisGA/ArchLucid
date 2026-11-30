@@ -286,6 +286,20 @@ export function formatSecurityEvidenceProvenanceKindLabel(kind: string | null | 
     return "Provenance kind was stored empty.";
   }
 
+  if (
+    trimmed === "Provenance kind was not stored."
+    || trimmed === "Provenance kind was not stored"
+  ) {
+    return "Provenance kind was not stored.";
+  }
+
+  if (
+    trimmed === "Provenance kind was stored empty."
+    || trimmed === "Provenance kind was stored empty"
+  ) {
+    return "Provenance kind was stored empty.";
+  }
+
   return resolveCatalogMappedLabel(PROVENANCE_KIND_LABELS, trimmed) ?? "Provenance kind was not recognized.";
 }
 

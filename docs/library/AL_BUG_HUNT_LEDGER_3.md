@@ -2,6 +2,8 @@
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `parseSecurityEvidencePathConfidenceBand` treated UI omission sentences persisted as the hop or path band field as unrecognized enums, so operators saw `Confidence band was not recognized` instead of not-stored honesty; regression `treats stored confidence-band omission sentences as missing band values`. Scoped vitest 1 failed before the fix, then 49 passed. Private beta: Invited operators no longer see a false not-recognized band when the API stored the omission sentence as the confidence band value on path inspect.
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `formatSecurityEvidenceProvenanceKindLabel` treated UI omission sentences persisted as the hop provenance field as unrecognized enums, and `explainSecurityEvidenceProvenanceKind` could still emit hop meaning copy; regression `treats stored provenance-kind omission sentences as missing kind values`. Scoped vitest 1 failed before the fix, then 50 passed. Private beta: Invited operators no longer see false not-recognized provenance or spurious hop explainers when the API stored the omission sentence as provenance kind on path inspect.
+
 ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync and push `bugsmash-3`. Do not edit the other set ledgers in the same hunt.
 
 ## Zone: ui-lib-governance
@@ -4800,8 +4802,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 617
-- **bugs-found:** 603
+- **hunts:** 618
+- **bugs-found:** 604
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30
