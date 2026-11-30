@@ -218,6 +218,20 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathRelationshipLabel("APPLIES_TO")).not.toMatch(/not recognized/i);
   });
 
+  it("names peering and containment hop edge types with configured-not-observed honesty", () => {
+    expect(formatSecurityEvidencePathRelationshipLabel("PEERS_WITH")).toBe(
+      "A remote network id was stored. Peering state was not stored.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("CONTAINS")).toBe(
+      "Contained in the inventory layout. This is not an observed dependency.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("CONTAINS_RESOURCE")).toBe(
+      "Contained in the inventory layout. This is not an observed dependency.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("PEERS_WITH")).not.toMatch(/not recognized/i);
+    expect(formatSecurityEvidencePathRelationshipLabel("CONTAINS")).not.toMatch(/not recognized/i);
+  });
+
   it("uses an explicit absence label when a relationship is not stored", () => {
     expect(formatSecurityEvidencePathRelationshipLabel("RoleAssignment")).toBe(
       "Relationship type RoleAssignment has no reviewer label.",
