@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AdministrationConnectionStatusBuyerChrome } from "@/app/(operator)/administration/connection-status/AdministrationConnectionStatusBuyerChrome";
 import { ConnectorOperationsDashboard } from "@/components/integrations/ConnectorOperationsDashboard";
 import { ConnectionStatusEvidenceOrientationStrip } from "@/components/evidence-orientation/registry/claim-and-sources-strips";
+import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 import { useProductLine } from "@/components/product-line/ProductLineProvider";
@@ -81,6 +82,7 @@ export function AdministrationConnectionStatusPageClient(): React.JSX.Element {
         {isSecureNowProductLine(productLine) ? (
           <>
             <SecureNowCuttingEdgeSubstrateAuto testId="administration-connection-status-cutting-edge-substrate" />
+            <SecureNowAgentReadinessSubstrateAuto testId="administration-connection-status-agent-readiness-substrate" />
             <SecureNowTimeToValueNextStepAuto
               testId="administration-connection-status-time-to-value-next-step"
               cloudConnectionsTestId="administration-connection-status-time-to-value-cloud-connections"

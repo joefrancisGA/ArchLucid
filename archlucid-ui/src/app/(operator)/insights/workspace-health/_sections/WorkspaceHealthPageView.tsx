@@ -15,6 +15,7 @@ import {
   resolveSponsorWorkspaceHealthSources,
 } from "@/lib/sponsor/sponsor-workspace-health-page-copy";
 import { useProductLine } from "@/components/product-line/ProductLineProvider";
+import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 import { SecureNowWorkspaceHealthPartialCaptureStrip } from "@/components/product-line/SecureNowWorkspaceHealthPartialCaptureStrip";
@@ -60,6 +61,7 @@ export function WorkspaceHealthPageView(): React.JSX.Element {
           {isSecureNowProductLine(productLine) ? (
             <>
               <SecureNowCuttingEdgeSubstrateAuto testId="workspace-health-cutting-edge-substrate" />
+              <SecureNowAgentReadinessSubstrateAuto testId="workspace-health-agent-readiness-substrate" />
               <SecureNowTimeToValueNextStepAuto
                 testId="workspace-health-time-to-value-next-step"
                 cloudConnectionsTestId="workspace-health-time-to-value-cloud-connections"

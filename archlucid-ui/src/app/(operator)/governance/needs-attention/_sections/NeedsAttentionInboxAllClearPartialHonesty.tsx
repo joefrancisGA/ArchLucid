@@ -1,6 +1,7 @@
 "use client";
 
 import { SecureNowPartialCaptureRecoveryParagraph } from "@/components/product-line/SecureNowPartialCaptureRecoveryLinks";
+import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 import { useLatestPartialCaptureSnapshotId } from "@/hooks/use-latest-partial-capture-snapshot-id";
@@ -48,6 +49,7 @@ export function NeedsAttentionInboxAllClearPartialHonesty(
         extractUploadTestId="needs-attention-inbox-all-clear-time-to-value-extract-upload"
       />
       <SecureNowCuttingEdgeSubstrateAuto testId="needs-attention-inbox-all-clear-cutting-edge-substrate" />
+      <SecureNowAgentReadinessSubstrateAuto testId="needs-attention-inbox-all-clear-agent-readiness-substrate" />
     </div>
   );
 }
