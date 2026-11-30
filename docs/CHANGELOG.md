@@ -5,6 +5,13 @@
 
 # ArchLucid changelog
 
+
+## 2026-11-30 - Score lift round 173 (compare seal parity and pairing unit coverage)
+
+**Outcome.** Compare verdict summary mounts the two-sealed delta-count footnote beside non-zero change totals; CE+AR pairing guard exposes collect API and unittest coverage — PathRankingEngine weights unchanged.
+
+**Surfaces.** CompareVerdictSummary, assert_securenow_cutting_edge_agent_readiness_paired.py, drift guard and mounted-contract tests.
+
 ## 2026-11-30 - Score lift round 172 (CE+AR pairing guard and fragment parity)
 
 **Outcome.** Repository-wide guard rejects cutting-edge substrate mounts without agent-readiness pairing; digests browse and findings queue header wrap CE+AR in fragments; remediation factory orders cutting-edge before agent readiness at factory scope — PathRankingEngine weights unchanged.
@@ -3138,5 +3145,6 @@ Added aggregate run explanation endpoint (`/v1/explain/runs/{runId}/aggregate`) 
 1. Add a new `## <version> ï¿½ <title>` section **above** the previous one.
 2. Use the subsections: **Area**, **Key deliverables**, and (optionally) **Intentionally deferred**.
 3. Keep entries to a navigable summary; put fine-grained prompt records in a new `docs/archive/CHANGE_SET_<id>.md` file and link from here.
+
 
 
