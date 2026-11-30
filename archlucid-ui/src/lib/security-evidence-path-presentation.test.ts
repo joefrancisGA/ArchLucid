@@ -145,6 +145,20 @@ describe("security-evidence-path-presentation", () => {
   });
 
 
+
+  it("names PascalCase and kebab SecureNow hop tokens regardless of stored casing", () => {
+    expect(formatSecurityEvidencePathRelationshipLabel("possibleMovement")).toBe(
+      "Possible movement. An observed move was not stored.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("PUBLIC-NETWORK-ACCESS")).toBe(
+      "Public network hop. Observed traffic was not stored.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("roleassignment")).toBe(
+      "Role is assigned. Observed use was not stored.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("possibleMovement")).not.toMatch(/not recognized/i);
+  });
+
   it("names data-plane read and write hops with configured-not-observed honesty", () => {
     expect(formatSecurityEvidencePathRelationshipLabel("CAN_WRITE")).toBe(
       "Role allows write. This is not observed use.",

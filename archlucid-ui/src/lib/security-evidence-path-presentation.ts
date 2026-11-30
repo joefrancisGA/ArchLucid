@@ -381,9 +381,12 @@ function resolvePathRelationshipMappedLabel(trimmed: string): string | undefined
     return direct;
   }
 
-  // Kebab-case hop tokens must match exactly. Only fold underscore graph tokens.
-  if (/^[A-Za-z0-9_]+$/.test(trimmed)) {
-    return PATH_RELATIONSHIP_LABELS[trimmed.toUpperCase()];
+  const lower = trimmed.toLowerCase();
+
+  for (const key of Object.keys(PATH_RELATIONSHIP_LABELS)) {
+    if (key.toLowerCase() === lower) {
+      return PATH_RELATIONSHIP_LABELS[key];
+    }
   }
 
   return undefined;
