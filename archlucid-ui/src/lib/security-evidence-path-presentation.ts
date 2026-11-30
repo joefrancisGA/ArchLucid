@@ -280,6 +280,11 @@ export function formatSecurityEvidencePathHopNarrative(
   // The stored labels already end with a period. Another period reads as a blank sentence.
   return `${fromName} to ${toName} by ${relationship} Source: ${provenance}`;
 }
+
+export function formatSecurityEvidencePathOmissionSummary(labels: readonly string[]): string {
+  // A missing problem statement is not an evidence citation.
+  return `Not stored on this path: ${labels.join(", ")}.`;
+}
 export function formatSecurityEvidencePathRelationshipLabel(edgeType: string | null | undefined): string {
   if (edgeType === null || edgeType === undefined) {
     return SECURITY_EVIDENCE_PATH_RELATIONSHIP_TYPE_NOT_STORED;

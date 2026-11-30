@@ -7,6 +7,7 @@ import {
   formatSecurityEvidencePathWeakestHopCapLine,
   formatSecurityEvidencePathHopCalloutPrefix,
   formatSecurityEvidencePathHopNarrative,
+  formatSecurityEvidencePathOmissionSummary,
   formatSecurityEvidencePathHopOrdinalDisplay,
   formatSecurityEvidencePathRankLead,
   formatSecurityEvidencePathRankTagLabel,
@@ -236,5 +237,18 @@ describe("security-evidence-path-presentation", () => {
     ).toBe(
       "Internet to VM by Public network hop. Observed traffic was not stored. Source: Derived fact.",
     );
+  });
+
+  it("does not call a missing problem statement an evidence citation", () => {
+    const summary = formatSecurityEvidencePathOmissionSummary([
+      "Problem",
+      "Weakest-hop reason",
+      "Hop evidence",
+    ]);
+
+    expect(summary).toBe(
+      "Not stored on this path: Problem, Weakest-hop reason, Hop evidence.",
+    );
+    expect(summary).not.toContain("Evidence citation");
   });
 });

@@ -100,6 +100,7 @@ import {
   formatSecurityEvidencePathHopBandMeaning,
   formatSecurityEvidencePathWeakestHopCapLine,
   formatSecurityEvidencePathHopNarrative,
+  formatSecurityEvidencePathOmissionSummary,
   formatSecurityEvidencePathHopOrdinalDisplay,
   formatSecurityEvidencePathHopCalloutPrefix,
   formatSecurityEvidencePathRankTagLabel,
@@ -629,7 +630,7 @@ function RecommendedActionSection(props: {
       <h3 className={OPERATOR_TYPOGRAPHY.cardTitle}>Recommended action</h3>
       {showNotCitedSummary ? (
         <p className={cn("m-0", OPERATOR_TYPOGRAPHY.body)} data-testid="security-evidence-path-recommended-action-not-cited-summary">
-          Evidence citation was not stored: {notCitedLabels.join(", ")}.
+          {formatSecurityEvidencePathOmissionSummary(notCitedLabels)}
         </p>
       ) : null}
       <dl className="m-0 space-y-2">
@@ -642,7 +643,7 @@ function RecommendedActionSection(props: {
         {showSingleNotCitedLine ? (
           <div>
             <dt className={cn("font-medium", OPERATOR_TYPOGRAPHY.helper)}>{notCitedLabels[0]}</dt>
-            <dd className={cn("m-0 mt-0.5", OPERATOR_TYPOGRAPHY.body)}>Evidence citation was not stored.</dd>
+            <dd className={cn("m-0 mt-0.5", OPERATOR_TYPOGRAPHY.body)}>{linesWithDisplay.find((line) => line.label === notCitedLabels[0])?.display}</dd>
           </div>
         ) : null}
       </dl>
