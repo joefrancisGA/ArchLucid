@@ -17,6 +17,15 @@
       "regressionDisposition": "regression-test",
       "replay": "missing-defects",
       "severity": "critical"
+    },
+    {
+      "confirmed": true,
+      "defectId": "FND-171-INCLUSIVE-REACHABILITY-LIMIT",
+      "regressionArtifact": "receipts/inclusive-reachability-limit.json",
+      "regressionArtifactSha256": "710b47b4ff1cae9936702c1dcc69c9da61145f45bbe7cef39e602860639bf070",
+      "regressionDisposition": "regression-test",
+      "replay": "inclusive-reachability-limit",
+      "severity": "critical"
     }
   ],
   "schemaVersion": 1

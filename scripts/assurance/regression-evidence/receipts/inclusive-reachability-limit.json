@@ -1,0 +1,25 @@
+{
+  "baseline": {
+    "executedCount": 1,
+    "exitCode": 1,
+    "failureReason": "The one-hop terminal alpha was omitted: expected [\"alpha\"], actual [].",
+    "fixtureRevision": "6604b63a24def3d3e33a19f997f63e6a0db5f5da",
+    "outcome": "assertion-failed",
+    "revision": "1118f429d56e6cdcc06f5a0acf70289a69233e81",
+    "testIdentity": "ArchLucid.Application.Tests.InfraEvidence.SecureNowReferenceReachabilityOracleTests.Production_accepts_qualifying_terminals_through_the_hop_limit(maxDepth: 1, terminalCount: 1, depthLimited: True)"
+  },
+  "corrected": {
+    "executedCount": 1,
+    "exitCode": 0,
+    "fixtureRevision": "6604b63a24def3d3e33a19f997f63e6a0db5f5da",
+    "outcome": "passed",
+    "revision": "6604b63a24def3d3e33a19f997f63e6a0db5f5da",
+    "testIdentity": "ArchLucid.Application.Tests.InfraEvidence.SecureNowReferenceReachabilityOracleTests.Production_accepts_qualifying_terminals_through_the_hop_limit(maxDepth: 1, terminalCount: 1, depthLimited: True)"
+  },
+  "defectId": "FND-171-INCLUSIVE-REACHABILITY-LIMIT",
+  "expectedFailureReason": "The one-hop terminal alpha was omitted: expected [\"alpha\"], actual [].",
+  "intendedBehavior": "A qualifying terminal at the hop limit is eligible, but no outgoing edge is followed.",
+  "regressionDisposition": "regression-test",
+  "schemaVersion": 1,
+  "testIdentity": "ArchLucid.Application.Tests.InfraEvidence.SecureNowReferenceReachabilityOracleTests.Production_accepts_qualifying_terminals_through_the_hop_limit(maxDepth: 1, terminalCount: 1, depthLimited: True)"
+}
