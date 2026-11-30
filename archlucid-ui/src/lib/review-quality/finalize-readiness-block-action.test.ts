@@ -34,6 +34,18 @@ describe("resolveFinalizeReadinessBlockAction", () => {
     });
   });
 
+  it.each(["1 unverified assumption remains", "2 unverified assumptions remain"])(
+    "deep-links the scorecard assumption reason %s",
+    (message) => {
+      const block: FinalizeReadinessBlock = { layer: "scorecard", code: "scorecard", message };
+
+      const action = resolveFinalizeReadinessBlockAction("run-123", block);
+
+      expect(action?.href).toContain("#architecture-assessment-progress");
+      expect(action?.label).toBe("Acknowledge assumptions");
+    },
+  );
+
   it("deep-links skipped must blocks to the activity finalize anchor", () => {
     const block: FinalizeReadinessBlock = {
       layer: "career-artifact",

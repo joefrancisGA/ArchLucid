@@ -47,6 +47,7 @@ public sealed class FinalizeQualityScorecardUiCopyParityTests
         { "openCannotDetermineCount", FinalizeQualityScorecardBlockedReasonFormatter.OpenCannotDetermine },
         { "openVerifyHypothesisCount", FinalizeQualityScorecardBlockedReasonFormatter.OpenVerifyHypotheses },
         { "unverifiedAssumptionCount", FinalizeQualityScorecardBlockedReasonFormatter.UnverifiedAssumptions },
+        { "unacknowledgedExistentialAssumptionCount", FinalizeQualityScorecardBlockedReasonFormatter.ExistentialAssumptions },
         { "lowExtractionConfidenceCount", FinalizeQualityScorecardBlockedReasonFormatter.LowExtractionConfidence },
         { "unresolvedHighSeverityDispositionCount", FinalizeQualityScorecardBlockedReasonFormatter.UnresolvedHighSeverityDispositions },
     };

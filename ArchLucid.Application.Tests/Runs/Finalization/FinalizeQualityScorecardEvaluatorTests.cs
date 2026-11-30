@@ -254,11 +254,11 @@ public sealed class FinalizeQualityScorecardEvaluatorTests
             new FinalizeQualityGateOptions());
 
         reasons.Should().Equal(
-            "1 unresolved blocking finding still need disposition.",
-            "1 mandatory requirement lack a design decision.",
+            "1 unresolved blocking finding still needs disposition.",
+            "1 mandatory requirement lacks a design decision.",
             "2 open questions still need answers before the package is defensible.",
             "3 unverified assumptions remain — confirm or caveat existential ones before finalize.",
-            "1 critical model field were extracted with low confidence — caveat or re-ingest before sponsor export.",
+            "1 critical model field was extracted with low confidence — caveat or re-ingest before sponsor export.",
             "4 high-severity findings still need an accepted-risk disposition or decision-register row before finalize.");
     }
 
@@ -297,9 +297,9 @@ public sealed class FinalizeQualityScorecardEvaluatorTests
 
         reasons.Should().Equal(
             "2 mandatory requirements lack a design decision.",
-            "1 open question still need answers before the package is defensible.",
+            "1 open question still needs answers before the package is defensible.",
             "2 critical model fields were extracted with low confidence — caveat or re-ingest before sponsor export.",
-            "1 high-severity finding still need an accepted-risk disposition or decision-register row before finalize.");
+            "1 high-severity finding still needs an accepted-risk disposition or decision-register row before finalize.");
     }
 
     [Fact]
