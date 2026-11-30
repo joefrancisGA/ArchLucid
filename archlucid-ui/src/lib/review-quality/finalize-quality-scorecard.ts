@@ -36,13 +36,13 @@ export function evaluateFinalizeQualityScorecard(input: FinalizeQualityScorecard
     const noun = input.blockingFindingCount === 1 ? "finding" : "findings";
 
     blockingReasons.push(
-      `${input.blockingFindingCount} unresolved blocking ${noun} still need disposition.`,
+      `${input.blockingFindingCount} unresolved blocking ${noun} still ${input.blockingFindingCount === 1 ? "needs" : "need"} disposition.`,
     );
   }
 
   if (input.uncoveredMandatoryRequirementCount > 0) {
     blockingReasons.push(
-      `${input.uncoveredMandatoryRequirementCount} mandatory requirement${input.uncoveredMandatoryRequirementCount === 1 ? "" : "s"} lack a design decision.`,
+      `${input.uncoveredMandatoryRequirementCount} mandatory requirement${input.uncoveredMandatoryRequirementCount === 1 ? " lacks" : "s lack"} a design decision.`,
     );
   }
 
@@ -54,31 +54,31 @@ export function evaluateFinalizeQualityScorecard(input: FinalizeQualityScorecard
 
   if (input.openDeferredCount > 0) {
     blockingReasons.push(
-      `${input.openDeferredCount} deferred finding${input.openDeferredCount === 1 ? "" : "s"} still need revisit before finalize.`,
+      `${input.openDeferredCount} deferred finding${input.openDeferredCount === 1 ? "" : "s"} still ${input.openDeferredCount === 1 ? "needs" : "need"} revisit before finalize.`,
     );
   }
 
   if (input.openContradictionCount > 0) {
     blockingReasons.push(
-      `${input.openContradictionCount} contradiction finding${input.openContradictionCount === 1 ? "" : "s"} still need reconciliation before finalize.`,
+      `${input.openContradictionCount} contradiction finding${input.openContradictionCount === 1 ? "" : "s"} still ${input.openContradictionCount === 1 ? "needs" : "need"} reconciliation before finalize.`,
     );
   }
 
   if (input.openCannotDetermineCount > 0) {
     blockingReasons.push(
-      `${input.openCannotDetermineCount} open question${input.openCannotDetermineCount === 1 ? "" : "s"} still need answers before the package is defensible.`,
+      `${input.openCannotDetermineCount} open question${input.openCannotDetermineCount === 1 ? "" : "s"} still ${input.openCannotDetermineCount === 1 ? "needs" : "need"} answers before the package is defensible.`,
     );
   }
 
   if (input.openVerifyHypothesisCount > 0) {
     blockingReasons.push(
-      `${input.openVerifyHypothesisCount} hypothesis finding${input.openVerifyHypothesisCount === 1 ? "" : "s"} still need evidence before treating ${input.openVerifyHypothesisCount === 1 ? "it" : "them"} as publishable fact.`,
+      `${input.openVerifyHypothesisCount} hypothesis finding${input.openVerifyHypothesisCount === 1 ? "" : "s"} still ${input.openVerifyHypothesisCount === 1 ? "needs" : "need"} evidence before treating ${input.openVerifyHypothesisCount === 1 ? "it" : "them"} as publishable fact.`,
     );
   }
 
   if (input.unverifiedAssumptionCount >= 3) {
     blockingReasons.push(
-      `${input.unverifiedAssumptionCount} unverified assumptions remain — confirm or caveat existential ones before finalize.`,
+      `${input.unverifiedAssumptionCount} unverified assumption${input.unverifiedAssumptionCount === 1 ? " remains" : "s remain"} — confirm or caveat existential ones before finalize.`,
     );
   }
 
@@ -87,13 +87,13 @@ export function evaluateFinalizeQualityScorecard(input: FinalizeQualityScorecard
       input.unacknowledgedExistentialAssumptionCount === 1 ? "assumption" : "assumptions";
 
     blockingReasons.push(
-      `${input.unacknowledgedExistentialAssumptionCount} existential ${noun} still need confirmation before finalize.`,
+      `${input.unacknowledgedExistentialAssumptionCount} existential ${noun} still ${input.unacknowledgedExistentialAssumptionCount === 1 ? "needs" : "need"} confirmation before finalize.`,
     );
   }
 
   if (input.lowExtractionConfidenceCount > 0) {
     blockingReasons.push(
-      `${input.lowExtractionConfidenceCount} critical model field${input.lowExtractionConfidenceCount === 1 ? "" : "s"} were extracted with low confidence — caveat or re-ingest before sponsor export.`,
+      `${input.lowExtractionConfidenceCount} critical model field${input.lowExtractionConfidenceCount === 1 ? " was" : "s were"} extracted with low confidence — caveat or re-ingest before sponsor export.`,
     );
   }
 
@@ -102,7 +102,7 @@ export function evaluateFinalizeQualityScorecard(input: FinalizeQualityScorecard
       input.unresolvedHighSeverityDispositionCount === 1 ? "finding" : "findings";
 
     blockingReasons.push(
-      `${input.unresolvedHighSeverityDispositionCount} high-severity ${noun} still need an accepted-risk disposition or decision-register row before finalize.`,
+      `${input.unresolvedHighSeverityDispositionCount} high-severity ${noun} still ${input.unresolvedHighSeverityDispositionCount === 1 ? "needs" : "need"} an accepted-risk disposition or decision-register row before finalize.`,
     );
   }
 

@@ -147,7 +147,7 @@ function resolveScorecardBlockAction(
     };
   }
 
-  if (normalizedMessage.includes("unverified assumptions")) {
+  if (normalizedMessage.includes("unverified assumption")) {
     return {
       href: buildArchitectureActivityFinalizeReadinessHref(runId),
       label: "Acknowledge assumptions",

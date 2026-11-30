@@ -95,7 +95,7 @@ describe("finalize-quality-scorecard transparency trail (LK-09)", () => {
 
     expect(result.ready).toBe(false);
     expect(result.blockingReasons).toContain(
-      "1 deferred finding still need revisit before finalize.",
+      "1 deferred finding still needs revisit before finalize.",
     );
     expect(result.blockingReasons).toContain(
       "2 contradiction findings still need reconciliation before finalize.",
