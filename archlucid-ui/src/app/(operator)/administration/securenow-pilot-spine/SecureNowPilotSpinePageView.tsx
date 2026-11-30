@@ -3,6 +3,8 @@ import Link from "next/link";
 import { OperatorPageContainer } from "@/components/operator/OperatorPageContainer";
 import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
 import { SecureNowAdminPartialCaptureStrip } from "@/components/product-line/SecureNowAdminPartialCaptureStrip";
+import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
+import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 import { SecureNowFixtureWorkspaceNotEntitlementLine } from "@/components/product-line/SecureNowFixtureWorkspaceNotEntitlementLine";
 import { SecureNowPilotSpineAcceleratorIndex } from "@/components/product-line/SecureNowPilotSpineAcceleratorIndex";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
@@ -32,6 +34,11 @@ export function SecureNowPilotSpinePageView(): React.JSX.Element {
           testId="securenow-pilot-spine-partial-capture"
           cloudConnectionsTestId="securenow-pilot-spine-partial-capture-cloud-connections"
           extractUploadTestId="securenow-pilot-spine-partial-capture-extract-upload"
+        />
+        <SecureNowCuttingEdgeSubstrateAuto testId="securenow-pilot-spine-cutting-edge-substrate" />
+        <SecureNowTimeToValueNextStepAuto
+          testId="securenow-pilot-spine-time-to-value-next-step"
+          returnPath="/administration/securenow-pilot-spine"
         />
         <ol className="m-0 list-decimal space-y-4 pl-5" aria-label="SecureNow pilot walkthrough beats">
           {SECURENOW_PILOT_SPINE_STEPS.map((step) => (

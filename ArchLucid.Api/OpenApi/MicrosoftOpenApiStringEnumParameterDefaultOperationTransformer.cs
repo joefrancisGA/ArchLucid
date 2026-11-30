@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -42,11 +43,10 @@ public sealed class MicrosoftOpenApiStringEnumParameterDefaultOperationTransform
             if (!enumTypesByParameterName.TryGetValue(parameterName, out Type? enumType))
                 continue;
 
-            if (GetNumericDefault(mutable.Schema) is not { } numericDefault
-                || !Enum.TryParse(enumType, numericDefault.ToJsonString(), ignoreCase: false, out object? enumValue))
+            if (GetNumericDefault(mutable.Schema) is not { } numericDefault)
                 continue;
 
-            string? defaultName = Enum.GetName(enumType, enumValue);
+            string? defaultName = GetDefinedEnumMemberName(enumType, numericDefault);
 
             if (defaultName is null || !StringEnumComponentDeclaresMember(context, mutable.Schema!, defaultName))
                 continue;
@@ -63,6 +63,20 @@ public sealed class MicrosoftOpenApiStringEnumParameterDefaultOperationTransform
         }
 
         return Task.CompletedTask;
+    }
+
+    private static string? GetDefinedEnumMemberName(Type enumType, JsonValue numericDefault)
+    {
+        string number = numericDefault.ToJsonString();
+
+        // Compare with declared constants, not permissive parsing into an enum value.
+        foreach (object constant in Enum.GetValuesAsUnderlyingType(enumType))
+        {
+            if (string.Equals(number, Convert.ToString(constant, CultureInfo.InvariantCulture), StringComparison.Ordinal))
+                return Enum.GetName(enumType, constant);
+        }
+
+        return null;
     }
 
     private static JsonValue? GetNumericDefault(IOpenApiSchema? schema)

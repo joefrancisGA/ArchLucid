@@ -50,6 +50,8 @@ import {
   parseDigestsTechnicalDetailsOpenFromSearch,
 } from "@/lib/digests/digests-browse-disclosure-url";
 import type { WeeklyDigestHealthDto } from "@/types/operate-rhythm";
+import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
+import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
 
 export type DigestsBrowseContentProps = {
   /** When incremented by the hub Refresh control, reloads the digest list. */
@@ -147,6 +149,9 @@ export function DigestsBrowseContent(props: DigestsBrowseContentProps = {}): Rea
           </p>
         </>
       ) : null}
+
+      <SecureNowCuttingEdgeSubstrateAuto testId="digests-browse-cutting-edge-substrate" />
+      <SecureNowAgentReadinessSubstrateAuto testId="digests-browse-agent-readiness-substrate" />
 
       {!scopedRunFilterActive && props.onPickReview !== undefined ? (
         <DigestsBrowsePickReviewBeforeBrowsingStrip selectedReviewId="" onSelectReview={props.onPickReview} />

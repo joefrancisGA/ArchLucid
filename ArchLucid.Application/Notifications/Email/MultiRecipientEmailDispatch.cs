@@ -15,7 +15,46 @@ internal static class MultiRecipientEmailDispatch
     internal static string BuildMailboxIdempotencyKey(string idempotencyKeyPrefix, string mailbox) =>
         idempotencyKeyPrefix + ":" + mailbox.ToLowerInvariant();
 
-    internal static async Task<bool> TrySendToMailboxesAsync(
+    /// <summary>Renders once per dispatch, only when the ledger has a pending mailbox.</summary>
+    internal static Task<bool> TrySendTemplatedToMailboxesAsync(
+        Guid tenantId,
+        string idempotencyKeyPrefix,
+        string templateId,
+        IReadOnlyList<string> mailboxes,
+        ISentEmailLedger sentEmailLedger,
+        IEmailProvider emailProvider,
+        IEmailTemplateRenderer templateRenderer,
+        object model,
+        Func<string, string, string, EmailMessage> buildMessage,
+        Action<Exception, string>? logSendFailure,
+        CancellationToken cancellationToken)
+    {
+        Task<(string Html, string Text)>? renderedBody = null;
+
+        return TrySendToMailboxesAsync(
+            tenantId,
+            idempotencyKeyPrefix,
+            templateId,
+            mailboxes,
+            sentEmailLedger,
+            emailProvider,
+            async (mailbox, ct) =>
+            {
+                (string html, string text) = await (renderedBody ??= RenderBodyAsync(ct)).ConfigureAwait(false);
+                return buildMessage(mailbox, html, text);
+            },
+            logSendFailure,
+            cancellationToken);
+
+        async Task<(string Html, string Text)> RenderBodyAsync(CancellationToken ct)
+        {
+            string html = await templateRenderer.RenderHtmlAsync(templateId, model, ct).ConfigureAwait(false);
+            string text = await templateRenderer.RenderTextAsync(templateId, model, ct).ConfigureAwait(false);
+            return (html, text);
+        }
+    }
+
+    internal static Task<bool> TrySendToMailboxesAsync(
         Guid tenantId,
         string idempotencyKeyPrefix,
         string templateId,
@@ -23,6 +62,27 @@ internal static class MultiRecipientEmailDispatch
         ISentEmailLedger sentEmailLedger,
         IEmailProvider emailProvider,
         Func<string, EmailMessage> buildMessage,
+        Action<Exception, string>? logSendFailure,
+        CancellationToken cancellationToken) =>
+        TrySendToMailboxesAsync(
+            tenantId,
+            idempotencyKeyPrefix,
+            templateId,
+            mailboxes,
+            sentEmailLedger,
+            emailProvider,
+            (mailbox, _) => Task.FromResult(buildMessage(mailbox)),
+            logSendFailure,
+            cancellationToken);
+
+    internal static async Task<bool> TrySendToMailboxesAsync(
+        Guid tenantId,
+        string idempotencyKeyPrefix,
+        string templateId,
+        IReadOnlyList<string> mailboxes,
+        ISentEmailLedger sentEmailLedger,
+        IEmailProvider emailProvider,
+        Func<string, CancellationToken, Task<EmailMessage>> buildMessageAsync,
         Action<Exception, string>? logSendFailure,
         CancellationToken cancellationToken)
     {
@@ -50,7 +110,7 @@ internal static class MultiRecipientEmailDispatch
                 continue;
 
             skippedAllAsAlreadyRecorded = false;
-            EmailMessage message = buildMessage(mailbox);
+            EmailMessage message = await buildMessageAsync(mailbox, cancellationToken).ConfigureAwait(false);
 
             try
             {

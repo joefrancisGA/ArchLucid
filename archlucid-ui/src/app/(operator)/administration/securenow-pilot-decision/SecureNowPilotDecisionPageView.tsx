@@ -15,6 +15,7 @@ import { SecureNowPilotSpineAcceleratorIndex } from "@/components/product-line/S
 
 import { SecureNowAdminSecondCapturePathDeltaStrip } from "@/components/product-line/SecureNowAdminSecondCapturePathDeltaStrip";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
+import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 import { SecureNowPilotDecisionInProgressCtaStrip } from "@/components/product-line/SecureNowPilotDecisionInProgressCtaStrip";
 import { SecureNowPilotDispositionOutcomeRehearsalPanels } from "@/components/product-line/SecureNowPilotDispositionOutcomeRehearsalPanels";
 import { SecureNowProcurementTrustStrip } from "@/components/product-line/SecureNowProcurementTrustStrip";
@@ -156,6 +157,11 @@ export function SecureNowPilotDecisionPageView(): React.JSX.Element {
             extractUploadTestId="securenow-pilot-decision-partial-capture-extract-upload"
           />
         ) : null}
+        <SecureNowCuttingEdgeSubstrateAuto testId="securenow-pilot-decision-cutting-edge-substrate" />
+        <SecureNowTimeToValueNextStepAuto
+          testId="securenow-pilot-decision-time-to-value-next-step"
+          returnPath="/administration/securenow-pilot-decision"
+        />
         <SecureNowAdminSecondCapturePathDeltaStrip testIdPrefix="securenow-pilot-decision" />
         <SecureNowPilotDecisionInProgressCtaStrip
           visible={savedDisposition === null && (pathId.length === 0 || outcome.length === 0)}

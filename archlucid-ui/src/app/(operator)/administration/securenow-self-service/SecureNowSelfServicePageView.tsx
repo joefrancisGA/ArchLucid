@@ -3,6 +3,9 @@ import Link from "next/link";
 import { OperatorPageContainer } from "@/components/operator/OperatorPageContainer";
 import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
 import { SecureNowAdminPartialCaptureStrip } from "@/components/product-line/SecureNowAdminPartialCaptureStrip";
+import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
+import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
+import { SecureNowMarketabilityBuyerPathAuto } from "@/components/product-line/SecureNowMarketabilityBuyerPathAuto";
 import { SecureNowCollectionSetupStatusSection } from "@/components/product-line/SecureNowCollectionSetupStatusSection";
 import { SecureNowFixtureWorkspaceNotEntitlementLine } from "@/components/product-line/SecureNowFixtureWorkspaceNotEntitlementLine";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
@@ -33,6 +36,12 @@ export function SecureNowSelfServicePageView(): React.JSX.Element {
           cloudConnectionsTestId="securenow-self-service-partial-capture-cloud-connections"
           extractUploadTestId="securenow-self-service-partial-capture-extract-upload"
         />
+        <SecureNowCuttingEdgeSubstrateAuto testId="securenow-self-service-cutting-edge-substrate" />
+        <SecureNowTimeToValueNextStepAuto
+          testId="securenow-self-service-time-to-value-next-step"
+          returnPath="/administration/securenow-self-service"
+        />
+        <SecureNowMarketabilityBuyerPathAuto testId="securenow-self-service-marketability-buyer-path" />
         <SecureNowCollectionSetupStatusSection
           testIdPrefix="securenow-self-service"
           sectionId="collection"

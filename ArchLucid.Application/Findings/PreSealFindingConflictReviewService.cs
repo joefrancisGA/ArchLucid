@@ -154,6 +154,9 @@ public sealed class PreSealFindingConflictReviewService(
             JsonSerializer.SerializeToUtf8Bytes(original, json), json)
             ?? throw new InvalidOperationException("The reviewed findings draft could not be copied.");
 
+        foreach (Finding row in revised.Findings)
+            row.Properties.Remove(FindingMergeReviewEvidence.PropertyKey);
+
         HashSet<FindingEngineFailure> selected = approved.Select(item => item.Failure).ToHashSet();
         revised.EngineFailures = revised.EngineFailures.Where((_, index) => !selected.Contains(original.EngineFailures[index])).ToList();
 

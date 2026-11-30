@@ -55,5 +55,6 @@ jobs:
           path: |
             ${{ runner.temp }}/stryker-metric-probe/evidence/reports/mutation-report.json
             ${{ runner.temp }}/stryker-metric-probe/evidence/run-evidence.json
+            ${{ runner.temp }}/stryker-metric-probe/evidence/stryker-console.log
             ${{ runner.temp }}/stryker-metric-probe/evidence/score-summary.json
             ${{ runner.temp }}/stryker-metric-probe/baseline/baseline.trx

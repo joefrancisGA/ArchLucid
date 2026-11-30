@@ -29,6 +29,28 @@ describe("azure-boards-stored-health", () => {
     expect(interpretAzureBoardsLastConnectionTest("2026-08-13T00:00:00Z", "Azure Boards connection test failed.")).toBe(false);
   });
 
+  it.each([
+    "Azure Boards is not reachable.",
+    "Azure Boards is unreachable.",
+    "The connection did not succeed.",
+    "Azure Boards reachable (2 project(s) discovered). The connection test failed.",
+  ])("keeps a stored failure unhealthy when the diagnostic resembles success (%s)", (summary) => {
+    expect(isAzureBoardsLastConnectionTestSuccessSummary(summary)).toBe(false);
+    expect(mapAzureBoardsStoredHealth({ credentialsConfigured: true, lastConnectionTestSummary: summary })).toMatchObject({
+      status: AZURE_BOARDS_STORED_HEALTH_UNHEALTHY,
+      reachable: false,
+      summary,
+    });
+  });
+
+  it.each([
+    "  AZURE BOARDS REACHABLE (0 project(s) discovered).  ",
+    "Azure Boards reachable.",
+    "Connection check succeeded",
+  ])("preserves current and legacy success (%s)", (summary) => {
+    expect(interpretAzureBoardsLastConnectionTest(null, summary)).toBe(true);
+  });
+
   it("maps not configured, not tested, healthy, and unhealthy stored health", () => {
     expect(mapAzureBoardsStoredHealth({ credentialsConfigured: false }).status).toBe(
       AZURE_BOARDS_STORED_HEALTH_NOT_CONFIGURED,

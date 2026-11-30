@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Findings;
@@ -13,6 +15,20 @@ internal static class FindingMergeConflictPresenter
     internal const string FindingType = AuthorityAnalysisCoverage.MergeConflictFindingType;
     internal const string PolicyRuleId = "finding-merge-conflict";
 
+    // Keep raw candidates out of normal snapshot serialization. Only the draft writer
+    // materializes the payload, and only from markers produced by the trusted merger.
+    private static readonly ConditionalWeakTable<Finding, FindingMergeReviewEvidence> DraftEvidence = new();
+
+    internal static void AttachDraftEvidence(FindingsSnapshot snapshot)
+    {
+        foreach (Finding row in snapshot.Findings)
+        {
+            row.Properties.Remove(FindingMergeReviewEvidence.PropertyKey);
+            if (DraftEvidence.TryGetValue(row, out FindingMergeReviewEvidence? evidence))
+                row.Properties[FindingMergeReviewEvidence.PropertyKey] = evidence.ToJson();
+        }
+    }
+
     public static IReadOnlyList<Finding> PresentAsFindings(
         IReadOnlyList<FindingSnapshotMergeConflict> conflicts,
         TimeProvider clock)
@@ -24,7 +40,10 @@ internal static class FindingMergeConflictPresenter
 
         foreach (FindingSnapshotMergeConflict conflict in conflicts)
         {
-            rows.Add(MapConflict(conflict.Failure, clock, conflict.ConflictFindingId));
+            Finding row = MapConflict(conflict.Failure, clock, conflict.ConflictFindingId);
+            if (conflict.ReviewEvidence is { } evidence)
+                DraftEvidence.Add(row, evidence);
+            rows.Add(row);
         }
 
         return rows;

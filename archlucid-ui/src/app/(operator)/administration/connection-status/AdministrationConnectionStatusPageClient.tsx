@@ -6,6 +6,7 @@ import { AdministrationConnectionStatusBuyerChrome } from "@/app/(operator)/admi
 import { ConnectorOperationsDashboard } from "@/components/integrations/ConnectorOperationsDashboard";
 import { ConnectionStatusEvidenceOrientationStrip } from "@/components/evidence-orientation/registry/claim-and-sources-strips";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
+import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 import { useProductLine } from "@/components/product-line/ProductLineProvider";
 import { isSecureNowProductLine } from "@/lib/product-line/securenow-cloud-platform-policy";
 import { OperatorPageContainer } from "@/components/operator/OperatorPageContainer";
@@ -32,6 +33,7 @@ import { cn } from "@/lib/utils";
 
 /** Administration connection status hub for `/administration/connection-status` (ADC). */
 export function AdministrationConnectionStatusPageClient(): React.JSX.Element {
+  const { productLine } = useProductLine();
   const buyerPolishedShell = isBuyerPolishedOperatorShellEnv();
 
   return (
@@ -75,6 +77,16 @@ export function AdministrationConnectionStatusPageClient(): React.JSX.Element {
             )
           }
         />
+
+        {isSecureNowProductLine(productLine) ? (
+          <>
+            <SecureNowCuttingEdgeSubstrateAuto testId="administration-connection-status-cutting-edge-substrate" />
+            <SecureNowTimeToValueNextStepAuto
+              testId="administration-connection-status-time-to-value-next-step"
+              returnPath="/administration/connection-status"
+            />
+          </>
+        ) : null}
 
         <div
           id={ADMINISTRATION_CONNECTION_STATUS_SKIP_TARGET_ID}

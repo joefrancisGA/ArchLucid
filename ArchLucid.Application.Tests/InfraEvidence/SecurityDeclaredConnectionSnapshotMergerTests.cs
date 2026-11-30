@@ -47,6 +47,7 @@ public sealed class SecurityDeclaredConnectionSnapshotMergerTests
         AzureInventorySnapshotDetailReadModel merged =
             SecurityDeclaredConnectionSnapshotMerger.Merge(snapshot, [connection], utcNow);
 
+        merged.AdfExternalSources.Should().BeSameAs(snapshot.AdfExternalSources);
         merged.Relationships.Should().ContainSingle(relationship =>
             relationship.FromAzureResourceId == FromArm
             && relationship.ToAzureResourceId == ToArm
@@ -85,6 +86,7 @@ public sealed class SecurityDeclaredConnectionSnapshotMergerTests
             SecurityDeclaredConnectionSnapshotMerger.Merge(snapshot, [connection], utcNow);
 
         merged.Relationships.Should().BeEmpty();
+        merged.AdfExternalSources.Should().BeSameAs(snapshot.AdfExternalSources);
     }
 
     private static AzureInventorySnapshotDetailReadModel BuildSnapshot() =>
@@ -98,6 +100,15 @@ public sealed class SecurityDeclaredConnectionSnapshotMergerTests
                 ProjectId = Guid.NewGuid(),
                 SubscriptionId = "sub",
             },
+            AdfExternalSources =
+            [
+                new AzureInventoryAdfExternalSourceReadModel
+                {
+                    FactoryResourceId = "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.DataFactory/factories/factory1",
+                    LinkedServiceName = "warehouse",
+                    TargetHost = "warehouse.example.test",
+                },
+            ],
             Resources =
             [
                 new AzureInventoryResourceRecord

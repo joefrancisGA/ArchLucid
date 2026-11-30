@@ -15,7 +15,7 @@ from aspects_systematic_review import (
     ARCH_STATUSES, build_inventory, classify, git, record_review,
 )
 from ci.stryker_pr_plan import FULL_MATRIX
-from ci.stryker_evidence import inventory, pinned_config, read_json, validate_run
+from ci.stryker_evidence import CONSOLE, inventory, pinned_config, read_json, validate_run
 
 LANES = {'aspects': ('production', 40, 'aspects-review-ledger.jsonl'),
          'test-aspects': ('test', 10, 'test-aspects-review-ledger.jsonl')}
@@ -206,7 +206,8 @@ def record_mutation(repo: Path, head: str, target: str, report_path: Path,
     receipt = read_json(run_evidence.read_bytes())
     _, project_dir = pinned_config(repo, head, plan['config'])
     evidence = validate_run(report_path, receipt, head=head, target=target,
-                            config_sha=plan['config_sha256'], project_dir=project_dir)
+                            config_sha=plan['config_sha256'], project_dir=project_dir,
+                            console=run_evidence.parent / CONSOLE)
     row = {'head': head, 'target': target, 'config_sha256': plan['config_sha256'],
            'report_sha256': digest, 'source': source,
            'baseline_evidence': baseline_evidence,

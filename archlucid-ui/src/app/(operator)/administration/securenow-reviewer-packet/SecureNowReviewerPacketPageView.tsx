@@ -2,6 +2,8 @@ import Link from "next/link";
 
 import { ProcurementEvidenceMapSection } from "@/components/procurement/ProcurementEvidenceMapSection";
 import { SecureNowAdminPartialCaptureStrip } from "@/components/product-line/SecureNowAdminPartialCaptureStrip";
+import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
+import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 import { SecureNowFixtureWorkspaceNotEntitlementLine } from "@/components/product-line/SecureNowFixtureWorkspaceNotEntitlementLine";
 import { SecureNowReviewerProcurementChecklist } from "@/components/product-line/SecureNowReviewerProcurementChecklist";
 import { SECURENOW_PROCUREMENT_EVIDENCE_ROWS } from "@/lib/procurement/procurement-evidence-map-copy";
@@ -40,6 +42,11 @@ export function SecureNowReviewerPacketPageView(): React.JSX.Element {
           testId="securenow-reviewer-packet-partial-capture"
           cloudConnectionsTestId="securenow-reviewer-packet-partial-capture-cloud-connections"
           extractUploadTestId="securenow-reviewer-packet-partial-capture-extract-upload"
+        />
+        <SecureNowCuttingEdgeSubstrateAuto testId="securenow-reviewer-packet-cutting-edge-substrate" />
+        <SecureNowTimeToValueNextStepAuto
+          testId="securenow-reviewer-packet-time-to-value-next-step"
+          returnPath="/administration/securenow-reviewer-packet"
         />
 
         <p className={OPERATOR_TYPOGRAPHY.body} data-testid="securenow-reviewer-packet-no-go">

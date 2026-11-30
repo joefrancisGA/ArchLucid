@@ -16,6 +16,7 @@ import {
 } from "@/lib/sponsor/sponsor-workspace-health-page-copy";
 import { useProductLine } from "@/components/product-line/ProductLineProvider";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
+import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 import { SecureNowWorkspaceHealthPartialCaptureStrip } from "@/components/product-line/SecureNowWorkspaceHealthPartialCaptureStrip";
 import { cn } from "@/lib/utils";
 import { WORKSPACE_HEALTH_POINT_IN_TIME_HONESTY_LINE } from "@/lib/insights/workspace-health-point-in-time-honesty-copy";
@@ -56,6 +57,12 @@ export function WorkspaceHealthPageView(): React.JSX.Element {
             {WORKSPACE_HEALTH_POINT_IN_TIME_HONESTY_LINE}
           </p>
           {isSecureNowProductLine(productLine) ? <SecureNowWorkspaceHealthPartialCaptureStrip /> : null}
+          {isSecureNowProductLine(productLine) ? (
+            <>
+              <SecureNowCuttingEdgeSubstrateAuto testId="workspace-health-cutting-edge-substrate" />
+              <SecureNowTimeToValueNextStepAuto testId="workspace-health-time-to-value-next-step" returnPath="/insights/workspace-health" />
+            </>
+          ) : null}
           <SponsorWorkspaceHealthDashboard standalonePage externalPageHeader />
           <WorkspaceHealthEvidenceOrientationStrip sources={workspaceHealthSources} />
         </div>

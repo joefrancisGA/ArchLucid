@@ -3,6 +3,8 @@ import Link from "next/link";
 import { OperatorPageContainer } from "@/components/operator/OperatorPageContainer";
 import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
 import { SecureNowAdminPartialCaptureStrip } from "@/components/product-line/SecureNowAdminPartialCaptureStrip";
+import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
+import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 import { SecureNowFixtureWorkspaceNotEntitlementLine } from "@/components/product-line/SecureNowFixtureWorkspaceNotEntitlementLine";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import {
@@ -36,6 +38,11 @@ export function SecureNowReadoutPackPageView(): React.JSX.Element {
           testId="securenow-readout-pack-partial-capture"
           cloudConnectionsTestId="securenow-readout-pack-partial-capture-cloud-connections"
           extractUploadTestId="securenow-readout-pack-partial-capture-extract-upload"
+        />
+        <SecureNowCuttingEdgeSubstrateAuto testId="securenow-readout-pack-cutting-edge-substrate" />
+        <SecureNowTimeToValueNextStepAuto
+          testId="securenow-readout-pack-time-to-value-next-step"
+          returnPath="/administration/securenow-readout-pack"
         />
 
         <section

@@ -80,6 +80,39 @@ public sealed class SecureNowArchitectOutcomeMetricsCalculatorTests
         result.CriticalOrHighConfidencePathsRemoved.Should().Be(1);
     }
 
+    [Theory]
+    [InlineData(SecureNowArchitectConstants.InsufficientEvidenceEgressHopEdgeType, PathKind.CapabilityToFlow, false, 0)]
+    [InlineData(GraphEdgeTypes.RoutesTo, PathKind.CapabilityToFlow, false, 0)]
+    [InlineData(SecureNowArchitectConstants.UnrestrictedEgressHopEdgeType, PathKind.CapabilityToFlow, false, 1)]
+    [InlineData(SecureNowArchitectConstants.UnrestrictedEgressHopEdgeType, PathKind.CapabilityToFlow, true, 0)]
+    [InlineData(SecureNowArchitectConstants.UnrestrictedEgressHopEdgeType, PathKind.Privilege, false, 0)]
+    public void Calculate_reduced_egress_requires_an_unrestricted_capability_hop_and_a_removed_path(
+        string edgeType,
+        PathKind pathKind,
+        bool pathRemains,
+        int expected)
+    {
+        IReadOnlyList<SecurityEvidencePathHopRecord> hops = CapabilityToFlowMaterializer.BuildHopRecords(
+            TenantId,
+            RemovedPathId,
+            FromSnapshotId,
+            [new PrivilegePathEdge
+            {
+                FromNodeId = "subnet-review-fixture",
+                ToNodeId = SecureNowArchitectConstants.InternetEgressNodeId,
+                EdgeType = edgeType,
+                ProvenanceKind = ProvenanceKind.DeterministicInference,
+            }]);
+        SecurityEvidencePathRecord path = BuildPath(RemovedPathId, pathKind, PathConfidenceBand.Possible, hops);
+
+        SecureNowArchitectOutcomeMetricsResult result = Calculate(
+            fromPaths: [path],
+            toPaths: pathRemains ? [path] : [],
+            fromHopsByPathId: new Dictionary<Guid, IReadOnlyList<SecurityEvidencePathHopRecord>> { [RemovedPathId] = hops });
+
+        result.UnrestrictedEgressCapabilityPathsReduced.Should().Be(expected);
+    }
+
     [Fact]
     public void Calculate_identical_snapshots_returns_zeros()
     {

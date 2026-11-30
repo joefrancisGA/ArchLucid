@@ -112,9 +112,7 @@ export function SecureNowReturnHomeSection(): React.JSX.Element {
     },
     enabled: latestSnapshotForQuestions.length > 0,
     retry: false,
-  });
-
-  useEffect(() => {
+  });  useEffect(() => {
     setBrowserMemoryReady(true);
   }, []);
 
@@ -214,7 +212,7 @@ export function SecureNowReturnHomeSection(): React.JSX.Element {
               linkTestIdPrefix="securenow-return-home-canonical-link"
             />
             <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}>
-              <Link href={SECURENOW_RETURN_HOME_CANONICAL_GUIDE_HREF} className={OPERATOR_LINK.inline} data-testid="securenow-return-home-canonical-guide">
+              <Link href={SECURENOW_RETURN_HOME_CANONICAL_GUIDE_HREF} className={OPERATOR_LINK} data-testid="securenow-return-home-canonical-guide">
                 {SECURENOW_RETURN_HOME_CANONICAL_GUIDE_LABEL}
               </Link>
             </p>
@@ -223,7 +221,6 @@ export function SecureNowReturnHomeSection(): React.JSX.Element {
       </section>
     );
   }
-
   return (
     <SecureNowHomeDestinationSection
       heading={SECURENOW_RETURN_HOME_SECTION_HEADING}

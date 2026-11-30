@@ -1,0 +1,290 @@
+{
+  "schemaVersion": 1,
+  "scope": "fnd162-synthetic-investigation",
+  "worlds": [
+    {
+      "id": "shared-or-critical",
+      "scope": "reviewed-fixture",
+      "budget": {"compute": 6, "api": 3, "tokens": 0, "ticks": 5},
+      "reserve": {"compute": 0, "api": 0, "tokens": 0, "ticks": 0},
+      "maxSteps": 6,
+      "decisions": [
+        {"id": "critical", "value": 5, "plausibleSeverity": "critical", "material": true, "mandatory": true, "likelihoodBps": null, "calibrated": false},
+        {"id": "route-a", "value": 5, "plausibleSeverity": "high", "material": true, "mandatory": false, "likelihoodBps": null, "calibrated": false},
+        {"id": "route-b", "value": 4, "plausibleSeverity": "medium", "material": true, "mandatory": false, "likelihoodBps": null, "calibrated": false}
+      ],
+      "probes": [
+        {
+          "id": "large-proof",
+          "scope": "reviewed-fixture",
+          "authorized": true,
+          "requires": [],
+          "coverage": ["critical"],
+          "reservation": {"compute": 6, "api": 3, "tokens": 0, "ticks": 5},
+          "actual": {"compute": 6, "api": 3, "tokens": 0, "ticks": 5},
+          "outcomes": {"critical": "confirmed"}
+        },
+        {
+          "id": "shared-check",
+          "scope": "reviewed-fixture",
+          "authorized": true,
+          "requires": [],
+          "coverage": ["route-a", "route-b"],
+          "reservation": {"compute": 3, "api": 2, "tokens": 0, "ticks": 2},
+          "actual": {"compute": 3, "api": 2, "tokens": 0, "ticks": 2},
+          "outcomes": {"route-a": "confirmed", "route-b": "confirmed"}
+        },
+        {
+          "id": "small-duplicate",
+          "scope": "reviewed-fixture",
+          "authorized": true,
+          "requires": [],
+          "coverage": ["route-a"],
+          "reservation": {"compute": 2, "api": 2, "tokens": 0, "ticks": 1},
+          "actual": {"compute": 2, "api": 2, "tokens": 0, "ticks": 1},
+          "outcomes": {"route-a": "confirmed"}
+        }
+      ],
+      "expected": {"exact": ["shared-check"], "severityFirst": ["large-proof"], "costFirst": ["small-duplicate"], "exactValue": 9, "minimumAdaptiveValue": 9}
+    },
+    {
+      "id": "reserved-capacity",
+      "scope": "reviewed-fixture",
+      "budget": {"compute": 6, "api": 3, "tokens": 0, "ticks": 6},
+      "reserve": {"compute": 4, "api": 2, "tokens": 0, "ticks": 3},
+      "maxSteps": 6,
+      "decisions": [
+        {"id": "critical", "value": 10, "plausibleSeverity": "critical", "material": true, "mandatory": true, "likelihoodBps": null, "calibrated": false},
+        {"id": "routine", "value": 3, "plausibleSeverity": "medium", "material": true, "mandatory": false, "likelihoodBps": null, "calibrated": false}
+      ],
+      "probes": [
+        {
+          "id": "critical-proof",
+          "scope": "reviewed-fixture",
+          "authorized": true,
+          "requires": [],
+          "coverage": ["critical"],
+          "reservation": {"compute": 4, "api": 2, "tokens": 0, "ticks": 3},
+          "actual": {"compute": 3, "api": 2, "tokens": 0, "ticks": 3},
+          "outcomes": {"critical": "confirmed"}
+        },
+        {
+          "id": "general-proof",
+          "scope": "reviewed-fixture",
+          "authorized": true,
+          "requires": [],
+          "coverage": ["routine"],
+          "reservation": {"compute": 3, "api": 1, "tokens": 0, "ticks": 2},
+          "actual": {"compute": 3, "api": 1, "tokens": 0, "ticks": 2},
+          "outcomes": {"routine": "confirmed"}
+        }
+      ],
+      "expected": {
+        "exact": ["critical-proof", "general-proof"],
+        "severityFirst": ["critical-proof", "general-proof"],
+        "costFirst": ["critical-proof", "general-proof"],
+        "exactValue": 13,
+        "minimumAdaptiveValue": 13
+      }
+    },
+    {
+      "id": "misleading-likelihood",
+      "scope": "reviewed-fixture",
+      "budget": {"compute": 3, "api": 0, "tokens": 0, "ticks": 3},
+      "reserve": {"compute": 0, "api": 0, "tokens": 0, "ticks": 0},
+      "maxSteps": 6,
+      "decisions": [
+        {"id": "critical", "value": 7, "plausibleSeverity": "critical", "material": true, "mandatory": true, "likelihoodBps": 1, "calibrated": false},
+        {"id": "refuted", "value": 4, "plausibleSeverity": "medium", "material": false, "mandatory": false, "likelihoodBps": null, "calibrated": false}
+      ],
+      "probes": [
+        {
+          "id": "cheap-inconclusive",
+          "scope": "reviewed-fixture",
+          "authorized": true,
+          "requires": [],
+          "coverage": ["critical"],
+          "reservation": {"compute": 1, "api": 0, "tokens": 0, "ticks": 1},
+          "actual": {"compute": 1, "api": 0, "tokens": 0, "ticks": 1},
+          "outcomes": {"critical": "unresolved"}
+        },
+        {
+          "id": "refute-signal",
+          "scope": "reviewed-fixture",
+          "authorized": true,
+          "requires": [],
+          "coverage": ["refuted"],
+          "reservation": {"compute": 2, "api": 0, "tokens": 0, "ticks": 2},
+          "actual": {"compute": 2, "api": 0, "tokens": 0, "ticks": 2},
+          "outcomes": {"refuted": "refuted"}
+        }
+      ],
+      "expected": {
+        "exact": ["refute-signal"],
+        "severityFirst": ["cheap-inconclusive", "refute-signal"],
+        "costFirst": ["cheap-inconclusive", "refute-signal"],
+        "exactValue": 4,
+        "minimumAdaptiveValue": 4
+      }
+    },
+    {
+      "id": "settle-and-replan",
+      "scope": "reviewed-fixture",
+      "budget": {"compute": 5, "api": 3, "tokens": 2, "ticks": 6},
+      "reserve": {"compute": 0, "api": 0, "tokens": 0, "ticks": 0},
+      "maxSteps": 6,
+      "decisions": [
+        {"id": "signal", "value": 10, "plausibleSeverity": "high", "material": true, "mandatory": false, "likelihoodBps": null, "calibrated": false},
+        {"id": "small-note", "value": 1, "plausibleSeverity": "medium", "material": true, "mandatory": false, "likelihoodBps": null, "calibrated": false}
+      ],
+      "probes": [
+        {
+          "id": "setup",
+          "scope": "reviewed-fixture",
+          "authorized": true,
+          "requires": [],
+          "coverage": ["signal"],
+          "reservation": {"compute": 3, "api": 2, "tokens": 0, "ticks": 3},
+          "actual": {"compute": 1, "api": 1, "tokens": 0, "ticks": 1},
+          "outcomes": {"signal": "unresolved"}
+        },
+        {
+          "id": "follow-up",
+          "scope": "reviewed-fixture",
+          "authorized": true,
+          "requires": ["setup"],
+          "coverage": ["signal"],
+          "reservation": {"compute": 4, "api": 2, "tokens": 2, "ticks": 5},
+          "actual": {"compute": 3, "api": 2, "tokens": 1, "ticks": 3},
+          "outcomes": {"signal": "confirmed"}
+        },
+        {
+          "id": "small-note",
+          "scope": "reviewed-fixture",
+          "authorized": true,
+          "requires": [],
+          "coverage": ["small-note"],
+          "reservation": {"compute": 1, "api": 0, "tokens": 0, "ticks": 1},
+          "actual": {"compute": 1, "api": 0, "tokens": 0, "ticks": 1},
+          "outcomes": {"small-note": "confirmed"}
+        },
+        {
+          "id": "repeat-signal",
+          "scope": "reviewed-fixture",
+          "authorized": true,
+          "requires": ["follow-up"],
+          "coverage": ["signal"],
+          "reservation": {"compute": 0, "api": 0, "tokens": 0, "ticks": 0},
+          "actual": {"compute": 0, "api": 0, "tokens": 0, "ticks": 0},
+          "outcomes": {"signal": "confirmed"}
+        }
+      ],
+      "expected": {
+        "exact": ["setup", "follow-up", "small-note"],
+        "severityFirst": ["setup", "follow-up", "small-note"],
+        "costFirst": ["small-note", "setup"],
+        "exactValue": 11,
+        "minimumAdaptiveValue": 11
+      }
+    },
+    {
+      "id": "admission-boundary",
+      "scope": "reviewed-fixture",
+      "budget": {"compute": 2, "api": 1, "tokens": 0, "ticks": 2},
+      "reserve": {"compute": 0, "api": 0, "tokens": 0, "ticks": 0},
+      "maxSteps": 6,
+      "decisions": [
+        {"id": "critical", "value": 12, "plausibleSeverity": "critical", "material": true, "mandatory": true, "likelihoodBps": null, "calibrated": false},
+        {"id": "local", "value": 3, "plausibleSeverity": "medium", "material": true, "mandatory": false, "likelihoodBps": null, "calibrated": false}
+      ],
+      "probes": [
+        {
+          "id": "foreign-proof",
+          "scope": "unrelated-fixture",
+          "authorized": true,
+          "requires": [],
+          "coverage": ["critical"],
+          "reservation": {"compute": 1, "api": 0, "tokens": 0, "ticks": 1},
+          "actual": {"compute": 1, "api": 0, "tokens": 0, "ticks": 1},
+          "outcomes": {"critical": "confirmed"}
+        },
+        {
+          "id": "unauthorized-proof",
+          "scope": "reviewed-fixture",
+          "authorized": false,
+          "requires": [],
+          "coverage": ["critical"],
+          "reservation": {"compute": 1, "api": 0, "tokens": 0, "ticks": 1},
+          "actual": {"compute": 1, "api": 0, "tokens": 0, "ticks": 1},
+          "outcomes": {"critical": "confirmed"}
+        },
+        {
+          "id": "missing-estimate",
+          "scope": "reviewed-fixture",
+          "authorized": true,
+          "requires": [],
+          "coverage": ["critical"],
+          "reservation": null,
+          "actual": {"compute": 0, "api": 0, "tokens": 0, "ticks": 0},
+          "outcomes": {"critical": "confirmed"}
+        },
+        {
+          "id": "token-cap",
+          "scope": "reviewed-fixture",
+          "authorized": true,
+          "requires": [],
+          "coverage": ["critical"],
+          "reservation": {"compute": 1, "api": 0, "tokens": 1, "ticks": 1},
+          "actual": {"compute": 1, "api": 0, "tokens": 1, "ticks": 1},
+          "outcomes": {"critical": "confirmed"}
+        },
+        {
+          "id": "local-proof",
+          "scope": "reviewed-fixture",
+          "authorized": true,
+          "requires": [],
+          "coverage": ["local"],
+          "reservation": {"compute": 1, "api": 1, "tokens": 0, "ticks": 1},
+          "actual": {"compute": 1, "api": 1, "tokens": 0, "ticks": 1},
+          "outcomes": {"local": "confirmed"}
+        }
+      ],
+      "expected": {"exact": ["local-proof"], "severityFirst": ["local-proof"], "costFirst": ["local-proof"], "exactValue": 3, "minimumAdaptiveValue": 3}
+    },
+    {
+      "id": "stopped-search",
+      "scope": "reviewed-fixture",
+      "budget": {"compute": 6, "api": 4, "tokens": 0, "ticks": 6},
+      "reserve": {"compute": 0, "api": 0, "tokens": 0, "ticks": 0},
+      "maxSteps": 1,
+      "decisions": [
+        {"id": "critical", "value": 4, "plausibleSeverity": "critical", "material": true, "mandatory": true, "likelihoodBps": null, "calibrated": false},
+        {"id": "first", "value": 5, "plausibleSeverity": "high", "material": true, "mandatory": false, "likelihoodBps": null, "calibrated": false},
+        {"id": "second", "value": 3, "plausibleSeverity": "medium", "material": true, "mandatory": false, "likelihoodBps": null, "calibrated": false}
+      ],
+      "probes": [
+        {
+          "id": "critical-proof",
+          "scope": "reviewed-fixture",
+          "authorized": true,
+          "requires": [],
+          "coverage": ["critical"],
+          "reservation": {"compute": 2, "api": 1, "tokens": 0, "ticks": 2},
+          "actual": {"compute": 2, "api": 1, "tokens": 0, "ticks": 2},
+          "outcomes": {"critical": "confirmed"}
+        },
+        {
+          "id": "shared-progress",
+          "scope": "reviewed-fixture",
+          "authorized": true,
+          "requires": [],
+          "coverage": ["first", "second"],
+          "reservation": {"compute": 1, "api": 0, "tokens": 0, "ticks": 1},
+          "actual": {"compute": 1, "api": 0, "tokens": 0, "ticks": 1},
+          "outcomes": {"first": "confirmed", "second": "confirmed"}
+        }
+      ],
+      "expected": {"exact": ["shared-progress"], "severityFirst": ["critical-proof"], "costFirst": ["shared-progress"], "exactValue": 8, "minimumAdaptiveValue": 8}
+    }
+  ]
+}

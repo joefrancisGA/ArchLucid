@@ -56,7 +56,8 @@ public static class ItsmOutboundCareerHonestyPresenter
             ? summary
             : RehearsalSummaryPrefix + summary;
 
-        if (description.Contains(DescriptionHeader, StringComparison.Ordinal))
+        if (description.StartsWith(DescriptionHeader + "\n", StringComparison.Ordinal)
+            || description.StartsWith(DescriptionHeader + "\r\n", StringComparison.Ordinal))
         {
             return (stampedSummary, description);
         }

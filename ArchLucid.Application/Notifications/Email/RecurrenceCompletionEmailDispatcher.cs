@@ -95,19 +95,19 @@ public sealed class RecurrenceCompletionEmailDispatcher(
         };
 
         string idempotencyKey = $"recurrence-completion:{tenantId:N}:{scheduleId:N}:{runHex}";
-        string html = await _templateRenderer.RenderHtmlAsync(TemplateId, model, cancellationToken).ConfigureAwait(false);
-        string text = await _templateRenderer.RenderTextAsync(TemplateId, model, cancellationToken).ConfigureAwait(false);
         string subject =
             $"{productName}: your scheduled architecture review is ready — {newFindingCount} new finding(s)";
 
-        return await MultiRecipientEmailDispatch.TrySendToMailboxesAsync(
+        return await MultiRecipientEmailDispatch.TrySendTemplatedToMailboxesAsync(
             tenantId,
             idempotencyKey,
             TemplateId,
             normalizedMailboxes,
             _sentEmailLedger,
             _emailProvider,
-            mailbox => new EmailMessage
+            _templateRenderer,
+            model,
+            (mailbox, html, text) => new EmailMessage
             {
                 To = mailbox,
                 Subject = subject,

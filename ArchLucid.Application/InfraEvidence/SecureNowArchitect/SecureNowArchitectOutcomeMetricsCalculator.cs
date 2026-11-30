@@ -202,9 +202,9 @@ public static class SecureNowArchitectOutcomeMetricsCalculator
             return false;
         }
 
+        // The synthetic internet destination is also used by insufficient-evidence hops.
         return hops.Any(hop =>
-            hop.EdgeType.Equals(SecureNowArchitectConstants.UnrestrictedEgressHopEdgeType, StringComparison.OrdinalIgnoreCase)
-            || hop.ToNodeId.Equals(SecureNowArchitectConstants.InternetEgressNodeId, StringComparison.Ordinal));
+            hop.EdgeType.Equals(SecureNowArchitectConstants.UnrestrictedEgressHopEdgeType, StringComparison.OrdinalIgnoreCase));
     }
 
     private static int CountPrivilegedIdentityNodes(SecureNowArchitectOutcomeMetricsSnapshotData snapshotData)

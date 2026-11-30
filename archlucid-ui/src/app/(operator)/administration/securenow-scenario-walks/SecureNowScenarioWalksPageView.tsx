@@ -9,6 +9,8 @@ import { SecureNowAcceleratorPinnedPathsStrip } from "@/components/product-line/
 import { SecureNowAcceleratorScenarioRelatedRail } from "@/components/product-line/SecureNowAcceleratorScenarioRelatedRail";
 import { SecureNowAdminSecondCapturePathDeltaStrip } from "@/components/product-line/SecureNowAdminSecondCapturePathDeltaStrip";
 import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
+import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
+import { SecureNowMarketabilityBuyerPathAuto } from "@/components/product-line/SecureNowMarketabilityBuyerPathAuto";
 import { SecureNowAcceleratorTemplateRichnessHonestyStrip } from "@/components/product-line/SecureNowAcceleratorTemplateRichnessHonestyStrip";
 import { resolveSecureNowAcceleratorTemplateRichnessHonesty } from "@/lib/product-line/resolve-securenow-accelerator-template-richness-honesty";
 import { SecureNowAdminPartialCaptureStrip } from "@/components/product-line/SecureNowAdminPartialCaptureStrip";
@@ -47,6 +49,8 @@ export function SecureNowScenarioWalksPageView(): React.JSX.Element {
           extractUploadTestId="securenow-scenario-walks-partial-capture-extract-upload"
         />
 
+        <SecureNowCuttingEdgeSubstrateAuto testId="securenow-scenario-walks-cutting-edge-substrate" />
+        <SecureNowMarketabilityBuyerPathAuto testId="securenow-scenario-walks-marketability-buyer-path" />
         <SecureNowAdminPartialCaptureStrip
           testId="securenow-scenario-walks-partial-capture"
           cloudConnectionsTestId="securenow-scenario-walks-partial-capture-cloud-connections"

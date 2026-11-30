@@ -35,14 +35,17 @@ public sealed class EvidencePackBuilder(IEvidencePackSourceProvider sourceProvid
     /// <inheritdoc/>
     public async Task<EvidencePackArtifact> BuildAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         IReadOnlyList<EvidencePackEntry> sourceEntries = await _sourceProvider.GetEntriesAsync(cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
         if (sourceEntries is null || sourceEntries.Count == 0)
             throw new InvalidOperationException("Evidence-pack source provider returned no entries.");
         string etag = EvidencePackEtag.Compute(sourceEntries);
         EvidencePackEntry readmeEntry = new("README.md", BuildReadmeBytes(sourceEntries));
         List<EvidencePackEntry> finalEntries = new(sourceEntries.Count + 1) { readmeEntry };
         finalEntries.AddRange(sourceEntries);
-        byte[] zipBytes = WriteDeterministicZip(finalEntries);
+        byte[] zipBytes = WriteDeterministicZip(finalEntries, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
         return new EvidencePackArtifact(zipBytes, etag, "application/zip", _timeProvider.GetUtcNow());
     }
 
@@ -112,13 +115,14 @@ public sealed class EvidencePackBuilder(IEvidencePackSourceProvider sourceProvid
         };
     }
 
-    private static byte[] WriteDeterministicZip(IReadOnlyList<EvidencePackEntry> entries)
+    private static byte[] WriteDeterministicZip(IReadOnlyList<EvidencePackEntry> entries, CancellationToken cancellationToken)
     {
         using MemoryStream ms = new();
         using (ZipArchive archive = new(ms, ZipArchiveMode.Create, true))
         {
             foreach (EvidencePackEntry entry in entries)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 ZipArchiveEntry zipEntry = archive.CreateEntry(entry.ZipName, CompressionLevel.Optimal);
                 zipEntry.LastWriteTime = DeterministicEntryTimestamp;
                 using Stream writer = zipEntry.Open();
