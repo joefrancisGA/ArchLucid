@@ -324,6 +324,18 @@ describe("security-evidence-path-presentation", () => {
     );
   });
 
+
+  it("treats stored confidence-band omission sentences as missing band values", () => {
+    expect(formatSecurityEvidencePathConfidenceBandLabel("Confidence band was not stored.")).toBe(
+      "Confidence band was not stored.",
+    );
+    expect(formatSecurityEvidencePathConfidenceBandLabel("Confidence band was stored empty.")).toBe(
+      "Confidence band was stored empty.",
+    );
+    expect(formatSecurityEvidencePathConfidenceBandLabel("Confidence band was not stored.")).not.toMatch(/not recognized/i);
+    expect(securityEvidencePathConfidenceBandStatusKind("Confidence band was not stored.")).toBe("neutral");
+  });
+
   it("detects Internet boundary node labels regardless of casing", () => {
     expect(securityEvidencePathHopNodeIsInternetBoundary("Internet")).toBe(true);
     expect(securityEvidencePathHopNodeIsInternetBoundary("internet")).toBe(true);

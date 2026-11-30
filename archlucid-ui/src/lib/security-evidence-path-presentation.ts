@@ -103,6 +103,20 @@ function parseSecurityEvidencePathConfidenceBand(
     return { trimmed: "", isMissing: false, isStoredEmpty: true };
   }
 
+  if (
+    trimmed === "Confidence band was not stored."
+    || trimmed === "Confidence band was not stored"
+  ) {
+    return { trimmed: "", isMissing: true, isStoredEmpty: false };
+  }
+
+  if (
+    trimmed === "Confidence band was stored empty."
+    || trimmed === "Confidence band was stored empty"
+  ) {
+    return { trimmed: "", isMissing: false, isStoredEmpty: true };
+  }
+
   return { trimmed, isMissing: false, isStoredEmpty: false };
 }
 
@@ -152,7 +166,13 @@ export function formatSecurityEvidencePathKindLabel(kind: string | null | undefi
 }
 
 export function securityEvidencePathConfidenceBandCode(band: string): string {
-  return band.trim();
+  const parsed = parseSecurityEvidencePathConfidenceBand(band);
+
+  if (parsed.isMissing || parsed.isStoredEmpty) {
+    return "";
+  }
+
+  return parsed.trimmed;
 }
 
 export function isInsufficientEvidencePathConfidenceBand(band: string): boolean {
