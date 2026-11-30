@@ -22,10 +22,11 @@ public sealed partial class TrialSmokeRunner
             BaselineReviewCycleSource = options.BaselineReviewCycleSource
         };
 
+        string? correlationId = null;
         try
         {
             using HttpResponseMessage res = await _http.PostAsJsonAsync("/v1/register", payload, ContractJson.CamelCaseIgnoreNullCompactCaseInsensitive, ct);
-            string? correlationId = ReadCorrelationId(res);
+            correlationId = ReadCorrelationId(res);
 
             if (res.StatusCode != HttpStatusCode.Created)
             {
@@ -67,7 +68,7 @@ public sealed partial class TrialSmokeRunner
                     Passed = false,
                     Detail = $"POST /v1/register threw: {ex.GetType().Name}: {ex.Message}",
                     FailureHint = hint
-                }, null, null);
+                }, null, correlationId);
         }
     }
 
