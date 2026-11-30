@@ -20,7 +20,9 @@ import {
   ensureBuyerDeliverablesSectionExpanded, expectFinalizedManifestLinkVisible, expectLiveRunDetailPageReady,
   openReviewDetailWorkspaceTab,
 } from "./helpers/operator-journey";
-import { submitPrivateBetaSimplifiedPilotWizard } from "./helpers/private-beta-simplified-pilot-wizard";
+import {
+  submitPrivateBetaSimplifiedPilotWizard, type PilotEvidenceZip,
+} from "./helpers/private-beta-simplified-pilot-wizard";
 
 const enabled = process.env.LIVE_E2E_FIRST_SIGNED_IN_SESSION === "1";
 const partialWarning = "partial-child-enumeration";
@@ -32,7 +34,7 @@ const emptyInventoryCompanions = [
 ];
 
 type SessionProduct = "architecture" | "security";
-type Capture = { snapshotId: string; subscriptionId: string; resourceId: string };
+type Capture = { snapshotId: string; subscriptionId: string; resourceId: string; evidenceZip: PilotEvidenceZip };
 type PathReport = {
   snapshotId?: string;
   analysisCoverage?: {
@@ -107,16 +109,17 @@ async function captureAzureEvidence(page: Page, partial: boolean): Promise<Captu
     })),
     "resources.json": strToU8(JSON.stringify(resources)),
   });
+  const evidenceZip = { name: "first-session.zip", mimeType: "application/zip", buffer: Buffer.from(zip) };
   const response = await page.request.post("/api/proxy/v1/azure-extractor/upload", {
     headers: await authenticatedMutationHeaders(page, "security"),
-    multipart: { file: { name: "first-session.zip", mimeType: "application/zip", buffer: Buffer.from(zip) } },
+    multipart: { file: evidenceZip },
     maxRedirects: 0,
     timeout: 90_000,
   });
   expect(response.status(), await response.text()).toBe(202);
   const accepted = (await response.json()) as { snapshotId?: string };
   expect(accepted.snapshotId, "upload returns an exact snapshot ID").toMatch(/^[a-f0-9-]{36}$/i);
-  return { snapshotId: accepted.snapshotId!, subscriptionId, resourceId };
+  return { snapshotId: accepted.snapshotId!, subscriptionId, resourceId, evidenceZip };
 }
 
 function securityReportPath(snapshotId: string): string {
@@ -229,7 +232,8 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
       await timed("capture accepted to analysis evidence ready", () => readPathReport(page, capture, partial));
       const runId = await timed("analysis evidence ready to review findings visible", async () => {
         await page.context().addCookies([{ name: PRODUCT_LINE_COOKIE, value: "architecture", url: appOrigin }]);
-        const id = await submitPrivateBetaSimplifiedPilotWizard(page);
+        // The standalone SecureNow upload is not a substitute for this review's evidence intake.
+        const id = await submitPrivateBetaSimplifiedPilotWizard(page, capture.evidenceZip);
         await page.goto(`/architecture/reviews/${encodeURIComponent(id)}`, { waitUntil: "domcontentloaded" });
         await expectLiveRunDetailPageReady(page, 90_000);
         await openReviewDetailWorkspaceTab(page, id, "findings");
