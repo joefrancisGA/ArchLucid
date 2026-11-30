@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the linked open-findings tile showed the factory count under the label Open findings (queue) and said the queue may differ from the factory API. The metrics payload has no separate queue count. The label, window line, and factory footnote now say both tiles are the factory count and the link opens the queue. Regression `does not label the factory open count as the governance queue count`. Scoped vitest **138/138**. Private beta: Invited operators no longer see the factory open count labeled as the governance queue count.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the executive metrics header said every count and percentage is across open operational security findings. Automation is a share of remediation instances, and exceptions are risk exceptions. The header now says that. Regression `does not describe every executive figure as a count of open findings`. Scoped vitest **137/137**. Private beta: Invited operators reading the executive metrics header no longer see every figure described as a count of open findings.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** automation percent was described as a share of open findings under rule IE15-priority-v1. The metric is automated or semi-automated remediation instances divided by all instances in scope. Pattern exact match is a share of open findings and no longer cites that rule. Regression `describes automation as a share of remediation instances, not open findings`. Scoped vitest **136/136**. Private beta: Invited operators who read automation no longer see it described as a share of open findings under the prioritization rule.
@@ -4630,8 +4632,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 539
-- **bugs-found:** 525
+- **hunts:** 540
+- **bugs-found:** 526
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30

@@ -663,7 +663,7 @@ describe("remediation-factory-metric-presentation", () => {
 
     expect(tiles.find((tile) => tile.id === "open-findings-factory")?.value).toBe("0");
     expect(tiles.find((tile) => tile.id === "open-findings-factory")?.valueFootnote).toContain(
-      "compare to queue",
+      "same count",
     );
   });
 
@@ -1175,7 +1175,7 @@ describe("remediation-factory-metric-presentation", () => {
   it("keeps open-findings-factory valueFootnote when count is measuredZero", () => {
     const tiles = buildRemediationFactoryExecutiveMetricTiles({ openFindings: 0 } as RemediationFactoryMetrics, true);
 
-    expect(tiles.find((tile) => tile.id === "open-findings-factory")?.valueFootnote).toContain("compare");
+    expect(tiles.find((tile) => tile.id === "open-findings-factory")?.valueFootnote).toContain("same count");
   });});
 
   it("keeps critical-exposure valueFootnote when count is measuredZero", () => {
@@ -1241,4 +1241,19 @@ it("does not describe every executive figure as a count of open findings", () =>
   expect(REMEDIATION_FACTORY_EXECUTIVE_METRICS_SCOPE).toBe(
     "Workspace figures. Not every figure is a count of open findings. Automation is a share of remediation instances. Exceptions are risk exceptions.",
   );
+});
+it("does not label the factory open count as the governance queue count", () => {
+  const tiles = buildRemediationFactoryExecutiveMetricTiles({
+    openFindings: 12,
+  } as RemediationFactoryMetrics, true);
+  const linked = tiles.find((tile) => tile.id === "open-findings-queue");
+  const factory = tiles.find((tile) => tile.id === "open-findings-factory");
+
+  expect(linked?.value).toBe("12");
+  expect(factory?.value).toBe("12");
+  expect(linked?.label).toBe("Open findings (factory count)");
+  expect(linked?.windowLine).toBe(
+    "This number is the factory metrics count. The link opens the governance queue, which can list a different set.",
+  );
+  expect(factory?.valueFootnote).toBe("Factory metrics API count. The linked tile shows this same count.");
 });

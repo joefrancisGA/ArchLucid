@@ -202,13 +202,14 @@ export function buildRemediationFactoryExecutiveMetricTiles(
 
   return [
     {
+      // The metrics payload has no separate queue count, so this linked tile shows the factory count.
       id: "open-findings-queue",
-      label: "Open findings (queue)",
+      label: "Open findings (factory count)",
       scopeLine:
         openFindingsFactoryValue !== null ? scopeLineWhenLoaded(WORKSPACE_SCOPE) : undefined,
       windowLine:
         openFindingsFactoryValue !== null
-          ? windowLineWhenLoaded("Governance queue open filter — may differ from factory metrics API.")
+          ? windowLineWhenLoaded("This number is the factory metrics count. The link opens the governance queue, which can list a different set.")
           : undefined,
       value: openFindingsFactoryValue,
       href: openFindingsFactoryValue !== null ? openFindingsHref : undefined,
@@ -222,7 +223,7 @@ export function buildRemediationFactoryExecutiveMetricTiles(
         metricsLoaded && openFindingsFactoryValue !== null ? PRIORITIZATION_RULE : undefined,
       valueFootnote:
         metricsLoaded && openFindingsFactoryValue !== null
-          ? "Factory metrics API count — compare to queue only when both are loaded."
+          ? "Factory metrics API count. The linked tile shows this same count."
           : null,
       value: openFindingsFactoryValue,
     },
