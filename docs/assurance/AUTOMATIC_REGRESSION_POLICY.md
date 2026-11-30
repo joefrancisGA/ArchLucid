@@ -62,6 +62,8 @@ The first product case replays the exact one-hop theory row of the existing inte
 
 The gate regenerates canonical receipts from observed outcomes and compares their bytes to the committed receipts. A passing check publishes the regenerated receipts and a summary bound to the PR head and base. Raw logs and variable TRX files are not uploaded. An empty eligible intake reports `no-eligible-defects`, and valid intake without registered replay reports `receipt-validation-only`.
 
+In shallow or partial checkouts, local object checks never invoke implicit Git fetches. With `--fetch-missing`, the gate explicitly fetches missing pinned commits and batches only the missing blobs needed for the replay or base intake. Without that flag, unavailable pins or files fail without contacting the remote.
+
 This check enforces the **structured intake**, not arbitrary Markdown, issues, or historic ledger rows. Externally produced receipts are validated, but only registered probes are automatically replayed in this check. The legacy verifier remains responsible for its separate Core .NET sample and continues to show uncited and uncheckable rows. The PR check does not modify branch protection or certify historical defect coverage.
 
 ## Preferred mapping

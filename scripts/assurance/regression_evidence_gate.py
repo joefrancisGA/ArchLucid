@@ -53,8 +53,29 @@ def canonical_json(payload: object) -> bytes:
     return (json.dumps(payload, indent=2, sort_keys=True) + "\n").encode()
 
 
-def git(repo: Path, *args: str, timeout: int = 15) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", *args], cwd=repo, capture_output=True, check=False, timeout=timeout)
+def git(repo: Path, *args: str, timeout: int = 15, stdin: bytes | None = None) -> subprocess.CompletedProcess:
+    # A local object check must not issue an implicit promisor fetch ahead of our
+    # bounded explicit fetch (or bypass --fetch-missing on an offline run).
+    return subprocess.run(
+        ["git", *args], cwd=repo, input=stdin, capture_output=True, check=False, timeout=timeout,
+        env=os.environ | {"GIT_NO_LAZY_FETCH": "1", "GIT_TERMINAL_PROMPT": "0"},
+    )
+
+
+def fetch_objects(repo: Path, objects: list[str], phase: str, *, shallow: bool = False) -> None:
+    if not objects or not all(matches(REVISION, item) for item in objects):
+        raise ValueError(f"pinned {phase} fetch received an invalid object ID")
+    depth = ["--depth=1"] if shallow else []
+    try:
+        result = git(
+            repo, "-c", "fetch.negotiationAlgorithm=noop", "fetch", "--no-tags",
+            "--no-write-fetch-head", "--no-auto-maintenance", "--filter=blob:none",
+            *depth, "origin", *objects, timeout=60,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise ValueError(f"pinned {phase} fetch timed out") from exc
+    if result.returncode != 0:
+        raise ValueError(f"pinned {phase} fetch failed")
 
 
 def require_revision(repo: Path, revision: str, fetch_missing: bool) -> None:
@@ -62,21 +83,55 @@ def require_revision(repo: Path, revision: str, fetch_missing: bool) -> None:
         raise ValueError("Git revision must be a full lowercase commit SHA")
     if git(repo, "cat-file", "-e", f"{revision}^{{commit}}").returncode == 0:
         return
-    if fetch_missing and git(repo, "fetch", "--no-tags", "--depth=1", "--filter=blob:none", "origin", revision,
-                             timeout=60).returncode == 0:
+    if fetch_missing:
+        fetch_objects(repo, [revision], "commit", shallow=True)
         if git(repo, "cat-file", "-e", f"{revision}^{{commit}}").returncode == 0:
             return
     raise ValueError("a pinned replay or comparison revision is unavailable")
+
+
+def ensure_blobs(repo: Path, revision: str, names: tuple[str, ...], fetch_missing: bool,
+                 *, allow_absent: bool = False) -> bool:
+    listed = git(repo, "ls-tree", "-r", "-z", "--full-tree", revision, "--", *names)
+    if listed.returncode != 0:
+        raise ValueError("pinned source tree could not be read")
+    if not listed.stdout and allow_absent:
+        return False
+    entries = {}
+    for entry in listed.stdout.rstrip(b"\0").split(b"\0") if listed.stdout else ():
+        header, _, path = entry.partition(b"\t")
+        fields = header.split()
+        if len(fields) != 3 or fields[0] not in (b"100644", b"100755") or fields[1] != b"blob":
+            raise ValueError("pinned source tree contains a non-regular file")
+        entries[path.decode("utf-8")] = fields[2].decode("ascii")
+    if entries.keys() != set(names):
+        raise ValueError("one or more pinned source paths are absent")
+    objects = list(dict.fromkeys(entries.values()))
+    if not all(matches(REVISION, value) for value in objects):
+        raise ValueError("pinned source tree contains an invalid object ID")
+
+    def missing() -> list[str]:
+        result = git(repo, "cat-file", "--batch-check=%(objecttype)",
+                     stdin=("\n".join(objects) + "\n").encode("ascii"))
+        observed = result.stdout.splitlines()
+        if result.returncode != 0 or len(observed) != len(objects):
+            raise ValueError("pinned source object availability could not be checked")
+        return [pin for pin, kind in zip(objects, observed, strict=True) if kind != b"blob"]
+
+    absent = missing()
+    if absent and fetch_missing:
+        fetch_objects(repo, absent, "source blob")
+        absent = missing()
+    if absent:
+        raise ValueError("one or more pinned source blobs are unavailable")
+    return True
 
 
 def read_base(repo: Path, revision: str | None, fetch_missing: bool) -> list:
     if revision is None:
         return []
     require_revision(repo, revision, fetch_missing)
-    listed = git(repo, "ls-tree", revision, "--", INTAKE)
-    if listed.returncode != 0:
-        raise ValueError("base intake availability could not be checked")
-    if not listed.stdout:
+    if not ensure_blobs(repo, revision, (INTAKE,), fetch_missing, allow_absent=True):
         return []  # Initial introduction of the intake.
     blob = git(repo, "show", f"{revision}:{INTAKE}")
     if blob.returncode != 0:
@@ -127,6 +182,7 @@ def replay_selection(previous: dict, current: dict) -> list[dict]:
 
 def exercise(repo: Path, revision: str, key: str, fetch_missing: bool) -> dict:
     require_revision(repo, revision, fetch_missing)
+    ensure_blobs(repo, revision, (SOURCE,), fetch_missing)
     blob = git(repo, "show", f"{revision}:{SOURCE}")
     if blob.returncode != 0:
         raise ValueError("standalone replay source was not found at the pinned revision")
@@ -165,8 +221,14 @@ def exercise(repo: Path, revision: str, key: str, fetch_missing: bool) -> dict:
 
 
 def exercise_product(repo: Path, revision: str, fetch_missing: bool) -> dict:
-    for pin in dict.fromkeys((revision, product.CORRECTED)):
-        require_revision(repo, pin, fetch_missing)
+    require_revision(repo, product.CORRECTED, fetch_missing)
+    sources = product.source_paths()
+    if revision == product.CORRECTED:
+        sources += (product.PRODUCTION,)
+    ensure_blobs(repo, product.CORRECTED, sources, fetch_missing)
+    if revision != product.CORRECTED:
+        require_revision(repo, revision, fetch_missing)
+        ensure_blobs(repo, revision, (product.PRODUCTION,), fetch_missing)
 
     def read_source(pin: str, name: str) -> bytes:
         blob = git(repo, "show", f"{pin}:{name}")

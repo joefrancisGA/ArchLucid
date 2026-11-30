@@ -129,6 +129,53 @@ class CriticalEvidenceTests(TestCase):
         self.assertEqual(status, 1)
         self.assertIn("revision is unavailable", report["errors"][0])
 
+    def test_git_object_checks_disable_lazy_fetch_and_prompts(self):
+        with patch.object(gate.subprocess, "run") as run:
+            gate.git(self.root, "cat-file", "-e", "f" * 40)
+        self.assertEqual(run.call_args.kwargs["env"]["GIT_NO_LAZY_FETCH"], "1")
+        self.assertEqual(run.call_args.kwargs["env"]["GIT_TERMINAL_PROMPT"], "0")
+
+    def test_cold_promisor_pins_are_fetched_explicitly_and_only_when_allowed(self):
+        origin = self.root / "origin"
+        origin.mkdir()
+        subprocess.run(["git", "init", "-q", "-b", "main", str(origin)], check=True)
+
+        def configure(*args):
+            return subprocess.check_output(["git", "-C", str(origin), *args], text=True).strip()
+
+        configure("config", "user.name", "Fixture")
+        configure("config", "user.email", "fixture@example.invalid")
+        configure("config", "uploadpack.allowFilter", "true")
+        configure("config", "uploadpack.allowReachableSHA1InWant", "true")
+        (origin / "first.txt").write_text("first historical contents")
+        (origin / "second.txt").write_text("second historical contents")
+        configure("add", ".")
+        configure("commit", "-qm", "historical snapshot")
+        pinned = configure("rev-parse", "HEAD")
+        (origin / "first.txt").write_text("first changed")
+        (origin / "second.txt").write_text("second changed")
+        configure("commit", "-qam", "present snapshot")
+        checkout = self.root / "shallow"
+        subprocess.run(
+            ["git", "clone", "-q", "--depth=1", "--filter=blob:none", origin.as_uri(), str(checkout)],
+            check=True, capture_output=True, timeout=15,
+        )
+        with self.assertRaisesRegex(ValueError, "revision is unavailable"):
+            gate.require_revision(checkout, pinned, False)
+        gate.require_revision(checkout, pinned, True)
+        sources = ("first.txt", "second.txt")
+        with self.assertRaisesRegex(ValueError, "source blobs are unavailable"):
+            gate.ensure_blobs(checkout, pinned, sources, False)
+        with patch.object(gate, "fetch_objects", wraps=gate.fetch_objects) as fetch:
+            self.assertTrue(gate.ensure_blobs(checkout, pinned, sources, True))
+        fetch.assert_called_once()
+        self.assertEqual(len(fetch.call_args.args[1]), 2)
+        self.assertTrue(gate.ensure_blobs(checkout, pinned, sources, False))
+        self.assertEqual(gate.git(checkout, "show", f"{pinned}:first.txt").stdout, b"first historical contents")
+        self.assertEqual((checkout / "first.txt").read_text(), "first changed")
+        with self.assertRaisesRegex(ValueError, "source paths are absent"):
+            gate.ensure_blobs(checkout, pinned, ("first.txt", "definitely-absent"), True)
+
     def test_replay_must_match_even_if_the_changed_receipt_has_a_valid_digest(self):
         source = ROOT / gate.INTAKE
         row = gate.read_intake(json.loads(source.read_bytes()))[0]
