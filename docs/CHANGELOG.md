@@ -5,6 +5,11 @@
 
 # ArchLucid changelog
 
+## 2026-11-30 - Score lift round 167 (SecureNow cutting-edge parity)
+
+**Outcome.** Cutting-edge and agent-readiness substrate Auto components fail closed when health ready has not reported agent execution mode, using a shared execution-mode-unavailable strip instead of implying Real or simulator substrate; infra remediation workbench pairs agent readiness beside cutting-edge — PathRankingEngine weights unchanged.
+
+**Surfaces.** SecureNowCuttingEdgeSubstrateAuto, SecureNowAgentReadinessSubstrateAuto, infra remediation workbench, drift guard and mounted-contract tests.
 ## 2026-11-30 - Score lift round 166 (SecureNow light-desk suggestions)
 
 **Outcome.** Operational dependency coverage separates assess-missing from transport failure and names absent report markdown; empty targets on inventory mount partial-capture recovery; compare verdict shows pipeline-incomplete discipline beside add/remove counts; buyer collapsed pickers repeat finalized discipline — PathRankingEngine weights unchanged.
