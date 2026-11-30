@@ -32,7 +32,15 @@ Evaluate the state of one tenant-owned review at a time. Where no review is know
 
 The [first signed-in session suite](../../archlucid-ui/e2e/live-api-first-signed-in-session.spec.ts) exercises both product lines with the same disposable JwtBearer/BFF and SQL harness. Every scenario starts a new browser session and uploads a uniquely scoped synthetic Azure capture. The consistent capture exercises review findings, diagram and Word export in ArchLucid, and path analysis, diagram and Mermaid download in SecureNow. The partial capture retains an explicit collection warning and a conflicting storage observation. It exercises ArchLucid's real finalize/export hold and SecureNow's refusal to assert absence while still allowing a qualified diagram download. This is not proof of live identity-provider sign-in, completeness of a real Azure estate, or buyer readiness.
 
-The suite runs last in the existing nightly JWT lane so its test captures cannot influence other tests' latest-evidence queries. From a **disposable loopback** JWT/API/SQL harness with the standard live Playwright environment and a BFF signing secret configured, start the API with `AnalysisExecution__EnableDurableSecureNowRecovery=true` and `AnalysisExecution__EnableDependencyAwareAnalysisReuse=true` as in the nightly lane. Then run:
+The focused **First signed-in session** workflow runs only these four scenarios
+on changes to the suite or its CI configuration. The suite also runs last in
+the existing nightly JWT lane so its captures cannot influence other tests'
+latest-evidence queries. Each successful findings and diagram phase logs its
+elapsed milliseconds. These are synthetic feature-branch timings, not customer
+latency. Compare runs on the same runner class and capture fixture before
+selecting a performance change.
+
+From a **disposable loopback** JWT/API/SQL harness with the standard live Playwright environment and a BFF signing secret configured, start the API with `AnalysisExecution__EnableDurableSecureNowRecovery=true` and `AnalysisExecution__EnableDependencyAwareAnalysisReuse=true` as in the nightly lane. Then run:
 
 ```bash
 cd archlucid-ui
