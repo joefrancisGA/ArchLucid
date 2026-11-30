@@ -84,7 +84,8 @@ public static class ArchitectureRunExecuteOrchestratorTestFactory
 
         IArchitectureRunExecutePersistenceStage persistenceStage = new ArchitectureRunExecutePersistenceStage(
             unitOfWorkFactory,
-            persistRowsStage);
+            persistRowsStage,
+            NullLogger<ArchitectureRunExecutePersistenceStage>.Instance);
 
         IArchitectureRunExecuteQualityGateRetryStage qualityGateRetryStage = new ArchitectureRunExecuteQualityGateRetryStage(
             args.AgentOutputQualityGateOptions ?? Options.Create(new AgentOutputQualityGateOptions()),
