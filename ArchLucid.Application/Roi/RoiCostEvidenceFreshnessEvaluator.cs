@@ -48,13 +48,8 @@ public sealed class RoiCostEvidenceFreshnessEvaluator(
 
         DateTime utcNow = _clock.GetUtcNow().UtcDateTime;
         DateTime? collectionUtc = LatestAtOrBeforeUtc(utcNow, azureCollectionUtc, awsCollectionUtc, gcpCollectionUtc);
-        int staleAfterDays = _options.StaleAfterDays <= 0 ? 90 : _options.StaleAfterDays;
-
-        string status = collectionUtc is null
-            ? RoiCostEvidenceFreshness.Missing
-            : (utcNow - collectionUtc.Value).TotalDays > staleAfterDays
-                ? RoiCostEvidenceFreshness.Stale
-                : RoiCostEvidenceFreshness.Fresh;
+        int staleAfterDays = ResolveStaleAfterDays(_options.StaleAfterDays);
+        string status = ClassifyCollection(collectionUtc, utcNow, staleAfterDays);
 
         return new RoiCostEvidenceFreshnessSnapshot
         {
@@ -62,6 +57,25 @@ public sealed class RoiCostEvidenceFreshnessEvaluator(
             LatestCollectionTimestampUtc = collectionUtc,
             StaleAfterDays = staleAfterDays,
         };
+    }
+
+    internal static int ResolveStaleAfterDays(int staleAfterDays) => staleAfterDays <= 0 ? 90 : staleAfterDays;
+
+    /// <summary>Classifies a selected collection timestamp without changing evidence selection.</summary>
+    internal static string ClassifyCollection(DateTime? collectionTimestampUtc, DateTime evaluationUtc, int staleAfterDays)
+    {
+        if (collectionTimestampUtc is not { } timestamp)
+            return RoiCostEvidenceFreshness.Missing;
+
+        DateTime collectionUtc = RoiCostEvidenceUtcNormalizer.Normalize(timestamp);
+        DateTime utcNow = RoiCostEvidenceUtcNormalizer.Normalize(evaluationUtc);
+
+        if (collectionUtc > utcNow)
+            return RoiCostEvidenceFreshness.Missing;
+
+        return (utcNow - collectionUtc).TotalDays > ResolveStaleAfterDays(staleAfterDays)
+            ? RoiCostEvidenceFreshness.Stale
+            : RoiCostEvidenceFreshness.Fresh;
     }
 
     private static DateTime? LatestAtOrBeforeUtc(DateTime utcNow, params DateTime?[] timestamps)

@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 
 using QuestPDF.Fluent;
@@ -182,14 +183,44 @@ internal static class MarkdownPdfRenderer
 
     private static List<string> SplitRow(string line)
     {
-        string t = line.Trim();
+        ReadOnlySpan<char> text = line.AsSpan().Trim();
+        if (!text.IsEmpty && text[0] == '|')
+            text = text[1..];
 
-        if (t.StartsWith('|'))
-            t = t[1..];
-        if (t.EndsWith('|'))
-            t = t[..^1];
+        List<string> cells = [];
+        StringBuilder cell = new();
+        int precedingBackslashes = 0;
+        bool endedAtDelimiter = false;
 
-        return t.Split('|').Select(c => c.Trim()).ToList();
+        foreach (char character in text)
+        {
+            endedAtDelimiter = false;
+            if (character == '|')
+            {
+                if (precedingBackslashes % 2 == 0)
+                {
+                    cells.Add(cell.ToString().Trim());
+                    cell.Clear();
+                    endedAtDelimiter = true;
+                }
+                else
+                {
+                    cell.Length--;
+                    cell.Append('|');
+                }
+            }
+            else
+            {
+                cell.Append(character);
+            }
+
+            precedingBackslashes = character == '\\' ? precedingBackslashes + 1 : 0;
+        }
+
+        if (!endedAtDelimiter)
+            cells.Add(cell.ToString().Trim());
+
+        return cells;
     }
 
     private static int RenderTable(ColumnDescriptor column, IReadOnlyList<string> lines, int start)
@@ -205,6 +236,8 @@ internal static class MarkdownPdfRenderer
 
             while (cells.Count < columnsCount)
                 cells.Add(string.Empty);
+            if (cells.Count > columnsCount)
+                cells.RemoveRange(columnsCount, cells.Count - columnsCount);
             rows.Add(cells);
             i++;
         }
@@ -238,7 +271,7 @@ internal static class MarkdownPdfRenderer
                && !IsHorizontalRule(lines[i])
                && !TryParseHeading(lines[i], out _, out _)
                && !IsListItem(lines[i])
-               && !IsTableRow(lines[i]))
+               && !IsTableHeader(lines[i], lines, i))
         {
             chunk.Add(lines[i].TrimEnd());
             i++;

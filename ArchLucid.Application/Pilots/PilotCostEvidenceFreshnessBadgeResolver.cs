@@ -1,3 +1,4 @@
+using ArchLucid.Application.Roi;
 using ArchLucid.Contracts.Roi;
 
 namespace ArchLucid.Application.Pilots;
@@ -20,19 +21,9 @@ public static class PilotCostEvidenceFreshnessBadgeResolver
         if (isDemoTenant)
             return RoiCostEvidenceFreshness.Missing;
 
-        if (extractorCollectionTimestampUtc is null)
-            return RoiCostEvidenceFreshness.Missing;
-
-        int thresholdDays = staleAfterDays <= 0 ? 90 : staleAfterDays;
-
-        DateTime normalizedUtc = extractorCollectionTimestampUtc.Value.Kind == DateTimeKind.Utc
-            ? extractorCollectionTimestampUtc.Value
-            : extractorCollectionTimestampUtc.Value.ToUniversalTime();
-
-        double ageDays = (evaluationUtc - normalizedUtc).TotalDays;
-
-        return ageDays > thresholdDays
-            ? RoiCostEvidenceFreshness.Stale
-            : RoiCostEvidenceFreshness.Fresh;
+        return RoiCostEvidenceFreshnessEvaluator.ClassifyCollection(
+            extractorCollectionTimestampUtc,
+            evaluationUtc,
+            staleAfterDays);
     }
 }
