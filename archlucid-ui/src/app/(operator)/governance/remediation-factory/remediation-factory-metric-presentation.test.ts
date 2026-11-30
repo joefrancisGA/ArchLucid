@@ -1495,3 +1495,16 @@ it("does not call the security open-findings link the governance queue", () => {
     "The findings queue can count open rows differently.",
   );
 });
+it("does not call the pattern exact match row a tile", () => {
+  const rows = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { patternCoverageExactMatchPercent: 25 } as RemediationFactoryMetrics,
+    openFindingsHref: "/compliance/findings?filter=open",
+    productLine: "security",
+  });
+  const hint = rows.find((row) => row.key === "pattern-exact-match")?.hint ?? "";
+
+  expect(hint).toBe(
+    "Pattern keys appear in the priority queue when recorded — not a drill-through from this row alone.",
+  );
+  expect(hint).not.toMatch(/\btile\b/i);
+});

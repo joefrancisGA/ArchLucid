@@ -235,7 +235,7 @@ export function buildRemediationFactoryExecutiveMetricPresentations(input: {
       hint:
         patternExactMatchPresentation.state === "notMeasured"
           ? undefined
-          : "Pattern keys appear in the priority queue when recorded — not a drill-through from this tile alone.",
+          : "Pattern keys appear in the priority queue when recorded — not a drill-through from this row alone.",
     },
     {
       key: "automation",

@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the pattern exact-match note called the executive metrics table a tile. That figure is a row in the executive metrics table. The note now says this row. Regression `does not call the pattern exact match row a tile`. Scoped vitest 155 passed. Private beta: Invited operators reading Pattern exact match on the executive metrics table now see that the pattern keys are on the priority queue, not a drill-through from this row. The note no longer calls that table row a tile.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** path inspect called stored hop edge types unrecognized. The inspect API sends values such as `public-network-access`, while the label map used PascalCase keys. Those stored values now use the existing sentences. Regression `names stored hop edge types instead of calling them unrecognized`. Scoped vitest 11 passed. Private beta: Invited operators inspecting a path hop now see the stored public-network, possible-movement, unrestricted-egress, shared-control fan-out, and unverified-egress relationships in words. Those hops no longer say the relationship type was not recognized.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the ranked-path kind cell called SharedControlBlastRadius, ToxicCombination, and FourRealityDrift unrecognized. Those values are stored PathKind classifications. The kind label now names them. Unknown kinds stay unrecognized. Regression `names the stored blast-radius, toxic-combination, and four-reality path kinds`. Scoped vitest 10 passed. Private beta: Invited operators reading a ranked path of kind shared-control blast radius, toxic combination, or four-reality drift now see that kind by name. The row no longer says the path kind was not recognized.
@@ -4690,8 +4692,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 567
-- **bugs-found:** 553
+- **hunts:** 568
+- **bugs-found:** 554
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30
