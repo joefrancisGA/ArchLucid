@@ -21,22 +21,24 @@ internal sealed class RealModeSmokePollRunProbe(HttpClient http)
         const string name = "poll-ready";
         const string hint = "Inspect run status, agent tasks, and worker logs for the runId.";
 
-        DateTimeOffset deadline = TimeProvider.System.GetUtcNow().AddSeconds(options.TimeoutSeconds);
+        using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(options.TimeoutSeconds));
+        using CancellationTokenSource pollCancellation = CancellationTokenSource.CreateLinkedTokenSource(ct, deadline.Token);
+        CancellationToken pollToken = pollCancellation.Token;
         string? lastStatus = null;
         long lastTokens = 0;
 
-        while (TimeProvider.System.GetUtcNow() < deadline)
+        while (!deadline.IsCancellationRequested)
         {
             ct.ThrowIfCancellationRequested();
 
             try
             {
                 using HttpResponseMessage response =
-                    await _http.GetAsync($"v1/architecture/review/{Uri.EscapeDataString(runId)}", ct);
+                    await _http.GetAsync($"v1/architecture/review/{Uri.EscapeDataString(runId)}", pollToken);
 
                 if (!response.IsSuccessStatusCode)
                 {
-                    string body = await response.Content.ReadAsStringAsync(ct);
+                    string body = await response.Content.ReadAsStringAsync(pollToken);
 
                     return (
                         new RealModeSmokeStepResult
@@ -52,7 +54,9 @@ internal sealed class RealModeSmokePollRunProbe(HttpClient http)
                 }
 
                 RealModeSmokeRunDetailResponse? detail =
-                    await response.Content.ReadFromJsonAsync<RealModeSmokeRunDetailResponse>(JsonCamel, ct);
+                    await response.Content.ReadFromJsonAsync<RealModeSmokeRunDetailResponse>(JsonCamel, pollToken);
+
+                pollToken.ThrowIfCancellationRequested();
 
                 lastStatus = detail?.Run?.Status;
                 lastTokens = SumTokens(detail?.AgentExecutionLlmCostEstimate?.TokenCounts);
@@ -87,6 +91,12 @@ internal sealed class RealModeSmokePollRunProbe(HttpClient http)
                         lastStatus,
                         lastTokens);
                 }
+
+                await Task.Delay(TimeSpan.FromSeconds(options.PollIntervalSeconds), pollToken);
+            }
+            catch (OperationCanceledException) when (deadline.IsCancellationRequested && !ct.IsCancellationRequested)
+            {
+                break;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -101,10 +111,9 @@ internal sealed class RealModeSmokePollRunProbe(HttpClient http)
                     lastStatus,
                     lastTokens);
             }
-
-            await Task.Delay(TimeSpan.FromSeconds(options.PollIntervalSeconds), ct);
         }
 
+        ct.ThrowIfCancellationRequested();
         return (
             new RealModeSmokeStepResult
             {

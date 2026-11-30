@@ -66,10 +66,29 @@ internal static class RealLlmEvidenceSummarizeCommand
     /// <summary>Used by CLI tests without touching the file system.</summary>
     internal static (int ExitCode, string Markdown) Summarize(string json)
     {
-        using JsonDocument doc = JsonDocument.Parse(json);
-        JsonElement root = doc.RootElement;
+        try
+        {
+            using JsonDocument doc = JsonDocument.Parse(json);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object)
+                throw new JsonException("Evidence must be an object.");
 
-        bool simulatorOnly = root.TryGetProperty("simulatorOnlyRelease", out JsonElement sim) && sim.GetBoolean();
+            return SummarizeObject(doc.RootElement);
+        }
+        catch (JsonException)
+        {
+            const string invalid = """
+                                   ## Real-LLM session evidence — summary
+
+                                   **Evidence posture:** `INCOMPLETE` — invalid evidence JSON or field types.
+
+                                   """;
+            return (CliExitCode.OperationFailed, invalid + Environment.NewLine);
+        }
+    }
+
+    private static (int ExitCode, string Markdown) SummarizeObject(JsonElement root)
+    {
+        bool simulatorOnly = ReadFlag(root, "simulatorOnlyRelease");
 
         if (simulatorOnly)
         {
@@ -83,22 +102,19 @@ internal static class RealLlmEvidenceSummarizeCommand
             return (CliExitCode.Success, md);
         }
 
-        bool redactionEnabled = root.TryGetProperty("promptRedactionEnabled", out JsonElement pre) && pre.GetBoolean();
-        bool rawPromptIncluded = root.TryGetProperty("rawPromptIncludedInExport", out JsonElement raw) && raw.GetBoolean();
-        string? deployment = root.TryGetProperty("deploymentId", out JsonElement dep) ? dep.GetString() : null;
-        string? model = root.TryGetProperty("modelLabel", out JsonElement mod) ? mod.GetString() : null;
-        int inputTok = root.TryGetProperty("inputTokens", out JsonElement it) ? it.GetInt32() : -1;
-        int outputTok = root.TryGetProperty("outputTokens", out JsonElement ot) ? ot.GetInt32() : -1;
-        decimal? cost = null;
+        bool redactionEnabled = ReadFlag(root, "promptRedactionEnabled");
+        bool rawPromptIncluded = ReadFlag(root, "rawPromptIncludedInExport");
+        string? deployment = ReadOptionalText(root, "deploymentId");
+        string? model = ReadOptionalText(root, "modelLabel");
+        int inputTok = ReadOptionalCount(root, "inputTokens");
+        int outputTok = ReadOptionalCount(root, "outputTokens");
+        decimal? cost = root.TryGetProperty("totalCostUsd", out JsonElement c)
+            && c.ValueKind == JsonValueKind.Number && c.TryGetDecimal(out decimal amount) ? amount : null;
 
-        if (root.TryGetProperty("totalCostUsd", out JsonElement c) && c.ValueKind == JsonValueKind.Number)
-
-            cost = c.GetDecimal();
-
-        string? gate = root.TryGetProperty("qualityGateOutcome", out JsonElement q) ? q.GetString() : null;
-        int findings = root.TryGetProperty("committedFindingsCount", out JsonElement f) ? f.GetInt32() : -1;
-        bool chain = root.TryGetProperty("topFindingEvidenceChainResolved", out JsonElement ch) && ch.GetBoolean();
-        string? report = root.TryGetProperty("reportRelativePath", out JsonElement rp) ? rp.GetString() : null;
+        string? gate = ReadOptionalText(root, "qualityGateOutcome");
+        int findings = ReadOptionalCount(root, "committedFindingsCount");
+        bool chain = ReadFlag(root, "topFindingEvidenceChainResolved");
+        string? report = ReadOptionalText(root, "reportRelativePath");
 
         List<string> gaps = [];
 
@@ -167,6 +183,39 @@ internal static class RealLlmEvidenceSummarizeCommand
         int code = gaps.Count == 0 ? CliExitCode.Success : CliExitCode.OperationFailed;
 
         return (code, sb.ToString());
+    }
+
+    private static bool ReadFlag(JsonElement root, string property)
+    {
+        if (!root.TryGetProperty(property, out JsonElement value))
+            return false;
+
+        return value.ValueKind switch
+        {
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            _ => throw new JsonException("Expected a boolean evidence field."),
+        };
+    }
+
+    private static string? ReadOptionalText(JsonElement root, string property)
+    {
+        if (!root.TryGetProperty(property, out JsonElement value) || value.ValueKind == JsonValueKind.Null)
+            return null;
+
+        return value.ValueKind == JsonValueKind.String
+            ? value.GetString()
+            : throw new JsonException("Expected a text evidence field.");
+    }
+
+    private static int ReadOptionalCount(JsonElement root, string property)
+    {
+        if (!root.TryGetProperty(property, out JsonElement value))
+            return -1;
+
+        return value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out int count)
+            ? count
+            : throw new JsonException("Expected an integer evidence field.");
     }
 
     private static bool IsPassingQualityGateOutcome(string gate)
