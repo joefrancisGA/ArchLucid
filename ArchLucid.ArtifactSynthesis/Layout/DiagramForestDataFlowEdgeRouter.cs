@@ -266,7 +266,7 @@ internal static class DiagramForestDataFlowEdgeRouter
     {
         foreach ((double x1, double y1, double x2, double y2) in segments)
         {
-            if (SegmentInteriorHitsObstacle(x1, y1, x2, y2, obstacles))
+            if (DiagramForestOrthogonalEdgeRouter.SegmentIntersectsAnyObstacle(x1, y1, x2, y2, obstacles))
             {
                 return null;
             }
@@ -314,38 +314,6 @@ internal static class DiagramForestDataFlowEdgeRouter
         }
 
         return obstacles;
-    }
-
-    private static bool SegmentInteriorHitsObstacle(
-        double x1,
-        double y1,
-        double x2,
-        double y2,
-        IReadOnlyList<DiagramForestOrthogonalEdgeRouter.Rect> obstacles)
-    {
-        for (double t = 0.1d; t <= 0.9d; t += 0.1d)
-        {
-            double px = x1 + (t * (x2 - x1));
-            double py = y1 + (t * (y2 - y1));
-
-            foreach (DiagramForestOrthogonalEdgeRouter.Rect obstacle in obstacles)
-            {
-                if (PointInRectInterior(px, py, obstacle))
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
-    private static bool PointInRectInterior(
-        double x,
-        double y,
-        DiagramForestOrthogonalEdgeRouter.Rect rect)
-    {
-        return x > rect.X && x < rect.X + rect.Width && y > rect.Y && y < rect.Y + rect.Height;
     }
 
     private static string BuildPathData(IReadOnlyList<(double X1, double Y1, double X2, double Y2)> segments)

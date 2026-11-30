@@ -1,3 +1,4 @@
+using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Drawing;
 using DocumentFormat.OpenXml.Drawing.Wordprocessing;
 using DocumentFormat.OpenXml.Packaging;
@@ -35,12 +36,13 @@ public static class ImageHelper
         MainDocumentPart mainPart = doc.MainDocumentPart
                                     ?? throw new InvalidOperationException("Main document part is missing.");
 
+        uint drawingId = FindAvailableDrawingId(mainPart, body);
         ImagePart imagePart = mainPart.AddImagePart(ImagePartType.Png);
         using (MemoryStream s = new(imageBytes))
             imagePart.FeedData(s);
 
         string relationshipId = mainPart.GetIdOfPart(imagePart);
-        WpDrawing drawing = CreateInlineDrawing(relationshipId, imageName, widthEmu, heightEmu);
+        WpDrawing drawing = CreateInlineDrawing(relationshipId, drawingId, imageName, widthEmu, heightEmu);
         body.AppendChild(new WpParagraph(new WpRun(drawing)));
     }
 
@@ -54,17 +56,52 @@ public static class ImageHelper
         ArgumentNullException.ThrowIfNull(headerPart);
         ArgumentNullException.ThrowIfNull(imageBytes);
 
+        MainDocumentPart? mainPart = headerPart.GetParentParts().OfType<MainDocumentPart>().FirstOrDefault();
+        uint drawingId = FindAvailableDrawingId(mainPart, headerPart.Header);
         ImagePart imagePart = headerPart.AddImagePart(ImagePartType.Png);
         using (MemoryStream s = new(imageBytes))
             imagePart.FeedData(s);
 
         string relationshipId = headerPart.GetIdOfPart(imagePart);
-        WpDrawing drawing = CreateInlineDrawing(relationshipId, imageName, widthEmu, heightEmu);
+        WpDrawing drawing = CreateInlineDrawing(relationshipId, drawingId, imageName, widthEmu, heightEmu);
         headerPart.Header.AppendChild(new WpParagraph(new WpRun(drawing)));
+    }
+
+    private static uint FindAvailableDrawingId(MainDocumentPart? mainPart, OpenXmlElement target)
+    {
+        IEnumerable<OpenXmlElement?> drawingRoots = [target];
+
+        if (mainPart is not null)
+        {
+            drawingRoots = drawingRoots
+                .Append(mainPart.Document)
+                .Concat(mainPart.Parts
+                    .Select(relationship => relationship.OpenXmlPart)
+                    .Where(part => part is HeaderPart or FooterPart or FootnotesPart or EndnotesPart
+                        or WordprocessingCommentsPart)
+                    .Select(part => part.RootElement));
+        }
+
+        HashSet<uint> usedIds = drawingRoots
+            .OfType<OpenXmlElement>()
+            .SelectMany(root => root.Descendants<DocProperties>())
+            .Where(properties => properties.Id is not null)
+            .Select(properties => properties.Id!.Value)
+            .ToHashSet();
+
+        uint nextId = 1U;
+
+        while (usedIds.Contains(nextId))
+        {
+            nextId = checked(nextId + 1U);
+        }
+
+        return nextId;
     }
 
     private static WpDrawing CreateInlineDrawing(
         string relationshipId,
+        uint drawingId,
         string imageName,
         long widthEmu,
         long heightEmu)
@@ -73,7 +110,7 @@ public static class ImageHelper
             new Inline(
                 new Extent { Cx = widthEmu, Cy = heightEmu },
                 new EffectExtent { LeftEdge = 0L, TopEdge = 0L, RightEdge = 0L, BottomEdge = 0L },
-                new DocProperties { Id = 1U, Name = imageName },
+                new DocProperties { Id = drawingId, Name = imageName },
                 new WpNonVisualGraphicFrameDrawingProperties(
                     new GraphicFrameLocks { NoChangeAspect = true }),
                 new Graphic(
