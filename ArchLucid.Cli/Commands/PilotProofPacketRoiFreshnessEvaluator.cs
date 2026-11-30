@@ -45,7 +45,7 @@ internal static class PilotProofPacketRoiFreshnessEvaluator
         if (!DateTime.TryParse(tsEl.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime collected))
             return null;
 
-        return collected.Kind == DateTimeKind.Utc ? collected : collected.ToUniversalTime();
+        return collected;
     }
 
     private static decimal? TryReadEstimatedSavings(JsonElement root)

@@ -4,6 +4,7 @@ using ArchLucid.Api.Support;
 using ArchLucid.Application;
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.Runs.Finalization;
+using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Persistence.Graph;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Scoping;
@@ -202,7 +203,7 @@ public sealed partial class GraphController
             {
                 ResolvedRunId = resolved.RunId,
                 AsOfUtc = new DateTimeOffset(DateTime.SpecifyKind(boundaryUtc, DateTimeKind.Utc), TimeSpan.Zero),
-                ResolvedRunCreatedUtc = DateTime.SpecifyKind(resolved.CreatedUtc.ToUniversalTime(), DateTimeKind.Utc),
+                ResolvedRunCreatedUtc = StoredUtcTimestamp.Normalize(resolved.CreatedUtc),
                 Graph = graph
             };
 

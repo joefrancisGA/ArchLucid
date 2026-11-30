@@ -61,10 +61,7 @@ public static class CloudInventoryExtractorEvidenceBundleMerger
                 provenance.CloudProvider,
                 "Cloud inventory evidence merge supports AWS and GCP targets only.");
 
-        DateTime collectionUtc = provenance.EffectiveCollectionUtc;
-
-        if (collectionUtc.Kind != DateTimeKind.Utc)
-            collectionUtc = collectionUtc.ToUniversalTime();
+        DateTime collectionUtc = StoredUtcTimestamp.Normalize(provenance.EffectiveCollectionUtc);
 
         Dictionary<string, string> metadata = evidenceBundle.Metadata;
         CloudProvider cloudProvider = provenance.CloudProvider;

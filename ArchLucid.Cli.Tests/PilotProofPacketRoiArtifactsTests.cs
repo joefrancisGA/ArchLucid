@@ -51,6 +51,25 @@ public sealed class PilotProofPacketRoiArtifactsTests
         Assert.Equal("HOLD", disposition);
     }
 
+    [Theory]
+    [InlineData("2026-10-30T12:00:00.0000000", "PASS")]
+    [InlineData("2026-10-30T11:59:59.9999999", "HOLD")]
+    [InlineData("2026-11-29T12:00:00.0000001", "HOLD")]
+    [InlineData("2026-10-30T08:00:00-04:00", "PASS")]
+    public void Proof_packet_keeps_utc_cutoffs_for_offset_free_and_explicit_offset_timestamps(
+        string timestamp, string expected)
+    {
+        string deltas = $$"""
+            {"estimatedUsdSavings":10,"extractorCollectionTimestampUtc":"{{timestamp}}",
+             "roiMetricSources":[{"metricKey":"cost","label":"Cost","sourceKind":"CustomerProvided"}]}
+            """;
+
+        string disposition = PilotProofPacketRoiFreshnessEvaluator.ResolveDisposition(
+            deltas, new DateTime(2026, 11, 29, 12, 0, 0, DateTimeKind.Utc));
+
+        Assert.Equal(expected, disposition);
+    }
+
     [Fact]
     public async Task WriteAsync_writes_both_artifacts_from_valid_rows()
     {

@@ -32,8 +32,7 @@ public static class CloudInventoryExtractorCitationFormatter
         DateTime collectionTimestampUtc,
         string scopeId)
     {
-        if (collectionTimestampUtc.Kind != DateTimeKind.Utc)
-            collectionTimestampUtc = collectionTimestampUtc.ToUniversalTime();
+        collectionTimestampUtc = StoredUtcTimestamp.Normalize(collectionTimestampUtc);
 
         return string.Format(
             CultureInfo.InvariantCulture,

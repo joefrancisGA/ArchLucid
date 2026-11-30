@@ -54,6 +54,33 @@ public sealed class SecureNowSnapshotProjectionTests
             .Freshness.Status.Should().Be("stale");
     }
 
+    [Theory]
+    [InlineData(-1, "current")]
+    [InlineData(0, "current")]
+    [InlineData(1, "stale")]
+    public void Stored_utc_capture_keeps_its_ticks_at_freshness_boundary(int ageAdjustmentTicks, string expected)
+    {
+        GraphSnapshot graph = Graph();
+        DateTime capturedUtc = Now.AddHours(-1).UtcDateTime.AddTicks(-ageAdjustmentTicks);
+        graph.CreatedUtc = DateTime.SpecifyKind(capturedUtc, DateTimeKind.Unspecified);
+
+        SecureNowSnapshotEnvelope result =
+            SecureNowSnapshotProjection.Project(graph, Scope(), Run, Now, TimeSpan.FromHours(1));
+
+        result.CapturedAt.Should().Be(new DateTimeOffset(capturedUtc));
+        result.Freshness.Status.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Stored_utc_future_capture_remains_invalid()
+    {
+        GraphSnapshot graph = Graph();
+        graph.CreatedUtc = DateTime.SpecifyKind(Now.UtcDateTime.AddTicks(1), DateTimeKind.Unspecified);
+
+        Action action = () => SecureNowSnapshotProjection.Project(graph, Scope(), Run, Now);
+        action.Should().Throw<ArgumentException>();
+    }
+
     [Fact]
     public void Missing_authenticated_scope_fails_closed()
     {
