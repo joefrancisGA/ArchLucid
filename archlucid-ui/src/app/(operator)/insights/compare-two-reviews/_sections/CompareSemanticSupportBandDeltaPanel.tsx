@@ -8,12 +8,14 @@ import {
   type CompareSemanticSupportBandDeltaView,
 } from "@/lib/review-quality/compare-semantic-support-band-delta";
 import { COMPARE_SEMANTIC_SUPPORT_BAND_ZERO_COUNTS_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-semantic-support-band-zero-counts-one-unsealed-not-load-failure-copy";
+import { COMPARE_SEMANTIC_SUPPORT_BAND_NONZERO_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-semantic-support-band-nonzero-one-unsealed-not-load-failure-copy";
 import { CompareSemanticSupportBandZeroCountsOneUnsealedPartialHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareSemanticSupportBandZeroCountsOneUnsealedPartialHonesty";
 
 export type CompareSemanticSupportBandDeltaPanelProps = {
   readonly view: CompareSemanticSupportBandDeltaView | null;
   readonly loading?: boolean;
   readonly showZeroCountsUnsealedHonesty?: boolean;
+  readonly showNonZeroCountsUnsealedHonesty?: boolean;
 };
 
 /** Compare-two-reviews semantic support band counts — inspectable stratification, not a score. */
@@ -87,6 +89,14 @@ export function CompareSemanticSupportBandDeltaPanel(
           </div>
         ))}
       </dl>
+      {props.showNonZeroCountsUnsealedHonesty ? (
+        <p
+          className={cn("m-0 mt-3 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+          data-testid="compare-semantic-support-band-nonzero-one-unsealed-not-load-failure"
+        >
+          {COMPARE_SEMANTIC_SUPPORT_BAND_NONZERO_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE}
+        </p>
+      ) : null}
     </section>
   );
 }
