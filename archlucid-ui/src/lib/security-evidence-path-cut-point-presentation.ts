@@ -79,23 +79,48 @@ const CUT_OPERATIONAL_COST_LABELS: Readonly<Record<string, string>> = {
   Unknown: "not classified",
 };
 
+function resolveCutOperationalCostLabel(costClass: string): string | undefined {
+  const trimmed = costClass.trim();
+
+  if (trimmed.length === 0) {
+    return undefined;
+  }
+
+  const direct = CUT_OPERATIONAL_COST_LABELS[trimmed];
+
+  if (direct !== undefined) {
+    return direct;
+  }
+
+  const lower = trimmed.toLowerCase();
+
+  for (const key of Object.keys(CUT_OPERATIONAL_COST_LABELS)) {
+    if (key.toLowerCase() === lower) {
+      return CUT_OPERATIONAL_COST_LABELS[key];
+    }
+  }
+
+  return undefined;
+}
+
 /** The explanation embeds the cost enum. Name that class in the sentence the operator reads. */
 export function formatCutPointExplanationSummary(
   cutPoint: Pick<SecurityEvidencePathCutPoint, "explanationSummary" | "operationalCostClass">,
 ): string {
   const summary = cutPoint.explanationSummary;
   const costClass = cutPoint.operationalCostClass.trim();
-  const label = CUT_OPERATIONAL_COST_LABELS[costClass];
 
-  if (label === undefined || costClass.length === 0) {
+  if (costClass.length === 0) {
     return summary;
   }
 
-  const rawPhrase = `operational cost ${costClass}`;
+  return summary.replace(/operational cost\s+(\S+)/gi, (match, token) => {
+    const label = resolveCutOperationalCostLabel(token);
 
-  if (!summary.includes(rawPhrase)) {
-    return summary;
-  }
+    if (label === undefined) {
+      return match;
+    }
 
-  return summary.replaceAll(rawPhrase, `operational cost ${label}`);
+    return `operational cost ${label}`;
+  });
 }

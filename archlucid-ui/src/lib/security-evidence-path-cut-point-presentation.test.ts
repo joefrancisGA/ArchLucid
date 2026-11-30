@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  formatCutPointExplanationSummary,
   formatCutPointHeadline,
   formatSecurityEvidencePathCutEndpointSuffix,
   SECURITY_EVIDENCE_PATH_CUT_ENDPOINT_PAIR_NOT_STORED,
@@ -43,5 +44,16 @@ describe("formatCutPointHeadline", () => {
 
     expect(formatCutPointHeadline(base)).toBe("Resource cut · a → b");
     expect(formatCutPointHeadline({ ...base, cutKind: "Edge" })).toBe("Relationship cut · a → b");
+  });
+});
+describe("formatCutPointExplanationSummary", () => {
+  it("humanizes operational cost class tokens case-insensitively", () => {
+    const summary = formatCutPointExplanationSummary({
+      explanationSummary: "Lower operational cost RoleAssignment on this hop.",
+      operationalCostClass: "roleassignment",
+    });
+
+    expect(summary).toBe("Lower operational cost a role assignment on this hop.");
+    expect(summary).not.toMatch(/RoleAssignment/);
   });
 });
