@@ -38,6 +38,8 @@ internal sealed class PolicyPackContentDocumentValidator : AbstractValidator<Pol
             .WithMessage("Metadata keys must be non-whitespace.");
 
         RuleForEach(x => x.ElicitationQuestions)
+            .NotNull()
+            .WithMessage("ElicitationQuestions entries must not be null.")
             .ChildRules(q =>
             {
                 q.RuleFor(x => x.QuestionKey)
@@ -62,6 +64,7 @@ internal sealed class PolicyPackContentDocumentValidator : AbstractValidator<Pol
                 HashSet<string> packKeys = new(doc.ComplianceRuleKeys, StringComparer.OrdinalIgnoreCase);
 
                 return doc.ElicitationQuestions
+                    .Where(static q => q is not null)
                     .SelectMany(static q => q.RuleKeys)
                     .Where(static k => !string.IsNullOrWhiteSpace(k))
                     .All(k => packKeys.Contains(k));
