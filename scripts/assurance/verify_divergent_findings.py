@@ -2,12 +2,13 @@
 """FND-079 deterministic verification of scoped claims in FND-078 comparisons."""
 
 import argparse
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, deque
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
 import json
 from pathlib import Path
+import re
 import sys
 import time
 
@@ -16,6 +17,11 @@ import paired_engine_evaluation as paired
 MAX_CHECKS = 512
 MAX_FACTS = 4096
 MAX_ITEMS = 1024
+MAX_GRAPH_NODES = 128
+MAX_GRAPH_EDGES = 512
+MAX_GRAPH_HOPS = 32
+REACHABILITY_PREFIX = "reachable-within-hops/v1:"
+REACHABILITY_ID = re.compile(r"reachable-within-hops/v1:[0-9a-f]{64}")
 MAX_WORK = MAX_CHECKS * (MAX_ITEMS + 2)
 MAX_DEADLINE_MS = 10000
 SEVERITY_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3, "informational": 4}
@@ -26,6 +32,7 @@ VALUE_TYPES = {"boolean": bool, "integer": int, "string": str}
 class Oracle(Enum):
     SCALAR = "read_scalar"
     DISTINCT_COUNT = "count_distinct"
+    BOUNDED_REACHABILITY = "bounded_reachability"
 
     @property
     def base_cost(self):
@@ -43,6 +50,7 @@ class Check:
     oracle: Oracle
     fact_id: str
     source: dict
+    assertion_id: str
 
 
 @dataclass(frozen=True)
@@ -114,6 +122,17 @@ def _scope(row, partitions, label):
     return key
 
 
+def reachability_assertion_id(query):
+    """Bind the exact endpoints and inclusive hop limit into the scalar assertion."""
+    _fields(query, "start target maxHops", "reachability query")
+    start = _text(query["start"], "reachability start")
+    target = _text(query["target"], "reachability target")
+    hops = query["maxHops"]
+    if start == target or type(hops) is not int or not 0 <= hops <= MAX_GRAPH_HOPS:
+        raise InputError("invalid reachability endpoints or hop limit")
+    return REACHABILITY_PREFIX + paired.sha(paired.canonical(query))
+
+
 def _checks(bundle, approved_digest, fixture_hash, partitions):
     if not isinstance(approved_digest, str) or not paired.DIGEST.fullmatch(approved_digest):
         raise InputError("expected a reviewed check-bundle sha256")
@@ -145,6 +164,11 @@ def _checks(bundle, approved_digest, fixture_hash, partitions):
             raise InputError("unsupported deterministic oracle") from error
         if oracle is Oracle.DISTINCT_COUNT and value_type != "integer":
             raise InputError("count oracle requires an integer claim")
+        if oracle is Oracle.BOUNDED_REACHABILITY:
+            if value_type != "boolean" or not REACHABILITY_ID.fullmatch(assertion_id):
+                raise InputError("reachability oracle requires a query-bound Boolean assertion")
+        elif assertion_id.startswith(REACHABILITY_PREFIX):
+            raise InputError("a reachability assertion requires the bounded reachability oracle")
         source = row["source"]
         _fields(source, "id revision locator", "independent check source")
         for field in ("id", "revision", "locator"):
@@ -153,7 +177,7 @@ def _checks(bundle, approved_digest, fixture_hash, partitions):
             raise InputError("independent check source requires an immutable pin")
         group = (*scope, identity, assertion_id, value_type)
         index[group].append(Check(key, _text(row["version"], "check version"), oracle,
-                                  _text(row["factId"], "fact ID"), source))
+                                  _text(row["factId"], "fact ID"), source, assertion_id))
     return index
 
 
@@ -226,11 +250,62 @@ def _claims(report):
 
 
 def _work(check, fact):
-    if check.oracle is Oracle.DISTINCT_COUNT and fact is not None and fact.status == "complete":
+    if fact is not None and fact.status == "complete":
         value = fact.value
-        if isinstance(value, list) and len(value) <= MAX_ITEMS:
+        if check.oracle is Oracle.DISTINCT_COUNT and isinstance(value, list) and len(value) <= MAX_ITEMS:
             return check.oracle.base_cost + len(value)
+        if check.oracle is Oracle.BOUNDED_REACHABILITY:
+            size = _graph_size(value)
+            if size is not None:
+                return check.oracle.base_cost + size
     return check.oracle.base_cost
+
+
+def _graph_size(value):
+    if not isinstance(value, dict) or len(value) != 3 or "query" not in value:
+        return None
+    nodes, edges = value.get("nodes"), value.get("edges")
+    if (not isinstance(nodes, list) or not 1 <= len(nodes) <= MAX_GRAPH_NODES
+            or not isinstance(edges, list) or len(edges) > MAX_GRAPH_EDGES):
+        return None
+    return len(nodes) + len(edges)
+
+
+def _bounded_reachability(value, assertion_id):
+    if _graph_size(value) is None:
+        return None, "unsupported_evidence_shape"
+    query = value["query"]
+    if reachability_assertion_id(query) != assertion_id:
+        return None, "evidence_query_mismatch"
+    nodes = {_text(node, "reachability node") for node in value["nodes"]}
+    start, target = query["start"], query["target"]
+    if len(nodes) != len(value["nodes"]) or start not in nodes or target not in nodes:
+        return None, "invalid_graph_inventory"
+    outgoing, seen_edges = defaultdict(list), set()
+    for edge in value["edges"]:
+        if not isinstance(edge, list) or len(edge) != 2:
+            return None, "invalid_graph_inventory"
+        source, destination = (_text(node, "reachability edge endpoint") for node in edge)
+        if source not in nodes or destination not in nodes or (source, destination) in seen_edges:
+            return None, "invalid_graph_inventory"
+        seen_edges.add((source, destination))
+        outgoing[source].append(destination)
+
+    # FIFO visits every node first by a shortest path. Validate the whole graph
+    # before returning even a positive result, and never exceed the pinned limit.
+    queue = deque([(start, 0)])
+    visited = {start}
+    while queue:
+        node, depth = queue.popleft()
+        if depth == query["maxHops"]:
+            continue
+        for neighbor in outgoing.get(node, ()):
+            if neighbor == target:
+                return True, None
+            if neighbor not in visited:
+                visited.add(neighbor)
+                queue.append((neighbor, depth + 1))
+    return False, None
 
 
 def _observe(check, fact, expected_type):
@@ -239,6 +314,8 @@ def _observe(check, fact, expected_type):
     if fact.status != "complete":
         return None, "evidence_incomplete"
     value = fact.value
+    if check.oracle is Oracle.BOUNDED_REACHABILITY:
+        return _bounded_reachability(value, check.assertion_id)
     if check.oracle is Oracle.DISTINCT_COUNT:
         if not isinstance(value, list) or len(value) > MAX_ITEMS:
             return None, "unsupported_evidence_shape"

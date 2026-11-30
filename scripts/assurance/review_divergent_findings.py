@@ -11,6 +11,7 @@ import sys
 
 import paired_engine_evaluation as paired
 import sample_engine_agreements as agreement
+import verify_divergent_findings as verification
 
 SCHEMA = 1
 DIGEST = paired.DIGEST
@@ -413,7 +414,7 @@ class Review:
         attempt = attempts[-1]
         require(attempt.get("status") == "completed" and same(attempt.get("observed"), asserted)
                 and same(attempt.get("source"), self.proof_source), "proof lacks a completed approved check")
-        paired.validate_fixture(fixture)
+        partitions = paired.validate_fixture(fixture)
         require(digest(fixture) == self.report["fixtureSha256"]
                 and same({key: digest(fixture[key]) for key in FINGERPRINTS}, self.report["inputFingerprints"])
                 and fixture["caseId"] == self.case_id and fixture["product"] == self.product,
@@ -439,13 +440,15 @@ class Review:
                 and all(text(ref, "proof reference") for ref in refs)
                 and len(set(refs)) == len(refs) and same(sorted(refs), attempt.get("evidenceReferences")),
                 "proof evidence is not complete and scoped")
-        observed = fact.get("value")
-        if check["oracle"] == "count_distinct":
-            items = rows(observed, 1024, "distinct-count evidence")
-            observed = len({text(item, "set member") for item in items})
-        else:
-            require(check["oracle"] == "read_scalar", "unsupported regression replay oracle")
-        require(same(observed, asserted), "independent evidence did not reproduce the accepted expectation")
+        scope = (original["family"], original["scopeKey"])
+        group = (*scope, original["identity"], assertion_id, pairs["valueType"])
+        approved = verification._checks(checks, self.report["approvedCheckBundleSha256"],
+                                        self.report["fixtureSha256"], partitions)
+        witness = verification._facts(fixture["evidence"], partitions)
+        method, = (item for item in approved[group] if item.key == check["checkId"])
+        observed, reason = verification._observe(method, witness[(*scope, method.fact_id)], type(asserted))
+        require(reason is None and same(observed, asserted),
+                "independent evidence did not reproduce the accepted expectation")
         return {
             "schemaVersion": SCHEMA, "kind": "adjudicated-finding-regression",
             "regressionId": "fnd080-" + digest([self.row_pin, approval["eventSha256"]]),

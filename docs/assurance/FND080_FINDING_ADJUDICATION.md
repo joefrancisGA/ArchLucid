@@ -94,7 +94,7 @@ Use `neither` or `unresolved` with a null option when appropriate. Accepting the
 
 ## Automated regression
 
-Rerun the approved FND-079 check against the same immutable fixture, comparison and check bundle. A higher offline work budget can resolve a previously budget-limited result. Export verifies the proof against the approved check and independent fixture evidence rather than trusting a human “supported” label or the check report alone. Version 1 supports replaying Boolean and bounded integer scalar assertions, including distinct counts from scoped synthetic evidence. No fixture is assigned for judgment alone, unresolvable cases, or an unsupported deterministic oracle.
+Rerun the approved FND-079 check against the same immutable fixture, comparison and check bundle. A higher offline work budget can resolve a previously budget-limited result. Export verifies the proof against the approved check and independent fixture evidence rather than trusting a human “supported” label or the check report alone. Version 1 supports replaying Boolean and bounded integer scalar assertions, including distinct counts and query-bound reachability from scoped synthetic evidence. Reachability regression replay matches the exact assertion ID, including the endpoints and hop limit it binds. No fixture is assigned for judgment alone, unresolvable cases, or an unsupported deterministic oracle.
 
 ```bash
 "${tool[@]}" export "${private[@]}" --ledger ledger-02.json --head "$TRUSTED_ACTIVE_HEAD" \
