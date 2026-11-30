@@ -96,4 +96,24 @@ describe("formatRemediationPriorityReaderSentence", () => {
     expect(formatRemediationPriorityReaderSentence(guided)).toBe("Guided remediation.");
     expect(formatRemediationPriorityReaderSentence(semiAutomated)).toBe("Partly automated.");
   });
+
+  it("does not call a low severity finding high severity", () => {
+    const low = JSON.stringify([
+      { Factor: 0, NormalizedValue: 0.25, WeightedContribution: 0.0375, Source: "low" },
+    ]);
+    const medium = JSON.stringify([
+      { Factor: "Severity", NormalizedValue: 0.5, WeightedContribution: 0.075, Source: "medium" },
+    ]);
+    const critical = JSON.stringify([
+      { Factor: "Severity", NormalizedValue: 1, WeightedContribution: 0.15, Source: "Critical" },
+    ]);
+    const informational = JSON.stringify([
+      { Factor: "Severity", NormalizedValue: 0.1, WeightedContribution: 0.015, Source: "informational" },
+    ]);
+
+    expect(formatRemediationPriorityReaderSentence(low)).toBe("Low severity.");
+    expect(formatRemediationPriorityReaderSentence(medium)).toBe("Medium severity.");
+    expect(formatRemediationPriorityReaderSentence(critical)).toBe("Critical severity.");
+    expect(formatRemediationPriorityReaderSentence(informational)).toBe("Informational.");
+  });
 });

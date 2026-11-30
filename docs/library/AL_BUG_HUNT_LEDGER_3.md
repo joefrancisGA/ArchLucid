@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the priority reader sentence called every stored severity high. The scorer stores low, medium, critical, and informational as their own words. Those words now name that severity. A stored high severity still says high. Regression `does not call a low severity finding high severity`. Scoped vitest 1 failed before the fix, then 9 passed. Private beta: Invited operators reading a priority-queue finding now see when its severity is low, medium, critical, or informational. A low severity finding no longer says it is high severity.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** a page with one ranked path said 1 rows and 1 ranked paths. The path table scope said 1 rows as well. One row and one ranked path now use the singular. Zero and more than one stay plural. Regression `uses a singular noun for one row and one ranked path`. Scoped vitest 1 failed before the fix, then 3 passed. Private beta: Invited operators reading a page with one ranked path now see one row and one ranked path. The line no longer says 1 rows or 1 ranked paths.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** a stored cut kind of Node or Edge was printed as the enum name on the cut headline and the path inspect list. Those two values are now Resource cut and Relationship cut. Other stored kind text still passes through. Regression `names the stored node and edge cut kinds`. Scoped vitest 1 failed before the fix, then 4 passed. Private beta: Invited operators reading a cut now see whether it is a resource cut or a relationship cut. A stored node or edge no longer shows as Node or Edge.
@@ -4726,8 +4728,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 585
-- **bugs-found:** 571
+- **hunts:** 586
+- **bugs-found:** 572
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30

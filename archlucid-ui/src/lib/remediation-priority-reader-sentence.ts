@@ -248,6 +248,10 @@ function remediationFactorClause(contribution: ParsedContribution): string {
     return remediationComplexityClause(contribution.source);
   }
 
+  if (contribution.factor === "Severity") {
+    return remediationSeverityClause(contribution.source);
+  }
+
   return FACTOR_CLAUSE[contribution.factor];
 }
 
@@ -268,6 +272,33 @@ function remediationComplexityClause(source: string): string {
   }
 
   return FACTOR_CLAUSE.RemediationComplexity;
+}
+
+function remediationSeverityClause(source: string): string {
+  const normalized = source.trim().toLowerCase();
+
+  // The scorer stores the finding severity word. Only high is high severity.
+  if (normalized === "critical") {
+    return "Critical severity";
+  }
+
+  if (normalized === "high") {
+    return FACTOR_CLAUSE.Severity;
+  }
+
+  if (normalized === "medium") {
+    return "Medium severity";
+  }
+
+  if (normalized === "low") {
+    return "Low severity";
+  }
+
+  if (normalized === "info" || normalized === "informational") {
+    return "Informational";
+  }
+
+  return "Severity was not recognized.";
 }
 
 function compareLeadingClauses(left: LeadingClause, right: LeadingClause): number {
