@@ -192,7 +192,11 @@ export function formatSecurityEvidencePathConfidenceBandLabel(band: string | nul
 export function formatSecurityEvidencePathHopBandMeaning(band: string | null | undefined): string | null {
   const label = formatSecurityEvidencePathConfidenceBandLabel(band);
 
-  if (label === "Confidence band was not stored." || label === "Confidence band was stored empty.") {
+  if (
+    label === "Confidence band was not stored."
+    || label === "Confidence band was stored empty."
+    || label === "Confidence band was not recognized."
+  ) {
     return null;
   }
 

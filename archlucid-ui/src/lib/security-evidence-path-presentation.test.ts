@@ -340,6 +340,11 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathConfidenceWhyMessage("highlylikely")).toBeNull();
   });
 
+  it("does not append observed-flow copy when hop band was not recognized", () => {
+    expect(formatSecurityEvidencePathHopBandMeaning("UnknownBand")).toBeNull();
+    expect(formatSecurityEvidencePathHopBandMeaning("legacy-band")).toBeNull();
+  });
+
   it("does not append observed-flow copy when hop band was stored empty", () => {
     expect(formatSecurityEvidencePathHopBandMeaning("")).toBeNull();
     expect(formatSecurityEvidencePathHopBandMeaning("   ")).toBeNull();

@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `formatSecurityEvidencePathHopBandMeaning` appended observed-flow text to not-recognized hop bands, implying a stored flow on unknown enums; regression `does not append observed-flow copy when hop band was not recognized`. Scoped vitest 1 failed before the fix, then 47 passed. Private beta: Invited operators no longer see a faux observed-flow footnote under hops with unrecognized confidence bands on path inspect.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `formatSecurityEvidencePathHopBandMeaning` still rendered observed-flow helper text when a hop band was stored empty, contradicting missing-band behavior on path inspect; regression `does not append observed-flow copy when hop band was stored empty`. Scoped vitest 1 failed before the fix, then 46 passed. Private beta: Invited operators no longer see a faux observed-flow footnote under hop bands that were stored empty.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** path inspect `PathConfidenceWhy` only rendered for exact `InsufficientEvidence` and `Possible`, so the why-am-I-seeing-this disclosure hid on mismatched band casing; regression `builds confidence why copy for Possible and InsufficientEvidence regardless of casing`. Scoped vitest 1 failed before the fix, then 45 passed. Private beta: Invited operators with lower-case or mixed-case confidence bands still see honest why copy on path inspect instead of a missing disclosure.
@@ -4794,8 +4796,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 614
-- **bugs-found:** 600
+- **hunts:** 615
+- **bugs-found:** 601
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30
