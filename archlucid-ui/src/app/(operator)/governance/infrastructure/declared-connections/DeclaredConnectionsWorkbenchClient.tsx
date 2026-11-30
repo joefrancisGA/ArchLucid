@@ -58,6 +58,7 @@ import {
 import { DECLARED_CONNECTIONS_EXPIRY_HONESTY_LINE } from "@/lib/governance/declared-connections-expiry-honesty-copy";
 import { DECLARED_CONNECTIONS_EMPTY_PARTIAL_CAPTURE_LINE } from "@/lib/governance/declared-connections-empty-partial-capture-copy";
 import { useLatestSnapshotCaptureIsPartial } from "@/hooks/use-latest-snapshot-capture-partial";
+import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { isSecureNowProductLine } from "@/lib/product-line/securenow-cloud-platform-policy";
 import {
@@ -408,6 +409,12 @@ export function DeclaredConnectionsWorkbenchClient() {
         {DECLARED_CONNECTIONS_EXPIRY_HONESTY_LINE}
       </p>
 
+      {isSecureNowProductLine(productLine) ? (
+        <>
+          <SecureNowCuttingEdgeSubstrateAuto testId="infra-declared-connections-cutting-edge-substrate" />
+          <SecureNowAgentReadinessSubstrateAuto testId="infra-declared-connections-agent-readiness-substrate" />
+        </>
+      ) : null}
       <main
         id={GOVERNANCE_INFRASTRUCTURE_DECLARED_CONNECTIONS_PRIMARY_CONTENT_ID}
         tabIndex={-1}
