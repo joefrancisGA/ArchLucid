@@ -193,11 +193,27 @@ function remediationFactoryDisclosureScalarIsLeadingMinus(
   return previousChars.every((previous) => !remediationFactoryDisclosureScalarIsOpenConstituent(previous));
 }
 
+function remediationFactoryDisclosureScalarIsHexMarker(char: string, previous: string | undefined): boolean {
+  if (previous === undefined) {
+    return false;
+  }
+
+  const folded = char.normalize("NFKC").toLowerCase();
+
+  if (folded !== "x") {
+    return false;
+  }
+
+  // The x in 0x is a radix marker. Dropping it lets 0x1.0 and 0x1e0 read as numeric one.
+  return previous.normalize("NFKC") === "0";
+}
+
 function remediationFactoryDisclosureTrimFormatChars(value: string): string {
   // Padding that is not part of on/true/yes/1 is ignored. Listing Unicode blocks never finishes,
   // and a compatibility fold to an open letter still has to survive so fullwidth on/true/yes stay open.
   // An exponent sign is not padding: 10e-1 is numeric one, and dropping the minus turns it into 10e1.
   // A leading minus is not padding either: -1 and -10e-1 are not numeric one, and dropping it leaves an open token.
+  // A hex marker after 0 is not padding: 0x1.0 is not numeric one, and dropping the x leaves 01.0.
   const chars = Array.from(value);
   const kept = chars
     .filter((char, index) => {
@@ -209,7 +225,11 @@ function remediationFactoryDisclosureTrimFormatChars(value: string): string {
         return true;
       }
 
-      return remediationFactoryDisclosureScalarIsLeadingMinus(char, chars.slice(0, index));
+      if (remediationFactoryDisclosureScalarIsLeadingMinus(char, chars.slice(0, index))) {
+        return true;
+      }
+
+      return remediationFactoryDisclosureScalarIsHexMarker(char, chars[index - 1]);
     })
     .join("");
 
@@ -324,7 +344,8 @@ function remediationFactoryDisclosureNumericOneOpenToken(normalized: string): bo
       return true;
     }
   }
-  if (/^0[bBoO]/.test(unsigned)) {
+
+  if (/^0[bBoOxX]/.test(unsigned)) {
     const numeric = Number(unsigned);
 
     return Number.isFinite(numeric) && numeric === 1;

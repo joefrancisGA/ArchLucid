@@ -381,13 +381,20 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **valid-no-repro** pass-505 monitors (negative fraction stays on the points scale, average age is one decimal by call, percent above 100 stays unclamped). **proven** `remediationFactoryDisclosureTrimFormatChars` — `x` after `0` was dropped, so `0x1.0` became `01.0` and `0x1e0` became scientific one. The hex marker is kept and `0x` is parsed with the other radix prefixes. `0x1` and `0X1` stay open. `0x10` and `00x1` stay closed. Regression `treats invalid hex metrics disclosure tokens as closed on read`. Scoped vitest **1162/1162**. Private beta: Invited operators who deep-link with an invalid hex spelling such as 0x1.0 or 0x1e0 on remediationFactoryMetricsOpen stay on the closed executive metrics summary. Valid hex one, 0x1, still opens it.
+- [x] (proven) `remediationFactoryDisclosureTrimFormatChars` — invalid hex metrics tokens stay closed — **proven 2026-11-30 seed hunt.**
+- [ ] (candidate) `buildRemediationFactoryExecutiveMetricTiles` — risk-weighted 1.005 renders 1.00 — locus: `toFixed(2)`; input: `riskWeightedOpen` 1.005; observed `(1.005).toFixed(2)` is `1.00`; pass-506 reseed.
+- [ ] (candidate) `attackPathReportPathChipOverflowLine` — honesty uses UTF-16 length while the chip uses code points — locus: overflow line; input: 25 supplementary characters; pass-506 reseed.
+- [ ] (candidate) `buildRemediationFactoryExecutiveMetricTiles` — `exceptionsExpired` is not on the exceptions tile — locus: tile fields; input: `exceptionsExpired` 4; pass-506 reseed.
+- [ ] (candidate) `normalizeUuidQueryValue` — literal null string is kept as an id — locus: trim-and-keep; input: `selectedFinding=null`; pass-506 reseed.
+- [ ] (candidate) `formatRemediationFactoryPercentDisplay` — negative points below -0.5 round away from zero — locus: `Math.round`; input: `-1.5`; pass-506 reseed.
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **valid-no-repro** pass-504 monitors (NaN percent is rejected before display, expiring-soon and active are different windows, fractional net burn clears the tile, queue and factory tiles both show the factory count). **proven** `formatAttackPathReportPathChipLabel` — `String.slice` counted UTF-16 units, so a supplementary character on the 10-unit cut became a lone surrogate in the chip. The cut now uses code points, and the 28-character budget does too. Regression `keeps a supplementary character whole when ellipsizing a long path id`. Scoped vitest **1161/1161**. Private beta: Invited operators who open an attack-path chip for a path id that contains a character outside the basic multilingual plane see that character intact instead of a broken symbol where the label is shortened.
 - [x] (proven) `formatAttackPathReportPathChipLabel` — ellipsis keeps supplementary characters whole — **proven 2026-11-30 seed hunt.**
-- [ ] (candidate) `formatRemediationFactoryPercentDisplay` — negative fraction stays on the points scale — locus: `value > 0` guard; input: `-0.42`; pass-505 reseed.
-- [ ] (candidate) `buildRemediationFactoryExecutiveMetricTiles` — average age shows one decimal for a two-decimal API value — locus: `formatDecimal` digits 1; input: `averageAgeDays` 1.25; pass-505 reseed.
-- [ ] (candidate) `remediationFactoryDisclosureNumericOneOpenToken` — invalid hex one opens after `x` is stripped — locus: constituent strip; input: `0x1.0`; pass-505 reseed.
-- [ ] (candidate) `buildRemediationFactoryExecutiveMetricTiles` — risk-weighted open rounds a four-decimal API value to two decimals — locus: `formatDecimal` digits 2; input: `riskWeightedOpen` 1.005; pass-505 reseed.
-- [ ] (candidate) `formatRemediationFactoryPercentPoints` — pattern percent above 100 is shown unclamped — locus: percent points; input: `patternCoverageExactMatchPercent` 150.4; pass-505 reseed.
+- [x] (valid-no-repro) `formatRemediationFactoryPercentDisplay` — negative fraction stays on the points scale — locus: `value > 0` guard; input: `-0.42`; pass-505 reseed. — **valid-no-repro 2026-11-30 seed hunt:** only a value in (0, 1] is scaled; Math.round(-0.42) is 0 on the points scale.
+- [x] (valid-no-repro) `buildRemediationFactoryExecutiveMetricTiles` — average age shows one decimal for a two-decimal API value — locus: `formatDecimal` digits 1; input: `averageAgeDays` 1.25; pass-505 reseed. — **valid-no-repro 2026-11-30 seed hunt:** `formatDecimal(metrics?.averageAgeDays, 1)` is the one-decimal display, and 1.25 rounds to 1.3.
+- [x] (proven) `remediationFactoryDisclosureNumericOneOpenToken` — invalid hex one opens after `x` is stripped — locus: constituent strip; input: `0x1.0`; pass-505 reseed. — **proven 2026-11-30 seed hunt:** regression `treats invalid hex metrics disclosure tokens as closed on read`.
+
+- [x] (valid-no-repro) `formatRemediationFactoryPercentPoints` — pattern percent above 100 is shown unclamped — locus: percent points; input: `patternCoverageExactMatchPercent` 150.4; pass-505 reseed. — **valid-no-repro 2026-11-30 seed hunt:** regression `renders percent tiles above 100 on the API points scale without capping` expects 150%.
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **valid-no-repro** pass-503 monitors (padded `ON` writer, `ON`/`1` first-wins, pathname href preserves open metrics when clearing path and finding, `1e+1` stays closed). **proven** `remediationFactoryDisclosureTrimFormatChars` — a leading dash was dropped, so `-1`, `-1.0`, `-true`, and `-10e-1` became open tokens. A dash with no open constituent before it is kept, including a fullwidth hyphen. A hyphen inside `on` still drops. `10e-1` stays open. Regression `treats leading-minus metrics disclosure tokens as closed on read`. Scoped vitest **1160/1160**. Private beta: Invited operators who deep-link with a leading minus on remediationFactoryMetricsOpen, such as -1 or -true, stay on the closed executive metrics summary instead of opening it.
 - [x] (proven) `remediationFactoryDisclosureTrimFormatChars` — leading dash on a metrics disclosure token stays closed — **proven 2026-11-30 seed hunt.**
 - [x] (valid-no-repro) `formatRemediationFactoryPercentDisplay` — non-finite percent renders a non-numeric label — locus: percent formatter; input: NaN; pass-504 reseed. — **valid-no-repro 2026-11-30 seed hunt:** lineage `returns Not returned for unusable inputs` rejects NaN before the formatter; executive tiles use `parseNonNegativeFiniteNumber`.
@@ -4573,8 +4580,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 525
-- **bugs-found:** 511
+- **hunts:** 526
+- **bugs-found:** 512
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30
