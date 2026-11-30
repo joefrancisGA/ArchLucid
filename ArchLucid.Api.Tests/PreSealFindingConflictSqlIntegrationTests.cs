@@ -11,6 +11,7 @@ using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Contracts.Requests;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Persistence.Graph;
+using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Authorization;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Decisioning.Services;
@@ -168,6 +169,9 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
                 WHERE r.RunId = @run AND p.PropertyKey = N'findingMerge.preSealReceipt.v1'
                 """, ct);
             Assert.Equal(revision, publishedReceipt);
+            Assert.Contains(AuthorityAnalysisCoverage.MergeConflictResolutionActionProperty, persistedFindings,
+                StringComparison.Ordinal);
+            Assert.DoesNotContain("Change the fixture rule", persistedFindings, StringComparison.Ordinal);
             Assert.Equal(admittedUtc, await ScalarAsync<DateTime>(host, runId,
                 "SELECT CreatedUtc FROM dbo.Runs WHERE RunId=@run", ct));
             using HttpResponseMessage afterSeal = await reviewer.PostAsJsonAsync(accept, valid, ct);

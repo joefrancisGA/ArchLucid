@@ -4,6 +4,7 @@ using System.Text.Json;
 using ArchLucid.Application.Runs.Orchestration.Pipeline;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Scoping;
@@ -166,6 +167,8 @@ public sealed class PreSealFindingConflictReviewService(
             marker.FindingType = FindingMergeReviewEvidence.ResolvedType;
             marker.HumanReviewStatus = FindingHumanReviewStatus.NotRequired;
             marker.Properties[FindingMergeReviewEvidence.ResolutionReceiptPropertyKey] = decision.Revision;
+            marker.Properties[AuthorityAnalysisCoverage.MergeConflictResolutionActionProperty] =
+                nameof(FindingMergeConflictResolutionAction.AcceptPrimary);
         }
 
         if (revised.EngineFailures.Count == 0 && revised.GenerationStatus == FindingsSnapshotGenerationStatus.PartiallyComplete)
