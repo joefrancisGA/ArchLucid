@@ -5,6 +5,7 @@ import {
   buildRemediationFactoryExecutiveMetricPresentations,
   formatArchitectOutcomeDeltaValue,
   REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY,
+  REMEDIATION_FACTORY_NET_BURN_HELPER,
   remediationFactoryCountMetricPresentation,
   remediationFactoryPercentMetricPresentation,
 } from "@/app/(operator)/governance/remediation-factory/remediation-factory-metric-presentation";
@@ -985,6 +986,13 @@ describe("remediation-factory-metric-presentation", () => {
     expect(tiles.map((tile) => tile.presentation.scopeNote).join(" ")).not.toContain("may differ");
     expect(tiles.map((tile) => tile.hint ?? "").join(" ")).not.toContain("may differ");
     expect(REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY).toContain("IE15-priority-v1");
+  });
+
+  it("describes net burn as opened minus remediated", () => {
+    expect(REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY).toContain("opened minus remediated");
+    expect(REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY).not.toContain("opened minus closed");
+    expect(REMEDIATION_FACTORY_NET_BURN_HELPER).toContain("remediated");
+    expect(REMEDIATION_FACTORY_NET_BURN_HELPER).not.toContain("closed");
   });
 
 

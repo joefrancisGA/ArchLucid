@@ -381,9 +381,12 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY` — the disclosure and the net-burn helper said opened minus closed. Remediated this week counts verified or closed instances, and the tile already says remediated. Both sentences now say remediated, and the operator guide uses the same sentence. Regression `describes net burn as opened minus remediated`. Scoped vitest **133/133**. Private beta: Invited operators who open How these counts are measured, or read the net-burn helper, see opened minus remediated, the same population the tile uses.
+- [x] (proven) `REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY` — disclosure said opened minus closed — **proven 2026-11-30 seed hunt.**
+- [ ] (candidate) `REMEDIATION_FACTORY_NET_BURN_HELPER` — the seven-day window follows verification time — locus: helper sentence; input: an instance closed this week whose VerifiedUtc is before the week; pass-512 reseed.
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `buildRemediationFactoryExecutiveMetricTiles` — weekly counts of 5 created and 3 remediated with net burn 0 still labeled that 0 as opened minus remediated. The value stays 0 and the footnote stays hidden. The window line now says the count is not cloud spend, and it names the subtraction only when the weekly counts equal the net burn. Regression `does not call a disagreeing net burn opened minus remediated`. Scoped vitest **130/130**. Private beta: Invited operators who read net burn no longer see opened minus remediated when the weekly counts are a different number, so a stored 0 beside 5 created and 3 remediated is not described as that subtraction.
 - [x] (proven) `buildRemediationFactoryExecutiveMetricTiles` — false opened-minus-remediated claim when weekly counts disagree — **proven 2026-11-30 seed hunt.**
-- [ ] (candidate) `REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY` — measurement copy says opened minus closed while the tile says opened minus remediated — locus: static measurement sentence; input: the disclosure body versus the net-burn window line; pass-511 reseed.
+- [x] (proven) `REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY` — measurement copy says opened minus closed while the tile says opened minus remediated — locus: static measurement sentence; input: the disclosure body versus the net-burn window line; pass-511 reseed. — **proven 2026-11-30 seed hunt:** regression `describes net burn as opened minus remediated`.
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **valid-no-repro** pass-509 monitors (0.004 rounds to 0.00, 0.4% rounds to 0%, and a fractional extra path is not another path). **proven** `UnevaluatedPathLinks` — a stored path count of 1.2 was printed beside the one link. The label now uses the whole count, so 1.2 shows as 1 and an integer stored count of 6 still says 5 more. Regression `does not print a fractional stored path count`. Scoped vitest **9/9**. Private beta: Invited operators who read an unevaluated attack-path group see a whole path count, so a stored total of 1.2 is shown as 1 path instead of 1.2.
 - [x] (proven) `remediationFactoryWholePathCount` — whole path totals on the unevaluated-group label — **proven 2026-11-30 seed hunt.**
 - [ ] (candidate) `formatRemediationFactoryFixedDecimal` — 12 significant digits drop a later half on a larger magnitude — locus: `toPrecision(12)`; input: `12345678901.235` at 2 decimals; pass-510 reseed.
@@ -4611,8 +4614,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 531
-- **bugs-found:** 517
+- **hunts:** 532
+- **bugs-found:** 518
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30

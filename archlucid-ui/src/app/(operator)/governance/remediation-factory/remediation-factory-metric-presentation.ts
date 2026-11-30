@@ -17,8 +17,9 @@ export const REMEDIATION_FACTORY_EXECUTIVE_METRICS_TITLE = "Executive remediatio
 
 export const REMEDIATION_FACTORY_METRICS_MEASUREMENT_TITLE = "How these counts are measured" as const;
 
+// The week count includes verified instances, not only status Closed.
 export const REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY =
-  "Open findings uses the factory metrics count. The governance queue can count open rows differently. Risk-weighted open uses remediation prioritization rule IE15-priority-v1. Net burn is opened minus closed. It is not cloud spend." as const;
+  "Open findings uses the factory metrics count. The governance queue can count open rows differently. Risk-weighted open uses remediation prioritization rule IE15-priority-v1. Net burn is opened minus remediated. It is not cloud spend." as const;
 
 export const REMEDIATION_FACTORY_OPEN_FINDINGS_HELPER = "SecureNow findings that are still open." as const;
 
@@ -28,7 +29,7 @@ export const REMEDIATION_FACTORY_RISK_WEIGHTED_HELPER =
 export const REMEDIATION_FACTORY_CRITICAL_EXPOSURE_HELPER = "Open findings marked critical." as const;
 
 export const REMEDIATION_FACTORY_NET_BURN_HELPER =
-  "Findings opened minus findings closed in seven days." as const;
+  "Findings opened minus findings remediated in seven days." as const;
 
 export const REMEDIATION_FACTORY_PATTERN_EXACT_HELPER =
   "Share of open findings whose pattern matched exactly." as const;
