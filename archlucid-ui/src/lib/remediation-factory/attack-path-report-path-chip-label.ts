@@ -3,14 +3,23 @@ import {
   shouldShowPathInspectLongPathIdHonesty,
 } from "@/lib/product-line/path-inspect-long-path-id-honesty-copy";
 
+function attackPathReportPathChipCodePoints(value: string): readonly string[] {
+  return Array.from(value);
+}
+
 export function formatAttackPathReportPathChipLabel(pathId: string): string {
   const trimmed = pathId.trim();
+  const codePoints = attackPathReportPathChipCodePoints(trimmed);
 
-  if (trimmed.length <= 28) {
+  if (codePoints.length <= 28) {
     return trimmed;
   }
 
-  return `${trimmed.slice(0, 10)}…${trimmed.slice(-10)}`;
+  // String.slice counts UTF-16 units, so a supplementary character on the cut becomes a lone surrogate.
+  const prefix = codePoints.slice(0, 10).join("");
+  const suffix = codePoints.slice(-10).join("");
+
+  return `${prefix}…${suffix}`;
 }
 
 export function attackPathReportPathChipOverflowLine(pathIds: ReadonlyArray<string>): string | null {
