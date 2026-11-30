@@ -1,5 +1,7 @@
 using ArchLucid.Cli.Stack;
 
+using YamlDotNet.Core;
+
 namespace ArchLucid.Cli.Stack.Doctor;
 
 /// <summary>Infers doctor profile from <c>archlucid.stack.yaml</c> when <c>--profile</c> is omitted (TB-658).</summary>
@@ -13,7 +15,7 @@ internal static class StackDoctorProfileResolver
         try
         {
             ArchlucidStackDocument document = ArchlucidStackDocumentParser.ParseFile(answersPath);
-            string environment = document.Azure.Environment.Trim();
+            string? environment = document.Azure?.Environment?.Trim();
 
             if (string.IsNullOrWhiteSpace(environment))
             {
@@ -26,7 +28,7 @@ internal static class StackDoctorProfileResolver
 
             return true;
         }
-        catch (Exception ex) when (ex is FileNotFoundException or InvalidOperationException or System.Text.Json.JsonException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Text.Json.JsonException or YamlException)
         {
             error = ex.Message;
 

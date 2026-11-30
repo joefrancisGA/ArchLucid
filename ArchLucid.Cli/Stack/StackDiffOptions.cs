@@ -35,7 +35,7 @@ internal sealed class StackDiffOptions
 
             if (string.Equals(token, "--answers", StringComparison.OrdinalIgnoreCase))
             {
-                if (!TryReadNextValue(args, ref index, out answersPath, out error))
+                if (!StackOptionValueReader.TryRead(args, ref index, out answersPath, out error))
                     return false;
 
                 continue;
@@ -43,7 +43,7 @@ internal sealed class StackDiffOptions
 
             if (string.Equals(token, "--out", StringComparison.OrdinalIgnoreCase))
             {
-                if (!TryReadNextValue(args, ref index, out outputDirectory, out error))
+                if (!StackOptionValueReader.TryRead(args, ref index, out outputDirectory, out error))
                     return false;
 
                 continue;
@@ -51,7 +51,7 @@ internal sealed class StackDiffOptions
 
             if (string.Equals(token, "--repo-root", StringComparison.OrdinalIgnoreCase))
             {
-                if (!TryReadNextValue(args, ref index, out repositoryRoot, out error))
+                if (!StackOptionValueReader.TryRead(args, ref index, out repositoryRoot, out error))
                     return false;
 
                 continue;
@@ -68,28 +68,6 @@ internal sealed class StackDiffOptions
             OutputDirectory = outputDirectory,
             RepositoryRoot = repositoryRoot,
         };
-
-        return true;
-    }
-
-    private static bool TryReadNextValue(
-        string[] args,
-        ref int index,
-        out string? value,
-        out string? error)
-    {
-        value = null;
-        error = null;
-
-        if (index + 1 >= args.Length)
-        {
-            error = $"Missing value after {args[index]}.";
-
-            return false;
-        }
-
-        index++;
-        value = args[index];
 
         return true;
     }
