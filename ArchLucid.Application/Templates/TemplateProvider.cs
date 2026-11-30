@@ -73,15 +73,15 @@ public sealed class TemplateProvider
             ResourceName: "ArchLucid.Application.Templates.microservices-gke.json"),
     ];
 
-    private readonly ArchitectureRequestTemplateSummary[] _summaries;
+    private readonly IReadOnlyList<ArchitectureRequestTemplateSummary> _summaries;
 
-    private readonly Dictionary<string, ArchitectureRequest> _requestsById;
+    private readonly Dictionary<string, byte[]> _requestJsonById;
 
     public TemplateProvider()
     {
         ArchitectureRequestTemplateSummary[] summaries = new ArchitectureRequestTemplateSummary[CatalogEntries.Length];
 
-        Dictionary<string, ArchitectureRequest> byId = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, byte[]> byId = new(StringComparer.OrdinalIgnoreCase);
 
         for (int i = 0; i < CatalogEntries.Length; i++)
         {
@@ -93,35 +93,47 @@ public sealed class TemplateProvider
                 catalogEntry.Description);
 
             using Stream stream = OpenTemplateStream(catalogEntry.ResourceName);
-
-            ArchitectureRequest? parsed =
-                JsonSerializer.Deserialize<ArchitectureRequest>(stream, DeserializeOptions);
-
-            if (parsed is null)
-                throw new InvalidOperationException($"Failed to deserialize embedded template '{catalogEntry.ResourceName}'.");
+            using MemoryStream buffer = new();
+            stream.CopyTo(buffer);
+            byte[] json = buffer.ToArray();
+            ArchitectureRequest parsed = DeserializeRequest(json, catalogEntry.Id);
 
             if (string.IsNullOrWhiteSpace(parsed.RequestId))
                 throw new InvalidOperationException($"Template '{catalogEntry.Id}' produced an empty RequestId.");
 
-            byId[catalogEntry.Id] = parsed;
+            byId[catalogEntry.Id] = json;
         }
 
-        _summaries = summaries;
+        _summaries = Array.AsReadOnly(summaries);
 
-        _requestsById = byId;
+        _requestJsonById = byId;
     }
 
     public IReadOnlyList<ArchitectureRequestTemplateSummary> GetSummaries() => _summaries;
 
-    /// <summary>Returns the embedded <see cref="ArchitectureRequest"/> body for a catalog <paramref name="templateId"/>.</summary>
+    /// <summary>Returns an independent request populated from the embedded template for <paramref name="templateId"/>.</summary>
     public bool TryGetArchitectureRequest(string templateId,
         [NotNullWhen(true)] out ArchitectureRequest? request)
     {
-        if (!string.IsNullOrWhiteSpace(templateId))
-            return _requestsById.TryGetValue(templateId.Trim(), out request);
+        string? id = templateId?.Trim();
+
+        if (!string.IsNullOrEmpty(id)
+            && _requestJsonById.TryGetValue(id, out byte[]? json))
+        {
+            request = DeserializeRequest(json, id);
+            return true;
+        }
 
         request = null;
         return false;
+    }
+
+    private static ArchitectureRequest DeserializeRequest(byte[] json, string templateId)
+    {
+        using MemoryStream stream = new(json, writable: false);
+
+        return JsonSerializer.Deserialize<ArchitectureRequest>(stream, DeserializeOptions)
+            ?? throw new InvalidOperationException($"Failed to deserialize embedded template '{templateId}'.");
     }
 
     private static Stream OpenTemplateStream(string resourceName)
