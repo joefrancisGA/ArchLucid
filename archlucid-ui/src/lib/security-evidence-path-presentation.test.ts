@@ -99,6 +99,14 @@ describe("security-evidence-path-presentation", () => {
   });
 
 
+
+  it("maps confidence bands to enterprise status kinds regardless of casing", () => {
+    expect(securityEvidencePathConfidenceBandStatusKind("highlylikely")).toBe("ready");
+    expect(securityEvidencePathConfidenceBandStatusKind("confirmed")).toBe("ready");
+    expect(securityEvidencePathConfidenceBandStatusKind("insufficientevidence")).toBe("needs-attention");
+    expect(securityEvidencePathConfidenceBandStatusKind("highlylikely")).not.toBe("neutral");
+  });
+
   it("maps confidence bands to enterprise status kinds without percentages", () => {
     expect(securityEvidencePathConfidenceBandStatusKind("Confirmed")).toBe("ready");
     expect(securityEvidencePathConfidenceBandStatusKind("Possible")).toBe("needs-attention");

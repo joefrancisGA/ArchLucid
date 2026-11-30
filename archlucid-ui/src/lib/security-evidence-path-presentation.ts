@@ -475,17 +475,17 @@ export function securityEvidencePathConfidenceBandStatusKind(
     return "neutral";
   }
 
-  const trimmed = parsed.trimmed;
+  const bandLower = parsed.trimmed.toLowerCase();
 
-  if (trimmed === "Confirmed" || trimmed === "HighlyLikely") {
+  if (bandLower === "confirmed" || bandLower === "highlylikely") {
     return "ready";
   }
 
-  if (trimmed === "Probable") {
+  if (bandLower === "probable") {
     return "in-progress";
   }
 
-  if (trimmed === "Possible" || trimmed === "InsufficientEvidence") {
+  if (bandLower === "possible" || bandLower === "insufficientevidence") {
     return "needs-attention";
   }
 
