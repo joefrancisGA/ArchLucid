@@ -19,6 +19,9 @@ public sealed class AzurePolicyBaselineAssessmentTests
     private const string DefinitionPrefix = "/providers/Microsoft.Authorization/policyDefinitions/";
     private const string SharedKey = DefinitionPrefix + "8c6a50c6-9ffd-4ae7-986f-5fa6111f9a54";
     private const string MinimumTls = DefinitionPrefix + "fe83a0eb-a853-422d-aac2-1bffd182c5d0";
+    private const string VaultPublicNetwork = DefinitionPrefix + "405c5871-3e91-4644-8a63-58e19d68ff5b";
+    private const string VaultSoftDelete = DefinitionPrefix + "1e66c121-a66a-4b1f-9b83-0fd99bf0fc2d";
+    private const string VaultPublicNetworkReference = "blockKeyVaultPublicNetworkAccess";
     private const string Initiative =
         "/providers/Microsoft.Authorization/policySetDefinitions/48da5be7-5507-4c72-99a3-7b74141147c1";
     private const string SharedKeyReference = "blockStorageAccountSharedKeyAccess";
@@ -84,6 +87,42 @@ public sealed class AzurePolicyBaselineAssessmentTests
         var assignment = row.ObservedAssignments.Should().ContainSingle().Which;
         assignment.EffectivePolicy.Should().Be(AzurePolicyBaselineEnforcement.Unknown);
         assignment.ReportedCompliance.Should().Be(AzurePolicyReportedCompliance.Unknown);
+    }
+
+    [Fact]
+    public void State_item_for_another_definition_cannot_give_a_known_assignment_an_exemption()
+    {
+        var row = AssessStorage(assignments: [Assignment(Scope, definition: MinimumTls)],
+            states: [State(Scope, compliance: "Exempt")]);
+
+        row.ObservedAssignments.Should().BeEmpty("the captured assignment covers TLS, not Shared Key");
+        row.ActualConfiguration.Should().Be(AzurePolicyBaselineCompliance.NonCompliant);
+    }
+
+    [Fact]
+    public void Key_vault_keeps_observed_deny_audit_exemption_and_unknown_separate_from_configuration()
+    {
+        const string managementGroup = "/providers/Microsoft.Management/managementGroups/platform";
+        var report = AzurePolicyBaselineAssessment.Assess(Package(
+            [Resource(Vault, new { publicNetworkAccess = "Enabled" })],
+            assignments: [Assignment(Scope, effect: null, definition: Initiative),
+                Assignment(Group, effect: null, definition: Initiative), Assignment(Vault, effect: null, definition: Initiative),
+                Assignment(managementGroup, "Audit", definition: VaultSoftDelete)],
+            states: [
+                State(Scope, resource: Vault, definition: VaultPublicNetwork, set: Initiative, reference: VaultPublicNetworkReference),
+                State(Group, resource: Vault, definition: VaultPublicNetwork, set: Initiative, reference: VaultPublicNetworkReference,
+                    compliance: "Exempt"),
+                State(managementGroup, effect: "Audit", resource: Vault, definition: VaultSoftDelete),
+            ]), AssessmentTime);
+
+        var network = report.Assessments.Single(a => a.Control == AzurePolicyBaselineControl.KeyVaultPublicNetwork);
+        network.ActualConfiguration.Should().Be(AzurePolicyBaselineCompliance.NonCompliant);
+        network.ObservedAssignments.Select(a => a.EffectivePolicy).Should().BeEquivalentTo(
+            [AzurePolicyBaselineEnforcement.Deny, AzurePolicyBaselineEnforcement.Exempt, AzurePolicyBaselineEnforcement.Unknown]);
+        var softDelete = report.Assessments.Single(a => a.Control == AzurePolicyBaselineControl.KeyVaultSoftDelete);
+        softDelete.ActualConfiguration.Should().Be(AzurePolicyBaselineCompliance.Unknown);
+        softDelete.ObservedAssignments.Single(a => a.Scope == managementGroup.ToLowerInvariant()).EffectivePolicy
+            .Should().Be(AzurePolicyBaselineEnforcement.AuditOnly);
     }
 
     [Fact]

@@ -73,6 +73,9 @@ ILogger<SecureNowAnalysisDurableRecovery> logger, SecureNowResourceCoverageArtif
 
         if (prior is { State: "succeeded" })
         {
+            if (!string.Equals(prior.InputVersion, job.InputVersion, StringComparison.Ordinal))
+                throw new ConflictException("Pinned inputs do not match the saved SecureNow analysis job.");
+
             await jobs.RecordOutcomeAsync(job, AnalysisStageOutcome.Succeeded, caller);
             await ObserveCompletedCoverageAsync(job, prior, caller);
 

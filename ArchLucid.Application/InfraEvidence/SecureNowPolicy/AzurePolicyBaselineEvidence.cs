@@ -79,8 +79,9 @@ internal sealed class AzurePolicyBaselineEvidence
 
         foreach (var group in states)
         {
-            if (results.ContainsKey(group.Key) || _assignmentsById.TryGetValue(group.Key.Item1, out var known)
-                && known.Definition == AzurePolicyBaselineSettings.BaselineInitiativeId)
+            // Policy Insights alone can describe an uncollected assignment. It cannot add
+            // a second definition or initiative member to a known captured assignment.
+            if (results.ContainsKey(group.Key) || _assignmentsById.ContainsKey(group.Key.Item1))
                 continue;
 
             JsonElement state = Latest(group);

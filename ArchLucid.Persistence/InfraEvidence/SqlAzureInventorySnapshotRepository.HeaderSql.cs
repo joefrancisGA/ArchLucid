@@ -2,6 +2,15 @@ namespace ArchLucid.Persistence.InfraEvidence;
 
 public sealed partial class SqlAzureInventorySnapshotRepository
 {
+    // Stop in SQL, not just in the reader: child result sets are keyed by tenant and
+    // snapshot and must not execute on a workspace/project miss. Keep @@ROWCOUNT
+    // immediately after the scoped SELECT; the empty first result still tells Dapper
+    // that the requested snapshot was not found.
+    private const string ScopedSnapshotHeaderAndGuardSql = $"""
+        {SnapshotHeaderSelectSql};
+        IF @@ROWCOUNT = 0 RETURN;
+        """;
+
     private const string SnapshotHeaderSelectSql = """
                                                    SELECT TOP (1)
                                                        s.SnapshotId, s.TenantId, s.WorkspaceId, s.ProjectId, s.PackageId,

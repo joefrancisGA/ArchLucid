@@ -10,6 +10,11 @@ on:
       - 'ArchLucid.Persistence/Data/Repositories/EvidenceBundleRepository.cs'
       - 'ArchLucid.Persistence.Tests/Contracts/*EvidenceBundleRepositoryContractTests.cs'
       - 'ArchLucid.Persistence.Tests/Coordination/SqlQueueClaimsSnapshotIsolationTests.cs'
+      - 'ArchLucid.Persistence/InfraEvidence/SqlAzureInventorySnapshotRepository*.cs'
+      - 'ArchLucid.Persistence/Orchestration/AnalysisRecovery/**'
+      - 'ArchLucid.Persistence/Migrations/*AnalysisStageRecovery*.sql'
+      - 'ArchLucid.Persistence.Tests/InfraEvidence/SqlAzureInventorySnapshotRepositorySqlIntegrationTests.cs'
+      - 'ArchLucid.Persistence.Tests/Orchestration/AnalysisRecovery/SqlAnalysisRecoveryRepositoryTests.cs'
       - '.github/workflows/fnd061-blob-export-worker-sql.yml'
   workflow_dispatch:
 
@@ -34,7 +39,7 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - name: Verify worker requester bindings and scoped authority claims on isolated SQL Server
+      - name: Verify scoped evidence reads and worker restart on isolated SQL Server
         shell: bash
         run: |
           set -euo pipefail
@@ -59,7 +64,7 @@ jobs:
           fi
           export ARCHLUCID_SQL_TEST="Server=127.0.0.1,1433;Database=ArchLucidFnd061WorkerTests;User ID=sa;Password=$pw;Encrypt=True;TrustServerCertificate=True"
           dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj -c Release \
-            --filter 'FullyQualifiedName~Blob_export_claim_preserves_new_requester_binding_and_skips_legacy_rows|FullyQualifiedName~Authority_pipeline_claim_does_not_return_or_lease_foreign_payloads|FullyQualifiedName~DapperEvidenceBundleRepositoryContractTests.Deferred_bundle_binding_rejects_foreign_run_and_scope_and_survives_content_updates' \
+            --filter 'FullyQualifiedName~Blob_export_claim_preserves_new_requester_binding_and_skips_legacy_rows|FullyQualifiedName~Authority_pipeline_claim_does_not_return_or_lease_foreign_payloads|FullyQualifiedName~DapperEvidenceBundleRepositoryContractTests.Deferred_bundle_binding_rejects_foreign_run_and_scope_and_survives_content_updates|FullyQualifiedName~SqlAzureInventorySnapshotRepositorySqlIntegrationTests.Duplicate_package_does_not_create_two_snapshots_and_foreign_project_is_isolated|FullyQualifiedName~SqlAnalysisRecoveryRepositoryTests.SecureNow_restart_and_duplicate_admission_keep_completed_stage_without_premature_success' \
             --logger 'trx;LogFileName=fnd061-worker-sql.trx'
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
@@ -68,6 +73,8 @@ jobs:
               "SqlQueueClaimsSnapshotIsolationTests.Blob_export_claim_preserves_new_requester_binding_and_skips_legacy_rows",
               "SqlQueueClaimsSnapshotIsolationTests.Authority_pipeline_claim_does_not_return_or_lease_foreign_payloads",
               "DapperEvidenceBundleRepositoryContractTests.Deferred_bundle_binding_rejects_foreign_run_and_scope_and_survives_content_updates",
+              "SqlAzureInventorySnapshotRepositorySqlIntegrationTests.Duplicate_package_does_not_create_two_snapshots_and_foreign_project_is_isolated",
+              "SqlAnalysisRecoveryRepositoryTests.SecureNow_restart_and_duplicate_admission_keep_completed_stage_without_premature_success",
           }
           trx = ET.parse("ArchLucid.Persistence.Tests/TestResults/fnd061-worker-sql.trx")
           definitions = {}

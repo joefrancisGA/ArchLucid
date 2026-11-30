@@ -1,10 +1,10 @@
-> **Scope** — Internal, offline, advisory evaluation of reviewed synthetic cases for ArchLucid and SecureNow. A passing result does not authorize production promotion.
+> **Scope** — Internal evaluation of reviewed synthetic cases for ArchLucid and SecureNow, with an optional required preflight in enrolled CD environments. An evaluator pass does not authorize production promotion.
 
 # FND-081 severity-weighted engine promotion evaluation
 
 FND-081 uses the pinned [FND-078 paired evaluation](FND078_PAIRED_ENGINE_EVALUATION.md) contract and reruns [FND-079 deterministic verification](FND079_DIVERGENT_FINDING_VERIFICATION.md) on the exact comparison inputs and an independently approved check bundle. It does not run an engine adapter, authenticate reviewer identities, attest where timings were measured, or change any deployed artifact.
 
-The current [RC gate](../runbooks/RC_RELEASE_GATE.md) and the Golden Cohort fine-tuning support-ratio check are separate. The latter does not assess paired, severity-stratified correctness. Neither is changed by this advisory evaluator. The new path-filtered CI job checks the offline contract without adding a release requirement.
+The current [RC gate](../runbooks/RC_RELEASE_GATE.md) and the Golden Cohort fine-tuning support-ratio check are separate. The latter does not assess paired, severity-stratified correctness. Neither is changed by this evaluator. The path-filtered PR job checks the contract without requiring signed-off release evidence on ordinary PRs.
 
 ## Approve and freeze three inputs
 
@@ -59,12 +59,18 @@ python3 scripts/assurance/evaluate_engine_promotion.py rehearse \
 
 Rehearsal validates the exact pins and emits the candidate and rollback release and engine identities without deploying either. An isolated rehearsal can provide independently collected, pinned `--observations` and `--observations-sha256`. The version 1 observation document has `kind: isolated-engine-promotion-observations`, `rehearsalSha256` for the exact plan, and three stages (`before`, `afterPromotion`, `afterRollback`) with `releaseSha` and per-product `enginePins`. The verifier rejects a release marked as rolled back if any engine or configuration identity remains on the candidate. The synthetic tests verify the contract, not a real deployment.
 
-## Remaining before mandatory activation
+## Required preflight for enrolled CD environments
 
-1. Reconcile the full promotion inventory with release owners. The RC signoff workflow and fine-tuning check are identified, but manual promotion and deployment authority have not been verified end to end.
-2. Generate independently pinned signed-off evidence from the authorized release runner. Choose accepted policy thresholds, held-out evaluation inputs and measurement methods without using candidate outcomes.
-3. Run non-blocking candidate evaluations against the release cohort, review false alarms and missing evidence, and exercise a known-good candidate and a known-bad one using the actual preproduction release path.
-4. Wire the exact candidate decision and its provenance into every authoritative promotion path. Demonstrate that unavailable, stale, wrong-target, and blocked results cannot promote. Apply the repository's durable audit contract to the real promotion mutation.
-5. Rehearse rollback using the deployment system in an isolated release environment, collect independent observations, verify restored behavior as well as artifact identity, and retain the evidence. Revalidate the complete path before requiring the gate.
+The manual CD staging/production deploy job and staging dispatch workflow run this preflight before cloud login and before downstream deployment work. It uses the exact commit selected for release, reruns the advisory scoring for **both** products, and requires independently pinned before/promotion/rollback observations for a pass. A stale or mismatched approval, missing evidence, critical block, insufficient result, or wrong restored identity fails the job. The output is a bounded preflight receipt with outcome, digests, and reason codes where applicable. This is a prerequisite, not a replacement for protected-environment approval, existing signoff or deployment lineage.
 
-No existing PR gate, deployment, rollback or release policy is modified by this increment.
+For a protected `staging` or `production` environment, the release owner configures:
+
+| Setting | Value |
+| --- | --- |
+| `FND081_ENFORCEMENT` environment variable | `required` after hosted qualification. Unset or `off` preserves current deployment behavior. |
+| `FND081_EVIDENCE_RUN_ID` environment variable | The selected same-repository Actions run ID with the `fnd081-engine-promotion-evidence` artifact. Its root contains `policy.json`, `cohort.json`, `paired-run.json`, and `observations.json`. |
+| `FND081_APPROVAL_PINS` environment secret | Schema version 1 JSON with `targetReleaseSha`, `baselineReleaseSha`, `policySha256`, `cohortSha256`, `runSha256`, `observationsSha256`, `approvedAtUtc`, and `expiresAtUtc`. Digests use canonical FND-078 encoding. UTC timestamps end in `Z`; approval must be current at preflight and last at most seven days. |
+
+The evidence producer must not control the independent approval pins. Restrict environment settings and workflow dispatch refs to release authority. Do not use customer evidence in the GitHub artifact. The preflight checks approved evidence; it does not deploy either revision, produce observations, change existing emergency rollback, or enroll an environment.
+
+Before enabling `required`, qualify the authorized evidence producer and custodian using the real isolated preproduction path. Verify a good candidate, a critical-blocked candidate that never activates, and restored artifact identity **and product behavior** after rollback. Reconcile remaining release paths including manual procedures, RC signoff, and deployment audit before claiming organization-wide enforcement. Local synthetic tests do not constitute hosted qualification.

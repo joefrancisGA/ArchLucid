@@ -1,7 +1,10 @@
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.InfraEvidence;
+using ArchLucid.Core.Configuration;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 
 using Moq;
@@ -12,6 +15,31 @@ namespace ArchLucid.Application.Tests.Analysis;
 [Trait("Suite", "Application")]
 public sealed class SecureNowRecoverySessionTests
 {
+    [Fact]
+    public async Task Job_restart_cannot_publish_success_from_another_input_version()
+    {
+        SecureNowAnalysisRecoveryJob job = new()
+        {
+            TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid(),
+            SnapshotId = Guid.NewGuid(), InputVersion = new string('A', 64)
+        };
+        var key = new AnalysisRecoveryStageKey(SecureNowRecoverySession.Scope(job), "securenow", job.SnapshotId, "job");
+        Mock<IAnalysisRecoveryRepository> stages = new(MockBehavior.Strict);
+        stages.Setup(repo => repo.ReadAsync(key, CancellationToken.None)).ReturnsAsync(new AnalysisRecoveryClaim
+        {
+            State = "succeeded", InputVersion = new string('B', 64), ResultReference = job.SnapshotId.ToString("D")
+        });
+        Mock<ISecureNowAnalysisRecoveryJobs> jobs = new(MockBehavior.Strict);
+        Mock<IOptionsMonitor<AnalysisStageExecutionOptions>> options = new(MockBehavior.Strict);
+        var restarted = new SecureNowAnalysisDurableRecovery(jobs.Object, stages.Object, options.Object,
+            new FakeTimeProvider(), NullLogger<SecureNowAnalysisDurableRecovery>.Instance);
+
+        await Assert.ThrowsAsync<ConflictException>(() => restarted.ExecuteAsync(job,
+            (_, _) => throw new InvalidOperationException("A version mismatch must not replay work."), CancellationToken.None));
+        jobs.VerifyNoOtherCalls();
+        stages.VerifyAll();
+    }
+
     [Fact]
     public async Task Reclaim_uses_completed_stage_without_reinvoking_work()
     {
