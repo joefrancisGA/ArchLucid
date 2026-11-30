@@ -1,3 +1,4 @@
+using ArchLucid.Application;
 using ArchLucid.Application.Runs;
 using ArchLucid.Application.Runs.Orchestration;
 using ArchLucid.Application.Runs.Orchestration.Pipeline;
@@ -128,6 +129,35 @@ public sealed class AuthorityPipelineWorkProcessorTests
         outbox.Verify(
             r => r.RecordDeadLetterAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
             Times.Never);
+    }
+
+    [Theory]
+    [InlineData("authority_preseal_review_pending", true)]
+    [InlineData("unrelated_authority_conflict", false)]
+    public async Task Only_the_coded_review_pause_is_acknowledged_without_failed_run_bookkeeping(string code, bool paused)
+    {
+        AuthorityPipelineWorkOutboxEntry entry = CreateEntryWithValidPayload();
+        Mock<IAuthorityPipelineWorkRepository> outbox = new();
+        Mock<IAuthorityRunOrchestrator> orchestrator = new();
+        Mock<IRunRepository> runs = new();
+        outbox.Setup(r => r.DequeuePendingAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([entry]);
+        runs.Setup(r => r.GetByIdIncludingArchivedAsync(It.IsAny<ScopeContext>(), entry.RunId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateBoundRun(entry));
+        // Identical message in both branches. Only the semantic code identifies an expected pause.
+        orchestrator.Setup(o => o.CompleteQueuedAuthorityPipelineAsync(It.IsAny<ContextIngestionRequest>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.FromException<RunRecord>(new ConflictException("The run is paused for pre-seal finding conflict review.", code)));
+
+        await CreateProcessor(outbox, orchestrator, runs).ProcessPendingBatchAsync(CancellationToken.None);
+
+        outbox.Verify(r => r.MarkProcessedAsync(entry.OutboxId, It.IsAny<CancellationToken>()),
+            paused ? Times.Once() : Times.Never());
+        outbox.Verify(r => r.RecordDeadLetterAsync(entry.OutboxId, It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            paused ? Times.Never() : Times.Once());
+        outbox.Verify(r => r.RecordBackoffAfterProcessingFailureAsync(entry.OutboxId,
+            It.IsAny<DateTime>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        runs.Verify(r => r.UpdateAsync(It.Is<RunRecord>(run => run.LegacyRunStatus == nameof(ArchitectureRunStatus.Failed)),
+            It.IsAny<CancellationToken>()), paused ? Times.Never() : Times.Once());
     }
 
     [Theory]

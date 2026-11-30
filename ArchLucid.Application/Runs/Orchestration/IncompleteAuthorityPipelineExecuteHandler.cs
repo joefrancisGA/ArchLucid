@@ -135,7 +135,17 @@ public sealed class IncompleteAuthorityPipelineExecuteHandler(
 
         using IDisposable restoredPilotScope = _runGovernanceScopePinService.BeginRestoredScope(runHeader);
 
-        await _authorityRunOrchestrator.CompleteQueuedAuthorityPipelineAsync(ingestionRequest, cancellationToken);
+        try
+        {
+            if (deferred)
+                await _authorityRunOrchestrator.CompleteQueuedAuthorityPipelineAsync(ingestionRequest, cancellationToken);
+            else
+                await _authorityRunOrchestrator.ResumeApprovedPreSealReviewAsync(ingestionRequest, cancellationToken);
+        }
+        catch (AuthorityRunOrchestrator.AdmissionEvidencePinsPendingException ex)
+        {
+            throw new ConflictException(ex.Message, AuthorityRunOrchestrator.AdmissionEvidencePinsPendingCode);
+        }
 
         return new ExecuteRunResult { RunId = runId, Results = [], PreSealAuthorityResumed = !deferred };
     }

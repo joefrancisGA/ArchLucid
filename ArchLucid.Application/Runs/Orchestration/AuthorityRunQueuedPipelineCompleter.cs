@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.Findings;
 
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Persistence.Context;
@@ -27,9 +28,19 @@ public sealed partial class AuthorityRunOrchestrator
     ///     snapshot (idempotent skip), applies the same pipeline timeout linkage as
     ///     <see cref="ExecuteAsync" />, emits a resumed audit envelope, then executes staged work and finalization.
     /// </remarks>
-    public async Task<RunRecord> CompleteQueuedAuthorityPipelineAsync(
+    public Task<RunRecord> CompleteQueuedAuthorityPipelineAsync(
         ContextIngestionRequest request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        CompleteQueuedAuthorityPipelineCoreAsync(request, resumeApprovedPreSealReview: false, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<RunRecord> ResumeApprovedPreSealReviewAsync(
+        ContextIngestionRequest request,
+        CancellationToken cancellationToken = default) =>
+        CompleteQueuedAuthorityPipelineCoreAsync(request, resumeApprovedPreSealReview: true, cancellationToken);
+
+    private async Task<RunRecord> CompleteQueuedAuthorityPipelineCoreAsync(
+        ContextIngestionRequest request, bool resumeApprovedPreSealReview, CancellationToken cancellationToken)
     {
         await using IArchLucidUnitOfWork uow = await unitOfWorkFactory.CreateAsync(cancellationToken);
 
@@ -42,12 +53,12 @@ public sealed partial class AuthorityRunOrchestrator
             ScopeContext scope = scopeContextProvider.GetCurrentScope();
             bool recover = durableRecovery is not null && uow.SupportsExternalTransaction &&
                            executionOptions?.CurrentValue.EnableDurableAuthorityRecovery == true;
-
-            if (recover)
-                await _runRepository.EvictCachedRunAsync(scope, request.RunId, cancellationToken);
+            if (resumeApprovedPreSealReview && !recover)
+                throw new ConflictException("Authority pre-seal review is not configured.");
 
             RunRecord existing = recover
-                ? await _runRepository.GetByIdAsync(scope, request.RunId, cancellationToken)
+                ? await AuthorityPipelineWorkHandlerCore.FindBoundActiveRunAsync(
+                    _runRepository, scope, request.RunId, cancellationToken)
                     ?? throw new ConflictException("Queued Authority run not found in the authorized project.")
                 : await ResolvePreAllocatedRunHeaderAsync(scope, request.RunId, cancellationToken);
 
@@ -84,6 +95,19 @@ public sealed partial class AuthorityRunOrchestrator
 
                 if (queueAge > TimeSpan.Zero)
                     pipelineTimeout -= queueAge;
+            }
+
+            // The durable outbox can be visible before the post-create model and version pin.
+            // Let the outbox retry without taking a recovery-stage attempt on that incomplete header.
+            if (recover && existing.ContextSnapshotId is null &&
+                !string.IsNullOrWhiteSpace(request.ArchitectureRequestId) &&
+                (existing.ArchitectureId is null || existing.ArchitectureId == Guid.Empty ||
+                 existing.ArchitectureVersionId is null || existing.ArchitectureVersionId == Guid.Empty ||
+                 existing.PinnedArchitectureVersionContentHashSha256 is not { Length: 32 } ||
+                 string.IsNullOrWhiteSpace(existing.KnowledgeModelId) ||
+                 existing.PinnedKnowledgeModelContentHashSha256 is not { Length: 32 }))
+            {
+                throw new AdmissionEvidencePinsPendingException();
             }
 
             using AnalysisExecutionBudget budget = BeginAnalysisBudget(pipelineTimeout, cancellationToken);
@@ -157,7 +181,8 @@ public sealed partial class AuthorityRunOrchestrator
                     await EnsureAdmittedRunCreateTimePinsIfMissingAsync(run, request, scope, stageUow, token);
                     await PersistRunHeaderEvidenceAnchorsBeforePipelineStagesAsync(run, request, stageUow, token);
                 }, (stageUow, token) => _authorityCommittedPipelineFinalizer.FinalizeAsync(run, ctx.ContextSnapshot!,
-                    ctx.FindingsSnapshot!, ctx.Manifest!, ctx.Trace!, scope, stageUow, token), cancellationToken);
+                    ctx.FindingsSnapshot!, ctx.Manifest!, ctx.Trace!, scope, stageUow, token),
+                    cancellationToken, resumeApprovedPreSealReview);
             }
 
             if (_authorityPipelineStagesExecutionDriver.RequiresCommittedRunHeaderBeforeStages)
@@ -199,6 +224,16 @@ public sealed partial class AuthorityRunOrchestrator
 
             return stageResult.CompletedRun;
         }
+        catch (ConflictException ex) when (ex.Code == PreSealFindingConflictReviewService.AwaitingReviewCode)
+        {
+            await uow.RollbackAsync(CancellationToken.None);
+            throw;
+        }
+        catch (AdmissionEvidencePinsPendingException)
+        {
+            await uow.RollbackAsync(CancellationToken.None);
+            throw;
+        }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested &&
                                    (ex is OperationCanceledException ||
                                     ex is AnalysisStageExecutionException { Outcome: AnalysisStageOutcome.TimedOut or AnalysisStageOutcome.NotStarted }))
@@ -230,4 +265,9 @@ public sealed partial class AuthorityRunOrchestrator
             throw;
         }
     }
+
+    internal const string AdmissionEvidencePinsPendingCode = "authority_admission_pins_pending";
+
+    internal sealed class AdmissionEvidencePinsPendingException()
+        : InvalidOperationException("Deferred Authority run is waiting for its admission evidence pins.");
 }

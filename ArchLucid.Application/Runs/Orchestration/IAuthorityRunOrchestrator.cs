@@ -47,4 +47,13 @@ public interface IAuthorityRunOrchestrator
     Task<RunRecord> CompleteQueuedAuthorityPipelineAsync(
         ContextIngestionRequest request,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    ///     Resumes an approved pre-seal draft using the retained admission payload.
+    ///     The caller must authorize explicit execute and the pipeline revalidates its receipt.
+    /// </summary>
+    Task<RunRecord> ResumeApprovedPreSealReviewAsync(
+        ContextIngestionRequest request,
+        CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("This Authority orchestrator does not support pre-seal review resume.");
 }

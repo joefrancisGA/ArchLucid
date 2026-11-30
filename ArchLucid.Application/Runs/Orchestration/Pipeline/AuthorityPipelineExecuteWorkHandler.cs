@@ -1,4 +1,5 @@
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.Findings;
 using ArchLucid.Application.Runs;
 using ArchLucid.Application.Runs.Coordination;
 using ArchLucid.ContextIngestion.Models;
@@ -58,6 +59,13 @@ public sealed class AuthorityPipelineExecuteWorkHandler(
         try
         {
             completed = await orchestrator.CompleteQueuedAuthorityPipelineAsync(request, cancellationToken).ConfigureAwait(false);
+        }
+        catch (ConflictException ex) when (ex.Code == PreSealFindingConflictReviewService.AwaitingReviewCode)
+        {
+            _logger.LogInformationAgentExecutionStateTransitionDeferredOutbox(
+                entry.RunId, "authority_pipeline_resume", "awaiting_preseal_review", "(none)", entry.OutboxId.ToString());
+            // Acknowledge the delivery while retaining its payload for explicit execute.
+            return;
         }
         catch (AnalysisStageExecutionException ex) when (ex.Reason is not
             ("upstream_changed_during_execution" or "inputs_changed_during_execution"))
