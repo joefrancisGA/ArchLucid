@@ -46,7 +46,8 @@ export function SecureNowReviewerPacketPageView(): React.JSX.Element {
         <SecureNowCuttingEdgeSubstrateAuto testId="securenow-reviewer-packet-cutting-edge-substrate" />
         <SecureNowTimeToValueNextStepAuto
           testId="securenow-reviewer-packet-time-to-value-next-step"
-          returnPath="/administration/securenow-reviewer-packet"
+          cloudConnectionsTestId="securenow-reviewer-packet-time-to-value-cloud-connections"
+          extractUploadTestId="securenow-reviewer-packet-time-to-value-extract-upload"
         />
 
         <p className={OPERATOR_TYPOGRAPHY.body} data-testid="securenow-reviewer-packet-no-go">

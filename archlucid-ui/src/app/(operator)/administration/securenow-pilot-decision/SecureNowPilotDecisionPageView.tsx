@@ -160,7 +160,8 @@ export function SecureNowPilotDecisionPageView(): React.JSX.Element {
         <SecureNowCuttingEdgeSubstrateAuto testId="securenow-pilot-decision-cutting-edge-substrate" />
         <SecureNowTimeToValueNextStepAuto
           testId="securenow-pilot-decision-time-to-value-next-step"
-          returnPath="/administration/securenow-pilot-decision"
+          cloudConnectionsTestId="securenow-pilot-decision-time-to-value-cloud-connections"
+          extractUploadTestId="securenow-pilot-decision-time-to-value-extract-upload"
         />
         <SecureNowAdminSecondCapturePathDeltaStrip testIdPrefix="securenow-pilot-decision" />
         <SecureNowPilotDecisionInProgressCtaStrip

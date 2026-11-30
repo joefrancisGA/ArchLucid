@@ -145,7 +145,8 @@ export function SecureNowInvestigationEffortPageView(): React.JSX.Element {
         <SecureNowCuttingEdgeSubstrateAuto testId="securenow-investigation-effort-cutting-edge-substrate" />
         <SecureNowTimeToValueNextStepAuto
           testId="securenow-investigation-effort-time-to-value-next-step"
-          returnPath="/administration/securenow-investigation-effort"
+          cloudConnectionsTestId="securenow-investigation-effort-time-to-value-cloud-connections"
+          extractUploadTestId="securenow-investigation-effort-time-to-value-extract-upload"
         />
         <SecureNowInvestigationEffortScopeLine />
         <p

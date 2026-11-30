@@ -36,7 +36,8 @@ export function SecureNowReturnReasonsPageView(): React.JSX.Element {
         <SecureNowCuttingEdgeSubstrateAuto testId="securenow-return-reasons-cutting-edge-substrate" />
         <SecureNowTimeToValueNextStepAuto
           testId="securenow-return-reasons-time-to-value-next-step"
-          returnPath="/administration/securenow-return-reasons"
+          cloudConnectionsTestId="securenow-return-reasons-time-to-value-cloud-connections"
+          extractUploadTestId="securenow-return-reasons-time-to-value-extract-upload"
         />
 
         <section aria-labelledby="securenow-return-reasons-list-heading" className="space-y-2">

@@ -42,7 +42,8 @@ export function SecureNowReadoutPackPageView(): React.JSX.Element {
         <SecureNowCuttingEdgeSubstrateAuto testId="securenow-readout-pack-cutting-edge-substrate" />
         <SecureNowTimeToValueNextStepAuto
           testId="securenow-readout-pack-time-to-value-next-step"
-          returnPath="/administration/securenow-readout-pack"
+          cloudConnectionsTestId="securenow-readout-pack-time-to-value-cloud-connections"
+          extractUploadTestId="securenow-readout-pack-time-to-value-extract-upload"
         />
 
         <section

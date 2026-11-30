@@ -31,6 +31,10 @@ Carbon design system (**TB-114 – TB-120**, done 2026-05-31): tokens, neutral s
 - **Hub-page IA (status + deep-link only):** [`docs/NAV_CONFIG_CONTRACT.md`](./docs/NAV_CONFIG_CONTRACT.md) § Hub pages (TB-680); drift guard `scripts/onboarding-hub-drift-guard.test.ts`.
 - **Product documentation presentation (V1):** `docs/library/PRODUCT_DOCUMENTATION_PRESENTATION.md` — customer-facing help links must use in-app `/help/{topic}` routes, not GitHub blob pages (**TB-143 – TB-148**).
 
+## Shared UI contract changes
+
+Change shared component props or helper exports and migrate all their callers in the same PR. Search production and test call sites. Make bulk edits safe to rerun by checking for existing imports and already-migrated callers. Run the existing `npm run typecheck` over the app before publishing the PR.
+
 ## Typical commands
 
 From **`archlucid-ui/`**:

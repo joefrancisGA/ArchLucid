@@ -41,7 +41,8 @@ export function SecureNowComplianceNotesPageView(): React.JSX.Element {
         <SecureNowCuttingEdgeSubstrateAuto testId="securenow-compliance-notes-cutting-edge-substrate" />
         <SecureNowTimeToValueNextStepAuto
           testId="securenow-compliance-notes-time-to-value-next-step"
-          returnPath="/administration/securenow-compliance-notes"
+          cloudConnectionsTestId="securenow-compliance-notes-time-to-value-cloud-connections"
+          extractUploadTestId="securenow-compliance-notes-time-to-value-extract-upload"
         />
 
         <section aria-labelledby="securenow-compliance-duties-heading" className="space-y-2">

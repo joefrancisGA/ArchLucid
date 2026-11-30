@@ -83,7 +83,8 @@ export function AdministrationConnectionStatusPageClient(): React.JSX.Element {
             <SecureNowCuttingEdgeSubstrateAuto testId="administration-connection-status-cutting-edge-substrate" />
             <SecureNowTimeToValueNextStepAuto
               testId="administration-connection-status-time-to-value-next-step"
-              returnPath="/administration/connection-status"
+              cloudConnectionsTestId="administration-connection-status-time-to-value-cloud-connections"
+              extractUploadTestId="administration-connection-status-time-to-value-extract-upload"
             />
           </>
         ) : null}
