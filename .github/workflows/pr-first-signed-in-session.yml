@@ -1,0 +1,25 @@
+name: First signed-in session
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - '.github/workflows/pr-first-signed-in-session.yml'
+      - '.github/workflows/live-e2e-nightly.yml'
+      - 'archlucid-ui/e2e/live-api-first-signed-in-session.spec.ts'
+      - 'archlucid-ui/playwright.config.ts'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: first-signed-in-session-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  first-session:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    uses: ./.github/workflows/live-e2e-nightly.yml
+    with:
+      first_session_only: true

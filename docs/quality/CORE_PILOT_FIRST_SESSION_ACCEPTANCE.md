@@ -28,6 +28,19 @@ Evaluate the state of one tenant-owned review at a time. Where no review is know
 
 ## Existing coverage and follow-up
 
+### Signed-in browser regression
+
+The [first signed-in session suite](../../archlucid-ui/e2e/live-api-first-signed-in-session.spec.ts) exercises both product lines with the same disposable JwtBearer/BFF and SQL harness. Every scenario starts a new browser session and uploads a uniquely scoped synthetic Azure capture. The consistent capture exercises review findings, diagram and Word export in ArchLucid, and path analysis, diagram and Mermaid download in SecureNow. The partial capture retains an explicit collection warning and a conflicting storage observation. It exercises ArchLucid's real finalize/export hold and SecureNow's refusal to assert absence while still allowing a qualified diagram download. This is not proof of live identity-provider sign-in, completeness of a real Azure estate, or buyer readiness.
+
+The suite runs last in the existing nightly JWT lane so its test captures cannot influence other tests' latest-evidence queries. From a **disposable loopback** JWT/API/SQL harness with the standard live Playwright environment and a BFF signing secret configured, start the API with `AnalysisExecution__EnableDurableSecureNowRecovery=true` and `AnalysisExecution__EnableDependencyAwareAnalysisReuse=true` as in the nightly lane. Then run:
+
+```bash
+cd archlucid-ui
+LIVE_E2E_FIRST_SIGNED_IN_SESSION=1 npx playwright test live-api-first-signed-in-session.spec.ts --workers=1
+```
+
+This is separate from the component tests below. It does not change finalization conditions or require a production account.
+
 - [Checkpoint component tests](../../archlucid-ui/src/components/CorePilotFirstReviewCheckpointStrip.test.tsx) cover upcoming checkpoints, current-step semantics, and the sponsor gate before export. [Home card tests](../../archlucid-ui/src/components/CorePilotNextStepsCard.test.tsx) cover scoped review links and the in-app packet entry.
 - [New Review callout tests](../../archlucid-ui/src/app/(operator)/architecture/reviews/new/ArchitectureReviewNewSealedPackageCallout.test.tsx) cover the unsealed state and post-finalize export guidance. These tests are useful evidence for their cases, not proof that all matrix cases pass.
 - Known gap in CP-08: [Home's current error branch](../../archlucid-ui/src/components/CorePilotNextStepsCard.tsx) derives the no-review state when the commit-context lookup fails. This is not a verified empty workspace. Keep the case open until the UI distinguishes those conditions.
