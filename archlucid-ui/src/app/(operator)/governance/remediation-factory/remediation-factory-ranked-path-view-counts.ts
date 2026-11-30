@@ -1,4 +1,4 @@
-import { isInsufficientEvidencePathConfidenceBand } from "@/lib/security-evidence-path-presentation";
+import { resolveRemediationFactoryPathViewForRankedPath } from "@/lib/governance/remediation-factory-path-view";
 import type { SecurityEvidencePathRankSummary } from "@/lib/security-evidence-path-types";
 
 export type RemediationFactoryRankedPathViewCounts = {
@@ -8,22 +8,34 @@ export type RemediationFactoryRankedPathViewCounts = {
   readonly insufficientEvidence: number;
 };
 
-export function computeRemediationFactoryRankedPathViewCounts(
-  rows: ReadonlyArray<SecurityEvidencePathRankSummary>,
-): RemediationFactoryRankedPathViewCounts {
-  return {
-    all: rows.length,
-    publicExposure: rows.filter((row) => row.pathKind.toLowerCase().includes("reachability")).length,
-    privilege: rows.filter((row) => row.pathKind.toLowerCase().includes("privilege")).length,
-    insufficientEvidence: rows.filter((row) => isInsufficientEvidencePathConfidenceBand(row.pathConfidenceBand)).length,
-  };
-}
-
 export type RemediationFactoryRankedPathViewValue =
   | "all"
   | "public-exposure"
   | "privilege"
   | "insufficient-evidence";
+
+/** Insufficient evidence is its own view. A reachability or privilege path in that band is not also a kind view. */
+export function remediationFactoryRankedPathMatchesView(
+  view: RemediationFactoryRankedPathViewValue,
+  row: SecurityEvidencePathRankSummary,
+): boolean {
+  if (view === "all") {
+    return true;
+  }
+
+  return resolveRemediationFactoryPathViewForRankedPath(row) === view;
+}
+
+export function computeRemediationFactoryRankedPathViewCounts(
+  rows: ReadonlyArray<SecurityEvidencePathRankSummary>,
+): RemediationFactoryRankedPathViewCounts {
+  return {
+    all: rows.length,
+    publicExposure: rows.filter((row) => remediationFactoryRankedPathMatchesView("public-exposure", row)).length,
+    privilege: rows.filter((row) => remediationFactoryRankedPathMatchesView("privilege", row)).length,
+    insufficientEvidence: rows.filter((row) => remediationFactoryRankedPathMatchesView("insufficient-evidence", row)).length,
+  };
+}
 
 export function remediationFactoryRankedPathViewFilteredCount(
   view: RemediationFactoryRankedPathViewValue,
@@ -41,7 +53,7 @@ export function remediationFactoryRankedPathViewFilteredCount(
     default: {
       const _exhaustive: never = view;
 
-      return counts.all;
+      return _exhaustive;
     }
   }
 }

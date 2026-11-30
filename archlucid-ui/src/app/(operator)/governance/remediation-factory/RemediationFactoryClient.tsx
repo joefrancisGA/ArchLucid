@@ -106,7 +106,6 @@ import {
   SECURENOW_PATH_RANKED_PATHS_TITLE,
 } from "@/lib/product-line/securenow-path-inspect-copy";
 import { formatIsoUtcForDisplay } from "@/lib/format-iso-utc";
-import { isInsufficientEvidencePathConfidenceBand } from "@/lib/security-evidence-path-presentation";
 import { cn } from "@/lib/utils";
 
 import { RemediationFactoryAttackPathReportSection } from "./RemediationFactoryAttackPathReportSection";
@@ -128,6 +127,7 @@ import { RemediationFactoryRankedPathsTable } from "./RemediationFactoryRankedPa
 import { remediationFactoryPageShortcutsDisclosureEntries } from "./remediation-factory-page-shortcuts-disclosure";
 import {
   computeRemediationFactoryRankedPathViewCounts,
+  remediationFactoryRankedPathMatchesView,
   remediationFactoryRankedPathViewFilteredCount,
 } from "./remediation-factory-ranked-path-view-counts";
 import {
@@ -458,16 +458,15 @@ export function RemediationFactoryClient() {
   }, [selectedPathId]);
 
   const visibleRankedPaths = useMemo(() => {
-    switch (pathView) {
-      case "public-exposure":
-        return rankedPaths.filter((row) => row.pathKind.toLowerCase().includes("reachability"));
-      case "privilege":
-        return rankedPaths.filter((row) => row.pathKind.toLowerCase().includes("privilege"));
-      case "insufficient-evidence":
-        return rankedPaths.filter((row) => isInsufficientEvidencePathConfidenceBand(row.pathConfidenceBand));
-      default:
-        return rankedPaths;
+    if (
+      pathView === "public-exposure"
+      || pathView === "privilege"
+      || pathView === "insufficient-evidence"
+    ) {
+      return rankedPaths.filter((row) => remediationFactoryRankedPathMatchesView(pathView, row));
     }
+
+    return rankedPaths;
   }, [pathView, rankedPaths]);
   const rankedPathsPaginationLine = useMemo(() => {
     const totalCount = rankedPathsQuery.data?.totalCount ?? rankedPaths.length;
