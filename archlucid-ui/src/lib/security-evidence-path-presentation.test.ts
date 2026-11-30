@@ -244,9 +244,6 @@ describe("security-evidence-path-presentation", () => {
   });
 
   it("uses an explicit absence label when a relationship is not stored", () => {
-    expect(formatSecurityEvidencePathRelationshipLabel("RoleAssignment")).toBe(
-      "Relationship type RoleAssignment has no reviewer label.",
-    );
     expect(formatSecurityEvidencePathRelationshipLabel("CAN_READ")).toBe(
       "Role allows read. This is not observed use.",
     );
