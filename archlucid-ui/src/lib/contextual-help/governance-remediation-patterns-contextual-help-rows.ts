@@ -27,7 +27,7 @@ const GOVERNANCE_REMEDIATION_PATTERNS_HUB_CONTEXTUAL_HELP = {
   taskSteps: [
     "Import YAML to create a Draft pattern version — imports are never production-ready.",
     "Submit the version for review, then approve only as a different actor than the author.",
-    "Open remediation factory to confirm ExactMatch % after patterns are approved.",
+    "Open remediation factory to confirm pattern exact match % after patterns are approved.",
   ],
 } as const;
 

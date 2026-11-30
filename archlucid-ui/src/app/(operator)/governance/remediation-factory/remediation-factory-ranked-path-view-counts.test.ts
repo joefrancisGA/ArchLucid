@@ -44,4 +44,23 @@ describe("remediation-factory-ranked-path-view-counts", () => {
     expect(counts.insufficientEvidence).toBe(1);
     expect(remediationFactoryRankedPathViewFilteredCount("privilege", counts)).toBe(1);
   });
+it("keeps an insufficient-evidence reachability path out of public exposure", () => {
+    const counts = computeRemediationFactoryRankedPathViewCounts([
+      baseRow({
+        pathId: "path-ie",
+        pathKind: "IntendedReachability",
+        pathConfidenceBand: "InsufficientEvidence",
+      }),
+      baseRow({
+        pathId: "path-priv",
+        pathKind: "Privilege",
+        pathConfidenceBand: "InsufficientEvidence",
+      }),
+    ]);
+
+    expect(counts.all).toBe(2);
+    expect(counts.publicExposure).toBe(0);
+    expect(counts.privilege).toBe(0);
+    expect(counts.insufficientEvidence).toBe(2);
+  });
 });

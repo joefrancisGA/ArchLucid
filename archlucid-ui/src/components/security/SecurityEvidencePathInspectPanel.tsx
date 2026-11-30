@@ -98,9 +98,17 @@ import {
 import {
   explainSecurityEvidenceProvenanceKind,
   formatSecurityEvidencePathConfidenceBandLabel,
+  formatSecurityEvidencePathHopBandMeaning,
+  formatSecurityEvidencePathWeakestHopCapLine,
+  formatSecurityEvidencePathDimensionLine,
+  formatSecurityEvidencePathRoutingRoleLabel,
+  formatSecurityEvidencePathHopNarrative,
+  formatSecurityEvidencePathOmissionSummary,
   formatSecurityEvidencePathHopOrdinalDisplay,
+  formatSecurityEvidencePathHopCalloutPrefix,
+  formatSecurityEvidencePathRankTagLabel,
+  formatSecurityEvidencePathRankLead,
   formatSecurityEvidencePathKindLabel,
-  formatSecurityEvidencePathRankOrderDisplay,
   formatSecurityEvidencePathRelationshipLabel,
   isSecurityEvidenceStoredFieldOmission,
   securityEvidencePathConfidenceBandCode,
@@ -112,7 +120,7 @@ import {
   parseSecurityEvidencePathStoredUtc,
   securityEvidencePathNonBlankLines,
 } from "@/lib/security-evidence-path-text";
-import { formatSecurityEvidencePathCutEndpointSuffix } from "@/lib/security-evidence-path-cut-point-presentation";
+import { formatCutPointExplanationSummary, formatCutPointHeadline } from "@/lib/security-evidence-path-cut-point-presentation";
 import {
   pathInspectDetailLoadErrorRecovery,
   pathInspectRankLoadErrorRecovery,
@@ -159,16 +167,6 @@ function PathHopsTable(props: {
       securityEvidencePathHopNodeName(hop.fromNodeLabel) === "Internet"
       || securityEvidencePathHopNodeName(hop.toNodeLabel) === "Internet",
   )?.hopOrdinal;
-
-  const bandMeaning = (band: string): string | null => {
-    const label = formatSecurityEvidencePathConfidenceBandLabel(band);
-
-    if (label === "Confidence band was not stored.") {
-      return null;
-    }
-
-    return `${label} An observed flow was not stored.`;
-  };
 
   return (
     <EnterpriseTable ariaLabel={SECURENOW_PATH_INSPECT_HOPS_TITLE}>
@@ -237,9 +235,7 @@ function PathHopsTable(props: {
               </EnterpriseTableCell>
               <EnterpriseTableCell>
                 <p className={cn("m-0", OPERATOR_TYPOGRAPHY.body)}>
-                  {securityEvidencePathHopNodeName(hop.fromNodeLabel)} to {securityEvidencePathHopNodeName(hop.toNodeLabel)} by{" "}
-                  {formatSecurityEvidencePathRelationshipLabel(hop.edgeType)}. Source:{" "}
-                  {formatSecurityEvidenceProvenanceKindLabel(hop.provenanceKind)}.
+                  {formatSecurityEvidencePathHopNarrative(securityEvidencePathHopNodeName(hop.fromNodeLabel), securityEvidencePathHopNodeName(hop.toNodeLabel), hop.edgeType, hop.provenanceKind)}
                 </p>
                 {hop.hopOrdinal === internetHopOrdinal ? (
                   <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)} data-testid="security-evidence-path-internet-boundary">
@@ -296,9 +292,9 @@ function PathHopsTable(props: {
                   kind={securityEvidencePathConfidenceBandStatusKind(hop.hopConfidenceBand)}
                   label={formatSecurityEvidencePathConfidenceBandLabel(hop.hopConfidenceBand)}
                 />
-                {bandMeaning(hop.hopConfidenceBand) != null ? (
+                {formatSecurityEvidencePathHopBandMeaning(hop.hopConfidenceBand) != null ? (
                   <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>
-                    {bandMeaning(hop.hopConfidenceBand)}
+                    {formatSecurityEvidencePathHopBandMeaning(hop.hopConfidenceBand)}
                   </p>
                 ) : null}
               </EnterpriseTableCell>
@@ -318,15 +314,16 @@ function PathBandWeakestHopLimitNote(props: {
     return null;
   }
 
-  const hopBandLabel = formatSecurityEvidencePathConfidenceBandLabel(props.weakestHop.hopConfidenceBand);
-
   return (
     <p
       className={cn("m-0 w-full basis-full", OPERATOR_TYPOGRAPHY.helper)}
       data-testid="security-evidence-path-band-weakest-hop-limit"
     >
-      Path band {formatSecurityEvidencePathConfidenceBandLabel(props.pathBand)} is capped by weakest hop{" "}
-      {formatSecurityEvidencePathHopOrdinalDisplay(props.weakestHop.hopOrdinal)} ({hopBandLabel}). Stronger path bands are not claimed.
+      {formatSecurityEvidencePathWeakestHopCapLine(
+        props.pathBand,
+        props.weakestHop.hopOrdinal,
+        props.weakestHop.hopConfidenceBand,
+      )}
     </p>
   );
 }
@@ -369,7 +366,7 @@ function PathRankSection(props: { readonly rank: SecurityEvidencePathRankDetail 
         <StatusTag
           kind="neutral"
           label={
-              `Rank ${formatSecurityEvidencePathRankOrderDisplay(props.rank.rankOrder)}`
+              formatSecurityEvidencePathRankTagLabel(props.rank.rankOrder)
           }
         />
       </div>
@@ -413,8 +410,7 @@ function PathRankSection(props: { readonly rank: SecurityEvidencePathRankDetail 
               className={OPERATOR_TYPOGRAPHY.helper}
               data-testid={`security-evidence-path-rank-dimension-${entry.key}`}
             >
-              <span className="font-medium text-foreground">{entry.label}:</span>{" "}
-              {entry.value.trim().length > 0 ? entry.value : `${entry.label} was not stored.`}
+              {formatSecurityEvidencePathDimensionLine(entry.label, entry.value)}
             </li>
           ))}
         </ul>
@@ -636,7 +632,7 @@ function RecommendedActionSection(props: {
       <h3 className={OPERATOR_TYPOGRAPHY.cardTitle}>Recommended action</h3>
       {showNotCitedSummary ? (
         <p className={cn("m-0", OPERATOR_TYPOGRAPHY.body)} data-testid="security-evidence-path-recommended-action-not-cited-summary">
-          Evidence citation was not stored: {notCitedLabels.join(", ")}.
+          {formatSecurityEvidencePathOmissionSummary(notCitedLabels)}
         </p>
       ) : null}
       <dl className="m-0 space-y-2">
@@ -649,7 +645,7 @@ function RecommendedActionSection(props: {
         {showSingleNotCitedLine ? (
           <div>
             <dt className={cn("font-medium", OPERATOR_TYPOGRAPHY.helper)}>{notCitedLabels[0]}</dt>
-            <dd className={cn("m-0 mt-0.5", OPERATOR_TYPOGRAPHY.body)}>Evidence citation was not stored.</dd>
+            <dd className={cn("m-0 mt-0.5", OPERATOR_TYPOGRAPHY.body)}>{linesWithDisplay.find((line) => line.label === notCitedLabels[0])?.display}</dd>
           </div>
         ) : null}
       </dl>
@@ -675,11 +671,9 @@ function InspectSelectionIdentityHeader(props: {
     return (
       <div className="space-y-2" data-testid="security-evidence-path-inspect-identity">
         <p className={cn("m-0", OPERATOR_TYPOGRAPHY.body)}>
-          Path rank{" "}
-          {props.pathSummary.rankOrder !== null && props.pathSummary.rankOrder !== undefined
-            ? props.pathSummary.rankOrder
-            : "Rank was not stored"}{" "}
-          · {formatSecurityEvidencePathKindLabel(props.pathSummary.pathKind)}
+          {formatSecurityEvidencePathRankLead(props.pathSummary.rankOrder, "Path rank")}
+          {" · "}
+          {formatSecurityEvidencePathKindLabel(props.pathSummary.pathKind)}
         </p>
         <SecurityEvidencePathRankReaderDisclosures rank={props.pathSummary} />
         <Link
@@ -767,11 +761,11 @@ function resolvePathInspectSubjectLabel(input: {
         ? input.selectedFinding.patternKey.trim()
         : "Pattern key was not stored.";
 
-    return `Finding ${rankHint} · rank ${input.selectedFinding.rankOrder ?? "Rank was not stored"} · control ${input.selectedFinding.controlId ?? "Control id was not stored"} · Pattern key ${patternKey}`;
+    return `Finding ${rankHint} · ${formatSecurityEvidencePathRankLead(input.selectedFinding.rankOrder, "rank")} · control ${input.selectedFinding.controlId ?? "Control id was not stored"} · Pattern key ${patternKey}`;
   }
 
   if (input.selectedPath != null) {
-    return `Path ${formatSecurityEvidencePathKindLabel(input.selectedPath.pathKind)} · rank ${input.selectedPath.rankOrder ?? "Rank was not stored"} · ${input.selectedPath.pathId?.trim() || "Path id was not stored."}`;
+    return `Path ${formatSecurityEvidencePathKindLabel(input.selectedPath.pathKind)} · ${formatSecurityEvidencePathRankLead(input.selectedPath.rankOrder, "rank")} · ${input.selectedPath.pathId?.trim() || "Path id was not stored."}`;
   }
 
   if (input.findingId != null) {
@@ -1165,7 +1159,7 @@ export function SecurityEvidencePathInspectPanel(props: {
                   : "This is the stored weakest hop."}
               </p>
               <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.body)}>
-                Hop {formatSecurityEvidencePathHopOrdinalDisplay(pathQuery.data.weakestHop.hopOrdinal)}:{" "}
+                {formatSecurityEvidencePathHopCalloutPrefix(pathQuery.data.weakestHop.hopOrdinal)}{" "}
                 {formatSecurityEvidencePathRelationshipLabel(pathQuery.data.weakestHop.edgeType)}
               </p>
               <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>
@@ -1225,10 +1219,9 @@ export function SecurityEvidencePathInspectPanel(props: {
                     data-testid={`security-evidence-path-cut-point-${cutPoint.cutPointId}`}
                   >
                     <p className={cn("m-0", OPERATOR_TYPOGRAPHY.body)}>
-                      {cutPoint.cutKind}
-                      {formatSecurityEvidencePathCutEndpointSuffix(cutPoint.fromNodeLabel, cutPoint.toNodeLabel)}
+                      {formatCutPointHeadline(cutPoint)}
                     </p>
-                    <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>{cutPoint.explanationSummary}</p>
+                    <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>{formatCutPointExplanationSummary(cutPoint)}</p>
                     <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>
                       {cutPoint.suggestedPatternKey != null && cutPoint.suggestedPatternKey.trim().length > 0
                         ? `Pattern: ${cutPoint.suggestedPatternKey}`
@@ -1249,14 +1242,14 @@ export function SecurityEvidencePathInspectPanel(props: {
           <div className="space-y-2" data-testid="security-evidence-path-what-could-break">
             <h3 className={OPERATOR_TYPOGRAPHY.cardTitle}>What could break</h3>
             {pathQuery.data.relatedCutPoints
-              .map((cutPoint) => cutPoint.explanationSummary.trim())
+              .map((cutPoint) => formatCutPointExplanationSummary(cutPoint).trim())
               .filter((summary) => summary.length > 0).length > 0 ? (
               <ul className="m-0 list-disc space-y-1 pl-5">
                 {pathQuery.data.relatedCutPoints
-                  .filter((cutPoint) => cutPoint.explanationSummary.trim().length > 0)
+                  .filter((cutPoint) => formatCutPointExplanationSummary(cutPoint).trim().length > 0)
                   .map((cutPoint) => (
                     <li key={cutPoint.cutPointId} className={OPERATOR_TYPOGRAPHY.body}>
-                      {cutPoint.explanationSummary.trim()}
+                      {formatCutPointExplanationSummary(cutPoint).trim()}
                     </li>
                   ))}
               </ul>
@@ -1299,7 +1292,7 @@ export function SecurityEvidencePathInspectPanel(props: {
                 <EnterpriseTableBody>
                   {pathQuery.data.routing.map((row) => (
                     <EnterpriseTableRow key={`${row.role}-${row.principalId ?? row.displayName ?? row.sourceReference}`}>
-                      <EnterpriseTableCell>{row.role}</EnterpriseTableCell>
+                      <EnterpriseTableCell>{formatSecurityEvidencePathRoutingRoleLabel(row.role)}</EnterpriseTableCell>
                       <EnterpriseTableCell>
                         {row.displayName !== null && row.displayName !== undefined && row.displayName.trim().length > 0
                           ? row.displayName.trim()

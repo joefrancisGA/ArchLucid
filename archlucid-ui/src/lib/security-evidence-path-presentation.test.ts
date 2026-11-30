@@ -3,7 +3,16 @@ import { describe, expect, it } from "vitest";
 import {
   explainSecurityEvidenceProvenanceKind,
   formatSecurityEvidencePathConfidenceBandLabel,
+  formatSecurityEvidencePathHopBandMeaning,
+  formatSecurityEvidencePathWeakestHopCapLine,
+  formatSecurityEvidencePathHopCalloutPrefix,
+  formatSecurityEvidencePathDimensionLine,
+  formatSecurityEvidencePathRoutingRoleLabel,
+  formatSecurityEvidencePathHopNarrative,
+  formatSecurityEvidencePathOmissionSummary,
   formatSecurityEvidencePathHopOrdinalDisplay,
+  formatSecurityEvidencePathRankLead,
+  formatSecurityEvidencePathRankTagLabel,
   formatSecurityEvidencePathKindLabel,
   formatSecurityEvidencePathRelationshipLabel,
   formatSecurityEvidenceProvenanceKindLabel,
@@ -67,6 +76,14 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathKindLabel(null)).toBe("Path kind was not stored.");
     expect(formatSecurityEvidencePathKindLabel("")).toBe("Path kind was stored empty.");
   });
+  it("names the stored blast-radius, toxic-combination, and four-reality path kinds", () => {
+    expect(formatSecurityEvidencePathKindLabel("SharedControlBlastRadius")).toBe("Shared control blast radius");
+    expect(formatSecurityEvidencePathKindLabel("ToxicCombination")).toBe("Toxic combination");
+    expect(formatSecurityEvidencePathKindLabel("FourRealityDrift")).toBe("Four-reality drift");
+    expect(formatSecurityEvidencePathKindLabel("SharedControlBlastRadius")).not.toBe("Path kind was not recognized.");
+    expect(formatSecurityEvidencePathKindLabel("FutureKind")).toBe("Path kind was not recognized.");
+  });
+
 
   it("maps confidence bands to enterprise status kinds without percentages", () => {
     expect(securityEvidencePathConfidenceBandStatusKind("Confirmed")).toBe("ready");
@@ -93,6 +110,32 @@ describe("security-evidence-path-presentation", () => {
       "Shared control fan-out. This line is not one observed path.",
     );
   });
+  it("names stored hop edge types instead of calling them unrecognized", () => {
+    expect(formatSecurityEvidencePathRelationshipLabel("public-network-access")).toBe(
+      "Public network hop. Observed traffic was not stored.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("possible-movement")).toBe(
+      "Possible movement. An observed move was not stored.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("unrestricted-egress")).toBe(
+      "Declared NSG allow. Observed egress was not stored.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("shared-control-fan-out")).toBe(
+      "Shared control fan-out. This line is not one observed path.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("egress-not-collected-or-unverified")).toBe(
+      "Egress was not stored as verified. This is not a partial pass.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("public-network-access")).not.toMatch(/not recognized/i);
+  });
+
+  it("names a stored four-reality drift hop", () => {
+    expect(formatSecurityEvidencePathRelationshipLabel("four-reality-drift")).toBe(
+      "Four-reality drift. This hop is the stored widening of public access.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("four-reality-drift")).not.toMatch(/not recognized/i);
+  });
+
 
   it("explains derived and observed provenance without overstating observation", () => {
     expect(explainSecurityEvidenceProvenanceKind("DerivedFact")).toBe(
@@ -125,5 +168,123 @@ describe("security-evidence-path-presentation", () => {
     );
     expect(securityEvidencePathHopNodeName("Internet")).toBe("Internet");
     expect(securityEvidencePathHopNodeName("")).toBe("Node name was stored empty.");
+  });
+
+  it("separates a short hop band from the observed-flow note", () => {
+    expect(formatSecurityEvidencePathHopBandMeaning("Probable")).toBe(
+      "Probable. An observed flow was not stored.",
+    );
+    expect(formatSecurityEvidencePathHopBandMeaning("Possible")).toBe(
+      "Possible. An observed flow was not stored.",
+    );
+    expect(formatSecurityEvidencePathHopBandMeaning("InsufficientEvidence")).toBe(
+      "Insufficient evidence. An observed flow was not stored.",
+    );
+    expect(formatSecurityEvidencePathHopBandMeaning("Confirmed")).toBe(
+      "Stored band: Confirmed. Not observed traffic. An observed flow was not stored.",
+    );
+    expect(formatSecurityEvidencePathHopBandMeaning(null)).toBeNull();
+  });
+
+  it("names a confirmed path band inside the weakest-hop cap line", () => {
+    expect(formatSecurityEvidencePathWeakestHopCapLine("Confirmed", 2, "HighlyLikely")).toBe(
+      "Path band Confirmed is capped by weakest hop 2 (Highly likely). Stronger path bands are not claimed.",
+    );
+    expect(formatSecurityEvidencePathWeakestHopCapLine("Confirmed", 2, "HighlyLikely")).not.toContain(
+      "Stored band:",
+    );
+  });
+
+  it("does not repeat rank or hop when the order was not stored", () => {
+    expect(formatSecurityEvidencePathRankTagLabel(null)).toBe("Rank was not stored.");
+    expect(formatSecurityEvidencePathRankTagLabel(2)).toBe("Rank 2");
+    expect(formatSecurityEvidencePathHopCalloutPrefix(null)).toBe("Hop order was not stored.");
+    expect(formatSecurityEvidencePathHopCalloutPrefix(3)).toBe("Hop 3:");
+  });
+
+  it("does not prefix path rank onto the omitted rank sentence", () => {
+    expect(formatSecurityEvidencePathRankLead(null, "Path rank")).toBe("Rank was not stored.");
+    expect(formatSecurityEvidencePathRankLead(2, "Path rank")).toBe("Path rank 2");
+    expect(formatSecurityEvidencePathRankLead(null, "rank")).toBe("Rank was not stored.");
+    expect(formatSecurityEvidencePathRankLead(4, "rank")).toBe("rank 4");
+  });
+
+  it("names a stored network edge control that allowed the hop", () => {
+    expect(formatSecurityEvidencePathRelationshipLabel("network-edge-control-allowed")).toBe(
+      "Network edge control allowed this hop. Observed traffic was not stored.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("network-edge-control-allowed")).not.toMatch(/not recognized/i);
+    expect(formatSecurityEvidencePathRelationshipLabel("FutureRelationship")).toBe(
+      "Relationship type FutureRelationship was not recognized.",
+    );
+  });
+
+  it("does not add a second period when the hop sentence already ends", () => {
+    const narrative = formatSecurityEvidencePathHopNarrative(
+      "Internet",
+      "VM",
+      "public-network-access",
+      "ObservedFact",
+    );
+
+    expect(narrative).toBe(
+      "Internet to VM by Public network hop. Observed traffic was not stored. Source: Read from collected evidence. Not observed traffic by itself.",
+    );
+    expect(narrative).not.toContain("..");
+  });
+
+  it("keeps one period when the provenance label has none", () => {
+    expect(
+      formatSecurityEvidencePathHopNarrative("Internet", "VM", "public-network-access", "DerivedFact"),
+    ).toBe(
+      "Internet to VM by Public network hop. Observed traffic was not stored. Source: Derived fact.",
+    );
+  });
+
+  it("does not call a missing problem statement an evidence citation", () => {
+    const summary = formatSecurityEvidencePathOmissionSummary([
+      "Problem",
+      "Weakest-hop reason",
+      "Hop evidence",
+    ]);
+
+    expect(summary).toBe(
+      "Not stored on this path: Problem, Weakest-hop reason, Hop evidence.",
+    );
+    expect(summary).not.toContain("Evidence citation");
+  });
+
+  it("does not prefix a dimension name the stored prose already starts with", () => {
+    const line = formatSecurityEvidencePathDimensionLine(
+      "Technical exposure",
+      "Technical exposure 2.5 of 4 from network and path-kind signals.",
+    );
+
+    expect(line).toBe("Technical exposure 2.5 of 4 from network and path-kind signals.");
+    expect(line).not.toContain("Technical exposure: Technical exposure");
+  });
+
+  it("keeps the dimension label when the stored prose uses other words", () => {
+    expect(formatSecurityEvidencePathDimensionLine("Blast radius", "Wide.")).toBe("Blast radius: Wide.");
+    expect(formatSecurityEvidencePathDimensionLine("Business consequence", "")).toBe(
+      "Business consequence was not stored.",
+    );
+  });
+
+  it("names a stored business-owner routing role", () => {
+    expect(formatSecurityEvidencePathRoutingRoleLabel("BusinessOwner")).toBe("Business owner");
+    expect(formatSecurityEvidencePathRoutingRoleLabel("BusinessOwner")).not.toBe("BusinessOwner");
+  });
+
+  it("names the other stored routing roles and keeps a missing role", () => {
+    expect(formatSecurityEvidencePathRoutingRoleLabel("TechnicalOwner")).toBe("Technical owner");
+    expect(formatSecurityEvidencePathRoutingRoleLabel("SecurityOwner")).toBe("Security owner");
+    expect(formatSecurityEvidencePathRoutingRoleLabel("Remediator")).toBe("Remediator");
+    expect(formatSecurityEvidencePathRoutingRoleLabel("VerificationOwner")).toBe("Verification owner");
+    expect(formatSecurityEvidencePathRoutingRoleLabel("RequiredApproval")).toBe("Required approval");
+    expect(formatSecurityEvidencePathRoutingRoleLabel("Routing role was not stored.")).toBe(
+      "Routing role was not stored.",
+    );
+    expect(formatSecurityEvidencePathRoutingRoleLabel("FutureRole")).toBe("Routing role was not recognized.");
   });
 });

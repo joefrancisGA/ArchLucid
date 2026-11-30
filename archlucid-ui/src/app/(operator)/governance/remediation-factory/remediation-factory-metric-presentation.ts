@@ -1,5 +1,9 @@
+import type { ProductLineId } from "@/lib/product-line/product-line-id";
+import { remediationFactoryCriticalExposureHref } from "@/lib/remediation-factory/remediation-factory-critical-exposure-href";
 import { buildGovernanceFindingsQueueHref } from "@/lib/metric-count-presentation";
 import type { RemediationFactoryMetrics } from "@/lib/remediation-factory-types";
+import { formatRemediationFactoryFixedDecimal } from "@/lib/remediation-factory/remediation-factory-fixed-decimal";
+import { REMEDIATION_FACTORY_AUTOMATION_POPULATION, REMEDIATION_FACTORY_CRITICAL_EXPOSURE_LINK_NOTE, REMEDIATION_FACTORY_CRITICAL_EXPOSURE_POPULATION, REMEDIATION_FACTORY_NET_BURN_INFORMATIONAL_EXCLUSION, REMEDIATION_FACTORY_OPEN_FINDINGS_LINK_NOTE, REMEDIATION_FACTORY_PATTERN_EXACT_POPULATION, REMEDIATION_FACTORY_RECURRENCE_SCOPE_SENTENCE, remediationFactoryExceptionsExpiringLine, remediationFactoryNetBurnWeeklyLine } from "@/lib/remediation-factory/remediation-factory-metrics-presentation";
 import { parseFiniteNumber, parseNonNegativeFiniteNumber } from "@/lib/parse-finite-number";
 import {
   formatRemediationFactoryPercentPoints,
@@ -14,33 +18,41 @@ const WORKSPACE_METRICS_SCOPE = "Operational security · this workspace";
 
 export const REMEDIATION_FACTORY_EXECUTIVE_METRICS_TITLE = "Executive remediation metrics" as const;
 
-export const REMEDIATION_FACTORY_METRICS_MEASUREMENT_TITLE = "How these counts are measured" as const;
+// Risk-weighted open is a score sum, and automation is a share of instances.
+export const REMEDIATION_FACTORY_METRICS_MEASUREMENT_TITLE = "How these figures are measured" as const;
 
+// The week count includes verified instances, not only status Closed.
 export const REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY =
-  "Open findings uses the factory metrics count. The governance queue can count open rows differently. Risk-weighted open uses remediation prioritization rule IE15-priority-v1. Net burn is opened minus closed. It is not cloud spend." as const;
+  `Open findings uses the factory metrics count. The findings queue can count open rows differently. Risk-weighted open uses remediation prioritization rule IE15-priority-v1. Net burn is findings opened minus remediation instances verified in the past seven days. ${REMEDIATION_FACTORY_NET_BURN_INFORMATIONAL_EXCLUSION} It is not cloud spend.` as const;
 
-export const REMEDIATION_FACTORY_OPEN_FINDINGS_HELPER = "SecureNow findings that are still open." as const;
+// The factory open count includes status Open and status Recurred.
+export const REMEDIATION_FACTORY_OPEN_FINDINGS_HELPER = "SecureNow findings that are still open, including findings that are still recurred." as const;
 
+// Each open or recurred finding contributes a prioritization score from 0 to 1. This figure adds those scores.
 export const REMEDIATION_FACTORY_RISK_WEIGHTED_HELPER =
-  "A weighted count of those open findings. Not a percentage." as const;
+  "Weighted sum of prioritization scores for those open findings. Not a finding count or a percentage." as const;
 
-export const REMEDIATION_FACTORY_CRITICAL_EXPOSURE_HELPER = "Open findings marked critical." as const;
+export const REMEDIATION_FACTORY_CRITICAL_EXPOSURE_HELPER = `Open findings with ${REMEDIATION_FACTORY_CRITICAL_EXPOSURE_POPULATION}.` as const;
 
+// weekStart is utcNow minus seven days, so this window is already in the past.
 export const REMEDIATION_FACTORY_NET_BURN_HELPER =
-  "Findings opened minus findings closed in seven days." as const;
+  `Findings opened minus remediation instances verified in the past seven days. ${REMEDIATION_FACTORY_NET_BURN_INFORMATIONAL_EXCLUSION}` as const;
 
 export const REMEDIATION_FACTORY_PATTERN_EXACT_HELPER =
-  "Share of open findings whose pattern matched exactly." as const;
+  REMEDIATION_FACTORY_PATTERN_EXACT_POPULATION;
 
 export const REMEDIATION_FACTORY_AUTOMATION_HELPER =
-  "Share of open findings with an automated check." as const;
+  REMEDIATION_FACTORY_AUTOMATION_POPULATION;
 
 export const REMEDIATION_FACTORY_EXCEPTIONS_HELPER = "Risk exceptions still in force." as const;
 
-export const REMEDIATION_FACTORY_AVERAGE_AGE_HELPER = "Average age of the open findings, in days." as const;
+// Average age is DATEDIFF from FirstObservedUtc. Recurrence does not reset that clock.
+export const REMEDIATION_FACTORY_AVERAGE_AGE_HELPER =
+  "Average age of the open findings since they were first observed, in days." as const;
 
+// Automation and exceptions are not counts of open findings, so the header must not say every figure is.
 export const REMEDIATION_FACTORY_EXECUTIVE_METRICS_SCOPE =
-  "Counts and percentages across open operational security findings in the current workspace scope." as const;
+  "Workspace figures. Not every figure is a count of open findings. Automation is a share of remediation instances. Exceptions are risk exceptions." as const;
 
 export type RemediationFactoryMetricState = "measured" | "measuredZero" | "notMeasured";
 
@@ -106,7 +118,7 @@ export function remediationFactoryDecimalMetricPresentation(input: {
   }
 
   return {
-    displayValue: normalized.toFixed(input.fractionDigits ?? 2),
+    displayValue: formatRemediationFactoryFixedDecimal(normalized, input.fractionDigits ?? 2),
     scopeNote: input.scopeNote,
     state: normalized === 0 ? "measuredZero" : "measured",
   };
@@ -142,6 +154,7 @@ export function remediationFactoryPercentMetricPresentation(input: {
 export function buildRemediationFactoryExecutiveMetricPresentations(input: {
   readonly metrics: RemediationFactoryMetrics | null | undefined;
   readonly openFindingsHref: string;
+  readonly productLine?: ProductLineId;
 }): ReadonlyArray<{
   readonly key: string;
   readonly label: string;
@@ -158,8 +171,8 @@ export function buildRemediationFactoryExecutiveMetricPresentations(input: {
 
   const criticalExposurePresentation = remediationFactoryCountMetricPresentation({
     value: metrics?.criticalExposureCount,
-    scopeNote: REMEDIATION_FACTORY_CRITICAL_EXPOSURE_HELPER,
-    href: buildGovernanceFindingsQueueHref({ filter: "critical-error" }),
+    scopeNote: `${REMEDIATION_FACTORY_CRITICAL_EXPOSURE_HELPER} ${REMEDIATION_FACTORY_CRITICAL_EXPOSURE_LINK_NOTE}`,
+    href: remediationFactoryCriticalExposureHref(input.productLine ?? "architecture"),
   });
 
   const exceptionsActivePresentation = remediationFactoryCountMetricPresentation({
@@ -169,7 +182,7 @@ export function buildRemediationFactoryExecutiveMetricPresentations(input: {
 
   const openFindingsPresentation = remediationFactoryCountMetricPresentation({
     value: metrics?.openFindings,
-    scopeNote: REMEDIATION_FACTORY_OPEN_FINDINGS_HELPER,
+    scopeNote: `${REMEDIATION_FACTORY_OPEN_FINDINGS_HELPER} ${REMEDIATION_FACTORY_OPEN_FINDINGS_LINK_NOTE}`,
     href: input.openFindingsHref,
   });
 
@@ -193,15 +206,15 @@ export function buildRemediationFactoryExecutiveMetricPresentations(input: {
       presentation: criticalExposurePresentation,
       hint:
         criticalExposurePresentation.state === "measuredZero"
-          ? "No critical-or-error findings in this metric for the current scope."
+          ? `No open findings with ${REMEDIATION_FACTORY_CRITICAL_EXPOSURE_POPULATION} in this metric for the current scope.`
           : undefined,
     },
     {
       key: "recurrence",
-      label: "Recurrence (7d)",
+      label: "Recurrence",
       presentation: remediationFactoryCountMetricPresentation({
         value: metrics?.recurrenceCount,
-        scopeNote: `${WORKSPACE_METRICS_SCOPE}. Findings that reopened after remediation in the rolling 7-day window.`,
+        scopeNote: `${WORKSPACE_METRICS_SCOPE}. ${REMEDIATION_FACTORY_RECURRENCE_SCOPE_SENTENCE}`,
       }),
     },
     {
@@ -212,15 +225,17 @@ export function buildRemediationFactoryExecutiveMetricPresentations(input: {
         scopeNote: REMEDIATION_FACTORY_NET_BURN_HELPER,
         signedCount: true,
       }),
+      hint: remediationFactoryNetBurnWeeklyLine(metrics) ?? undefined,
     },
     {
       key: "pattern-exact-match",
-      label: "Pattern ExactMatch %",
+      // ExactMatch is the stored match kind. The label uses the same words as the metric tile.
+      label: "Pattern exact match %",
       presentation: patternExactMatchPresentation,
       hint:
         patternExactMatchPresentation.state === "notMeasured"
           ? undefined
-          : "Pattern keys appear in the priority queue when recorded — not a drill-through from this tile alone.",
+          : "Pattern keys appear in the priority queue when recorded — not a drill-through from this row alone.",
     },
     {
       key: "automation",
@@ -240,13 +255,10 @@ export function buildRemediationFactoryExecutiveMetricPresentations(input: {
           return undefined;
         }
 
+        const active = parseNonNegativeFiniteNumber(metrics.exceptionsActive);
         const expiringSoon = parseNonNegativeFiniteNumber(metrics.exceptionsExpiringSoon);
 
-        if (expiringSoon === null || !Number.isInteger(expiringSoon)) {
-          return undefined;
-        }
-
-        return `7-day window · ${expiringSoon} expiring soon`;
+        return remediationFactoryExceptionsExpiringLine(active, expiringSoon) ?? undefined;
       })(),
     },
     {

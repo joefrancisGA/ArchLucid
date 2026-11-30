@@ -1,6 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import {
+  formatRemediationFactoryAttackPathOverflowLine,
+  remediationFactoryWholePathCount,
+} from "@/lib/remediation-factory/remediation-factory-attack-path-overflow-honesty-copy";
 import { RemediationFactoryAttackPathReportSection } from "./RemediationFactoryAttackPathReportSection";
 
 const snapshotId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
@@ -223,5 +227,161 @@ describe("RemediationFactoryAttackPathReportSection", () => {
 
     fireEvent.click(screen.getByTestId(`attack-path-report-path-link-${possiblePathId}`));
     expect(onSelectPath).toHaveBeenCalledWith(possiblePathId);
+  });
+
+  it("does not describe a non-finite path remainder as NaN more paths", () => {
+    expect(formatRemediationFactoryAttackPathOverflowLine(Number.NaN)).toBe("");
+  });
+
+  it("does not mount an empty overflow line for a fractional path remainder", () => {
+    render(
+      <RemediationFactoryAttackPathReportSection
+        snapshotId={snapshotId}
+        selectedPathId={null}
+        onSelectPath={vi.fn()}
+        awaitingRankedSnapshot={false}
+        showRankedSnapshotHint={false}
+        reportQuery={{
+          isLoading: false,
+          isError: false,
+          isFetching: false,
+          isSuccess: true,
+          refetch: vi.fn(),
+          data: {
+            snapshotId,
+            vulnerableAttackPaths: [],
+            unevaluatedGroups: [
+              {
+                reasonCode: "control-plane-only-no-observed-traffic",
+                whyText: "control plane",
+                pathCount: 1.2,
+                pathIds: [possiblePathId],
+                engineName: null,
+                limitValue: null,
+                pathsEmitted: null,
+              },
+            ],
+          },
+        }}
+      />,
+    );
+
+    expect(screen.queryByTestId("attack-path-report-overflow-honesty")).not.toBeInTheDocument();
+  });
+
+  it("keeps an overflow line when stored paths exceed the links", () => {
+    render(
+      <RemediationFactoryAttackPathReportSection
+        snapshotId={snapshotId}
+        selectedPathId={null}
+        onSelectPath={vi.fn()}
+        awaitingRankedSnapshot={false}
+        showRankedSnapshotHint={false}
+        reportQuery={{
+          isLoading: false,
+          isError: false,
+          isFetching: false,
+          isSuccess: true,
+          refetch: vi.fn(),
+          data: {
+            snapshotId,
+            vulnerableAttackPaths: [],
+            unevaluatedGroups: [
+              {
+                reasonCode: "control-plane-only-no-observed-traffic",
+                whyText: "control plane",
+                pathCount: 6,
+                pathIds: [possiblePathId],
+                engineName: null,
+                limitValue: null,
+                pathsEmitted: null,
+              },
+            ],
+          },
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId("attack-path-report-overflow-honesty")).toHaveTextContent("5 more stored paths");
+  });
+
+  it("does not print a fractional stored path count", () => {
+    render(
+      <RemediationFactoryAttackPathReportSection
+        snapshotId={snapshotId}
+        selectedPathId={null}
+        onSelectPath={vi.fn()}
+        awaitingRankedSnapshot={false}
+        showRankedSnapshotHint={false}
+        reportQuery={{
+          isLoading: false,
+          isError: false,
+          isFetching: false,
+          isSuccess: true,
+          refetch: vi.fn(),
+          data: {
+            snapshotId,
+            vulnerableAttackPaths: [],
+            unevaluatedGroups: [
+              {
+                reasonCode: "control-plane-only-no-observed-traffic",
+                whyText: "control plane",
+                pathCount: 1.2,
+                pathIds: [possiblePathId],
+                engineName: null,
+                limitValue: null,
+                pathsEmitted: null,
+              },
+            ],
+          },
+        }}
+      />,
+    );
+
+    expect(screen.queryByText("1.2")).not.toBeInTheDocument();
+    expect(screen.getByTestId("attack-path-report-stored-path-count")).toHaveTextContent("1");
+    expect(remediationFactoryWholePathCount(6, 1)).toBe(6);
+    expect(remediationFactoryWholePathCount(null, 1)).toBe(1);
+    expect(screen.getByTestId(`attack-path-report-path-link-${possiblePathId}`)).toBeInTheDocument();
+  });
+
+  it("does not send omitted attack paths to a table below", () => {
+    expect(formatRemediationFactoryAttackPathOverflowLine(1)).toBe(
+      "and 1 more stored path is not listed on this row.",
+    );
+    expect(formatRemediationFactoryAttackPathOverflowLine(5)).toBe(
+      "and 5 more stored paths are not listed on this row.",
+    );
+  });
+
+  it("does not call an empty attack path report an inventory diagram", () => {
+    render(
+      <RemediationFactoryAttackPathReportSection
+        snapshotId={snapshotId}
+        selectedPathId={null}
+        onSelectPath={vi.fn()}
+        awaitingRankedSnapshot={false}
+        showRankedSnapshotHint={false}
+        reportQuery={{
+          isLoading: false,
+          isError: false,
+          isFetching: false,
+          isSuccess: true,
+          refetch: vi.fn(),
+          data: {
+            snapshotId,
+            vulnerableAttackPaths: [],
+            unevaluatedGroups: [],
+          },
+        }}
+      />,
+    );
+
+    const empty = screen.getByTestId("attack-path-report-diagram-filter-empty");
+    expect(empty).toHaveTextContent(
+      "This attack path report stored no vulnerable paths and no unevaluated groups.",
+    );
+    expect(empty).not.toHaveTextContent("Inventory diagram");
+    expect(empty).not.toHaveTextContent("diagram filter");
   });
 });

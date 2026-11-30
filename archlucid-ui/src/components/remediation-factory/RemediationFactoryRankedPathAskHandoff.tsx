@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { buildInfrastructureAskHref } from "@/lib/infra-evidence/infra-evidence-hub-filter-url";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens-shell-typography";
-import { REMEDIATION_FACTORY_RANKED_PATH_ASK_HANDOFF_DISABLED_LINE, REMEDIATION_FACTORY_RANKED_PATH_ASK_HANDOFF_LABEL } from "@/lib/remediation-factory/remediation-factory-ranked-path-ask-handoff-copy";
+import { formatRemediationFactoryRankedPathAskHandoffDisabledLine, REMEDIATION_FACTORY_RANKED_PATH_ASK_HANDOFF_LABEL } from "@/lib/remediation-factory/remediation-factory-ranked-path-ask-handoff-copy";
 import { INFRASTRUCTURE_ASK_RANKED_PATH_SCOPE_LINE } from "@/lib/infra-evidence/infrastructure-ask-ranked-path-honesty-copy";
 import type { ResourceHubTab } from "@/lib/infra-evidence/infra-evidence-hub-types";
 import { cn } from "@/lib/utils";
@@ -25,7 +25,7 @@ export function RemediationFactoryRankedPathAskHandoff(props: { readonly testId:
           <Link className={OPERATOR_LINK.inline} href={href}>{linkLabel}</Link>
         </Button>
       ) : (
-        <p className="m-0 text-al-text-secondary" data-testid={`${props.testId}-disabled`}>{REMEDIATION_FACTORY_RANKED_PATH_ASK_HANDOFF_DISABLED_LINE}</p>
+        <p className="m-0 text-al-text-secondary" data-testid={`${props.testId}-disabled`}>{formatRemediationFactoryRankedPathAskHandoffDisabledLine({ securityEvidencePathId: pathId, snapshotId, disabled: props.disabled })}</p>
       )}
     </div>
   );

@@ -9,12 +9,13 @@ describe("RemediationFactoryPatternKeyCell", () => {
       <RemediationFactoryPatternKeyCell
         findingId="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
         patternKey="storage.encrypt"
+        productLine="architecture"
       />,
     );
 
     expect(screen.getByRole("link", { name: "Pattern" })).toHaveAttribute(
       "href",
-      "/insights/patterns/storage.encrypt",
+      "/governance/remediation-patterns",
     );
     expect(screen.queryByText("storage.encrypt")).not.toBeInTheDocument();
 
@@ -30,6 +31,7 @@ describe("RemediationFactoryPatternKeyCell", () => {
       <RemediationFactoryPatternKeyCell
         findingId="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
         patternKey={null}
+        productLine="architecture"
         emptyLabel="Name not recorded"
       />,
     );

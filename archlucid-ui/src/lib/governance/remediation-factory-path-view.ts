@@ -47,3 +47,15 @@ export function remediationFactoryPathViewLabel(view: RemediationFactoryPathView
     }
   }
 }
+
+export function remediationFactorySelectedPathViewLine(
+  viewLabel: string,
+  selectedPathIsListed: boolean,
+): string {
+  if (selectedPathIsListed) {
+    return `Path view: ${viewLabel} (matches selected path).`;
+  }
+
+  // The collapsed line is shown after a path is chosen. That path may be outside the list.
+  return `Path view: ${viewLabel}. The selected path is not in the list below.`;
+}

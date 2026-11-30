@@ -34,6 +34,42 @@ export function formatSecurityEvidencePathRankOrderDisplay(rankOrder: number | n
   return String(rankOrder);
 }
 
+export function formatSecurityEvidencePathRankTagLabel(rankOrder: number | null | undefined): string {
+  const display = formatSecurityEvidencePathRankOrderDisplay(rankOrder);
+
+  // The omission sentence already starts with Rank.
+  if (display === "Rank was not stored.") {
+    return display;
+  }
+
+  return `Rank ${display}`;
+}
+
+export function formatSecurityEvidencePathRankLead(
+  rankOrder: number | null | undefined,
+  storedPrefix: string,
+): string {
+  const display = formatSecurityEvidencePathRankOrderDisplay(rankOrder);
+
+  // The omission sentence already names the rank. A prefix repeats that word.
+  if (display === "Rank was not stored.") {
+    return display;
+  }
+
+  return `${storedPrefix} ${display}`;
+}
+
+export function formatSecurityEvidencePathHopCalloutPrefix(hopOrdinal: number | null | undefined): string {
+  const display = formatSecurityEvidencePathHopOrdinalDisplay(hopOrdinal);
+
+  // The omission sentence already starts with Hop.
+  if (display === SECURITY_EVIDENCE_PATH_HOP_ORDER_NOT_STORED) {
+    return display;
+  }
+
+  return `Hop ${display}:`;
+}
+
 /** Reader-facing hop order cell — numeric when stored, otherwise one omission label. */
 export function formatSecurityEvidencePathHopOrdinalDisplay(hopOrdinal: number | null | undefined): string {
   if (
@@ -90,6 +126,9 @@ const PATH_KIND_LABELS: Readonly<Record<string, string>> = {
   IntendedReachability: "Intended reachability. Observed reachability was not stored.",
   Privilege: "Privilege",
   CapabilityToFlow: "May access. Observed use was not stored.",
+  SharedControlBlastRadius: "Shared control blast radius",
+  ToxicCombination: "Toxic combination",
+  FourRealityDrift: "Four-reality drift",
 };
 
 export function formatSecurityEvidencePathKindLabel(kind: string | null | undefined): string {
@@ -144,6 +183,46 @@ export function formatSecurityEvidencePathConfidenceBandLabel(band: string | nul
   return PATH_CONFIDENCE_BAND_LABELS[trimmed] ?? "Confidence band was not recognized.";
 }
 
+export function formatSecurityEvidencePathHopBandMeaning(band: string | null | undefined): string | null {
+  const label = formatSecurityEvidencePathConfidenceBandLabel(band);
+
+  if (label === "Confidence band was not stored.") {
+    return null;
+  }
+
+  // Short bands such as Probable have no period. The next sentence needs one.
+  const separator = label.endsWith(".") ? " " : ". ";
+
+  return `${label}${separator}An observed flow was not stored.`;
+}
+
+function formatSecurityEvidencePathConfidenceBandCapNoun(band: string | null | undefined): string {
+  const parsed = parseSecurityEvidencePathConfidenceBand(band);
+
+  if (parsed.isMissing) {
+    return "not stored";
+  }
+
+  if (parsed.isStoredEmpty) {
+    return "stored empty";
+  }
+
+  // Confirmed and Highly likely are full sentences in the status label. This line needs the short name.
+  return PATH_CONFIDENCE_BAND_LABELS[parsed.trimmed] ?? "not recognized";
+}
+
+export function formatSecurityEvidencePathWeakestHopCapLine(
+  pathBand: string | null | undefined,
+  hopOrdinal: number | null | undefined,
+  hopBand: string | null | undefined,
+): string {
+  const pathLabel = formatSecurityEvidencePathConfidenceBandCapNoun(pathBand);
+  const hopLabel = formatSecurityEvidencePathConfidenceBandCapNoun(hopBand);
+  const ordinal = formatSecurityEvidencePathHopOrdinalDisplay(hopOrdinal);
+
+  return `Path band ${pathLabel} is capped by weakest hop ${ordinal} (${hopLabel}). Stronger path bands are not claimed.`;
+}
+
 export function formatSecurityEvidenceProvenanceKindLabel(kind: string | null | undefined): string {
   if (kind === null || kind === undefined) {
     return "Provenance kind was not stored.";
@@ -169,8 +248,82 @@ const PATH_RELATIONSHIP_LABELS: Readonly<Record<string, string>> = {
   InsufficientEvidenceEgress: "Egress was not stored as verified. This is not a partial pass.",
   SharedControlFanOut: "Shared control fan-out. This line is not one observed path.",
   PublicNetworkAccess: "Public network hop. Observed traffic was not stored.",
+  // Stored hops use these edge-type strings. The PascalCase keys above are the same relationships.
+  "public-network-access": "Public network hop. Observed traffic was not stored.",
+  "possible-movement": "Possible movement. An observed move was not stored.",
+  "unrestricted-egress": "Declared NSG allow. Observed egress was not stored.",
+  "shared-control-fan-out": "Shared control fan-out. This line is not one observed path.",
+  "egress-not-collected-or-unverified": "Egress was not stored as verified. This is not a partial pass.",
+  // The drift materializer stores this edge type on the terminal hop.
+  "four-reality-drift": "Four-reality drift. This hop is the stored widening of public access.",
+  // Reachability materializer stores this when a network edge control allows the hop.
+  "network-edge-control-allowed": "Network edge control allowed this hop. Observed traffic was not stored.",
 };
 
+function finishStoredSentence(label: string): string {
+  if (label.endsWith(".")) {
+    return label;
+  }
+
+  return `${label}.`;
+}
+
+export function formatSecurityEvidencePathHopNarrative(
+  fromName: string,
+  toName: string,
+  edgeType: string | null | undefined,
+  provenanceKind: string | null | undefined,
+): string {
+  const relationship = finishStoredSentence(formatSecurityEvidencePathRelationshipLabel(edgeType));
+  const provenance = finishStoredSentence(formatSecurityEvidenceProvenanceKindLabel(provenanceKind));
+
+  // The stored labels already end with a period. Another period reads as a blank sentence.
+  return `${fromName} to ${toName} by ${relationship} Source: ${provenance}`;
+}
+
+
+
+const ROUTING_ROLE_LABELS: Readonly<Record<string, string>> = {
+  BusinessOwner: "Business owner",
+  TechnicalOwner: "Technical owner",
+  SecurityOwner: "Security owner",
+  Remediator: "Remediator",
+  VerificationOwner: "Verification owner",
+  RequiredApproval: "Required approval",
+};
+
+export function formatSecurityEvidencePathRoutingRoleLabel(role: string | null | undefined): string {
+  if (role === null || role === undefined) {
+    return "Routing role was not stored.";
+  }
+
+  const trimmed = role.trim();
+
+  if (trimmed.length === 0 || trimmed === "Routing role was not stored.") {
+    return "Routing role was not stored.";
+  }
+
+  // The routing row stores the enum name. The role column needs the words.
+  return ROUTING_ROLE_LABELS[trimmed] ?? "Routing role was not recognized.";
+}
+export function formatSecurityEvidencePathDimensionLine(label: string, value: string): string {
+  const trimmed = value.trim();
+
+  if (trimmed.length === 0) {
+    return `${label} was not stored.`;
+  }
+
+  // Stored rank prose already starts with this name. A label in front repeats it.
+  if (trimmed.startsWith(label)) {
+    return trimmed;
+  }
+
+  return `${label}: ${trimmed}`;
+}
+export function formatSecurityEvidencePathOmissionSummary(labels: readonly string[]): string {
+  // A missing problem statement is not an evidence citation.
+  return `Not stored on this path: ${labels.join(", ")}.`;
+}
 export function formatSecurityEvidencePathRelationshipLabel(edgeType: string | null | undefined): string {
   if (edgeType === null || edgeType === undefined) {
     return SECURITY_EVIDENCE_PATH_RELATIONSHIP_TYPE_NOT_STORED;

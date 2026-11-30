@@ -595,7 +595,7 @@ describe("SecurityEvidencePathInspectPanel", () => {
     renderPanel("finding-1");
 
     expect(screen.getByTestId("security-evidence-path-recommended-action-not-cited-summary")).toHaveTextContent(
-      "Evidence citation was not stored: Problem, Weakest-hop reason, Hop evidence",
+      "Not stored on this path: Problem, Weakest-hop reason, Hop evidence",
     );
     expect(screen.getByTestId("security-evidence-path-hops-empty")).toHaveTextContent("No hops were stored.");
     expect(screen.getByTestId("security-evidence-path-routing-empty")).toHaveTextContent(
@@ -673,7 +673,7 @@ describe("SecurityEvidencePathInspectPanel", () => {
     const recommended = screen.getByTestId("security-evidence-path-recommended-action");
     expect(recommended).toHaveTextContent("Weakest-hop reason");
     expect(recommended).toHaveTextContent("Role assignment inferred from tag metadata.");
-    expect(recommended).toHaveTextContent("Evidence citation was not stored: Hop evidence");
+    expect(recommended).toHaveTextContent("Not stored on this path: Hop evidence");
     expect(recommended).toHaveTextContent("Disable public access.");
     expect(recommended).not.toHaveTextContent("Cut summary should not appear as proposed change.");
   });

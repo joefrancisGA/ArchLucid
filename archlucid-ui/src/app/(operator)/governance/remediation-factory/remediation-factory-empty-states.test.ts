@@ -14,6 +14,7 @@ import {
 import { CLOUD_CONNECTIONS_PATH } from "@/lib/integrations-nav-paths";
 import { GOVERNANCE_INFRASTRUCTURE_EXTRACT_UPLOAD_PATH } from "@/lib/governance/governance-infrastructure-route-paths";
 import { REVIEWS_NEW_PATH } from "@/lib/architecture/architecture-routes";
+import { remediationFactoryPriorityQueueEmptyForProductLine } from "@/lib/remediation-factory/remediation-factory-priority-queue-empty-href";
 import { SECURENOW_INVESTIGATION_EFFORT_PATH } from "@/lib/product-line/securenow-investigation-effort-copy";
 
 describe("resolveRemediationFactoryRankedPathsEmptyState", () => {
@@ -97,4 +98,17 @@ describe("resolveRemediationFactoryArchitectSnapshotsEmptyState", () => {
     expect(state.actions?.[0]?.label).toBe("Review changes and drift");
     expect(state.actions?.[1]?.href).toBe(SECURENOW_INVESTIGATION_EFFORT_PATH);
   });
+});
+it("does not tell an empty priority queue to widen an inventory snapshot", () => {
+  const description = REMEDIATION_FACTORY_PRIORITY_QUEUE_EMPTY.description ?? "";
+
+  expect(description).toBe(
+    "No open operational security findings to rank in this workspace. Refresh after new findings arrive.",
+  );
+  expect(description).not.toMatch(/inventory snapshot/i);
+  expect(description).not.toMatch(/widen scope/i);
+
+  const security = remediationFactoryPriorityQueueEmptyForProductLine("security", REMEDIATION_FACTORY_PRIORITY_QUEUE_EMPTY);
+
+  expect(security.description).toBe(description);
 });

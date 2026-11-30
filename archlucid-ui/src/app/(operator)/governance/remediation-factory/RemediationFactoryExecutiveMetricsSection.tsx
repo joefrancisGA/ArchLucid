@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { useProductLine } from "@/components/product-line/ProductLineProvider";
 import { buildRemediationFactoryExecutiveMetricTiles } from "@/lib/remediation-factory/remediation-factory-metrics-presentation";
 import type { RemediationFactoryMetrics } from "@/lib/remediation-factory-types";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens-shell-typography";
@@ -43,7 +44,8 @@ export function RemediationFactoryExecutiveMetricsSection(props: {
   readonly metrics: RemediationFactoryMetrics | undefined;
   readonly metricsLoaded: boolean;
 }) {
-  const tiles = buildRemediationFactoryExecutiveMetricTiles(props.metrics, props.metricsLoaded);
+  const { productLine } = useProductLine();
+  const tiles = buildRemediationFactoryExecutiveMetricTiles(props.metrics, props.metricsLoaded, productLine);
 
   return (
     <section aria-label="Executive remediation metrics" className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">

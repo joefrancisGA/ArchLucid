@@ -5,6 +5,8 @@ import { useEffect, useMemo } from "react";
 import { useKeyboardShortcuts, type KeyboardShortcutsMap } from "@/hooks/useKeyboardShortcuts";
 import {
   COMMAND_PALETTE_REMEDIATION_FACTORY_EXPLAIN_EVENT,
+  COMMAND_PALETTE_REMEDIATION_FACTORY_OPEN_EVIDENCE_EVENT,
+  COMMAND_PALETTE_REMEDIATION_FACTORY_RETURN_TO_QUEUE_EVENT,
   COMMAND_PALETTE_REMEDIATION_FACTORY_INSPECT_EVENT,
   COMMAND_PALETTE_REMEDIATION_FACTORY_NEXT_EVENT,
   COMMAND_PALETTE_REMEDIATION_FACTORY_PREV_EVENT,
@@ -156,16 +158,28 @@ export function useRemediationFactoryShortcuts(options: UseRemediationFactorySho
       options.onExplainScore();
     };
 
+    const onOpenEvidence = () => {
+      options.onFocusEvidence();
+    };
+
+    const onReturnToQueue = () => {
+      options.onReturnToQueue();
+    };
+
     window.addEventListener(COMMAND_PALETTE_REMEDIATION_FACTORY_NEXT_EVENT, onNext);
     window.addEventListener(COMMAND_PALETTE_REMEDIATION_FACTORY_PREV_EVENT, onPrev);
     window.addEventListener(COMMAND_PALETTE_REMEDIATION_FACTORY_INSPECT_EVENT, onInspect);
     window.addEventListener(COMMAND_PALETTE_REMEDIATION_FACTORY_EXPLAIN_EVENT, onExplain);
+    window.addEventListener(COMMAND_PALETTE_REMEDIATION_FACTORY_OPEN_EVIDENCE_EVENT, onOpenEvidence);
+    window.addEventListener(COMMAND_PALETTE_REMEDIATION_FACTORY_RETURN_TO_QUEUE_EVENT, onReturnToQueue);
 
     return () => {
       window.removeEventListener(COMMAND_PALETTE_REMEDIATION_FACTORY_NEXT_EVENT, onNext);
       window.removeEventListener(COMMAND_PALETTE_REMEDIATION_FACTORY_PREV_EVENT, onPrev);
       window.removeEventListener(COMMAND_PALETTE_REMEDIATION_FACTORY_INSPECT_EVENT, onInspect);
       window.removeEventListener(COMMAND_PALETTE_REMEDIATION_FACTORY_EXPLAIN_EVENT, onExplain);
+      window.removeEventListener(COMMAND_PALETTE_REMEDIATION_FACTORY_OPEN_EVIDENCE_EVENT, onOpenEvidence);
+      window.removeEventListener(COMMAND_PALETTE_REMEDIATION_FACTORY_RETURN_TO_QUEUE_EVENT, onReturnToQueue);
     };
   }, [options]);
 }

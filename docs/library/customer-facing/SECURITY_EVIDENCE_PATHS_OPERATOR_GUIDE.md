@@ -37,9 +37,9 @@ Use **Highlight path** to select a collapsed path and open **Path inspect** for 
 
 On [Priorities & waves](/security/remediation-factory), the **Executive remediation metrics** grid summarizes open operational security findings in the current workspace. Each tile shows a count or share with a short helper that describes what is in scope.
 
-## How these counts are measured {#how-these-counts-are-measured}
+## How these figures are measured {#how-these-counts-are-measured}
 
-Open findings uses the factory metrics count. The governance queue can count open rows differently. Risk-weighted open uses remediation prioritization rule IE15-priority-v1. Net burn is opened minus closed. It is not cloud spend.
+Open findings uses the factory metrics count. The governance queue can count open rows differently. Risk-weighted open uses remediation prioritization rule IE15-priority-v1. Net burn is findings opened minus remediation instances verified in the past seven days. Informational findings are not counted as opened. It is not cloud spend.
 
 ## Architect outcome metrics (SA-11) {#architect-outcome-metrics}
 

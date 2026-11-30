@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+
+import { remediationFactoryCutsForRankedPage } from "@/lib/remediation-factory/remediation-factory-page-cut-points";
+import type {
+  SecurityEvidencePathCutPoint,
+  SecurityEvidencePathRankSummary,
+} from "@/lib/security-evidence-path-types";
+
+function cut(cutPointId: string): SecurityEvidencePathCutPoint {
+  return {
+    cutPointId,
+    cutKind: "Node",
+    cutOrder: 1,
+    fromNodeLabel: null,
+    toNodeLabel: null,
+    edgeType: null,
+    explanationSummary: "summary",
+    suggestedPatternKey: null,
+    operationalCostClass: "Unknown",
+    pathsCollapsedCount: 1,
+    leverageScore: 1,
+    collapsedPathIds: [],
+  };
+}
+
+function item(relatedCutPoints: readonly SecurityEvidencePathCutPoint[]): SecurityEvidencePathRankSummary {
+  return { relatedCutPoints } as SecurityEvidencePathRankSummary;
+}
+
+describe("remediationFactoryCutsForRankedPage", () => {
+  it("lists cuts stored on the ranked page when the snapshot top list is empty", () => {
+    const stored = cut("cut-on-page");
+    const listed = remediationFactoryCutsForRankedPage({
+      items: [item([stored])],
+      topCutPoints: [],
+    });
+
+    expect(listed.map((entry) => entry.cutPointId)).toEqual(["cut-on-page"]);
+  });
+
+  it("keeps the higher-leverage cut first and drops a duplicate", () => {
+    const low = { ...cut("cut-low"), leverageScore: 1, cutOrder: 1 };
+    const high = { ...cut("cut-high"), leverageScore: 9, cutOrder: 2 };
+    const listed = remediationFactoryCutsForRankedPage({
+      items: [item([low, high]), item([high])],
+      topCutPoints: [],
+    });
+
+    expect(listed.map((entry) => entry.cutPointId)).toEqual(["cut-high", "cut-low"]);
+  });
+});

@@ -159,14 +159,98 @@ function remediationFactoryDisclosureScalarIsOpenConstituent(char: string): bool
   return remediationFactoryDisclosureCompatibilityFormIsOpenToken(nfkc);
 }
 
+function remediationFactoryDisclosureScalarIsExponentSign(
+  char: string,
+  previous: string | undefined,
+  next: string | undefined,
+): boolean {
+  if (previous === undefined || next === undefined) {
+    return false;
+  }
+
+  const folded = char.normalize("NFKC");
+
+  if (folded !== "+" && folded !== "-") {
+    return false;
+  }
+
+  const previousLetter = previous.normalize("NFKC").toLowerCase();
+  const nextCode = next.normalize("NFKC").codePointAt(0);
+
+  // The sign only belongs to a scientific exponent. A hyphen after true is not one.
+  return previousLetter === "e" && nextCode !== undefined && nextCode >= 0x30 && nextCode <= 0x39;
+}
+
+function remediationFactoryDisclosureScalarIsLeadingMinus(
+  char: string,
+  previousChars: readonly string[],
+): boolean {
+  if (!/\p{Pd}/u.test(char)) {
+    return false;
+  }
+
+  // Dash punctuation before any open constituent is a sign. A hyphen inside on/true/yes still drops.
+  return previousChars.every((previous) => !remediationFactoryDisclosureScalarIsOpenConstituent(previous));
+}
+
+function remediationFactoryDisclosureScalarIsHexMarker(char: string, previous: string | undefined): boolean {
+  if (previous === undefined) {
+    return false;
+  }
+
+  const folded = char.normalize("NFKC").toLowerCase();
+
+  if (folded !== "x") {
+    return false;
+  }
+
+  // The x in 0x is a radix marker. Dropping it lets 0x1.0 and 0x1e0 read as numeric one.
+  return previous.normalize("NFKC") === "0";
+}
+
 function remediationFactoryDisclosureTrimFormatChars(value: string): string {
   // Padding that is not part of on/true/yes/1 is ignored. Listing Unicode blocks never finishes,
   // and a compatibility fold to an open letter still has to survive so fullwidth on/true/yes stay open.
-  const kept = Array.from(value)
-    .filter((char) => remediationFactoryDisclosureScalarIsOpenConstituent(char))
+  // An exponent sign is not padding: 10e-1 is numeric one, and dropping the minus turns it into 10e1.
+  // A leading minus is not padding either: -1 and -10e-1 are not numeric one, and dropping it leaves an open token.
+  // A hex marker after 0 is not padding: 0x1.0 is not numeric one, and dropping the x leaves 01.0.
+  const chars = Array.from(value);
+  const kept = chars
+    .filter((char, index) => {
+      if (remediationFactoryDisclosureScalarIsOpenConstituent(char)) {
+        return true;
+      }
+
+      if (remediationFactoryDisclosureScalarIsExponentSign(char, chars[index - 1], chars[index + 1])) {
+        return true;
+      }
+
+      if (remediationFactoryDisclosureScalarIsLeadingMinus(char, chars.slice(0, index))) {
+        return true;
+      }
+
+      return remediationFactoryDisclosureScalarIsHexMarker(char, chars[index - 1]);
+    })
     .join("");
 
   return kept.trim();
+}
+
+function remediationFactoryDisclosureScalarIsCurlyBrace(char: string): boolean {
+  const folded = char.normalize("NFKC");
+
+  return folded === "{" || folded === "}";
+}
+
+function remediationFactoryDisclosureIsClosedCurlyBraceOne(value: string): boolean {
+  const hasCurlyBrace = Array.from(value).some((char) => remediationFactoryDisclosureScalarIsCurlyBrace(char));
+
+  if (!hasCurlyBrace) {
+    return false;
+  }
+
+  // Braces are not open-token constituents, so they would otherwise disappear and leave digit one.
+  return remediationFactoryDisclosureTrimFormatChars(value) === "1";
 }
 
 function remediationFactoryDisclosureNormalizeTokenSurface(value: string): string {
@@ -183,8 +267,8 @@ function normalizeRemediationFactoryDisclosureOpenToken(raw: string | null | und
 
   const trimmedRaw = raw.trim();
 
-  // `{1}` is a closed token. Dropping the braces would leave digit one and open the panel.
-  if (trimmedRaw === "{1}") {
+  // `{1}` is a closed token, including fullwidth and repeated braces. Dropping them would leave digit one.
+  if (remediationFactoryDisclosureIsClosedCurlyBraceOne(trimmedRaw)) {
     return undefined;
   }
 
@@ -260,7 +344,8 @@ function remediationFactoryDisclosureNumericOneOpenToken(normalized: string): bo
       return true;
     }
   }
-  if (/^0[bBoO]/.test(unsigned)) {
+
+  if (/^0[bBoOxX]/.test(unsigned)) {
     const numeric = Number(unsigned);
 
     return Number.isFinite(numeric) && numeric === 1;

@@ -3,7 +3,7 @@ import type {
   RemediationPrioritizedFinding,
   RemediationPrioritizationExplanation,
 } from "@/lib/remediation-factory-types";
-import { finiteNonNegativeNumberOrDefault, finiteNumberOrDefault } from "@/lib/parse-finite-number";
+import { finiteNonNegativeNumberOrDefault, finiteNumberOrDefault, parseNonNegativeFiniteNumber } from "@/lib/parse-finite-number";
 import { mergeRegistrationScopeForProxy } from "@/lib/proxy-fetch-registration-scope";
 
 async function proxyGet<T>(path: string): Promise<T> {
@@ -80,7 +80,8 @@ export async function fetchRemediationRankedFindings(): Promise<RemediationPrior
 
     return [{
       findingId: mapText(row.findingId),
-      rankOrder: finiteNonNegativeNumberOrDefault(row.rankOrder, 0),
+      // The ranked payload omits rank. Zero would make every row look like rank 0.
+      rankOrder: parseNonNegativeFiniteNumber(row.rankOrder) ?? undefined,
       totalScore: finiteNonNegativeNumberOrDefault(row.totalScore, 0),
       explanationSummary: mapText(row.explanationSummary),
       breakdownJson: mapText(row.breakdownJson),

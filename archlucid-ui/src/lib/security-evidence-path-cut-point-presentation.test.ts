@@ -31,4 +31,17 @@ describe("formatCutPointHeadline", () => {
 
     expect(formatCutPointHeadline(cutPoint)).toBe("network boundary · a → b");
   });
+
+  it("names the stored node and edge cut kinds", () => {
+    const base: SecurityEvidencePathCutPoint = {
+      cutPointId: "cp-1",
+      cutKind: "Node",
+      fromNodeLabel: "a",
+      toNodeLabel: "b",
+      collapsedPathIds: [],
+    };
+
+    expect(formatCutPointHeadline(base)).toBe("Resource cut · a → b");
+    expect(formatCutPointHeadline({ ...base, cutKind: "Edge" })).toBe("Relationship cut · a → b");
+  });
 });

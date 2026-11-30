@@ -72,4 +72,48 @@ describe("formatRemediationPriorityReaderSentence", () => {
     expect(sentence).not.toMatch(/\d/);
     expect(sentence).not.toContain("%");
   });
+
+  it("names the stored rollback sources", () => {
+    const noRollback = JSON.stringify([
+      { Factor: 10, NormalizedValue: 0.75, WeightedContribution: 0.0375, Source: "no-rollback" },
+    ]);
+    const rollbackDefined = JSON.stringify([
+      { Factor: 10, NormalizedValue: 0.25, WeightedContribution: 0.0125, Source: "rollback-defined" },
+    ]);
+
+    expect(formatRemediationPriorityReaderSentence(noRollback)).toBe("No rollback recorded.");
+    expect(formatRemediationPriorityReaderSentence(rollbackDefined)).toBe("Rollback plan is recorded.");
+  });
+
+  it("names guided and semi-automated remediation", () => {
+    const guided = JSON.stringify([
+      { Factor: 9, NormalizedValue: 0.5, WeightedContribution: 0.025, Source: "Guided" },
+    ]);
+    const semiAutomated = JSON.stringify([
+      { Factor: 9, NormalizedValue: 0.25, WeightedContribution: 0.0125, Source: "SemiAutomated" },
+    ]);
+
+    expect(formatRemediationPriorityReaderSentence(guided)).toBe("Guided remediation.");
+    expect(formatRemediationPriorityReaderSentence(semiAutomated)).toBe("Partly automated.");
+  });
+
+  it("does not call a low severity finding high severity", () => {
+    const low = JSON.stringify([
+      { Factor: 0, NormalizedValue: 0.25, WeightedContribution: 0.0375, Source: "low" },
+    ]);
+    const medium = JSON.stringify([
+      { Factor: "Severity", NormalizedValue: 0.5, WeightedContribution: 0.075, Source: "medium" },
+    ]);
+    const critical = JSON.stringify([
+      { Factor: "Severity", NormalizedValue: 1, WeightedContribution: 0.15, Source: "Critical" },
+    ]);
+    const informational = JSON.stringify([
+      { Factor: "Severity", NormalizedValue: 0.1, WeightedContribution: 0.015, Source: "informational" },
+    ]);
+
+    expect(formatRemediationPriorityReaderSentence(low)).toBe("Low severity.");
+    expect(formatRemediationPriorityReaderSentence(medium)).toBe("Medium severity.");
+    expect(formatRemediationPriorityReaderSentence(critical)).toBe("Critical severity.");
+    expect(formatRemediationPriorityReaderSentence(informational)).toBe("Informational.");
+  });
 });

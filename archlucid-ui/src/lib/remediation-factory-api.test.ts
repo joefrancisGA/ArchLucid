@@ -67,4 +67,37 @@ describe("remediation-factory-api", () => {
 
     vi.unstubAllGlobals();
   });
+
+  it("keeps an omitted queue rank unset", async () => {
+    writeOperatorScopeToStorage({
+      tenantId: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+      workspaceId: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+      projectId: "cccccccc-cccc-cccc-cccc-cccccccccccc",
+    });
+    vi.stubGlobal("fetch", vi.fn(async () => ({
+      ok: true,
+      json: async () => [
+        {
+          findingId: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+          totalScore: 0.4,
+          explanationSummary: "score",
+          breakdownJson: "[]",
+          controlId: "AC-2",
+        },
+        {
+          findingId: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+          rankOrder: 26,
+          totalScore: 0.1,
+          explanationSummary: "later",
+          breakdownJson: "[]",
+        },
+      ],
+    })));
+
+    const rows = await fetchRemediationRankedFindings();
+
+    expect(rows[0]?.rankOrder).toBeUndefined();
+    expect(rows[1]?.rankOrder).toBe(26);
+    vi.unstubAllGlobals();
+  });
 });
