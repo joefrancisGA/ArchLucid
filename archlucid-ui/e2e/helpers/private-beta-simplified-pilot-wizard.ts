@@ -1,5 +1,9 @@
 import { expect, type Page, type Response } from "@playwright/test";
 
+import { SIMPLIFIED_PILOT_ADVANCED_CONFIG_OPEN_PARAM } from "@/lib/architecture/simplified-pilot-advanced-config-disclosure-url";
+import { WIZARD_ADVANCED_SECTION_KEY_PARAM } from "@/lib/wizard/wizard-advanced-section-disclosure-url";
+import { WIZARD_STEP_ADVANCED_OPEN_PARAM } from "@/lib/wizard/wizard-step-advanced-disclosure-url";
+
 import {
   isArchitectureRequestCreateResponse,
   readCreatedRunIdFromArchitectureRequestCreate,
@@ -23,16 +27,27 @@ export const PRIVATE_BETA_SIMPLIFIED_PILOT_WIZARD_HREF =
   "/architecture/reviews/new?path=detailed&baseline=1";
 
 export type PilotEvidenceZip = { name: string; mimeType: string; buffer: Buffer };
+type PilotWizardDocument = { name: string; contentType: string; content: string };
 
 /**
  * Submits the baseline simplified pilot wizard (`?baseline=1`) and returns the created run id.
  * With a ZIP, wait for the wizard to attach it to this review before the caller navigates away.
+ * An inline document is entered in the actual wizard before the review is created.
  */
 export async function submitPrivateBetaSimplifiedPilotWizard(
   page: Page,
   evidenceZip?: PilotEvidenceZip,
+  document?: PilotWizardDocument,
 ): Promise<string> {
-  await page.goto(PRIVATE_BETA_SIMPLIFIED_PILOT_WIZARD_HREF, { waitUntil: "domcontentloaded" });
+  const documentsDisclosure = new URLSearchParams({
+    [SIMPLIFIED_PILOT_ADVANCED_CONFIG_OPEN_PARAM]: "1",
+    [WIZARD_STEP_ADVANCED_OPEN_PARAM]: "1",
+    [WIZARD_ADVANCED_SECTION_KEY_PARAM]: "documents",
+  });
+  const href = document
+    ? `${PRIVATE_BETA_SIMPLIFIED_PILOT_WIZARD_HREF}&${documentsDisclosure}`
+    : PRIVATE_BETA_SIMPLIFIED_PILOT_WIZARD_HREF;
+  await page.goto(href, { waitUntil: "domcontentloaded" });
   await waitAndDismissFirstSessionPurposeChooser(page);
 
   try {
@@ -93,6 +108,9 @@ export async function submitPrivateBetaSimplifiedPilotWizard(
 
   await ensureSimplifiedPilotEnvironmentSelected(page);
   await ensureFirstSessionPurposeChooserClosed(page, 60_000);
+  if (document) {
+    await addWizardDocument(page, document);
+  }
   await clickThroughBlockingOverlays(page, forward);
 
   await expect(page.getByTestId("simplified-pilot-progress")).toContainText(/step 2 of 4/i, {
@@ -137,6 +155,11 @@ export async function submitPrivateBetaSimplifiedPilotWizard(
     `POST /architecture/request failed ${String(createResp.status())}: ${bodyText}`,
   ).toBeTruthy();
 
+  if (document) {
+    const posted = createResp.request().postDataJSON() as { documents?: PilotWizardDocument[] };
+    expect(posted.documents, "the wizard submitted the asserted topology with the review").toContainEqual(document);
+  }
+
   // Async create admits with 202 + Location while LegacyRunStatus stays Created, so
   // GET /v1/operations/run:{id} stays Pending. Polling for Succeeded times out after a
   // successful pipeline (run 38402768097). Callers wait on the reviews list instead.
@@ -161,6 +184,17 @@ function isRunScopedAzureEvidenceUpload(response: Response): boolean {
   return response.request().method() === "POST"
     && url.pathname === "/api/proxy/v1/azure-extractor/upload"
     && (url.searchParams.get("runId")?.trim().length ?? 0) > 0;
+}
+
+async function addWizardDocument(page: Page, document: PilotWizardDocument): Promise<void> {
+  const wizard = page.getByTestId("simplified-pilot-wizard");
+  const add = wizard.getByRole("button", { name: "Add document", exact: true });
+  await expect(add).toBeVisible();
+  const index = await wizard.locator("input[id^='doc-name-']").count();
+  await clickThroughBlockingOverlays(page, add);
+  await wizard.locator(`#doc-name-${index}`).fill(document.name);
+  await wizard.locator(`#doc-ct-${index}`).fill(document.contentType);
+  await wizard.locator(`#doc-body-${index}`).fill(document.content);
 }
 
 /** Step 0 requires a lifecycle environment; Radix Select is not filled by `fill()` on System Name. */
