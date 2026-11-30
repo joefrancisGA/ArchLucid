@@ -27,7 +27,7 @@ internal static partial class PilotProofPacketGovernanceArtifacts
             ["evidenceCompleteness"] = ReadString(proof, "evidenceCompleteness") ?? "not_collected",
             ["sponsorProofReadiness"] = ReadString(proof, "sponsorProofReadiness") ?? "not_collected",
             ["agentOutputPilotStrictEvidenceSatisfied"] =
-                ReadBool(proof, "agentOutputPilotStrictEvidenceSatisfied") ?? !pilotStrictSatisfied,
+                ReadBool(proof, "agentOutputPilotStrictEvidenceSatisfied") ?? pilotStrictSatisfied,
             ["governedFindingCoverage"] = BuildGovernedCoverageSummary(coverage),
             ["policyPackCertificationClaim"] =
                 "Policy-pack matches are advisory inputs only — not certification or attestation.",
@@ -193,7 +193,7 @@ internal static partial class PilotProofPacketGovernanceArtifacts
 
     private static string? ReadString(JsonElement? element, string propertyName)
     {
-        if (element is null)
+        if (element is null || element.Value.ValueKind != JsonValueKind.Object)
             return null;
 
         JsonElement value = element.Value;
@@ -206,7 +206,7 @@ internal static partial class PilotProofPacketGovernanceArtifacts
 
     private static bool? ReadBool(JsonElement? element, string propertyName)
     {
-        if (element is null)
+        if (element is null || element.Value.ValueKind != JsonValueKind.Object)
             return null;
 
         JsonElement value = element.Value;

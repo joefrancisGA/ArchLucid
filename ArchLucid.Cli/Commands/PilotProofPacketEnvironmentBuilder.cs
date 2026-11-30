@@ -27,6 +27,7 @@ internal static class PilotProofPacketEnvironmentBuilder
             };
         }
 
+        bool sponsorHandoffRecommended = pilotStrictSatisfied && !demoWarning;
         Dictionary<string, object?> payload = new(StringComparer.Ordinal)
         {
             ["schema"] = "archlucid.proof-packet.environment.v1",
@@ -34,8 +35,8 @@ internal static class PilotProofPacketEnvironmentBuilder
             ["apiBaseUrlRedacted"] = Support.SupportBundleRedactor.RedactHttpUrl(apiBaseRedacted),
             ["storageProviderSummary"] = "(see config-summary in support bundle — not duplicated here)",
             ["demoDataWarning"] = demoWarning,
-            ["sponsorHandoffRecommended"] = pilotStrictSatisfied && !demoWarning,
-            ["nextAction"] = pilotStrictSatisfied ? "PASS" : "HOLD",
+            ["sponsorHandoffRecommended"] = sponsorHandoffRecommended,
+            ["nextAction"] = sponsorHandoffRecommended ? "PASS" : "HOLD",
             ["structuralExecutionMode"] = structuralMode ?? "(not captured)",
             ["skippedGates"] = "See limitations.md and first-pilot proof rollup for environment-wide gates not exercised by this run.",
         };

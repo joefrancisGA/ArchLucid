@@ -12,42 +12,34 @@ internal static partial class PilotProofPacketGovernanceArtifacts
     /// </summary>
     private static Dictionary<string, object?> BuildGovernedCoverageSummary(JsonElement? coverage)
     {
-        if (coverage is null)
-        {
-            return new Dictionary<string, object?>(StringComparer.Ordinal)
-            {
-                ["isAvailable"] = false,
-                ["note"] = "Governed finding coverage not included in this run's pilot-run-deltas response.",
-            };
-        }
+        if (coverage is null || coverage.Value.ValueKind == JsonValueKind.Null)
+            return UnavailableCoverage("Governed finding coverage not included in this run's pilot-run-deltas response.");
 
         JsonElement el = coverage.Value;
-        bool isAvailable = el.TryGetProperty("isAvailable", out JsonElement avEl) && avEl.ValueKind == JsonValueKind.True;
-
-        if (!isAvailable)
+        if (el.ValueKind != JsonValueKind.Object
+            || !el.TryGetProperty("isAvailable", out JsonElement available)
+            || available.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
         {
-            return new Dictionary<string, object?>(StringComparer.Ordinal)
-            {
-                ["isAvailable"] = false,
-                ["note"] = "Not available — run has no decision-grade findings.",
-            };
+            return UnavailableCoverage("Not available — the response did not supply a usable governed finding coverage object.");
         }
 
-        el.TryGetProperty("totalDecisionGradeCount", out JsonElement totalEl);
-        el.TryGetProperty("totalChecklistCoverageCount", out JsonElement checklistEl);
-        el.TryGetProperty("governedCount", out JsonElement govEl);
-        el.TryGetProperty("advisoryCount", out JsonElement advEl);
-        el.TryGetProperty("withPolicyRuleCount", out JsonElement ruleEl);
-        el.TryGetProperty("withEvidenceRefsCount", out JsonElement evidEl);
-        el.TryGetProperty("governedPercentage", out JsonElement pctEl);
+        if (available.ValueKind == JsonValueKind.False)
+            return UnavailableCoverage("Not available — run has no decision-grade findings.");
 
-        int total = totalEl.TryGetInt32(out int t) ? t : 0;
-        int checklist = checklistEl.TryGetInt32(out int c) ? c : 0;
-        int governed = govEl.TryGetInt32(out int g) ? g : 0;
-        int advisory = advEl.TryGetInt32(out int a) ? a : 0;
-        int withPolicyRule = ruleEl.TryGetInt32(out int r) ? r : 0;
-        int withEvidenceRefs = evidEl.TryGetInt32(out int e) ? e : 0;
-        double? pct = pctEl.TryGetDouble(out double p) ? p : null;
+        if (!TryReadCoverageCount(el, "totalDecisionGradeCount", out int total)
+            || !TryReadCoverageCount(el, "totalChecklistCoverageCount", out int checklist)
+            || !TryReadCoverageCount(el, "governedCount", out int governed)
+            || !TryReadCoverageCount(el, "advisoryCount", out int advisory)
+            || !TryReadCoverageCount(el, "withPolicyRuleCount", out int withPolicyRule)
+            || !TryReadCoverageCount(el, "withEvidenceRefsCount", out int withEvidenceRefs))
+        {
+            return UnavailableCoverage("Not available — one or more governed finding counts are missing or invalid.");
+        }
+
+        double? pct = el.TryGetProperty("governedPercentage", out JsonElement pctEl)
+            && pctEl.ValueKind == JsonValueKind.Number
+            && pctEl.TryGetDouble(out double p)
+            && double.IsFinite(p) ? p : null;
 
         string pctLabel = pct.HasValue
             ? FormattableString.Invariant($"{pct.Value:F1}%")
@@ -70,5 +62,21 @@ internal static partial class PilotProofPacketGovernanceArtifacts
                 $"(PolicyViolation tier). {advisory} are advisory-only and excluded from the pre-commit gate. " +
                 $"{withPolicyRule} carry a policy-rule trace; {withEvidenceRefs} have evidence references.",
         };
+    }
+
+    private static Dictionary<string, object?> UnavailableCoverage(string note) =>
+        new(StringComparer.Ordinal)
+        {
+            ["isAvailable"] = false,
+            ["note"] = note,
+        };
+
+    private static bool TryReadCoverageCount(JsonElement coverage, string propertyName, out int count)
+    {
+        count = 0;
+        return coverage.TryGetProperty(propertyName, out JsonElement property)
+            && property.ValueKind == JsonValueKind.Number
+            && property.TryGetInt32(out count)
+            && count >= 0;
     }
 }
