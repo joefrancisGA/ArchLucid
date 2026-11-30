@@ -1,0 +1,83 @@
+name: SecureNow SQL process restart rehearsal
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - '.github/workflows/pr-securenow-restart-rehearsal.yml'
+      - 'scripts/assurance/regression-evidence/worker-restart/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: securenow-restart-rehearsal-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  sql-restart:
+    name: Hard-stop and replay against disposable SQL
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build the rehearsal and production repository dependencies
+        run: >-
+          dotnet build scripts/assurance/regression-evidence/worker-restart/SecureNowRestartRehearsal.csproj
+          --configuration Release -p:TreatWarningsAsErrors=true
+      - name: Start disposable SQL and run the hard-stop rehearsal
+        shell: bash
+        run: |
+          set -euo pipefail
+          image='mcr.microsoft.com/mssql/server:2022-CU22-ubuntu-22.04'
+          digest='sha256:db9a8fe3098b7e8bbde41106bdc7caee942e97124e5fdb71b872ca208de3092d'
+          timeout 180s docker pull "$image" >/dev/null
+          manifest=$(docker image inspect --format '{{.Id}}{{range .RepoDigests}}{{println}}{{.}}{{end}}' "$image")
+          image_id=${manifest%%$'\n'*}
+          [[ "$image_id" =~ ^sha256:[[:xdigit:]]{64}$ ]]
+          grep -Eq "(^|@)$digest$" <<< "$manifest"
+          container="archlucid-restart-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          cleanup() {
+            timeout 15s docker rm -f -v "$container" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          password="Aa1!$(openssl rand -hex 20)"
+          printf '::add-mask::%s\n' "$password"
+          MSSQL_SA_PASSWORD="$password" timeout 30s docker run -d --rm --name "$container" --publish 127.0.0.1::1433 \
+            --env ACCEPT_EULA=Y --env MSSQL_PID=Developer --env MSSQL_MEMORY_LIMIT_MB=2048 --env MSSQL_SA_PASSWORD "$image_id" >/dev/null
+          export SQLCMDPASSWORD="$password"
+          sqlcmd() {
+            timeout 40s docker exec -i --env SQLCMDPASSWORD "$container" /opt/mssql-tools18/bin/sqlcmd \
+              -S localhost -U sa -C -b -I -l 3 -t 30 "$@"
+          }
+          ready=false
+          ready_deadline=$((SECONDS + 120))
+          while ((SECONDS < ready_deadline)); do
+            if sqlcmd -Q 'SET NOCOUNT ON; SELECT 1;' >/dev/null 2>&1; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$ready" != true ]]; then
+            echo 'Disposable SQL Server did not become ready.' >&2
+            exit 1
+          fi
+          binding=$(docker port "$container" 1433/tcp)
+          [[ "$binding" =~ ^127\.0\.0\.1:([0-9]+)$ ]]
+          port=${BASH_REMATCH[1]}
+          catalog="ArchLucidRestartRehearsal$(python3 -c 'import uuid; print(uuid.uuid4().hex)')"
+          sqlcmd -Q "CREATE DATABASE [$catalog]"
+          for migration in 439_AnalysisStageRecovery 440_AnalysisStageRecoveryHistory 441_AnalysisStageCoverageReason; do
+            sqlcmd -d "$catalog" < "ArchLucid.Persistence/Migrations/$migration.sql"
+          done
+          unset SQLCMDPASSWORD
+          ARCHLUCID_RESTART_REHEARSAL_SQL="Server=127.0.0.1,$port;Initial Catalog=$catalog;User ID=sa;Password=$password;Encrypt=True;TrustServerCertificate=True;Connect Timeout=8;Pooling=False" \
+            timeout --kill-after=10s 130s dotnet run --configuration Release --no-build --no-restore \
+              --project scripts/assurance/regression-evidence/worker-restart/SecureNowRestartRehearsal.csproj
