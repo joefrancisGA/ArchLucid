@@ -23,12 +23,11 @@ public sealed class TopologyHintsPayloadNormalizer(IPolicyTopologyOverlapResolve
 
         foreach (string hint in payload.TopologyHints)
         {
-            string trimmed = hint.Trim();
 
-            if (trimmed.Length == 0)
+            if (string.IsNullOrWhiteSpace(hint))
                 continue;
 
-            string canonicalHint = TopologyHintStableObjectIds.CanonicalizeHintName(trimmed).ToLowerInvariant();
+            string canonicalHint = TopologyHintStableObjectIds.CanonicalizeHintName(hint.Trim()).ToLowerInvariant();
 
             if (!seenHints.Add(canonicalHint))
                 continue;

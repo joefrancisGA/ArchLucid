@@ -34,7 +34,8 @@ public sealed class DrawIoXmlDiagramSourceParser : IDiagramSourceParser
             IEnumerable<XElement> cells = document.Descendants()
                 .Where(element => string.Equals(element.Name.LocalName, "mxCell", StringComparison.Ordinal));
 
-            Dictionary<string, ArchitectureDiagramNodeRecord> nodes = new(StringComparer.Ordinal);
+            Dictionary<string, (ArchitectureDiagramNodeRecord Node, bool IsPlaceholder)> nodes =
+                new(StringComparer.Ordinal);
             int edgeIndex = 0;
 
             foreach (XElement cell in cells)
@@ -55,8 +56,8 @@ public sealed class DrawIoXmlDiagramSourceParser : IDiagramSourceParser
                     && !string.IsNullOrWhiteSpace(edgeSource)
                     && !string.IsNullOrWhiteSpace(target))
                 {
-                    EnsureNode(nodes, edgeSource, edgeSource);
-                    EnsureNode(nodes, target, target);
+                    EnsureNode(nodes, edgeSource, edgeSource, isPlaceholder: true);
+                    EnsureNode(nodes, target, target, isPlaceholder: true);
 
                     model.Edges.Add(new ArchitectureDiagramEdgeRecord
                     {
@@ -72,11 +73,11 @@ public sealed class DrawIoXmlDiagramSourceParser : IDiagramSourceParser
 
                 if (string.Equals(vertex, "1", StringComparison.Ordinal) && !string.IsNullOrWhiteSpace(value))
                 {
-                    EnsureNode(nodes, cellId, value);
+                    EnsureNode(nodes, cellId, value, isPlaceholder: false);
                 }
             }
 
-            model.Nodes.AddRange(nodes.Values.OrderBy(node => node.Id, StringComparer.Ordinal));
+            model.Nodes.AddRange(nodes.Values.Select(entry => entry.Node).OrderBy(node => node.Id, StringComparer.Ordinal));
 
             if (model.Nodes.Count == 0)
             {
@@ -96,9 +97,13 @@ public sealed class DrawIoXmlDiagramSourceParser : IDiagramSourceParser
         };
     }
 
-    private void EnsureNode(Dictionary<string, ArchitectureDiagramNodeRecord> nodes, string id, string label)
+    private void EnsureNode(
+        Dictionary<string, (ArchitectureDiagramNodeRecord Node, bool IsPlaceholder)> nodes,
+        string id,
+        string label,
+        bool isPlaceholder)
     {
-        if (nodes.ContainsKey(id))
+        if (nodes.TryGetValue(id, out var existing) && (!existing.IsPlaceholder || isPlaceholder))
         {
             return;
         }
@@ -110,6 +115,6 @@ public sealed class DrawIoXmlDiagramSourceParser : IDiagramSourceParser
         };
 
         this.inferencer.ApplyLabelInference(node);
-        nodes[id] = node;
+        nodes[id] = (node, isPlaceholder);
     }
 }
