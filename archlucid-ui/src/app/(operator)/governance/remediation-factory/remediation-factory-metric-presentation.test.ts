@@ -1198,7 +1198,7 @@ it("describes recurrence as the current recurred snapshot, not a rolling 7-day w
 
   expect(tile?.label).toBe("Recurrence");
   expect(tile?.windowLine).toBe(
-    "Current snapshot — findings that reopened after remediation and are still recurred",
+    "Current snapshot — findings that were closed and then reported open again and are still recurred",
   );
 
   const rows = buildRemediationFactoryExecutiveMetricPresentations({
@@ -1209,7 +1209,7 @@ it("describes recurrence as the current recurred snapshot, not a rolling 7-day w
 
   expect(row?.label).toBe("Recurrence");
   expect(row?.presentation.scopeNote).toBe(
-    "Operational security · this workspace. Findings that reopened after remediation and are still recurred. They are included in the open findings count. Not a rolling 7-day window.",
+    "Operational security · this workspace. Findings that were closed and then reported open again and are still recurred. They are included in the open findings count. Not a rolling 7-day window.",
   );
 });
 it("describes automation as a share of remediation instances, not open findings", () => {
@@ -1404,4 +1404,24 @@ it("says the open findings link opens the governance queue", () => {
   const windowLine = tiles.find((tile) => tile.id === "open-findings-queue")?.windowLine ?? "";
 
   expect(windowLine).toBe("This number is the factory metrics count. The link opens the governance queue, which can list a different set.");
+});
+it("counts recurrence when a closed finding is reported open again", () => {
+  const rows = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { recurrenceCount: 2, openFindings: 5 } as RemediationFactoryMetrics,
+    openFindingsHref: "/governance/findings?filter=open",
+  });
+  const scopeNote = rows.find((row) => row.key === "recurrence")?.presentation.scopeNote ?? "";
+
+  expect(scopeNote).toContain("reported open again");
+  expect(scopeNote).not.toContain("after remediation");
+  expect(scopeNote).toContain("included in the open findings count");
+
+  const tiles = buildRemediationFactoryExecutiveMetricTiles(
+    { recurrenceCount: 2 } as RemediationFactoryMetrics,
+    true,
+  );
+  const windowLine = tiles.find((tile) => tile.id === "recurrence")?.windowLine ?? "";
+
+  expect(windowLine).toContain("reported open again");
+  expect(windowLine).not.toContain("after remediation");
 });

@@ -30,12 +30,12 @@ export const REMEDIATION_FACTORY_CRITICAL_EXPOSURE_LINK_NOTE =
   "The link opens the findings queue on critical and error severity. That filter does not use exposure." as const;
 /** Exceptions expire inside this forward window. The metrics service uses 14 days, not the rolling lookback above. */
 export const REMEDIATION_FACTORY_EXCEPTIONS_EXPIRING_WINDOW = "Next 14 days";
-/** Recurrence counts findings that are still recurred. The aggregate is not limited to the rolling lookback. */
+/** Recurred means a closed finding was ingested as open again. That close is a finding status, not a verified remediation instance. */
 export const REMEDIATION_FACTORY_RECURRENCE_SNAPSHOT =
-  "Current snapshot — findings that reopened after remediation and are still recurred" as const;
+  "Current snapshot — findings that were closed and then reported open again and are still recurred" as const;
 /** Table scope for the same snapshot. The count is not a rolling 7-day window. */
 export const REMEDIATION_FACTORY_RECURRENCE_SCOPE_SENTENCE =
-  "Findings that reopened after remediation and are still recurred. They are included in the open findings count. Not a rolling 7-day window." as const;
+  "Findings that were closed and then reported open again and are still recurred. They are included in the open findings count. Not a rolling 7-day window." as const;
 /** Exact pattern matches divided by open findings. This percent does not use the prioritization rule. */
 export const REMEDIATION_FACTORY_PATTERN_EXACT_POPULATION =
   "Share of open findings whose pattern matched exactly." as const;
