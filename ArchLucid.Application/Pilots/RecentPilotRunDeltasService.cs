@@ -12,8 +12,8 @@ namespace ArchLucid.Application.Pilots;
 /// <remarks>
 ///     Filters <see cref = "IRunDetailQueryService.ListRunSummariesAsync"/> to runs in
 ///     <see cref="ArchitectureRunStatus.Committed"/> status so the panel never advertises an aggregate that mixes
-///     in-flight and committed runs. Compute cost is bounded: <see cref = "IRecentPilotRunDeltasService.MaxCount"/>
-///     × one <see cref = "IPilotRunDeltaComputer.ComputeAsync"/> per run.
+///     in-flight and committed runs. Candidate detail and projection attempts are bounded by
+///     <see cref = "IRecentPilotRunDeltasService.MaxCount"/> even when recent runs are unavailable.
 /// </remarks>
 public sealed class RecentPilotRunDeltasService(
     IRunDetailQueryService runDetailQueryService,
@@ -29,14 +29,14 @@ public sealed class RecentPilotRunDeltasService(
     {
         int requested = Math.Clamp(count, IRecentPilotRunDeltasService.MinCount, IRecentPilotRunDeltasService.MaxCount);
         IReadOnlyList<RunSummary> all = await _runDetailQueryService.ListRunSummariesAsync(cancellationToken);
-        List<RunSummary> committed = all
+        IEnumerable<RunSummary> candidates = all
             .Where(IsCommitted)
             .OrderByDescending(r => r.CompletedUtc ?? r.CreatedUtc)
             .ThenByDescending(r => r.RunId, StringComparer.Ordinal)
-            .ToList();
+            .Take(IRecentPilotRunDeltasService.MaxCount);
         List<RecentPilotRunDeltaSummaryResponse> rows = [];
 
-        foreach (RunSummary summary in committed)
+        foreach (RunSummary summary in candidates)
         {
             if (rows.Count >= requested)
                 break;

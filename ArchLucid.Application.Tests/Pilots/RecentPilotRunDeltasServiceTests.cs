@@ -268,6 +268,49 @@ public sealed class RecentPilotRunDeltasServiceTests
         response.Items.Select(i => i.RunId).Should().Equal(olderA.RunId, olderB.RunId);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GetRecentDeltasAsync_does_not_project_beyond_cap_when_newest_runs_are_unavailable(bool deltaFails)
+    {
+        Mock<IRunDetailQueryService> queryService = new();
+        Mock<IPilotRunDeltaComputer> deltaComputer = new();
+        DateTime baseTime = new(2026, 4, 23, 10, 0, 0, DateTimeKind.Utc);
+        const int cap = IRecentPilotRunDeltasService.MaxCount;
+        RunSummary[] newest = Enumerable.Range(0, cap)
+            .Select(i => BuildSummary($"newest-{i}", $"req-{i}", baseTime.AddMinutes(-i), committed: true))
+            .ToArray();
+        RunSummary outsideCap = BuildSummary("outside-cap", "req-old", baseTime.AddMinutes(-cap), committed: true);
+
+        queryService.Setup(q => q.ListRunSummariesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([outsideCap, .. newest.Reverse()]);
+        StubDetailAndDelta(queryService, deltaComputer, outsideCap, findingsCount: 7, secondsToCommit: 60);
+
+        foreach (RunSummary summary in newest)
+        {
+            ArchitectureRunDetail? detail = deltaFails ? BuildDetail(summary) : null;
+            queryService.Setup(q => q.GetRunDetailForRoiAsync(summary.RunId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(detail);
+
+            if (detail is not null)
+            {
+                deltaComputer.Setup(d => d.ComputeAsync(detail, It.IsAny<CancellationToken>()))
+                    .ThrowsAsync(new InvalidOperationException("projection unavailable"));
+            }
+        }
+
+        RecentPilotRunDeltasResponse response = await BuildSut(queryService, deltaComputer).GetRecentDeltasAsync(2);
+
+        queryService.Verify(q => q.GetRunDetailForRoiAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Exactly(cap));
+        queryService.Verify(q => q.GetRunDetailForRoiAsync(outsideCap.RunId, It.IsAny<CancellationToken>()), Times.Never);
+        deltaComputer.Verify(d => d.ComputeAsync(It.IsAny<ArchitectureRunDetail>(), It.IsAny<CancellationToken>()),
+            Times.Exactly(deltaFails ? cap : 0));
+        response.RequestedCount.Should().Be(2);
+        response.ReturnedCount.Should().Be(0);
+        response.Items.Should().BeEmpty();
+        response.MedianTotalFindings.Should().BeNull();
+    }
+
     [SkippableFact]
     public void ComputeMedian_OnOddSample_ReturnsMiddleValue()
     {
