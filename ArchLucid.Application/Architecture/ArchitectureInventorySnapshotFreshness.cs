@@ -1,3 +1,5 @@
+using ArchLucid.Contracts.Common;
+
 namespace ArchLucid.Application.Architecture;
 
 /// <summary>
@@ -21,13 +23,8 @@ public static class ArchitectureInventorySnapshotFreshness
             return false;
         }
 
-        DateTime captured = capturedUtc.Value.Kind == DateTimeKind.Unspecified
-            ? DateTime.SpecifyKind(capturedUtc.Value, DateTimeKind.Utc)
-            : capturedUtc.Value.ToUniversalTime();
-
-        DateTime now = utcNow.Kind == DateTimeKind.Unspecified
-            ? DateTime.SpecifyKind(utcNow, DateTimeKind.Utc)
-            : utcNow.ToUniversalTime();
+        DateTime captured = StoredUtcTimestamp.Normalize(capturedUtc.Value);
+        DateTime now = StoredUtcTimestamp.Normalize(utcNow);
 
         return now - captured >= StaleAfter;
     }

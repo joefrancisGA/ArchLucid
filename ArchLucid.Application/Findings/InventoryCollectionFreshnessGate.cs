@@ -1,3 +1,5 @@
+using ArchLucid.Contracts.Common;
+
 namespace ArchLucid.Application.Findings;
 
 /// <summary>
@@ -14,11 +16,8 @@ public static class InventoryCollectionFreshnessGate
             return true;
 
         int thresholdDays = staleAfterDays <= 0 ? 90 : staleAfterDays;
-        // The collection value is UTC by contract; some persisted values omit the kind.
-        DateTime normalizedUtc = collectionTimestampUtc.Value.Kind == DateTimeKind.Local
-            ? collectionTimestampUtc.Value.ToUniversalTime()
-            : DateTime.SpecifyKind(collectionTimestampUtc.Value, DateTimeKind.Utc);
-        double ageDays = (utcNow - normalizedUtc).TotalDays;
+        DateTime normalizedUtc = StoredUtcTimestamp.Normalize(collectionTimestampUtc.Value);
+        double ageDays = (StoredUtcTimestamp.Normalize(utcNow) - normalizedUtc).TotalDays;
 
         return ageDays > thresholdDays;
     }

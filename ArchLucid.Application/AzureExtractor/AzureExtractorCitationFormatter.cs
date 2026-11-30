@@ -1,5 +1,7 @@
 using System.Globalization;
 
+using ArchLucid.Contracts.Common;
+
 namespace ArchLucid.Application.AzureExtractor;
 
 /// <summary>Evidence-bundle citation fragments for extractor-backed cost assertions (per V1 citation doctrine).</summary>
@@ -30,8 +32,7 @@ public static class AzureExtractorCitationFormatter
     /// </summary>
     public static string FormatStoredPackageCitation(Guid packageId, int schemaVersion, DateTime collectionTimestampUtc)
     {
-        if (collectionTimestampUtc.Kind != DateTimeKind.Utc)
-            collectionTimestampUtc = collectionTimestampUtc.ToUniversalTime();
+        collectionTimestampUtc = StoredUtcTimestamp.Normalize(collectionTimestampUtc);
 
         return string.Format(
             CultureInfo.InvariantCulture,

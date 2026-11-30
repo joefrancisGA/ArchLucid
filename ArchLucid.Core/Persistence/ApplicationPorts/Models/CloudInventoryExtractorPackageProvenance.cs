@@ -66,9 +66,9 @@ public sealed class CloudInventoryExtractorPackageProvenance
             ScopeId = record.ScopeId,
             CollectionTimestampUtc =
                 record.CollectionTimestampUtc.HasValue
-                    ? DateTime.SpecifyKind(record.CollectionTimestampUtc.Value, DateTimeKind.Utc)
+                    ? StoredUtcTimestamp.Normalize(record.CollectionTimestampUtc.Value)
                     : null,
-            CreatedUtc = record.CreatedUtc.Kind == DateTimeKind.Utc ? record.CreatedUtc : record.CreatedUtc.ToUniversalTime(),
+            CreatedUtc = StoredUtcTimestamp.Normalize(record.CreatedUtc),
             OriginalFileName = record.OriginalFileName,
         };
     }

@@ -1,3 +1,4 @@
+using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Persistence.Graph;
 using ArchLucid.Core.Scoping;
 
@@ -31,7 +32,7 @@ public static class SecureNowSnapshotProjection
         if (freshnessLimit is { } limit && limit < TimeSpan.Zero)
             throw new ArgumentOutOfRangeException(nameof(freshnessLimit));
 
-        DateTimeOffset captured = new(DateTime.SpecifyKind(snapshot.CreatedUtc.ToUniversalTime(), DateTimeKind.Utc));
+        DateTimeOffset captured = new(StoredUtcTimestamp.Normalize(snapshot.CreatedUtc));
         if (captured > evaluatedAt.ToUniversalTime())
             throw new ArgumentException("Evaluation cannot precede capture.", nameof(evaluatedAt));
 

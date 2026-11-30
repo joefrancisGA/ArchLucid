@@ -1,3 +1,5 @@
+using ArchLucid.Contracts.Common;
+
 namespace ArchLucid.Application.InfraEvidence;
 
 /// <summary>
@@ -11,10 +13,7 @@ internal static class InventorySnapshotFreshness
         if (capturedUtc is not DateTime captured)
             throw new ConflictException("Current inventory is unavailable because the snapshot has no capture timestamp.");
 
-        // SQL datetime2 stores UTC without a DateTimeKind. Never interpret it in server local time.
-        DateTime capture = captured.Kind == DateTimeKind.Unspecified
-            ? DateTime.SpecifyKind(captured, DateTimeKind.Utc)
-            : captured.ToUniversalTime();
+        DateTime capture = StoredUtcTimestamp.Normalize(captured);
 
         if (capture > now.UtcDateTime)
             throw new ConflictException("Current inventory is unavailable because the snapshot capture timestamp is in the future.");

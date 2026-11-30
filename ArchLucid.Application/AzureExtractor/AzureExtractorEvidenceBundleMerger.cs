@@ -1,5 +1,6 @@
 using System.Globalization;
 
+using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Agents;
 using ArchLucid.Core.AgentEvaluation;
 using ArchLucid.Persistence.Models;
@@ -45,11 +46,7 @@ public static class AzureExtractorEvidenceBundleMerger
 
         ArgumentNullException.ThrowIfNull(provenance);
 
-        DateTime collectionUtc = provenance.EffectiveCollectionUtc;
-
-        if (collectionUtc.Kind != DateTimeKind.Utc)
-
-            collectionUtc = collectionUtc.ToUniversalTime();
+        DateTime collectionUtc = StoredUtcTimestamp.Normalize(provenance.EffectiveCollectionUtc);
 
         Dictionary<string, string> metadata = evidenceBundle.Metadata;
 

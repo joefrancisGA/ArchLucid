@@ -1,3 +1,4 @@
+using ArchLucid.Contracts.Common;
 using ArchLucid.Core.InfraEvidence;
 
 namespace ArchLucid.Application.InfraEvidence.AuditEvidence;
@@ -38,10 +39,5 @@ public static class AuditEvidenceFreshnessClassifier
     }
 
     // SQL datetime2 carries UTC ticks for these fields but does not preserve DateTime.Kind.
-    internal static DateTime NormalizeUtcTimestamp(DateTime value) => value.Kind switch
-    {
-        DateTimeKind.Unspecified => DateTime.SpecifyKind(value, DateTimeKind.Utc),
-        DateTimeKind.Local => value.ToUniversalTime(),
-        _ => value,
-    };
+    internal static DateTime NormalizeUtcTimestamp(DateTime value) => StoredUtcTimestamp.Normalize(value);
 }

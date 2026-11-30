@@ -1,3 +1,5 @@
+using ArchLucid.Contracts.Common;
+
 namespace ArchLucid.Persistence.Models;
 
 /// <summary>
@@ -55,8 +57,8 @@ public sealed class AzureExtractorPackageProvenance
             PackageId = record.PackageId,
             SchemaVersion = record.SchemaVersion,
             CollectionTimestampUtc =
-                record.CollectionTimestampUtc.HasValue ? DateTime.SpecifyKind(record.CollectionTimestampUtc.Value, DateTimeKind.Utc) : null,
-            CreatedUtc = record.CreatedUtc.Kind == DateTimeKind.Utc ? record.CreatedUtc : record.CreatedUtc.ToUniversalTime(),
+                record.CollectionTimestampUtc.HasValue ? StoredUtcTimestamp.Normalize(record.CollectionTimestampUtc.Value) : null,
+            CreatedUtc = StoredUtcTimestamp.Normalize(record.CreatedUtc),
             SubscriptionId = record.SubscriptionId,
             OriginalFileName = record.OriginalFileName,
         };

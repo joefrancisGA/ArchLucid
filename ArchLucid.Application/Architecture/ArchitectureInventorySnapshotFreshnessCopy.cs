@@ -1,5 +1,7 @@
 using System.Globalization;
 
+using ArchLucid.Contracts.Common;
+
 namespace ArchLucid.Application.Architecture;
 
 /// <summary>
@@ -15,9 +17,7 @@ public static class ArchitectureInventorySnapshotFreshnessCopy
 
     public static string FormatStaleLine(DateTime capturedUtc)
     {
-        DateTime utc = capturedUtc.Kind == DateTimeKind.Unspecified
-            ? DateTime.SpecifyKind(capturedUtc, DateTimeKind.Utc)
-            : capturedUtc.ToUniversalTime();
+        DateTime utc = StoredUtcTimestamp.Normalize(capturedUtc);
 
         string date = utc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
