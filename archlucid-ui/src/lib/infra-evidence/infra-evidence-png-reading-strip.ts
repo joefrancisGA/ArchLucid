@@ -1,3 +1,4 @@
+import { PARTIAL_INVENTORY_EVIDENCE_NOTICE } from "@/lib/analysis-coverage";
 import {
   INFRA_EVIDENCE_DIAGRAM_BUSINESS_CONTINUITY_READING_LEGEND,
   INFRA_EVIDENCE_DIAGRAM_DATA_ARCHITECTURE_READING_LEGEND,
@@ -72,6 +73,7 @@ export type InfraEvidencePngReadingStripInput = {
   readonly mode: string | null | undefined;
   readonly outline: InfraEvidenceMermaidOutline | null | undefined;
   readonly completenessWarnings?: readonly string[] | null;
+  readonly partialCapture?: boolean;
   readonly snapshotLabel?: string | null;
   readonly resourceGroupScopeName?: string | null;
   readonly dependencyNeighborhoodSeedId?: string | null;
@@ -300,6 +302,9 @@ export function buildInfraEvidencePngReadingStripLines(
     lines.push(PRIVATE_ENDPOINT_ALL_STATUSES_TRAFFIC_HEDGE);
   }
 
+  if (input.partialCapture === true) {
+    lines.push(PARTIAL_INVENTORY_EVIDENCE_NOTICE);
+  }
   if (input.completenessWarnings === null || input.completenessWarnings === undefined) {
     lines.push(INFRA_EVIDENCE_PNG_COMPLETENESS_WARNINGS_NOT_STORED);
   } else if (input.completenessWarnings.length === 0) {
@@ -327,12 +332,16 @@ export function buildInfraEvidencePngReadingStripLines(
 
 export function buildInfraMermaidExportLegendCommentLines(
   outline: InfraEvidenceMermaidOutline | null | undefined,
+  partialCapture = false,
 ): readonly string[] {
-  if (outline === null || outline === undefined) {
-    return [];
-  }
-
   const lines: string[] = [];
+
+  if (partialCapture) {
+    lines.push(`%% ${PARTIAL_INVENTORY_EVIDENCE_NOTICE}`);
+  }
+  if (outline === null || outline === undefined) {
+    return lines;
+  }
 
   if (hasStoredObservedFactEdges(outline)) {
     lines.push(`%% ${INFRA_EVIDENCE_DIAGRAM_LEGEND_OBSERVED}`);

@@ -136,7 +136,10 @@ import {
   formatInfraEvidenceDiagramMetricsAnnouncement,
   isInfraEvidenceDiagramEdgeCountStored,
 } from "@/lib/infra-evidence/format-infra-evidence-diagram-metrics-announcement";
-import { infraEvidenceSnapshotCaptureStatusTagProps } from "@/lib/infra-evidence/infra-evidence-snapshot-capture-status";
+import {
+  infraEvidenceSnapshotCaptureStatusTagProps, isInfraEvidenceSnapshotCapturePartial,
+} from "@/lib/infra-evidence/infra-evidence-snapshot-capture-status";
+import { PARTIAL_INVENTORY_EVIDENCE_NOTICE } from "@/lib/analysis-coverage";
 import {
   buildInfraDiagramsSubscriptionFilterOptions,
   filterInfraDiagramsSnapshotsBySubscription,
@@ -1085,6 +1088,8 @@ export function DiagramsWorkbenchClient() {
   ]);
 
   const renderStatus = renderResult?.status ?? activeModePreview?.status ?? "";
+  const partialCapture = snapshotResolvedForWorkbench
+    && isInfraEvidenceSnapshotCapturePartial(selectedSnapshot?.captureStatus);
 
   const completenessWarnings = useMemo(
     () => renderResult?.completenessWarnings ?? snapshotCompletenessWarnings,
@@ -2119,6 +2124,7 @@ export function DiagramsWorkbenchClient() {
         mode: selectedMode,
         outline: familyFilteredOutline,
         completenessWarnings,
+        partialCapture,
         snapshotLabel:
           selectedSnapshot != null ? formatSnapshotPickerLabel(selectedSnapshot) : null,
         ...(isInfraDiagramsResourceGroupMode(selectedMode)
@@ -2163,6 +2169,7 @@ export function DiagramsWorkbenchClient() {
     exportsDisabled,
     exportableSvgMarkup,
     mermaidSource,
+    partialCapture,
     renderQuery,
     selectedSnapshotId,
     tooLargeForBrowser,
@@ -2177,10 +2184,10 @@ export function DiagramsWorkbenchClient() {
 
     downloadBrowserTextFile(
       `infra-evidence-mermaid-${selectedSnapshotId}-${exportModeToken}.mmd`,
-      [...buildInfraMermaidExportLegendCommentLines(familyFilteredOutline), "", mermaidSource].join("\n"),
+      [...buildInfraMermaidExportLegendCommentLines(familyFilteredOutline, partialCapture), "", mermaidSource].join("\n"),
       "text/plain;charset=utf-8",
     );
-  }, [effectiveFallbackKey, familyFilteredOutline, mermaidExportDisabled, mermaidSource, selectedMode, selectedSnapshotId]);
+  }, [effectiveFallbackKey, familyFilteredOutline, mermaidExportDisabled, mermaidSource, partialCapture, selectedMode, selectedSnapshotId]);
 
   const focusSubscriptionPicker = useCallback(() => {
     document.getElementById("infra-diagrams-subscription-picker")?.focus();
@@ -2248,6 +2255,12 @@ export function DiagramsWorkbenchClient() {
           summary={completenessSummary}
           scopeLine={completenessWarningsScopeLine}
         />
+      ) : null}
+
+      {partialCapture ? (
+        <p className={OPERATOR_TYPOGRAPHY.helper} data-testid="infra-diagrams-partial-evidence-notice">
+          {PARTIAL_INVENTORY_EVIDENCE_NOTICE}
+        </p>
       ) : null}
 
       {snapshotResolvedForWorkbench && !loadingPreview && !loadingRender ? (

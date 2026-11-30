@@ -1,8 +1,18 @@
 import { describe, expect, it } from "vitest";
 
-import { buildInfraEvidencePngReadingStripLines } from "@/lib/infra-evidence/infra-evidence-png-reading-strip";
+import { PARTIAL_INVENTORY_EVIDENCE_NOTICE } from "@/lib/analysis-coverage";
+import {
+  buildInfraEvidencePngReadingStripLines, buildInfraMermaidExportLegendCommentLines,
+} from "@/lib/infra-evidence/infra-evidence-png-reading-strip";
 
 describe("infra-evidence-png-reading-strip", () => {
+  it("preserves partial-capture limits in both downloads even without warnings or an outline", () => {
+    expect(buildInfraEvidencePngReadingStripLines({
+      mode: "full", outline: null, completenessWarnings: [], partialCapture: true,
+    })).toContain(PARTIAL_INVENTORY_EVIDENCE_NOTICE);
+    expect(buildInfraMermaidExportLegendCommentLines(null, true)).toEqual([`%% ${PARTIAL_INVENTORY_EVIDENCE_NOTICE}`]);
+    expect(buildInfraMermaidExportLegendCommentLines(null, false)).toEqual([]);
+  });
   it("labels omitted completeness warnings on the PNG strip", () => {
     const lines = buildInfraEvidencePngReadingStripLines({
       mode: "full",

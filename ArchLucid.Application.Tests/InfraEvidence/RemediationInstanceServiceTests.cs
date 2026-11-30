@@ -89,7 +89,7 @@ public sealed class RemediationInstanceServiceTests
     {
         InMemoryRemediationInstanceRepository instanceRepository = new();
         Guid instanceId = Guid.NewGuid();
-        instanceRepository.Instances.Add(CreateInstance(instanceId, RemediationInstanceStatus.WaveAssigned));
+        instanceRepository.Instances.Add(CreateApprovalReadyInstance(instanceId));
 
         InMemoryRemediationPatternMatchRepository matchRepository = new();
         matchRepository.ActiveMatch = CreateMatch(RemediationPatternMatchKind.ExactMatch);
@@ -107,6 +107,7 @@ public sealed class RemediationInstanceServiceTests
             exceptionRepository: new InMemoryOperationalSecurityExceptionRepository { HasActiveException = true },
             snapshotRepository: snapshotRepository);
 
+        await ApproveAndAssignAsync(sut, CreateScope(), instanceId);
         RemediationInstanceOperationResult result = await sut.ExecuteAsync(
             CreateScope(),
             instanceId,
@@ -200,8 +201,7 @@ public sealed class RemediationInstanceServiceTests
         Guid instanceId = Guid.NewGuid();
         ScopeContext scope = CreateScope();
         InMemoryRemediationInstanceRepository instances = new();
-        instances.Instances.Add(CreateInstance(instanceId, RemediationInstanceStatus.WaveAssigned,
-            automationLevel: RemediationAutomationLevel.Automated));
+        instances.Instances.Add(CreateApprovalReadyInstance(instanceId, RemediationAutomationLevel.Automated));
         InMemorySnapshotRepository snapshots = new();
         snapshots.Snapshots[SnapshotA] = CreateSnapshot(SnapshotA, CloudResourceId, present: true);
         InMemoryRemediationPatternRepository patterns = new();
@@ -209,11 +209,12 @@ public sealed class RemediationInstanceServiceTests
 
         Mock<IAdvisoryTerraformRepresentationService> advisory = new(MockBehavior.Strict);
         advisory.Setup(r => r.TryBuildFromSnapshotAsync(scope, SnapshotA, false, It.IsAny<CancellationToken>()))
-            .Callback(() => instances.Evidence.Should().BeEmpty())
+            .Callback(() => instances.Evidence.Should().ContainSingle(e => e.Phase == RemediationEvidencePhase.Approval))
             .ReturnsAsync(new AdvisoryTerraformRepresentationResult { Succeeded = advisorySucceeded });
 
         RemediationInstanceService sut = CreateSut(instances, new(), patterns, snapshotRepository: snapshots,
             advisory: advisory.Object);
+        await ApproveAndAssignAsync(sut, scope, instanceId);
         RemediationInstanceOperationResult result = await sut.ExecuteAsync(scope, instanceId, SnapshotA, "executor", "corr-1");
 
         result.Succeeded.Should().Be(advisorySucceeded);
@@ -227,10 +228,52 @@ public sealed class RemediationInstanceServiceTests
         }
         else
         {
-            instances.Evidence.Should().BeEmpty();
+            instances.Evidence.Should().ContainSingle().Which.Phase.Should().Be(RemediationEvidencePhase.Approval);
         }
         advisory.Verify(r => r.TryBuildFromSnapshotAsync(scope, SnapshotA, false, It.IsAny<CancellationToken>()), Times.Once);
         advisory.VerifyNoOtherCalls();
+    }
+
+    [Theory]
+    [InlineData("unapproved")]
+    [InlineData("different-snapshot")]
+    [InlineData("superseded")]
+    public async Task Execute_rejects_unapproved_or_stale_capture_before_advisory_or_execution_evidence(string defect)
+    {
+        Guid id = Guid.NewGuid();
+        Guid otherSnapshot = Guid.NewGuid();
+        ScopeContext scope = CreateScope();
+        InMemoryRemediationInstanceRepository instances = new();
+        instances.Instances.Add(CreateApprovalReadyInstance(id, RemediationAutomationLevel.Automated));
+        InMemorySnapshotRepository snapshots = new();
+        snapshots.Snapshots[SnapshotA] = CreateSnapshot(SnapshotA, CloudResourceId, present: true, capturedUtc: DateTime.UnixEpoch);
+        snapshots.Snapshots[otherSnapshot] = CreateSnapshot(otherSnapshot, CloudResourceId, present: true,
+            capturedUtc: DateTime.UnixEpoch.AddHours(1));
+        Mock<IAdvisoryTerraformRepresentationService> advisory = new(MockBehavior.Strict);
+        RemediationInstanceService sut = CreateSut(instances, new(), new(), snapshotRepository: snapshots, advisory: advisory.Object);
+        await ApproveAndAssignAsync(sut, scope, id);
+        if (defect == "unapproved")
+            instances.Evidence.Clear();
+
+        RemediationInstanceOperationResult result = await sut.ExecuteAsync(scope, id,
+            defect == "different-snapshot" ? otherSnapshot : SnapshotA, "executor", "corr-stale");
+
+        result.Succeeded.Should().BeFalse();
+        result.ErrorMessage.Should().Contain("original approved preflight");
+        instances.Instances.Single().Status.Should().Be(RemediationInstanceStatus.WaveAssigned);
+        instances.Evidence.Should().OnlyContain(e => e.Phase == RemediationEvidencePhase.Approval);
+        advisory.VerifyNoOtherCalls();
+    }
+
+    private static RemediationInstanceRecord CreateApprovalReadyInstance(
+        Guid id, RemediationAutomationLevel mode = RemediationAutomationLevel.Guided) =>
+        CreateInstance(id, RemediationInstanceStatus.PreflightPassed, preflightSnapshotId: SnapshotA,
+            preflightResultJson: "{\"passed\":true}", rowVersion: new byte[8], automationLevel: mode);
+
+    private static async Task ApproveAndAssignAsync(RemediationInstanceService sut, ScopeContext scope, Guid id)
+    {
+        (await sut.ApproveAsync(scope, id, "approver")).Succeeded.Should().BeTrue();
+        (await sut.AssignWaveAsync(scope, id, Guid.NewGuid(), "operator")).Succeeded.Should().BeTrue();
     }
 
     [Fact]
@@ -1816,8 +1859,16 @@ public sealed class RemediationInstanceServiceTests
             int page,
             int pageSize,
             string? subscriptionId,
-            CancellationToken cancellationToken = default) =>
-            Task.FromResult<(IReadOnlyList<AzureInventorySnapshotRecord>, int)>(([], 0));
+            CancellationToken cancellationToken = default)
+        {
+            var headers = Snapshots.Values.Select(snapshot => snapshot.Header)
+                .Where(h => h.TenantId == scope.TenantId && h.WorkspaceId == scope.WorkspaceId && h.ProjectId == scope.ProjectId
+                    && (subscriptionId is null || h.SubscriptionId == subscriptionId))
+                .OrderByDescending(h => h.CapturedUtc ?? h.CreatedUtc)
+                .ToArray();
+            return Task.FromResult<(IReadOnlyList<AzureInventorySnapshotRecord>, int)>(
+                (headers.Skip((page - 1) * pageSize).Take(pageSize).ToArray(), headers.Length));
+        }
 
         public Task<(IReadOnlyList<AzureInventoryResourceRecord> Items, int TotalCount)?> ListResourcesBySnapshotIdPagedAsync(
             ScopeContext scope,

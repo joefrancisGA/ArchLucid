@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 
 using ArchLucid.Application.InfraEvidence;
+using ArchLucid.Application.InfraEvidence.Mermaid;
 using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core.Authorization;
 using ArchLucid.Core.Configuration;
@@ -53,6 +54,19 @@ public sealed class SecureNowPublicIpAssessmentHttpTests(JwtLocalSigningWebAppFa
         Guid snapshotId = Guid.NewGuid();
         Guid missingSnapshotId = Guid.NewGuid();
         string url = $"/v1/securenow/free/public-ip-assessment/{snapshotId:D}";
+        string diagramUrl = $"/v1/securenow/free/architecture-diagram/{snapshotId:D}";
+        var diagrams = new Mock<IInfraEvidenceSnapshotMermaidService>(MockBehavior.Strict);
+        diagrams.Setup(r => r.TryGetMermaidAsync(It.Is<ScopeContext>(s =>
+                s.TenantId == scope.TenantId && s.WorkspaceId == scope.WorkspaceId && s.ProjectId == scope.ProjectId),
+            snapshotId, "full", null, null, false, null, It.IsAny<CancellationToken>(), false, false, false, false, false))
+            .ReturnsAsync(new InfraEvidenceMermaidServiceResult<InfraEvidenceMermaidRenderResponse>
+            {
+                Succeeded = true,
+                Value = new InfraEvidenceMermaidRenderResponse
+                {
+                    SnapshotId = snapshotId, Mode = "full", Mermaid = "flowchart LR\nweb --> storage",
+                },
+            });
         Mock<IPublicIpAssessmentQueryService> assessments = new(MockBehavior.Strict);
         assessments.Setup(r => r.TryGetAsync(It.Is<ScopeContext>(s =>
                 s.TenantId == scope.TenantId && s.WorkspaceId == scope.WorkspaceId && s.ProjectId == scope.ProjectId),
@@ -71,22 +85,24 @@ public sealed class SecureNowPublicIpAssessmentHttpTests(JwtLocalSigningWebAppFa
         using var host = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
             services.AddSingleton(assessments.Object);
+            services.AddSingleton(diagrams.Object);
             services.AddSingleton(tenants.Object);
             services.PostConfigure<ProductLineDeploymentOptions>(o => o.Deployment = "both");
             services.PostConfigure<SecureNowFreePublicIpAssessmentOptions>(o =>
             {
                 o.Enabled = true;
+                o.EnableFullArchitectureDiagram = true;
                 o.AllowedScopes = [scope];
             });
         }));
         using HttpClient client = host.CreateClient();
 
-        async Task<HttpResponseMessage> ReadAsync(string path, string product, ScopeContext requestScope)
+        async Task<HttpResponseMessage> ReadAsync(string path, string product, ScopeContext requestScope, HttpMethod? method = null)
         {
             string token = JwtLocalSigningIntegrationTestTokens.MintBearerJwt(factory.PrivatePemForTests,
                 JwtLocalSigningWebAppFactory.JwtLocalTestIssuer, JwtLocalSigningWebAppFactory.JwtLocalTestAudience,
                 "SecureNow free reader", [ArchLucidRoles.Reader], requestScope.TenantId, requestScope.WorkspaceId, requestScope.ProjectId);
-            using HttpRequestMessage request = new(HttpMethod.Get, path);
+            using HttpRequestMessage request = new(method ?? HttpMethod.Get, path);
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
             request.Headers.Add(ProductLineHttpHeaderNames.Header, product);
             request.Headers.Add("x-tenant-id", requestScope.TenantId.ToString("D"));
@@ -103,13 +119,26 @@ public sealed class SecureNowPublicIpAssessmentHttpTests(JwtLocalSigningWebAppFa
         Assert.Equal(snapshotId, result.SnapshotId);
         Assert.Equal("notAssessed", result.ObservedReachability);
 
+        using HttpResponseMessage diagram = await ReadAsync(diagramUrl, "security", scope);
+        Assert.Equal(HttpStatusCode.OK, diagram.StatusCode);
+        Assert.True(diagram.Headers.CacheControl?.NoStore);
+        Assert.Equal("text/x-mermaid", diagram.Content.Headers.ContentType?.MediaType);
+        Assert.Contains("flowchart LR\nweb --> storage", await diagram.Content.ReadAsStringAsync());
+        Assert.Contains("absence of risk", await diagram.Content.ReadAsStringAsync());
+        using HttpResponseMessage otherMode = await ReadAsync(diagramUrl + "?mode=network", "security", scope);
+        Assert.Equal(HttpStatusCode.BadRequest, otherMode.StatusCode);
+
         using HttpResponseMessage architecture = await ReadAsync(url, "architecture", scope);
         await AssertGenericNotFoundAsync(architecture);
+        using HttpResponseMessage architectureDiagram = await ReadAsync(diagramUrl, "architecture", scope);
+        await AssertGenericNotFoundAsync(architectureDiagram);
 
         foreach (ScopeContext deniedScope in new[] { otherTenant, otherWorkspace, otherProject })
         {
             using HttpResponseMessage denied = await ReadAsync(url, "security", deniedScope);
             await AssertGenericNotFoundAsync(denied);
+            using HttpResponseMessage deniedDiagram = await ReadAsync(diagramUrl, "security", deniedScope);
+            await AssertGenericNotFoundAsync(deniedDiagram);
         }
 
         using HttpResponseMessage ungrantedInvalidPage = await ReadAsync($"{url}?page=0", "security", otherProject);
@@ -122,10 +151,16 @@ public sealed class SecureNowPublicIpAssessmentHttpTests(JwtLocalSigningWebAppFa
         using HttpResponseMessage premium = await ReadAsync(
             $"/v1/operational-security/paths/report?snapshotId={snapshotId:D}", "security", scope);
         Assert.Equal(HttpStatusCode.Forbidden, premium.StatusCode);
+        using HttpResponseMessage remediation = await ReadAsync(
+            $"/v1/infra-evidence/remediation-instances/{snapshotId:D}/execute", "security", scope, HttpMethod.Post);
+        Assert.Equal(HttpStatusCode.Forbidden, remediation.StatusCode);
 
         assessments.Verify(r => r.TryGetAsync(It.IsAny<ScopeContext>(), snapshotId, 1, 50, It.IsAny<CancellationToken>()), Times.Once);
         assessments.Verify(r => r.TryGetAsync(It.IsAny<ScopeContext>(), missingSnapshotId, 1, 50, It.IsAny<CancellationToken>()), Times.Once);
         assessments.VerifyNoOtherCalls();
+        diagrams.Verify(r => r.TryGetMermaidAsync(It.IsAny<ScopeContext>(), snapshotId, "full", null, null, false,
+            null, It.IsAny<CancellationToken>(), false, false, false, false, false), Times.Once);
+        diagrams.VerifyNoOtherCalls();
     }
 
     private static async Task AssertGenericNotFoundAsync(HttpResponseMessage response)

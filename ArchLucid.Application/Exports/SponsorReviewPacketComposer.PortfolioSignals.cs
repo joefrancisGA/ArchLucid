@@ -51,6 +51,10 @@ public static partial class SponsorReviewPacketComposer
                 null => SponsorReviewPacketExportHonestyCopy.DecisionRegisterRowHasNoEvidenceLinkField,
                 _ when string.IsNullOrWhiteSpace(decision.EvidenceHref) =>
                     SponsorReviewPacketExportHonestyCopy.DecisionRegisterRowHasNoEvidenceLinkField,
+                string href when href.StartsWith("/architecture/reviews/", StringComparison.Ordinal)
+                    && href.EndsWith("/evidence-trace", StringComparison.Ordinal)
+                    && !href.Any(c => char.IsWhiteSpace(c) || c is '(' or ')' or '<' or '>' or '\\') =>
+                    $"[Open finding and source evidence]({href})",
                 _ => decision.EvidenceHref.Trim(),
             };
             sb.AppendLine($"  - Evidence: {evidence}");

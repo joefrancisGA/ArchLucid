@@ -8,9 +8,13 @@ import { ApiRequestError } from "@/lib/api-request-error";
 import { PublicIpAssessmentClient } from "./PublicIpAssessmentClient";
 import type { PublicIpAssessment, PublicIpAssessmentItem } from "./public-ip-assessment-api";
 
-const { fetchAssessment, context } = vi.hoisted(() => ({
+const { fetchAssessment, downloadDiagram, context } = vi.hoisted(() => ({
   fetchAssessment: vi.fn(),
+  downloadDiagram: vi.fn(),
   context: { productLine: "security", projectId: "pilot-a" },
+}));
+vi.mock("@/lib/api/downloads-blob-trigger-scoped-proxy", () => ({
+  downloadScopedProxyFileGet: downloadDiagram,
 }));
 
 vi.mock("./public-ip-assessment-api", async (importOriginal) => ({
@@ -72,8 +76,23 @@ function preview(initialSnapshotId = SNAPSHOT) {
 
 beforeEach(() => {
   fetchAssessment.mockReset();
+  downloadDiagram.mockReset();
   context.productLine = "security";
   context.projectId = "pilot-a";
+});
+
+it("downloads only the assessed snapshot's full diagram when that preview is enabled", async () => {
+  fetchAssessment.mockResolvedValue(response());
+  downloadDiagram.mockResolvedValue(undefined);
+  const { rerender } = render(preview());
+  await screen.findByRole("table");
+  expect(screen.queryByRole("button", { name: /download full architecture diagram/i })).not.toBeInTheDocument();
+  rerender(<PublicIpAssessmentClient initialSnapshotId={SNAPSHOT} diagramEnabled />);
+  fireEvent.click(await screen.findByRole("button", { name: /download full architecture diagram/i }));
+  await waitFor(() => expect(downloadDiagram).toHaveBeenCalledWith(
+    `/api/proxy/v1/securenow/free/architecture-diagram/${SNAPSHOT}`,
+    expect.objectContaining({ expectedContentTypePrefixes: ["text/x-mermaid"] }),
+  ));
 });
 
 it("shows IPv4, recorded restrictions, capture gaps, and row citations without a live connectivity claim", async () => {

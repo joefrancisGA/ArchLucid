@@ -113,6 +113,12 @@ export function isInfraEvidenceSnapshotCaptureSucceeded(
   return parseCaptureLifecycle(captureStatus) === "succeeded";
 }
 
+export function isInfraEvidenceSnapshotCapturePartial(
+  captureStatus: number | string | null | undefined,
+): boolean {
+  return parseCaptureLifecycle(captureStatus) === "partial";
+}
+
 /** Maps Azure inventory capture lifecycle to canonical StatusTag presentation. */
 export function resolveInfraEvidenceSnapshotCaptureStatusPresentation(
   captureStatus: number | string | null | undefined,
