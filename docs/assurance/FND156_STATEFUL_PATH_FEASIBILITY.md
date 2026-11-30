@@ -22,6 +22,19 @@ Each feasible receipt must carry a known-evidence sequence of states. The compar
 
 The native comparison compiles the existing .NET structural guard and projects the incompatible and compatible fixtures into its current hop contract. It demonstrates that the guard assigns the same confirmed structural confidence to both pairs. The guard does not consume predecessor identity or permit state, so neither result alone establishes whole-path feasibility. This is a boundary check, not a claim that the product's stateful pipeline ran.
 
+## Native report boundary
+
+The focused check also compiles the existing `SecurityEvidencePathReportAssembler`, the projection called by `SecurityEvidencePathReportQueryService`. Its inputs are synthetic records at the projection boundary. The eight cases verify that a path, depth, or fan-out cap and missing identity evidence remain visible as unevaluated even when the ranked list is empty. They also check a ranked path alongside a cap, a rank from the wrong snapshot, insufficient evidence despite a rank, and an empty projection without verified coverage.
+
+Run both native checks with the reviewed fixture. The output path is optional.
+
+```sh
+dotnet run -c Release --project scripts/assurance/fnd156-structural-guard/StructuralGuardAssurance.csproj \
+  -- tests/assurance/fnd156/symbolic-worlds.json "$OUT_DIR/fnd156-native-boundaries.json"
+```
+
+The focused CI check uploads `fnd156-native-boundaries.json` for inspection. That artifact describes the structural and reporting checks. It is not a product or mode receipt and is rejected by the comparison below. The assembler does not verify the path, validate scope at the repository boundary, or compute a completion receipt. It does not expose the versioned principal and capability trace or the full and incremental execution needed from FND-151–155. This check therefore leaves all four product/mode receipt slots unverified and cannot support promotion.
+
 ## Pinned comparison
 
 The [reviewed fixture](../../tests/assurance/fnd156/symbolic-worlds.json) pin is `902e2bab25b5d534c9e1defd8169337af9a879dec2253d37d0684c6cd6f6da51`. Use canonical FND-078 JSON for all pins. Requests omit the handwritten outputs. Generate one for each product and mode:

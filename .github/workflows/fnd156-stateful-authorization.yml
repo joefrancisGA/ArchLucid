@@ -17,6 +17,28 @@ on:
       - 'ArchLucid.Core/InfraEvidence/ProvenanceKind.cs'
       - 'ArchLucid.Core/InfraEvidence/ProvenanceKindRules.cs'
       - 'ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/SecurityEvidencePath*Record.cs'
+      - 'ArchLucid.Application/InfraEvidence/SecurityEvidencePathReportAssembler.cs'
+      - 'ArchLucid.Application/InfraEvidence/SecureNowArchitect/SecurityEvidencePathSearchLimitHit.cs'
+      - 'ArchLucid.Core/InfraEvidence/SecurityEvidencePathHopEdgeTypeReadModel.cs'
+      - 'ArchLucid.Core/InfraEvidence/SecurityEvidencePathSearchLimitKind.cs'
+      - 'ArchLucid.Core/InfraEvidence/SecurityEvidencePathSearchEngineNames.cs'
+      - 'ArchLucid.Core/InfraEvidence/SecurityEvidencePathReportReasonCodes.cs'
+      - 'ArchLucid.Core/InfraEvidence/SecurityEvidencePathReportReasonCatalog.cs'
+      - 'ArchLucid.Core/InfraEvidence/SecureNowArchitectConstants.cs'
+      - 'ArchLucid.Contracts/InfraEvidence/SecurityEvidencePathReportResponse.cs'
+      - 'ArchLucid.Contracts/InfraEvidence/SecurityEvidencePathReportUnevaluatedGroupResponse.cs'
+      - 'ArchLucid.Contracts/InfraEvidence/SecurityEvidencePathReportVerificationResponse.cs'
+      - 'ArchLucid.Contracts/InfraEvidence/SecurityEvidencePathRankContracts.cs'
+      - 'ArchLucid.Contracts/InfraEvidence/SecurityEvidenceCutPointContracts.cs'
+      - 'ArchLucid.Contracts/Analysis/AnalysisCoverageSummary.cs'
+      - 'ArchLucid.Contracts/Analysis/AnalysisStageCoverage.cs'
+      - 'ArchLucid.Contracts/Analysis/ResourceAnalysisCoverageDetail.cs'
+      - 'ArchLucid.Contracts/Analysis/ResourceAnalysisCoverageRow.cs'
+      - 'ArchLucid.Contracts/ArchitectureIntelligence/InventoryFalsificationProbe.cs'
+      - 'ArchLucid.Contracts/ArchitectureIntelligence/PublicNetworkAccessVerification.cs'
+      - 'ArchLucid.Contracts/Serialization/ContractCollectionDefaults.cs'
+      - 'Directory.Build.props'
+      - 'Directory.Packages.props'
       - 'global.json'
 permissions:
   contents: read
@@ -34,4 +56,10 @@ jobs:
           global-json-file: global.json
       - run: |
           python -m unittest discover -s scripts/ci/tests -p test_evaluate_stateful_path_feasibility.py -v
-          dotnet run -c Release --project scripts/assurance/fnd156-structural-guard/StructuralGuardAssurance.csproj -- tests/assurance/fnd156/symbolic-worlds.json
+          dotnet run -c Release --project scripts/assurance/fnd156-structural-guard/StructuralGuardAssurance.csproj -- tests/assurance/fnd156/symbolic-worlds.json "$RUNNER_TEMP/fnd156-native-boundaries.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: fnd156-native-boundaries
+          path: ${{ runner.temp }}/fnd156-native-boundaries.json
+          if-no-files-found: error
+          retention-days: 14

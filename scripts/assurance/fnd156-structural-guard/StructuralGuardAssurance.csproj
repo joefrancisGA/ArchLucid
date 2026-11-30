@@ -15,5 +15,28 @@
                       ../../../ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/SecurityEvidencePathRecord.cs;
                       ../../../ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/SecurityEvidencePathHopRecord.cs"
              Link="Runtime/%(Filename)%(Extension)" />
+    <Compile Include="../../../ArchLucid.Application/InfraEvidence/SecurityEvidencePathReportAssembler.cs;
+                      ../../../ArchLucid.Application/InfraEvidence/SecureNowArchitect/SecurityEvidencePathSearchLimitHit.cs;
+                      ../../../ArchLucid.Core/InfraEvidence/SecurityEvidencePathHopEdgeTypeReadModel.cs;
+                      ../../../ArchLucid.Core/InfraEvidence/SecurityEvidencePathSearchLimitKind.cs;
+                      ../../../ArchLucid.Core/InfraEvidence/SecurityEvidencePathSearchEngineNames.cs;
+                      ../../../ArchLucid.Core/InfraEvidence/SecurityEvidencePathReportReasonCodes.cs;
+                      ../../../ArchLucid.Core/InfraEvidence/SecurityEvidencePathReportReasonCatalog.cs;
+                      ../../../ArchLucid.Core/InfraEvidence/SecureNowArchitectConstants.cs;
+                      ../../../ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/SecurityEvidencePathRankRecord.cs;
+                      ../../../ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/SecurityEvidencePathSearchCoverageRecord.cs;
+                      ../../../ArchLucid.Contracts/InfraEvidence/SecurityEvidencePathReportResponse.cs;
+                      ../../../ArchLucid.Contracts/InfraEvidence/SecurityEvidencePathReportUnevaluatedGroupResponse.cs;
+                      ../../../ArchLucid.Contracts/InfraEvidence/SecurityEvidencePathReportVerificationResponse.cs;
+                      ../../../ArchLucid.Contracts/InfraEvidence/SecurityEvidencePathRankContracts.cs;
+                      ../../../ArchLucid.Contracts/InfraEvidence/SecurityEvidenceCutPointContracts.cs;
+                      ../../../ArchLucid.Contracts/Analysis/AnalysisCoverageSummary.cs;
+                      ../../../ArchLucid.Contracts/Analysis/AnalysisStageCoverage.cs;
+                      ../../../ArchLucid.Contracts/Analysis/ResourceAnalysisCoverageDetail.cs;
+                      ../../../ArchLucid.Contracts/Analysis/ResourceAnalysisCoverageRow.cs;
+                      ../../../ArchLucid.Contracts/ArchitectureIntelligence/InventoryFalsificationProbe.cs;
+                      ../../../ArchLucid.Contracts/ArchitectureIntelligence/PublicNetworkAccessVerification.cs;
+                      ../../../ArchLucid.Contracts/Serialization/ContractCollectionDefaults.cs"
+             Link="Runtime/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
