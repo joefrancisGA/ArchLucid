@@ -61,8 +61,8 @@ public sealed class TransparencyTrail
         Skipped.Exists(static s => s.Tier == ElicitationQuestionTier.Must);
 
     /// <summary>
-    ///     Returns <see langword="true" /> when every inferred entry has a confidence in the valid 1–100 range.
+    ///     Returns <see langword="true" /> when every inferred entry is present and has a confidence in the valid 1–100 range.
     /// </summary>
     public bool HasValidInferredConfidences =>
-        Inferred.TrueForAll(static i => i.Confidence is >= 1 and <= 100);
+        Inferred.TrueForAll(static i => i is not null && i.Confidence is >= 1 and <= 100);
 }

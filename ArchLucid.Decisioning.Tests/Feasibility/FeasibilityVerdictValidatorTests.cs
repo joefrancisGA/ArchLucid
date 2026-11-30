@@ -25,6 +25,23 @@ public sealed class FeasibilityVerdictValidatorTests
     }
 
     [Fact]
+    public void Validate_MissingInferredEntry_RejectsInvalidConfidenceEvidence()
+    {
+        FeasibilityVerdict verdict = new()
+        {
+            Kind = FeasibilityVerdictKind.Feasible,
+            Summary = "Feasible within stated assumptions.",
+            Confidence = 75,
+            TransparencyTrail = new TransparencyTrail { Inferred = [null!] },
+        };
+
+        Action act = () => _validator.Validate(verdict);
+
+        act.Should().Throw<InvalidOperationException>()
+            .WithMessage("*inferred entries must have confidence*");
+    }
+
+    [Fact]
     public void Validate_HardInfeasible_WithoutCitation_Throws()
     {
         FeasibilityVerdict verdict = new()

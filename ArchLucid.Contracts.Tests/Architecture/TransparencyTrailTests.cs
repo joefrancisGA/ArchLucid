@@ -89,6 +89,21 @@ public sealed class TransparencyTrailTests
     }
 
     [Fact]
+    public void HasValidInferredConfidences_IsFalse_WhenAnInferredEntryIsMissing()
+    {
+        TransparencyTrail trail = new()
+        {
+            Inferred =
+            [
+                new InferredTrailEntry { Key = "businessOutcome", Value = "Faster audit prep", Confidence = 75 },
+                null!,
+            ],
+        };
+
+        trail.HasValidInferredConfidences.Should().BeFalse();
+    }
+
+    [Fact]
     public void HasValidInferredConfidences_IsTrue_WhenAllConfidencesInRange()
     {
         TransparencyTrail trail = new()
