@@ -83,5 +83,7 @@ dotnet test ArchLucid.AgentRuntime.Tests -c Release --filter FullyQualifiedName~
 
 ## Related
 
+- [Model tier refresh (TB-688)](../runbooks/MODEL_TIER_REFRESH.md) reuses the paired runner but holds the rendered prompt fixed across two pinned model deployments.
+
 - **`docs/MUTATION_TESTING_STRYKER.md`**
 - **`ArchLucid.AgentRuntime.Tests/Evaluation/AgentOutputSemanticEvaluatorTests.cs`**

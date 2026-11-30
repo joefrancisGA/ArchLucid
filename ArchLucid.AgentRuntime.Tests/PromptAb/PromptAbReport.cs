@@ -51,7 +51,25 @@ internal sealed record PromptAbReport(
             && semantic.OverallSemanticScore >= semanticMin), PromptAbHashes.Text(json), missing);
     }
 
-    internal static Pair Compare(PromptAbPlan.Case testCase, bool candidateFirst, Arm baseline, Arm candidate, string modelId)
+    internal static Pair Compare(PromptAbPlan.Case testCase, bool candidateFirst, Arm baseline, Arm candidate, string modelId) =>
+        CompareMatchedInputs(testCase, candidateFirst, baseline, candidate,
+            baseline.SentSystemSha256 != candidate.SentSystemSha256
+            && baseline.Usage is { Deployment: not null } usage
+            && usage.Deployment == candidate.Usage?.Deployment
+            && usage.ModelId == modelId && candidate.Usage?.ModelId == modelId);
+
+    internal static Pair CompareModels(
+        PromptAbPlan.Case testCase, bool candidateFirst, Arm baseline, Arm candidate,
+        PromptAbRunner.Target incumbent, PromptAbRunner.Target challenger) =>
+        CompareMatchedInputs(testCase, candidateFirst, baseline, candidate,
+            incumbent.Deployment != challenger.Deployment && incumbent.ModelId != challenger.ModelId
+            && baseline.VariantSha256 == candidate.VariantSha256
+            && baseline.SentSystemSha256 == candidate.SentSystemSha256
+            && baseline.Usage?.Deployment == incumbent.Deployment && baseline.Usage?.ModelId == incumbent.ModelId
+            && candidate.Usage?.Deployment == challenger.Deployment && candidate.Usage?.ModelId == challenger.ModelId);
+
+    private static Pair CompareMatchedInputs(
+        PromptAbPlan.Case testCase, bool candidateFirst, Arm baseline, Arm candidate, bool treatmentMatches)
     {
         string[] lost = candidate.MissingCritical.Except(baseline.MissingCritical, StringComparer.Ordinal)
             .Order(StringComparer.Ordinal).ToArray();
@@ -59,10 +77,7 @@ internal sealed record PromptAbReport(
         if (baseline.Error is not null || candidate.Error is not null || baseline.Quality is null || candidate.Quality is null
             || baseline.UserInputSha256 is null || baseline.UserInputSha256 != candidate.UserInputSha256
             || baseline.SentSystemSha256 is null || candidate.SentSystemSha256 is null
-            || baseline.SentSystemSha256 == candidate.SentSystemSha256
-            || baseline.Usage is not { Deployment: not null } baselineUsage || candidate.Usage is not { } candidateUsage
-            || baselineUsage.Deployment != candidateUsage.Deployment || baselineUsage.ModelId != modelId
-            || candidateUsage.ModelId != modelId)
+            || !treatmentMatches)
             status = "incomparable";
         else if (lost.Length > 0)
             status = "critical-regression";
@@ -103,10 +118,10 @@ internal sealed record PromptAbReport(
             cases, baseline, candidate, recommendation);
     }
 
-    internal static decimal? EstimateUsd(PromptAbPlan plan, PromptAbCompletion.Usage? usage)
+    internal static decimal? EstimateUsd(PromptAbRunner.Target target, PromptAbCompletion.Usage? usage)
     {
         if (usage is not { InputTokens: int input, OutputTokens: int output } || input < 0 || output < 0
-            || plan.InputUsdPerMillion is not decimal inRate || plan.OutputUsdPerMillion is not decimal outRate)
+            || target.InputUsdPerMillion is not decimal inRate || target.OutputUsdPerMillion is not decimal outRate)
             return null;
 
         return (input * inRate + output * outRate) / 1_000_000m;

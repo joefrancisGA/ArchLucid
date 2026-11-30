@@ -43,7 +43,7 @@ public sealed class PromptAbRunnerTests
             "fixture-plan", "fixture-cohort", provider, "synthetic-fixture", CancellationToken.None);
         PromptAbReport.ExperimentReport experiment = Assert.Single(report.Experiments);
         PromptAbReport.Pair pair = Assert.Single(experiment.Cases);
-        Assert.Equal(2, report.LogicalCalls);
+        Assert.True(report.LogicalCalls == 2, $"Expected two calls, saw {report.LogicalCalls}. Baseline: {pair.Baseline}. Candidate: {pair.Candidate}.");
         Assert.Equal(2, provider.Messages.Count);
         Assert.NotEqual(provider.Messages[0].System, provider.Messages[1].System);
         Assert.Equal(provider.Messages[0].User, provider.Messages[1].User);
