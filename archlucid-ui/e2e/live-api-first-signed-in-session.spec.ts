@@ -1,0 +1,247 @@
+/** First product session over the existing JWT/BFF, browser, API, and disposable SQL stack. */
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+
+import { expect, test, type APIResponse, type Page } from "@playwright/test";
+import { strToU8, unzipSync, zipSync } from "fflate";
+
+import { PRODUCT_LINE_COOKIE } from "@/lib/product-line/product-line-storage";
+import { BFF_SESSION_COOKIE_NAME } from "@/lib/proxy/bff-session-cookie";
+
+import {
+  getRunDetailsWithTransientRetries, liveApiBase, toRunGuidPathSegment, waitForReadyForCommit,
+} from "./helpers/live-api-client";
+import {
+  fetchAuthMeViaProxy, LIVE_E2E_DEFAULT_TENANT_ID, readClaimValue, writeJwtBrowserSession,
+} from "./helpers/live-private-beta-access";
+import { ensureFirstSessionPurposeChooserClosed } from "./helpers/live-seat-scope-assertions";
+import {
+  ensureBuyerDeliverablesSectionExpanded, expectFinalizedManifestLinkVisible, expectLiveRunDetailPageReady,
+  openReviewDetailWorkspaceTab,
+} from "./helpers/operator-journey";
+import { submitPrivateBetaSimplifiedPilotWizard } from "./helpers/private-beta-simplified-pilot-wizard";
+
+const enabled = process.env.LIVE_E2E_FIRST_SIGNED_IN_SESSION === "1";
+const partialWarning = "partial-child-enumeration";
+const appOrigin = process.env.PLAYWRIGHT_BASE_URL?.trim() || "http://127.0.0.1:3000";
+const emptyInventoryCompanions = [
+  "federated-credentials.json", "entra-group-memberships.json", "application-owners.json",
+  "directory-role-assignments.json", "graph-app-role-assignments.json", "adf-linked-services.json",
+  "adf-datasets.json", "adf-pipeline-flows.json",
+];
+
+type SessionProduct = "architecture" | "security";
+type Capture = { snapshotId: string; subscriptionId: string; resourceId: string };
+type PathReport = {
+  snapshotId?: string;
+  analysisCoverage?: {
+    resourceCoverage?: { evidenceArtifactId?: string; rows?: { resourceId?: string }[] };
+    reasonCodes?: string[];
+    canAssertAbsence?: boolean;
+    stages?: { stage?: string; state?: string }[];
+  };
+};
+
+function requireLoopback(value: string): void {
+  const url = new URL(value);
+  if (!["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)
+    || !["http:", "https:"].includes(url.protocol)
+    || url.username || url.password) {
+    throw new Error("First-session tests write test records and require the disposable loopback live harness.");
+  }
+}
+
+async function signIn(page: Page, product: SessionProduct): Promise<void> {
+  requireLoopback(liveApiBase);
+  requireLoopback(appOrigin);
+  const accessToken = process.env.LIVE_JWT_TOKEN?.trim();
+  if (!accessToken) {
+    throw new Error("First-session tests require a synthetic JWT from the local live harness.");
+  }
+  await page.context().addCookies([{ name: PRODUCT_LINE_COOKIE, value: product, url: appOrigin }]);
+  await writeJwtBrowserSession(page, accessToken);
+  const cookies = await page.context().cookies(appOrigin);
+  // Assert the actual BFF session exists. /me alone can succeed with the CI proxy fallback.
+  expect(cookies.some((cookie) => cookie.name === BFF_SESSION_COOKIE_NAME && cookie.httpOnly)).toBe(true);
+  const me = await fetchAuthMeViaProxy(page);
+  expect(readClaimValue(me.claims, "tenant_id")).toBe(LIVE_E2E_DEFAULT_TENANT_ID);
+}
+
+async function captureAzureEvidence(page: Page, partial: boolean): Promise<Capture> {
+  const subscriptionId = randomUUID();
+  const scope = `/subscriptions/${subscriptionId}`;
+  const group = `${scope}/resourceGroups/first-session`;
+  const resourceId = `${group}/providers/Microsoft.Storage/storageAccounts/firstsessionstorage`;
+  const account = {
+    resourceType: "Microsoft.Storage/storageAccounts", resourceId, name: "firstsessionstorage",
+    location: "eastus", resourceGroup: "first-session", properties: { allowBlobPublicAccess: true },
+  };
+  // Same real storage conflict used by the FND-116 SQL integration test. No mocked coverage or finalization.
+  const resources = [
+    account,
+    {
+      resourceType: "Microsoft.Network/virtualNetworks",
+      resourceId: `${group}/providers/Microsoft.Network/virtualNetworks/firstsessionnetwork`,
+      name: "firstsessionnetwork", location: "eastus", resourceGroup: "first-session",
+      properties: { addressSpace: { addressPrefixes: ["10.43.0.0/16"] } },
+    },
+    ...(partial ? [{ ...account, properties: { allowBlobPublicAccess: false } }] : []),
+  ];
+  const zip = zipSync({
+    ...Object.fromEntries(emptyInventoryCompanions.map((name) => [name, strToU8("[]")])),
+    "manifest.json": strToU8(JSON.stringify({
+      schemaVersion: 1, scriptVersion: "first-session-test", collectionTimestamp: new Date().toISOString(),
+      subscriptionId, subscriptionName: "First-session synthetic subscription", scope, switchesUsed: [],
+      azModuleVersion: "test", warnings: partial ? [partialWarning] : [],
+    })),
+    "resources.json": strToU8(JSON.stringify(resources)),
+  });
+  const response = await page.request.post("/api/proxy/v1/azure-extractor/upload", {
+    headers: { Origin: appOrigin, "X-ArchLucid-Product-Line": "security" },
+    multipart: { file: { name: "first-session.zip", mimeType: "application/zip", buffer: Buffer.from(zip) } },
+    maxRedirects: 0,
+    timeout: 90_000,
+  });
+  expect(response.status(), await response.text()).toBe(202);
+  const accepted = (await response.json()) as { snapshotId?: string };
+  expect(accepted.snapshotId, "upload returns an exact snapshot ID").toMatch(/^[a-f0-9-]{36}$/i);
+  return { snapshotId: accepted.snapshotId!, subscriptionId, resourceId };
+}
+
+function securityReportPath(snapshotId: string): string {
+  return `/api/proxy/v1/operational-security/paths/report?snapshotId=${encodeURIComponent(snapshotId)}`;
+}
+
+async function readPathReport(page: Page, capture: Capture, partial: boolean): Promise<void> {
+  let report: PathReport = {};
+  await expect.poll(async () => {
+    const response = await page.request.get(securityReportPath(capture.snapshotId), {
+      headers: { "X-ArchLucid-Product-Line": "security" }, timeout: 20_000,
+    });
+    if (response.status() === 404) {
+      return undefined;
+    }
+    await expect(response).toBeOK();
+    report = await response.json() as PathReport;
+    const coverage = report.analysisCoverage;
+    return partial
+      ? coverage?.stages?.find((stage) => stage.stage === "inventory_capture")?.state === "incomplete"
+      : coverage?.resourceCoverage?.evidenceArtifactId === capture.snapshotId;
+  }, { timeout: 90_000, message: "the report reflects the uploaded capture and its real coverage" }).toBe(true);
+  expect(report.snapshotId).toBe(capture.snapshotId);
+  const coverage = report.analysisCoverage;
+  if (partial) {
+    // A partial capture is not eligible for a complete analysis receipt. Do not wait for one
+    // or infer that missing paths mean no risk.
+    expect(coverage?.reasonCodes).toContain("inventory_coverage_unverified");
+    expect(coverage?.canAssertAbsence).toBe(false);
+  } else {
+    expect(coverage?.reasonCodes).not.toContain("inventory_coverage_unverified");
+    const rows = coverage?.resourceCoverage?.rows ?? [];
+    expect(rows.some((row) => row.resourceId?.toLowerCase() === capture.resourceId.toLowerCase()),
+      "the verified report covers the fixture's storage account").toBe(true);
+  }
+}
+
+async function requestArchReview(page: Page, runId: string, continuation: string, method: "get" | "post"): Promise<APIResponse> {
+  return page.request[method](`/api/proxy/v1/architecture/review/${encodeURIComponent(runId)}/${continuation}`, {
+    headers: { Origin: appOrigin, "X-ArchLucid-Product-Line": "architecture" }, timeout: 90_000,
+  });
+}
+
+// The BFF handshake carries the ephemeral test JWT. Do not upload it in browser traces.
+test.use({ viewport: { width: 1440, height: 1050 }, trace: "off" });
+
+test.describe("first signed-in session on disposable SQL", { tag: ["@first-signed-in-session"] }, () => {
+  test.skip(!enabled, "Only the disposable JWT harness with LIVE_E2E_FIRST_SIGNED_IN_SESSION=1 may run this suite.");
+  test.describe.configure({ timeout: 360_000 });
+
+  for (const partial of [false, true]) {
+    const label = partial ? "partial evidence" : "complete evidence";
+    test(`SecureNow: signed in → findings → diagram → Mermaid export (${label})`, async ({ page }) => {
+      await signIn(page, "security");
+      const capture = await captureAzureEvidence(page, partial);
+      await readPathReport(page, capture, partial);
+
+      const panel = page.getByTestId("attack-path-report-section");
+      await page.goto(`/governance/remediation-factory?toSnapshot=${capture.snapshotId}#attack-path-report`, {
+        waitUntil: "domcontentloaded",
+      });
+      await ensureFirstSessionPurposeChooserClosed(page);
+      await expect(panel).toBeVisible({ timeout: 60_000 });
+      const coverageNotice = panel.getByTestId("analysis-coverage");
+      await expect(coverageNotice).toBeVisible({ timeout: 60_000 });
+      if (partial) {
+        await expect(coverageNotice).toContainText(/partial|incomplete|not assessed|not evaluated/i);
+      }
+      await expect(panel.getByTestId("attack-path-report-load-failure")).toHaveCount(0);
+
+      const query = new URLSearchParams({
+        snapshotId: capture.snapshotId, diagramSubscription: capture.subscriptionId, mermaidMode: "executive",
+      });
+      await page.goto(`/governance/infrastructure/diagrams?${query}`, { waitUntil: "domcontentloaded" });
+      await expect(page.getByTestId("archlucid-wordmark-link")).toHaveText(/SecureNow/, { timeout: 60_000 });
+      await expect(page.locator('[data-testid="architecture-diagram-svg-host"] svg').first()).toBeVisible({ timeout: 90_000 });
+      const downloadControl = page.getByTestId("infra-diagrams-export-mmd");
+      await expect(downloadControl).toBeEnabled();
+      const [download] = await Promise.all([page.waitForEvent("download"), downloadControl.click()]);
+      expect(download.suggestedFilename()).toMatch(/\.mmd$/i);
+      const data = await readFile(await download.path(), "utf8");
+      expect(data).toMatch(/\b(?:flowchart|graph)\s+(?:TD|TB|LR|RL|BT)\b/);
+      expect(data).toMatch(/firstsession(?:storage|network)/i);
+    });
+
+    test(`ArchLucid: signed in → review → findings and diagram → export decision (${label})`, async ({ page, request }) => {
+      await signIn(page, "security");
+      const capture = await captureAzureEvidence(page, partial);
+      await readPathReport(page, capture, partial);
+      await page.context().addCookies([{ name: PRODUCT_LINE_COOKIE, value: "architecture", url: appOrigin }]);
+      const runId = await submitPrivateBetaSimplifiedPilotWizard(page);
+      await page.goto(`/architecture/reviews/${encodeURIComponent(runId)}`, { waitUntil: "domcontentloaded" });
+      await expectLiveRunDetailPageReady(page, 90_000);
+      await openReviewDetailWorkspaceTab(page, runId, "findings");
+      await expect(page.getByTestId("run-detail-findings-workspace")
+        .or(page.getByTestId("review-workbench-column-findings")).first()).toBeVisible();
+      await openReviewDetailWorkspaceTab(page, runId, "architecture");
+      await expect(page.getByTestId("review-detail-workspace-panel-architecture")
+        .or(page.getByTestId("review-workbench-column-architecture")).first()).toBeVisible();
+      await expect.poll(async () => {
+        const response = await page.request.get(`/api/proxy/v1/evidence-graph/reviews/${toRunGuidPathSegment(runId)}`, {
+          headers: { "X-ArchLucid-Product-Line": "architecture" }, timeout: 20_000,
+        });
+        if (response.status() === 404) {
+          return 0;
+        }
+        await expect(response).toBeOK();
+        const graph = await response.json() as { nodes?: unknown[] };
+        return graph.nodes?.length ?? 0;
+      }, { timeout: 90_000, message: "the architecture tab has a graph generated for this review" }).toBeGreaterThan(0);
+
+      if (partial) {
+        const finalization = await requestArchReview(page, runId, "finalize", "post");
+        expect(finalization.status(), await finalization.text()).toBe(409);
+        expect(await finalization.text()).toMatch(/recorded evidence conflicts remain unresolved/i);
+        const exportResponse = await requestArchReview(page, runId, "analysis-report/export/docx", "get");
+        expect(exportResponse.status(), "an unsealed review must not return a Word package").toBe(404);
+      } else {
+        await waitForReadyForCommit(request, runId, 90_000);
+        // The wizard may have already sealed the review. The first session must not repeat that mutation.
+        const { run } = await getRunDetailsWithTransientRetries(request, runId);
+        if (run?.status !== 5 && run?.status !== "Committed") {
+          await expect(await requestArchReview(page, runId, "finalize", "post")).toBeOK();
+        }
+        await page.goto(`/architecture/reviews/${encodeURIComponent(runId)}`, { waitUntil: "domcontentloaded" });
+        await expectFinalizedManifestLinkVisible(page, { runId, timeoutMs: 90_000 });
+        await ensureBuyerDeliverablesSectionExpanded(page, runId);
+        const exportButton = page.locator("#artifacts-exports").getByRole("button", {
+          name: "Download architecture review report (DOCX)",
+        });
+        await expect(exportButton).toBeEnabled({ timeout: 60_000 });
+        const [download] = await Promise.all([page.waitForEvent("download"), exportButton.click()]);
+        expect(download.suggestedFilename()).toMatch(/\.docx$/i);
+        const document = await readFile(await download.path());
+        expect(unzipSync(document)["word/document.xml"]?.length).toBeGreaterThan(0);
+      }
+    });
+  }
+});

@@ -473,6 +473,9 @@ jobs:
           ArchLucidAuth__JwtSigningPublicKeyPemPath: ${{ runner.temp }}/nightly-jwt-pub.pem
           ArchLucidAuth__JwtLocalIssuer: "https://nightly.archlucid.local"
           ArchLucidAuth__JwtLocalAudience: "api://archlucid-live-e2e-nightly-jwt"
+          # First-session checks assert verified resource-level coverage from a durable receipt.
+          AnalysisExecution__EnableDurableSecureNowRecovery: "true"
+          AnalysisExecution__EnableDependencyAwareAnalysisReuse: "true"
           # Private-beta / trial harness issues local JWTs via ILocalTrialJwtIssuer (separate from API validation PEM).
           Auth__Trial__Modes__0: LocalIdentity
           Auth__Trial__LocalIdentity__JwtPrivateKeyPemPath: ${{ runner.temp }}/nightly-jwt-priv.pem
@@ -586,7 +589,17 @@ jobs:
           export LIVE_JWT_REJECTOR_TOKEN="${REJECTOR_TOKEN}"
           export ARCHLUCID_PROXY_BEARER_TOKEN="${TOKEN}"
           npx playwright install --with-deps chromium
-          npx playwright test
+          full_suite_status=0
+          npx playwright test --grep-invert @first-signed-in-session || full_suite_status=$?
+
+          # Run last so the synthetic captures cannot affect any other journey's latest-evidence lookup.
+          # Reuse this job's disposable SQL/API, built UI and ephemeral JWTs.
+          export ARCHLUCID_BFF_SESSION_SIGNING_SECRET="$(openssl rand -hex 32)"
+          echo "::add-mask::${ARCHLUCID_BFF_SESSION_SIGNING_SECRET}"
+          LIVE_E2E_FIRST_SIGNED_IN_SESSION=1 PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000 \
+            npx playwright test live-api-first-signed-in-session.spec.ts \
+              --grep @first-signed-in-session --reporter=list --output=test-results/first-signed-in-session
+          exit "${full_suite_status}"
 
       - uses: actions/upload-artifact@v7
         if: always()
