@@ -544,8 +544,11 @@ export function formatSecurityEvidencePathRelationshipLabel(edgeType: string | n
     return SECURITY_EVIDENCE_PATH_RELATIONSHIP_TYPE_NOT_STORED;
   }
 
-  if (trimmed === "Relationship type was not stored") {
-    return trimmed;
+  if (
+    trimmed === "Relationship type was stored empty."
+    || trimmed === "Relationship type was stored empty"
+  ) {
+    return "Relationship type was stored empty.";
   }
 
   const mapped = resolvePathRelationshipMappedLabel(trimmed);

@@ -308,6 +308,19 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathRelationshipLabel("RoleAssignment")).not.toMatch(/no reviewer label/i);
   });
 
+
+  it("treats stored relationship-type omission sentences as missing edge values", () => {
+    expect(formatSecurityEvidencePathRelationshipLabel("Relationship type was stored empty.")).toBe(
+      "Relationship type was stored empty.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("Relationship type was stored empty.")).not.toMatch(
+      /Relationship type Relationship type was stored empty/i,
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("Relationship type was not stored")).toBe(
+      SECURITY_EVIDENCE_PATH_RELATIONSHIP_TYPE_NOT_STORED,
+    );
+  });
+
   it("uses an explicit absence label when a relationship is not stored", () => {
     expect(formatSecurityEvidencePathRelationshipLabel("CAN_READ")).toBe(
       "Role allows read. This is not observed use.",
