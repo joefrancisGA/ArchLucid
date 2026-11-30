@@ -1,0 +1,44 @@
+name: TB-2400 SecureNow compile boundary
+
+on:
+  pull_request:
+    branches: [master, main]
+    paths:
+      - 'build/compile-checks/secure-now/**'
+      - 'scripts/ci/check_tb2400_secure_now_compile_boundary.sh'
+      - '.github/workflows/tb2400-secure-now-compile-boundary.yml'
+      - 'ArchLucid.Host.Composition/Startup/Capabilities/**'
+      - 'ArchLucid.Host.Composition/ArchLucid.Host.Composition.csproj'
+      - 'ArchLucid.Host.Core/Hosting/ArchLucidHostingRole.cs'
+      - 'ArchLucid.Host.Core/ArchLucid.Host.Core.csproj'
+      - 'Directory.Build.props'
+      - 'Directory.Build.targets'
+      - 'Directory.Packages.props'
+      - 'global.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tb2400-compile-boundary-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  secure-now-compile-boundary:
+    name: "TB-2400: facade compile and Authority rejection"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: |
+            Directory.Packages.props
+            global.json
+            **/*.csproj
+      - name: Compile facade-only consumer and reject both independent Authority probes
+        run: bash scripts/ci/check_tb2400_secure_now_compile_boundary.sh
