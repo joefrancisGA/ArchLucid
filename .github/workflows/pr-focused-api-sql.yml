@@ -24,6 +24,8 @@ on:
       - 'ArchLucid.Decisioning/Findings/EvidenceBoundFindingDeduplication.cs'
       - 'ArchLucid.Decisioning.Tests/Findings/EvidenceBoundFindingDeduplicationTests.cs'
       - 'ArchLucid.Application.Tests/Runs/Orchestration/Commit/AuthorityCommitRecoveryVerifierTests.cs'
+      - 'ArchLucid.Api.Tests/OperationalSecurity/SecureNowPublicIpAssessmentHttpTests.cs'
+      - 'ArchLucid.Api/Controllers/OperationalSecurity/SecureNowFreeArchitectureDiagramController.cs'
       - 'ArchLucid.Api.Tests/Security/AuditExportTenantIsolationIntegrationTests.cs'
       - 'ArchLucid.Application/Runs/Finalization/**'
       - 'ArchLucid.Application/Runs/Orchestration/Pipeline/Stages/AuthorityPipelineArtifactsStage.cs'
@@ -65,7 +67,7 @@ jobs:
             echo "fnd116=true" >> "$GITHUB_OUTPUT"
           fi
 
-          if grep -Eq '(^|/)(SecureNowPublicIpAssessmentHttpTests|SecureNowFreeArchitectureDiagramController|AuditExportTenantIsolationIntegrationTests)\.cs$' <<<"$paths"; then
+          if grep -Eq '(^|/)(pr-focused-api-sql\.yml|focused-api-sql-cases\.txt|SecureNowPublicIpAssessmentHttpTests\.cs|SecureNowFreeArchitectureDiagramController\.cs|AuditExportTenantIsolationIntegrationTests\.cs)$' <<<"$paths"; then
             echo "first_session_boundaries=true" >> "$GITHUB_OUTPUT"
           fi
 
