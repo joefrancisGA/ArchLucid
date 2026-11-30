@@ -5,6 +5,13 @@
 
 # ArchLucid changelog
 
+## 2026-11-30 - Score lift round 172 (CE+AR pairing guard and fragment parity)
+
+**Outcome.** Repository-wide guard rejects cutting-edge substrate mounts without agent-readiness pairing; digests browse and findings queue header wrap CE+AR in fragments; remediation factory orders cutting-edge before agent readiness at factory scope — PathRankingEngine weights unchanged.
+
+**Surfaces.** assert_securenow_cutting_edge_agent_readiness_paired.py, digests browse, findings header, remediation factory, drift guard and mounted-contract tests.
+
+
 ## 2026-11-30 - Score lift round 171 (open-gate and partial-capture substrate parity)
 
 **Outcome.** Operator home open-gate collection blocker, needs-attention all-clear partial-capture branch, attack path report header, path inspect panel, and cloud connections wrap cutting-edge and agent-readiness substrates in shared fragments — PathRankingEngine weights unchanged.

@@ -789,8 +789,8 @@ export function RemediationFactoryClient() {
 
       {productLine === "security" ? (
         <>
-          <SecureNowAgentReadinessSubstrateAuto testId="remediation-factory-agent-readiness-substrate" />
           <SecureNowCuttingEdgeSubstrateAuto testId="remediation-factory-cutting-edge-substrate" />
+          <SecureNowAgentReadinessSubstrateAuto testId="remediation-factory-agent-readiness-substrate" />
           <SecureNowAdoptionFrictionNextStepAuto testId="remediation-factory-adoption-friction-next-step" />
           <SecureNowReaderScopeWorkbenchStrip testId="remediation-factory-reader-scope-workbench" />
         </>
