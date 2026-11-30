@@ -1,7 +1,9 @@
 """Check retained FND-078 pilot evidence against independent worked expectations."""
 
 from pathlib import Path
+import shutil
 import sys
+from tempfile import TemporaryDirectory
 from unittest import TestCase
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -13,25 +15,7 @@ import run_paired_product_engines as pilot  # noqa: E402
 
 class PairedProductEvidenceTests(TestCase):
     def evidence(self, product):
-        name = product.lower()
-        fixture = pair.read(pilot.CASES / (name + ".json"))
-        folder = pilot.CASES / "evidence" / name
-        build = pair.read(folder / "build.json")
-        plan = pair.read(folder / "plan.json")
-        report = pair.read(folder / "report.json")
-        receipts = {role: pair.read(folder / "receipts" / (role + ".json")) for role in pair.ROLES}
-
-        self.assertEqual(build["sdk"], pilot.SDK)
-        self.assertTrue(build["reverseExecutionIdentical"])
-        for role in pair.ROLES:
-            self.assertEqual(plan[role]["revision"], pilot.REVISIONS[role])
-            self.assertEqual(plan[role]["id"], pilot.ENGINES[product])
-            hashed_launcher = pair.sha(pilot.LAUNCHER.format(pin=build["binarySha256"][role]).encode())
-            self.assertEqual(hashed_launcher, plan[role]["adapterSha256"])
-            self.assertTrue(report["runs"][role]["adapterDigestVerifiedByRunner"])
-            report["runs"][role]["adapterDigestVerifiedByRunner"] = False
-        reconstructed = pair.compare(fixture, plan, receipts["baseline"], receipts["candidate"])
-        self.assertEqual(reconstructed, report)
+        _, reconstructed = pilot.read_evidence(product, pilot.CASES / "evidence" / product.lower())
         self.assertFalse(reconstructed["truthAdjudicated"])
         return reconstructed
 
@@ -61,3 +45,35 @@ class PairedProductEvidenceTests(TestCase):
         self.assertEqual(truncated["baselineCoverage"]["status"], "partial")
         self.assertEqual(truncated["candidateCoverage"]["status"], "partial")
         self.assertEqual({row["classification"] for row in truncated["outcomes"]}, {"incomparable"})
+
+    def test_cross_build_check_verifies_each_digest_then_compares_sources_and_behavior(self):
+        reference = pilot.CASES / "evidence" / "archlucid"
+        folder = Path(self.enterContext(TemporaryDirectory())) / "other-build"
+        shutil.copytree(reference, folder)
+        build_info = pair.read(folder / "build.json")
+        build_info["binarySha256"]["candidate"] = "f" * 64
+        pilot.save(folder / "build.json", build_info)
+        with self.assertRaisesRegex(pair.EvaluationError, "build or engine pin"):
+            pilot.verify_reproduction("ArchLucid", reference, folder)
+
+        plan = pair.read(folder / "plan.json")
+        plan["candidate"]["adapterSha256"] = pair.sha(pilot.LAUNCHER.format(pin="f" * 64).encode())
+        candidate = pair.read(folder / "receipts" / "candidate.json")
+        candidate["engine"] = plan["candidate"]
+        baseline = pair.read(folder / "receipts" / "baseline.json")
+        fixture = pair.read(pilot.CASES / "archlucid.json")
+        adapter_pins = {role: plan[role]["adapterSha256"] for role in pair.ROLES}
+        pilot.save(folder / "plan.json", plan)
+        pilot.save(folder / "receipts" / "candidate.json", candidate)
+        pilot.save(folder / "report.json", pair.compare(
+            fixture, plan, baseline, candidate, loaded_adapter_hashes=adapter_pins,
+        ))
+        pilot.verify_reproduction("ArchLucid", reference, folder)
+
+        candidate["findings"][0]["semantics"]["severity"] = "Info"
+        pilot.save(folder / "receipts" / "candidate.json", candidate)
+        pilot.save(folder / "report.json", pair.compare(
+            fixture, plan, baseline, candidate, loaded_adapter_hashes=adapter_pins,
+        ))
+        with self.assertRaisesRegex(pair.EvaluationError, "changed source, findings, or coverage"):
+            pilot.verify_reproduction("ArchLucid", reference, folder)

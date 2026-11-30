@@ -24,11 +24,11 @@ Use .NET SDK **10.0.100**. The pinned commits and their source blobs must alread
 ```bash
 git fetch --no-tags --depth=1 --no-write-fetch-head origin \
   1118f429d56e6cdcc06f5a0acf70289a69233e81 6604b63a24def3d3e33a19f997f63e6a0db5f5da
-python3 scripts/assurance/run_paired_product_engines.py --output /tmp/fnd078-product-evidence
-diff -ru scripts/assurance/product-pairs/evidence /tmp/fnd078-product-evidence
+python3 scripts/assurance/run_paired_product_engines.py --output /tmp/fnd078-product-evidence \
+  --verify-against scripts/assurance/product-pairs/evidence
 ```
 
-The offline runner builds the allowlisted production sources at each revision with no NuGet dependencies. Its launcher verifies the compiled adapter hash, and the resulting receipt binds the exact input bytes and assembly revision. This covers the declared graph finding and path candidate generation only. SecureNow records the cap as incomplete rather than turning a missing path into a removal. It does not exercise provider reads, tenant or storage plumbing, finding ingestion or ranking, external models, broad cohorts, or independent human truth labels.
+The offline runner builds the allowlisted production sources at each revision with no NuGet dependencies. Its launcher verifies the compiled adapter hash, and the resulting receipt binds the exact input bytes and assembly revision. Cross-build verification checks each run's own digests and requires identical source fingerprints, inputs, coverage, and findings. It does not require binaries from separate SDK installations to have identical bytes. This covers the declared graph finding and path candidate generation only. SecureNow records the cap as incomplete rather than turning a missing path into a removal. It does not exercise provider reads, tenant or storage plumbing, finding ingestion or ranking, external models, broad cohorts, or independent human truth labels.
 
 ## Run an engine pair or compare existing receipts
 

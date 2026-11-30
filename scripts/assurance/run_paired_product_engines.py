@@ -55,14 +55,22 @@ def source(repo: Path, revision: str, name: str) -> bytes:
     return result.stdout
 
 
-def build(repo: Path, directory: Path, product: str, revision: str) -> tuple[Path, str]:
+def build(repo: Path, directory: Path, product: str, revision: str) -> tuple[Path, str, str]:
+    inputs = {}
+
+    def stage(name: str, content: bytes) -> None:
+        path = directory / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+        inputs[name] = pair.sha(content)
+
     for template in ("ProductPair.csproj", "Receipt.cs", product + ".cs"):
-        (directory / template).write_bytes((CASES / template).read_bytes())
-    save(directory / "global.json", {"sdk": {"version": SDK, "rollForward": "disable"}})
+        stage(template, (CASES / template).read_bytes())
+    stage("global.json", pair.canonical({"sdk": {"version": SDK, "rollForward": "disable"}}) + b"\n")
     # The small source-closure adapters have no package dependencies and should not contact NuGet.
-    (directory / "NuGet.Config").write_text(
-        '<?xml version="1.0" encoding="utf-8"?><configuration><packageSources><clear/></packageSources></configuration>',
-        encoding="utf-8",
+    stage(
+        "NuGet.Config",
+        b'<?xml version="1.0" encoding="utf-8"?><configuration><packageSources><clear/></packageSources></configuration>',
     )
     names = (CASES / (product.lower() + "-sources.txt")).read_text(encoding="utf-8").splitlines()
     if not names or len(names) != len(set(names)):
@@ -71,9 +79,7 @@ def build(repo: Path, directory: Path, product: str, revision: str) -> tuple[Pat
         path = Path(name)
         if path.is_absolute() or ".." in path.parts or path.suffix != ".cs" or not name.startswith("ArchLucid."):
             raise pair.EvaluationError(f"invalid source path: {name}")
-        target = directory / path
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(source(repo, revision, name))
+        stage(name, source(repo, revision, name))
 
     result = subprocess.run(
         ["dotnet", "build", "ProductPair.csproj", "-c", "Release", "--disable-build-servers",
@@ -87,7 +93,58 @@ def build(repo: Path, directory: Path, product: str, revision: str) -> tuple[Pat
     pin = pair.sha(binary.read_bytes())
     entry = binary.with_name("launch.py")
     entry.write_text(LAUNCHER.format(pin=pin), encoding="utf-8")
-    return entry, pin
+    return entry, pin, pair.sha(pair.canonical(inputs))
+
+
+def read_evidence(product: str, folder: Path) -> tuple[dict, dict]:
+    fixture = pair.read(CASES / (product.lower() + ".json"))
+    plan = pair.read(folder / "plan.json")
+    report = pair.read(folder / "report.json")
+    build_info = pair.read(folder / "build.json")
+    receipts = {role: pair.read(folder / "receipts" / (role + ".json")) for role in pair.ROLES}
+    if (not isinstance(build_info, dict) or not isinstance(report, dict)
+            or set(build_info) != {"sdk", "reverseExecutionIdentical", "binarySha256", "sourceSha256"}
+            or build_info["sdk"] != SDK or build_info["reverseExecutionIdentical"] is not True):
+        raise pair.EvaluationError(f"{product}: missing or invalid build provenance")
+    for kind in ("binarySha256", "sourceSha256"):
+        hashes = build_info[kind]
+        if (not isinstance(hashes, dict) or set(hashes) != set(pair.ROLES)
+                or not all(isinstance(pin, str) and pair.DIGEST.fullmatch(pin) for pin in hashes.values())):
+            raise pair.EvaluationError(f"{product}: invalid {kind} provenance")
+
+    # Reconstruct the report from the actual receipt bytes. Offline comparison
+    # cannot authenticate the original executable, so zero only that recorded flag.
+    reconstructed = pair.compare(fixture, plan, receipts["baseline"], receipts["candidate"])
+    runs = report.get("runs")
+    if not isinstance(runs, dict):
+        raise pair.EvaluationError(f"{product}: retained report does not contain runs")
+    for role, revision in REVISIONS.items():
+        hashed_launcher = pair.sha(LAUNCHER.format(pin=build_info["binarySha256"][role]).encode())
+        pin = plan[role]
+        if pin != {"id": ENGINES[product], "revision": revision, "model": None,
+                   "promptVersion": None, "adapterSha256": hashed_launcher}:
+            raise pair.EvaluationError(f"{product}: {role} build or engine pin does not match the receipt")
+        run = runs.get(role)
+        if not isinstance(run, dict) or run.get("adapterDigestVerifiedByRunner") is not True:
+            raise pair.EvaluationError(f"{product}: {role} does not record executable digest verification")
+        run["adapterDigestVerifiedByRunner"] = False
+    if reconstructed != report:
+        raise pair.EvaluationError(f"{product}: retained report differs from its validated receipts")
+    return build_info, reconstructed
+
+
+def verify_reproduction(product: str, reference: Path, observed: Path) -> None:
+    def behavior(folder: Path) -> tuple[dict, dict]:
+        build_info, report = read_evidence(product, folder)
+        for run in report["runs"].values():
+            # These differ for a legitimate independent rebuild. They have
+            # already been checked against this run's own receipt and plan.
+            del run["receiptSha256"]
+            del run["engine"]["adapterSha256"]
+        return build_info["sourceSha256"], report
+
+    if behavior(reference) != behavior(observed):
+        raise pair.EvaluationError(f"{product}: independent rebuild changed source, findings, or coverage")
 
 
 def run(repo: Path, output: Path, product: str) -> dict:
@@ -95,11 +152,11 @@ def run(repo: Path, output: Path, product: str) -> dict:
     with TemporaryDirectory(prefix="fnd078-product-pair-") as temp:
         staging = Path(temp)
         plan = {"schemaVersion": 1, "fixtureSha256": pair.sha(pair.canonical(fixture))}
-        adapters, binary_hashes = {}, {}
+        adapters, binary_hashes, source_hashes = {}, {}, {}
         for role, revision in REVISIONS.items():
             directory = staging / role
             directory.mkdir()
-            adapters[role], binary_hashes[role] = build(repo, directory, product, revision)
+            adapters[role], binary_hashes[role], source_hashes[role] = build(repo, directory, product, revision)
             plan[role] = {
                 "id": ENGINES[product], "revision": revision, "model": None,
                 "promptVersion": None, "adapterSha256": pair.sha(adapters[role].read_bytes()),
@@ -111,7 +168,7 @@ def run(repo: Path, output: Path, product: str) -> dict:
         save(output / "plan.json", plan)
         save(output / "report.json", report)
         save(output / "build.json", {"sdk": SDK, "reverseExecutionIdentical": True,
-                                     "binarySha256": binary_hashes})
+                                     "binarySha256": binary_hashes, "sourceSha256": source_hashes})
         return report
 
 
@@ -120,13 +177,17 @@ def main() -> int:
     parser.add_argument("--repo", type=Path, default=ROOT,
                         help="Git checkout with the pinned source objects available locally")
     parser.add_argument("--output", type=Path, required=True, help="new directory for internal evidence")
+    parser.add_argument("--verify-against", type=Path, help="reference evidence for cross-build verification")
     parser.add_argument("--product", choices=ENGINES)
     args = parser.parse_args()
     try:
         args.output.mkdir(parents=True, exist_ok=False)
         products = (args.product,) if args.product else tuple(ENGINES)
         for product in products:
-            result = run(args.repo.resolve(), args.output / product.lower(), product)
+            folder = args.output / product.lower()
+            result = run(args.repo.resolve(), folder, product)
+            if args.verify_against is not None:
+                verify_reproduction(product, args.verify_against / product.lower(), folder)
             print(f"{product}: {result['status']} {result['countsByFamily']}", flush=True)
     except (pair.EvaluationError, OSError, subprocess.TimeoutExpired) as error:
         print(f"Product replay failed: {error}", file=sys.stderr)
