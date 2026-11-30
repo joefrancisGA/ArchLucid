@@ -12,6 +12,19 @@ namespace ArchLucid.Contracts.Findings;
 /// </summary>
 public sealed class FindingInspectResponse
 {
+    private string? reasoningSummary;
+    private DateTimeOffset? revisitDueUtc;
+    private string? provider;
+    private string? externalKey;
+    private string? externalUrl;
+    private string? itsmLinkedTicketsSummary;
+    private bool trackedExternally;
+    private string? externalTrackingSummary;
+    private string? trustLabel;
+    private string? trustLabelReason;
+    private string? runExecutionModeDisplayLabel;
+    private string? runExecutionModeDetail;
+
     public string FindingId
     {
         get;
@@ -185,8 +198,8 @@ public sealed class FindingInspectResponse
     /// </summary>
     public string? ReasoningSummary
     {
-        get;
-        init;
+        get => reasoningSummary;
+        init => reasoningSummary = value;
     }
 
     /// <summary>When true, operators hid this finding from default review lists (<c>dbo.FindingRecords.IsMuted</c>).</summary>
@@ -260,8 +273,8 @@ public sealed class FindingInspectResponse
 
     public DateTimeOffset? RevisitDueUtc
     {
-        get;
-        init;
+        get => revisitDueUtc;
+        init => revisitDueUtc = value;
     }
 
     /// <summary>Operator-assigned remediation owner (distinct from disposition reviewer). TB-395.</summary>
@@ -280,55 +293,55 @@ public sealed class FindingInspectResponse
 
     public string? Provider
     {
-        get;
-        init;
+        get => provider;
+        init => provider = value;
     }
 
     public string? ExternalKey
     {
-        get;
-        init;
+        get => externalKey;
+        init => externalKey = value;
     }
 
     public string? ExternalUrl
     {
-        get;
-        init;
+        get => externalUrl;
+        init => externalUrl = value;
     }
 
     /// <summary>Semicolon-separated <c>Provider:ExternalKey</c> pairs when multiple correlations exist.</summary>
     public string? ItsmLinkedTicketsSummary
     {
-        get;
-        init;
+        get => itsmLinkedTicketsSummary;
+        init => itsmLinkedTicketsSummary = value;
     }
 
     /// <summary><see langword="true" /> when at least one ITSM correlation exists for the tenant + finding.</summary>
     public bool TrackedExternally
     {
-        get;
-        init;
+        get => trackedExternally;
+        init => trackedExternally = value;
     }
 
     /// <summary>Human-readable external ticket summary for filters and badges without client-side correlation joins.</summary>
     public string? ExternalTrackingSummary
     {
-        get;
-        init;
+        get => externalTrackingSummary;
+        init => externalTrackingSummary = value;
     }
 
     /// <summary>Authoritative trust label for operator inspect surfaces (enriched at read time).</summary>
     public string? TrustLabel
     {
-        get;
-        init;
+        get => trustLabel;
+        init => trustLabel = value;
     }
 
     /// <summary>Short reason accompanying <see cref="TrustLabel" />.</summary>
     public string? TrustLabelReason
     {
-        get;
-        init;
+        get => trustLabelReason;
+        init => trustLabelReason = value;
     }
 
     /// <summary>Parent run structural execution mode for server-side trust enrichment (not serialized).</summary>
@@ -350,14 +363,56 @@ public sealed class FindingInspectResponse
     /// <summary>Persisted run execution mode label for inspect and export surfaces (TB-971).</summary>
     public string? RunExecutionModeDisplayLabel
     {
-        get;
-        init;
+        get => runExecutionModeDisplayLabel;
+        init => runExecutionModeDisplayLabel = value;
     }
 
     /// <summary>Operator detail for persisted run execution mode (TB-971).</summary>
     public string? RunExecutionModeDetail
     {
-        get;
-        init;
+        get => runExecutionModeDetail;
+        init => runExecutionModeDetail = value;
     }
+
+    /// <summary>Copies this response, applying external link fields and retaining the stored revisit date when no linked date is provided.</summary>
+    public FindingInspectResponse CopyWithExternalTracking(RunFindingExternalTrackingProjection tracking)
+    {
+        ArgumentNullException.ThrowIfNull(tracking);
+
+        FindingInspectResponse copy = ShallowCopy();
+        copy.revisitDueUtc = tracking.RevisitDueUtc ?? revisitDueUtc;
+        copy.provider = tracking.Provider;
+        copy.externalKey = tracking.ExternalKey;
+        copy.externalUrl = tracking.ExternalUrl;
+        copy.itsmLinkedTicketsSummary = tracking.ItsmLinkedTicketsSummary;
+        copy.trackedExternally = tracking.TrackedExternally;
+        copy.externalTrackingSummary = tracking.ExternalTrackingSummary;
+        return copy;
+    }
+
+    /// <summary>Copies this response with the newly computed reasoning summary, which may be null.</summary>
+    public FindingInspectResponse CopyWithReasoningSummary(string? summary)
+    {
+        FindingInspectResponse copy = ShallowCopy();
+        copy.reasoningSummary = summary;
+        return copy;
+    }
+
+    /// <summary>Copies this response with the computed trust label and run-mode display fields.</summary>
+    public FindingInspectResponse CopyWithTrustPresentation(
+        string label,
+        string? reason,
+        string? runModeLabel,
+        string? runModeDetail)
+    {
+        FindingInspectResponse copy = ShallowCopy();
+        copy.trustLabel = label;
+        copy.trustLabelReason = reason;
+        copy.runExecutionModeDisplayLabel = runModeLabel;
+        copy.runExecutionModeDetail = runModeDetail;
+        return copy;
+    }
+
+    // Keep all unrelated fields, including future additions. Read-only collections are shared as before.
+    private FindingInspectResponse ShallowCopy() => (FindingInspectResponse)MemberwiseClone();
 }
