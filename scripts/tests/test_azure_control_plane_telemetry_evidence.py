@@ -1,6 +1,7 @@
 """Deterministic #8239 regressions for control-plane and managed-identity telemetry."""
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 import unittest
 
@@ -123,6 +124,45 @@ class ControlPlaneTelemetryEvidenceTests(unittest.TestCase):
         activity_status = next(s for s in result.channel_statuses if s.source is TelemetrySource.ACTIVITY_LOG)
         self.assertIs(ChannelCoverage.RETENTION_GAP, activity_status.coverage)
         self.assertIs(CorrelationConclusion.PARTIAL, result.conclusion)
+
+    def test_old_event_inside_retention_is_stale_not_a_retention_gap(self):
+        result = correlate_telemetry_evidence(
+            target(),
+            (activity("inside-retention", at=T0 - timedelta(days=2)), diagnostic("d1")),
+            (retention(TelemetrySource.ACTIVITY_LOG, T0 - timedelta(days=30)),
+             retention(TelemetrySource.RESOURCE_DIAGNOSTIC, T0 - timedelta(days=30))),
+            now=T0,
+            max_age=MAX_AGE,
+        )
+        self.assertIs(ChannelCoverage.STALE, result.channel_statuses[0].coverage)
+
+    def test_unbound_and_future_events_cannot_establish_current_target_coverage(self):
+        result = correlate_telemetry_evidence(
+            target(),
+            (replace(activity("unbound", anomaly_observed=True), target_resource_id=None),
+             diagnostic("future", at=T0 + timedelta(minutes=1), anomaly_observed=True)),
+            (retention(TelemetrySource.ACTIVITY_LOG, T0 - timedelta(days=30)),
+             retention(TelemetrySource.RESOURCE_DIAGNOSTIC, T0 - timedelta(days=30))),
+            now=T0,
+            max_age=MAX_AGE,
+        )
+        self.assertIs(CorrelationConclusion.PARTIAL, result.conclusion)
+        self.assertIs(ChannelCoverage.MISSING, result.channel_statuses[0].coverage)
+        self.assertIs(ChannelCoverage.STALE, result.channel_statuses[1].coverage)
+        self.assertEqual(0, result.control_plane_event_count)
+        self.assertFalse(result.anomaly_observed)
+
+    def test_retention_metadata_without_a_usable_boundary_is_unavailable(self):
+        for earliest in (None, T0.replace(tzinfo=None), T0 + timedelta(minutes=1)):
+            with self.subTest(earliest=earliest):
+                result = correlate_telemetry_evidence(
+                    target(),
+                    (activity("a1"),),
+                    (retention(TelemetrySource.ACTIVITY_LOG, earliest),),
+                    now=T0,
+                    max_age=MAX_AGE,
+                )
+                self.assertIs(ChannelCoverage.UNAVAILABLE, result.channel_statuses[0].coverage)
 
     def test_correlated_when_all_channels_authorized(self):
         events = (activity("a1"), diagnostic("d1", anomaly_observed=True))
