@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/pr-securenow-restart-rehearsal.yml'
       - 'scripts/assurance/regression-evidence/worker-restart/**'
+      - 'ArchLucid.Api.Tests/SecureNowFullWorkerRestartSqlIntegrationTests.cs'
 
 permissions:
   contents: read
@@ -81,3 +82,33 @@ jobs:
           ARCHLUCID_RESTART_REHEARSAL_SQL="Server=127.0.0.1,$port;Initial Catalog=$catalog;User ID=sa;Password=$password;Encrypt=True;TrustServerCertificate=True;Connect Timeout=8;Pooling=False" \
             timeout --kill-after=10s 130s dotnet run --configuration Release --no-build --no-restore \
               --project scripts/assurance/regression-evidence/worker-restart/SecureNowRestartRehearsal.csproj
+
+  full-worker-restart:
+    name: Hard-stop and restart the actual ArchLucid Worker
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build the integration fixture and the actual Worker
+        run: |
+          dotnet build ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release -p:TreatWarningsAsErrors=true
+          dotnet build ArchLucid.Worker/ArchLucid.Worker.csproj -c Release -p:TreatWarningsAsErrors=true \
+            --output "$RUNNER_TEMP/full-worker-rehearsal-build"
+      - name: Prove a killed Worker resumes the original job from a persisted checkpoint
+        env:
+          ARCHLUCID_FULL_WORKER_REHEARSAL_DLL: ${{ runner.temp }}/full-worker-rehearsal-build/ArchLucid.Worker.dll
+        run: >-
+          exec bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/full-worker-rehearsal-sql"
+          --case ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests.Actual_worker_restarts_from_a_durable_secure_now_checkpoint
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: full-worker-rehearsal-result
+          path: ${{ runner.temp }}/full-worker-rehearsal-sql/summary.json
