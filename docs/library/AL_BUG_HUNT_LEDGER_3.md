@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** a cut with more than one path repeated the highlighted path in the chip list. The chip row now lists only the other paths. Regression `does not repeat the highlighted path in the other path chips`. Scoped vitest 1 failed before the fix, then 7 passed. Private beta: Invited operators reading a cut that covers more than one path now see each extra path once. The highlighted path is no longer repeated in the chip list.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the collapsed path-view line always said the view matches the selected path. A path chosen from outside the current list, including an attack-path row that is not on the ranked page, left that claim in place. The line now says the selected path is not in the list below. Regression `does not say a hidden path matches the view`. Scoped vitest 1 failed before the fix, then 3 passed. Private beta: Invited operators who select a path that is not in the current path list now read that the path is not in the list below. The path view line no longer says that list matches the selected path.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the cut-point section read only `topCutPoints`. The factory ranked query does not send a snapshot id, so that list stays empty while each ranked path still carries `relatedCutPoints`. The section now lists the cuts cited by the paths on the page. Regression `lists cuts stored on the ranked page when the snapshot top list is empty`. Scoped vitest 1 failed before the fix, then 2 passed. Private beta: Invited operators reading highest-leverage cut points now see the cuts stored on the ranked paths on this page. An empty snapshot top-cut list no longer hides those cuts.
@@ -4720,8 +4722,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 582
-- **bugs-found:** 568
+- **hunts:** 583
+- **bugs-found:** 569
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30

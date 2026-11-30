@@ -185,4 +185,28 @@ describe("RemediationFactoryTopCutPointsSection", () => {
     expect(card).toHaveTextContent("operational cost a network security group");
     expect(card).not.toHaveTextContent("NetworkNsG");
   });
+
+  it("does not repeat the highlighted path in the other path chips", () => {
+    const highlighted = "path-highlighted";
+    const other = "path-other";
+
+    render(
+      <RemediationFactoryTopCutPointsSection
+        cutPoints={[baseCutPoint({ collapsedPathIds: [highlighted, other] })]}
+        isLoading={false}
+        isError={false}
+        isFetching={false}
+        isSuccess={true}
+        refetch={vi.fn()}
+        selectedPathId={null}
+        onSelectPath={vi.fn()}
+        productLine="architecture"
+      />,
+    );
+
+    const chips = screen.getByTestId("remediation-factory-cut-point-collapsed-chips-cut-1");
+
+    expect(chips).toHaveTextContent(other);
+    expect(chips).not.toHaveTextContent(highlighted);
+  });
 });

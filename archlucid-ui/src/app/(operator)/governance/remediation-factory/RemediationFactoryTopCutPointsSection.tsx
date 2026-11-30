@@ -32,6 +32,17 @@ import {
   REMEDIATION_FACTORY_TOP_CUT_POINTS_VIEW_PATH,
 } from "./remediation-factory-top-cut-points-copy";
 
+function collapsedPathIdsExceptHighlight(
+  pathIds: ReadonlyArray<string>,
+  highlightPathId: string | null,
+): readonly string[] {
+  if (highlightPathId == null) {
+    return pathIds;
+  }
+
+  return pathIds.filter((pathId) => pathId.trim() !== highlightPathId);
+}
+
 function firstCollapsedPathId(cutPoint: SecurityEvidencePathCutPoint): string | null {
   const first = cutPoint.collapsedPathIds[0]?.trim();
 
@@ -116,6 +127,7 @@ export function RemediationFactoryTopCutPointsSection(props: {
         <ol className="m-0 list-none space-y-3 p-0">
           {props.cutPoints.map((cutPoint) => {
             const highlightPathId = firstCollapsedPathId(cutPoint);
+            const additionalPathIds = collapsedPathIdsExceptHighlight(cutPoint.collapsedPathIds, highlightPathId);
             const patternKey = cutPoint.suggestedPatternKey?.trim() ?? "";
 
             return (
@@ -176,12 +188,12 @@ export function RemediationFactoryTopCutPointsSection(props: {
                     ) : null}
                   </div>
                 ) : null}
-                {cutPoint.collapsedPathIds.length > 1 ? (
+                {additionalPathIds.length > 0 ? (
                   <div
                     className="mt-2 flex flex-wrap gap-2"
                     data-testid={`remediation-factory-cut-point-collapsed-chips-${cutPoint.cutPointId}`}
                   >
-                    {cutPoint.collapsedPathIds.map((pathId) => (
+                    {additionalPathIds.map((pathId) => (
                       <span key={pathId} className={cn("inline-flex items-center gap-1 break-all font-mono text-xs", OPERATOR_TYPOGRAPHY.helper)}>
                         {formatAttackPathReportPathChipLabel(pathId)}
                         <CopyIdButton value={pathId} aria-label="Copy full path ID for this cut point" />
