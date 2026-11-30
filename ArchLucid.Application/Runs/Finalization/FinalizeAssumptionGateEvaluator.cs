@@ -39,11 +39,7 @@ public static class FinalizeAssumptionGateEvaluator
             return Array.Empty<string>();
         }
 
-        string noun = unacknowledgedExistentialCount == 1 ? "assumption" : "assumptions";
-
-        return [
-            $"{unacknowledgedExistentialCount} existential {noun} still need confirmation before finalize.",
-        ];
+        return [FinalizeQualityScorecardBlockedReasonFormatter.ExistentialAssumptions(unacknowledgedExistentialCount)];
     }
 
     internal static List<UnverifiedAssumption> CollectOpenAssumptions(

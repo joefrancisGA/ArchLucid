@@ -6,18 +6,24 @@ using ArchLucid.Core.Transactions;
 using ArchLucid.Decisioning.Decisions;
 using ArchLucid.Persistence.Models;
 
+using Microsoft.Extensions.Logging;
+
 namespace ArchLucid.Application.Runs.Orchestration.Execute;
 
 /// <inheritdoc cref="IArchitectureRunExecutePersistenceStage" />
 public sealed class ArchitectureRunExecutePersistenceStage(
     IArchLucidUnitOfWorkFactory unitOfWorkFactory,
-    IArchitectureRunExecutePersistRowsStage persistRowsStage) : IArchitectureRunExecutePersistenceStage
+    IArchitectureRunExecutePersistRowsStage persistRowsStage,
+    ILogger<ArchitectureRunExecutePersistenceStage> logger) : IArchitectureRunExecutePersistenceStage
 {
     private readonly IArchLucidUnitOfWorkFactory _unitOfWorkFactory =
         unitOfWorkFactory ?? throw new ArgumentNullException(nameof(unitOfWorkFactory));
 
     private readonly IArchitectureRunExecutePersistRowsStage _persistRowsStage =
         persistRowsStage ?? throw new ArgumentNullException(nameof(persistRowsStage));
+
+    private readonly ILogger<ArchitectureRunExecutePersistenceStage> _logger =
+        logger ?? throw new ArgumentNullException(nameof(logger));
 
     /// <inheritdoc />
     public async Task PersistExecutePhaseAsync(
@@ -35,7 +41,7 @@ public sealed class ArchitectureRunExecutePersistenceStage(
         }
         catch
         {
-            await uow.RollbackAsync(cancellationToken);
+            await TryRollbackAfterFailureAsync(uow);
             throw;
         }
     }
@@ -61,8 +67,21 @@ public sealed class ArchitectureRunExecutePersistenceStage(
         }
         catch
         {
-            await uow.RollbackAsync(cancellationToken);
+            await TryRollbackAfterFailureAsync(uow);
             throw;
+        }
+    }
+
+    private async Task TryRollbackAfterFailureAsync(IArchLucidUnitOfWork uow)
+    {
+        try
+        {
+            // The request may already be canceled; transaction cleanup must still be attempted.
+            await uow.RollbackAsync(CancellationToken.None);
+        }
+        catch (Exception rollbackError)
+        {
+            _logger.LogWarning(rollbackError, "Execute persistence rollback failed; propagating the original persistence error.");
         }
     }
 

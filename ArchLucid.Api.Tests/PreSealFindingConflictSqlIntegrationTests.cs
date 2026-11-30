@@ -115,10 +115,18 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
                 using HttpResponseMessage readiness = await reviewer.GetAsync($"/v1/governance/pre-finalize/readiness/{runId:D}", ct);
                 string readinessBody = await readiness.Content.ReadAsStringAsync(ct);
                 Assert.True(readiness.IsSuccessStatusCode, readinessBody);
-                Assert.Contains("authority_preseal_review_pending", readinessBody, StringComparison.Ordinal);
+                using JsonDocument pausedReadiness = JsonDocument.Parse(readinessBody);
+                JsonElement paused = pausedReadiness.RootElement;
+                Assert.False(paused.GetProperty("readyToFinalize").GetBoolean());
+                Assert.False(paused.GetProperty("checklist").GetProperty("readyToFinalize").GetBoolean());
+                Assert.Equal("authority_preseal_review_pending",
+                    Assert.Single(paused.GetProperty("blocks").EnumerateArray()).GetProperty("code").GetString());
                 Assert.Contains("Awaiting review", readinessBody, StringComparison.Ordinal);
                 Assert.DoesNotContain("Change the fixture rule", readinessBody, StringComparison.Ordinal);
+                using HttpResponseMessage checklist = await reviewer.GetAsync($"/v1/governance/pre-finalize/checklist/{runId:D}", ct);
+                Assert.Equal(HttpStatusCode.Conflict, checklist.StatusCode);
                 using HttpResponseMessage otherRead = await other.GetAsync($"/v1/governance/pre-finalize/readiness/{runId:D}", ct);
+                Assert.Equal(HttpStatusCode.NotFound, otherRead.StatusCode);
                 Assert.DoesNotContain("authority_preseal_review_pending",
                     await otherRead.Content.ReadAsStringAsync(ct), StringComparison.Ordinal);
             }

@@ -5,7 +5,11 @@
 
 # ArchLucid changelog
 
+## 2026-11-30 - Score lift round 166 (SecureNow light-desk suggestions)
 
+**Outcome.** Operational dependency coverage separates assess-missing from transport failure and names absent report markdown; empty targets on inventory mount partial-capture recovery; compare verdict shows pipeline-incomplete discipline beside add/remove counts; buyer collapsed pickers repeat finalized discipline — PathRankingEngine weights unchanged.
+
+**Surfaces.** Dependency coverage panel, compare verdict summary, compare collapsed pickers, drift guard and mounted-contract tests.
 ## 2026-11-30 - Score lift round 165 (SecureNow light-desk suggestions)
 
 **Outcome.** Operational dependency coverage distinguishes catalog load failures from empty-target evidence gaps; compare run pickers show pipeline finalized discipline after explicit list selection — PathRankingEngine weights unchanged.

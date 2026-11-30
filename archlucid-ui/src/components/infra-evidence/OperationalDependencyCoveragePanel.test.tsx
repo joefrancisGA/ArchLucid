@@ -115,4 +115,26 @@ describe("OperationalDependencyCoveragePanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Load dependency coverage" }));
     expect(await screen.findByTestId("operational-dependency-coverage-empty-targets-not-load-failure")).toBeInTheDocument();
   });
+
+  it("distinguishes missing assessment from transport failure", async () => {
+    apiGet.mockResolvedValueOnce({ targets: response.targets }).mockResolvedValueOnce({ assessment: null });
+    render(<OperationalDependencyCoveragePanel source="architecture" sourceId="record" />);
+    fireEvent.click(screen.getByRole("button", { name: "Load dependency coverage" }));
+    fireEvent.change(await screen.findByLabelText("Service or component"), { target: { value: "graph:orders" } });
+    fireEvent.change(screen.getByLabelText("Environment"), { target: { value: "production" } });
+    fireEvent.click(screen.getByRole("button", { name: "Assess coverage" }));
+    expect(await screen.findByTestId("operational-dependency-coverage-assessment-missing-not-load-failure")).toBeInTheDocument();
+    expect(screen.queryByTestId("operational-dependency-coverage-unavailable-not-load-failure")).not.toBeInTheDocument();
+  });
+
+  it("names empty report export when assessment lacks markdown", async () => {
+    const noReport = { ...response, assessment: { ...response.assessment, reportMarkdown: null } };
+    apiGet.mockResolvedValueOnce({ targets: response.targets }).mockResolvedValueOnce(noReport);
+    render(<OperationalDependencyCoveragePanel source="architecture" sourceId="record" />);
+    fireEvent.click(screen.getByRole("button", { name: "Load dependency coverage" }));
+    fireEvent.change(await screen.findByLabelText("Service or component"), { target: { value: "graph:orders" } });
+    fireEvent.change(screen.getByLabelText("Environment"), { target: { value: "production" } });
+    fireEvent.click(screen.getByRole("button", { name: "Assess coverage" }));
+    expect(await screen.findByTestId("operational-dependency-coverage-report-export-empty-not-load-failure")).toBeInTheDocument();
+  });
 });
