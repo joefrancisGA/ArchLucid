@@ -37,6 +37,7 @@ describe("RemediationFactoryTopCutPointsSection", () => {
         refetch={vi.fn()}
         selectedPathId={null}
         onSelectPath={onSelectPath}
+        productLine="architecture"
       />,
     );
 
@@ -47,7 +48,7 @@ describe("RemediationFactoryTopCutPointsSection", () => {
     );
     expect(screen.getByRole("link", { name: "network.restrict-public" })).toHaveAttribute(
       "href",
-      "/insights/patterns/network.restrict-public",
+      "/governance/remediation-patterns",
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Highlight path" }));
@@ -65,6 +66,7 @@ describe("RemediationFactoryTopCutPointsSection", () => {
         refetch={vi.fn()}
         selectedPathId={null}
         onSelectPath={vi.fn()}
+        productLine="architecture"
       />,
     );
 
@@ -84,9 +86,54 @@ describe("RemediationFactoryTopCutPointsSection", () => {
         refetch={vi.fn()}
         selectedPathId={null}
         onSelectPath={vi.fn()}
+        productLine="architecture"
       />,
     );
 
     expect(screen.getByText(/No cut points were computed/)).toBeInTheDocument();
+  });
+
+  it("opens the remediation pattern registry for a suggested pattern key", () => {
+    const cutPoints = [baseCutPoint()];
+    const { rerender } = render(
+      <RemediationFactoryTopCutPointsSection
+        cutPoints={cutPoints}
+        isLoading={false}
+        isError={false}
+        isFetching={false}
+        isSuccess={true}
+        refetch={vi.fn()}
+        selectedPathId={null}
+        onSelectPath={vi.fn()}
+        productLine="security"
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "network.restrict-public" })).toHaveAttribute(
+      "href",
+      "/security/remediation-patterns",
+    );
+    expect(screen.getByRole("link", { name: "network.restrict-public" }).getAttribute("href")).not.toMatch(
+      /^\/insights\/patterns\//,
+    );
+
+    rerender(
+      <RemediationFactoryTopCutPointsSection
+        cutPoints={cutPoints}
+        isLoading={false}
+        isError={false}
+        isFetching={false}
+        isSuccess={true}
+        refetch={vi.fn()}
+        selectedPathId={null}
+        onSelectPath={vi.fn()}
+        productLine="architecture"
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "network.restrict-public" })).toHaveAttribute(
+      "href",
+      "/governance/remediation-patterns",
+    );
   });
 });

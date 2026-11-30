@@ -12,6 +12,8 @@ import { remediationFactoryTopCutPointsErrorRecovery } from "@/lib/remediation-f
 import { formatCutPointHeadline } from "@/lib/security-evidence-path-cut-point-presentation";
 import type { SecurityEvidencePathCutPoint } from "@/lib/security-evidence-path-types";
 import { cn } from "@/lib/utils";
+import type { ProductLineId } from "@/lib/product-line/product-line-id";
+import { remediationFactoryPatternKeyHref } from "@/lib/remediation-factory/remediation-factory-pattern-key-href";
 import { STANDARDS_CUT_POINT_FRAMEWORK_THEME_NOT_CONTROL_PASS_LINE } from "@/lib/governance/standards-cut-point-framework-theme-copy";
 import {
   PATH_INSPECT_LONG_PATH_ID_OVERFLOW_LINE,
@@ -49,6 +51,7 @@ export function RemediationFactoryTopCutPointsSection(props: {
   readonly refetch: () => Promise<unknown>;
   readonly selectedPathId: string | null;
   readonly onSelectPath: (pathId: string) => void;
+  readonly productLine: ProductLineId;
 }) {
   if (props.isLoading) {
     return (
@@ -134,7 +137,7 @@ export function RemediationFactoryTopCutPointsSection(props: {
                     <>
                       {REMEDIATION_FACTORY_TOP_CUT_POINTS_PATTERN_PREFIX}{" "}
                       <Link
-                        href={`/insights/patterns/${encodeURIComponent(patternKey)}`}
+                        href={remediationFactoryPatternKeyHref(props.productLine, patternKey)}
                         className={OPERATOR_LINK.inline}
                       >
                         {patternKey}

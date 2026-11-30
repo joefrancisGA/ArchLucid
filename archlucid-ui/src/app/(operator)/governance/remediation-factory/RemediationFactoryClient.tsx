@@ -915,6 +915,7 @@ export function RemediationFactoryClient() {
             refetch={() => rankedPathsQuery.refetch()}
             selectedPathId={selectedPathId}
             onSelectPath={onSelectPathAndFocusInspect}
+            productLine={productLine}
           />
           {pathInspectFocusMode ? (
             <Button

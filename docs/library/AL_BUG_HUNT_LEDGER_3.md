@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** a suggested cut-point pattern key such as `network.restrict-public` opened `/insights/patterns/network.restrict-public`. That key is an approved remediation pattern key. The cut-point link now opens the remediation pattern registry for the product line, and the key stays on the cut point. Regression `opens the remediation pattern registry for a suggested pattern key`. Scoped vitest 4 passed. Private beta: Invited operators reading a suggested cut-point pattern key now open the remediation pattern registry for their product line. The key stays on the cut point.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the priority queue audience line and the focused-queue count called the list the current inventory snapshot. RankOpenFindingsAsync lists workspace findings with status Open and does not take a snapshot id. Recurred findings stay in the open count and are not listed. Both sentences now say the queue is SecureNow findings with open status in this workspace. Regression `calls the queue workspace open findings, not the current inventory snapshot`. Scoped vitest 2 passed. Private beta: Invited operators reading the priority queue now see that the list is SecureNow findings with open status in this workspace. Recurred findings stay in the open count and are not listed here.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** a recorded pattern key such as `storage.encrypt` opened `/insights/patterns/storage.encrypt`, where the insights library reports the key as not found. The queue link now opens the remediation pattern registry for the product line, and the key stays on the row. Regression `opens the architecture remediation pattern registry`. Scoped vitest **4/4**. Private beta: Invited operators reading a recorded pattern key now open the remediation pattern registry for their product line. The key stays on the queue row.
@@ -4672,8 +4674,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 558
-- **bugs-found:** 544
+- **hunts:** 559
+- **bugs-found:** 545
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30
