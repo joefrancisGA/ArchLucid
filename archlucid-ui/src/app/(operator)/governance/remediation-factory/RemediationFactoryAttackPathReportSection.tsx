@@ -338,6 +338,7 @@ function UnevaluatedPathLinks(props: {
   const storedPathCount = props.pathCount ?? linkedCount;
   const displayCount = storedPathCount < linkedCount ? linkedCount : storedPathCount;
   const remaining = displayCount - visible.length;
+  const overflowLine = formatRemediationFactoryAttackPathOverflowLine(remaining);
   const pathChipOverflowLine = attackPathReportPathChipOverflowLine(props.pathIds);
 
   return (
@@ -359,9 +360,9 @@ function UnevaluatedPathLinks(props: {
             {formatAttackPathReportPathChipLabel(pathId)}
           </Link>
         ))}
-        {remaining > 0 ? (
+        {overflowLine.length > 0 ? (
           <span className={OPERATOR_TYPOGRAPHY.helper} data-testid="attack-path-report-overflow-honesty">
-            {formatRemediationFactoryAttackPathOverflowLine(remaining)}
+            {overflowLine}
           </span>
         ) : null}
       </div>
