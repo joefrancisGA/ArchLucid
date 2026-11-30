@@ -22,6 +22,21 @@ The scope-aware reader consumes records produced by the existing remediation-ins
 
 The observed review pins the exact plan and modeled impact, later inventory content, and the independently reviewed scenario roster with fact digests. Separately supply that review digest from an authorized evidence source. Content hashes are integrity checks, not reviewer signatures or causal proof. Agreement is an observed state matching a forecast, not proof of attribution to a particular action. Calibration reports versioned agreement, contradiction and unknown counts with the measured sample denominator and a separate count for forecasts that predicted a change. Successful existing receipt IDs and digests are retained for review. Reusing a project/snapshot/scenario cannot increase sample size and conflicting receipts block promotion review. No new probability or weight calibration is fabricated without a representative cohort.
 
+## Disposable SQL readback regression
+
+The focused SQL job seeds a synthetic implemented action and materializes scoped inventory snapshots in a newly created test catalog. The existing remediation verification service writes the status transition and verification evidence using its real SQL repository. The portfolio reader then uses separate SQL repository handles to read that receipt with the exact reviewed plan and later snapshot.
+
+The test requires observed agreement and the matching verification evidence only for the exact fresh, complete snapshot. It also checks a different complete snapshot, a capture at the attestation timestamp, a partial capture, and a valid snapshot from another project in the same tenant. The reader must not modify the stored instance or append evidence. This verifies the persisted boundary, not actual remediation execution, customer outcomes, or release approval.
+
+The first SQL run caught a missing separator between the optional resource parameter and the inventory visibility predicates. The shared count and page queries now delimit the predicates explicitly. The test covers verification's resource-filtered read, the unfiltered page, and an unmatched resource ID without relaxing scope or visibility.
+
+To reproduce, point `ARCHLUCID_SQL_TEST` to a disposable local SQL Server. The test fixture creates and drops a separate catalog rather than opening the configured catalog for test data.
+
+```bash
+dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj -c Release \
+  --filter 'FullyQualifiedName~SqlRemediationPortfolioEffectivenessTests'
+```
+
 ## Promotion review
 
 The assurance evaluator fails closed against a separately pinned benchmark, later-evidence package and approved policy. The policy can require specific fixtures, minimum measured observations, resource ceilings, a priced compute cap and limits on contradictions or unknowns. No approved later evidence, no eligibility for promotion review. Fixture negative controls cover unsafe/incomplete evidence. The existing CI lane enforces fixture correctness and publishes the report. There is no customer cohort or approved production promotion policy in this slice, and the new decision is not wired to deployment or operational execution.

@@ -46,7 +46,7 @@ public sealed partial class SqlAzureInventorySnapshotRepository
         (int safePage, int safePageSize) = PaginationDefaults.Normalize(page, pageSize);
         int skip = PaginationDefaults.ToSkip(safePage, safePageSize);
         bool filterByCloudResource = cloudResourceId is Guid resourceId && resourceId != Guid.Empty;
-        string resourceFilter = filterByCloudResource ? " AND CloudResourceId = @CloudResourceId" : string.Empty;
+        string resourceFilter = filterByCloudResource ? "AND CloudResourceId = @CloudResourceId" : string.Empty;
         string neverShowFilter = $"""
                                    AND {PagedVisibleResourceTypePredicate}
                                    AND {PagedVisibleAzureResourceIdPredicate}
@@ -56,7 +56,9 @@ public sealed partial class SqlAzureInventorySnapshotRepository
         string countSql = $"""
                            SELECT COUNT(1)
                            FROM dbo.AzureInventoryResources
-                           WHERE TenantId = @TenantId AND SnapshotId = @SnapshotId{resourceFilter}{neverShowFilter};
+                           WHERE TenantId = @TenantId AND SnapshotId = @SnapshotId
+                           {resourceFilter}
+                           {neverShowFilter};
                            """
                            + PersistenceTenantScope.AndTripleWhere(PersistenceTenantScope.TrustedJobScope);
 
@@ -65,7 +67,9 @@ public sealed partial class SqlAzureInventorySnapshotRepository
                                  ResourceType, Region, ResourceGroup, SubscriptionId, ParentResourceId,
                                  SourceEvidenceReference
                           FROM dbo.AzureInventoryResources
-                          WHERE TenantId = @TenantId AND SnapshotId = @SnapshotId{resourceFilter}{neverShowFilter}
+                          WHERE TenantId = @TenantId AND SnapshotId = @SnapshotId
+                          {resourceFilter}
+                          {neverShowFilter}
                           ORDER BY AzureResourceId ASC, ResourceRowId ASC
                           OFFSET @Skip ROWS FETCH NEXT @PageSize ROWS ONLY;
                           """
