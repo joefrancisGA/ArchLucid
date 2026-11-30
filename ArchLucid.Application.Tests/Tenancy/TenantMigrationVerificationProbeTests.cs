@@ -25,6 +25,8 @@ public sealed class TenantMigrationVerificationProbeTests
         TenantMigrationVerificationProbeResult result = await sut.RunAsync(TenantId, CancellationToken.None);
 
         Assert.False(result.Passed);
+        Assert.False(result.WriteFreezeVerified);
+        Assert.False(result.AuthorizationBoundaryVerified);
         Assert.Contains("write freeze", result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -50,6 +52,8 @@ public sealed class TenantMigrationVerificationProbeTests
         TenantMigrationVerificationProbeResult result = await sut.RunAsync(TenantId, CancellationToken.None);
 
         Assert.False(result.Passed);
+        Assert.True(result.WriteFreezeVerified);
+        Assert.False(result.AuthorizationBoundaryVerified);
         Assert.Contains("scope", result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(runId.ToString("N"), result.ProbeRunId);
         runDetail.Verify(
@@ -87,14 +91,20 @@ public sealed class TenantMigrationVerificationProbeTests
         Assert.Equal(runId.ToString("N"), result.ProbeRunId);
     }
 
-    [Fact]
-    public async Task RunAsync_fails_when_committed_run_detail_is_null()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RunAsync_preserves_freeze_evidence_when_committed_run_detail_is_unavailable(bool throwsNotFound)
     {
         Guid runId = Guid.Parse("11111111-2222-3333-4444-555555555555");
         Mock<IRunDetailQueryService> runDetail = new(MockBehavior.Strict);
-        runDetail
-            .Setup(service => service.GetRunDetailForRollupAsync(runId.ToString("N"), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((ArchitectureRunDetail?)null);
+        var detailLookup = runDetail.Setup(
+            service => service.GetRunDetailForRollupAsync(runId.ToString("N"), It.IsAny<CancellationToken>()));
+
+        if (throwsNotFound)
+            detailLookup.ThrowsAsync(new RunNotFoundException(runId.ToString("N")));
+        else
+            detailLookup.ReturnsAsync((ArchitectureRunDetail?)null);
 
         TenantMigrationVerificationProbe sut = CreateProbe(
             tenant: ActiveTenant(suspendedUtc: DateTimeOffset.UtcNow),
@@ -112,7 +122,25 @@ public sealed class TenantMigrationVerificationProbeTests
         TenantMigrationVerificationProbeResult result = await sut.RunAsync(TenantId, CancellationToken.None);
 
         Assert.False(result.Passed);
+        Assert.True(result.WriteFreezeVerified);
+        Assert.False(result.AuthorizationBoundaryVerified);
         Assert.Contains("could not be loaded", result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task RunAsync_preserves_freeze_evidence_when_no_committed_run_exists()
+    {
+        TenantMigrationVerificationProbe sut = CreateProbe(
+            tenant: ActiveTenant(suspendedUtc: DateTimeOffset.UtcNow),
+            committedRuns: []);
+
+        TenantMigrationVerificationProbeResult result = await sut.RunAsync(TenantId, CancellationToken.None);
+
+        Assert.False(result.Passed);
+        Assert.True(result.WriteFreezeVerified);
+        Assert.False(result.AuthorizationBoundaryVerified);
+        Assert.Null(result.ProbeRunId);
+        Assert.Contains("No committed architecture review", result.ErrorMessage, StringComparison.Ordinal);
     }
 
     private static TenantMigrationVerificationProbe CreateProbe(

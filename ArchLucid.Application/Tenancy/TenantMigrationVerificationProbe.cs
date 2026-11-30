@@ -54,7 +54,7 @@ public sealed class TenantMigrationVerificationProbe(
 
         if (committedRuns.Count == 0)
         {
-            return Failed("No committed architecture review is available for read verification.");
+            return Failed("No committed architecture review is available for read verification.", writeFreezeVerified: true);
         }
 
         ReferenceEvidenceRunCandidate candidate = committedRuns[0];
@@ -64,7 +64,8 @@ public sealed class TenantMigrationVerificationProbe(
         {
             return Failed(
                 "Committed review is missing workspace or project scope required for authorization-boundary verification.",
-                probeRunId);
+                probeRunId,
+                writeFreezeVerified: true);
         }
 
         ScopeContext scope = new()
@@ -84,13 +85,19 @@ public sealed class TenantMigrationVerificationProbe(
 
                 if (detail is null)
                 {
-                    return Failed("Committed review could not be loaded from the target catalog.", probeRunId);
+                    return Failed(
+                "Committed review could not be loaded from the target catalog.",
+                probeRunId,
+                writeFreezeVerified: true);
                 }
             }
         }
         catch (RunNotFoundException)
         {
-            return Failed("Committed review could not be loaded from the target catalog.", probeRunId);
+            return Failed(
+                "Committed review could not be loaded from the target catalog.",
+                probeRunId,
+                writeFreezeVerified: true);
         }
 
         return new TenantMigrationVerificationProbeResult
@@ -102,13 +109,17 @@ public sealed class TenantMigrationVerificationProbe(
         };
     }
 
-    private static TenantMigrationVerificationProbeResult Failed(string message, string? probeRunId = null)
+    private static TenantMigrationVerificationProbeResult Failed(
+        string message,
+        string? probeRunId = null,
+        bool writeFreezeVerified = false)
     {
         return new TenantMigrationVerificationProbeResult
         {
             Passed = false,
             ProbeRunId = probeRunId,
             ErrorMessage = message,
+            WriteFreezeVerified = writeFreezeVerified,
         };
     }
 }
