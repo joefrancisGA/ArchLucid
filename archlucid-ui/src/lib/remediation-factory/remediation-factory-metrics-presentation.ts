@@ -29,7 +29,7 @@ export const REMEDIATION_FACTORY_RECURRENCE_SNAPSHOT =
   "Current snapshot — findings that reopened after remediation and are still recurred" as const;
 /** Table scope for the same snapshot. The count is not a rolling 7-day window. */
 export const REMEDIATION_FACTORY_RECURRENCE_SCOPE_SENTENCE =
-  "Findings that reopened after remediation and are still recurred. Not a rolling 7-day window." as const;
+  "Findings that reopened after remediation and are still recurred. They are included in the open findings count. Not a rolling 7-day window." as const;
 /** Exact pattern matches divided by open findings. This percent does not use the prioritization rule. */
 export const REMEDIATION_FACTORY_PATTERN_EXACT_POPULATION =
   "Share of open findings whose pattern matched exactly." as const;

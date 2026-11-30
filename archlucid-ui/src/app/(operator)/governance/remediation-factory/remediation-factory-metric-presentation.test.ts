@@ -1036,7 +1036,7 @@ describe("remediation-factory-metric-presentation", () => {
     const openFindings = tiles.filter((tile) => tile.label === "Open findings");
 
     expect(openFindings).toHaveLength(1);
-    expect(openFindings[0]?.presentation.scopeNote).toBe("SecureNow findings that are still open.");
+    expect(openFindings[0]?.presentation.scopeNote).toBe("SecureNow findings that are still open, including findings that are still recurred.");
     expect(tiles.map((tile) => tile.presentation.scopeNote).join(" ")).not.toContain("IE15-priority-v1");
     expect(tiles.map((tile) => tile.presentation.scopeNote).join(" ")).not.toContain("factory metrics API");
     expect(tiles.map((tile) => tile.presentation.scopeNote).join(" ")).not.toContain("may differ");
@@ -1204,7 +1204,7 @@ it("describes recurrence as the current recurred snapshot, not a rolling 7-day w
 
   expect(row?.label).toBe("Recurrence");
   expect(row?.presentation.scopeNote).toBe(
-    "Operational security · this workspace. Findings that reopened after remediation and are still recurred. Not a rolling 7-day window.",
+    "Operational security · this workspace. Findings that reopened after remediation and are still recurred. They are included in the open findings count. Not a rolling 7-day window.",
   );
 });
 it("describes automation as a share of remediation instances, not open findings", () => {
@@ -1266,4 +1266,17 @@ it("does not attach the prioritization rule to the open findings count", () => {
   expect(tiles.find((tile) => tile.id === "open-findings-factory")?.ruleLine).toBeUndefined();
   expect(tiles.find((tile) => tile.id === "risk-weighted-open")?.ruleLine).toContain("IE15-priority-v1");
   expect(tiles.find((tile) => tile.id === "risk-weighted-open")?.ruleLine).toContain("weighted sum");
+});
+it("says recurred findings are included in the open findings count", () => {
+  const rows = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { openFindings: 10, recurrenceCount: 4 } as RemediationFactoryMetrics,
+    openFindingsHref: "/security/findings",
+  });
+
+  expect(rows.find((row) => row.key === "open-findings")?.presentation.scopeNote).toBe(
+    "SecureNow findings that are still open, including findings that are still recurred.",
+  );
+  expect(rows.find((row) => row.key === "recurrence")?.presentation.scopeNote).toContain(
+    "included in the open findings count",
+  );
 });

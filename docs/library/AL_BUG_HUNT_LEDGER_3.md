@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the open findings row said findings that are still open, and the recurrence row did not say those findings are already in the open count. The factory open count is status Open or Recurred. Both rows now say recurred findings are included. Regression `says recurred findings are included in the open findings count`. Scoped vitest **140/140** plus the factory client render **1/1**. Private beta: Invited operators reading open findings now see that the count includes findings that are still recurred.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the open findings factory tile showed remediation prioritization rule IE15-priority-v1. That rule is the risk-weighted sum. The open count is findings with status Open or Recurred. The rule line stays on the risk-weighted tile and is gone from the open count. Regression `does not attach the prioritization rule to the open findings count`. Scoped vitest **139/139**. Private beta: Invited operators no longer see the prioritization rule under the open findings count.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the linked open-findings tile showed the factory count under the label Open findings (queue) and said the queue may differ from the factory API. The metrics payload has no separate queue count. The label, window line, and factory footnote now say both tiles are the factory count and the link opens the queue. Regression `does not label the factory open count as the governance queue count`. Scoped vitest **138/138**. Private beta: Invited operators no longer see the factory open count labeled as the governance queue count.
@@ -4634,8 +4636,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 541
-- **bugs-found:** 527
+- **hunts:** 542
+- **bugs-found:** 528
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30

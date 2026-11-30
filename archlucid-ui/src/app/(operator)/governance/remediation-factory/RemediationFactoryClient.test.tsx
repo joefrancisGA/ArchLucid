@@ -317,7 +317,7 @@ describe("RemediationFactoryClient", () => {
     expect(priorityRow).toHaveTextContent("Show sort key");
     expect(priorityRow).not.toHaveTextContent("0.4200");
     expect(priorityRow).not.toHaveTextContent("Rule=IE15-priority-v1");
-    expect(screen.getByText("SecureNow findings that are still open.")).toBeInTheDocument();
+    expect(screen.getByText("SecureNow findings that are still open, including findings that are still recurred.")).toBeInTheDocument();
     expect(screen.queryByText(/IE15-priority-v1/)).not.toBeInTheDocument();
     expect(screen.getByText("Evidence strength for the whole path.")).toBeInTheDocument();
     expect(screen.getByTestId("remediation-ranked-path-filters-scope")).toHaveTextContent(

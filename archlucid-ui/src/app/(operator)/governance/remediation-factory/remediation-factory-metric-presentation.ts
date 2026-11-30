@@ -22,7 +22,8 @@ export const REMEDIATION_FACTORY_METRICS_MEASUREMENT_TITLE = "How these counts a
 export const REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY =
   "Open findings uses the factory metrics count. The governance queue can count open rows differently. Risk-weighted open uses remediation prioritization rule IE15-priority-v1. Net burn is opened minus remediated. It is not cloud spend." as const;
 
-export const REMEDIATION_FACTORY_OPEN_FINDINGS_HELPER = "SecureNow findings that are still open." as const;
+// The factory open count includes status Open and status Recurred.
+export const REMEDIATION_FACTORY_OPEN_FINDINGS_HELPER = "SecureNow findings that are still open, including findings that are still recurred." as const;
 
 export const REMEDIATION_FACTORY_RISK_WEIGHTED_HELPER =
   "A weighted count of those open findings. Not a percentage." as const;
