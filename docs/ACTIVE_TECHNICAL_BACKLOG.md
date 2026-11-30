@@ -33,6 +33,8 @@
 
 - **Reconciled TB-876 (2026-11-30):** The [source backlog](library/TECH_BACKLOG.md#tb-876--customer-controlled-tier-1-awsgcp-inventory-zip-p1--done-2026-07-21) records the Tier 1 feature as shipped. This closeout repaired the AWS/GCP customer-run packagers so they preserve resource-array shape, verify requested collection scope, and do not publish a new ZIP on failed or incomplete collection. The existing upload routes and schema remain unchanged. [Customer scope and limits](library/customer-facing/CLOUD_CONNECTIONS.md#choose-your-cloud-platform).
 
+- **Reconciled TB-877 (2026-11-30): Implemented, off by default.** Removed from the active High QA queue. Graph community detection, summarization and indexing are present, and [PR #1990](https://github.com/joefrancisGA/ArchLucid/pull/1990) added gated Premium Insight Generator use. No flag was changed. The [TB-883 evaluation](quality/rag-live-model-faithfulness-summary.md#graph-rag-ablation-tb-883) isolates neighbor expansion and does not establish community-summary uplift. Any future comparison should isolate community summaries and use the existing [G-REAL-06 pilot follow-up](go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution); no hosted or buyer-facing validation is claimed.
+
 ## Triage and execution policy
 
 1. Verify status and acceptance criteria on current master/RC48 before starting an inherited row; close or remove it from this active backlog if already delivered.
@@ -47,7 +49,7 @@
 | --- | ---: | ---: | ---: | ---: |
 | Immediate | 3 | 0 | 0 | 3 |
 | Critical | 105 | 5 | 0 | 110 |
-| High | 266 | 136 | 0 | 402 |
+| High | 265 | 136 | 0 | 401 |
 | Medium | 8 | 2 | 15 | 25 |
 | Low | 0 | 0 | 62 | 62 |
 
@@ -189,14 +191,13 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 
 ### High
 
-#### QA & stabilization (266)
+#### QA & stabilization (265)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
 | FND-099 | Event Grid evidence completeness and security posture | Advisory-driven validation slice of AX-DE-11/FND-077/FND-086; [MSRC CVE-2026-62841](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-62841). Revalidate current collector and downstream completeness first; reuse shared contracts. Test denied/failed enumeration, missing properties, local authentication, network exposure, publisher permissions, destinations and logging; incomplete evidence must never imply compliance. Defense in depth, not a substitute for provider fixes. |
 | FND-100 | Entra privileged identity evidence and phishing-resistant MFA coverage | Extend SA-19/SA-20 and shared evidence plane; [Microsoft admin MFA guidance](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-admin-phish-resistant-mfa). Verify existing coverage before extending sec-base-001; least-privilege read-only Graph collection, policy state, privileged roles and exclusions, explicit freshness/scope/permission uncertainty; test compliant, noncompliant and insufficient evidence. No enforcement. |
 | FND-101 | APIM credential handling and security posture coverage | Advisory-driven review of existing extraction, policy and remediation planning; [Microsoft APIM security policy reference](https://learn.microsoft.com/en-us/azure/api-management/policy-reference). Validate existing coverage, distinguish service tiers, management endpoint exposure, Key Vault references versus inline credentials without reading secret values, managed identity and subscription scope. Test applicability and incomplete evidence; generate issuer-level rotation recommendations only, never execute or expose credentials. |
-| TB-877 | Community summarization Graph-RAG (RAG-V2-001 remainder) | TECH_BACKLOG_OPEN.md; AI/Agent P1 **V1** |
 | TB-891 | Showcase render-mode telemetry | TECH_BACKLOG_OPEN.md; Traceability P1 **V1** |
 | TB-899 | Quick Scan cost telemetry, dashboards, reconciliation, alerts | TECH_BACKLOG_OPEN.md; Operability P1 **V1** |
 | TB-931 | Typed columns for hot scalars from JSON | TECH_BACKLOG_OPEN.md; Performance P2 **V1** — after **TB-929** inventory |
