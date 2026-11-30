@@ -48,21 +48,37 @@ public sealed partial class LlmCompletionAccountingClient
 
         _quotaTracker.RecordUsage(scope.TenantId, promptTok, completionTok);
 
-        if (useJudgeDailyCapOnly)
+        if (!_usesCustomerCredential)
         {
-            await _judgeDailyBudgetTracker!
-                .RecordUsageAsync(
-                    scope.TenantId,
-                    providerKind,
-                    promptTok,
-                    completionTok,
-                    dailyReserved,
-                    CancellationToken.None)
-                .ConfigureAwait(false);
-        }
-        else
-        {
-            await _dailyTenantBudgetTracker
+            if (useJudgeDailyCapOnly)
+            {
+                await _judgeDailyBudgetTracker!
+                    .RecordUsageAsync(
+                        scope.TenantId,
+                        providerKind,
+                        promptTok,
+                        completionTok,
+                        dailyReserved,
+                        CancellationToken.None)
+                    .ConfigureAwait(false);
+            }
+            else
+            {
+                await _dailyTenantBudgetTracker
+                    .RecordUsageAndMaybeWarnAsync(
+                        scope.TenantId,
+                        providerKind,
+                        _scopeProvider,
+                        _auditService,
+                        promptTok,
+                        completionTok,
+                        reasoningTok,
+                        dailyReserved,
+                        CancellationToken.None)
+                    .ConfigureAwait(false);
+            }
+
+            await _monthlyDollarBudgetTracker
                 .RecordUsageAndMaybeWarnAsync(
                     scope.TenantId,
                     providerKind,
@@ -71,24 +87,11 @@ public sealed partial class LlmCompletionAccountingClient
                     promptTok,
                     completionTok,
                     reasoningTok,
-                    dailyReserved,
+                    monthlyReserved,
+                    overageActive,
                     CancellationToken.None)
                 .ConfigureAwait(false);
         }
-
-        await _monthlyDollarBudgetTracker
-            .RecordUsageAndMaybeWarnAsync(
-                scope.TenantId,
-                providerKind,
-                _scopeProvider,
-                _auditService,
-                promptTok,
-                completionTok,
-                reasoningTok,
-                monthlyReserved,
-                overageActive,
-                CancellationToken.None)
-            .ConfigureAwait(false);
 
         await _telemetry
             .RecordTokenUsageAsync(scope, promptTok, completionTok, cachedPromptTok, CancellationToken.None)

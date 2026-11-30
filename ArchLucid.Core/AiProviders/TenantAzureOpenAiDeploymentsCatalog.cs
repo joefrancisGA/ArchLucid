@@ -66,12 +66,19 @@ public static class TenantAzureOpenAiDeploymentsCatalog
         }
     }
 
-    public static string ResolveDeploymentName(string? deploymentsJson, string tierDeploymentName)
+    public static string ResolveDeploymentName(string? deploymentsJson, string tierDeploymentName) =>
+        ResolveDeploymentName(deploymentsJson, tierDeploymentName, tierName: null);
+
+    public static string ResolveDeploymentName(
+        string? deploymentsJson, string tierDeploymentName, string? tierName)
     {
         if (!TryParse(deploymentsJson, out IReadOnlyDictionary<string, string> map, out _))
         {
             return tierDeploymentName;
         }
+
+        if (tierName is not null && map.TryGetValue(tierName, out string? byTier))
+            return byTier.Trim();
 
         if (map.TryGetValue("default", out string? defaultDeployment) && !string.IsNullOrWhiteSpace(defaultDeployment))
         {

@@ -21,7 +21,8 @@ internal static class AgentCompletionCacheRegistrar
     internal static IAgentCompletionClient WrapWithAgentRuntimeCompletionCacheIfEnabled(
         IServiceProvider serviceProvider,
         IAgentCompletionClient inner,
-        bool simulatorMode)
+        bool simulatorMode,
+        string? cacheModelLabel = null)
     {
         IConfiguration configuration = serviceProvider.GetRequiredService<IConfiguration>();
 
@@ -45,6 +46,7 @@ internal static class AgentCompletionCacheRegistrar
             scopeContexts,
             completionCacheOptionsMonitor,
             telemetryLabelOptionsMonitor,
-            completionCacheLogger);
+            completionCacheLogger,
+            cacheModelLabel: cacheModelLabel);
     }
 }

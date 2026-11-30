@@ -54,6 +54,16 @@ Production also sets `AgentExecution:Resilience:LlmCallMaxRetryAttempts` to `4`,
 
 **Health introspection:** `GET /health/detailed` and `GET /health/diagnostics` include a `circuit_breakers` entry with per-gate `provider` (`AzureOpenAI`), `role` (`completion` / `embedding` / `completion_fallback`), `openReason` (`consecutive_failures` or `half_open_probe_failed` while open), and `halfOpenSuccessThreshold`.
 
+### Customer-provided Azure OpenAI completions
+
+TB-872 uses the existing Azure OpenAI completion, redaction, content-safety and metering chain when both `AiUsageControls:AllowCustomerAiProvider` and the tenant connection are enabled. The router selects a deployment by named tier, then the legacy managed-deployment mapping key, then the configured default when present. The selection uses a single connection record. An enabled connection with a missing credential fails the call instead of using managed credentials.
+
+Each customer connection has an independent, host-local completion circuit. It inherits the managed completion threshold and break duration without sharing state with managed completion, managed embeddings or another customer. Workspace diagnostics report this circuit separately from the live endpoint probe. An isolated positive probe is not proof that the runtime circuit is closed. Customer schema repair uses the same connection and circuit, with no second Polly retry stack and no managed fallback.
+
+Customer and platform completion cache identities are separate. Customer completions keep token metering and scope-based quota enforcement but do not reserve or settle platform completion-wallet budget. Schema-attempt traces retain the selected connection ID. These changes do not qualify hosted credentials, change managed embeddings or certify billing for a live workspace.
+
+Release verification still needs two approved staging tenants. Verify ownership of the Key Vault credential, failed-connection isolation, per-attempt trace attribution, and no platform wallet movement for a customer completion. Include a managed-path budget control in the same exercise.
+
 ### SQL connection open retries
 
 | Setting | Config path | Default | Notes |

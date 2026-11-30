@@ -51,6 +51,7 @@ public sealed partial class LlmCompletionAccountingClient : IAgentStreamingCompl
     private readonly IOptionsMonitor<AiUsageControlsOptions> _aiUsageControlsOptions;
 
     private readonly bool _useJudgeDailyCapOnly;
+    private readonly bool _usesCustomerCredential;
 
     private readonly IOptionsMonitor<LlmJudgeDailyTokenBudgetOptions>? _judgeDailyBudgetOptions;
 
@@ -78,7 +79,8 @@ public sealed partial class LlmCompletionAccountingClient : IAgentStreamingCompl
         bool useJudgeDailyCapOnly = false,
         IOptionsMonitor<LlmJudgeDailyTokenBudgetOptions>? judgeDailyBudgetOptions = null,
         LlmJudgeDailyTokenBudgetTracker? judgeDailyBudgetTracker = null,
-        IAgentLogicalStepSpendCapPolicy? spendCapPolicy = null)
+        IAgentLogicalStepSpendCapPolicy? spendCapPolicy = null,
+        bool usesCustomerCredential = false)
     {
         ArgumentNullException.ThrowIfNull(inner);
         ArgumentNullException.ThrowIfNull(quotaTracker);
@@ -114,6 +116,7 @@ public sealed partial class LlmCompletionAccountingClient : IAgentStreamingCompl
         _aiUsageControlsOptions = aiUsageControlsOptions;
         _auditService = auditService;
         _useJudgeDailyCapOnly = useJudgeDailyCapOnly;
+        _usesCustomerCredential = usesCustomerCredential;
 
         if (useJudgeDailyCapOnly)
         {
