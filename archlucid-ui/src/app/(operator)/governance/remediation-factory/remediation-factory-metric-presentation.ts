@@ -16,7 +16,8 @@ const WORKSPACE_METRICS_SCOPE = "Operational security · this workspace";
 
 export const REMEDIATION_FACTORY_EXECUTIVE_METRICS_TITLE = "Executive remediation metrics" as const;
 
-export const REMEDIATION_FACTORY_METRICS_MEASUREMENT_TITLE = "How these counts are measured" as const;
+// Risk-weighted open is a score sum, and automation is a share of instances.
+export const REMEDIATION_FACTORY_METRICS_MEASUREMENT_TITLE = "How these figures are measured" as const;
 
 // The week count includes verified instances, not only status Closed.
 export const REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY =

@@ -398,7 +398,7 @@ describe("RemediationFactoryClient", () => {
     expect(priorityRow).toHaveTextContent(resourceId);
 
     const measurementToggle = screen.getByTestId("remediation-metrics-measurement-help-link");
-    expect(measurementToggle).toHaveTextContent("How these counts are measured");
+    expect(measurementToggle).toHaveTextContent("How these figures are measured");
     expect(measurementToggle).toHaveAttribute("aria-expanded", "false");
 
     fireEvent.click(measurementToggle);

@@ -5,6 +5,7 @@ import {
   buildRemediationFactoryExecutiveMetricPresentations,
   formatArchitectOutcomeDeltaValue,
   REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY,
+  REMEDIATION_FACTORY_METRICS_MEASUREMENT_TITLE,
   REMEDIATION_FACTORY_NET_BURN_HELPER,
   REMEDIATION_FACTORY_RISK_WEIGHTED_HELPER,
   REMEDIATION_FACTORY_CRITICAL_EXPOSURE_HELPER,
@@ -1339,4 +1340,8 @@ it("counts the net burn remediated side by verification time", () => {
   expect(tile?.windowLine).toContain("instances verified");
   expect(tile?.windowLine).not.toContain("instances remediated");
   expect(tile?.valueFootnote).toBe("Created 5 findings · Verified 3 instances");
+});
+it("does not call every measured figure a count in the disclosure title", () => {
+  expect(REMEDIATION_FACTORY_METRICS_MEASUREMENT_TITLE).toBe("How these figures are measured");
+  expect(REMEDIATION_FACTORY_METRICS_MEASUREMENT_TITLE).not.toContain("counts");
 });

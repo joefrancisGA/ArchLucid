@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the measurement disclosure title called every figure a count. Risk-weighted open is a score sum and automation is a share of instances. The title and operator-guide heading now say figures. The guide anchor is unchanged. Regression `does not call every measured figure a count in the disclosure title`. Scoped vitest **168/168** across the presentation, disclosure, client, and operator-guide tests. Private beta: Invited operators who open how the metrics are measured now see that the section is about figures, not only counts.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** net burn called the seven-day remediated side remediation time. The count uses VerifiedUtc, and closing an instance leaves that timestamp where it was. The helper, measurement disclosure, agreeing window, footnote, and operator guide now say verified. Regression `counts the net burn remediated side by verification time`. Scoped vitest **144/144** plus the operator-guide help test **2/2**. Private beta: Invited operators reading net burn now see that the remediated side follows verification time, not the time an instance was closed.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** risk-weighted open was called a weighted count. The figure is the sum of prioritization scores, and each score is clamped from 0 to 1. The live helper now says weighted sum, not a finding count. Regression `describes risk-weighted open as a sum of scores, not a finding count`. Scoped vitest **143/143**. Private beta: Invited operators reading risk-weighted open now see that the figure is a sum of prioritization scores, not a count of findings.
@@ -414,7 +416,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY` — the disclosure and the net-burn helper said opened minus closed. Remediated this week counts verified or closed instances, and the tile already says remediated. Both sentences now say remediated, and the operator guide uses the same sentence. Regression `describes net burn as opened minus remediated`. Scoped vitest **133/133**. Private beta: Invited operators who open How these counts are measured, or read the net-burn helper, see opened minus remediated, the same population the tile uses.
 - [x] (proven) `REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY` — disclosure said opened minus closed — **proven 2026-11-30 seed hunt.**
 - [x] (proven) `REMEDIATION_FACTORY_NET_BURN_HELPER` — the seven-day window follows verification time — locus: helper sentence; input: an instance closed this week whose VerifiedUtc is before the week; pass-512 reseed. Proven 2026-11-30: copy now says verified.
-- [ ] (candidate) `REMEDIATION_FACTORY_METRICS_MEASUREMENT_TITLE` — the disclosure title still calls every figure a count — locus: measurement title; input: the title rendered beside a risk-weighted score and an automation percent; pass-546 reseed.
+- [x] (proven) `REMEDIATION_FACTORY_METRICS_MEASUREMENT_TITLE` — the disclosure title still calls every figure a count — locus: measurement title; input: the title rendered beside a risk-weighted score and an automation percent; pass-546 reseed. Proven 2026-11-30: title now says figures.
+- [ ] (candidate) `pattern-exact-match` label — the live table still says Pattern ExactMatch % — locus: executive metric label; input: a measured pattern-coverage row; pass-547 reseed.
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `buildRemediationFactoryExecutiveMetricTiles` — weekly counts of 5 created and 3 remediated with net burn 0 still labeled that 0 as opened minus remediated. The value stays 0 and the footnote stays hidden. The window line now says the count is not cloud spend, and it names the subtraction only when the weekly counts equal the net burn. Regression `does not call a disagreeing net burn opened minus remediated`. Scoped vitest **130/130**. Private beta: Invited operators who read net burn no longer see opened minus remediated when the weekly counts are a different number, so a stored 0 beside 5 created and 3 remediated is not described as that subtraction.
 - [x] (proven) `buildRemediationFactoryExecutiveMetricTiles` — false opened-minus-remediated claim when weekly counts disagree — **proven 2026-11-30 seed hunt.**
 - [x] (proven) `REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY` — measurement copy says opened minus closed while the tile says opened minus remediated — locus: static measurement sentence; input: the disclosure body versus the net-burn window line; pass-511 reseed. — **proven 2026-11-30 seed hunt:** regression `describes net burn as opened minus remediated`.
@@ -4645,8 +4648,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 546
-- **bugs-found:** 532
+- **hunts:** 547
+- **bugs-found:** 533
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30
