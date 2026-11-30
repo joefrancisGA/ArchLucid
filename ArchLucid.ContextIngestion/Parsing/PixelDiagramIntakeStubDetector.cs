@@ -21,14 +21,18 @@ public static class PixelDiagramIntakeStubDetector
         if (!SupportedContextDocumentContentTypes.IsStructuredDiagramJsonContentType(document.ContentType))
             return false;
 
-        if (string.IsNullOrWhiteSpace(document.Content))
+        string content = document.Content;
+        if (string.IsNullOrWhiteSpace(content))
         {
             return false;
         }
 
+        if (content[0] == '\uFEFF')
+            content = content[1..];
+
         try
         {
-            using JsonDocument json = JsonDocument.Parse(document.Content);
+            using JsonDocument json = JsonDocument.Parse(content);
             JsonElement root = json.RootElement;
 
             if (root.ValueKind is not JsonValueKind.Object)
@@ -36,42 +40,22 @@ public static class PixelDiagramIntakeStubDetector
                 return false;
             }
 
-            if (!root.TryGetProperty("intakeStub", out JsonElement intakeStub))
+            if (!root.TryGetProperty("intakeStub", out JsonElement intakeStub)
+                || intakeStub.ValueKind != JsonValueKind.Object)
             {
                 return false;
             }
 
-            if (!intakeStub.TryGetProperty("kind", out JsonElement kindElement))
+            if (!string.Equals(ReadString(intakeStub, "kind"), PixelStubKind, StringComparison.Ordinal))
             {
                 return false;
             }
-
-            string? kind = kindElement.GetString();
-
-            if (!string.Equals(kind, PixelStubKind, StringComparison.Ordinal))
-            {
-                return false;
-            }
-
-            string sourceMimeType = intakeStub.TryGetProperty("sourceMimeType", out JsonElement mimeElement)
-                ? mimeElement.GetString() ?? string.Empty
-                : string.Empty;
-
-            string? evidenceItemId = intakeStub.TryGetProperty("evidenceItemId", out JsonElement evidenceElement)
-                && evidenceElement.ValueKind == JsonValueKind.String
-                ? evidenceElement.GetString()
-                : null;
-
-            string? pendingMarker = intakeStub.TryGetProperty("pendingStoredFileMarker", out JsonElement pendingElement)
-                && pendingElement.ValueKind == JsonValueKind.String
-                ? pendingElement.GetString()
-                : null;
 
             metadata = new PixelDiagramIntakeStubMetadata(
                 document.Name,
-                sourceMimeType,
-                evidenceItemId,
-                pendingMarker);
+                ReadString(intakeStub, "sourceMimeType") ?? string.Empty,
+                ReadString(intakeStub, "evidenceItemId"),
+                ReadString(intakeStub, "pendingStoredFileMarker"));
 
             return true;
         }
@@ -80,4 +64,10 @@ public static class PixelDiagramIntakeStubDetector
             return false;
         }
     }
+
+    private static string? ReadString(JsonElement obj, string propertyName) =>
+        obj.TryGetProperty(propertyName, out JsonElement value)
+        && value.ValueKind == JsonValueKind.String
+            ? value.GetString()
+            : null;
 }
