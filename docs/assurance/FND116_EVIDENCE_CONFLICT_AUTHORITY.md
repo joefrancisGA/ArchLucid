@@ -21,3 +21,11 @@ This increment reuses the recorded merge evidence and authority coverage evaluat
 | Promotion | Focused negative controls reproduce the prior projection defect. | Full governed release-path verification and appropriate independent review must precede FND-116 closure. |
 
 This change does not introduce a new property-authority registry, customer mutation, control-plane acquisition, or any provider calls. It preserves existing DTO shapes and uses the established conflict response on an unavailable or nonresolving governance action.
+
+## Azure Storage capture lifecycle
+
+For one scoped `AllowBlobPublicAccess` capture, two explicit opposing values for the same account are unresolved. A finding-merge approval selects a finding member. It does not adjudicate the property observations pinned in the extractor package. The effective-state reconciler likewise returns a scoped analysis result and does not write a resolution back to that package or the run holding it. There is no supported same-capture positive adjudication path for this marker. Do not clear the hold by editing SQL, replacing the package, or treating a new capture as approval of the old one.
+
+The focused SQL test uses the extractor upload, actual SQL materialization, SecureNow diagram preview and downloaded report, and Authority finalization and DOCX routes. It pairs the disputed capture with a separately uploaded, consistent capture on a newly pinned run. The positive control verifies the seal and re-reads its committed artifact inventory. The first package remains downloadable byte-for-byte and its two SQL observations and ingest audit event remain intact. Component controls cover a direct commit attempt with a storage-only marker and an accepted but unrelated finding-merge decision.
+
+Success for the new run does not make the earlier run authoritative or establish that the storage account is secure. Same-capture evidence-backed resolution and full historical engine replay after such a resolution remain open, as do browser rendering and live-provider verification. No customer capture is used.

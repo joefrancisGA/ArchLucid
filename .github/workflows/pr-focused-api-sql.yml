@@ -11,6 +11,9 @@ on:
       - 'scripts/ci/tests/test_run_disposable_api_sql_smoke.py'
       - 'scripts/ci/tests/test_run_focused_api_sql.py'
       - 'ArchLucid.Api.Tests/AuthorityPipelineCommittedInventorySqlIntegrationTests.cs'
+      - 'ArchLucid.Api.Tests/Fnd116StorageConflictSqlIntegrationTests.cs'
+      - 'ArchLucid.Application.Tests/Findings/Fnd116EvidenceConflictAdjudicationTests.cs'
+      - 'ArchLucid.Application.Tests/Runs/Orchestration/Fnd116CommitConflictGateTests.cs'
       - 'ArchLucid.Api.Tests/PreSealFindingConflictSqlIntegrationTests.cs'
       - 'ArchLucid.Api/Controllers/Governance/GovernancePreCommitSimulationController*.cs'
       - 'ArchLucid.Application/Findings/PreSealFindingConflictReviewService.cs'
@@ -58,6 +61,9 @@ jobs:
           if grep -Eq '(^|/)EvidenceBoundFindingDeduplication(Tests)?\.cs$' <<<"$paths"; then
             echo "dedup=true" >> "$GITHUB_OUTPUT"
           fi
+          if grep -Eq '(^|/)Fnd116(StorageConflictSqlIntegrationTests|EvidenceConflictAdjudicationTests|CommitConflictGateTests)\.cs$' <<<"$paths"; then
+            echo "fnd116=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Verify the focused SQL runner and wrapper
         run: python3 -m unittest discover -s scripts/ci/tests -p 'test_run_*api_sql*.py' -v
@@ -102,6 +108,20 @@ jobs:
           -c Release -p:TreatWarningsAsErrors=true --filter 'FullyQualifiedName~EvidenceBoundFindingDeduplicationTests'
           --logger 'trx;LogFileName=fnd066.trx' --results-directory "$RUNNER_TEMP/focused-fnd066"
 
+      - name: Verify the Azure Storage conflict authority boundaries
+        if: steps.finding_checks.outputs.fnd116 == 'true'
+        run: >-
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj
+          -c Release --no-build
+          --filter 'FullyQualifiedName~Fnd116EvidenceConflictAdjudicationTests|FullyQualifiedName~Fnd116CommitConflictGateTests|FullyQualifiedName~Fnd116StorageCaptureCoverageTests|FullyQualifiedName~Pinned_storage_rows_hold_authority_only_when_explicit_observations_conflict'
+          --logger 'trx;LogFileName=fnd116.trx' --results-directory "$RUNNER_TEMP/focused-fnd116"
+
+      - name: Verify the mounted Azure Storage conflict and fresh capture control
+        if: steps.finding_checks.outputs.fnd116 == 'true'
+        run: >-
+          exec bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/focused-api-sql-fnd116"
+          --case ArchLucid.Api.Tests.Fnd116StorageConflictSqlIntegrationTests.Storage_capture_conflict_is_not_adjudicated_by_finding_merge_and_fresh_control_can_seal
+
       - name: Run three cases against disposable SQL Server
         run: exec bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/focused-api-sql"
 
@@ -113,6 +133,8 @@ jobs:
             ${{ runner.temp }}/focused-api-sql/summary.json
             ${{ runner.temp }}/focused-api-sql-isolated/summary.json
             ${{ runner.temp }}/focused-api-sql-preseal/summary.json
+            ${{ runner.temp }}/focused-api-sql-fnd116/summary.json
+            ${{ runner.temp }}/focused-fnd116/*.trx
             ${{ runner.temp }}/focused-fnd066/*.trx
           retention-days: 3
           if-no-files-found: ignore

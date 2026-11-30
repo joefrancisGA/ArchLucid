@@ -5,6 +5,7 @@ using ArchLucid.Application.Governance;
 using ArchLucid.Application.Runs;
 using ArchLucid.Application.Runs.Finalization;
 using ArchLucid.Application.Runs.Orchestration;
+using ArchLucid.Contracts.Analysis;
 using ArchLucid.Contracts.Metadata;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Findings;
@@ -25,8 +26,10 @@ namespace ArchLucid.Application.Tests.Runs.Orchestration;
 [Trait("Suite", "Core")]
 public sealed class Fnd116CommitConflictGateTests
 {
-    [Fact]
-    public async Task Direct_commit_cannot_skip_the_conflict_hold_with_optional_quality_gate_disabled()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Direct_commit_cannot_skip_the_conflict_hold_with_optional_quality_gate_disabled(bool storageCoverageOnly)
     {
         var optionalGate = new Mock<IFinalizeQualityGate>(MockBehavior.Strict);
         var scopeProvider = new Mock<IScopeContextProvider>(MockBehavior.Strict);
@@ -50,7 +53,7 @@ public sealed class Fnd116CommitConflictGateTests
         {
             GenerationStatus = FindingsSnapshotGenerationStatus.Complete,
             // Legacy snapshots may carry a non-security merge failure without a triage row.
-            EngineFailures =
+            EngineFailures = storageCoverageOnly ? [] :
             [
                 new FindingEngineFailure
                 {
@@ -61,6 +64,12 @@ public sealed class Fnd116CommitConflictGateTests
                 },
             ],
         };
+        if (storageCoverageOnly)
+            findings.ResourceCoverage = new ResourceAnalysisCoverageDetail(
+                1, "incomplete", Guid.NewGuid(), new Dictionary<string, int>(), 0,
+                [new("/subscriptions/s/resourceGroups/g/providers/Microsoft.Storage/storageAccounts/a",
+                    "a", "Microsoft.Storage/storageAccounts", "AllowBlobPublicAccess", "partial",
+                    AuthorityAnalysisCoverage.EvidenceConflictReasonCode, null, null, null)]);
 
         var exception = await Assert.ThrowsAsync<ConflictException>(() => sut.EnsurePassOrThrowAsync(
             new ArchitectureRun { RunId = runId, StructuralExecutionMode = StructuralExecutionMode.Real },
