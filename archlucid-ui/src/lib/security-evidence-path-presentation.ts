@@ -260,6 +260,7 @@ const PATH_RELATIONSHIP_LABELS: Readonly<Record<string, string>> = {
   CONTAINS: "Contained in the inventory layout. This is not an observed dependency.",
   CONTAINS_RESOURCE: "Contained in the inventory layout. This is not an observed dependency.",
   RELATES_TO: "A relates-to link was stored. A more specific relationship was not stored.",
+  "unknown-role-actions": "Role actions were not on the data-plane map. Observed use was not stored.",
   MEMBER_OF: "Group membership was stored. Observed use of that membership was not stored.",
   PossibleMovement: "Possible movement. An observed move was not stored.",
   UnrestrictedEgress: "Declared NSG allow. Observed egress was not stored.",

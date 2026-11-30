@@ -232,6 +232,14 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathRelationshipLabel("CONTAINS")).not.toMatch(/not recognized/i);
   });
 
+
+  it("names a privilege hop when role actions are not on the data-plane map", () => {
+    expect(formatSecurityEvidencePathRelationshipLabel("unknown-role-actions")).toBe(
+      "Role actions were not on the data-plane map. Observed use was not stored.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("unknown-role-actions")).not.toMatch(/not recognized/i);
+  });
+
   it("names a stored relates-to hop and legacy RoleAssignment alias", () => {
     expect(formatSecurityEvidencePathRelationshipLabel("RELATES_TO")).toBe(
       "A relates-to link was stored. A more specific relationship was not stored.",
