@@ -19,7 +19,9 @@ public interface IAdvisoryDraftOperationRepository
         AdvisoryDraftOperationRow row,
         CancellationToken cancellationToken);
 
-    /// <summary>Updates progress, terminal state, and optional result payload for an existing row.</summary>
+    /// <summary>
+    ///     Atomically updates an existing nonterminal row. An already succeeded, failed, or canceled row is unchanged.
+    /// </summary>
     Task UpdateAsync(
         AdvisoryDraftOperationRow row,
         CancellationToken cancellationToken);

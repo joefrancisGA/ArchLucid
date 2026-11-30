@@ -125,11 +125,6 @@ public sealed class SqlAdvisoryDraftOperationStore(IAdvisoryDraftOperationReposi
     public Task MarkCanceledAsync(ScopeContext scope, string operationId, CancellationToken cancellationToken = default) =>
         UpdateRecordAsync(scope, operationId, record =>
         {
-            if (record.State is OperationState.Succeeded or OperationState.Failed or OperationState.Canceled)
-            {
-                return;
-            }
-
             record.State = OperationState.Canceled;
             record.StepLabel = AdvisoryDraftOperationSteps.Canceled;
             record.CompletedUtc = TimeProvider.System.GetUtcNow();
@@ -156,7 +151,7 @@ public sealed class SqlAdvisoryDraftOperationStore(IAdvisoryDraftOperationReposi
             parsedId,
             cancellationToken);
 
-        if (row is null)
+        if (row is null || row.State is OperationState.Succeeded or OperationState.Failed or OperationState.Canceled)
         {
             return;
         }

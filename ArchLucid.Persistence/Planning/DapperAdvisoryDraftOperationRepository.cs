@@ -131,6 +131,7 @@ public sealed class DapperAdvisoryDraftOperationRepository(IDbConnectionFactory 
                              AND WorkspaceId = @WorkspaceId
                              AND ProjectId = @ProjectId
                              AND OperationId = @OperationId
+                             AND State NOT IN (@SucceededState, @FailedState, @CanceledState)
                            """;
 
         using IDbConnection connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
@@ -145,6 +146,9 @@ public sealed class DapperAdvisoryDraftOperationRepository(IDbConnectionFactory 
                     row.ProjectId,
                     row.OperationId,
                     State = (int)row.State,
+                    SucceededState = (int)OperationState.Succeeded,
+                    FailedState = (int)OperationState.Failed,
+                    CanceledState = (int)OperationState.Canceled,
                     row.StepLabel,
                     row.CurrentStep,
                     HeartbeatUtc = row.HeartbeatUtc.UtcDateTime,

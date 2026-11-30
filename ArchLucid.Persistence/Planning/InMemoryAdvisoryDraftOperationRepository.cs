@@ -48,8 +48,17 @@ public sealed class InMemoryAdvisoryDraftOperationRepository : IAdvisoryDraftOpe
         cancellationToken.ThrowIfCancellationRequested();
 
         string key = BuildKey(row.TenantId, row.WorkspaceId, row.ProjectId, row.OperationId);
-        if (_rows.ContainsKey(key))
-            _rows[key] = Copy(row);
+        while (_rows.TryGetValue(key, out AdvisoryDraftOperationRow? existing))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (existing.State is OperationState.Succeeded or OperationState.Failed or OperationState.Canceled)
+                break;
+
+            if (_rows.TryUpdate(key, Copy(row), existing))
+                break;
+        }
+
         return Task.CompletedTask;
     }
 
