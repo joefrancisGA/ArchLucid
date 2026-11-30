@@ -210,6 +210,11 @@ export function CompareResultsPanelVerdictChrome({
             && ((viewModel.leftSummaryBlockedReason ?? null) !== null
               || (viewModel.rightSummaryBlockedReason ?? null) !== null)
           }
+          showNonZeroCountsUnsealedHonesty={
+            !semanticSupportBandDeltaState.classificationBandAllZero
+            && ((viewModel.leftSummaryBlockedReason ?? null) !== null
+              || (viewModel.rightSummaryBlockedReason ?? null) !== null)
+          }
         />
       ) : null}
 
@@ -219,6 +224,10 @@ export function CompareResultsPanelVerdictChrome({
           view={semanticSupportBandDeltaState.treatmentView}
           showZeroCountsUnsealedHonesty={
             semanticSupportBandDeltaState.treatmentBandAllZero && ((viewModel.leftSummaryBlockedReason ?? null) !== null
+              || (viewModel.rightSummaryBlockedReason ?? null) !== null)
+          }
+          showNonZeroCountsUnsealedHonesty={
+            !semanticSupportBandDeltaState.treatmentBandAllZero && ((viewModel.leftSummaryBlockedReason ?? null) !== null
               || (viewModel.rightSummaryBlockedReason ?? null) !== null)
           }
         />
