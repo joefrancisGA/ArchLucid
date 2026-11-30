@@ -230,16 +230,44 @@ function toLeadingClause(contribution: ParsedContribution): LeadingClause | null
     return null;
   }
 
-  const clause =
-    contribution.factor === "RemediationRisk"
-      ? remediationRiskClause(contribution.source)
-      : FACTOR_CLAUSE[contribution.factor];
+  const clause = remediationFactorClause(contribution);
 
   return {
     clause,
     weightedContribution: contribution.weightedContribution,
     order: contribution.order,
   };
+}
+
+function remediationFactorClause(contribution: ParsedContribution): string {
+  if (contribution.factor === "RemediationRisk") {
+    return remediationRiskClause(contribution.source);
+  }
+
+  if (contribution.factor === "RemediationComplexity") {
+    return remediationComplexityClause(contribution.source);
+  }
+
+  return FACTOR_CLAUSE[contribution.factor];
+}
+
+function remediationComplexityClause(source: string): string {
+  const normalized = source.trim().toLowerCase();
+
+  // The scorer stores the automation level. Semi-automated and guided are not hard to automate.
+  if (normalized === "semiautomated") {
+    return "Partly automated";
+  }
+
+  if (normalized === "guided") {
+    return "Guided remediation";
+  }
+
+  if (normalized === "automated") {
+    return "Automated";
+  }
+
+  return FACTOR_CLAUSE.RemediationComplexity;
 }
 
 function compareLeadingClauses(left: LeadingClause, right: LeadingClause): number {

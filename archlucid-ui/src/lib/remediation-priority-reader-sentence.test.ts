@@ -84,4 +84,16 @@ describe("formatRemediationPriorityReaderSentence", () => {
     expect(formatRemediationPriorityReaderSentence(noRollback)).toBe("No rollback recorded.");
     expect(formatRemediationPriorityReaderSentence(rollbackDefined)).toBe("Rollback plan is recorded.");
   });
+
+  it("names guided and semi-automated remediation", () => {
+    const guided = JSON.stringify([
+      { Factor: 9, NormalizedValue: 0.5, WeightedContribution: 0.025, Source: "Guided" },
+    ]);
+    const semiAutomated = JSON.stringify([
+      { Factor: 9, NormalizedValue: 0.25, WeightedContribution: 0.0125, Source: "SemiAutomated" },
+    ]);
+
+    expect(formatRemediationPriorityReaderSentence(guided)).toBe("Guided remediation.");
+    expect(formatRemediationPriorityReaderSentence(semiAutomated)).toBe("Partly automated.");
+  });
 });
