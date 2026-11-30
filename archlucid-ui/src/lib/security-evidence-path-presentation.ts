@@ -156,6 +156,20 @@ export function formatSecurityEvidencePathKindLabel(kind: string | null | undefi
     return "Path kind was stored empty.";
   }
 
+  if (
+    trimmed === "Path kind was not stored."
+    || trimmed === "Path kind was not stored"
+  ) {
+    return "Path kind was not stored.";
+  }
+
+  if (
+    trimmed === "Path kind was stored empty."
+    || trimmed === "Path kind was stored empty"
+  ) {
+    return "Path kind was stored empty.";
+  }
+
   const mapped = resolveCatalogMappedLabel(PATH_KIND_LABELS, trimmed);
 
   if (mapped !== undefined) {
@@ -418,6 +432,20 @@ export function formatSecurityEvidencePathRoutingProvenanceKindLabel(kind: strin
   const trimmed = kind.trim();
 
   if (trimmed.length === 0) {
+    return "Provenance kind was stored empty.";
+  }
+
+  if (
+    trimmed === "Provenance kind was not stored."
+    || trimmed === "Provenance kind was not stored"
+  ) {
+    return "Provenance kind was not stored.";
+  }
+
+  if (
+    trimmed === "Provenance kind was stored empty."
+    || trimmed === "Provenance kind was stored empty"
+  ) {
     return "Provenance kind was stored empty.";
   }
 

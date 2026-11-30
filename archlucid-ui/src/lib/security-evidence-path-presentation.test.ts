@@ -326,6 +326,25 @@ describe("security-evidence-path-presentation", () => {
 
 
 
+
+  it("treats stored path-kind omission sentences as missing kind values", () => {
+    expect(formatSecurityEvidencePathKindLabel("Path kind was not stored.")).toBe("Path kind was not stored.");
+    expect(formatSecurityEvidencePathKindLabel("Path kind was stored empty.")).toBe("Path kind was stored empty.");
+    expect(formatSecurityEvidencePathKindLabel("Path kind was not stored.")).not.toMatch(/not recognized/i);
+  });
+
+  it("treats stored provenance omission sentences on routing rows as missing kind values", () => {
+    expect(formatSecurityEvidencePathRoutingProvenanceKindLabel("Provenance kind was not stored.")).toBe(
+      "Provenance kind was not stored.",
+    );
+    expect(formatSecurityEvidencePathRoutingProvenanceKindLabel("Provenance kind was stored empty.")).toBe(
+      "Provenance kind was stored empty.",
+    );
+    expect(formatSecurityEvidencePathRoutingProvenanceKindLabel("Provenance kind was not stored.")).not.toMatch(
+      /not recognized/i,
+    );
+  });
+
   it("treats stored provenance-kind omission sentences as missing kind values", () => {
     expect(formatSecurityEvidenceProvenanceKindLabel("Provenance kind was not stored.")).toBe(
       "Provenance kind was not stored.",
