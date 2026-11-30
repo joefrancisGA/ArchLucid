@@ -96,4 +96,15 @@ describe("attack-path-report-path-chip-label", () => {
   it("returns null overflow line for an empty path id list", () => {
     expect(attackPathReportPathChipOverflowLine([])).toBeNull();
   });
+
+  it("does not call a 25-character supplementary path id a long path", () => {
+    const supplementary = "\u{1F600}".repeat(25);
+    const atCodePointBoundary = "\u{1F600}".repeat(48);
+
+    expect(formatAttackPathReportPathChipLabel(supplementary)).toBe(supplementary);
+    expect(attackPathReportPathChipOverflowLine([supplementary])).toBeNull();
+    expect(attackPathReportPathChipOverflowLine([atCodePointBoundary])).toBeNull();
+    expect(attackPathReportPathChipOverflowLine(["\u{1F600}".repeat(49)])).toContain("Long path ids");
+  });
+
 });

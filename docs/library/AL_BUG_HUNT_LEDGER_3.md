@@ -381,13 +381,20 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **valid-no-repro** pass-507 monitors (whole-percent 99.5 follows the existing half-up of 1.5 to 2%, and `URLSearchParams.set` encodes a plus so `a+b` round-trips). **proven** `shouldShowPathInspectLongPathIdHonesty` — `String.length` treated 25 supplementary characters as 50 units, so the long-path line appeared while the chip showed the id in full. The check now counts code points and still uses 48. Regression `does not call a 25-character supplementary path id a long path`. Scoped vitest **1167/1167**. Private beta: Invited operators who read an attack-path chip for an id of 25 supplementary characters no longer see a long-path warning on an id the chip shows in full.
+- [x] (proven) `shouldShowPathInspectLongPathIdHonesty` — code-point length for the long-path line — **proven 2026-11-30 seed hunt.**
+- [ ] (candidate) `formatRemediationFactoryFixedDecimal` — 12 significant digits drop a later half — locus: `toPrecision(12)`; input: `100000000.005` at 2 decimals; pass-508 reseed.
+- [ ] (candidate) `formatRemediationFactoryPercentDisplay` — negative half point renders 0% — locus: `Math.round`; input: `-0.5`; pass-508 reseed.
+- [ ] (candidate) `formatRemediationFactoryPercentPoints` — a non-finite percent renders NaN% — locus: template of `Math.round`; input: `NaN`; pass-508 reseed.
+- [ ] (candidate) `formatCount` — a fractional critical exposure drops the tile — locus: `Number.isInteger`; input: `criticalExposureCount` 1.5; pass-508 reseed.
+- [ ] (candidate) `buildRemediationFactoryExecutiveMetricTiles` — a fractional net burn drops the tile — locus: `parseFiniteNumber` integer gate; input: `netBurn` 1.5; pass-508 reseed.
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **valid-no-repro** pass-506 monitors (expired exceptions are outside the active tile, a literal null string is an opaque id, negative -1.5 rounds with Math.round to -1 and tiles reject negatives). **proven** `formatDecimal` — `Number.toFixed(2)` rendered risk-weighted 1.005 as 1.00 and 1.015 as 1.01. Display now rounds half up from a 12-digit precision decimal, including average age. The executive table uses the same helper. Regression `rounds a half-up risk-weighted value that toFixed drops`. Scoped vitest **1292/1292** (factory lib plus the executive presentation file). Private beta: Invited operators who read risk-weighted open on the remediation factory see a score such as 1.005 as 1.01 instead of 1.00, so the weighted total is not shown a hundredth low.
 - [x] (proven) `formatRemediationFactoryFixedDecimal` — half-up metric decimals — **proven 2026-11-30 seed hunt.**
-- [ ] (candidate) `attackPathReportPathChipOverflowLine` — honesty uses UTF-16 length while the chip uses code points — locus: overflow line; input: 25 supplementary characters; pass-507 reseed.
-- [ ] (candidate) `formatRemediationFactoryFixedDecimal` — 12 significant digits drop a later half — locus: `toPrecision(12)`; input: `100000000.005` at 2 decimals; pass-507 reseed.
-- [ ] (candidate) `formatRemediationFactoryPercentDisplay` — negative half point renders 0% — locus: `Math.round`; input: `-0.5`; pass-507 reseed.
-- [ ] (candidate) `readUuidParam` — an unencoded plus in a path id becomes a space — locus: `URLSearchParams`; input: `selectedPath=a+b`; pass-507 reseed.
-- [ ] (candidate) `formatRemediationFactoryPercentPoints` — whole percent half rounds up — locus: `Math.round`; input: `99.5`; pass-507 reseed.
+- [x] (proven) `attackPathReportPathChipOverflowLine` — honesty uses UTF-16 length while the chip uses code points — locus: overflow line; input: 25 supplementary characters; pass-507 reseed. — **proven 2026-11-30 seed hunt:** regression `does not call a 25-character supplementary path id a long path`.
+
+
+- [x] (valid-no-repro) `readUuidParam` — an unencoded plus in a path id becomes a space — locus: `URLSearchParams`; input: `selectedPath=a+b`; pass-507 reseed. — **valid-no-repro 2026-11-30 seed hunt:** `URLSearchParams.set` percent-encodes a plus, and a raw plus is the form encoding of a space.
+- [x] (valid-no-repro) `formatRemediationFactoryPercentPoints` — whole percent half rounds up — locus: `Math.round`; input: `99.5`; pass-507 reseed. — **valid-no-repro 2026-11-30 seed hunt:** the existing display test expects 1.5 to render 2%.
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **valid-no-repro** pass-505 monitors (negative fraction stays on the points scale, average age is one decimal by call, percent above 100 stays unclamped). **proven** `remediationFactoryDisclosureTrimFormatChars` — `x` after `0` was dropped, so `0x1.0` became `01.0` and `0x1e0` became scientific one. The hex marker is kept and `0x` is parsed with the other radix prefixes. `0x1` and `0X1` stay open. `0x10` and `00x1` stay closed. Regression `treats invalid hex metrics disclosure tokens as closed on read`. Scoped vitest **1162/1162**. Private beta: Invited operators who deep-link with an invalid hex spelling such as 0x1.0 or 0x1e0 on remediationFactoryMetricsOpen stay on the closed executive metrics summary. Valid hex one, 0x1, still opens it.
 - [x] (proven) `remediationFactoryDisclosureTrimFormatChars` — invalid hex metrics tokens stay closed — **proven 2026-11-30 seed hunt.**
 - [x] (proven) `buildRemediationFactoryExecutiveMetricTiles` — risk-weighted 1.005 renders 1.00 — locus: `toFixed(2)`; input: `riskWeightedOpen` 1.005; observed `(1.005).toFixed(2)` is `1.00`; pass-506 reseed. — **proven 2026-11-30 seed hunt:** regression `rounds a half-up risk-weighted value that toFixed drops`.
@@ -4587,8 +4594,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 527
-- **bugs-found:** 513
+- **hunts:** 528
+- **bugs-found:** 514
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30
