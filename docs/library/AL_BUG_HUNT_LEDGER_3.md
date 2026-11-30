@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** risk-weighted open was called a weighted count. The figure is the sum of prioritization scores, and each score is clamped from 0 to 1. The live helper now says weighted sum, not a finding count. Regression `describes risk-weighted open as a sum of scores, not a finding count`. Scoped vitest **143/143**. Private beta: Invited operators reading risk-weighted open now see that the figure is a sum of prioritization scores, not a count of findings.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** net burn called the remediated side findings. Remediated this week counts remediation instance rows, and one finding can have more than one instance. The helper, measurement disclosure, agreeing window line, footnote, and operator guide now say instances. Regression `counts net burn remediated as remediation instances, not findings`. Scoped vitest **142/142** plus the operator-guide help test **2/2**. Private beta: Invited operators reading net burn now see that the remediated side counts remediation instances, not findings.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** net burn said findings opened in seven days. Created this week excludes status Informational. The helper, the measurement disclosure, the agreeing window line, and the operator guide now say informational findings are not counted as opened. Regression `does not count informational findings as opened in net burn`. Scoped vitest **141/141** plus the operator-guide help test **2/2**. Private beta: Invited operators reading net burn now see that informational findings are not counted as opened.
@@ -4640,8 +4642,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 544
-- **bugs-found:** 530
+- **hunts:** 545
+- **bugs-found:** 531
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30

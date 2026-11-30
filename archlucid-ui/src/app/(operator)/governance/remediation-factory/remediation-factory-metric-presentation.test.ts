@@ -6,6 +6,7 @@ import {
   formatArchitectOutcomeDeltaValue,
   REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY,
   REMEDIATION_FACTORY_NET_BURN_HELPER,
+  REMEDIATION_FACTORY_RISK_WEIGHTED_HELPER,
   REMEDIATION_FACTORY_CRITICAL_EXPOSURE_HELPER,
   REMEDIATION_FACTORY_EXECUTIVE_METRICS_SCOPE,
   remediationFactoryCountMetricPresentation,
@@ -1309,4 +1310,16 @@ it("counts net burn remediated as remediation instances, not findings", () => {
 
   expect(tile?.windowLine).toContain("remediation instances remediated");
   expect(tile?.valueFootnote).toBe("Created 5 findings · Remediated 3 instances");
+});
+it("describes risk-weighted open as a sum of scores, not a finding count", () => {
+  expect(REMEDIATION_FACTORY_RISK_WEIGHTED_HELPER).toContain("Weighted sum");
+  expect(REMEDIATION_FACTORY_RISK_WEIGHTED_HELPER).not.toContain("weighted count");
+
+  const rows = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { riskWeightedOpen: 1.5 } as RemediationFactoryMetrics,
+    openFindingsHref: "/security/findings",
+  });
+
+  expect(rows.find((row) => row.key === "risk-weighted-open")?.presentation.scopeNote).toContain("Weighted sum");
+  expect(rows.find((row) => row.key === "risk-weighted-open")?.presentation.scopeNote).not.toContain("weighted count");
 });

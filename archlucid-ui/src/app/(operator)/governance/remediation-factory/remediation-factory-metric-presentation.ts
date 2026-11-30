@@ -25,8 +25,9 @@ export const REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY =
 // The factory open count includes status Open and status Recurred.
 export const REMEDIATION_FACTORY_OPEN_FINDINGS_HELPER = "SecureNow findings that are still open, including findings that are still recurred." as const;
 
+// Each open or recurred finding contributes a prioritization score from 0 to 1. This figure adds those scores.
 export const REMEDIATION_FACTORY_RISK_WEIGHTED_HELPER =
-  "A weighted count of those open findings. Not a percentage." as const;
+  "Weighted sum of prioritization scores for those open findings. Not a finding count or a percentage." as const;
 
 export const REMEDIATION_FACTORY_CRITICAL_EXPOSURE_HELPER = `Open findings with ${REMEDIATION_FACTORY_CRITICAL_EXPOSURE_POPULATION}.` as const;
 
