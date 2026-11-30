@@ -84,7 +84,7 @@ class TrustAndAdvisoryTests(unittest.TestCase):
         )
         self.obs_sign = replace(
             self.obs_tls,
-            host_id="vm-2",
+            scope=replace(self.obs_tls.scope, host_id="vm-2"),
             runtime_kind=RuntimeKind.VIRTUAL_MACHINE,
             usage=CertificateUsage.SIGNING,
             certificate_id="leaf-b",
