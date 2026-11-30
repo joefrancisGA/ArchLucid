@@ -381,6 +381,9 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** command palette on the remediation factory listed next, previous, inspect, and explain, and omitted open evidence and return to queue. Those two moves are page shortcuts alt+o and alt+q, and the palette now dispatches them. Regressions `lists open evidence and return to queue on the remediation factory` and `opens evidence and returns to the queue from the palette`. Scoped vitest **15/15**. Private beta: Invited operators who open the command palette on the remediation factory can open evidence and return to the queue, the same moves as alt+o and alt+q.
+- [x] (proven) `COMMAND_PALETTE_REMEDIATION_FACTORY_OPEN_EVIDENCE_EVENT` — palette omitted open evidence and return to queue — **proven 2026-11-30 seed hunt.**
+- [ ] (candidate) `useRemediationFactoryShortcuts` — palette explain runs when explain is disabled — locus: explain palette listener; input: `explainEnabled` false and the explain palette event; pass-514 reseed.
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `remediationFactoryExceptionsExpiringLine` — an active count of 1 still showed Next 14 days · 4 expiring soon. Expiring soon is the part of the active snapshot that expires inside that window, so a larger count is omitted on the tile and the table hint. The active value stays. Regression `omits an expiring line when more exceptions expire than are active`. Scoped vitest **133/133**. Private beta: Invited operators who read exceptions no longer see an expiring count larger than the active count, so 4 expiring beside 1 active is left off the tile.
 - [x] (proven) `remediationFactoryExceptionsExpiringLine` — expiring count larger than active — **proven 2026-11-30 seed hunt.**
 - [ ] (candidate) `exceptions-active` window line — the snapshot line still says it is not the 7-day window beside a 14-day expiring line — locus: exceptions tile windowLine; input: `exceptionsActive` 2 and `exceptionsExpiringSoon` 1; pass-513 reseed.
@@ -395,7 +398,7 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **valid-no-repro** pass-509 monitors (0.004 rounds to 0.00, 0.4% rounds to 0%, and a fractional extra path is not another path). **proven** `UnevaluatedPathLinks` — a stored path count of 1.2 was printed beside the one link. The label now uses the whole count, so 1.2 shows as 1 and an integer stored count of 6 still says 5 more. Regression `does not print a fractional stored path count`. Scoped vitest **9/9**. Private beta: Invited operators who read an unevaluated attack-path group see a whole path count, so a stored total of 1.2 is shown as 1 path instead of 1.2.
 - [x] (proven) `remediationFactoryWholePathCount` — whole path totals on the unevaluated-group label — **proven 2026-11-30 seed hunt.**
 - [ ] (candidate) `formatRemediationFactoryFixedDecimal` — 12 significant digits drop a later half on a larger magnitude — locus: `toPrecision(12)`; input: `12345678901.235` at 2 decimals; pass-510 reseed.
-- [ ] (candidate) `COMMAND_PALETTE_REMEDIATION_FACTORY_*` — palette events omit open-evidence and return-to-queue — locus: event constants; input: shortcut `alt+o`; pass-510 reseed.
+- [x] (proven) `COMMAND_PALETTE_REMEDIATION_FACTORY_*` — palette events omit open-evidence and return-to-queue — locus: event constants; input: shortcut `alt+o`; pass-510 reseed. — **proven 2026-11-30 seed hunt:** regression `lists open evidence and return to queue on the remediation factory`.
 - [x] (proven) `exceptionsExpiringFootnoteWhenLoaded` — expiring soon can exceed exceptions active — locus: footnote template; input: `exceptionsActive` 1 and `exceptionsExpiringSoon` 4; pass-510 reseed. — **proven 2026-11-30 seed hunt:** regression `omits an expiring line when more exceptions expire than are active`.
 - [x] (proven) `buildRemediationFactoryExecutiveMetricTiles` — net burn is shown when weekly counts do not add up — locus: footnote returns null while the tile value stays; input: `createdThisWeek` 3, `remediatedThisWeek` 1, `netBurn` 5; pass-510 reseed. — **proven 2026-11-30 seed hunt:** the window line claimed opened minus remediated; regression `does not call a disagreeing net burn opened minus remediated`.
 - [ ] (candidate) `formatCount` — a negative critical exposure drops the tile — locus: `parseNonNegativeFiniteNumber`; input: `criticalExposureCount` -1; pass-510 reseed.
@@ -4619,8 +4622,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 534
-- **bugs-found:** 520
+- **hunts:** 535
+- **bugs-found:** 521
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30

@@ -1,9 +1,12 @@
+import { renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
   focusAdjacentRemediationFactoryRow,
   REMEDIATION_FACTORY_ROW_ATTR,
+  useRemediationFactoryShortcuts,
 } from "@/hooks/useRemediationFactoryShortcuts";
+import { dispatchCommandPaletteHandlerAction } from "@/lib/command-palette-handler-actions";
 
 describe("focusAdjacentRemediationFactoryRow", () => {
   afterEach(() => {
@@ -38,5 +41,35 @@ describe("focusAdjacentRemediationFactoryRow", () => {
     const prevId = focusAdjacentRemediationFactoryRow(-1, "row-2");
 
     expect(prevId).toBe("row-1");
+  });
+});
+
+
+describe("remediation factory palette focus moves", () => {
+  it("opens evidence and returns to the queue from the palette", () => {
+    let evidenceCalls = 0;
+    let queueCalls = 0;
+
+    renderHook(() =>
+      useRemediationFactoryShortcuts({
+        getNavigationAnchorRowId: () => null,
+        onSelectRowId: () => undefined,
+        onFocusInspect: () => undefined,
+        onFocusEvidence: () => {
+          evidenceCalls += 1;
+        },
+        onReturnToQueue: () => {
+          queueCalls += 1;
+        },
+        onExplainScore: () => undefined,
+        explainEnabled: false,
+      }),
+    );
+
+    dispatchCommandPaletteHandlerAction("action-remediation-factory-open-evidence");
+    dispatchCommandPaletteHandlerAction("action-remediation-factory-return-to-queue");
+
+    expect(evidenceCalls).toBe(1);
+    expect(queueCalls).toBe(1);
   });
 });

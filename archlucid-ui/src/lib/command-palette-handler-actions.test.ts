@@ -45,6 +45,14 @@ describe("command-palette-handler-actions (LI-07 / WD-05)", () => {
     expect(actions.some((action) => action.id === "action-undo-mutation")).toBe(false);
   });
 
+  it("lists open evidence and return to queue on the remediation factory", () => {
+    const actions = resolveVisibleCommandPaletteHandlerActions("/security/remediation-factory");
+    const search = actions.map((action) => action.searchValue).join(" ");
+
+    expect(search).toContain("alt+o");
+    expect(search).toContain("alt+q");
+  });
+
   it("exposes focus path inspect on SecureNow findings desk routes", () => {
     const complianceFindings = resolveVisibleCommandPaletteHandlerActions("/compliance/findings");
     const assignedToMe = resolveVisibleCommandPaletteHandlerActions("/security/assigned-to-me");
