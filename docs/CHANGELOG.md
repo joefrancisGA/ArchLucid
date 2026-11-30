@@ -6,6 +6,11 @@
 # ArchLucid changelog
 
 
+## 2026-11-30 - Score lift round 165 (SecureNow light-desk suggestions)
+
+**Outcome.** Operational dependency coverage distinguishes catalog load failures from empty-target evidence gaps; compare run pickers show pipeline finalized discipline after explicit list selection — PathRankingEngine weights unchanged.
+
+**Surfaces.** Dependency coverage panel (drift workbench and architecture run detail), compare two reviews picker section, drift guard and mounted-contract tests.
 ## 2026-11-29 - Score lift round 164 (SecureNow light-desk suggestions)
 
 **Outcome.** Reviewer packet, return reasons, and readout pack mount time-to-value next steps; self-service, first hour, accelerator index, and scenario walks mount marketability buyer path; digests browse and diagram question queue mount agent readiness; compare governance diff panel links the ArchLucid sealed-review buyer path when policy data loads — PathRankingEngine weights unchanged.
