@@ -78,6 +78,22 @@ function netBurnWeeklyFootnoteWhenLoaded(
   return `Created ${created} · Remediated ${remediated}`;
 }
 
+/** Expiring soon is the part of the active snapshot that expires inside the forward window. */
+export function remediationFactoryExceptionsExpiringLine(
+  active: number | null,
+  expiringSoon: number | null,
+): string | null {
+  if (active === null || expiringSoon === null || !Number.isInteger(active) || !Number.isInteger(expiringSoon)) {
+    return null;
+  }
+
+  if (expiringSoon > active) {
+    return null;
+  }
+
+  return `${REMEDIATION_FACTORY_EXCEPTIONS_EXPIRING_WINDOW} · ${expiringSoon} expiring soon`;
+}
+
 function exceptionsExpiringFootnoteWhenLoaded(
   metricsLoaded: boolean,
   metrics: RemediationFactoryMetrics | undefined,
@@ -87,18 +103,9 @@ function exceptionsExpiringFootnoteWhenLoaded(
   }
 
   const active = parseNonNegativeFiniteNumber(metrics.exceptionsActive);
-
-  if (active === null || !Number.isInteger(active)) {
-    return null;
-  }
-
   const expiringSoon = parseNonNegativeFiniteNumber(metrics.exceptionsExpiringSoon);
 
-  if (expiringSoon === null || !Number.isInteger(expiringSoon)) {
-    return null;
-  }
-
-  return `${REMEDIATION_FACTORY_EXCEPTIONS_EXPIRING_WINDOW} · ${expiringSoon} expiring soon`;
+  return remediationFactoryExceptionsExpiringLine(active, expiringSoon);
 }
 export function buildRemediationFactoryExecutiveMetricTiles(
   metrics: RemediationFactoryMetrics | undefined,

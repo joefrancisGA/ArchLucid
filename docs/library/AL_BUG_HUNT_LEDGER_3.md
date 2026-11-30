@@ -381,6 +381,9 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `remediationFactoryExceptionsExpiringLine` — an active count of 1 still showed Next 14 days · 4 expiring soon. Expiring soon is the part of the active snapshot that expires inside that window, so a larger count is omitted on the tile and the table hint. The active value stays. Regression `omits an expiring line when more exceptions expire than are active`. Scoped vitest **133/133**. Private beta: Invited operators who read exceptions no longer see an expiring count larger than the active count, so 4 expiring beside 1 active is left off the tile.
+- [x] (proven) `remediationFactoryExceptionsExpiringLine` — expiring count larger than active — **proven 2026-11-30 seed hunt.**
+- [ ] (candidate) `exceptions-active` window line — the snapshot line still says it is not the 7-day window beside a 14-day expiring line — locus: exceptions tile windowLine; input: `exceptionsActive` 2 and `exceptionsExpiringSoon` 1; pass-513 reseed.
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `exceptionsExpiringFootnoteWhenLoaded` — the exceptions footnote said Rolling 7-day window. The metrics service counts exceptions that expire in the next 14 days. The footnote and the table hint now say Next 14 days. The active count stays a current snapshot. Regression `labels expiring exceptions as the next 14 days`. Scoped vitest **132/132**. Private beta: Invited operators who read the exceptions tile see that the expiring count is the next 14 days, so that count is no longer described as a 7-day window.
 - [x] (proven) `exceptionsExpiringFootnoteWhenLoaded` — expiring count labeled as a 7-day window — **proven 2026-11-30 seed hunt.**
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY` — the disclosure and the net-burn helper said opened minus closed. Remediated this week counts verified or closed instances, and the tile already says remediated. Both sentences now say remediated, and the operator guide uses the same sentence. Regression `describes net burn as opened minus remediated`. Scoped vitest **133/133**. Private beta: Invited operators who open How these counts are measured, or read the net-burn helper, see opened minus remediated, the same population the tile uses.
@@ -393,7 +396,7 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - [x] (proven) `remediationFactoryWholePathCount` — whole path totals on the unevaluated-group label — **proven 2026-11-30 seed hunt.**
 - [ ] (candidate) `formatRemediationFactoryFixedDecimal` — 12 significant digits drop a later half on a larger magnitude — locus: `toPrecision(12)`; input: `12345678901.235` at 2 decimals; pass-510 reseed.
 - [ ] (candidate) `COMMAND_PALETTE_REMEDIATION_FACTORY_*` — palette events omit open-evidence and return-to-queue — locus: event constants; input: shortcut `alt+o`; pass-510 reseed.
-- [ ] (candidate) `exceptionsExpiringFootnoteWhenLoaded` — expiring soon can exceed exceptions active — locus: footnote template; input: `exceptionsActive` 1 and `exceptionsExpiringSoon` 4; pass-510 reseed.
+- [x] (proven) `exceptionsExpiringFootnoteWhenLoaded` — expiring soon can exceed exceptions active — locus: footnote template; input: `exceptionsActive` 1 and `exceptionsExpiringSoon` 4; pass-510 reseed. — **proven 2026-11-30 seed hunt:** regression `omits an expiring line when more exceptions expire than are active`.
 - [x] (proven) `buildRemediationFactoryExecutiveMetricTiles` — net burn is shown when weekly counts do not add up — locus: footnote returns null while the tile value stays; input: `createdThisWeek` 3, `remediatedThisWeek` 1, `netBurn` 5; pass-510 reseed. — **proven 2026-11-30 seed hunt:** the window line claimed opened minus remediated; regression `does not call a disagreeing net burn opened minus remediated`.
 - [ ] (candidate) `formatCount` — a negative critical exposure drops the tile — locus: `parseNonNegativeFiniteNumber`; input: `criticalExposureCount` -1; pass-510 reseed.
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **valid-no-repro** pass-508 monitors (`100000000.005` already renders `100000000.01`, negative half points round to `0%`, non-finite percents are omitted, and fractional counts are not measured). **proven** `UnevaluatedPathLinks` — a stored path count of 1.2 with one link left a remainder of 0.2, the formatter returned an empty string, and the report still mounted the overflow slot. The slot now renders only a non-empty line, and a non-finite remainder stays empty. Regressions `does not mount an empty overflow line for a fractional path remainder` and `does not describe a non-finite path remainder as NaN more paths`. Scoped vitest **10/10**. Private beta: Invited operators who read an unevaluated attack-path group no longer see a blank more-paths slot when the stored count is only a fraction above the links on screen.
@@ -4616,8 +4619,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 533
-- **bugs-found:** 519
+- **hunts:** 534
+- **bugs-found:** 520
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30
