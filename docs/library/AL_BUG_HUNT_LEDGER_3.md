@@ -6,6 +6,8 @@
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `formatSecurityEvidencePathKindLabel` and `formatSecurityEvidencePathRoutingProvenanceKindLabel` treated UI omission sentences persisted as stored path or routing fields as unrecognized enums; regressions `treats stored path-kind omission sentences as missing kind values` and `treats stored provenance omission sentences on routing rows as missing kind values`. Scoped vitest 2 failed before the fix, then 52 passed. Private beta: Invited operators no longer see false not-recognized path kind or routing provenance when the API stored omission sentences on path inspect.
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `formatSecurityEvidencePathRoutingRoleLabel` only treated the period-terminated omission sentence as missing, so `Routing role was not stored` without a period and stored-empty omission copy read as not recognized on path inspect routing rows; regression `treats stored routing-role omission sentences as missing role values`. Scoped vitest 1 failed before the fix, then 53 passed. Private beta: Invited operators no longer see false not-recognized routing roles when the API stored omission sentences with alternate punctuation.
+
 ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync and push `bugsmash-3`. Do not edit the other set ledgers in the same hunt.
 
 ## Zone: ui-lib-governance
@@ -4804,8 +4806,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 619
-- **bugs-found:** 605
+- **hunts:** 620
+- **bugs-found:** 606
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30

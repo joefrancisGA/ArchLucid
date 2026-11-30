@@ -550,6 +550,17 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathRoutingRoleLabel("BusinessOwner")).not.toBe("BusinessOwner");
   });
 
+
+  it("treats stored routing-role omission sentences as missing role values", () => {
+    expect(formatSecurityEvidencePathRoutingRoleLabel("Routing role was not stored")).toBe(
+      "Routing role was not stored.",
+    );
+    expect(formatSecurityEvidencePathRoutingRoleLabel("Routing role was stored empty.")).toBe(
+      "Routing role was stored empty.",
+    );
+    expect(formatSecurityEvidencePathRoutingRoleLabel("Routing role was not stored")).not.toMatch(/not recognized/i);
+  });
+
   it("names the other stored routing roles and keeps a missing role", () => {
     expect(formatSecurityEvidencePathRoutingRoleLabel("TechnicalOwner")).toBe("Technical owner");
     expect(formatSecurityEvidencePathRoutingRoleLabel("SecurityOwner")).toBe("Security owner");

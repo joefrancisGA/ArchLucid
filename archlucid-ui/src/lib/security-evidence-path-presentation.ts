@@ -409,8 +409,22 @@ export function formatSecurityEvidencePathRoutingRoleLabel(role: string | null |
 
   const trimmed = role.trim();
 
-  if (trimmed.length === 0 || trimmed === "Routing role was not stored.") {
+  if (trimmed.length === 0) {
     return "Routing role was not stored.";
+  }
+
+  if (
+    trimmed === "Routing role was not stored."
+    || trimmed === "Routing role was not stored"
+  ) {
+    return "Routing role was not stored.";
+  }
+
+  if (
+    trimmed === "Routing role was stored empty."
+    || trimmed === "Routing role was stored empty"
+  ) {
+    return "Routing role was stored empty.";
   }
 
   // The routing row stores the enum name. The role column needs the words.
