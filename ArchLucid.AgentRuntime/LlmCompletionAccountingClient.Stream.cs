@@ -31,12 +31,12 @@ public sealed partial class LlmCompletionAccountingClient
             if (_quotaOptions.CurrentValue.Enabled)
                 _quotaTracker.EnsureWithinQuotaBeforeCall(scope.TenantId);
 
-            if (_dailyTenantBudgetOptions.CurrentValue.Enabled)
+            if (!_usesCustomerCredential && _dailyTenantBudgetOptions.CurrentValue.Enabled)
                 dailyReserved = await _dailyTenantBudgetTracker
                     .EnsureWithinBudgetBeforeCallAsync(scope.TenantId, providerKind, cancellationToken)
                     .ConfigureAwait(false);
 
-            if (_monthlyDollarBudgetOptions.CurrentValue.Enabled)
+            if (!_usesCustomerCredential && _monthlyDollarBudgetOptions.CurrentValue.Enabled)
                 (monthlyReserved, overageActive) = await _monthlyDollarBudgetTracker
                     .EnsureWithinBudgetBeforeCallAsync(scope.TenantId, providerKind, cancellationToken)
                     .ConfigureAwait(false);

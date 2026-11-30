@@ -74,8 +74,7 @@ partial class AgentModelTierCompositionModule
             Guid tenantId = sp.GetRequiredService<IScopeContextProvider>().GetCurrentScope().TenantId;
             ITenantAzureOpenAiCompletionClientFactory tenantFactory =
                 sp.GetRequiredService<ITenantAzureOpenAiCompletionClientFactory>();
-            ITenantAzureOpenAiConnectionRepository tenantConnectionRepository =
-                sp.GetRequiredService<ITenantAzureOpenAiConnectionRepository>();
+            TenantAzureOpenAiCircuitRegistry tenantCircuits = sp.GetRequiredService<TenantAzureOpenAiCircuitRegistry>();
 
             string ResolveEffectiveDeployment(string tierDeployment)
             {
@@ -94,7 +93,7 @@ partial class AgentModelTierCompositionModule
                     resolver,
                     tenantId,
                     tenantFactory,
-                    tenantConnectionRepository,
+                    tenantCircuits,
                     primaryHolder,
                     primaryGate,
                     primaryDeployment,

@@ -44,7 +44,7 @@
 | Immediate | 3 | 0 | 0 | 3 |
 | Critical | 105 | 5 | 0 | 110 |
 | High | 267 | 136 | 0 | 403 |
-| Medium | 10 | 2 | 15 | 27 |
+| Medium | 9 | 2 | 15 | 26 |
 | Low | 0 | 0 | 62 | 62 |
 
 ## Ordered active backlog
@@ -600,7 +600,7 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 
 ### Medium
 
-#### QA & stabilization (10)
+#### QA & stabilization (9)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
@@ -611,8 +611,7 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 | SA-19/SA-20 | Entra Graph + CI federated adapters fail-soft | securenow/TECHNICAL_BACKLOG.md; Inventory files exist; Graph forbidden → warnings. Deep adapter work only on owner row. |
 | SN-PE-regression | Golden fixtures for new association types | securenow/TECHNICAL_BACKLOG.md; Add AST tests when AX-DE catalog grows — do not reopen SN-PE collection. |
 | SN-RT-ops | Hosted auto-pull includes new companions by default | securenow/TECHNICAL_BACKLOG.md; When operators expect LAW/SQL principal companions without Tier-1 flags — document in runbook first. |
-| TB-872 | Customer-provided Azure OpenAI connection (first BYO path) | TECH_BACKLOG_OPEN.md; AI model chooser P2 **V1.1** |
-| TB-872 | Customer-provided Azure OpenAI connection (first BYO path) | TECH_BACKLOG_OPEN.md; Cost-effectiveness P2 **V1.1** — re-sequenced to ship first by ADR 0065 D7; builds the per-tenant connection + Key Vault boundary later engines reuse |
+| TB-872 | Customer-provided Azure OpenAI connection (first BYO path) | Cost-effectiveness P2 **V1.1**. The source backlog records the initial August implementation as done. This row tracks [runtime isolation and release verification](library/RESILIENCE_CONFIGURATION.md#customer-provided-azure-openai-completions). Verify the hosted Key Vault tenant-ownership boundary, connection traces and budget outcome with two approved staging tenants before closeout. |
 | TB-2107 | Per-engine tokenizer + USD rate profiles | TECH_BACKLOG_OPEN.md; Cost-effectiveness P2 **V1.1** — ADR 0065 D6; after **TB-2103** |
 
 #### Release readiness (2)

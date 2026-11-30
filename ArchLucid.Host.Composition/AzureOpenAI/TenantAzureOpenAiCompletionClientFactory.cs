@@ -1,5 +1,7 @@
+using System.Security.Cryptography;
+using System.Text;
+
 using ArchLucid.AgentRuntime;
-using ArchLucid.AgentRuntime.AgentModelAliases;
 using ArchLucid.Core.AiProviders;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Secrets;
@@ -10,10 +12,16 @@ using Microsoft.Extensions.Options;
 
 namespace ArchLucid.Host.Composition.AzureOpenAI;
 
+public sealed record TenantAzureOpenAiClientSelection(
+    AzureOpenAiCompletionClient Client,
+    string ProviderConnectionId,
+    string CacheLabel);
+
 public interface ITenantAzureOpenAiCompletionClientFactory
 {
-    Task<AzureOpenAiCompletionClient?> TryCreateAsync(
+    Task<TenantAzureOpenAiClientSelection?> TryCreateAsync(
         Guid tenantId,
+        string tierName,
         string tierDeploymentName,
         CancellationToken cancellationToken);
 }
@@ -24,6 +32,7 @@ public sealed class TenantAzureOpenAiCompletionClientFactory(
     ISecretProvider secretProvider,
     IConfiguration configuration,
     IOptions<AzureOpenAiOptions> azureOpenAiOptions,
+    IOptionsMonitor<AiUsageControlsOptions> aiUsageControls,
     ILogger<TenantAzureOpenAiCompletionClientFactory> logger,
     ILlmCompletionOutputTruncationReporter truncationReporter) : ITenantAzureOpenAiCompletionClientFactory
 {
@@ -44,11 +53,15 @@ public sealed class TenantAzureOpenAiCompletionClientFactory(
     private readonly ILlmCompletionOutputTruncationReporter _truncationReporter =
         truncationReporter ?? throw new ArgumentNullException(nameof(truncationReporter));
 
-    public async Task<AzureOpenAiCompletionClient?> TryCreateAsync(
+    public async Task<TenantAzureOpenAiClientSelection?> TryCreateAsync(
         Guid tenantId,
+        string tierName,
         string tierDeploymentName,
         CancellationToken cancellationToken)
     {
+        if (!aiUsageControls.CurrentValue.AllowCustomerAiProvider || tenantId == Guid.Empty)
+            return null;
+
         TenantAzureOpenAiConnectionRecord? row =
             await _repository.GetAsync(tenantId, cancellationToken).ConfigureAwait(false);
 
@@ -56,6 +69,9 @@ public sealed class TenantAzureOpenAiCompletionClientFactory(
         {
             return null;
         }
+
+        if (row.TenantId != tenantId)
+            throw new InvalidOperationException("Customer Azure OpenAI connection does not match the authorized tenant.");
 
         string? apiKey = await _secretProvider
             .GetSecretAsync(row.ApiKeyKeyVaultSecretName, cancellationToken)
@@ -73,9 +89,8 @@ public sealed class TenantAzureOpenAiCompletionClientFactory(
 
         string deployment = TenantAzureOpenAiDeploymentsCatalog.ResolveDeploymentName(
             row.DeploymentsJson,
-            tierDeploymentName);
-
-        TenantAzureOpenAiProviderConnectionAmbient.Set(row.ProviderConnectionId);
+            tierDeploymentName,
+            tierName);
 
         int maxTokens = _configuration.GetValue("AzureOpenAI:MaxCompletionTokens", 0);
 
@@ -86,7 +101,7 @@ public sealed class TenantAzureOpenAiCompletionClientFactory(
 
         BinaryData? schema = TenantAzureOpenAiStructuredOutputSchema.Resolve(_configuration, _azureOpenAiOptions);
 
-        return new AzureOpenAiCompletionClient(
+        AzureOpenAiCompletionClient client = new(
             row.Endpoint,
             apiKey,
             deployment,
@@ -96,5 +111,10 @@ public sealed class TenantAzureOpenAiCompletionClientFactory(
             truncationReporter: _truncationReporter,
             networkTimeout: _azureOpenAiOptions.GetEffectiveCompletionNetworkTimeout(),
             tenantOwned: true);
+
+        // Preserve managed cache keys, and do not reuse a prior customer endpoint's result for the same deployment label.
+        string target = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+            $"{client.Descriptor.ApiBaseUri}\n{deployment}")));
+        return new TenantAzureOpenAiClientSelection(client, row.ProviderConnectionId, $"customer-azure-openai:{row.ProviderConnectionId}:{target}");
     }
 }

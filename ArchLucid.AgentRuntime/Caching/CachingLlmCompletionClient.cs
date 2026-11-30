@@ -15,6 +15,7 @@ public sealed class CachingLlmCompletionClient : IAgentCompletionClient
     private readonly ILlmCompletionResponseCache _cache;
     private readonly Func<bool> _deferWritesUntilSchemaAdmission;
     private readonly IAgentCompletionClient _inner;
+    private readonly string? _cacheModelLabel;
 
     private readonly ILogger<CachingLlmCompletionClient> _logger;
     private readonly IOptionsMonitor<LlmCompletionCacheOptions> _optionsMonitor;
@@ -31,7 +32,8 @@ public sealed class CachingLlmCompletionClient : IAgentCompletionClient
         IOptionsMonitor<LlmCompletionCacheOptions> optionsMonitor,
         IOptionsMonitor<LlmTelemetryLabelOptions> telemetryLabels,
         ILogger<CachingLlmCompletionClient> logger,
-        Func<bool>? deferWritesUntilSchemaAdmission = null)
+        Func<bool>? deferWritesUntilSchemaAdmission = null,
+        string? cacheModelLabel = null)
     {
         ArgumentNullException.ThrowIfNull(inner);
         ArgumentNullException.ThrowIfNull(cache);
@@ -47,6 +49,7 @@ public sealed class CachingLlmCompletionClient : IAgentCompletionClient
         _optionsMonitor = optionsMonitor;
         _telemetryLabels = telemetryLabels;
         _logger = logger;
+        _cacheModelLabel = cacheModelLabel;
         _deferWritesUntilSchemaAdmission = deferWritesUntilSchemaAdmission
                                           ?? (() => LlmCompletionCacheDeferredAdmission.IsSchemaAdmissionRequired);
 
@@ -90,7 +93,7 @@ public sealed class CachingLlmCompletionClient : IAgentCompletionClient
         LlmCompletionCacheKey cacheKey =
             new(
                 agentType,
-                modelName,
+                _cacheModelLabel ?? modelName,
                 promptHash,
                 _simulator,
                 scopePartition,

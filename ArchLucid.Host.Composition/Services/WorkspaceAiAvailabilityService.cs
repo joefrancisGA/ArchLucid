@@ -11,6 +11,7 @@ using ArchLucid.Core.DevTesting;
 using ArchLucid.Core.Hosting;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Secrets;
+using ArchLucid.Host.Composition.AzureOpenAI;
 using ArchLucid.Host.Composition.Services.Probes;
 
 using Microsoft.Extensions.Configuration;
@@ -46,14 +47,16 @@ public sealed class WorkspaceAiAvailabilityService(
     private readonly IEffectiveAgentExecutionModeAccessor _effectiveAgentExecutionModeAccessor =
         effectiveAgentExecutionModeAccessor ?? throw new ArgumentNullException(nameof(effectiveAgentExecutionModeAccessor));
 
+    private readonly IServiceProvider _serviceProvider =
+        serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
+
     private readonly WorkspaceAiCustomerConnectionProbe _customerConnectionProbe =
-        new(azureOpenAiConnectionRepository, secretProvider, llmBudgetStatusService);
+        new(azureOpenAiConnectionRepository, secretProvider, llmBudgetStatusService,
+            (serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider)))
+                .GetService<TenantAzureOpenAiCircuitRegistry>());
 
     private readonly WorkspaceAiManagedPlatformProbe _managedPlatformProbe =
         new(configuration, llmBudgetStatusService, serviceProvider, completionClientLogger);
-
-    private readonly IServiceProvider _serviceProvider =
-        serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
 
     private readonly TimeProvider _timeProvider =
         timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));

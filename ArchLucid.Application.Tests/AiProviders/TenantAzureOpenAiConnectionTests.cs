@@ -67,6 +67,19 @@ public sealed class TenantAzureOpenAiConnectionUpsertValidationTests
 [Trait("Category", "Unit")]
 public sealed class TenantAzureOpenAiDeploymentsCatalogTests
 {
+    [Theory]
+    [InlineData("Economy", "managed-standard", "customer-economy")]
+    [InlineData("Premium", "managed-standard", "customer-legacy")]
+    [InlineData("Premium", "unmapped-managed", "customer-default")]
+    public void ResolveDeploymentName_prefers_tier_and_preserves_legacy_deployment_key(
+        string tier, string managedDeployment, string expected)
+    {
+        const string json = """
+            {"default":"customer-default","Economy":"customer-economy","managed-standard":"customer-legacy"}
+            """;
+        TenantAzureOpenAiDeploymentsCatalog.ResolveDeploymentName(json, managedDeployment, tier).Should().Be(expected);
+    }
+
     [Fact]
     public void ResolveDeploymentName_UsesTierMappingWhenPresent()
     {

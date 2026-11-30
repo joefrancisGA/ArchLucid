@@ -31,12 +31,13 @@ public sealed partial class LlmCompletionAccountingClient
                 cancellationToken)
             .ConfigureAwait(false);
 
-        if (guardResult.ServedFromDemoCache && !string.IsNullOrWhiteSpace(guardResult.CachedResponseJson))
+        if (!_usesCustomerCredential && guardResult.ServedFromDemoCache && !string.IsNullOrWhiteSpace(guardResult.CachedResponseJson))
         {
             return guardResult.CachedResponseJson;
         }
 
-        _spendCapPolicy?.EnsureBilledAttemptAllowed();
+        if (!_usesCustomerCredential)
+            _spendCapPolicy?.EnsureBilledAttemptAllowed();
 
         long? dailyReserved = null;
         decimal? monthlyReserved = null;
@@ -55,12 +56,12 @@ public sealed partial class LlmCompletionAccountingClient
                         .EnsureWithinBudgetBeforeCallAsync(scope.TenantId, providerKind, cancellationToken)
                         .ConfigureAwait(false);
             }
-            else if (_dailyTenantBudgetOptions.CurrentValue.Enabled)
+            else if (!_usesCustomerCredential && _dailyTenantBudgetOptions.CurrentValue.Enabled)
                 dailyReserved = await _dailyTenantBudgetTracker
                     .EnsureWithinBudgetBeforeCallAsync(scope.TenantId, providerKind, cancellationToken)
                     .ConfigureAwait(false);
 
-            if (_monthlyDollarBudgetOptions.CurrentValue.Enabled)
+            if (!_usesCustomerCredential && _monthlyDollarBudgetOptions.CurrentValue.Enabled)
                 (monthlyReserved, overageActive) = await _monthlyDollarBudgetTracker
                     .EnsureWithinBudgetBeforeCallAsync(scope.TenantId, providerKind, cancellationToken)
                     .ConfigureAwait(false);
@@ -109,7 +110,7 @@ public sealed partial class LlmCompletionAccountingClient
             string completion =
                 await _inner.CompleteJsonAsync(outboundSystem, outboundUser, maxTokens, temperature, cancellationToken);
 
-            if (_aiUsageControlsOptions.CurrentValue.DemoMode)
+            if (!_usesCustomerCredential && _aiUsageControlsOptions.CurrentValue.DemoMode)
             {
                 _demoPromptCache.Set(
                     DemoAiPromptCacheKeys.Build(systemPrompt, userPrompt),

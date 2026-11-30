@@ -113,6 +113,10 @@ public static class AzureOpenAiCircuitBreakerCompositionModule
             OpenAiCircuitBreakerKeys.Embedding,
             configuration.GetSection(embeddingPath));
         services.Configure<CircuitBreakerOptions>(
+            TenantAzureOpenAiCircuitRegistry.GateName,
+            configuration.GetSection(completionPath));
+
+        services.Configure<CircuitBreakerOptions>(
             OpenAiCircuitBreakerKeys.CompletionFallback,
             configuration.GetSection(completionPath));
 
@@ -123,6 +127,10 @@ public static class AzureOpenAiCircuitBreakerCompositionModule
         services.PostConfigure<CircuitBreakerOptions>(
             OpenAiCircuitBreakerKeys.Embedding,
             opts => ApplySharedOpenAiCircuitBreakerFallback(configuration, embeddingPath, sharedPath, opts));
+
+        services.PostConfigure<CircuitBreakerOptions>(
+            TenantAzureOpenAiCircuitRegistry.GateName,
+            opts => ApplySharedOpenAiCircuitBreakerFallback(configuration, completionPath, sharedPath, opts));
 
         services.PostConfigure<CircuitBreakerOptions>(
             OpenAiCircuitBreakerKeys.CompletionFallback,

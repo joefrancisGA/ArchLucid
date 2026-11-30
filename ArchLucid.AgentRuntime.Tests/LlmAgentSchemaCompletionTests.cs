@@ -287,6 +287,42 @@ public sealed class LlmAgentSchemaCompletionTests
         remediationInnerCalls.Should().Be(1);
     }
 
+    [Fact]
+    public async Task CompleteAsync_keeps_customer_schema_repairs_on_the_original_route_and_records_provenance()
+    {
+        Mock<IAgentStreamingCompletionClient> primary = new(MockBehavior.Strict);
+        Mock<IAgentCompletionClient> repair = new(MockBehavior.Strict);
+        Mock<IAgentCompletionClient> managed = new(MockBehavior.Strict);
+        primary.Setup(c => c.CompleteJsonAsync(
+                "sys", "user base", It.IsAny<int?>(), It.IsAny<float?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync("{ not valid json");
+        repair.Setup(c => c.CompleteJsonAsync(
+                "sys", It.Is<string>(u => u.Contains("Remediation:", StringComparison.Ordinal)),
+                It.IsAny<int?>(), It.IsAny<float?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ValidTopologyJson);
+
+        using TenantAzureOpenAiCompletionRoute route = new(primary.Object, repair.Object, "customer-connection");
+        ListCapturingAgentExecutionTraceRecorder trace = new();
+
+        (_, AgentResult parsed) = await LlmAgentSchemaCompletion.CompleteAsync(
+            route,
+            new AgentResultParser(),
+            AgentSchemaRemediationOptionsMonitorTestFactory.Create(maxCompletionAttempts: 2),
+            AgentType.Topology,
+            "run1",
+            "task1",
+            "sys",
+            "user base",
+            remediationCompletionClient: managed.Object,
+            traceRecorder: trace,
+            cancellationToken: CancellationToken.None);
+
+        parsed.ResultId.Should().Be("res1");
+        trace.ProviderConnectionIds.Should().Equal("customer-connection", "customer-connection");
+        trace.Calls.Select(c => c.ParseSucceeded).Should().Equal(false, true);
+        managed.VerifyNoOtherCalls();
+    }
+
     private static CircuitBreakingAgentCompletionClient CreatePrimaryWithPollyRetry(
         IAgentCompletionClient inner,
         int maxRetryAttempts)

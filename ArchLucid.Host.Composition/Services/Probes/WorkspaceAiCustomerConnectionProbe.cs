@@ -3,16 +3,18 @@ using ArchLucid.Application.Budgeting;
 using ArchLucid.Contracts.Diagnostics;
 using ArchLucid.Core.AiProviders;
 using ArchLucid.Core.Hosting;
+using ArchLucid.Core.Resilience;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Secrets;
-using ArchLucid.Host.Composition.Services.Probes;
+using ArchLucid.Host.Composition.AzureOpenAI;
 
 namespace ArchLucid.Host.Composition.Services.Probes;
 
 internal sealed class WorkspaceAiCustomerConnectionProbe(
     ITenantAzureOpenAiConnectionRepository azureOpenAiConnectionRepository,
     ISecretProvider secretProvider,
-    ILlmMonthlyTenantDollarBudgetStatusService llmBudgetStatusService)
+    ILlmMonthlyTenantDollarBudgetStatusService llmBudgetStatusService,
+    TenantAzureOpenAiCircuitRegistry? customerCircuits = null)
 {
     private readonly ITenantAzureOpenAiConnectionRepository _azureOpenAiConnectionRepository =
         azureOpenAiConnectionRepository ?? throw new ArgumentNullException(nameof(azureOpenAiConnectionRepository));
@@ -57,6 +59,19 @@ internal sealed class WorkspaceAiCustomerConnectionProbe(
                 checks,
                 debug,
                 asOfUtc);
+        }
+
+        CircuitBreakerGate? circuit = customerCircuits?.TryGet(scope.TenantId);
+        if (circuit is not null)
+        {
+            string state = circuit.CurrentState;
+            debug["circuitBreaker.customerCompletion.state"] = state;
+            checks.Add(new WorkspaceAiAvailabilityCheckRow
+            {
+                Name = "circuit_breaker_customer_completion",
+                Status = state == "Closed" ? "ok" : "degraded",
+                Detail = $"The customer completion circuit on this host is {state}.",
+            });
         }
 
         LlmMonthlyTenantDollarBudgetStatusResult customerBudgetStatus =

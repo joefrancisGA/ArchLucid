@@ -15,6 +15,39 @@ namespace ArchLucid.AgentRuntime.Tests.Caching;
 [Trait("Category", "Unit")]
 public sealed class CachingLlmCompletionClientTests
 {
+    [Fact]
+    public async Task Customer_route_cache_does_not_reuse_managed_results_in_the_same_scope()
+    {
+        MutableOptionsMonitor<LlmCompletionCacheOptions> opts =
+            new(new LlmCompletionCacheOptions { Enabled = true, PartitionByScope = true, TTLSeconds = 60 });
+        MutableOptionsMonitor<LlmTelemetryLabelOptions> telemetry =
+            new(new LlmTelemetryLabelOptions { ProviderId = "unit", ModelDeploymentLabel = "same-deployment-name" });
+        using MemorySemanticCache semantic = new(
+            new MemoryCache(new MemoryCacheOptions { SizeLimit = 16 }), opts);
+        ILlmCompletionResponseCache cache = new LlmCompletionResponseCache(semantic);
+        FixedScopeProvider scope = new(new ScopeContext
+        {
+            TenantId = Guid.NewGuid(),
+            WorkspaceId = Guid.NewGuid(),
+            ProjectId = Guid.NewGuid(),
+        });
+        CountingCompletionClient managedInner = new();
+        CountingCompletionClient customerInner = new();
+        CachingLlmCompletionClient managed = new(
+            managedInner, cache, false, scope, opts, telemetry, NullLogger<CachingLlmCompletionClient>.Instance);
+        CachingLlmCompletionClient customer = new(
+            customerInner, cache, false, scope, opts, telemetry, NullLogger<CachingLlmCompletionClient>.Instance,
+            cacheModelLabel: "customer-connection-a");
+
+        _ = await managed.CompleteJsonAsync("sys", "query");
+        _ = await customer.CompleteJsonAsync("sys", "query");
+        _ = await customer.CompleteJsonAsync("sys", "query");
+        _ = await managed.CompleteJsonAsync("sys", "query");
+
+        managedInner.CallCount.Should().Be(1);
+        customerInner.CallCount.Should().Be(1);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
