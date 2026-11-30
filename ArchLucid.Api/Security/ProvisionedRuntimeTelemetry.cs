@@ -28,6 +28,9 @@ internal static class RuntimeTelemetryRegistration
         services.AddScoped<IVerifiedRuntimeAdvisoryCatalogSource, ProvisionedRuntimeAdvisoryCatalogSource>();
         services.AddScoped<IVerifiedMaliciousDependencyCatalogSource, ProvisionedMaliciousDependencyCatalogSource>();
         services.AddScoped<RuntimeAdvisoryFindingService>();
+        services.AddScoped<RuntimeAdvisoryIdentityBlastRadiusService>();
+        services.AddScoped<RuntimeAdvisoryIdentityBlastRadiusIngestService>();
+        services.AddScoped<IMaliciousDependencyPreInstallGateService, MaliciousDependencyPreInstallGateService>();
         services.AddScoped<IVerifiedDependencyIdentityBindingSource, ProvisionedDependencyIdentityBindingSource>();
         services.AddScoped<DependencyIdentityEvidenceService>();
         services.AddScoped<IMaliciousDependencyAuthorizedEvidenceService, MaliciousDependencyAuthorizedEvidenceService>();

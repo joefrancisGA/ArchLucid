@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 namespace ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 
 internal sealed class MaliciousDependencyAuthorizedEvidenceService(
+    IMaliciousDependencyPreInstallGateService preInstallGateService,
     IVerifiedMaliciousDependencyCatalogSource catalogSource,
     DependencyIdentityEvidenceService identityEvidenceService,
     IOperationalSecurityFindingIngestService findingIngestService,
@@ -26,7 +27,7 @@ internal sealed class MaliciousDependencyAuthorizedEvidenceService(
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
         MaliciousDependencyAuthorizedEvidenceResult Unavailable() =>
-            new(false, false, 0, 0, 0, 0, []);
+            new(false, false, 0, 0, 0, 0, [], null);
 
         if (scope.TenantId == Guid.Empty || scope.WorkspaceId == Guid.Empty || scope.ProjectId == Guid.Empty ||
             request.Artifacts is not { Count: > 0 and <= 100 } ||
@@ -46,6 +47,24 @@ internal sealed class MaliciousDependencyAuthorizedEvidenceService(
             request.Scope.DeploymentGeneration.Trim(),
             request.Scope.RuntimeFamily.Trim());
 
+
+        MaliciousDependencyPreInstallGateResult? preInstallGate = null;
+        if (!string.IsNullOrWhiteSpace(request.PreInstallPolicyMode))
+        {
+            preInstallGate = await preInstallGateService.EvaluateAsync(
+                scope,
+                request,
+                request.PreInstallPolicyMode,
+                request.PreInstallExceptions,
+                cancellationToken);
+
+            if (preInstallGate.Mode == MaliciousDependencyInstallPolicyMode.Block &&
+                preInstallGate.Decisions.Any(d => d.Decision == "Block"))
+            {
+                return new(true, preInstallGate.DataUnavailable, preInstallGate.Decisions.Count, 0, 0, 0, [], preInstallGate);
+            }
+        }
+
         VerifiedDependencyCatalog? catalog = await catalogSource.ReadAsync(observationScope, cancellationToken);
         DateTimeOffset now = clock.GetUtcNow();
 
@@ -56,7 +75,7 @@ internal sealed class MaliciousDependencyAuthorizedEvidenceService(
         foreach (MaliciousDependencyEvidenceArtifactInput artifact in request.Artifacts)
         {
             if (!MaliciousDependencyEvidenceArtifactMapper.TryMap(artifact, out DependencyEvidenceArtifact mappedArtifact))
-                return new(true, false, 0, 0, 0, 0, []);
+                return new(true, false, 0, 0, 0, 0, [], null);
 
             mapped.Add(mappedArtifact);
         }
@@ -119,6 +138,9 @@ internal sealed class MaliciousDependencyAuthorizedEvidenceService(
                             ["maliciousDependency.grantedCapabilityCount"] =
                                 summary.GrantedCapabilityCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
                             ["maliciousDependency.bindingEvidenceFingerprint"] = summary.BindingEvidenceFingerprint,
+                            ["maliciousDependency.reachabilityEvidenceClass"] = summary.ReachabilityEvidenceClass,
+                            ["maliciousDependency.reachableResourceFingerprints"] = string.Join(",", summary.ReachableResourceFingerprints),
+                            ["maliciousDependency.containmentRecommendations"] = string.Join(";", summary.ContainmentRecommendations),
                             ["maliciousDependency.advisoryIds"] = advisoryList,
                             ["maliciousDependency.package"] = finding.Package,
                             ["maliciousDependency.version"] = finding.Version,
@@ -167,7 +189,7 @@ internal sealed class MaliciousDependencyAuthorizedEvidenceService(
         if (ingestItems.Count == 0)
         {
             return new(true, assessment.AllInventoriesParsedCompletely, 0, 0, 0, identityExposureCount,
-                exposureSummaries);
+                exposureSummaries, preInstallGate);
         }
 
         OperationalSecurityFindingBatchIngestResult ingestResult = await findingIngestService.IngestBatchAsync(
@@ -197,7 +219,7 @@ internal sealed class MaliciousDependencyAuthorizedEvidenceService(
         }
 
         return new(true, assessment.AllInventoriesParsedCompletely, assessment.ActionableFindings.Count,
-            dependencyIngested, blastRadiusIngested, identityExposureCount, exposureSummaries);
+            dependencyIngested, blastRadiusIngested, identityExposureCount, exposureSummaries, preInstallGate);
     }
 }
 

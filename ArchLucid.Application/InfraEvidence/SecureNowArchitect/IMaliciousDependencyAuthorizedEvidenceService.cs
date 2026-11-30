@@ -19,7 +19,9 @@ public sealed record MaliciousDependencyObservationScope(
 public sealed record MaliciousDependencyAuthorizedEvidenceRequest(
     MaliciousDependencyObservationScope Scope,
     IReadOnlyList<MaliciousDependencyEvidenceArtifactInput> Artifacts,
-    TimeSpan IdentityBindingMaximumAge);
+    TimeSpan IdentityBindingMaximumAge,
+    string? PreInstallPolicyMode = null,
+    IReadOnlyList<MaliciousDependencyInstallPolicyException>? PreInstallExceptions = null);
 
 public sealed record MaliciousDependencyAuthorizedEvidenceResult(
     bool CatalogAvailable,
@@ -28,7 +30,8 @@ public sealed record MaliciousDependencyAuthorizedEvidenceResult(
     int IngestedFindingCount,
     int IngestedBlastRadiusFindingCount,
     int IdentityExposureCount,
-    IReadOnlyList<MaliciousDependencyIdentityExposureSummary> IdentityExposures);
+    IReadOnlyList<MaliciousDependencyIdentityExposureSummary> IdentityExposures,
+    MaliciousDependencyPreInstallGateResult? PreInstallGate = null);
 
 public interface IMaliciousDependencyAuthorizedEvidenceService
 {
@@ -36,5 +39,15 @@ public interface IMaliciousDependencyAuthorizedEvidenceService
         ScopeContext scope,
         MaliciousDependencyAuthorizedEvidenceRequest request,
         string actorId,
+        CancellationToken cancellationToken = default);
+}
+
+public interface IMaliciousDependencyPreInstallGateService
+{
+    Task<MaliciousDependencyPreInstallGateResult> EvaluateAsync(
+        ScopeContext scope,
+        MaliciousDependencyAuthorizedEvidenceRequest request,
+        string mode,
+        IReadOnlyList<MaliciousDependencyInstallPolicyException>? exceptions,
         CancellationToken cancellationToken = default);
 }
