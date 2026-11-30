@@ -25,6 +25,7 @@ public sealed class JiraOutboundIssueClient(HttpClient http, ILogger<JiraOutboun
         ArgumentNullException.ThrowIfNull(issueTypeName);
         ArgumentNullException.ThrowIfNull(priorityName);
         ArgumentNullException.ThrowIfNull(issuePostUri);
+        ct.ThrowIfCancellationRequested();
 
         Dictionary<string, object?> fields = new()
         {
@@ -52,6 +53,8 @@ public sealed class JiraOutboundIssueClient(HttpClient http, ILogger<JiraOutboun
         }
         catch (Exception ex)
         {
+            ct.ThrowIfCancellationRequested();
+
             if (_logger.IsEnabled(LogLevel.Warning))
                 _logger.LogWarning(ex, "Jira outbound create failed: transport error.");
 

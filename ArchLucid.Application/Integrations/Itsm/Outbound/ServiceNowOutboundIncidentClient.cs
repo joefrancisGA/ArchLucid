@@ -24,6 +24,7 @@ public sealed class ServiceNowOutboundIncidentClient(HttpClient http, ILogger<Se
         ArgumentNullException.ThrowIfNull(instanceRoot);
         ArgumentNullException.ThrowIfNull(authorization);
         ArgumentNullException.ThrowIfNull(systemName);
+        ct.ThrowIfCancellationRequested();
 
         if (string.IsNullOrWhiteSpace(systemName))
             return new ServiceNowCmdbCiResolveResult(false, null, null, null);
@@ -39,6 +40,8 @@ public sealed class ServiceNowOutboundIncidentClient(HttpClient http, ILogger<Se
         }
         catch (Exception ex)
         {
+            ct.ThrowIfCancellationRequested();
+
             if (_logger.IsEnabled(LogLevel.Warning))
                 _logger.LogWarning(ex, "ServiceNow CMDB lookup failed: transport error.");
 
@@ -77,6 +80,7 @@ public sealed class ServiceNowOutboundIncidentClient(HttpClient http, ILogger<Se
         ArgumentNullException.ThrowIfNull(description);
         ArgumentNullException.ThrowIfNull(urgency);
         ArgumentNullException.ThrowIfNull(impact);
+        ct.ThrowIfCancellationRequested();
         IncidentCreatePayload body = new()
         {
             ShortDescription = shortDescription,
@@ -98,6 +102,8 @@ public sealed class ServiceNowOutboundIncidentClient(HttpClient http, ILogger<Se
         }
         catch (Exception ex)
         {
+            ct.ThrowIfCancellationRequested();
+
             if (_logger.IsEnabled(LogLevel.Warning))
                 _logger.LogWarning(ex, "ServiceNow incident create failed: transport error.");
 
@@ -138,6 +144,8 @@ public sealed class ServiceNowOutboundIncidentClient(HttpClient http, ILogger<Se
     private async Task<ServiceNowCmdbCiResolveResult> TryCreateCmdbCiApplAsync(Uri instanceRoot, AuthenticationHeaderValue authorization, string name,
         CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
+
         Uri uri = ServiceNowCmdbCiApplTableApi.BuildCreateUri(instanceRoot);
         object body = new
         {
@@ -154,6 +162,8 @@ public sealed class ServiceNowOutboundIncidentClient(HttpClient http, ILogger<Se
         }
         catch (Exception ex)
         {
+            ct.ThrowIfCancellationRequested();
+
             if (_logger.IsEnabled(LogLevel.Warning))
                 _logger.LogWarning(ex, "ServiceNow CMDB create failed: transport error.");
 

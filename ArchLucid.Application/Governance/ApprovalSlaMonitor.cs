@@ -46,10 +46,14 @@ public sealed class ApprovalSlaMonitor
         int? slaHours = _options.Value.ApprovalSlaHours;
         if (slaHours is null)
             return;
+        cancellationToken.ThrowIfCancellationRequested();
         IReadOnlyList<GovernanceApprovalRequest> breached =
             await _approvalRequestRepository.GetPendingSlaBreachedAsync(TimeProvider.System.UtcNowDateTime(), cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
         foreach (GovernanceApprovalRequest request in breached)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             try
             {
                 await _auditService.LogAsync(
@@ -67,12 +71,16 @@ public sealed class ApprovalSlaMonitor
                             breachedByMinutes = (int)(TimeProvider.System.UtcNowDateTime() - request.SlaDeadlineUtc!.Value).TotalMinutes
                         })
                     }, cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+
                 if (await TrySendEscalationWebhookAsync(request, cancellationToken))
                     await _approvalRequestRepository.PatchSlaBreachNotifiedAsync(request.ApprovalRequestId, TimeProvider.System.UtcNowDateTime(),
                         cancellationToken);
             }
             catch (Exception ex)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 if (_logger.IsEnabled(LogLevel.Warning))
                     _logger.LogWarning(ex, "SLA breach processing failed for ApprovalRequestId={Id}", LogSanitizer.Sanitize(request.ApprovalRequestId));
             }

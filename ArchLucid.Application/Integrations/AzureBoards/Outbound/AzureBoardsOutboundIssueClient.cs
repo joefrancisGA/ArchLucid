@@ -30,6 +30,7 @@ public sealed class AzureBoardsOutboundIssueClient(HttpClient http, ILogger<Azur
         ArgumentNullException.ThrowIfNull(createUri);
         ArgumentNullException.ThrowIfNull(authorization);
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
+        ct.ThrowIfCancellationRequested();
 
         List<object> patch =
         [
@@ -63,6 +64,8 @@ public sealed class AzureBoardsOutboundIssueClient(HttpClient http, ILogger<Azur
         }
         catch (Exception ex)
         {
+            ct.ThrowIfCancellationRequested();
+
             if (_logger.IsEnabled(LogLevel.Warning))
                 _logger.LogWarning(ex, "Azure Boards outbound create failed: transport error.");
 
@@ -111,6 +114,7 @@ public sealed class AzureBoardsOutboundIssueClient(HttpClient http, ILogger<Azur
     {
         ArgumentNullException.ThrowIfNull(workItemTypesUri);
         ArgumentNullException.ThrowIfNull(authorization);
+        ct.ThrowIfCancellationRequested();
 
         using HttpRequestMessage request = new(HttpMethod.Get, workItemTypesUri);
         ItsmOutboundHttpAuthorizationHeaders.Apply(request, authorization);
@@ -138,6 +142,8 @@ public sealed class AzureBoardsOutboundIssueClient(HttpClient http, ILogger<Azur
         }
         catch (Exception ex)
         {
+            ct.ThrowIfCancellationRequested();
+
             string detail = ex is OperationCanceledException
                 ? "Azure Boards request timed out."
                 : "Azure Boards request could not be completed (network error).";
@@ -154,6 +160,7 @@ public sealed class AzureBoardsOutboundIssueClient(HttpClient http, ILogger<Azur
     {
         ArgumentNullException.ThrowIfNull(requestUri);
         ArgumentNullException.ThrowIfNull(authorization);
+        ct.ThrowIfCancellationRequested();
 
         using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
         ItsmOutboundHttpAuthorizationHeaders.Apply(request, authorization);
@@ -181,6 +188,8 @@ public sealed class AzureBoardsOutboundIssueClient(HttpClient http, ILogger<Azur
         }
         catch (Exception ex)
         {
+            ct.ThrowIfCancellationRequested();
+
             string detail = ex is OperationCanceledException
                 ? $"{vendorLabel} request timed out."
                 : $"{vendorLabel} request could not be completed (network error).";
