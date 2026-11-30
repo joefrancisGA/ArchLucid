@@ -25,6 +25,7 @@ import {
 import {
   SECURITY_EVIDENCE_PATH_HOP_ORDER_NOT_STORED,
   SECURITY_EVIDENCE_PATH_RELATIONSHIP_TYPE_NOT_STORED,
+  securityEvidencePathHopNodeIsInternetBoundary,
   securityEvidencePathHopNodeName,
 } from "@/lib/security-evidence-path-types";
 
@@ -321,6 +322,13 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathRelationshipLabel("Relationship type was not stored")).toBe(
       SECURITY_EVIDENCE_PATH_RELATIONSHIP_TYPE_NOT_STORED,
     );
+  });
+
+  it("detects Internet boundary node labels regardless of casing", () => {
+    expect(securityEvidencePathHopNodeIsInternetBoundary("Internet")).toBe(true);
+    expect(securityEvidencePathHopNodeIsInternetBoundary("internet")).toBe(true);
+    expect(securityEvidencePathHopNodeIsInternetBoundary("INTERNET")).toBe(true);
+    expect(securityEvidencePathHopNodeIsInternetBoundary("App gateway")).toBe(false);
   });
 
   it("leads hop labels with the trailing resource name", () => {

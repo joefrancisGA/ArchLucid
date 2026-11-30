@@ -148,7 +148,10 @@ import type {
   SecurityEvidencePathRankSummary,
   SecurityEvidencePathWeakestHop,
 } from "@/lib/security-evidence-path-types";
-import { securityEvidencePathHopNodeName } from "@/lib/security-evidence-path-types";
+import {
+  securityEvidencePathHopNodeIsInternetBoundary,
+  securityEvidencePathHopNodeName,
+} from "@/lib/security-evidence-path-types";
 import { RemediationPrioritySortKeyDisclosure } from "@/app/(operator)/governance/remediation-factory/RemediationPrioritySortKeyDisclosure";
 import { SecurityEvidencePathRankReaderDisclosures } from "@/components/security/SecurityEvidencePathRankReaderDisclosures";
 import { cn } from "@/lib/utils";
@@ -166,8 +169,8 @@ function PathHopsTable(props: {
 }) {
   const internetHopOrdinal = props.hops.find(
     (hop) =>
-      securityEvidencePathHopNodeName(hop.fromNodeLabel) === "Internet"
-      || securityEvidencePathHopNodeName(hop.toNodeLabel) === "Internet",
+      securityEvidencePathHopNodeIsInternetBoundary(hop.fromNodeLabel)
+      || securityEvidencePathHopNodeIsInternetBoundary(hop.toNodeLabel),
   )?.hopOrdinal;
 
   return (

@@ -46,6 +46,10 @@ export function securityEvidencePathHopNodeName(label: string): string {
   return lastSegment ?? trimmed;
 }
 
+export function securityEvidencePathHopNodeIsInternetBoundary(nodeLabel: string): boolean {
+  return securityEvidencePathHopNodeName(nodeLabel).toLowerCase() === "internet";
+}
+
 export type SecurityEvidencePathWeakestHop = {
   hopOrdinal: number | null;
   edgeType: string;
