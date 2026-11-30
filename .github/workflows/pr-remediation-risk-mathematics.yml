@@ -7,6 +7,9 @@ on:
       - '.github/workflows/pr-remediation-risk-mathematics.yml'
       - 'ArchLucid.Application/InfraEvidence/RemediationPrioritization/**'
       - 'ArchLucid.Application.Tests/InfraEvidence/RemediationRiskScoreMathematicsTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/RemediationRiskRankingCohortTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/Fixtures/RemediationRiskRanking.v1.json'
+      - 'ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj'
       - 'ArchLucid.Application.Tests/InfraEvidence/RemediationPrioritization*Tests.cs'
       - 'ArchLucid.Core/InfraEvidence/RemediationRiskFactor.cs'
       - 'ArchLucid.Core/InfraEvidence/RemediationPrioritizationConstants.cs'
@@ -35,7 +38,7 @@ jobs:
       - name: Run focused Release tests
         run: >-
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
-          --filter 'FullyQualifiedName~RemediationRiskScoreMathematicsTests|FullyQualifiedName~RemediationPrioritizationAndWaveServiceTests|FullyQualifiedName~RemediationPrioritizationRankBatchTests|FullyQualifiedName~SecurityEvidencePathRankCalculatorTests|FullyQualifiedName~PathRankingEngineTests'
+          --filter 'FullyQualifiedName~RemediationRiskScoreMathematicsTests|FullyQualifiedName~RemediationRiskRankingCohortTests|FullyQualifiedName~RemediationPrioritizationAndWaveServiceTests|FullyQualifiedName~RemediationPrioritizationRankBatchTests|FullyQualifiedName~SecurityEvidencePathRankCalculatorTests|FullyQualifiedName~PathRankingEngineTests'
           --results-directory "$RUNNER_TEMP/remediation-risk-mathematics"
           --logger 'trx;LogFileName=application.trx'
       - name: Require executed passing tests
@@ -46,11 +49,28 @@ jobs:
           from xml.etree import ElementTree
 
           result = Path(os.environ["RUNNER_TEMP"]) / "remediation-risk-mathematics" / "application.trx"
-          counters = ElementTree.parse(result).find(".//{*}Counters")
+          report = ElementTree.parse(result)
+          counters = report.find(".//{*}Counters")
           if counters is None:
               raise SystemExit("Test result does not contain counters")
           total, executed, passed = (int(counters.attrib[key]) for key in ("total", "executed", "passed"))
           if not total or total != executed or executed != passed:
               raise SystemExit(f"total={total}, executed={executed}, passed={passed}")
+          prefix = "ArchLucid.Application.Tests.InfraEvidence.RemediationRiskRankingCohortTests."
+          for test in (
+              "Pinned_cohort_matches_worked_scores_order_and_ties",
+              "Tenant_and_finding_input_order_do_not_change_score_or_evidence_bounds",
+          ):
+              outcomes = [row.get("outcome") for row in report.findall(".//{*}UnitTestResult")
+                          if row.get("testName") == prefix + test]
+              if outcomes != ["Passed"]:
+                  raise SystemExit(f"Expected exactly one passing result for {test}, got {outcomes}")
           print(f"{passed} tests passed")
           PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: remediation-risk-mathematics-trx
+          path: ${{ runner.temp }}/remediation-risk-mathematics/application.trx
+          if-no-files-found: warn
+          retention-days: 7

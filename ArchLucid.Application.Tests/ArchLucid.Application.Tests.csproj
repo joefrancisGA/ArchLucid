@@ -98,6 +98,8 @@
   <ItemGroup>
     <EmbeddedResource Include="InfraEvidence\GraphEquivalence\master-3c0c4fd9.json" />
     <EmbeddedResource Include="InfraEvidence\GraphEquivalence\private-link-4396.json" />
+    <EmbeddedResource Include="InfraEvidence\Fixtures\RemediationRiskRanking.v1.json"
+                      LogicalName="FND087.RemediationRiskRanking.v1.json" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,0 +1,70 @@
+{
+  "cohortVersion": "ie15-worked-ordering/1",
+  "sharedEvidence": {
+    "exploitability": "none",
+    "businessCriticality": "none",
+    "blastRadius": "none",
+    "knownExploitation": "false",
+    "identityImpact": "none",
+    "dataSensitivity": "none",
+    "automation": "SemiAutomated",
+    "verifiedCompensatingControls": false
+  },
+  "findings": [
+    {"id": "rollback-ready", "severity": "high", "exposure": "low", "rollbackDefined": true},
+    {"id": "no-rollback", "severity": "high", "exposure": "low", "rollbackDefined": false},
+    {"id": "elevated-exposure", "severity": "medium", "exposure": "high", "rollbackDefined": true},
+    {"id": "unverified-rollback", "severity": "high", "exposure": "low", "rollbackDefined": null},
+    {"id": "unverified-exposure", "severity": "high", "exposure": null, "rollbackDefined": true}
+  ],
+  "profiles": [
+    {
+      "id": "default",
+      "tenantId": "00000000-0000-0000-0000-000000000087",
+      "weightOverrides": null,
+      "urgencyWeightTotal": 0.85,
+      "legacyOrder": [["no-rollback", "unverified-rollback"], ["elevated-exposure"], ["rollback-ready"], ["unverified-exposure"]],
+      "urgencyOrder": [["elevated-exposure"], ["no-rollback", "rollback-ready", "unverified-rollback"]],
+      "executionOrder": [["no-rollback"], ["elevated-exposure", "rollback-ready", "unverified-exposure"]],
+      "expected": {
+        "rollback-ready":      {"legacy": 0.1675, "urgencyPoints": 0.1425, "executionRisk": 0.25},
+        "no-rollback":         {"legacy": 0.1925, "urgencyPoints": 0.1425, "executionRisk": 0.50},
+        "elevated-exposure":   {"legacy": 0.1850, "urgencyPoints": 0.1600, "executionRisk": 0.25},
+        "unverified-rollback": {"legacy": 0.1925, "urgencyPoints": 0.1425, "executionRiskRange": [0.125, 0.625]},
+        "unverified-exposure": {"legacy": 0.1575, "urgencyPointsRange": [0.1125, 0.2125], "executionRisk": 0.25}
+      }
+    },
+    {
+      "id": "severity-emphasis",
+      "tenantId": "00000000-0000-0000-0000-000000000088",
+      "weightOverrides": {"Severity": 0.35},
+      "urgencyWeightTotal": 1.05,
+      "legacyOrder": [["no-rollback", "unverified-rollback"], ["rollback-ready"], ["unverified-exposure"], ["elevated-exposure"]],
+      "urgencyOrder": [["no-rollback", "rollback-ready", "unverified-rollback"], ["elevated-exposure"]],
+      "executionOrder": [["no-rollback"], ["elevated-exposure", "rollback-ready", "unverified-exposure"]],
+      "expected": {
+        "rollback-ready":      {"legacy": 0.3175, "urgencyPoints": 0.2925, "executionRisk": 0.25},
+        "no-rollback":         {"legacy": 0.3425, "urgencyPoints": 0.2925, "executionRisk": 0.50},
+        "elevated-exposure":   {"legacy": 0.2850, "urgencyPoints": 0.2600, "executionRisk": 0.25},
+        "unverified-rollback": {"legacy": 0.3425, "urgencyPoints": 0.2925, "executionRiskRange": [0.125, 0.625]},
+        "unverified-exposure": {"legacy": 0.3075, "urgencyPointsRange": [0.2625, 0.3625], "executionRisk": 0.25}
+      }
+    },
+    {
+      "id": "rollback-emphasis",
+      "tenantId": "00000000-0000-0000-0000-000000000089",
+      "weightOverrides": {"RemediationRisk": 0.15},
+      "urgencyWeightTotal": 0.85,
+      "legacyOrder": [["no-rollback", "unverified-rollback"], ["elevated-exposure"], ["rollback-ready"], ["unverified-exposure"]],
+      "urgencyOrder": [["elevated-exposure"], ["no-rollback", "rollback-ready", "unverified-rollback"]],
+      "executionOrder": [["no-rollback"], ["elevated-exposure", "rollback-ready", "unverified-exposure"]],
+      "expected": {
+        "rollback-ready":      {"legacy": 0.1925, "urgencyPoints": 0.1425, "executionRisk": 0.25},
+        "no-rollback":         {"legacy": 0.2675, "urgencyPoints": 0.1425, "executionRisk": 0.625},
+        "elevated-exposure":   {"legacy": 0.2100, "urgencyPoints": 0.1600, "executionRisk": 0.25},
+        "unverified-rollback": {"legacy": 0.2675, "urgencyPoints": 0.1425, "executionRiskRange": [0.0625, 0.8125]},
+        "unverified-exposure": {"legacy": 0.1825, "urgencyPointsRange": [0.1125, 0.2125], "executionRisk": 0.25}
+      }
+    }
+  ]
+}

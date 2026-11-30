@@ -27,4 +27,17 @@ Advisory weight overrides must name known factors and be unitless values in `[0,
 
 The focused Release tests cover hand-derived v1 and shadow cases, rollback polarity, unknowns and conflicting metadata, ordinal monotonicity, weight sensitivity and normalization, zero-weight axes, and two independently scoped tenant profiles. Existing IE-15 rank and wave tests also run.
 
-Before switching any live sort key or writing different scores, compare both models on the same pinned, independently reviewed cohort. Validate proposal ordering and unknown-evidence handling, review tenant profiles that do not meet the advisory contract, and choose a deliberate migration and rollback plan. Retain historical results and their original rule version. [Portfolio optimization design](../architecture/REMEDIATION_PORTFOLIO_OPTIMIZATION.md)
+### Pinned offline ranking comparison
+
+The [worked ordering cohort](../../ArchLucid.Application.Tests/InfraEvidence/Fixtures/RemediationRiskRanking.v1.json) binds five findings and three distinct synthetic tenant profiles by a checked SHA-256. The test calls both actual evaluators on the same evidence. The existing tenant-scoped weight reader supplies the profiles from strict test doubles. Expectations are hand-authored scores, bounds and ordered tie groups. The test never uses evaluator output to regenerate the fixture.
+
+- At default weights, the high-severity finding with no rollback scores `0.1925` on v1 and outranks the medium-severity, higher-exposure finding at `0.1850`. For the urgency axis, compare `0.1425 / 0.85` with `0.1600 / 0.85`: the higher exposure ranks first. The high-severity cases with and without rollback tie on urgency, while their execution risk scores are `0.25` and `0.50`.
+- A severity override changes the urgency ordering without affecting the execution axis. A rollback weight override changes the execution scores and bounds without affecting urgency. Reverse the tenant and finding input orders and require all scores and bounds to remain unchanged.
+- Missing rollback leaves an execution-risk interval but no point score. Missing exposure does the same for urgency. In either case, only the affected shadow axis omits the finding from its point-score tiers. The legacy defaults and scores are pinned separately.
+
+```bash
+dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release \
+  --filter 'FullyQualifiedName~RemediationRiskRankingCohortTests'
+```
+
+CI requires both named cohort tests to run and retains the score-tier output in the targeted TRX artifact. These are test-only tiers, not a new runtime comparator or a representative calibration of tenant settings. Before switching any live sort key or writing different scores, validate ordering and unknown-evidence handling on an independently reviewed representative cohort, review tenant profiles that do not meet the advisory contract, and choose a deliberate migration and rollback plan. Retain historical results and their original rule version. [Portfolio optimization design](../architecture/REMEDIATION_PORTFOLIO_OPTIMIZATION.md)
