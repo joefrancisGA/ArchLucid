@@ -16,8 +16,15 @@ public static class VisionDiagramModelValidator
 
         HashSet<string> nodeIds = new(StringComparer.Ordinal);
 
-        foreach (ArchitectureDiagramNodeRecord node in model.Nodes)
+
+        foreach (ArchitectureDiagramNodeRecord? node in model.Nodes)
         {
+            if (node is null)
+            {
+                failureReason = "Vision diagram nodes must not contain null entries.";
+                return false;
+            }
+
             if (string.IsNullOrWhiteSpace(node.Id))
             {
                 failureReason = "Vision diagram node id is required.";
@@ -37,8 +44,15 @@ public static class VisionDiagramModelValidator
             }
         }
 
-        foreach (ArchitectureDiagramEdgeRecord edge in model.Edges)
+
+        foreach (ArchitectureDiagramEdgeRecord? edge in model.Edges)
         {
+            if (edge is null)
+            {
+                failureReason = "Vision diagram edges must not contain null entries.";
+                return false;
+            }
+
             if (string.IsNullOrWhiteSpace(edge.SourceId) || string.IsNullOrWhiteSpace(edge.TargetId))
             {
                 failureReason = "Vision diagram edges require sourceId and targetId.";
