@@ -159,11 +159,41 @@ function remediationFactoryDisclosureScalarIsOpenConstituent(char: string): bool
   return remediationFactoryDisclosureCompatibilityFormIsOpenToken(nfkc);
 }
 
+function remediationFactoryDisclosureScalarIsExponentSign(
+  char: string,
+  previous: string | undefined,
+  next: string | undefined,
+): boolean {
+  if (previous === undefined || next === undefined) {
+    return false;
+  }
+
+  const folded = char.normalize("NFKC");
+
+  if (folded !== "+" && folded !== "-") {
+    return false;
+  }
+
+  const previousLetter = previous.normalize("NFKC").toLowerCase();
+  const nextCode = next.normalize("NFKC").codePointAt(0);
+
+  // The sign only belongs to a scientific exponent. A hyphen after true is not one.
+  return previousLetter === "e" && nextCode !== undefined && nextCode >= 0x30 && nextCode <= 0x39;
+}
+
 function remediationFactoryDisclosureTrimFormatChars(value: string): string {
   // Padding that is not part of on/true/yes/1 is ignored. Listing Unicode blocks never finishes,
   // and a compatibility fold to an open letter still has to survive so fullwidth on/true/yes stay open.
-  const kept = Array.from(value)
-    .filter((char) => remediationFactoryDisclosureScalarIsOpenConstituent(char))
+  // An exponent sign is not padding: 10e-1 is numeric one, and dropping the minus turns it into 10e1.
+  const chars = Array.from(value);
+  const kept = chars
+    .filter((char, index) => {
+      if (remediationFactoryDisclosureScalarIsOpenConstituent(char)) {
+        return true;
+      }
+
+      return remediationFactoryDisclosureScalarIsExponentSign(char, chars[index - 1], chars[index + 1]);
+    })
     .join("");
 
   return kept.trim();
