@@ -35,4 +35,5 @@ assert_compiler_rejects() {
 }
 
 assert_compiler_rejects AuthorityRegistration CS1061
-assert_compiler_rejects AuthorityOrchestration CS0234
+# The facade reference is aliased and exposes no global ArchLucid namespace.
+assert_compiler_rejects AuthorityOrchestration CS0400
