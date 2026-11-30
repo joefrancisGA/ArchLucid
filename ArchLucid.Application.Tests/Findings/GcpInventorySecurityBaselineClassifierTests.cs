@@ -81,4 +81,34 @@ public sealed class GcpInventorySecurityBaselineClassifierTests
 
         GcpInventorySecurityBaselineClassifier.ClassifyFromResourcesJson(resourcesJson).Should().BeEmpty();
     }
+
+    [Theory]
+    [InlineData("true", "false")]
+    [InlineData("\"true\"", "\"false\"")]
+    public void ClassifyFromResourcesJson_keeps_scanning_after_compliant_sql_tls(
+        string enabled,
+        string disabled)
+    {
+        string resourcesJson = $$"""
+            [
+              {
+                "name": "compliant-db",
+                "resourceType": "sqladmin.googleapis.com/Instance",
+                "properties": { "settings": { "ipConfiguration": { "requireSsl": {{enabled}} } } }
+              },
+              {
+                "name": "noncompliant-db",
+                "resourceType": "sqladmin.googleapis.com/Instance",
+                "properties": { "settings": { "ipConfiguration": { "requireSsl": {{disabled}} } } }
+              }
+            ]
+            """;
+
+        IReadOnlyList<InventorySecurityBaselineFinding> findings =
+            GcpInventorySecurityBaselineClassifier.ClassifyFromResourcesJson(resourcesJson);
+
+        findings.Should().ContainSingle();
+        findings[0].ResourceId.Should().Be("noncompliant-db");
+        findings[0].ControlFamily.Should().Be("encryption");
+    }
 }

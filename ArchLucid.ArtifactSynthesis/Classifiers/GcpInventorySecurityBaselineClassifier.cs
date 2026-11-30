@@ -175,8 +175,12 @@ public static class GcpInventorySecurityBaselineClassifier
             return false;
         }
 
-        return requireSsl.ValueKind is JsonValueKind.False
-               || string.Equals(requireSsl.GetString(), "false", StringComparison.OrdinalIgnoreCase);
+        return requireSsl.ValueKind switch
+        {
+            JsonValueKind.False => true,
+            JsonValueKind.True => false,
+            _ => string.Equals(requireSsl.GetString(), "false", StringComparison.OrdinalIgnoreCase),
+        };
     }
 
     private static string ReadString(JsonElement row, string propertyName)
