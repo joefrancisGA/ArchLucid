@@ -428,7 +428,8 @@ public sealed class RecordedHistoricalReplayTests
         internal Task<RecordedReplayResult> ReplayAsync(RecordedReplayImage? approval = null, CancellationToken ct = default) =>
             Service(approval: approval).ReplayVerifiedAsync(Trust, Descriptor, Grant, Primary, (_, _) => ValueTask.FromResult(true), ct);
 
-        internal GovernedHistoricalReplayReader GovernedReader(HistoricalRetentionGrant? selectedGrant = null)
+        internal GovernedHistoricalReplayReader GovernedReader(HistoricalRetentionGrant? selectedGrant = null,
+            IScopedHistoricalArtifactReader? primary = null, IScopedHistoricalArtifactReader? archive = null)
         {
             var grant = selectedGrant ?? Grant;
             var scope = grant.Run.Scope;
@@ -451,7 +452,8 @@ public sealed class RecordedHistoricalReplayTests
                         HistoricalArtifactAvailability.Exact, new("primary", "eastus", true, true), new("archive", "eastus", true, true)));
             return new(Trust, Descriptor, policy, digest, grant, tenants.Object, custody.Object,
                 new HistoricalErasureJournal(journal.Object, scopes.Object, clock, NullLogger<HistoricalErasureJournal>.Instance),
-                audit.Object, new("primary", Primary), new("archive", Archive), clock, NullLogger<GovernedHistoricalReplayReader>.Instance);
+                audit.Object, new("primary", primary ?? Primary), new("archive", archive ?? Archive), clock,
+                NullLogger<GovernedHistoricalReplayReader>.Instance);
         }
 
         private HistoricalArtifactPin Pin(string id, HistoricalArtifactRole role, string schema, string? stage = null) =>
