@@ -381,13 +381,20 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **valid-no-repro** pass-509 monitors (0.004 rounds to 0.00, 0.4% rounds to 0%, and a fractional extra path is not another path). **proven** `UnevaluatedPathLinks` — a stored path count of 1.2 was printed beside the one link. The label now uses the whole count, so 1.2 shows as 1 and an integer stored count of 6 still says 5 more. Regression `does not print a fractional stored path count`. Scoped vitest **9/9**. Private beta: Invited operators who read an unevaluated attack-path group see a whole path count, so a stored total of 1.2 is shown as 1 path instead of 1.2.
+- [x] (proven) `remediationFactoryWholePathCount` — whole path totals on the unevaluated-group label — **proven 2026-11-30 seed hunt.**
+- [ ] (candidate) `formatRemediationFactoryFixedDecimal` — 12 significant digits drop a later half on a larger magnitude — locus: `toPrecision(12)`; input: `12345678901.235` at 2 decimals; pass-510 reseed.
+- [ ] (candidate) `COMMAND_PALETTE_REMEDIATION_FACTORY_*` — palette events omit open-evidence and return-to-queue — locus: event constants; input: shortcut `alt+o`; pass-510 reseed.
+- [ ] (candidate) `exceptionsExpiringFootnoteWhenLoaded` — expiring soon can exceed exceptions active — locus: footnote template; input: `exceptionsActive` 1 and `exceptionsExpiringSoon` 4; pass-510 reseed.
+- [ ] (candidate) `buildRemediationFactoryExecutiveMetricTiles` — net burn is shown when weekly counts do not add up — locus: footnote returns null while the tile value stays; input: `createdThisWeek` 3, `remediatedThisWeek` 1, `netBurn` 5; pass-510 reseed.
+- [ ] (candidate) `formatCount` — a negative critical exposure drops the tile — locus: `parseNonNegativeFiniteNumber`; input: `criticalExposureCount` -1; pass-510 reseed.
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **valid-no-repro** pass-508 monitors (`100000000.005` already renders `100000000.01`, negative half points round to `0%`, non-finite percents are omitted, and fractional counts are not measured). **proven** `UnevaluatedPathLinks` — a stored path count of 1.2 with one link left a remainder of 0.2, the formatter returned an empty string, and the report still mounted the overflow slot. The slot now renders only a non-empty line, and a non-finite remainder stays empty. Regressions `does not mount an empty overflow line for a fractional path remainder` and `does not describe a non-finite path remainder as NaN more paths`. Scoped vitest **10/10**. Private beta: Invited operators who read an unevaluated attack-path group no longer see a blank more-paths slot when the stored count is only a fraction above the links on screen.
 - [x] (proven) `formatRemediationFactoryAttackPathOverflowLine` — empty overflow slot for a fractional remainder — **proven 2026-11-30 seed hunt.**
-- [ ] (candidate) `remediationFactoryDecimalMetricPresentation` — display `0.00` while state stays measured — locus: `normalized === 0`; input: `riskWeightedOpen` `0.004`; pass-509 reseed.
-- [ ] (candidate) `remediationFactoryPercentMetricPresentation` — display `0%` while state stays measured — locus: `Math.round`; input: `automationPercent` `0.4`; pass-509 reseed.
-- [ ] (candidate) `formatRemediationFactoryFixedDecimal` — 12 significant digits drop a later half on a larger magnitude — locus: `toPrecision(12)`; input: `12345678901.235` at 2 decimals; pass-509 reseed.
-- [ ] (candidate) `UnevaluatedPathLinks` — the count label still prints a fractional stored total — locus: `displayCount`; input: `pathCount` `1.2`; pass-509 reseed.
-- [ ] (candidate) `formatRemediationFactoryAttackPathOverflowLine` — floor drops a fractional extra path — locus: `Math.floor`; input: remainder `1.9`; pass-509 reseed.
+- [x] (valid-no-repro) `remediationFactoryDecimalMetricPresentation` — display `0.00` while state stays measured — locus: `normalized === 0`; input: `riskWeightedOpen` `0.004`; pass-509 reseed. — **valid-no-repro 2026-11-30 seed hunt:** 0.004 rounds to 0.00, and measuredZero is reserved for an exact zero.
+- [x] (valid-no-repro) `remediationFactoryPercentMetricPresentation` — display `0%` while state stays measured — locus: `Math.round`; input: `automationPercent` `0.4`; pass-509 reseed. — **valid-no-repro 2026-11-30 seed hunt:** `Math.round(0.4)` is 0, so the whole-percent label is 0%.
+
+- [x] (proven) `UnevaluatedPathLinks` — the count label still prints a fractional stored total — locus: `displayCount`; input: `pathCount` `1.2`; pass-509 reseed. — **proven 2026-11-30 seed hunt:** regression `does not print a fractional stored path count`.
+- [x] (valid-no-repro) `formatRemediationFactoryAttackPathOverflowLine` — floor drops a fractional extra path — locus: `Math.floor`; input: remainder `1.9`; pass-509 reseed. — **valid-no-repro 2026-11-30 seed hunt:** a fractional extra is not another path; the label and the overflow line both use the whole count.
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **valid-no-repro** pass-507 monitors (whole-percent 99.5 follows the existing half-up of 1.5 to 2%, and `URLSearchParams.set` encodes a plus so `a+b` round-trips). **proven** `shouldShowPathInspectLongPathIdHonesty` — `String.length` treated 25 supplementary characters as 50 units, so the long-path line appeared while the chip showed the id in full. The check now counts code points and still uses 48. Regression `does not call a 25-character supplementary path id a long path`. Scoped vitest **1167/1167**. Private beta: Invited operators who read an attack-path chip for an id of 25 supplementary characters no longer see a long-path warning on an id the chip shows in full.
 - [x] (proven) `shouldShowPathInspectLongPathIdHonesty` — code-point length for the long-path line — **proven 2026-11-30 seed hunt.**
 - [x] (valid-no-repro) `formatRemediationFactoryFixedDecimal` — 12 significant digits drop a later half — locus: `toPrecision(12)`; input: `100000000.005` at 2 decimals; pass-508 reseed. — **valid-no-repro 2026-11-30 seed hunt:** `100000000.005` already renders `100000000.01`.
@@ -4601,8 +4608,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 529
-- **bugs-found:** 515
+- **hunts:** 530
+- **bugs-found:** 516
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30
