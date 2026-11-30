@@ -102,6 +102,7 @@ import {
   formatSecurityEvidencePathWeakestHopCapLine,
   formatSecurityEvidencePathDimensionLine,
   formatSecurityEvidencePathRoutingRoleLabel,
+  formatSecurityEvidencePathRoutingProvenanceKindLabel,
   formatSecurityEvidencePathHopNarrative,
   formatSecurityEvidencePathOmissionSummary,
   formatSecurityEvidencePathHopOrdinalDisplay,
@@ -1307,7 +1308,7 @@ export function SecurityEvidencePathInspectPanel(props: {
                             )
                             : "Owner was not stored"}
                       </EnterpriseTableCell>
-                      <EnterpriseTableCell>{formatSecurityEvidenceProvenanceKindLabel(row.provenanceKind)}</EnterpriseTableCell>
+                      <EnterpriseTableCell>{formatSecurityEvidencePathRoutingProvenanceKindLabel(row.provenanceKind)}</EnterpriseTableCell>
                     </EnterpriseTableRow>
                   ))}
                 </EnterpriseTableBody>

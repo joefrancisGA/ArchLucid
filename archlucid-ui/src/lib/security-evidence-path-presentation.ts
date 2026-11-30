@@ -317,6 +317,29 @@ export function formatSecurityEvidencePathRoutingRoleLabel(role: string | null |
   // The routing row stores the enum name. The role column needs the words.
   return ROUTING_ROLE_LABELS[trimmed] ?? "Routing role was not recognized.";
 }
+const ROUTING_PROVENANCE_KIND_LABELS: Readonly<Record<string, string>> = {
+  ObservedFact: "Observed fact",
+  DerivedFact: "Derived fact",
+  DeterministicInference: "Deterministic inference",
+  AiInference: "AI inference",
+  HumanAssertion: "Human assertion",
+};
+
+export function formatSecurityEvidencePathRoutingProvenanceKindLabel(kind: string | null | undefined): string {
+  if (kind === null || kind === undefined) {
+    return "Provenance kind was not stored.";
+  }
+
+  const trimmed = kind.trim();
+
+  if (trimmed.length === 0) {
+    return "Provenance kind was stored empty.";
+  }
+
+  // Routing cites are not hops. The hop label talks about traffic; this column does not.
+  return ROUTING_PROVENANCE_KIND_LABELS[trimmed] ?? "Provenance kind was not recognized.";
+}
+
 export function formatSecurityEvidencePathDimensionLine(label: string, value: string): string {
   const trimmed = value.trim();
 

@@ -299,6 +299,13 @@ describe("security-evidence-path-presentation", () => {
     );
   });
 
+
+  it("names routing provenance without hop-traffic copy", () => {
+    expect(formatSecurityEvidencePathRoutingProvenanceKindLabel("ObservedFact")).toBe("Observed fact");
+    expect(formatSecurityEvidencePathRoutingProvenanceKindLabel("ObservedFact")).not.toMatch(/traffic/i);
+    expect(formatSecurityEvidencePathRoutingProvenanceKindLabel("DerivedFact")).toBe("Derived fact");
+    expect(formatSecurityEvidencePathRoutingProvenanceKindLabel(null)).toBe("Provenance kind was not stored.");
+  });
   it("names a stored business-owner routing role", () => {
     expect(formatSecurityEvidencePathRoutingRoleLabel("BusinessOwner")).toBe("Business owner");
     expect(formatSecurityEvidencePathRoutingRoleLabel("BusinessOwner")).not.toBe("BusinessOwner");

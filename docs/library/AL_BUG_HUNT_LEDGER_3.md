@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** path inspect routing rows reused `formatSecurityEvidenceProvenanceKindLabel`, so ObservedFact cited hop traffic copy in the Provenance column; regression `names routing provenance without hop-traffic copy`. Scoped vitest 1 failed before the fix, then 29 passed. Private beta: Invited operators reading who a path cites now see Observed fact and the other stored provenance kinds in the routing table. The Provenance column no longer repeats hop traffic wording.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `formatSecurityEvidencePathRelationshipLabel` left stored `custom-dns-resolver-not-collected-or-unverified` hops as unrecognized relationship tokens; regression `names a hop when a custom DNS resolver was not collected or verified`. Scoped vitest 1 failed before the fix, then 28 passed. Private beta: Invited operators reading a path hop whose custom DNS resolver was not collected or verified now see that in plain language. The relationship cell no longer shows the raw edge-type token as unrecognized.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `formatSecurityEvidencePathRelationshipLabel` left stored `dns-not-collected-or-unverified` hops as unrecognized relationship tokens; regression `names a hop when DNS was not collected or verified`. Scoped vitest 1 failed before the fix, then 27 passed. Private beta: Invited operators reading a path hop whose DNS was not collected or verified now see that in plain language. The relationship cell no longer shows the raw edge-type token as unrecognized.
@@ -4758,8 +4760,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 601
-- **bugs-found:** 587
+- **hunts:** 602
+- **bugs-found:** 588
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30
