@@ -69,7 +69,8 @@ public static class HostedAzureExtractorZipBuilder
         IReadOnlyList<HostedAzureArmDefenderAlertRecord>? defenderAlerts = null,
         IReadOnlyList<HostedAzureArmDefenderAttackPathRecord>? defenderAttackPaths = null,
         IReadOnlyList<HostedAzureArmDefenderVulnerabilityCountRecord>? defenderVulnerabilityCounts = null,
-        IReadOnlyList<HostedAzureArmDefenderVulnerabilityFindingRecord>? defenderVulnerabilityFindings = null)
+        IReadOnlyList<HostedAzureArmDefenderVulnerabilityFindingRecord>? defenderVulnerabilityFindings = null,
+        HostedAzurePolicyLinkCapture? policyLinks = null)
     {
         bool hasSubscriptionId = !string.IsNullOrWhiteSpace(subscriptionId);
         bool hasManagementGroupId = !string.IsNullOrWhiteSpace(managementGroupId);
@@ -799,7 +800,7 @@ public static class HostedAzureExtractorZipBuilder
 
             AddUtf8Entry(archive, "policy-compliance.json", JsonSerializer.Serialize(policyCompliance, SerializerOptions));
 
-            if (policyDefinitionDocuments is not null || policyAssignmentDocuments is not null)
+            if (policyDefinitionDocuments is not null || policyAssignmentDocuments is not null || policyLinks is not null)
             {
                 object[] definitionRows = policyDefinitionDocuments?.Select(static element => (object)element).ToArray()
                     ?? Array.Empty<object>();
@@ -813,6 +814,19 @@ public static class HostedAzureExtractorZipBuilder
                     ["policyAssignments"] = assignmentRows,
                 };
 
+                if (policyLinks is not null)
+                {
+                    policyDocument["policyExemptions"] = policyLinks.Exemptions.Rows;
+                    policyDocument["policyEnrollments"] = policyLinks.Enrollments.Rows;
+                    policyDocument["policyLinkEvidence"] = new
+                    {
+                        schemaVersion = 1,
+                        scope = policyLinks.Scope,
+                        exemptions = DescribePolicyLinks(policyLinks.Exemptions),
+                        enrollments = DescribePolicyLinks(policyLinks.Enrollments),
+                    };
+                }
+
                 AddUtf8Entry(archive, "policy.json", JsonSerializer.Serialize(policyDocument, SerializerOptions));
             }
 
@@ -821,6 +835,13 @@ public static class HostedAzureExtractorZipBuilder
 
         return zipStream.ToArray();
     }
+
+    private static object DescribePolicyLinks(HostedAzurePolicyLinkList capture) => new
+    {
+        status = capture.Status,
+        observedAtUtc = capture.ObservedAtUtc,
+        recordCount = capture.Rows.Count,
+    };
 
     private static Dictionary<string, object?> BuildPolicyCompliancePayload(
         string scope,

@@ -72,6 +72,11 @@ public interface IHostedAzureArmReadClient
         string subscriptionId,
         CancellationToken cancellationToken);
 
+    Task<HostedAzurePolicyLinkCapture> ListSubscriptionPolicyLinksAsync(
+        string accessToken,
+        string subscriptionId,
+        CancellationToken cancellationToken);
+
     Task<HostedAzureDiagnosticSettingsCollectResult> ListDiagnosticSettingsAsync(
         string accessToken,
         IReadOnlyList<HostedAzureArmResourceRecord> resources,

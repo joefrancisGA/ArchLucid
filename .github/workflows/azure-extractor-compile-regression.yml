@@ -5,6 +5,13 @@ on:
     branches: [master]
     paths:
       - 'ArchLucid.Integrations.AzureExtractor/HostedAzureExtractorClient.cs'
+      - 'ArchLucid.Integrations.AzureExtractor/HostedAzureExtractorZipBuilder.cs'
+      - 'ArchLucid.Integrations.AzureExtractor/*Policy*.cs'
+      - 'ArchLucid.Integrations.AzureExtractor/GetOnlyHostedAzureArmReadClient.CompletePagination.cs'
+      - 'ArchLucid.Integrations.AzureExtractor/HostedAzureArmNextLinkValidator.cs'
+      - 'ArchLucid.Integrations.AzureExtractor.Tests/HostedAzurePolicyLinkCollectionTests.cs'
+      - 'ArchLucid.Integrations.AzureExtractor.Tests/HostedAzureExtractorClientTests.cs'
+      - 'ArchLucid.Application/InfraEvidence/SecureNowPolicy/**'
       - '.github/workflows/azure-extractor-compile-regression.yml'
   workflow_dispatch:
 
@@ -21,3 +28,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - run: dotnet build ArchLucid.Integrations.AzureExtractor/ArchLucid.Integrations.AzureExtractor.csproj --configuration Release
+      - name: Verify hosted policy link collection and assessment
+        run: >-
+          dotnet test ArchLucid.Integrations.AzureExtractor.Tests/ArchLucid.Integrations.AzureExtractor.Tests.csproj
+          --configuration Release --filter 'FullyQualifiedName~HostedAzurePolicyLinkCollectionTests|FullyQualifiedName~HostedAzureExtractorClientTests'

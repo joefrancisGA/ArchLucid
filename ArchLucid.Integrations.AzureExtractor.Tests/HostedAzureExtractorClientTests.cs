@@ -1,3 +1,6 @@
+using System.IO.Compression;
+using System.Text.Json;
+
 using ArchLucid.Application.AzureExtractor;
 using ArchLucid.Contracts.Abstractions.Integrations;
 using ArchLucid.Core.Configuration;
@@ -174,6 +177,13 @@ public sealed class HostedAzureExtractorClientTests
         Assert.Equal(resourceType, row.ResourceType);
         Assert.Equal(resources[0].ResourceId, row.AzureResourceId);
         Assert.Equal("Succeeded", row.Properties["provisioningState"]);
+        armClient.Verify(c => c.ListSubscriptionPolicyLinksAsync("token",
+            "11111111-1111-1111-1111-111111111111", It.IsAny<CancellationToken>()), Times.Once);
+        using ZipArchive archive = new(new MemoryStream(result.ZipBytes));
+        using JsonDocument policy = JsonDocument.Parse(archive.GetEntry("policy.json")!.Open());
+        JsonElement linkEvidence = policy.RootElement.GetProperty("policyLinkEvidence");
+        Assert.Equal("complete", linkEvidence.GetProperty("exemptions").GetProperty("status").GetString());
+        Assert.Equal("unavailable", linkEvidence.GetProperty("enrollments").GetProperty("status").GetString());
     }
 
     [Theory]
@@ -550,6 +560,15 @@ public sealed class HostedAzureExtractorClientTests
                 It.IsAny<string>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
+
+        armClient
+            .Setup(c => c.ListSubscriptionPolicyLinksAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string _, string subscription, CancellationToken _) =>
+            {
+                DateTimeOffset observed = new(2026, 5, 21, 12, 0, 0, TimeSpan.Zero);
+                return new HostedAzurePolicyLinkCapture($"/subscriptions/{subscription}",
+                    new("complete", observed, []), new("unavailable", observed, []));
+            });
     }
 
     private sealed class StubTokenCredential : TokenCredential
