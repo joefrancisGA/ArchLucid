@@ -7,6 +7,7 @@ import {
   formatSecurityEvidencePathWeakestHopCapLine,
   formatSecurityEvidencePathHopCalloutPrefix,
   formatSecurityEvidencePathDimensionLine,
+  formatSecurityEvidencePathRoutingRoleLabel,
   formatSecurityEvidencePathHopNarrative,
   formatSecurityEvidencePathOmissionSummary,
   formatSecurityEvidencePathHopOrdinalDisplay,
@@ -268,5 +269,22 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathDimensionLine("Business consequence", "")).toBe(
       "Business consequence was not stored.",
     );
+  });
+
+  it("names a stored business-owner routing role", () => {
+    expect(formatSecurityEvidencePathRoutingRoleLabel("BusinessOwner")).toBe("Business owner");
+    expect(formatSecurityEvidencePathRoutingRoleLabel("BusinessOwner")).not.toBe("BusinessOwner");
+  });
+
+  it("names the other stored routing roles and keeps a missing role", () => {
+    expect(formatSecurityEvidencePathRoutingRoleLabel("TechnicalOwner")).toBe("Technical owner");
+    expect(formatSecurityEvidencePathRoutingRoleLabel("SecurityOwner")).toBe("Security owner");
+    expect(formatSecurityEvidencePathRoutingRoleLabel("Remediator")).toBe("Remediator");
+    expect(formatSecurityEvidencePathRoutingRoleLabel("VerificationOwner")).toBe("Verification owner");
+    expect(formatSecurityEvidencePathRoutingRoleLabel("RequiredApproval")).toBe("Required approval");
+    expect(formatSecurityEvidencePathRoutingRoleLabel("Routing role was not stored.")).toBe(
+      "Routing role was not stored.",
+    );
+    expect(formatSecurityEvidencePathRoutingRoleLabel("FutureRole")).toBe("Routing role was not recognized.");
   });
 });

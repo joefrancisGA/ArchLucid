@@ -100,6 +100,7 @@ import {
   formatSecurityEvidencePathHopBandMeaning,
   formatSecurityEvidencePathWeakestHopCapLine,
   formatSecurityEvidencePathDimensionLine,
+  formatSecurityEvidencePathRoutingRoleLabel,
   formatSecurityEvidencePathHopNarrative,
   formatSecurityEvidencePathOmissionSummary,
   formatSecurityEvidencePathHopOrdinalDisplay,
@@ -1287,7 +1288,7 @@ export function SecurityEvidencePathInspectPanel(props: {
                 <EnterpriseTableBody>
                   {pathQuery.data.routing.map((row) => (
                     <EnterpriseTableRow key={`${row.role}-${row.principalId ?? row.displayName ?? row.sourceReference}`}>
-                      <EnterpriseTableCell>{row.role}</EnterpriseTableCell>
+                      <EnterpriseTableCell>{formatSecurityEvidencePathRoutingRoleLabel(row.role)}</EnterpriseTableCell>
                       <EnterpriseTableCell>
                         {row.displayName !== null && row.displayName !== undefined && row.displayName.trim().length > 0
                           ? row.displayName.trim()

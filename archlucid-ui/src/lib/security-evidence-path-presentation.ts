@@ -282,6 +282,30 @@ export function formatSecurityEvidencePathHopNarrative(
 }
 
 
+
+const ROUTING_ROLE_LABELS: Readonly<Record<string, string>> = {
+  BusinessOwner: "Business owner",
+  TechnicalOwner: "Technical owner",
+  SecurityOwner: "Security owner",
+  Remediator: "Remediator",
+  VerificationOwner: "Verification owner",
+  RequiredApproval: "Required approval",
+};
+
+export function formatSecurityEvidencePathRoutingRoleLabel(role: string | null | undefined): string {
+  if (role === null || role === undefined) {
+    return "Routing role was not stored.";
+  }
+
+  const trimmed = role.trim();
+
+  if (trimmed.length === 0 || trimmed === "Routing role was not stored.") {
+    return "Routing role was not stored.";
+  }
+
+  // The routing row stores the enum name. The role column needs the words.
+  return ROUTING_ROLE_LABELS[trimmed] ?? "Routing role was not recognized.";
+}
 export function formatSecurityEvidencePathDimensionLine(label: string, value: string): string {
   const trimmed = value.trim();
 
