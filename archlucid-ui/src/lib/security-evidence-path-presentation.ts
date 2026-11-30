@@ -240,6 +240,8 @@ export function formatSecurityEvidenceProvenanceKindLabel(kind: string | null | 
 const PATH_RELATIONSHIP_LABELS: Readonly<Record<string, string>> = {
   RoleAssignment: "Relationship type RoleAssignment has no reviewer label.",
   CAN_READ: "Role allows read. This is not observed use.",
+  HAS_ROLE: "Role is assigned. Observed use was not stored.",
+  CAN_GRANT_ROLE: "Role can grant role. This is not observed use.",
   CAN_WRITE: "Role allows write. This is not observed use.",
   USES_IDENTITY: "Identity is assigned. Use of that identity was not stored.",
   MEMBER_OF: "Group membership was stored. Observed use of that membership was not stored.",

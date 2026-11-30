@@ -144,6 +144,17 @@ describe("security-evidence-path-presentation", () => {
     );
   });
 
+  it("names privilege-path RBAC hop edge types with configured-not-observed honesty", () => {
+    expect(formatSecurityEvidencePathRelationshipLabel("HAS_ROLE")).toBe(
+      "Role is assigned. Observed use was not stored.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("CAN_GRANT_ROLE")).toBe(
+      "Role can grant role. This is not observed use.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("HAS_ROLE")).not.toMatch(/not recognized/i);
+    expect(formatSecurityEvidencePathRelationshipLabel("CAN_GRANT_ROLE")).not.toMatch(/not recognized/i);
+  });
+
   it("uses an explicit absence label when a relationship is not stored", () => {
     expect(formatSecurityEvidencePathRelationshipLabel("RoleAssignment")).toBe(
       "Relationship type RoleAssignment has no reviewer label.",
