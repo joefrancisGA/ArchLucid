@@ -1,0 +1,17 @@
+---
+description: Preserve independently justified behavioral contracts and govern shared abstractions through evidence and authorized decisions.
+alwaysApply: true
+---
+
+# Behavioral preservation and abstraction governance
+
+Follow the mandatory [common AI-assisted development governance protocol](../../docs/engineering/AI_ASSISTED_DEVELOPMENT_GOVERNANCE.md#26-mandatory-behavioral-preservation-and-abstraction-governance) for Cursor, ChatGPT, Codex and other coding agents.
+
+- Before materially consolidating implementations, identify domain responsibilities, requirements, invariants, actual behavior, existing extension points and affected consumers. Similar code does not establish semantic equivalence.
+- Record a proportional behavioral equivalence matrix. Classify differences as required, accidental, obsolete with evidence, or unresolved. Preserve legitimate distinctions; do not consolidate affected behavior while material differences remain unresolved.
+- Compare retaining separate implementations, extending a canonical component and extracting a narrow shared core with explicit adapters. Justify abstractions by actual requirements, maintainability and risk, not line-count reduction alone. Avoid speculative extensibility and policy bypasses.
+- Consult existing ADRs and preserve significant accepted, rejected or deferred decisions. Reconsider rejected proposals only with materially new evidence, requirements, constraints or an authorized review trigger. Obtain appropriate authorization before material architectural or incompatible contract changes.
+- Verify preserved behavior with independently justified positive, negative and boundary cases for affected products and consumers. Characterization tests document observed behavior, not independent correctness. Report incomplete equivalence evidence explicitly.
+- Preserve existing impact analysis, coordination, constraint-driven design, root-cause, ratcheting and test-integrity procedures. This rule does not authorize uncontrolled refactoring, new executable enforcement, comprehensive master CI or automatic merges.
+
+The canonical governance document defines the full procedure. This is mandatory engineering guidance, not proof of executable semantic equivalence.
