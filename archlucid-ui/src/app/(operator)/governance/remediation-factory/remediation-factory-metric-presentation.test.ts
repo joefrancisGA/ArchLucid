@@ -909,6 +909,7 @@ describe("remediation-factory-metric-presentation", () => {
     const windowLine = tiles.find((tile) => tile.id === "net-burn")?.windowLine ?? "";
 
     expect(windowLine).not.toContain("opened minus remediated");
+    expect(windowLine).not.toContain("remediation instances");
     expect(tiles.find((tile) => tile.id === "net-burn")?.value).toBe("0");
   });
 
@@ -1045,7 +1046,7 @@ describe("remediation-factory-metric-presentation", () => {
   });
 
   it("describes net burn as opened minus remediated", () => {
-    expect(REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY).toContain("opened minus remediated");
+    expect(REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY).toContain("remediation instances remediated");
     expect(REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY).not.toContain("opened minus closed");
     expect(REMEDIATION_FACTORY_NET_BURN_HELPER).toContain("remediated");
     expect(REMEDIATION_FACTORY_NET_BURN_HELPER).not.toContain("closed");
@@ -1293,4 +1294,19 @@ it("does not count informational findings as opened in net burn", () => {
   } as RemediationFactoryMetrics, true);
 
   expect(tiles.find((tile) => tile.id === "net-burn")?.windowLine).toContain(exclusion);
+});
+it("counts net burn remediated as remediation instances, not findings", () => {
+  expect(REMEDIATION_FACTORY_NET_BURN_HELPER).toContain("remediation instances remediated");
+  expect(REMEDIATION_FACTORY_NET_BURN_HELPER).not.toContain("findings remediated");
+  expect(REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY).toContain("remediation instances remediated");
+
+  const tiles = buildRemediationFactoryExecutiveMetricTiles({
+    netBurn: 2,
+    createdThisWeek: 5,
+    remediatedThisWeek: 3,
+  } as RemediationFactoryMetrics, true);
+  const tile = tiles.find((item) => item.id === "net-burn");
+
+  expect(tile?.windowLine).toContain("remediation instances remediated");
+  expect(tile?.valueFootnote).toBe("Created 5 findings · Remediated 3 instances");
 });

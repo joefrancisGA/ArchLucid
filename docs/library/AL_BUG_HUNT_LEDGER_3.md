@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** net burn called the remediated side findings. Remediated this week counts remediation instance rows, and one finding can have more than one instance. The helper, measurement disclosure, agreeing window line, footnote, and operator guide now say instances. Regression `counts net burn remediated as remediation instances, not findings`. Scoped vitest **142/142** plus the operator-guide help test **2/2**. Private beta: Invited operators reading net burn now see that the remediated side counts remediation instances, not findings.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** net burn said findings opened in seven days. Created this week excludes status Informational. The helper, the measurement disclosure, the agreeing window line, and the operator guide now say informational findings are not counted as opened. Regression `does not count informational findings as opened in net burn`. Scoped vitest **141/141** plus the operator-guide help test **2/2**. Private beta: Invited operators reading net burn now see that informational findings are not counted as opened.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the open findings row said findings that are still open, and the recurrence row did not say those findings are already in the open count. The factory open count is status Open or Recurred. Both rows now say recurred findings are included. Regression `says recurred findings are included in the open findings count`. Scoped vitest **140/140** plus the factory client render **1/1**. Private beta: Invited operators reading open findings now see that the count includes findings that are still recurred.
@@ -4638,8 +4640,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 543
-- **bugs-found:** 529
+- **hunts:** 544
+- **bugs-found:** 530
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30
