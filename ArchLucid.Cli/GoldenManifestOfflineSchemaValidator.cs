@@ -158,9 +158,7 @@ internal static class GoldenManifestOfflineSchemaValidator
         if (string.IsNullOrWhiteSpace(location))
             return string.Empty;
 
-        string trimmed = location.Trim();
-
-        return string.Equals(trimmed, "(root)", StringComparison.Ordinal) ? string.Empty : trimmed;
+        return string.Equals(location, "(root)", StringComparison.Ordinal) ? string.Empty : location;
     }
 
     private static int? TryPositiveLine(int value)
