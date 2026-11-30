@@ -63,6 +63,55 @@ public sealed class RealAgentExecutorIdempotencyTests
         results.Single(r => r.TaskId == "task-comp").Claims.Should().Contain("stub");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExecuteAsync_does_not_restamp_a_reused_critic_after_upstream_executes(bool hasStoredStamp)
+    {
+        CountingStubHandler topology = new(AgentType.Topology);
+        CountingStubHandler cost = new(AgentType.Cost);
+        CountingStubHandler compliance = new(AgentType.Compliance);
+        CountingStubHandler critic = new(AgentType.Critic);
+        InMemoryAgentResultRepository repository = new(new InMemoryAgentResultEnrichmentRepository());
+        string runId = Guid.NewGuid().ToString("N");
+        AgentResult persisted = new()
+        {
+            ResultId = "critic-v1",
+            TaskId = "task-critic",
+            RunId = runId,
+            AgentType = AgentType.Critic,
+            Claims = ["already done"],
+            CreatedUtc = DateTime.UnixEpoch,
+            UpstreamResultFingerprints = hasStoredStamp
+                ? new Dictionary<string, string>(StringComparer.Ordinal) { [AgentType.Topology.ToString()] = "topology-v1" }
+                : null,
+        };
+        await repository.CreateAsync(persisted, CancellationToken.None);
+
+        RealAgentExecutor sut = CreateSut(repository, topology, cost, compliance, critic);
+        IReadOnlyList<AgentResult> results = await sut.ExecuteAsync(
+            runId, MinimalRequest(), new AgentEvidencePackage(),
+            [
+                new AgentTask { TaskId = "task-topo", RunId = runId, AgentType = AgentType.Topology },
+                new AgentTask { TaskId = "task-cost", RunId = runId, AgentType = AgentType.Cost },
+                new AgentTask { TaskId = "task-comp", RunId = runId, AgentType = AgentType.Compliance },
+                new AgentTask { TaskId = "task-critic", RunId = runId, AgentType = AgentType.Critic },
+            ],
+            CancellationToken.None);
+
+        topology.InvocationCount.Should().Be(1);
+        cost.InvocationCount.Should().Be(1);
+        compliance.InvocationCount.Should().Be(1);
+        critic.InvocationCount.Should().Be(0);
+        AgentResult reused = results.Single(r => r.AgentType == AgentType.Critic);
+        reused.ResultId.Should().Be(persisted.ResultId);
+        if (hasStoredStamp)
+            reused.UpstreamResultFingerprints![AgentType.Topology.ToString()].Should().Be("topology-v1");
+        else
+            reused.UpstreamResultFingerprints.Should().BeNull();
+        AgentDownstreamConsistency.IsCriticStale(reused, results).Should().BeTrue();
+    }
+
     [SkippableFact]
     public async Task ExecuteAsync_when_persisted_degraded_result_exists_reinvokes_handler()
     {

@@ -68,6 +68,42 @@ public sealed class AgentDownstreamConsistencyTests
     }
 
     [Fact]
+    public void StampCriticResults_preserves_previously_captured_fingerprints()
+    {
+        AgentResult topology = Upstream(AgentType.Topology, "topology-v2");
+        AgentResult cost = Upstream(AgentType.Cost, "cost-v1");
+        AgentResult compliance = Upstream(AgentType.Compliance, "compliance-v1");
+        AgentResult critic = CriticWithStamp(new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [AgentType.Topology.ToString()] = "topology-v1",
+            [AgentType.Cost.ToString()] = cost.ResultId,
+            [AgentType.Compliance.ToString()] = compliance.ResultId,
+        });
+
+        AgentResult[] batch = [topology, cost, compliance, critic];
+        AgentDownstreamConsistency.StampCriticResults(batch);
+
+        critic.UpstreamResultFingerprints![AgentType.Topology.ToString()].Should().Be("topology-v1");
+        AgentDownstreamConsistency.IsCriticStale(critic, batch).Should().BeTrue();
+    }
+
+    [Fact]
+    public void StampCriticResults_skips_reused_legacy_critics_but_stamps_fresh_results()
+    {
+        AgentResult topology = Upstream(AgentType.Topology, "topology-v2");
+        AgentResult reused = CommitReady(AgentType.Critic, "critic-v1");
+        AgentResult fresh = CommitReady(AgentType.Critic, "critic-v2");
+        fresh.TaskId = "fresh-critic";
+
+        AgentDownstreamConsistency.StampCriticResults(
+            [topology, reused, fresh],
+            new Dictionary<string, AgentResult>(StringComparer.Ordinal) { [reused.TaskId] = reused });
+
+        reused.UpstreamResultFingerprints.Should().BeNull();
+        fresh.UpstreamResultFingerprints![AgentType.Topology.ToString()].Should().Be("topology-v2");
+    }
+
+    [Fact]
     public void Project_marks_stale_critic_when_upstream_re_executed()
     {
         AgentResult topology = Upstream(AgentType.Topology, "topology-v2");

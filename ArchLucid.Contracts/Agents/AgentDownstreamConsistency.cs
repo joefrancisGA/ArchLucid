@@ -38,7 +38,15 @@ public static class AgentDownstreamConsistency
     }
 
     /// <summary>Stamps critic rows with upstream ResultIds from the same execute batch.</summary>
-    public static void StampCriticResults(IReadOnlyList<AgentResult> batchResults)
+    public static void StampCriticResults(IReadOnlyList<AgentResult> batchResults) =>
+        StampCriticResults(batchResults, persistedResultsByTaskId: null);
+
+    /// <summary>
+    ///     Stamps newly executed Critic results without re-attributing a reused result to this batch.
+    /// </summary>
+    public static void StampCriticResults(
+        IReadOnlyList<AgentResult> batchResults,
+        IReadOnlyDictionary<string, AgentResult>? persistedResultsByTaskId)
     {
         ArgumentNullException.ThrowIfNull(batchResults);
 
@@ -60,7 +68,14 @@ public static class AgentDownstreamConsistency
             if (result.AgentType != AgentType.Critic)
                 continue;
 
-            if (!string.IsNullOrWhiteSpace(result.DegradationReasonCode))
+            if (!string.IsNullOrWhiteSpace(result.DegradationReasonCode)
+                || result.UpstreamResultFingerprints is { Count: > 0 })
+                continue;
+
+            // A legacy persisted row may have no stamp. Keep it on the timestamp fallback path.
+            if (persistedResultsByTaskId is not null
+                && persistedResultsByTaskId.TryGetValue(result.TaskId, out AgentResult? persisted)
+                && ReferenceEquals(result, persisted))
                 continue;
 
             result.UpstreamResultFingerprints = stamp;
