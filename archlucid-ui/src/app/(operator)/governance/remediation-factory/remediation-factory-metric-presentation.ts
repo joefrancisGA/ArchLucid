@@ -1,3 +1,5 @@
+import type { ProductLineId } from "@/lib/product-line/product-line-id";
+import { remediationFactoryCriticalExposureHref } from "@/lib/remediation-factory/remediation-factory-critical-exposure-href";
 import { buildGovernanceFindingsQueueHref } from "@/lib/metric-count-presentation";
 import type { RemediationFactoryMetrics } from "@/lib/remediation-factory-types";
 import { formatRemediationFactoryFixedDecimal } from "@/lib/remediation-factory/remediation-factory-fixed-decimal";
@@ -152,6 +154,7 @@ export function remediationFactoryPercentMetricPresentation(input: {
 export function buildRemediationFactoryExecutiveMetricPresentations(input: {
   readonly metrics: RemediationFactoryMetrics | null | undefined;
   readonly openFindingsHref: string;
+  readonly productLine?: ProductLineId;
 }): ReadonlyArray<{
   readonly key: string;
   readonly label: string;
@@ -169,7 +172,7 @@ export function buildRemediationFactoryExecutiveMetricPresentations(input: {
   const criticalExposurePresentation = remediationFactoryCountMetricPresentation({
     value: metrics?.criticalExposureCount,
     scopeNote: `${REMEDIATION_FACTORY_CRITICAL_EXPOSURE_HELPER} ${REMEDIATION_FACTORY_CRITICAL_EXPOSURE_LINK_NOTE}`,
-    href: buildGovernanceFindingsQueueHref({ filter: "critical-error" }),
+    href: remediationFactoryCriticalExposureHref(input.productLine ?? "architecture"),
   });
 
   const exceptionsActivePresentation = remediationFactoryCountMetricPresentation({

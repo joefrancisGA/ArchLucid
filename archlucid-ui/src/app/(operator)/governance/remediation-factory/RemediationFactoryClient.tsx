@@ -19,6 +19,7 @@ import {
   type SecureNowArchitectOutcomeQueryState,
 } from "@/components/security/SecureNowArchitectOutcomeMetricsPanel";
 import { useProductLine } from "@/components/product-line/ProductLineProvider";
+import type { ProductLineId } from "@/lib/product-line/product-line-id";
 import { useLatestSnapshotCaptureIsPartial } from "@/hooks/use-latest-snapshot-capture-partial";
 import { useLatestPartialCaptureSnapshotId } from "@/hooks/use-latest-partial-capture-snapshot-id";
 import { useSecureNowCollectionSetupInput } from "@/hooks/use-securenow-collection-setup-input";
@@ -179,10 +180,11 @@ import {
 import { RemediationFactoryMetricsMeasurementDisclosure } from "./RemediationFactoryMetricsMeasurementDisclosure";
 import { HELP_PAGE_LAYOUT } from "@/lib/help/help-page-layout";
 
-function ExecutiveMetricsGrid(props: { readonly metrics: RemediationFactoryMetrics; readonly openFindingsHref: string }) {
+function ExecutiveMetricsGrid(props: { readonly metrics: RemediationFactoryMetrics; readonly openFindingsHref: string; readonly productLine: ProductLineId }) {
   const tiles = buildRemediationFactoryExecutiveMetricPresentations({
     metrics: props.metrics,
     openFindingsHref: props.openFindingsHref,
+    productLine: props.productLine,
   });
 
   return (
@@ -874,7 +876,7 @@ export function RemediationFactoryClient() {
               ) : null}
             </>
           ) : metricsQuery.data ? (
-            <ExecutiveMetricsGrid metrics={metricsQuery.data} openFindingsHref={openFindingsHref} />
+            <ExecutiveMetricsGrid metrics={metricsQuery.data} openFindingsHref={openFindingsHref} productLine={productLine} />
           ) : (
             <p className={OPERATOR_TYPOGRAPHY.helper}>{REMEDIATION_FACTORY_EXECUTIVE_METRICS_LOADING}</p>
           )}

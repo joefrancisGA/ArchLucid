@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the critical exposure link opened `/governance/findings?filter=critical-error` for every product line. Security findings live at `/compliance/findings`. The link now follows the product line and keeps the critical-and-error filter. Regression `opens critical exposure on the product-line findings queue`. Scoped vitest 153 passed. Private beta: Invited operators on the security line who open Critical exposure now land on the compliance findings queue filtered to critical and error severity. Architecture stays on the governance findings queue with that same filter.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** a suggested cut-point pattern key such as `network.restrict-public` opened `/insights/patterns/network.restrict-public`. That key is an approved remediation pattern key. The cut-point link now opens the remediation pattern registry for the product line, and the key stays on the cut point. Regression `opens the remediation pattern registry for a suggested pattern key`. Scoped vitest 4 passed. Private beta: Invited operators reading a suggested cut-point pattern key now open the remediation pattern registry for their product line. The key stays on the cut point.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the priority queue audience line and the focused-queue count called the list the current inventory snapshot. RankOpenFindingsAsync lists workspace findings with status Open and does not take a snapshot id. Recurred findings stay in the open count and are not listed. Both sentences now say the queue is SecureNow findings with open status in this workspace. Regression `calls the queue workspace open findings, not the current inventory snapshot`. Scoped vitest 2 passed. Private beta: Invited operators reading the priority queue now see that the list is SecureNow findings with open status in this workspace. Recurred findings stay in the open count and are not listed here.
@@ -4674,8 +4676,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 559
-- **bugs-found:** 545
+- **hunts:** 560
+- **bugs-found:** 546
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30

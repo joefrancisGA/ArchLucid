@@ -1455,3 +1455,25 @@ it("shows the created and verified counts on the net burn row", () => {
 
   expect(disagree.find((row) => row.key === "net-burn")?.hint).toBeUndefined();
 });
+
+it("opens critical exposure on the product-line findings queue", () => {
+  const security = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { criticalExposureCount: 2 } as RemediationFactoryMetrics,
+    openFindingsHref: "/compliance/findings?filter=open",
+    productLine: "security",
+  });
+
+  expect(security.find((row) => row.key === "critical-exposure")?.presentation.href).toBe(
+    "/compliance/findings?filter=critical-error",
+  );
+
+  const architecture = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { criticalExposureCount: 2 } as RemediationFactoryMetrics,
+    openFindingsHref: "/governance/findings?filter=open",
+    productLine: "architecture",
+  });
+
+  expect(architecture.find((row) => row.key === "critical-exposure")?.presentation.href).toBe(
+    "/governance/findings?filter=critical-error",
+  );
+});

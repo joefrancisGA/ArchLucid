@@ -1,3 +1,5 @@
+import type { ProductLineId } from "@/lib/product-line/product-line-id";
+import { remediationFactoryCriticalExposureHref } from "@/lib/remediation-factory/remediation-factory-critical-exposure-href";
 import { buildGovernanceFindingsQueueHref } from "@/lib/metric-count-presentation";
 import {
   formatRemediationFactoryPercentPoints,
@@ -145,6 +147,7 @@ function exceptionsExpiringFootnoteWhenLoaded(
 export function buildRemediationFactoryExecutiveMetricTiles(
   metrics: RemediationFactoryMetrics | undefined,
   metricsLoaded: boolean,
+  productLine: ProductLineId = "architecture",
 ): readonly RemediationFactoryMetricTile[] {
   const openFindingsHref = buildGovernanceFindingsQueueHref({ filter: "open" });
   const netBurn = metricsLoaded
@@ -278,7 +281,7 @@ export function buildRemediationFactoryExecutiveMetricTiles(
       value: criticalExposureValue,
       href:
         criticalExposureValue !== null
-          ? buildGovernanceFindingsQueueHref({ filter: "critical-error" })
+          ? remediationFactoryCriticalExposureHref(productLine)
           : undefined,
     },
     {
