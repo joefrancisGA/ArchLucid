@@ -71,6 +71,7 @@ import {
   remediationFactoryRankedPathsErrorRecovery,
 } from "@/lib/remediation-factory/remediation-factory-error-recovery";
 import { remediationFactoryRankedPathsEmptyForProductLine } from "@/lib/remediation-factory/remediation-factory-inventory-upload-href";
+import { remediationFactoryPriorityQueueEmptyForProductLine } from "@/lib/remediation-factory/remediation-factory-priority-queue-empty-href";
 import { REMEDIATION_WAVES_SECTION_ID } from "@/lib/remediation-wave-list-copy";
 import type {
   RemediationFactoryMetrics,
@@ -333,13 +334,14 @@ export function RemediationFactoryClient() {
     return remediationFactoryRankedPathsEmptyForProductLine(productLine, base);
   }, [collectionInput, collectionInputPending, productLine]);
   const priorityQueueEmptyState = useMemo((): typeof REMEDIATION_FACTORY_PRIORITY_QUEUE_EMPTY => {
-    if (productLine !== "security" || collectionInputPending || collectionInput === null) {
-      return REMEDIATION_FACTORY_PRIORITY_QUEUE_EMPTY;
-    }
+    const base =
+      productLine !== "security" || collectionInputPending || collectionInput === null
+        ? REMEDIATION_FACTORY_PRIORITY_QUEUE_EMPTY
+        : resolveRemediationFactoryPriorityQueueEmptyState(
+            isSecureNowCollectionSetupComplete(collectionInput),
+          );
 
-    return resolveRemediationFactoryPriorityQueueEmptyState(
-      isSecureNowCollectionSetupComplete(collectionInput),
-    );
+    return remediationFactoryPriorityQueueEmptyForProductLine(productLine, base);
   }, [collectionInput, collectionInputPending, productLine]);
   const simulatorSelectEmptyState = useMemo((): typeof REMEDIATION_FACTORY_SIMULATOR_SELECT_PROMPT => {
     if (productLine !== "security" || collectionInputPending || collectionInput === null) {

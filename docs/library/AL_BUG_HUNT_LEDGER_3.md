@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the priority-queue empty state offered security operators Start an architecture review at `/architecture/reviews/new`, which the product-line gate blocks. Architecture still uses that review. Security now opens collection, and drops a second collection link when one is already present. Regression `sends a security priority queue with only a review link to collection`. Scoped vitest **4/4**. Private beta: Invited operators on the security line whose priority queue is empty now open collection from that empty state. The architecture line still starts an architecture review.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the ranked-paths empty state sent architecture operators to `/governance/infrastructure/extract-upload`, which the product-line gate blocks. SecureNow still uses that page. Architecture upload now goes to `/administration/extract-upload`. Regression `sends architecture ranked-path upload to administration extract-upload`. Scoped vitest **2/2**. Private beta: Invited operators on the architecture line who have no ranked paths now follow Upload inventory to Extract & upload under administration.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the live net-burn row showed only the result. The metric tile already shows findings opened and instances verified when those sides add up to the figure. The table row now shows that same line, and hides it when the sides disagree. Regression `shows the created and verified counts on the net burn row`. Scoped vitest **152/152**. Private beta: Invited operators reading net burn now see the findings opened and the instances verified that produce the figure, when those two sides add up to it.
@@ -4666,8 +4668,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 555
-- **bugs-found:** 541
+- **hunts:** 556
+- **bugs-found:** 542
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30
