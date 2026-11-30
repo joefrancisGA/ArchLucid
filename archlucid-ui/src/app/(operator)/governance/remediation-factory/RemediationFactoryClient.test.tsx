@@ -891,4 +891,28 @@ describe("RemediationFactoryClient", () => {
     expect(computed).toHaveTextContent(/Computed .+ UTC/);
     expect(computed).not.toHaveTextContent("differ");
   });
+
+  it("names a missing control id in the context strip", () => {
+    mockedFindingId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+    mockRankedFindingsQuery({
+      data: [
+        {
+          findingId: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+          rankOrder: 4,
+          totalScore: 0.42,
+          explanationSummary: "first",
+          breakdownJson: "[]",
+          controlId: null,
+          patternKey: null,
+        },
+      ],
+    });
+
+    render(<RemediationFactoryClient />);
+
+    const selection = screen.getByTestId("remediation-factory-context-selection");
+
+    expect(selection).toHaveTextContent("Control id was not stored. \u00b7 rank 4");
+    expect(selection).not.toHaveTextContent("Finding \u2014");
+  });
 });

@@ -116,7 +116,7 @@ import { cn } from "@/lib/utils";
 import { RemediationFactoryAttackPathReportSection } from "./RemediationFactoryAttackPathReportSection";
 import { RemediationFactoryTopCutPointsSection } from "./RemediationFactoryTopCutPointsSection";
 import { RemediationFactoryContextStrip } from "./RemediationFactoryContextStrip";
-import { RemediationFactoryPriorityTable } from "./RemediationFactoryPriorityTable";
+import { REMEDIATION_CONTROL_ID_NOT_STORED, RemediationFactoryPriorityTable } from "./RemediationFactoryPriorityTable";
 import { RemediationFactoryPriorityQueueEmptyPartialHonesty } from "./RemediationFactoryPriorityQueueEmptyPartialHonesty";
 import { RemediationFactoryPriorityQueueLoadFailurePartialHonesty } from "./RemediationFactoryPriorityQueueLoadFailurePartialHonesty";
 import { RemediationFactoryExecutiveMetricsLoadFailurePartialHonesty } from "./RemediationFactoryExecutiveMetricsLoadFailurePartialHonesty";
@@ -581,7 +581,14 @@ export function RemediationFactoryClient() {
       // The queue row shows a stored rank when the payload includes one.
       const queueRank = resolveRemediationPriorityQueueRankOrder(selectedFinding.rankOrder, rowIndex + 1);
 
-      return `Finding ${selectedFinding.controlId ?? "—"} · rank ${queueRank}`;
+      const controlId = selectedFinding.controlId?.trim() ?? "";
+
+      // The queue cell already says when the control id is missing. A dash reads as a missing finding.
+      if (controlId.length === 0) {
+        return `${REMEDIATION_CONTROL_ID_NOT_STORED} · rank ${queueRank}`;
+      }
+
+      return `Finding ${controlId} · rank ${queueRank}`;
     }
 
     if (selectedPath != null) {

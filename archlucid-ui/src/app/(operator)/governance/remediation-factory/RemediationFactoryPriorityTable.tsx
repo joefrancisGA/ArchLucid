@@ -22,7 +22,7 @@ import {
   resolveRemediationPriorityQueueRankOrder,
 } from "@/lib/remediation-priority-when-band";
 
-const REMEDIATION_CONTROL_ID_NOT_STORED = "Control id was not stored.";
+export const REMEDIATION_CONTROL_ID_NOT_STORED = "Control id was not stored.";
 
 function formatRemediationPriorityControlId(controlId: string | null | undefined): string {
   if (controlId === null || controlId === undefined || controlId.trim().length === 0) {
