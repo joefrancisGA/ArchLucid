@@ -112,6 +112,16 @@ function securityReportPath(snapshotId: string): string {
   return `/api/proxy/v1/operational-security/paths/report?snapshotId=${encodeURIComponent(snapshotId)}`;
 }
 
+async function timed<T>(phase: string, work: () => Promise<T>): Promise<T> {
+  const started = performance.now();
+  const result = await test.step(phase, work);
+  const elapsedMs = Math.round(performance.now() - started);
+  // This line is retained in the Actions log even when the next phase fails.
+  // Only timing and static scenario labels are logged, never session or capture identifiers.
+  console.info("[first-session timing]", JSON.stringify({ scenario: test.info().title, phase, elapsedMs }));
+  return result;
+}
+
 async function readPathReport(page: Page, capture: Capture, partial: boolean): Promise<void> {
   let report: PathReport = {};
   await expect.poll(async () => {
@@ -161,16 +171,17 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
     test(`SecureNow: signed in → findings → diagram → Mermaid export (${label})`, async ({ page }) => {
       await signIn(page, "security");
       const capture = await captureAzureEvidence(page, partial);
-      await readPathReport(page, capture, partial);
-
       const panel = page.getByTestId("attack-path-report-section");
-      await page.goto(`/governance/remediation-factory?toSnapshot=${capture.snapshotId}#attack-path-report`, {
-        waitUntil: "domcontentloaded",
+      await timed("capture accepted to findings visible", async () => {
+        await readPathReport(page, capture, partial);
+        await page.goto(`/governance/remediation-factory?toSnapshot=${capture.snapshotId}#attack-path-report`, {
+          waitUntil: "domcontentloaded",
+        });
+        await ensureFirstSessionPurposeChooserClosed(page);
+        await expect(panel).toBeVisible({ timeout: 60_000 });
+        await expect(panel.getByTestId("analysis-coverage")).toBeVisible({ timeout: 60_000 });
       });
-      await ensureFirstSessionPurposeChooserClosed(page);
-      await expect(panel).toBeVisible({ timeout: 60_000 });
       const coverageNotice = panel.getByTestId("analysis-coverage");
-      await expect(coverageNotice).toBeVisible({ timeout: 60_000 });
       if (partial) {
         await expect(coverageNotice).toContainText(/partial|incomplete|not assessed|not evaluated/i);
       }
@@ -179,9 +190,11 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
       const query = new URLSearchParams({
         snapshotId: capture.snapshotId, diagramSubscription: capture.subscriptionId, mermaidMode: "executive",
       });
-      await page.goto(`/governance/infrastructure/diagrams?${query}`, { waitUntil: "domcontentloaded" });
-      await expect(page.getByTestId("archlucid-wordmark-link")).toHaveText(/SecureNow/, { timeout: 60_000 });
-      await expect(page.locator('[data-testid="architecture-diagram-svg-host"] svg').first()).toBeVisible({ timeout: 90_000 });
+      await timed("findings to rendered diagram", async () => {
+        await page.goto(`/governance/infrastructure/diagrams?${query}`, { waitUntil: "domcontentloaded" });
+        await expect(page.getByTestId("archlucid-wordmark-link")).toHaveText(/SecureNow/, { timeout: 60_000 });
+        await expect(page.locator('[data-testid="architecture-diagram-svg-host"] svg').first()).toBeVisible({ timeout: 90_000 });
+      });
       const downloadControl = page.getByTestId("infra-diagrams-export-mmd");
       await expect(downloadControl).toBeEnabled();
       const [download] = await Promise.all([page.waitForEvent("download"), downloadControl.click()]);
@@ -194,35 +207,45 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
     test(`ArchLucid: signed in → review → findings and diagram → export decision (${label})`, async ({ page, request }) => {
       await signIn(page, "security");
       const capture = await captureAzureEvidence(page, partial);
-      await readPathReport(page, capture, partial);
-      await page.context().addCookies([{ name: PRODUCT_LINE_COOKIE, value: "architecture", url: appOrigin }]);
-      const runId = await submitPrivateBetaSimplifiedPilotWizard(page);
-      await page.goto(`/architecture/reviews/${encodeURIComponent(runId)}`, { waitUntil: "domcontentloaded" });
-      await expectLiveRunDetailPageReady(page, 90_000);
-      await openReviewDetailWorkspaceTab(page, runId, "findings");
-      await expect(page.getByTestId("run-detail-findings-workspace")
-        .or(page.getByTestId("review-workbench-column-findings")).first()).toBeVisible();
-      await openReviewDetailWorkspaceTab(page, runId, "architecture");
-      await expect(page.getByTestId("review-detail-workspace-panel-architecture")
-        .or(page.getByTestId("review-workbench-column-architecture")).first()).toBeVisible();
-      await expect.poll(async () => {
-        const response = await page.request.get(`/api/proxy/v1/evidence-graph/reviews/${toRunGuidPathSegment(runId)}`, {
-          headers: { "X-ArchLucid-Product-Line": "architecture" }, timeout: 20_000,
-        });
-        if (response.status() === 404) {
-          return 0;
-        }
-        await expect(response).toBeOK();
-        const graph = await response.json() as { nodes?: unknown[] };
-        return graph.nodes?.length ?? 0;
-      }, { timeout: 90_000, message: "the architecture tab has a graph generated for this review" }).toBeGreaterThan(0);
+      const runId = await timed("capture accepted to review findings visible", async () => {
+        await readPathReport(page, capture, partial);
+        await page.context().addCookies([{ name: PRODUCT_LINE_COOKIE, value: "architecture", url: appOrigin }]);
+        const id = await submitPrivateBetaSimplifiedPilotWizard(page);
+        await page.goto(`/architecture/reviews/${encodeURIComponent(id)}`, { waitUntil: "domcontentloaded" });
+        await expectLiveRunDetailPageReady(page, 90_000);
+        await openReviewDetailWorkspaceTab(page, id, "findings");
+        await expect(page.getByTestId("run-detail-findings-workspace")
+          .or(page.getByTestId("review-workbench-column-findings")).first()).toBeVisible();
+        return id;
+      });
+      await timed("findings to review architecture graph", async () => {
+        await openReviewDetailWorkspaceTab(page, runId, "architecture");
+        await expect(page.getByTestId("review-detail-workspace-panel-architecture")
+          .or(page.getByTestId("review-workbench-column-architecture")).first()).toBeVisible();
+        await expect.poll(async () => {
+          const response = await page.request.get(`/api/proxy/v1/evidence-graph/reviews/${toRunGuidPathSegment(runId)}`, {
+            headers: { "X-ArchLucid-Product-Line": "architecture" }, timeout: 20_000,
+          });
+          if (response.status() === 404) {
+            return 0;
+          }
+          await expect(response).toBeOK();
+          const graph = await response.json() as { nodes?: unknown[] };
+          return graph.nodes?.length ?? 0;
+        }, { timeout: 90_000, message: "the architecture tab has a graph generated for this review" }).toBeGreaterThan(0);
+      });
 
       if (partial) {
         const finalization = await requestArchReview(page, runId, "finalize", "post");
         expect(finalization.status(), await finalization.text()).toBe(409);
         expect(await finalization.text()).toMatch(/recorded evidence conflicts remain unresolved/i);
-        const exportResponse = await requestArchReview(page, runId, "analysis-report/export/docx", "get");
-        expect(exportResponse.status(), "an unsealed review must not return a Word package").toBe(404);
+        // Match the exact GET used by the UI download button. A generic route 404 would not
+        // prove that the downloadable review package was correctly gated.
+        const exportResponse = await page.request.get(`/api/proxy/v1/runs/${encodeURIComponent(runId)}/export/docx`, {
+          headers: { "X-ArchLucid-Product-Line": "architecture" }, timeout: 90_000,
+        });
+        expect(exportResponse.status(), "an unsealed review must not return a Word package").toBe(409);
+        expect(await exportResponse.text()).toMatch(/export requires a finalized review/i);
       } else {
         await waitForReadyForCommit(request, runId, 90_000);
         // The wizard may have already sealed the review. The first session must not repeat that mutation.
