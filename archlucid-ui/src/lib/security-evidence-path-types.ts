@@ -41,6 +41,20 @@ export function securityEvidencePathHopNodeName(label: string): string {
     return SECURITY_EVIDENCE_PATH_NODE_NAME_STORED_EMPTY;
   }
 
+  if (
+    trimmed === SECURITY_EVIDENCE_PATH_NODE_NAME_NOT_STORED
+    || trimmed === "Node name was not stored"
+  ) {
+    return SECURITY_EVIDENCE_PATH_NODE_NAME_NOT_STORED;
+  }
+
+  if (
+    trimmed === SECURITY_EVIDENCE_PATH_NODE_NAME_STORED_EMPTY
+    || trimmed === "Node name was stored empty"
+  ) {
+    return SECURITY_EVIDENCE_PATH_NODE_NAME_STORED_EMPTY;
+  }
+
   const lastSegment = trimmed.split("/").filter((segment) => segment.length > 0).at(-1);
 
   return lastSegment ?? trimmed;

@@ -24,6 +24,8 @@ import {
 } from "@/lib/security-evidence-path-presentation";
 import {
   SECURITY_EVIDENCE_PATH_HOP_ORDER_NOT_STORED,
+  SECURITY_EVIDENCE_PATH_NODE_NAME_NOT_STORED,
+  SECURITY_EVIDENCE_PATH_NODE_NAME_STORED_EMPTY,
   SECURITY_EVIDENCE_PATH_RELATIONSHIP_TYPE_NOT_STORED,
   securityEvidencePathHopNodeIsInternetBoundary,
   securityEvidencePathHopNodeName,
@@ -385,6 +387,14 @@ describe("security-evidence-path-presentation", () => {
     expect(securityEvidencePathHopNodeIsInternetBoundary("internet")).toBe(true);
     expect(securityEvidencePathHopNodeIsInternetBoundary("INTERNET")).toBe(true);
     expect(securityEvidencePathHopNodeIsInternetBoundary("App gateway")).toBe(false);
+  });
+
+
+  it("treats stored hop node omission sentences as missing node labels", () => {
+    expect(securityEvidencePathHopNodeName("Node name was not stored")).toBe(SECURITY_EVIDENCE_PATH_NODE_NAME_NOT_STORED);
+    expect(securityEvidencePathHopNodeName("Node name was not stored.")).toBe(SECURITY_EVIDENCE_PATH_NODE_NAME_NOT_STORED);
+    expect(securityEvidencePathHopNodeName("Node name was stored empty.")).toBe(SECURITY_EVIDENCE_PATH_NODE_NAME_STORED_EMPTY);
+    expect(securityEvidencePathHopNodeIsInternetBoundary("Node name was not stored.")).toBe(false);
   });
 
   it("leads hop labels with the trailing resource name", () => {

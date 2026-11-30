@@ -10,6 +10,8 @@
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `formatSecurityEvidencePathRelationshipLabel` treated persisted `Relationship type was stored empty.` hop edge values as unrecognized tokens and left dead punctuation-branch logic that could return omission copy without the canonical period; regression `treats stored relationship-type omission sentences as missing edge values`. Scoped vitest 1 failed before the fix, then 54 passed. Private beta: Invited operators no longer see garbled unrecognized relationship copy when hop edge types stored stored-empty omission sentences.
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `securityEvidencePathHopNodeName` left persisted hop node omission sentences (with or without a period) as display names instead of canonical not-stored or stored-empty labels; regression `treats stored hop node omission sentences as missing node labels`. Scoped vitest 1 failed before the fix, then 55 passed. Private beta: Invited operators see consistent hop endpoint labels when the API stored node-name omission copy on path inspect.
+
 ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync and push `bugsmash-3`. Do not edit the other set ledgers in the same hunt.
 
 ## Zone: ui-lib-governance
@@ -4808,8 +4810,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 621
-- **bugs-found:** 607
+- **hunts:** 622
+- **bugs-found:** 608
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30
