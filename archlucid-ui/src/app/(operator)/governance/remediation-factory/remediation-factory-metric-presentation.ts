@@ -42,8 +42,9 @@ export const REMEDIATION_FACTORY_EXCEPTIONS_HELPER = "Risk exceptions still in f
 
 export const REMEDIATION_FACTORY_AVERAGE_AGE_HELPER = "Average age of the open findings, in days." as const;
 
+// Automation and exceptions are not counts of open findings, so the header must not say every figure is.
 export const REMEDIATION_FACTORY_EXECUTIVE_METRICS_SCOPE =
-  "Counts and percentages across open operational security findings in the current workspace scope." as const;
+  "Workspace figures. Not every figure is a count of open findings. Automation is a share of remediation instances. Exceptions are risk exceptions." as const;
 
 export type RemediationFactoryMetricState = "measured" | "measuredZero" | "notMeasured";
 

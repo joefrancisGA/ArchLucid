@@ -7,6 +7,7 @@ import {
   REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY,
   REMEDIATION_FACTORY_NET_BURN_HELPER,
   REMEDIATION_FACTORY_CRITICAL_EXPOSURE_HELPER,
+  REMEDIATION_FACTORY_EXECUTIVE_METRICS_SCOPE,
   remediationFactoryCountMetricPresentation,
   remediationFactoryPercentMetricPresentation,
 } from "@/app/(operator)/governance/remediation-factory/remediation-factory-metric-presentation";
@@ -1234,5 +1235,10 @@ it("describes automation as a share of remediation instances, not open findings"
   );
   expect(rows.find((row) => row.key === "pattern-exact-match")?.presentation.scopeNote).toBe(
     "Share of open findings whose pattern matched exactly.",
+  );
+});
+it("does not describe every executive figure as a count of open findings", () => {
+  expect(REMEDIATION_FACTORY_EXECUTIVE_METRICS_SCOPE).toBe(
+    "Workspace figures. Not every figure is a count of open findings. Automation is a share of remediation instances. Exceptions are risk exceptions.",
   );
 });
