@@ -84,7 +84,7 @@ public sealed partial class ArchLucidApiClient
                 return [];
 
             return page.Items
-                .Select(i => i.EventId)
+                .Select(i => i?.EventId)
                 .Where(id => !string.IsNullOrWhiteSpace(id))
                 .Select(id => id!)
                 .Take(take)
