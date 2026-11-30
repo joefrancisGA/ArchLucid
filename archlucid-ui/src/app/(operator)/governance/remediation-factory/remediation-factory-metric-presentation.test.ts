@@ -6,6 +6,7 @@ import {
   formatArchitectOutcomeDeltaValue,
   REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY,
   REMEDIATION_FACTORY_NET_BURN_HELPER,
+  REMEDIATION_FACTORY_CRITICAL_EXPOSURE_HELPER,
   remediationFactoryCountMetricPresentation,
   remediationFactoryPercentMetricPresentation,
 } from "@/app/(operator)/governance/remediation-factory/remediation-factory-metric-presentation";
@@ -538,7 +539,7 @@ describe("remediation-factory-metric-presentation", () => {
     const metrics = { criticalExposureCount: 0 } as RemediationFactoryMetrics;
     const tiles = buildRemediationFactoryExecutiveMetricTiles(metrics, true);
 
-    expect(tiles.find((tile) => tile.id === "critical-exposure")?.valueFootnote).toContain("No critical-or-error findings");
+    expect(tiles.find((tile) => tile.id === "critical-exposure")?.valueFootnote).toContain("high or critical exposure");
   });
   it("keeps pattern-exact windowLine when percent is zero", () => {
     const metrics = { patternCoverageExactMatchPercent: 0 } as RemediationFactoryMetrics;
@@ -565,7 +566,7 @@ describe("remediation-factory-metric-presentation", () => {
     const metrics = { criticalExposureCount: 0 } as RemediationFactoryMetrics;
     const table = buildRemediationFactoryExecutiveMetricPresentations({ metrics, openFindingsHref: "/security/findings" });
 
-    expect(table.find((tile) => tile.key === "critical-exposure")?.hint).toContain("No critical-or-error");
+    expect(table.find((tile) => tile.key === "critical-exposure")?.hint).toContain("high or critical exposure");
   });  it("omits open-findings-queue href when count is not returned", () => {
     const metrics = { automationPercent: 5 } as RemediationFactoryMetrics;
     const tiles = buildRemediationFactoryExecutiveMetricTiles(metrics, true);
@@ -674,7 +675,7 @@ describe("remediation-factory-metric-presentation", () => {
 
     expect(tiles.find((tile) => tile.key === "critical-exposure")?.presentation.displayValue).toBe("0");
     expect(tiles.find((tile) => tile.key === "critical-exposure")?.hint).toContain(
-      "No critical-or-error findings",
+      "high or critical exposure",
     );
   });
 
@@ -756,6 +757,27 @@ describe("remediation-factory-metric-presentation", () => {
     expect(tiles.find((tile) => tile.id === "exceptions-active")?.valueFootnote).toContain("0 expiring soon");
   });
 
+  it("describes critical exposure as critical severity or high exposure", () => {
+    expect(REMEDIATION_FACTORY_CRITICAL_EXPOSURE_HELPER).toContain("high or critical exposure");
+    expect(REMEDIATION_FACTORY_CRITICAL_EXPOSURE_HELPER).not.toContain("marked critical");
+
+    const metrics = { criticalExposureCount: 0 } as RemediationFactoryMetrics;
+    const tiles = buildRemediationFactoryExecutiveMetricTiles(metrics, true);
+    const footnote = tiles.find((tile) => tile.id === "critical-exposure")?.valueFootnote ?? "";
+
+    expect(footnote).toContain("high or critical exposure");
+    expect(footnote).not.toContain("critical-or-error");
+
+    const table = buildRemediationFactoryExecutiveMetricPresentations({
+      metrics,
+      openFindingsHref: "/security/findings",
+    });
+    const hint = table.find((tile) => tile.key === "critical-exposure")?.hint ?? "";
+
+    expect(hint).toContain("high or critical exposure");
+    expect(hint).not.toContain("critical-or-error");
+  });
+
   it("omits critical-exposure table hint when count is fractional", () => {
     const metrics = { criticalExposureCount: 0.4 } as RemediationFactoryMetrics;
     const tiles = buildRemediationFactoryExecutiveMetricPresentations({
@@ -816,7 +838,7 @@ describe("remediation-factory-metric-presentation", () => {
     const tiles = buildRemediationFactoryExecutiveMetricTiles(metrics, true);
 
     expect(tiles.find((tile) => tile.id === "critical-exposure")?.value).toBe("0");
-    expect(tiles.find((tile) => tile.id === "critical-exposure")?.valueFootnote).toContain("No critical-or-error findings");
+    expect(tiles.find((tile) => tile.id === "critical-exposure")?.valueFootnote).toContain("high or critical exposure");
   });
 
   it("omits critical-exposure zero footnote when count is fractional", () => {
@@ -832,7 +854,7 @@ describe("remediation-factory-metric-presentation", () => {
 
     expect(tiles.find((tile) => tile.id === "critical-exposure")?.value).toBe("0");
     expect(tiles.find((tile) => tile.id === "critical-exposure")?.valueFootnote).toContain(
-      "No critical-or-error findings",
+      "high or critical exposure",
     );
   });
 
@@ -1158,5 +1180,5 @@ describe("remediation-factory-metric-presentation", () => {
   it("keeps critical-exposure valueFootnote when count is measuredZero", () => {
     const tiles = buildRemediationFactoryExecutiveMetricTiles({ criticalExposureCount: 0 } as RemediationFactoryMetrics, true);
 
-    expect(tiles.find((tile) => tile.id === "critical-exposure")?.valueFootnote).toContain("No critical");
+    expect(tiles.find((tile) => tile.id === "critical-exposure")?.valueFootnote).toContain("high or critical exposure");
   });

@@ -1,7 +1,7 @@
 import { buildGovernanceFindingsQueueHref } from "@/lib/metric-count-presentation";
 import type { RemediationFactoryMetrics } from "@/lib/remediation-factory-types";
 import { formatRemediationFactoryFixedDecimal } from "@/lib/remediation-factory/remediation-factory-fixed-decimal";
-import { remediationFactoryExceptionsExpiringLine } from "@/lib/remediation-factory/remediation-factory-metrics-presentation";
+import { REMEDIATION_FACTORY_CRITICAL_EXPOSURE_POPULATION, remediationFactoryExceptionsExpiringLine } from "@/lib/remediation-factory/remediation-factory-metrics-presentation";
 import { parseFiniteNumber, parseNonNegativeFiniteNumber } from "@/lib/parse-finite-number";
 import {
   formatRemediationFactoryPercentPoints,
@@ -27,7 +27,7 @@ export const REMEDIATION_FACTORY_OPEN_FINDINGS_HELPER = "SecureNow findings that
 export const REMEDIATION_FACTORY_RISK_WEIGHTED_HELPER =
   "A weighted count of those open findings. Not a percentage." as const;
 
-export const REMEDIATION_FACTORY_CRITICAL_EXPOSURE_HELPER = "Open findings marked critical." as const;
+export const REMEDIATION_FACTORY_CRITICAL_EXPOSURE_HELPER = `Open findings with ${REMEDIATION_FACTORY_CRITICAL_EXPOSURE_POPULATION}.` as const;
 
 export const REMEDIATION_FACTORY_NET_BURN_HELPER =
   "Findings opened minus findings remediated in seven days." as const;
@@ -196,7 +196,7 @@ export function buildRemediationFactoryExecutiveMetricPresentations(input: {
       presentation: criticalExposurePresentation,
       hint:
         criticalExposurePresentation.state === "measuredZero"
-          ? "No critical-or-error findings in this metric for the current scope."
+          ? `No open findings with ${REMEDIATION_FACTORY_CRITICAL_EXPOSURE_POPULATION} in this metric for the current scope.`
           : undefined,
     },
     {

@@ -20,6 +20,9 @@ export type RemediationFactoryMetricTile = {
 
 const WORKSPACE_SCOPE = "Operational security · this workspace";
 const METRICS_WINDOW = "Rolling 7-day window";
+/** Factory critical exposure counts severity critical, or exposure high or critical. */
+export const REMEDIATION_FACTORY_CRITICAL_EXPOSURE_POPULATION =
+  "critical severity, or high or critical exposure" as const;
 /** Exceptions expire inside this forward window. The metrics service uses 14 days, not the rolling lookback above. */
 export const REMEDIATION_FACTORY_EXCEPTIONS_EXPIRING_WINDOW = "Next 14 days";
 const PRIORITIZATION_RULE = "Remediation prioritization rule IE15-priority-v1";
@@ -238,7 +241,7 @@ export function buildRemediationFactoryExecutiveMetricTiles(
         !metricsLoaded || metrics == null
           ? null
           : criticalExposureValue === "0"
-            ? "No critical-or-error findings in this metric."
+            ? `No open findings with ${REMEDIATION_FACTORY_CRITICAL_EXPOSURE_POPULATION} in this metric.`
             : null,
       value: criticalExposureValue,
       href:
