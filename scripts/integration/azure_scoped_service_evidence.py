@@ -17,12 +17,13 @@ from uuid import UUID
 @dataclass(frozen=True)
 class EvidenceScope:
     tenant_id: UUID
+    workspace_id: UUID
     project_id: UUID
 
 
 def _valid_scope(scope: EvidenceScope) -> bool:
-    return (isinstance(scope.tenant_id, UUID) and scope.tenant_id.int != 0
-            and isinstance(scope.project_id, UUID) and scope.project_id.int != 0)
+    return all(isinstance(value, UUID) and value.int != 0
+               for value in (scope.tenant_id, scope.workspace_id, scope.project_id))
 
 
 def _valid_time(value: datetime) -> bool:
@@ -43,110 +44,10 @@ def _arm(value: str | None) -> str | None:
     return normalized if _ARM.fullmatch(normalized) else None
 
 
-class DnsResult(Enum):
-    MATCHED_ENDPOINT = "recorded-correct-private-dns"
-    WRONG_ENDPOINT = "recorded-wrong-dns-target"
-    NO_ANSWER = "recorded-dns-no-answer"
-    UNKNOWN = "unknown"
-
-
-@dataclass(frozen=True)
-class InventoryCapture:
-    scope: EvidenceScope
-    capture_id: UUID
-    captured_at: datetime
-    complete: bool
-
-
-@dataclass(frozen=True)
-class ServiceNetworkRecord:
-    scope: EvidenceScope
-    capture_id: UUID
-    resource_id: str
-    kind: str | None = None
-    public_network_access: bool | None = None
-    attached_subnet_id: str | None = None
-    approved_private_endpoint_ids: tuple[str, ...] = ()
-    diagnostic_categories_enabled: tuple[str, ...] | None = None
-    managed_identities: tuple[UUID, ...] = ()
-    connected_data_stores: tuple[str, ...] = ()
-
-
-@dataclass(frozen=True)
-class PrivateDnsObservation:
-    scope: EvidenceScope
-    capture_id: UUID
-    service_resource_id: str
-    client_subnet_id: str
-    endpoint_id: str
-    observed_at: datetime
-    status: DnsResult
-
-
-@dataclass(frozen=True)
-class ServiceExposure:
-    family: str
-    public_configuration: str
-    private_endpoint_configured: bool | None
-    private_dns: DnsResult
-    cassandra_subnet: str | None
-    diagnostic_gaps: tuple[str, ...] | None
-    capture_complete: bool
-    captured_at: datetime
-    managed_identities: tuple[UUID, ...]
-    connected_data_stores: tuple[str, ...]
-    live_reachability: str = "not-assessed"
-
-
-def assess_service_exposure(
-    scope: EvidenceScope, capture: InventoryCapture, resource_id: str, client_subnet_id: str,
-    network_records: Iterable[ServiceNetworkRecord], dns_records: Iterable[PrivateDnsObservation],
-    *, as_of: datetime,
-) -> ServiceExposure | None:
-    """Read one Azure service in one captured scope. DNS is not connectivity."""
-    rid, client = _arm(resource_id), _arm(client_subnet_id)
-    if (not _valid_scope(scope) or capture.scope != scope or not isinstance(capture.capture_id, UUID)
-            or not capture.capture_id.int or not rid or not client or not _valid_time(as_of)
-            or not _valid_time(capture.captured_at) or capture.captured_at > as_of):
-        return None
-    rows = [r for r in network_records if r.scope == scope and r.capture_id == capture.capture_id
-            and _arm(r.resource_id) == rid]
-    if len(rows) != 1:
-        return None
-    record = rows[0]
-    parts = rid.split("/")
-    resource_type = "/".join(parts[6:8])
-    family = {
-        "microsoft.documentdb/cassandraclusters": "cassandra",
-        "microsoft.machinelearningservices/workspaces": "machine-learning",
-    }.get(resource_type)
-    if resource_type == "microsoft.cognitiveservices/accounts" and (record.kind or "").lower() == "aiservices":
-        family = "foundry"
-    if family is None or len(parts) != 9:
-        return None
-    public = ("enabled-in-capture" if record.public_network_access is True else
-              "disabled-in-capture" if record.public_network_access is False else "unknown")
-    endpoints = {_arm(e) for e in record.approved_private_endpoint_ids} - {None}
-    private = True if endpoints else None
-    dns = {r.status for r in dns_records if isinstance(r.status, DnsResult)
-           and r.scope == scope and r.capture_id == capture.capture_id
-           and _arm(r.service_resource_id) == rid and _arm(r.client_subnet_id) == client
-           and _arm(r.endpoint_id) in endpoints and _valid_time(r.observed_at)
-           and capture.captured_at <= r.observed_at <= as_of}
-    dns_status = next(iter(dns)) if len(dns) == 1 else DnsResult.UNKNOWN
-    configured = record.diagnostic_categories_enabled
-    gaps = (tuple(k for k in ("CassandraLogs", "CassandraAudit") if k not in configured)
-            if family == "cassandra" and configured is not None else None)
-    subnet = _arm(record.attached_subnet_id) if family == "cassandra" and record.attached_subnet_id else None
-    principals = {p for p in record.managed_identities if isinstance(p, UUID) and p.int}
-    stores = {_arm(s) for s in record.connected_data_stores} - {None}
-    return ServiceExposure(family, public, private, dns_status, subnet, gaps, capture.complete is True,
-                           capture.captured_at, tuple(sorted(principals)), tuple(sorted(stores)))
-
-
 class Feed(Enum):
     AZURE_ACTIVITY = "azure-activity-management-plane"
     MANAGED_IDENTITY = "entra-managed-identity-token-plane"
+    RESOURCE_DIAGNOSTICS = "resource-diagnostics"
 
 
 @dataclass(frozen=True)
@@ -191,10 +92,16 @@ def correlate_managed_identity_activity(
             or start > end or not timedelta(0) <= max_delta <= timedelta(minutes=30)):
         raise ValueError("Invalid scope, interval, or correlation tolerance")
     coverage = set()
+    partial = set()
     for window in windows:
-        if (window.scope == scope and window.complete is True and _valid_time(window.retained_from)
-                and _valid_time(window.covered_through) and window.retained_from <= start <= end <= window.covered_through):
+        if (window.scope != scope or not isinstance(window.feed, Feed)
+                or not _valid_time(window.retained_from) or not _valid_time(window.covered_through)
+                or not window.retained_from <= window.covered_through):
+            continue
+        if window.complete is True and window.retained_from <= start <= end <= window.covered_through:
             coverage.add(window.feed)
+        elif window.complete is not True and window.retained_from <= end and start <= window.covered_through:
+            partial.add(window.feed)
     unique = defaultdict(set)
     unresolved = 0
     for row in rows:
@@ -207,6 +114,8 @@ def correlate_managed_identity_activity(
     sign_ins = defaultdict(list)
     operations = []
     for (feed, _), candidates in unique.items():
+        if feed is Feed.RESOURCE_DIAGNOSTICS:
+            continue  # Source coverage only; these rows do not identify either side of the pair.
         if not any(start <= r.occurred_at <= end for r in candidates):
             continue
         if len(candidates) != 1:
@@ -228,4 +137,4 @@ def correlate_managed_identity_activity(
         if abs(activity.occurred_at - identity.occurred_at) <= max_delta
     ]
     return TelemetryAssessment(tuple(sorted(pairs, key=lambda p: (p.activity_record_id, p.identity_record_id))),
-                               tuple(feed for feed in Feed if feed not in coverage), unresolved)
+                               tuple(feed for feed in Feed if feed not in coverage or feed in partial), unresolved)

@@ -31,3 +31,4 @@ jobs:
           python -m unittest discover -s scripts/tests -p 'test_azure_machine_baseline_remediation.py' -v
           python -m unittest discover -s scripts/tests -p 'test_azure_certificate_trust_advisory.py' -v
           python -m unittest discover -s scripts/tests -p 'test_azure_service_exposure_evidence.py' -v
+          python -m unittest discover -s scripts/tests -p 'test_azure_scoped_service_evidence.py' -v
