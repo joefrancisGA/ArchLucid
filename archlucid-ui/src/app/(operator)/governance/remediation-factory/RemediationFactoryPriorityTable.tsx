@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/enterprise-table";
 import { StatusTag } from "@/components/ui/status-tag";
 import type { RemediationPrioritizedFinding } from "@/lib/remediation-factory-types";
+import type { ProductLineId } from "@/lib/product-line/product-line-id";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens-shell-typography";
 import { buildRemediationWorkbenchHref } from "@/lib/infra-evidence/infra-evidence-workbench-url";
 import {
@@ -44,6 +45,7 @@ export function RemediationFactoryPriorityTable(props: {
   readonly scopeLabel: string;
   readonly totalCount: number;
   readonly workbenchSnapshotId: string | null;
+  readonly productLine: ProductLineId;
 }) {
   const showing = props.rows.length;
 
@@ -126,6 +128,7 @@ export function RemediationFactoryPriorityTable(props: {
                   <RemediationFactoryPatternKeyCell
                     findingId={row.findingId}
                     patternKey={row.patternKey}
+                    productLine={props.productLine}
                     emptyLabel="Name not recorded"
                   />
                 </EnterpriseTableCell>

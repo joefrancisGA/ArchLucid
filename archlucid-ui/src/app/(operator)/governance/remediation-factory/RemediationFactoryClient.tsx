@@ -1000,6 +1000,7 @@ export function RemediationFactoryClient() {
             scopeLabel="Priority queue"
             totalCount={ranked.length}
             workbenchSnapshotId={workbenchSnapshotId}
+            productLine={productLine}
           />
         )}
       </section>

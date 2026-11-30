@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** a recorded pattern key such as `storage.encrypt` opened `/insights/patterns/storage.encrypt`, where the insights library reports the key as not found. The queue link now opens the remediation pattern registry for the product line, and the key stays on the row. Regression `opens the architecture remediation pattern registry`. Scoped vitest **4/4**. Private beta: Invited operators reading a recorded pattern key now open the remediation pattern registry for their product line. The key stays on the queue row.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the priority-queue empty state offered security operators Start an architecture review at `/architecture/reviews/new`, which the product-line gate blocks. Architecture still uses that review. Security now opens collection, and drops a second collection link when one is already present. Regression `sends a security priority queue with only a review link to collection`. Scoped vitest **4/4**. Private beta: Invited operators on the security line whose priority queue is empty now open collection from that empty state. The architecture line still starts an architecture review.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the ranked-paths empty state sent architecture operators to `/governance/infrastructure/extract-upload`, which the product-line gate blocks. SecureNow still uses that page. Architecture upload now goes to `/administration/extract-upload`. Regression `sends architecture ranked-path upload to administration extract-upload`. Scoped vitest **2/2**. Private beta: Invited operators on the architecture line who have no ranked paths now follow Upload inventory to Extract & upload under administration.
@@ -4668,8 +4670,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 556
-- **bugs-found:** 542
+- **hunts:** 557
+- **bugs-found:** 543
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30
