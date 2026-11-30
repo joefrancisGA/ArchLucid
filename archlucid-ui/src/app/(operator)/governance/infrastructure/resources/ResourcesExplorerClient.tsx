@@ -59,6 +59,7 @@ import type { InfraEvidenceSnapshotSummary } from "@/lib/infra-evidence/infra-ev
 import { RESOURCES_EXPLORER_PAGE_SHORTCUTS } from "@/lib/infra-evidence/infra-evidence-resources-explorer-page-shortcuts";
 import { buildInfrastructureAskHandoffHref } from "@/lib/infra-evidence/infrastructure-ask-drawer-url";
 import { RemediationFactoryRankedPathAskHandoff } from "@/components/remediation-factory/RemediationFactoryRankedPathAskHandoff";
+import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { RESOURCES_EXPLORER_RANKED_PATH_ASK_SCOPE_LINE } from "@/lib/infra-evidence/resources-explorer-ranked-path-ask-handoff-copy";
 import {
@@ -517,8 +518,11 @@ export function ResourcesExplorerClient() {
         {RESOURCES_EXPLORER_SNAPSHOT_SCOPE_HONESTY_LINE}
       </p>
 
-      {isSecureNowProductLine(productLine) ? (
-        <SecureNowCuttingEdgeSubstrateAuto testId="infra-resource-explorer-cutting-edge-substrate" />
+            {isSecureNowProductLine(productLine) ? (
+        <>
+          <SecureNowCuttingEdgeSubstrateAuto testId="infra-resource-explorer-cutting-edge-substrate" />
+          <SecureNowAgentReadinessSubstrateAuto testId="infra-resource-explorer-agent-readiness-substrate" />
+        </>
       ) : null}
 
       {urlSecurityEvidencePathId.length > 0 && urlSnapshotId.length > 0 ? (

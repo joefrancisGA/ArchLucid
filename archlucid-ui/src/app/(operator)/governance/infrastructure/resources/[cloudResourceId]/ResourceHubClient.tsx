@@ -129,6 +129,7 @@ import {
 } from "@/lib/infra-evidence/infra-evidence-remediation-api";
 import { buildInfrastructureAskHandoffHref } from "@/lib/infra-evidence/infrastructure-ask-drawer-url";
 import { RemediationFactoryRankedPathAskHandoff } from "@/components/remediation-factory/RemediationFactoryRankedPathAskHandoff";
+import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { RESOURCE_HUB_RANKED_PATH_ASK_SCOPE_LINE } from "@/lib/infra-evidence/resource-hub-ranked-path-ask-handoff-copy";
 import {
@@ -1416,6 +1417,12 @@ export function ResourceHubClient(props: ResourceHubClientProps) {
         {RESOURCE_HUB_INVENTORY_SNAPSHOT_HONESTY_LINE}
       </p>
 
+      {isSecureNowProductLine(productLine) ? (
+        <>
+          <SecureNowCuttingEdgeSubstrateAuto testId="infra-resource-hub-cutting-edge-substrate" />
+          <SecureNowAgentReadinessSubstrateAuto testId="infra-resource-hub-agent-readiness-substrate" />
+        </>
+      ) : null}
       {urlSecurityEvidencePathId.length > 0 && resolvedSnapshotId.length > 0 ? (
         <RemediationFactoryRankedPathAskHandoff
           testId="infra-resource-hub-ranked-path-ask-handoff"

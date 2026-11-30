@@ -5,6 +5,12 @@
 
 # ArchLucid changelog
 
+
+## 2026-11-30 - Score lift round 168 (infra agent-readiness parity)
+
+**Outcome.** Infrastructure evidence workbenches, diagram reconcile, resource hub, declared connections, infrastructure overview, findings queue header, assigned path inspect, path inspect, and remediation factory ranked paths mount agent-readiness substrate beside cutting-edge; remediation workbench JSX pairs the strips in a valid fragment — PathRankingEngine weights unchanged.
+
+**Surfaces.** Drift, diagrams, terraform, explorer, remediation, diagram reconcile, resource hub, overview, declared connections, findings header, assigned path inspect, path inspect panel, remediation ranked paths, drift guard and mounted-contract tests.
 ## 2026-11-30 - Score lift round 167 (SecureNow cutting-edge parity)
 
 **Outcome.** Cutting-edge and agent-readiness substrate Auto components fail closed when health ready has not reported agent execution mode, using a shared execution-mode-unavailable strip instead of implying Real or simulator substrate; infra remediation workbench pairs agent readiness beside cutting-edge — PathRankingEngine weights unchanged.

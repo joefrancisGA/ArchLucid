@@ -7,6 +7,7 @@ import { Loader2 } from "lucide-react";
 
 import { SponsorExportSendHonestyStrip } from "@/components/exports/SponsorExportSendHonestyStrip";
 import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
+import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { KeyboardShortcutBadge } from "@/components/KeyboardShortcutBadge";
 import { useProductLine } from "@/components/product-line/ProductLineProvider";
@@ -1710,9 +1711,12 @@ export function DriftWorkbenchClient() {
               </p>
             </div>
 
-            {isSecureNowProductLine(productLine) ? (
-              <SecureNowCuttingEdgeSubstrateAuto testId="infra-drift-cutting-edge-substrate" />
-            ) : null}
+                  {isSecureNowProductLine(productLine) ? (
+        <>
+          <SecureNowCuttingEdgeSubstrateAuto testId="infra-drift-cutting-edge-substrate" />
+          <SecureNowAgentReadinessSubstrateAuto testId="infra-drift-agent-readiness-substrate" />
+        </>
+      ) : null}
 
             {urlSecurityEvidencePathId.length > 0 && selectedSnapshotId.length > 0 ? (
               <RemediationFactoryRankedPathAskHandoff

@@ -1016,8 +1016,11 @@ export function RemediationFactoryClient() {
         ) : null}
         <header className="space-y-1">
           <h2 className={OPERATOR_TYPOGRAPHY.sectionTitle}>{SECURENOW_PATH_RANKED_PATHS_TITLE}</h2>
-          {productLine === "security" ? (
-            <SecureNowCuttingEdgeSubstrateAuto testId="remediation-ranked-paths-cutting-edge-substrate" />
+                    {productLine === "security" ? (
+            <>
+              <SecureNowCuttingEdgeSubstrateAuto testId="remediation-ranked-paths-cutting-edge-substrate" />
+              <SecureNowAgentReadinessSubstrateAuto testId="remediation-ranked-paths-agent-readiness-substrate" />
+            </>
           ) : null}
           {productLine === "security" && selectedPathId !== null && selectedPathId.trim().length > 0 && !pathViewFiltersExpanded ? null : (
             <>

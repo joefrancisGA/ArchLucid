@@ -116,6 +116,7 @@ import { buildInfraEvidenceAuditControlOptions, buildInfraEvidenceAuditControlSc
 import { buildInfrastructureAskHandoffHref } from "@/lib/infra-evidence/infrastructure-ask-drawer-url";
 import { RemediationFactoryRankedPathAskHandoff } from "@/components/remediation-factory/RemediationFactoryRankedPathAskHandoff";
 import { SecureNowAdminSecondCapturePathDeltaStrip } from "@/components/product-line/SecureNowAdminSecondCapturePathDeltaStrip";
+import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { DIAGRAM_RECONCILE_WORKBENCH_RANKED_PATH_ASK_SCOPE_LINE } from "@/lib/infra-evidence/diagram-reconcile-workbench-ranked-path-ask-handoff-copy";
 import { RESOURCE_HUB_SECURITY_EVIDENCE_PATH_ID_PARAM } from "@/lib/infra-evidence/infra-evidence-hub-filter-url";

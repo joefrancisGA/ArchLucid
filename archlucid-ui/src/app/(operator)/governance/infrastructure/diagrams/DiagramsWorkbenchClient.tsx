@@ -192,6 +192,7 @@ import {
 } from "@/lib/infra-evidence/infra-evidence-diagrams-resource-group-view";
 import { buildInfrastructureAskHandoffHref } from "@/lib/infra-evidence/infrastructure-ask-drawer-url";
 import { RemediationFactoryRankedPathAskHandoff } from "@/components/remediation-factory/RemediationFactoryRankedPathAskHandoff";
+import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 
 import { DIAGRAMS_WORKBENCH_RANKED_PATH_ASK_SCOPE_LINE } from "@/lib/infra-evidence/diagrams-workbench-ranked-path-ask-handoff-copy";
@@ -2285,8 +2286,11 @@ export function DiagramsWorkbenchClient() {
         </section>
       ) : null}
 
-      {isSecureNowProductLine(productLine) ? (
-        <SecureNowCuttingEdgeSubstrateAuto testId="infra-diagrams-cutting-edge-substrate" />
+            {isSecureNowProductLine(productLine) ? (
+        <>
+          <SecureNowCuttingEdgeSubstrateAuto testId="infra-diagrams-cutting-edge-substrate" />
+          <SecureNowAgentReadinessSubstrateAuto testId="infra-diagrams-agent-readiness-substrate" />
+        </>
       ) : null}
 
       {urlSecurityEvidencePathId.length > 0 && snapshotResolvedForWorkbench && selectedSnapshotId.length > 0 ? (

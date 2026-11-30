@@ -4,6 +4,7 @@ import { useCallback, useMemo, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { SecurityEvidencePathInspectPanel } from "@/components/security/SecurityEvidencePathInspectPanel";
+import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { RemediationFactoryRankedPathAskHandoff } from "@/components/remediation-factory/RemediationFactoryRankedPathAskHandoff";
 import {
@@ -89,6 +90,8 @@ export function GovernanceAssignedToMePathInspectSection(
 
   return (
     <>
+      <SecureNowCuttingEdgeSubstrateAuto testId="governance-assigned-path-inspect-cutting-edge-substrate" />
+      <SecureNowAgentReadinessSubstrateAuto testId="governance-assigned-path-inspect-agent-readiness-substrate" />
       {urlSecurityEvidencePathId.length > 0 ? (
         <RemediationFactoryRankedPathAskHandoff
           testId="governance-findings-ranked-path-ask-handoff"

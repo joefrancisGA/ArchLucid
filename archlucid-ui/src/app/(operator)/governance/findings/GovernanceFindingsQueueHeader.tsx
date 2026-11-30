@@ -51,6 +51,7 @@ import { useSecureNowPartialCaptureReturnPath } from "@/hooks/use-securenow-part
 import { SecureNowPartialCaptureRecoveryParagraph } from "@/components/product-line/SecureNowPartialCaptureRecoveryLinks";
 import { useLatestPartialCaptureSnapshotId } from "@/hooks/use-latest-partial-capture-snapshot-id";
 import { useSecureNowNeedsSecondCapturePathDelta } from "@/hooks/use-securenow-needs-second-capture-path-delta";
+import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 import { GOVERNANCE_FINDINGS_QUEUE_SECOND_CAPTURE_PATH_DELTA_LINE } from "@/lib/governance/governance-findings-queue-second-capture-path-delta-copy";
@@ -322,6 +323,8 @@ export function GovernanceFindingsQueueHeader({
       />
       {secureNowProductLine ? (
         <div className="mt-2 space-y-1">
+          <SecureNowCuttingEdgeSubstrateAuto testId="governance-findings-cutting-edge-substrate" />
+          <SecureNowAgentReadinessSubstrateAuto testId="governance-findings-agent-readiness-substrate" />
           <SecureNowTimeToValueNextStepAuto
             testId="governance-findings-time-to-value-next-step"
             enabled={!isAssignedToMe}

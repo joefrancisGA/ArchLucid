@@ -62,6 +62,7 @@ import { ArchLucidProcurementEvidenceHomeSection } from "@/components/procuremen
 import { SecureNowAcceleratorHomeSection } from "@/components/product-line/SecureNowAcceleratorHomeSection";
 import { SecureNowBetaSkuContentsSection } from "@/components/product-line/SecureNowBetaSkuContentsSection";
 import { SecureNowAdoptionFrictionNextStepAuto } from "@/components/product-line/SecureNowAdoptionFrictionNextStepAuto";
+import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
 
 import { InfrastructureOverviewClaimOrientationStrip } from "./InfrastructureOverviewClaimOrientationStrip";
@@ -120,6 +121,12 @@ export function InfrastructureOverviewClient(props: InfrastructureOverviewClient
       >
         {showSecureNowGroupedHomeSections ? (
           <SecureNowAdoptionFrictionNextStepAuto testId="infrastructure-overview-adoption-friction-next-step" />
+        ) : null}
+        {showSecureNowGroupedHomeSections ? (
+          <>
+            <SecureNowCuttingEdgeSubstrateAuto testId="infrastructure-overview-cutting-edge-substrate" />
+            <SecureNowAgentReadinessSubstrateAuto testId="infrastructure-overview-agent-readiness-substrate" />
+          </>
         ) : null}
         {buyerPolishedShell ? (
           <section
