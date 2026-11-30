@@ -70,11 +70,13 @@ public sealed class AuthorityRunDetailEnrichmentComposer(
         detail.Results = [];
     }
 
-    private static async Task InvokeFailSoftAsync(
+    internal static async Task InvokeFailSoftAsync(
         RunDetailEnrichmentContext context,
         IRunDetailEnrichmentSlice slice,
         CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         try
         {
             await slice.EnrichAsync(context, cancellationToken).ConfigureAwait(false);
@@ -83,5 +85,8 @@ public sealed class AuthorityRunDetailEnrichmentComposer(
         {
             // Buyer SSR must not 500 on optional enrichment faults.
         }
+
+        // Optional dependencies can swallow cancellation or return a fallback.
+        cancellationToken.ThrowIfCancellationRequested();
     }
 }
