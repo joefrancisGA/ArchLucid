@@ -340,7 +340,7 @@ export function formatSecurityEvidencePathRoutingRoleLabel(role: string | null |
   }
 
   // The routing row stores the enum name. The role column needs the words.
-  return ROUTING_ROLE_LABELS[trimmed] ?? "Routing role was not recognized.";
+  return resolveCatalogMappedLabel(ROUTING_ROLE_LABELS, trimmed) ?? "Routing role was not recognized.";
 }
 const ROUTING_PROVENANCE_KIND_LABELS: Readonly<Record<string, string>> = {
   ObservedFact: "Observed fact",
@@ -362,7 +362,7 @@ export function formatSecurityEvidencePathRoutingProvenanceKindLabel(kind: strin
   }
 
   // Routing cites are not hops. The hop label talks about traffic; this column does not.
-  return ROUTING_PROVENANCE_KIND_LABELS[trimmed] ?? "Provenance kind was not recognized.";
+  return resolveCatalogMappedLabel(ROUTING_PROVENANCE_KIND_LABELS, trimmed) ?? "Provenance kind was not recognized.";
 }
 
 export function formatSecurityEvidencePathDimensionLine(label: string, value: string): string {

@@ -466,6 +466,14 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathRoutingProvenanceKindLabel("DerivedFact")).toBe("Derived fact");
     expect(formatSecurityEvidencePathRoutingProvenanceKindLabel(null)).toBe("Provenance kind was not stored.");
   });
+  it("names routing roles and routing provenance regardless of stored casing", () => {
+    expect(formatSecurityEvidencePathRoutingRoleLabel("remediator")).toBe("Remediator");
+    expect(formatSecurityEvidencePathRoutingRoleLabel("businessowner")).toBe("Business owner");
+    expect(formatSecurityEvidencePathRoutingRoleLabel("requiredapproval")).toBe("Required approval");
+    expect(formatSecurityEvidencePathRoutingProvenanceKindLabel("observedfact")).toBe("Observed fact");
+    expect(formatSecurityEvidencePathRoutingRoleLabel("remediator")).not.toMatch(/not recognized/i);
+  });
+
   it("names a stored business-owner routing role", () => {
     expect(formatSecurityEvidencePathRoutingRoleLabel("BusinessOwner")).toBe("Business owner");
     expect(formatSecurityEvidencePathRoutingRoleLabel("BusinessOwner")).not.toBe("BusinessOwner");
