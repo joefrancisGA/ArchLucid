@@ -57,7 +57,8 @@ jobs:
               -S localhost -U sa -C -b -I -l 3 -t 30 "$@"
           }
           ready=false
-          for attempt in {1..30}; do
+          ready_deadline=$((SECONDS + 120))
+          while ((SECONDS < ready_deadline)); do
             if sqlcmd -Q 'SET NOCOUNT ON; SELECT 1;' >/dev/null 2>&1; then
               ready=true
               break
@@ -74,7 +75,7 @@ jobs:
           catalog="ArchLucidRestartRehearsal$(python3 -c 'import uuid; print(uuid.uuid4().hex)')"
           sqlcmd -Q "CREATE DATABASE [$catalog]"
           for migration in 439_AnalysisStageRecovery 440_AnalysisStageRecoveryHistory 441_AnalysisStageCoverageReason; do
-            sqlcmd -d "$catalog" -i /dev/stdin < "ArchLucid.Persistence/Migrations/$migration.sql"
+            sqlcmd -d "$catalog" < "ArchLucid.Persistence/Migrations/$migration.sql"
           done
           unset SQLCMDPASSWORD
           ARCHLUCID_RESTART_REHEARSAL_SQL="Server=127.0.0.1,$port;Initial Catalog=$catalog;User ID=sa;Password=$password;Encrypt=True;TrustServerCertificate=True;Connect Timeout=8;Pooling=False" \
