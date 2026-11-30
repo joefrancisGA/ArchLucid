@@ -101,6 +101,25 @@ describe("security-evidence-path-presentation", () => {
       "Shared control fan-out. This line is not one observed path.",
     );
   });
+  it("names stored hop edge types instead of calling them unrecognized", () => {
+    expect(formatSecurityEvidencePathRelationshipLabel("public-network-access")).toBe(
+      "Public network hop. Observed traffic was not stored.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("possible-movement")).toBe(
+      "Possible movement. An observed move was not stored.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("unrestricted-egress")).toBe(
+      "Declared NSG allow. Observed egress was not stored.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("shared-control-fan-out")).toBe(
+      "Shared control fan-out. This line is not one observed path.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("egress-not-collected-or-unverified")).toBe(
+      "Egress was not stored as verified. This is not a partial pass.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("public-network-access")).not.toMatch(/not recognized/i);
+  });
+
 
   it("explains derived and observed provenance without overstating observation", () => {
     expect(explainSecurityEvidenceProvenanceKind("DerivedFact")).toBe(

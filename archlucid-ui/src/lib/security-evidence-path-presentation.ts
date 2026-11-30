@@ -172,6 +172,12 @@ const PATH_RELATIONSHIP_LABELS: Readonly<Record<string, string>> = {
   InsufficientEvidenceEgress: "Egress was not stored as verified. This is not a partial pass.",
   SharedControlFanOut: "Shared control fan-out. This line is not one observed path.",
   PublicNetworkAccess: "Public network hop. Observed traffic was not stored.",
+  // Stored hops use these edge-type strings. The PascalCase keys above are the same relationships.
+  "public-network-access": "Public network hop. Observed traffic was not stored.",
+  "possible-movement": "Possible movement. An observed move was not stored.",
+  "unrestricted-egress": "Declared NSG allow. Observed egress was not stored.",
+  "shared-control-fan-out": "Shared control fan-out. This line is not one observed path.",
+  "egress-not-collected-or-unverified": "Egress was not stored as verified. This is not a partial pass.",
 };
 
 export function formatSecurityEvidencePathRelationshipLabel(edgeType: string | null | undefined): string {
