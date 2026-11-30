@@ -20,6 +20,7 @@ const FACTOR_CLAUSE = {
   BlastRadius: "Wide blast radius",
   RemediationComplexity: "Hard to automate",
   RemediationRiskRecorded: "No rollback recorded",
+  RemediationRiskDefined: "Rollback plan is recorded",
   RemediationRiskNotStored: "Rollback plan was not stored",
 } as const;
 
@@ -252,12 +253,13 @@ function compareLeadingClauses(left: LeadingClause, right: LeadingClause): numbe
 function remediationRiskClause(source: string): string {
   const normalized = source.trim().toLowerCase();
 
-  if (normalized.length === 0 || normalized === "unknown") {
-    return FACTOR_CLAUSE.RemediationRiskNotStored;
+  // The scorer stores no-rollback or rollback-defined. none is the older omission token.
+  if (normalized === "no-rollback" || normalized === "none") {
+    return FACTOR_CLAUSE.RemediationRiskRecorded;
   }
 
-  if (normalized === "none") {
-    return FACTOR_CLAUSE.RemediationRiskRecorded;
+  if (normalized === "rollback-defined") {
+    return FACTOR_CLAUSE.RemediationRiskDefined;
   }
 
   return FACTOR_CLAUSE.RemediationRiskNotStored;

@@ -72,4 +72,16 @@ describe("formatRemediationPriorityReaderSentence", () => {
     expect(sentence).not.toMatch(/\d/);
     expect(sentence).not.toContain("%");
   });
+
+  it("names the stored rollback sources", () => {
+    const noRollback = JSON.stringify([
+      { Factor: 10, NormalizedValue: 0.75, WeightedContribution: 0.0375, Source: "no-rollback" },
+    ]);
+    const rollbackDefined = JSON.stringify([
+      { Factor: 10, NormalizedValue: 0.25, WeightedContribution: 0.0125, Source: "rollback-defined" },
+    ]);
+
+    expect(formatRemediationPriorityReaderSentence(noRollback)).toBe("No rollback recorded.");
+    expect(formatRemediationPriorityReaderSentence(rollbackDefined)).toBe("Rollback plan is recorded.");
+  });
 });
