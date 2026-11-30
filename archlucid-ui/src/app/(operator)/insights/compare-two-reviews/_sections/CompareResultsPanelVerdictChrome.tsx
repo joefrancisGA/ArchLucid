@@ -181,6 +181,8 @@ export function CompareResultsPanelVerdictChrome({
             (viewModel.leftSummaryBlockedReason ?? null) !== null
             || (viewModel.rightSummaryBlockedReason ?? null) !== null
           }
+          baselinePickedSummary={leftPickedSummary}
+          updatedPickedSummary={rightPickedSummary}
         />
       ) : null}
 
