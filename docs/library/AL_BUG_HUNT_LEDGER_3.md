@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the cut-point section read only `topCutPoints`. The factory ranked query does not send a snapshot id, so that list stays empty while each ranked path still carries `relatedCutPoints`. The section now lists the cuts cited by the paths on the page. Regression `lists cuts stored on the ranked page when the snapshot top list is empty`. Scoped vitest 1 failed before the fix, then 2 passed. Private beta: Invited operators reading highest-leverage cut points now see the cuts stored on the ranked paths on this page. An empty snapshot top-cut list no longer hides those cuts.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** an empty attack-path report called itself an inventory diagram with a path filter and told the operator to clear diagram filters. The report query is not a diagram and is not filtered that way. The empty state now says the report stored no vulnerable paths and no unevaluated groups. Regression `does not call an empty attack path report an inventory diagram`. Scoped vitest 1 failed before the fix, then 17 passed. Private beta: Invited operators who open an attack path report with no vulnerable paths and no unevaluated groups now read that the report is empty. The line no longer calls that report an inventory diagram or tells them to clear a diagram filter.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the unevaluated attack-path overflow told the operator to use a table below for paths that are not listed on the row. That table does not list those ids. The line now says the paths are not listed on this row. Regression `does not send omitted attack paths to a table below`. Scoped vitest 1 failed before the fix, then 10 passed. Private beta: Invited operators who see extra unevaluated attack paths now read that those paths are not listed on the row. The line no longer points them at a table that does not list those paths.
@@ -4716,8 +4718,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 580
-- **bugs-found:** 566
+- **hunts:** 581
+- **bugs-found:** 567
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30

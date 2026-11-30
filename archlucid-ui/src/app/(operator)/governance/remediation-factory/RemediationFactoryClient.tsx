@@ -93,6 +93,7 @@ import { useOperatorRelativeFreshnessNowMs } from "@/hooks/use-operator-relative
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens-shell-typography";
 import { OPERATOR_NAV_LINK_LABELS } from "@/lib/i18n";
 import { remediationFactoryOpenFindingsHref } from "@/lib/remediation-factory/remediation-factory-open-findings-href";
+import { remediationFactoryCutsForRankedPage } from "@/lib/remediation-factory/remediation-factory-page-cut-points";
 import {
   REMEDIATION_FACTORY_FINDINGS_AUDIENCE_LINE,
   remediationFactoryPriorityQueueFocusLine,
@@ -930,7 +931,7 @@ export function RemediationFactoryClient() {
           />
 
           <RemediationFactoryTopCutPointsSection
-            cutPoints={rankedPathsQuery.data?.topCutPoints ?? []}
+            cutPoints={remediationFactoryCutsForRankedPage(rankedPathsQuery.data)}
             isLoading={rankedPathsQuery.isLoading}
             isError={rankedPathsQuery.isError}
             isFetching={rankedPathsQuery.isFetching}
