@@ -344,4 +344,13 @@ describe("RemediationFactoryAttackPathReportSection", () => {
     expect(remediationFactoryWholePathCount(null, 1)).toBe(1);
     expect(screen.getByTestId(`attack-path-report-path-link-${possiblePathId}`)).toBeInTheDocument();
   });
+
+  it("does not send omitted attack paths to a table below", () => {
+    expect(formatRemediationFactoryAttackPathOverflowLine(1)).toBe(
+      "and 1 more stored path is not listed on this row.",
+    );
+    expect(formatRemediationFactoryAttackPathOverflowLine(5)).toBe(
+      "and 5 more stored paths are not listed on this row.",
+    );
+  });
 });

@@ -381,6 +381,8 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the unevaluated attack-path overflow told the operator to use a table below for paths that are not listed on the row. That table does not list those ids. The line now says the paths are not listed on this row. Regression `does not send omitted attack paths to a table below`. Scoped vitest 1 failed before the fix, then 10 passed. Private beta: Invited operators who see extra unevaluated attack paths now read that those paths are not listed on the row. The line no longer points them at a table that does not list those paths.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the priority reader sentence called guided and semi-automated remediation hard to automate. The scorer stores those automation levels. Guided now says guided remediation, and semi-automated says partly automated. Manual still says hard to automate. Regression `names guided and semi-automated remediation`. Scoped vitest 1 failed before the fix, then 8 passed. Private beta: Invited operators reading a priority-queue finding now see when remediation is guided or partly automated. Those findings no longer say they are hard to automate.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** the context strip printed a dash when the selected finding had no control id. The queue cell already says the control id was not stored. The strip now uses that sentence. Regression `names a missing control id in the context strip`. Scoped vitest 1 failed before the fix, then 2 passed. Private beta: Invited operators who select a priority-queue finding with no stored control id now see that the control id was not stored. The context strip no longer shows that finding as a dash.
@@ -4712,8 +4714,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 578
-- **bugs-found:** 564
+- **hunts:** 579
+- **bugs-found:** 565
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30

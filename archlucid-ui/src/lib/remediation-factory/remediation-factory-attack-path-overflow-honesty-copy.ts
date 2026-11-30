@@ -26,6 +26,8 @@ export function formatRemediationFactoryAttackPathOverflowLine(remainingPathCoun
   }
 
   const noun = count === 1 ? "stored path" : "stored paths";
+  const verb = count === 1 ? "is" : "are";
 
-  return `and ${count} more ${noun} (not listed here; use the table below for full stored snapshot paths)`;
+  // The omitted ids stay off this row. No table under the report lists them.
+  return `and ${count} more ${noun} ${verb} not listed on this row.`;
 }
