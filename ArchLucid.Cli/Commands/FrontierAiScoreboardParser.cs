@@ -37,7 +37,7 @@ internal static class FrontierAiScoreboardParser
 
             string[] cells = SplitTableRow(line);
 
-            if (cells.Length < 13)
+            if (cells.Length < 12)
                 continue;
 
             string sessionLabel = cells[0].Trim();
@@ -50,7 +50,8 @@ internal static class FrontierAiScoreboardParser
 
             int decisionChangeCount = TryParseInt(cells[7]);
             int repeatUseIntent = TryParseInt(cells[9]);
-            bool antiClaimsOk = !string.Equals(cells[12].Trim(), "N", StringComparison.OrdinalIgnoreCase);
+            bool antiClaimsOk = cells.Length == 13
+                && string.Equals(cells[12], "Y", StringComparison.OrdinalIgnoreCase);
 
             rows.Add(new FrontierAiScoreboardSessionRow
             {
@@ -75,8 +76,9 @@ internal static class FrontierAiScoreboardParser
 
     private static string[] SplitTableRow(string line)
     {
-        string trimmed = line.Trim().Trim('|');
-        string[] parts = trimmed.Split('|');
+        // Strip the outer delimiters only; a trailing empty data cell must stay in the row.
+        int end = line.EndsWith('|') ? line.Length - 1 : line.Length;
+        string[] parts = line.Length <= 1 ? [] : line[1..end].Split('|');
 
         return parts.Select(static part => part.Trim()).ToArray();
     }

@@ -90,7 +90,8 @@ internal static partial class FirstReviewCompletionProbe
     {
         using JsonDocument doc = JsonDocument.Parse(body);
 
-        if (!doc.RootElement.TryGetProperty(propertyName, out JsonElement property))
+        if (doc.RootElement.ValueKind != JsonValueKind.Object
+            || !doc.RootElement.TryGetProperty(propertyName, out JsonElement property))
             return 0;
 
         return property.ValueKind == JsonValueKind.Array

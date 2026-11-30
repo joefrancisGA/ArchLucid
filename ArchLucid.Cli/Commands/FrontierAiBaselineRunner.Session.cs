@@ -45,7 +45,7 @@ internal sealed partial class FrontierAiBaselineRunner
         {
             Name = "Anti-claims audit",
             Verdict = FrontierAiBaselineVerdict.Fail,
-            Evidence = $"{blockedRows} session row(s) have Anti-claims OK = N.",
+            Evidence = $"{blockedRows} session row(s) lack explicit Anti-claims OK = Y.",
             Resolution = "Fix claim language or mark rows as internal-only until anti-claims pass.",
         };
     }
@@ -119,7 +119,7 @@ internal sealed partial class FrontierAiBaselineRunner
             DecisionDeltaPassRate = sessionCount <= 0 ? 0 : passSessions / sessionCount,
             MedianRepeatUseIntent = medianRepeat,
             TopLossMode = topLossMode,
-            MessagingReady = sessions.Count >= MinSessionsForMessaging,
+            MessagingReady = sessions.Count >= MinSessionsForMessaging && sessions.All(static session => session.AntiClaimsOk),
         };
     }
 }

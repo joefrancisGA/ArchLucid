@@ -20,7 +20,7 @@ internal static class DraftNewCommandArgParser
 
             if (string.Equals(current, "--text", StringComparison.OrdinalIgnoreCase))
             {
-                if (index + 1 >= args.Length)
+                if (!HasOptionValue(args, index))
                 {
                     error = "Missing value for --text.";
 
@@ -34,7 +34,7 @@ internal static class DraftNewCommandArgParser
 
             if (string.Equals(current, "--system-name", StringComparison.OrdinalIgnoreCase))
             {
-                if (index + 1 >= args.Length)
+                if (!HasOptionValue(args, index))
                 {
                     error = "Missing value for --system-name.";
 
@@ -48,7 +48,7 @@ internal static class DraftNewCommandArgParser
 
             if (string.Equals(current, "--business-outcome", StringComparison.OrdinalIgnoreCase))
             {
-                if (index + 1 >= args.Length)
+                if (!HasOptionValue(args, index))
                 {
                     error = "Missing value for --business-outcome.";
 
@@ -62,7 +62,7 @@ internal static class DraftNewCommandArgParser
 
             if (string.Equals(current, "--api-base-url", StringComparison.OrdinalIgnoreCase))
             {
-                if (index + 1 >= args.Length)
+                if (!HasOptionValue(args, index))
                 {
                     error = "Missing value for --api-base-url.";
 
@@ -104,5 +104,18 @@ internal static class DraftNewCommandArgParser
             SkipMustQuestions = skipMustQuestions,
             NoAutoExecute = noAutoExecute,
         };
+    }
+
+    private static bool HasOptionValue(string[] args, int optionIndex)
+    {
+        if (optionIndex + 1 >= args.Length)
+            return false;
+
+        string next = args[optionIndex + 1];
+        if (string.IsNullOrWhiteSpace(next))
+            return false;
+
+        // Descriptive text may start with dashes. A single long-option token is not a value.
+        return !next.StartsWith("--", StringComparison.Ordinal) || next.Any(char.IsWhiteSpace);
     }
 }
