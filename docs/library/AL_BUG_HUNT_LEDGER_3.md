@@ -12,6 +12,8 @@
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `securityEvidencePathHopNodeName` left persisted hop node omission sentences (with or without a period) as display names instead of canonical not-stored or stored-empty labels; regression `treats stored hop node omission sentences as missing node labels`. Scoped vitest 1 failed before the fix, then 55 passed. Private beta: Invited operators see consistent hop endpoint labels when the API stored node-name omission copy on path inspect.
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `securityEvidencePathHopNodeName` only normalized node omission sentences when the whole hop label was the sentence, so ARM-qualified labels whose tail segment was persisted omission copy stayed unpunctuated and bypassed canonical honesty labels; regression added on `virtualMachines/Node name was not stored` tail. Scoped vitest 55 passed. Private beta: Invited operators see canonical node-name honesty when omission copy was stored as the ARM path tail on path inspect hops.
+
 ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync and push `bugsmash-3`. Do not edit the other set ledgers in the same hunt.
 
 ## Zone: ui-lib-governance
@@ -4810,8 +4812,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 622
-- **bugs-found:** 608
+- **hunts:** 623
+- **bugs-found:** 609
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30

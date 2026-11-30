@@ -34,8 +34,8 @@ export const SECURITY_EVIDENCE_PATH_RECOMMENDED_CHANGE_NOT_STORED = "Recommended
 
 export const SECURITY_EVIDENCE_PATH_COMPUTED_UTC_NOT_STORED = "Computed time was not stored." as const;
 
-export function securityEvidencePathHopNodeName(label: string): string {
-  const trimmed = label.trim();
+function normalizeSecurityEvidencePathHopNodeDisplayName(name: string): string {
+  const trimmed = name.trim();
 
   if (trimmed.length === 0) {
     return SECURITY_EVIDENCE_PATH_NODE_NAME_STORED_EMPTY;
@@ -55,9 +55,19 @@ export function securityEvidencePathHopNodeName(label: string): string {
     return SECURITY_EVIDENCE_PATH_NODE_NAME_STORED_EMPTY;
   }
 
+  return trimmed;
+}
+
+export function securityEvidencePathHopNodeName(label: string): string {
+  const trimmed = label.trim();
+
+  if (trimmed.length === 0) {
+    return SECURITY_EVIDENCE_PATH_NODE_NAME_STORED_EMPTY;
+  }
+
   const lastSegment = trimmed.split("/").filter((segment) => segment.length > 0).at(-1);
 
-  return lastSegment ?? trimmed;
+  return normalizeSecurityEvidencePathHopNodeDisplayName(lastSegment ?? trimmed);
 }
 
 export function securityEvidencePathHopNodeIsInternetBoundary(nodeLabel: string): boolean {

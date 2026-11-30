@@ -395,6 +395,11 @@ describe("security-evidence-path-presentation", () => {
     expect(securityEvidencePathHopNodeName("Node name was not stored.")).toBe(SECURITY_EVIDENCE_PATH_NODE_NAME_NOT_STORED);
     expect(securityEvidencePathHopNodeName("Node name was stored empty.")).toBe(SECURITY_EVIDENCE_PATH_NODE_NAME_STORED_EMPTY);
     expect(securityEvidencePathHopNodeIsInternetBoundary("Node name was not stored.")).toBe(false);
+    expect(
+      securityEvidencePathHopNodeName(
+        "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/Node name was not stored",
+      ),
+    ).toBe(SECURITY_EVIDENCE_PATH_NODE_NAME_NOT_STORED);
   });
 
   it("leads hop labels with the trailing resource name", () => {
