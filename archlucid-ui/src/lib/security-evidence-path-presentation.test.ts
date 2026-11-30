@@ -204,4 +204,14 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathRankLead(null, "rank")).toBe("Rank was not stored.");
     expect(formatSecurityEvidencePathRankLead(4, "rank")).toBe("rank 4");
   });
+
+  it("names a stored network edge control that allowed the hop", () => {
+    expect(formatSecurityEvidencePathRelationshipLabel("network-edge-control-allowed")).toBe(
+      "Network edge control allowed this hop. Observed traffic was not stored.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("network-edge-control-allowed")).not.toMatch(/not recognized/i);
+    expect(formatSecurityEvidencePathRelationshipLabel("FutureRelationship")).toBe(
+      "Relationship type FutureRelationship was not recognized.",
+    );
+  });
 });
