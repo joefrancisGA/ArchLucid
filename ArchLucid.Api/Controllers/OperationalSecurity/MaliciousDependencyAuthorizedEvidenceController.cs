@@ -20,6 +20,7 @@ public sealed class MaliciousDependencyAuthorizedEvidenceController(
     IScopeContextProvider scopeProvider,
     IActorContext actorContext) : ControllerBase
 {
+    // idempotency-posture: operator-documented-safe-retry
     [HttpPost("assess-ingest")]
     [MutatingAuditExcluded("Audit: OperationalSecurityFindingIngestService logs Ingested/Deduplicated via IAuditService.")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
@@ -45,6 +46,7 @@ public sealed class MaliciousDependencyAuthorizedEvidenceController(
         return Ok(result);
     }
 
+    // idempotency-posture: dry-run-no-persist
     [HttpPost("pre-install-gate")]
     [MutatingAuditExcluded("Pre-install gate is evaluation-only; no durable tenant mutations.")]
     [ProducesResponseType(typeof(MaliciousDependencyPreInstallGateResult), StatusCodes.Status200OK)]
