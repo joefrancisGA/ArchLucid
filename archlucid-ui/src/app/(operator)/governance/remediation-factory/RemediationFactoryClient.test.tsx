@@ -726,7 +726,7 @@ describe("RemediationFactoryClient", () => {
 
     render(<RemediationFactoryClient />);
 
-    expect(screen.getByText("Showing page 2 (1 rows) of 1 ranked paths.")).toBeInTheDocument();
+    expect(screen.getByText("Showing page 2 (1 row) of 1 ranked path.")).toBeInTheDocument();
     expect(setRankedPage).not.toHaveBeenCalled();
   });
 
@@ -770,7 +770,7 @@ describe("RemediationFactoryClient", () => {
     render(<RemediationFactoryClient />);
 
     expect(screen.getByTestId("remediation-ranked-paths-pagination")).toHaveTextContent(
-      "Showing page 1 (0 rows) of 1 ranked paths.",
+      "Showing page 1 (0 rows) of 1 ranked path.",
     );
   });
 

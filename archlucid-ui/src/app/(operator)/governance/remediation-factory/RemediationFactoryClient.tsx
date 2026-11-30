@@ -94,6 +94,7 @@ import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens-shell-ty
 import { OPERATOR_NAV_LINK_LABELS } from "@/lib/i18n";
 import { remediationFactoryOpenFindingsHref } from "@/lib/remediation-factory/remediation-factory-open-findings-href";
 import { remediationFactoryCutsForRankedPage } from "@/lib/remediation-factory/remediation-factory-page-cut-points";
+import { formatRemediationFactoryRankedPathsPaginationLine } from "@/lib/remediation-factory/remediation-factory-ranked-path-page-line";
 import {
   REMEDIATION_FACTORY_FINDINGS_AUDIENCE_LINE,
   remediationFactoryPriorityQueueFocusLine,
@@ -483,7 +484,7 @@ export function RemediationFactoryClient() {
     }
 
     // The path view hides rows on this page. Count the rows still listed.
-    return `Showing page ${rankedPage} (${visibleRankedPaths.length} rows) of ${totalCount} ranked paths.`;
+    return formatRemediationFactoryRankedPathsPaginationLine(rankedPage, visibleRankedPaths.length, totalCount);
   }, [rankedPage, rankedPathsQuery.data?.totalCount, visibleRankedPaths.length]);
 
   const rankedPathsComputedLine = useMemo(() => {
