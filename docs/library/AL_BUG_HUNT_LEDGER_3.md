@@ -1,5 +1,7 @@
 > **Scope:** Contributor-reference record of historical /al-bug3 review and regression results.
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `formatStoredCutKindLabel` only mapped exact PascalCase `Node` and `Edge` enum names, so lowercase stored cut kinds showed raw enum tokens in remediation-factory top cut point headlines; regression `names stored cut kinds regardless of casing`. Scoped vitest 1 failed before the fix, then 6 passed. Private beta: Invited operators see Resource cut and Relationship cut headlines even when the API stored cut kind enums with different casing.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `formatCutPointExplanationSummary` only humanized operational cost enums when `operationalCostClass` matched the exact PascalCase token embedded in the explanation sentence, so lowercase stored classes left enum names in remediation-factory top cut point copy; regression `humanizes operational cost class tokens case-insensitively`. Scoped vitest 1 failed before the fix, then 5 passed. Private beta: Invited operators see reader-facing operational cost class names in top cut point explanations even when the stored class token and sentence casing differ.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `formatSecurityEvidencePathRoutingRoleLabel` treated whitespace-only stored roles as not-stored honesty instead of stored-empty, unlike routing provenance and path kind formatters on path inspect routing rows; regression extended in `treats stored routing-role omission sentences as missing role values`. Scoped vitest 1 failed before the fix, then 55 passed. Private beta: Invited operators see stored-empty honesty for blank routing roles on organizational routing instead of a misleading not-stored label.
@@ -4816,8 +4818,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 625
-- **bugs-found:** 611
+- **hunts:** 626
+- **bugs-found:** 612
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30

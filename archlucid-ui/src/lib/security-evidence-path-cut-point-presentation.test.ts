@@ -45,6 +45,19 @@ describe("formatCutPointHeadline", () => {
     expect(formatCutPointHeadline(base)).toBe("Resource cut · a → b");
     expect(formatCutPointHeadline({ ...base, cutKind: "Edge" })).toBe("Relationship cut · a → b");
   });
+
+  it("names stored cut kinds regardless of casing", () => {
+    const base: SecurityEvidencePathCutPoint = {
+      cutPointId: "cp-1",
+      cutKind: "node",
+      fromNodeLabel: "a",
+      toNodeLabel: "b",
+      collapsedPathIds: [],
+    };
+
+    expect(formatCutPointHeadline(base)).toBe("Resource cut · a → b");
+    expect(formatCutPointHeadline({ ...base, cutKind: "EDGE" })).toBe("Relationship cut · a → b");
+  });
 });
 describe("formatCutPointExplanationSummary", () => {
   it("humanizes operational cost class tokens case-insensitively", () => {

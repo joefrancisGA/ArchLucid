@@ -39,6 +39,24 @@ const CUT_KIND_LABELS: Readonly<Record<string, string>> = {
   Edge: "Relationship cut",
 };
 
+function resolveCutKindLabel(trimmed: string): string | undefined {
+  const direct = CUT_KIND_LABELS[trimmed];
+
+  if (direct !== undefined) {
+    return direct;
+  }
+
+  const lower = trimmed.toLowerCase();
+
+  for (const key of Object.keys(CUT_KIND_LABELS)) {
+    if (key.toLowerCase() === lower) {
+      return CUT_KIND_LABELS[key];
+    }
+  }
+
+  return undefined;
+}
+
 function formatStoredCutKindLabel(cutKind: string): string {
   const trimmed = cutKind.trim();
 
@@ -46,8 +64,28 @@ function formatStoredCutKindLabel(cutKind: string): string {
     return SECURITY_EVIDENCE_PATH_CUT_KIND_NOT_STORED;
   }
 
+  if (
+    trimmed === SECURITY_EVIDENCE_PATH_CUT_KIND_NOT_STORED
+    || trimmed === "Cut kind was not stored"
+  ) {
+    return SECURITY_EVIDENCE_PATH_CUT_KIND_NOT_STORED;
+  }
+
+  if (
+    trimmed === "Cut kind was stored empty."
+    || trimmed === "Cut kind was stored empty"
+  ) {
+    return "Cut kind was stored empty.";
+  }
+
+  const mapped = resolveCutKindLabel(trimmed);
+
+  if (mapped !== undefined) {
+    return mapped;
+  }
+
   // The API stores the enum name. Node and Edge are not reviewer words.
-  return CUT_KIND_LABELS[trimmed] ?? trimmed;
+  return trimmed;
 }
 
 export function formatCutPointHeadline(cutPoint: SecurityEvidencePathCutPoint): string {
