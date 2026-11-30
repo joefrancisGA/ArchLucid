@@ -104,6 +104,7 @@ import { remediationFactoryPathForProductLine } from "@/lib/product-line/securen
 import { remediationInstancesPathForProductLine } from "@/lib/product-line/securenow-remediation-instances-route";
 import {
   remediationFactoryPathViewLabel,
+  remediationFactorySelectedPathViewLine,
   resolveRemediationFactoryPathViewForRankedPath,
   type RemediationFactoryPathView,
 } from "@/lib/governance/remediation-factory-path-view";
@@ -1087,8 +1088,7 @@ export function RemediationFactoryClient() {
               className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}
               data-testid="remediation-ranked-path-view-selected-only"
             >
-              Path view: {remediationFactoryPathViewLabel(pathView as RemediationFactoryPathView)} (matches selected
-              path).
+              {remediationFactorySelectedPathViewLine(remediationFactoryPathViewLabel(pathView as RemediationFactoryPathView), visibleRankedPaths.some((row) => row.pathId === selectedPathId))}
             </p>
             <Button
               type="button"

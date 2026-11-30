@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   remediationFactoryPathViewLabel,
+  remediationFactorySelectedPathViewLine,
   resolveRemediationFactoryPathViewForRankedPath,
 } from "@/lib/governance/remediation-factory-path-view";
 
@@ -29,5 +30,14 @@ describe("remediation-factory-path-view", () => {
 
   it("labels path views for operator copy", () => {
     expect(remediationFactoryPathViewLabel("public-exposure")).toBe("Public exposure");
+  });
+
+  it("does not say a hidden path matches the view", () => {
+    expect(remediationFactorySelectedPathViewLine("Public exposure", false)).toBe(
+      "Path view: Public exposure. The selected path is not in the list below.",
+    );
+    expect(remediationFactorySelectedPathViewLine("Public exposure", true)).toBe(
+      "Path view: Public exposure (matches selected path).",
+    );
   });
 });
