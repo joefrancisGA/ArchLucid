@@ -653,6 +653,18 @@ describe("remediation-factory-url-state", () => {
     ).toBe(false);
   });
 
+  it("treats true metrics disclosure token with a non-open ASCII letter inside the word as open on read", () => {
+    expect(
+      parseRemediationFactoryUrlStateFromSearch(`?${REMEDIATION_FACTORY_METRICS_SUMMARY_OPEN_PARAM}=trque`).metricsSummaryOpen,
+    ).toBe(true);
+  });
+
+  it("treats true metrics disclosure token with an unlisted supplementary-plane sign inside the word as open on read", () => {
+    expect(
+      parseRemediationFactoryUrlStateFromSearch(`?${REMEDIATION_FACTORY_METRICS_SUMMARY_OPEN_PARAM}=tr\u{13460}ue`).metricsSummaryOpen,
+    ).toBe(true);
+  });
+
   it("rejects Myanmar Shan decimal two metrics disclosure token on read", () => {
     expect(
       parseRemediationFactoryUrlStateFromSearch(`?${REMEDIATION_FACTORY_METRICS_SUMMARY_OPEN_PARAM}=\u{11652}`).metricsSummaryOpen,
