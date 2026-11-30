@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "product": "SecureNow",
+  "cohortVersion": "offline-common-mode-pilot-v1",
+  "caseId": "synthetic-archive-two-hop",
+  "partitions": [
+    {"family": "securenow-intended-reachability", "scopeKey": "complete-route", "identityScheme": "authoritative-source-v1"},
+    {"family": "securenow-intended-reachability", "scopeKey": "complete-isolated", "identityScheme": "authoritative-source-v1"},
+    {"family": "securenow-intended-reachability", "scopeKey": "truncated", "identityScheme": "authoritative-source-v1"}
+  ],
+  "policy": {"contract": "bounded-inventory-paths-v1"},
+  "scope": {"mode": "synthetic", "keys": ["complete-route", "complete-isolated", "truncated"]},
+  "configuration": {"maxDepth": 2, "maxPaths": 25},
+  "evidence": {
+    "complete-route": {
+      "starts": ["source"],
+      "assets": {"archive": "Microsoft.Web/sites"},
+      "edges": [
+        {"from": "source", "to": "relay", "kind": "EXPOSES"},
+        {"from": "relay", "to": "archive", "kind": "CONNECTS_TO"}
+      ]
+    },
+    "complete-isolated": {
+      "starts": ["source"],
+      "assets": {"archive": "Microsoft.Web/sites"},
+      "edges": [{"from": "source", "to": "relay", "kind": "EXPOSES"}]
+    },
+    "truncated": {
+      "starts": ["source"],
+      "assets": {"archive": "Microsoft.Web/sites"},
+      "edges": [
+        {"from": "source", "to": "relay", "kind": "EXPOSES"},
+        {"from": "relay", "to": "archive", "kind": "CONNECTS_TO"},
+        {"from": "archive", "to": "beyond", "kind": "CONNECTS_TO"}
+      ]
+    },
+    "verificationFacts": [
+      {
+        "family": "securenow-intended-reachability", "scopeKey": "complete-route", "factId": "archive-reference",
+        "status": "complete", "references": ["hand-enumerated-toy-archive:complete-route"],
+        "value": {
+          "query": {"start": "source", "target": "archive", "maxHops": 2},
+          "nodes": ["source", "relay", "archive"], "edges": [["source", "relay"], ["relay", "archive"]]
+        }
+      },
+      {
+        "family": "securenow-intended-reachability", "scopeKey": "complete-isolated", "factId": "archive-reference",
+        "status": "complete", "references": ["hand-enumerated-toy-archive:complete-isolated"],
+        "value": {
+          "query": {"start": "source", "target": "archive", "maxHops": 2},
+          "nodes": ["source", "relay", "archive"], "edges": [["source", "relay"]]
+        }
+      },
+      {
+        "family": "securenow-intended-reachability", "scopeKey": "truncated", "factId": "archive-reference",
+        "status": "complete", "references": ["hand-enumerated-toy-archive:truncated"],
+        "value": {
+          "query": {"start": "source", "target": "archive", "maxHops": 2},
+          "nodes": ["source", "relay", "archive", "beyond"],
+          "edges": [["source", "relay"], ["relay", "archive"], ["archive", "beyond"]]
+        }
+      }
+    ]
+  }
+}

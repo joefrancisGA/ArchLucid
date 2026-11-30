@@ -7,10 +7,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from test_paired_engine_evaluation import ROOT, coverage, finding, fixture, plan_for, receipt
 
 import paired_engine_evaluation as paired
+import run_product_agreement_pilot as pilot
 import sample_engine_agreements as sampler
 
 SCOPE = {"family": "topology", "scopeKey": "service-a"}
@@ -61,6 +63,19 @@ def stratum(report, severity, frame):
 
 
 class AgreementSamplingTests(unittest.TestCase):
+    def test_product_pilot_rejects_input_drift_before_any_engine_runs(self):
+        world, checks, manifest, pin = pilot.registered_inputs()
+        self.assertEqual(manifest["checkBundleSha256"], sampler.digest(checks))
+        self.assertEqual(pin, pilot.REGISTERED_MANIFEST_SHA256)
+        world["evidence"]["complete-route"]["edges"].pop()
+        with patch.object(pilot.pair, "read", return_value=world), patch.object(pilot.product, "build") as build:
+            with tempfile.TemporaryDirectory() as temp:
+                output = Path(temp) / "evidence"
+                with self.assertRaisesRegex(paired.EvaluationError, "drifted from the registered manifest"):
+                    pilot.run(ROOT, output)
+                self.assertFalse(output.exists())
+            build.assert_not_called()
+
     def test_shared_critical_miss_yields_exact_reviewable_fnd081_candidate_in_both_products(self):
         shared_miss = target("miss")
         for product in paired.PRODUCTS:
