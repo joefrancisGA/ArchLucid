@@ -11,7 +11,7 @@ internal static class PackExportScaffoldWriter
 
     internal const string ReadmeFileName = "README.md";
 
-    internal static IReadOnlyList<string> Write(string outputDirectory)
+    internal static IReadOnlyList<string> Write(string outputDirectory, bool force = false)
     {
         Directory.CreateDirectory(outputDirectory);
 
@@ -21,11 +21,19 @@ internal static class PackExportScaffoldWriter
 
         UTF8Encoding utf8NoBom = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
-        File.WriteAllText(policyPackPath, PolicyPackJson, utf8NoBom);
-        File.WriteAllText(complianceRulesPath, ComplianceRulesJson, utf8NoBom);
-        File.WriteAllText(readmePath, ReadmeMarkdown, utf8NoBom);
+        FileMode mode = force ? FileMode.Create : FileMode.CreateNew;
+        WriteText(policyPackPath, PolicyPackJson, utf8NoBom, mode);
+        WriteText(complianceRulesPath, ComplianceRulesJson, utf8NoBom, mode);
+        WriteText(readmePath, ReadmeMarkdown, utf8NoBom, mode);
 
         return [policyPackPath, complianceRulesPath, readmePath];
+    }
+
+    private static void WriteText(string path, string content, Encoding encoding, FileMode mode)
+    {
+        using FileStream stream = new(path, mode, FileAccess.Write, FileShare.None);
+        using StreamWriter writer = new(stream, encoding);
+        writer.Write(content);
     }
 
     private const string PolicyPackJson = """

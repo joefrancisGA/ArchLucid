@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json;
 
 namespace ArchLucid.Cli.Commands;
 
@@ -162,7 +163,15 @@ public static class MarketplacePreflightRunner
                 true,
                 "Found archlucid-ui/public/pricing.json"));
 
-        string? checkoutUrl = TryReadJsonStringProperty(pricingJson, "teamStripeCheckoutUrl");
+        if (!TryReadCheckoutUrl(pricingJson, out string? checkoutUrl))
+        {
+            steps.Add(new MarketplacePreflightStepResult(
+                "team_stripe_checkout_url",
+                false,
+                "pricing.json must be a JSON object with a string or null teamStripeCheckoutUrl when present."));
+            return;
+        }
+
         string classification = TeamStripeCheckoutPreflightClassifier.Classify(checkoutUrl);
 
         switch (classification)
@@ -225,24 +234,30 @@ public static class MarketplacePreflightRunner
                 NotAutomated: true));
     }
 
-    private static string? TryReadJsonStringProperty(string json, string propertyName)
+    private static bool TryReadCheckoutUrl(string json, out string? checkoutUrl)
     {
+        checkoutUrl = null;
+
         try
         {
-            using System.Text.Json.JsonDocument doc = System.Text.Json.JsonDocument.Parse(json);
+            using JsonDocument doc = JsonDocument.Parse(json);
+            JsonElement root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+                return false;
 
-            if (doc.RootElement.TryGetProperty(propertyName, out System.Text.Json.JsonElement value)
-                && value.ValueKind == System.Text.Json.JsonValueKind.String)
-            {
-                return value.GetString();
-            }
+            if (!root.TryGetProperty("teamStripeCheckoutUrl", out JsonElement value) || value.ValueKind == JsonValueKind.Null)
+                return true;
+
+            if (value.ValueKind != JsonValueKind.String)
+                return false;
+
+            checkoutUrl = value.GetString();
+            return true;
         }
-        catch (System.Text.Json.JsonException)
+        catch (JsonException)
         {
-            return null;
+            return false;
         }
-
-        return null;
     }
 
     private static string? TryReadUtf8(string repositoryRoot, string relativePath)

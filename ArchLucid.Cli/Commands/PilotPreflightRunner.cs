@@ -120,7 +120,8 @@ internal sealed class PilotPreflightRunner(HttpClient http)
             using JsonDocument doc = JsonDocument.Parse(json);
             JsonElement root = doc.RootElement;
 
-            if (!root.TryGetProperty("openapi", out JsonElement openApiVersion)
+            if (root.ValueKind != JsonValueKind.Object
+                || !root.TryGetProperty("openapi", out JsonElement openApiVersion)
                 || openApiVersion.ValueKind != JsonValueKind.String)
             {
                 return new PilotPreflightStepResult
@@ -133,11 +134,23 @@ internal sealed class PilotPreflightRunner(HttpClient http)
 
             string versionLabel = "(unknown)";
 
-            if (root.TryGetProperty("info", out JsonElement info)
-                && info.TryGetProperty("version", out JsonElement infoVersion)
-                && infoVersion.ValueKind == JsonValueKind.String)
+            if (root.TryGetProperty("info", out JsonElement info))
             {
-                versionLabel = infoVersion.GetString() ?? versionLabel;
+                if (info.ValueKind != JsonValueKind.Object)
+                {
+                    return new PilotPreflightStepResult
+                    {
+                        Name = "openapi/v1.json",
+                        Disposition = PilotPreflightDisposition.Block,
+                        Detail = "Expected the OpenAPI info field to be an object.",
+                    };
+                }
+
+                if (info.TryGetProperty("version", out JsonElement infoVersion)
+                    && infoVersion.ValueKind == JsonValueKind.String)
+                {
+                    versionLabel = infoVersion.GetString() ?? versionLabel;
+                }
             }
 
             return new PilotPreflightStepResult

@@ -56,11 +56,11 @@ internal static class PackExportScaffoldCommand
 
         string fullOutput = Path.GetFullPath(outputPath);
 
-        if (Directory.Exists(fullOutput))
-        {
-            string[] existing = Directory.GetFiles(fullOutput, "*", SearchOption.TopDirectoryOnly);
+        IReadOnlyList<string> written;
 
-            if (existing.Length > 0 && !force)
+        try
+        {
+            if (!force && Directory.Exists(fullOutput) && Directory.EnumerateFileSystemEntries(fullOutput).Any())
             {
                 WriteErr(
                     CliExitCode.OperationFailed,
@@ -68,13 +68,8 @@ internal static class PackExportScaffoldCommand
 
                 return Task.FromResult(CliExitCode.OperationFailed);
             }
-        }
 
-        IReadOnlyList<string> written;
-
-        try
-        {
-            written = PackExportScaffoldWriter.Write(fullOutput);
+            written = PackExportScaffoldWriter.Write(fullOutput, force);
         }
         catch (Exception ex)
         {
