@@ -142,7 +142,7 @@ export function formatSecurityEvidencePathKindLabel(kind: string | null | undefi
     return "Path kind was stored empty.";
   }
 
-  const mapped = PATH_KIND_LABELS[trimmed];
+  const mapped = resolveCatalogMappedLabel(PATH_KIND_LABELS, trimmed);
 
   if (mapped !== undefined) {
     return mapped;
@@ -172,15 +172,15 @@ export function formatSecurityEvidencePathConfidenceBandLabel(band: string | nul
 
   const trimmed = parsed.trimmed;
 
-  if (trimmed === "Confirmed") {
+  if (trimmed.toLowerCase() === "confirmed") {
     return "Stored band: Confirmed. Not observed traffic.";
   }
 
-  if (trimmed === "HighlyLikely") {
+  if (trimmed.toLowerCase() === "highlylikely") {
     return "Stored band: Highly likely. Not a probability and not observed traffic.";
   }
 
-  return PATH_CONFIDENCE_BAND_LABELS[trimmed] ?? "Confidence band was not recognized.";
+  return resolveCatalogMappedLabel(PATH_CONFIDENCE_BAND_LABELS, trimmed) ?? "Confidence band was not recognized.";
 }
 
 export function formatSecurityEvidencePathHopBandMeaning(band: string | null | undefined): string | null {
@@ -208,7 +208,7 @@ function formatSecurityEvidencePathConfidenceBandCapNoun(band: string | null | u
   }
 
   // Confirmed and Highly likely are full sentences in the status label. This line needs the short name.
-  return PATH_CONFIDENCE_BAND_LABELS[parsed.trimmed] ?? "not recognized";
+  return resolveCatalogMappedLabel(PATH_CONFIDENCE_BAND_LABELS, parsed.trimmed) ?? "not recognized";
 }
 
 export function formatSecurityEvidencePathWeakestHopCapLine(
@@ -234,7 +234,7 @@ export function formatSecurityEvidenceProvenanceKindLabel(kind: string | null | 
     return "Provenance kind was stored empty.";
   }
 
-  return PROVENANCE_KIND_LABELS[trimmed] ?? "Provenance kind was not recognized.";
+  return resolveCatalogMappedLabel(PROVENANCE_KIND_LABELS, trimmed) ?? "Provenance kind was not recognized.";
 }
 
 const PATH_RELATIONSHIP_LABELS: Readonly<Record<string, string>> = {
@@ -374,6 +374,28 @@ export function formatSecurityEvidencePathDimensionLine(label: string, value: st
   return `${label}: ${trimmed}`;
 }
 
+
+function resolveCatalogMappedLabel(
+  labels: Readonly<Record<string, string>>,
+  trimmed: string,
+): string | undefined {
+  const direct = labels[trimmed];
+
+  if (direct !== undefined) {
+    return direct;
+  }
+
+  const lower = trimmed.toLowerCase();
+
+  for (const key of Object.keys(labels)) {
+    if (key.toLowerCase() === lower) {
+      return labels[key];
+    }
+  }
+
+  return undefined;
+}
+
 function resolvePathRelationshipMappedLabel(trimmed: string): string | undefined {
   const direct = PATH_RELATIONSHIP_LABELS[trimmed];
 
@@ -437,7 +459,11 @@ const PROVENANCE_KIND_MEANINGS: Readonly<Record<string, string>> = {
 
 export function explainSecurityEvidenceProvenanceKind(kind: string | null | undefined): string | null {
   const trimmed = kind?.trim() ?? "";
-  return PROVENANCE_KIND_MEANINGS[trimmed] ?? null;
+  if (trimmed.length === 0) {
+    return null;
+  }
+
+  return resolveCatalogMappedLabel(PROVENANCE_KIND_MEANINGS, trimmed) ?? null;
 }
 
 export function securityEvidencePathConfidenceBandStatusKind(

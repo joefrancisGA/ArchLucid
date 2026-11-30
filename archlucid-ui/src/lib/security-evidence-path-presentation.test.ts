@@ -65,6 +65,19 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidenceProvenanceKindLabel("")).toBe("Provenance kind was stored empty.");
   });
 
+
+  it("names path kind, provenance, and confidence enums regardless of stored casing", () => {
+    expect(formatSecurityEvidencePathKindLabel("privilege")).toBe("Privilege");
+    expect(formatSecurityEvidenceProvenanceKindLabel("derivedfact")).toBe("Derived fact");
+    expect(formatSecurityEvidencePathConfidenceBandLabel("highlylikely")).toBe(
+      "Stored band: Highly likely. Not a probability and not observed traffic.",
+    );
+    expect(explainSecurityEvidenceProvenanceKind("derivedfact")).toBe(
+      "This hop was calculated from collected evidence. It is not a separately observed hop.",
+    );
+    expect(formatSecurityEvidencePathKindLabel("privilege")).not.toMatch(/not recognized/i);
+  });
+
   it("maps path kinds to reader-facing labels and preserves unknown values", () => {
     expect(formatSecurityEvidencePathKindLabel("IntendedReachability")).toBe(
       "Intended reachability. Observed reachability was not stored.",
