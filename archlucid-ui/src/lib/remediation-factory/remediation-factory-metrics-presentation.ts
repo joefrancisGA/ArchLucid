@@ -20,6 +20,9 @@ export type RemediationFactoryMetricTile = {
 const WORKSPACE_SCOPE = "Operational security · this workspace";
 const METRICS_WINDOW = "Rolling 7-day window";
 /** Factory critical exposure counts severity critical, or exposure high or critical. */
+/** The executive open count is the factory metric. The findings queue filter open can list other rows. */
+export const REMEDIATION_FACTORY_OPEN_FINDINGS_LINK_NOTE =
+  "This number is the factory metrics count. The link opens the governance queue, which can list a different set." as const;
 export const REMEDIATION_FACTORY_CRITICAL_EXPOSURE_POPULATION =
   "critical severity, or high or critical exposure" as const;
 /** Queue filter critical-error is severity critical or error. It does not use exposure. */
@@ -216,7 +219,7 @@ export function buildRemediationFactoryExecutiveMetricTiles(
         openFindingsFactoryValue !== null ? scopeLineWhenLoaded(WORKSPACE_SCOPE) : undefined,
       windowLine:
         openFindingsFactoryValue !== null
-          ? windowLineWhenLoaded("This number is the factory metrics count. The link opens the governance queue, which can list a different set.")
+          ? windowLineWhenLoaded(REMEDIATION_FACTORY_OPEN_FINDINGS_LINK_NOTE)
           : undefined,
       value: openFindingsFactoryValue,
       href: openFindingsFactoryValue !== null ? openFindingsHref : undefined,

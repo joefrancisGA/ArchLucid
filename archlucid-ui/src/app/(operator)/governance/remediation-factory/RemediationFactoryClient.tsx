@@ -84,7 +84,7 @@ import { useSecurityEvidencePathReportQuery } from "@/hooks/use-security-evidenc
 import { useOperatorRelativeFreshnessNowMs } from "@/hooks/use-operator-relative-freshness-now-ms";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens-shell-typography";
 import { OPERATOR_NAV_LINK_LABELS } from "@/lib/i18n";
-import { assignedToMeFindingsPathForProductLine } from "@/lib/product-line/securenow-assigned-to-me-route";
+import { remediationFactoryOpenFindingsHref } from "@/lib/remediation-factory/remediation-factory-open-findings-href";
 import { SECURENOW_REMEDIATION_FACTORY_PATH } from "@/lib/governance/governance-route-paths";
 import { resolveSecureNowPageHeading } from "@/lib/product-line/securenow-page-heading";
 import { remediationFactoryPathForProductLine } from "@/lib/product-line/securenow-remediation-factory-route";
@@ -304,7 +304,7 @@ export function RemediationFactoryClient() {
     OPERATOR_NAV_LINK_LABELS.remediationFactory,
     SECURENOW_REMEDIATION_FACTORY_PATH,
   );
-  const openFindingsHref = assignedToMeFindingsPathForProductLine(productLine);
+  const openFindingsHref = remediationFactoryOpenFindingsHref(productLine);
   const {
     findingId: selectedFindingId,
     pathId: selectedPathId,
