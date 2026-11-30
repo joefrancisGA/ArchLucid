@@ -36,6 +36,9 @@ export const REMEDIATION_FACTORY_PATTERN_EXACT_POPULATION =
 /** Automated or semi-automated remediation instances divided by all instances in scope. */
 export const REMEDIATION_FACTORY_AUTOMATION_POPULATION =
   "Share of remediation instances that are automated or semi-automated." as const;
+/** Created this week excludes status Informational, so those findings are not the opened side of net burn. */
+export const REMEDIATION_FACTORY_NET_BURN_INFORMATIONAL_EXCLUSION =
+  "Informational findings are not counted as opened." as const;
 const PRIORITIZATION_RULE = "Remediation prioritization rule IE15-priority-v1";
 
 
@@ -280,7 +283,7 @@ export function buildRemediationFactoryExecutiveMetricTiles(
           ? windowLineWhenLoaded(
               netBurnWeeklyCountsDisagree(metricsLoaded, metrics)
                 ? `${METRICS_WINDOW} · not cloud spend`
-                : `${METRICS_WINDOW} · opened minus remediated — not cloud spend`,
+                : `${METRICS_WINDOW} · opened minus remediated — not cloud spend. ${REMEDIATION_FACTORY_NET_BURN_INFORMATIONAL_EXCLUSION}`,
             )
           : undefined,
       valueFootnote:

@@ -39,7 +39,7 @@ On [Priorities & waves](/security/remediation-factory), the **Executive remediat
 
 ## How these counts are measured {#how-these-counts-are-measured}
 
-Open findings uses the factory metrics count. The governance queue can count open rows differently. Risk-weighted open uses remediation prioritization rule IE15-priority-v1. Net burn is opened minus remediated. It is not cloud spend.
+Open findings uses the factory metrics count. The governance queue can count open rows differently. Risk-weighted open uses remediation prioritization rule IE15-priority-v1. Net burn is opened minus remediated. Informational findings are not counted as opened. It is not cloud spend.
 
 ## Architect outcome metrics (SA-11) {#architect-outcome-metrics}
 

@@ -1280,3 +1280,17 @@ it("says recurred findings are included in the open findings count", () => {
     "included in the open findings count",
   );
 });
+it("does not count informational findings as opened in net burn", () => {
+  const exclusion = "Informational findings are not counted as opened.";
+
+  expect(REMEDIATION_FACTORY_NET_BURN_HELPER).toContain(exclusion);
+  expect(REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY).toContain(exclusion);
+
+  const tiles = buildRemediationFactoryExecutiveMetricTiles({
+    netBurn: 2,
+    createdThisWeek: 5,
+    remediatedThisWeek: 3,
+  } as RemediationFactoryMetrics, true);
+
+  expect(tiles.find((tile) => tile.id === "net-burn")?.windowLine).toContain(exclusion);
+});

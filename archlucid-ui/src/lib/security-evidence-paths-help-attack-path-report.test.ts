@@ -33,6 +33,7 @@ describe("SECURITY_EVIDENCE_PATHS_OPERATOR_GUIDE remediation factory metrics", (
     expect(measurementSection).toContain("IE15-priority-v1");
     expect(measurementSection).toContain("not cloud spend");
     expect(measurementSection).toContain("opened minus remediated");
+    expect(measurementSection).toContain("Informational findings are not counted as opened.");
     expect(measurementSection).not.toContain("opened minus closed");
     expect(measurementSection).toContain("## Architect outcome metrics (SA-11)");
     expect(measurementSection).toContain("SA11-metrics-v1");
