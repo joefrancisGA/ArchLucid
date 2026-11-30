@@ -1,0 +1,51 @@
+name: Architecture quality gates — offline
+
+on:
+  pull_request:
+    branches: [master, main]
+    paths:
+      - 'config/engineering/shared_architecture_quality_scorecard.v1.json'
+      - 'docs/securenow/BETA_EVIDENCE_MATRIX.json'
+      - 'docs/securenow/beta_requirements_test_catalog.json'
+      - 'docs/securenow/BETA_*'
+      - 'docs/engineering/SHARED_ARCHITECTURE_QUALITY_SCORECARD.md'
+      - 'docs/engineering/CI_FAILURE_TRIAGE_5390.md'
+      - 'scripts/ci/check_securenow_beta_evidence.py'
+      - 'scripts/ci/check_shared_architecture_quality_scorecard.py'
+      - 'scripts/ci/audit_securenow_beta_hardening.py'
+      - 'scripts/ci/classify_ci_check_failures.py'
+      - 'scripts/ci/materialize_securenow_beta_matrix.py'
+      - 'scripts/ci/test_check_securenow_beta_evidence.py'
+      - 'scripts/ci/test_audit_securenow_beta_hardening.py'
+      - 'scripts/ci/test_check_shared_architecture_quality_scorecard.py'
+      - '.github/workflows/architecture-quality-gates-offline.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Unit tests — quality gate scripts
+        run: |
+          python3 -m unittest scripts.ci.test_check_securenow_beta_evidence -v
+          python3 -m unittest scripts.ci.test_audit_securenow_beta_hardening -v
+          python3 -m unittest scripts.ci.test_check_shared_architecture_quality_scorecard -v
+      - name: SecureNow beta evidence matrix (schema v2)
+        run: python3 scripts/ci/check_securenow_beta_evidence.py
+      - name: SecureNow beta hardening audit (#5367)
+        run: python3 scripts/ci/audit_securenow_beta_hardening.py
+      - name: Shared architecture quality scorecard (#5390)
+        run: python3 scripts/ci/check_shared_architecture_quality_scorecard.py
+      - name: Matrix materialize drift check
+        run: |
+          cp docs/securenow/BETA_EVIDENCE_MATRIX.json /tmp/matrix.before.json
+          python3 scripts/ci/materialize_securenow_beta_matrix.py
+          python3 -c "import json,pathlib,sys; a=json.loads(pathlib.Path('/tmp/matrix.before.json').read_text()); b=json.loads(pathlib.Path('docs/securenow/BETA_EVIDENCE_MATRIX.json').read_text()); sys.exit(0 if a==b else (print('matrix drift: run materialize',file=sys.stderr),1)[1])"

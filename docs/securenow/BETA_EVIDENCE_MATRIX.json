@@ -1,121 +1,451 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "product": "SecureNow",
   "reference": "docs/securenow/SECURENOW_REQUIREMENTS.md",
   "purpose": "Evidence coverage, not automatic release authorization",
+  "tracking_issues": [
+    "5367"
+  ],
   "requirements": [
     {
       "id": "FR-EV-01",
       "status": "UNKNOWN",
-      "evidence": "No specific test execution evidence independently verified for this requirement."
+      "evidence": "No specific test execution evidence independently verified for this requirement.",
+      "summary": "Azure inventory snapshot ingest",
+      "source_endpoints": [
+        "POST v1/infra-evidence/azure-inventory/snapshots"
+      ],
+      "candidate_tests": [
+        "AzureInventorySnapshotResourceIndexTests"
+      ],
+      "candidate_test_command": "dotnet test ArchLucid.Application.Tests --filter FullyQualifiedName~AzureInventorySnapshot",
+      "related_ci_workflows": [
+        "ci.yml",
+        "securenow-beta-deployment-smoke.yml",
+        "commercial-readiness-ten-lane.yml"
+      ],
+      "gap": "Candidate tests named on trunk; observed PASS run not recorded for this requirement.",
+      "last_observed_run": "UNKNOWN"
     },
     {
       "id": "FR-EV-02",
       "status": "UNKNOWN",
-      "evidence": "No specific test execution evidence independently verified for this requirement."
+      "evidence": "No specific test execution evidence independently verified for this requirement.",
+      "summary": "Companion artifacts fail-soft",
+      "source_endpoints": [
+        "POST v1/infra-evidence/..."
+      ],
+      "candidate_tests": [
+        "InfraEvidenceCompositionModuleTests"
+      ],
+      "candidate_test_command": "dotnet test ArchLucid.Host.Composition.Tests --filter FullyQualifiedName~InfraEvidenceCompositionModuleTests",
+      "related_ci_workflows": [
+        "ci.yml",
+        "securenow-beta-deployment-smoke.yml",
+        "commercial-readiness-ten-lane.yml"
+      ],
+      "gap": "Candidate tests named on trunk; observed PASS run not recorded for this requirement.",
+      "last_observed_run": "UNKNOWN"
     },
     {
       "id": "FR-EV-03",
       "status": "UNKNOWN",
-      "evidence": "Existing related test file inspected: ArchLucid.Core.Tests/InfraEvidence/SecurityEvidencePathGuardTests.cs; result not executed or independently verified. Coverage may be partial.",
-      "candidate_test_command": "dotnet test ArchLucid.Core.Tests --filter FullyQualifiedName~SecurityEvidencePathGuardTests"
+      "evidence": "No specific test execution evidence independently verified for this requirement.",
+      "summary": "Epistemic hop categories",
+      "source_endpoints": [
+        "GET v1/operational-security/paths/{pathId}"
+      ],
+      "candidate_tests": [
+        "SecurityEvidencePathGuardTests"
+      ],
+      "candidate_test_command": "dotnet test ArchLucid.Core.Tests --filter FullyQualifiedName~SecurityEvidencePathGuardTests",
+      "related_ci_workflows": [
+        "ci.yml",
+        "securenow-beta-deployment-smoke.yml",
+        "commercial-readiness-ten-lane.yml"
+      ],
+      "gap": "Candidate tests named on trunk; observed PASS run not recorded for this requirement.",
+      "last_observed_run": "UNKNOWN"
     },
     {
       "id": "FR-AP-01",
       "status": "UNKNOWN",
-      "evidence": "No specific test execution evidence independently verified for this requirement."
+      "evidence": "No specific test execution evidence independently verified for this requirement.",
+      "summary": "Path engines",
+      "source_endpoints": [
+        "GET v1/operational-security/paths/ranked"
+      ],
+      "candidate_tests": [
+        "ToxicCombinationEngineTests"
+      ],
+      "candidate_test_command": "dotnet test ArchLucid.Application.Tests --filter FullyQualifiedName~ToxicCombinationEngineTests",
+      "related_ci_workflows": [
+        "ci.yml",
+        "securenow-beta-deployment-smoke.yml",
+        "commercial-readiness-ten-lane.yml"
+      ],
+      "gap": "Candidate tests named on trunk; observed PASS run not recorded for this requirement.",
+      "last_observed_run": "UNKNOWN"
     },
     {
       "id": "FR-AP-02",
       "status": "UNKNOWN",
-      "evidence": "Existing related test file inspected: ArchLucid.Architecture.Tests/ProductCapability/SecureNowProductBoundaryTests.cs; result not executed or independently verified. Coverage may be partial.",
-      "candidate_test_command": "dotnet test ArchLucid.Architecture.Tests --filter FullyQualifiedName~SecureNowProductBoundaryTests"
+      "evidence": "No specific test execution evidence independently verified for this requirement.",
+      "summary": "Operational findings boundary",
+      "source_endpoints": [
+        "GET v1/operational-security/findings"
+      ],
+      "candidate_tests": [
+        "SecureNowProductBoundaryTests"
+      ],
+      "candidate_test_command": "dotnet test ArchLucid.Architecture.Tests --filter FullyQualifiedName~SecureNowProductBoundaryTests",
+      "related_ci_workflows": [
+        "ci.yml",
+        "securenow-beta-deployment-smoke.yml",
+        "commercial-readiness-ten-lane.yml"
+      ],
+      "gap": "Candidate tests named on trunk; observed PASS run not recorded for this requirement.",
+      "last_observed_run": "UNKNOWN"
     },
     {
       "id": "FR-AP-03",
       "status": "UNKNOWN",
-      "evidence": "No specific test execution evidence independently verified for this requirement."
+      "evidence": "No specific test execution evidence independently verified for this requirement.",
+      "summary": "Path ranking dimensions",
+      "source_endpoints": [
+        "GET v1/operational-security/paths/{pathId}/rank"
+      ],
+      "candidate_tests": [
+        "PrivilegePathSeverityTableTests"
+      ],
+      "candidate_test_command": "dotnet test ArchLucid.Application.Tests --filter FullyQualifiedName~SeverityTableTests",
+      "related_ci_workflows": [
+        "ci.yml",
+        "securenow-beta-deployment-smoke.yml",
+        "commercial-readiness-ten-lane.yml"
+      ],
+      "gap": "Candidate tests named on trunk; observed PASS run not recorded for this requirement.",
+      "last_observed_run": "UNKNOWN"
     },
     {
       "id": "FR-AP-04",
       "status": "UNKNOWN",
-      "evidence": "No specific test execution evidence independently verified for this requirement."
+      "evidence": "No specific test execution evidence independently verified for this requirement.",
+      "summary": "Cut points advisory",
+      "source_endpoints": [
+        "GET v1/operational-security/paths/report"
+      ],
+      "candidate_tests": [
+        "SecurityEvidencePathReportAssemblerTests"
+      ],
+      "candidate_test_command": "dotnet test ArchLucid.Application.Tests --filter FullyQualifiedName~SecurityEvidencePathReportAssemblerTests",
+      "related_ci_workflows": [
+        "ci.yml",
+        "securenow-beta-deployment-smoke.yml",
+        "commercial-readiness-ten-lane.yml"
+      ],
+      "gap": "Candidate tests named on trunk; observed PASS run not recorded for this requirement.",
+      "last_observed_run": "UNKNOWN"
     },
     {
       "id": "FR-AP-05",
       "status": "UNKNOWN",
-      "evidence": "No specific test execution evidence independently verified for this requirement."
+      "evidence": "No specific test execution evidence independently verified for this requirement.",
+      "summary": "Path inspect and metrics",
+      "source_endpoints": [
+        "GET v1/operational-security/architect-metrics"
+      ],
+      "candidate_tests": [
+        "SecureNowArchitectOutcomeMetricsCalculatorTests"
+      ],
+      "candidate_test_command": "dotnet test ArchLucid.Application.Tests --filter FullyQualifiedName~SecureNowArchitectOutcomeMetricsCalculatorTests",
+      "related_ci_workflows": [
+        "ci.yml",
+        "securenow-beta-deployment-smoke.yml",
+        "commercial-readiness-ten-lane.yml"
+      ],
+      "gap": "Candidate tests named on trunk; observed PASS run not recorded for this requirement.",
+      "last_observed_run": "UNKNOWN"
     },
     {
       "id": "FR-DG-01",
       "status": "UNKNOWN",
-      "evidence": "No specific test execution evidence independently verified for this requirement."
+      "evidence": "No specific test execution evidence independently verified for this requirement.",
+      "summary": "Diagram honesty modes",
+      "source_endpoints": [
+        "GET v1/infra-evidence/diagrams/..."
+      ],
+      "candidate_tests": [
+        "Infrastructure diagram tests"
+      ],
+      "candidate_test_command": "dotnet test ArchLucid.Application.Tests --filter FullyQualifiedName~Diagram",
+      "related_ci_workflows": [
+        "ci.yml",
+        "securenow-beta-deployment-smoke.yml",
+        "commercial-readiness-ten-lane.yml"
+      ],
+      "gap": "Candidate tests named on trunk; observed PASS run not recorded for this requirement.",
+      "last_observed_run": "UNKNOWN"
     },
     {
       "id": "FR-DG-02",
       "status": "UNKNOWN",
-      "evidence": "No specific test execution evidence independently verified for this requirement."
+      "evidence": "No specific test execution evidence independently verified for this requirement.",
+      "summary": "May-access copy",
+      "source_endpoints": [
+        "SecureNow UI diagram routes"
+      ],
+      "candidate_tests": [
+        "check_securenow_archlucid_leak_guard_wiring.py"
+      ],
+      "candidate_test_command": "python3 scripts/ci/check_securenow_archlucid_leak_guard_wiring.py",
+      "related_ci_workflows": [
+        "ci.yml",
+        "securenow-beta-deployment-smoke.yml",
+        "commercial-readiness-ten-lane.yml"
+      ],
+      "gap": "Candidate tests named on trunk; observed PASS run not recorded for this requirement.",
+      "last_observed_run": "UNKNOWN"
     },
     {
       "id": "FR-DG-03",
       "status": "UNKNOWN",
-      "evidence": "No specific test execution evidence independently verified for this requirement."
+      "evidence": "No specific test execution evidence independently verified for this requirement.",
+      "summary": "Runtime overlays",
+      "source_endpoints": [
+        "SecureNow runtime provisioning"
+      ],
+      "candidate_tests": [
+        "RuntimeSecurityScheduledWorkerTests"
+      ],
+      "candidate_test_command": "dotnet test ArchLucid.Api.Tests --filter FullyQualifiedName~RuntimeSecurity",
+      "related_ci_workflows": [
+        "ci.yml",
+        "securenow-beta-deployment-smoke.yml",
+        "commercial-readiness-ten-lane.yml"
+      ],
+      "gap": "Candidate tests named on trunk; observed PASS run not recorded for this requirement.",
+      "last_observed_run": "UNKNOWN"
     },
     {
       "id": "FR-RM-01",
       "status": "UNKNOWN",
-      "evidence": "No specific test execution evidence independently verified for this requirement."
+      "evidence": "No specific test execution evidence independently verified for this requirement.",
+      "summary": "Advisory remediation only",
+      "source_endpoints": [
+        "POST v1/infra-evidence/remediation-instances"
+      ],
+      "candidate_tests": [
+        "RemediationInstanceServiceTests"
+      ],
+      "candidate_test_command": "dotnet test ArchLucid.Application.Tests --filter FullyQualifiedName~RemediationInstanceServiceTests",
+      "related_ci_workflows": [
+        "ci.yml",
+        "securenow-beta-deployment-smoke.yml",
+        "commercial-readiness-ten-lane.yml"
+      ],
+      "gap": "Candidate tests named on trunk; observed PASS run not recorded for this requirement.",
+      "last_observed_run": "UNKNOWN"
     },
     {
       "id": "FR-RM-02",
       "status": "UNKNOWN",
-      "evidence": "No specific test execution evidence independently verified for this requirement."
+      "evidence": "No specific test execution evidence independently verified for this requirement.",
+      "summary": "Verification vs next snapshot",
+      "source_endpoints": [
+        "POST v1/infra-evidence/remediation-instances/{id}/verify"
+      ],
+      "candidate_tests": [
+        "RemediationInstanceVerificationEvaluatorPathTests"
+      ],
+      "candidate_test_command": "dotnet test ArchLucid.Application.Tests --filter FullyQualifiedName~RemediationInstanceVerificationEvaluatorPathTests",
+      "related_ci_workflows": [
+        "ci.yml",
+        "securenow-beta-deployment-smoke.yml",
+        "commercial-readiness-ten-lane.yml"
+      ],
+      "gap": "Candidate tests named on trunk; observed PASS run not recorded for this requirement.",
+      "last_observed_run": "UNKNOWN"
     },
     {
       "id": "FR-RM-03",
       "status": "UNKNOWN",
-      "evidence": "No specific test execution evidence independently verified for this requirement."
+      "evidence": "No specific test execution evidence independently verified for this requirement.",
+      "summary": "Asset assertions expire",
+      "source_endpoints": [
+        "POST v1/operational-security/asset-assertions"
+      ],
+      "candidate_tests": [
+        "SecurityAssetAssertionServiceTests"
+      ],
+      "candidate_test_command": "dotnet test ArchLucid.Application.Tests --filter FullyQualifiedName~SecurityAssetAssertion",
+      "related_ci_workflows": [
+        "ci.yml",
+        "securenow-beta-deployment-smoke.yml",
+        "commercial-readiness-ten-lane.yml"
+      ],
+      "gap": "Candidate tests named on trunk; observed PASS run not recorded for this requirement.",
+      "last_observed_run": "UNKNOWN"
     },
     {
       "id": "FR-UI-01",
       "status": "UNKNOWN",
-      "evidence": "No specific test execution evidence independently verified for this requirement."
+      "evidence": "No specific test execution evidence independently verified for this requirement.",
+      "summary": "SecureNow shell policy",
+      "source_endpoints": [
+        "archlucid-ui SecureNow routes"
+      ],
+      "candidate_tests": [
+        "leak guard wiring"
+      ],
+      "candidate_test_command": "python3 scripts/ci/check_securenow_archlucid_leak_guard_wiring.py",
+      "related_ci_workflows": [
+        "ci.yml",
+        "securenow-beta-deployment-smoke.yml",
+        "commercial-readiness-ten-lane.yml"
+      ],
+      "gap": "Candidate tests named on trunk; observed PASS run not recorded for this requirement.",
+      "last_observed_run": "UNKNOWN"
     },
     {
       "id": "FR-UI-02",
       "status": "UNKNOWN",
-      "evidence": "No specific test execution evidence independently verified for this requirement."
+      "evidence": "No specific test execution evidence independently verified for this requirement.",
+      "summary": "Security job language",
+      "source_endpoints": [
+        "archlucid-ui governance routes"
+      ],
+      "candidate_tests": [
+        "score-lift mounted contracts"
+      ],
+      "candidate_test_command": "cd archlucid-ui && npm run test -- score-lift-round",
+      "related_ci_workflows": [
+        "ci.yml",
+        "securenow-beta-deployment-smoke.yml",
+        "commercial-readiness-ten-lane.yml"
+      ],
+      "gap": "Candidate tests named on trunk; observed PASS run not recorded for this requirement.",
+      "last_observed_run": "UNKNOWN"
     },
     {
       "id": "NFR-01",
       "status": "UNKNOWN",
-      "evidence": "No specific test execution evidence independently verified for this requirement."
+      "evidence": "No specific test execution evidence independently verified for this requirement.",
+      "summary": "Tenant isolation",
+      "source_endpoints": [
+        "GET v1/operational-security/findings"
+      ],
+      "candidate_tests": [
+        "SecureNowSnapshotSeededTenantIsolationTests"
+      ],
+      "candidate_test_command": "dotnet test ArchLucid.Api.Tests --filter FullyQualifiedName~TenantIsolation",
+      "related_ci_workflows": [
+        "ci.yml",
+        "securenow-beta-deployment-smoke.yml",
+        "commercial-readiness-ten-lane.yml"
+      ],
+      "gap": "Candidate tests named on trunk; observed PASS run not recorded for this requirement.",
+      "last_observed_run": "UNKNOWN"
     },
     {
       "id": "NFR-02",
       "status": "UNKNOWN",
-      "evidence": "Existing related test file inspected: ArchLucid.Core.Tests/InfraEvidence/SecurityEvidencePathGuardTests.cs; result not executed or independently verified. Coverage may be partial.",
-      "candidate_test_command": "dotnet test ArchLucid.Core.Tests --filter FullyQualifiedName~SecurityEvidencePathGuardTests"
+      "evidence": "No specific test execution evidence independently verified for this requirement.",
+      "summary": "Ordinal confidence",
+      "source_endpoints": [
+        "GET v1/operational-security/paths/{pathId}"
+      ],
+      "candidate_tests": [
+        "SecurityEvidencePathGuardTests"
+      ],
+      "candidate_test_command": "dotnet test ArchLucid.Core.Tests --filter FullyQualifiedName~SecurityEvidencePathGuardTests",
+      "related_ci_workflows": [
+        "ci.yml",
+        "securenow-beta-deployment-smoke.yml",
+        "commercial-readiness-ten-lane.yml"
+      ],
+      "gap": "Candidate tests named on trunk; observed PASS run not recorded for this requirement.",
+      "last_observed_run": "UNKNOWN"
     },
     {
       "id": "NFR-03",
       "status": "UNKNOWN",
-      "evidence": "No specific test execution evidence independently verified for this requirement."
+      "evidence": "No specific test execution evidence independently verified for this requirement.",
+      "summary": "Reader-only collection",
+      "source_endpoints": [
+        "Tier-1 extractor"
+      ],
+      "candidate_tests": [
+        "SecureNowProductBoundaryTests"
+      ],
+      "candidate_test_command": "dotnet test ArchLucid.Architecture.Tests --filter FullyQualifiedName~SecureNowProductBoundaryTests",
+      "related_ci_workflows": [
+        "ci.yml",
+        "securenow-beta-deployment-smoke.yml",
+        "commercial-readiness-ten-lane.yml"
+      ],
+      "gap": "Candidate tests named on trunk; observed PASS run not recorded for this requirement.",
+      "last_observed_run": "UNKNOWN"
     },
     {
       "id": "NFR-04",
       "status": "UNKNOWN",
-      "evidence": "No specific test execution evidence independently verified for this requirement."
+      "evidence": "No specific test execution evidence independently verified for this requirement.",
+      "summary": "Path computation scale",
+      "source_endpoints": [
+        "GET v1/operational-security/paths/ranked"
+      ],
+      "candidate_tests": [
+        "SN-PERF backlog items"
+      ],
+      "candidate_test_command": "python3 scripts/ci/probe_securenow_cold_read.py",
+      "related_ci_workflows": [
+        "ci.yml",
+        "securenow-beta-deployment-smoke.yml",
+        "commercial-readiness-ten-lane.yml"
+      ],
+      "gap": "Candidate tests named on trunk; observed PASS run not recorded for this requirement.",
+      "last_observed_run": "UNKNOWN"
     },
     {
       "id": "NFR-05",
       "status": "UNKNOWN",
-      "evidence": "No specific test execution evidence independently verified for this requirement."
+      "evidence": "No specific test execution evidence independently verified for this requirement.",
+      "summary": "Single platform catalog",
+      "source_endpoints": [
+        "ArchLucid.Api"
+      ],
+      "candidate_tests": [
+        "Host composition tests"
+      ],
+      "candidate_test_command": "dotnet test ArchLucid.Host.Composition.Tests/ArchLucid.Host.Composition.Tests.csproj",
+      "related_ci_workflows": [
+        "ci.yml",
+        "securenow-beta-deployment-smoke.yml",
+        "commercial-readiness-ten-lane.yml"
+      ],
+      "gap": "Candidate tests named on trunk; observed PASS run not recorded for this requirement.",
+      "last_observed_run": "UNKNOWN"
     },
     {
       "id": "NFR-06",
       "status": "UNKNOWN",
-      "evidence": "No specific test execution evidence independently verified for this requirement."
+      "evidence": "No specific test execution evidence independently verified for this requirement.",
+      "summary": "Accessibility baseline",
+      "source_endpoints": [
+        "archlucid-ui SecureNow pages"
+      ],
+      "candidate_tests": [
+        "check_securenow_accessibility.py"
+      ],
+      "candidate_test_command": "python3 scripts/ci/check_securenow_accessibility.py",
+      "related_ci_workflows": [
+        "ci.yml",
+        "securenow-beta-deployment-smoke.yml",
+        "commercial-readiness-ten-lane.yml"
+      ],
+      "gap": "Candidate tests named on trunk; observed PASS run not recorded for this requirement.",
+      "last_observed_run": "UNKNOWN"
     }
   ]
 }

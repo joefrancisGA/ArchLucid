@@ -117,3 +117,10 @@ Keep required status checks enabled in branch protection so merges to main are b
 ## Why this matters
 
 Without required checks, a green CI on the PR is informative only; merge can still proceed with failing jobs. Tying merge to `dotnet-full-regression` and `gitleaks` matches the tiered safety model described in `docs/TEST_EXECUTION_MODEL.md`.
+
+### Issue #5390 — security PR merge discipline
+
+- Do **not** merge security-sensitive PRs while required checks are failing.
+- Triage failing logs with `scripts/ci/classify_ci_check_failures.py` and `docs/engineering/CI_FAILURE_TRIAGE_5390.md`.
+- Shared scorecard (16 dimensions, evidence-weighted): `config/engineering/shared_architecture_quality_scorecard.v1.json` — does not replace ArchLucid product category scores.
+- Administrator confirmation still required to align live rulesets with `.github/rulesets/golden-cohort-gate-required-check.json`.

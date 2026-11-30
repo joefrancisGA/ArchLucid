@@ -19,6 +19,8 @@ SOURCES = (
     MATRIX,
     "docs/securenow/BUYER_PROOF_DEMO.md",
     "docs/securenow/BETA_EVIDENCE_GATE.md",
+    "docs/securenow/beta_requirements_test_catalog.json",
+    "docs/securenow/BETA_HARDENING_AUDIT.md",
     "docs/securenow/BETA_DEPLOYMENT_SMOKE.md",
 )
 MAX_BYTES = 256_000
