@@ -119,6 +119,63 @@ public sealed class ProductLearningPlanningRetrievalContributorTests
     }
 
     [Fact]
+    public async Task RetrievePriorsForOpportunityAsync_preserves_pilot_feedback_when_other_corpora_rank_higher()
+    {
+        InMemoryVectorIndex index = new();
+        CancellationToken cancellationToken = CancellationToken.None;
+        await index.UpsertChunksAsync(
+            [
+                CreateChunk("in-scope-pilot", SignalId, CorpusKind.PilotFeedback, [0.8f, 0.6f]),
+                CreateChunk("wrong-tenant", TenantB, CorpusKind.PilotFeedback, [1f, 0f], tenantId: TenantB),
+                CreateChunk("wrong-workspace", WorkspaceId, CorpusKind.PilotFeedback, [1f, 0f], workspaceId: TenantB),
+                CreateChunk("wrong-project", ProjectId, CorpusKind.PilotFeedback, [1f, 0f], projectId: TenantB),
+                .. Enumerable.Range(1, 6).Select(i =>
+                    CreateChunk($"non-pilot-{i}", Guid.Empty, CorpusKind.KnowledgeGraphNode, [1f, 0f])),
+            ],
+            cancellationToken);
+
+        Mock<IRetrievalQueryService> query = new(MockBehavior.Strict);
+        query
+            .Setup(q => q.SearchAsync(It.IsAny<RetrievalQuery>(), It.IsAny<CancellationToken>()))
+            .Returns((RetrievalQuery request, CancellationToken ct) => index.SearchAsync(request, [1f, 0f], ct));
+
+        ProductLearningPlanningRetrievalContributor contributor = new(
+            Mock.Of<IRetrievalIndexingService>(),
+            query.Object,
+            EnabledOptions().Object);
+
+        IReadOnlyList<PlanningRetrievalCitation> citations = await contributor.RetrievePriorsForOpportunityAsync(
+            Scope(TenantA),
+            new ImprovementOpportunity { Title = "Gateway latency", SourceAggregateKey = "pattern:api-gateway" },
+            cancellationToken);
+
+        citations.Should().ContainSingle().Which.SignalId.Should().Be(SignalId);
+
+        static RetrievalChunk CreateChunk(
+            string chunkId,
+            Guid sourceId,
+            CorpusKind corpusKind,
+            float[] embedding,
+            Guid? tenantId = null,
+            Guid? workspaceId = null,
+            Guid? projectId = null) =>
+            new()
+            {
+                ChunkId = chunkId,
+                DocumentId = chunkId,
+                SourceId = sourceId.ToString("N"),
+                TenantId = tenantId ?? TenantA,
+                WorkspaceId = workspaceId ?? WorkspaceId,
+                ProjectId = projectId ?? ProjectId,
+                CorpusKind = corpusKind,
+                Text = chunkId,
+                Embedding = embedding,
+                EmbeddingDimension = embedding.Length,
+                EmbeddingModelId = "planning-citation-fixture",
+            };
+    }
+
+    [Fact]
     public async Task RetrievePriorsForOpportunityAsync_returns_empty_when_disabled()
     {
         Mock<IRetrievalIndexingService> indexing = new();

@@ -95,6 +95,7 @@ public sealed class ProductLearningPlanningRetrievalContributor(
             WorkspaceId = scope.WorkspaceId,
             ProjectId = scope.ProjectId,
             QueryText = queryText,
+            CorpusKindFilter = CorpusKind.PilotFeedback,
             TopK = RetrievalTopK,
             SkipQueryExpansion = true,
             SkipReranking = true,
