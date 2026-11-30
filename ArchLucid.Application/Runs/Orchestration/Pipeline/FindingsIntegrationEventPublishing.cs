@@ -29,6 +29,7 @@ internal static class FindingsIntegrationEventPublishing
         IManifestHashService manifestHashService,
         string publicBaseUrl,
         Guid? architectureId,
+        Guid? goldenManifestId,
         IDbConnection? connection,
         IDbTransaction? transaction,
         CancellationToken cancellationToken)
@@ -42,22 +43,23 @@ internal static class FindingsIntegrationEventPublishing
         ArgumentNullException.ThrowIfNull(authorityQueryService);
         ArgumentNullException.ThrowIfNull(manifestHashService);
 
-        List<Finding> highSeverityFindings = findingsSnapshot.Findings
-            .Where(f => IsHighSeverity(f.Severity))
-            .ToList();
+        string normalizedBaseUrl = NormalizePublicSiteBaseUrl(publicBaseUrl);
+        object[] findingRows = BuildFindingRows(
+            findingsSnapshot.RunId, findingsSnapshot.Findings, normalizedBaseUrl, architectureId);
 
-        if (highSeverityFindings.Count == 0)
+        if (findingRows.Length == 0)
             return;
 
-        string? manifestHash = await RunIntegrationEventManifestHashResolver.TryResolveVerifiedManifestHashAsync(
-            findingsSnapshot.RunId,
-            scope,
-            authorityQueryService,
-            manifestHashService,
-            cancellationToken);
-
-        string normalizedBaseUrl = NormalizePublicSiteBaseUrl(publicBaseUrl);
-        object[] findingRows = BuildFindingRows(findingsSnapshot.RunId, highSeverityFindings, normalizedBaseUrl, architectureId);
+        // Findings seal before decisioning assigns the first golden manifest.
+        // Keep strict hash verification for a manifest already linked on the run header.
+        string? manifestHash = goldenManifestId is { } id && id != Guid.Empty
+            ? await RunIntegrationEventManifestHashResolver.TryResolveVerifiedManifestHashAsync(
+                findingsSnapshot.RunId,
+                scope,
+                authorityQueryService,
+                manifestHashService,
+                cancellationToken)
+            : null;
 
         object payload = new
         {
@@ -67,7 +69,7 @@ internal static class FindingsIntegrationEventPublishing
             projectId = scope.ProjectId,
             runId = findingsSnapshot.RunId,
             findingsSnapshotId = findingsSnapshot.FindingsSnapshotId,
-            highSeverityCount = highSeverityFindings.Count,
+            highSeverityCount = findingRows.Length,
             manifestHash,
             findings = findingRows,
         };
@@ -106,7 +108,7 @@ internal static class FindingsIntegrationEventPublishing
 
         foreach (Finding finding in findings)
         {
-            if (string.IsNullOrWhiteSpace(finding.FindingId))
+            if (!IsHighSeverity(finding.Severity) || string.IsNullOrWhiteSpace(finding.FindingId))
                 continue;
 
             string findingId = finding.FindingId.Trim();

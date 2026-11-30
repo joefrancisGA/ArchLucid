@@ -269,6 +269,7 @@ public sealed class AuthorityPipelineFindingsStage(
                 _manifestHashService,
                 _publicSiteOptions.CurrentValue.BaseUrl,
                 run.ArchitectureId,
+                run.GoldenManifestId,
                 context.UnitOfWork.SupportsExternalTransaction ? context.UnitOfWork.Connection : null,
                 context.UnitOfWork.SupportsExternalTransaction ? context.UnitOfWork.Transaction : null,
                 cancellationToken);
