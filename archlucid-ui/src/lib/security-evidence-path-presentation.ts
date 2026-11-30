@@ -410,7 +410,7 @@ export function formatSecurityEvidencePathRoutingRoleLabel(role: string | null |
   const trimmed = role.trim();
 
   if (trimmed.length === 0) {
-    return "Routing role was not stored.";
+    return "Routing role was stored empty.";
   }
 
   if (

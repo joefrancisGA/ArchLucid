@@ -580,6 +580,7 @@ describe("security-evidence-path-presentation", () => {
 
 
   it("treats stored routing-role omission sentences as missing role values", () => {
+    expect(formatSecurityEvidencePathRoutingRoleLabel("")).toBe("Routing role was stored empty.");
     expect(formatSecurityEvidencePathRoutingRoleLabel("Routing role was not stored")).toBe(
       "Routing role was not stored.",
     );

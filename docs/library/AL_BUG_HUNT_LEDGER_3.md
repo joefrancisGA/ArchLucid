@@ -1,5 +1,7 @@
 > **Scope:** Contributor-reference record of historical /al-bug3 review and regression results.
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `formatSecurityEvidencePathRoutingRoleLabel` treated whitespace-only stored roles as not-stored honesty instead of stored-empty, unlike routing provenance and path kind formatters on path inspect routing rows; regression extended in `treats stored routing-role omission sentences as missing role values`. Scoped vitest 1 failed before the fix, then 55 passed. Private beta: Invited operators see stored-empty honesty for blank routing roles on organizational routing instead of a misleading not-stored label.
+
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `parseSecurityEvidencePathConfidenceBand` treated UI omission sentences persisted as the hop or path band field as unrecognized enums, so operators saw `Confidence band was not recognized` instead of not-stored honesty; regression `treats stored confidence-band omission sentences as missing band values`. Scoped vitest 1 failed before the fix, then 49 passed. Private beta: Invited operators no longer see a false not-recognized band when the API stored the omission sentence as the confidence band value on path inspect.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `formatSecurityEvidenceProvenanceKindLabel` treated UI omission sentences persisted as the hop provenance field as unrecognized enums, and `explainSecurityEvidenceProvenanceKind` could still emit hop meaning copy; regression `treats stored provenance-kind omission sentences as missing kind values`. Scoped vitest 1 failed before the fix, then 50 passed. Private beta: Invited operators no longer see false not-recognized provenance or spurious hop explainers when the API stored the omission sentence as provenance kind on path inspect.
@@ -4812,8 +4814,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 623
-- **bugs-found:** 609
+- **hunts:** 624
+- **bugs-found:** 610
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30
