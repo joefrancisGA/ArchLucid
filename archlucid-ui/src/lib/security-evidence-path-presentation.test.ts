@@ -4,6 +4,7 @@ import {
   explainSecurityEvidenceProvenanceKind,
   formatSecurityEvidencePathConfidenceBandLabel,
   formatSecurityEvidencePathHopBandMeaning,
+  formatSecurityEvidencePathWeakestHopCapLine,
   formatSecurityEvidencePathHopOrdinalDisplay,
   formatSecurityEvidencePathKindLabel,
   formatSecurityEvidencePathRelationshipLabel,
@@ -176,5 +177,14 @@ describe("security-evidence-path-presentation", () => {
       "Stored band: Confirmed. Not observed traffic. An observed flow was not stored.",
     );
     expect(formatSecurityEvidencePathHopBandMeaning(null)).toBeNull();
+  });
+
+  it("names a confirmed path band inside the weakest-hop cap line", () => {
+    expect(formatSecurityEvidencePathWeakestHopCapLine("Confirmed", 2, "HighlyLikely")).toBe(
+      "Path band Confirmed is capped by weakest hop 2 (Highly likely). Stronger path bands are not claimed.",
+    );
+    expect(formatSecurityEvidencePathWeakestHopCapLine("Confirmed", 2, "HighlyLikely")).not.toContain(
+      "Stored band:",
+    );
   });
 });

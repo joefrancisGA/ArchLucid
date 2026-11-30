@@ -160,6 +160,33 @@ export function formatSecurityEvidencePathHopBandMeaning(band: string | null | u
   return `${label}${separator}An observed flow was not stored.`;
 }
 
+function formatSecurityEvidencePathConfidenceBandCapNoun(band: string | null | undefined): string {
+  const parsed = parseSecurityEvidencePathConfidenceBand(band);
+
+  if (parsed.isMissing) {
+    return "not stored";
+  }
+
+  if (parsed.isStoredEmpty) {
+    return "stored empty";
+  }
+
+  // Confirmed and Highly likely are full sentences in the status label. This line needs the short name.
+  return PATH_CONFIDENCE_BAND_LABELS[parsed.trimmed] ?? "not recognized";
+}
+
+export function formatSecurityEvidencePathWeakestHopCapLine(
+  pathBand: string | null | undefined,
+  hopOrdinal: number | null | undefined,
+  hopBand: string | null | undefined,
+): string {
+  const pathLabel = formatSecurityEvidencePathConfidenceBandCapNoun(pathBand);
+  const hopLabel = formatSecurityEvidencePathConfidenceBandCapNoun(hopBand);
+  const ordinal = formatSecurityEvidencePathHopOrdinalDisplay(hopOrdinal);
+
+  return `Path band ${pathLabel} is capped by weakest hop ${ordinal} (${hopLabel}). Stronger path bands are not claimed.`;
+}
+
 export function formatSecurityEvidenceProvenanceKindLabel(kind: string | null | undefined): string {
   if (kind === null || kind === undefined) {
     return "Provenance kind was not stored.";

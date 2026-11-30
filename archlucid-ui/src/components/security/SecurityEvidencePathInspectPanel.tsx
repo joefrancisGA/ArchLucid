@@ -98,6 +98,7 @@ import {
   explainSecurityEvidenceProvenanceKind,
   formatSecurityEvidencePathConfidenceBandLabel,
   formatSecurityEvidencePathHopBandMeaning,
+  formatSecurityEvidencePathWeakestHopCapLine,
   formatSecurityEvidencePathHopOrdinalDisplay,
   formatSecurityEvidencePathKindLabel,
   formatSecurityEvidencePathRankOrderDisplay,
@@ -308,15 +309,16 @@ function PathBandWeakestHopLimitNote(props: {
     return null;
   }
 
-  const hopBandLabel = formatSecurityEvidencePathConfidenceBandLabel(props.weakestHop.hopConfidenceBand);
-
   return (
     <p
       className={cn("m-0 w-full basis-full", OPERATOR_TYPOGRAPHY.helper)}
       data-testid="security-evidence-path-band-weakest-hop-limit"
     >
-      Path band {formatSecurityEvidencePathConfidenceBandLabel(props.pathBand)} is capped by weakest hop{" "}
-      {formatSecurityEvidencePathHopOrdinalDisplay(props.weakestHop.hopOrdinal)} ({hopBandLabel}). Stronger path bands are not claimed.
+      {formatSecurityEvidencePathWeakestHopCapLine(
+        props.pathBand,
+        props.weakestHop.hopOrdinal,
+        props.weakestHop.hopConfidenceBand,
+      )}
     </p>
   );
 }
