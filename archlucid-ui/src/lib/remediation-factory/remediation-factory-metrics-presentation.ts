@@ -23,6 +23,31 @@ const METRICS_WINDOW = "Rolling 7-day window";
 const PRIORITIZATION_RULE = "Remediation prioritization rule IE15-priority-v1";
 
 
+/** Both weekly counts are whole numbers, and they are not this net burn. */
+function netBurnWeeklyCountsDisagree(
+  metricsLoaded: boolean,
+  metrics: RemediationFactoryMetrics | undefined,
+): boolean {
+  if (!metricsLoaded || metrics === undefined) {
+    return false;
+  }
+
+  const created = parseNonNegativeFiniteNumber(metrics.createdThisWeek);
+  const remediated = parseNonNegativeFiniteNumber(metrics.remediatedThisWeek);
+
+  if (created === null || remediated === null || !Number.isInteger(created) || !Number.isInteger(remediated)) {
+    return false;
+  }
+
+  const netBurn = parseFiniteNumber(metrics.netBurn);
+
+  if (netBurn === null || !Number.isInteger(netBurn)) {
+    return false;
+  }
+
+  return created - remediated !== netBurn;
+}
+
 function netBurnWeeklyFootnoteWhenLoaded(
   metricsLoaded: boolean,
   metrics: RemediationFactoryMetrics | undefined,
@@ -232,7 +257,9 @@ export function buildRemediationFactoryExecutiveMetricTiles(
       windowLine:
         netBurn !== null
           ? windowLineWhenLoaded(
-              `${METRICS_WINDOW} · opened minus remediated — not cloud spend`,
+              netBurnWeeklyCountsDisagree(metricsLoaded, metrics)
+                ? `${METRICS_WINDOW} · not cloud spend`
+                : `${METRICS_WINDOW} · opened minus remediated — not cloud spend`,
             )
           : undefined,
       valueFootnote:

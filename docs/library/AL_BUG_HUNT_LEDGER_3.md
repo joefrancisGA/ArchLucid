@@ -381,12 +381,15 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **code-changed-since:** yes
 
 
+2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** `buildRemediationFactoryExecutiveMetricTiles` — weekly counts of 5 created and 3 remediated with net burn 0 still labeled that 0 as opened minus remediated. The value stays 0 and the footnote stays hidden. The window line now says the count is not cloud spend, and it names the subtraction only when the weekly counts equal the net burn. Regression `does not call a disagreeing net burn opened minus remediated`. Scoped vitest **130/130**. Private beta: Invited operators who read net burn no longer see opened minus remediated when the weekly counts are a different number, so a stored 0 beside 5 created and 3 remediated is not described as that subtraction.
+- [x] (proven) `buildRemediationFactoryExecutiveMetricTiles` — false opened-minus-remediated claim when weekly counts disagree — **proven 2026-11-30 seed hunt.**
+- [ ] (candidate) `REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY` — measurement copy says opened minus closed while the tile says opened minus remediated — locus: static measurement sentence; input: the disclosure body versus the net-burn window line; pass-511 reseed.
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **valid-no-repro** pass-509 monitors (0.004 rounds to 0.00, 0.4% rounds to 0%, and a fractional extra path is not another path). **proven** `UnevaluatedPathLinks` — a stored path count of 1.2 was printed beside the one link. The label now uses the whole count, so 1.2 shows as 1 and an integer stored count of 6 still says 5 more. Regression `does not print a fractional stored path count`. Scoped vitest **9/9**. Private beta: Invited operators who read an unevaluated attack-path group see a whole path count, so a stored total of 1.2 is shown as 1 path instead of 1.2.
 - [x] (proven) `remediationFactoryWholePathCount` — whole path totals on the unevaluated-group label — **proven 2026-11-30 seed hunt.**
 - [ ] (candidate) `formatRemediationFactoryFixedDecimal` — 12 significant digits drop a later half on a larger magnitude — locus: `toPrecision(12)`; input: `12345678901.235` at 2 decimals; pass-510 reseed.
 - [ ] (candidate) `COMMAND_PALETTE_REMEDIATION_FACTORY_*` — palette events omit open-evidence and return-to-queue — locus: event constants; input: shortcut `alt+o`; pass-510 reseed.
 - [ ] (candidate) `exceptionsExpiringFootnoteWhenLoaded` — expiring soon can exceed exceptions active — locus: footnote template; input: `exceptionsActive` 1 and `exceptionsExpiringSoon` 4; pass-510 reseed.
-- [ ] (candidate) `buildRemediationFactoryExecutiveMetricTiles` — net burn is shown when weekly counts do not add up — locus: footnote returns null while the tile value stays; input: `createdThisWeek` 3, `remediatedThisWeek` 1, `netBurn` 5; pass-510 reseed.
+- [x] (proven) `buildRemediationFactoryExecutiveMetricTiles` — net burn is shown when weekly counts do not add up — locus: footnote returns null while the tile value stays; input: `createdThisWeek` 3, `remediatedThisWeek` 1, `netBurn` 5; pass-510 reseed. — **proven 2026-11-30 seed hunt:** the window line claimed opened minus remediated; regression `does not call a disagreeing net burn opened minus remediated`.
 - [ ] (candidate) `formatCount` — a negative critical exposure drops the tile — locus: `parseNonNegativeFiniteNumber`; input: `criticalExposureCount` -1; pass-510 reseed.
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **valid-no-repro** pass-508 monitors (`100000000.005` already renders `100000000.01`, negative half points round to `0%`, non-finite percents are omitted, and fractional counts are not measured). **proven** `UnevaluatedPathLinks` — a stored path count of 1.2 with one link left a remainder of 0.2, the formatter returned an empty string, and the report still mounted the overflow slot. The slot now renders only a non-empty line, and a non-finite remainder stays empty. Regressions `does not mount an empty overflow line for a fractional path remainder` and `does not describe a non-finite path remainder as NaN more paths`. Scoped vitest **10/10**. Private beta: Invited operators who read an unevaluated attack-path group no longer see a blank more-paths slot when the stored count is only a fraction above the links on screen.
 - [x] (proven) `formatRemediationFactoryAttackPathOverflowLine` — empty overflow slot for a fractional remainder — **proven 2026-11-30 seed hunt.**
@@ -4608,8 +4611,8 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 530
-- **bugs-found:** 516
+- **hunts:** 531
+- **bugs-found:** 517
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-30
 - **last-bug:** 2026-11-30

@@ -846,6 +846,15 @@ describe("remediation-factory-metric-presentation", () => {
     expect(tiles.find((tile) => tile.id === "net-burn")?.valueFootnote).toBeNull();
   });
 
+  it("does not call a disagreeing net burn opened minus remediated", () => {
+    const metrics = { createdThisWeek: 5, remediatedThisWeek: 3, netBurn: 0 } as RemediationFactoryMetrics;
+    const tiles = buildRemediationFactoryExecutiveMetricTiles(metrics, true);
+    const windowLine = tiles.find((tile) => tile.id === "net-burn")?.windowLine ?? "";
+
+    expect(windowLine).not.toContain("opened minus remediated");
+    expect(tiles.find((tile) => tile.id === "net-burn")?.value).toBe("0");
+  });
+
   it("omits net-burn footnote when weekly counts disagree with net burn", () => {
     const metrics = { createdThisWeek: 5, remediatedThisWeek: 3, netBurn: 0 } as RemediationFactoryMetrics;
     const tiles = buildRemediationFactoryExecutiveMetricTiles(metrics, true);
