@@ -155,6 +155,17 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathRelationshipLabel("CAN_GRANT_ROLE")).not.toMatch(/not recognized/i);
   });
 
+  it("names identity assume and federate hop edge types with configured-not-observed honesty", () => {
+    expect(formatSecurityEvidencePathRelationshipLabel("CAN_ASSUME")).toBe(
+      "May assume this identity. An assumption was not observed.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("FEDERATES_AS")).toBe(
+      "Federated credential is configured. This is not an observed sign-in.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("CAN_ASSUME")).not.toMatch(/not recognized/i);
+    expect(formatSecurityEvidencePathRelationshipLabel("FEDERATES_AS")).not.toMatch(/not recognized/i);
+  });
+
   it("uses an explicit absence label when a relationship is not stored", () => {
     expect(formatSecurityEvidencePathRelationshipLabel("RoleAssignment")).toBe(
       "Relationship type RoleAssignment has no reviewer label.",
