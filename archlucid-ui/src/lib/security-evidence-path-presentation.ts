@@ -266,6 +266,9 @@ const PATH_RELATIONSHIP_LABELS: Readonly<Record<string, string>> = {
   // Reachability materializer stores this when DNS was not collected or verified.
   "dns-not-collected-or-unverified":
     "DNS was not collected or verified. This is not a partial pass.",
+  // Reachability stores this when a custom VNet DNS resolver was not collected.
+  "custom-dns-resolver-not-collected-or-unverified":
+    "Custom DNS resolver was not collected or verified. This is not a partial pass.",
 };
 
 function finishStoredSentence(label: string): string {

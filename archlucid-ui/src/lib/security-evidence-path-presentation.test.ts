@@ -261,6 +261,13 @@ describe("security-evidence-path-presentation", () => {
       "Internet to VM by Public network hop. Observed traffic was not stored. Source: Derived fact.",
     );
   });
+  it("names a hop when a custom DNS resolver was not collected or verified", () => {
+    expect(formatSecurityEvidencePathRelationshipLabel("custom-dns-resolver-not-collected-or-unverified")).toBe(
+      "Custom DNS resolver was not collected or verified. This is not a partial pass.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("custom-dns-resolver-not-collected-or-unverified")).not.toMatch(/not recognized/i);
+  });
+
 
   it("does not call a missing problem statement an evidence citation", () => {
     const summary = formatSecurityEvidencePathOmissionSummary([
