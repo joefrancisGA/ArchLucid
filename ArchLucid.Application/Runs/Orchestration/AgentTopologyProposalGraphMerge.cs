@@ -160,6 +160,7 @@ public static class AgentTopologyProposalGraphMerge
 
         return new GraphSnapshot
         {
+            SchemaVersion = graph.SchemaVersion,
             GraphSnapshotId = graph.GraphSnapshotId,
             ContextSnapshotId = graph.ContextSnapshotId,
             RunId = graph.RunId,
