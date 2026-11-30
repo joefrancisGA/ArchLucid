@@ -232,6 +232,17 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathRelationshipLabel("CONTAINS")).not.toMatch(/not recognized/i);
   });
 
+  it("names a stored relates-to hop and legacy RoleAssignment alias", () => {
+    expect(formatSecurityEvidencePathRelationshipLabel("RELATES_TO")).toBe(
+      "A relates-to link was stored. A more specific relationship was not stored.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("RELATES_TO")).not.toMatch(/not recognized/i);
+    expect(formatSecurityEvidencePathRelationshipLabel("RoleAssignment")).toBe(
+      "Role is assigned. Observed use was not stored.",
+    );
+    expect(formatSecurityEvidencePathRelationshipLabel("RoleAssignment")).not.toMatch(/no reviewer label/i);
+  });
+
   it("uses an explicit absence label when a relationship is not stored", () => {
     expect(formatSecurityEvidencePathRelationshipLabel("RoleAssignment")).toBe(
       "Relationship type RoleAssignment has no reviewer label.",
