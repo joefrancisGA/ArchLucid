@@ -5,12 +5,14 @@ import { cn } from "@/lib/utils";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import type { CompareTreatmentBandDeltaView } from "@/lib/review-quality/compare-treatment-band-delta";
 import { COMPARE_TREATMENT_BAND_ZERO_COUNTS_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-treatment-band-zero-counts-one-unsealed-not-load-failure-copy";
+import { COMPARE_TREATMENT_BAND_NONZERO_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-treatment-band-nonzero-one-unsealed-not-load-failure-copy";
 import { CompareTreatmentBandZeroCountsOneUnsealedPartialHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareTreatmentBandZeroCountsOneUnsealedPartialHonesty";
 
 export type CompareTreatmentBandDeltaPanelProps = {
   readonly view: CompareTreatmentBandDeltaView | null;
   readonly loading?: boolean;
   readonly showZeroCountsUnsealedHonesty?: boolean;
+  readonly showNonZeroCountsUnsealedHonesty?: boolean;
 };
 
 /** Compare-two-reviews insight-density treatment mix — demotion vs promote, not a quality score. */
@@ -81,6 +83,14 @@ export function CompareTreatmentBandDeltaPanel(
           </div>
         ))}
       </dl>
+      {props.showNonZeroCountsUnsealedHonesty ? (
+        <p
+          className={cn("m-0 mt-3 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+          data-testid="compare-treatment-band-nonzero-one-unsealed-not-load-failure"
+        >
+          {COMPARE_TREATMENT_BAND_NONZERO_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE}
+        </p>
+      ) : null}
     </section>
   );
 }

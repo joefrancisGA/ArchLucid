@@ -8,6 +8,13 @@
 
 
 
+
+## 2026-11-30 - Score lift round 176 (classification and treatment band unsealed honesty)
+
+**Outcome.** Compare classification and treatment band panels show non-zero unsealed honesty when a review is not sealed, matching the semantic support band — PathRankingEngine weights unchanged.
+
+**Surfaces.** Compare classification band, compare treatment band, drift guard and mounted-contract tests.
+
 ## 2026-11-30 - Score lift round 175 (semantic band and secondary export honesty)
 
 **Outcome.** Compare semantic support band shows non-zero unsealed honesty when a review is not sealed; run detail deliverables repeat secondary-export finalize discipline while the package is unsealed — PathRankingEngine weights unchanged.
