@@ -1,7 +1,9 @@
 "use client";
 
 import { SecureNowAgentReadinessSubstrateStrip } from "@/components/product-line/SecureNowAgentReadinessSubstrateStrip";
+import { SecureNowSubstrateExecutionModeUnavailableStrip } from "@/components/product-line/SecureNowSubstrateExecutionModeUnavailableStrip";
 import { useAgentExecutionMode } from "@/hooks/use-agent-execution-mode";
+import { SECURENOW_AGENT_READINESS_EXECUTION_MODE_UNAVAILABLE_LINE } from "@/lib/product-line/securenow-agent-readiness-execution-mode-unavailable-copy";
 import { resolveSecureNowAgentReadinessSubstrate } from "@/lib/product-line/resolve-securenow-agent-readiness-substrate";
 
 export type SecureNowAgentReadinessSubstrateAutoProps = {
@@ -19,6 +21,16 @@ export function SecureNowAgentReadinessSubstrateAuto(
     return null;
   }
 
+  if (executionMode.mode === null) {
+    return (
+      <SecureNowSubstrateExecutionModeUnavailableStrip
+        testId={props.testId}
+        line={SECURENOW_AGENT_READINESS_EXECUTION_MODE_UNAVAILABLE_LINE}
+        ariaLabel="SecureNow agent readiness unavailable"
+      />
+    );
+  }
+
   const substrate = resolveSecureNowAgentReadinessSubstrate(executionMode.mode);
 
   if (substrate === null) {
@@ -27,3 +39,4 @@ export function SecureNowAgentReadinessSubstrateAuto(
 
   return <SecureNowAgentReadinessSubstrateStrip testId={props.testId} substrate={substrate} />;
 }
+
