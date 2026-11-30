@@ -257,6 +257,23 @@ public sealed class AzurePolicyBaselineAssessmentTests
             && a.ObservedAssignments[0].EffectivePolicy == AzurePolicyBaselineEnforcement.Unknown);
     }
 
+    [Theory]
+    [InlineData("1.0.0-preview", AzurePolicyBaselineEnforcement.Deny)]
+    [InlineData("2.0.*", AzurePolicyBaselineEnforcement.Unknown)]
+    public void Reported_deny_does_not_verify_an_unsupported_initiative_version(
+        string definitionVersion, AzurePolicyBaselineEnforcement expected)
+    {
+        var row = AssessStorage(assignments: [
+            new { id = AssignmentId(Scope), properties = new {
+                scope = Scope, policyDefinitionId = Initiative, enforcementMode = "Default", definitionVersion,
+            } },
+        ], states: [State(Scope, set: Initiative, reference: SharedKeyReference)]);
+        var assignment = row.ObservedAssignments.Should().ContainSingle().Which;
+        assignment.ReportedCompliance.Should().Be(AzurePolicyReportedCompliance.NonCompliant);
+        assignment.EffectivePolicy.Should().Be(expected);
+        row.ActualConfiguration.Should().Be(AzurePolicyBaselineCompliance.NonCompliant);
+    }
+
     [Fact]
     public void Reads_flattened_Az_Resources_policy_assignments_without_guessing_the_default_effect()
     {
