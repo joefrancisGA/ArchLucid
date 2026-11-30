@@ -1,0 +1,104 @@
+name: One-off FND-067 pause lifecycle verification
+
+on:
+  push:
+    branches: [verify-fnd067-pause-lifecycle]
+    paths: ['.github/workflows/one-off-fnd067-pause-lifecycle.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  fnd067:
+    runs-on: ubuntu-latest
+    timeout-minutes: 23
+    env:
+      SQL_TEST: ArchLucid.Api.Tests.PreSealFindingConflictSqlIntegrationTests.Approved_run_reuses_original_sql_queue_input_and_seals_only_without_other_blockers
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Reproduce the false failure and verify the pause lifecycle
+        shell: bash
+        run: |
+          set -euo pipefail
+          password="Fnd067!$(openssl rand -hex 20)"
+          echo "::add-mask::$password"
+          trap 'docker rm -f fnd067-sql >/dev/null 2>&1 || true' EXIT
+          files=(
+            ArchLucid.Application/Findings/PreSealFindingConflictReviewService.cs
+            ArchLucid.Application/Runs/Orchestration/AuthorityRunQueuedPipelineCompleter.cs
+            ArchLucid.Application/Runs/Orchestration/Execute/ArchitectureRunExecuteTelemetryStage.cs
+            ArchLucid.Application/Runs/Orchestration/IAuthorityRunOrchestrator.cs
+            ArchLucid.Application/Runs/Orchestration/IncompleteAuthorityPipelineExecuteHandler.cs
+            ArchLucid.Application/Runs/Orchestration/Pipeline/AuthorityPipelineExecuteWorkHandler.cs
+            ArchLucid.Application/Runs/Orchestration/Pipeline/AuthorityRecoveryPipeline.cs
+            ArchLucid.Host.Composition/Orchestration/DtfAuthorityRunOrchestrator.cs
+            ArchLucid.Application.Tests/Findings/PreSealFindingConflictReviewTests.cs
+          )
+          git restore --source=5e9eb473b04aa0587baeb64ad8d2f784de8e6d80 -- "${files[@]}"
+          dotnet build ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release -p:TreatWarningsAsErrors=true
+          image='mcr.microsoft.com/mssql/server:2022-CU22-ubuntu-22.04@sha256:db9a8fe3098b7e8bbde41106bdc7caee942e97124e5fdb71b872ca208de3092d'
+          docker run -d --name fnd067-sql -e ACCEPT_EULA=Y -e MSSQL_PID=Developer \
+            -e MSSQL_SA_PASSWORD="$password" -p 127.0.0.1:1433:1433 "$image"
+          ready=false
+          for i in $(seq 1 50); do
+            if timeout 5s docker exec -e SQLCMDPASSWORD="$password" fnd067-sql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -Q 'SELECT 1' >/dev/null 2>&1; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" != true ]; then echo 'Disposable SQL did not become ready.' >&2; exit 1; fi
+          export ARCHLUCID_API_TEST_SQL="Server=127.0.0.1,1433;Initial Catalog=master;User ID=sa;Password=$password;Encrypt=True;TrustServerCertificate=True;Connect Timeout=8"
+          echo "::add-mask::$ARCHLUCID_API_TEST_SQL"
+          sql_test() {
+            dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release --no-build --no-restore \
+              --filter "FullyQualifiedName=$SQL_TEST" --logger "trx;LogFileName=$1.trx" --results-directory TestResults/fnd067
+          }
+          if sql_test baseline; then
+            echo 'Expected the pre-fix worker to dead-letter a reviewable draft.' >&2
+            exit 1
+          fi
+          python3 - <<'PYTHON'
+          import os
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          rows = ET.parse(Path("TestResults/fnd067/baseline.trx")).findall(".//{*}UnitTestResult")
+          assert [(row.get("testName"), row.get("outcome")) for row in rows] == [(os.environ["SQL_TEST"], "Failed")]
+          message = rows[0].findtext(".//{*}ErrorInfo/{*}Message", default="")
+          assert "Worker dead-lettered the reviewable draft and marked the run failed." in message, message
+          print("Verified the real SQL baseline dead-lettered an intentional pause.")
+          PYTHON
+
+          git restore --source=HEAD -- "${files[@]}"
+          dotnet build ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release --no-restore -p:TreatWarningsAsErrors=true
+          sql_test candidate
+          dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release --no-build --no-restore \
+            --filter 'FullyQualifiedName~AuthorityPipelineWorkProcessorTests' --logger 'trx;LogFileName=worker.trx' --results-directory TestResults/fnd067
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-build --no-restore \
+            --filter 'FullyQualifiedName~PreSealFindingConflictReviewTests|FullyQualifiedName~IncompleteAuthorityPipelineExecuteHandlerTests' \
+            --logger 'trx;LogFileName=review.trx' --results-directory TestResults/fnd067
+          python3 - <<'PYTHON'
+          import os
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          for name in ("candidate", "worker", "review"):
+              rows = ET.parse(Path(f"TestResults/fnd067/{name}.trx")).findall(".//{*}UnitTestResult")
+              assert rows and all(row.get("outcome") == "Passed" for row in rows), name
+              if name == "candidate":
+                  assert [row.get("testName") for row in rows] == [os.environ["SQL_TEST"]]
+              print(f"Verified {len(rows)} passing {name} tests.")
+          PYTHON
+      - name: Preserve test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fnd067-sql-trx
+          path: TestResults/fnd067/*.trx
+          retention-days: 3
+          if-no-files-found: ignore
