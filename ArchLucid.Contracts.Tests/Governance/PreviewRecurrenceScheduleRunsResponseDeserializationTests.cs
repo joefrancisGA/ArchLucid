@@ -24,5 +24,6 @@ public sealed class PreviewRecurrenceScheduleRunsResponseDeserializationTests
             JsonSerializer.Deserialize<PreviewRecurrenceScheduleRunsResponse>(json, ContractJson.CamelCaseCompact)!;
 
         response.NextRunUtc.Should().NotBeNull().And.BeEmpty();
+        response.IsValid.Should().BeTrue();
     }
 }

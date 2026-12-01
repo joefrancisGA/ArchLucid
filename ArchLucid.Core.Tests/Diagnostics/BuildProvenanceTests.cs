@@ -27,6 +27,11 @@ public sealed class BuildProvenanceTests
         p.AssemblyVersion.Should().NotBeNullOrWhiteSpace();
         p.InformationalVersion.Should().NotBeNullOrWhiteSpace();
         p.RuntimeFrameworkDescription.Should().NotBeNullOrWhiteSpace();
+        p.AssemblyVersion.Should().Be(core.GetName().Version!.ToString());
+        p.InformationalVersion.Should().Be(
+            core.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+            ?? core.GetName().Version!.ToString());
+        p.FileVersion.Should().Be(core.GetCustomAttribute<AssemblyFileVersionAttribute>()?.Version);
     }
 
     [Theory]

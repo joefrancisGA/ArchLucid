@@ -21,6 +21,8 @@ public sealed class ArchitecturePillarRollupTests
     [Theory]
     [InlineData(QualityDimension.Security, ArchitecturePillar.Security)]
     [InlineData(QualityDimension.Reliability, ArchitecturePillar.ReliabilityAndResilience)]
+    [InlineData(QualityDimension.PerformanceScalability, ArchitecturePillar.PerformanceAndScalability)]
+    [InlineData(QualityDimension.Operations, ArchitecturePillar.OperationalExcellence)]
     [InlineData(QualityDimension.Cost, ArchitecturePillar.CostEffectiveness)]
     [InlineData(QualityDimension.PrivacyCompliance, ArchitecturePillar.DataAndCompliance)]
     public void FromSpecialistDimension_maps_direct_pairs(

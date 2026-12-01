@@ -27,6 +27,7 @@ public sealed class RecordBulkFindingDispositionDeserializationTests
 
         request.Should().NotBeNull();
         request!.FindingIds.Should().NotBeNull().And.BeEmpty();
+        request.Rationale.Should().Be("bulk update");
     }
 
     [Fact]

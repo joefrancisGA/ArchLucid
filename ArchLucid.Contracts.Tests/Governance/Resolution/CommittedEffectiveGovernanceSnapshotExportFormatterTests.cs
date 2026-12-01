@@ -101,8 +101,10 @@ public sealed class CommittedEffectiveGovernanceSnapshotExportFormatterTests
         IReadOnlyList<(string Label, string Value)> rows =
             CommittedEffectiveGovernanceSnapshotExportFormatter.FormatProvenanceAppendixRows(snapshot);
 
-        rows.Should().Contain(row => row.Label == "Pack assignments at commit" && row.Value.Contains(packId.ToString("D")));
-        rows.Should().Contain(row => row.Label == "Coverage assignments at commit" && row.Value.Contains("Cost"));
+        rows.Should().Contain(row => row.Label == "Pack assignments at commit"
+            && row.Value == $"{packId:D} v1.0.0 (Tenant)");
+        rows.Should().Contain(row => row.Label == "Coverage assignments at commit"
+            && row.Value == $"{packId:D} v1.0.0 · Cost · QualityDimension · Included");
         rows.Should().Contain(row => row.Label == "Compliance rule keys at commit" && row.Value == "3");
         rows.Should().Contain(row => row.Label == "Merge conflicts at commit" && row.Value == "0");
     }

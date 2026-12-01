@@ -25,5 +25,6 @@ public sealed class TenantBrandingPresentationResponseDeserializationTests
 
         response.Should().NotBeNull();
         response!.Colors.Should().NotBeNull();
+        response.Context.Should().Be("masthead");
     }
 }

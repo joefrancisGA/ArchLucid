@@ -35,6 +35,20 @@ public sealed class PolicyPackSemVerVersionTests
         PolicyPackSemVerVersion.TryParse(raw, out _).Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData(50, true)]
+    [InlineData(51, false)]
+    public void TryParse_enforces_persisted_version_width_after_trimming(int width, bool expected)
+    {
+        const string prefix = "1.0.0+";
+        string label = prefix + new string('a', width - prefix.Length);
+
+        PolicyPackSemVerVersion.TryParse($" {label} ", out PolicyPackSemVerVersion parsed)
+            .Should().Be(expected);
+        if (expected)
+            parsed.Value.Should().Be(label);
+    }
+
     [Fact]
     public void NormalizeLookupKey_trims_without_semver_validation()
     {

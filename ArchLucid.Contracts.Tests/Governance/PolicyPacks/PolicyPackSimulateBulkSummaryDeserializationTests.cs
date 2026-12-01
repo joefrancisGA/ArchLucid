@@ -29,5 +29,7 @@ public sealed class PolicyPackSimulateBulkSummaryDeserializationTests
             JsonSerializer.Deserialize<PolicyPackSimulateBulkSummary>(json, ContractJson.CamelCaseCompact)!;
 
         summary.Results.Should().NotBeNull().And.BeEmpty();
+        summary.PolicyPackId.Should().Be(Guid.Parse("00000000-0000-0000-0000-000000000001"));
+        summary.PolicyPackVersion.Should().Be("1.0.0");
     }
 }
