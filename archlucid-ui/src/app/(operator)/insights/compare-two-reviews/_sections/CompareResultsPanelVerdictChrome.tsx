@@ -145,6 +145,10 @@ export function CompareResultsPanelVerdictChrome({
           golden={golden}
           executionModeHonesty={trustExecutionModeHonesty}
           governanceDiff={viewModel.governanceDiffState.view}
+          compareIncludesUnsealedReview={
+            (viewModel.leftSummaryBlockedReason ?? null) !== null
+            || (viewModel.rightSummaryBlockedReason ?? null) !== null
+          }
         />
       ) : null}
 
