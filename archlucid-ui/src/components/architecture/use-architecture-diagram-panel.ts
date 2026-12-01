@@ -269,6 +269,22 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
   const inferredReviewLocked = activeVersion?.source === "user-edit";
   const diagramVersionSource: ArchitectureDiagramVersionSource | null = activeVersion?.source ?? null;
 
+
+  useEffect(() => {
+    if (!diagramUrlEditorOpenAllowed(props.runId, props.canEdit)) {
+      if (!editorOpenRef.current) {
+        return;
+      }
+
+      editorOpenRef.current = false;
+      setEditorOpen(false);
+      syncDiagramSelectionToUrl(
+        selectedElementKindRef.current,
+        selectedElementIdRef.current,
+        false,
+      );
+    }
+  }, [inferredReviewLocked, props.canEdit, props.runId, syncDiagramSelectionToUrl]);
   const displayMermaidSource = useMemo(() => {
     if (mermaidSource === null) {
       return null;
@@ -345,6 +361,50 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
     [props.architectureName, props.runId, props.sourceText, props.userAssertions],
   );
 
+  const reloadDiagramModelForActiveVersion = useCallback(
+    async () => {
+      setPhase("loading");
+
+      try {
+        const latestCache = readArchitectureDiagramCache(props.runId);
+        const cachedActive = getActiveArchitectureDiagramVersion(latestCache);
+
+        if (cachedActive === null) {
+          setPhase("error");
+          return;
+        }
+
+        const result = await generateArchitectureDiagramAsync(
+          props.sourceText,
+          props.architectureName,
+          props.userAssertions,
+          latestCache?.nodeOverrides ?? [],
+          latestCache?.edgeOverrides ?? [],
+        );
+
+        if (!result.readiness.sufficient || result.mermaidSource === null) {
+          setMissingExplanation(formatArchitectureDiagramMissingExplanation(result.readiness.missingCategories));
+          setMermaidSource(null);
+          setDiagramModel(null);
+          setPhase("insufficient");
+          return;
+        }
+
+        setDiagramModel(result.model);
+        setTextAlternative(result.textAlternative);
+        setMermaidSource(cachedActive.mermaidSource);
+        setContentFingerprint(cachedActive.contentFingerprint);
+        setLiveModelSynced(cachedActive.source !== "user-edit");
+        setPhase(isValidMermaidArchitectureDiagram(cachedActive.mermaidSource) ? "ready" : "invalid");
+      } catch {
+        setMermaidSource(null);
+        setDiagramModel(null);
+        setLiveModelSynced(true);
+        setPhase("error");
+      }
+    },
+    [props.architectureName, props.runId, props.sourceText, props.userAssertions],
+  );
   useEffect(() => {
     if (autoStartedRef.current) {
       return;
@@ -467,12 +527,12 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
       if (version !== undefined) {
         setContentFingerprint(activated?.contentFingerprint ?? version.contentFingerprint);
         setMermaidSource(version.mermaidSource);
-        setLiveModelSynced(false);
+        setLiveModelSynced(version.source !== "user-edit");
         setPhase(isValidMermaidArchitectureDiagram(version.mermaidSource) ? "ready" : "invalid");
-        void runGeneration(false);
+        void reloadDiagramModelForActiveVersion();
       }
     },
-    [props.runId, runGeneration],
+    [props.runId, reloadDiagramModelForActiveVersion],
   );
 
   return {
