@@ -21,6 +21,29 @@ describe("formatSecurityEvidencePathCutEndpointSuffix", () => {
     ).toBe(` · ${SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED} → storage`);
   });
 
+  it("normalizes stored-empty honesty on cut endpoint labels", () => {
+    expect(
+      formatSecurityEvidencePathCutEndpointSuffix(
+        "Source endpoint was stored empty",
+        "storage",
+      ),
+    ).toBe(" · Source endpoint was stored empty. → storage");
+  });
+
+
+  it("normalizes stored-empty honesty on cut endpoint headlines", () => {
+    const cutPoint: SecurityEvidencePathCutPoint = {
+      cutPointId: "cp-1",
+      cutKind: "Node",
+      fromNodeLabel: "storage",
+      toNodeLabel: "Destination endpoint was stored empty",
+      collapsedPathIds: [],
+    };
+
+    expect(formatCutPointHeadline(cutPoint)).toBe(
+      "Resource cut · storage → Destination endpoint was stored empty.",
+    );
+  });
   it("degrades missing endpoints", () => {
     expect(formatSecurityEvidencePathCutEndpointSuffix(" ", " ")).toBe(
       ` · ${SECURITY_EVIDENCE_PATH_CUT_ENDPOINT_PAIR_NOT_STORED}`,
@@ -199,7 +222,16 @@ describe("formatCutPointExplanationSummary", () => {
     ).toBe("Lower operational cost a role assignment on this hop.");
   });
 
-  it("humanizes spaced Network NsG operational cost tokens stored in the summary", () => {
+
+  it("humanizes Private Endpoint DNS operational cost tokens stored in the summary", () => {
+    expect(
+      formatCutPointExplanationSummary({
+        explanationSummary:
+          "collapses ranked path(s) with operational cost Private Endpoint DNS (leverage 1.0).",
+        operationalCostClass: "PrivateEndpointDns",
+      }),
+    ).toBe("collapses ranked path(s) with operational cost private endpoint DNS (leverage 1.0).");
+  });  it("humanizes spaced Network NsG operational cost tokens stored in the summary", () => {
     expect(
       formatCutPointExplanationSummary({
         explanationSummary:

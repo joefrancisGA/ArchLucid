@@ -12,9 +12,16 @@ export const SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED =
 export const SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_NOT_STORED =
   "Destination endpoint was not stored." as const;
 
+export const SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_STORED_EMPTY =
+  "Source endpoint was stored empty." as const;
+
+export const SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_STORED_EMPTY =
+  "Destination endpoint was stored empty." as const;
+
 function formatSecurityEvidenceCutEndpointLabel(
   label: string | null | undefined,
   endpointNotStored: string,
+  endpointStoredEmpty: string,
 ): string {
   const trimmed = label?.trim() ?? "";
 
@@ -22,29 +29,39 @@ function formatSecurityEvidenceCutEndpointLabel(
     return "";
   }
 
-  const omissionNormalized = normalizeSecurityEvidenceCutEndpointDisplay(trimmed, endpointNotStored);
+  const omissionNormalized = normalizeSecurityEvidenceCutEndpointHonesty(trimmed, endpointNotStored);
 
   if (omissionNormalized !== trimmed) {
     return omissionNormalized;
   }
 
+  const storedEmptyNormalized = normalizeSecurityEvidenceCutEndpointHonesty(trimmed, endpointStoredEmpty);
+
+  if (storedEmptyNormalized !== trimmed) {
+    return storedEmptyNormalized;
+  }
+
   return securityEvidencePathHopNodeName(trimmed);
 }
 
-function normalizeSecurityEvidenceCutEndpointDisplay(label: string, notStored: string): string {
+function normalizeSecurityEvidenceCutEndpointHonesty(label: string, canonical: string): string {
   const trimmed = label.trim();
 
   if (trimmed.length === 0) {
     return "";
   }
 
-  const unpunctuated = notStored.endsWith(".") ? notStored.slice(0, -1) : notStored;
+  const unpunctuated = canonical.endsWith(".") ? canonical.slice(0, -1) : canonical;
 
-  if (trimmed === notStored || trimmed === unpunctuated) {
-    return notStored;
+  if (trimmed === canonical || trimmed === unpunctuated) {
+    return canonical;
   }
 
   return trimmed;
+}
+
+function normalizeSecurityEvidenceCutEndpointDisplay(label: string, notStored: string): string {
+  return normalizeSecurityEvidenceCutEndpointHonesty(label, notStored);
 }
 
 /** Reader-facing `from → to` suffix for cut points and inspect lists. */
@@ -52,14 +69,8 @@ export function formatSecurityEvidencePathCutEndpointSuffix(
   fromNodeLabel: string | null | undefined,
   toNodeLabel: string | null | undefined,
 ): string {
-  const fromLabel = formatSecurityEvidenceCutEndpointLabel(
-    fromNodeLabel,
-    SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED,
-  );
-  const toLabel = formatSecurityEvidenceCutEndpointLabel(
-    toNodeLabel,
-    SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_NOT_STORED,
-  );
+  const fromLabel = formatSecurityEvidenceCutEndpointLabel(fromNodeLabel, SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED, SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_STORED_EMPTY);
+  const toLabel = formatSecurityEvidenceCutEndpointLabel(toNodeLabel, SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_NOT_STORED, SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_STORED_EMPTY);
 
   if (fromLabel.length === 0 && toLabel.length === 0) {
     return ` · ${SECURITY_EVIDENCE_PATH_CUT_ENDPOINT_PAIR_NOT_STORED}`;
@@ -152,14 +163,8 @@ function formatStoredCutKindLabel(cutKind: string): string {
 
 export function formatCutPointHeadline(cutPoint: SecurityEvidencePathCutPoint): string {
   const cutKindLabel = formatStoredCutKindLabel(cutPoint.cutKind);
-  const fromLabel = formatSecurityEvidenceCutEndpointLabel(
-    cutPoint.fromNodeLabel,
-    SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED,
-  );
-  const toLabel = formatSecurityEvidenceCutEndpointLabel(
-    cutPoint.toNodeLabel,
-    SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_NOT_STORED,
-  );
+  const fromLabel = formatSecurityEvidenceCutEndpointLabel(cutPoint.fromNodeLabel, SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED, SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_STORED_EMPTY);
+  const toLabel = formatSecurityEvidenceCutEndpointLabel(cutPoint.toNodeLabel, SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_NOT_STORED, SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_STORED_EMPTY);
 
   if (fromLabel.length === 0 && toLabel.length === 0) {
     return `${cutKindLabel} · ${SECURITY_EVIDENCE_PATH_CUT_ENDPOINT_PAIR_NOT_STORED}`;
