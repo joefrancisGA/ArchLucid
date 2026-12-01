@@ -97,6 +97,37 @@ describe("applyArchitectureDiagramOverrides", () => {
     expect(applied.nodes.filter((node) => !node.removed).map((node) => node.id)).toEqual(["system_queue_1"]);
   });
 
+  it("does not fan out fingerprint node removal when two not-stored entities share a fingerprint", () => {
+    const model = buildArchitectureDiagramModel(
+      {
+        sections: [
+          {
+            key: "systems-and-services",
+            title: "Systems",
+            narrativeMarkdown: null,
+            entities: [
+              { label: "", detail: null, provenance: "asserted" },
+              { label: "", detail: null, provenance: "asserted" },
+            ],
+            provenance: "asserted",
+          },
+        ],
+        hasPartialParseFailure: false,
+        suppressedArtifactCount: 0,
+        sourceText: "diagram",
+      },
+      "Test",
+    );
+
+    expect(model.nodes[0]?.entityFingerprint).toBe(model.nodes[1]?.entityFingerprint);
+
+    const applied = applyArchitectureDiagramOverrides(model, [{ ...model.nodes[1]!, removed: true }], []);
+
+    expect(applied.nodes.filter((node) => node.removed)).toHaveLength(1);
+    expect(applied.nodes.find((node) => node.id === model.nodes[0]!.id)?.removed).toBe(false);
+    expect(applied.nodes.find((node) => node.id === model.nodes[1]!.id)?.removed).toBe(true);
+  });
+
   it("applies node removal to only one unlabeled entity when not-stored and stored-empty share no fingerprint", () => {
     const model = buildArchitectureDiagramModel(
       {
