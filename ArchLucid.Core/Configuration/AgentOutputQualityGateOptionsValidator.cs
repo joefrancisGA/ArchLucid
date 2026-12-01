@@ -12,22 +12,24 @@ public sealed class AgentOutputQualityGateOptionsValidator : IValidateOptions<Ag
     {
         if (options is null) throw new ArgumentNullException(nameof(options));
 
-        if (options is { Mode: AgentOutputQualityGateMode.PilotStrict, PilotStrictMinAgentResultFaithfulnessSupportRatio: null })
+        if (options.Mode == AgentOutputQualityGateMode.PilotStrict
+            && !(options.PilotStrictMinAgentResultFaithfulnessSupportRatio is >= 0d and <= 1d))
         {
             return ValidateOptionsResult.Fail(
                 $"{AgentOutputQualityGateOptions.SectionPath}: {nameof(AgentOutputQualityGateOptions.Mode)} "
-                + $"{nameof(AgentOutputQualityGateMode.PilotStrict)} requires a non-null "
+                + $"{nameof(AgentOutputQualityGateMode.PilotStrict)} requires "
                 + $"{nameof(AgentOutputQualityGateOptions.PilotStrictMinAgentResultFaithfulnessSupportRatio)} "
-                + "(mandatory faithfulness floor for AgentResult→evidence grounding).");
+                + "to be a finite ratio in [0, 1] (mandatory floor for AgentResult→evidence grounding).");
         }
 
-        if (options is { Mode: AgentOutputQualityGateMode.PilotStrict, PilotStrictMinFaithfulnessSupportRatio: null or <= 0 })
+        if (options.Mode == AgentOutputQualityGateMode.PilotStrict
+            && !(options.PilotStrictMinFaithfulnessSupportRatio is > 0d and <= 1d))
         {
             return ValidateOptionsResult.Fail(
                 $"{AgentOutputQualityGateOptions.SectionPath}: {nameof(AgentOutputQualityGateOptions.Mode)} "
-                + $"{nameof(AgentOutputQualityGateMode.PilotStrict)} requires a positive "
+                + $"{nameof(AgentOutputQualityGateMode.PilotStrict)} requires "
                 + $"{nameof(AgentOutputQualityGateOptions.PilotStrictMinFaithfulnessSupportRatio)} "
-                + "(aggregate explanation faithfulness floor).");
+                + "to be a finite ratio in (0, 1] (aggregate explanation faithfulness floor).");
         }
 
         if (options is { Mode: AgentOutputQualityGateMode.PilotStrict, PilotStrictMinEvidenceRefCount: <= 0 })
