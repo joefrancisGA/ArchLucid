@@ -14,14 +14,16 @@ EVIDENCE = ROOT / "tests/golden-cohort/evidence/december-2026-hasher-b.json"
 ANCHOR = "gc-001"
 PURPOSE = "historical-drift-diagnostic-not-lock-input"
 CHANGED_FIELDS = ("services", "datastores", "committedArtifactInventory")
-FIELD_START = re.compile(rb'^  "([A-Za-z]+)": ', re.MULTILINE)
+# Match any JSON string literal used as a top-level key (supports digits/underscores/hyphens
+# and escaped characters). We decode the captured token via json.loads in split_fields().
+FIELD_START = re.compile(rb'^  ("(?:\\.|[^"\\])*"):\s', re.MULTILINE)
 
 
 def split_fields(raw):
     """Split this recorded indented projection without changing escaped bytes."""
     doc = json.loads(raw)
     starts = list(FIELD_START.finditer(raw))
-    names = [m[1].decode("ascii") for m in starts]
+    names = [json.loads(m[1].decode("utf-8")) for m in starts]
     if not starts or not isinstance(doc, dict) or names != list(doc) or len(names) != len(set(names)):
         raise ValueError("invalid captured Hasher B top-level fields")
     ends = [m.start() for m in starts[1:]] + [len(raw)]
