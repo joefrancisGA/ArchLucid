@@ -23,6 +23,8 @@
 
 - **Reconciled TB-1152 (2026-12-01):** Removed the stale Critical row. The [source backlog](library/TECH_BACKLOG.md#tb-1152--azure-boards-page-load--isolate-failures-no-promiseall-wipe-p0) records completion on 2026-07-28. The Azure Boards loader applies settled results independently, so a failed settings request does not hide a successful connection. The [loader regression](../archlucid-ui/src/lib/azure-boards-page-load.test.ts) covers that behavior. The separate settings API work under **TB-1151** is unchanged.
 
+- **Revalidated the three Immediate build reports (2026-12-01):** At master `85dbb5b2dc98`, the [OpenAPI enum failure](https://github.com/joefrancisGA/ArchLucid/actions/runs/46309304777) did not reproduce with the actual enum analyzer active in a focused Release build, and all 12 transformer cases passed. The [backfill compile failure](https://github.com/joefrancisGA/ArchLucid/actions/runs/46305669796) did not reproduce when compiling current cursor-aware sources and all three progress cases passed. Both files from the [operator UI syntax report](https://github.com/joefrancisGA/ArchLucid/actions/runs/46305669891) passed the focused TypeScript project check. The full UI typecheck did not finish within local memory limits, and full master CI was not dispatched.
+
 - **Reconciled TB-1153 (2026-12-01):** Removed the stale Critical row. The [source backlog](library/TECH_BACKLOG.md#tb-1153--azure-boards--never-show-raw-database-query-failed-as-connection-status-p0) records completion on 2026-07-28. Azure Boards replaces known raw database and server error messages with safe connection-status copy. The [status regression](../archlucid-ui/src/lib/azure-boards-integration-present.test.ts) covers the original failure. The separate settings API work under **TB-1151** is unchanged.
 
 - **Reconciled TB-1162 and TB-1163 (2026-12-01):** Removed stale Critical rows marked done in the [source backlog](library/TECH_BACKLOG.md). The [ServiceNow loader regression](../archlucid-ui/src/lib/servicenow-page-load.test.ts) preserves connection data when settings fail. The [presentation regression](../archlucid-ui/src/lib/servicenow-integration-present.test.ts) verifies that raw errors do not reach the connection status. TB-1161 remains separate.
@@ -67,8 +69,8 @@
 
 | Priority | QA & stabilization | Release readiness | 2.0 foundations | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Immediate | 3 | 0 | 0 | 3 |
-| Critical | 104 | 5 | 0 | 109 |
+| Immediate | 0 | 0 | 0 | 0 |
+| Critical | 103 | 5 | 0 | 108 |
 | High | 267 | 136 | 0 | 403 |
 | Medium | 8 | 2 | 15 | 25 |
 | Low | 0 | 0 | 59 | 59 |
@@ -79,17 +81,13 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 
 ### Immediate
 
-#### QA & stabilization (3)
+#### QA & stabilization (0)
 
-| Verified V1 blocker | Evidence and acceptance |
-| --- | --- |
-| API OpenAPI enum analyzer failure | [Push corset](https://github.com/joefrancisGA/ArchLucid/actions/runs/46309304777) reports ENUM002 in `MicrosoftOpenApiStringEnumParameterDefaultOperationTransformer`. Use a validated boundary conversion and verify the affected Release API build and OpenAPI contract tests. |
-| Architecture backfill tests do not compile | [OpenAPI build](https://github.com/joefrancisGA/ArchLucid/actions/runs/46305669796) reports CS7036 in `ArchitectureIdentityBackfillProgressTests`. Bring mocks and assertions in line with cursor-aware repository signatures and run the targeted tests. |
-| Operator UI cannot typecheck | [Push typecheck](https://github.com/joefrancisGA/ArchLucid/actions/runs/46305669891) reports TypeScript syntax errors in `NeedsAttentionInboxAllClearPartialHonesty.tsx` and `SecureNowReturnHomeSection.tsx`. Verify the latest source before editing and rerun targeted UI checks. |
+No reproducible Immediate blockers are listed. This is not a full release-gate result.
 
 ### Critical
 
-#### QA & stabilization (104)
+#### QA & stabilization (103)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
