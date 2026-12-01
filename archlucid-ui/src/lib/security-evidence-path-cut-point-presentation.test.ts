@@ -172,7 +172,18 @@ describe("formatCutPointExplanationSummary", () => {
     expect(summary).not.toMatch(/RoleAssignment/);
   });
 
-  it("humanizes reader-facing operational cost phrases stored in the summary", () => {
+
+  it("humanizes embedded cost enums when the cost class field is blank", () => {
+    expect(
+      formatCutPointExplanationSummary({
+        explanationSummary:
+          "SA10-cut-v1: collapses ranked path(s) with operational cost NetworkNsG (leverage 1.2).",
+        operationalCostClass: "",
+      }),
+    ).toBe(
+      "SA10-cut-v1: collapses ranked path(s) with operational cost a network security group (leverage 1.2).",
+    );
+  });  it("humanizes reader-facing operational cost phrases stored in the summary", () => {
     expect(
       formatCutPointExplanationSummary({
         explanationSummary: "Lower operational cost network security group on this hop.",

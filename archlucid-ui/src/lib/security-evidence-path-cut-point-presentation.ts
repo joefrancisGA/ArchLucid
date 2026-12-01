@@ -244,12 +244,6 @@ function cutOperationalCostReplacementPhrases(): ReadonlyArray<{ readonly phrase
 export function formatCutPointExplanationSummary(
   cutPoint: Pick<SecurityEvidencePathCutPoint, "explanationSummary" | "operationalCostClass">,
 ): string {
-  const costClass = cutPoint.operationalCostClass.trim();
-
-  if (costClass.length === 0) {
-    return cutPoint.explanationSummary;
-  }
-
   let summary = cutPoint.explanationSummary;
 
   for (const { phrase, label } of cutOperationalCostReplacementPhrases()) {
