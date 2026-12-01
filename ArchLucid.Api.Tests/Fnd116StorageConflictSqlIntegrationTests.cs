@@ -43,7 +43,11 @@ public sealed class Fnd116StorageConflictSqlIntegrationTests(ITestOutputHelper o
         using CancellationTokenSource budget = new(TimeSpan.FromSeconds(160));
         CancellationToken ct = budget.Token;
         await using ArchLucidApiFactory factory = new Fnd116SqlApiFactory();
-        using HttpClient client = await IntegrationTestSqlClientBootstrap.CreateSqlIntegrationClientAsync(factory, ct);
+        using HttpClient bootstrap = await IntegrationTestSqlClientBootstrap.CreateSqlIntegrationClientAsync(factory, ct);
+        // The bootstrap client refreshes pins around lifecycle calls. Exercise the
+        // actual API without that handler so a missing create-time pin cannot be repaired.
+        using HttpClient client = factory.CreateClient();
+        IntegrationTestSqlClientBootstrap.WireDefaultSqlIntegrationScopeHeaders(client);
         var options = factory.Services.GetRequiredService<IOptionsMonitor<AnalysisStageExecutionOptions>>().CurrentValue;
         Assert.True(options.EnableDurableSecureNowRecovery);
         Assert.True(options.EnableDependencyAwareAnalysisReuse);
