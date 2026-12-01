@@ -188,8 +188,6 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
     };
   }, [applyDiagramSelectionFromCommittedWindow]);
 
-  }, [applyDiagramSelectionFromUrl]);
-
   useEffect(() => {
     if (diagramModel === null) {
       onDiagramNodesChange?.([]);
@@ -430,12 +428,13 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
 
       if (version !== undefined) {
         setContentFingerprint(activated?.contentFingerprint ?? version.contentFingerprint);
-                setMermaidSource(version.mermaidSource);
+        setMermaidSource(version.mermaidSource);
         setLiveModelSynced(false);
         setPhase(isValidMermaidArchitectureDiagram(version.mermaidSource) ? "ready" : "invalid");
+        void runGeneration(false);
       }
     },
-    [props.runId],
+    [props.runId, runGeneration],
   );
 
   return {
