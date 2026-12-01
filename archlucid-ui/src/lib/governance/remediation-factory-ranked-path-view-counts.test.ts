@@ -16,6 +16,7 @@ describe("isRemediationFactoryRankedPathViewFiltered", () => {
     expect(isRemediationFactoryRankedPathViewFiltered("privilege-path")).toBe(false);
     expect(isRemediationFactoryRankedPathViewFiltered(" Public-Exposure ")).toBe(true);
     expect(isRemediationFactoryRankedPathViewFiltered(" PRIVILEGE ")).toBe(true);
+    expect(isRemediationFactoryRankedPathViewFiltered("  INSUFFICIENT-EVIDENCE  ")).toBe(true);
   });
 });
 
@@ -26,6 +27,7 @@ describe("normalizeRemediationFactoryPathViewQuery", () => {
     expect(normalizeRemediationFactoryPathViewQuery(" privilege-path ")).toBe("all");
     expect(normalizeRemediationFactoryPathViewQuery(" Public-Exposure ")).toBe("public-exposure");
     expect(normalizeRemediationFactoryPathViewQuery(" PRIVILEGE ")).toBe("privilege");
+    expect(normalizeRemediationFactoryPathViewQuery(" INSUFFICIENT-EVIDENCE ")).toBe("insufficient-evidence");
   });
 });
 

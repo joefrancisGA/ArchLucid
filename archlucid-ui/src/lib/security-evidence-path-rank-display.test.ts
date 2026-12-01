@@ -58,4 +58,22 @@ describe("formatSecurityEvidencePathRankLead", () => {
       },
     }))).toBe("Rank explanation was not stored.");
   });
+
+  it("falls back to canonical rank lead when overall dimension prose is not-stored honesty", () => {
+    expect(formatSecurityEvidencePathRankLead(baseRank({
+      dimensionProse: {
+        ...baseRank({}).dimensionProse,
+        overall: "Overall rank prose was not stored.",
+      },
+    }))).toBe("Rank explanation was not stored.");
+  });
+
+  it("falls back to canonical rank lead when overall not-stored honesty omits the period", () => {
+    expect(formatSecurityEvidencePathRankLead(baseRank({
+      dimensionProse: {
+        ...baseRank({}).dimensionProse,
+        overall: "Overall rank prose was not stored",
+      },
+    }))).toBe("Rank explanation was not stored.");
+  });
 });
