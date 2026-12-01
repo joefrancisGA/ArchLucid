@@ -33,5 +33,5 @@ public sealed class FindingEnforcementTierJsonConverter : JsonConverter<FindingE
     }
 
     public override void Write(Utf8JsonWriter writer, FindingEnforcementTier value, JsonSerializerOptions options) =>
-        writer.WriteStringValue(value.ToString());
+        writer.WriteStringValue(ContractCollectionDefaults.RequireDefinedEnum(value).ToString());
 }

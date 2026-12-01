@@ -36,5 +36,5 @@ public sealed class FindingHumanReviewStatusJsonConverter : JsonConverter<Findin
     }
 
     public override void Write(Utf8JsonWriter writer, FindingHumanReviewStatus value, JsonSerializerOptions options) =>
-        writer.WriteStringValue(value.ToString());
+        writer.WriteStringValue(ContractCollectionDefaults.RequireDefinedEnum(value).ToString());
 }
