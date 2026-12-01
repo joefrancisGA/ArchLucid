@@ -26,6 +26,34 @@ namespace ArchLucid.Application.Tests;
 public sealed class ArchitectureRunFindingsCsvFormatterTests
 {
     [Fact]
+    public void BuildCsvContent_includes_unique_authority_decision_grade_rows_without_inventing_agent_provenance()
+    {
+        var detail = new ArchitectureRunDetail { Results = [new AgentResult
+        {
+            Findings = [new ArchitectureFinding { FindingId = "shared", Message = "original agent", Classification = FindingClassification.DecisionGradeFinding }],
+        }] };
+        var authority = new Finding
+        {
+            FindingId = "native", Title = "Native scoped observation", EvidenceRefs = ["evidence/1"],
+            Classification = FindingClassification.DecisionGradeFinding,
+        };
+
+        var additional = ArchitectureRunFindingsCsvFormatter.SelectAdditionalAuthorityFindings(detail,
+        [
+            authority, authority,
+            new Finding { FindingId = "shared", Title = "duplicate", Classification = FindingClassification.DecisionGradeFinding },
+            new Finding { FindingId = "check", Title = "checklist only", Classification = FindingClassification.ChecklistCoverage },
+        ]);
+        Assert.Same(authority, Assert.Single(additional));
+
+        string csv = ArchitectureRunFindingsCsvFormatter.BuildCsvContent(detail, authorityFindings: additional);
+
+        csv.Should().Contain("original agent").And.Contain("Native scoped observation").And.Contain("evidence/1");
+        csv.Should().NotContain("duplicate").And.NotContain("checklist only");
+        csv.Should().Contain("native,Result id was not stored.,Task id was not stored.,Source agent was not stored.");
+    }
+
+    [Fact]
     public void BuildCsvContent_with_no_results_emits_header_only()
     {
         ArchitectureRunDetail detail = new() { Results = [] };

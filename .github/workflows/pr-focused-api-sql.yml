@@ -32,6 +32,10 @@ on:
       - 'ArchLucid.Api/Controllers/OperationalSecurity/SecureNowPublicIpAssessmentController.cs'
       - 'ArchLucid.Api.Tests/Security/AuditExportTenantIsolationIntegrationTests.cs'
       - 'ArchLucid.Api.Tests/AuthorityGoldenCohortEvidenceTests.cs'
+      - 'ArchLucid.Application/Runs/Query/Stages/RunFindingsCsvExportStage.cs'
+      - 'ArchLucid.Application/Reporting/ArchitectureRunFindingsCsvFormatter.cs'
+      - 'ArchLucid.Application.Tests/Reporting/ArchitectureRunFindingsCsvFormatterTests.cs'
+      - 'scripts/assurance/verify_december_golden_cohort_attribution.py'
       - 'ArchLucid.Api.Tests/Security/SecurityCommittedRunSeed.cs'
       - 'ArchLucid.Api/Controllers/Authority/RunsExportController.cs'
       - 'ArchLucid.Api/Controllers/Authority/RunsExportController.SealedManifestGuard.cs'
@@ -76,8 +80,11 @@ jobs:
           if grep -Eq '(^|/)Fnd116(StorageConflictSqlIntegrationTests|EvidenceConflictAdjudicationTests|CommitConflictGateTests)\.cs$' <<<"$paths"; then
             echo "fnd116=true" >> "$GITHUB_OUTPUT"
           fi
-          if grep -Fxq 'ArchLucid.Api.Tests/AuthorityGoldenCohortEvidenceTests.cs' <<<"$paths"; then
+          if grep -Eq '(^|/)(AuthorityGoldenCohortEvidenceTests|RunFindingsCsvExportStage|ArchitectureRunFindingsCsvFormatter)\.cs$' <<<"$paths"; then
             echo "same_tenant_cache=true" >> "$GITHUB_OUTPUT"
+          fi
+          if grep -Eq '(^|/)(AuthorityGoldenCohortEvidenceTests\.cs|pr-focused-api-sql\.yml|run_focused_api_sql\.py|verify_december_golden_cohort_attribution\.py)$' <<<"$paths"; then
+            echo "authority_evidence=true" >> "$GITHUB_OUTPUT"
           fi
 
           if grep -Eq '(^|/)(pr-focused-api-sql\.yml|run_focused_api_sql\.py|run_disposable_api_sql_smoke\.sh|build_product_capability_map\.py|product-capability-map\.json|focused-api-sql-cases\.txt|FocusedBoundaryTestEvidence\.cs|SecureNowPublicIpAssessment(HttpTests|Controller)\.cs|SecureNowFreeArchitectureDiagramController\.cs|AuditExportTenantIsolationIntegrationTests\.cs|SecurityCommittedRunSeed\.cs|RunsExportController(\.SealedManifestGuard)?\.cs|PilotsController\.(Packs|SealedManifestGuard)\.cs)$' <<<"$paths"; then
@@ -92,7 +99,18 @@ jobs:
           global-json-file: global.json
 
       - name: Build API test project in Release
+        id: api_release_build
         run: dotnet build ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release -p:TreatWarningsAsErrors=true
+
+      - name: Verify Authority-native evidence independently of locked simulator drift
+        if: steps.finding_checks.outputs.authority_evidence == 'true'
+        id: authority_evidence
+        continue-on-error: true
+        run: >-
+          exec bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/focused-api-sql-authority-evidence"
+          --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Pinned_typed_inventory_produces_a_scoped_cited_finding_and_verified_seal
+          --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Missing_optional_inventory_holds_the_named_check_without_inventing_a_finding
+          --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Missing_policy_required_inventory_fails_before_a_manifest_can_be_sealed
 
       - name: Verify exact same-tenant warm-cache isolation case
         if: steps.finding_checks.outputs.same_tenant_cache == 'true'
@@ -171,6 +189,18 @@ jobs:
 
       - name: Run three cases against disposable SQL Server
         run: exec bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/focused-api-sql"
+
+      - name: Require separately reported Authority evidence when selected
+        if: ${{ !cancelled() && steps.api_release_build.outcome == 'success' && steps.finding_checks.outputs.authority_evidence == 'true' }}
+        env:
+          AUTHORITY_EVIDENCE_OUTCOME: ${{ steps.authority_evidence.outcome }}
+        run: test "$AUTHORITY_EVIDENCE_OUTCOME" = success
+
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.finding_checks.outputs.authority_evidence == 'true'
+        with:
+          name: authority-native-evidence-summary
+          path: ${{ runner.temp }}/focused-api-sql-authority-evidence/summary.json
 
       - uses: actions/upload-artifact@v7
         if: always()

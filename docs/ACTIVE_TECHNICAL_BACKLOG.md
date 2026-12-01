@@ -23,7 +23,11 @@
 
 - **Reconciled TB-1152 (2026-12-01):** Removed the stale Critical row. The [source backlog](library/TECH_BACKLOG.md#tb-1152--azure-boards-page-load--isolate-failures-no-promiseall-wipe-p0) records completion on 2026-07-28. The Azure Boards loader applies settled results independently, so a failed settings request does not hide a successful connection. The [loader regression](../archlucid-ui/src/lib/azure-boards-page-load.test.ts) covers that behavior. The separate settings API work under **TB-1151** is unchanged.
 
+- **Revalidated the three Immediate build reports (2026-12-01):** At master `85dbb5b2dc98`, the [OpenAPI enum failure](https://github.com/joefrancisGA/ArchLucid/actions/runs/46309304777) did not reproduce with the actual enum analyzer active in a focused Release build, and all 12 transformer cases passed. The [backfill compile failure](https://github.com/joefrancisGA/ArchLucid/actions/runs/46305669796) did not reproduce when compiling current cursor-aware sources and all three progress cases passed. Both files from the [operator UI syntax report](https://github.com/joefrancisGA/ArchLucid/actions/runs/46305669891) passed the focused TypeScript project check. The full UI typecheck did not finish within local memory limits, and full master CI was not dispatched.
+
 - **Reconciled TB-1153 (2026-12-01):** Removed the stale Critical row. The [source backlog](library/TECH_BACKLOG.md#tb-1153--azure-boards--never-show-raw-database-query-failed-as-connection-status-p0) records completion on 2026-07-28. Azure Boards replaces known raw database and server error messages with safe connection-status copy. The [status regression](../archlucid-ui/src/lib/azure-boards-integration-present.test.ts) covers the original failure. The separate settings API work under **TB-1151** is unchanged.
+
+- **Reconciled TB-1162 and TB-1163 (2026-12-01):** Removed stale Critical rows marked done in the [source backlog](library/TECH_BACKLOG.md). The [ServiceNow loader regression](../archlucid-ui/src/lib/servicenow-page-load.test.ts) preserves connection data when settings fail. The [presentation regression](../archlucid-ui/src/lib/servicenow-integration-present.test.ts) verifies that raw errors do not reach the connection status. TB-1161 remains separate.
 
 - **Reconciled V1 implementations (2026-11-29):** TB-1355 ([#8522](https://github.com/joefrancisGA/ArchLucid/pull/8522)), TB-1356 ([#8526](https://github.com/joefrancisGA/ArchLucid/pull/8526)), TB-1357 ([#8527](https://github.com/joefrancisGA/ArchLucid/pull/8527)), TB-1358 ([#8530](https://github.com/joefrancisGA/ArchLucid/pull/8530)), TB-1359 ([#8533](https://github.com/joefrancisGA/ArchLucid/pull/8533)), TB-1365 ([#8535](https://github.com/joefrancisGA/ArchLucid/pull/8535)), TB-1366 ([#8539](https://github.com/joefrancisGA/ArchLucid/pull/8539)), TB-1418 ([#8541](https://github.com/joefrancisGA/ArchLucid/pull/8541)), TB-1419 ([#8543](https://github.com/joefrancisGA/ArchLucid/pull/8543)) merged to master and were removed from the active queue. TB-1365 documentation is complete. The signed-in rehearsal was not performed and was not required for this closure. Historical source backlogs were not changed.
 
@@ -61,8 +65,8 @@
 
 | Priority | QA & stabilization | Release readiness | 2.0 foundations | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Immediate | 3 | 0 | 0 | 3 |
-| Critical | 106 | 5 | 0 | 111 |
+| Immediate | 0 | 0 | 0 | 0 |
+| Critical | 103 | 5 | 0 | 108 |
 | High | 267 | 136 | 0 | 403 |
 | Medium | 8 | 2 | 15 | 25 |
 | Low | 0 | 0 | 59 | 59 |
@@ -73,13 +77,9 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 
 ### Immediate
 
-#### QA & stabilization (3)
+#### QA & stabilization (0)
 
-| Verified V1 blocker | Evidence and acceptance |
-| --- | --- |
-| API OpenAPI enum analyzer failure | [Push corset](https://github.com/joefrancisGA/ArchLucid/actions/runs/46309304777) reports ENUM002 in `MicrosoftOpenApiStringEnumParameterDefaultOperationTransformer`. Use a validated boundary conversion and verify the affected Release API build and OpenAPI contract tests. |
-| Architecture backfill tests do not compile | [OpenAPI build](https://github.com/joefrancisGA/ArchLucid/actions/runs/46305669796) reports CS7036 in `ArchitectureIdentityBackfillProgressTests`. Bring mocks and assertions in line with cursor-aware repository signatures and run the targeted tests. |
-| Operator UI cannot typecheck | [Push typecheck](https://github.com/joefrancisGA/ArchLucid/actions/runs/46305669891) reports TypeScript syntax errors in `NeedsAttentionInboxAllClearPartialHonesty.tsx` and `SecureNowReturnHomeSection.tsx`. Verify the latest source before editing and rerun targeted UI checks. |
+No reproduced Immediate blockers are listed. This is not a full release-gate result.
 
 ### Critical
 
@@ -87,8 +87,6 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
-| TB-1162 | ServiceNow page load — isolate failures (no Promise.all wipe) | TECH_BACKLOG_OPEN.md; Reliability P0 **V1** — with **TB-1161**; cf. **TB-1152** |
-| TB-1163 | ServiceNow — never show raw API/problem titles as connection status | TECH_BACKLOG_OPEN.md; Trustworthiness P0 **V1** — with **TB-1162**; cf. **TB-1153** |
 | TB-1175 | Teams draft vs saved honesty (prefilled recommended + example fields) | TECH_BACKLOG_OPEN.md; Trustworthiness P0 **V1** — with **TB-1174** |
 | FND-063 | SecureNow snapshot cache oversized-entry retention | Critical candidate from static review of SecureNowAnalysisRun; confirm completed oversized entries remain strongly referenced outside LRU accounting; correct retention without breaking single-flight, cancellation isolation or concurrency limits; add retention-pressure regression. |
 | FND-064 | Consumer-specific authorized evidence freshness policy | Critical verification of the known SecureNow Resource Hub and Ask boundaries. The Resource Hub enforces bounded-age current evidence and exact pinned history ([#8271](https://github.com/joefrancisGA/ArchLucid/pull/8271)). Ask reuses that policy for resource questions and returns no-store. No new collection or universal age limit. Further consumer selection and freshness policy decisions are owned by [G-OPS-08](go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution). |
@@ -209,7 +207,7 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
-| FND-177 | Finish evidence-read authorization coverage and restore the merge gate | High follow-up to closed FND-061. Inventory protected HTTP, cache, and recurring/deferred worker paths outside the reviewed cohort. Check exact tenant/workspace/project and resource or actor authorization before hydration or cache access, using the existing gates. Record coverage, add focused denial and allowed-path regressions, and verify on the exact revision before restoring the named FND-061 merge requirement. Do not promote advisory analyzers without validation. Escalate any confirmed authorization bypass to Critical. |
+| FND-177 | Finish evidence-read authorization coverage and restore the merge gate | High follow-up to closed FND-061. Inventory protected HTTP, cache, and recurring/deferred worker paths outside the reviewed cohort. Check exact tenant/workspace/project and resource or actor authorization before hydration or cache access, using the existing gates. Record coverage, add focused denial and allowed-path regressions, and verify on the exact revision before restoring the named FND-061 merge requirement. Do not promote advisory analyzers without validation. Escalate any confirmed authorization bypass to Critical. **[First slice](library/FND177_EVIDENCE_READ_COVERAGE.md):** recurring reviews validate tenant, workspace, project and source run before reading the linked request. Remaining census and gate restoration stay open. |
 | FND-178 | Evaluate and optionally roll out V2 finding identity | High, non-release-blocking follow-up to closed FND-062. Before enabling V2 live matching or snapshot merging, reuse the [read-only comparison](adr/FND-006-finding-identity-deduplication.md#read-only-cohort-result) on an authorized representative cohort with verified stable asset identities. Measure missing bindings, disagreements and collisions, and review material differences. Keep V1 live unless evidence supports a narrow reversible opt-in that preserves historical IDs, provenance and dispositions. Reassess priority if a committed feature needs live V2 matching or current V1 materially misgroups findings. |
 | FND-099 | Event Grid evidence completeness and security posture | Advisory-driven validation slice of AX-DE-11/FND-077/FND-086; [MSRC CVE-2026-62841](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-62841). Revalidate current collector and downstream completeness first; reuse shared contracts. Test denied/failed enumeration, missing properties, local authentication, network exposure, publisher permissions, destinations and logging; incomplete evidence must never imply compliance. Defense in depth, not a substitute for provider fixes. |
 | FND-100 | Entra privileged identity evidence and phishing-resistant MFA coverage | Extend SA-19/SA-20 and shared evidence plane; [Microsoft admin MFA guidance](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-admin-phish-resistant-mfa). Verify existing coverage before extending sec-base-001; least-privilege read-only Graph collection, policy state, privileged roles and exclusions, explicit freshness/scope/permission uncertainty; test compliant, noncompliant and insufficient evidence. No enforcement. |

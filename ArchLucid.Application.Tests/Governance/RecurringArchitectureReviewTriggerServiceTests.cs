@@ -65,6 +65,9 @@ public sealed class RecurringArchitectureReviewTriggerServiceTests
                 new RunRecord
                 {
                     RunId = sourceRunId,
+                    TenantId = schedule.TenantId,
+                    WorkspaceId = schedule.WorkspaceId,
+                    ScopeProjectId = schedule.ProjectId,
                     ArchitectureRequestId = "req-1",
                 });
 
