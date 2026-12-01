@@ -11,6 +11,12 @@
 
 
 
+## 2026-12-01 - Score lift round 180 (gate and ROI pipeline incomplete discipline)
+
+**Outcome.** Compare gate outcome and ROI headline panels mount pipeline-incomplete honesty with picked summaries from verdict chrome, completing compare delta stack parity — PathRankingEngine weights unchanged.
+
+**Surfaces.** Compare gate outcome, compare ROI headline, drift guard and mounted-contract tests.
+
 ## 2026-12-01 - Score lift round 179 (pack assignment and execution mode unsealed honesty)
 
 **Outcome.** Compare pack assignment and execution mode panels show non-zero unsealed not-load-failure when assignment or mode labels exist while a review is unsealed; both mount pipeline-incomplete honesty with picked summaries — PathRankingEngine weights unchanged.

@@ -7,12 +7,16 @@ import type { CompareGateOutcomeDeltaView } from "@/lib/review-quality/compare-g
 import { COMPARE_GATE_OUTCOME_EMPTY_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-gate-outcome-empty-not-load-failure-copy";
 import { COMPARE_GATE_OUTCOME_NONZERO_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-gate-outcome-nonzero-one-unsealed-not-load-failure-copy";
 import { CompareGateOutcomeEmptyPartialHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareGateOutcomeEmptyPartialHonesty";
+import { CompareVerdictPipelineIncompleteHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareVerdictPipelineIncompleteHonesty";
+import type { RunSummary } from "@/types/authority";
 
 export type CompareGateOutcomeDeltaPanelProps = {
   readonly view: CompareGateOutcomeDeltaView | null;
   readonly loading?: boolean;
   readonly showEmptyNotLoadFailureHonesty?: boolean;
   readonly showNonZeroUnsealedHonesty?: boolean;
+  readonly baselinePickedSummary?: RunSummary | null;
+  readonly updatedPickedSummary?: RunSummary | null;
 };
 
 /** Compare-two-reviews pre-commit gate outcome — not a quality score. */
@@ -92,6 +96,10 @@ export function CompareGateOutcomeDeltaPanel(
           {COMPARE_GATE_OUTCOME_NONZERO_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE}
         </p>
       ) : null}
+      <CompareVerdictPipelineIncompleteHonesty
+        baselinePickedSummary={props.baselinePickedSummary}
+        updatedPickedSummary={props.updatedPickedSummary}
+      />
     </section>
   );
 }
