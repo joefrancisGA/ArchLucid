@@ -24,6 +24,7 @@ import {
   formatSecurityEvidencePathKindLabel,
   formatSecurityEvidencePathRankOrderDisplay,
 } from "@/lib/security-evidence-path-presentation";
+import { buildRemediationSimulatorScoreBreakdownCopy } from "@/lib/remediation-priority-reader-sentence";
 import { resolveRemediationPriorityQueueRankOrder } from "@/lib/remediation-priority-when-band";
 import { useLatestSnapshotCaptureIsPartial } from "@/hooks/use-latest-snapshot-capture-partial";
 import { useLatestPartialCaptureSnapshotId } from "@/hooks/use-latest-partial-capture-snapshot-id";
@@ -261,12 +262,13 @@ function RemediationSimulatorOutput(props: {
 }) {
   const { productLine } = useProductLine();
   const partialCapture = useLatestSnapshotCaptureIsPartial(isSecureNowProductLine(productLine));
-  const copyPayload = [
-    `Finding ID: ${props.explanation.findingId}`,
-    `Generated: ${props.generatedAt.toISOString()}`,
-    `Rule version: ${props.explanation.ruleVersion}`,
-    props.explanation.explanationSummary,
-  ].join("\n");
+  const generatedAtIso = props.generatedAt.toISOString();
+  const { ruleLine, copyPayload } = buildRemediationSimulatorScoreBreakdownCopy({
+    findingId: props.explanation.findingId,
+    generatedAtIso,
+    ruleVersion: props.explanation.ruleVersion,
+    explanationSummary: props.explanation.explanationSummary,
+  });
 
   return (
     <div
@@ -302,7 +304,9 @@ function RemediationSimulatorOutput(props: {
       <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}>
         Rule version: {props.explanation.ruleVersion}
       </p>
-      <p className={cn("m-0", OPERATOR_TYPOGRAPHY.body)}>{props.explanation.explanationSummary}</p>
+      {ruleLine !== null ? (
+        <p className={cn("m-0", OPERATOR_TYPOGRAPHY.body)}>{ruleLine}</p>
+      ) : null}
       <div className="flex items-center gap-2">
         <CopyIdButton value={copyPayload} aria-label="Copy score breakdown" />
         <span className={OPERATOR_TYPOGRAPHY.helper}>Copy citable breakdown</span>

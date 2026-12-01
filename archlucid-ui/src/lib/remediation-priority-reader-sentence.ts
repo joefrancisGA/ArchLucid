@@ -41,6 +41,31 @@ export function formatRemediationPriorityExplanationSummaryLine(explanationSumma
   return trimmed;
 }
 
+export type RemediationSimulatorScoreBreakdownCopyInput = {
+  readonly findingId: string;
+  readonly generatedAtIso: string;
+  readonly ruleVersion: string;
+  readonly explanationSummary: string;
+};
+
+/** Copy payload for the remediation score simulator; omits withheld priority rule honesty. */
+export function buildRemediationSimulatorScoreBreakdownCopy(
+  input: RemediationSimulatorScoreBreakdownCopyInput,
+): { readonly ruleLine: string | null; readonly copyPayload: string } {
+  const ruleLine = formatRemediationPriorityExplanationSummaryLine(input.explanationSummary);
+  const lines = [
+    `Finding ID: ${input.findingId}`,
+    `Generated: ${input.generatedAtIso}`,
+    `Rule version: ${input.ruleVersion}`,
+  ];
+
+  if (ruleLine !== null) {
+    lines.push(ruleLine);
+  }
+
+  return { ruleLine, copyPayload: lines.join("\n") };
+}
+
 const FACTOR_CLAUSE = {
   Severity: "High severity",
   Exploitability: "Practical to exploit",

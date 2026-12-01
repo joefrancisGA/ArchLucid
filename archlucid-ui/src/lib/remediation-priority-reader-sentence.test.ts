@@ -1,11 +1,45 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  buildRemediationSimulatorScoreBreakdownCopy,
   formatRemediationPriorityExplanationSummaryLine,
   formatRemediationPriorityReaderSentence,
   REMEDIATION_PRIORITY_BREAKDOWN_NOT_STORED,
   REMEDIATION_PRIORITY_NO_LEADING_FACTOR,
 } from "@/lib/remediation-priority-reader-sentence";
+
+describe("buildRemediationSimulatorScoreBreakdownCopy", () => {
+  const baseInput = {
+    findingId: "fnd-01",
+    generatedAtIso: "2026-12-01T00:00:00.000Z",
+    ruleVersion: "IE15-priority-v1",
+    explanationSummary: "Rule=IE15-priority-v1; Total=0.4200; Factors=11",
+  } as const;
+
+  it("withholds not-stored priority rule honesty from copy payload", () => {
+    const withheld = buildRemediationSimulatorScoreBreakdownCopy({
+      ...baseInput,
+      explanationSummary: "Priority explanation was not stored.",
+    });
+
+    expect(withheld.ruleLine).toBeNull();
+    expect(withheld.copyPayload).not.toContain("not stored");
+    expect(withheld.copyPayload).toBe(
+      [
+        "Finding ID: fnd-01",
+        "Generated: 2026-12-01T00:00:00.000Z",
+        "Rule version: IE15-priority-v1",
+      ].join("\n"),
+    );
+  });
+
+  it("appends stored rule line to copy payload", () => {
+    const stored = buildRemediationSimulatorScoreBreakdownCopy(baseInput);
+
+    expect(stored.ruleLine).toBe(baseInput.explanationSummary);
+    expect(stored.copyPayload.endsWith(baseInput.explanationSummary)).toBe(true);
+  });
+});
 
 describe("formatRemediationPriorityExplanationSummaryLine", () => {
   it("withholds blank and stored-empty priority rule honesty", () => {
