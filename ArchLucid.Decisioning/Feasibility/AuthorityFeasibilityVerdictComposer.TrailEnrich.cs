@@ -22,8 +22,15 @@ public sealed partial class AuthorityFeasibilityVerdictComposer
             UpsertInferred(trail, key, violation.ControlName, 85);
         }
 
-        foreach (ManifestIssue issue in manifest.UnresolvedIssues.Items)
-            UpsertInferred(trail, $"manifest.issue.{issue.IssueType}", issue.Title, 70);
+        foreach (IGrouping<string, ManifestIssue> issuesOfType in manifest.UnresolvedIssues.Items
+                     .Where(static issue => !string.IsNullOrWhiteSpace(issue.Title))
+                     .GroupBy(static issue => issue.IssueType?.Trim() ?? string.Empty, StringComparer.OrdinalIgnoreCase))
+        {
+            // The trail has one stable key per category; retain all distinct titles for that key.
+            IEnumerable<string> titles = issuesOfType.Select(static issue => issue.Title.Trim())
+                .Distinct(StringComparer.Ordinal);
+            UpsertInferred(trail, $"manifest.issue.{issuesOfType.Key}", string.Join(" | ", titles), 70);
+        }
 
         foreach (RequirementCoverageItem uncovered in manifest.Requirements.Uncovered.Where(static item => item.IsMandatory))
             UpsertInferred(trail, $"requirement.uncovered.{uncovered.RequirementName}", uncovered.RequirementText, 75);
