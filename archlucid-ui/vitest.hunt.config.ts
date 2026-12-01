@@ -24,6 +24,7 @@ export default defineConfig({
       "src/lib/security-evidence-path-cut-point-presentation.test.ts",
       "src/lib/security-evidence-path-rank-display.test.ts",
       "src/lib/governance/remediation-factory-path-view.test.ts",
+      "src/lib/governance/remediation-factory-ranked-path-view-counts.test.ts",
       "src/lib/remediation-factory/remediation-factory-page-cut-points.test.ts",
     ],
     pool: "forks",

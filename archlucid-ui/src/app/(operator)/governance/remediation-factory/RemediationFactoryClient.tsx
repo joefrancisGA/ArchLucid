@@ -135,6 +135,7 @@ import { RemediationFactoryRankedPathsTable } from "./RemediationFactoryRankedPa
 import { remediationFactoryPageShortcutsDisclosureEntries } from "./remediation-factory-page-shortcuts-disclosure";
 import {
   computeRemediationFactoryRankedPathViewCounts,
+  isRemediationFactoryRankedPathViewFiltered,
   remediationFactoryRankedPathMatchesView,
   remediationFactoryRankedPathViewFilteredCount,
 } from "./remediation-factory-ranked-path-view-counts";
@@ -466,11 +467,7 @@ export function RemediationFactoryClient() {
   }, [selectedPathId]);
 
   const visibleRankedPaths = useMemo(() => {
-    if (
-      pathView === "public-exposure"
-      || pathView === "privilege"
-      || pathView === "insufficient-evidence"
-    ) {
+    if (isRemediationFactoryRankedPathViewFiltered(pathView)) {
       return rankedPaths.filter((row) => remediationFactoryRankedPathMatchesView(pathView, row));
     }
 
@@ -484,7 +481,7 @@ export function RemediationFactoryClient() {
     }
 
     return {
-      items: pathView === "all" ? page.items : visibleRankedPaths,
+      items: isRemediationFactoryRankedPathViewFiltered(pathView) ? visibleRankedPaths : page.items,
       topCutPoints: page.topCutPoints,
     };
   }, [pathView, rankedPathsQuery.data, visibleRankedPaths]);
@@ -947,7 +944,7 @@ export function RemediationFactoryClient() {
 
           <RemediationFactoryTopCutPointsSection
             cutPoints={remediationFactoryCutsForRankedPage(rankedPageForTopCuts, {
-              omitSnapshotTopCutPointsFallback: pathView !== "all",
+              omitSnapshotTopCutPointsFallback: isRemediationFactoryRankedPathViewFiltered(pathView),
             })}
             isLoading={rankedPathsQuery.isLoading}
             isError={rankedPathsQuery.isError}
