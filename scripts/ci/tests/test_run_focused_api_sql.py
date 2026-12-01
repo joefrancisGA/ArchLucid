@@ -283,6 +283,18 @@ class FocusedApiSqlResultTests(TestCase):
         self.assertEqual(self.inventory_report(f"{marker}docx-owner ignored-value", name=name),
                          ("failed", {"stage": "not-reported"}, None))
 
+    def test_same_tenant_cache_failure_keeps_only_the_known_stage_and_status(self):
+        marker = RUNNER.BOUNDARY_MARKER
+        output = (
+            f"{marker}scope-owner-warm-cache\n"
+            f"{marker}scope-other-replay-denied 200\n"
+            f"{marker}scope-other-export-denied 200 extra-private-output\n"
+        )
+        self.assertEqual(self.inventory_report(output, name=RUNNER.SAME_TENANT_CACHE_CASE),
+                         ("failed", {"stage": "scope-other-replay-denied", "expected": 404, "actual": 200}, None))
+        self.assertEqual(self.inventory_report(output, name=RUNNER.TENANT_DOWNLOAD_CASE),
+                         ("failed", {"stage": "not-reported"}, None))
+
     def test_distinguishes_pass_fail_and_skip(self):
         for status, code, expected in [("Passed", 0, "passed"), ("Failed", 1, "failed"), ("NotExecuted", 0, "skipped")]:
             with self.subTest(status=status):

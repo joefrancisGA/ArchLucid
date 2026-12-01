@@ -27,6 +27,8 @@ FREE_PREVIEW_CASE = ("ArchLucid.Api.Tests.OperationalSecurity.SecureNowPublicIpA
                      "Explicit_free_grant_allows_only_the_SecureNow_read_and_does_not_unlock_premium_paths")
 TENANT_DOWNLOAD_CASE = ("ArchLucid.Api.Tests.Security.AuditExportTenantIsolationIntegrationTests."
                         "Copying_sealed_review_download_links_cannot_cross_tenant_scope")
+SAME_TENANT_CACHE_CASE = ("ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests."
+                          "Same_tenant_other_project_cannot_read_replay_or_export_a_warm_snapshot")
 FULL_WORKER_CASE = ("ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests."
                     "Actual_worker_restarts_from_a_durable_secure_now_checkpoint")
 FULL_WORKER_PROGRESS_MARKER = "ARCHLUCID_SQL_WORKER_PROGRESS "
@@ -45,6 +47,11 @@ BOUNDARY_STATUS = {
     } | dict.fromkeys(FREE_PREVIEW_NOT_FOUND, 404),
     FULL_WORKER_CASE: {},
     TENANT_DOWNLOAD_CASE: {"docx-owner": 200, "packet-owner": 200, "docx-foreign": 404, "packet-foreign": 404},
+    SAME_TENANT_CACHE_CASE: {
+        "scope-owner-read": 200, "scope-owner-replay": 200, "scope-owner-export": 200,
+        "scope-other-create": 201, "scope-other-own-read": 200,
+        "scope-other-read-denied": 404, "scope-other-replay-denied": 404, "scope-other-export-denied": 404,
+    },
 }
 BOUNDARY_CHECKS = {
     FULL_WORKER_CASE: {
@@ -54,6 +61,11 @@ BOUNDARY_CHECKS = {
     FREE_PREVIEW_CASE: {"host-start", "assessment-payload", "diagram-download", "no-extra-evidence-reads"}
     | {f"{stage}-problem" for stage in FREE_PREVIEW_NOT_FOUND},
     TENANT_DOWNLOAD_CASE: {"seed-sealed-review", "docx-payload", "packet-payload", "docx-foreign-problem", "packet-foreign-problem"},
+    SAME_TENANT_CACHE_CASE: {
+        "scope-host-start", "scope-seed-evidence", "scope-owner-read-payload", "scope-owner-replay-payload",
+        "scope-owner-export-payload", "scope-seed-other-project", "scope-other-run-ownership", "scope-owner-warm-cache",
+        "scope-other-read-denied-payload", "scope-other-replay-denied-payload", "scope-other-export-denied-payload",
+    },
 }
 FINAL_OUTCOMES = ("passed", "failed", "skipped", "interrupted")
 LINUX_PROCESS_GROUPS = sys.platform == "linux"
