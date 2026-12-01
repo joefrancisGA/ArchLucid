@@ -125,6 +125,7 @@ export function RemediationFactoryTopCutPointsSection(props: {
             );
             const patternKey = cutPoint.suggestedPatternKey?.trim() ?? "";
             const resourceName = formatSecurityEvidenceCutPointResourceNameLabel(cutPoint);
+            const cutSummaryLine = formatSecurityEvidencePathCutPointExplanationSummaryDisplay(cutPoint);
 
             return (
               <li
@@ -139,7 +140,9 @@ export function RemediationFactoryTopCutPointsSection(props: {
                   {" "}
                   {formatCutPointHeadline(cutPoint)}
                 </p>
-                <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>{formatCutPointExplanationSummary(cutPoint)}</p>
+                {cutSummaryLine !== null ? (
+                  <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>{cutSummaryLine}</p>
+                ) : null}
                 <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>
                   {patternKey.length > 0 ? (
                     <>

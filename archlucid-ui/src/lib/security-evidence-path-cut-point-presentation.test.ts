@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   formatCutPointExplanationSummary,
+  formatSecurityEvidencePathCutPointExplanationSummaryDisplay,
   formatCutPointHeadline,
   formatSecurityEvidenceCutPointResourceNameLabel,
   formatSecurityEvidenceCutPointToNodeResourceLabel,
@@ -319,6 +320,33 @@ describe("formatCutPointHeadline", () => {
     expect(formatCutPointHeadline({ ...base, cutKind: "EDGE" })).toBe("Relationship cut · a → b");
   });
 });
+
+describe("formatSecurityEvidencePathCutPointExplanationSummaryDisplay", () => {
+  it("withholds not-stored and stored-empty cut point summary honesty", () => {
+    expect(
+      formatSecurityEvidencePathCutPointExplanationSummaryDisplay({
+        explanationSummary: "Cut point summary was not stored.",
+        operationalCostClass: "RoleAssignment",
+      }),
+    ).toBeNull();
+    expect(
+      formatSecurityEvidencePathCutPointExplanationSummaryDisplay({
+        explanationSummary: "Cut point summary was stored empty.",
+        operationalCostClass: "RoleAssignment",
+      }),
+    ).toBeNull();
+  });
+
+  it("returns humanized summary copy when stored", () => {
+    expect(
+      formatSecurityEvidencePathCutPointExplanationSummaryDisplay({
+        explanationSummary: "Lower operational cost RoleAssignment on this hop.",
+        operationalCostClass: "RoleAssignment",
+      }),
+    ).toBe("Lower operational cost a role assignment on this hop.");
+  });
+});
+
 describe("formatCutPointExplanationSummary", () => {
   it("humanizes operational cost class tokens case-insensitively", () => {
     const summary = formatCutPointExplanationSummary({

@@ -1240,6 +1240,7 @@ export function SecurityEvidencePathInspectPanel(props: {
               <ul className="space-y-2">
                 {pathQuery.data.relatedCutPoints.map((cutPoint) => {
                   const resourceId = formatSecurityEvidenceCutPointResourceNameLabel(cutPoint);
+                  const cutSummaryLine = formatSecurityEvidencePathCutPointExplanationSummaryDisplay(cutPoint);
 
                   return (
                   <li
@@ -1250,7 +1251,9 @@ export function SecurityEvidencePathInspectPanel(props: {
                     <p className={cn("m-0", OPERATOR_TYPOGRAPHY.body)}>
                       {formatCutPointHeadline(cutPoint)}
                     </p>
-                    <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>{formatCutPointExplanationSummary(cutPoint)}</p>
+                    {cutSummaryLine !== null ? (
+                      <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>{cutSummaryLine}</p>
+                    ) : null}
                     <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>
                       {cutPoint.suggestedPatternKey != null && cutPoint.suggestedPatternKey.trim().length > 0
                         ? `Pattern: ${cutPoint.suggestedPatternKey}`
@@ -1272,14 +1275,14 @@ export function SecurityEvidencePathInspectPanel(props: {
           <div className="space-y-2" data-testid="security-evidence-path-what-could-break">
             <h3 className={OPERATOR_TYPOGRAPHY.cardTitle}>What could break</h3>
             {pathQuery.data.relatedCutPoints
-              .map((cutPoint) => formatCutPointExplanationSummary(cutPoint).trim())
-              .filter((summary) => summary.length > 0).length > 0 ? (
+              .map((cutPoint) => formatSecurityEvidencePathCutPointExplanationSummaryDisplay(cutPoint))
+              .filter((summary): summary is string => summary !== null && summary.length > 0).length > 0 ? (
               <ul className="m-0 list-disc space-y-1 pl-5">
                 {pathQuery.data.relatedCutPoints
-                  .filter((cutPoint) => formatCutPointExplanationSummary(cutPoint).trim().length > 0)
+                  .filter((cutPoint) => formatSecurityEvidencePathCutPointExplanationSummaryDisplay(cutPoint) !== null)
                   .map((cutPoint) => (
                     <li key={cutPoint.cutPointId} className={OPERATOR_TYPOGRAPHY.body}>
-                      {formatCutPointExplanationSummary(cutPoint).trim()}
+                      {formatSecurityEvidencePathCutPointExplanationSummaryDisplay(cutPoint)}
                     </li>
                   ))}
               </ul>
