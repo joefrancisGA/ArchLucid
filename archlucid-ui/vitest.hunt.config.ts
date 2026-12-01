@@ -27,6 +27,7 @@ export default defineConfig({
       "src/lib/governance/remediation-factory-ranked-path-view-counts.test.ts",
       "src/lib/remediation-factory/remediation-factory-page-cut-points.test.ts",
       "src/lib/remediation-factory/remediation-factory-top-cut-path-highlight.test.ts",
+      "src/lib/remediation-priority-reader-sentence.test.ts",
     ],
     pool: "forks",
     maxWorkers: 1,

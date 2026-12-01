@@ -1,10 +1,27 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  formatRemediationPriorityExplanationSummaryLine,
   formatRemediationPriorityReaderSentence,
   REMEDIATION_PRIORITY_BREAKDOWN_NOT_STORED,
   REMEDIATION_PRIORITY_NO_LEADING_FACTOR,
 } from "@/lib/remediation-priority-reader-sentence";
+
+describe("formatRemediationPriorityExplanationSummaryLine", () => {
+  it("withholds blank and stored-empty priority rule honesty", () => {
+    expect(formatRemediationPriorityExplanationSummaryLine("")).toBeNull();
+    expect(formatRemediationPriorityExplanationSummaryLine("   ")).toBeNull();
+    expect(formatRemediationPriorityExplanationSummaryLine("Priority explanation was stored empty.")).toBeNull();
+  });
+
+  it("returns trimmed rule copy when stored", () => {
+    expect(
+      formatRemediationPriorityExplanationSummaryLine(
+        "  Rule=IE15-priority-v1; Total=0.4200; Factors=11  ",
+      ),
+    ).toBe("Rule=IE15-priority-v1; Total=0.4200; Factors=11");
+  });
+});
 
 describe("formatRemediationPriorityReaderSentence", () => {
   it("names the two strongest recorded factors", () => {
