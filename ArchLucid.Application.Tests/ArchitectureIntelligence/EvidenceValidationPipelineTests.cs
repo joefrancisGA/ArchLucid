@@ -231,9 +231,14 @@ public sealed class EvidenceValidationPipelineTests
             TenantConfigurationHash = changeScope ? "scope-b" : former.TenantConfigurationHash,
             ModelVersion = changeScope ? former.ModelVersion : "v2",
         };
+        Guid resource = Guid.NewGuid();
+        finding.PublicNetworkAccessDisabledResourceId = resource;
+        PublicNetworkAccessVerification corroborated = new(resource, PublicNetworkAccessVerificationOutcome.Verified,
+            Guid.NewGuid(), DateTime.UtcNow);
         var supportedElsewhere = new EvidenceValidationResult
         {
             FindingId = finding.FindingId, OverallPassedIntegrity = true, SemanticAssessment = SemanticSupportAssessment.Supports,
+            PublicNetworkAccess = corroborated,
         };
         cache.Set(former, new ClosedLoopReasoningResult { RunId = "prior", ValidationResults = [supportedElsewhere] });
         cache.TryGet(former, out var warm).Should().BeTrue();

@@ -44,7 +44,8 @@ public sealed class ArchitectureIntelligenceBatch45Tests
         {
             FindingId = "f-1",
             OverallPassedIntegrity = true,
-            SemanticAssessment = SemanticSupportAssessment.Supports,
+            PublicNetworkAccess = new(Guid.NewGuid(), PublicNetworkAccessVerificationOutcome.Verified,
+                Guid.NewGuid(), DateTime.UtcNow),
         };
         integrityVerified.SupportTier = EvidenceSupportTierResolver.Resolve(integrityVerified);
 
@@ -65,7 +66,17 @@ public sealed class ArchitectureIntelligenceBatch45Tests
         };
         inference.SupportTier = EvidenceSupportTierResolver.Resolve(inference);
 
+        EvidenceValidationResult citationAndModelOnly = new()
+        {
+            FindingId = "f-3",
+            OverallPassedIntegrity = true,
+            SemanticAssessment = SemanticSupportAssessment.Supports,
+        };
+
         integrityVerified.SupportTier.Should().Be(EvidenceSupportTier.IntegrityVerified);
+        EvidenceSupportTierResolver.Resolve(citationAndModelOnly).Should()
+            .Be(EvidenceSupportTier.SemanticInferenceFromPartialEvidence);
+        EvidenceSupportTierResolver.SupportedFindingIds([citationAndModelOnly]).Should().Contain("f-3");
         inference.SupportTier.Should().Be(EvidenceSupportTier.SemanticInferenceFromPartialEvidence);
 
         SpecialistReviewFinding finding = new()

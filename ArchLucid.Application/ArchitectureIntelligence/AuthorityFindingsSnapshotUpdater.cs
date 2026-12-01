@@ -71,6 +71,12 @@ public sealed class AuthorityFindingsSnapshotUpdater(
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(substantiation);
 
+        List<Finding> mapped = ArchitectureIntelligenceProductBridge.ToFindings(substantiation.SubstantiatedFindings);
+        mapped.AddRange(ArchitectureIntelligenceProductBridge.ToHypothesisLaneFindings(substantiation.Challenges));
+        mapped = AuthorityFindingAuthorityGate.ForAuthoritySnapshotMerge(mapped);
+        if (mapped.Count == 0)
+            return [];
+
         RunRecord? run = await _runRepository.GetByIdAsync(scope, runId, cancellationToken).ConfigureAwait(false);
 
         if (run is null)
@@ -95,9 +101,6 @@ public sealed class AuthorityFindingsSnapshotUpdater(
                 Findings = [],
             };
         }
-
-        List<Finding> mapped = ArchitectureIntelligenceProductBridge.ToFindings(substantiation.SubstantiatedFindings);
-        mapped.AddRange(ArchitectureIntelligenceProductBridge.ToHypothesisLaneFindings(substantiation.Challenges));
 
         FindingsSnapshotAuthorityMerger.MergeAdditionalFindings(snapshot, mapped, _clock);
 

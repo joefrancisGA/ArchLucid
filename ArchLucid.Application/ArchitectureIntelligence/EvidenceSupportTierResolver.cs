@@ -39,9 +39,6 @@ internal static class EvidenceSupportTierResolver
         if (validation.PublicNetworkAccess?.Outcome == PublicNetworkAccessVerificationOutcome.Verified)
             return EvidenceSupportTier.IntegrityVerified;
 
-        if (validation.OverallPassedIntegrity && validation.SemanticAssessment == SemanticSupportAssessment.Supports)
-            return EvidenceSupportTier.IntegrityVerified;
-
         if (validation.SemanticAssessment is SemanticSupportAssessment.Supports or SemanticSupportAssessment.PartiallySupports)
             return EvidenceSupportTier.SemanticInferenceFromPartialEvidence;
 

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using ArchLucid.Application.Architecture;
 using ArchLucid.Application.ArchitectureIntelligence;
+using ArchLucid.Application.Findings;
 using ArchLucid.Application.Common;
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Contracts.Architecture;
@@ -114,7 +115,28 @@ public sealed class ArchitectureIntelligenceProductPublishServiceTests
     }
 
     [Fact]
-    public async Task PublishAsync_upserts_recommendations_and_saves_findings_snapshot()
+    public void Historical_specialist_row_without_receipt_is_not_decision_grade_for_export()
+    {
+        Finding historical = new()
+        {
+            FindingId = "old-review",
+            FindingType = "ArchitectureIntelligence.SpecialistReview",
+            Classification = FindingClassification.DecisionGradeFinding,
+            Properties = new() { ["architectureIntelligence.evidenceSupportTier"] = "IntegrityVerified" },
+        };
+        Finding ruleBased = new()
+        {
+            FindingId = "rule-observation",
+            FindingType = "RuleBased",
+            Classification = FindingClassification.DecisionGradeFinding,
+        };
+
+        DecisionGradeFindingExportFilter.IsDecisionGradeForExport(historical).Should().BeFalse();
+        DecisionGradeFindingExportFilter.IsDecisionGradeForExport(ruleBased).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task PublishAsync_keeps_proposed_recommendations_without_saving_unverified_facts()
     {
         RecordingFindingsRepository findings = new();
         RecordingRecommendationRepository recommendations = new();
@@ -163,7 +185,8 @@ public sealed class ArchitectureIntelligenceProductPublishServiceTests
             runId: Guid.NewGuid().ToString("D"));
 
         publish.Published.Should().BeTrue();
-        findings.Saved.Should().ContainSingle();
+        findings.Saved.Should().BeEmpty();
+        result.ProductFindings.Should().BeEmpty();
         recommendations.Upserted.Should().ContainSingle();
     }
 

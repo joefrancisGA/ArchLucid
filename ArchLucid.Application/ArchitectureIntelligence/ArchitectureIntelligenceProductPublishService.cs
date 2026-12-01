@@ -17,10 +17,10 @@ namespace ArchLucid.Application.ArchitectureIntelligence;
 /// </summary>
 public sealed class ArchitectureIntelligenceProductPublishService : IArchitectureIntelligenceProductPublishService
 {
-    internal const string InventoryVerificationProperty = "architectureIntelligence.independentInventoryVerification";
+    internal const string InventoryVerificationProperty = AuthorityFindingAuthorityGate.InventoryVerificationProperty;
 
-    internal const string StorageTlsVerificationProperty = "architectureIntelligence.independentStorageTlsVerification";
-    internal const string StorageSharedKeyVerificationProperty = "architectureIntelligence.independentStorageSharedKeyVerification";
+    internal const string StorageTlsVerificationProperty = AuthorityFindingAuthorityGate.StorageTlsVerificationProperty;
+    internal const string StorageSharedKeyVerificationProperty = AuthorityFindingAuthorityGate.StorageSharedKeyVerificationProperty;
 
     private readonly IFindingsSnapshotRepository? _findingsSnapshotRepository;
     private readonly IRecommendationRepository? _recommendationRepository;
@@ -172,7 +172,9 @@ public sealed class ArchitectureIntelligenceProductPublishService : IArchitectur
             }
             if (finding.Properties is null || !finding.Properties.TryGetValue(ScopedPublicNetworkAccessVerifier.ResourceProperty, out string? resource))
             {
-                publishable.Add(finding);
+                if (!AuthorityFindingAuthorityGate.RequiresIndependentVerification(finding) &&
+                    !RequiresPublicNetworkVerification(finding))
+                    publishable.Add(finding);
                 continue;
             }
 
@@ -195,7 +197,7 @@ public sealed class ArchitectureIntelligenceProductPublishService : IArchitectur
             }
         }
 
-        result.ProductFindings = publishable;
+        result.ProductFindings = AuthorityFindingAuthorityGate.ForAuthoritySnapshotMerge(publishable);
     }
 
     internal static List<Finding> FilterForUnlinkedAuthorityRun(IReadOnlyList<Finding> findings)
@@ -210,7 +212,9 @@ public sealed class ArchitectureIntelligenceProductPublishService : IArchitectur
 
             finding.Properties?.Remove(ScopedPublicNetworkAccessVerifier.StorageSharedKeySnapshotProperty);
 
-            if (RequiresStorageSharedKeyVerification(finding) || RequiresStorageTlsVerification(finding) || RequiresPublicNetworkVerification(finding))
+            if (AuthorityFindingAuthorityGate.RequiresIndependentVerification(finding) ||
+                RequiresStorageSharedKeyVerification(finding) || RequiresStorageTlsVerification(finding) ||
+                RequiresPublicNetworkVerification(finding))
                 continue;
 
             publishable.Add(finding);

@@ -12,6 +12,28 @@ namespace ArchLucid.Application.Tests.ArchitectureIntelligence;
 public sealed class ClosedLoopManifestMergerTests
 {
     [Fact]
+    public void MergeStrengtheningResult_does_not_promote_cited_specialist_prose()
+    {
+        var result = new ClosedLoopReasoningResult
+        {
+            ProductFindings = ArchitectureIntelligenceProductBridge.ToFindings(
+            [
+                new SpecialistReviewFinding
+                {
+                    FindingId = "unverified-advice", Title = "All endpoints can be reached",
+                    Severity = "Critical", Confidence = 1, EvidenceArtifactIds = ["real-cited-artifact"],
+                    EvidenceSupportTier = EvidenceSupportTier.IntegrityVerified,
+                },
+            ]),
+        };
+        var manifest = new ManifestDocument();
+
+        new ClosedLoopManifestMerger().MergeStrengtheningResult(manifest, result, architectureRequest: null)
+            .MergedFindingCount.Should().Be(0);
+        manifest.UnresolvedIssues.Items.Should().BeEmpty();
+    }
+
+    [Fact]
     public void MergeStrengtheningResult_adds_grounded_recommendations_and_findings()
     {
         ClosedLoopManifestMerger sut = new();

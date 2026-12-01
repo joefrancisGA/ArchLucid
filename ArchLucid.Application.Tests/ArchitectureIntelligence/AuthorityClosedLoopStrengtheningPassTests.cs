@@ -1,6 +1,7 @@
 using ArchLucid.Application.ArchitectureIntelligence;
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Contracts.Persistence.Context;
+using ArchLucid.Contracts.Findings;
 using ArchLucid.Core.Manifest;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Transactions;
@@ -89,6 +90,42 @@ public sealed class AuthorityClosedLoopStrengtheningPassTests
             return sut.PrepareInlinePublicationAsync(Scope, Run, new ContextIngestionRequest { RunId = Run.RunId, ProjectId = "GoldenCohort_test" },
                 Unit, CancellationToken.None);
         }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Manifest_cannot_use_product_findings_that_were_not_revalidated(bool cacheHit)
+    {
+        var orchestrator = new Mock<IClosedLoopArchitectureReasoningOrchestrator>();
+        var loader = new Mock<IArchitectureIntelligenceProductRunSourceContextLoader>();
+        var publisher = new Mock<IArchitectureIntelligenceProductPublishService>();
+        var merger = new Mock<IClosedLoopManifestMerger>();
+        var options = new Mock<IOptionsMonitor<ArchitectureIntelligencePipelineOptions>>();
+        options.SetupGet(x => x.CurrentValue).Returns(new ArchitectureIntelligencePipelineOptions { StrengthenAllReviewPackages = true });
+        var result = new ClosedLoopReasoningResult { CacheHit = cacheHit, ProductFindings = [new Finding { FindingId = "candidate" }] };
+        orchestrator.Setup(x => x.RunAsync(It.IsAny<ClosedLoopReasoningRequest>(), CancellationToken.None)).ReturnsAsync(result);
+        loader.Setup(x => x.LoadAsync(It.IsAny<string>(), CancellationToken.None))
+            .ReturnsAsync(ArchitectureIntelligenceProductRunSourceContextLoadResult.Empty("empty"));
+        publisher.Setup(x => x.PublishAsync(result, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<string>(), CancellationToken.None))
+            .Callback(() => result.ProductFindings = [])
+            .ReturnsAsync(new ArchitectureIntelligencePublishResult());
+        merger.Setup(x => x.MergeStrengtheningResult(It.IsAny<ManifestDocument>(), result, null))
+            .Callback(() => result.ProductFindings.Should().BeEmpty())
+            .Returns(new ClosedLoopManifestMergeResult());
+
+        var sut = CreateSut(orchestrator.Object, loader.Object, merger.Object, publisher.Object, options.Object);
+        await sut.TryStrengthenManifestAsync(
+            new ScopeContext { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() },
+            new RunRecord { RunId = Guid.NewGuid(), ProjectId = "project" },
+            new ContextIngestionRequest { RunId = Guid.NewGuid(), ProjectId = "project" },
+            new ManifestDocument(), CancellationToken.None);
+
+        publisher.Verify(x => x.PublishAsync(result, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+            It.IsAny<string>(), CancellationToken.None), cacheHit ? Times.Never() : Times.Once());
+        merger.Verify(x => x.MergeStrengtheningResult(It.IsAny<ManifestDocument>(), result, null),
+            cacheHit ? Times.Never() : Times.Once());
     }
 
     [Fact]

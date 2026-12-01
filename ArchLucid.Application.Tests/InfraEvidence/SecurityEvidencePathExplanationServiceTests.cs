@@ -162,6 +162,7 @@ public sealed class SecurityEvidencePathExplanationServiceTests
         redactor.Verify(item => item.Redact(It.IsAny<string?>()), Times.Once);
         result.Explanation!.ProvenanceKind.Should().Be(ProvenanceKind.AiInference);
         result.Explanation.ModelOutputRejection.Should().BeNull();
+        result.Explanation.ExecutiveSummary.Should().StartWith("Model commentary (not independently verified):");
         llm.Verify(
             client => client.CompleteJsonAsync(
                 It.IsAny<string>(),

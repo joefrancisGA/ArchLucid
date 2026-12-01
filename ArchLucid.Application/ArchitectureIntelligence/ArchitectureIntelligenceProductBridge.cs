@@ -3,13 +3,14 @@ using ArchLucid.Contracts.Advisory.Workflow;
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Governance.Posture;
+using ArchLucid.Decisioning.Services;
 
 namespace ArchLucid.Application.ArchitectureIntelligence;
 
 public static class ArchitectureIntelligenceProductBridge
 {
     private const string EngineType = "ArchitectureIntelligence";
-    private const string FindingType = "ArchitectureIntelligence.SpecialistReview";
+    private const string FindingType = AuthorityFindingAuthorityGate.SpecialistReviewFindingType;
     private const string HypothesisFindingType = "ArchitectureIntelligence.AdversarialChallenge";
     private const string Category = "ArchitectureIntelligence";
     private const string SpecialistSeverityPropertyKey = "architectureIntelligence.specialistSeverity";
