@@ -1,3 +1,12 @@
+2026-12-01 seed hunt (seed→hit): rotation from `ui-architecture-diagram` (`shouldRotate: true`; four consecutive low-yield seed-only outcomes parked the diagram zone). **proven** `coerceRunSummaryPaged` keyset envelope accepted a fractional UI `context.page` and synthesized a non-integer `totalCount`/`page` pair for footer pagination; require integer context page alongside existing legacy envelope guards. Regression `rejects keyset envelope when context page is fractional`. Scoped vitest operator-lib-hunt **77/77** (response guards + scope cookie + home metric hrefs). Reseeded five `(candidate)` monitors below. Private beta: Invited operators who page keyed run lists with a corrupted page index see a guarded empty/error state instead of footers driven by fractional totals.
+
+- [x] (proven) `coerceRunSummaryPaged` keyset context.page fractional — **hit 2026-12-01 seed hunt (rotation→ui-operator-lib)** — locus: keyset lower bound; input: `page: 2.5`; wrong outcome: ok with fractional totals; reachability: next-review footers (monitor).
+
+- [ ] (candidate) `coerceRunSummaryPaged` context page zero — locus: keyset guard; input: `{ page: 0 }`; wrong outcome: treats as page 1; reachability: deep-linked footers (monitor).
+- [ ] (candidate) `coerceRunSummaryPaged` NaN context page — locus: finite check; input: `{ page: NaN }`; wrong outcome: silent ok; reachability: corrupted query state (monitor).
+- [ ] (candidate) `keysetTotalCountLowerBound` hasMore false — locus: total synthesis; input: partial last page; wrong outcome: over-count; reachability: home runs strip (monitor).
+- [ ] (candidate) `coerceRunDetail` trimmed projectId — locus: passthrough row; input: padded ids; wrong outcome: compare mismatch; reachability: review header (monitor).
+- [ ] (candidate) `parseOperatorScopeCookieValue` overlong ids — locus: cookie sanitize; input: 65-char id; wrong outcome: partial accept; reachability: SSR scope (monitor).
 2026-12-01 seed hunt (seed-only): no rotation (`shouldRotate: false`; low-yield streak 2→3 on `ui-architecture-diagram` next run if another seed-only). Cheap-disproof closed pass-31 `(candidate)` monitors — **valid-no-repro** `onActivateVersion` on generated keeps editor open when switching generated rows; **valid-no-repro** `selectDiagramElementWithUrl` on user-edit does not write `diagEdit`; **valid-no-repro** `runGeneration(true)` insufficient retains cached mermaid (same path as pass-28); **valid-no-repro** viewer retry / `runGeneration(false)` fingerprint drift keeps user-edit slot; **valid-no-repro** whitespace-only legacy fingerprints normalize without spurious regen. Characterization in `use-architecture-diagram-panel.pass-31-monitors.test.tsx` + `architecture-diagram-storage.test.ts`. Scoped vitest architecture-diagram-hunt **71/71**. Reseeded five pass-32 `(candidate)` monitors below. Private beta: n/a.
 
 - [x] (valid-no-repro) `onActivateVersion` closes editor on generated — **cheap-disproof pass-31** — locus: version pick; input: generated switch with editor open; wrong outcome: unwanted close; reachability: history list (monitor).
@@ -25648,6 +25657,7 @@ ABQ-09 churn hotspot.
 2026-10-11 thorough hunt (dry): `host-core-jobs` — repeated unchanged candidate review after the 45-hunt threshold; no reachable failing repro or hunt-ready promotion. The scoped host-core job suite passed 76/76. No production change.
 2026-10-11 thorough hunt (dry): `host-core-jobs` — repeated unchanged candidate review after the 45-hunt threshold; no reachable failing repro or hunt-ready promotion. The scoped host-core job suite passed 76/76. No production change.
 2026-10-11 seed hunt (seed→hit): `ui-infra-resource-hub` — `ResourceHubClient` supplied `shortcutsTestId` to `InfraEvidenceWorkbenchHeaderActions`, but the shared header action wrapper dropped it, making the shortcut region unqueryable and breaking the focused ResourceHubClient test. The wrapper now applies the supplied test id; the focused ResourceHubClient, working-mode, and buyer-polished suites passed 52/52.
+
 
 
 
