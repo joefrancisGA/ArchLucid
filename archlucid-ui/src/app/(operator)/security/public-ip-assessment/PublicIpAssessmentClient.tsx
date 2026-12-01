@@ -16,6 +16,7 @@ import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import type { OperatorScopeQueryKey } from "@/lib/operator/operator-scope-query-key";
 
 import { fetchPublicIpAssessment, parsePublicIpAssessmentSnapshotId } from "./public-ip-assessment-api";
+import { FreeArchitectureDiagramView } from "./FreeArchitectureDiagramView";
 import { PublicIpAssessmentPagination, PublicIpAssessmentResults } from "./PublicIpAssessmentResults";
 
 function describeLoadError(error: unknown): string {
@@ -156,7 +157,10 @@ function ScopedAssessment({
         ) : assessment.data !== undefined ? (
           <>
             {diagramEnabled ? (
-              <FreeArchitectureDiagramDownload key={assessment.data.snapshotId} snapshotId={assessment.data.snapshotId} />
+              <>
+                <FreeArchitectureDiagramView key={assessment.data.snapshotId} snapshotId={assessment.data.snapshotId} scopeKey={scopeKey} hasCaptureGaps={assessment.data.hasCaptureGaps} />
+                <FreeArchitectureDiagramDownload key={assessment.data.snapshotId} snapshotId={assessment.data.snapshotId} />
+              </>
             ) : null}
             <PublicIpAssessmentResults assessment={assessment.data} />
           </>
