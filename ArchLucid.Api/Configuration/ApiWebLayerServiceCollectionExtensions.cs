@@ -17,6 +17,7 @@ using ArchLucid.Application.GcpExtractor;
 using ArchLucid.Application.Governance.PolicyPacks;
 using ArchLucid.Mcp.Tools;
 using ArchLucid.Application.Documents;
+using ArchLucid.Application.Findings;
 using ArchLucid.Application.Import;
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
@@ -111,6 +112,9 @@ public static class ApiWebLayerServiceCollectionExtensions
         services.AddScoped<Support.ArchitectureShareAccessGate>();
         services.AddScoped<ArchLucid.Host.Core.Services.Ask.IAskEvidenceAccess, Support.AskEvidenceAccess>();
         services.AddScoped<IInfraEvidenceRunReadAccess, Support.AskEvidenceAccess>();
+        services.Configure<FindingDeduplicationPreviewOptions>(
+            configuration.GetSection(FindingDeduplicationPreviewOptions.SectionName));
+        services.AddScoped<EvidenceBoundFindingPairReviewService>();
         services.AddScoped<IOperationalPrivateRouteReceiptSource, Security.SignedOperationalRouteEvidenceSource>();
         services.AddScoped<OperationalRouteEvidenceReader>();
         services.Configure<SecureNowFreePublicIpAssessmentOptions>(
