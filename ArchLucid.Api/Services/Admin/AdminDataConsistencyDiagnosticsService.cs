@@ -1,6 +1,7 @@
 using ArchLucid.Application.Common;
 using ArchLucid.Contracts.Admin;
 using ArchLucid.Core.Audit;
+using ArchLucid.Core.Configuration;
 using ArchLucid.Host.Core.Configuration;
 using ArchLucid.Host.Core.DataConsistency;
 using ArchLucid.Persistence.Admin;
@@ -36,10 +37,14 @@ public sealed partial class AdminDataConsistencyDiagnosticsService(
     IRunRepository runRepository,
     IDbConnectionFactory connectionFactory,
     IOptions<ArchLucidOptions> archLucidOptions,
+    IOptionsMonitor<SqlTopologyOptions> topologyOptions,
     IOptionsMonitor<MissingArchitectureRequestAutoRemediationOptions> missingArchitectureRequestAutoRemediationOptions,
     IDataConsistencyRemediationExecutor dataConsistencyRemediationExecutor,
     IAdminRunArchiveAuditLogger archiveAuditLogger) : IAdminDataConsistencyDiagnosticsService
 {
+    private readonly IOptionsMonitor<SqlTopologyOptions> _topologyOptions =
+        topologyOptions ?? throw new ArgumentNullException(nameof(topologyOptions));
+
     private readonly IAdminRunArchiveAuditLogger _archiveAuditLogger =
         archiveAuditLogger ?? throw new ArgumentNullException(nameof(archiveAuditLogger));
 

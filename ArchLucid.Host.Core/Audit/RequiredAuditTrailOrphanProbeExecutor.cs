@@ -50,7 +50,7 @@ public sealed class RequiredAuditTrailOrphanProbeExecutor(
         int lookbackDays = Math.Clamp(snapshot.OrphanProbeLookbackDays, 1, 90);
 
         cancellationToken.ThrowIfCancellationRequested();
-        TenantProductProbeScope.RequireExplicitTenant(_topologyOptions.CurrentValue.Mode);
+        TenantProductJobScope.RequireExplicitTenant(_topologyOptions.CurrentValue.Mode);
 
         await using DbConnection connection =
             (DbConnection)await _connectionFactory.CreateOpenTenantConnectionAsync(cancellationToken).ConfigureAwait(false);

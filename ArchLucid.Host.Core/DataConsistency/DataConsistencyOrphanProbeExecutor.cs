@@ -63,7 +63,7 @@ public sealed partial class DataConsistencyOrphanProbeExecutor(
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        TenantProductProbeScope.RequireExplicitTenant(_topologyOptions.CurrentValue.Mode);
+        TenantProductJobScope.RequireExplicitTenant(_topologyOptions.CurrentValue.Mode);
 
         await using DbConnection connection =
             (DbConnection)await _connectionFactory.CreateOpenTenantConnectionAsync(cancellationToken).ConfigureAwait(false);

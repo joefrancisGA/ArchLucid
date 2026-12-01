@@ -32,7 +32,7 @@ public sealed class OutboundWebhookDispatchClaimSqlTests(SqlServerPersistenceFix
         Assert.True(await fresh.TryClaimAsync(claim with { EventId = Guid.NewGuid() }, CancellationToken.None));
         Assert.True(await fresh.TryClaimAsync(claim with { DestinationHash = new string('B', 64) }, CancellationToken.None));
 
-        SqlTenantHardPurgeService purge = new(new SqlConnectionFactory(fixture.ConnectionString));
+        SqlTenantHardPurgeService purge = new(new TestSqlConnectionFactory(fixture.ConnectionString));
         TenantHardPurgeResult purged = await purge.PurgeTenantAsync(claim.TenantId,
             new TenantHardPurgeOptions { DryRun = false, MaxRowsPerStatement = 500 }, CancellationToken.None);
         Assert.Equal(3, purged.RowCountsByTable["OutboundWebhookDispatchClaims"]);

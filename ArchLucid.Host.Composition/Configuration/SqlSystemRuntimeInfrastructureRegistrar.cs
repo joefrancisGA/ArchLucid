@@ -42,13 +42,18 @@ internal static class SqlSystemRuntimeInfrastructureRegistrar
         services.AddScoped<IWarmTenantCatalogStandbyRepository, DapperWarmTenantCatalogStandbyRepository>();
         services.AddScoped<IWarmTenantCatalogReplenishService, WarmTenantCatalogReplenishService>();
         services.AddScoped<ITenantDatabaseResolver>(sp =>
-            new TenantDatabaseResolver(
+        {
+            var topology = sp.GetRequiredService<IOptionsMonitor<SqlTopologyOptions>>();
+            var resolver = new TenantDatabaseResolver(
                 sp.GetRequiredService<ITenantDatabaseBindingRepository>(),
                 sp.GetRequiredService<IMemoryCache>(),
-                sp.GetRequiredService<IOptionsMonitor<SqlTopologyOptions>>(),
+                topology,
                 sp.GetRequiredService<IOptionsMonitor<ArchLucidPersistenceOptions>>(),
                 connectionString,
-                enforceServerCertificateTrust));
+                enforceServerCertificateTrust);
+            return new CatalogGuardedTenantDatabaseResolver(
+                resolver, sp.GetRequiredService<ISystemSqlConnectionFactory>(), topology);
+        });
 
         services.AddScoped<ITenantSqlCatalogProvisioner, SqlTenantSqlCatalogProvisioner>();
     }

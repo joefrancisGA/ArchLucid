@@ -1,12 +1,16 @@
 using ArchLucid.Core.Audit;
+using ArchLucid.Core.Configuration;
+using ArchLucid.Core.Scoping;
 using ArchLucid.Host.Core.Hosted;
 using ArchLucid.Persistence.Archival;
+using ArchLucid.Persistence.Options;
 
 using FluentAssertions;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 
 using Moq;
 
@@ -53,6 +57,8 @@ public sealed class DataArchivalHostIterationTests
 
         Mock<IServiceProvider> spCoordinator = new();
         spCoordinator.Setup(sp => sp.GetService(typeof(IDataArchivalCoordinator))).Returns(coordinator.Object);
+        spCoordinator.Setup(sp => sp.GetService(typeof(IOptionsMonitor<SqlTopologyOptions>)))
+            .Returns(new FixedOptionsMonitor<SqlTopologyOptions>(new SqlTopologyOptions()));
 
         Mock<IServiceProvider> spAudit = new();
         spAudit.Setup(sp => sp.GetService(typeof(IAuditService))).Returns(audit.Object);
@@ -105,6 +111,8 @@ public sealed class DataArchivalHostIterationTests
 
         Mock<IServiceProvider> spCoordinator = new();
         spCoordinator.Setup(sp => sp.GetService(typeof(IDataArchivalCoordinator))).Returns(coordinator.Object);
+        spCoordinator.Setup(sp => sp.GetService(typeof(IOptionsMonitor<SqlTopologyOptions>)))
+            .Returns(new FixedOptionsMonitor<SqlTopologyOptions>(new SqlTopologyOptions()));
 
         Mock<IServiceScope> scopeCoordinator = new();
         scopeCoordinator.Setup(s => s.ServiceProvider).Returns(spCoordinator.Object);
@@ -128,5 +136,38 @@ public sealed class DataArchivalHostIterationTests
         ok.Should().BeTrue();
         HealthStatus status = health.Evaluate(true).Status;
         status.Should().Be(HealthStatus.Healthy);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Per_tenant_archival_requires_explicit_scope_before_coordinator_or_failure_audit(bool hasScope)
+    {
+        Guid tenant = Guid.NewGuid();
+        using IDisposable? boundary = hasScope ? AmbientScopeContext.Push(new ScopeContext { TenantId = tenant }) : null;
+        var coordinator = new Mock<IDataArchivalCoordinator>(MockBehavior.Strict);
+        if (hasScope)
+        {
+            coordinator.Setup(c => c.RunOnceAsync(It.IsAny<DataArchivalOptions>(), CancellationToken.None))
+                .Callback(() => Assert.Equal(tenant, AmbientScopeContext.CurrentOverride?.TenantId))
+                .Returns(Task.CompletedTask);
+        }
+        var audit = new Mock<IAuditService>(MockBehavior.Strict);
+        ServiceCollection services = new();
+        services.Configure<SqlTopologyOptions>(options => options.Mode = SqlTopologyMode.SystemWithPerTenantCatalogs);
+        services.AddSingleton(coordinator.Object);
+        services.AddSingleton(audit.Object);
+        await using ServiceProvider provider = services.BuildServiceProvider();
+        var health = new DataArchivalHostHealthState();
+
+        bool ok = await DataArchivalHostIteration.RunOnceAsync(
+            provider.GetRequiredService<IServiceScopeFactory>(), new DataArchivalOptions { Enabled = true },
+            NullLogger.Instance, health, CancellationToken.None);
+
+        Assert.Equal(hasScope, ok);
+        Assert.Equal(hasScope ? HealthStatus.Healthy : HealthStatus.Degraded, health.Evaluate(true).Status);
+        coordinator.Verify(c => c.RunOnceAsync(It.IsAny<DataArchivalOptions>(), CancellationToken.None),
+            hasScope ? Times.Once() : Times.Never());
+        audit.VerifyNoOtherCalls();
     }
 }

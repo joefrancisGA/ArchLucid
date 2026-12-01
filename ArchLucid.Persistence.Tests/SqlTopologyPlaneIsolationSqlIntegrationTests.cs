@@ -15,6 +15,8 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
+using Moq;
+
 namespace ArchLucid.Persistence.Tests;
 
 /// <summary>
@@ -261,6 +263,78 @@ public sealed class SqlTopologyPlaneIsolationSqlIntegrationTests
 
             count.Should().Be(0);
         }
+    }
+
+    [SkippableFact]
+    public async Task Per_tenant_project_retention_preserves_other_tenant_and_default_projects()
+    {
+        PreparedTopologyDatabases d = PrepareTopologyDatabasesOrSkip();
+        SqlConnectionStringBuilder tenantBuilder = new(d.TenantCatalogConnectionString);
+        await SeedSystemTenantAndBindingAsync(d.SystemCatalogConnectionString, d.TenantId, tenantBuilder.InitialCatalog);
+
+        Guid neighborTenant = Guid.NewGuid();
+        Guid workspace = Guid.NewGuid();
+        Guid defaultProject = Guid.NewGuid();
+        Guid expiredProject = Guid.NewGuid();
+        Guid freshProject = Guid.NewGuid();
+        Guid neighborProject = Guid.NewGuid();
+        DateTimeOffset cutoff = DateTimeOffset.UtcNow.AddDays(-7);
+        await using SqlConnection product = new(d.TenantCatalogConnectionString);
+        await product.OpenAsync();
+        await product.ExecuteAsync(
+            """
+            INSERT INTO dbo.Tenants (Id, Name, Slug, Tier) VALUES
+                (@TenantId, N'Retention selected', N'retention-selected', N'Standard'),
+                (@NeighborTenant, N'Retention neighbor', N'retention-neighbor', N'Standard');
+            INSERT INTO dbo.TenantWorkspaces (Id, TenantId, Name, DefaultProjectId) VALUES
+                (@Workspace, @TenantId, N'Selected', @DefaultProject),
+                (@NeighborWorkspace, @NeighborTenant, N'Neighbor', @NeighborDefault);
+            INSERT INTO dbo.Projects (Id, TenantId, WorkspaceId, Name, CreatedUtc, IsDeleted, DeletedUtc) VALUES
+                (@DefaultProject, @TenantId, @Workspace, N'default', @Old, 1, @Old),
+                (@ExpiredProject, @TenantId, @Workspace, N'expired', @Old, 1, @Old),
+                (@FreshProject, @TenantId, @Workspace, N'fresh', @Old, 1, @Fresh),
+                (@NeighborDefault, @NeighborTenant, @NeighborWorkspace, N'default', @Old, 0, NULL),
+                (@NeighborProject, @NeighborTenant, @NeighborWorkspace, N'expired-neighbor', @Old, 1, @Old);
+            """,
+            new
+            {
+                d.TenantId, NeighborTenant = neighborTenant, Workspace = workspace, DefaultProject = defaultProject,
+                ExpiredProject = expiredProject, FreshProject = freshProject, NeighborProject = neighborProject,
+                NeighborWorkspace = Guid.NewGuid(), NeighborDefault = Guid.NewGuid(),
+                Old = cutoff.AddDays(-1), Fresh = cutoff.AddDays(1),
+            });
+
+        var topology = new StubOptionsMonitor(new SqlTopologyOptions
+        {
+            Mode = SqlTopologyMode.SystemWithPerTenantCatalogs,
+            TenantCatalogConnectionStringTemplate = BuildMasterTemplateConnectionString(tenantBuilder),
+        });
+        using MemoryCache cache = new(new MemoryCacheOptions());
+        ISystemSqlConnectionFactory system = new DedicatedSystemSqlConnectionFactory(d.SystemCatalogConnectionString);
+        var inner = new TenantDatabaseResolver(new DapperTenantDatabaseBindingRepository(system), cache, topology,
+            new StubPersistenceOptionsMonitor(new ArchLucidPersistenceOptions()), d.SystemCatalogConnectionString);
+        var scope = new AmbientTestScopeContextProvider();
+        var routing = new ScopedRoutingSqlConnectionFactory(d.SystemCatalogConnectionString, system,
+            new CatalogGuardedTenantDatabaseResolver(inner, system, topology), scope, topology);
+        var directory = new Mock<ITenantRepository>(MockBehavior.Strict);
+        directory.Setup(r => r.ListAsync(CancellationToken.None)).ReturnsAsync([new TenantRecord { Id = d.TenantId }]);
+        var purge = new SqlArchitectureProjectRetentionPurgeService(new DelegatingTenantSqlConnectionFactory(routing, scope, topology),
+            directory.Object, topology, NullLogger<SqlArchitectureProjectRetentionPurgeService>.Instance);
+
+        IReadOnlyList<ArchitectureProjectPurgeDeletion> deletions = await purge.PurgeExpiredAsync(cutoff, CancellationToken.None);
+
+        deletions.Should().Equal(new ArchitectureProjectPurgeDeletion(expiredProject, d.TenantId, workspace));
+        Guid[] protectedProjects = [defaultProject, freshProject, neighborProject];
+        IEnumerable<Guid> remaining = await product.QueryAsync<Guid>("SELECT Id FROM dbo.Projects WHERE Id IN @Ids",
+            new { Ids = protectedProjects });
+        remaining.Should().BeEquivalentTo(protectedProjects);
+        (await product.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.Projects WHERE Id = @Id",
+            new { Id = expiredProject })).Should().Be(0);
+    }
+
+    private sealed class AmbientTestScopeContextProvider : IScopeContextProvider
+    {
+        public ScopeContext GetCurrentScope() => AmbientScopeContext.CurrentOverride ?? new ScopeContext();
     }
 
     private sealed record PreparedTopologyDatabases(

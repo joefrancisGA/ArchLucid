@@ -22,12 +22,14 @@ vi.mock("@/hooks/use-latest-snapshot-capture-partial", () => ({
   useLatestSnapshotCaptureIsPartial: () => false,
 }));
 
+const careerBlockedReasonMock = vi.hoisted(() => vi.fn((): string | null => null));
+
 vi.mock("@/lib/audit/audit-export-career-posture", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/audit/audit-export-career-posture")>();
 
   return {
     ...actual,
-    resolveAuditExportCareerBlockedReason: () => null,
+    resolveAuditExportCareerBlockedReason: () => careerBlockedReasonMock(),
     resolveAuditExportCareerPosture: () => ({
       structuralExecutionMode: "live",
       workingCareerRehearsalDoor: "live",
@@ -119,6 +121,25 @@ describe("RunScopedAuditExportButton", () => {
     await waitFor(() => {
       expect(screen.getByTestId("run-scoped-audit-export-role-hint")).toBeInTheDocument();
     });
+    expect(screen.queryByTestId("run-detail-deliverables-blocked-prerequisite-run-scoped-audit-export-click")).not.toBeInTheDocument();
+  });
+
+  it("omits the prerequisite line when career posture blocks the export", () => {
+    mockPrincipal(["Auditor"], "Auditor");
+    careerBlockedReasonMock.mockReturnValueOnce("Career posture blocks this audit export.");
+
+    render(
+      <RunScopedAuditExportButton
+        runId="run-career"
+        manifestVersion="manifest-career"
+        enginesSucceeded={41}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("run-scoped-audit-export-button"));
+
+    expect(screen.getByTestId("run-scoped-audit-export-blocked-reason")).toHaveTextContent(/career posture/i);
+    expect(screen.queryByTestId("run-detail-deliverables-blocked-prerequisite-run-scoped-audit-export-click")).not.toBeInTheDocument();
   });
 
   it("shows sealed-manifest blocked reason when manifest version is missing", () => {

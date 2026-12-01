@@ -1,6 +1,8 @@
 using System.Data.Common;
 
+using ArchLucid.Application;
 using ArchLucid.Contracts.Admin;
+using ArchLucid.Core.Configuration;
 using ArchLucid.Host.Core.Configuration;
 using ArchLucid.Host.Core.DataConsistency;
 using ArchLucid.Persistence.Admin;
@@ -79,6 +81,9 @@ public sealed partial class AdminDataConsistencyDiagnosticsService
     {
         if (ArchLucidOptions.EffectiveIsInMemory(_archLucidOptions.Value.StorageProvider))
             return new CrossTenantUsageRollup(0, 0, 0, TimeProvider.System.GetUtcNow());
+
+        if (_topologyOptions.CurrentValue.Mode != SqlTopologyMode.SingleCatalog)
+            throw new ConflictException("This legacy summary supports one catalog only. Use /v1/internal/analytics/cross-tenant for per-tenant topology.");
 
         // Separately authorized legacy flat-catalog aggregate, not tenant product maintenance.
         DbConnection connection = (DbConnection)_connectionFactory.CreateConnection();
