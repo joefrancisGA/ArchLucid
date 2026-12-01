@@ -17,7 +17,7 @@ export type CompareRunPickerSealStatusBadgeProps = {
   readonly testId: string;
 };
 
-export function CompareRunPickerSealStatusBadge(props: CompareRunPickerSealStatusBadgeProps): React.JSX.Element | null {
+export function CompareRunPickerSealStatusBadge(props: CompareRunPickerSealStatusBadgeProps): JSX.Element | null {
   if (!compareRunPickerSelectionMatchesRun(props.runId, props.pickedSummary)) {
     return null;
   }
