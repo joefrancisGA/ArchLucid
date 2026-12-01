@@ -27,7 +27,15 @@ export function resolveArchitectureDiagramSelectionFromUrl(
 ): ArchitectureDiagramSelectionSyncState {
   const elementId = (url.elementId ?? "").trim();
 
-  if (diagramModel !== null && url.elementKind !== null && elementId.length > 0) {
+  if (url.elementKind !== null && elementId.length > 0) {
+    if (diagramModel === null) {
+      return {
+        elementKind: url.elementKind,
+        elementId,
+        editorOpen: false,
+      };
+    }
+
     if (diagramSelectionElementExists(diagramModel, url.elementKind, elementId)) {
       return {
         elementKind: url.elementKind,

@@ -24,6 +24,19 @@ describe("resolveArchitectureDiagramSelectionFromUrl", () => {
     });
   });
 
+  it("preserves deep-link selection while the structured model is still loading", () => {
+    expect(
+      resolveArchitectureDiagramSelectionFromUrl(
+        { elementKind: "node", elementId: "api", editorOpen: true },
+        null,
+      ),
+    ).toEqual({
+      elementKind: "node",
+      elementId: "api",
+      editorOpen: false,
+    });
+  });
+
   it("clears selection when diagram URL params are removed (popstate)", () => {
     expect(
       resolveArchitectureDiagramSelectionFromUrl(
