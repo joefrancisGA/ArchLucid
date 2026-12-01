@@ -164,7 +164,7 @@ public sealed class ArchitectureIntelligenceProductPublishService : IArchitectur
                     finding.Properties.TryGetValue(ScopedPublicNetworkAccessVerifier.SnapshotProperty, out string? snapshot) &&
                     Guid.TryParse(snapshot, out Guid expectedSnapshot) && current.SnapshotId == expectedSnapshot)
                 {
-                    finding.Properties["architectureIntelligence.publicNetworkAccessCapturedUtc"] = capturedUtc.ToString("O");
+                    finding.Properties[ScopedPublicNetworkAccessVerifier.CapturedUtcProperty] = capturedUtc.ToString("O");
                     finding.Properties[InventoryVerificationProperty] = JsonSerializer.Serialize(current);
                     publishable.Add(finding);
                 }
@@ -180,9 +180,14 @@ public sealed class ArchitectureIntelligenceProductPublishService : IArchitectur
         foreach (Finding finding in findings)
         {
             ClearInventoryVerification(finding);
-            if (!RequiresStorageTlsVerification(finding) &&
-                finding.Properties?.ContainsKey(ScopedPublicNetworkAccessVerifier.ResourceProperty) != true)
-                publishable.Add(finding);
+            finding.Properties?.Remove(ScopedPublicNetworkAccessVerifier.CapturedUtcProperty);
+            finding.Properties?.Remove(ScopedPublicNetworkAccessVerifier.SnapshotProperty);
+            finding.Properties?.Remove(ScopedPublicNetworkAccessVerifier.StorageTlsSnapshotProperty);
+
+            if (RequiresStorageTlsVerification(finding) || RequiresPublicNetworkVerification(finding))
+                continue;
+
+            publishable.Add(finding);
         }
 
         return publishable;
@@ -198,6 +203,11 @@ public sealed class ArchitectureIntelligenceProductPublishService : IArchitectur
         finding.Properties?.ContainsKey(ScopedPublicNetworkAccessVerifier.StorageTlsResourceProperty) == true ||
         InventoryStorageMinimumTlsVerifier.MentionsMinimumTls(finding.Title) ||
         InventoryStorageMinimumTlsVerifier.MentionsMinimumTls(finding.Rationale);
+
+    private static bool RequiresPublicNetworkVerification(Finding finding) =>
+        finding.Properties?.ContainsKey(ScopedPublicNetworkAccessVerifier.ResourceProperty) == true ||
+        finding.Title.TrimStart().StartsWith(ScopedPublicNetworkAccessVerifier.TitlePrefix, StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(finding.Rationale.Trim(), ScopedPublicNetworkAccessVerifier.Rationale, StringComparison.OrdinalIgnoreCase);
 
     private async Task<Guid?> MergeOrCreateFindingsSnapshotAsync(
         ScopeContext scope,

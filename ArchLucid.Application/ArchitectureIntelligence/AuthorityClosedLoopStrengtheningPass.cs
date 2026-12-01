@@ -20,7 +20,8 @@ public sealed class AuthorityClosedLoopStrengtheningPass(
     IArchitectureIntelligenceProductPublishService productPublishService,
     IArchitectureRequestRepository? architectureRequestRepository,
     IOptionsMonitor<ArchitectureIntelligencePipelineOptions> options,
-    ILogger<AuthorityClosedLoopStrengtheningPass> logger) : IAuthorityClosedLoopStrengtheningPass
+    ILogger<AuthorityClosedLoopStrengtheningPass> logger,
+    IArchitectureKnowledgeModelAccess knowledgeModelAccess) : IAuthorityClosedLoopStrengtheningPass
 {
     public bool CanPrepareInlinePublication(RunRecord run, ContextIngestionRequest request) =>
         run.ArchitectureId is null && run.GoldenManifestId is null && run.GraphSnapshotId is null &&
@@ -33,19 +34,37 @@ public sealed class AuthorityClosedLoopStrengtheningPass(
         if (run.ArchitectureId is not null || run.GoldenManifestId is not null || run.FindingsSnapshotId is not null)
             throw new InvalidOperationException("An inline publication must target a new Authority run with unsealed findings.");
 
-        ClosedLoopReasoningRequest closedLoopRequest =
-            await BuildClosedLoopRequestAsync(scope, run, request, useOwnedHeader: true, cancellationToken);
-        ClosedLoopReasoningResult result = await closedLoopOrchestrator.RunForNewAuthorityRunAsync(
-            closedLoopRequest, scope, run, unitOfWork, cancellationToken, returnPublicationToCaller: true);
+        AuthorityClosedLoopPreparation prepared;
+        AuthorityClosedLoopPublication? publication = null;
+        try
+        {
+            ClosedLoopReasoningRequest closedLoopRequest =
+                await BuildClosedLoopRequestAsync(scope, run, request, useOwnedHeader: true, cancellationToken);
+            prepared = await closedLoopOrchestrator.PrepareForNewAuthorityRunAsync(
+                closedLoopRequest, scope, run, unitOfWork, cancellationToken);
 
-        if (result.BudgetRejected || result.PublishBlocked || result.CacheHit)
+            ClosedLoopReasoningResult result = prepared.Review;
+            if (!result.BudgetRejected && !result.PublishBlocked && !result.CacheHit)
+            {
+                // An unlinked run cannot independently corroborate architecture-bound inventory claims.
+                result.ProductFindings = ArchitectureIntelligenceProductPublishService
+                    .FilterForUnlinkedAuthorityRun(AuthorityFindingAuthorityGate.ForAuthoritySnapshotMerge(result.ProductFindings));
+                publication = new AuthorityClosedLoopPublication(result, await TryLoadArchitectureRequestAsync(run, cancellationToken));
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            if (logger.IsEnabled(LogLevel.Warning))
+                logger.LogWarning(ex, "Closed-loop preparation failed for Authority run {RunId}; continuing with its original findings.", run.RunId);
             return null;
+        }
 
-        // An unlinked run cannot independently corroborate architecture-bound inventory claims.
-        result.ProductFindings = ArchitectureIntelligenceProductPublishService
-            .FilterForUnlinkedAuthorityRun(AuthorityFindingAuthorityGate.ForAuthoritySnapshotMerge(result.ProductFindings));
+        cancellationToken.ThrowIfCancellationRequested();
+        // Enlisted writes stay outside the fallback. The pipeline must roll back on a write failure.
+        if (prepared.ModelToSave is { } model)
+            await knowledgeModelAccess.SaveForNewAuthorityRunAsync(scope, run, model, unitOfWork, cancellationToken);
 
-        return new AuthorityClosedLoopPublication(result, await TryLoadArchitectureRequestAsync(run, cancellationToken));
+        return publication;
     }
 
     public void MergePreparedPublication(ManifestDocument manifest, AuthorityClosedLoopPublication publication) =>

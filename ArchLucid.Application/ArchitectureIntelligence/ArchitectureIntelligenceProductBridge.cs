@@ -185,7 +185,7 @@ public static class ArchitectureIntelligenceProductBridge
             if (validation.PublicNetworkAccess is { SnapshotId: Guid snapshotId, CapturedUtc: DateTime capturedUtc })
             {
                 properties[ScopedPublicNetworkAccessVerifier.SnapshotProperty] = snapshotId.ToString("D");
-                properties["architectureIntelligence.publicNetworkAccessCapturedUtc"] = capturedUtc.ToString("O");
+                properties[ScopedPublicNetworkAccessVerifier.CapturedUtcProperty] = capturedUtc.ToString("O");
             }
             properties["architectureIntelligence.citationProbe"] = validation.CitationProbe.ToString();
             properties["architectureIntelligence.semanticAssessmentMethod"] = validation.SemanticMethod.ToString();
