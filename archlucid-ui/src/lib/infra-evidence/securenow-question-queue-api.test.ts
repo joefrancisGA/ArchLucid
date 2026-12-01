@@ -465,6 +465,14 @@ describe("secureNowQuestionDispositionResponseListedDispositionIdMatches", () =>
       ),
     ).toBe(false);
   });
+  it("treats case-only GUID disposition id differences as matching the listed row", () => {
+    expect(
+      secureNowQuestionDispositionResponseListedDispositionIdMatches(
+        "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE",
+      ),
+    ).toBe(true);
+  });
 });
 
 describe("secureNowQuestionDispositionResponseSourceMatchesRequest", () => {
@@ -882,6 +890,15 @@ describe("secureNowQuestionListedSnapshotMatchesContext", () => {
     expect(secureNowQuestionListedSnapshotMatchesContext("", "snapshot-1")).toBe(false);
     expect(secureNowQuestionListedSnapshotMatchesContext("   ", "snapshot-1")).toBe(false);
   });
+
+  it("treats case-only GUID snapshot id differences as matching the active context", () => {
+    expect(
+      secureNowQuestionListedSnapshotMatchesContext(
+        "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE",
+      ),
+    ).toBe(true);
+  });
 });
 
 describe("securenow-question-queue-api", () => {
@@ -1165,6 +1182,28 @@ describe("securenow-question-queue-api", () => {
 
     expect(questions).toHaveLength(1);
     expect(questions[0].snapshotId).toBe("snapshot-1");
+  });
+
+  it("keeps list rows when the listed snapshot id differs only by GUID case from the requested snapshot", async () => {
+    const snapshotId = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+    vi.mocked(proxyJsonGet).mockResolvedValueOnce([
+      {
+        snapshotId: snapshotId.toUpperCase(),
+        subscriptionId: "sub-1",
+        resourceId: "",
+        source: "PolicyPack",
+        scopeKind: "Subscription",
+        questionKey: "unknown-evidence@v1",
+        questionText: "Should this resource connect?",
+        answerCodes: ["NamePeer"],
+        evidenceFingerprint: "fingerprint",
+      },
+    ]);
+
+    const questions = await listSecureNowQuestions(snapshotId);
+
+    expect(questions).toHaveLength(1);
+    expect(questions[0].questionKey).toBe("unknown-evidence@v1");
   });
 
   it("skips primitive and null elements when the proxy returns a mixed array", async () => {
@@ -2735,6 +2774,86 @@ describe("securenow-question-queue-api", () => {
     });
 
     expect(disposition?.snapshotId).toBe("snapshot-1");
+  });
+
+  it("accepts POST answer when response snapshot id differs only by GUID case from the active context", async () => {
+    const snapshotId = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+    vi.mocked(proxyJsonPost).mockResolvedValueOnce({
+      dispositionId: "00000000-0000-0000-0000-000000000001",
+      snapshotId: snapshotId.toUpperCase(),
+      subscriptionId: "sub-1",
+      resourceId: "",
+      questionKey: "subscription-ownership@v1",
+      source: "PolicyPack",
+      scopeKind: "Subscription",
+      status: "Answered",
+      answerCode: "Owner",
+      answerText: "Owner",
+      reason: "Reviewed.",
+      expirationUtc: "2099-12-01T00:00:00.000Z",
+      isExpired: false,
+      evidenceFingerprint: "fingerprint",
+      actorKey: "reviewer",
+      updatedUtc: "2026-11-01T00:00:00.000Z",
+      auditEntries: [],
+    });
+
+    const disposition = await answerSecureNowQuestion(snapshotId, {
+      subscriptionId: "sub-1",
+      resourceId: "",
+      questionKey: "subscription-ownership@v1",
+      source: "PolicyPack",
+      scopeKind: "Subscription",
+      answerCode: "Owner",
+      answerText: "Owner",
+      reason: "Reviewed.",
+      evidenceFingerprint: "fingerprint",
+    });
+
+    expect(disposition).toBeDefined();
+    expect(disposition?.snapshotId).toBe(snapshotId.toUpperCase());
+  });
+
+  it("accepts POST answer when response disposition id differs only by GUID case from the listed row", async () => {
+    const listedDispositionId = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+    vi.mocked(proxyJsonPost).mockResolvedValueOnce({
+      dispositionId: listedDispositionId.toUpperCase(),
+      snapshotId: "snapshot-1",
+      subscriptionId: "sub-1",
+      resourceId: "",
+      questionKey: "subscription-ownership@v1",
+      source: "PolicyPack",
+      scopeKind: "Subscription",
+      status: "Answered",
+      answerCode: "Owner",
+      answerText: "Owner",
+      reason: "Reviewed.",
+      expirationUtc: "2099-12-01T00:00:00.000Z",
+      isExpired: false,
+      evidenceFingerprint: "fingerprint",
+      actorKey: "reviewer",
+      updatedUtc: "2026-11-01T00:00:00.000Z",
+      auditEntries: [],
+    });
+
+    const disposition = await answerSecureNowQuestion(
+      "snapshot-1",
+      {
+        subscriptionId: "sub-1",
+        resourceId: "",
+        questionKey: "subscription-ownership@v1",
+        source: "PolicyPack",
+        scopeKind: "Subscription",
+        answerCode: "Owner",
+        answerText: "Owner",
+        reason: "Reviewed.",
+        evidenceFingerprint: "fingerprint",
+      },
+      { expectedListedDispositionId: listedDispositionId },
+    );
+
+    expect(disposition).toBeDefined();
+    expect(disposition?.dispositionId).toBe(listedDispositionId.toUpperCase());
   });
 
   it("returns undefined when POST answer response has whitespace-only snapshot id", async () => {
