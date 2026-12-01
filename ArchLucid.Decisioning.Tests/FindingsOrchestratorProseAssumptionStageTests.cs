@@ -19,7 +19,7 @@ namespace ArchLucid.Decisioning.Tests;
 [Trait("Suite", "Core")]
 public sealed class FindingsOrchestratorProseAssumptionStageTests
 {
-    private static readonly IInsightDensityGate InsightDensityGate = DeterministicInsightDensityGate.CreateDefault();
+    private static readonly IOptions<InsightDensityGateOptions> InsightDensityOptions = Options.Create(new InsightDensityGateOptions());
 
     [Fact]
     public async Task GenerateFindingsSnapshotAsync_invokes_prose_assumption_generator()
@@ -86,7 +86,7 @@ public sealed class FindingsOrchestratorProseAssumptionStageTests
             [],
             validator.Object,
             Options.Create(new HumanReviewFindingOptions()),
-            InsightDensityGate,
+            InsightDensityOptions,
             proseAssumptionFindingGenerator: proseAssumptionFindingGenerator);
 
         GraphSnapshot graph = new()

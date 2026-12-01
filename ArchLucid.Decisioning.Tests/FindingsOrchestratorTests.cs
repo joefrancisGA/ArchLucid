@@ -28,7 +28,7 @@ public sealed class FindingsOrchestratorTests
 {
     private const string LineAnchoredDocEvidenceRef = "doc:fixture.md#L12";
 
-    private static readonly IInsightDensityGate InsightDensityGate = DeterministicInsightDensityGate.CreateDefault();
+    private static readonly IOptions<InsightDensityGateOptions> InsightDensityOptions = Options.Create(new InsightDensityGateOptions());
 
     private static GraphSnapshot EmptyGraph() => new()
     {
@@ -46,7 +46,7 @@ public sealed class FindingsOrchestratorTests
             [engine.Object],
             validator.Object,
             Options.Create(new HumanReviewFindingOptions()),
-            InsightDensityGate);
+            InsightDensityOptions);
 
         await Assert.ThrowsAsync<ArgumentNullException>(
             () => sut.GenerateFindingsSnapshotAsync(Guid.NewGuid(), Guid.NewGuid(), null!, CancellationToken.None));
@@ -66,7 +66,7 @@ public sealed class FindingsOrchestratorTests
             [e1.Object, e2.Object],
             validator.Object,
             Options.Create(new HumanReviewFindingOptions()),
-            InsightDensityGate);
+            InsightDensityOptions);
 
         await sut.GenerateFindingsSnapshotAsync(Guid.NewGuid(), Guid.NewGuid(), graph, CancellationToken.None);
 
@@ -89,7 +89,7 @@ public sealed class FindingsOrchestratorTests
             [e1.Object],
             validator.Object,
             Options.Create(new HumanReviewFindingOptions()),
-            InsightDensityGate);
+            InsightDensityOptions);
 
         AggregateException ax = await Assert.ThrowsAsync<AggregateException>(
             () => sut.GenerateFindingsSnapshotAsync(Guid.NewGuid(), Guid.NewGuid(), graph, CancellationToken.None));
@@ -130,7 +130,7 @@ public sealed class FindingsOrchestratorTests
             [bad.Object, good.Object],
             validator.Object,
             Options.Create(new HumanReviewFindingOptions()),
-            InsightDensityGate);
+            InsightDensityOptions);
 
         FindingsSnapshot snapshot = await sut.GenerateFindingsSnapshotAsync(Guid.NewGuid(), Guid.NewGuid(), graph, CancellationToken.None);
 
@@ -172,7 +172,7 @@ public sealed class FindingsOrchestratorTests
             [badCost.Object, goodSecurity.Object],
             validator.Object,
             Options.Create(new HumanReviewFindingOptions()),
-            InsightDensityGate);
+            InsightDensityOptions);
 
         FindingsSnapshot snapshot = await sut.GenerateFindingsSnapshotAsync(
             Guid.NewGuid(),
@@ -210,7 +210,7 @@ public sealed class FindingsOrchestratorTests
             [engine.Object],
             validator.Object,
             Options.Create(new HumanReviewFindingOptions()),
-            InsightDensityGate);
+            InsightDensityOptions);
 
         FindingsSnapshot snapshot = await sut.GenerateFindingsSnapshotAsync(Guid.NewGuid(), Guid.NewGuid(), graph, CancellationToken.None);
 
@@ -245,7 +245,7 @@ public sealed class FindingsOrchestratorTests
             [engine.Object],
             validator.Object,
             Options.Create(new HumanReviewFindingOptions()),
-            InsightDensityGate);
+            InsightDensityOptions);
 
         FindingsSnapshot snapshot = await sut.GenerateFindingsSnapshotAsync(Guid.NewGuid(), Guid.NewGuid(), graph, CancellationToken.None);
 
@@ -286,7 +286,7 @@ public sealed class FindingsOrchestratorTests
             [engine.Object],
             validator.Object,
             Options.Create(new HumanReviewFindingOptions()),
-            InsightDensityGate);
+            InsightDensityOptions);
 
         FindingsSnapshot snapshot = await sut.GenerateFindingsSnapshotAsync(Guid.NewGuid(), Guid.NewGuid(), graph, CancellationToken.None);
 
@@ -328,7 +328,7 @@ public sealed class FindingsOrchestratorTests
             [engine.Object],
             validator.Object,
             Options.Create(new HumanReviewFindingOptions()),
-            InsightDensityGate);
+            InsightDensityOptions);
 
         FindingsSnapshot snapshot = await sut.GenerateFindingsSnapshotAsync(Guid.NewGuid(), Guid.NewGuid(), graph, CancellationToken.None);
 
@@ -353,7 +353,7 @@ public sealed class FindingsOrchestratorTests
             [e1.Object],
             validator.Object,
             Options.Create(new HumanReviewFindingOptions()),
-            InsightDensityGate);
+            InsightDensityOptions);
 
         await Assert.ThrowsAsync<OperationCanceledException>(
             () => sut.GenerateFindingsSnapshotAsync(Guid.NewGuid(), Guid.NewGuid(), graph, CancellationToken.None));
@@ -381,7 +381,7 @@ public sealed class FindingsOrchestratorTests
             [e1.Object],
             validator.Object,
             Options.Create(new HumanReviewFindingOptions()),
-            InsightDensityGate);
+            InsightDensityOptions);
 
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => sut.GenerateFindingsSnapshotAsync(Guid.NewGuid(), Guid.NewGuid(), graph, CancellationToken.None));
@@ -424,7 +424,7 @@ public sealed class FindingsOrchestratorTests
             [e1.Object],
             validator.Object,
             Options.Create(new HumanReviewFindingOptions()),
-            InsightDensityGate);
+            InsightDensityOptions);
 
         FindingsSnapshot snapshot = await sut.GenerateFindingsSnapshotAsync(Guid.NewGuid(), Guid.NewGuid(), graph, CancellationToken.None);
 
@@ -457,7 +457,7 @@ public sealed class FindingsOrchestratorTests
             [e1.Object],
             validator.Object,
             Options.Create(new HumanReviewFindingOptions()),
-            InsightDensityGate);
+            InsightDensityOptions);
 
         FindingsSnapshot snapshot = await sut.GenerateFindingsSnapshotAsync(Guid.NewGuid(), Guid.NewGuid(), graph, CancellationToken.None);
 
@@ -485,7 +485,7 @@ public sealed class FindingsOrchestratorTests
             [securityEngine.Object, topologyEngine.Object],
             validator.Object,
             Options.Create(new HumanReviewFindingOptions()),
-            InsightDensityGate);
+            InsightDensityOptions);
 
         FindingsSnapshot snapshot = await sut.GenerateFindingsSnapshotAsync(
             Guid.NewGuid(),
@@ -544,7 +544,7 @@ public sealed class FindingsOrchestratorTests
             [e1.Object],
             new FindingPayloadValidator(),
             Options.Create(new HumanReviewFindingOptions()),
-            InsightDensityGate);
+            InsightDensityOptions);
 
         FindingsSnapshot snapshot = await sut.GenerateFindingsSnapshotAsync(Guid.NewGuid(), Guid.NewGuid(), graph, CancellationToken.None);
 
@@ -573,7 +573,7 @@ public sealed class FindingsOrchestratorTests
             [bad.Object, good.Object],
             validator.Object,
             Options.Create(new HumanReviewFindingOptions()),
-            InsightDensityGate,
+            InsightDensityOptions,
             clock);
 
         FindingsSnapshot snapshot = await sut.GenerateFindingsSnapshotAsync(Guid.NewGuid(), Guid.NewGuid(), graph, CancellationToken.None);
@@ -629,7 +629,7 @@ public sealed class FindingsOrchestratorTests
             [e1.Object, e2.Object],
             validator.Object,
             Options.Create(new HumanReviewFindingOptions()),
-            InsightDensityGate);
+            InsightDensityOptions);
 
         await sut.GenerateFindingsSnapshotAsync(Guid.NewGuid(), Guid.NewGuid(), graph, CancellationToken.None);
 
@@ -791,7 +791,7 @@ public sealed class FindingsOrchestratorTests
             engines,
             validator.Object,
             Options.Create(new HumanReviewFindingOptions()),
-            InsightDensityGate,
+            InsightDensityOptions,
             TimeProvider.System,
             effectfulEngines);
     }

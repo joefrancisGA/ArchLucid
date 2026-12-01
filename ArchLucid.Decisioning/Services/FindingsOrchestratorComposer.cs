@@ -23,7 +23,8 @@ internal static class FindingsOrchestratorComposer
         IScopeContextProvider? scopeContextProvider = null,
         IEffectiveGovernanceLoader? effectiveGovernanceLoader = null,
         IPortfolioRecurrenceCurrentReviewIdentitySource? portfolioRecurrenceCurrentReviewIdentitySource = null,
-        IProseAssumptionFindingGenerator? proseAssumptionFindingGenerator = null)
+        IProseAssumptionFindingGenerator? proseAssumptionFindingGenerator = null,
+        IInsightDensityGate? scoringGateOverride = null)
     {
         ArgumentNullException.ThrowIfNull(engines);
         ArgumentNullException.ThrowIfNull(validator);
@@ -59,7 +60,10 @@ internal static class FindingsOrchestratorComposer
             new FindingProvenanceValidator(),
             Microsoft.Extensions.Options.Options.Create(new FindingSemanticSupportBandOptions()),
             NoOpFindingSemanticSupportBandLlmJudge.Instance,
-            timeProvider);
+            timeProvider)
+        {
+            ScoringGateOverride = scoringGateOverride,
+        };
 
         IFindingsChecklistClusterStage checklistClusterStage = new FindingsChecklistClusterStage();
         IFindingsDecisionGradeFusionStage decisionGradeFusionStage = new FindingsDecisionGradeFusionStage();
@@ -102,6 +106,7 @@ internal static class FindingsOrchestratorComposer
             scopeContextProvider,
             effectiveGovernanceLoader,
             portfolioRecurrenceCurrentReviewIdentitySource,
-            proseAssumptionFindingGenerator);
+            proseAssumptionFindingGenerator,
+            scoringGateOverride: insightDensityGate);
     }
 }

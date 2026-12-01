@@ -145,7 +145,7 @@ public sealed class TypedFindingsGoldenPathTests
             engines,
             new FindingPayloadValidator(),
             Options.Create(new HumanReviewFindingOptions()),
-            DeterministicInsightDensityGate.CreateDefault(),
+            Options.Create(new InsightDensityGateOptions()),
             TimeProvider.System);
 
         FindingsSnapshot snapshot = await orchestrator.GenerateFindingsSnapshotAsync(runId, ctxId, graph, CancellationToken.None);
