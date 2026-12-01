@@ -69,4 +69,8 @@ public sealed class ClosedLoopStageContext
 }
 
 internal sealed record AuthorityClosedLoopModelTarget(
-    ScopeContext Scope, RunRecord Run, IArchLucidUnitOfWork UnitOfWork, bool ReturnPublicationToCaller = false);
+    ScopeContext Scope, RunRecord Run, IArchLucidUnitOfWork UnitOfWork,
+    Action<ArchitectureKnowledgeModel>? CaptureModelForPublication = null)
+{
+    public bool ReturnPublicationToCaller => CaptureModelForPublication is not null;
+}

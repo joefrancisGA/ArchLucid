@@ -47,7 +47,7 @@ public sealed partial class ClosedLoopArchitectureReasoningOrchestrator : IClose
         RunRecord run,
         IArchLucidUnitOfWork unitOfWork,
         CancellationToken cancellationToken,
-        bool returnPublicationToCaller = false)
+        Action<ArchitectureKnowledgeModel>? captureModelForPublication = null)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(scope);
@@ -69,7 +69,7 @@ public sealed partial class ClosedLoopArchitectureReasoningOrchestrator : IClose
         // Do not share or cache work tied to an open Authority transaction.
         return await ExecuteLiveReviewAsync(
             effectiveRequest, tenantId, runId, budget, null, null, cancellationToken,
-            new AuthorityClosedLoopModelTarget(scope, run, unitOfWork, returnPublicationToCaller));
+            new AuthorityClosedLoopModelTarget(scope, run, unitOfWork, captureModelForPublication));
     }
 
     public async Task<ClosedLoopReasoningResult> RunAsync(

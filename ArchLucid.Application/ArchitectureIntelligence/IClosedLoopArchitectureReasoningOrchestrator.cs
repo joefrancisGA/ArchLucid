@@ -18,5 +18,5 @@ public interface IClosedLoopArchitectureReasoningOrchestrator
         RunRecord run,
         IArchLucidUnitOfWork unitOfWork,
         CancellationToken cancellationToken,
-        bool returnPublicationToCaller = false);
+        Action<ArchitectureKnowledgeModel>? captureModelForPublication = null);
 }
