@@ -56,23 +56,23 @@ public static class ManifestDecisionSynopsisFormatter
         string option = NormalizePart(decision.SelectedOption, forOperatorSummary);
 
         if (title.Length > 0 && option.Length > 0)
-            return Truncate($"{title}: {option}");
+            return Truncate($"{title}: {option}", forOperatorSummary);
 
         if (title.Length > 0)
-            return Truncate(title);
+            return Truncate(title, forOperatorSummary);
 
         if (forOperatorSummary && option.Length > 0)
-            return Truncate(option);
+            return Truncate(option, forOperatorSummary);
 
         string rationale = NormalizePart(decision.Rationale, forOperatorSummary);
 
         if (rationale.Length > 0)
-            return Truncate(rationale);
+            return Truncate(rationale, forOperatorSummary);
 
         string category = NormalizePart(decision.Category, forOperatorSummary);
 
         if (category.Length > 0)
-            return Truncate(category);
+            return Truncate(category, forOperatorSummary);
 
         return "Architecture decision";
     }
@@ -88,11 +88,17 @@ public static class ManifestDecisionSynopsisFormatter
             || !string.IsNullOrWhiteSpace(decision.Category);
     }
 
-    private static string Truncate(string value)
+    private static string Truncate(string value, bool forOperatorSummary)
     {
         if (value.Length <= MaxSynopsisLength)
             return value;
 
-        return value[..(MaxSynopsisLength - 1)].TrimEnd() + "…";
+        int cut = MaxSynopsisLength - 1;
+
+        // The summary may back up to a character boundary. Keep the legacy cut for sealed replay.
+        if (forOperatorSummary && char.IsSurrogatePair(value, cut - 1))
+            cut--;
+
+        return value[..cut].TrimEnd() + "…";
     }
 }

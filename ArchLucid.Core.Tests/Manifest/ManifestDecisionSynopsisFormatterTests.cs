@@ -22,6 +22,47 @@ public sealed class ManifestDecisionSynopsisFormatterTests
         synopsis.Should().Be("API gateway: Azure Application Gateway");
     }
 
+    [Theory]
+    [InlineData("\r\n")]
+    [InlineData("\n")]
+    [InlineData("\u2028")]
+    public void FormatTopSynopses_flattens_line_breaks_in_a_decision_excerpt(string lineBreak)
+    {
+        ResolvedArchitectureDecision decision = new()
+        {
+            Title = "Managed" + lineBreak + "database",
+            SelectedOption = "Regional" + lineBreak + "deployment",
+        };
+
+        ManifestDecisionSynopsisFormatter.FormatTopSynopses([decision])
+            .Should().Equal("Managed database: Regional deployment");
+    }
+
+    [Theory]
+    [InlineData(197, true)]
+    [InlineData(198, false)]
+    public void FormatTopSynopses_keeps_only_complete_characters_when_truncated(int bodyLength, bool keepSymbol)
+    {
+        const string symbol = "\U0001F4A1";
+        string body = new('x', bodyLength);
+        ResolvedArchitectureDecision decision = new()
+        {
+            Rationale = body + symbol + " tail",
+        };
+
+        ManifestDecisionSynopsisFormatter.FormatTopSynopses([decision])
+            .Should().Equal(body + (keepSymbol ? symbol : "") + "…");
+    }
+
+    [Fact]
+    public void FormatSynopsis_preserves_legacy_text_for_sealed_projection_recovery()
+    {
+        ResolvedArchitectureDecision decision = new() { Rationale = "First line\r\nSecond line" };
+
+        ManifestDecisionSynopsisFormatter.FormatSynopsis(decision)
+            .Should().Be("First line\r\nSecond line");
+    }
+
     [Fact]
     public void FormatTopSynopses_caps_count_and_skips_empty_rows()
     {
