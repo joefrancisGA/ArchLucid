@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { ExportFormatWhenToUseHint } from "@/components/ExportFormatWhenToUseHint";
 import { SponsorExportSendHonestyStrip } from "@/components/exports/SponsorExportSendHonestyStrip";
+import { RunDetailDeliverablesBlockedPrerequisiteLine } from "@/components/runs/RunDetailDeliverablesBlockedPrerequisiteLine";
 import { OperatorErrorRecoveryContract } from "@/components/usability/OperatorErrorRecoveryContract";
 import { DemoVsLiveChromeBanner } from "@/components/usability/DemoVsLiveChromeBanner";
 import { useProductionDeskChrome } from "@/hooks/useProductionDeskChrome";
@@ -122,6 +123,8 @@ export function GoldenManifestExportMenu(props: GoldenManifestExportMenuProps) {
     manifestVersion: sealedManifestVersionForExport,
   });
   const manifestFinalizeExportBlocked = collateralManifestExportBlockedReason !== null;
+  const packageSealedForGoldenExport = (sealedManifestVersionForExport?.trim() ?? "").length > 0;
+  const goldenManifestExportControlsBlocked = sponsorExportBlocked || manifestFinalizeExportBlocked;
   const legacySealedReExport = resolveLegacySealedReExportHonesty(manifestSummary);
   const usedStaticDemoRun = props.usedStaticDemoRun === true || props.progressSummary?.isSample === true;
   const [exportMenuKey, setExportMenuKey] = useState(0);
@@ -386,6 +389,12 @@ export function GoldenManifestExportMenu(props: GoldenManifestExportMenuProps) {
           {markdownOptionLabel}
         </Button>
         <ExportFormatWhenToUseHint format="markdown" />
+        {goldenManifestExportControlsBlocked ? (
+          <RunDetailDeliverablesBlockedPrerequisiteLine
+            packageSealed={packageSealedForGoldenExport}
+            testIdSuffix="golden-manifest-primary"
+          />
+        ) : null}
         {manifestFinalizeExportBlocked ? (
           <>
             <p
@@ -500,6 +509,12 @@ export function GoldenManifestExportMenu(props: GoldenManifestExportMenuProps) {
         </SelectItem>
       </SelectContent>
     </Select>
+      {goldenManifestExportControlsBlocked ? (
+        <RunDetailDeliverablesBlockedPrerequisiteLine
+          packageSealed={packageSealedForGoldenExport}
+          testIdSuffix="golden-manifest-more-formats"
+        />
+      ) : null}
       {sponsorExportBlocked ? (
         <>
           <p

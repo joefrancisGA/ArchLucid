@@ -12,6 +12,12 @@
 
 
 
+## 2026-12-01 - Score lift round 189 (golden manifest blocked prerequisite)
+
+**Outcome.** Blocked golden manifest markdown exports name capture, seal, or finalize — not a failed download — PathRankingEngine weights unchanged.
+
+**Surfaces.** GoldenManifestExportMenu primary and more-formats controls, drift guard and mounted-contract tests.
+
 ## 2026-12-01 - Score lift round 188 (consulting and advisory blocked prerequisite)
 
 **Outcome.** When a run lacks a sealed manifest, the UI blocks the consulting DOCX, firm-branded consulting export, and Terraform advisory export and instead prompts the prerequisite (name capture → seal → finalize); this is not presented as a download failure. PathRankingEngine weights unchanged.
