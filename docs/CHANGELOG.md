@@ -12,6 +12,12 @@
 
 
 
+## 2026-12-01 - Score lift round 185 (compare sponsor insufficient and picker discipline)
+
+**Outcome.** Zero-delta unsealed verdict line, sponsor lens unsealed honesty, insufficient-finalized pipeline copy, and correlation-empty seal badges — PathRankingEngine weights unchanged.
+
+**Surfaces.** Compare verdict summary, sponsor lens, insufficient finalized empty, run pickers, drift guard and mounted-contract tests.
+
 ## 2026-12-01 - Score lift round 184 (compare verdict chrome unsealed discipline)
 
 **Outcome.** Compare verdict summary shows unsealed not-load-failure when add/remove counts exist; quality delta mounts pipeline incomplete inside zero-counts unsealed block — PathRankingEngine weights unchanged.
