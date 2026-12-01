@@ -81,7 +81,7 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 
 #### QA & stabilization (0)
 
-No reproduced Immediate blockers are listed. This is not a full release-gate result.
+No reproducible Immediate blockers are listed. This is not a full release-gate result.
 
 ### Critical
 
