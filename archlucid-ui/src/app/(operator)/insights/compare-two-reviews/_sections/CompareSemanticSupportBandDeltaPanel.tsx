@@ -10,12 +10,16 @@ import {
 import { COMPARE_SEMANTIC_SUPPORT_BAND_ZERO_COUNTS_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-semantic-support-band-zero-counts-one-unsealed-not-load-failure-copy";
 import { COMPARE_SEMANTIC_SUPPORT_BAND_NONZERO_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-semantic-support-band-nonzero-one-unsealed-not-load-failure-copy";
 import { CompareSemanticSupportBandZeroCountsOneUnsealedPartialHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareSemanticSupportBandZeroCountsOneUnsealedPartialHonesty";
+import { CompareVerdictPipelineIncompleteHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareVerdictPipelineIncompleteHonesty";
+import type { RunSummary } from "@/types/authority";
 
 export type CompareSemanticSupportBandDeltaPanelProps = {
   readonly view: CompareSemanticSupportBandDeltaView | null;
   readonly loading?: boolean;
   readonly showZeroCountsUnsealedHonesty?: boolean;
   readonly showNonZeroCountsUnsealedHonesty?: boolean;
+  readonly baselinePickedSummary?: RunSummary | null;
+  readonly updatedPickedSummary?: RunSummary | null;
 };
 
 /** Compare-two-reviews semantic support band counts — inspectable stratification, not a score. */
@@ -97,6 +101,10 @@ export function CompareSemanticSupportBandDeltaPanel(
           {COMPARE_SEMANTIC_SUPPORT_BAND_NONZERO_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE}
         </p>
       ) : null}
+      <CompareVerdictPipelineIncompleteHonesty
+        baselinePickedSummary={props.baselinePickedSummary}
+        updatedPickedSummary={props.updatedPickedSummary}
+      />
     </section>
   );
 }

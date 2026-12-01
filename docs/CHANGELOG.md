@@ -9,6 +9,13 @@
 
 
 
+
+## 2026-12-01 - Score lift round 177 (ROI unsealed honesty and semantic pipeline discipline)
+
+**Outcome.** Compare ROI headline panel shows non-zero unsealed not-load-failure when estimates exist while a review is unsealed; semantic support band mounts pipeline-incomplete honesty with picked summaries from verdict chrome — PathRankingEngine weights unchanged.
+
+**Surfaces.** Compare ROI headline, compare semantic support band, drift guard and mounted-contract tests.
+
 ## 2026-11-30 - Score lift round 176 (classification and treatment band unsealed honesty)
 
 **Outcome.** Compare classification and treatment band panels show non-zero unsealed honesty when a review is not sealed, matching the semantic support band — PathRankingEngine weights unchanged.

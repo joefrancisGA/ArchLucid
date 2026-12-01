@@ -8,12 +8,14 @@ import {
   type CompareRoiHeadlineDeltaView,
 } from "@/lib/review-quality/compare-roi-headline-delta";
 import { COMPARE_ROI_HEADLINE_ZERO_ESTIMATES_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-roi-headline-zero-estimates-one-unsealed-not-load-failure-copy";
+import { COMPARE_ROI_HEADLINE_NONZERO_ESTIMATES_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-roi-headline-nonzero-estimates-one-unsealed-not-load-failure-copy";
 import { CompareRoiHeadlineZeroEstimatesOneUnsealedPartialHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareRoiHeadlineZeroEstimatesOneUnsealedPartialHonesty";
 
 export type CompareRoiHeadlineDeltaPanelProps = {
   readonly view: CompareRoiHeadlineDeltaView | null;
   readonly loading?: boolean;
   readonly showZeroEstimatesUnsealedHonesty?: boolean;
+  readonly showNonZeroEstimatesUnsealedHonesty?: boolean;
 };
 
 /** Compare-two-reviews run-level estimated USD with disposition-aware non-summing honesty. */
@@ -94,6 +96,14 @@ export function CompareRoiHeadlineDeltaPanel(
       >
         {nonSummingLine}
       </p>
+      {props.showNonZeroEstimatesUnsealedHonesty ? (
+        <p
+          className={cn("m-0 mt-3 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+          data-testid="compare-roi-headline-nonzero-estimates-one-unsealed-not-load-failure"
+        >
+          {COMPARE_ROI_HEADLINE_NONZERO_ESTIMATES_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE}
+        </p>
+      ) : null}
     </section>
   );
 }

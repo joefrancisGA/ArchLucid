@@ -198,6 +198,8 @@ export function CompareResultsPanelVerdictChrome({
             !semanticSupportBandDeltaState.semanticBandAllZero && ((viewModel.leftSummaryBlockedReason ?? null) !== null
               || (viewModel.rightSummaryBlockedReason ?? null) !== null)
           }
+          baselinePickedSummary={leftPickedSummary}
+          updatedPickedSummary={rightPickedSummary}
         />
       ) : null}
 
@@ -239,6 +241,10 @@ export function CompareResultsPanelVerdictChrome({
           view={roiHeadlineDeltaState.view}
           showZeroEstimatesUnsealedHonesty={
             roiHeadlineDeltaState.roiHeadlineAllZero && ((viewModel.leftSummaryBlockedReason ?? null) !== null
+              || (viewModel.rightSummaryBlockedReason ?? null) !== null)
+          }
+          showNonZeroEstimatesUnsealedHonesty={
+            !roiHeadlineDeltaState.roiHeadlineAllZero && ((viewModel.leftSummaryBlockedReason ?? null) !== null
               || (viewModel.rightSummaryBlockedReason ?? null) !== null)
           }
         />
