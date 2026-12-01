@@ -134,8 +134,11 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
             FocusedBoundaryTestEvidence.ExpectStatus(output, "scope-owner-export", HttpStatusCode.OK, export);
             FocusedBoundaryTestEvidence.Stage(output, "scope-owner-export-payload");
             Assert.Equal("application/zip", export.Content.Headers.ContentType?.MediaType);
-            using Stream bytes = await export.Content.ReadAsStreamAsync(ct);
-            using ZipArchive bundle = new(bytes, ZipArchiveMode.Read);
+
+            byte[] zipBytes = await export.Content.ReadAsByteArrayAsync(ct);
+            await using var zipStream = new MemoryStream(zipBytes, writable: false);
+            using ZipArchive bundle = new(zipStream, ZipArchiveMode.Read);
+
             ZipArchiveEntry summary = Assert.IsType<ZipArchiveEntry>(bundle.GetEntry("run-summary.json"));
             await using Stream summaryBytes = summary.Open();
             using JsonDocument summaryJson = await JsonDocument.ParseAsync(summaryBytes, cancellationToken: ct);
