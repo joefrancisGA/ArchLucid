@@ -56,6 +56,18 @@ public sealed class DecisionTraceDtoJsonConverterTests
         ruleAudit.RuleAudit.RunId.Should().Be(runId);
     }
 
+    [Theory]
+    [InlineData("[]")]
+    [InlineData("42")]
+    [InlineData("true")]
+    [InlineData("\"trace\"")]
+    public void Read_rejects_non_object_trace_json_with_a_json_exception(string json)
+    {
+        Action act = () => JsonSerializer.Deserialize<DecisionTraceDto>(json, Options);
+
+        act.Should().Throw<JsonException>().WithMessage("*object*");
+    }
+
     [Fact]
     public void Read_throws_when_kind_missing()
     {
