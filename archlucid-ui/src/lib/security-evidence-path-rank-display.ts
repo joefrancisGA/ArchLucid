@@ -1,10 +1,14 @@
 import type { SecurityEvidencePathRankDetail } from "@/lib/security-evidence-path-types";
+import { securityEvidencePathStoredText } from "@/lib/security-evidence-path-presentation";
 
 const RANK_EXPLANATION_SUMMARY_OMISSION = "Rank explanation summary was not stored." as const;
 
 /** Lead with prose summary; composite sort key is advisory ordering only (UU-401). */
 export function formatSecurityEvidencePathRankLead(rank: SecurityEvidencePathRankDetail): string {
-  const summary = rank.explanationSummary.trim();
+  const rawSummary = rank.explanationSummary.trim();
+  const summary = rawSummary.length > 0
+    ? securityEvidencePathStoredText(rawSummary, RANK_EXPLANATION_SUMMARY_OMISSION)
+    : "";
 
   if (summary.length > 0 && summary !== RANK_EXPLANATION_SUMMARY_OMISSION) {
     return summary;
