@@ -244,7 +244,25 @@ Treat every proposed remediation as a graph transformation in an isolated, pinne
 
 **Assessment:** Unanswered; level 8 → 7. Corrective lecture: technical effectiveness, implementation feasibility, operational acceptability and authorization are distinct.
 
-**Refinement:** Reuse the existing feasibility verdict, evidence, remediation dependency, policy and portfolio mechanisms. Define versioned, provider-specific capability and action prerequisite contracts that identify required service/SKU/feature, region/cloud, subscription entitlement and resource-provider registration, quota/capacity, resource state/API compatibility, effective policy and regulatory constraints, authorized execution permissions, dependencies, migration and cost implications. Distinguish authoritative general service documentation from current subscription-specific evidence; perform authorized read-only scoped checks and record provenance, freshness, unknowns and contradictory evidence. Evaluate each prerequisite deterministically where feasible as satisfied, unsatisfied or unknown; distinguish feasible within verified scope, infeasible under current constraints, conditional on identified prerequisites, and inconclusive. Evaluate technical risk reduction separately, preserve the vulnerability even if no feasible remediation exists, and offer evidence-supported alternatives, compensating controls or staged prerequisite changes with their own cost, operational risk and approval needs. Feed only verified eligible actions into an executable-ready portfolio; conditional candidates may be explored explicitly without treating them as approved actions. Revalidate mutable prerequisites before any separately authorized execution. Never infer entitlement from public region availability or infer legal compliance from a region label. Test unavailable SKU/region/cloud, policy denial, quota exhaustion, missing permissions/evidence, dependencies, scope isolation, stale data, conflicting constraints, valid alternatives and no-feasible-option outcomes. No cloud mutation.
+**Refinement:** Reuse the existing feasibility verdict, evidence, remediation dependency, policy and
+portfolio mechanisms. Define versioned, provider-specific capability and action prerequisite contracts
+that identify required service/SKU/feature, region/cloud, subscription entitlement and resource-provider
+registration, quota/capacity, resource state/API compatibility, effective policy and regulatory
+constraints, authorized execution permissions, dependencies, migration and cost implications.
+Distinguish authoritative general service documentation from current subscription-specific evidence;
+perform authorized read-only scoped checks and record provenance, freshness, unknowns and
+contradictory evidence. Evaluate each prerequisite deterministically where feasible as satisfied,
+unsatisfied or unknown; distinguish feasible within verified scope, infeasible under current
+constraints, conditional on identified prerequisites, and inconclusive. Evaluate technical risk reduction
+separately, preserve the vulnerability even if no feasible remediation exists, and offer
+evidence-supported alternatives, compensating controls or staged prerequisite changes with their own
+cost, operational risk and approval needs. Feed only verified eligible actions into an executable-ready
+portfolio; conditional candidates may be explored explicitly without treating them as approved actions.
+Revalidate mutable prerequisites before any separately authorized execution. Never infer entitlement
+from public region availability or infer legal compliance from a region label. Test unavailable
+SKU/region/cloud, policy denial, quota exhaustion, missing permissions/evidence, dependencies, scope
+isolation, stale data, conflicting constraints, valid alternatives and no-feasible-option outcomes. No
+cloud mutation.
 
 **Invariant:** A technically effective remediation must not be presented as implementation-ready unless its relevant prerequisites and customer constraints are established; infeasibility never negates the underlying security risk.
 
