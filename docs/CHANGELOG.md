@@ -12,6 +12,12 @@
 
 
 
+## 2026-12-01 - Score lift round 194 (compare export blocked prerequisite)
+
+**Outcome.** Blocked compare manifest and end-to-end exports name capture, seal, or finalize — not only that the block is not a failed download — PathRankingEngine weights unchanged.
+
+**Surfaces.** Compare results manifest export and end-to-end export, drift guard and mounted-contract tests.
+
 ## 2026-12-01 - Score lift round 193 (manifest detail bundle blocked prerequisite)
 
 **Outcome.** Manifest detail bundle export names capture, seal, or finalize when unsealed — not a failed download — PathRankingEngine weights unchanged.
