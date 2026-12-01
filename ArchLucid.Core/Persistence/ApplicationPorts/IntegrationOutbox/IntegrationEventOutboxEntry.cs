@@ -25,6 +25,7 @@ public sealed class IntegrationEventOutboxEntry : IRecoverableOutboxEntry
         get; init;
     }
 
+    /// <summary>UTF-8 event payload. Repository reads expose a detached buffer, not storage-owned bytes.</summary>
     public required byte[] PayloadUtf8
     {
         get; init;

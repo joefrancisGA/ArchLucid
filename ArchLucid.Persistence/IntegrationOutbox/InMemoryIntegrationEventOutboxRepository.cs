@@ -83,6 +83,7 @@ public sealed class InMemoryIntegrationEventOutboxRepository : IIntegrationEvent
             List<IntegrationEventOutboxEntry> batch = IntegrationEventOutboxRepositoryCore
                 .OrderPendingForDequeue(_rows, utcNow)
                 .Take(take)
+                .Select(CopyForRead)
                 .ToList();
 
             return Task.FromResult<IReadOnlyList<IntegrationEventOutboxEntry>>(batch);
@@ -277,7 +278,26 @@ public sealed class InMemoryIntegrationEventOutboxRepository : IIntegrationEvent
                              && IntegrationEventOutboxRepositoryCore.IsDeadLetter(candidate)
                              && IntegrationEventOutboxRepositoryCore.MatchesDeadLetterScope(candidate, tenantId));
 
-            return Task.FromResult(entry);
+            return Task.FromResult(entry is null ? null : CopyForRead(entry));
         }
     }
+
+    // Mirror SQL materialization: a caller can keep the result without owning the queued payload.
+    private static IntegrationEventOutboxEntry CopyForRead(IntegrationEventOutboxEntry entry) => new()
+    {
+        OutboxId = entry.OutboxId,
+        RunId = entry.RunId,
+        EventType = entry.EventType,
+        MessageId = entry.MessageId,
+        PayloadUtf8 = entry.PayloadUtf8.ToArray(),
+        TenantId = entry.TenantId,
+        WorkspaceId = entry.WorkspaceId,
+        ProjectId = entry.ProjectId,
+        CreatedUtc = entry.CreatedUtc,
+        Priority = entry.Priority,
+        RetryCount = entry.RetryCount,
+        NextRetryUtc = entry.NextRetryUtc,
+        LastErrorMessage = entry.LastErrorMessage,
+        DeadLetteredUtc = entry.DeadLetteredUtc,
+    };
 }
