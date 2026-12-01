@@ -7,6 +7,7 @@ const setUserFirstSessionPurpose = vi.hoisted(() => vi.fn(async () => undefined)
 const setUserWorkspaceMode = vi.hoisted(() => vi.fn(async () => undefined));
 const setUserWorkingCareerRehearsalDoor = vi.hoisted(() => vi.fn(async () => undefined));
 const setAndPersist = vi.hoisted(() => vi.fn());
+const beginLiveSeatTrainingWalkthroughFromHome = vi.hoisted(() => vi.fn(async () => undefined));
 
 const preferencesMock = vi.hoisted(() => ({
   data: undefined as
@@ -57,24 +58,52 @@ vi.mock("@/lib/auth/first-session-purpose-grandfather", () => ({
   shouldGrandfatherFirstSessionPurposeAsLive: () => false,
 }));
 
+vi.mock("@/lib/auth/live-seat-training-walkthrough-from-home", () => ({
+  beginLiveSeatTrainingWalkthroughFromHome,
+}));
+
 vi.mock("@/components/WorkspaceModeProvider", () => ({
   useWorkspaceMode: () => ({ setAndPersist }),
 }));
 
-vi.mock("@/components/auth/FirstSessionPurposeChooser", () => ({
-  FirstSessionPurposeChooser: () => null,
-}));
+vi.mock("@/components/auth/FirstSessionPurposeChooser", () => {
+  const React = require("react");
+
+  return {
+    FirstSessionPurposeChooser: ({ open, onChooseTraining }) => {
+      React.useEffect(() => {
+        if (open) onChooseTraining();
+      }, [open, onChooseTraining]);
+      return null;
+    },
+  };
+});
 
 import { FirstSessionPurposeChooserHost } from "@/components/auth/FirstSessionPurposeChooserHost";
 
 describe("FirstSessionPurposeChooserHost (LS-011)", () => {
   beforeEach(() => {
+    beginLiveSeatTrainingWalkthroughFromHome.mockClear();
     visitSampleWorkspaceScope.mockClear();
     bootstrapDedicatedWorkspaceScope.mockClear();
     setUserFirstSessionPurpose.mockClear();
     setUserWorkspaceMode.mockClear();
     setAndPersist.mockClear();
     preferencesMock.data = undefined;
+  });
+
+  it("routes Training chooser selection through the shared walkthrough helper (LS-012)", async () => {
+    preferencesMock.data = {
+      firstSessionPurposeIsExplicit: false,
+      firstSessionPurpose: null,
+    };
+
+    render(<FirstSessionPurposeChooserHost />);
+
+    await waitFor(() => {
+      expect(beginLiveSeatTrainingWalkthroughFromHome).toHaveBeenCalled();
+    });
+    expect(setUserFirstSessionPurpose).not.toHaveBeenCalled();
   });
 
   it("replays Training sample visit when purpose is training and visit flag is cleared", async () => {

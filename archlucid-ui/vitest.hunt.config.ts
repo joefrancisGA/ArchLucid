@@ -22,6 +22,7 @@ export default defineConfig({
       "src/lib/auth/livelihood-mutation-401-resume.test.ts",
       "src/lib/auth/live-seat-training-walkthrough-from-home.test.ts",
       "src/lib/auth/exit-live-seat-training.test.ts",
+      "src/components/auth/FirstSessionPurposeChooserHost.test.tsx",
       "src/lib/proxy/bff-session-request.test.ts",
       "src/lib/auth/post-auth-bootstrap-denial-copy.test.ts",
       "src/lib/api/downloads-blob-trigger-browser.test.ts",
