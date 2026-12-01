@@ -33,7 +33,7 @@ public sealed class SqlConnectionPoolMetricsHostedService : IHostedService, IDis
             _meter.CreateObservableGauge(
                 "archlucid_sql_pool_active_connections",
                 () => SqlClientMetrics.GetActiveConnections(),
-                description: "Number of active SQL connections in use (not pooled).");
+                description: "Number of SQL connections currently in use.");
 
             _meter.CreateObservableGauge(
                 "archlucid_sql_pool_idle_connections",
