@@ -4,6 +4,7 @@ import {
   formatSecurityEvidencePathRankLead,
   formatSecurityEvidencePathRankOverallProse,
   formatSecurityEvidencePathRankNextStoredContext,
+  formatSecurityEvidencePathRankRuleLine,
 } from "@/lib/security-evidence-path-rank-display";
 import type { SecurityEvidencePathRankDetail } from "@/lib/security-evidence-path-types";
 
@@ -62,6 +63,19 @@ describe("formatSecurityEvidencePathRankNextStoredContext", () => {
     expect(formatSecurityEvidencePathRankNextStoredContext("Next stored path rank context was not stored")).toBeNull();
     expect(formatSecurityEvidencePathRankNextStoredContext("Next stored path rank context was stored empty.")).toBeNull();
     expect(formatSecurityEvidencePathRankNextStoredContext("   ")).toBeNull();
+  });
+});
+
+describe("formatSecurityEvidencePathRankRuleLine", () => {
+  it("returns trimmed rank rule copy", () => {
+    expect(formatSecurityEvidencePathRankRuleLine("  SA09-rank-v1: rule line.  ")).toBe("SA09-rank-v1: rule line.");
+  });
+
+  it("withholds not-stored and stored-empty rank rule honesty", () => {
+    expect(formatSecurityEvidencePathRankRuleLine("Rank explanation summary was not stored.")).toBeNull();
+    expect(formatSecurityEvidencePathRankRuleLine("Rank explanation summary was not stored")).toBeNull();
+    expect(formatSecurityEvidencePathRankRuleLine("Rank explanation summary was stored empty.")).toBeNull();
+    expect(formatSecurityEvidencePathRankRuleLine("   ")).toBeNull();
   });
 });
 

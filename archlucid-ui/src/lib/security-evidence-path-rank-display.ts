@@ -35,9 +35,10 @@ export function formatSecurityEvidencePathRankNextStoredContext(value: string): 
 
   return normalized;
 }
-/** Lead with prose summary; composite sort key is advisory ordering only (UU-401). */
-export function formatSecurityEvidencePathRankLead(rank: SecurityEvidencePathRankDetail): string {
-  const rawSummary = rank.explanationSummary.trim();
+
+/** Stored rank rule line from explanationSummary, or null when the API stored omission or stored-empty honesty. */
+export function formatSecurityEvidencePathRankRuleLine(explanationSummary: string): string | null {
+  const rawSummary = explanationSummary.trim();
   const summary = rawSummary.length > 0
     ? securityEvidencePathStoredText(rawSummary, RANK_EXPLANATION_SUMMARY_OMISSION)
     : "";
@@ -48,6 +49,17 @@ export function formatSecurityEvidencePathRankLead(rank: SecurityEvidencePathRan
     && !isSecurityEvidenceStoredFieldOmission(summary)
   ) {
     return summary;
+  }
+
+  return null;
+}
+
+/** Lead with prose summary; composite sort key is advisory ordering only (UU-401). */
+export function formatSecurityEvidencePathRankLead(rank: SecurityEvidencePathRankDetail): string {
+  const ruleLine = formatSecurityEvidencePathRankRuleLine(rank.explanationSummary);
+
+  if (ruleLine !== null) {
+    return ruleLine;
   }
 
   const overallProse = formatSecurityEvidencePathRankOverallProse(rank.dimensionProse.overall);
