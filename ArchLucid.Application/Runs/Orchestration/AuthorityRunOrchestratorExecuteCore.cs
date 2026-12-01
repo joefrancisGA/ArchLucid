@@ -209,7 +209,8 @@ public sealed partial class AuthorityRunOrchestrator
                     UnitOfWork = stagesUow,
                     Scope = scope,
                     RunActivity = runActivity,
-                    ExecutionBudget = budget
+                    ExecutionBudget = budget,
+                    IsInlineCreate = true
                 };
 
                 // The artifacts stage persists GoldenManifestId. Provenance has to be on the row in that

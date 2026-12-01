@@ -191,6 +191,9 @@ public sealed class AuthorityPipelineFindingsStage(
         }
 
         context.FindingsSnapshot = findingsSnapshot;
+        if (context.DeferSnapshotsForInlinePublication)
+            return;
+
         if (context.UsesDurableRecovery && reviewOptions?.CurrentValue.EnablePreSealFindingConflictReview == true &&
             run.FindingsSnapshotId is null && PreSealFindingConflictReviewService.HasConflict(findingsSnapshot))
         {

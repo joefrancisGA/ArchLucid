@@ -1,4 +1,6 @@
 using ArchLucid.Application.ArchitectureIntelligence;
+using ArchLucid.Application.Governance;
+using ArchLucid.Contracts.Advisory.Workflow;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Decisioning.Feasibility;
 using ArchLucid.Contracts.Findings;
@@ -7,8 +9,10 @@ using ArchLucid.Contracts.Persistence.DecisionTraces;
 using ArchLucid.Core.Authority;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Manifest;
+using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Models;
+using ArchLucid.Decisioning.Services;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -24,7 +28,10 @@ public sealed class AuthorityPipelineDecisioningStage(
     IManifestHashService manifestHashService,
     IOptionsMonitor<AuthorityPipelineOptions> authorityPipelineOptions,
     ILogger<AuthorityPipelineDecisioningStage> logger,
-    IDecisionIntakeTrailProvider intakeTrailProvider) : IAuthorityPipelineDecisioningStage
+    IDecisionIntakeTrailProvider intakeTrailProvider,
+    IAuthorityPipelineFindingsStage? findingsStage = null,
+    IRecommendationRepository? recommendations = null,
+    TimeProvider? timeProvider = null) : IAuthorityPipelineDecisioningStage
 {
     private readonly IDecisionEngine _decisionEngine =
         decisionEngine ?? throw new ArgumentNullException(nameof(decisionEngine));
@@ -57,6 +64,19 @@ public sealed class AuthorityPipelineDecisioningStage(
 
         EnforceFindingsReadyForDecisioning(context.FindingsSnapshot!, run.RunId);
 
+        AuthorityClosedLoopPublication? publication = null;
+        if (context.DeferSnapshotsForInlinePublication)
+        {
+            publication = await _closedLoopStrengtheningPass.PrepareInlinePublicationAsync(
+                scope, run, context.Request, context.UnitOfWork, cancellationToken);
+            if (publication is not null)
+            {
+                FindingsSnapshotAuthorityMerger.MergeAdditionalFindings(
+                    context.FindingsSnapshot!, publication.Result.ProductFindings, timeProvider ?? TimeProvider.System);
+                EnforceFindingsReadyForDecisioning(context.FindingsSnapshot!, run.RunId);
+            }
+        }
+
         TransparencyTrail? intakeTrail = await intakeTrailProvider
             .TryGetTransparencyTrailForLoadedRunAsync(scope, run, cancellationToken);
         (ManifestDocument manifest, DecisionTraceDto trace) = await _decisionEngine.DecideWithIntakeTrailAsync(
@@ -70,15 +90,17 @@ public sealed class AuthorityPipelineDecisioningStage(
         ApplyScope(trace, scope);
         ApplyScope(manifest, scope);
 
-        await _stagePersistence.SaveTraceAsync(trace, context.UnitOfWork, cancellationToken);
-
-        await _closedLoopStrengtheningPass.TryStrengthenManifestAsync(
-            scope,
-            run,
-            context.Request,
-            manifest,
-            cancellationToken,
-            context.UnitOfWork);
+        if (context.DeferSnapshotsForInlinePublication)
+        {
+            if (publication is not null)
+                _closedLoopStrengtheningPass.MergePreparedPublication(manifest, publication);
+        }
+        else
+        {
+            await _stagePersistence.SaveTraceAsync(trace, context.UnitOfWork, cancellationToken);
+            await _closedLoopStrengtheningPass.TryStrengthenManifestAsync(
+                scope, run, context.Request, manifest, cancellationToken, context.UnitOfWork);
+        }
 
         if (context.FindingsSnapshot is not null && context.GraphSnapshot is not null)
         {
@@ -88,10 +110,10 @@ public sealed class AuthorityPipelineDecisioningStage(
                 context.FindingsSnapshot)
                 ?? new ClosedLoopStrengtheningScoreSyncResult();
 
-            if (scoreSyncResult.ProjectedFindingCount > 0
+            if (!context.DeferSnapshotsForInlinePublication && (scoreSyncResult.ProjectedFindingCount > 0
                 || scoreSyncResult.EnrichedGraphNodeCount > 0
                 || scoreSyncResult.MutedRequiredCapabilityFinding
-                || scoreSyncResult.UpdatedRequiredCapabilityFinding)
+                || scoreSyncResult.UpdatedRequiredCapabilityFinding))
             {
                 await _stagePersistence.SaveFindingsAsync(
                     context.FindingsSnapshot,
@@ -119,6 +141,25 @@ public sealed class AuthorityPipelineDecisioningStage(
             }
         }
 
+        if (context.DeferSnapshotsForInlinePublication)
+        {
+            if (findingsStage is null)
+                throw new InvalidOperationException("Authority findings persistence is not registered.");
+
+            FindingsSnapshot snapshot = context.FindingsSnapshot!;
+            EnforceFindingsReadyForDecisioning(snapshot, run.RunId);
+            if (publication is not null && !string.IsNullOrWhiteSpace(run.GovernanceScopeJson))
+                run.GovernanceScopeJson = PolicyPackAssignmentOutcomeRecorder.ApplyOutcomes(
+                    run.GovernanceScopeJson, snapshot.Findings, snapshot);
+
+            await _stagePersistence.SaveGraphAsync(context.GraphSnapshot!, scope, context.UnitOfWork, cancellationToken);
+            run.GraphSnapshotId = context.GraphSnapshot!.GraphSnapshotId;
+            await findingsStage.PersistPreparedFindingsAsync(context, cancellationToken);
+            await _stagePersistence.SaveTraceAsync(trace, context.UnitOfWork, cancellationToken);
+            if (publication is not null)
+                await PersistRecommendationsAsync(context, publication.Result.ProductRecommendations, cancellationToken);
+        }
+
         // Artifact generators can use the draft hash. Persist only the final sealed manifest.
         manifest.ManifestHash = _manifestHashService.ComputeHash(manifest);
 
@@ -127,6 +168,30 @@ public sealed class AuthorityPipelineDecisioningStage(
 
         if (trace is not RuleAuditTraceDto)
             throw new InvalidOperationException("Expected a RuleAudit trace (authority pipeline).");
+    }
+
+    private async Task PersistRecommendationsAsync(
+        AuthorityPipelineContext context, IReadOnlyList<RecommendationRecord> records, CancellationToken cancellationToken)
+    {
+        if (records.Count == 0)
+            return;
+
+        if (recommendations is null)
+            throw new InvalidOperationException("Authority recommendation persistence is not registered.");
+
+        foreach (RecommendationRecord record in records)
+        {
+            ScopeContext scope = context.Scope;
+            if (record.RunId != context.Run.RunId || record.TenantId != scope.TenantId ||
+                record.WorkspaceId != scope.WorkspaceId || record.ProjectId != scope.ProjectId)
+                throw new InvalidOperationException("Authority publication cannot write a recommendation outside its run scope.");
+
+            if (context.UnitOfWork.SupportsExternalTransaction)
+                await recommendations.UpsertInTransactionAsync(record, context.UnitOfWork.Connection,
+                    context.UnitOfWork.Transaction, cancellationToken);
+            else
+                await recommendations.UpsertAsync(record, cancellationToken);
+        }
     }
 
     internal void EnforceFindingsReadyForDecisioning(FindingsSnapshot snapshot, Guid runId)

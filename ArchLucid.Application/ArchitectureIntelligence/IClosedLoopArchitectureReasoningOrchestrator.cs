@@ -17,5 +17,6 @@ public interface IClosedLoopArchitectureReasoningOrchestrator
         ScopeContext scope,
         RunRecord run,
         IArchLucidUnitOfWork unitOfWork,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        bool returnPublicationToCaller = false);
 }

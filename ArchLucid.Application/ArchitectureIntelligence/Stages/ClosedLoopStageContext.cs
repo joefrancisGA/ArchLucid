@@ -68,4 +68,5 @@ public sealed class ClosedLoopStageContext
     public ClosedLoopReasoningResult? Result { get; set; }
 }
 
-internal sealed record AuthorityClosedLoopModelTarget(ScopeContext Scope, RunRecord Run, IArchLucidUnitOfWork UnitOfWork);
+internal sealed record AuthorityClosedLoopModelTarget(
+    ScopeContext Scope, RunRecord Run, IArchLucidUnitOfWork UnitOfWork, bool ReturnPublicationToCaller = false);
