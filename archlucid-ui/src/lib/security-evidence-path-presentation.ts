@@ -672,6 +672,13 @@ export function formatSecurityEvidencePathDimensionLine(label: string, value: st
     return `${label} was not stored.`;
   }
 
+  if (
+    isSecurityEvidenceStoredFieldOmission(trimmed)
+    && !trimmed.includes(". ")
+  ) {
+    return finishStoredSentence(trimmed);
+  }
+
   // Stored rank prose already starts with this name. A label in front repeats it.
   if (trimmed.startsWith(label)) {
     return trimmed;

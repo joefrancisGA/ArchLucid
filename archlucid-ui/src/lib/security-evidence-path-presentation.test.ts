@@ -652,6 +652,15 @@ describe("security-evidence-path-presentation", () => {
     );
   });
 
+  it("punctuates dimension prose omission copy that shares the dimension name prefix", () => {
+    expect(
+      formatSecurityEvidencePathDimensionLine(
+        "Technical exposure",
+        "Technical exposure prose was not stored",
+      ),
+    ).toBe("Technical exposure prose was not stored.");
+  });
+
   it("does not prefix Confidence band onto stored-band dimension prose", () => {
     expect(formatSecurityEvidencePathDimensionLine(
       "Confidence band",
