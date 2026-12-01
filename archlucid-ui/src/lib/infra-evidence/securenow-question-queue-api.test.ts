@@ -1593,6 +1593,28 @@ describe("securenow-question-queue-api", () => {
     expect(questions[0].isExpired).toBe(true);
   });
 
+
+  it("maps yes string isExpired values from list responses", async () => {
+    vi.mocked(proxyJsonGet).mockResolvedValueOnce([
+      {
+        snapshotId: "snapshot-1",
+        subscriptionId: "sub-1",
+        resourceId: "",
+        source: "PolicyPack",
+        scopeKind: "Subscription",
+        questionKey: "unknown-evidence@v1",
+        questionText: "Should this resource connect?",
+        answerCodes: ["NamePeer"],
+        evidenceFingerprint: "fingerprint",
+        isExpired: "yes",
+        expirationUtc: "2099-01-01T00:00:00.000Z",
+      },
+    ]);
+
+    const questions = await listSecureNowQuestions("snapshot-1");
+
+    expect(questions[0].isExpired).toBe(true);
+  });
   it("maps numeric isExpired values from list responses", async () => {
     vi.mocked(proxyJsonGet).mockResolvedValueOnce([
       {
@@ -3461,4 +3483,5 @@ describe("securenow-question-queue-api", () => {
     expect(disposition).not.toHaveProperty("questionText");
   });
 });
+
 

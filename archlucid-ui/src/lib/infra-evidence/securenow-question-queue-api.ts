@@ -165,11 +165,11 @@ function parseJsonBooleanOrNull(value: unknown): boolean | null {
   }
 
   const normalized = value.trim().toLowerCase();
-  if (normalized === "true" || normalized === "1") {
+  if (normalized === "true" || normalized === "1" || normalized === "yes") {
     return true;
   }
 
-  if (normalized === "false" || normalized === "0") {
+  if (normalized === "false" || normalized === "0" || normalized === "no") {
     return false;
   }
 
@@ -795,6 +795,8 @@ export function reopenSecureNowQuestion(
     options,
   );
 }
+
+
 
 
 
