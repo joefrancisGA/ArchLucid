@@ -190,6 +190,7 @@ vi.mock("@/hooks/use-wizard-session-persistence", async () => {
 });
 
 import { mergeScopeBulletsIntoBrief } from "@/lib/architecture/architecture-scope-understanding-check";
+import { REVIEW_INTAKE_EXAMPLE_TEMPLATES } from "@/lib/operator/operator-home-example-request";
 
 import { useFirstPilotIntakeWizard } from "./use-first-pilot-intake-wizard";
 
@@ -557,6 +558,34 @@ describe("useFirstPilotIntakeWizard session restore", () => {
     expect(capturedPersistence?.state.scopeBullets).toEqual(sampleScopeBullets);
   });
 
+
+  it("rewrites quick-start title and brief when a second example template arrives without remounting", async () => {
+    const firstTemplate =
+      REVIEW_INTAKE_EXAMPLE_TEMPLATES.find((row) => row.id === "customer-intake-modernization") ??
+      REVIEW_INTAKE_EXAMPLE_TEMPLATES[0]!;
+    const secondTemplate =
+      REVIEW_INTAKE_EXAMPLE_TEMPLATES.find((row) => row.id === "saas-readiness") ??
+      REVIEW_INTAKE_EXAMPLE_TEMPLATES[1]!;
+
+    scopeGateSearchParamsHarness.state.query = `template=${firstTemplate.id}`;
+    const { result, rerender } = renderHook(() => useFirstPilotIntakeWizard({}), {
+      wrapper: ScopeGateSearchParamsRerenderHost,
+    });
+
+    await waitFor(() => {
+      expect(result.current.runTitle).toBe(firstTemplate.title);
+    });
+
+    act(() => {
+      scopeGateSearchParamsHarness.applySearchParamsQuery(`template=${secondTemplate.id}`);
+      rerender();
+    });
+
+    await waitFor(() => {
+      expect(result.current.runTitle).toBe(secondTemplate.title);
+      expect(result.current.briefText).toBe(secondTemplate.briefText);
+    });
+  });
 
   it("applies example template after empty session restore on the same mount", async () => {
     scopeGateSearchParamsHarness.state.query = "template=customer-intake-modernization";

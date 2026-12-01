@@ -289,6 +289,22 @@ describe("coerceRunSummaryPaged", () => {
       expect(result.message).toContain("pageSize");
     }
   });
+
+  it("rejects keyset envelope when context page is fractional", () => {
+    const result = coerceRunSummaryPaged(
+      {
+        items: [{ runId: "r1" }],
+        requestedTake: 20,
+        hasMore: true,
+      },
+      { page: 2.5 },
+    );
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.message).toContain("page");
+    }
+  });
   it("rejects legacy offset envelope when page is zero", () => {
     const result = coerceRunSummaryPaged({
       items: [],
@@ -1079,3 +1095,4 @@ describe("coerceComparisonExplanation", () => {
     }
   });
 });
+

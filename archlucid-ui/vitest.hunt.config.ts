@@ -41,6 +41,7 @@ export default defineConfig({
       "src/lib/remediation-factory/remediation-factory-page-cut-points.test.ts",
       "src/lib/remediation-factory/remediation-factory-top-cut-path-highlight.test.ts",
       "src/lib/remediation-priority-reader-sentence.test.ts",
+      "src/lib/governance/audit-evidence-package-api.test.ts",
     ],
     pool: "forks",
     maxWorkers: 1,

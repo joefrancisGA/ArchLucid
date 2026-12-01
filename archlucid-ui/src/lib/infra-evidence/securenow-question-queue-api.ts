@@ -17,6 +17,7 @@ import {
   secureNowQuestionDispositionMutationSubscriptionId,
   secureNowQuestionDispositionQuestionKeyImpliesInferredConnection,
 } from "@/lib/infra-evidence/securenow-question-mutation-resource-id";
+import { isAzureGuid } from "@/lib/azure-identifier-validation";
 import { proxyJsonGet, proxyJsonPost } from "@/lib/proxy-json-client";
 
 export type SecureNowQuestion = {
@@ -164,17 +165,29 @@ function parseJsonBooleanOrNull(value: unknown): boolean | null {
   }
 
   const normalized = value.trim().toLowerCase();
-  if (normalized === "true" || normalized === "1") {
+  if (normalized === "true" || normalized === "1" || normalized === "yes") {
     return true;
   }
 
-  if (normalized === "false" || normalized === "0") {
+  if (normalized === "false" || normalized === "0" || normalized === "no") {
     return false;
   }
 
   return null;
 }
 
+
+function secureNowQuestionStoredGuidOrLiteralMatches(left: string, right: string): boolean {
+  const a = left.trim();
+  const b = right.trim();
+
+  if (isAzureGuid(a) && isAzureGuid(b)) {
+    // Inventory snapshot and disposition ids are GUIDs; .NET and route params may differ only by case.
+    return a.toLowerCase() === b.toLowerCase();
+  }
+
+  return a === b;
+}
 function mapJsonBoolean(value: unknown): boolean {
   return parseJsonBooleanOrNull(value) === true;
 }
@@ -196,7 +209,7 @@ export function secureNowQuestionDispositionResponseListedDispositionIdMatches(
     return true;
   }
 
-  return responseDispositionId.trim() === listed;
+  return secureNowQuestionStoredGuidOrLiteralMatches(responseDispositionId, listed);
 }
 
 /** Whether a listed question's snapshot id matches the active queue context after trim. */
@@ -205,14 +218,20 @@ export function secureNowQuestionListedSnapshotMatchesContext(
   contextSnapshotId: string,
 ): boolean {
   const listed = listedSnapshotId.trim();
-  const context = contextSnapshotId.trim();
-
   if (listed.length === 0) {
     return false;
   }
 
-  return listed === context;
+  return secureNowQuestionStoredGuidOrLiteralMatches(listed, contextSnapshotId);
 }
+/** Whether two queue snapshot contexts refer to the same snapshot after trim (GUIDs case-insensitive). */
+export function secureNowQuestionActiveSnapshotMatches(
+  leftSnapshotId: string,
+  rightSnapshotId: string,
+): boolean {
+  return secureNowQuestionListedSnapshotMatchesContext(leftSnapshotId, rightSnapshotId);
+}
+
 
 /** Whether a POST disposition's question key matches the submitted mutation request after trim. */
 export function secureNowQuestionDispositionResponseQuestionKeyMatchesRequest(
@@ -246,7 +265,7 @@ export function secureNowQuestionDispositionResponseEvidenceFingerprintMatchesRe
     return false;
   }
 
-  return responseFingerprint === requestFingerprint;
+  return responseFingerprint.toLowerCase() === requestFingerprint.toLowerCase();
 }
 
 /** Whether a POST disposition's subscription id matches the submitted mutation request after trim. */
@@ -300,10 +319,8 @@ export function secureNowQuestionDispositionResponseScopeKindMatchesRequest(
   dispositionScopeKind: string,
   requestScopeKind: string,
 ): boolean {
-  return secureNowQuestionDispositionResponseTrimmedStringMatchesRequest(
-    dispositionScopeKind,
-    requestScopeKind,
-  );
+  // API scopeKind writes accept ignore-case enum parsing; align POST guards with question key and resource id checks.
+  return dispositionScopeKind.trim().toLowerCase() === requestScopeKind.trim().toLowerCase();
 }
 
 export const secureNowQuestionDispositionResponseRequiredStringFields = [
@@ -778,3 +795,9 @@ export function reopenSecureNowQuestion(
     options,
   );
 }
+
+
+
+
+
+

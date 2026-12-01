@@ -1,28 +1,28 @@
 import {
-  INFRA_DIAGRAMS_MODE_OPTIONS,
   infraDiagramsFilterHrefFromSearch,
+  parseInfraDiagramsMermaidModeFromSearch,
 } from "@/lib/infra-evidence/infra-evidence-diagrams-filter-url";
 import type {
   ApplyDiagramViewPlanResult,
   DiagramViewPlan,
 } from "@/lib/infra-evidence/diagram-view-plan-types";
 
-const ALLOWED_MODES = new Set(INFRA_DIAGRAMS_MODE_OPTIONS.map((option) => option.value));
-
 export function isDiagramViewPlanValid(plan: DiagramViewPlan | null | undefined): boolean {
   if (plan == null) {
     return false;
   }
 
-  if (plan.mermaidMode == null || !ALLOWED_MODES.has(plan.mermaidMode)) {
+  const resolvedMode = parseInfraDiagramsMermaidModeFromSearch(plan.mermaidMode);
+
+  if (resolvedMode.length === 0) {
     return false;
   }
 
-  if (plan.mermaidMode === "resourceGroup" && (plan.resourceGroupName?.trim().length ?? 0) === 0) {
+  if (resolvedMode === "resourceGroup" && (plan.resourceGroupName?.trim().length ?? 0) === 0) {
     return false;
   }
 
-  if (plan.mermaidMode === "dependencyNeighborhood") {
+  if (resolvedMode === "dependencyNeighborhood") {
     const hasSeed = (plan.seedNodeId?.trim().length ?? 0) > 0;
     const hasCloudResource = (plan.cloudResourceId?.trim().length ?? 0) > 0;
 
@@ -48,21 +48,14 @@ export function applyDiagramViewPlanToSearch(
   let mermaidView = "";
   let seedNodeId = "";
 
-  if (plan.mermaidMode === "resourceGroup" && plan.resourceGroupName != null) {
+  const resolvedMode = parseInfraDiagramsMermaidModeFromSearch(plan.mermaidMode);
+
+  if (resolvedMode === "resourceGroup" && plan.resourceGroupName != null) {
     mermaidView = plan.resourceGroupName.trim();
   }
 
-  if (plan.mermaidMode === "dependencyNeighborhood" && (plan.seedNodeId?.trim().length ?? 0) > 0) {
+  if (resolvedMode === "dependencyNeighborhood" && (plan.seedNodeId?.trim().length ?? 0) > 0) {
     seedNodeId = plan.seedNodeId!.trim();
-  }
-
-  const mermaidMode = plan.mermaidMode;
-
-  if (mermaidMode == null) {
-    return {
-      href: infraDiagramsFilterHrefFromSearch(currentSearch, {}),
-      error: "This view plan is not valid for the diagrams workbench.",
-    };
   }
 
   const patch: {
@@ -72,7 +65,7 @@ export function applyDiagramViewPlanToSearch(
     readonly snapshotId?: string;
     readonly cloudResourceId?: string;
   } = {
-    mermaidMode,
+    mermaidMode: resolvedMode,
     mermaidView,
     seedNodeId,
     ...((plan.snapshotId?.trim().length ?? 0) > 0 ? { snapshotId: plan.snapshotId!.trim() } : {}),

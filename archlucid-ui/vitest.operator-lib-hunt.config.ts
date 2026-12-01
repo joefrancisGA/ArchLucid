@@ -1,0 +1,27 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vitest/config";
+
+const huntRoot = path.dirname(fileURLToPath(import.meta.url));
+
+export default defineConfig({
+  plugins: [react()],
+  resolve: {
+    alias: { "@": path.resolve(huntRoot, "src") },
+    tsconfigPaths: true,
+  },
+  test: {
+    environment: "jsdom",
+    globals: false,
+    setupFiles: ["./testing/vitest-setup-rtl-mock.tsx", "./vitest.setup.ts"],
+    include: [
+      "src/lib/operator/operator-response-guards.test.ts",
+      "src/lib/operator/operator-scope-cookie.test.ts",
+      "src/lib/operator/operator-home-metric-hrefs.test.ts",
+    ],
+    pool: "forks",
+    maxWorkers: 1,
+    testTimeout: 30_000,
+  },
+});

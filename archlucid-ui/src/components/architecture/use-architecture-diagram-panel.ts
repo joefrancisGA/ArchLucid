@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 
 import { generateArchitectureDiagramAsync } from "@/lib/architecture/architecture-diagram-generate";
 import { architectureDiagramModelToMermaid, isValidMermaidArchitectureDiagram } from "@/lib/architecture/architecture-diagram-mermaid";
@@ -20,10 +20,11 @@ import type { ArchitectureDiagramModel, ArchitectureDiagramNode, ArchitectureDia
 import type { ArchitectureDiagramElementKind } from "@/lib/architecture/architecture-diagram-provenance";
 import {
   architectureDiagramSelectionHrefFromSearch,
-  parseArchitectureDiagramEditOpenFromSearch,
-  parseArchitectureDiagramIdFromSearch,
-  parseArchitectureDiagramKindFromSearch,
+  architectureDiagramSelectionUrlNeedsCleanup,
+  parseArchitectureDiagramSelectionFromSearch,
+  resolveArchitectureDiagramCommittedSearch,
 } from "@/lib/architecture/architecture-diagram-selection-url";
+import { resolveArchitectureDiagramSelectionFromUrl } from "@/lib/architecture/architecture-diagram-selection-url-sync";
 import { commitHrefIfChanged, readWindowLocationSearch } from "@/lib/navigation/replace-if-href-changed";
 import type { ArchitectureCreationUserAssertions } from "@/lib/architecture/architecture-structured-content-types";
 import {
@@ -56,18 +57,25 @@ export type ArchitectureDiagramPanelProps = {
 
 export type PanelPhase = "idle" | "loading" | "ready" | "insufficient" | "invalid" | "error";
 
+
+function diagramUrlEditorOpenAllowed(runId: string, canEdit: boolean): boolean {
+  if (!canEdit) {
+    return false;
+  }
+
+  const activeVersion = getActiveArchitectureDiagramVersion(readArchitectureDiagramCache(runId));
+
+  return activeVersion?.source !== "user-edit";
+}
+function resolvePanelDiagramSelectionSearch(routerSearchKey: string): string {
+  return resolveArchitectureDiagramCommittedSearch(routerSearchKey, readWindowLocationSearch());
+}
+
 export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps) {
   const variant = props.variant ?? "full";
   const pathname = usePathname() ?? `/architecture/reviews/${props.runId}`;
-  const readDiagramSelectionFromUrl = useCallback(() => {
-    const params = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
-
-    return {
-      kind: parseArchitectureDiagramKindFromSearch(params.get("diagKind")),
-      id: parseArchitectureDiagramIdFromSearch(params.get("diagId")),
-      editorOpen: parseArchitectureDiagramEditOpenFromSearch(params.get("diagEdit")),
-    };
-  }, []);
+  const searchParams = useSearchParams();
+  const diagramSelectionUrlKey = searchParams?.toString() ?? "";
   const [phase, setPhase] = useState<PanelPhase>("idle");
   const [mermaidSource, setMermaidSource] = useState<string | null>(null);
   const [textAlternative, setTextAlternative] = useState("");
@@ -161,37 +169,52 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
     [syncDiagramSelectionToUrl],
   );
 
-  const applyDiagramSelectionFromUrl = useCallback((): void => {
-    const { kind: urlDiagramKind, id: urlDiagramId, editorOpen: urlDiagramEditOpen } = readDiagramSelectionFromUrl();
+  const applyDiagramSelectionFromSearch = useCallback(
+    (search: string): void => {
+      const url = parseArchitectureDiagramSelectionFromSearch(search);
+      const resolvedFromUrl = resolveArchitectureDiagramSelectionFromUrl(url, diagramModel);
+      const editorAllowed = diagramUrlEditorOpenAllowed(props.runId, props.canEdit);
+      const resolved = editorAllowed
+        ? resolvedFromUrl
+        : { ...resolvedFromUrl, editorOpen: false };
 
-    if (diagramModel !== null && urlDiagramKind !== null && urlDiagramId.length > 0) {
-      const elementExists =
-        urlDiagramKind === "node"
-          ? diagramModel.nodes.some((node) => node.id === urlDiagramId && !node.removed)
-          : diagramModel.edges.some((edge) => edge.id === urlDiagramId && !edge.removed);
+      selectedElementKindRef.current = resolved.elementKind;
+      selectedElementIdRef.current = resolved.elementId;
+      editorOpenRef.current = resolved.editorOpen;
+      setSelectedElementKind(resolved.elementKind);
+      setSelectedElementId(resolved.elementId);
+      setEditorOpen(resolved.editorOpen);
 
-      if (elementExists) {
-        selectedElementKindRef.current = urlDiagramKind;
-        selectedElementIdRef.current = urlDiagramId;
-        editorOpenRef.current = urlDiagramEditOpen;
-        setSelectedElementKind(urlDiagramKind);
-        setSelectedElementId(urlDiagramId);
-        setEditorOpen(urlDiagramEditOpen);
+      if (!editorAllowed && url.editorOpen) {
+        syncDiagramSelectionToUrl(resolved.elementKind, resolved.elementId, false);
+      } else if (architectureDiagramSelectionUrlNeedsCleanup(url)) {
+        syncDiagramSelectionToUrl(resolved.elementKind, resolved.elementId, resolved.editorOpen);
       }
-    } else if (editorOpenRef.current !== urlDiagramEditOpen) {
-      editorOpenRef.current = urlDiagramEditOpen;
-      setEditorOpen(urlDiagramEditOpen);
-    }
-  }, [diagramModel, readDiagramSelectionFromUrl]);
+    },
+    [diagramModel, props.canEdit, props.runId, syncDiagramSelectionToUrl],
+  );
+
+  const applyDiagramSelectionFromRouter = useCallback((): void => {
+    const selectionSearch = resolvePanelDiagramSelectionSearch(diagramSelectionUrlKey);
+    const normalized = selectionSearch.startsWith("?") ? selectionSearch : "?" + selectionSearch;
+    applyDiagramSelectionFromSearch(normalized);
+  }, [applyDiagramSelectionFromSearch, diagramSelectionUrlKey]);
+
+  const applyDiagramSelectionFromCommittedWindow = useCallback((): void => {
+    applyDiagramSelectionFromSearch(readWindowLocationSearch());
+  }, [applyDiagramSelectionFromSearch]);
 
   useEffect(() => {
-    applyDiagramSelectionFromUrl();
-    window.addEventListener("popstate", applyDiagramSelectionFromUrl);
+    applyDiagramSelectionFromRouter();
+  }, [applyDiagramSelectionFromRouter, diagramSelectionUrlKey]);
+
+  useEffect(() => {
+    window.addEventListener("popstate", applyDiagramSelectionFromCommittedWindow);
 
     return () => {
-      window.removeEventListener("popstate", applyDiagramSelectionFromUrl);
+      window.removeEventListener("popstate", applyDiagramSelectionFromCommittedWindow);
     };
-  }, [applyDiagramSelectionFromUrl]);
+  }, [applyDiagramSelectionFromCommittedWindow]);
 
   useEffect(() => {
     if (diagramModel === null) {
@@ -208,6 +231,15 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
   // Findings dual-pane sets highlightedNodeId after the model is already loaded.
   useEffect(() => {
     if (highlightedNodeId === null || highlightedNodeId === undefined) {
+      return;
+    }
+
+    const urlDiagramSelection = parseArchitectureDiagramSelectionFromSearch(
+      resolvePanelDiagramSelectionSearch(diagramSelectionUrlKey),
+    );
+    const committedDiagramId = (urlDiagramSelection.elementId ?? "").trim();
+
+    if (urlDiagramSelection.elementKind !== null && committedDiagramId.length > 0) {
       return;
     }
 
@@ -228,7 +260,7 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
     selectedElementKindRef.current = "node";
     selectedElementIdRef.current = id;
     syncDiagramSelectionToUrl("node", id, editorOpenRef.current);
-  }, [diagramModel, highlightedNodeId, syncDiagramSelectionToUrl]);
+  }, [diagramModel, diagramSelectionUrlKey, highlightedNodeId, syncDiagramSelectionToUrl]);
 
   const cache = readArchitectureDiagramCache(props.runId);
   const versions = cache?.versions ?? [];
@@ -237,6 +269,22 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
   const inferredReviewLocked = activeVersion?.source === "user-edit";
   const diagramVersionSource: ArchitectureDiagramVersionSource | null = activeVersion?.source ?? null;
 
+
+  useEffect(() => {
+    if (!diagramUrlEditorOpenAllowed(props.runId, props.canEdit)) {
+      if (!editorOpenRef.current) {
+        return;
+      }
+
+      editorOpenRef.current = false;
+      setEditorOpen(false);
+      syncDiagramSelectionToUrl(
+        selectedElementKindRef.current,
+        selectedElementIdRef.current,
+        false,
+      );
+    }
+  }, [inferredReviewLocked, props.canEdit, props.runId, syncDiagramSelectionToUrl]);
   const displayMermaidSource = useMemo(() => {
     if (mermaidSource === null) {
       return null;
@@ -266,7 +314,16 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
 
         if (!result.readiness.sufficient || result.mermaidSource === null) {
           setMissingExplanation(formatArchitectureDiagramMissingExplanation(result.readiness.missingCategories));
-          setMermaidSource(null);
+          const cachedOnInsufficient = getActiveArchitectureDiagramVersion(latestCache);
+
+          if (cachedOnInsufficient !== null) {
+            setMermaidSource(cachedOnInsufficient.mermaidSource);
+            setContentFingerprint(cachedOnInsufficient.contentFingerprint);
+            setLiveModelSynced(cachedOnInsufficient.source !== "user-edit");
+          } else {
+            setMermaidSource(null);
+          }
+
           setDiagramModel(null);
           setPhase("insufficient");
           return;
@@ -283,6 +340,17 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
           setTextAlternative(result.textAlternative);
           setDiagramModel(result.model);
           setLiveModelSynced(cachedActive.source !== "user-edit");
+          setPhase(isValidMermaidArchitectureDiagram(cachedActive.mermaidSource) ? "ready" : "invalid");
+          return;
+        }
+
+
+        if (!forceRegenerate && cachedActive?.source === "user-edit") {
+          setDiagramModel(result.model);
+          setTextAlternative(result.textAlternative);
+          setMermaidSource(cachedActive.mermaidSource);
+          setContentFingerprint(cachedActive.contentFingerprint);
+          setLiveModelSynced(false);
           setPhase(isValidMermaidArchitectureDiagram(cachedActive.mermaidSource) ? "ready" : "invalid");
           return;
         }
@@ -313,6 +381,59 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
     [props.architectureName, props.runId, props.sourceText, props.userAssertions],
   );
 
+  const reloadDiagramModelForActiveVersion = useCallback(
+    async () => {
+      setPhase("loading");
+
+      try {
+        const latestCache = readArchitectureDiagramCache(props.runId);
+        const cachedActive = getActiveArchitectureDiagramVersion(latestCache);
+
+        if (cachedActive === null) {
+          setPhase("error");
+          return;
+        }
+
+        const result = await generateArchitectureDiagramAsync(
+          props.sourceText,
+          props.architectureName,
+          props.userAssertions,
+          latestCache?.nodeOverrides ?? [],
+          latestCache?.edgeOverrides ?? [],
+        );
+
+        if (!result.readiness.sufficient || result.mermaidSource === null) {
+          setMissingExplanation(formatArchitectureDiagramMissingExplanation(result.readiness.missingCategories));
+          setMermaidSource(cachedActive.mermaidSource);
+          setContentFingerprint(cachedActive.contentFingerprint);
+          setLiveModelSynced(cachedActive.source !== "user-edit");
+          setDiagramModel(null);
+          setPhase("insufficient");
+          return;
+        }
+
+        const activeAfterReload = getActiveArchitectureDiagramVersion(readArchitectureDiagramCache(props.runId));
+
+        if (activeAfterReload === null) {
+          setPhase("error");
+          return;
+        }
+
+        setDiagramModel(result.model);
+        setTextAlternative(result.textAlternative);
+        setMermaidSource(activeAfterReload.mermaidSource);
+        setContentFingerprint(activeAfterReload.contentFingerprint);
+        setLiveModelSynced(activeAfterReload.source !== "user-edit");
+        setPhase(isValidMermaidArchitectureDiagram(activeAfterReload.mermaidSource) ? "ready" : "invalid");
+      } catch {
+        setMermaidSource(null);
+        setDiagramModel(null);
+        setLiveModelSynced(true);
+        setPhase("error");
+      }
+    },
+    [props.architectureName, props.runId, props.sourceText, props.userAssertions],
+  );
   useEffect(() => {
     if (autoStartedRef.current) {
       return;
@@ -348,7 +469,9 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
 
     setCopyError(null);
 
-    const exportBody = `%% ${GRAPH_VIEW_MODEL_EXPORT_OPEN_REVIEW_DISCLAIMER}\n${mermaidSource}`;
+    const exportMermaidSource = displayMermaidSource ?? mermaidSource;
+
+    const exportBody = `%% ${GRAPH_VIEW_MODEL_EXPORT_OPEN_REVIEW_DISCLAIMER}\n${exportMermaidSource}`;
 
     try {
       await navigator.clipboard.writeText(exportBody);
@@ -358,7 +481,7 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
       setCopied(false);
       setCopyError("Clipboard unavailable — select the Mermaid source and copy manually.");
     }
-  }, [mermaidSource, props.manifestVersion, props.runId]);
+  }, [displayMermaidSource, mermaidSource, props.manifestVersion, props.runId]);
 
   const downloadMermaid = useCallback(() => {
     if (mermaidSource === null) {
@@ -379,10 +502,10 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
 
     downloadBrowserTextFile(
       `${safeGraphExportFilenameSegment(props.runId)}-architecture-diagram.mmd`,
-      `%% ${GRAPH_VIEW_MODEL_EXPORT_OPEN_REVIEW_DISCLAIMER}\n${mermaidSource}`,
+      `%% ${GRAPH_VIEW_MODEL_EXPORT_OPEN_REVIEW_DISCLAIMER}\n${displayMermaidSource ?? mermaidSource}`,
       "text/plain;charset=utf-8",
     );
-  }, [mermaidSource, props.manifestVersion, props.runId]);
+  }, [displayMermaidSource, mermaidSource, props.manifestVersion, props.runId]);
 
   const handleNodeOverride = useCallback(
     (nodes: readonly ArchitectureDiagramNode[]) => {
@@ -420,8 +543,9 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
       setMermaidSource(nextSource);
       setLiveModelSynced(false);
       setPhase(isValidMermaidArchitectureDiagram(nextSource) ? "ready" : "invalid");
+      void reloadDiagramModelForActiveVersion();
     },
-    [contentFingerprint, props.runId],
+    [contentFingerprint, props.runId, reloadDiagramModelForActiveVersion],
   );
 
   const onActivateVersion = useCallback(
@@ -432,12 +556,14 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
       const version = activated?.versions.find((entry) => entry.versionId === versionId);
 
       if (version !== undefined) {
+        setContentFingerprint(activated?.contentFingerprint ?? version.contentFingerprint);
         setMermaidSource(version.mermaidSource);
-        setLiveModelSynced(false);
+        setLiveModelSynced(version.source !== "user-edit");
         setPhase(isValidMermaidArchitectureDiagram(version.mermaidSource) ? "ready" : "invalid");
+        void reloadDiagramModelForActiveVersion();
       }
     },
-    [props.runId],
+    [props.runId, reloadDiagramModelForActiveVersion],
   );
 
   return {

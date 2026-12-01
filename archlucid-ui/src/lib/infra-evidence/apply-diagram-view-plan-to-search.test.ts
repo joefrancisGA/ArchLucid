@@ -47,4 +47,21 @@ describe("applyDiagramViewPlanToSearch", () => {
       }),
     ).toBe(false);
   });
+
+  it("accepts case-insensitive diagram modes in view plans", () => {
+    expect(
+      isDiagramViewPlanValid({
+        ...basePlan,
+        mermaidMode: "Network",
+      }),
+    ).toBe(true);
+
+    const result = applyDiagramViewPlanToSearch("snapshotId=22222222-2222-2222-2222-222222222222", {
+      ...basePlan,
+      mermaidMode: "Network",
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.href).toContain("mermaidMode=network");
+  });
 });

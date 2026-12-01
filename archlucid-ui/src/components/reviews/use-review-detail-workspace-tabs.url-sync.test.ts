@@ -1621,6 +1621,44 @@ describe("useReviewDetailWorkspaceTabs URL sync", () => {
     expect(window.location.search).not.toContain("reviewTab=findings");
   });
 
+
+  it("does not apply visit-default navigation when the URL only carries whatIfIds", () => {
+    searchParamsHarness.applyQuery("whatIfIds=finding-a%2Cfinding-b");
+    window.history.replaceState({}, "", "/architecture/reviews/run-abc?whatIfIds=finding-a%2Cfinding-b");
+
+    renderHook(
+      () =>
+        useReviewDetailWorkspaceTabs({
+          ...baseProps,
+          visitDefaultReviewTabWhenUrlSilent: "findings",
+          visitDefaultFindingIdWhenUrlSilent: "visit-default-finding",
+        }),
+      { wrapper: SearchParamsRerenderHost },
+    );
+
+    expect(window.location.search).toBe("?whatIfIds=finding-a%2Cfinding-b");
+    expect(window.location.search).not.toContain("visit-default-finding");
+    expect(window.location.search).not.toContain("reviewTab=findings");
+  });
+
+  it("does not apply visit-default navigation when the URL only carries evPresentation", () => {
+    searchParamsHarness.applyQuery("evPresentation=outline");
+    window.history.replaceState({}, "", "/architecture/reviews/run-abc?evPresentation=outline");
+
+    renderHook(
+      () =>
+        useReviewDetailWorkspaceTabs({
+          ...baseProps,
+          visitDefaultReviewTabWhenUrlSilent: "findings",
+          visitDefaultFindingIdWhenUrlSilent: "visit-default-finding",
+        }),
+      { wrapper: SearchParamsRerenderHost },
+    );
+
+    expect(window.location.search).toBe("?evPresentation=outline");
+    expect(window.location.search).not.toContain("visit-default-finding");
+    expect(window.location.search).not.toContain("reviewTab=findings");
+  });
   it("does not apply visit-default navigation when the URL only carries evGraphView", () => {
     searchParamsHarness.applyQuery("evGraphView=reasoningPath");
     window.history.replaceState(

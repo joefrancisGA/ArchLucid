@@ -152,7 +152,7 @@ export function coerceRunSummaryPaged(
 
     const page = context?.page ?? 1;
 
-    if (!Number.isFinite(page) || page < 1) {
+    if (!Number.isFinite(page) || !Number.isInteger(page) || page < 1) {
       return { ok: false, message: "Paged runs context has invalid page." };
     }
 
@@ -229,3 +229,4 @@ export function coerceRunDetail(
 
   return { ok: true, value: parsed.data as RunDetail };
 }
+

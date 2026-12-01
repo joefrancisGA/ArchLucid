@@ -11,6 +11,11 @@ import {
   RESOURCE_HUB_RUN_ID_PARAM,
   RESOURCE_HUB_SECURITY_EVIDENCE_PATH_ID_PARAM,
 } from "@/lib/infra-evidence/infra-evidence-hub-filter-url";
+import {
+  isInfraDiagramsFullMachineFallbackKey,
+  isInfraDiagramsResourceGroupMode,
+  isInfraDiagramsThematicPartitionKey,
+} from "@/lib/infra-evidence/infra-evidence-diagrams-resource-group-view";
 
 export const INFRA_DIAGRAMS_SNAPSHOT_ID_PARAM = "snapshotId";
 export const INFRA_DIAGRAMS_CLOUD_RESOURCE_ID_PARAM = "cloudResourceId";
@@ -83,9 +88,7 @@ function resolveInfraDiagramsMermaidMode(raw: string): string {
 }
 
 export function isInfraDiagramsMermaidModeSelected(mode: string | null | undefined): boolean {
-  const trimmed = mode?.trim() ?? "";
-
-  return trimmed.length > 0 && ALLOWED_MODES.has(trimmed);
+  return parseInfraDiagramsMermaidModeFromSearch(mode).length > 0;
 }
 
 export function parseInfraDiagramsSnapshotIdFromSearch(raw: string | null | undefined): string {
@@ -154,6 +157,47 @@ export function parseInfraDiagramsSeedNodeIdFromSearch(raw: string | null | unde
 
   return raw.trim();
 }
+export function resolveInfraDiagramsMermaidViewForMode(
+  modeRaw: string | null | undefined,
+  viewRaw: string | null | undefined,
+): string {
+  const view = parseInfraDiagramsMermaidViewFromSearch(viewRaw);
+
+  if (view.length === 0) {
+    return "";
+  }
+
+  const mode = parseInfraDiagramsMermaidModeFromSearch(modeRaw);
+
+  if (isInfraDiagramsResourceGroupMode(mode)) {
+    return view;
+  }
+
+  if (isInfraDiagramsThematicPartitionKey(view) || isInfraDiagramsFullMachineFallbackKey(view)) {
+    return view;
+  }
+
+  return "";
+}
+
+export function resolveInfraDiagramsSeedNodeIdForMode(
+  modeRaw: string | null | undefined,
+  seedRaw: string | null | undefined,
+): string {
+  const seed = parseInfraDiagramsSeedNodeIdFromSearch(seedRaw);
+
+  if (seed.length === 0) {
+    return "";
+  }
+
+  const mode = parseInfraDiagramsMermaidModeFromSearch(modeRaw);
+
+  if (mode === "dependencyNeighborhood") {
+    return seed;
+  }
+
+  return "";
+}
 
 function parseTruthyDiagramSearchParam(raw: string | null | undefined): boolean {
   if (raw === null || raw === undefined) {
@@ -210,10 +254,24 @@ export function parseInfraDiagramsIncludeAvdAssetsFromSearch(raw: string | null 
   return parseTruthyDiagramSearchParam(raw);
 }
 
-export function parseInfraDiagramsEvidenceFamilyFromSearch(raw: string | null | undefined): string {
-  const trimmed = raw?.trim() ?? "";
+function resolveInfraDiagramsEvidenceFamily(raw: string): string {
+  if (raw.length === 0 || raw.toLowerCase() === "all") {
+    return "all";
+  }
 
-  return EVIDENCE_FAMILY_VALUES.has(trimmed) ? trimmed : "all";
+  if (EVIDENCE_FAMILY_VALUES.has(raw)) {
+    return raw;
+  }
+
+  const canonical = [...EVIDENCE_FAMILY_VALUES].find(
+    (value) => value.toLowerCase() === raw.toLowerCase(),
+  );
+
+  return canonical ?? "all";
+}
+
+export function parseInfraDiagramsEvidenceFamilyFromSearch(raw: string | null | undefined): string {
+  return resolveInfraDiagramsEvidenceFamily(raw?.trim() ?? "");
 }
 
 /** @deprecated Use {@link parseInfraDiagramsIncludeNeverShowFromSearch}. */
@@ -326,18 +384,33 @@ export function infraDiagramsFilterHrefFromSearch(
   }
 
   if (patch.mermaidMode !== undefined) {
+    const previousMode = resolveInfraDiagramsMermaidMode(params.get(INFRA_DIAGRAMS_MERMAID_MODE_PARAM) ?? "");
     const trimmedMode = patch.mermaidMode.trim();
+    let nextMode = "";
 
     if (trimmedMode.length === 0) {
       params.delete(INFRA_DIAGRAMS_MERMAID_MODE_PARAM);
     } else {
       const resolved = resolveInfraDiagramsMermaidMode(trimmedMode);
+      nextMode = resolved;
 
       if (resolved.length === 0) {
         params.delete(INFRA_DIAGRAMS_MERMAID_MODE_PARAM);
       } else {
         params.set(INFRA_DIAGRAMS_MERMAID_MODE_PARAM, resolved);
       }
+    }
+
+    if (patch.mermaidView === undefined && previousMode === "resourceGroup" && nextMode !== "resourceGroup") {
+      params.delete(INFRA_DIAGRAMS_MERMAID_VIEW_PARAM);
+    }
+
+    if (
+      patch.seedNodeId === undefined
+      && previousMode === "dependencyNeighborhood"
+      && nextMode !== "dependencyNeighborhood"
+    ) {
+      params.delete(INFRA_DIAGRAMS_SEED_NODE_ID_PARAM);
     }
   }
 
@@ -432,12 +505,12 @@ export function infraDiagramsFilterHrefFromSearch(
   }
 
   if (patch.evidenceFamily !== undefined) {
-    const trimmed = patch.evidenceFamily.trim();
+    const resolved = resolveInfraDiagramsEvidenceFamily(patch.evidenceFamily.trim());
 
-    if (trimmed.length === 0 || trimmed === "all" || !EVIDENCE_FAMILY_VALUES.has(trimmed)) {
+    if (resolved === "all") {
       params.delete(INFRA_DIAGRAMS_EVIDENCE_FAMILY_PARAM);
     } else {
-      params.set(INFRA_DIAGRAMS_EVIDENCE_FAMILY_PARAM, trimmed);
+      params.set(INFRA_DIAGRAMS_EVIDENCE_FAMILY_PARAM, resolved);
     }
   }
 
@@ -495,3 +568,13 @@ export function infraDiagramsFilterHrefFromSearch(
 
   return nextQuery.length === 0 ? pathname : `${pathname}?${nextQuery}`;
 }
+
+
+
+
+
+
+
+
+
+

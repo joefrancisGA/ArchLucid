@@ -54,6 +54,7 @@ function isArchitectureDiagramCacheRecord(value: unknown): value is Architecture
 }
 
 function tryPersistArchitectureDiagramCache(record: ArchitectureDiagramCacheRecord): boolean {
+  record = normalizeArchitectureDiagramCacheRecord(record);
   if (typeof window === "undefined") {
     return true;
   }
@@ -65,6 +66,55 @@ function tryPersistArchitectureDiagramCache(record: ArchitectureDiagramCacheReco
   } catch {
     return false;
   }
+}
+
+function normalizeArchitectureDiagramRunId(runId: string): string {
+  return runId.trim();
+}
+
+
+
+function normalizeArchitectureDiagramContentFingerprint(contentFingerprint: string): string {
+  return contentFingerprint.trim();
+}
+
+
+function normalizeArchitectureDiagramCacheRecord(
+  record: ArchitectureDiagramCacheRecord,
+): ArchitectureDiagramCacheRecord {
+  const normalizedRunId = normalizeArchitectureDiagramRunId(record.runId);
+  const normalizedContentFingerprint = normalizeArchitectureDiagramContentFingerprint(
+    record.contentFingerprint,
+  );
+  const versions = record.versions.map((version) => {
+    const normalizedVersionFingerprint = normalizeArchitectureDiagramContentFingerprint(
+      version.contentFingerprint,
+    );
+
+    if (normalizedVersionFingerprint === version.contentFingerprint) {
+      return version;
+    }
+
+    return {
+      ...version,
+      contentFingerprint: normalizedVersionFingerprint,
+    };
+  });
+
+  if (
+    normalizedRunId === record.runId &&
+    normalizedContentFingerprint === record.contentFingerprint &&
+    versions === record.versions
+  ) {
+    return record;
+  }
+
+  return {
+    ...record,
+    runId: normalizedRunId,
+    contentFingerprint: normalizedContentFingerprint,
+    versions,
+  };
 }
 
 function createVersionId(): string {
@@ -95,11 +145,11 @@ export function readArchitectureDiagramCache(runId: string): ArchitectureDiagram
 
     const parsed: unknown = JSON.parse(raw);
 
-    if (!isArchitectureDiagramCacheRecord(parsed) || parsed.runId !== trimmedRunId) {
+    if (!isArchitectureDiagramCacheRecord(parsed) || parsed.runId.trim() !== trimmedRunId) {
       return null;
     }
 
-    return parsed;
+    return normalizeArchitectureDiagramCacheRecord(parsed);
   } catch {
     return null;
   }
@@ -136,7 +186,10 @@ export function shouldRegenerateArchitectureDiagram(
     return true;
   }
 
-  return cache.contentFingerprint !== contentFingerprint;
+  return (
+    normalizeArchitectureDiagramContentFingerprint(cache.contentFingerprint) !==
+    normalizeArchitectureDiagramContentFingerprint(contentFingerprint)
+  );
 }
 
 export type ArchitectureDiagramAppendResult = {
@@ -153,20 +206,22 @@ export function appendArchitectureDiagramVersion(input: {
   readonly nodeOverrides?: readonly ArchitectureDiagramNode[];
   readonly edgeOverrides?: readonly ArchitectureDiagramEdge[];
 }): ArchitectureDiagramAppendResult {
-  const existing = readArchitectureDiagramCache(input.runId);
+  const normalizedRunId = normalizeArchitectureDiagramRunId(input.runId);
+  const normalizedContentFingerprint = normalizeArchitectureDiagramContentFingerprint(input.contentFingerprint);
+  const existing = readArchitectureDiagramCache(normalizedRunId);
   const versionId = createVersionId();
   const version: ArchitectureDiagramVersion = {
     versionId,
     savedAtUtc: new Date().toISOString(),
     source: input.source,
     mermaidSource: input.mermaidSource,
-    contentFingerprint: input.contentFingerprint,
+    contentFingerprint: normalizedContentFingerprint,
     label: input.label,
   };
   const versions = [...(existing?.versions ?? []), version].slice(-20);
   const record: ArchitectureDiagramCacheRecord = {
-    runId: input.runId,
-    contentFingerprint: input.contentFingerprint,
+    runId: normalizedRunId,
+    contentFingerprint: normalizedContentFingerprint,
     activeVersionId: versionId,
     versions,
     nodeOverrides: input.nodeOverrides ?? existing?.nodeOverrides ?? [],
@@ -223,7 +278,7 @@ export function activateArchitectureDiagramVersion(
   const record: ArchitectureDiagramCacheRecord = {
     ...existing,
     activeVersionId: versionId,
-    contentFingerprint: version.contentFingerprint,
+    contentFingerprint: normalizeArchitectureDiagramContentFingerprint(version.contentFingerprint),
   };
 
   writeArchitectureDiagramCache(record);

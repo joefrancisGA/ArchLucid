@@ -249,7 +249,7 @@ describe("useNewRunWizardQueryPrefill", () => {
     });
   });
 
-  it("applies policy pack deeplink prefill only once when packId changes without remounting", async () => {
+  it("rewrites policyReferences when packId changes without remounting", async () => {
     const setValue = vi.fn();
 
     const { rerender } = renderHook(
@@ -282,7 +282,10 @@ describe("useNewRunWizardQueryPrefill", () => {
     rerender({ packId: "pack-b" });
 
     await waitFor(() => {
-      expect(setValue).not.toHaveBeenCalled();
+      expect(setValue).toHaveBeenCalledWith("policyReferences", ["pack-b"], {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
     });
   });
 
