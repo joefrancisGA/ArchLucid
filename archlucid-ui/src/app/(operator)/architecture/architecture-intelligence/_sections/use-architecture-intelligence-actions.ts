@@ -238,6 +238,7 @@ export function useArchitectureIntelligenceActions(
 
     setLoadingAction("publish");
     setError(null);
+    setRunState(null);
     const generation = actionGenerationRef.current;
 
     try {
