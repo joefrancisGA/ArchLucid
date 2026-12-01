@@ -49,8 +49,10 @@ BOUNDARY_STATUS = {
     TENANT_DOWNLOAD_CASE: {"docx-owner": 200, "packet-owner": 200, "docx-foreign": 404, "packet-foreign": 404},
     SAME_TENANT_CACHE_CASE: {
         "scope-owner-read": 200, "scope-owner-replay": 200, "scope-owner-export": 200,
+        "scope-owner-career-zip-held": 409,
         "scope-other-create": 201, "scope-other-own-read": 200,
         "scope-other-read-denied": 404, "scope-other-replay-denied": 404, "scope-other-export-denied": 404,
+        "scope-other-career-zip-denied": 404,
     },
 }
 BOUNDARY_CHECKS = {
@@ -63,8 +65,10 @@ BOUNDARY_CHECKS = {
     TENANT_DOWNLOAD_CASE: {"seed-sealed-review", "docx-payload", "packet-payload", "docx-foreign-problem", "packet-foreign-problem"},
     SAME_TENANT_CACHE_CASE: {
         "scope-host-start", "scope-seed-evidence", "scope-owner-read-payload", "scope-owner-replay-payload",
-        "scope-owner-export-payload", "scope-seed-other-project", "scope-other-run-ownership", "scope-owner-warm-cache",
+        "scope-owner-export-payload", "scope-owner-career-zip-problem", "scope-seed-other-project",
+        "scope-other-run-ownership", "scope-owner-warm-cache",
         "scope-other-read-denied-payload", "scope-other-replay-denied-payload", "scope-other-export-denied-payload",
+        "scope-other-career-zip-denied-payload",
     },
 }
 FINAL_OUTCOMES = ("passed", "failed", "skipped", "interrupted")

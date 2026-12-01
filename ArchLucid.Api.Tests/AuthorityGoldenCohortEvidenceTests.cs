@@ -107,7 +107,8 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
         (RunRecord header, FindingsSnapshot snapshot) = await CreateAndReadSnapshotAsync(factory, owner, "warm-isolation", ct);
         Finding protectedFinding = Assert.Single(snapshot.Findings, row => row.EngineType == Engine && row.FindingType == FindingType);
         string readUrl = $"/v1/architecture/review/{header.RunId:D}/findings";
-        string exportUrl = $"/v1/artifacts/reviews/{header.RunId:D}/export";
+        string exportUrl = $"/v1/architecture/review/{header.RunId:D}/review-trail/export";
+        string careerZipUrl = $"/v1/artifacts/reviews/{header.RunId:D}/export";
         const string replayUrl = "/v1/authority/replay";
         var replayRequest = new { runId = header.RunId, mode = ReplayMode.ReconstructOnly };
 
@@ -132,9 +133,26 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
         {
             FocusedBoundaryTestEvidence.ExpectStatus(output, "scope-owner-export", HttpStatusCode.OK, export);
             FocusedBoundaryTestEvidence.Stage(output, "scope-owner-export-payload");
+            Assert.Equal("application/zip", export.Content.Headers.ContentType?.MediaType);
             using Stream bytes = await export.Content.ReadAsStreamAsync(ct);
             using ZipArchive bundle = new(bytes, ZipArchiveMode.Read);
-            Assert.NotEmpty(bundle.Entries);
+            ZipArchiveEntry summary = Assert.IsType<ZipArchiveEntry>(bundle.GetEntry("run-summary.json"));
+            await using Stream summaryBytes = summary.Open();
+            using JsonDocument summaryJson = await JsonDocument.ParseAsync(summaryBytes, cancellationToken: ct);
+            Assert.Equal(header.RunId, Guid.Parse(summaryJson.RootElement.GetProperty("runId").GetString()!));
+            Assert.True(summaryJson.RootElement.GetProperty("isCommitted").GetBoolean());
+            Assert.NotNull(bundle.GetEntry("decision-traces.json"));
+        }
+        // This direct-intake fixture has no asserted career trail. The review trail can be exported,
+        // but the separate career ZIP must remain blocked and must not disclose bytes.
+        using (HttpResponseMessage archive = await owner.GetAsync(careerZipUrl, ct))
+        {
+            FocusedBoundaryTestEvidence.ExpectStatus(output, "scope-owner-career-zip-held", HttpStatusCode.Conflict, archive);
+            FocusedBoundaryTestEvidence.Stage(output, "scope-owner-career-zip-problem");
+            Assert.Equal("application/problem+json", archive.Content.Headers.ContentType?.MediaType);
+            using JsonDocument problem = JsonDocument.Parse(await archive.Content.ReadAsStringAsync(ct));
+            Assert.Equal(ProblemTypes.CareerArtifactBlocked, problem.RootElement.GetProperty("type").GetString());
+            Assert.Equal("asserted_trail_empty", problem.RootElement.GetProperty("blockReasonCode").GetString());
         }
 
         FocusedBoundaryTestEvidence.Stage(output, "scope-seed-other-project");
@@ -171,6 +189,8 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
             await VerifyDenialAsync("scope-other-replay-denied", deniedReplay);
         using (HttpResponseMessage deniedExport = await other.GetAsync(exportUrl, ct))
             await VerifyDenialAsync("scope-other-export-denied", deniedExport);
+        using (HttpResponseMessage deniedCareerZip = await other.GetAsync(careerZipUrl, ct))
+            await VerifyDenialAsync("scope-other-career-zip-denied", deniedCareerZip);
 
         async Task VerifyDenialAsync(string stage, HttpResponseMessage denied)
         {
