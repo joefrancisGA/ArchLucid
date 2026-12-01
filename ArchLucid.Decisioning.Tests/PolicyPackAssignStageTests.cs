@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Contracts.Governance.PolicyPacks;
 using ArchLucid.Core.Governance.PolicyPacks;
@@ -6,6 +8,8 @@ using ArchLucid.Decisioning.Governance.PolicyPacks.Stages;
 using ArchLucid.Persistence.Governance;
 
 using FluentAssertions;
+
+using Microsoft.Extensions.Logging.Abstractions;
 
 using Moq;
 
@@ -159,6 +163,41 @@ public sealed class PolicyPackAssignStageTests
                 It.IsAny<string>(),
                 It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AssignAsync_records_initial_enabled_state_in_change_log(bool isEnabled)
+    {
+        InMemoryPolicyPackAssignmentRepository assignments = new();
+        InMemoryPolicyPackChangeLogRepository audit = new();
+        PolicyPackChangeLogAppender appender = new(audit, NullLogger<PolicyPackChangeLogAppender>.Instance);
+        Mock<IPolicyPackResolverCacheInvalidator> invalidator = new();
+        invalidator
+            .Setup(i => i.InvalidateTenantAsync(TenantId, It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        PolicyPackAssignStage sut = new(assignments, invalidator.Object, appender);
+
+        PolicyPackAssignment assignment = await sut.AssignAsync(
+            TenantId,
+            WorkspaceId,
+            ProjectId,
+            PackId,
+            "1.0.0",
+            GovernanceScopeLevel.Project,
+            isPinned: true,
+            isOrganizationRequired: false,
+            isEnabled: isEnabled,
+            CancellationToken.None);
+
+        IReadOnlyList<PolicyPackChangeLogEntry> entries =
+            await audit.GetByPolicyPackIdAsync(PackId, cancellationToken: CancellationToken.None);
+        PolicyPackChangeLogEntry entry = entries.Should().ContainSingle().Which;
+        entry.ChangeType.Should().Be(PolicyPackChangeTypes.Assigned);
+        using JsonDocument snapshot = JsonDocument.Parse(entry.NewValue!);
+        snapshot.RootElement.TryGetProperty("isEnabled", out JsonElement enabled).Should().BeTrue();
+        enabled.GetBoolean().Should().Be(assignment.IsEnabled).And.Be(isEnabled);
     }
 
     [Fact]
