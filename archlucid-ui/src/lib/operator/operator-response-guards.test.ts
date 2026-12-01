@@ -202,6 +202,20 @@ describe("coerceRunSummaryPaged", () => {
   });
 
 
+
+  it("rejects keyset envelope when hasMore is not boolean", () => {
+    const result = coerceRunSummaryPaged({
+      items: [{ runId: "r1" }],
+      requestedTake: 20,
+      hasMore: "yes",
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.message).toBe("Paged runs response has invalid hasMore.");
+    }
+  });
+
   it("rejects keyset envelope when requestedTake is fractional", () => {
     const result = coerceRunSummaryPaged({
       items: [{ runId: "r1" }],

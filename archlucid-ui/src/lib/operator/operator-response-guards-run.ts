@@ -181,6 +181,16 @@ export function coerceRunSummaryPaged(
     return { ok: false, message: "Paged runs response has invalid requestedTake." };
   }
 
+  if (
+    typeof data.requestedTake === "number"
+    && Number.isFinite(data.requestedTake)
+    && Number.isInteger(data.requestedTake)
+    && data.hasMore !== undefined
+    && typeof data.hasMore !== "boolean"
+  ) {
+    return { ok: false, message: "Paged runs response has invalid hasMore." };
+  }
+
   return {
     ok: false,
     message:
