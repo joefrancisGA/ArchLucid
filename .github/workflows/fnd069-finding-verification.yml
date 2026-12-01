@@ -64,10 +64,23 @@ jobs:
 
           root = ET.parse("TestResults/fnd069/fnd069-focused.trx")
           test = "AgentInventoryFindingAuthorityTests.Representative_cohort_compares_legacy_admission_with_verified_authority"
+
+          # Resolve the TRX UnitTest id first, then select UnitTestResult(s) by testId.
+          # This avoids ambiguous suffix matching on UnitTestResult/@testName.
+          unit_tests = root.findall(".//{*}UnitTest")
+          matching_ids = [
+              ut.attrib["id"]
+              for ut in unit_tests
+              if ut.attrib.get("name", "").endswith(test)
+          ]
+          if len(matching_ids) != 1:
+              raise SystemExit(f"Expected exactly one UnitTest id for {test}, got {matching_ids}")
+
+          test_id = matching_ids[0]
           outcomes = [
               row.attrib["outcome"]
               for row in root.findall(".//{*}UnitTestResult")
-              if row.attrib.get("testName", "").endswith(test)
+              if row.attrib.get("testId") == test_id
           ]
           if outcomes != ["Passed"]:
               raise SystemExit(f"Expected one passing FND-069 review cohort, got {outcomes}")
