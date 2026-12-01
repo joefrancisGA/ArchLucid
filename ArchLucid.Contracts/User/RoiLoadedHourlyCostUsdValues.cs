@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace ArchLucid.Contracts.User;
 
 /// <summary>Stored values for personal ROI loaded hourly cost (USD).</summary>
@@ -9,35 +11,24 @@ public static class RoiLoadedHourlyCostUsdValues
 
     public const decimal Max = 10_000m;
 
-    public static decimal ParseOrDefault(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return Default;
-        }
-
-        if (!decimal.TryParse(value.Trim(), out decimal parsed) || parsed < Min || parsed > Max)
-        {
-            return Default;
-        }
-
-        return parsed;
-    }
+    public static decimal ParseOrDefault(string? value) => TryParseStored(value, out decimal parsed) ? parsed : Default;
 
     public static string Serialize(decimal value)
     {
         decimal normalized = value < Min ? Min : value > Max ? Max : decimal.Round(value, 2, MidpointRounding.AwayFromZero);
 
-        return normalized.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        return normalized.ToString("0.##", CultureInfo.InvariantCulture);
     }
 
-    public static bool IsExplicitValue(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return false;
-        }
+    public static bool IsExplicitValue(string? value) => TryParseStored(value, out _);
 
-        return decimal.TryParse(value.Trim(), out decimal parsed) && parsed >= Min && parsed <= Max;
+    private static bool TryParseStored(string? value, out decimal parsed)
+    {
+        // Stored values use a decimal point and no digit grouping (see Serialize).
+        const NumberStyles styles = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint;
+
+        return decimal.TryParse(value?.Trim(), styles, CultureInfo.InvariantCulture, out parsed)
+            && parsed >= Min
+            && parsed <= Max;
     }
 }

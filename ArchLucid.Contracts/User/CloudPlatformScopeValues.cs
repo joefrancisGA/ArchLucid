@@ -12,7 +12,8 @@ public static class CloudPlatformScopeValues
         DefaultIgnoreCondition = JsonIgnoreCondition.Never,
     };
 
-    public static CloudPlatformScopeDto Default { get; } = new();
+    // Do not share a mutable preference object across requests or users.
+    public static CloudPlatformScopeDto Default => new();
 
     public static CloudPlatformScopeDto NormalizeOrDefault(string? storedJson)
     {
