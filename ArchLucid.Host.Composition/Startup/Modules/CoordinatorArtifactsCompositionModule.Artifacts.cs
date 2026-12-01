@@ -69,7 +69,7 @@ partial class CoordinatorArtifactsCompositionModule
                     () =>
                         sp.GetRequiredService<IHttpClientFactory>()
                             .CreateClient(ArchLucidAzurePublicHttpClients.RetailPricesHttpClientName),
-                    TimeProvider.System,
+                    sp.GetRequiredService<TimeProvider>(),
                     sp.GetRequiredService<ILogger<AzureRetailPricesCatalogClient>>()));
 
         services.AddSingleton<AwsPublicPricingClient>(
@@ -78,7 +78,7 @@ partial class CoordinatorArtifactsCompositionModule
                     () =>
                         sp.GetRequiredService<IHttpClientFactory>()
                             .CreateClient(ArchLucidMultiCloudPublicHttpClients.AwsPricingHttpClientName),
-                    TimeProvider.System,
+                    sp.GetRequiredService<TimeProvider>(),
                     sp.GetRequiredService<ILogger<AwsPublicPricingClient>>()));
 
         services.AddSingleton<GcpCloudBillingCatalogClient>(
@@ -88,7 +88,7 @@ partial class CoordinatorArtifactsCompositionModule
                         sp.GetRequiredService<IHttpClientFactory>()
                             .CreateClient(ArchLucidMultiCloudPublicHttpClients.GcpCloudBillingHttpClientName),
                     sp.GetRequiredService<IOptionsMonitor<GcpBillingCatalogOptions>>(),
-                    TimeProvider.System,
+                    sp.GetRequiredService<TimeProvider>(),
                     sp.GetRequiredService<ILogger<GcpCloudBillingCatalogClient>>()));
 
         services.AddSingleton<IInfrastructureCostArtifactAugmentationProvider,
