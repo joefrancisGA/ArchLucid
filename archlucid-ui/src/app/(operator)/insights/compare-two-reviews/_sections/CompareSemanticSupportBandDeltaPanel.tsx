@@ -54,6 +54,10 @@ export function CompareSemanticSupportBandDeltaPanel(
         <div className="mt-2">
           <CompareSemanticSupportBandZeroCountsOneUnsealedPartialHonesty />
         </div>
+        <CompareVerdictPipelineIncompleteHonesty
+          baselinePickedSummary={props.baselinePickedSummary}
+          updatedPickedSummary={props.updatedPickedSummary}
+        />
       </section>
     );
   }

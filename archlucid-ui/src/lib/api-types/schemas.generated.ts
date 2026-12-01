@@ -5078,13 +5078,13 @@ export interface components {
             reReviewTriggered?: boolean;
         };
         GoldenManifest: {
-            datastores?: components["schemas"]["ManifestDatastore"][];
+            datastores: components["schemas"]["ManifestDatastore"][];
             diagramSemantics?: components["schemas"]["ManifestDiagramSemanticOverlay"];
-            governance?: components["schemas"]["ManifestGovernance"];
-            metadata?: components["schemas"]["ManifestMetadata"];
-            relationships?: components["schemas"]["ManifestRelationship"][];
+            governance: components["schemas"]["ManifestGovernance"];
+            metadata: components["schemas"]["ManifestMetadata"];
+            relationships: components["schemas"]["ManifestRelationship"][];
             runId: string;
-            services?: components["schemas"]["ManifestService"][];
+            services: components["schemas"]["ManifestService"][];
             systemName: string;
         };
         GovernanceApprovalBatchReviewRequest: {
@@ -6513,9 +6513,9 @@ export interface components {
         ManifestMetadata: {
             changeDescription?: string;
             /** Format: date-time */
-            createdUtc?: string;
+            createdUtc: string;
             decisionTraceIds?: string[];
-            manifestVersion?: string;
+            manifestVersion: string;
             parentManifestVersion?: null | string;
         };
         ManifestProvenance: {

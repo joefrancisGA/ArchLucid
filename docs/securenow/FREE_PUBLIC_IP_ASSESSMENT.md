@@ -61,11 +61,19 @@ scope display the same unavailable state.
 To opt the preview into diagrams, also set
 `SecureNow:FreePublicIpAssessment:EnableFullArchitectureDiagram=true` on the API
 and `SECURENOW_FREE_ARCHITECTURE_DIAGRAM_UI_ENABLED=true` on the UI server.
-After loading the assessment, choose **Download full architecture diagram**
-to download the diagram for that same snapshot. An IP-only preview is unchanged.
+After loading the assessment, choose **View full architecture diagram** to
+open the recorded diagram on the page, or **Download full architecture diagram**
+to save the Mermaid source for that same snapshot. The viewer supports zoom,
+pan and fullscreen. Capture gaps remain visible alongside the diagram. Hiding
+the view or changing scope cancels an active view request. An IP-only preview
+is unchanged.
 
 Under **Evidence references**, compare the inventory row IDs with the
 enclosing **Snapshot reference**. A row can have more than one citation. The
 recorded restrictions are configuration evidence only and do not demonstrate
-effective allow or deny behavior. Do not configure a shared proxy credential
-that would let unauthenticated visitors inherit a preview participant's grant.
+effective allow or deny behavior. The browser proxy uses only the participant's bearer or HttpOnly session for
+these two free-preview routes. It does not attach a shared host API key or
+bearer. In production, scope comes from that bearer, without a host-scope
+fallback. Production participants need a session with tenant, workspace and
+project scope claims. Ordinary authenticated routes retain their existing
+behavior.

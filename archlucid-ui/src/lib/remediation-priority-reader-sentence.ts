@@ -230,7 +230,7 @@ function toLeadingClause(contribution: ParsedContribution): LeadingClause | null
     return null;
   }
 
-  const clause = remediationFactorClause(contribution);
+  const clause = remediationFactorClause(contribution.factor, contribution.source);
 
   return {
     clause,
@@ -239,20 +239,23 @@ function toLeadingClause(contribution: ParsedContribution): LeadingClause | null
   };
 }
 
-function remediationFactorClause(contribution: ParsedContribution): string {
-  if (contribution.factor === "RemediationRisk") {
-    return remediationRiskClause(contribution.source);
+function remediationFactorClause(
+  factor: Exclude<RemediationPriorityFactorName, "CompensatingControls">,
+  source: string,
+): string {
+  if (factor === "RemediationRisk") {
+    return remediationRiskClause(source);
   }
 
-  if (contribution.factor === "RemediationComplexity") {
-    return remediationComplexityClause(contribution.source);
+  if (factor === "RemediationComplexity") {
+    return remediationComplexityClause(source);
   }
 
-  if (contribution.factor === "Severity") {
-    return remediationSeverityClause(contribution.source);
+  if (factor === "Severity") {
+    return remediationSeverityClause(source);
   }
 
-  return FACTOR_CLAUSE[contribution.factor];
+  return FACTOR_CLAUSE[factor];
 }
 
 function remediationComplexityClause(source: string): string {

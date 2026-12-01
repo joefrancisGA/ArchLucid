@@ -15,6 +15,13 @@ public static class AzureInventoryEffectiveNetworkControlParser
         row = null;
         errorMessage = null;
 
+        if (element.ValueKind is not JsonValueKind.Object)
+        {
+            errorMessage = "Effective network control row must be a JSON object.";
+
+            return false;
+        }
+
         string? nicResourceId = TryReadString(element, "nicResourceId");
         string? kind = TryReadString(element, "kind");
         string? collectionStatus = TryReadString(element, "collectionStatus");

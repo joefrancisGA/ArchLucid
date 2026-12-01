@@ -12,8 +12,10 @@ import { resolveBffSessionBearerFromRequest } from "@/lib/proxy/bff-session-cook
 import { applyDevAgentExecutionModeUpstreamHeader } from "@/lib/proxy/dev-agent-execution-mode-upstream";
 import { applyDevRoleOverrideUpstreamHeader } from "@/lib/proxy/dev-role-override-upstream";
 import { applyProductLineUpstreamHeader } from "@/lib/proxy/product-line-upstream-header";
+import { readProxyScopeFromAuthorizationHeader } from "@/lib/proxy-bearer-scope";
 import { isPublicAnonymousProxyPath } from "@/lib/proxy-anonymous-marketing-paths";
 import {
+  isProxyClientScopeForwardingAllowed,
   resolveAnonymousPublicProxyScopeHeaders,
   resolveProxyUpstreamScopeHeaders,
 } from "@/lib/proxy-scope-resolution";
@@ -22,6 +24,14 @@ export const IDEMPOTENCY_KEY_HEADER = "Idempotency-Key";
 /** Matches `ArchitectureRunIdempotencyHashing.MaxIdempotencyKeyLength` on the API. */
 export const MAX_IDEMPOTENCY_KEY_LENGTH = 256;
 export const IDEMPOTENCY_REPLAYED_HEADER = "X-Idempotency-Replayed";
+
+function isSecureNowFreePreviewProxyPath(path: string): boolean {
+  try {
+    return /^\/?v[0-9]+(?:\.[0-9]+)?\/securenow\/free\/(?:public-ip-assessment|architecture-diagram)(?:\/|$)/i.test(decodeURIComponent(path));
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Builds headers for the upstream C# API request.
@@ -39,6 +49,9 @@ export function buildProxyUpstreamHeaders(request: NextRequest, proxyPath?: stri
     proxyPath !== undefined &&
     proxyPath.length > 0 &&
     isPublicAnonymousProxyPath(proxyPath);
+  // Free preview grants belong to the signed-in participant, never the proxy host.
+  const participantOnly = isSecureNowFreePreviewProxyPath(proxyPath ?? "");
+  const allowSharedCredential = !skipPrivilegedUpstreamAuth && !participantOnly;
   const bearerToUse = skipPrivilegedUpstreamAuth
     ? browserBearer.length > 0
       ? browserBearer
@@ -47,12 +60,12 @@ export function buildProxyUpstreamHeaders(request: NextRequest, proxyPath?: stri
       ? cookieBearer
       : browserBearer.length > 0
         ? browserBearer
-        : serverBearerToken.length > 0
+        : allowSharedCredential && serverBearerToken.length > 0
           ? `Bearer ${serverBearerToken}`
           : "";
   const hasBearer = bearerToUse.length > 0;
 
-  if (key && !hasBearer && !skipPrivilegedUpstreamAuth) {
+  if (key && !hasBearer && allowSharedCredential) {
     h.set("X-Api-Key", key);
   }
 
@@ -68,7 +81,9 @@ export function buildProxyUpstreamHeaders(request: NextRequest, proxyPath?: stri
 
   const scopeHeaders = skipPrivilegedUpstreamAuth
     ? resolveAnonymousPublicProxyScopeHeaders(request.headers, proxyPath)
-    : resolveProxyUpstreamScopeHeaders(scopeResolutionHeaders, undefined, proxyPath);
+    : participantOnly && !isProxyClientScopeForwardingAllowed()
+      ? readProxyScopeFromAuthorizationHeader(bearerToUse) ?? {}
+      : resolveProxyUpstreamScopeHeaders(scopeResolutionHeaders, undefined, proxyPath);
 
   for (const [k, v] of Object.entries(scopeHeaders)) {
     h.set(k, v);

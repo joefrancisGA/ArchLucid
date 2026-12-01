@@ -44,14 +44,10 @@ public static partial class AlertRoutingCriteriaMetadata
 
     public static string MergeIntoMetadata(string? metadataJson, AlertRoutingCriteria? criteria)
     {
-        Dictionary<string, JsonElement> root = ReadRootObject(metadataJson);
+        Dictionary<string, JsonElement> root = ReadNonCriteriaProperties(metadataJson);
 
-        if (criteria is null ||
-            (criteria.Severities.Count == 0 && criteria.FindingTypes.Count == 0 && criteria.Tags.Count == 0))
-        {
-            root.Remove(RoutingCriteriaPropertyName);
-        }
-        else
+        if (criteria is not null &&
+            (criteria.Severities.Count > 0 || criteria.FindingTypes.Count > 0 || criteria.Tags.Count > 0))
         {
             string criteriaJson = JsonSerializer.Serialize(
                 new

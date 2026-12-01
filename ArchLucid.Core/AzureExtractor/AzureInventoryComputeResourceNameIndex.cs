@@ -29,6 +29,10 @@ public static class AzureInventoryComputeResourceNameIndex
             }
 
             string armId = ArmResourceIdNormalizer.Normalize(resource.AzureResourceId);
+            if (armId.Length == 0)
+            {
+                continue;
+            }
 
             if (!nameToArmIds.TryGetValue(name.Trim(), out List<string>? armIds))
             {
@@ -36,7 +40,10 @@ public static class AzureInventoryComputeResourceNameIndex
                 nameToArmIds[name.Trim()] = armIds;
             }
 
-            armIds.Add(armId);
+            if (!armIds.Contains(armId))
+            {
+                armIds.Add(armId);
+            }
         }
 
         return nameToArmIds;

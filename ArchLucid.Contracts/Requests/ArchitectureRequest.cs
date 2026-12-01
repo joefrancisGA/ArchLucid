@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 using ArchLucid.Contracts.Architecture;
@@ -230,16 +231,33 @@ public sealed class ArchitectureRequest
         set;
     }
 
-    /// <summary>
-    ///     L0 MUST question answers supplied by Quick start or other direct CreateRun paths (TB-2283).
-    /// </summary>
     private Dictionary<string, string> intakeQuestionAnswers = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    ///     L0 MUST question answers supplied by Quick start or other direct CreateRun paths (TB-2283).
+    ///     Question keys are case-insensitive.
+    /// </summary>
     [JsonPropertyName("intakeQuestionAnswers")]
     public Dictionary<string, string> IntakeQuestionAnswers
     {
         get => intakeQuestionAnswers;
-        set => intakeQuestionAnswers = ContractCollectionDefaults.CoalesceStringDictionaryOrdinalIgnoreCase(value);
+        set
+        {
+            if (value is null || value.Comparer.Equals(StringComparer.OrdinalIgnoreCase))
+            {
+                intakeQuestionAnswers = ContractCollectionDefaults.CoalesceStringDictionaryOrdinalIgnoreCase(value);
+                return;
+            }
+
+            Dictionary<string, string> answers = new(value.Count, StringComparer.OrdinalIgnoreCase);
+            foreach ((string key, string answer) in value)
+            {
+                if (!answers.TryAdd(key, answer))
+                    throw new JsonException("Intake question answer keys must be unique, ignoring case.");
+            }
+
+            intakeQuestionAnswers = answers;
+        }
     }
 
     /// <summary>

@@ -3,7 +3,8 @@ namespace ArchLucid.Contracts.InfraEvidence.DiagramPeel;
 /// <summary>Default peel catalog when SQL is unavailable or the table is empty (IE-17).</summary>
 public static class DiagramPeelCatalogDefaultSeed
 {
-    public const int DefaultCatalogVersion = 5;
+    // Migration 403 introduced the App Service Plan and Enterprise Policy disposal rules.
+    public const int DefaultCatalogVersion = 6;
 
     public static DiagramPeelCatalogSnapshot BuildSnapshot()
     {

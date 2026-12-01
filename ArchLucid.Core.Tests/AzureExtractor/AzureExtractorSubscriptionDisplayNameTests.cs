@@ -23,6 +23,20 @@ public sealed class AzureExtractorSubscriptionDisplayNameTests
         AzureExtractorSubscriptionDisplayName.Normalize("8aa56f3b18bc43caad45bad9e811d33b").Should().BeNull();
     }
 
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    public void Normalize_keeps_a_supplementary_character_whole_at_storage_boundary(
+        int unitsBeforeLimit, bool includeSupplementaryCharacter)
+    {
+        string prefix = new('x', AzureExtractorSubscriptionDisplayName.MaxStoredLength - unitsBeforeLimit);
+        const string supplementaryCharacter = "\U0001F680";
+
+        string? normalized = AzureExtractorSubscriptionDisplayName.Normalize(prefix + supplementaryCharacter + "tail");
+
+        normalized.Should().Be(includeSupplementaryCharacter ? prefix + supplementaryCharacter : prefix);
+    }
+
     [Fact]
     public void Normalize_truncates_to_snapshot_column_length()
     {

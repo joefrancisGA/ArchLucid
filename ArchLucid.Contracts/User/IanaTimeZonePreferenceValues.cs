@@ -28,9 +28,13 @@ public static class IanaTimeZonePreferenceValues
 
         try
         {
-            TimeZoneInfo.FindSystemTimeZoneById(trimmed);
+            // A Windows ID may resolve on the server but is not an IANA ID for browser clients.
+            string ianaId = TimeZoneInfo.TryConvertWindowsIdToIanaId(trimmed, out string? converted)
+                ? converted
+                : trimmed;
+            TimeZoneInfo.FindSystemTimeZoneById(ianaId);
 
-            return trimmed;
+            return ianaId;
         }
         catch (TimeZoneNotFoundException)
         {

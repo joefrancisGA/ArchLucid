@@ -8,12 +8,16 @@ using System.Text.Json.Nodes;
 using ArchLucid.Api.Models;
 using ArchLucid.Contracts.Analysis;
 using ArchLucid.Contracts.InfraEvidence;
+using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Audit;
+using ArchLucid.Core.Configuration;
 using ArchLucid.TestSupport;
 
 using FluentAssertions;
 
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 using Xunit.Abstractions;
 
@@ -38,8 +42,15 @@ public sealed class Fnd116StorageConflictSqlIntegrationTests(ITestOutputHelper o
 
         using CancellationTokenSource budget = new(TimeSpan.FromSeconds(160));
         CancellationToken ct = budget.Token;
-        await using ArchLucidApiFactory factory = new(sqlAuthorityStorage: true);
-        using HttpClient client = await IntegrationTestSqlClientBootstrap.CreateSqlIntegrationClientAsync(factory, ct);
+        await using ArchLucidApiFactory factory = new Fnd116SqlApiFactory();
+        using HttpClient bootstrap = await IntegrationTestSqlClientBootstrap.CreateSqlIntegrationClientAsync(factory, ct);
+        // The bootstrap client refreshes pins around lifecycle calls. Exercise the
+        // actual API without that handler so a missing create-time pin cannot be repaired.
+        using HttpClient client = factory.CreateClient();
+        IntegrationTestSqlClientBootstrap.WireDefaultSqlIntegrationScopeHeaders(client);
+        var options = factory.Services.GetRequiredService<IOptionsMonitor<AnalysisStageExecutionOptions>>().CurrentValue;
+        Assert.True(options.EnableDurableSecureNowRecovery);
+        Assert.True(options.EnableDependencyAwareAnalysisReuse);
         DateTimeOffset capturedAt = DateTimeOffset.UtcNow.AddMinutes(-2);
 
         output.WriteLine("FND116: upload conflicting observations through the extractor API");
@@ -47,25 +58,34 @@ public sealed class Fnd116StorageConflictSqlIntegrationTests(ITestOutputHelper o
         Assert.Equal(new[] { "false", "true" }, await ReadSqlObservationsAsync(factory, original.SnapshotId, ct));
         await AssertSecureNowCoverageAsync(client, original.SnapshotId, conflict: true, ct);
 
-        string held = await IntegrationTestRunLifecycleSupport.CreateArchitectureRunForTestAsync(
-            client, Json, TestRequestIds.ForScenario("SQL-FND116-CONFLICT"), ct);
-        using (HttpResponseMessage execute = await client.PostAsync(
-                   IntegrationTestRunLifecycleSupport.ExecuteReviewRelativeUrl(held), null, ct))
+        // Inline create commits its pinned run header before analysis. The conflicting
+        // observations stop decisioning, so creation returns a problem instead of a run DTO.
+        string conflictRequestId = TestRequestIds.ForScenario("SQL-FND116-CONFLICT");
+        using (HttpResponseMessage rejected = await client.PostArchitectureRequestForTestAsync(conflictRequestId, ct))
         {
-            Assert.True(execute.IsSuccessStatusCode || execute.StatusCode == HttpStatusCode.Conflict,
-                await execute.Content.ReadAsStringAsync(ct));
+            string detail = await rejected.Content.ReadAsStringAsync(ct);
+            Assert.True(rejected.StatusCode == HttpStatusCode.BadRequest, detail);
+            Assert.Contains(AuthorityAnalysisCoverage.EvidenceConflictMessage, detail, StringComparison.Ordinal);
         }
+
+        string held = await ReadUnsealedRunIdAsync(factory, conflictRequestId, ct);
         await AssertRunPackagePinAsync(factory, held, original.PackageId, ct);
-        await AssertAuthorityHeldAsync(client, factory, held, ct);
 
         output.WriteLine("FND116: a finding-merge action cannot clear inventory coverage evidence");
         string mergeRoute = $"/v1/governance/runs/{held}/finding-merge-conflicts/not-a-merge-finding/resolve";
         using (HttpResponseMessage rejected = await client.PostAsJsonAsync(
                    mergeRoute, new { action = "AcceptPrimary" }, ct))
-            Assert.Equal(HttpStatusCode.NotFound, rejected.StatusCode);
-        await AssertAuthorityHeldAsync(client, factory, held, ct);
-        using (HttpResponseMessage deniedExport = await client.GetAsync(ExportUrl(held), ct))
-            Assert.Equal(HttpStatusCode.NotFound, deniedExport.StatusCode);
+            Assert.True(rejected.StatusCode == HttpStatusCode.Conflict, await rejected.Content.ReadAsStringAsync(ct));
+        using (HttpResponseMessage deniedFinalize = await client.PostAsync(
+                   IntegrationTestRunLifecycleSupport.FinalizeReviewRelativeUrl(held), null, ct))
+            Assert.True(deniedFinalize.StatusCode == HttpStatusCode.Conflict, await deniedFinalize.Content.ReadAsStringAsync(ct));
+        Assert.Equal(held, await ReadUnsealedRunIdAsync(factory, conflictRequestId, ct));
+        using (HttpResponseMessage deniedExport = await client.PostAsync(ExportUrl(held), null, ct))
+        {
+            string detail = await deniedExport.Content.ReadAsStringAsync(ct);
+            Assert.True(deniedExport.StatusCode == HttpStatusCode.Conflict, detail);
+            Assert.Contains("committed golden manifest is missing", detail, StringComparison.OrdinalIgnoreCase);
+        }
 
         output.WriteLine("FND116: admit a separately pinned, consistent capture as the positive control");
         Capture consistent = await UploadAsync(client, capturedAt.AddMinutes(1), secondValue: true, ct);
@@ -77,13 +97,15 @@ public sealed class Fnd116StorageConflictSqlIntegrationTests(ITestOutputHelper o
         string control = await IntegrationTestRunLifecycleSupport.CreateArchitectureRunForTestAsync(
             client, Json, TestRequestIds.ForScenario("SQL-FND116-CONSISTENT"), ct);
         await AssertRunPackagePinAsync(factory, control, consistent.PackageId, ct);
-        await client.PostExecuteAndEnsureArchitectureVersionPinForTestAsync(factory, control, ct);
-        using HttpResponseMessage finalize = await client.PostFinalizeForTestAsync(factory, control, cancellationToken: ct);
+        // Inline create already owns the seal. Read it through finalize without
+        // re-running legacy agents or refreshing immutable create-time pins.
+        using HttpResponseMessage finalize = await client.PostAsync(
+            IntegrationTestRunLifecycleSupport.FinalizeReviewRelativeUrl(control), null, ct);
         CommitRunResponse first = await finalize.ReadJsonForTestAsync<CommitRunResponse>(Json, ct);
-        Assert.Equal(control, first.Manifest.RunId);
+        Assert.Equal(Guid.Parse(control), Guid.Parse(first.Manifest.RunId));
         Assert.Contains(first.CommittedArtifactInventory, row => row.ArtifactName == "findings-snapshot");
 
-        using HttpResponseMessage export = await client.GetAsync(ExportUrl(control), ct);
+        using HttpResponseMessage export = await client.PostAsync(ExportUrl(control), null, ct);
         await export.EnsureSuccessForTestAsync();
         using (MemoryStream docx = new(await export.Content.ReadAsByteArrayAsync(ct)))
         using (ZipArchive package = new(docx, ZipArchiveMode.Read))
@@ -106,21 +128,39 @@ public sealed class Fnd116StorageConflictSqlIntegrationTests(ITestOutputHelper o
         await AssertSecureNowCoverageAsync(client, original.SnapshotId, conflict: true, ct);
     }
 
-    private static async Task AssertAuthorityHeldAsync(HttpClient client, ArchLucidApiFactory factory, string run, CancellationToken ct)
+    private static async Task<string> ReadUnsealedRunIdAsync(
+        ArchLucidApiFactory factory, string requestId, CancellationToken ct)
     {
-        using HttpResponseMessage response = await client.PostFinalizeForTestAsync(factory, run, cancellationToken: ct);
-        string detail = await response.Content.ReadAsStringAsync(ct);
-        Assert.True(response.StatusCode == HttpStatusCode.Conflict, detail);
-        Assert.Contains("Recorded evidence conflicts remain unresolved", detail, StringComparison.OrdinalIgnoreCase);
+        await using SqlConnection sql = new(factory.SqlConnectionString);
+        await sql.OpenAsync(ct);
+        await using SqlCommand select = sql.CreateCommand();
+        select.CommandText = """
+            SELECT RunId, GoldenManifestId FROM dbo.Runs
+            WHERE TenantId = @tenant AND WorkspaceId = @workspace AND ScopeProjectId = @project
+                AND ArchitectureRequestId = @requestId
+            """;
+        select.Parameters.AddWithValue("@tenant", ScopeIds.DefaultTenant);
+        select.Parameters.AddWithValue("@workspace", ScopeIds.DefaultWorkspace);
+        select.Parameters.AddWithValue("@project", ScopeIds.DefaultProject);
+        select.Parameters.AddWithValue("@requestId", requestId);
+        await using SqlDataReader read = await select.ExecuteReaderAsync(ct);
+        Assert.True(await read.ReadAsync(ct), "Inline create did not persist its pinned run header.");
+        string run = read.GetGuid(0).ToString("N");
+        Assert.True(read.IsDBNull(1), "The conflicting run acquired a manifest seal.");
+        Assert.False(await read.ReadAsync(ct), "Expected one run for the scoped architecture request.");
+        return run;
     }
 
     private static async Task AssertSecureNowCoverageAsync(HttpClient client, Guid id, bool conflict, CancellationToken ct)
     {
         string reportUrl = $"/v1/operational-security/paths/report?snapshotId={id:D}&download=true";
+        string? lastCoverageState = null;
         for (int attempt = 0; attempt < 24; attempt++)
         {
             using HttpResponseMessage downloaded = await client.GetAsync(reportUrl, ct);
             var report = await downloaded.ReadJsonForTestAsync<SecurityEvidencePathReportResponse>(Json, ct);
+            if (report.AnalysisCoverage is { } summary)
+                lastCoverageState = $"{summary.State} ({string.Join(", ", summary.ReasonCodes)})";
             if (report.AnalysisCoverage?.ResourceCoverage is { } coverage)
             {
                 Assert.Equal(id, report.SnapshotId);
@@ -139,7 +179,7 @@ public sealed class Fnd116StorageConflictSqlIntegrationTests(ITestOutputHelper o
             }
             await Task.Delay(TimeSpan.FromSeconds(1), ct);
         }
-        Assert.Fail($"SecureNow did not persist resource coverage for snapshot {id:D}.");
+        Assert.Fail($"SecureNow did not persist resource coverage for snapshot {id:D}. Last coverage state: {lastCoverageState ?? "unknown"}.");
     }
 
     private static void AssertRows(ResourceAnalysisCoverageDetail coverage, bool conflict)
@@ -184,9 +224,14 @@ public sealed class Fnd116StorageConflictSqlIntegrationTests(ITestOutputHelper o
         await using SqlConnection sql = new(factory.SqlConnectionString);
         await sql.OpenAsync(ct);
         await using SqlCommand select = sql.CreateCommand();
-        select.CommandText = "SELECT PinnedEvidencePackagePinsJson FROM dbo.Runs WHERE RunId = @run AND TenantId = @tenant";
+        select.CommandText = """
+            SELECT PinnedEvidencePackagePinsJson FROM dbo.Runs
+            WHERE RunId = @run AND TenantId = @tenant AND WorkspaceId = @workspace AND ScopeProjectId = @project
+            """;
         select.Parameters.AddWithValue("@run", Guid.Parse(run));
         select.Parameters.AddWithValue("@tenant", ScopeIds.DefaultTenant);
+        select.Parameters.AddWithValue("@workspace", ScopeIds.DefaultWorkspace);
+        select.Parameters.AddWithValue("@project", ScopeIds.DefaultProject);
         string? pins = await select.ExecuteScalarAsync(ct) as string;
         Assert.NotNull(pins);
         using JsonDocument document = JsonDocument.Parse(pins);
@@ -200,11 +245,12 @@ public sealed class Fnd116StorageConflictSqlIntegrationTests(ITestOutputHelper o
         await using SqlCommand select = sql.CreateCommand();
         select.CommandText = """
             SELECT COUNT(*) FROM dbo.AuditEvents
-            WHERE TenantId = @tenant AND ProjectId = @project AND EventType = @eventType
+            WHERE TenantId = @tenant AND WorkspaceId = @workspace AND ProjectId = @project AND EventType = @eventType
                 AND TRY_CONVERT(uniqueidentifier, JSON_VALUE(DataJson, '$.packageId')) = @package
             """;
         select.Parameters.AddWithValue("@tenant", ScopeIds.DefaultTenant);
         select.Parameters.AddWithValue("@project", ScopeIds.DefaultProject);
+        select.Parameters.AddWithValue("@workspace", ScopeIds.DefaultWorkspace);
         select.Parameters.AddWithValue("@eventType", AuditEventTypes.AzureExtractorPackageIngestSucceeded);
         select.Parameters.AddWithValue("@package", package);
         Assert.Equal(1, await select.ExecuteScalarAsync(ct));
@@ -223,10 +269,17 @@ public sealed class Fnd116StorageConflictSqlIntegrationTests(ITestOutputHelper o
             manifest["collectionTimestamp"] = capturedAt.ToUniversalTime().ToString("O");
             Replace("manifest.json", manifest.ToJsonString());
             Replace("resources.json", JsonSerializer.Serialize(new[] { Resource(true), Resource(secondValue) }));
+            foreach (string companion in new[]
+            {
+                "federated-credentials.json", "entra-group-memberships.json", "application-owners.json",
+                "directory-role-assignments.json", "graph-app-role-assignments.json",
+                "adf-linked-services.json", "adf-datasets.json", "adf-pipeline-flows.json",
+            })
+                Replace(companion, "[]");
 
             void Replace(string name, string value)
             {
-                archive.GetEntry(name)!.Delete();
+                archive.GetEntry(name)?.Delete();
                 using StreamWriter writer = new(archive.CreateEntry(name).Open());
                 writer.Write(value);
             }
@@ -250,6 +303,17 @@ public sealed class Fnd116StorageConflictSqlIntegrationTests(ITestOutputHelper o
     };
 
     private static string ExportUrl(string run) => $"/v1/architecture/review/{run}/analysis-report/export/docx";
+
+    private sealed class Fnd116SqlApiFactory() : ArchLucidApiFactory(sqlAuthorityStorage: true)
+    {
+        protected override void ApplySqlCatalogCustomSettings(Dictionary<string, string?> settings)
+        {
+            base.ApplySqlCatalogCustomSettings(settings);
+            settings["AnalysisExecution:EnableDurableSecureNowRecovery"] = "true";
+            // Only the versioned recovery path writes the scoped resource-coverage receipt.
+            settings["AnalysisExecution:EnableDependencyAwareAnalysisReuse"] = "true";
+        }
+    }
 
     private sealed record Capture(Guid PackageId, Guid SnapshotId, byte[] Bytes);
 }

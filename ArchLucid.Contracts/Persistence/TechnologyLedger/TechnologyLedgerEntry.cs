@@ -5,8 +5,7 @@ namespace ArchLucid.Contracts.Persistence.TechnologyLedger;
 /// <summary>
 ///     A single canonical technology fact for an architecture run: which technology fills a given
 ///     architectural <see cref="Role" />, its provider family, approval status, and where it came from.
-///     This is the additive data-model foundation for cross-agent technology consistency; nothing in the
-///     generation pipeline reads or writes it yet (see docs/architecture/ARCHITECTURE_GENERATION_TECHNOLOGY_CONSISTENCY_ASSESSMENT_2026_07_07.md).
+///     Shared by technology ledger seeding, agent proposal merging, and cross-agent consistency checks.
 /// </summary>
 public sealed class TechnologyLedgerEntry
 {
@@ -81,8 +80,8 @@ public sealed class TechnologyLedgerEntry
     }
 
     /// <summary>
-    ///     When <see langword="true" />, this entry should not be overwritten by a later agent proposal without an
-    ///     explicit human action. Not yet enforced anywhere in the pipeline — persisted for a future wiring step.
+    ///     When <see langword="true" />, ledger patches cannot change this entry's status, technology name, or
+    ///     provider family until it is unlocked. Agent proposals are handled by the ledger merge policy.
     /// </summary>
     public bool IsLocked
     {

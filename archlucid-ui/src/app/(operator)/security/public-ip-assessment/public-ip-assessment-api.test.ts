@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 
-import { fetchPublicIpAssessment } from "./public-ip-assessment-api";
+import { fetchFreeArchitectureDiagram, fetchPublicIpAssessment } from "./public-ip-assessment-api";
 
 const SNAPSHOT = "0ac0aa42-69dc-4d01-851d-7f26b1eac7f2";
 const ROW_ID = "bce746ab-8293-49ce-9a86-2d97e8b85969";
@@ -78,4 +78,66 @@ it.each([401, 403, 404, 409])("preserves the upstream %s instead of presenting d
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ status, title: "Unavailable" }, { status })));
 
   await expect(fetchPublicIpAssessment(SNAPSHOT, 1, new AbortController().signal)).rejects.toMatchObject({ httpStatus: status });
+});
+
+it("fetches only the full diagram for the canonical snapshot through a cancellable no-store SecureNow request", async () => {
+  const fetchMock = vi.fn().mockResolvedValue(new Response("graph TD; A-->B", {
+    headers: { "content-type": "text/x-mermaid; charset=utf-8" },
+  }));
+  vi.stubGlobal("fetch", fetchMock);
+  const signal = new AbortController().signal;
+  await expect(fetchFreeArchitectureDiagram(SNAPSHOT.toUpperCase(), signal)).resolves.toBe("graph TD; A-->B");
+  const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+  expect(url).toBe(`http://localhost/api/proxy/v1/securenow/free/architecture-diagram/${SNAPSHOT}`);
+  expect(init).toMatchObject({ cache: "no-store", credentials: "same-origin", signal });
+  expect(new Headers(init.headers).get("accept")).toBe("text/x-mermaid");
+  expect(new Headers(init.headers).get("x-archlucid-product-line")).toBe("security");
+});
+
+it.each(["text/html", "application/json", "application/octet-stream", ""])(
+  "rejects diagram content delivered as %s", async (contentType) => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("graph TD; A-->B", {
+      headers: { "content-type": contentType },
+    })));
+    await expect(fetchFreeArchitectureDiagram(SNAPSHOT, new AbortController().signal))
+      .rejects.toThrow("Unexpected architecture diagram response.");
+  },
+);
+
+it("rejects an empty diagram", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("  ", { headers: { "content-type": "text/x-mermaid" } })));
+  await expect(fetchFreeArchitectureDiagram(SNAPSHOT, new AbortController().signal)).rejects.toThrow("empty");
+});
+
+it.each(["00000000-0000-0000-0000-000000000000", "../findings", `${SNAPSHOT}?mode=network`])(
+  "does not request invalid diagram snapshot %s", async (snapshotId) => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(fetchFreeArchitectureDiagram(snapshotId, new AbortController().signal)).rejects.toThrow("Invalid diagram");
+    expect(fetchMock).not.toHaveBeenCalled();
+  },
+);
+
+it.each([401, 403, 404, 409])("preserves diagram denial %s", async (status) => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ status }, { status })));
+  await expect(fetchFreeArchitectureDiagram(SNAPSHOT, new AbortController().signal)).rejects.toMatchObject({ httpStatus: status });
+});
+
+it("does not send an already-aborted diagram request", async () => {
+  const fetchMock = vi.fn();
+  vi.stubGlobal("fetch", fetchMock);
+  const controller = new AbortController();
+  controller.abort();
+  await expect(fetchFreeArchitectureDiagram(SNAPSHOT, controller.signal)).rejects.toMatchObject({ name: "AbortError" });
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+it("discards a response body completed after cancellation", async () => {
+  const controller = new AbortController();
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+    ok: true,
+    headers: new Headers({ "content-type": "text/x-mermaid" }),
+    text: async () => { controller.abort(); return "graph TD; A-->B"; },
+  }));
+  await expect(fetchFreeArchitectureDiagram(SNAPSHOT, controller.signal)).rejects.toMatchObject({ name: "AbortError" });
 });

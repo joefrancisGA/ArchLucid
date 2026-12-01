@@ -55,6 +55,44 @@ public sealed class WorkingWorkspaceContinuityValuesTests
     }
 
     [Fact]
+    public void Default_continuity_changes_do_not_leak_between_requests_responses_and_fallbacks()
+    {
+        SetWorkingWorkspaceContinuityRequest request = new();
+        List<FavoriteReviewEntryDto> originalFavorites = request.Continuity.FavoriteReviews;
+        List<OperatorRecentViewEntryDto> originalRecents = request.Continuity.RecentViewEntries;
+        string? originalWatermark = request.Continuity.UpdatedAtUtc;
+
+        try
+        {
+            request.Continuity.FavoriteReviews = [.. originalFavorites, new() { RunId = "run-1" }];
+            request.Continuity.RecentViewEntries = [.. originalRecents, new() { Href = "/architecture/reviews" }];
+            request.Continuity.UpdatedAtUtc = "2026-09-13T12:02:00Z";
+
+            WorkingWorkspaceContinuityDto[] otherDefaults =
+            [
+                new SetWorkingWorkspaceContinuityRequest().Continuity,
+                new UserPreferencesResponse().WorkingWorkspaceContinuity,
+                WorkingWorkspaceContinuityValues.NormalizeOrDefault(null),
+                WorkingWorkspaceContinuityValues.NormalizeOrDefault("{invalid"),
+            ];
+
+            foreach (WorkingWorkspaceContinuityDto other in otherDefaults)
+            {
+                other.Should().NotBeSameAs(request.Continuity);
+                other.FavoriteReviews.Should().BeEmpty();
+                other.RecentViewEntries.Should().BeEmpty();
+                other.UpdatedAtUtc.Should().BeNull();
+            }
+        }
+        finally
+        {
+            request.Continuity.FavoriteReviews = originalFavorites;
+            request.Continuity.RecentViewEntries = originalRecents;
+            request.Continuity.UpdatedAtUtc = originalWatermark;
+        }
+    }
+
+    [Fact]
     public void NormalizeOrDefault_returns_default_when_unset()
     {
         WorkingWorkspaceContinuityDto continuity = WorkingWorkspaceContinuityValues.NormalizeOrDefault(null);

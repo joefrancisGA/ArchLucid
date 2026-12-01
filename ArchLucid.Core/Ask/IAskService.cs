@@ -6,7 +6,7 @@ namespace ArchLucid.Core.Ask;
 ///     Grounded natural-language Q&amp;A over a scoped run’s golden manifest, provenance, optional comparison, and
 ///     retrieval hits.
 /// </summary>
-/// <remarks>Implementation: <c>ArchLucid.Api.Services.Ask.AskService</c> (registered scoped in API).</remarks>
+/// <remarks>Implementation: <c>ArchLucid.Host.Core.Services.Ask.AskService</c> (registered scoped in API).</remarks>
 public interface IAskService
 {
     /// <summary>

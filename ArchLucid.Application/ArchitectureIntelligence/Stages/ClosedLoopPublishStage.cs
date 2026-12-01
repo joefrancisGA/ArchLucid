@@ -34,6 +34,7 @@ public sealed class ClosedLoopPublishStage(
         string tenantId = context.TenantId;
         string runId = context.RunId;
         ProgressiveInterviewState interview = context.Interview;
+        bool callerOwnsPublication = context.AuthorityModelTarget?.ReturnPublicationToCaller == true;
 
         context.GateFindings = BuildPublishGateFindings(
             context.Adversarial,
@@ -104,7 +105,7 @@ public sealed class ClosedLoopPublishStage(
 
         // PublishToProduct is a requested outcome; authorization is PublishBlocked (fail closed).
         // codeql[cs/user-controlled-bypass]
-        if (ClosedLoopPublishMergeGate.ShouldMergeAuthorityFindings(
+        if (!callerOwnsPublication && ClosedLoopPublishMergeGate.ShouldMergeAuthorityFindings(
                 context.PublishDecision.PublishBlocked,
                 effectiveRequest.PublishToProduct)
             && context.ReReviewSubstantiation is not null
@@ -120,7 +121,12 @@ public sealed class ClosedLoopPublishStage(
         bool persistModel = !context.PublishDecision.PublishBlocked || !context.HadPersistedModelForRun;
 
         if (persistModel)
-            await _persistenceHelper.SaveModelAsync(runId, context.Model, cancellationToken);
+        {
+            if (context.AuthorityModelTarget is { } target)
+                await _persistenceHelper.SaveAuthorityModelAsync(target, context.Model, cancellationToken);
+            else
+                await _persistenceHelper.SaveModelAsync(runId, context.Model, cancellationToken);
+        }
 
         string workspaceId = effectiveRequest.WorkspaceId ?? tenantId;
         string projectId = effectiveRequest.ProjectId ?? tenantId;
@@ -164,7 +170,7 @@ public sealed class ClosedLoopPublishStage(
 
         ArchitectureIntelligenceBudgetResultApplier.Apply(result, context.Budget);
 
-        if (effectiveRequest.PublishToProduct && !publishDecision.PublishBlocked)
+        if (!callerOwnsPublication && effectiveRequest.PublishToProduct && !publishDecision.PublishBlocked)
         {
             await _postStageHooks.ApplyProductPublishAsync(
                 effectiveRequest,

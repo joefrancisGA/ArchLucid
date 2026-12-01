@@ -49,6 +49,19 @@ public sealed class ArchitectureIntelligenceProductRunSourceContextLoader(
                 $"Product run '{runGuid:D}' was not found in the current scope.");
         }
 
+        return await LoadForAuthorityRunAsync(scope, run, cancellationToken);
+    }
+
+    public async Task<ArchitectureIntelligenceProductRunSourceContextLoadResult> LoadForAuthorityRunAsync(
+        ScopeContext scope, RunRecord run, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(run);
+
+        if (!RunRepositoryScopeMatches(scope, run))
+            return ArchitectureIntelligenceProductRunSourceContextLoadResult.NotFound("Run not found in the current scope.");
+
+        Guid runGuid = run.RunId;
         ArchitectureRequest? architectureRequest = null;
 
         if (!string.IsNullOrWhiteSpace(run.ArchitectureRequestId))
@@ -80,6 +93,10 @@ public sealed class ArchitectureIntelligenceProductRunSourceContextLoader(
 
         return ArchitectureIntelligenceProductRunSourceContextLoadResult.Success(request);
     }
+
+    private static bool RunRepositoryScopeMatches(ScopeContext scope, RunRecord run) =>
+        scope.TenantId != Guid.Empty && scope.TenantId == run.TenantId && scope.WorkspaceId == run.WorkspaceId &&
+        scope.ProjectId == run.ScopeProjectId && !run.ArchivedUtc.HasValue;
 
     private static List<ClosedLoopReasoningSourceText> BuildSourceTexts(
         RunRecord run,

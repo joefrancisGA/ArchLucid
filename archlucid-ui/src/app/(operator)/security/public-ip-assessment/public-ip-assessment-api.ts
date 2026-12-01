@@ -98,3 +98,31 @@ export async function fetchPublicIpAssessment(
 
   return result.data;
 }
+
+export async function fetchFreeArchitectureDiagram(snapshotId: string, signal: AbortSignal): Promise<string> {
+  const id = parsePublicIpAssessmentSnapshotId(snapshotId);
+  if (id === null || typeof window === "undefined") {
+    throw new Error("Invalid diagram snapshot or browser session.");
+  }
+
+  await ensureOidcBearerReady();
+  signal.throwIfAborted();
+  const request = await resolveRequest(`/v1/securenow/free/architecture-diagram/${id}`);
+  const { headers, correlationId } = applyCorrelationHeaders(request.headers);
+  headers.set(PRODUCT_LINE_UPSTREAM_HEADER, "security");
+  headers.set("Accept", "text/x-mermaid");
+  const response = await fetch(request.url, serverFetchInit(headers, { signal }));
+  captureTraceContextFromResponse(response);
+  if (!response.ok) {
+    throwApiRequestError(response, await response.text(), correlationId);
+  }
+  if (response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase() !== "text/x-mermaid") {
+    throw new Error("Unexpected architecture diagram response.");
+  }
+  const source = await response.text();
+  signal.throwIfAborted();
+  if (source.trim().length === 0) {
+    throw new Error("The architecture diagram is empty.");
+  }
+  return source;
+}

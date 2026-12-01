@@ -43,10 +43,10 @@ public static partial class AzureExtractorPackageZipValidator
 
     private static string FormatUnsupportedSchemaVersionError(int schemaVersion)
     {
-        if (schemaVersion < SupportedSchemaVersion)
+        if (schemaVersion < MinimumSupportedSchemaVersion)
         {
             return
-                $"manifest.json schemaVersion {schemaVersion} is below the required V1 GA minimum ({SupportedSchemaVersion}). Re-pack with Get-ArchLucidAzurePackage.ps1.";
+                $"manifest.json schemaVersion {schemaVersion} is below the required V1 GA minimum ({MinimumSupportedSchemaVersion}). Re-pack with Get-ArchLucidAzurePackage.ps1.";
         }
 
         return $"Unsupported manifest schemaVersion: {schemaVersion}. Supported schema versions: {AzureExtractorZipSchema.MinimumSupportedVersion}–{AzureExtractorZipSchema.CurrentVersion}.";
