@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils";
 
 export type RunDetailDeliverablesBlockedPrerequisiteLineProps = {
   readonly packageSealed: boolean;
+  /** Distinguishes secondary blocked export placements in RTL contracts. */
+  readonly testIdSuffix?: string;
 };
 
 /** Names capture, seal, or finalize as the reason an export stays blocked. */
@@ -28,7 +30,11 @@ export function RunDetailDeliverablesBlockedPrerequisiteLine(
   return (
     <p
       className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
-      data-testid="run-detail-deliverables-blocked-prerequisite"
+      data-testid={
+        props.testIdSuffix
+          ? `run-detail-deliverables-blocked-prerequisite-${props.testIdSuffix}`
+          : "run-detail-deliverables-blocked-prerequisite"
+      }
     >
       {deliverablesBlockedPrerequisiteLine(kind)}
     </p>
