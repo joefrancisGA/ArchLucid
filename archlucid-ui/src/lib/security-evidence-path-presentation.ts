@@ -233,7 +233,22 @@ export function securityEvidencePathConfidenceBandCode(band: string): string {
     return "";
   }
 
-  return parsed.trimmed;
+  if (
+    parsed.trimmed === "Confidence band was not recognized."
+    || parsed.trimmed === "Confidence band was not recognized"
+  ) {
+    return "";
+  }
+
+  const bandKey = resolveSecurityEvidencePathConfidenceBandStatusKey(parsed.trimmed);
+
+  for (const key of Object.keys(PATH_CONFIDENCE_BAND_LABELS)) {
+    if (key.toLowerCase() === bandKey) {
+      return key;
+    }
+  }
+
+  return "";
 }
 
 export function isInsufficientEvidencePathConfidenceBand(band: string): boolean {

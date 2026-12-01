@@ -19,6 +19,7 @@ import {
   formatSecurityEvidencePathRelationshipLabel,
   formatSecurityEvidenceProvenanceKindLabel,
   isInsufficientEvidencePathConfidenceBand,
+  securityEvidencePathConfidenceBandCode,
   securityEvidencePathConfidenceBandStatusKind,
   securityEvidencePathStoredText,
 } from "@/lib/security-evidence-path-presentation";
@@ -113,6 +114,14 @@ describe("security-evidence-path-presentation", () => {
   });
 
 
+
+  it("maps confidence band codes when the API stored reader-facing band labels", () => {
+    expect(securityEvidencePathConfidenceBandCode("Highly likely")).toBe("HighlyLikely");
+    expect(securityEvidencePathConfidenceBandCode("Possible")).toBe("Possible");
+    expect(securityEvidencePathConfidenceBandCode("Insufficient evidence")).toBe("InsufficientEvidence");
+    expect(securityEvidencePathConfidenceBandCode("High")).toBe("");
+    expect(securityEvidencePathConfidenceBandCode("Confidence band was not recognized.")).toBe("");
+  });
 
   it("maps confidence bands to enterprise status kinds regardless of casing", () => {
     expect(securityEvidencePathConfidenceBandStatusKind("highlylikely")).toBe("ready");
