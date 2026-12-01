@@ -19,7 +19,7 @@ public class InMemoryDecisionTraceRepository : IDecisionTraceRepository
         IDbConnection? connection = null,
         IDbTransaction? transaction = null)
     {
-        DecisionTraceStoreRules.RequireRuleAudit(trace);
+        RuleAuditTracePayload audit = DecisionTraceStoreRules.RequireRuleAudit(trace);
 
         ct.ThrowIfCancellationRequested();
         _ = connection;
@@ -27,6 +27,10 @@ public class InMemoryDecisionTraceRepository : IDecisionTraceRepository
 
         lock (_lock)
         {
+            if (_store.Exists(entry =>
+                    entry is RuleAuditTraceDto stored && stored.RuleAudit.DecisionTraceId == audit.DecisionTraceId))
+                throw new InvalidOperationException($"The decision trace '{audit.DecisionTraceId:D}' already exists.");
+
             _store.Add(DecisionTraceStoreRules.Clone(trace));
             DecisionTraceStoreRules.TrimInMemoryEntries(_store);
         }

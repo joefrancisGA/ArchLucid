@@ -1,4 +1,5 @@
 using System.Data;
+using System.Data.SqlTypes;
 
 using ArchLucid.Contracts.Governance.PolicyPacks;
 
@@ -123,6 +124,8 @@ public sealed class InMemoryPolicyPackVersionRepository : IPolicyPackVersionRepo
             List<PolicyPackVersion> result = _items
                 .Where(x => x.PolicyPackId == policyPackId)
                 .OrderByDescending(x => x.CreatedUtc)
+                .ThenByDescending(x => new SqlGuid(x.PolicyPackVersionId))
+                .Take(IPolicyPackVersionRepository.ListByPackLimit)
                 .Select(static version => Copy(version, includeContent: false))
                 .ToList();
             return Task.FromResult<IReadOnlyList<PolicyPackVersion>>(result);
