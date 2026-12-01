@@ -17,6 +17,23 @@ import { reviewFindingsToolbarSortHrefFromSearch } from "@/lib/findings/review-f
 import { reviewFindingsVisibilityHrefFromSearch } from "@/lib/findings/review-findings-visibility-url";
 
 import type { ReviewFindingsLastVisitV1 } from "./review-findings-last-visit-storage";
+import {
+  FINDING_INSIGHT_DENSITY_OPEN_PARAM,
+  parseFindingInsightDensityOpenFromSearch,
+} from "@/lib/findings/finding-insight-density-disclosure-url";
+import {
+  FINDING_EVIDENCE_GRAPH_PRESENTATION_PARAM,
+  FINDING_EVIDENCE_GRAPH_VIEW_PARAM,
+  parseFindingEvidenceGraphPresentationFromSearch,
+  parseFindingEvidenceGraphViewFromSearch,
+} from "@/lib/findings/finding-evidence-graph-view-url";
+import {
+  FINDINGS_WHAT_IF_IDS_PARAM,
+  FINDINGS_WHAT_IF_PARAM,
+  parseFindingsWhatIfEnabledFromSearch,
+  parseFindingsWhatIfIdsFromSearch,
+} from "@/lib/findings/findings-what-if-analysis-url";
+import { FINDINGS_FILTER_PANEL_OPEN_PARAM, parseFindingsFilterPanelOpenFromSearch } from "@/lib/findings/run-detail-findings-filter-disclosure-url";
 import { buildOperatorHrefFromSearch } from "@/lib/operator/operator-url-href-from-search";
 
 export const REVIEW_FINDINGS_CLASSIFICATION_BAND_PARAM = "findingsBand";
@@ -106,7 +123,7 @@ export function buildReviewFindingsLastVisitHref(
 }
 
 export function reviewFindingsLastVisitHasUrlParams(searchParams: URLSearchParams): boolean {
-  return (
+  if (
     searchParams.has("findingsFilter") ||
     searchParams.has("findingJobView") ||
     searchParams.has("q") ||
@@ -119,5 +136,33 @@ export function reviewFindingsLastVisitHasUrlParams(searchParams: URLSearchParam
     searchParams.has("showLow") ||
     searchParams.has("showAdvisory") ||
     searchParams.has("hideGeneric")
-  );
+  ) {
+    return true;
+  }
+
+  if (parseFindingsFilterPanelOpenFromSearch(searchParams.get(FINDINGS_FILTER_PANEL_OPEN_PARAM)) !== null) {
+    return true;
+  }
+
+  if (parseFindingInsightDensityOpenFromSearch(searchParams.get(FINDING_INSIGHT_DENSITY_OPEN_PARAM))) {
+    return true;
+  }
+
+  if (
+    parseFindingsWhatIfEnabledFromSearch(searchParams.get(FINDINGS_WHAT_IF_PARAM))
+    || parseFindingsWhatIfIdsFromSearch(searchParams.get(FINDINGS_WHAT_IF_IDS_PARAM)).length > 0
+  ) {
+    return true;
+  }
+
+  if (
+    parseFindingEvidenceGraphViewFromSearch(searchParams.get(FINDING_EVIDENCE_GRAPH_VIEW_PARAM)) !== null
+    || parseFindingEvidenceGraphPresentationFromSearch(
+      searchParams.get(FINDING_EVIDENCE_GRAPH_PRESENTATION_PARAM),
+    ) !== null
+  ) {
+    return true;
+  }
+
+  return false;
 }
