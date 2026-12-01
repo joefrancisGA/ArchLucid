@@ -86,7 +86,7 @@ public static class SqlOpenResilienceDefaults
                         "Transient SQL error on {OperationPhase} after {ElapsedMs}ms; scheduling retry {RetryAttempt} (max attempts {MaxRetryAttempts}).",
                         operationPhase,
                         elapsedMs,
-                        args.AttemptNumber,
+                        args.AttemptNumber + 1,
                         maxRetryAttempts);
 
                     return ValueTask.CompletedTask;
