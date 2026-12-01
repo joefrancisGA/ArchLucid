@@ -181,10 +181,24 @@ public static class InsightDensityGateHumanCalibrationCalculator
 
         Dictionary<string, double> ranks = new(StringComparer.OrdinalIgnoreCase);
 
-        for (int index = 0; index < ordered.Count; index++)
+        int start = 0;
+        while (start < ordered.Count)
         {
-            double percentile = ordered.Count == 1 ? 1 : (double)index / (ordered.Count - 1);
-            ranks[ordered[index].EngineType] = percentile;
+            int end = start + 1;
+            while (end < ordered.Count && ordered[end].Value.Equals(ordered[start].Value))
+            {
+                end++;
+            }
+
+            // Equal values share the mean of the ordinal ranks they occupy.
+            double meanRank = start + (end - start - 1) / 2.0;
+            double percentile = ordered.Count == 1 ? 1 : meanRank / (ordered.Count - 1);
+            for (int index = start; index < end; index++)
+            {
+                ranks[ordered[index].EngineType] = percentile;
+            }
+
+            start = end;
         }
 
         return ranks;
