@@ -14,7 +14,7 @@
 
 ## 2026-12-01 - Score lift round 188 (consulting and advisory blocked prerequisite)
 
-**Outcome.** Blocked consulting DOCX, firm-branded consulting export, and Terraform advisory name capture, seal, or finalize — not a failed download — PathRankingEngine weights unchanged.
+**Outcome.** When a run lacks a sealed manifest, the UI blocks the consulting DOCX, firm-branded consulting export, and Terraform advisory export and instead prompts the prerequisite (name capture → seal → finalize); this is not presented as a download failure. PathRankingEngine weights unchanged.
 
 **Surfaces.** Consulting DOCX button, review-board whitelabel export, Terraform advisory export, drift guard and mounted-contract tests.
 
