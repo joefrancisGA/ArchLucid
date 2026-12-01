@@ -85,4 +85,30 @@ describe("remediationFactoryCutsForRankedPage", () => {
     expect(listed[0]?.leverageScore).toBe(9);
     expect(listed[0]?.collapsedPathIds).toEqual(["path-b", "path-a"]);
   });
+
+  it("builds top cuts from only the ranked rows provided in items", () => {
+    const privilegeCut = cut("cut-privilege");
+    const otherCut = cut("cut-other");
+    const full = remediationFactoryCutsForRankedPage({
+      items: [item([privilegeCut]), item([otherCut])],
+      topCutPoints: [],
+    });
+    const scoped = remediationFactoryCutsForRankedPage({
+      items: [item([privilegeCut])],
+      topCutPoints: [],
+    });
+
+    expect(full.map((entry) => entry.cutPointId)).toEqual(["cut-other", "cut-privilege"]);
+    expect(scoped.map((entry) => entry.cutPointId)).toEqual(["cut-privilege"]);
+  });
+
+  it("skips snapshot top cuts when the ranked rows are scoped without page cuts", () => {
+    const snapshotCut = cut("cut-snapshot");
+    const listed = remediationFactoryCutsForRankedPage(
+      { items: [], topCutPoints: [snapshotCut] },
+      { omitSnapshotTopCutPointsFallback: true },
+    );
+
+    expect(listed).toEqual([]);
+  });
 });

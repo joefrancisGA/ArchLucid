@@ -476,6 +476,19 @@ export function RemediationFactoryClient() {
 
     return rankedPaths;
   }, [pathView, rankedPaths]);
+  const rankedPageForTopCuts = useMemo(() => {
+    const page = rankedPathsQuery.data;
+
+    if (page == null) {
+      return null;
+    }
+
+    return {
+      items: pathView === "all" ? page.items : visibleRankedPaths,
+      topCutPoints: page.topCutPoints,
+    };
+  }, [pathView, rankedPathsQuery.data, visibleRankedPaths]);
+
   const rankedPathsPaginationLine = useMemo(() => {
     const totalCount = rankedPathsQuery.data?.totalCount ?? rankedPaths.length;
 
@@ -933,7 +946,9 @@ export function RemediationFactoryClient() {
           />
 
           <RemediationFactoryTopCutPointsSection
-            cutPoints={remediationFactoryCutsForRankedPage(rankedPathsQuery.data)}
+            cutPoints={remediationFactoryCutsForRankedPage(rankedPageForTopCuts, {
+              omitSnapshotTopCutPointsFallback: pathView !== "all",
+            })}
             isLoading={rankedPathsQuery.isLoading}
             isError={rankedPathsQuery.isError}
             isFetching={rankedPathsQuery.isFetching}

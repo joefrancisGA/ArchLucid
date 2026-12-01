@@ -6,8 +6,13 @@ import type {
 
 const PAGE_CUT_LIMIT = 10;
 
+export type RemediationFactoryRankedPageCutOptions = {
+  readonly omitSnapshotTopCutPointsFallback?: boolean;
+};
+
 export function remediationFactoryCutsForRankedPage(
   page: Pick<SecurityEvidencePathRankedPage, "items" | "topCutPoints"> | null | undefined,
+  options?: RemediationFactoryRankedPageCutOptions,
 ): readonly SecurityEvidencePathCutPoint[] {
   if (page == null) {
     return [];
@@ -18,6 +23,10 @@ export function remediationFactoryCutsForRankedPage(
   // The factory ranked query does not send a snapshot id, so topCutPoints stays empty.
   if (fromPage.length > 0) {
     return fromPage;
+  }
+
+  if (options?.omitSnapshotTopCutPointsFallback === true) {
+    return [];
   }
 
   return page.topCutPoints;
