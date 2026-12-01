@@ -49,7 +49,7 @@ jobs:
           docker run -d --name tenant-binding-sql -e ACCEPT_EULA=Y \
             -e MSSQL_PID=Developer -e MSSQL_SA_PASSWORD="$password" \
             -p 127.0.0.1:1433:1433 mcr.microsoft.com/mssql/server:2022-latest
-          connection="Server=127.0.0.1,1433;Initial Catalog=master;User ID=sa;Password=$password;Encrypt=True;TrustServerCertificate=True;Connect Timeout=5"
+          connection="Server=127.0.0.1,1433;Initial Catalog=ArchLucidTenantBindingContract;User ID=sa;Password=$password;Encrypt=True;TrustServerCertificate=True;Connect Timeout=5"
           echo "::add-mask::$connection"
           echo "ARCHLUCID_SQL_TEST=$connection" >> "$GITHUB_ENV"
           for attempt in $(seq 1 60); do
