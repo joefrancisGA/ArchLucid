@@ -172,4 +172,39 @@ describe("MarketingPricingQuotePanel", () => {
     expect(body.workEmail).toBe("buyer@example.com");
     expect(body.companyName).toBe("Contoso");
   });
+  it("ignores a second submit while the quote request is in flight", async () => {
+    let resolveFetch = () => {};
+    const fetchMock = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          resolveFetch = () => resolve(new Response(null, { status: 204 }));
+        }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<MarketingPricingQuotePanel openOnMount />);
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Work email" }), {
+      target: { value: "buyer@example.com" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: "Company" }), {
+      target: { value: "Contoso" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: "Message" }), {
+      target: { value: "Please send pricing." },
+    });
+
+    const submit = screen.getByRole("button", { name: "Submit quote request" });
+    fireEvent.click(submit);
+    fireEvent.click(submit);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    resolveFetch();
+
+    await waitFor(() => {
+      expect(screen.getByTestId("pricing-quote-request-confirmation")).toBeInTheDocument();
+    });
+  });
+
 });

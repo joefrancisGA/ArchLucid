@@ -2,7 +2,7 @@
 import { cn } from "@/lib/utils";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -80,6 +80,7 @@ export function MarketingPricingQuotePanel(props: MarketingPricingQuotePanelProp
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
+  const quoteInFlightRef = useRef(false);
 
   useEffect(() => {
     if (typeof window === "undefined") {
@@ -131,21 +132,21 @@ export function MarketingPricingQuotePanel(props: MarketingPricingQuotePanelProp
 
   async function onSubmit(e: React.FormEvent): Promise<void> {
     e.preventDefault();
-    setBusy(true);
-    setError(null);
+
+    if (quoteInFlightRef.current) {
+      return;
+    }
 
     const normalizedWorkEmail = workEmail.trim();
     const normalizedCompanyName = companyName.trim();
 
     if (normalizedWorkEmail.length === 0 || normalizedCompanyName.length === 0) {
       setError("Work email and company are required.");
-      setBusy(false);
       return;
     }
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedWorkEmail)) {
       setError("Enter a valid work email.");
-      setBusy(false);
       return;
     }
 
@@ -160,10 +161,13 @@ export function MarketingPricingQuotePanel(props: MarketingPricingQuotePanelProp
 
     if (composed.length > MAX_MESSAGE_CHARS) {
       setError(`Message and optional fields combined must be at most ${MAX_MESSAGE_CHARS} characters.`);
-      setBusy(false);
 
       return;
     }
+
+    quoteInFlightRef.current = true;
+    setBusy(true);
+    setError(null);
 
     try {
       const res = await fetch("/api/proxy/v1/marketing/pricing/quote-request", {
@@ -186,6 +190,7 @@ export function MarketingPricingQuotePanel(props: MarketingPricingQuotePanelProp
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Request failed.");
     } finally {
+      quoteInFlightRef.current = false;
       setBusy(false);
     }
   }
