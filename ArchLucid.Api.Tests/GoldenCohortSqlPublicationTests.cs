@@ -102,9 +102,38 @@ public sealed class GoldenCohortSqlPublicationTests
         Assert.Equal(RecommendationTitle, recommendation.Title);
     }
 
-    private sealed class PublicationFactory(bool failAfterWrites) : ArchLucidApiFactory(sqlAuthorityStorage: true)
+    [SkippableFact]
+    public async Task Sql_create_seals_ordinary_Authority_outputs_when_optional_reasoning_fails()
     {
-        internal PublishableReviewInput Input { get; } = new();
+        Skip.If(string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(TestDatabaseEnvironment.ApiIntegrationSqlEnvironmentVariable))
+            && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(TestDatabaseEnvironment.PersistenceSqlEnvironmentVariable))
+            && !OperatingSystem.IsWindows(), "Requires disposable SQL Server integration infrastructure.");
+
+        using CancellationTokenSource budget = new(TimeSpan.FromMinutes(2));
+        CancellationToken ct = budget.Token;
+        await using PublicationFactory factory = new(failAfterWrites: false, failDuringReview: true);
+        using HttpClient client = await IntegrationTestSqlClientBootstrap.CreateSqlIntegrationClientAsync(factory, ct);
+
+        using HttpResponseMessage response = await client.PostArchitectureRequestForTestAsync(
+            GoldenCohortArchitectureRequestFactory.FromCohortItem(
+                new GoldenCohortItem { Id = "sql-inline-preparation-failure", Title = "Baseline worker capacity" }), ct);
+        Assert.True(response.StatusCode == HttpStatusCode.Created, await response.Content.ReadAsStringAsync(ct));
+        Guid runId = Assert.IsType<Guid>(factory.Input.RunId);
+        using IServiceScope services = factory.Services.CreateScope();
+        RunRecord run = Assert.IsType<RunRecord>(
+            await services.ServiceProvider.GetRequiredService<IRunRepository>().GetByIdAsync(Scope, runId, ct));
+        Assert.Equal(nameof(ArchitectureRunStatus.Committed), run.LegacyRunStatus);
+        Assert.NotNull(run.GoldenManifestId);
+        Assert.Null(run.PinnedKnowledgeModelContentHashSha256);
+        await using SqlConnection connection = new(factory.SqlConnectionString);
+        await connection.OpenAsync(ct);
+        Assert.Equal(new StoredRows(1, 1, 0, 0), await CountOutputsAsync(connection, null, runId, ct));
+    }
+
+    private sealed class PublicationFactory(bool failAfterWrites, bool failDuringReview = false)
+        : ArchLucidApiFactory(sqlAuthorityStorage: true)
+    {
+        internal PublishableReviewInput Input { get; } = new(failDuringReview);
         internal FailAfterPublication Abort { get; } = new();
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -125,7 +154,7 @@ public sealed class GoldenCohortSqlPublicationTests
 
     // Supply deterministic review material just before the real must-not-fail and trust publish gates.
     // The API orchestration, publication paths, SQL repositories and transaction remain real.
-    private sealed class PublishableReviewInput : IClosedLoopRecommendationStage
+    private sealed class PublishableReviewInput(bool failDuringReview) : IClosedLoopRecommendationStage
     {
         internal Guid? RunId { get; private set; }
         internal Guid RecommendationId { get; } = Guid.NewGuid();
@@ -134,6 +163,9 @@ public sealed class GoldenCohortSqlPublicationTests
         {
             cancellationToken.ThrowIfCancellationRequested();
             RunId = Guid.Parse(context.RunId);
+            if (failDuringReview)
+                throw new InvalidOperationException("Injected optional review preparation failure.");
+
             string artifact = Assert.Single(context.StoredArtifactIds);
             context.Interview.IsFramingComplete = true;
             context.Adversarial = new AdversarialReviewResult();
