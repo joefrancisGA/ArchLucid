@@ -75,9 +75,11 @@ public sealed class AgentLoopPrepareStage(
                 .ConfigureAwait(false);
         }
 
-        IDisposable governanceScope = runHeader?.PinnedFocusedPilotModeEnabled == true
-            ? _runGovernanceScopePinService.BeginRestoredScope(runHeader)
-            : PilotModeGovernanceScope.BeginFromPolicyReferences(request.PolicyReferences, request.CloudProvider);
+        Func<IDisposable> beginGovernanceScope = runHeader is { PinnedFocusedPilotModeEnabled: true } focusedRunHeader
+            ? () => _runGovernanceScopePinService.BeginRestoredScope(focusedRunHeader)
+            : () => PilotModeGovernanceScope.BeginFromPolicyReferences(request.PolicyReferences, request.CloudProvider);
+
+        using IDisposable governanceScope = beginGovernanceScope();
 
         string lookupRunId = AnalysisRunIdCanonicalization.CanonicalRunIdForLookup(runId);
         IReadOnlyList<AgentTask> tasks = await AnalysisRunIdCanonicalization.LoadAgentTasksByRunIdAsync(
@@ -87,10 +89,7 @@ public sealed class AgentLoopPrepareStage(
             cancellationToken);
 
         if (tasks.Count == 0)
-        {
-            governanceScope.Dispose();
             throw new NoScheduledAgentTasksException(runId);
-        }
 
         AgentEvidencePackage evidence = await _evidenceBuilder.BuildAsync(runId, request, cancellationToken);
         await _evidencePackageInjectionMitigator.RedactKnownInjectionPatternsAsync(evidence, cancellationToken);
@@ -106,7 +105,7 @@ public sealed class AgentLoopPrepareStage(
         return new AgentLoopPreparedBatch
         {
             Run = run, RunId = runId, Actor = actor, Request = request, Tasks = tasks,
-            Evidence = evidence, ScheduledTaskIds = scheduledTaskIds, GovernanceScope = governanceScope,
+            Evidence = evidence, ScheduledTaskIds = scheduledTaskIds, BeginGovernanceScope = beginGovernanceScope,
         };
     }
 }

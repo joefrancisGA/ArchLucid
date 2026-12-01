@@ -28,7 +28,7 @@ public sealed class ArchitectureRunExecuteAgentLoopStage(
             .PrepareAsync(run, runId, actor, cancellationToken)
             .ConfigureAwait(false);
 
-        using (prepared.GovernanceScope)
+        using (prepared.BeginGovernanceScope())
         {
             IReadOnlyList<AgentResult> results = await _invokeStage
                 .InvokeAsync(prepared, cancellationToken)
