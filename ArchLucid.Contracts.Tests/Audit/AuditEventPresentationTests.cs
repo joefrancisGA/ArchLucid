@@ -23,6 +23,16 @@ public sealed class AuditEventPresentationTests
         Assert.Equal(ReviewAuditLifecycleStage.GovernanceHandoff, AuditEventPresentation.LifecycleStage("GovernanceApprovalRequested"));
     }
 
+    [Theory]
+    [InlineData("ManifestGenerated", ReviewAuditLifecycleStage.ManifestActivity)]
+    [InlineData("ManifestViewed", ReviewAuditLifecycleStage.ManifestActivity)]
+    [InlineData("ManifestFinalized", ReviewAuditLifecycleStage.ManifestFinalized)]
+    public void LifecycleStage_distinguishes_manifest_activity_from_finalization(
+        string eventType, ReviewAuditLifecycleStage expected)
+    {
+        AuditEventPresentation.LifecycleStage(eventType).Should().Be(expected);
+    }
+
     [Fact]
     public void FriendlyTitle_unknown_event_humanizes_dotted_codes()
     {

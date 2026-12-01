@@ -30,6 +30,12 @@ describe("auditEventFriendlyTitle", () => {
 });
 
 describe("auditEventLifecycleStage", () => {
+  it("distinguishes record activity from finalization", () => {
+    expect(auditEventLifecycleStage("ManifestGenerated")).toBe(ReviewAuditLifecycleStage.ManifestActivity);
+    expect(auditEventLifecycleStage("ManifestViewed")).toBe(ReviewAuditLifecycleStage.ManifestActivity);
+    expect(auditEventLifecycleStage("ManifestFinalized")).toBe(ReviewAuditLifecycleStage.ManifestFinalized);
+  });
+
   it("matches Contracts coarse buckets", () => {
     expect(auditEventLifecycleStage("RunSubmitted")).toBe(ReviewAuditLifecycleStage.ReviewStarted);
     expect(auditEventLifecycleStage("FindingsSnapshotSealed")).toBe(ReviewAuditLifecycleStage.FindingsCaptured);
