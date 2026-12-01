@@ -67,6 +67,10 @@ function tryPersistArchitectureDiagramCache(record: ArchitectureDiagramCacheReco
   }
 }
 
+function normalizeArchitectureDiagramRunId(runId: string): string {
+  return runId.trim();
+}
+
 function createVersionId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
@@ -95,8 +99,12 @@ export function readArchitectureDiagramCache(runId: string): ArchitectureDiagram
 
     const parsed: unknown = JSON.parse(raw);
 
-    if (!isArchitectureDiagramCacheRecord(parsed) || parsed.runId !== trimmedRunId) {
+    if (!isArchitectureDiagramCacheRecord(parsed) || parsed.runId.trim() !== trimmedRunId) {
       return null;
+    }
+
+    if (parsed.runId !== trimmedRunId) {
+      return { ...parsed, runId: trimmedRunId };
     }
 
     return parsed;
@@ -153,7 +161,8 @@ export function appendArchitectureDiagramVersion(input: {
   readonly nodeOverrides?: readonly ArchitectureDiagramNode[];
   readonly edgeOverrides?: readonly ArchitectureDiagramEdge[];
 }): ArchitectureDiagramAppendResult {
-  const existing = readArchitectureDiagramCache(input.runId);
+  const normalizedRunId = normalizeArchitectureDiagramRunId(input.runId);
+  const existing = readArchitectureDiagramCache(normalizedRunId);
   const versionId = createVersionId();
   const version: ArchitectureDiagramVersion = {
     versionId,
@@ -165,7 +174,7 @@ export function appendArchitectureDiagramVersion(input: {
   };
   const versions = [...(existing?.versions ?? []), version].slice(-20);
   const record: ArchitectureDiagramCacheRecord = {
-    runId: input.runId,
+    runId: normalizedRunId,
     contentFingerprint: input.contentFingerprint,
     activeVersionId: versionId,
     versions,

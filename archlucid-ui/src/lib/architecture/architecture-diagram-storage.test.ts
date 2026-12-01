@@ -12,6 +12,24 @@ describe("architecture diagram storage", () => {
     window.localStorage.clear();
   });
 
+  it("reads diagram cache when the persisted record was saved with a padded run id", () => {
+    const result = appendArchitectureDiagramVersion({
+      runId: "  run-padded  ",
+      contentFingerprint: "fp-padded",
+      mermaidSource: "flowchart TB\n  a[\"A\"]",
+      source: "generated",
+      label: "Generated diagram",
+    });
+
+    expect(result.record.runId).toBe("run-padded");
+
+    const cache = readArchitectureDiagramCache("run-padded");
+
+    expect(cache).not.toBeNull();
+    expect(cache?.runId).toBe("run-padded");
+    expect(cache?.versions).toHaveLength(1);
+  });
+
   it("caches generated versions and skips regeneration for the same fingerprint", () => {
     const result = appendArchitectureDiagramVersion({
       runId: "run-1",

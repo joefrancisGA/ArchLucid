@@ -10,12 +10,13 @@ export default defineConfig({
     tsconfigPaths: true,
   },
   test: {
-    environment: "node",
+    environment: "jsdom",
     globals: false,
     include: [
       "src/lib/architecture/architecture-diagram-override-edge.test.ts",
       "src/lib/architecture/architecture-diagram-click-focus.test.ts",
       "src/lib/architecture/architecture-diagram-model.test.ts",
+      "src/lib/architecture/architecture-diagram-storage.test.ts",
     ],
     pool: "forks",
     maxWorkers: 1,
