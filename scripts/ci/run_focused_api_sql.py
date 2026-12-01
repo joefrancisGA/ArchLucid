@@ -37,7 +37,7 @@ BOUNDARY_MARKER = "ARCHLUCID_SQL_BOUNDARY "
 FREE_PREVIEW_NOT_FOUND = {
     f"{endpoint}-{reason}"
     for endpoint in ("assessment", "diagram")
-    for reason in ("wrong-product", "foreign-tenant", "foreign-workspace", "foreign-project", "missing")
+    for reason in ("wrong-product", "foreign-tenant", "foreign-workspace", "foreign-project", "missing", "revoked")
 } | {"assessment-ungranted-invalid-page"}
 BOUNDARY_STATUS = {
     FREE_PREVIEW_CASE: {

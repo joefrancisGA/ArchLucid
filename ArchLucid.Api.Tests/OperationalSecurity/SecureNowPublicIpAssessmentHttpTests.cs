@@ -91,6 +91,7 @@ public sealed class SecureNowPublicIpAssessmentHttpTests(JwtLocalSigningWebAppFa
         tenants.Setup(r => r.GetByIdAsync(otherTenant.TenantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new TenantRecord { Id = otherTenant.TenantId, Tier = TenantTier.Free });
 
+        bool grantActive = true;
         using var host = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
             services.AddSingleton(assessments.Object);
@@ -101,19 +102,23 @@ public sealed class SecureNowPublicIpAssessmentHttpTests(JwtLocalSigningWebAppFa
             {
                 o.Enabled = true;
                 o.EnableFullArchitectureDiagram = true;
-                o.AllowedScopes = [scope];
+                o.AllowedScopes = grantActive ? [scope] : [];
             });
         }));
         FocusedBoundaryTestEvidence.Stage(output, "host-start");
         using HttpClient client = host.CreateClient();
 
+        string MintReaderToken(ScopeContext requestScope) =>
+            JwtLocalSigningIntegrationTestTokens.MintBearerJwt(factory.PrivatePemForTests,
+                JwtLocalSigningWebAppFactory.JwtLocalTestIssuer, JwtLocalSigningWebAppFactory.JwtLocalTestAudience,
+                "SecureNow free reader", [ArchLucidRoles.Reader], requestScope.TenantId, requestScope.WorkspaceId, requestScope.ProjectId);
+        string grantedToken = MintReaderToken(scope);
+
         async Task<HttpResponseMessage> ReadAsync(string stage, string path, string product, ScopeContext requestScope,
             HttpStatusCode expected, HttpMethod? method = null)
         {
             FocusedBoundaryTestEvidence.Stage(output, stage);
-            string token = JwtLocalSigningIntegrationTestTokens.MintBearerJwt(factory.PrivatePemForTests,
-                JwtLocalSigningWebAppFactory.JwtLocalTestIssuer, JwtLocalSigningWebAppFactory.JwtLocalTestAudience,
-                "SecureNow free reader", [ArchLucidRoles.Reader], requestScope.TenantId, requestScope.WorkspaceId, requestScope.ProjectId);
+            string token = ReferenceEquals(requestScope, scope) ? grantedToken : MintReaderToken(requestScope);
             using HttpRequestMessage request = new(method ?? HttpMethod.Get, path);
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
             request.Headers.Add(ProductLineHttpHeaderNames.Header, product);
@@ -178,6 +183,11 @@ public sealed class SecureNowPublicIpAssessmentHttpTests(JwtLocalSigningWebAppFa
         using HttpResponseMessage remediation = await ReadAsync("premium-remediation",
             $"/v1/infra-evidence/remediation-instances/{snapshotId:D}/execute", "security", scope, HttpStatusCode.Forbidden,
             HttpMethod.Post);
+
+        // Only the grant changes. The client, token, scope and protected resources are the same.
+        grantActive = false;
+        await AssertNotFoundAsync("assessment-revoked", url, "security", scope, AssessmentNotFoundDetail);
+        await AssertNotFoundAsync("diagram-revoked", diagramUrl, "security", scope, DiagramNotFoundDetail);
 
         FocusedBoundaryTestEvidence.Stage(output, "no-extra-evidence-reads");
         assessments.Verify(r => r.TryGetAsync(It.IsAny<ScopeContext>(), snapshotId, 1, 50, It.IsAny<CancellationToken>()), Times.Once);
