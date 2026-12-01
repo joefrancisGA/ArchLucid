@@ -41,6 +41,12 @@ public sealed class TrustPublishGate : ITrustPublishGate
                     result.StorageMinimumTls is { Outcome: StorageMinimumTlsOutcome.Verified, SnapshotId: not null,
                         CapturedUtc: not null, ResourceRowId: not null, ObservedVersion: StorageMinimumTlsVerification.ExpectedVersion }
                     proof && proof.CloudResourceId == tlsResourceId))
+            .Where(finding => !RequiresStorageSharedKeyVerification(finding) ||
+                !RequiresStorageTlsVerification(finding) && !finding.PublicNetworkAccessDisabledResourceId.HasValue &&
+                finding.StorageSharedKeyAccessDisabledResourceId is Guid sharedKeyResourceId &&
+                validationResults.Where(result => result.FindingId == finding.FindingId).All(result =>
+                    result.StorageSharedKeyAccess is { Outcome: StorageSharedKeyVerificationOutcome.Verified } proof
+                    && proof.CloudResourceId == sharedKeyResourceId && proof.HasBoundEvidence()))
             .Where(finding => !blockedFindingIds.Contains(finding.FindingId))
             .ToList();
 
@@ -65,6 +71,11 @@ public sealed class TrustPublishGate : ITrustPublishGate
             BlockReasons = blockReasons,
         };
     }
+
+    internal static bool RequiresStorageSharedKeyVerification(SpecialistReviewFinding finding) =>
+        finding.StorageSharedKeyAccessDisabledResourceId.HasValue ||
+        InventoryStorageSharedKeyVerifier.MentionsSetting(finding.Title) ||
+        InventoryStorageSharedKeyVerifier.MentionsSetting(finding.Rationale);
 
     internal static bool RequiresStorageTlsVerification(SpecialistReviewFinding finding) =>
         finding.StorageMinimumTls12ResourceId.HasValue ||

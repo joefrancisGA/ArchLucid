@@ -33,3 +33,11 @@ FND-071 remains partial. Provider-quality transition audit and attack-path repor
 JSON export are in this slice. Sealed compliance packages, other exports, and broader
 durable audit propagation still need production integration. Other verification modes
 and claim families remain outside this slice.
+
+
+The SecureNow JSON report now also carries a separate `storageSharedKeyAccess`
+receipt for an observed Shared Key setting. It retains the verifier version,
+snapshot, capture time, resource row, tenant/workspace/project scope, property,
+and freshness limit. Receipt types are exclusive. A scope or outcome mismatch
+is omitted. An untestable result carries no observation and is not promoted to
+a verified fact. The existing public-network receipt remains unchanged.

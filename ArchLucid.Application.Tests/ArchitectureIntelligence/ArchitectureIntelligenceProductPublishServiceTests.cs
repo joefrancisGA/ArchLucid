@@ -419,6 +419,150 @@ public sealed class ArchitectureIntelligenceProductPublishServiceTests
                 It.IsAny<ScopeContext>(), It.IsAny<Guid>(), It.IsAny<IReadOnlyList<Guid>>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    [Theory]
+    [InlineData("false", false, false, false, false, StorageSharedKeyVerificationOutcome.Verified, true)]
+    [InlineData("true", false, false, false, false, StorageSharedKeyVerificationOutcome.Contradicted, false)]
+    [InlineData("false", true, false, false, false, StorageSharedKeyVerificationOutcome.Unverified, false)]
+    [InlineData("false", false, true, false, false, StorageSharedKeyVerificationOutcome.Unverified, false)]
+    [InlineData("false", false, false, true, false, StorageSharedKeyVerificationOutcome.Verified, false)]
+    [InlineData(null, false, false, false, false, StorageSharedKeyVerificationOutcome.Unverified, false)]
+    [InlineData("false", false, false, false, true, StorageSharedKeyVerificationOutcome.Verified, false)]
+    public async Task Scoped_storage_shared_key_controls_the_gate_and_persisted_finding(
+        string? value, bool stale, bool foreign, bool cacheHit, bool revokeShare,
+        StorageSharedKeyVerificationOutcome expected, bool shouldPublish)
+    {
+        ScopeContext scope = new() { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() };
+        Guid architectureId = Guid.NewGuid(), runId = Guid.NewGuid(), snapshotId = Guid.NewGuid();
+        Guid assetId = Guid.NewGuid(), rowId = Guid.NewGuid();
+        Mock<IScopeContextProvider> scopes = new();
+        scopes.Setup(x => x.GetCurrentScope()).Returns(scope);
+        Mock<IActorContext> actor = new();
+        actor.Setup(x => x.GetActorId()).Returns("reviewer");
+        Mock<IRunRepository> runs = new();
+        runs.Setup(x => x.GetByIdAsync(It.IsAny<ScopeContext>(), runId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RunRecord { RunId = runId, ArchitectureId = architectureId,
+                TenantId = scope.TenantId, WorkspaceId = scope.WorkspaceId, ScopeProjectId = scope.ProjectId });
+        Mock<IArchitectureShareAccessService> shares = new();
+        shares.Setup(x => x.EvaluateAsync(It.IsAny<ScopeContext>(), architectureId, "reviewer",
+                true, false, false, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ArchitectureShareAccessEvaluation { ArchitectureFound = true, CanRead = true });
+        Mock<IArchitectureInventoryBindingService> bindings = new();
+        bindings.Setup(x => x.TryGetBindingAsync(It.IsAny<ScopeContext>(), architectureId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ArchitectureInventoryBindingResponse { ArchitectureId = architectureId,
+                IsBound = true, SnapshotId = snapshotId });
+        Mock<IAzureInventorySnapshotRepository> snapshots = new();
+        snapshots.Setup(x => x.TryGetBySnapshotIdAsync(It.IsAny<ScopeContext>(), snapshotId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AzureInventorySnapshotRecord { SnapshotId = snapshotId, TenantId = scope.TenantId,
+                WorkspaceId = scope.WorkspaceId, ProjectId = foreign ? Guid.NewGuid() : scope.ProjectId,
+                CaptureStatus = AzureInventoryCaptureStatus.Succeeded, CapturedUtc = DateTime.UtcNow.AddHours(stale ? -25 : -1) });
+        IReadOnlyList<AzureInventoryResourceRecord> resources =
+            [new() { SnapshotId = snapshotId, TenantId = scope.TenantId, ResourceRowId = rowId, CloudResourceId = assetId,
+                ResourceType = "Microsoft.Storage/storageAccounts" }];
+        IReadOnlyList<AzureInventoryResourcePropertyReadModel> properties =
+            [new() { ResourceRowId = rowId, PropertyKey = "properties.allowSharedKeyAccess", PropertyValue = value }];
+        snapshots.Setup(x => x.ListResourcesAndPropertiesByCloudResourceIdsAsync(
+                It.IsAny<ScopeContext>(), snapshotId, It.Is<IReadOnlyList<Guid>>(ids => ids.Count == 1 && ids[0] == assetId),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((resources, properties));
+        var verifier = new ScopedPublicNetworkAccessVerifier(scopes.Object, actor.Object, runs.Object,
+            shares.Object, bindings.Object, snapshots.Object);
+
+        string tenant = scope.TenantId.ToString("D"), workspace = scope.WorkspaceId.ToString("D");
+        string project = scope.ProjectId.ToString("D"), run = runId.ToString("D");
+        var observation = await verifier.VerifyStorageSharedKeyAsync(tenant, workspace, project, run, assetId, default);
+        observation.Outcome.Should().Be(expected);
+
+        if (revokeShare)
+        {
+            shares.Setup(x => x.EvaluateAsync(It.IsAny<ScopeContext>(), architectureId, "reviewer",
+                    true, false, false, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new ArchitectureShareAccessEvaluation { ArchitectureFound = true, CanRead = false });
+        }
+
+        SpecialistReviewFinding candidate = new()
+        {
+            FindingId = "asset-claim", Title = "The data plane never accepts Shared Key access.",
+            StorageSharedKeyAccessDisabledResourceId = assetId, Confidence = 1,
+        };
+        EvidenceValidationResult validation = new()
+        {
+            FindingId = candidate.FindingId, OverallPassedIntegrity = true,
+            SemanticAssessment = SemanticSupportAssessment.Supports, StorageSharedKeyAccess = observation,
+        };
+        var decision = new TrustPublishGate().Decide([candidate], [], [validation], []);
+        new TrustPublishGate().Decide([candidate], [], [new EvidenceValidationResult
+        {
+            FindingId = candidate.FindingId, OverallPassedIntegrity = true,
+            SemanticAssessment = SemanticSupportAssessment.Supports,
+        }], []).PublishableFindings.Should().BeEmpty();
+        decision.PublishableFindings.Should().HaveCount(expected == StorageSharedKeyVerificationOutcome.Verified ? 1 : 0);
+
+        candidate.StorageSharedKeyAccessDisabledResourceId = null;
+        new TrustPublishGate().Decide([candidate], [], [validation], []).PublishableFindings.Should().BeEmpty();
+        candidate.StorageSharedKeyAccessDisabledResourceId = assetId;
+
+        // Exercise publication with a previously prepared product finding, even when the current record contradicts it.
+        var priorProof = new EvidenceValidationResult { FindingId = candidate.FindingId,
+            StorageSharedKeyAccess = new(assetId, StorageSharedKeyVerificationOutcome.Verified, snapshotId, DateTime.UtcNow, rowId)
+        {
+            TenantId = scope.TenantId, WorkspaceId = scope.WorkspaceId, ProjectId = scope.ProjectId, ObservedEnabled = false,
+        } };
+        ClosedLoopReasoningResult result = new()
+        {
+            CacheHit = cacheHit,
+            ProductFindings = ArchitectureIntelligenceProductBridge.ToFindings([candidate],
+                new Dictionary<string, EvidenceValidationResult> { [candidate.FindingId] = priorProof })
+        };
+        RecordingFindingsRepository findings = new();
+        ServiceCollection services = new();
+        services.AddSingleton<IFindingsSnapshotRepository>(findings);
+        services.AddSingleton(verifier);
+        await using ServiceProvider provider = services.BuildServiceProvider();
+        var published = await new ArchitectureIntelligenceProductPublishService(provider)
+            .PublishAsync(result, tenant, workspace, project, run);
+
+        published.Published.Should().Be(shouldPublish);
+        if (shouldPublish)
+        {
+            Finding saved = findings.Saved.Should().ContainSingle().Which.Findings.Should().ContainSingle().Which;
+            saved.Title.Should().Be(ScopedPublicNetworkAccessVerifier.StorageSharedKeyTitle(assetId));
+            var proof = JsonSerializer.Deserialize<StorageSharedKeyVerification>(
+                saved.Properties[ArchitectureIntelligenceProductPublishService.StorageSharedKeyVerificationProperty])!;
+            proof.VerifierVersion.Should().Be(StorageSharedKeyVerification.CurrentVerifierVersion);
+            proof.ProjectId.Should().Be(scope.ProjectId);
+            proof.ResourceRowId.Should().Be(rowId);
+            proof.ObservedEnabled.Should().BeFalse();
+            proof.SnapshotId.Should().Be(snapshotId);
+            proof.TenantId.Should().Be(scope.TenantId);
+        }
+        else
+        {
+            findings.Saved.Should().BeEmpty();
+        }
+
+        if (revokeShare || cacheHit)
+            snapshots.Verify(x => x.TryGetBySnapshotIdAsync(
+                It.IsAny<ScopeContext>(), snapshotId, It.IsAny<CancellationToken>()), Times.Once);
+
+        if (stale || foreign)
+            snapshots.Verify(x => x.ListResourcesAndPropertiesByCloudResourceIdsAsync(
+                It.IsAny<ScopeContext>(), It.IsAny<Guid>(), It.IsAny<IReadOnlyList<Guid>>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public void Unlinked_authority_drops_both_typed_and_text_only_shared_key_claims()
+    {
+        var typed = new Finding { Title = "Azure Storage configuration" };
+        typed.Properties[ScopedPublicNetworkAccessVerifier.StorageSharedKeyResourceProperty] = Guid.NewGuid().ToString("D");
+        typed.Properties[ArchitectureIntelligenceProductPublishService.StorageSharedKeyVerificationProperty] = "stale proof";
+        var text = new Finding { Title = "Shared Key access is disabled" };
+        var ordinary = new Finding { Title = "A differently scoped queue was observed" };
+
+        ArchitectureIntelligenceProductPublishService.FilterForUnlinkedAuthorityRun([typed, text, ordinary])
+            .Should().ContainSingle().Which.Should().BeSameAs(ordinary);
+        typed.Properties.Should().NotContainKey(ArchitectureIntelligenceProductPublishService.StorageSharedKeyVerificationProperty);
+    }
+
     private sealed class RecordingFindingsRepository : IFindingsSnapshotRepository
     {
         public List<FindingsSnapshot> Saved { get; } = [];

@@ -26,6 +26,7 @@ internal static partial class ClosedLoopReasoningResultCloner
             EvidenceCondition = finding.EvidenceCondition,
             PublicNetworkAccessDisabledResourceId = finding.PublicNetworkAccessDisabledResourceId,
             StorageMinimumTls12ResourceId = finding.StorageMinimumTls12ResourceId,
+            StorageSharedKeyAccessDisabledResourceId = finding.StorageSharedKeyAccessDisabledResourceId,
             GovernanceDisposition = finding.GovernanceDisposition,
             Provenance = ArchitectureKnowledgeModelCloner.CloneProvenance(finding.Provenance),
             Confidence = finding.Confidence,

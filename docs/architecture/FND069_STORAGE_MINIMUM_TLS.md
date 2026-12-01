@@ -27,5 +27,10 @@ claim on a cited inventory hop, bound to one fresh Storage row, can produce the
 deterministic configuration sentence. An explicitly enabled setting refutes the
 claim. Missing, ambiguous, stale, or uncited data is untestable. In both negative
 cases the model text is replaced with the stored-path summary. No live
-authentication is tested, no provider quality decision is changed, and this
-slice does not authorize ArchLucid decision-grade publication of the claim.
+authentication is tested and no provider quality decision changes. A linked
+ArchLucid review can publish the narrowly worded configuration fact only after
+a typed resource claim is verified against the authorized run's bound snapshot.
+The publication boundary re-reads that binding and validates the same snapshot
+before writing, without accepting a model's agreement or a cached proof.
+An unlinked review cannot publish the claim. The receipt does not establish
+network reachability, current configuration, or whether any request succeeds.

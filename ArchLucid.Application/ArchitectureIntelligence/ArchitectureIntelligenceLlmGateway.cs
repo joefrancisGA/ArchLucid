@@ -102,7 +102,9 @@ public sealed class ArchitectureIntelligenceLlmGateway : IArchitectureIntelligen
             "publicNetworkAccessDisabledResourceId with its cloud resource GUID only when the supplied context identifies it. " +
             "Never infer this setting from the existence of a private endpoint. " +
             "For a separate Azure Storage claim that the configured minimum TLS version equals 1.2, " +
-            "supply storageMinimumTls12ResourceId with the identified cloud resource GUID. Never infer live TLS enforcement.";
+            "supply storageMinimumTls12ResourceId with the identified cloud resource GUID. Never infer live TLS enforcement. " +
+            "For a separate Azure Storage allowSharedKeyAccess=false claim, supply storageSharedKeyAccessDisabledResourceId with the " +
+            "cloud resource GUID. Use at most one setting per finding and do not claim live authentication behavior.";
 
         string userPrompt = BuildModelSummaryPrompt(model, dimension);
 

@@ -225,34 +225,44 @@ public sealed class SecurityEvidencePathExplanationService(
             string? configurationFact = null;
             InventoryFalsificationProbe? inventoryFalsification = null;
             if (provenanceKind == ProvenanceKind.AiInference &&
-                (content.StorageSharedKeyAccessDisabledHopOrdinal.HasValue || MentionsSetting(content, MentionsSharedKeyAccess)))
+                (content.StorageSharedKeyAccessDisabledHopOrdinal.HasValue || MentionsSetting(content, InventoryStorageSharedKeyVerifier.MentionsSetting)))
             {
                 Guid? resourceId = content.PublicNetworkAccessDisabledHopOrdinal.HasValue || MentionsPublicNetworkAccess(content)
                     || content.StorageMinimumTls12HopOrdinal.HasValue
                     || MentionsSetting(content, InventoryStorageMinimumTlsVerifier.MentionsMinimumTls)
                     ? null : ResolveCitedResource(scope, path, hops, content, content.StorageSharedKeyAccessDisabledHopOrdinal);
-                const string key = AzureInventoryStorageSharedKeyAccessResolver.AllowSharedKeyAccessPropertyKey;
-                var observation = snapshotRepository is not null && resourceId is Guid id
-                    ? await ScopedInventoryStorageSetting.TryReadAsync(
-                        snapshotRepository, scope, path.SnapshotId, id, key, timeProvider ?? TimeProvider.System, cancellationToken)
+                StorageSharedKeyVerification? observation = snapshotRepository is not null && resourceId is Guid id
+                    ? await InventoryStorageSharedKeyVerifier.VerifyAsync(
+                        snapshotRepository, scope, path.SnapshotId, id, timeProvider ?? TimeProvider.System, cancellationToken)
                     : null;
-                var state = observation is { } recorded
-                    ? AzureInventoryStorageSharedKeyAccessResolver.Resolve(new Dictionary<string, string> { [key] = recorded.Value })
-                    : AzureInventoryStorageSharedKeyAccessState.AllowedPlatformDefault;
+
+                const string coverage = "The explicit Azure Storage setting only. Live authentication was not tested.";
+                if (observation is { } receipt && receipt.HasBoundEvidence())
+                {
+                    inventoryFalsification = new InventoryFalsificationProbe(
+                        receipt.Outcome == StorageSharedKeyVerificationOutcome.Verified
+                            ? InventoryFalsificationOutcome.SurvivedWithinTestedScope : InventoryFalsificationOutcome.Refuted,
+                        coverage, null) { StorageSharedKeyAccess = receipt };
+                }
+                else
+                {
+                    inventoryFalsification = new(InventoryFalsificationOutcome.Untestable, coverage, null);
+                }
 
                 content = SecurityEvidencePathExplanationBuilder.BuildSimulatorExplanation(
                     path, hops, cutPoints, allowedEvidenceRefs, rankContext);
                 provenanceKind = ProvenanceKind.DeterministicInference;
                 simulatorLabel = SecurityEvidencePathExplanationBuilder.SimulatorLabel;
-                if (state == AzureInventoryStorageSharedKeyAccessState.Disabled && observation is { } verified)
+                if (inventoryFalsification.Outcome == InventoryFalsificationOutcome.SurvivedWithinTestedScope &&
+                    observation is { ResourceRowId: Guid row, CapturedUtc: DateTime captured })
                 {
                     configurationFact = $" Azure Storage {resourceId:D} records allowSharedKeyAccess=false in "
-                        + $"snapshot {path.SnapshotId:D}, resource row {verified.RowId:D}, captured {verified.CapturedUtc:O} "
-                        + "(azure-inventory-storage-shared-key-access/1). Live authentication was not tested.";
+                        + $"snapshot {path.SnapshotId:D}, resource row {row:D}, captured {captured:O} "
+                        + $"({StorageSharedKeyVerification.CurrentVerifierVersion}). Live authentication was not tested.";
                 }
                 else
                 {
-                    modelOutputRejection = state == AzureInventoryStorageSharedKeyAccessState.Enabled
+                    modelOutputRejection = inventoryFalsification.Outcome == InventoryFalsificationOutcome.Refuted
                         ? "Refuted by the scoped Azure inventory. Shared Key access is explicitly enabled."
                         : "Untestable. An explicit, fresh, cited Azure Storage setting is required to verify Shared Key access.";
                 }
@@ -425,13 +435,6 @@ public sealed class SecurityEvidencePathExplanationService(
 
         return resourceId;
     }
-
-    private static bool MentionsSharedKeyAccess(string? text) => text is not null &&
-        (text.Contains("allowSharedKeyAccess", StringComparison.OrdinalIgnoreCase)
-         || text.Contains("allow_shared_key_access", StringComparison.OrdinalIgnoreCase)
-         || text.Contains("shared key access", StringComparison.OrdinalIgnoreCase)
-         || text.Contains("shared-key access", StringComparison.OrdinalIgnoreCase)
-         || text.Contains("shared key authentication", StringComparison.OrdinalIgnoreCase));
 
     private static bool MentionsPublicNetworkAccess(SecurityEvidencePathExplanationContent content) =>
         MentionsSetting(content, text =>

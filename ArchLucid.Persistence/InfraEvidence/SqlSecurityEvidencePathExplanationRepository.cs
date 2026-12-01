@@ -206,6 +206,10 @@ public sealed class SqlSecurityEvidencePathExplanationRepository(ISqlConnectionF
         if (probe is null || string.IsNullOrWhiteSpace(probe.Coverage) || !Enum.IsDefined(probe.Outcome))
             return null;
 
+        if (probe.StorageSharedKeyAccess is not null)
+            return probe.HasBoundSharedKeyProof(scope.TenantId, scope.WorkspaceId, scope.ProjectId, row.PathSnapshotId)
+                ? probe : null;
+
         if (probe.Verification is null)
             return probe.Outcome is InventoryFalsificationOutcome.Untestable or InventoryFalsificationOutcome.HumanReviewRequired
                 ? probe : null;

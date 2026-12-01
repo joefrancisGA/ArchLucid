@@ -34,6 +34,9 @@ public class EvidenceValidationResult
 
     public StorageMinimumTlsVerification? StorageMinimumTls { get; set; }
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public StorageSharedKeyVerification? StorageSharedKeyAccess { get; set; }
+
     public CitationProbeOutcome CitationProbe { get; set; }
 
     /// <summary>Source of the semantic assessment. Historical records default to Unknown.</summary>

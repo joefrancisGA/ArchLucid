@@ -34,6 +34,27 @@ public sealed class ScopedPublicNetworkAccessVerifier(
 
     internal static string StorageTlsTitle(Guid id) => $"Azure Storage {id:D} is configured with minimum TLS 1.2";
 
+    internal const string StorageSharedKeyResourceProperty = "architectureIntelligence.storageSharedKeyAccessDisabledResourceId";
+    internal const string StorageSharedKeySnapshotProperty = "architectureIntelligence.storageSharedKeyAccessSnapshotId";
+    internal const string StorageSharedKeyRationale =
+        "The authorized Azure Storage inventory records allowSharedKeyAccess=false. Live authentication was not tested.";
+
+    internal static string StorageSharedKeyTitle(Guid id) => $"Azure Storage {id:D} has Shared Key access disabled";
+
+    internal async Task<StorageSharedKeyVerification> VerifyStorageSharedKeyAsync(
+        string tenantId, string? workspaceId, string? projectId, string runId, Guid resourceId,
+        CancellationToken cancellationToken)
+    {
+        if (resourceId != Guid.Empty && snapshots is not null &&
+            await ResolveSnapshotAsync(tenantId, workspaceId, projectId, runId, cancellationToken) is { } binding)
+        {
+            return await InventoryStorageSharedKeyVerifier.VerifyAsync(
+                snapshots, binding.Scope, binding.SnapshotId, resourceId, clock ?? TimeProvider.System, cancellationToken);
+        }
+
+        return new(resourceId, StorageSharedKeyVerificationOutcome.Unverified);
+    }
+
     internal async Task<PublicNetworkAccessVerification> VerifyAsync(
         string tenantId, string? workspaceId, string? projectId, string runId, Guid resourceId,
         CancellationToken cancellationToken)
