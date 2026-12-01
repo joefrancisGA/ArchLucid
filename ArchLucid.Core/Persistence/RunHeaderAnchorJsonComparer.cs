@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 
 using ArchLucid.Core.Explanation;
@@ -414,7 +415,8 @@ internal static class RunHeaderAnchorJsonComparer
         if (text is null)
             return false;
 
-        return decimal.TryParse(text, out value);
+        return decimal.TryParse(
+            text, NumberStyles.Number & ~NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out value);
     }
 
     private static bool StringsEquivalent(JsonElement left, JsonElement right)
