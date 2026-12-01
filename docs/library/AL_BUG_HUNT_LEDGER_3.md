@@ -1,3 +1,16 @@
+2026-12-01 seed hunt (seed→hit): no rotation (`shouldRotate: false`; streak `ui-architecture-diagram` 2/3 low-yield before this hit). **proven** `runGeneration(false)` viewer retry path appended a fresh generated snapshot when the async generator `contentFingerprint` disagreed with the device cache while the active version was `user-edit`, dropping the hand-edited diagram from the active slot (pass-26 monitor); before append, when `!forceRegenerate` and the active cached version is `user-edit`, refresh the structured model from the brief but keep the active user-edit mermaid and fingerprint. Regression `keeps the user-edit version active when runGeneration(false) sees brief fingerprint drift`. Scoped vitest architecture-diagram-hunt **58/58**. Reseeded five pass-27 `(candidate)` monitors below. Private beta: Invited operators who edited diagram Mermaid and hit render retry (or brief refresh while the generator fingerprint drifted) keep their user-edit snapshot active instead of the panel silently replacing it with a newly generated version.
+
+- [x] (proven) `runGeneration(false)` viewer retry — user-edit + fingerprint drift — **hit 2026-12-01 seed hunt (pass-26)** — locus: onRetry; input: ready render retry; wrong outcome: appends generated over user-edit; reachability: diagram viewer retry (monitor).
+- [ ] (candidate) `onActivateVersion` during `phase=loading` — locus: async reload race; input: rapid version clicks; wrong outcome: stale mermaid/model pair; reachability: version history (monitor).
+- [ ] (candidate) `setEditorOpen(true)` chrome while inferred locked — locus: manual editor toggle; input: Edit button on user-edit; wrong outcome: diagEdit orphan; reachability: ready chrome (monitor).
+- [ ] (candidate) invalid phase `runGeneration(true)` — locus: invalid user-edit unreachable via UI; input: corrupted storage; wrong outcome: drops user-edit without reload; reachability: manual cache (monitor).
+- [ ] (candidate) `architectureDiagramVersionHistoryOpen` URL — locus: disclosure param; input: save then activate version; wrong outcome: history disclosure out of sync; reachability: editor version list (monitor).
+
+- [ ] (candidate) `runGeneration(false)` after user-edit — insufficient phase retry — locus: preview retry; input: user-edit + insufficient; wrong outcome: new generated version; reachability: preview failure retry (monitor).
+- [ ] (candidate) `syncDiagramSelectionToUrl` — editor close on inferred lock — locus: scrub diagEdit; input: lock transition while editor open; wrong outcome: stale diagEdit in bar; reachability: save then inferred lock (monitor).
+- [ ] (candidate) `highlightedNodeId` with user-edit model drift — locus: highlight guard; input: deep link id absent from brief model; wrong outcome: highlight from finding; reachability: dual pane (monitor).
+- [ ] (candidate) `copyMermaid` / `downloadMermaid` — display vs `mermaidSource` — locus: export body; input: liveModelSynced false; wrong outcome: exports derived mermaid; reachability: copy actions (monitor).
+- [ ] (candidate) `shouldRegenerateArchitectureDiagram` — whitespace fingerprint trim — locus: normalize; input: padded cache fp; wrong outcome: spurious append; reachability: stored cache hand edit (monitor).
 2026-12-01 seed hunt (seed-only): no rotation (`shouldRotate: false`; streak `securenow-question-queue`, picker `ui-architecture-diagram`). Cheap-disproof closed pass-25 `(candidate)` monitors — **valid-no-repro** `handleNodeOverride` early-return when `inferredReviewLocked`; **valid-no-repro** `runGeneration(true)` appends regenerated and clears user-edit lock; **valid-no-repro** `displayMermaidSource` shows saved mermaid while `liveModelSynced` false after save; **valid-no-repro** `onSaveMermaid` invalid — editor save disabled when draft fails `isValidMermaidArchitectureDiagram`; **valid-no-repro** preview `variant` — `versionsCount` updates after save on same hook. Characterization regressions in `use-architecture-diagram-panel.pass-25-monitors.test.tsx`. Scoped vitest architecture-diagram-hunt **57/57**. Reseeded five pass-26 `(candidate)` monitors below. Private beta: n/a.
 
 - [x] (valid-no-repro) `handleNodeOverride` on user-edit active — **cheap-disproof pass-25** — locus: inferred lock; input: drag override; wrong outcome: mutates locked version; reachability: user-edit + override (monitor).
@@ -6,7 +19,7 @@
 - [x] (valid-no-repro) `onSaveMermaid` invalid mermaid — **cheap-disproof pass-25** — locus: phase invalid; input: bad syntax; wrong outcome: still appends version; reachability: editor save (monitor).
 - [x] (valid-no-repro) preview variant user-edit save — **cheap-disproof pass-25** — locus: variant=preview; input: save; wrong outcome: version list stale; reachability: embedded diagram (monitor).
 
-- [ ] (candidate) `runGeneration(false)` viewer retry — user-edit active with brief fingerprint drift — locus: onRetry; input: ready render retry; wrong outcome: appends generated over user-edit; reachability: diagram viewer retry (monitor).
+- [x] (proven) `runGeneration(false)` viewer retry — **hit pass-26 (see hunt note above)**
 - [ ] (candidate) `onActivateVersion` during `phase=loading` — locus: async reload race; input: rapid version clicks; wrong outcome: stale mermaid/model pair; reachability: version history (monitor).
 - [ ] (candidate) `setEditorOpen(true)` chrome while inferred locked — locus: manual editor toggle; input: Edit button on user-edit; wrong outcome: diagEdit orphan; reachability: ready chrome (monitor).
 - [ ] (candidate) invalid phase `runGeneration(true)` — locus: invalid user-edit unreachable via UI; input: corrupted storage; wrong outcome: drops user-edit without reload; reachability: manual cache (monitor).
@@ -25570,6 +25583,7 @@ ABQ-09 churn hotspot.
 2026-10-11 thorough hunt (dry): `host-core-jobs` — repeated unchanged candidate review after the 45-hunt threshold; no reachable failing repro or hunt-ready promotion. The scoped host-core job suite passed 76/76. No production change.
 2026-10-11 thorough hunt (dry): `host-core-jobs` — repeated unchanged candidate review after the 45-hunt threshold; no reachable failing repro or hunt-ready promotion. The scoped host-core job suite passed 76/76. No production change.
 2026-10-11 seed hunt (seed→hit): `ui-infra-resource-hub` — `ResourceHubClient` supplied `shortcutsTestId` to `InfraEvidenceWorkbenchHeaderActions`, but the shared header action wrapper dropped it, making the shortcut region unqueryable and breaking the focused ResourceHubClient test. The wrapper now applies the supplied test id; the focused ResourceHubClient, working-mode, and buyer-polished suites passed 52/52.
+
 
 
 
