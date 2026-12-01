@@ -15,6 +15,22 @@ vi.mock("./architecture-intelligence-client-api", async (importOriginal) => {
 
 import { getJson, postJson } from "./architecture-intelligence-client-api";
 
+
+function createContextWithLiveGeneration(
+  overrides: Partial<UseArchitectureIntelligenceProductContextResult> = {},
+): UseArchitectureIntelligenceProductContextResult {
+  const actionGenerationRef = { current: 0 };
+  const invalidateInFlightActions = () => {
+    actionGenerationRef.current += 1;
+  };
+
+  return createContext({
+    actionGenerationRef,
+    invalidateInFlightActions,
+    ...overrides,
+  });
+}
+
 function createContext(
   overrides: Partial<UseArchitectureIntelligenceProductContextResult> = {},
 ): UseArchitectureIntelligenceProductContextResult {
@@ -200,6 +216,56 @@ describe("useArchitectureIntelligenceActions", () => {
       resolvePost({ runId: "run-1", specialistReviews: [] });
       await publishPromise;
     });
+  });
+
+  it("drops stale continue output when reasoning starts and continue finishes last", async () => {
+    const postJsonMock = vi.mocked(postJson);
+    const pending = new Map<string, (value: unknown) => void>();
+    postJsonMock.mockImplementation((path: string) => {
+      return new Promise((resolve) => {
+        pending.set(path, resolve);
+      });
+    });
+
+    const ctx = createContextWithLiveGeneration({
+      architectureDescription: "Brief",
+      activeRunId: "run-1",
+    });
+    const { result } = renderHook(() => useArchitectureIntelligenceActions(ctx));
+
+    let continuePromise: Promise<void>;
+    act(() => {
+      continuePromise = result.current.continueWithAnswers();
+    });
+
+    act(() => {
+      void result.current.runReasoning();
+    });
+
+    await act(async () => {
+      const resolveRun = pending.get("/api/proxy/v1/architecture-intelligence/run");
+      resolveRun?.({
+        runId: "run-reasoning",
+        specialistReviews: [{ specialistId: "reasoning", findings: [{ id: "f-reasoning" }] }],
+      });
+    });
+
+    await act(async () => {
+      const resolveContinue = pending.get(
+        "/api/proxy/v1/architecture-intelligence/runs/run-1/continue",
+      );
+      resolveContinue?.({
+        runId: "run-1",
+        specialistReviews: [{ specialistId: "continue", findings: [{ id: "f-continue" }] }],
+      });
+      await continuePromise;
+    });
+
+    const reasoningCalls = vi
+      .mocked(ctx.setRunState)
+      .mock.calls.filter((call) => call[0]?.kind === "reasoning");
+    const lastReasoning = reasoningCalls.at(-1)?.[0];
+    expect(lastReasoning?.result.specialistReviews[0]?.specialistId).toBe("reasoning");
   });
 
 });

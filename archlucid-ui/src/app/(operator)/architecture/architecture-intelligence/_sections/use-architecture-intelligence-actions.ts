@@ -75,6 +75,8 @@ export function useArchitectureIntelligenceActions(
 
       const shouldPublish = options?.publish ?? publishToProduct;
       const action = options?.action ?? "reasoning";
+
+      invalidateInFlightActions();
       const generation = actionGenerationRef.current;
 
       setLoadingAction(action);
@@ -126,6 +128,7 @@ export function useArchitectureIntelligenceActions(
     [
       activeRunId,
       actionGenerationRef,
+      invalidateInFlightActions,
       architectureDescription,
       hydratedSourceTexts,
       interviewAnswers,
@@ -166,6 +169,7 @@ export function useArchitectureIntelligenceActions(
       return;
     }
 
+    invalidateInFlightActions();
     setLoadingAction("continue");
     setError(null);
     setRunState(null);
@@ -211,6 +215,7 @@ export function useArchitectureIntelligenceActions(
     }
   }, [
     actionGenerationRef,
+    invalidateInFlightActions,
     activeRunId,
     architectureDescription,
     hydratedSourceTexts,
@@ -236,6 +241,7 @@ export function useArchitectureIntelligenceActions(
       return;
     }
 
+    invalidateInFlightActions();
     setLoadingAction("publish");
     setError(null);
     setRunState(null);
@@ -289,6 +295,7 @@ export function useArchitectureIntelligenceActions(
   const runGoldenTest = useCallback(async () => {
     const useFixture = shouldRequestGoldenFixtureForGoldenTest(architectureDescription, hydratedSourceTexts);
 
+    invalidateInFlightActions();
     setLoadingAction("golden");
     setError(null);
     setRunState(null);
