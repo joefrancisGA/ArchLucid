@@ -5,6 +5,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
+using ArchLucid.Api.Contracts;
 using ArchLucid.Api.Models;
 using ArchLucid.Api.Tests.TestDtos;
 using ArchLucid.Contracts.Findings;
@@ -12,6 +13,8 @@ using ArchLucid.Contracts.Findings.Payloads;
 using ArchLucid.Contracts.Governance.PolicyPacks;
 using ArchLucid.Contracts.Requests;
 using ArchLucid.Core.Persistence.Ports;
+using ArchLucid.Persistence.Caching;
+using ArchLucid.Persistence.Coordination.Replay;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
 using ArchLucid.Persistence.Serialization;
@@ -20,13 +23,15 @@ using ArchLucid.TestSupport;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
 
+using Xunit.Abstractions;
+
 namespace ArchLucid.Api.Tests;
 
 /// <summary>Authority evidence contract. Does not read or write the legacy simulator baseline.</summary>
 [Trait("Category", "Integration")]
 [Trait("Suite", "GoldenCohort")]
 [Collection("ArchLucidEnvMutation")]
-public sealed class AuthorityGoldenCohortEvidenceTests
+public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
 {
     private const string Engine = "azure-inventory-security-baseline";
     private const string FindingType = "AzureInventorySecurityBaseline";
@@ -85,6 +90,124 @@ public sealed class AuthorityGoldenCohortEvidenceTests
             held => held.InputCode == HeldCheckInputCode.AzureInventoryZip && held.EngineTypes.Contains(Engine));
 
         await AssertVerifiedSealAsync(client, header, ct);
+    }
+
+    [SkippableFact]
+    public async Task Same_tenant_other_project_cannot_read_replay_or_export_a_warm_snapshot()
+    {
+        RequireSql();
+        using CancellationTokenSource budget = new(TimeSpan.FromMinutes(3));
+        CancellationToken ct = budget.Token;
+        FocusedBoundaryTestEvidence.Stage(output, "scope-host-start");
+        await using WarmCacheSqlApiFactory factory = new();
+        using HttpClient owner = await IntegrationTestSqlClientBootstrap.CreateSqlIntegrationClientAsync(factory, ct);
+        FocusedBoundaryTestEvidence.Stage(output, "scope-seed-evidence");
+        await UploadInventoryAsync(owner, ct);
+
+        (RunRecord header, FindingsSnapshot snapshot) = await CreateAndReadSnapshotAsync(factory, owner, "warm-isolation", ct);
+        Finding protectedFinding = Assert.Single(snapshot.Findings, row => row.EngineType == Engine && row.FindingType == FindingType);
+        string readUrl = $"/v1/architecture/review/{header.RunId:D}/findings";
+        string exportUrl = $"/v1/artifacts/reviews/{header.RunId:D}/export";
+        const string replayUrl = "/v1/authority/replay";
+        var replayRequest = new { runId = header.RunId, mode = ReplayMode.ReconstructOnly };
+
+        using (HttpResponseMessage read = await owner.GetAsync(readUrl, ct))
+        {
+            FocusedBoundaryTestEvidence.ExpectStatus(output, "scope-owner-read", HttpStatusCode.OK, read);
+            FocusedBoundaryTestEvidence.Stage(output, "scope-owner-read-payload");
+            RunFindingsListResponse visible = await read.ReadJsonForTestAsync<RunFindingsListResponse>(Json, ct);
+            Assert.Contains(visible.Items, item => item.FindingId == protectedFinding.FindingId);
+        }
+        using (HttpResponseMessage replay = await owner.PostAsJsonAsync(replayUrl, replayRequest, Json, ct))
+        {
+            FocusedBoundaryTestEvidence.ExpectStatus(output, "scope-owner-replay", HttpStatusCode.OK, replay);
+            FocusedBoundaryTestEvidence.Stage(output, "scope-owner-replay-payload");
+            ReplayResponse visible = await replay.ReadJsonForTestAsync<ReplayResponse>(Json, ct);
+            Assert.Equal(header.RunId, visible.RunId);
+            Assert.True(visible.Validation.FindingsPresent);
+            Assert.True(visible.Validation.ManifestHashMatches);
+            Assert.False(visible.HasRebuildOutput);
+        }
+        using (HttpResponseMessage export = await owner.GetAsync(exportUrl, ct))
+        {
+            FocusedBoundaryTestEvidence.ExpectStatus(output, "scope-owner-export", HttpStatusCode.OK, export);
+            FocusedBoundaryTestEvidence.Stage(output, "scope-owner-export-payload");
+            using Stream bytes = await export.Content.ReadAsStreamAsync(ct);
+            using ZipArchive bundle = new(bytes, ZipArchiveMode.Read);
+            Assert.NotEmpty(bundle.Entries);
+        }
+
+        FocusedBoundaryTestEvidence.Stage(output, "scope-seed-other-project");
+        Guid otherProject = Guid.NewGuid();
+        await AddProjectInSameWorkspaceAsync(factory.SqlConnectionString, otherProject, ct);
+        using HttpClient other = Security.IntegrationTestTenantIsolationClients.CreateScopedClient(
+            factory, Scope.TenantId, Scope.WorkspaceId, otherProject);
+
+        // A positive control proves this project can use the same HTTP surface, rather than being
+        // rejected by authentication or a nonexistent project before reaching the ownership check.
+        using HttpResponseMessage otherCreate = await other.PostArchitectureRequestForTestAsync(CreateRequest("other-project"), ct);
+        FocusedBoundaryTestEvidence.ExpectStatus(output, "scope-other-create", HttpStatusCode.Created, otherCreate);
+        FocusedBoundaryTestEvidence.Stage(output, "scope-other-run-ownership");
+        CreateRunResponseDto ownRun = await otherCreate.ReadJsonForTestAsync<CreateRunResponseDto>(Json, ct);
+        ScopeContext otherScope = new() { TenantId = Scope.TenantId, WorkspaceId = Scope.WorkspaceId, ProjectId = otherProject };
+        using IServiceScope services = factory.Services.CreateScope();
+        IRunRepository runs = services.ServiceProvider.GetRequiredService<IRunRepository>();
+        var otherHeader = Assert.IsType<RunRecord>(await runs.GetByIdAsync(otherScope, Guid.Parse(ownRun.Run.RunId), ct));
+        Assert.Equal(otherProject, otherHeader.ScopeProjectId);
+        using HttpResponseMessage otherOwnRead = await other.GetAsync($"/v1/architecture/review/{otherHeader.RunId:D}/findings", ct);
+        FocusedBoundaryTestEvidence.ExpectStatus(output, "scope-other-own-read", HttpStatusCode.OK, otherOwnRead);
+
+        // The normal scoped SQL repository read in CreateAndReadSnapshotAsync primed the real cache.
+        FocusedBoundaryTestEvidence.Stage(output, "scope-owner-warm-cache");
+        IHotPathReadCache cache = services.ServiceProvider.GetRequiredService<IHotPathReadCache>();
+        FindingsSnapshot? warm = await cache.GetOrCreateAsync<FindingsSnapshot>(
+            HotPathCacheKeys.FindingsSnapshot(Scope, snapshot.FindingsSnapshotId),
+            _ => throw new InvalidOperationException("The owner findings snapshot was not cached."), ct);
+        Assert.Equal(snapshot.FindingsSnapshotId, Assert.IsType<FindingsSnapshot>(warm).FindingsSnapshotId);
+
+        using (HttpResponseMessage deniedRead = await other.GetAsync(readUrl, ct))
+            await VerifyDenialAsync("scope-other-read-denied", deniedRead);
+        using (HttpResponseMessage deniedReplay = await other.PostAsJsonAsync(replayUrl, replayRequest, Json, ct))
+            await VerifyDenialAsync("scope-other-replay-denied", deniedReplay);
+        using (HttpResponseMessage deniedExport = await other.GetAsync(exportUrl, ct))
+            await VerifyDenialAsync("scope-other-export-denied", deniedExport);
+
+        async Task VerifyDenialAsync(string stage, HttpResponseMessage denied)
+        {
+            FocusedBoundaryTestEvidence.ExpectStatus(output, stage, HttpStatusCode.NotFound, denied);
+            FocusedBoundaryTestEvidence.Stage(output, stage + "-payload");
+            string detail = await denied.Content.ReadAsStringAsync(ct);
+            Assert.DoesNotContain(protectedFinding.FindingId, detail, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(snapshot.FindingsSnapshotId.ToString("D"), detail, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(Account, detail, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    private static async Task AddProjectInSameWorkspaceAsync(string connectionString, Guid projectId, CancellationToken ct)
+    {
+        await using SqlConnection connection = new(connectionString);
+        await connection.OpenAsync(ct);
+        await using SqlCommand command = connection.CreateCommand();
+        command.CommandText = """
+            INSERT INTO dbo.Projects (Id, TenantId, WorkspaceId, Name, CreatedUtc, IsDeleted)
+            VALUES (@projectId, @tenantId, @workspaceId, N'Warm-cache isolation control', SYSUTCDATETIME(), 0)
+            """;
+        command.Parameters.AddWithValue("@projectId", projectId);
+        command.Parameters.AddWithValue("@tenantId", Scope.TenantId);
+        command.Parameters.AddWithValue("@workspaceId", Scope.WorkspaceId);
+        Assert.Equal(1, await command.ExecuteNonQueryAsync(ct));
+    }
+
+    private sealed class WarmCacheSqlApiFactory() : ArchLucidApiFactory(sqlAuthorityStorage: true)
+    {
+        protected override void ApplySqlCatalogCustomSettings(Dictionary<string, string?> settings)
+        {
+            base.ApplySqlCatalogCustomSettings(settings);
+            settings["Hosting:Role"] = "Api";
+            settings["HotPathCache:Enabled"] = "true";
+            settings["HotPathCache:Provider"] = "Memory";
+            settings["HotPathCache:AbsoluteExpirationSeconds"] = "300";
+        }
     }
 
     [SkippableFact]
