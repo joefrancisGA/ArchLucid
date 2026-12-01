@@ -29,7 +29,9 @@ export function remediationFactoryCutsForRankedPage(
     return [];
   }
 
-  return page.topCutPoints.map(normalizeCutPointCollapsedPathIds);
+  return cutsCitedByRankedPage(
+    page.topCutPoints.map((cut) => ({ relatedCutPoints: [cut] })),
+  );
 }
 
 function cutsCitedByRankedPage(
