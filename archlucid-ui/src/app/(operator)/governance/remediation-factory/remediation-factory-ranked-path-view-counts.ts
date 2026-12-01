@@ -17,10 +17,12 @@ export type RemediationFactoryRankedPathViewValue =
 export function isRemediationFactoryRankedPathViewFiltered(
   pathView: string,
 ): pathView is Exclude<RemediationFactoryRankedPathViewValue, "all"> {
+  const normalized = normalizeRemediationFactoryPathViewQuery(pathView);
+
   return (
-    pathView === "public-exposure"
-    || pathView === "privilege"
-    || pathView === "insufficient-evidence"
+    normalized === "public-exposure"
+    || normalized === "privilege"
+    || normalized === "insufficient-evidence"
   );
 }
 

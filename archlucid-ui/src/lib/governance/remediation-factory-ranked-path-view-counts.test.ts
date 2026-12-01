@@ -14,6 +14,8 @@ describe("isRemediationFactoryRankedPathViewFiltered", () => {
     expect(isRemediationFactoryRankedPathViewFiltered("insufficient-evidence")).toBe(true);
     expect(isRemediationFactoryRankedPathViewFiltered("all")).toBe(false);
     expect(isRemediationFactoryRankedPathViewFiltered("privilege-path")).toBe(false);
+    expect(isRemediationFactoryRankedPathViewFiltered(" Public-Exposure ")).toBe(true);
+    expect(isRemediationFactoryRankedPathViewFiltered(" PRIVILEGE ")).toBe(true);
   });
 });
 
