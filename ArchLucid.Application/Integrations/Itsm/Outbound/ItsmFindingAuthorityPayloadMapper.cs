@@ -1,6 +1,7 @@
 ﻿using System.Text.Json;
 
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Contracts.Common;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Findings;
 using ArchLucid.Application.Findings;
@@ -10,7 +11,7 @@ namespace ArchLucid.Application.Integrations.Itsm.Outbound;
 /// <summary>Maps persisted authority finding JSON to coarse ticket fields (no new projection schema).</summary>
 internal static class ItsmFindingAuthorityPayloadMapper
 {
-    private static readonly JsonSerializerOptions SerializerOptions = new() { PropertyNameCaseInsensitive = true };
+    private static readonly JsonSerializerOptions SerializerOptions = new(ContractJson.Default) { PropertyNameCaseInsensitive = true };
 
     public static FindingClassification? TryGetClassification(JsonElement? typedPayload)
     {

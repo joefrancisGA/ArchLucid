@@ -19,6 +19,7 @@ using ArchLucid.Decisioning.Findings;
 using ArchLucid.Decisioning.Findings.Factories;
 using ArchLucid.Decisioning.Services;
 using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.Persistence.Findings;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
 using ArchLucid.Persistence.Serialization;
@@ -64,7 +65,8 @@ public sealed class AgentInventoryFindingAuthorityTests
         }
 
         result.WithheldFindings.Should().BeEmpty();
-        AgentResult restored = AgentResultJsonSerialization.DeserializeAgentResult(JsonSerializer.Serialize(result, ContractJson.Default))!;
+        AgentResult restored = JsonSerializer.Deserialize<AgentResult>(JsonSerializer.Serialize(result, ContractJson.Default),
+            AgentResultJsonSerialization.DeserializeOptions)!;
         ArchitectureFinding observed = restored.Findings.Should().ContainSingle().Which;
         observed.InventoryVerification.Should().NotBeNull();
         RunFindingsCsvExportStage.PrepareAuthorizedFindingRows(
@@ -93,7 +95,7 @@ public sealed class AgentInventoryFindingAuthorityTests
             RunId = fixture.Run,
             FindingType = "AgentArchitectureFinding-Critic",
             DecisionRuleId = "a-run-level-rule",
-            TypedPayload = JsonSerializer.SerializeToElement(observed, ContractJson.Default),
+            TypedPayload = JsonSerializer.Deserialize<JsonElement>(FindingPayloadJsonCodec.SerializePayload(product.Payload)!),
         };
         ItsmFindingAuthorityPayloadMapper.AllowsAgentInventoryExport(inspect, fixture.Scope).Should().BeTrue();
         ItsmFindingAuthorityPayloadMapper.AllowsAgentInventoryExport(
