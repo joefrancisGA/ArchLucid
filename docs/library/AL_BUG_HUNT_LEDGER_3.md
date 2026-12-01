@@ -1,7 +1,20 @@
+2026-12-01 seed hunt (seed→hit): no rotation (`shouldRotate: false`; streak `ui-architecture-diagram`). **proven** overlapping `reloadDiagramModelForActiveVersion` calls from rapid `onActivateVersion` clicks left the first reload applying `cachedActive` captured at its start, so an older version mermaid could win after the operator had already activated a newer history row (pass-27 monitor); re-read `getActiveArchitectureDiagramVersion` after async generation completes before applying mermaid, fingerprint, and phase. Regression `keeps the latest activated mermaid when an earlier reload finishes later`. Scoped vitest architecture-diagram-hunt **59/59**. Reseeded five pass-28 `(candidate)` monitors below. Private beta: Invited operators who flip diagram version history quickly keep the mermaid for the version they last selected instead of an in-flight reload snapping back to an older snapshot.
+
+- [x] (proven) `onActivateVersion` during `phase=loading` — **hit 2026-12-01 seed hunt (pass-27)** — locus: async reload race; input: rapid version clicks; wrong outcome: stale mermaid/model pair; reachability: version history (monitor).
+- [ ] (candidate) `setEditorOpen(true)` chrome while inferred locked — locus: manual editor toggle; input: Edit button on user-edit; wrong outcome: diagEdit orphan; reachability: ready chrome (monitor).
+- [ ] (candidate) invalid phase `runGeneration(true)` — locus: invalid user-edit unreachable via UI; input: corrupted storage; wrong outcome: drops user-edit without reload; reachability: manual cache (monitor).
+- [ ] (candidate) `architectureDiagramVersionHistoryOpen` URL — locus: disclosure param; input: save then activate version; wrong outcome: history disclosure out of sync; reachability: editor version list (monitor).
+- [ ] (candidate) `runGeneration(false)` insufficient phase retry — locus: preview retry; input: user-edit + insufficient; wrong outcome: new generated version; reachability: preview failure retry (monitor).
+
+- [ ] (candidate) `onSaveMermaid` overlapping reload — locus: save + activate race; input: save then immediate version switch; wrong outcome: model from wrong version; reachability: editor save (monitor).
+- [ ] (candidate) `inferredReviewLocked` effect vs manual editor — locus: effect deps; input: open editor on generated then save; wrong outcome: editor snap close; reachability: edit workflow (monitor).
+- [ ] (candidate) `runGeneration` user-edit guard + insufficient — locus: early return; input: user-edit insufficient; wrong outcome: blank panel; reachability: bad brief (monitor).
+- [ ] (candidate) `displayMermaidSource` dark toggle — locus: theme switch; input: liveModelSynced true; wrong outcome: viewer flicker; reachability: dark mode (monitor).
+- [ ] (candidate) `autoStartedRef` remount — locus: strict mode double mount; input: remount panel; wrong outcome: duplicate generation; reachability: react dev (monitor).
 2026-12-01 seed hunt (seed→hit): no rotation (`shouldRotate: false`; streak `ui-architecture-diagram` 2/3 low-yield before this hit). **proven** `runGeneration(false)` viewer retry path appended a fresh generated snapshot when the async generator `contentFingerprint` disagreed with the device cache while the active version was `user-edit`, dropping the hand-edited diagram from the active slot (pass-26 monitor); before append, when `!forceRegenerate` and the active cached version is `user-edit`, refresh the structured model from the brief but keep the active user-edit mermaid and fingerprint. Regression `keeps the user-edit version active when runGeneration(false) sees brief fingerprint drift`. Scoped vitest architecture-diagram-hunt **58/58**. Reseeded five pass-27 `(candidate)` monitors below. Private beta: Invited operators who edited diagram Mermaid and hit render retry (or brief refresh while the generator fingerprint drifted) keep their user-edit snapshot active instead of the panel silently replacing it with a newly generated version.
 
 - [x] (proven) `runGeneration(false)` viewer retry — user-edit + fingerprint drift — **hit 2026-12-01 seed hunt (pass-26)** — locus: onRetry; input: ready render retry; wrong outcome: appends generated over user-edit; reachability: diagram viewer retry (monitor).
-- [ ] (candidate) `onActivateVersion` during `phase=loading` — locus: async reload race; input: rapid version clicks; wrong outcome: stale mermaid/model pair; reachability: version history (monitor).
+- [x] (proven) `onActivateVersion` during loading — **hit pass-27 (see hunt note above)**
 - [ ] (candidate) `setEditorOpen(true)` chrome while inferred locked — locus: manual editor toggle; input: Edit button on user-edit; wrong outcome: diagEdit orphan; reachability: ready chrome (monitor).
 - [ ] (candidate) invalid phase `runGeneration(true)` — locus: invalid user-edit unreachable via UI; input: corrupted storage; wrong outcome: drops user-edit without reload; reachability: manual cache (monitor).
 - [ ] (candidate) `architectureDiagramVersionHistoryOpen` URL — locus: disclosure param; input: save then activate version; wrong outcome: history disclosure out of sync; reachability: editor version list (monitor).
@@ -20,7 +33,7 @@
 - [x] (valid-no-repro) preview variant user-edit save — **cheap-disproof pass-25** — locus: variant=preview; input: save; wrong outcome: version list stale; reachability: embedded diagram (monitor).
 
 - [x] (proven) `runGeneration(false)` viewer retry — **hit pass-26 (see hunt note above)**
-- [ ] (candidate) `onActivateVersion` during `phase=loading` — locus: async reload race; input: rapid version clicks; wrong outcome: stale mermaid/model pair; reachability: version history (monitor).
+- [x] (proven) `onActivateVersion` during loading — **hit pass-27 (see hunt note above)**
 - [ ] (candidate) `setEditorOpen(true)` chrome while inferred locked — locus: manual editor toggle; input: Edit button on user-edit; wrong outcome: diagEdit orphan; reachability: ready chrome (monitor).
 - [ ] (candidate) invalid phase `runGeneration(true)` — locus: invalid user-edit unreachable via UI; input: corrupted storage; wrong outcome: drops user-edit without reload; reachability: manual cache (monitor).
 - [ ] (candidate) `architectureDiagramVersionHistoryOpen` URL — locus: disclosure param; input: save then activate version; wrong outcome: history disclosure out of sync; reachability: editor version list (monitor).
@@ -25583,6 +25596,7 @@ ABQ-09 churn hotspot.
 2026-10-11 thorough hunt (dry): `host-core-jobs` — repeated unchanged candidate review after the 45-hunt threshold; no reachable failing repro or hunt-ready promotion. The scoped host-core job suite passed 76/76. No production change.
 2026-10-11 thorough hunt (dry): `host-core-jobs` — repeated unchanged candidate review after the 45-hunt threshold; no reachable failing repro or hunt-ready promotion. The scoped host-core job suite passed 76/76. No production change.
 2026-10-11 seed hunt (seed→hit): `ui-infra-resource-hub` — `ResourceHubClient` supplied `shortcutsTestId` to `InfraEvidenceWorkbenchHeaderActions`, but the shared header action wrapper dropped it, making the shortcut region unqueryable and breaking the focused ResourceHubClient test. The wrapper now applies the supplied test id; the focused ResourceHubClient, working-mode, and buyer-polished suites passed 52/52.
+
 
 
 
