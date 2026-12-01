@@ -85,7 +85,7 @@ public sealed class SqlTopologyPlaneIsolationSqlIntegrationTests
 
         ReadOnlyDbConnectionFactory readOnly = new(
             routingWithTenant, systemFactory, resolver, new FixedScopeContextProvider(d.TenantId),
-            persistence, topologyMonitor, Options.Create(new SqlOpenResilienceOptions()),
+            persistence, topologyMonitor, Microsoft.Extensions.Options.Options.Create(new SqlOpenResilienceOptions()),
             NullLogger<ReadOnlyDbConnectionFactory>.Instance);
         await using (SqlConnection readOnlyConn = await readOnly.CreateOpenConnectionAsync(CancellationToken.None))
         {
