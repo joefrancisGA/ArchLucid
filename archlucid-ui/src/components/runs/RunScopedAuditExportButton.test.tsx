@@ -14,6 +14,14 @@ vi.mock("@/lib/toast", () => ({
   showSuccess: vi.fn(),
 }));
 
+vi.mock("@/components/product-line/ProductLineProvider", () => ({
+  useProductLine: () => ({ productLine: "archlucid" }),
+}));
+
+vi.mock("@/hooks/use-latest-snapshot-capture-partial", () => ({
+  useLatestSnapshotCaptureIsPartial: () => false,
+}));
+
 vi.mock("@/lib/audit/audit-export-career-posture", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/audit/audit-export-career-posture")>();
 
@@ -120,5 +128,6 @@ describe("RunScopedAuditExportButton", () => {
 
     expect(screen.getByTestId("run-scoped-audit-export-button")).toBeDisabled();
     expect(screen.getByTestId("run-scoped-audit-export-blocked-reason")).toBeInTheDocument();
+    expect(screen.getByTestId("run-detail-deliverables-blocked-prerequisite-run-scoped-audit-export")).toBeInTheDocument();
   });
 });

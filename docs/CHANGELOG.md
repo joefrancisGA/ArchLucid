@@ -12,6 +12,12 @@
 
 
 
+## 2026-12-01 - Score lift round 191 (run-scoped audit blocked prerequisite)
+
+**Outcome.** Blocked run-scoped audit CSV export names capture, seal, or finalize — not a failed download — PathRankingEngine weights unchanged.
+
+**Surfaces.** RunScopedAuditExportButton disabled and click-time blocked paths, drift guard and mounted-contract tests.
+
 ## 2026-12-01 - Score lift round 190 (golden manifest export error prerequisite)
 
 **Outcome.** Golden manifest export error alerts name capture, seal, or finalize when a click-time block is not an HTTP verify failure — PathRankingEngine weights unchanged.
