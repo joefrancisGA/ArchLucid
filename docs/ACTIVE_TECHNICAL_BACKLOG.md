@@ -27,6 +27,8 @@
 
 - **Reconciled V1 implementations (2026-11-29):** TB-1355 ([#8522](https://github.com/joefrancisGA/ArchLucid/pull/8522)), TB-1356 ([#8526](https://github.com/joefrancisGA/ArchLucid/pull/8526)), TB-1357 ([#8527](https://github.com/joefrancisGA/ArchLucid/pull/8527)), TB-1358 ([#8530](https://github.com/joefrancisGA/ArchLucid/pull/8530)), TB-1359 ([#8533](https://github.com/joefrancisGA/ArchLucid/pull/8533)), TB-1365 ([#8535](https://github.com/joefrancisGA/ArchLucid/pull/8535)), TB-1366 ([#8539](https://github.com/joefrancisGA/ArchLucid/pull/8539)), TB-1418 ([#8541](https://github.com/joefrancisGA/ArchLucid/pull/8541)), TB-1419 ([#8543](https://github.com/joefrancisGA/ArchLucid/pull/8543)) merged to master and were removed from the active queue. TB-1365 documentation is complete. The signed-in rehearsal was not performed and was not required for this closure. Historical source backlogs were not changed.
 
+- **Closed FND-061 for delivered scope (2026-12-01):** The reviewed evidence-read and cache authorization paths are implemented, including [Explorer and Evidence Hub](https://github.com/joefrancisGA/ArchLucid/pull/8248) and [scoped SQL, HTTP, and cache hardening](https://github.com/joefrancisGA/ArchLucid/pull/8626). [PR #8748](https://github.com/joefrancisGA/ArchLucid/pull/8748) tracks the evidence refresh and warm-draft-cache regression. Closure does not certify all readers or workers. The remaining coverage audit and restoration of the disabled merge requirement move to High-priority **FND-177** below.
+
 - **Reconciled FND-164:** Closed at the verified scoring, evidence validation, and PersistenceCoordination scope. The [target closeout](library/MUTATION_TESTING_STRYKER.md#fnd-164-persistencecoordination-closeout) records separate score and assertion-kill rates, the exact hosted artifact replay, and unchanged thresholds. FND-169 remains separate.
 
 - **Reconciled TB-883 (2026-11-30):** Closed engineering tracking for the shipped Graph-RAG ablation tooling. Reassessment on real pilot evidence is tracked under [G-REAL-06](go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution); the pilot status is unchanged.
@@ -59,7 +61,7 @@
 | --- | ---: | ---: | ---: | ---: |
 | Immediate | 3 | 0 | 0 | 3 |
 | Critical | 103 | 5 | 0 | 108 |
-| High | 265 | 136 | 0 | 401 |
+| High | 266 | 136 | 0 | 402 |
 | Medium | 8 | 2 | 15 | 25 |
 | Low | 0 | 0 | 59 | 59 |
 
@@ -86,7 +88,6 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 | TB-1162 | ServiceNow page load — isolate failures (no Promise.all wipe) | TECH_BACKLOG_OPEN.md; Reliability P0 **V1** — with **TB-1161**; cf. **TB-1152** |
 | TB-1163 | ServiceNow — never show raw API/problem titles as connection status | TECH_BACKLOG_OPEN.md; Trustworthiness P0 **V1** — with **TB-1162**; cf. **TB-1153** |
 | TB-1175 | Teams draft vs saved honesty (prefilled recommended + example fields) | TECH_BACKLOG_OPEN.md; Trustworthiness P0 **V1** — with **TB-1174** |
-| FND-061 | Mandatory authorization before evidence and cache access | Critical hardening of existing EvidenceReadAuthorizationGate/FND017002; extends FND-010. Verify successful tenant/workspace/project authorization on every path before reads or cache hits; add control-flow and HTTP cross-tenant regression tests; ratchet to merge-blocking after validation. |
 | FND-062 | Shared versioned finding identity normalization | Critical production integration slice of FND-006. Reconcile policy-rule casing in NormalizedFindingFingerprintNormalizer and FindingSnapshotMergeKey through shared versioned logic; preserve historical IDs, provenance and compatibility; test case variants, scope and collisions. |
 | FND-063 | SecureNow snapshot cache oversized-entry retention | Critical candidate from static review of SecureNowAnalysisRun; confirm completed oversized entries remain strongly referenced outside LRU accounting; correct retention without breaking single-flight, cancellation isolation or concurrency limits; add retention-pressure regression. |
 | FND-064 | Consumer-specific authorized evidence freshness policy | Critical extension of FND-005/FND-011/FND-024. Reuse canonical IE collector and snapshot cache; support live/no-cache, bounded-age and pinned historical reads; verify scope and capture timestamps, fail explicitly on unmet freshness, never silently refresh historical evidence. |
@@ -203,10 +204,11 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 
 ### High
 
-#### QA & stabilization (265)
+#### QA & stabilization (266)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
+| FND-177 | Finish evidence-read authorization coverage and restore the merge gate | High follow-up to closed FND-061. Inventory protected HTTP, cache, and recurring/deferred worker paths outside the reviewed cohort. Check exact tenant/workspace/project and resource or actor authorization before hydration or cache access, using the existing gates. Record coverage, add focused denial and allowed-path regressions, and verify on the exact revision before restoring the named FND-061 merge requirement. Do not promote advisory analyzers without validation. Escalate any confirmed authorization bypass to Critical. |
 | FND-099 | Event Grid evidence completeness and security posture | Advisory-driven validation slice of AX-DE-11/FND-077/FND-086; [MSRC CVE-2026-62841](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-62841). Revalidate current collector and downstream completeness first; reuse shared contracts. Test denied/failed enumeration, missing properties, local authentication, network exposure, publisher permissions, destinations and logging; incomplete evidence must never imply compliance. Defense in depth, not a substitute for provider fixes. |
 | FND-100 | Entra privileged identity evidence and phishing-resistant MFA coverage | Extend SA-19/SA-20 and shared evidence plane; [Microsoft admin MFA guidance](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-admin-phish-resistant-mfa). Verify existing coverage before extending sec-base-001; least-privilege read-only Graph collection, policy state, privileged roles and exclusions, explicit freshness/scope/permission uncertainty; test compliant, noncompliant and insufficient evidence. No enforcement. |
 | FND-101 | APIM credential handling and security posture coverage | Advisory-driven review of existing extraction, policy and remediation planning; [Microsoft APIM security policy reference](https://learn.microsoft.com/en-us/azure/api-management/policy-reference). Validate existing coverage, distinguish service tiers, management endpoint exposure, Key Vault references versus inline credentials without reading secret values, managed identity and subscription scope. Test applicability and incomplete evidence; generate issuer-level rotation recommendations only, never execute or expose credentials. |
