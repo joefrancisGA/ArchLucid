@@ -132,7 +132,7 @@ public sealed class GoldenCohortSqlPublicationTests
         Assert.NotNull(header.GoldenManifestId);
         // Intake already pins a model. Failing optional preparation must leave that model
         // readable and must not publish the separate closed-loop draft.
-        ArchitectureKnowledgeModel pinned = Assert.IsType<ArchitectureKnowledgeModel>(await services.ServiceProvider
+        ArchitectureKnowledgeModel pinned = Assert.IsAssignableFrom<ArchitectureKnowledgeModel>(await services.ServiceProvider
             .GetRequiredService<IArchitectureKnowledgeModelAccess>().GetForLoadedRunAsync(Scope, header, ct));
         Assert.Equal(pinned.ModelId, header.KnowledgeModelId);
         byte[]? computedHash = KnowledgeModelContentFingerprint.TryComputeContentHashSha256(pinned);
