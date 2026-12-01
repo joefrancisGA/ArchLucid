@@ -32,13 +32,44 @@ function cutsCitedByRankedPage(
 
     for (const cut of item.relatedCutPoints) {
 
-      if (!byId.has(cut.cutPointId)) {
+      const prior = byId.get(cut.cutPointId);
+
+      if (prior === undefined) {
         byId.set(cut.cutPointId, cut);
+      } else {
+        byId.set(cut.cutPointId, retainRicherCutPoint(prior, cut));
       }
     }
   }
 
   return [...byId.values()].sort(comparePageCuts).slice(0, PAGE_CUT_LIMIT);
+}
+
+function retainRicherCutPoint(
+  existing: SecurityEvidencePathCutPoint,
+  candidate: SecurityEvidencePathCutPoint,
+): SecurityEvidencePathCutPoint {
+  const leverage = compareOptionalNumberDescending(existing.leverageScore, candidate.leverageScore);
+
+  if (leverage > 0) {
+    return candidate;
+  }
+
+  if (leverage < 0) {
+    return existing;
+  }
+
+  const order = compareOptionalNumberAscending(existing.cutOrder, candidate.cutOrder);
+
+  if (order > 0) {
+    return candidate;
+  }
+
+  if (order < 0) {
+    return existing;
+  }
+
+  return existing;
 }
 
 function comparePageCuts(

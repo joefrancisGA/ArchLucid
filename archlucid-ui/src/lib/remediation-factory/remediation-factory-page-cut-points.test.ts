@@ -48,4 +48,17 @@ describe("remediationFactoryCutsForRankedPage", () => {
 
     expect(listed.map((entry) => entry.cutPointId)).toEqual(["cut-high", "cut-low"]);
   });
+
+  it("prefers the higher-leverage payload when the same cut point id appears on multiple ranked paths", () => {
+    const stale = { ...cut("cut-shared"), leverageScore: 1, explanationSummary: "stale" };
+    const current = { ...cut("cut-shared"), leverageScore: 9, explanationSummary: "current" };
+    const listed = remediationFactoryCutsForRankedPage({
+      items: [item([stale]), item([current])],
+      topCutPoints: [],
+    });
+
+    expect(listed).toHaveLength(1);
+    expect(listed[0]?.leverageScore).toBe(9);
+    expect(listed[0]?.explanationSummary).toBe("current");
+  });
 });
