@@ -36,6 +36,44 @@ public sealed class TenantAzureOpenAiDeploymentsCatalogTests
     }
 
     [Fact]
+    public void TryParse_reports_conflicting_tier_keys_as_invalid_configuration()
+    {
+        Dictionary<string, string> configuration = new(StringComparer.Ordinal)
+        {
+            ["Balanced"] = "managed-example",
+            ["balanced"] = "batch-example",
+        };
+
+        bool parsed = TenantAzureOpenAiDeploymentsCatalog.TryParse(
+            TenantAzureOpenAiDeploymentsCatalog.Serialize(configuration),
+            out IReadOnlyDictionary<string, string> deployments,
+            out string? error);
+
+        parsed.Should().BeFalse();
+        deployments.Should().BeEmpty();
+        error.Should().NotBeNullOrWhiteSpace();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("[]")]
+    [InlineData("{}")]
+    [InlineData("{\"Balanced\":\"  \"}")]
+    [InlineData("{\"Balanced\":5}")]
+    [InlineData("{\"Balanced\":\"primary\",\"Balanced\":\"secondary\"}")]
+    public void TryParse_reports_invalid_or_empty_configuration(string? configuration)
+    {
+        bool parsed = TenantAzureOpenAiDeploymentsCatalog.TryParse(
+            configuration,
+            out IReadOnlyDictionary<string, string> deployments,
+            out string? error);
+
+        parsed.Should().BeFalse();
+        deployments.Should().BeEmpty();
+        error.Should().NotBeNullOrWhiteSpace();
+    }
+
+    [Fact]
     public void TryParse_returns_case_insensitive_tier_keys()
     {
         bool parsed = TenantAzureOpenAiDeploymentsCatalog.TryParse(
