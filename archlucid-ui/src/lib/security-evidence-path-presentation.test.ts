@@ -19,6 +19,7 @@ import {
   formatSecurityEvidencePathRelationshipLabel,
   formatSecurityEvidenceProvenanceKindLabel,
   isInsufficientEvidencePathConfidenceBand,
+  securityEvidencePathKindCode,
   securityEvidencePathConfidenceBandCode,
   securityEvidencePathConfidenceBandStatusKind,
   securityEvidencePathStoredText,
@@ -96,6 +97,16 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathKindLabel(null)).toBe("Path kind was not stored.");
     expect(formatSecurityEvidencePathKindLabel("")).toBe("Path kind was stored empty.");
   });
+  it("formats partial reader-facing path kind labels stored as the path kind field", () => {
+    expect(formatSecurityEvidencePathKindLabel("Intended reachability")).toBe(
+      "Intended reachability. Observed reachability was not stored.",
+    );
+    expect(formatSecurityEvidencePathKindLabel("May access")).toBe(
+      "May access. Observed use was not stored.",
+    );
+    expect(securityEvidencePathKindCode("Intended reachability")).toBe("");
+  });
+
   it("formats reader-facing path kind labels stored as the path kind field", () => {
     expect(formatSecurityEvidencePathKindLabel(
       "Intended reachability. Observed reachability was not stored.",

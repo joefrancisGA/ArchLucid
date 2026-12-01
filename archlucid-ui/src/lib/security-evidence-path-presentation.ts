@@ -178,6 +178,16 @@ export function formatSecurityEvidencePathKindLabel(kind: string | null | undefi
     }
   }
 
+  for (const label of Object.values(PATH_KIND_LABELS)) {
+    const firstSentence = label.split(".")[0]?.trim() ?? label;
+
+    if (firstSentence.toLowerCase() === lowerKind) {
+      return label;
+    }
+  }
+
+
+
   const mapped = resolveCatalogMappedLabel(PATH_KIND_LABELS, trimmed);
 
   if (mapped !== undefined) {
