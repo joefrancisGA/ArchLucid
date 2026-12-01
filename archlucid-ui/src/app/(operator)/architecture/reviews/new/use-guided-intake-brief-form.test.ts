@@ -103,7 +103,7 @@ describe("useGuidedIntakeBriefForm", () => {
   it("clears stale scopeGate from the address bar when closing the gate after URL ref syncs before React state", () => {
     scopeGateSearchParamsHarness.applyHref("/architecture/reviews/new?scopeGate=1");
 
-    const { result } = renderHook(
+    const { result, rerender } = renderHook(
       () => useGuidedIntakeBriefForm({ exampleTemplate: null, isCreateArchitectureFlow: false }),
       { wrapper: ScopeGateSearchParamsRerenderHost },
     );
@@ -263,6 +263,39 @@ describe("useGuidedIntakeBriefForm", () => {
 
     expect(second.result.current.businessOutcome).toBe("");
     expect(second.result.current.systemName).toBe("");
+  });
+
+  it("rewrites guided intake brief when preset changes without remounting", async () => {
+    scopeGateSearchParamsHarness.applySearchParamsQuery(
+      "path=guided-intake&preset=starter-api-platform-b2b",
+    );
+
+    const { result, rerender } = renderHook(
+      () =>
+        useGuidedIntakeBriefForm({
+          exampleTemplate: null,
+          isCreateArchitectureFlow: false,
+          requiresSystemName: true,
+        }),
+      { wrapper: ScopeGateSearchParamsRerenderHost },
+    );
+
+    await waitFor(() => {
+      expect(result.current.systemName).toBe("PartnerApiPlatform");
+    });
+
+    act(() => {
+      scopeGateSearchParamsHarness.applySearchParamsQuery(
+        "path=guided-intake&preset=starter-internal-operations-portal",
+      );
+    });
+    rerender();
+
+    await waitFor(() => {
+      expect(result.current.systemName).toBe("InternalOpsPortal");
+    });
+
+    expect(result.current.freeTextIntent).toContain("Internal-only operations");
   });
 
   it("prefills guided intake from a starter preset", async () => {
