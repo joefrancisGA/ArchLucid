@@ -138,8 +138,11 @@ function combineCutPointCollapsedPaths(
         ? mergedPathIds.length
         : null;
 
+  const normalizedCutPointId = cutPointAggregationKey(primary.cutPointId);
+
   return {
     ...primary,
+    cutPointId: normalizedCutPointId.length > 0 ? normalizedCutPointId : primary.cutPointId,
     collapsedPathIds: mergedPathIds,
     pathsCollapsedCount,
   };
