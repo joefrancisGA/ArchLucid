@@ -17,7 +17,10 @@ export default defineConfig({
     environment: "jsdom",
     globals: false,
     setupFiles: ['./vitest.setup.ts'],
-    include: ["src/lib/infra-evidence/securenow-question-queue-api.test.ts"],
+    include: [
+      "src/lib/infra-evidence/securenow-question-queue-api.test.ts",
+      "src/lib/infra-evidence/securenow-question-mutation-resource-id.test.ts",
+    ],
     pool: "forks",
     maxWorkers: 1,
     clearMocks: true,

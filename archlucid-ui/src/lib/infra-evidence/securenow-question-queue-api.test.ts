@@ -503,6 +503,15 @@ describe("secureNowQuestionDispositionResponseScopeKindMatchesRequest", () => {
     ).toBe(true);
   });
 
+  it("treats scope kind casing as matching the submitted write", () => {
+    expect(
+      secureNowQuestionDispositionResponseScopeKindMatchesRequest("resource", "Resource"),
+    ).toBe(true);
+    expect(
+      secureNowQuestionDispositionResponseScopeKindMatchesRequest("SUBSCRIPTION", "Subscription"),
+    ).toBe(true);
+  });
+
   it("rejects a different scope kind after trim", () => {
     expect(
       secureNowQuestionDispositionResponseScopeKindMatchesRequest(
@@ -3452,3 +3461,4 @@ describe("securenow-question-queue-api", () => {
     expect(disposition).not.toHaveProperty("questionText");
   });
 });
+

@@ -147,6 +147,20 @@ describe("secureNowQuestionShowsInferredConnectionReviewerCopy", () => {
 });
 
 describe("secureNowQuestionReviewerScopeLabel", () => {
+  it("shows the canonical reviewer label when scopeKind is lowercase on list rows", () => {
+    expect(
+      secureNowQuestionReviewerScopeLabel(
+        {
+          source: "InventoryEvidence",
+          scopeKind: "resource",
+          questionKey: "unknown-evidence@v1",
+          questionText: "Should this resource connect?",
+        },
+        false,
+      ),
+    ).toBe("This resource.");
+  });
+
   it("does not infer scope from inventory source when scopeKind is omitted", () => {
     expect(
       secureNowQuestionReviewerScopeLabel(
@@ -310,3 +324,4 @@ describe("secureNowQuestionDispositionMutationScopeKind", () => {
     ).toBe("");
   });
 });
+

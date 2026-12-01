@@ -319,10 +319,8 @@ export function secureNowQuestionDispositionResponseScopeKindMatchesRequest(
   dispositionScopeKind: string,
   requestScopeKind: string,
 ): boolean {
-  return secureNowQuestionDispositionResponseTrimmedStringMatchesRequest(
-    dispositionScopeKind,
-    requestScopeKind,
-  );
+  // API scopeKind writes accept ignore-case enum parsing; align POST guards with question key and resource id checks.
+  return dispositionScopeKind.trim().toLowerCase() === requestScopeKind.trim().toLowerCase();
 }
 
 export const secureNowQuestionDispositionResponseRequiredStringFields = [
@@ -797,3 +795,6 @@ export function reopenSecureNowQuestion(
     options,
   );
 }
+
+
+
