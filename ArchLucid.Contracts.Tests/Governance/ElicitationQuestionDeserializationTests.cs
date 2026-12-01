@@ -27,4 +27,25 @@ public sealed class ElicitationQuestionDeserializationTests
 
         question.RuleKeys.Should().NotBeNull().And.BeEmpty();
     }
+
+    [Fact]
+    public void Deserialize_reads_rule_keys_without_a_naming_policy()
+    {
+        const string json = """{"ruleKeys":["network-encryption-at-rest"]}""";
+
+        ElicitationQuestion question = JsonSerializer.Deserialize<ElicitationQuestion>(json)!;
+
+        question.RuleKeys.Should().Equal("network-encryption-at-rest");
+    }
+
+    [Fact]
+    public void Serialize_writes_rule_keys_without_a_naming_policy()
+    {
+        ElicitationQuestion question = new() { RuleKeys = ["network-encryption-at-rest"] };
+
+        using JsonDocument document = JsonDocument.Parse(JsonSerializer.Serialize(question));
+
+        document.RootElement.TryGetProperty("RuleKeys", out _).Should().BeFalse();
+        document.RootElement.GetProperty("ruleKeys")[0].GetString().Should().Be("network-encryption-at-rest");
+    }
 }

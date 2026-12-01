@@ -62,6 +62,8 @@ public sealed class ElicitationQuestion
         set;
     }
 
+    private List<string> ruleKeys = [];
+
     /// <summary>
     ///     The <c>complianceRuleKeys</c> in the same pack that this question informs.
     ///     Every entry must match a key present in the owning pack's
@@ -69,8 +71,6 @@ public sealed class ElicitationQuestion
     ///     May be empty when a question is cross-cutting (not specific to a single rule).
     /// </summary>
     [JsonPropertyName("ruleKeys")]
-    private List<string> ruleKeys = [];
-
     public List<string> RuleKeys
     {
         get => ruleKeys;
