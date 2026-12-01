@@ -51,6 +51,10 @@ export function CompareTreatmentBandDeltaPanel(
         <div className="mt-2">
           <CompareTreatmentBandZeroCountsOneUnsealedPartialHonesty />
         </div>
+        <CompareVerdictPipelineIncompleteHonesty
+          baselinePickedSummary={props.baselinePickedSummary}
+          updatedPickedSummary={props.updatedPickedSummary}
+        />
       </section>
     );
   }

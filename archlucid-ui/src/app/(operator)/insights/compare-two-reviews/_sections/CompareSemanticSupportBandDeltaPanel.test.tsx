@@ -15,7 +15,32 @@ const sideCounts = {
   decisionGradeTotal: 1,
 };
 
+import { COMPARE_VERDICT_PIPELINE_INCOMPLETE_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-verdict-pipeline-incomplete-not-load-failure-copy";
+import type { RunSummary } from "@/types/authority";
+
 describe("CompareSemanticSupportBandDeltaPanel", () => {
+  const incomplete = {
+    runId: "run-1",
+    projectId: "proj",
+    createdUtc: "2026-01-01T00:00:00Z",
+    authorityLifecyclePhase: "InProgress",
+  } satisfies RunSummary;
+
+  it("mounts pipeline incomplete on zero-counts unsealed empty path", () => {
+    render(
+      <CompareSemanticSupportBandDeltaPanel
+        showZeroCountsUnsealedHonesty
+        view={null}
+        baselinePickedSummary={incomplete}
+        updatedPickedSummary={null}
+      />,
+    );
+    expect(screen.getByTestId("compare-semantic-support-band-zero-counts-one-unsealed")).toBeTruthy();
+    expect(screen.getByTestId("compare-verdict-pipeline-incomplete-not-load-failure")).toHaveTextContent(
+      COMPARE_VERDICT_PIPELINE_INCOMPLETE_NOT_LOAD_FAILURE_LINE,
+    );
+  });
+
   it("mounts non-zero unsealed honesty beside semantic band counts", () => {
     render(
       <CompareSemanticSupportBandDeltaPanel

@@ -54,6 +54,10 @@ export function CompareClassificationBandDeltaPanel(
         <div className="mt-2">
           <CompareClassificationBandZeroCountsOneUnsealedPartialHonesty />
         </div>
+        <CompareVerdictPipelineIncompleteHonesty
+          baselinePickedSummary={props.baselinePickedSummary}
+          updatedPickedSummary={props.updatedPickedSummary}
+        />
       </section>
     );
   }
