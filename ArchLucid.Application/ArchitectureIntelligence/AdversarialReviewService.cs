@@ -67,6 +67,48 @@ public sealed class AdversarialReviewService : IAdversarialReviewService
         challenge.InventoryProbe?.Outcome is not (InventoryFalsificationOutcome.Refuted or
             InventoryFalsificationOutcome.SurvivedWithinTestedScope);
 
+    internal static async Task<AdversarialReviewResult> ReviewWithinVerificationBudgetAsync(
+        IAsyncAdversarialReviewService reviewer,
+        IReadOnlyList<SpecialistReviewFinding> findings,
+        IReadOnlyDictionary<string, EvidenceValidationResult> validationByFindingId,
+        CancellationToken cancellationToken)
+    {
+        bool IsDeferred(SpecialistReviewFinding finding) =>
+            validationByFindingId.TryGetValue(finding.FindingId, out EvidenceValidationResult? validation) &&
+            validation.SemanticVerificationDeferredReason is not null;
+
+        SpecialistReviewFinding[] deferred = findings.Where(IsDeferred).ToArray();
+        // A subsequent model challenge must not become an alternate route around a known deferral.
+        IReadOnlyList<SpecialistReviewFinding> eligible = deferred.Length == 0
+            ? findings : findings.Where(finding => !IsDeferred(finding)).ToArray();
+        HashSet<string> supportedIds = EvidenceSupportTierResolver.SupportedFindingIds(validationByFindingId.Values.ToArray());
+        AdversarialReviewResult review = await reviewer.ReviewAsync(eligible, supportedIds, cancellationToken)
+            .ConfigureAwait(false);
+
+        foreach (SpecialistReviewFinding finding in deferred)
+        {
+            if (SelectiveHighSeverityAdversarialPolicy.IsHighOrCriticalSeverity(finding.Severity))
+            {
+                review.Challenges.Add(new AdversarialChallenge
+                {
+                    ChallengeId = Guid.NewGuid().ToString("N"),
+                    SourceFindingId = finding.FindingId,
+                    Hypothesis = $"Semantic verification was deferred for finding {finding.FindingId}.",
+                    FalsificationEvidenceNeeded = SemanticVerificationBudget.HumanReviewGuidance,
+                    Lane = AdversarialLane.AdversarialChallenge,
+                });
+            }
+            else
+            {
+                AdversarialChallenge challenge = CreateChallenge(finding);
+                if (!AdversarialChallengeLaneGuard.ShouldDropChallenge(challenge))
+                    review.Challenges.Add(challenge);
+            }
+        }
+
+        return review;
+    }
+
     internal static void RecordInventoryCounterexamples(
         AdversarialReviewResult review,
         IReadOnlyList<SpecialistReviewFinding> findings,

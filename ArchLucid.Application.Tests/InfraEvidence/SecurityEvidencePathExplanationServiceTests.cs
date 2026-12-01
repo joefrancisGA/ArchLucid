@@ -230,6 +230,62 @@ public sealed class SecurityEvidencePathExplanationServiceTests
                 SecurityEvidencePathExplanationService.PathExplanationMaxOutputTokens, null, It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Fact]
+    public async Task Material_path_uses_reserved_capacity_and_persists_a_review_handoff_on_timeout()
+    {
+        Guid ordinaryId = Guid.NewGuid(), deniedId = Guid.NewGuid(), materialId = Guid.NewGuid();
+        InMemoryPathRepository paths = new();
+        paths.StoredPaths.Add(CreatePath(ordinaryId, PathConfidenceBand.Probable));
+        paths.StoredPaths.Add(CreatePath(deniedId, PathConfidenceBand.Probable));
+        paths.StoredPaths.Add(CreatePath(materialId, PathConfidenceBand.Probable, crownJewelAssertionId: Guid.NewGuid()));
+        paths.StoredHops.Add(CreateHop(ordinaryId, 1, "evidence-1"));
+        paths.StoredHops.Add(CreateHop(deniedId, 1, "evidence-1"));
+        paths.StoredHops.Add(CreateHop(materialId, 1, "evidence-1"));
+
+        FakeTimeProvider clock = new();
+        var lateReply = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Mock<IAgentCompletionClient> provider = new(MockBehavior.Strict);
+        provider.SetupSequence(client => client.CompleteJsonAsync(It.IsAny<string>(), It.IsAny<string>(),
+                SecurityEvidencePathExplanationService.PathExplanationMaxOutputTokens, null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ReadFixture("path-explanation-cited.json", ordinaryId))
+            .Returns(lateReply.Task);
+        CapturingExplanationRepository persisted = new();
+        var service = CreateSut(paths, persisted, provider.Object, CreatePassthroughRedactor(),
+            verificationOptions: new()
+            {
+                SemanticVerificationTokenAllowance = 32_768,
+                SemanticVerificationEstimatedUsdAllowance = 0.02m,
+            }, timeProvider: clock);
+        var scope = CreateScope();
+
+        var ordinary = await service.TryBuildExplanationAsync(scope, ordinaryId, false, false);
+        ordinary.Explanation!.ProvenanceKind.Should().Be(ProvenanceKind.AiInference);
+        var denied = await service.TryBuildExplanationAsync(scope, deniedId, false, false);
+        denied.Explanation!.ModelOutputRejection.Should().Contain("cost budget").And.NotContain("Human review required");
+        provider.Verify(client => client.CompleteJsonAsync(It.IsAny<string>(), It.IsAny<string>(),
+            SecurityEvidencePathExplanationService.PathExplanationMaxOutputTokens, null, It.IsAny<CancellationToken>()), Times.Once);
+
+        var pending = service.TryBuildExplanationAsync(scope, materialId, false, false);
+        provider.Verify(client => client.CompleteJsonAsync(It.IsAny<string>(), It.IsAny<string>(),
+            SecurityEvidencePathExplanationService.PathExplanationMaxOutputTokens, null, It.IsAny<CancellationToken>()), Times.Exactly(2));
+        clock.Advance(TimeSpan.FromSeconds(11));
+        var result = await pending.WaitAsync(TimeSpan.FromSeconds(2));
+        lateReply.SetResult(ReadFixture("path-explanation-cited.json", materialId));
+
+        result.Succeeded.Should().BeTrue();
+        var explanation = persisted.LastInserted!;
+        result.Explanation.Should().BeSameAs(explanation);
+        explanation.PathId.Should().Be(materialId);
+        explanation.TenantId.Should().Be(scope.TenantId);
+        explanation.CitedEvidenceRefs.Should().Contain("evidence-1");
+        explanation.ProvenanceKind.Should().Be(ProvenanceKind.DeterministicInference);
+        explanation.InventoryFalsification.Should().BeNull();
+        explanation.ModelOutputRejection.Should().Contain("deadline elapsed").And.Contain("remains unverified")
+            .And.Contain("Human review required").And.Contain("cited, scoped evidence");
+        explanation.ModelOutputRejection!.Length.Should().BeLessThanOrEqualTo(512);
+        provider.VerifyNoOtherCalls();
+    }
+
     [Theory]
     [InlineData("Disabled", false, false, true, true, null)]
     [InlineData("Enabled", false, false, true, true, "Refuted")]
@@ -941,7 +997,7 @@ public sealed class SecurityEvidencePathExplanationServiceTests
             ProjectId = ProjectId,
         };
 
-    private static SecurityEvidencePathRecord CreatePath(Guid pathId, PathConfidenceBand band) =>
+    private static SecurityEvidencePathRecord CreatePath(Guid pathId, PathConfidenceBand band, Guid? crownJewelAssertionId = null) =>
         new()
         {
             PathId = pathId,
@@ -951,6 +1007,7 @@ public sealed class SecurityEvidencePathExplanationServiceTests
             SnapshotId = Guid.NewGuid(),
             PathKind = PathKind.Privilege,
             PathConfidenceBand = band,
+            CrownJewelAssertionId = crownJewelAssertionId,
             CanonicalHopHashSha256 = [1, 2, 3],
             WeakestHopOrdinal = 1,
             WeakestHopReason = "Role assignment inferred from tag metadata.",
