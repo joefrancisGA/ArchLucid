@@ -133,7 +133,8 @@ function normalizeSecurityEvidencePathStoredConfidenceBand(trimmed: string): str
     trimmed.length - SECURITY_EVIDENCE_PATH_HOP_BAND_OBSERVED_FLOW_TAIL.length,
   ).trimEnd();
 
-  if (core.endsWith(".")) {
+  // Stored-band prose ends with a period. Short hop labels such as Possible. end with one too.
+  if (core.endsWith(".") && !core.startsWith("Stored band:")) {
     core = core.slice(0, -1).trimEnd();
   }
 

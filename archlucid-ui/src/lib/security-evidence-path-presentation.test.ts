@@ -525,6 +525,18 @@ describe("security-evidence-path-presentation", () => {
     );
   });
 
+  it("names bands inside the weakest-hop cap line when stored-band hop meaning was persisted", () => {
+    const hopMeaning =
+      "Stored band: Highly likely. Not a probability and not observed traffic. An observed flow was not stored.";
+    expect(formatSecurityEvidencePathConfidenceBandLabel(hopMeaning)).toBe(
+      "Stored band: Highly likely. Not a probability and not observed traffic.",
+    );
+    expect(formatSecurityEvidencePathWeakestHopCapLine("Confirmed", 1, hopMeaning)).toBe(
+      "Path band Confirmed is capped by weakest hop 1 (Highly likely). Stronger path bands are not claimed.",
+    );
+    expect(formatSecurityEvidencePathWeakestHopCapLine("Confirmed", 1, hopMeaning)).not.toContain("not recognized");
+  });
+
   it("does not repeat rank or hop when the order was not stored", () => {
     expect(formatSecurityEvidencePathRankTagLabel(null)).toBe("Rank was not stored.");
     expect(formatSecurityEvidencePathRankTagLabel(2)).toBe("Rank 2");
