@@ -238,6 +238,9 @@ internal sealed class TenantIsolationNegativeTestOfflineRunner
         if (fieldStatusCode == (int)HttpStatusCode.NoContent)
             return false;
 
+        if (fieldStatusCode == (int)HttpStatusCode.ResetContent)
+            return false;
+
         if (fieldStatusCode == (int)HttpStatusCode.NotModified)
             return false;
 
@@ -319,7 +322,7 @@ internal sealed class TenantIsolationNegativeTestOfflineRunner
 
     private static TenantIsolationNegativeTestVerdict EvaluateExcludeRunIdProbeVerdict(int statusCode, bool foreignRunIdVisible)
     {
-        if (statusCode == (int)HttpStatusCode.NoContent
+        if (statusCode is (int)HttpStatusCode.NoContent or (int)HttpStatusCode.ResetContent
             || statusCode >= 500
             || statusCode is < 200 or >= 300)
             return TenantIsolationNegativeTestVerdict.Skip;

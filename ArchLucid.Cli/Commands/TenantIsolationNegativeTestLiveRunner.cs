@@ -212,7 +212,8 @@ internal sealed class TenantIsolationNegativeTestLiveRunner
             if (lastStatusCode is < 200 or >= 300)
                 return (lastStatusCode, TenantIsolationNegativeTestRunListScanOutcome.ListUnavailable, lastCorrelationId);
 
-            if (lastStatusCode == (int)HttpStatusCode.NoContent || string.IsNullOrWhiteSpace(body))
+            if (lastStatusCode is (int)HttpStatusCode.NoContent or (int)HttpStatusCode.ResetContent
+                || string.IsNullOrWhiteSpace(body))
                 return (lastStatusCode, TenantIsolationNegativeTestRunListScanOutcome.ListUnavailable, lastCorrelationId);
 
             if (!TenantIsolationNegativeTestAggregator.RunListPayloadIsScannable(body))
