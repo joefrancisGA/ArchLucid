@@ -19,6 +19,8 @@ public static class IntegrationEventJson
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
         };
 
+        options.MakeReadOnly(populateMissingResolver: true);
+
         return options;
     }
 }

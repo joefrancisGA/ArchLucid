@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 
+using ArchLucid.Application;
 using ArchLucid.Application.Architecture;
 using ArchLucid.Application.InfraEvidence.Ask;
 using ArchLucid.Contracts.InfraEvidence;
@@ -187,6 +188,79 @@ public sealed class InfraEvidenceAskCitedRunHttpTests(JwtLocalSigningWebAppFacto
         }
 
         llm.VerifyNoOtherCalls();
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task Ask_responses_require_a_new_authorized_request_for_current_and_pinned_evidence(
+        bool pinned, bool staleCurrent)
+    {
+        ScopeContext scope = new()
+        {
+            TenantId = ScopeIds.DefaultTenant,
+            WorkspaceId = ScopeIds.DefaultWorkspace,
+            ProjectId = ScopeIds.DefaultProject,
+        };
+        Guid? snapshotId = pinned ? Guid.NewGuid() : null;
+        InfraEvidenceAskRequest query = new()
+        {
+            Question = "What does the inventory show?",
+            CloudResourceId = Guid.NewGuid(),
+            SnapshotId = snapshotId,
+            UseSimulator = true,
+        };
+        const string staleDetail = "The last inventory snapshot is too old to show as current.";
+        Mock<IInfraEvidenceAskGroundingService> grounding = new(MockBehavior.Strict);
+        var answer = grounding.Setup(service => service.TryAnswerAsync(
+            It.Is<ScopeContext>(actual => SameScope(actual, scope)),
+            It.Is<InfraEvidenceAskRequest>(request => request.SnapshotId == snapshotId && request.CloudResourceId == query.CloudResourceId),
+            It.IsAny<CancellationToken>()));
+        if (staleCurrent)
+        {
+            answer.ThrowsAsync(new ConflictException(staleDetail));
+        }
+        else
+        {
+            answer.ReturnsAsync(new InfraEvidenceAskGroundingResult
+            {
+                Succeeded = true,
+                Response = new InfraEvidenceAskResponse { Answer = "Fixture grounded answer." },
+            });
+        }
+        Mock<ITenantRepository> tenants = new();
+        tenants.Setup(r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid id, CancellationToken _) => new TenantRecord { Id = id, Tier = TenantTier.Standard });
+        using var host = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton(tenants.Object);
+            services.AddSingleton(grounding.Object);
+        }));
+        using HttpClient client = host.CreateClient();
+        string token = JwtLocalSigningIntegrationTestTokens.MintBearerJwt(factory.PrivatePemForTests,
+            JwtLocalSigningWebAppFactory.JwtLocalTestIssuer, JwtLocalSigningWebAppFactory.JwtLocalTestAudience,
+            "Infra Evidence Ask reader", [ArchLucidRoles.Reader], scope.TenantId, scope.WorkspaceId, scope.ProjectId);
+        using HttpRequestMessage message = new(HttpMethod.Post, "/v1/infra-evidence/ask");
+        message.Content = JsonContent.Create(query);
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        message.Headers.Add("x-tenant-id", scope.TenantId.ToString("D"));
+        message.Headers.Add("x-workspace-id", scope.WorkspaceId.ToString("D"));
+        message.Headers.Add("x-project-id", scope.ProjectId.ToString("D"));
+
+        using HttpResponseMessage response = await client.SendAsync(message);
+
+        response.StatusCode.Should().Be(staleCurrent ? HttpStatusCode.Conflict : HttpStatusCode.OK);
+        (response.Headers.CacheControl?.NoStore ?? false).Should().BeTrue();
+        if (staleCurrent)
+        {
+            (await response.Content.ReadAsStringAsync()).Should().Contain(staleDetail);
+        }
+        grounding.Verify(service => service.TryAnswerAsync(
+            It.Is<ScopeContext>(actual => SameScope(actual, scope)),
+            It.Is<InfraEvidenceAskRequest>(request => request.SnapshotId == snapshotId && request.CloudResourceId == query.CloudResourceId),
+            It.IsAny<CancellationToken>()), Times.Once);
+        grounding.VerifyNoOtherCalls();
     }
 
     private static bool SameScope(ScopeContext actual, ScopeContext expected) =>
