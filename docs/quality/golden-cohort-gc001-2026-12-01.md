@@ -28,20 +28,54 @@ including producer labels moving from `ManifestFinalizationService` to
 manifest metadata and create-time pins did not differ. Restoring the two
 groups was an in-memory diagnostic, not a proposed compatibility shim.
 
+## Attribution across all 20 cases
+
+The two `gc-001` captures are the templates for the entire recorded cohort.
+Substituting only the case ID in `systemName`, without reserializing either
+capture, reproduces **20 of 20** November locked hashes and **20 of 20**
+December Authority hashes from the post-#8708 focused measurements. The
+December hashes and evidence dispositions agreed in two disposable Simulator
+runs. The original hosted December job failed before collecting these values.
+
+The byte comparison identifies exactly three changed top-level fields for
+every observed mismatch. The Authority fixture did not produce the three
+Simulator-generated services or the SQL metadata datastore, and the same
+four artifact names and media types carry a different producer. The rest of
+the fingerprint input is byte-identical after accounting for the same case
+ID. This is a change in the measured workflow's output, not a Hasher B
+algorithm change and not evidence of twenty distinct product regressions.
+
+Reproduce the attribution offline from the repository root:
+
+```sh
+python3 scripts/assurance/verify_december_golden_cohort_attribution.py
+```
+
+The [evidence bundle](../../tests/golden-cohort/evidence/december-2026-hasher-b.json)
+contains the two original synthetic byte captures and the recorded December
+observations. Base64 preserves the exact hashed bytes across checkouts. This
+verifier reads the unchanged lock, rejects incomplete or inconsistent evidence,
+and emits no re-lock data. It verifies the recorded replays, not a new product
+run or a passing locked nightly.
+
 ## Category evidence
 
 The historical lock and CLI use `GoldenCohortFindingCategoryAggregator` on
-legacy agent results. Those results own the historical category comparison
-(`Compliance`, `Cost`, `Critic`, `Topology` for `gc-001`). The December
-Authority run had no legacy results. That means historical category evidence
-is **unavailable**, not that it measured an empty set.
+legacy agent results (expected `Compliance`, `Cost`, `Critic`, `Topology`).
+[Authority's sealed-run transition](https://github.com/joefrancisGA/ArchLucid/commit/6500b358ded0114c3c914c81ebfd7a28bb4fb7c9)
+now marks a completed inline run `Committed`. The execute guard does not
+run legacy agents again, and finalize reads the existing Authority seal.
+That is why all 20 December rows lack the legacy category oracle. The
+category evidence is **unavailable**, not a measured empty set or a passing
+category comparison.
 
 A separate Authority-native contract should use decision-grade findings from
 the sealed findings snapshot, bound to its committed artifact inventory and
-scoped to the same run. The observed `gc-001` snapshot had zero findings, six
-checklist entries and six held-input groups. Checklist and held-input rows
+scoped to the same run. All 20 recorded Authority snapshots had zero findings,
+six checklist entries and six held-input groups. Checklist and held-input rows
 explain what was or was not assessed. They are not substitute findings or
-evidence of category absence. Before approving a separate versioned Authority
-baseline, require a representative fixture that produces real sealed topology
-and decision-grade findings, then repeat independent runs to establish
-determinism. Keep the historical lock and its evidence source intact.
+evidence of category absence. [PR #8717](https://github.com/joefrancisGA/ArchLucid/pull/8717)
+adds separate Authority controls for a cited finding, an optional-input hold,
+and a required-input refusal. Those tests do not replace the locked legacy
+gate. A separate versioned Authority baseline or nightly cutover would need
+its own decision and repeatable evidence.
