@@ -45,8 +45,7 @@ public static class LlmCostEstimationEffectiveRates
             outputRate = PositiveOrDefault(persistedOut, outputRate);
         }
 
-        reasoningRate =
-            options.ReasoningUsdPerMillionTokens > 0m ? options.ReasoningUsdPerMillionTokens : outputRate;
+        reasoningRate = options.ReasoningUsdPerMillionTokens;
 
         if (catalogEntry is not null)
         {
@@ -70,7 +69,8 @@ public static class LlmCostEstimationEffectiveRates
 
         inputRate = PositiveOrDefault(inputRate, DefaultInputUsdPerMillionTokens);
         outputRate = PositiveOrDefault(outputRate, DefaultOutputUsdPerMillionTokens);
-        reasoningRate = PositiveOrDefault(reasoningRate, DefaultOutputUsdPerMillionTokens);
+        // An unspecified reasoning rate follows the output rate for the selected deployment or catalog entry.
+        reasoningRate = PositiveOrDefault(reasoningRate, outputRate);
 
         return true;
     }

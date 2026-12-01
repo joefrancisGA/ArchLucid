@@ -1,3 +1,4 @@
+using ArchLucid.Core.Agents;
 using ArchLucid.Core.Configuration;
 
 using FluentAssertions;
@@ -103,6 +104,79 @@ public sealed class LlmCostEstimationEffectiveRatesTests
 
         ok.Should().BeTrue();
         inputRate.Should().Be(9m);
+    }
+
+    [Theory]
+    [InlineData(0, 0, 25)]
+    [InlineData(7, 0, 7)]
+    [InlineData(7, 9, 9)]
+    public void TryResolve_reasoning_fallback_uses_effective_output_rate_for_deployment(
+        int globalReasoningRate,
+        int deploymentReasoningRate,
+        int expectedReasoningRate)
+    {
+        LlmCostEstimationOptions options = new()
+        {
+            OutputUsdPerMillionTokens = 15m,
+            ReasoningUsdPerMillionTokens = globalReasoningRate,
+            Deployments =
+            {
+                ["dep-a"] = new LlmDeploymentUsdRates
+                {
+                    OutputUsdPerMillionTokens = 25m,
+                    ReasoningUsdPerMillionTokens = deploymentReasoningRate,
+                },
+            },
+        };
+
+        Assert.True(LlmCostEstimationEffectiveRates.TryResolve(
+            options,
+            new FixedUsdRateOverride(2m, 20m),
+            "dep-a",
+            out _,
+            out decimal outputRate,
+            out decimal reasoningRate));
+
+        Assert.Equal(25m, outputRate);
+        Assert.Equal((decimal)expectedReasoningRate, reasoningRate);
+    }
+
+    [Theory]
+    [InlineData(0, null, 30)]
+    [InlineData(7, null, 7)]
+    [InlineData(7, 11, 11)]
+    public void TryResolve_reasoning_fallback_uses_effective_output_rate_for_catalog_entry(
+        int globalReasoningRate,
+        int? catalogReasoningRate,
+        int expectedReasoningRate)
+    {
+        LlmCostEstimationOptions options = new()
+        {
+            OutputUsdPerMillionTokens = 15m,
+            ReasoningUsdPerMillionTokens = globalReasoningRate,
+        };
+        AgentModelAliasRegistryEntry catalogEntry = new()
+        {
+            AliasId = "model-a",
+            ProviderConnectionKind = "ManagedAzureOpenAi",
+            DeploymentName = "dep-a",
+            CapabilityTags = [],
+            ApprovedTaskTypes = [],
+            OutputUsdPerMillionTokens = 30m,
+            ReasoningUsdPerMillionTokens = catalogReasoningRate,
+        };
+
+        Assert.True(LlmCostEstimationEffectiveRates.TryResolve(
+            options,
+            new FixedUsdRateOverride(2m, 20m),
+            "dep-a",
+            out _,
+            out decimal outputRate,
+            out decimal reasoningRate,
+            catalogEntry));
+
+        Assert.Equal(30m, outputRate);
+        Assert.Equal((decimal)expectedReasoningRate, reasoningRate);
     }
 
     private sealed class FixedUsdRateOverride(decimal input, decimal output) : ILlmCostEstimationUsdRateOverride
