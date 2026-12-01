@@ -23,6 +23,34 @@ public sealed class StructuredBriefSuggestionKindJsonConverterTests
     }
 
     [Fact]
+    public void Explain_input_rejects_an_omitted_suggestion_kind()
+    {
+        const string json = """
+            {"sourceText":"A reporting service stores daily summaries.","suggestionText":"Retain daily summaries."}
+            """;
+
+        Action deserialize = () => JsonSerializer.Deserialize<ExplainStructuredBriefSuggestionInput>(json, JsonSerializerOptions.Web);
+
+        deserialize.Should().Throw<JsonException>().WithMessage("*suggestionKind*");
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("\"Constraint\"")]
+    public void Explain_input_accepts_an_explicit_constraint_kind(string kindJson)
+    {
+        string json = $$"""
+            {"sourceText":"A reporting service stores daily summaries.","suggestionText":"Retain daily summaries.","suggestionKind":{{kindJson}}}
+            """;
+
+        ExplainStructuredBriefSuggestionInput? result =
+            JsonSerializer.Deserialize<ExplainStructuredBriefSuggestionInput>(json, JsonSerializerOptions.Web);
+
+        result.Should().NotBeNull();
+        result!.SuggestionKind.Should().Be(StructuredBriefSuggestionKind.Constraint);
+    }
+
+    [Fact]
     public void Read_string_numeric_out_of_range_throws()
     {
         Action act = () => JsonSerializer.Deserialize<StructuredBriefSuggestionKind>("\"99\"", JsonSerializerOptions.Default);
