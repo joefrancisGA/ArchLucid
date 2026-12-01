@@ -238,6 +238,9 @@ internal sealed class TenantIsolationNegativeTestOfflineRunner
         if (fieldStatusCode == (int)HttpStatusCode.NoContent)
             return false;
 
+        if (fieldStatusCode == (int)HttpStatusCode.NotModified)
+            return false;
+
         if (fieldStatusCode is >= 200 and < 300)
             return true;
 
