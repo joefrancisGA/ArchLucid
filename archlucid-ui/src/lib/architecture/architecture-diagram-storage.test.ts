@@ -30,6 +30,18 @@ describe("architecture diagram storage", () => {
     expect(cache?.versions).toHaveLength(1);
   });
 
+  it("skips regeneration when the stored content fingerprint differs only by padding", () => {
+    const result = appendArchitectureDiagramVersion({
+      runId: "run-fp",
+      contentFingerprint: "  fp-1  ",
+      mermaidSource: "flowchart TB\n  a[\"A\"]",
+      source: "generated",
+      label: "Generated diagram",
+    });
+
+    expect(shouldRegenerateArchitectureDiagram(result.record, "fp-1", false)).toBe(false);
+  });
+
   it("caches generated versions and skips regeneration for the same fingerprint", () => {
     const result = appendArchitectureDiagramVersion({
       runId: "run-1",

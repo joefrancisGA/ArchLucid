@@ -71,6 +71,12 @@ function normalizeArchitectureDiagramRunId(runId: string): string {
   return runId.trim();
 }
 
+
+
+function normalizeArchitectureDiagramContentFingerprint(contentFingerprint: string): string {
+  return contentFingerprint.trim();
+}
+
 function createVersionId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
@@ -144,7 +150,10 @@ export function shouldRegenerateArchitectureDiagram(
     return true;
   }
 
-  return cache.contentFingerprint !== contentFingerprint;
+  return (
+    normalizeArchitectureDiagramContentFingerprint(cache.contentFingerprint) !==
+    normalizeArchitectureDiagramContentFingerprint(contentFingerprint)
+  );
 }
 
 export type ArchitectureDiagramAppendResult = {
@@ -162,6 +171,7 @@ export function appendArchitectureDiagramVersion(input: {
   readonly edgeOverrides?: readonly ArchitectureDiagramEdge[];
 }): ArchitectureDiagramAppendResult {
   const normalizedRunId = normalizeArchitectureDiagramRunId(input.runId);
+  const normalizedContentFingerprint = normalizeArchitectureDiagramContentFingerprint(input.contentFingerprint);
   const existing = readArchitectureDiagramCache(normalizedRunId);
   const versionId = createVersionId();
   const version: ArchitectureDiagramVersion = {
@@ -169,13 +179,13 @@ export function appendArchitectureDiagramVersion(input: {
     savedAtUtc: new Date().toISOString(),
     source: input.source,
     mermaidSource: input.mermaidSource,
-    contentFingerprint: input.contentFingerprint,
+    contentFingerprint: normalizedContentFingerprint,
     label: input.label,
   };
   const versions = [...(existing?.versions ?? []), version].slice(-20);
   const record: ArchitectureDiagramCacheRecord = {
     runId: normalizedRunId,
-    contentFingerprint: input.contentFingerprint,
+    contentFingerprint: normalizedContentFingerprint,
     activeVersionId: versionId,
     versions,
     nodeOverrides: input.nodeOverrides ?? existing?.nodeOverrides ?? [],
