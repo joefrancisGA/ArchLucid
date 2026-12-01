@@ -57,6 +57,27 @@ export function parseArchitectureDiagramSelectionFromSearch(search: string): Arc
     editorOpen: parseArchitectureDiagramEditOpenFromSearch(params.get(ARCHITECTURE_DIAGRAM_EDIT_PARAM)),
   };
 }
+
+export function architectureDiagramSelectionUrlNeedsCleanup(
+  parsed: ArchitectureDiagramSelectionUrlState,
+): boolean {
+  const elementId = (parsed.elementId ?? "").trim();
+
+  if (parsed.elementKind === null && elementId.length > 0) {
+    return true;
+  }
+
+  if (parsed.elementKind !== null && elementId.length === 0) {
+    return true;
+  }
+
+  if (parsed.editorOpen && (parsed.elementKind === null || elementId.length === 0)) {
+    return true;
+  }
+
+  return false;
+}
+
 export function architectureDiagramSelectionHrefFromSearch(
   currentSearch: string,
   state: ArchitectureDiagramSelectionUrlState,

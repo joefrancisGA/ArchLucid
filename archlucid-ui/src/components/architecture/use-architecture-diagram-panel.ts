@@ -20,6 +20,7 @@ import type { ArchitectureDiagramModel, ArchitectureDiagramNode, ArchitectureDia
 import type { ArchitectureDiagramElementKind } from "@/lib/architecture/architecture-diagram-provenance";
 import {
   architectureDiagramSelectionHrefFromSearch,
+  architectureDiagramSelectionUrlNeedsCleanup,
   parseArchitectureDiagramSelectionFromSearch,
 } from "@/lib/architecture/architecture-diagram-selection-url";
 import { resolveArchitectureDiagramSelectionFromUrl } from "@/lib/architecture/architecture-diagram-selection-url-sync";
@@ -164,8 +165,12 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
       setSelectedElementKind(resolved.elementKind);
       setSelectedElementId(resolved.elementId);
       setEditorOpen(resolved.editorOpen);
+
+      if (architectureDiagramSelectionUrlNeedsCleanup(url)) {
+        syncDiagramSelectionToUrl(resolved.elementKind, resolved.elementId, resolved.editorOpen);
+      }
     },
-    [diagramModel],
+    [diagramModel, syncDiagramSelectionToUrl],
   );
 
   const applyDiagramSelectionFromRouter = useCallback((): void => {
