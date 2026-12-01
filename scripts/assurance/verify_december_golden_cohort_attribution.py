@@ -27,8 +27,10 @@ def split_fields(raw):
     if not starts or not isinstance(doc, dict) or names != list(doc) or len(names) != len(set(names)):
         raise ValueError("invalid captured Hasher B top-level fields")
     ends = [m.start() for m in starts[1:]] + [len(raw)]
+    if len(names) != len(starts) or len(names) != len(ends):
+        raise ValueError("invalid captured Hasher B top-level fields")
     return raw[:starts[0].start()], {
-        name: raw[start.start():end] for name, start, end in zip(names, starts, ends, strict=True)
+        name: raw[start.start():end] for name, start, end in zip(names, starts, ends)
     }
 
 
