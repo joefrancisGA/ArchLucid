@@ -4,9 +4,16 @@ import { useCallback, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { SponsorExportSendHonestyStrip } from "@/components/exports/SponsorExportSendHonestyStrip";
+import { RunDetailDeliverablesBlockedPrerequisiteLine } from "@/components/runs/RunDetailDeliverablesBlockedPrerequisiteLine";
+import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
+import { RUN_DETAIL_MANIFEST_BUNDLE_EXPORT_FINALIZE_NOT_LOAD_FAILURE_LINE } from "@/lib/runs/run-detail-manifest-bundle-export-finalize-not-load-failure-copy";
+import { cn } from "@/lib/utils";
 import { downloadArtifactBundleZip } from "@/lib/api/downloads-blob-trigger-artifact-bundle";
 import { artifactBundleMutationBlockedReason } from "@/lib/runs/artifact-bundle-mutation-blocked-reason";
-import { runCollateralSealedManifestCopyBlockedReason } from "@/lib/runs/run-collateral-sealed-manifest-guard";
+import {
+  runCollateralExportBlockedBecauseUnsealed,
+  runCollateralSealedManifestCopyBlockedReason,
+} from "@/lib/runs/run-collateral-sealed-manifest-guard";
 import { toApiLoadFailure } from "@/lib/api-load-failure";
 import { showError } from "@/lib/toast";
 
@@ -22,9 +29,15 @@ type ManifestDetailBundleExportButtonProps = {
 export function ManifestDetailBundleExportButton(props: ManifestDetailBundleExportButtonProps) {
   const { manifestId, runId, label, variant = "primary", size = "sm" } = props;
   const [busy, setBusy] = useState(false);
+  const trimmedRunId = runId.trim();
+  const trimmedManifestId = manifestId.trim();
   const blockedReason = runCollateralSealedManifestCopyBlockedReason({
-    runId: runId.trim(),
-    manifestVersion: manifestId.trim(),
+    runId: trimmedRunId,
+    manifestVersion: trimmedManifestId,
+  });
+  const manifestDetailBundleExportUnsealed = runCollateralExportBlockedBecauseUnsealed({
+    runId: trimmedRunId,
+    manifestVersion: trimmedManifestId,
   });
 
   const onDownload = useCallback(() => {
@@ -52,6 +65,25 @@ export function ManifestDetailBundleExportButton(props: ManifestDetailBundleExpo
         <Button variant={variant} size={size} disabled data-testid="manifest-detail-bundle-export-blocked">
           {label}
         </Button>
+        <p
+          role="alert"
+          className={cn("m-0 text-rose-700 dark:text-rose-300", OPERATOR_TYPOGRAPHY.helper)}
+          data-testid="manifest-detail-bundle-export-blocked-reason"
+        >
+          {blockedReason}
+        </p>
+        {manifestDetailBundleExportUnsealed ? (
+          <RunDetailDeliverablesBlockedPrerequisiteLine
+            packageSealed={false}
+            testIdSuffix="manifest-detail-bundle"
+          />
+        ) : null}
+        <p
+          className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+          data-testid="manifest-detail-bundle-export-finalize-not-load-failure"
+        >
+          {RUN_DETAIL_MANIFEST_BUNDLE_EXPORT_FINALIZE_NOT_LOAD_FAILURE_LINE}
+        </p>
         <SponsorExportSendHonestyStrip className="max-w-xl" testIdPrefix="manifest-detail-bundle-export" />
       </div>
     );
