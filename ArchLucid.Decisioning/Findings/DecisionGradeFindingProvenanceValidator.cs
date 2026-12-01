@@ -48,9 +48,15 @@ public static partial class DecisionGradeFindingProvenanceValidator
             return $"Finding '{finding.FindingId}' ({finding.FindingType}) lacks a scoped independent inventory receipt.";
 
         if (InsightDensityFindingSourceClassifier.IsAgentArchitectureFinding(finding.FindingType))
+        {
+            // A legacy persisted citation is no substitute for the independently verified, typed specialist lane.
+            if (AgentStorageSharedKeyAssertion.IsClaim(finding.Title) || AgentStorageSharedKeyAssertion.IsClaim(finding.Rationale))
+                return $"Finding '{finding.FindingId}' ({finding.FindingType}) lacks independent Azure Storage Shared Key verification.";
+
             return HasAgentCitationProvenance(finding)
                 ? null
                 : $"Finding '{finding.FindingId}' ({finding.FindingType}) lacks agent citation Evidence provenance.";
+        }
 
         return HasTypedEngineProvenance(finding)
             ? null

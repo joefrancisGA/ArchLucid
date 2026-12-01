@@ -57,6 +57,9 @@ public sealed class GoldenCohortCreateSqlOwnershipTests
         };
         Guid runId = Guid.Parse(created.Run.RunId);
         RunRecord winner = Assert.IsType<RunRecord>(await repository.GetByIdAsync(scope, runId, ct));
+        Assert.Equal(runId, winner.RunId);
+        Assert.NotNull(winner.ArtifactBundleId);
+        Assert.NotNull(winner.CompletedUtc);
         RunRecord stale = Assert.IsType<RunRecord>(await repository.GetByIdAsync(scope, runId, ct));
         Assert.NotNull(winner.GoldenManifestId);
         Assert.NotNull(winner.GraphSnapshotId);

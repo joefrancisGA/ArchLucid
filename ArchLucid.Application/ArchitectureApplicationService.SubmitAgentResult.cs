@@ -12,6 +12,7 @@ using ArchLucid.Core.Persistence;
 using ArchLucid.Core.Runs;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Transactions;
+using ArchLucid.Decisioning.Merge;
 using ArchLucid.Persistence.Connections;
 
 using Microsoft.Extensions.Logging;
@@ -71,6 +72,8 @@ public sealed partial class ArchitectureApplicationService
         if (existingResults.Any(r => string.Equals(r.TaskId, result.TaskId, StringComparison.Ordinal)))
             return new SubmitResultResult(false, null, $"A result for task '{result.TaskId}' has already been submitted for this run.",
                 ApplicationServiceFailureKind.BadRequest);
+
+        AgentArchitectureFindingEmissionGate.HoldUnverifiedInventoryAssertions(result);
 
         await using IArchLucidUnitOfWork uow = await unitOfWorkFactory.CreateAsync(cancellationToken);
         try
