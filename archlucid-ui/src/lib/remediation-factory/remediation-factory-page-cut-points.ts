@@ -29,7 +29,7 @@ export function remediationFactoryCutsForRankedPage(
     return [];
   }
 
-  return page.topCutPoints;
+  return page.topCutPoints.map(normalizeCutPointCollapsedPathIds);
 }
 
 function cutsCitedByRankedPage(

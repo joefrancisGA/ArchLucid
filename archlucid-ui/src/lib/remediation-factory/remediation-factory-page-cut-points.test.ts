@@ -121,4 +121,14 @@ describe("remediationFactoryCutsForRankedPage", () => {
 
     expect(listed[0]?.collapsedPathIds).toEqual(["path-a"]);
   });
+
+  it("normalizes collapsed path ids on snapshot top cut points fallback", () => {
+    const snapshotCut = { ...cut("cut-snapshot"), collapsedPathIds: ["  path-a  ", "path-a", ""] };
+    const listed = remediationFactoryCutsForRankedPage({
+      items: [],
+      topCutPoints: [snapshotCut],
+    });
+
+    expect(listed[0]?.collapsedPathIds).toEqual(["path-a"]);
+  });
 });
