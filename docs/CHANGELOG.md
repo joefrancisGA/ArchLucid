@@ -11,6 +11,13 @@
 
 
 
+
+## 2026-12-01 - Score lift round 182 (gate and ROI empty path pipeline discipline)
+
+**Outcome.** Compare gate outcome empty-not-load-failure and ROI zero-estimates unsealed paths mount pipeline-incomplete honesty with picked summaries — PathRankingEngine weights unchanged.
+
+**Surfaces.** Compare gate outcome, compare ROI headline, drift guard and mounted-contract tests.
+
 ## 2026-12-01 - Score lift round 181 (picker seal badges and provenance unsealed discipline)
 
 **Outcome.** Compare run pickers show sealed vs not-sealed status badges after list selection; provenance delta band and pack assignment empty path mount unsealed and pipeline-incomplete honesty — PathRankingEngine weights unchanged.

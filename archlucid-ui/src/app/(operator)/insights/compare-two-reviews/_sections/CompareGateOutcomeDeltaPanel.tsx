@@ -51,6 +51,10 @@ export function CompareGateOutcomeDeltaPanel(
         <div className="mt-2">
           <CompareGateOutcomeEmptyPartialHonesty />
         </div>
+        <CompareVerdictPipelineIncompleteHonesty
+          baselinePickedSummary={props.baselinePickedSummary}
+          updatedPickedSummary={props.updatedPickedSummary}
+        />
       </section>
     );
   }
