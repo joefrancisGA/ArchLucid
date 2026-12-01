@@ -63,7 +63,7 @@ export function useGuidedIntakeDraftCreate(options: Options) {
   const { core, form, isCreateArchitectureFlow, navigate, priorRunId, setStep, sourceArchitectureId } = options;
   const { isWorkingMode } = useWorkspaceMode();
   const creationInitStartedRef = useRef(false);
-  const sourceArchitectureLoadedRef = useRef(false);
+  const sourceArchitecturePrefillAppliedIdRef = useRef<string | null>(null);
 
   const {
     actorSet,
@@ -131,11 +131,16 @@ export function useGuidedIntakeDraftCreate(options: Options) {
   ]);
 
   useEffect(() => {
-    if (sourceArchitectureId.length === 0 || isCreateArchitectureFlow || sourceArchitectureLoadedRef.current) {
+    if (sourceArchitectureId.length === 0 || isCreateArchitectureFlow) {
       return;
     }
 
-    sourceArchitectureLoadedRef.current = true;
+    // A boolean latch keeps the first architecture after the operator opens another sourceArchitectureId link.
+    if (sourceArchitecturePrefillAppliedIdRef.current === sourceArchitectureId) {
+      return;
+    }
+
+    sourceArchitecturePrefillAppliedIdRef.current = sourceArchitectureId;
 
     void getDraftRequest(sourceArchitectureId)
       .then(async (draft) => {

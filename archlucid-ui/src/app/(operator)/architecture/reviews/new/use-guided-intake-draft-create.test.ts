@@ -24,7 +24,7 @@ vi.mock("@/lib/api/draft-intake-api", () => ({
 }));
 
 vi.mock("@/lib/architecture/architecture-creation-init", () => ({
-  architectureCreationDefaultActorSet: vi.fn(),
+  architectureCreationDefaultActorSet: vi.fn(() => ({ actors: [] })),
   applyArchitectureCreationDraftToFormState: vi.fn(),
   initializeArchitectureCreation,
 }));
@@ -64,9 +64,69 @@ vi.mock("@/lib/guided-intake-clarification-progress", () => ({
   mergeAdmittedRequiredMustQuestionKeys: vi.fn(),
 }));
 
+
+import { applyArchitectureCreationDraftToFormState } from "@/lib/architecture/architecture-creation-init";
 import { useGuidedIntakeDraftCreate } from "./use-guided-intake-draft-create";
 
-describe("useGuidedIntakeDraftCreate", () => {
+describe("useGuidedIntakeDraftCreate", () => {  it("reloads guided intake when sourceArchitectureId changes without remounting", async () => {
+    const setSystemName = vi.fn();
+    const setFreeTextIntent = vi.fn();
+    const setBusinessOutcome = vi.fn();
+    const setActorSet = vi.fn();
+    const core = {
+      setDraftId: vi.fn(),
+      setDraftStatus: vi.fn(),
+      setLinkedSpawnedRunId: vi.fn(),
+      setStructuredBrief: vi.fn(),
+      setSubmitError: vi.fn(),
+      setAdmittedRequiredMustQuestionKeys: vi.fn((updater: (current: string[]) => string[]) => updater([])),
+    };
+
+    vi.mocked(applyArchitectureCreationDraftToFormState).mockImplementation((draft: { document?: { freeTextIntent?: string; businessOutcome?: string; systemName?: string } }) => ({
+      freeTextIntent: draft?.document?.freeTextIntent ?? "",
+      businessOutcome: draft?.document?.businessOutcome ?? "",
+      systemName: draft?.document?.systemName ?? "",
+      structuredBrief: {},
+    }));
+
+    getDraftRequest.mockImplementation(async (id: string) => ({
+      draftId: id,
+      status: "Draft",
+      document: {
+        freeTextIntent: `intent-${id}`,
+        businessOutcome: `outcome-${id}`,
+        systemName: id === "architecture-a" ? "System A" : "System B",
+        actorSet: { actors: [] },
+      },
+    }));
+
+    const { rerender } = renderHook(
+      ({ sourceArchitectureId }: { sourceArchitectureId: string }) =>
+        useGuidedIntakeDraftCreate({
+          core: core as never,
+          form: { setFreeTextIntent, setBusinessOutcome, setSystemName, setActorSet } as never,
+          isCreateArchitectureFlow: false,
+          navigate: vi.fn(),
+          priorRunId: null,
+          setStep: vi.fn(),
+          sourceArchitectureId,
+        }),
+      { initialProps: { sourceArchitectureId: "architecture-a" } },
+    );
+
+    await waitFor(() => {
+      expect(setSystemName).toHaveBeenCalledWith("System A");
+    });
+
+    setSystemName.mockClear();
+    rerender({ sourceArchitectureId: "architecture-b" });
+
+    await waitFor(() => {
+      expect(getDraftRequest).toHaveBeenCalledWith("architecture-b");
+      expect(setSystemName).toHaveBeenCalledWith("System B");
+    });
+  });
+
   it("reports a source-architecture load failure instead of leaving an unhandled rejection", async () => {
     const failure = new Error("source architecture unavailable");
     getDraftRequest.mockRejectedValueOnce(failure);
