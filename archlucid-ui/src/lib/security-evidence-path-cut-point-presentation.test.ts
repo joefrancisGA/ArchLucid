@@ -198,4 +198,16 @@ describe("formatCutPointExplanationSummary", () => {
       }),
     ).toBe("Lower operational cost a role assignment on this hop.");
   });
+
+  it("humanizes spaced PascalCase operational cost tokens stored in the summary", () => {
+    expect(
+      formatCutPointExplanationSummary({
+        explanationSummary:
+          "SA10-cut-v1: collapses 2 ranked path(s) with operational cost Public Access Property (leverage 1.2).",
+        operationalCostClass: "PublicAccessProperty",
+      }),
+    ).toBe(
+      "SA10-cut-v1: collapses 2 ranked path(s) with operational cost a public access setting (leverage 1.2).",
+    );
+  });
 });

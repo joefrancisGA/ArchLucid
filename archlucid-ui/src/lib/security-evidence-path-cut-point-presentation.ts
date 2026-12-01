@@ -225,11 +225,18 @@ function resolveCutOperationalCostLabel(costClass: string): string | undefined {
   return undefined;
 }
 
+
+function operationalCostEnumSpacedPhrase(enumKey: string): string {
+  return enumKey
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2");
+}
 function cutOperationalCostReplacementPhrases(): ReadonlyArray<{ readonly phrase: string; readonly label: string }> {
   const entries: Array<{ phrase: string; label: string }> = [];
 
   for (const [key, label] of Object.entries(CUT_OPERATIONAL_COST_LABELS)) {
-    entries.push({ phrase: key, label });
+    entries.push({ phrase: key, label });    entries.push({ phrase: operationalCostEnumSpacedPhrase(key), label });
+
 
     const withoutArticle = label.startsWith("a ") ? label.slice(2).trim() : label;
 
