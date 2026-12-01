@@ -136,10 +136,11 @@ import { remediationFactoryPageShortcutsDisclosureEntries } from "./remediation-
 import {
   computeRemediationFactoryRankedPathViewCounts,
   isRemediationFactoryRankedPathViewFiltered,
+  normalizeRemediationFactoryPathViewQuery,
+  remediationFactoryRankedPathMatchesSelectedPathId,
   remediationFactoryRankedPathMatchesView,
   remediationFactoryRankedPathViewFilteredCount,
 } from "./remediation-factory-ranked-path-view-counts";
-// trimmed path id equality for URL selection and ranked rows
 import {
   resolveAttackPathReportSnapshotId,
   shouldShowAttackPathReportRankedSnapshotHint,
@@ -453,7 +454,7 @@ export function RemediationFactoryClient() {
   selectedPathIdRef.current = selectedPathId;
   rankedRef.current = ranked;
   rankedPathsRef.current = rankedPaths;
-  const pathView = searchParams.get("pathView") ?? "all";
+  const pathView = normalizeRemediationFactoryPathViewQuery(searchParams.get("pathView"));
   const pathInspectFocusMode =
     productLine === "security" && selectedPathId !== null && selectedPathId.trim().length > 0;
   const pathViewCounts = useMemo(

@@ -47,6 +47,22 @@ export function computeRemediationFactoryRankedPathViewCounts(
   };
 }
 
+export function normalizeRemediationFactoryPathViewQuery(
+  value: string | null,
+): RemediationFactoryRankedPathViewValue {
+  const trimmed = value?.trim() ?? "";
+
+  if (
+    trimmed === "public-exposure"
+    || trimmed === "privilege"
+    || trimmed === "insufficient-evidence"
+  ) {
+    return trimmed;
+  }
+
+  return "all";
+}
+
 export function remediationFactoryRankedPathMatchesSelectedPathId(
   rowPathId: string,
   selectedPathId: string | null,

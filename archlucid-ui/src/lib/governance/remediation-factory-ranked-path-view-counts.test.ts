@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   isRemediationFactoryRankedPathViewFiltered,
+  normalizeRemediationFactoryPathViewQuery,
   remediationFactoryRankedPathMatchesSelectedPathId,
 } from "@/app/(operator)/governance/remediation-factory/remediation-factory-ranked-path-view-counts";
 
@@ -12,6 +13,14 @@ describe("isRemediationFactoryRankedPathViewFiltered", () => {
     expect(isRemediationFactoryRankedPathViewFiltered("insufficient-evidence")).toBe(true);
     expect(isRemediationFactoryRankedPathViewFiltered("all")).toBe(false);
     expect(isRemediationFactoryRankedPathViewFiltered("privilege-path")).toBe(false);
+  });
+});
+
+describe("normalizeRemediationFactoryPathViewQuery", () => {
+  it("trims padded catalog path views from the query string", () => {
+    expect(normalizeRemediationFactoryPathViewQuery("  public-exposure  ")).toBe("public-exposure");
+    expect(normalizeRemediationFactoryPathViewQuery("  all  ")).toBe("all");
+    expect(normalizeRemediationFactoryPathViewQuery(" privilege-path ")).toBe("all");
   });
 });
 
