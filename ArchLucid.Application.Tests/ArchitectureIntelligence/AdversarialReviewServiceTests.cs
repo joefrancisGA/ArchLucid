@@ -149,6 +149,74 @@ public sealed class AdversarialReviewServiceTests
         cached.Adversarial.Challenges.Should().ContainSingle().Which.InventoryProbe.Should().Be(challenge.InventoryProbe);
     }
 
+    [Theory]
+    [InlineData(false, "supported", InventoryFalsificationOutcome.SurvivedWithinTestedScope)]
+    [InlineData(true, "supported", InventoryFalsificationOutcome.SurvivedWithinTestedScope)]
+    [InlineData(false, "opposite", InventoryFalsificationOutcome.Refuted)]
+    [InlineData(true, "opposite", InventoryFalsificationOutcome.Refuted)]
+    [InlineData(false, "foreign-resource", InventoryFalsificationOutcome.Untestable)]
+    [InlineData(true, "foreign-resource", InventoryFalsificationOutcome.Untestable)]
+    [InlineData(false, "incomplete", InventoryFalsificationOutcome.Untestable)]
+    [InlineData(true, "incomplete", InventoryFalsificationOutcome.Untestable)]
+    [InlineData(false, "unbound", InventoryFalsificationOutcome.HumanReviewRequired)]
+    [InlineData(true, "unbound", InventoryFalsificationOutcome.HumanReviewRequired)]
+    [InlineData(false, "compound", InventoryFalsificationOutcome.HumanReviewRequired)]
+    [InlineData(true, "compound", InventoryFalsificationOutcome.HumanReviewRequired)]
+    public void Storage_counterexamples_record_a_bounded_challenge_without_publishing(
+        bool sharedKey, string scenario, InventoryFalsificationOutcome expected)
+    {
+        Guid tenant = Guid.NewGuid(), workspace = Guid.NewGuid(), project = Guid.NewGuid();
+        Guid snapshot = Guid.NewGuid(), resource = Guid.NewGuid(), row = Guid.NewGuid();
+        bool opposite = scenario == "opposite";
+        Guid observedResource = scenario == "foreign-resource" ? Guid.NewGuid() : resource;
+        Guid? proposed = scenario == "unbound" ? null : resource;
+        var finding = new SpecialistReviewFinding
+        {
+            FindingId = "storage-property",
+            Title = sharedKey ? "Shared Key access disabled" : "Minimum TLS 1.2",
+            Conclusion = ReviewConclusion.Pass,
+            StorageSharedKeyAccessDisabledResourceId = sharedKey ? proposed : null,
+            StorageMinimumTls12ResourceId = sharedKey ? null : proposed,
+            PublicNetworkAccessDisabledResourceId = scenario == "compound" ? resource : null,
+        };
+        var validation = new EvidenceValidationResult
+        {
+            FindingId = finding.FindingId,
+            StorageSharedKeyAccess = sharedKey ? new(observedResource,
+                opposite ? StorageSharedKeyVerificationOutcome.Contradicted : StorageSharedKeyVerificationOutcome.Verified,
+                snapshot, DateTime.UtcNow, row)
+            {
+                TenantId = tenant, WorkspaceId = workspace, ProjectId = scenario == "incomplete" ? null : project,
+                ObservedEnabled = opposite,
+            } : null,
+            StorageMinimumTls = sharedKey ? null : new(observedResource,
+                opposite ? StorageMinimumTlsOutcome.Contradicted : StorageMinimumTlsOutcome.Verified,
+                snapshot, DateTime.UtcNow, row, opposite ? "1.3" : "1.2")
+            {
+                TenantId = tenant, WorkspaceId = workspace, ProjectId = scenario == "incomplete" ? null : project,
+            },
+        };
+
+        var review = new AdversarialReviewResult();
+        AdversarialReviewService.RecordInventoryCounterexamples(
+            review, [finding], new Dictionary<string, EvidenceValidationResult> { [finding.FindingId] = validation });
+
+        review.SubstantiatedFindings.Should().BeEmpty();
+        var challenge = review.Challenges.Should().ContainSingle().Which;
+        challenge.Lane.Should().Be(AdversarialLane.AdversarialChallenge);
+        var probe = challenge.InventoryProbe!;
+        probe.Outcome.Should().Be(expected);
+        probe.Coverage.Should().NotBeNullOrWhiteSpace();
+        probe.IsValidForScope(tenant, workspace, project, snapshot).Should().BeTrue();
+        bool conclusive = expected is InventoryFalsificationOutcome.SurvivedWithinTestedScope or InventoryFalsificationOutcome.Refuted;
+        (probe.StorageSharedKeyAccess is not null).Should().Be(conclusive && sharedKey);
+        (probe.StorageMinimumTls is not null).Should().Be(conclusive && !sharedKey);
+        _service.ToOpenQuestions(review).Should().HaveCount(conclusive ? 0 : 1);
+
+        var cached = ClosedLoopReasoningResultCloner.Clone(new ClosedLoopReasoningResult { Adversarial = review });
+        cached.Adversarial.Challenges.Should().ContainSingle().Which.InventoryProbe.Should().Be(probe);
+    }
+
     [Fact]
     public void Review_adds_selective_challenge_when_integrity_passed_and_severity_is_high()
     {

@@ -236,18 +236,7 @@ public sealed class SecurityEvidencePathExplanationService(
                         snapshotRepository, scope, path.SnapshotId, id, timeProvider ?? TimeProvider.System, cancellationToken)
                     : null;
 
-                const string coverage = "The explicit Azure Storage setting only. Live authentication was not tested.";
-                if (observation is { } receipt && receipt.HasBoundEvidence())
-                {
-                    inventoryFalsification = new InventoryFalsificationProbe(
-                        receipt.Outcome == StorageSharedKeyVerificationOutcome.Verified
-                            ? InventoryFalsificationOutcome.SurvivedWithinTestedScope : InventoryFalsificationOutcome.Refuted,
-                        coverage, null) { StorageSharedKeyAccess = receipt };
-                }
-                else
-                {
-                    inventoryFalsification = new(InventoryFalsificationOutcome.Untestable, coverage, null);
-                }
+                inventoryFalsification = StorageInventoryCounterexample.EvaluateSharedKey(resourceId, observation);
 
                 content = SecurityEvidencePathExplanationBuilder.BuildSimulatorExplanation(
                     path, hops, cutPoints, allowedEvidenceRefs, rankContext);
@@ -262,9 +251,13 @@ public sealed class SecurityEvidencePathExplanationService(
                 }
                 else
                 {
-                    modelOutputRejection = inventoryFalsification.Outcome == InventoryFalsificationOutcome.Refuted
-                        ? "Refuted by the scoped Azure inventory. Shared Key access is explicitly enabled."
-                        : "Untestable. An explicit, fresh, cited Azure Storage setting is required to verify Shared Key access.";
+                    modelOutputRejection = inventoryFalsification.Outcome switch
+                    {
+                        InventoryFalsificationOutcome.Refuted => "Refuted by the scoped Azure inventory. Shared Key access is explicitly enabled.",
+                        InventoryFalsificationOutcome.HumanReviewRequired =>
+                            "Human review required. A cited resource is required to verify Shared Key access.",
+                        _ => "Untestable. An explicit, fresh, cited Azure Storage setting is required to verify Shared Key access.",
+                    };
                 }
             }
             else if (provenanceKind == ProvenanceKind.AiInference &&
@@ -277,29 +270,39 @@ public sealed class SecurityEvidencePathExplanationService(
                     ? await InventoryStorageMinimumTlsVerifier.VerifyAsync(
                         snapshotRepository, scope, path.SnapshotId, id, timeProvider ?? TimeProvider.System, cancellationToken)
                     : null;
+                inventoryFalsification = StorageInventoryCounterexample.EvaluateMinimumTls(resourceId, tls);
                 content = SecurityEvidencePathExplanationBuilder.BuildSimulatorExplanation(
                     path, hops, cutPoints, allowedEvidenceRefs, rankContext);
                 provenanceKind = ProvenanceKind.DeterministicInference;
                 simulatorLabel = SecurityEvidencePathExplanationBuilder.SimulatorLabel;
-                if (tls is { Outcome: StorageMinimumTlsOutcome.Verified, SnapshotId: Guid verifiedSnapshot,
-                    CapturedUtc: DateTime capturedUtc, ResourceRowId: Guid verifiedRow })
+                if (inventoryFalsification.Outcome == InventoryFalsificationOutcome.SurvivedWithinTestedScope &&
+                    inventoryFalsification.StorageMinimumTls is { SnapshotId: Guid verifiedSnapshot,
+                        CapturedUtc: DateTime capturedUtc, ResourceRowId: Guid verifiedRow } proof)
                 {
-                    configurationFact = $" Azure Storage {tls.CloudResourceId:D} has configured minimum TLS 1.2 in "
+                    configurationFact = $" Azure Storage {proof.CloudResourceId:D} has configured minimum TLS 1.2 in "
                         + $"snapshot {verifiedSnapshot:D}, resource row {verifiedRow:D}, captured {capturedUtc:O} "
                         + $"({StorageMinimumTlsVerification.VerifierVersion}). Live protocol enforcement was not tested.";
                 }
                 else
                 {
-                    modelOutputRejection = tls?.Outcome == StorageMinimumTlsOutcome.Contradicted
-                        ? "The scoped Azure inventory contradicts the proposed minimum TLS 1.2 setting."
-                        : "The proposed minimum TLS setting remains unverified. A scoped, fresh, cited Azure Storage observation is required.";
+                    modelOutputRejection = inventoryFalsification.Outcome switch
+                    {
+                        InventoryFalsificationOutcome.Refuted =>
+                            "The scoped Azure inventory contradicts the proposed minimum TLS 1.2 setting.",
+                        InventoryFalsificationOutcome.HumanReviewRequired =>
+                            "Human review required. The proposed minimum TLS setting remains unverified without one cited Azure Storage resource.",
+                        _ => "The proposed minimum TLS setting remains unverified. A scoped, fresh, cited Azure Storage observation is required.",
+                    };
                 }
             }
             else if (provenanceKind == ProvenanceKind.AiInference &&
                 (content.PublicNetworkAccessDisabledHopOrdinal.HasValue || MentionsPublicNetworkAccess(content)))
             {
-                PublicNetworkAccessVerification? verification = await VerifyPublicNetworkAccessAsync(
-                    scope, path, hops, content, cancellationToken);
+                Guid? resourceId = ResolveCitedResource(scope, path, hops, content, content.PublicNetworkAccessDisabledHopOrdinal);
+                PublicNetworkAccessVerification? verification = snapshotRepository is not null && resourceId is Guid id
+                    ? await InventoryPublicNetworkAccessVerifier.VerifyAsync(
+                        snapshotRepository, scope, path.SnapshotId, id, timeProvider ?? TimeProvider.System, cancellationToken)
+                    : null;
                 content = SecurityEvidencePathExplanationBuilder.BuildSimulatorExplanation(
                     path, hops, cutPoints, allowedEvidenceRefs, rankContext);
                 provenanceKind = ProvenanceKind.DeterministicInference;
@@ -307,7 +310,7 @@ public sealed class SecurityEvidencePathExplanationService(
 
                 string? provenance = InventoryPublicNetworkAccessProvenance.Format(scope, verification);
                 InventoryFalsificationProbe probe = PublicNetworkAccessCounterexample.Evaluate(
-                    provenance is null ? null : verification, hasResourceBinding: verification is not null);
+                    provenance is null ? null : verification, hasResourceBinding: resourceId is not null);
                 inventoryFalsification = probe;
                 switch (probe.Outcome)
                 {
@@ -408,21 +411,6 @@ public sealed class SecurityEvidencePathExplanationService(
                 ErrorMessage = ex.Message,
             };
         }
-    }
-
-    private async Task<PublicNetworkAccessVerification?> VerifyPublicNetworkAccessAsync(
-        ScopeContext scope,
-        SecurityEvidencePathRecord path,
-        IReadOnlyList<SecurityEvidencePathHopRecord> hops,
-        SecurityEvidencePathExplanationContent content,
-        CancellationToken cancellationToken)
-    {
-        if (snapshotRepository is null ||
-            ResolveCitedResource(scope, path, hops, content, content.PublicNetworkAccessDisabledHopOrdinal) is not Guid resourceId)
-            return null;
-
-        return await InventoryPublicNetworkAccessVerifier.VerifyAsync(
-            snapshotRepository, scope, path.SnapshotId, resourceId, timeProvider ?? TimeProvider.System, cancellationToken);
     }
 
     private static Guid? ResolveCitedResource(

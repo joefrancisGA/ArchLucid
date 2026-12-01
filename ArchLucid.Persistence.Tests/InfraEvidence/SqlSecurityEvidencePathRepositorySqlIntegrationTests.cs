@@ -25,9 +25,10 @@ public sealed class SqlSecurityEvidencePathRepositorySqlIntegrationTests(SqlServ
     private static readonly Guid ProjectId = Guid.Parse("b4b4b4b4-b4b4-b4b4-b4b4-b4b4b4b4b4b4");
 
     [SkippableTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Explanation_inventory_provenance_round_trips_only_in_the_authorized_path_scope(bool sharedKey)
+    [InlineData("network")]
+    [InlineData("shared-key")]
+    [InlineData("tls")]
+    public async Task Explanation_inventory_provenance_round_trips_only_in_the_authorized_path_scope(string family)
     {
         Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
         SqlConnectionFactory factory = new(fixture.ConnectionString);
@@ -51,29 +52,43 @@ public sealed class SqlSecurityEvidencePathRepositorySqlIntegrationTests(SqlServ
         {
             TenantId = TenantA, WorkspaceId = WorkspaceId, ProjectId = ProjectId, ObservedEnabled = false,
         };
-        var verified = new InventoryFalsificationProbe(
-            InventoryFalsificationOutcome.SurvivedWithinTestedScope, coverage, sharedKey ? null : observation)
+        var tlsObservation = new StorageMinimumTlsVerification(observation.CloudResourceId,
+            StorageMinimumTlsOutcome.Verified, snapshotId, captured, evidence.ResourceRowId,
+            StorageMinimumTlsVerification.ExpectedVersion)
         {
-            StorageSharedKeyAccess = sharedKey ? sharedObservation : null,
+            TenantId = TenantA, WorkspaceId = WorkspaceId, ProjectId = ProjectId,
         };
-        var contradicted = new InventoryFalsificationProbe(InventoryFalsificationOutcome.Refuted, coverage,
-            sharedKey ? null : observation with { Outcome = PublicNetworkAccessVerificationOutcome.Contradicted })
+        var verified = new InventoryFalsificationProbe(
+            InventoryFalsificationOutcome.SurvivedWithinTestedScope, coverage, family == "network" ? observation : null)
         {
-            StorageSharedKeyAccess = sharedKey ? sharedObservation with
-            {
-                Outcome = StorageSharedKeyVerificationOutcome.Contradicted, ObservedEnabled = true,
-            } : null,
+            StorageSharedKeyAccess = family == "shared-key" ? sharedObservation : null,
+            StorageMinimumTls = family == "tls" ? tlsObservation : null,
+        };
+        var contradicted = verified with
+        {
+            Outcome = InventoryFalsificationOutcome.Refuted,
+            Verification = verified.Verification is null ? null
+                : observation with { Outcome = PublicNetworkAccessVerificationOutcome.Contradicted },
+            StorageSharedKeyAccess = verified.StorageSharedKeyAccess is null ? null
+                : sharedObservation with { Outcome = StorageSharedKeyVerificationOutcome.Contradicted, ObservedEnabled = true },
+            StorageMinimumTls = verified.StorageMinimumTls is null ? null
+                : tlsObservation with { Outcome = StorageMinimumTlsOutcome.Contradicted, ObservedVersion = "1.1" },
         };
         var unverified = new InventoryFalsificationProbe(InventoryFalsificationOutcome.Untestable, coverage,
-            sharedKey ? null : observation with { Outcome = PublicNetworkAccessVerificationOutcome.Unverified });
+            family == "network" ? observation with { Outcome = PublicNetworkAccessVerificationOutcome.Unverified } : null);
         var unbound = new InventoryFalsificationProbe(InventoryFalsificationOutcome.HumanReviewRequired, coverage, null);
-        var foreign = sharedKey
-            ? verified with { StorageSharedKeyAccess = sharedObservation with { ProjectId = Guid.NewGuid() } }
-            : contradicted with { Verification = observation with
-                { Outcome = PublicNetworkAccessVerificationOutcome.Contradicted, Evidence = evidence with { ProjectId = Guid.NewGuid() } } };
-        var wrongSnapshot = sharedKey
-            ? verified with { StorageSharedKeyAccess = sharedObservation with { SnapshotId = Guid.NewGuid() } }
-            : verified with { Verification = observation with { SnapshotId = Guid.NewGuid() } };
+        var foreign = family switch
+        {
+            "network" => verified with { Verification = observation with { Evidence = evidence with { ProjectId = Guid.NewGuid() } } },
+            "shared-key" => verified with { StorageSharedKeyAccess = sharedObservation with { ProjectId = Guid.NewGuid() } },
+            _ => verified with { StorageMinimumTls = tlsObservation with { ProjectId = Guid.NewGuid() } },
+        };
+        var wrongSnapshot = family switch
+        {
+            "network" => verified with { Verification = observation with { SnapshotId = Guid.NewGuid() } },
+            "shared-key" => verified with { StorageSharedKeyAccess = sharedObservation with { SnapshotId = Guid.NewGuid() } },
+            _ => verified with { StorageMinimumTls = tlsObservation with { SnapshotId = Guid.NewGuid() } },
+        };
         var inconsistent = verified with { Outcome = InventoryFalsificationOutcome.Refuted };
         var mixed = verified with { Verification = observation, StorageSharedKeyAccess = sharedObservation };
         var rows = new (InventoryFalsificationProbe? Stored, InventoryFalsificationProbe? Expected)[]
