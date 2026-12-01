@@ -137,6 +137,34 @@ public sealed class AuthorityFeasibilityVerdictComposerTests
         verdict.TransparencyTrail.Asserted[0].Value.Should().Contain("30%");
     }
 
+    [Fact]
+    public void Compose_MultipleUnresolvedIssuesOfSameType_RetainsEveryDistinctTitle()
+    {
+        ManifestDocument manifest = CreateBaseManifest();
+        manifest.Metadata.Status = "Resolved";
+        manifest.UnresolvedIssues.Items.AddRange(
+        [
+            new ManifestIssue { IssueType = "TopologyCoverage", Title = "Missing data store" },
+            new ManifestIssue { IssueType = "TopologyCoverage", Title = "Missing broker" },
+            new ManifestIssue { IssueType = " topologycoverage ", Title = " Missing data store " },
+            new ManifestIssue { IssueType = "TopologyCoverage", Title = " " },
+            new ManifestIssue { IssueType = "PolicyCoverage", Title = "Missing policy evaluation" },
+        ]);
+        TransparencyTrail intakeTrail = new();
+
+        FeasibilityVerdict verdict = _composer.Compose(manifest, intakeTrail);
+
+        verdict.Kind.Should().Be(FeasibilityVerdictKind.SoftInfeasible);
+        InferredTrailEntry topology = verdict.TransparencyTrail.Inferred
+            .Should().ContainSingle(entry => entry.Key == "manifest.issue.TopologyCoverage").Which;
+        topology.Value.Should().Be("Missing data store | Missing broker");
+        topology.Confidence.Should().Be(70);
+        verdict.TransparencyTrail.Inferred.Should().ContainSingle(entry =>
+            entry.Key == "manifest.issue.PolicyCoverage" && entry.Value == "Missing policy evaluation");
+        verdict.TransparencyTrail.Inferred.Should().HaveCount(2);
+        intakeTrail.Inferred.Should().BeEmpty();
+    }
+
     private static ManifestDocument CreateBaseManifest() =>
         new()
         {
