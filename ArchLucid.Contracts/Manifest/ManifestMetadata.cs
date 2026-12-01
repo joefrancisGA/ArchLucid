@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 using ArchLucid.Contracts.Serialization;
 
 namespace ArchLucid.Contracts.Manifest;
@@ -11,6 +13,7 @@ public sealed class ManifestMetadata
     ///     Monotonically increasing version string for this manifest snapshot (e.g. <c>v1</c>, <c>v2</c>).
     ///     Defaults to <c>v1</c> for new manifests.
     /// </summary>
+    [Required]
     public string ManifestVersion
     {
         get;
@@ -44,6 +47,7 @@ public sealed class ManifestMetadata
     }
 
     /// <summary>UTC timestamp when this manifest snapshot was committed.</summary>
+    [Required]
     public DateTime CreatedUtc
     {
         get;

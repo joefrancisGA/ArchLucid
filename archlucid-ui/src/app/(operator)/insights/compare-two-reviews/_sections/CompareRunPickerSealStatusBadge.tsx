@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactElement } from "react";
+
 import { cn } from "@/lib/utils";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { COMPARE_RUN_PICKER_SEAL_STATUS_SEALED_BADGE_LINE } from "@/lib/architecture/compare-run-picker-seal-status-sealed-badge-copy";
@@ -17,7 +19,7 @@ export type CompareRunPickerSealStatusBadgeProps = {
   readonly testId: string;
 };
 
-export function CompareRunPickerSealStatusBadge(props: CompareRunPickerSealStatusBadgeProps): JSX.Element | null {
+export function CompareRunPickerSealStatusBadge(props: CompareRunPickerSealStatusBadgeProps): ReactElement | null {
   if (!compareRunPickerSelectionMatchesRun(props.runId, props.pickedSummary)) {
     return null;
   }

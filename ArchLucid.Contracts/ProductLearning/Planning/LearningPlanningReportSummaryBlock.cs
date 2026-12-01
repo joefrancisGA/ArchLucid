@@ -1,6 +1,6 @@
 namespace ArchLucid.Contracts.ProductLearning.Planning;
 
-/// <summary>Roll-up KPIs included in the planning report (same semantics as <c>GET /v1/learning/summary</c>).</summary>
+/// <summary>Theme, plan, and evidence-link totals for the bounded planning report.</summary>
 public sealed class LearningPlanningReportSummaryBlock
 {
     public int ThemeCount

@@ -12,8 +12,11 @@ public sealed class DecisionTraceDtoJsonConverter : JsonConverter<DecisionTraceD
         using JsonDocument document = JsonDocument.ParseValue(ref reader);
         JsonElement root = document.RootElement;
 
+        if (root.ValueKind != JsonValueKind.Object)
+            throw new JsonException("Decision trace JSON must be an object.");
+
         if (!root.TryGetProperty("kind", out JsonElement kindElement))
-            throw new JsonException("Decision trace JSON must include a numeric \"kind\" discriminator.");
+            throw new JsonException("Decision trace JSON must include a \"kind\" discriminator.");
 
         if (!TryReadDecisionTraceKind(kindElement, out DecisionTraceKind kind))
             throw new JsonException("Decision trace JSON \"kind\" must be a defined discriminator.");

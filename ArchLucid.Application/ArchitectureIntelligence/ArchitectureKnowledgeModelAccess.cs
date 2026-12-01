@@ -4,6 +4,7 @@ using ArchLucid.Application.Runs;
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
 
@@ -51,14 +52,7 @@ public sealed class ArchitectureKnowledgeModelAccess(
         RunRecord run,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(scope);
-        ArgumentNullException.ThrowIfNull(run);
-
-        if (scope.TenantId == Guid.Empty || run.TenantId != scope.TenantId || run.WorkspaceId != scope.WorkspaceId ||
-            run.ScopeProjectId != scope.ProjectId || run.ArchivedUtc.HasValue)
-        {
-            throw new ArgumentException("The run must be active and belong to the supplied scope.", nameof(run));
-        }
+        ValidateLoadedRunScope(scope, run);
 
         if (_persistence is null || run.RunId == Guid.Empty)
             return Task.FromResult<ArchitectureKnowledgeModel?>(null);
@@ -112,6 +106,41 @@ public sealed class ArchitectureKnowledgeModelAccess(
             .ConfigureAwait(false);
     }
 
+    public async Task SaveForNewAuthorityRunAsync(
+        ScopeContext scope,
+        RunRecord run,
+        ArchitectureKnowledgeModel model,
+        IArchLucidUnitOfWork unitOfWork,
+        CancellationToken cancellationToken)
+    {
+        ValidateLoadedRunScope(scope, run);
+        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(unitOfWork);
+        if (run.RunId == Guid.Empty || run.ArchitectureId.HasValue || run.GoldenManifestId.HasValue ||
+            !Guid.TryParse(model.TenantId, out Guid modelTenantId) || modelTenantId != scope.TenantId)
+        {
+            throw new ArgumentException("The knowledge model requires a new, unlinked Authority run in the same tenant.");
+        }
+
+        if (_persistence is null)
+            return;
+
+        ArchitectureKnowledgeModel modelToSave = PrepareNewModelVersion(model, run.RunId);
+        if (unitOfWork.SupportsExternalTransaction)
+        {
+            await _persistence.SaveModelInTransactionAsync(
+                modelToSave, unitOfWork.Connection!, unitOfWork.Transaction!, cancellationToken).ConfigureAwait(false);
+        }
+        else
+        {
+            await _persistence.SaveModelAsync(modelToSave, cancellationToken).ConfigureAwait(false);
+        }
+
+        // The artifacts stage persists this header with its original optimistic concurrency token.
+        // Do not issue a second header write or discard the graph that produced Authority findings.
+        RunHeaderKnowledgeModelContentPin.ApplyToHeader(run, modelToSave, modelToSave.ModelId);
+    }
+
     public async Task SaveForRunAsync(
         ScopeContext scope,
         Guid runId,
@@ -124,17 +153,8 @@ public sealed class ArchitectureKnowledgeModelAccess(
         if (_persistence is null || runId == Guid.Empty)
             return;
 
-        DateTime utcNow = TimeProvider.System.GetUtcNow().UtcDateTime;
-        string nextModelId = Guid.NewGuid().ToString("D");
-
-        ArchitectureKnowledgeModel modelToSave = ArchitectureKnowledgeModelCloner.Clone(model);
-        modelToSave.ModelId = nextModelId;
-        modelToSave.RunId = runId.ToString("D");
-
-        if (modelToSave.CreatedUtc == default)
-            modelToSave.CreatedUtc = utcNow;
-
-        modelToSave.UpdatedUtc = utcNow;
+        ArchitectureKnowledgeModel modelToSave = PrepareNewModelVersion(model, runId);
+        string nextModelId = modelToSave.ModelId;
 
         await _persistence.SaveModelAsync(modelToSave, cancellationToken).ConfigureAwait(false);
 
@@ -199,6 +219,31 @@ public sealed class ArchitectureKnowledgeModelAccess(
                 .TryReprojectForRunAsync(scope, runId, model, cancellationToken)
                 .ConfigureAwait(false);
         }
+    }
+
+    private static void ValidateLoadedRunScope(ScopeContext scope, RunRecord run)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(run);
+
+        if (scope.TenantId == Guid.Empty || run.TenantId != scope.TenantId || run.WorkspaceId != scope.WorkspaceId ||
+            run.ScopeProjectId != scope.ProjectId || run.ArchivedUtc.HasValue)
+        {
+            throw new ArgumentException("The run must be active and belong to the supplied scope.", nameof(run));
+        }
+    }
+
+    private static ArchitectureKnowledgeModel PrepareNewModelVersion(ArchitectureKnowledgeModel model, Guid runId)
+    {
+        DateTime utcNow = TimeProvider.System.GetUtcNow().UtcDateTime;
+        ArchitectureKnowledgeModel modelToSave = ArchitectureKnowledgeModelCloner.Clone(model);
+        modelToSave.ModelId = Guid.NewGuid().ToString("D");
+        modelToSave.RunId = runId.ToString("D");
+        if (modelToSave.CreatedUtc == default)
+            modelToSave.CreatedUtc = utcNow;
+
+        modelToSave.UpdatedUtc = utcNow;
+        return modelToSave;
     }
 
     private async Task<ArchitectureKnowledgeModel?> TryLoadViaArchitectureIdentityAsync(

@@ -73,6 +73,19 @@ public sealed class PersistencePackageCoverageBatch10Tests
             .Should().HaveLength(ProductLearningSignalAggregations.CommentThemePrefixLength);
     }
 
+    [Theory]
+    [InlineData(198, true)]
+    [InlineData(199, false)]
+    [InlineData(200, false)]
+    public void NormalizeCommentThemeKey_keeps_supplementary_characters_whole(int precedingLength, bool keepPair)
+    {
+        string preceding = new('x', precedingLength);
+        const string supplementaryCharacter = "\U0001F680";
+
+        ProductLearningSignalAggregations.NormalizeCommentThemeKey(preceding + supplementaryCharacter + "tail")
+            .Should().Be(keepPair ? preceding + supplementaryCharacter : preceding);
+    }
+
     [Fact]
     public void ProductLearningSignalAggregations_builds_repeated_comment_themes_and_opportunities()
     {

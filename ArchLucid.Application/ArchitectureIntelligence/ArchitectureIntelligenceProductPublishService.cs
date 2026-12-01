@@ -121,11 +121,8 @@ public sealed class ArchitectureIntelligenceProductPublishService : IArchitectur
         List<Finding> publishable = new(result.ProductFindings.Count);
         foreach (Finding finding in result.ProductFindings)
         {
-            finding.Properties?.Remove(InventoryVerificationProperty);
-            finding.Properties?.Remove(StorageTlsVerificationProperty);
-            if (finding.Properties?.ContainsKey(ScopedPublicNetworkAccessVerifier.StorageTlsResourceProperty) == true ||
-                InventoryStorageMinimumTlsVerifier.MentionsMinimumTls(finding.Title) ||
-                InventoryStorageMinimumTlsVerifier.MentionsMinimumTls(finding.Rationale))
+            ClearInventoryVerification(finding);
+            if (RequiresStorageTlsVerification(finding))
             {
                 if (finding.Properties is { } properties &&
                     !properties.ContainsKey(ScopedPublicNetworkAccessVerifier.ResourceProperty) &&
@@ -176,6 +173,31 @@ public sealed class ArchitectureIntelligenceProductPublishService : IArchitectur
 
         result.ProductFindings = publishable;
     }
+
+    internal static List<Finding> FilterForUnlinkedAuthorityRun(IReadOnlyList<Finding> findings)
+    {
+        List<Finding> publishable = [];
+        foreach (Finding finding in findings)
+        {
+            ClearInventoryVerification(finding);
+            if (!RequiresStorageTlsVerification(finding) &&
+                finding.Properties?.ContainsKey(ScopedPublicNetworkAccessVerifier.ResourceProperty) != true)
+                publishable.Add(finding);
+        }
+
+        return publishable;
+    }
+
+    private static void ClearInventoryVerification(Finding finding)
+    {
+        finding.Properties?.Remove(InventoryVerificationProperty);
+        finding.Properties?.Remove(StorageTlsVerificationProperty);
+    }
+
+    private static bool RequiresStorageTlsVerification(Finding finding) =>
+        finding.Properties?.ContainsKey(ScopedPublicNetworkAccessVerifier.StorageTlsResourceProperty) == true ||
+        InventoryStorageMinimumTlsVerifier.MentionsMinimumTls(finding.Title) ||
+        InventoryStorageMinimumTlsVerifier.MentionsMinimumTls(finding.Rationale);
 
     private async Task<Guid?> MergeOrCreateFindingsSnapshotAsync(
         ScopeContext scope,

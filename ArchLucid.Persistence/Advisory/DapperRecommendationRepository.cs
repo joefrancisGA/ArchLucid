@@ -1,3 +1,4 @@
+using System.Data;
 using System.Diagnostics.CodeAnalysis;
 
 using ArchLucid.Core.Scoping;
@@ -20,7 +21,21 @@ public sealed class DapperRecommendationRepository(ISqlConnectionFactory connect
     public async Task UpsertAsync(RecommendationRecord recommendation, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(recommendation);
+        await using SqlConnection connection = await connectionFactory.CreateOpenConnectionAsync(ct);
+        await UpsertCoreAsync(recommendation, connection, transaction: null, ct);
+    }
 
+    /// <inheritdoc />
+    public Task UpsertInTransactionAsync(RecommendationRecord recommendation, IDbConnection connection, IDbTransaction transaction, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(recommendation);
+        ArgumentNullException.ThrowIfNull(connection);
+        ArgumentNullException.ThrowIfNull(transaction);
+        return UpsertCoreAsync(recommendation, connection, transaction, ct);
+    }
+
+    private static Task UpsertCoreAsync(RecommendationRecord recommendation, IDbConnection connection, IDbTransaction? transaction, CancellationToken ct)
+    {
         const string sql = """
             MERGE dbo.RecommendationRecords AS target
             USING (SELECT @RecommendationId AS RecommendationId) AS source
@@ -74,8 +89,7 @@ public sealed class DapperRecommendationRepository(ISqlConnectionFactory connect
                 );
             """;
 
-        await using SqlConnection connection = await connectionFactory.CreateOpenConnectionAsync(ct);
-        await connection.ExecuteAsync(new CommandDefinition(sql, recommendation, cancellationToken: ct));
+        return connection.ExecuteAsync(new CommandDefinition(sql, recommendation, transaction, cancellationToken: ct));
     }
 
     public async Task<RecommendationRecord?> GetByIdAsync(ScopeContext scope, Guid recommendationId, CancellationToken ct)

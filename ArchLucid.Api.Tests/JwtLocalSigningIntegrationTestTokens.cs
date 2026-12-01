@@ -39,7 +39,8 @@ internal static class JwtLocalSigningIntegrationTestTokens
         IReadOnlyList<string> roles,
         Guid tenantId,
         Guid workspaceId,
-        Guid projectId)
+        Guid projectId,
+        Guid? objectId = null)
     {
         using RSA rsa = RSA.Create();
         rsa.ImportFromPem(privatePkcs8Pem);
@@ -55,6 +56,9 @@ internal static class JwtLocalSigningIntegrationTestTokens
             new("workspace_id", workspaceId.ToString("D")),
             new("project_id", projectId.ToString("D"))
         ];
+
+        if (objectId is { } oid)
+            claims.Add(new Claim("oid", oid.ToString("D")));
 
         claims.AddRange(roles.Select(r => new Claim("roles", r)));
 

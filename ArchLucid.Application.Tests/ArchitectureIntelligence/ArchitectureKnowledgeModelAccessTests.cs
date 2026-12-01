@@ -7,6 +7,7 @@ using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
 using ArchLucid.Persistence.Repositories;
+using ArchLucid.Persistence.Transactions;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -22,6 +23,44 @@ public sealed class ArchitectureKnowledgeModelAccessTests
     WorkspaceId = Guid.Parse("22222222-2222-2222-2222-222222222222"),
     ProjectId = Guid.Parse("33333333-3333-3333-3333-333333333333"),
   };
+
+  [Fact]
+  public async Task SaveForNewAuthorityRunAsync_preserves_graph_and_detects_a_real_competing_write()
+  {
+    InMemoryRunRepository runs = new();
+    InMemoryArchitectureIntelligencePersistence models = new();
+    ArchitectureKnowledgeModelAccess access = new(models, runs);
+    Guid graphId = Guid.NewGuid();
+    RunRecord run = new()
+    {
+      RunId = Guid.NewGuid(),
+      TenantId = TestScope.TenantId,
+      WorkspaceId = TestScope.WorkspaceId,
+      ScopeProjectId = TestScope.ProjectId,
+      GraphSnapshotId = graphId,
+      FindingsSnapshotId = Guid.NewGuid(),
+    };
+    await runs.SaveAsync(run, CancellationToken.None);
+    byte[] originalVersion = run.RowVersion!.ToArray();
+    await using InMemoryArchLucidUnitOfWork unitOfWork = new();
+
+    await access.SaveForNewAuthorityRunAsync(TestScope, run,
+      new ArchitectureKnowledgeModel { TenantId = TestScope.TenantId.ToString("D") },
+      unitOfWork, CancellationToken.None);
+
+    run.RowVersion.Should().Equal(originalVersion);
+    run.GraphSnapshotId.Should().Be(graphId);
+    run.PinnedKnowledgeModelContentHashSha256.Should().HaveCount(32);
+    RunRecord competing = (await runs.GetByIdAsync(TestScope, run.RunId, CancellationToken.None))!;
+    competing.KnowledgeModelId.Should().BeNull();
+    competing.LastFailureReason = "competing write";
+    await runs.UpdateAsync(competing, CancellationToken.None);
+
+    Func<Task> staleSeal = () => runs.UpdateAsync(run, CancellationToken.None);
+    await staleSeal.Should().ThrowAsync<RunConcurrencyConflictException>();
+    (await runs.GetByIdAsync(TestScope, run.RunId, CancellationToken.None))!.LastFailureReason
+      .Should().Be("competing write");
+  }
 
   [Fact]
   public async Task GetForLoadedRunAsync_verifies_pinned_model_without_rereading_the_run_header()

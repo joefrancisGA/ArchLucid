@@ -24,7 +24,7 @@ describe("CompareGateOutcomeDeltaPanel", () => {
         updatedPickedSummary={null}
       />,
     );
-    expect(screen.getByTestId("compare-gate-outcome-empty-not-load-failure")).toBeTruthy();
+    expect(screen.getByTestId("compare-gate-outcome-empty-not-load-failure")).toBeInTheDocument();
     expect(screen.getByTestId("compare-verdict-pipeline-incomplete-not-load-failure")).toHaveTextContent(
       COMPARE_VERDICT_PIPELINE_INCOMPLETE_NOT_LOAD_FAILURE_LINE,
     );

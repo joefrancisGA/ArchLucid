@@ -42,6 +42,10 @@ public sealed class AuthorityPipelineContext
 
     internal bool UsesDurableRecovery { get; init; }
 
+    internal bool IsInlineCreate { get; init; }
+
+    internal bool DeferSnapshotsForInlinePublication { get; set; }
+
     internal Guid? PreSealFindingsDraftId { get; set; }
 
     public required ScopeContext Scope
