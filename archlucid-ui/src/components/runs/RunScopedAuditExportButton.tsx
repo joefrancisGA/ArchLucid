@@ -21,8 +21,12 @@ import {
   buildRunScopedAuditExportParams,
   RUN_SCOPED_AUDIT_EXPORT_SCOPE_HELPER,
 } from "@/lib/runs/run-scoped-audit-export";
+import { RunDetailDeliverablesBlockedPrerequisiteLine } from "@/components/runs/RunDetailDeliverablesBlockedPrerequisiteLine";
 import { RUN_SCOPED_AUDIT_EXPORT_FINALIZE_NOT_LOAD_FAILURE_LINE } from "@/lib/runs/run-scoped-audit-export-finalize-not-load-failure-copy";
-import { runCollateralSealedManifestCopyBlockedReason } from "@/lib/runs/run-collateral-sealed-manifest-guard";
+import {
+  runCollateralExportBlockedBecauseUnsealed,
+  runCollateralSealedManifestCopyBlockedReason,
+} from "@/lib/runs/run-collateral-sealed-manifest-guard";
 import type { WorkingCareerRehearsalDoorId } from "@/lib/governance/working-career-rehearsal-door";
 import type { StructuralExecutionModeInput } from "@/lib/structural-execution-mode";
 import { showError } from "@/lib/toast";
@@ -57,6 +61,11 @@ export function RunScopedAuditExportButton(props: RunScopedAuditExportButtonProp
   const exportRoleOk = principalRolesAllowAuditCsvExport(currentPrincipal.roleClaimValues);
   const trimmedRunId = runId.trim();
   const sealedManifestBlockedReason = runCollateralSealedManifestCopyBlockedReason({
+    runId: trimmedRunId,
+    manifestVersion,
+  });
+  const packageSealedForAuditExport = (manifestVersion?.trim() ?? "").length > 0;
+  const runScopedAuditExportUnsealed = runCollateralExportBlockedBecauseUnsealed({
     runId: trimmedRunId,
     manifestVersion,
   });
@@ -171,6 +180,12 @@ export function RunScopedAuditExportButton(props: RunScopedAuditExportButtonProp
           >
             {sealedManifestBlockedReason}
           </p>
+          {runScopedAuditExportUnsealed ? (
+            <RunDetailDeliverablesBlockedPrerequisiteLine
+              packageSealed={false}
+              testIdSuffix="run-scoped-audit-export"
+            />
+          ) : null}
           <p
             className={cn("m-0 text-al-text-secondary", OPERATOR_SHORT_HELPER_MEASURE_CLASS, OPERATOR_TYPOGRAPHY.helper)}
             data-testid="run-scoped-audit-export-finalize-not-load-failure"
@@ -179,13 +194,19 @@ export function RunScopedAuditExportButton(props: RunScopedAuditExportButtonProp
           </p>
         </>
       ) : blockedReason !== null ? (
-        <p
-          role="alert"
-          className={cn("m-0 text-rose-700 dark:text-rose-300", OPERATOR_SHORT_HELPER_MEASURE_CLASS, OPERATOR_TYPOGRAPHY.helper)}
-          data-testid="run-scoped-audit-export-blocked-reason"
-        >
-          {blockedReason}
-        </p>
+        <>
+          <p
+            role="alert"
+            className={cn("m-0 text-rose-700 dark:text-rose-300", OPERATOR_SHORT_HELPER_MEASURE_CLASS, OPERATOR_TYPOGRAPHY.helper)}
+            data-testid="run-scoped-audit-export-blocked-reason"
+          >
+            {blockedReason}
+          </p>
+          <RunDetailDeliverablesBlockedPrerequisiteLine
+            packageSealed={packageSealedForAuditExport}
+            testIdSuffix="run-scoped-audit-export-click"
+          />
+        </>
       ) : null}
       <p
         className={cn("m-0 text-neutral-600 dark:text-neutral-400", OPERATOR_SHORT_HELPER_MEASURE_CLASS, OPERATOR_TYPOGRAPHY.helper)}
