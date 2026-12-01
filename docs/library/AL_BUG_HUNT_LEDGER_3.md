@@ -1,3 +1,4 @@
+2026-12-01 thorough hunt (hit): continuation ui-lib-api (shouldRotate: false; prior in-progress thorough hunt). **proven** `downloadRunFindingsCsv` skipped `assertBinaryDownloadContentType` after HTTP 200, so a login or error HTML page could save as `architecture-run-*-findings.csv`; guard with `text/csv` prefix; regression `does not save a 200 HTML page as findings CSV`. **valid-no-repro** pass-31 monitors: markdown charset prefix (`startsWith`); comparison replay PDF default filename; `fetchBrowserDownload` 302 (caller-dependent); `downloadValueReportDocx` 202 async copy (intentional); empty quoted filename (proven 2026-12-01). Pass-32 reseed below. Scoped vitest download-run-findings-csv **2/2** (temp alias config). Private beta: Invited operators see a blocked-download error instead of a misnamed findings CSV when the proxy returns HTML on run findings export.
 2026-12-01 seed hunt (hit): automatic set-3 picker ui-review-intake-wizards (shouldRotate: false; reason: No low-yield streak; keep default picker choice). **proven** `useFirstPilotIntakeWizard` boolean `?template=` latch blocked a second sample link on quick start; id-based `exampleTemplatePrefillAppliedIdRef` with template-switch apply; regression `rewrites quick-start title and brief when a second example template arrives without remounting`. Scoped vitest use-first-pilot-intake-wizard **15/15**. Private beta: Invited operators opening a second sample request on quick start without remounting see the new example title and brief.
 2026-12-01 thorough hunt (hit): automatic set-3 picker ui-review-detail-workspace (shouldRotate: false; reason: No low-yield streak; keep default picker choice). **proven** `reviewFindingsLastVisitHasUrlParams` still treated workspace disclosure-only URLs (e.g. `runAuditIdentifiersOpen=1`) as bare for DR-13 restore, merging stored findings toolbar filters onto the link; allowlist tab/selection chrome keys and treat any other query key as blocking restore; regression `does not restore last-visit filters when the URL only carries runAuditIdentifiersOpen=1`. Cheap-disproof: picker visit-default origin/what-if/evGraph monitors **(proven)** f9d05dd; what-if disclosure last-visit hit cf8e617 this session. Scoped vitest use-review-findings-last-visit **9/9** (temp alias config). Private beta: Invited operators who open run-record or workspace disclosure deep links no longer get last-visited findings filters injected from this browser.
 2026-12-01 thorough hunt (hit): automatic set-3 picker ui-review-detail-workspace (shouldRotate: false; reason: No low-yield streak; keep default picker choice). **proven** `reviewFindingsLastVisitHasUrlParams` ignored disclosure-only findings URLs (`whatIf`, insight density, evidence graph, filter panel), so `useReviewFindingsLastVisitRestore` injected stored toolbar filters onto shared what-if-only links; extended the has-params guard with the same parsers as visit-default; regression `does not restore last-visit filters when the URL only carries whatIf=1`. Cheap-disproof: prior visit-default origin/grounding/what-if guard hits on branch; visit-default regressions not rerun this pass. Scoped vitest use-review-findings-last-visit **8/8** (temp alias config). Private beta: Invited operators who open a findings what-if or evidence-graph deep link no longer get last-visited filter params merged into the URL from this browser.
@@ -371,6 +372,15 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 
 ## Zone: ui-lib-api
 
+2026-12-01 thorough hunt (hit): continuation ui-lib-api (shouldRotate: false). **proven** downloadRunFindingsCsv 200 HTML saved as findings CSV — assertBinaryDownloadContentType text/csv; regression in download-run-findings-csv.test.ts. Pass-32 candidates below.
+
+- [x] (proven) downloadRunFindingsCsv — 200 HTML saved as findings CSV — hit 2026-12-01.
+- [ ] (candidate) downloadAuditExportCsv — no content-type guard after HTTP 200 — monitor parity with findings CSV hit.
+- [ ] (candidate) fetchBrowserDownload — omits content-type guard — legacy callers.
+- [ ] (candidate) openScopedProxyFileGetInNewTab — 10s revoke races slow tab — monitor.
+- [ ] (candidate) downloadScopedProxyFileGet — JSON header with HTML body when prefixes omitted — monitor.
+- [ ] (candidate) downloadRunFindingsCsv — 200 application/json — guard message monitor.
+
 2026-11-24 seed hunt (hit): no rotation (`shouldRotate: false`). Empty hypothesis list after cooldown; promoted pilot collateral markdown exports missing `text/markdown` content-type enforcement: a 200 `application/pdf` body was saved as `.md` while the shared guard only blocked html/plain/octet-stream. Sponsor review packet and first-value report now pass `expectedContentTypePrefixes: ["text/markdown"]`. `pilots-collateral-download-api` vitest **2/2**. Private beta: pilot sponsor review packet and first-value report exports fail fast instead of saving a bogus `.md` when the proxy returns a non-markdown content type.
 
 - [x] (proven) `downloadSponsorReviewPacketMarkdown` / `downloadPilotFirstValueReportMarkdown` — non-markdown 200 saved as `.md` — hit 2026-11-24 seed hunt: regressions reject `application/pdf`.
@@ -479,11 +489,11 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 - **aliases:** UI API client; fetch boundaries
 - **paths:** archlucid-ui/src/lib/api/
 - **test-filter:** lib/api
-- **hunts:** 9
-- **bugs-found:** 9
+- **hunts:** 10
+- **bugs-found:** 10
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** 2026-11-24
-- **last-bug:** 2026-11-24
+- **last-hunt:** 2026-12-01
+- **last-bug:** 2026-12-01
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 

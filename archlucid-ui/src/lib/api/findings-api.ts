@@ -18,6 +18,7 @@ import type {
   FindingExplainability,
   FindingLlmAudit,
 } from "@/types/explanation";
+import { assertBinaryDownloadContentType } from "./downloads-blob-trigger-guard";
 import {
   parseFilenameFromContentDisposition,
   triggerBrowserBlobDownload,
@@ -190,6 +191,8 @@ export async function downloadRunFindingsCsv(runId: string): Promise<void> {
 
     throw new Error(blockedReason ?? formatExportSealedManifestAwareApiError(failure));
   }
+
+  assertBinaryDownloadContentType(response, ["text/csv"]);
 
   const blob = await response.blob();
   const fileName =
