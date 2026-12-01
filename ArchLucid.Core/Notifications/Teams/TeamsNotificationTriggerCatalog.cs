@@ -65,9 +65,8 @@ public static class TeamsNotificationTriggerCatalog
     ///     entries.
     /// </summary>
     /// <remarks>
-    ///     Returns the v1 default <see cref="All" /> when the column is empty / missing / not a JSON array. This is the safest
-    ///     "no opinion" interpretation for legacy rows that pre-dated migration 107 and lets the Logic Apps filter still fan
-    ///     every v1 event out without a database backfill.
+    ///     A stored empty array is an explicit opt-out. Blank, missing, malformed, or all-unknown legacy values
+    ///     retain the v1 default <see cref="All" />.
     /// </remarks>
     public static IReadOnlyList<string> ParseOrDefault(string? json)
     {
@@ -78,8 +77,11 @@ public static class TeamsNotificationTriggerCatalog
         {
             string[]? parsed = JsonSerializer.Deserialize<string[]>(json);
 
-            if (parsed is null || parsed.Length == 0)
+            if (parsed is null)
                 return All;
+
+            if (parsed.Length == 0)
+                return [];
 
             HashSet<string> filtered = parsed
                 .Select(IntegrationEventTypes.MapToCanonical)
@@ -99,15 +101,19 @@ public static class TeamsNotificationTriggerCatalog
 
     /// <summary>
     ///     Serialize <paramref name="enabledTriggers" /> after filtering to known catalog entries; deterministic ordering
-    ///     matches <see cref="All" />.
+    ///     matches <see cref="All" />. An explicitly empty selection is serialized as an empty array.
     /// </summary>
     public static string Serialize(IEnumerable<string>? enabledTriggers)
     {
         if (enabledTriggers is null)
             return DefaultEnabledTriggersJson;
 
-        FrozenSet<string> requested = enabledTriggers
-            .Select(IntegrationEventTypes.MapToCanonical)
+        string[] candidates = enabledTriggers.Select(IntegrationEventTypes.MapToCanonical).ToArray();
+
+        if (candidates.Length == 0)
+            return "[]";
+
+        FrozenSet<string> requested = candidates
             .Where(AllSet.Contains)
             .ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
