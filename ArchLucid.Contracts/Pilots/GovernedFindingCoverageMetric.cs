@@ -6,9 +6,9 @@ namespace ArchLucid.Contracts.Pilots;
 ///     and counts those with policy-rule traces and evidence references.
 /// </summary>
 /// <remarks>
-///     <see cref="IsAvailable" /> is <see langword="false" /> when the run has no persisted decision-grade
-///     findings (e.g. very early state or runs without a committed snapshot). Consumers MUST check
-///     <see cref="IsAvailable" /> before rendering the metric to avoid showing 0/0 as meaningful coverage.
+///     <see cref="IsAvailable" /> is <see langword="true" /> when either decision-grade findings or checklist
+///     coverage exist. In a checklist-only result, <see cref="GovernedPercentage" /> is still
+///     <see langword="null" /> because there is no decision-grade denominator.
 /// </remarks>
 public sealed class GovernedFindingCoverageMetric
 {
@@ -42,8 +42,7 @@ public sealed class GovernedFindingCoverageMetric
     public double? GovernedPercentage { get; init; }
 
     /// <summary>
-    ///     <see langword="false" /> when the run has no decision-grade findings; metric should render as
-    ///     "not available" rather than "0 of 0".
+    ///     <see langword="false" /> when there are neither decision-grade findings nor checklist coverage.
     /// </summary>
     public bool IsAvailable { get; init; }
 
@@ -74,7 +73,7 @@ public sealed class GovernedFindingCoverageMetric
         };
     }
 
-    /// <summary>Returns the canonical "not available" singleton for runs with no findings.</summary>
+    /// <summary>Returns the canonical "not available" result for runs with no findings.</summary>
     public static GovernedFindingCoverageMetric NotAvailable() =>
         new() { IsAvailable = false };
 }
