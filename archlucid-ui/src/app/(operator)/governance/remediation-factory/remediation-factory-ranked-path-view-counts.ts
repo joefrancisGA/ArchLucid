@@ -64,6 +64,25 @@ export function normalizeRemediationFactoryPathViewQuery(
 
   return "all";
 }
+/** True when the query string already matches the canonical pathView param for the chosen view. */
+export function remediationFactoryPathViewQueryIsCanonical(
+  rawQuery: string | null,
+  catalogValue: RemediationFactoryRankedPathViewValue,
+): boolean {
+  if (catalogValue === "all") {
+    return rawQuery == null || rawQuery.length === 0;
+  }
+  return rawQuery === catalogValue;
+}
+export function shouldSkipRemediationFactoryPathViewNavigation(
+  nextValue: RemediationFactoryRankedPathViewValue,
+  normalizedCurrent: RemediationFactoryRankedPathViewValue,
+  rawQuery: string | null,
+): boolean {
+  if (nextValue !== normalizedCurrent) { return false; }
+  return remediationFactoryPathViewQueryIsCanonical(rawQuery, nextValue);
+}
+
 
 export function remediationFactoryRankedPathMatchesSelectedPathId(
   rowPathId: string,

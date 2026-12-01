@@ -141,6 +141,7 @@ import {
   remediationFactoryRankedPathMatchesSelectedPathId,
   remediationFactoryRankedPathMatchesView,
   remediationFactoryRankedPathViewFilteredCount,
+  shouldSkipRemediationFactoryPathViewNavigation,
 } from "./remediation-factory-ranked-path-view-counts";
 import {
   resolveAttackPathReportSnapshotId,
@@ -520,7 +521,9 @@ export function RemediationFactoryClient() {
   }, [visibleRankedPaths]);
 
   const setPathView = useCallback((value: string) => {
-    if (value === pathView) {
+    const nextView = normalizeRemediationFactoryPathViewQuery(value);
+
+    if (shouldSkipRemediationFactoryPathViewNavigation(nextView, pathView, searchParams.get("pathView"))) {
       return;
     }
 
