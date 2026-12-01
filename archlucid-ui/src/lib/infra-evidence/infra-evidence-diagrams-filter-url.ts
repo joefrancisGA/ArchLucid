@@ -338,18 +338,25 @@ export function infraDiagramsFilterHrefFromSearch(
   }
 
   if (patch.mermaidMode !== undefined) {
+    const previousMode = resolveInfraDiagramsMermaidMode(params.get(INFRA_DIAGRAMS_MERMAID_MODE_PARAM) ?? "");
     const trimmedMode = patch.mermaidMode.trim();
+    let nextMode = "";
 
     if (trimmedMode.length === 0) {
       params.delete(INFRA_DIAGRAMS_MERMAID_MODE_PARAM);
     } else {
       const resolved = resolveInfraDiagramsMermaidMode(trimmedMode);
+      nextMode = resolved;
 
       if (resolved.length === 0) {
         params.delete(INFRA_DIAGRAMS_MERMAID_MODE_PARAM);
       } else {
         params.set(INFRA_DIAGRAMS_MERMAID_MODE_PARAM, resolved);
       }
+    }
+
+    if (patch.mermaidView === undefined && previousMode === "resourceGroup" && nextMode !== "resourceGroup") {
+      params.delete(INFRA_DIAGRAMS_MERMAID_VIEW_PARAM);
     }
   }
 
@@ -507,6 +514,9 @@ export function infraDiagramsFilterHrefFromSearch(
 
   return nextQuery.length === 0 ? pathname : `${pathname}?${nextQuery}`;
 }
+
+
+
 
 
 

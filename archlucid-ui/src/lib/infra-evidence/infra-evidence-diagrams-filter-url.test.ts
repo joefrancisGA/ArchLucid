@@ -243,4 +243,13 @@ describe("infra-evidence-diagrams-filter-url", () => {
       "/governance/infrastructure/diagrams?snapshotId=snap-1&mermaidMode=dataFlow&evidenceFamily=AuthorizedAccess",
     );
   });
+
+  it("clears resource group mermaidView when mode changes without an explicit view patch", () => {
+    expect(
+      infraDiagramsFilterHrefFromSearch(
+        "snapshotId=snap-1&mermaidMode=resourceGroup&mermaidView=rg-prod",
+        { mermaidMode: "network" },
+      ),
+    ).toBe("/governance/infrastructure/diagrams?snapshotId=snap-1&mermaidMode=network");
+  });
 });
