@@ -24,7 +24,8 @@ public static class WorkingWorkspaceContinuityValues
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    public static WorkingWorkspaceContinuityDto Default { get; } = new();
+    // Do not share mutable continuity state across requests or users.
+    public static WorkingWorkspaceContinuityDto Default => new();
 
     public static WorkingWorkspaceContinuityDto NormalizeOrDefault(string? storedJson)
     {

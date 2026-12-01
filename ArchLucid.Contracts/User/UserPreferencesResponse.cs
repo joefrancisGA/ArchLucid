@@ -71,7 +71,7 @@ public sealed class UserPreferencesResponse
         set;
     }
 
-    /// <summary>Operator workspace mode: guided (default) or working.</summary>
+    /// <summary>Operator workspace mode: guided or working. See <see cref="WorkspaceModeValues.Default" />.</summary>
     public string WorkspaceMode
     {
         get;
