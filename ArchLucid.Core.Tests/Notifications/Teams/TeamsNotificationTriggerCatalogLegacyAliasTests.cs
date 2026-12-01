@@ -32,6 +32,22 @@ public sealed class TeamsNotificationTriggerCatalogLegacyAliasTests
         parsed.Should().Equal(IntegrationEventTypes.AuthorityRunCompletedV1);
     }
 
+    [Fact]
+    public void Serialize_uses_canonical_names_for_legacy_and_trimmed_preferences()
+    {
+        string first = IntegrationEventTypes.AuthorityRunCompletedV1;
+        string second = IntegrationEventTypes.AlertFiredV1;
+
+        string json = TeamsNotificationTriggerCatalog.Serialize(
+            [
+                ToLegacyVendorType(second),
+                $"  {first.ToUpperInvariant()} ",
+            ]);
+
+        JsonSerializer.Deserialize<string[]>(json).Should().Equal(first, second);
+        TeamsNotificationTriggerCatalog.ParseOrDefault(json).Should().Equal(first, second);
+    }
+
     private static string ToLegacyVendorType(string canonical)
     {
         return canonical.Replace("com.archlucid.", LegacyVendorPrefix, StringComparison.Ordinal);

@@ -107,7 +107,8 @@ public static class TeamsNotificationTriggerCatalog
             return DefaultEnabledTriggersJson;
 
         FrozenSet<string> requested = enabledTriggers
-            .Where(IsKnown)
+            .Select(IntegrationEventTypes.MapToCanonical)
+            .Where(AllSet.Contains)
             .ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
         if (requested.Count == 0)
