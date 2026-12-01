@@ -56,15 +56,11 @@ describe("CompareRunPickerSealStatusBadge", () => {
   });
 
   it('treats summaryBlockedReason as unsealed (shows "Not sealed")', () => {
-    const blocked = {
-      ...complete,
-      summaryBlockedReason: "SomeBlockedReason",
-    } as unknown as RunSummary;
-
     render(
       <CompareRunPickerSealStatusBadge
         runId="run-1"
-        pickedSummary={blocked}
+        pickedSummary={complete}
+        summaryBlockedReason="SomeBlockedReason"
         testId="compare-run-picker-seal-badge-left"
       />,
     );

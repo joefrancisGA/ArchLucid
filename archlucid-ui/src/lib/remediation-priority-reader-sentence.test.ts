@@ -30,6 +30,15 @@ describe("formatRemediationPriorityReaderSentence", () => {
     );
   });
 
+  it("does not describe compensating controls as a leading cause", () => {
+    const breakdown = JSON.stringify([
+      { factor: "CompensatingControls", normalizedValue: 1, weightedContribution: 1, source: "recorded" },
+      { factor: "BlastRadius", normalizedValue: 0.8, weightedContribution: 0.1, source: "wide" },
+    ]);
+
+    expect(formatRemediationPriorityReaderSentence(breakdown)).toBe("Wide blast radius.");
+  });
+
   it("keeps the earlier factor when two contributions tie", () => {
     const breakdown = JSON.stringify([
       { Factor: "Severity", NormalizedValue: 1, WeightedContribution: 0.1, Source: "high" },

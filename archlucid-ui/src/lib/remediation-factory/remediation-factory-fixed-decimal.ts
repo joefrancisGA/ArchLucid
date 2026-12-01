@@ -39,8 +39,16 @@ function remediationFactoryRoundPlainDecimalHalfUp(plain: string, digits: number
     return remediationFactoryJoinFixedDecimal(whole, fraction, digits);
   }
 
-  const incremented = String(BigInt(`${whole}${fraction}`) + 1n);
-  const padded = incremented.padStart(whole.length + digits, "0");
+  // Carry one in the decimal text so rounding stays exact on the ES2017 target.
+  const keptDigits = `${whole}${fraction}`;
+  let carryIndex = keptDigits.length - 1;
+  while (carryIndex >= 0 && keptDigits[carryIndex] === "9") {
+    carryIndex -= 1;
+  }
+  const carriedZeros = "0".repeat(keptDigits.length - carryIndex - 1);
+  const padded = carryIndex < 0
+    ? `1${carriedZeros}`
+    : `${keptDigits.slice(0, carryIndex)}${Number(keptDigits[carryIndex]) + 1}${carriedZeros}`;
   whole = padded.slice(0, padded.length - digits) || "0";
   fraction = digits === 0 ? "" : padded.slice(-digits);
 
