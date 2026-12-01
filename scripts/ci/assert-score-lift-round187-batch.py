@@ -34,10 +34,18 @@ def main() -> int:
         completed = subprocess.run([sys.executable, str(prior)], cwd=REPO_ROOT)
         if completed.returncode != 0:
             return completed.returncode
-    section = (
+    section_path = (
         REPO_ROOT
         / "archlucid-ui/src/app/(operator)/architecture/reviews/[reviewId]/_sections/RunDetailArtifactsExportsSection.tsx"
-    ).read_text(encoding="utf-8")
+    )
+    try:
+        section = section_path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        print(
+            f"Score lift round 187 drift — missing section file: {section_path.relative_to(REPO_ROOT)}",
+            file=sys.stderr,
+        )
+        return 1
     for suffix in SECONDARY_SUFFIXES:
         if f'testIdSuffix="{suffix}"' not in section:
             print(f"RunDetailArtifactsExportsSection must mount prerequisite suffix {suffix!r}", file=sys.stderr)
