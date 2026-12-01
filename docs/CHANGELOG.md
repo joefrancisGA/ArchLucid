@@ -11,6 +11,12 @@
 
 
 
+## 2026-12-01 - Score lift round 181 (picker seal badges and provenance unsealed discipline)
+
+**Outcome.** Compare run pickers show sealed vs not-sealed status badges after list selection; provenance delta band and pack assignment empty path mount unsealed and pipeline-incomplete honesty — PathRankingEngine weights unchanged.
+
+**Surfaces.** Compare run pickers, provenance delta band, pack assignment empty path, drift guard and mounted-contract tests.
+
 ## 2026-12-01 - Score lift round 180 (gate and ROI pipeline incomplete discipline)
 
 **Outcome.** Compare gate outcome and ROI headline panels mount pipeline-incomplete honesty with picked summaries from verdict chrome, completing compare delta stack parity — PathRankingEngine weights unchanged.
