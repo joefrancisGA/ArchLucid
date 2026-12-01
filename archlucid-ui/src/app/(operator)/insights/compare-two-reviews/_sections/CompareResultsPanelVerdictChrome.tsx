@@ -281,6 +281,13 @@ export function CompareResultsPanelVerdictChrome({
             && packAssignmentDeltaView === null
             && viewModel.governanceDiffState.view !== null
           }
+          showNonZeroUnsealedHonesty={
+            packAssignmentDeltaView !== null
+            && ((viewModel.leftSummaryBlockedReason ?? null) !== null
+              || (viewModel.rightSummaryBlockedReason ?? null) !== null)
+          }
+          baselinePickedSummary={leftPickedSummary}
+          updatedPickedSummary={rightPickedSummary}
         />
       ) : null}
 
@@ -291,6 +298,13 @@ export function CompareResultsPanelVerdictChrome({
             executionModeDeltaView === null && ((viewModel.leftSummaryBlockedReason ?? null) !== null
               || (viewModel.rightSummaryBlockedReason ?? null) !== null)
           }
+          showNonZeroUnsealedHonesty={
+            executionModeDeltaView !== null
+            && ((viewModel.leftSummaryBlockedReason ?? null) !== null
+              || (viewModel.rightSummaryBlockedReason ?? null) !== null)
+          }
+          baselinePickedSummary={leftPickedSummary}
+          updatedPickedSummary={rightPickedSummary}
         />
       ) : null}
 
