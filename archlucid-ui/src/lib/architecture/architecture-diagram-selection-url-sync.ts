@@ -40,6 +40,6 @@ export function resolveArchitectureDiagramSelectionFromUrl(
   return {
     elementKind: null,
     elementId: null,
-    editorOpen: url.editorOpen,
+    editorOpen: false,
   };
 }

@@ -49,4 +49,17 @@ describe("resolveArchitectureDiagramSelectionFromUrl", () => {
       editorOpen: false,
     });
   });
+
+  it("does not open the Mermaid editor when diagEdit is set without a valid selection", () => {
+    expect(
+      resolveArchitectureDiagramSelectionFromUrl(
+        { elementKind: null, elementId: null, editorOpen: true },
+        model,
+      ),
+    ).toEqual({
+      elementKind: null,
+      elementId: null,
+      editorOpen: false,
+    });
+  });
 });
