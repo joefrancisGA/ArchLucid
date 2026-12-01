@@ -9,7 +9,7 @@ public static class AzureInventoryNeverShowArmTypes
 {
     public const string DiagramCollapseKind = "AlwaysDisposeArmType";
 
-    public static readonly string[] CatalogArmTypes =
+    public static readonly IReadOnlyList<string> CatalogArmTypes = Array.AsReadOnly<string>(
     [
         "Microsoft.Portal/dashboards",
         "Microsoft.OperationalInsights/workspaces",
@@ -49,7 +49,7 @@ public static class AzureInventoryNeverShowArmTypes
         "Microsoft.Network/networkSecurityPerimeters/resourceAssociations",
         "Microsoft.Insights/privateLinkScopes/scopedResources",
         "Microsoft.Web/serverFarms",
-    ];
+    ]);
 
     private static readonly string[] LastSegments =
     [
@@ -89,7 +89,7 @@ public static class AzureInventoryNeverShowArmTypes
         "serverfarms",
     ];
 
-    public static readonly string[] ResourceTypeLastSegmentSuffixes = LastSegments;
+    public static readonly IReadOnlyList<string> ResourceTypeLastSegmentSuffixes = Array.AsReadOnly(LastSegments);
 
     public static bool ShouldOmitFromInventory(string? armType)
     {

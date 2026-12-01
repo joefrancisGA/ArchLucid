@@ -9,6 +9,26 @@ namespace ArchLucid.Core.Tests.AzureExtractor;
 [Trait("Category", "Unit")]
 public sealed class AzureInventoryNeverShowSqlDatabaseNamesTests
 {
+    [Fact]
+    public void System_database_catalog_cannot_be_mutated()
+    {
+        IList<string> names = (IList<string>)AzureInventoryNeverShowSqlDatabaseNames.NeverShowDatabaseNames;
+        Assert.IsNotType<string[]>(names);
+        string original = names[0];
+
+        try
+        {
+            Action replace = () => names[0] = "DifferentName";
+            replace.Should().Throw<NotSupportedException>();
+            names[0].Should().Be(original);
+        }
+        finally
+        {
+            if (!string.Equals(names[0], original, StringComparison.Ordinal))
+                names[0] = original;
+        }
+    }
+
     [Theory]
     [InlineData(
         "Microsoft.Sql/servers/databases",
