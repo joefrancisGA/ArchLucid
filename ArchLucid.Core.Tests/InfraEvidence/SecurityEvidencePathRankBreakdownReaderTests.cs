@@ -30,6 +30,19 @@ public sealed class SecurityEvidencePathRankBreakdownReaderTests
     }
 
     [Fact]
+    public void TryReadDefenderPostureBandLabel_uses_only_the_blast_radius_dimension()
+    {
+        const string breakdownJson = """
+            [
+              { "dimension": "Other", "source": "defender-posture-low" },
+              { "dimension": "BlastRadius", "source": "defender-posture-high" }
+            ]
+            """;
+
+        SecurityEvidencePathRankBreakdownReader.TryReadDefenderPostureBandLabel(breakdownJson).Should().Be("High");
+    }
+
+    [Fact]
     public void TryReadDefenderPostureBandLabel_returns_null_when_companion_absent()
     {
         string breakdownJson =

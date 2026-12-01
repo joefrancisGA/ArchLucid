@@ -48,12 +48,17 @@ public sealed class TenantHealthScoringHostedServiceTests
     [Fact]
     public async Task ExecuteAsync_when_scoring_enabled_invokes_refresh_once()
     {
-        CancellationTokenSource hostCts = new();
+        using CancellationTokenSource hostCts = new();
+        TaskCompletionSource refreshInvoked = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         Mock<ITenantCustomerSuccessRepository> repo = new();
         repo.Setup(r => r.RefreshAllTenantHealthScoresAsync(It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask)
-            .Callback(hostCts.Cancel);
+            .Callback(() =>
+            {
+                hostCts.Cancel();
+                refreshInvoked.TrySetResult();
+            });
 
         ServiceCollection sc = [];
         sc.AddSingleton(repo.Object);
@@ -73,14 +78,18 @@ public sealed class TenantHealthScoringHostedServiceTests
 
         await sut.StartAsync(hostCts.Token);
 
-        // Wait for the worker to invoke refresh; repo callback cancels hostCts so the worker's long interval delay exits.
-        await Task.Delay(500, CancellationToken.None);
-
-        await sut.StopAsync(CancellationToken.None);
+        try
+        {
+            await refreshInvoked.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        finally
+        {
+            await sut.StopAsync(CancellationToken.None);
+        }
 
         repo.Verify(
             r => r.RefreshAllTenantHealthScoresAsync(It.IsAny<CancellationToken>()),
-            Times.AtLeastOnce);
+            Times.Once);
     }
 
     private static HostLeaderElectionCoordinator CreateCoordinatorWithElectionDisabled()
