@@ -1,6 +1,7 @@
 using ArchLucid.Contracts.Agents;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Decisioning.Findings;
+using ArchLucid.Core.Findings;
 
 namespace ArchLucid.Decisioning.Merge;
 
@@ -16,7 +17,33 @@ public static class AgentArchitectureFindingEmissionGate
         return AgentArchitectureFindingProvenanceValidator.HasKindBProvenance(finding);
     }
 
-    public static void ApplyToResults(IReadOnlyList<AgentResult> results)
+    public static bool CanRequestIndependentVerification(ArchitectureFinding finding) =>
+        finding.InventoryClaim is { IsSupported: true } &&
+        finding.Classification != FindingClassification.ChecklistCoverage &&
+        finding.Treatment != FindingTreatment.DemoteToChecklist &&
+        GenericArchitectureAdvicePatterns.HasConcreteEvidenceCitation(finding.EvidenceRefs);
+
+    public static bool HasIndependentAuthority(ArchitectureFinding finding, string? runId = null) =>
+        finding.Classification == FindingClassification.DecisionGradeFinding &&
+        finding.InventoryVerification is { } receipt &&
+        receipt.Matches(finding.InventoryClaim, finding.Message) &&
+        CanRequestIndependentVerification(finding) &&
+        (runId is null || (Guid.TryParse(runId, out Guid run) && receipt.RunId == run));
+
+    // Structural gate retained for legacy callers and citation coverage. It does not confer authority.
+    public static void ApplyToResults(IReadOnlyList<AgentResult> results) =>
+        ApplyCore(results, verifiedRunId: null, contradictions: null);
+
+    public static void ApplyVerifiedToResults(
+        IReadOnlyList<AgentResult> results, string runId, IReadOnlyDictionary<ArchitectureFinding, string> contradictions)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(runId);
+        ApplyCore(results, runId, contradictions);
+    }
+
+    private static void ApplyCore(
+        IReadOnlyList<AgentResult> results, string? verifiedRunId,
+        IReadOnlyDictionary<ArchitectureFinding, string>? contradictions)
     {
         ArgumentNullException.ThrowIfNull(results);
 
@@ -37,14 +64,23 @@ public static class AgentArchitectureFindingEmissionGate
                 if (finding is null)
                     continue;
 
-                if (HasTypedEmission(finding))
+                if (verifiedRunId is null ? HasTypedEmission(finding) :
+                    HasIndependentAuthority(finding, verifiedRunId) && HasIndependentAuthority(finding, result.RunId))
                 {
                     retained.Add(finding);
                     continue;
                 }
 
-                string withheldReason = ResolveWithheldReason(finding);
-                result.WithheldFindings.Add(WithheldFindingSummaryMapper.FromHeldAgentFinding(finding, result, withheldReason));
+                string? contradiction = null;
+                bool contradicted = contradictions is not null && contradictions.TryGetValue(finding, out contradiction);
+                string withheldReason = verifiedRunId is null ? ResolveWithheldReason(finding) :
+                    contradicted ? WithheldFindingReasons.IndependentFactContradicted :
+                    HasTypedEmission(finding) ? WithheldFindingReasons.IndependentFactUnverified : ResolveWithheldReason(finding);
+                var summary = WithheldFindingSummaryMapper.FromHeldAgentFinding(finding, result, withheldReason);
+                if (contradiction is not null)
+                    summary.Title = $"{contradiction} {summary.Title}".Trim();
+                if (!result.WithheldFindings.Any(prior => prior.WithheldFindingId == summary.WithheldFindingId))
+                    result.WithheldFindings.Add(summary);
             }
 
             result.Findings = retained;

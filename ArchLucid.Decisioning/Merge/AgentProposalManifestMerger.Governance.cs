@@ -63,10 +63,10 @@ public sealed partial class AgentProposalManifestMerger
     {
         foreach (ArchitectureFinding finding in result.Findings)
         {
-            if (!AgentArchitectureFindingEmissionGate.HasTypedEmission(finding))
-                continue;
-
             GovernanceComplianceTagLiftPolicy.Apply(manifest, finding, result, output);
+            if (!AgentArchitectureFindingEmissionGate.HasIndependentAuthority(finding, manifest.RunId) ||
+                !AgentArchitectureFindingEmissionGate.HasIndependentAuthority(finding, result.RunId))
+                continue;
 
             DecisionMergeTraceRecorder.AddTrace(
                 output,

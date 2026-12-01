@@ -12,6 +12,19 @@ import {
 } from "@/lib/findings/findings-withheld-band";
 
 describe("findings-withheld-band (DR-02)", () => {
+  it.each([
+    ["independent-fact-unverified", "Claim not independently verified"],
+    ["independent-fact-contradicted", "Claim contradicted by inventory"],
+  ])("labels %s without implying confirmation", (reason, label) => {
+    const rows = resolveFindingsWithheldRows({
+      findingsSnapshot: {
+        withheldFindings: [{ withheldFindingId: "candidate-1", reason, title: "Agent claim" }],
+      },
+    } as never);
+
+    expect(rows[0]?.reasonDisplay).toBe(label);
+  });
+
   it("parses withheld rows from findingsSnapshot", () => {
     const rows = resolveFindingsWithheldRows({
       run: { runId: "run-1" },
