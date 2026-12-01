@@ -16,6 +16,7 @@ import {
   secureNowQuestionDispositionMutationSource,
   secureNowQuestionDispositionMutationSubscriptionId,
   secureNowQuestionDispositionQuestionKeyImpliesInferredConnection,
+  secureNowQuestionHasPackStyleDispositionScope,
 } from "@/lib/infra-evidence/securenow-question-mutation-resource-id";
 import { isAzureGuid } from "@/lib/azure-identifier-validation";
 import { proxyJsonGet, proxyJsonPost } from "@/lib/proxy-json-client";
@@ -284,16 +285,51 @@ export function secureNowQuestionDispositionResponseSubscriptionIdMatchesRequest
   return responseId.toLowerCase() === requestId.toLowerCase();
 }
 
+export type SecureNowQuestionDispositionResourceIdMatchContext = {
+  readonly subscriptionId: string | null;
+  readonly source?: string | null;
+  readonly scopeKind?: string | null;
+};
+
 /** Whether a POST disposition's resource id matches the submitted mutation request after trim. */
 export function secureNowQuestionDispositionResponseResourceIdMatchesRequest(
   dispositionResourceId: string,
   requestResourceId: string,
+  context?: SecureNowQuestionDispositionResourceIdMatchContext,
 ): boolean {
   const responseResourceId = dispositionResourceId.trim();
   const requestResourceIdNormalized = requestResourceId.trim();
 
   // Application identity + disposition writes normalize resource ids with ToLowerInvariant.
-  return responseResourceId.toLowerCase() === requestResourceIdNormalized.toLowerCase();
+  if (responseResourceId.toLowerCase() === requestResourceIdNormalized.toLowerCase()) {
+    return true;
+  }
+
+  if (requestResourceIdNormalized.length > 0 || context === undefined) {
+    return false;
+  }
+
+  const requestSubscriptionId = secureNowQuestionDispositionMutationSubscriptionId(
+    context.subscriptionId,
+  );
+  if (requestSubscriptionId === null) {
+    return false;
+  }
+
+  const source = context.source?.trim().toLowerCase() ?? "";
+  const packDispositionIdentity =
+    secureNowQuestionHasPackStyleDispositionScope(context.scopeKind)
+    || source === "policypack";
+
+  // SecureNowQuestionDispositionResourceIdResolver maps blank pack/subscription writes to the normalized subscription id.
+  if (
+    packDispositionIdentity
+    && responseResourceId.toLowerCase() === requestSubscriptionId.toLowerCase()
+  ) {
+    return true;
+  }
+
+  return false;
 }
 
 function secureNowQuestionDispositionResponseTrimmedStringMatchesRequest(
@@ -716,6 +752,11 @@ async function postSecureNowQuestionDisposition(
     !secureNowQuestionDispositionResponseResourceIdMatchesRequest(
       disposition.resourceId,
       request.resourceId,
+      {
+        subscriptionId: request.subscriptionId,
+        source: "source" in request ? request.source : disposition.source,
+        scopeKind: "scopeKind" in request ? request.scopeKind : disposition.scopeKind,
+      },
     )
   ) {
     return undefined;

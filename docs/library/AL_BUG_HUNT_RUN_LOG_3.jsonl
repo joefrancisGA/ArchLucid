@@ -1069,3 +1069,4 @@
 {"at":"2026-12-01T21:34:30.6060992Z","zoneId":"securenow-question-queue","outcome":"hit","productLine":"archlucid-shared"}
 {"at":"2026-12-01T21:35:55.6591885Z","zoneId":"securenow-question-queue","outcome":"hit","productLine":"archlucid-shared"}
 {"at":"2026-12-01T21:55:34.7907764Z","zoneId":"securenow-question-queue","outcome":"hit","productLine":"archlucid-shared"}
+{"paths":["archlucid-ui/src/lib/infra-evidence/securenow-question-queue-api.ts","archlucid-ui/src/lib/infra-evidence/securenow-question-queue-api.test.ts","docs/library/AL_BUG_HUNT_LEDGER_3.md","docs/library/AL_BUG_HUNT_RUN_LOG_3.jsonl"],"at":"2026-12-01T22:00:08.5259474Z","set":3,"outcome":"hit","zoneId":"securenow-question-queue","note":"pack empty resourceId POST echo; pass-5; vitest 193/193","productLine":"archlucid-shared"}
