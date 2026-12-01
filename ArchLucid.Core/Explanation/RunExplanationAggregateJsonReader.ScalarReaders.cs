@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text.Json;
 
+using ArchLucid.Core.Json;
+
 namespace ArchLucid.Core.Explanation;
 
 internal static partial class RunExplanationAggregateJsonReader
@@ -128,27 +130,7 @@ internal static partial class RunExplanationAggregateJsonReader
 
         if (element.ValueKind == JsonValueKind.Number)
         {
-            if (element.TryGetInt32(out int numeric))
-            {
-
-                if (numeric < 0)
-                {
-                    value = default;
-
-                    return false;
-                }
-
-                value = numeric != 0;
-
-                return true;
-            }
-
-            if (element.TryGetDouble(out double wholeNumber)
-                && double.IsFinite(wholeNumber)
-                // Bound the conversion because an out-of-range double-to-int cast saturates instead of failing.
-                && wholeNumber >= 0
-                && wholeNumber <= int.MaxValue
-                && wholeNumber == Math.Floor(wholeNumber))
+            if (TryReadWholeNumber(element, out int wholeNumber))
             {
                 value = wholeNumber != 0;
 
@@ -200,20 +182,8 @@ internal static partial class RunExplanationAggregateJsonReader
     {
         if (element.ValueKind == JsonValueKind.Number)
         {
-            if (element.TryGetInt32(out value) && value >= 0)
+            if (StrictSchemaVersionReader.TryReadWholeNumberSchemaVersion(element, out value) && value >= 0)
                 return true;
-
-            if (element.TryGetDouble(out double numeric)
-                && double.IsFinite(numeric)
-                && numeric >= 0
-                // Bound the conversion because an out-of-range double-to-int cast saturates instead of failing.
-                && numeric <= int.MaxValue
-                && numeric == Math.Floor(numeric))
-            {
-                value = (int)numeric;
-
-                return true;
-            }
         }
         else if (element.ValueKind == JsonValueKind.String)
         {
