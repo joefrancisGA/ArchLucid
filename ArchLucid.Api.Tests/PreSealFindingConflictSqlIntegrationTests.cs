@@ -142,7 +142,12 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
             string revision = review.GetProperty("evidenceRevision").GetString()!;
             string accept = $"{list}/{marker}/accept-primary";
             Assert.False(review.GetProperty("accepted").GetBoolean());
-            Assert.Equal(2, review.GetProperty("evidence").GetProperty("candidates").GetArrayLength());
+            JsonElement candidates = review.GetProperty("evidence").GetProperty("candidates");
+            Assert.Equal(2, candidates.GetArrayLength());
+            Assert.All(candidates.EnumerateArray(), candidate =>
+                Assert.Equal("Control", candidate.GetProperty("sourceContext").GetProperty("findingType").GetString()));
+            Assert.Contains(review.GetProperty("differences").EnumerateArray(), difference =>
+                string.Equals("Remediation", difference.GetString(), StringComparison.OrdinalIgnoreCase));
             Assert.Equal(1, await CountAsync(host, runId,
                 "SELECT COUNT(*) FROM dbo.AuthorityFindingsReviewDrafts WHERE RunId=@run", ct));
             Assert.Equal(0, await CountAsync(host, runId,

@@ -48,13 +48,24 @@ public static class WithheldFindingSummaryMapper
 
         return new WithheldFindingSummary
         {
-            WithheldFindingId = $"merge-drop-{findingId}",
+            WithheldFindingId = MergeDroppedId(findingId),
             Reason = WithheldFindingReasons.MergeConflictDropped,
             OriginEngineType = dropped.EngineType ?? string.Empty,
             Title = TruncateTitle(dropped.Title),
             ConflictFindingId = conflictFindingId,
         };
     }
+
+    /// <summary>Corroborates a private draft candidate with the source summary created by the same merge.</summary>
+    public static bool MatchesMergeDroppedSource(
+        WithheldFindingSummary summary, string conflictFindingId, FindingMergeReviewCandidate candidate) =>
+        summary.ConflictFindingId == conflictFindingId &&
+        summary.Reason == WithheldFindingReasons.MergeConflictDropped &&
+        summary.WithheldFindingId == MergeDroppedId(candidate.FindingId.Trim()) &&
+        summary.OriginEngineType == candidate.Engine &&
+        summary.Title == TruncateTitle(candidate.Title);
+
+    private static string MergeDroppedId(string findingId) => $"merge-drop-{findingId}";
 
     public static WithheldFindingSummary FromAdvisoryEngineFailure(FindingEngineFailure failure)
     {

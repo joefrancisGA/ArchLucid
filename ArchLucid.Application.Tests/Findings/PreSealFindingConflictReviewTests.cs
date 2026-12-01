@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.Runs;
 using ArchLucid.Application.Runs.Orchestration.Pipeline;
@@ -121,6 +124,154 @@ public sealed class PreSealFindingConflictReviewTests
         await Assert.ThrowsAsync<ConflictException>(() => test.Service.RequireApprovalsAsync(test.Key, test.Snapshot, CancellationToken.None));
     }
 
+    [Theory]
+    [InlineData("blank citation")]
+    [InlineData("missing alternate summary")]
+    [InlineData("wrong alternate engine")]
+    [InlineData("duplicate alternate summary")]
+    public async Task Missing_or_mismatched_candidate_provenance_cannot_be_approved(string fault)
+    {
+        Fixture test = new();
+        var valid = Assert.Single((await test.Service.ListAsync(test.Scope, test.Run.RunId, CancellationToken.None))!);
+        Finding marker = Assert.Single(test.Snapshot.Findings, row => row.FindingId == valid.ConflictId);
+        WithheldFindingSummary alternate = Assert.Single(test.Snapshot.WithheldFindings);
+        switch (fault)
+        {
+            case "blank citation":
+                FindingMergeReviewCandidate[] candidates = valid.Evidence.Candidates.ToArray();
+                candidates[1] = candidates[1] with { EvidenceReferences = ["fixture:alternate", " "] };
+                marker.Properties[FindingMergeReviewEvidence.PropertyKey] =
+                    (valid.Evidence with { Candidates = candidates }).ToJson();
+                break;
+            case "missing alternate summary":
+                test.Snapshot.WithheldFindings.Clear();
+                break;
+            case "wrong alternate engine":
+                alternate.OriginEngineType = "wrong-engine";
+                break;
+            case "duplicate alternate summary":
+                test.Snapshot.WithheldFindings.Add(alternate);
+                break;
+        }
+
+        Assert.Empty((await test.Service.ListAsync(test.Scope, test.Run.RunId, CancellationToken.None))!);
+        await Assert.ThrowsAsync<ConflictException>(() => test.Service.AcceptPrimaryAsync(test.Scope, test.Run.RunId,
+            valid.ConflictId, valid.EvidenceRevision, "must not be written", "jwt:reviewer", CancellationToken.None));
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            test.Service.RequireApprovalsAsync(test.Key, test.Snapshot, CancellationToken.None));
+        Assert.Empty(test.Events);
+    }
+
+    [Fact]
+    public async Task Typed_differences_preserve_severity_and_do_not_make_the_more_severe_source_authoritative()
+    {
+        Guid package = Guid.NewGuid();
+        Fixture test = new((primary, alternate) =>
+        {
+            primary.Severity = FindingSeverity.Warning;
+            primary.EvidencePackageId = package;
+            alternate.Severity = FindingSeverity.Critical;
+            alternate.FindingType = "ProviderControl";
+            alternate.EvidencePackageId = Guid.NewGuid();
+        });
+
+        var review = Assert.Single((await test.Service.ListAsync(test.Scope, test.Run.RunId, CancellationToken.None))!);
+        Assert.Equal(
+            [PreSealFindingConflictReviewService.ConflictDifference.Severity,
+             PreSealFindingConflictReviewService.ConflictDifference.Remediation,
+             PreSealFindingConflictReviewService.ConflictDifference.FindingType,
+             PreSealFindingConflictReviewService.ConflictDifference.EvidenceReferences,
+             PreSealFindingConflictReviewService.ConflictDifference.EvidencePackage],
+            review.Differences);
+        Assert.Equal("primary", review.Evidence.PrimaryFindingId);
+        Assert.Equal(FindingSeverity.Warning, review.Evidence.Candidates[0].Severity);
+        Assert.Equal(package, review.Evidence.Candidates[0].SourceContext!.EvidencePackageId);
+        Assert.Equal(FindingSeverity.Critical, review.Evidence.Candidates[1].Severity);
+        Assert.Equal("ProviderControl", review.Evidence.Candidates[1].SourceContext!.FindingType);
+        Assert.Empty(test.Events);
+
+        Assert.True(await test.Service.AcceptPrimaryAsync(test.Scope, test.Run.RunId,
+            review.ConflictId, review.EvidenceRevision, "Reviewed both sources.", "jwt:reviewer", CancellationToken.None));
+        var approved = await test.Service.RequireApprovalsAsync(test.Key, test.Snapshot, CancellationToken.None);
+        FindingsSnapshot published = PreSealFindingConflictReviewService.ForPublication(test.Snapshot, approved);
+        Assert.Equal(FindingSeverity.Warning, Assert.Single(published.Findings, row => row.FindingId == "primary").Severity);
+        Assert.DoesNotContain(published.Findings, row => row.FindingId == "alternate");
+
+        Finding primary = Assert.Single(test.Snapshot.Findings, row => row.FindingId == "primary");
+        primary.EvidencePackageId = Guid.NewGuid();
+        Assert.Empty((await test.Service.ListAsync(test.Scope, test.Run.RunId, CancellationToken.None))!);
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            test.Service.RequireApprovalsAsync(test.Key, test.Snapshot, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Citation_order_is_not_a_provenance_difference_but_action_order_is_a_conflict()
+    {
+        Fixture test = new((primary, alternate) =>
+        {
+            primary.RecommendedActions = ["first", "second"];
+            alternate.RecommendedActions = ["second", "first"];
+            primary.EvidenceRefs = ["fixture:one", "fixture:two"];
+            alternate.EvidenceRefs = ["fixture:two", "fixture:one"];
+        });
+
+        var review = Assert.Single((await test.Service.ListAsync(test.Scope, test.Run.RunId, CancellationToken.None))!);
+        Assert.Equal(PreSealFindingConflictReviewService.ConflictDifference.Remediation, Assert.Single(review.Differences));
+    }
+
+    [Fact]
+    public async Task Legacy_draft_keeps_the_exact_receipt_revision_without_source_context()
+    {
+        Fixture test = new();
+        var review = Assert.Single((await test.Service.ListAsync(test.Scope, test.Run.RunId, CancellationToken.None))!);
+        Finding marker = Assert.Single(test.Snapshot.Findings, row => row.FindingId == review.ConflictId);
+        // Construct the old wire shape independently, including its original field order.
+        var legacyEvidence = new
+        {
+            review.Evidence.PrimaryFindingId,
+            Candidates = review.Evidence.Candidates.Select(item => new
+            {
+                item.FindingId, item.Engine, item.Severity, item.Title, item.Rationale,
+                item.Recommendations, item.EvidenceReferences, item.RelatedNodeIds,
+            }).ToArray(),
+        };
+        string legacyJson = JsonSerializer.Serialize(legacyEvidence);
+        marker.Properties[FindingMergeReviewEvidence.PropertyKey] = legacyJson;
+        string oldRevision = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            Protocol = "authority-preseal-review-v1",
+            scope = test.Key,
+            test.Snapshot.RunId,
+            test.Snapshot.FindingsSnapshotId,
+            marker.FindingId,
+            marker.Category,
+            ErrorMessage = Assert.Single(test.Snapshot.EngineFailures).ErrorMessage,
+            Evidence = legacyEvidence,
+        })));
+        test.Events.Add(new AuditEvent { CorrelationId = oldRevision });
+
+        var legacyReview = Assert.Single((await test.Service.ListAsync(test.Scope, test.Run.RunId, CancellationToken.None))!);
+        Assert.Equal(legacyJson, legacyReview.Evidence.ToJson());
+        Assert.Equal(oldRevision, legacyReview.EvidenceRevision);
+        Assert.NotEqual(review.EvidenceRevision, legacyReview.EvidenceRevision);
+        Assert.All(legacyReview.Evidence.Candidates, item => Assert.Null(item.SourceContext));
+        Assert.Contains(PreSealFindingConflictReviewService.ConflictDifference.Remediation, legacyReview.Differences);
+        Assert.True(legacyReview.Accepted);
+        Assert.True(await test.Service.CanResumeAsync(test.Scope, test.Run.RunId, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Duplicate_marker_identity_never_looks_approvable()
+    {
+        Fixture test = new();
+        var review = Assert.Single((await test.Service.ListAsync(test.Scope, test.Run.RunId, CancellationToken.None))!);
+        test.Snapshot.Findings.Add(new Finding { FindingId = review.ConflictId });
+        Assert.Empty((await test.Service.ListAsync(test.Scope, test.Run.RunId, CancellationToken.None))!);
+        await Assert.ThrowsAsync<ConflictException>(() => test.Service.AcceptPrimaryAsync(test.Scope, test.Run.RunId,
+            review.ConflictId, review.EvidenceRevision, "must not be written", "jwt:reviewer", CancellationToken.None));
+        Assert.Empty(test.Events);
+    }
+
     [Fact]
     public async Task Recovery_waits_without_a_publish_attempt_and_resumes_using_the_reviewed_draft()
     {
@@ -234,16 +385,18 @@ public sealed class PreSealFindingConflictReviewTests
         public IOptionsMonitor<AnalysisStageExecutionOptions> Options { get; }
         public IAuthorityFindingsReviewDraftRepository Drafts { get; }
 
-        public Fixture()
+        public Fixture(Action<Finding, Finding>? configure = null)
         {
+            Finding primary = Candidate("primary", "engine-a", "retain existing rule");
+            Finding alternate = Candidate("alternate", "engine-b", "change existing rule");
+            configure?.Invoke(primary, alternate);
             Snapshot = new()
             {
                 RunId = Guid.NewGuid(), FindingsSnapshotId = Guid.NewGuid(), ContextSnapshotId = Guid.NewGuid(),
                 GraphSnapshotId = Guid.NewGuid(), GenerationStatus = FindingsSnapshotGenerationStatus.PartiallyComplete,
-                Findings = [Candidate("primary", "engine-a", "retain existing rule")],
+                Findings = [primary],
             };
-            FindingsSnapshotAuthorityMerger.MergeAdditionalFindings(Snapshot,
-                [Candidate("alternate", "engine-b", "change existing rule")], TimeProvider.System);
+            FindingsSnapshotAuthorityMerger.MergeAdditionalFindings(Snapshot, [alternate], TimeProvider.System);
             var marker = Assert.Single(Snapshot.Findings, row => row.FindingType == FindingMergeReviewEvidence.ConflictType);
             Assert.False(marker.Properties.ContainsKey(FindingMergeReviewEvidence.PropertyKey));
             FindingsSnapshotAuthorityMerger.PreparePreSealReviewDraft(Snapshot);
