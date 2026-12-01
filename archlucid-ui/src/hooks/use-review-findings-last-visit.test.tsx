@@ -206,6 +206,44 @@ describe("useReviewFindingsLastVisitRestore", () => {
     replaceState.mockRestore();
   });
 
+  it("does not restore last-visit filters when the URL only carries runAuditIdentifiersOpen=1", () => {
+    const replaceState = vi.spyOn(window.history, "replaceState");
+
+    patchReviewFindingsLastVisit("run-1", {
+      filter: "high",
+    });
+
+    window.history.replaceState({}, "", "/architecture/reviews/run-1?runAuditIdentifiersOpen=1");
+    navHarness.searchParams = new URLSearchParams("runAuditIdentifiersOpen=1");
+
+    render(<RestoreProbe runId="run-1" />);
+
+    expect(
+      replaceState.mock.calls.some((call) => String(call[2] ?? "").includes("findingsFilter=high")),
+    ).toBe(false);
+
+    replaceState.mockRestore();
+  });
+
+  it("does not restore last-visit filters when the URL only carries whatIf=1", () => {
+    const replaceState = vi.spyOn(window.history, "replaceState");
+
+    patchReviewFindingsLastVisit("run-1", {
+      filter: "high",
+    });
+
+    window.history.replaceState({}, "", "/architecture/reviews/run-1?whatIf=1");
+    navHarness.searchParams = new URLSearchParams("whatIf=1");
+
+    render(<RestoreProbe runId="run-1" />);
+
+    expect(
+      replaceState.mock.calls.some((call) => String(call[2] ?? "").includes("findingsFilter=high")),
+    ).toBe(false);
+
+    replaceState.mockRestore();
+  });
+
   it("reviewFindingsLastVisitHasUrlParams is false for tab-only URLs", () => {
     expect(reviewFindingsLastVisitHasUrlParams(new URLSearchParams("reviewTab=findings"))).toBe(false);
     expect(

@@ -12,6 +12,7 @@ export async function downloadProductLearningReportMarkdown(since: string | null
   await downloadScopedProxyFileGet(buildProductLearningReportFileUrl("markdown", since), {
     accept: "text/markdown, application/json",
     defaultFileName: "archlucid-pilot-feedback-report.md",
+    expectedContentTypePrefixes: ["text/markdown"],
   });
 }
 

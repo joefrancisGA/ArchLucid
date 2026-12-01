@@ -9,6 +9,7 @@ export async function downloadLearningPlanningReportMarkdown(): Promise<void> {
   await downloadScopedProxyFileGet(buildLearningPlanningReportFileUrl("markdown"), {
     accept: "text/markdown, application/json",
     defaultFileName: "archlucid-improvement-planning-report.md",
+    expectedContentTypePrefixes: ["text/markdown"],
   });
 }
 

@@ -19,5 +19,13 @@ describe("parseFilenameFromContentDisposition", () => {
     const header = "attachment; filename=report.pdf; size=123";
 
     expect(parseFilenameFromContentDisposition(header)).toBe("report.pdf");
+  });
+
+  it("returns null for an empty quoted filename", () => {
+    expect(parseFilenameFromContentDisposition('attachment; filename=""')).toBeNull();
+  });
+
+  it("returns null for a whitespace-only quoted filename", () => {
+    expect(parseFilenameFromContentDisposition('attachment; filename="   "')).toBeNull();
   });
 });

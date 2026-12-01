@@ -85,10 +85,25 @@ function formatEntitySectionHonestyLine(
 
 
 function buildArchitectureDiagramNodeEntityFingerprint(entity: ArchitectureStructuredEntity): string {
-  const label = entity.label.trim().toLowerCase();
   const detail = entity.detail?.trim().toLowerCase() ?? "";
+  const trimmedLabel = entity.label.trim();
 
-  return `${label}\u001f${detail}`;
+  if (trimmedLabel.length === 0) {
+    const displayLabel = resolveArchitectureDiagramNodeDisplayLabel(entity.label).trim().toLowerCase();
+
+    return `${displayLabel}\u001f${detail}`;
+  }
+
+  const labelLower = trimmedLabel.toLowerCase();
+
+  if (
+    labelLower === ARCHITECTURE_DIAGRAM_NODE_LABEL_NOT_STORED.toLowerCase()
+    || labelLower === ARCHITECTURE_DIAGRAM_NODE_LABEL_STORED_EMPTY.toLowerCase()
+  ) {
+    return `literal\u001f${labelLower}\u001f${detail}`;
+  }
+
+  return `${labelLower}\u001f${detail}`;
 }
 
 function architectureDiagramNodeOverrideKey(
@@ -97,16 +112,37 @@ function architectureDiagramNodeOverrideKey(
   return `${node.kind}\u001f${node.provenance}\u001f${node.entityFingerprint}`;
 }
 
+function countNodeOverrideFingerprintKeys(nodes: readonly ArchitectureDiagramNode[]): ReadonlyMap<string, number> {
+  const counts = new Map<string, number>();
+
+  for (const node of nodes) {
+    if (node.entityFingerprint.length === 0) {
+      continue;
+    }
+
+    const key = architectureDiagramNodeOverrideKey(node);
+
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+
+  return counts;
+}
+
 function resolveArchitectureDiagramNodeOverride(
   node: ArchitectureDiagramNode,
   nodeOverrideById: ReadonlyMap<string, ArchitectureDiagramNode>,
   nodeOverrideByFingerprint: ReadonlyMap<string, ArchitectureDiagramNode>,
+  liveFingerprintKeyCounts: ReadonlyMap<string, number>,
 ): ArchitectureDiagramNode {
   if (node.entityFingerprint.length > 0) {
-    const byFingerprint = nodeOverrideByFingerprint.get(architectureDiagramNodeOverrideKey(node));
+    const fingerprintKey = architectureDiagramNodeOverrideKey(node);
 
-    if (byFingerprint !== undefined) {
-      return byFingerprint;
+    if ((liveFingerprintKeyCounts.get(fingerprintKey) ?? 0) === 1) {
+      const byFingerprint = nodeOverrideByFingerprint.get(fingerprintKey);
+
+      if (byFingerprint !== undefined) {
+        return byFingerprint;
+      }
     }
   }
 
@@ -646,8 +682,10 @@ export function applyArchitectureDiagramOverrides(
     edgeOverrides.map((edge) => [flowEdgeDedupeKey(edge), edge]),
   );
 
+  const liveFingerprintKeyCounts = countNodeOverrideFingerprintKeys(model.nodes);
+
   return {
-    nodes: model.nodes.map((node) => resolveArchitectureDiagramNodeOverride(node, nodeOverrideById, nodeOverrideByFingerprint)),
+    nodes: model.nodes.map((node) => resolveArchitectureDiagramNodeOverride(node, nodeOverrideById, nodeOverrideByFingerprint, liveFingerprintKeyCounts)),
     edges: model.edges
       .map((edge) => resolveArchitectureDiagramEdgeOverride(edge, edgeOverrideById, edgeOverrideByEndpoints))
       .filter((edge) => !edge.removed),

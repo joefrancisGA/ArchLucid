@@ -13,6 +13,7 @@ import {
   setUserWorkspaceMode,
   USER_PREFERENCES_STALE_MS,
 } from "@/lib/api/user-preferences";
+import { beginLiveSeatTrainingWalkthroughFromHome } from "@/lib/auth/live-seat-training-walkthrough-from-home";
 import { shouldGrandfatherFirstSessionPurposeAsLive } from "@/lib/auth/first-session-purpose-grandfather";
 import { isStaticDemoPayloadFallbackEnabled } from "@/lib/operator/operator-static-demo";
 import { visitSampleWorkspaceScope } from "@/lib/operator/operator-scope-actions";
@@ -60,14 +61,12 @@ export function FirstSessionPurposeChooserHost(): ReactElement | null {
     setPending(true);
 
     try {
-      await setUserFirstSessionPurpose("training");
-      setAndPersist("guided");
-      visitSampleWorkspaceScope();
+      await beginLiveSeatTrainingWalkthroughFromHome();
       setChooserOpen(false);
     } finally {
       setPending(false);
     }
-  }, [setAndPersist]);
+  }, []);
 
   useEffect(() => {
     if (!isLikelySignedIn() || isAuthBootstrapPath(pathname) || isStaticDemoPayloadFallbackEnabled()) {

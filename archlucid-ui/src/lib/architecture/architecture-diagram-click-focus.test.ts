@@ -88,6 +88,20 @@ describe("resolveDiagramClickFocus", () => {
     expect([...result.keptNodeIds].sort()).toEqual(["api", "gateway"]);
   });
 
+  it("prefers the outline node whose id matches the flowchart dom slug when title tokens collide", () => {
+    const outline = {
+      nodes: [
+        { id: "payments-a", label: "Payments API", resourceType: null, resourceGroup: null },
+        { id: "payments-b", label: "payments api", resourceType: null, resourceGroup: null },
+      ],
+      edges: [],
+    };
+
+    expect(
+      resolveInventoryDiagramClickFocusId("flowchart-payments-b-1", "payments api", outline),
+    ).toBe("payments-b");
+  });
+
   it("maps forest accessibility titles to outline ids for neighbor dimming", () => {
     const outline = {
       nodes: [

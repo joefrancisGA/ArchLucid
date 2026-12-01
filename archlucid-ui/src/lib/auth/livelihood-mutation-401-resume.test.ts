@@ -275,6 +275,15 @@ describe("livelihood-mutation-401-resume (LP-19 / LW-051)", () => {
     clearLivelihoodPendingMutation();
   });
 
+  it("restores unparseable pending mutation payload after a failed consume claim (LW-102)", () => {
+    const corrupt = "{";
+    localStorage.setItem(LIVELIHOOD_PENDING_MUTATION_STORAGE_KEY, corrupt);
+
+    expect(consumeLivelihoodPendingMutationForReturnPath("/architecture/reviews/run-9")).toBeNull();
+    expect(localStorage.getItem(LIVELIHOOD_PENDING_MUTATION_STORAGE_KEY)).toBe(corrupt);
+    localStorage.removeItem(LIVELIHOOD_PENDING_MUTATION_STORAGE_KEY);
+  });
+
   it("does not consume pending mutation when return path differs", () => {
     writeLivelihoodPendingMutation({
       kind: "governance_mutation_correction",

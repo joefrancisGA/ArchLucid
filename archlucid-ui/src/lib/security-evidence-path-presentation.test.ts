@@ -19,7 +19,11 @@ import {
   formatSecurityEvidencePathRelationshipLabel,
   formatSecurityEvidenceProvenanceKindLabel,
   isInsufficientEvidencePathConfidenceBand,
+  securityEvidencePathKindCode,
+  securityEvidencePathConfidenceBandCode,
   securityEvidencePathConfidenceBandStatusKind,
+  isSecurityEvidenceStoredFieldOmission,
+  normalizeSecurityEvidenceStoredHonestyCopy,
   securityEvidencePathStoredText,
 } from "@/lib/security-evidence-path-presentation";
 import {
@@ -32,6 +36,14 @@ import {
 } from "@/lib/security-evidence-path-types";
 
 describe("security-evidence-path-presentation", () => {
+  it("treats stored-empty honesty copy as a stored-field omission", () => {
+    expect(isSecurityEvidenceStoredFieldOmission("Proposed change was stored empty.")).toBe(true);
+    expect(isSecurityEvidenceStoredFieldOmission("Proposed change was stored empty")).toBe(true);
+    expect(normalizeSecurityEvidenceStoredHonestyCopy("Proposed change was stored empty")).toBe(
+      "Proposed change was stored empty.",
+    );
+  });
+
   it("formats hop ordinals and trims stored omission text", () => {
     expect(formatSecurityEvidencePathHopOrdinalDisplay(2)).toBe("2");
     expect(formatSecurityEvidencePathHopOrdinalDisplay(null)).toBe(SECURITY_EVIDENCE_PATH_HOP_ORDER_NOT_STORED);
@@ -39,6 +51,17 @@ describe("security-evidence-path-presentation", () => {
     expect(securityEvidencePathStoredText("   ", "Blast radius was not stored.")).toBe(
       "Blast radius was not stored.",
     );
+  });
+
+  it("normalizes echoed omission sentences for stored text fields", () => {
+    expect(securityEvidencePathStoredText(
+      "Inference source was not stored",
+      "Inference source was not stored.",
+    )).toBe("Inference source was not stored.");
+    expect(securityEvidencePathStoredText(
+      "Routing display name was not stored",
+      "Routing display name was not stored.",
+    )).toBe("Routing display name was not stored.");
   });
 
   it("formats provenance and confidence band labels in sentence case", () => {
@@ -95,6 +118,36 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathKindLabel(null)).toBe("Path kind was not stored.");
     expect(formatSecurityEvidencePathKindLabel("")).toBe("Path kind was stored empty.");
   });
+  it("formats partial reader-facing path kind labels stored as the path kind field", () => {
+    expect(formatSecurityEvidencePathKindLabel("Intended reachability")).toBe(
+      "Intended reachability. Observed reachability was not stored.",
+    );
+    expect(formatSecurityEvidencePathKindLabel("May access")).toBe(
+      "May access. Observed use was not stored.",
+    );
+    expect(securityEvidencePathKindCode("Intended reachability")).toBe("IntendedReachability");
+    expect(securityEvidencePathKindCode("May access")).toBe("CapabilityToFlow");
+  });
+
+  it("formats reader-facing path kind labels stored as the path kind field", () => {
+    expect(formatSecurityEvidencePathKindLabel(
+      "Intended reachability. Observed reachability was not stored.",
+    )).toBe("Intended reachability. Observed reachability was not stored.");
+    expect(formatSecurityEvidencePathKindLabel(
+      "May access. Observed use was not stored.",
+    )).toBe("May access. Observed use was not stored.");
+  });
+
+  it("formats partial reader-facing provenance labels stored as the hop provenance field", () => {
+    expect(formatSecurityEvidenceProvenanceKindLabel("Read from collected evidence")).toBe(
+      "Read from collected evidence. Not observed traffic by itself.",
+    );
+    expect(formatSecurityEvidenceProvenanceKindLabel("Read from collected evidence")).not.toMatch(/not recognized/i);
+    expect(explainSecurityEvidenceProvenanceKind("Read from collected evidence")).toBe(
+      "This hop was read from collected evidence.",
+    );
+  });
+
   it("names the stored blast-radius, toxic-combination, and four-reality path kinds", () => {
     expect(formatSecurityEvidencePathKindLabel("SharedControlBlastRadius")).toBe("Shared control blast radius");
     expect(formatSecurityEvidencePathKindLabel("ToxicCombination")).toBe("Toxic combination");
@@ -104,6 +157,14 @@ describe("security-evidence-path-presentation", () => {
   });
 
 
+
+  it("maps confidence band codes when the API stored reader-facing band labels", () => {
+    expect(securityEvidencePathConfidenceBandCode("Highly likely")).toBe("HighlyLikely");
+    expect(securityEvidencePathConfidenceBandCode("Possible")).toBe("Possible");
+    expect(securityEvidencePathConfidenceBandCode("Insufficient evidence")).toBe("InsufficientEvidence");
+    expect(securityEvidencePathConfidenceBandCode("High")).toBe("");
+    expect(securityEvidencePathConfidenceBandCode("Confidence band was not recognized.")).toBe("");
+  });
 
   it("maps confidence bands to enterprise status kinds regardless of casing", () => {
     expect(securityEvidencePathConfidenceBandStatusKind("highlylikely")).toBe("ready");
@@ -419,6 +480,19 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathConfidenceWhyMessage("highlylikely")).toBeNull();
   });
 
+  it("builds confidence why copy when the API stored hop band meaning text", () => {
+    expect(formatSecurityEvidencePathConfidenceWhyMessage("Possible. An observed flow was not stored.")).toContain(
+      "Possible",
+    );
+    expect(formatSecurityEvidencePathConfidenceWhyMessage(
+      "Insufficient evidence. An observed flow was not stored.",
+    )).toContain("cited evidence");
+    expect(formatSecurityEvidencePathConfidenceBandLabel("Possible. An observed flow was not stored.")).toBe("Possible");
+    expect(securityEvidencePathConfidenceBandStatusKind("Possible. An observed flow was not stored.")).toBe(
+      "needs-attention",
+    );
+  });
+
   it("does not append observed-flow copy when hop band was not recognized", () => {
     expect(formatSecurityEvidencePathHopBandMeaning("UnknownBand")).toBeNull();
     expect(formatSecurityEvidencePathHopBandMeaning("legacy-band")).toBeNull();
@@ -427,6 +501,16 @@ describe("security-evidence-path-presentation", () => {
   it("does not append observed-flow copy when hop band was stored empty", () => {
     expect(formatSecurityEvidencePathHopBandMeaning("")).toBeNull();
     expect(formatSecurityEvidencePathHopBandMeaning("   ")).toBeNull();
+  });
+
+  it("formats reader-facing confidence labels stored as the hop band field", () => {
+    expect(formatSecurityEvidencePathConfidenceBandLabel("Highly likely")).toBe(
+      "Stored band: Highly likely. Not a probability and not observed traffic.",
+    );
+    expect(formatSecurityEvidencePathHopBandMeaning("Highly likely")).toBe(
+      "Stored band: Highly likely. Not a probability and not observed traffic. An observed flow was not stored.",
+    );
+    expect(formatSecurityEvidencePathConfidenceBandLabel("Probable")).toBe("Probable");
   });
 
   it("separates a short hop band from the observed-flow note", () => {
@@ -445,6 +529,15 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathHopBandMeaning(null)).toBeNull();
   });
 
+  it("names bands inside the weakest-hop cap line when bands are reader-facing labels", () => {
+    expect(formatSecurityEvidencePathWeakestHopCapLine("Highly likely", 2, "Possible")).toBe(
+      "Path band Highly likely is capped by weakest hop 2 (Possible). Stronger path bands are not claimed.",
+    );
+    expect(formatSecurityEvidencePathWeakestHopCapLine("Highly likely", 2, "Possible")).not.toContain(
+      "not recognized",
+    );
+  });
+
   it("names a confirmed path band inside the weakest-hop cap line", () => {
     expect(formatSecurityEvidencePathWeakestHopCapLine("Confirmed", 2, "HighlyLikely")).toBe(
       "Path band Confirmed is capped by weakest hop 2 (Highly likely). Stronger path bands are not claimed.",
@@ -452,6 +545,18 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathWeakestHopCapLine("Confirmed", 2, "HighlyLikely")).not.toContain(
       "Stored band:",
     );
+  });
+
+  it("names bands inside the weakest-hop cap line when stored-band hop meaning was persisted", () => {
+    const hopMeaning =
+      "Stored band: Highly likely. Not a probability and not observed traffic. An observed flow was not stored.";
+    expect(formatSecurityEvidencePathConfidenceBandLabel(hopMeaning)).toBe(
+      "Stored band: Highly likely. Not a probability and not observed traffic.",
+    );
+    expect(formatSecurityEvidencePathWeakestHopCapLine("Confirmed", 1, hopMeaning)).toBe(
+      "Path band Confirmed is capped by weakest hop 1 (Highly likely). Stronger path bands are not claimed.",
+    );
+    expect(formatSecurityEvidencePathWeakestHopCapLine("Confirmed", 1, hopMeaning)).not.toContain("not recognized");
   });
 
   it("does not repeat rank or hop when the order was not stored", () => {
@@ -558,6 +663,63 @@ describe("security-evidence-path-presentation", () => {
     );
   });
 
+  it("punctuates dimension prose omission copy that shares the dimension name prefix", () => {
+    expect(
+      formatSecurityEvidencePathDimensionLine(
+        "Technical exposure",
+        "Technical exposure prose was not stored",
+      ),
+    ).toBe("Technical exposure prose was not stored.");
+  });
+
+  it("punctuates dimension prose stored-empty copy that shares the dimension name prefix", () => {
+    expect(
+      formatSecurityEvidencePathDimensionLine(
+        "Privilege depth",
+        "Privilege depth prose was stored empty",
+      ),
+    ).toBe("Privilege depth prose was stored empty.");
+  });
+
+  it("does not prefix Confidence band onto stored-band dimension prose", () => {
+    expect(formatSecurityEvidencePathDimensionLine(
+      "Confidence band",
+      "Stored band: Confirmed. Not observed traffic.",
+    )).toBe("Stored band: Confirmed. Not observed traffic.");
+    expect(formatSecurityEvidencePathDimensionLine(
+      "Confidence band",
+      "Stored band: Highly likely. Not a probability and not observed traffic.",
+    )).not.toMatch(/Confidence band: Stored band:/);
+  });
+
+  it("does not prefix Confidence band onto hop-band dimension prose", () => {
+    expect(formatSecurityEvidencePathDimensionLine(
+      "Confidence band",
+      "Highly likely. An observed flow was not stored.",
+    )).toBe(
+      "Stored band: Highly likely. Not a probability and not observed traffic.",
+    );
+    expect(formatSecurityEvidencePathDimensionLine(
+      "Confidence band",
+      "Probable. An observed flow was not stored.",
+    )).toBe("Probable");
+    expect(formatSecurityEvidencePathDimensionLine(
+      "Confidence band",
+      "Possible band caps rank.",
+    )).toBe("Confidence band: Possible band caps rank.");
+  });
+
+
+  it("formats reader-facing provenance labels stored as the hop or routing field", () => {
+    expect(formatSecurityEvidenceProvenanceKindLabel("Derived fact")).toBe("Derived fact");
+    expect(formatSecurityEvidenceProvenanceKindLabel(
+      "Read from collected evidence. Not observed traffic by itself.",
+    )).toBe("Read from collected evidence. Not observed traffic by itself.");
+    expect(explainSecurityEvidenceProvenanceKind("Derived fact")).toBe(
+      "This hop was calculated from collected evidence. It is not a separately observed hop.",
+    );
+    expect(formatSecurityEvidencePathRoutingProvenanceKindLabel("Observed fact")).toBe("Observed fact");
+  });
 
   it("names routing provenance without hop-traffic copy", () => {
     expect(formatSecurityEvidencePathRoutingProvenanceKindLabel("ObservedFact")).toBe("Observed fact");
@@ -565,6 +727,20 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathRoutingProvenanceKindLabel("DerivedFact")).toBe("Derived fact");
     expect(formatSecurityEvidencePathRoutingProvenanceKindLabel(null)).toBe("Provenance kind was not stored.");
   });
+  it("formats reader-facing routing role labels stored as the routing role field", () => {
+    expect(formatSecurityEvidencePathRoutingRoleLabel("Business owner")).toBe("Business owner");
+    expect(formatSecurityEvidencePathRoutingRoleLabel("Required approval")).toBe("Required approval");
+  });
+
+  it("formats reader-facing relationship labels stored as the edge type field", () => {
+    expect(formatSecurityEvidencePathRelationshipLabel(
+      "Role is assigned. Observed use was not stored.",
+    )).toBe("Role is assigned. Observed use was not stored.");
+    expect(formatSecurityEvidencePathRelationshipLabel(
+      "Public network hop. Observed traffic was not stored.",
+    )).toBe("Public network hop. Observed traffic was not stored.");
+  });
+
   it("names routing roles and routing provenance regardless of stored casing", () => {
     expect(formatSecurityEvidencePathRoutingRoleLabel("remediator")).toBe("Remediator");
     expect(formatSecurityEvidencePathRoutingRoleLabel("businessowner")).toBe("Business owner");
@@ -588,6 +764,16 @@ describe("security-evidence-path-presentation", () => {
       "Routing role was stored empty.",
     );
     expect(formatSecurityEvidencePathRoutingRoleLabel("Routing role was not stored")).not.toMatch(/not recognized/i);
+  });
+
+  it("maps confidence band status kinds when the API stored reader-facing band labels", () => {
+    expect(securityEvidencePathConfidenceBandStatusKind("Highly likely")).toBe("ready");
+    expect(
+      securityEvidencePathConfidenceBandStatusKind(
+        "Stored band: Highly likely. Not a probability and not observed traffic.",
+      ),
+    ).toBe("ready");
+    expect(securityEvidencePathConfidenceBandStatusKind("Insufficient evidence")).toBe("needs-attention");
   });
 
   it("names the other stored routing roles and keeps a missing role", () => {

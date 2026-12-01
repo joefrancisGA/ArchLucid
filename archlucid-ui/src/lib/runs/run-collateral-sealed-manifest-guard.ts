@@ -22,6 +22,20 @@ export function runCollateralSealedManifestCopyBlockedReason(input: {
   return null;
 }
 
+/** True when collateral export is blocked because the run has no sealed manifest version. */
+export function runCollateralExportBlockedBecauseUnsealed(input: {
+  readonly runId: string;
+  readonly manifestVersion?: string | null;
+}): boolean {
+  if (input.runId.trim().length === 0) {
+    return false;
+  }
+
+  const manifestVersion = input.manifestVersion?.trim() ?? "";
+
+  return manifestVersion.length === 0;
+}
+
 /** Resolve a sealed-manifest version token for copy/export guards from summary-only surfaces. */
 export function manifestSummarySealedVersionForCopyGuard(summary: ManifestSummary | null): string | null {
   if (summary === null || !isManifestCommittedForPilotScorecardPackage(summary)) {

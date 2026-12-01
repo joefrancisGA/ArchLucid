@@ -117,12 +117,28 @@ import {
   formatSecurityEvidenceProvenanceKindLabel,
   securityEvidencePathConfidenceBandStatusKind,
   securityEvidencePathStoredText,
+  normalizeSecurityEvidenceStoredHonestyCopy,
 } from "@/lib/security-evidence-path-presentation";
+import {
+  formatSecurityEvidencePathRankDimensionLine,
+  listSecurityEvidencePathRankDimensionLines,
+  formatSecurityEvidencePathExplanationExecutiveSummary,
+  formatSecurityEvidencePathExplanationCitedEvidenceLine,
+  formatSecurityEvidencePathExplanationRecommendedChangeLine,
+  formatSecurityEvidencePathExplanationModelOutputRejectionLine,
+  listSecurityEvidencePathExplanationHypothesisLines,
+  formatSecurityEvidencePathRankNextStoredContext,
+  formatSecurityEvidencePathRankOverallProse,
+} from "@/lib/security-evidence-path-rank-display";
 import {
   parseSecurityEvidencePathStoredUtc,
   securityEvidencePathNonBlankLines,
 } from "@/lib/security-evidence-path-text";
-import { formatCutPointExplanationSummary, formatCutPointHeadline } from "@/lib/security-evidence-path-cut-point-presentation";
+import {
+  formatCutPointExplanationSummary,
+  formatCutPointHeadline,
+  formatSecurityEvidenceCutPointResourceNameLabel,
+} from "@/lib/security-evidence-path-cut-point-presentation";
 import {
   pathInspectDetailLoadErrorRecovery,
   pathInspectRankLoadErrorRecovery,
@@ -130,7 +146,6 @@ import {
 import {
   SECURITY_EVIDENCE_PATH_HOP_EVIDENCE_NOT_STORED,
   SECURITY_EVIDENCE_PATH_PATTERN_NOT_STORED,
-  SECURITY_EVIDENCE_PATH_RECOMMENDED_CHANGE_NOT_STORED,
 } from "@/lib/security-evidence-path-types";
 import { buildSecurityEvidencePathExplanation } from "@/lib/security-evidence-path-api";
 import { buildPathDecisionReadiness } from "@/lib/security-evidence-path-decision-readiness";
@@ -351,6 +366,8 @@ function PathConfidenceWhy(props: { readonly band: string }): React.JSX.Element 
 }
 
 function PathRankSection(props: { readonly rank: SecurityEvidencePathRankDetail }) {
+  const overallProse = formatSecurityEvidencePathRankOverallProse(props.rank.dimensionProse.overall);
+  const nextStoredContext = formatSecurityEvidencePathRankNextStoredContext(props.rank.nextStoredPathRankContext);
   const dimensionEntries = [
     { key: "technicalExposure", label: "Technical exposure", value: props.rank.dimensionProse.technicalExposure },
     { key: "privilegeDepth", label: "Privilege depth", value: props.rank.dimensionProse.privilegeDepth },
@@ -358,6 +375,8 @@ function PathRankSection(props: { readonly rank: SecurityEvidencePathRankDetail 
     { key: "businessConsequence", label: "Business consequence", value: props.rank.dimensionProse.businessConsequence },
     { key: "confidenceBand", label: "Confidence band", value: props.rank.dimensionProse.confidenceBand },
   ];
+
+  const visibleDimensionLines = listSecurityEvidencePathRankDimensionLines(dimensionEntries);
 
   return (
     <div className="rounded border border-border bg-muted/30 p-3" data-testid="security-evidence-path-rank">
@@ -388,29 +407,29 @@ function PathRankSection(props: { readonly rank: SecurityEvidencePathRankDetail 
       <div className="mt-2">
         <SecurityEvidencePathRankReaderDisclosures rank={props.rank} />
       </div>
-      {props.rank.dimensionProse.overall.trim().length > 0 ? (
-        <p className={cn("m-0 mt-2", OPERATOR_TYPOGRAPHY.helper)}>{props.rank.dimensionProse.overall}</p>
+      {overallProse !== null ? (
+        <p className={cn("m-0 mt-2", OPERATOR_TYPOGRAPHY.helper)}>{overallProse}</p>
       ) : null}
-      {props.rank.nextStoredPathRankContext.trim().length > 0 ? (
+      {nextStoredContext !== null ? (
         <p
           className={cn("m-0 mt-2", OPERATOR_TYPOGRAPHY.helper)}
           data-testid="security-evidence-path-rank-next-stored-context"
         >
-          {props.rank.nextStoredPathRankContext}
+          {nextStoredContext}
         </p>
       ) : null}
-      {dimensionEntries.length > 0 ? (
+      {visibleDimensionLines.length > 0 ? (
         <ul
           className="m-0 mt-2 list-disc space-y-1 pl-5"
           data-testid="security-evidence-path-rank-dimensions"
         >
-          {dimensionEntries.map((entry) => (
+          {visibleDimensionLines.map((entry) => (
             <li
               key={entry.key}
               className={OPERATOR_TYPOGRAPHY.helper}
               data-testid={`security-evidence-path-rank-dimension-${entry.key}`}
             >
-              {formatSecurityEvidencePathDimensionLine(entry.label, entry.value)}
+              {entry.line}
             </li>
           ))}
         </ul>
@@ -441,17 +460,36 @@ function PathExplanationSection(props: {
   const explanationLead = props.useSimulator
     ? SECURENOW_PATH_INSPECT_EXPLANATION_SIMULATOR_LEAD
     : SECURENOW_PATH_INSPECT_EXPLANATION_MODEL_LEAD;
-  const rankContext = props.nextStoredPathRankContext?.trim() ?? "";
-  const executiveSummary = props.explanation?.executiveSummary.trim() ?? "";
+  const rankContext = formatSecurityEvidencePathRankNextStoredContext(props.nextStoredPathRankContext ?? "") ?? "";
+  const citedEvidenceRefs = props.explanation?.citedEvidenceRefs.filter((ref) => ref.trim().length > 0) ?? [];
+  const executiveSummaryLine =
+    props.explanation != null
+      ? formatSecurityEvidencePathExplanationExecutiveSummary(props.explanation.executiveSummary)
+      : null;
+  const executiveSummary = executiveSummaryLine ?? "";
   const showRankContextInExplanation =
     rankContext.length > 0
     && rankContext !== executiveSummary
     && (executiveSummary.length === 0 || !executiveSummary.includes(rankContext));
-  const citedEvidenceRefs = props.explanation?.citedEvidenceRefs.filter((ref) => ref.trim().length > 0) ?? [];
-  const citationRejection = props.explanation?.modelOutputRejection?.trim() ?? "";
-  const citationRejectionDetail = formatSecureNowCitationRejectionDetail(citationRejection, citedEvidenceRefs);
+  const explanationHypothesisLines =
+    props.explanation != null
+      ? listSecurityEvidencePathExplanationHypothesisLines(props.explanation.businessImpactHypotheses)
+      : [];
+  const recommendedChangeLine =
+    props.explanation != null
+      ? formatSecurityEvidencePathExplanationRecommendedChangeLine(props.explanation.proposedRemediation.recommendedChange)
+      : null;
+  const citedEvidenceLine = formatSecurityEvidencePathExplanationCitedEvidenceLine(citedEvidenceRefs);
+  const modelOutputRejectionLine =
+    props.explanation != null
+      ? formatSecurityEvidencePathExplanationModelOutputRejectionLine(props.explanation.modelOutputRejection)
+      : null;
+  const citationRejectionDetail =
+    modelOutputRejectionLine != null
+      ? formatSecureNowCitationRejectionDetail(modelOutputRejectionLine, citedEvidenceRefs)
+      : null;
   const showCitationRejection =
-    props.explanation?.provenanceKind === "DeterministicInference" && citationRejection.length > 0;
+    props.explanation?.provenanceKind === "DeterministicInference" && modelOutputRejectionLine !== null;
   const showRealSessionFallbackDiscipline =
     !props.useSimulator
     && props.explanation !== null
@@ -514,9 +552,9 @@ function PathExplanationSection(props: {
         <div data-testid="security-evidence-path-explanation-citation-rejection">
           <StatusTag kind="needs-attention" label={SECURENOW_PATH_INSPECT_EXPLANATION_CITATION_REJECTION_TAG} />
           <p className={cn("m-0 mt-2", OPERATOR_TYPOGRAPHY.helper)}>
-            {citationRejectionDetail != null && citationRejectionDetail !== citationRejection
-              ? `${citationRejection} ${citationRejectionDetail}`
-              : citationRejection}
+            {citationRejectionDetail != null && citationRejectionDetail !== modelOutputRejectionLine
+              ? `${modelOutputRejectionLine} ${citationRejectionDetail}`
+              : (modelOutputRejectionLine ?? "")}
           </p>
         </div>
       ) : null}
@@ -528,28 +566,15 @@ function PathExplanationSection(props: {
           generatedAt={props.generatedAt}
           targetLabel={props.targetLabel}
           body={securityEvidencePathNonBlankLines([
-            props.explanation.executiveSummary,
-            ...props.explanation.businessImpactHypotheses,
-            (() => {
-              const recommendedChange = securityEvidencePathStoredText(
-                props.explanation.proposedRemediation.recommendedChange,
-                SECURITY_EVIDENCE_PATH_RECOMMENDED_CHANGE_NOT_STORED,
-              );
-
-              if (recommendedChange === SECURITY_EVIDENCE_PATH_RECOMMENDED_CHANGE_NOT_STORED) {
-                return recommendedChange;
-              }
-
-              return `Recommended change: ${recommendedChange}`;
-            })(),
-            citedEvidenceRefs.length > 0
-              ? `Cited evidence: ${citedEvidenceRefs.join(", ")}`
-              : "Cited evidence was not stored.",
+            ...(executiveSummaryLine !== null ? [executiveSummaryLine] : []),
+            ...explanationHypothesisLines,
+            ...(recommendedChangeLine !== null ? [recommendedChangeLine] : []),
+            ...(citedEvidenceLine !== null ? [citedEvidenceLine] : []),
             citedEvidenceRefs.length > 0
               ? `${SECURENOW_PATH_INSPECT_EXPLANATION_GROUNDED_ON} ${citedEvidenceRefs.length} citations.`
               : "",
             showRankContextInExplanation ? rankContext : "",
-            showCitationRejection ? "" : props.explanation.modelOutputRejection?.trim() ?? "",
+            ...(!showCitationRejection && modelOutputRejectionLine !== null ? [modelOutputRejectionLine] : []),
           ]).join("\n\n")}
           auditTrailRecorded={isModelExplanation}
           testId="security-evidence-path-explanation-output"
@@ -614,7 +639,8 @@ function RecommendedActionSection(props: {
       ),
     },
   ];
-  const displayForLine = (line: { readonly label: string; readonly value: string }): string => line.value;
+  const displayForLine = (line: { readonly label: string; readonly value: string }): string =>
+    normalizeSecurityEvidenceStoredHonestyCopy(line.value);
 
   const linesWithDisplay = lines.map((line) => ({
     ...line,
@@ -1212,7 +1238,11 @@ export function SecurityEvidencePathInspectPanel(props: {
                 {SECURENOW_PATH_INSPECT_EXPECTATION_KEYS_LINE}
               </p>
               <ul className="space-y-2">
-                {pathQuery.data.relatedCutPoints.map((cutPoint) => (
+                {pathQuery.data.relatedCutPoints.map((cutPoint) => {
+                  const resourceId = formatSecurityEvidenceCutPointResourceNameLabel(cutPoint);
+                  const cutSummaryLine = formatSecurityEvidencePathCutPointExplanationSummaryDisplay(cutPoint);
+
+                  return (
                   <li
                     key={cutPoint.cutPointId}
                     className="rounded border border-border p-3"
@@ -1221,20 +1251,23 @@ export function SecurityEvidencePathInspectPanel(props: {
                     <p className={cn("m-0", OPERATOR_TYPOGRAPHY.body)}>
                       {formatCutPointHeadline(cutPoint)}
                     </p>
-                    <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>{formatCutPointExplanationSummary(cutPoint)}</p>
+                    {cutSummaryLine !== null ? (
+                      <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>{cutSummaryLine}</p>
+                    ) : null}
                     <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>
                       {cutPoint.suggestedPatternKey != null && cutPoint.suggestedPatternKey.trim().length > 0
                         ? `Pattern: ${cutPoint.suggestedPatternKey}`
                         : SECURITY_EVIDENCE_PATH_PATTERN_NOT_STORED}
                     </p>
-                    {(cutPoint.toNodeLabel?.trim().length ?? 0) > 0 ? (
+                    {resourceId.length > 0 ? (
                       <p className={cn("m-0 mt-1 inline-flex flex-wrap items-center gap-1", OPERATOR_TYPOGRAPHY.helper)}>
-                        Resource id: <span className="font-mono text-xs">{cutPoint.toNodeLabel ?? ""}</span>
-                        <CopyIdButton value={cutPoint.toNodeLabel ?? ""} aria-label="Copy cut-point resource id" />
+                        Resource id: <span className="font-mono text-xs">{resourceId}</span>
+                        <CopyIdButton value={resourceId} aria-label="Copy cut-point resource id" />
                       </p>
                     ) : null}
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             </div>
           ) : null}
@@ -1242,14 +1275,14 @@ export function SecurityEvidencePathInspectPanel(props: {
           <div className="space-y-2" data-testid="security-evidence-path-what-could-break">
             <h3 className={OPERATOR_TYPOGRAPHY.cardTitle}>What could break</h3>
             {pathQuery.data.relatedCutPoints
-              .map((cutPoint) => formatCutPointExplanationSummary(cutPoint).trim())
-              .filter((summary) => summary.length > 0).length > 0 ? (
+              .map((cutPoint) => formatSecurityEvidencePathCutPointExplanationSummaryDisplay(cutPoint))
+              .filter((summary): summary is string => summary !== null && summary.length > 0).length > 0 ? (
               <ul className="m-0 list-disc space-y-1 pl-5">
                 {pathQuery.data.relatedCutPoints
-                  .filter((cutPoint) => formatCutPointExplanationSummary(cutPoint).trim().length > 0)
+                  .filter((cutPoint) => formatSecurityEvidencePathCutPointExplanationSummaryDisplay(cutPoint) !== null)
                   .map((cutPoint) => (
                     <li key={cutPoint.cutPointId} className={OPERATOR_TYPOGRAPHY.body}>
-                      {formatCutPointExplanationSummary(cutPoint).trim()}
+                      {formatSecurityEvidencePathCutPointExplanationSummaryDisplay(cutPoint)}
                     </li>
                   ))}
               </ul>
