@@ -158,7 +158,7 @@ public static class LlmBatchCompositionModule
                 deploymentName,
                 sp.GetRequiredService<IOptionsMonitor<LlmBatchOptions>>(),
                 sp.GetRequiredService<ILlmCostEstimator>(),
-                TimeProvider.System,
+                sp.GetRequiredService<TimeProvider>(),
                 sp.GetRequiredService<ILogger<AzureOpenAiBatchCompletionClient>>());
         });
     }
