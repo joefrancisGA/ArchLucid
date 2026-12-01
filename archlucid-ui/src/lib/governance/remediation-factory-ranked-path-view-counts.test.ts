@@ -22,6 +22,8 @@ describe("normalizeRemediationFactoryPathViewQuery", () => {
     expect(normalizeRemediationFactoryPathViewQuery("  public-exposure  ")).toBe("public-exposure");
     expect(normalizeRemediationFactoryPathViewQuery("  all  ")).toBe("all");
     expect(normalizeRemediationFactoryPathViewQuery(" privilege-path ")).toBe("all");
+    expect(normalizeRemediationFactoryPathViewQuery(" Public-Exposure ")).toBe("public-exposure");
+    expect(normalizeRemediationFactoryPathViewQuery(" PRIVILEGE ")).toBe("privilege");
   });
 });
 

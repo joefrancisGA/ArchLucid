@@ -50,7 +50,7 @@ export function computeRemediationFactoryRankedPathViewCounts(
 export function normalizeRemediationFactoryPathViewQuery(
   value: string | null,
 ): RemediationFactoryRankedPathViewValue {
-  const trimmed = value?.trim() ?? "";
+  const trimmed = value?.trim().toLowerCase() ?? "";
 
   if (
     trimmed === "public-exposure"
