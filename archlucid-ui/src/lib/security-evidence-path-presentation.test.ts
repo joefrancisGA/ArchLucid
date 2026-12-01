@@ -456,10 +456,19 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathConfidenceWhyMessage("possible")).toContain("Possible");
     expect(formatSecurityEvidencePathConfidenceWhyMessage("Confirmed")).toBeNull();
     expect(formatSecurityEvidencePathConfidenceWhyMessage("highlylikely")).toBeNull();
-    expect(formatSecurityEvidencePathConfidenceWhyMessage("Insufficient evidence")).toBe(
-      "This result stays open because the cited evidence does not support a stronger band.",
+  });
+
+  it("builds confidence why copy when the API stored hop band meaning text", () => {
+    expect(formatSecurityEvidencePathConfidenceWhyMessage("Possible. An observed flow was not stored.")).toContain(
+      "Possible",
     );
-    expect(formatSecurityEvidencePathConfidenceWhyMessage("Possible")).toContain("Possible");
+    expect(formatSecurityEvidencePathConfidenceWhyMessage(
+      "Insufficient evidence. An observed flow was not stored.",
+    )).toContain("cited evidence");
+    expect(formatSecurityEvidencePathConfidenceBandLabel("Possible. An observed flow was not stored.")).toBe("Possible");
+    expect(securityEvidencePathConfidenceBandStatusKind("Possible. An observed flow was not stored.")).toBe(
+      "needs-attention",
+    );
   });
 
   it("does not append observed-flow copy when hop band was not recognized", () => {

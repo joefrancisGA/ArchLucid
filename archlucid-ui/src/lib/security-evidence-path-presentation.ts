@@ -120,6 +120,26 @@ function parseSecurityEvidencePathConfidenceBand(
   return { trimmed, isMissing: false, isStoredEmpty: false };
 }
 
+const SECURITY_EVIDENCE_PATH_HOP_BAND_OBSERVED_FLOW_TAIL =
+  "An observed flow was not stored." as const;
+
+function normalizeSecurityEvidencePathStoredConfidenceBand(trimmed: string): string {
+  if (!trimmed.endsWith(SECURITY_EVIDENCE_PATH_HOP_BAND_OBSERVED_FLOW_TAIL)) {
+    return trimmed;
+  }
+
+  let core = trimmed.slice(
+    0,
+    trimmed.length - SECURITY_EVIDENCE_PATH_HOP_BAND_OBSERVED_FLOW_TAIL.length,
+  ).trimEnd();
+
+  if (core.endsWith(".")) {
+    core = core.slice(0, -1).trimEnd();
+  }
+
+  return core;
+}
+
 const PATH_CONFIDENCE_BAND_LABELS: Readonly<Record<string, string>> = {
   Confirmed: "Confirmed",
   HighlyLikely: "Highly likely",
@@ -268,20 +288,23 @@ export function isInsufficientEvidencePathConfidenceBand(band: string): boolean 
     return false;
   }
 
-  const normalized = parsed.trimmed.toLowerCase().replace(/\s+/g, "");
+  const bandText = normalizeSecurityEvidencePathStoredConfidenceBand(parsed.trimmed);
+  const normalized = bandText.toLowerCase().replace(/\s+/g, "");
 
   if (normalized === "insufficientevidence") {
     return true;
   }
 
   return (
-    resolveCatalogMappedLabel(PATH_CONFIDENCE_BAND_LABELS, parsed.trimmed)
+    resolveCatalogMappedLabel(PATH_CONFIDENCE_BAND_LABELS, bandText)
     === PATH_CONFIDENCE_BAND_LABELS.InsufficientEvidence
   );
 }
 
 
 function isSecurityEvidencePathConfidenceBandKnownForRemediationView(trimmed: string): boolean {
+  trimmed = normalizeSecurityEvidencePathStoredConfidenceBand(trimmed);
+
   if (resolveCatalogMappedLabel(PATH_CONFIDENCE_BAND_LABELS, trimmed) !== undefined) {
     return true;
   }
@@ -344,7 +367,7 @@ export function formatSecurityEvidencePathConfidenceBandLabel(band: string | nul
     return "Confidence band was stored empty.";
   }
 
-  const trimmed = parsed.trimmed;
+  const trimmed = normalizeSecurityEvidencePathStoredConfidenceBand(parsed.trimmed);
 
   if (
     trimmed === "Stored band: Confirmed. Not observed traffic."
@@ -760,6 +783,8 @@ export function explainSecurityEvidenceProvenanceKind(kind: string | null | unde
 
 
 function resolveSecurityEvidencePathConfidenceBandStatusKey(trimmed: string): string {
+  trimmed = normalizeSecurityEvidencePathStoredConfidenceBand(trimmed);
+
   if (trimmed === "Stored band: Confirmed. Not observed traffic.") {
     return "confirmed";
   }
