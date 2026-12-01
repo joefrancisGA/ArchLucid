@@ -34,35 +34,35 @@ public sealed class AuthorityClosedLoopStrengtheningPass(
         if (run.ArchitectureId is not null || run.GoldenManifestId is not null || run.FindingsSnapshotId is not null)
             throw new InvalidOperationException("An inline publication must target a new Authority run with unsealed findings.");
 
-        ArchitectureKnowledgeModel? modelToPersist = null;
+        AuthorityClosedLoopPreparation prepared;
         AuthorityClosedLoopPublication? publication = null;
         try
         {
             ClosedLoopReasoningRequest closedLoopRequest =
                 await BuildClosedLoopRequestAsync(scope, run, request, useOwnedHeader: true, cancellationToken);
-            ClosedLoopReasoningResult result = await closedLoopOrchestrator.RunForNewAuthorityRunAsync(
-                closedLoopRequest, scope, run, unitOfWork, cancellationToken,
-                captureModelForPublication: model => modelToPersist = model);
+            prepared = await closedLoopOrchestrator.PrepareForNewAuthorityRunAsync(
+                closedLoopRequest, scope, run, unitOfWork, cancellationToken);
 
+            ClosedLoopReasoningResult result = prepared.Review;
             if (!result.BudgetRejected && !result.PublishBlocked && !result.CacheHit)
             {
                 // An unlinked run cannot independently corroborate architecture-bound inventory claims.
                 result.ProductFindings = ArchitectureIntelligenceProductPublishService
                     .FilterForUnlinkedAuthorityRun(AuthorityFindingAuthorityGate.ForAuthoritySnapshotMerge(result.ProductFindings));
-                publication = new AuthorityClosedLoopPublication(
-                    result, await TryLoadArchitectureRequestAsync(run, cancellationToken));
+                publication = new AuthorityClosedLoopPublication(result, await TryLoadArchitectureRequestAsync(run, cancellationToken));
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException && !cancellationToken.IsCancellationRequested)
         {
-            LogPreparationFailure(run, ex);
+            if (logger.IsEnabled(LogLevel.Warning))
+                logger.LogWarning(ex, "Closed-loop preparation failed for Authority run {RunId}; continuing with its original findings.", run.RunId);
             return null;
         }
 
-        // Do not turn an enlisted persistence failure into a successful create.
         cancellationToken.ThrowIfCancellationRequested();
-        if (modelToPersist is not null)
-            await knowledgeModelAccess.SaveForNewAuthorityRunAsync(scope, run, modelToPersist, unitOfWork, cancellationToken);
+        // Enlisted writes stay outside the fallback. The pipeline must roll back on a write failure.
+        if (prepared.ModelToSave is { } model)
+            await knowledgeModelAccess.SaveForNewAuthorityRunAsync(scope, run, model, unitOfWork, cancellationToken);
 
         return publication;
     }
@@ -119,18 +119,13 @@ public sealed class AuthorityClosedLoopStrengtheningPass(
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            LogPreparationFailure(run, ex);
-        }
-    }
-
-    private void LogPreparationFailure(RunRecord run, Exception ex)
-    {
-        if (logger.IsEnabled(LogLevel.Warning))
-        {
-            logger.LogWarning(
-                ex,
-                "Closed-loop strengthening pass failed for run {RunId}; continuing without blocking commit.",
-                run.RunId);
+            if (logger.IsEnabled(LogLevel.Warning))
+            {
+                logger.LogWarning(
+                    ex,
+                    "Closed-loop strengthening pass failed for run {RunId}; continuing without blocking commit.",
+                    run.RunId);
+            }
         }
     }
 

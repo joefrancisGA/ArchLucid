@@ -18,6 +18,79 @@ namespace ArchLucid.Application.Tests.ArchitectureIntelligence;
 [Trait("Category", "Unit")]
 public sealed class AuthorityClosedLoopStrengtheningPassTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Inline_preparation_failure_leaves_the_owner_transaction_untouched(bool failDuringReasoning)
+    {
+        InlinePreparationHarness fixture = new();
+        IOException failure = new("Optional review input unavailable.");
+        if (failDuringReasoning)
+            fixture.Orchestrator.Setup(o => o.PrepareForNewAuthorityRunAsync(It.IsAny<ClosedLoopReasoningRequest>(),
+                fixture.Scope, fixture.Run, fixture.Unit, CancellationToken.None)).ThrowsAsync(failure);
+        else
+            fixture.Loader.Setup(l => l.LoadForAuthorityRunAsync(fixture.Scope, fixture.Run, CancellationToken.None)).ThrowsAsync(failure);
+
+        (await fixture.PrepareAsync()).Should().BeNull();
+        fixture.Loader.Verify(l => l.LoadForAuthorityRunAsync(fixture.Scope, fixture.Run, CancellationToken.None), Times.Once);
+        fixture.Orchestrator.Verify(o => o.PrepareForNewAuthorityRunAsync(It.IsAny<ClosedLoopReasoningRequest>(), fixture.Scope,
+            fixture.Run, fixture.Unit, CancellationToken.None), failDuringReasoning ? Times.Once() : Times.Never());
+        fixture.ModelAccess.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Inline_preparation_propagates_cancellation()
+    {
+        InlinePreparationHarness fixture = new();
+        fixture.Orchestrator.Setup(o => o.PrepareForNewAuthorityRunAsync(It.IsAny<ClosedLoopReasoningRequest>(),
+            fixture.Scope, fixture.Run, fixture.Unit, CancellationToken.None)).ThrowsAsync(new OperationCanceledException());
+
+        await Assert.ThrowsAsync<OperationCanceledException>(fixture.PrepareAsync);
+        fixture.ModelAccess.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Inline_model_write_failure_propagates_for_pipeline_rollback()
+    {
+        InlinePreparationHarness fixture = new();
+        ArchitectureKnowledgeModel model = new();
+        fixture.Orchestrator.Setup(o => o.PrepareForNewAuthorityRunAsync(It.IsAny<ClosedLoopReasoningRequest>(),
+            fixture.Scope, fixture.Run, fixture.Unit, CancellationToken.None))
+            .ReturnsAsync(new AuthorityClosedLoopPreparation(new ClosedLoopReasoningResult { PublishBlocked = true }, model));
+        IOException failure = new("The enlisted model write failed.");
+        fixture.ModelAccess.Setup(m => m.SaveForNewAuthorityRunAsync(fixture.Scope, fixture.Run, model, fixture.Unit,
+            CancellationToken.None)).ThrowsAsync(failure);
+
+        (await Assert.ThrowsAsync<IOException>(fixture.PrepareAsync)).Should().BeSameAs(failure);
+        fixture.ModelAccess.Verify(m => m.SaveForNewAuthorityRunAsync(fixture.Scope, fixture.Run, model, fixture.Unit,
+            CancellationToken.None), Times.Once);
+    }
+
+    private sealed class InlinePreparationHarness
+    {
+        internal Mock<IClosedLoopArchitectureReasoningOrchestrator> Orchestrator { get; } = new(MockBehavior.Strict);
+        internal Mock<IArchitectureIntelligenceProductRunSourceContextLoader> Loader { get; } = new(MockBehavior.Strict);
+        internal Mock<IArchitectureKnowledgeModelAccess> ModelAccess { get; } = new(MockBehavior.Strict);
+        internal ScopeContext Scope { get; } = new() { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() };
+        internal RunRecord Run { get; }
+        internal IArchLucidUnitOfWork Unit { get; } = Mock.Of<IArchLucidUnitOfWork>(MockBehavior.Strict);
+
+        internal InlinePreparationHarness()
+        {
+            Run = new RunRecord { RunId = Guid.NewGuid(), TenantId = Scope.TenantId, WorkspaceId = Scope.WorkspaceId, ScopeProjectId = Scope.ProjectId };
+            Loader.Setup(l => l.LoadForAuthorityRunAsync(Scope, Run, CancellationToken.None))
+                .ReturnsAsync(ArchitectureIntelligenceProductRunSourceContextLoadResult.Empty("empty"));
+        }
+
+        internal Task<AuthorityClosedLoopPublication?> PrepareAsync()
+        {
+            var sut = CreateSut(Orchestrator.Object, Loader.Object, Mock.Of<IClosedLoopManifestMerger>(),
+                Mock.Of<IArchitectureIntelligenceProductPublishService>(), Mock.Of<IOptionsMonitor<ArchitectureIntelligencePipelineOptions>>(), ModelAccess.Object);
+            return sut.PrepareInlinePublicationAsync(Scope, Run, new ContextIngestionRequest { RunId = Run.RunId, ProjectId = "GoldenCohort_test" },
+                Unit, CancellationToken.None);
+        }
+    }
+
     [Fact]
     public async Task TryStrengthenManifestAsync_is_noop_when_flag_disabled()
     {
@@ -144,75 +217,13 @@ public sealed class AuthorityClosedLoopStrengtheningPassTests
             Times.Never);
     }
 
-    [Theory]
-    [InlineData("source")]
-    [InlineData("reasoning")]
-    [InlineData("cancellation")]
-    [InlineData("storage")]
-    [InlineData("blocked")]
-    public async Task PrepareInlinePublicationAsync_separates_optional_review_from_enlisted_persistence(string outcome)
-    {
-        var orchestrator = new Mock<IClosedLoopArchitectureReasoningOrchestrator>();
-        var sourceLoader = new Mock<IArchitectureIntelligenceProductRunSourceContextLoader>();
-        var access = new Mock<IArchitectureKnowledgeModelAccess>();
-        ScopeContext scope = new() { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() };
-        RunRecord run = new() { RunId = Guid.NewGuid(), TenantId = scope.TenantId, WorkspaceId = scope.WorkspaceId,
-            ScopeProjectId = scope.ProjectId, ProjectId = "GoldenCohort_test" };
-        ContextIngestionRequest request = new() { RunId = run.RunId, ProjectId = "GoldenCohort_test" };
-        IArchLucidUnitOfWork unitOfWork = Mock.Of<IArchLucidUnitOfWork>();
-        using CancellationTokenSource cancellation = new();
-        CancellationToken ct = cancellation.Token;
-        ArchitectureKnowledgeModel model = new() { ModelId = "fixture-model" };
-        InvalidOperationException fault = new("Injected preparation or storage failure.");
-
-        var load = sourceLoader.Setup(l => l.LoadForAuthorityRunAsync(scope, run, ct));
-        if (outcome == "source")
-            load.ThrowsAsync(fault);
-        else
-            load.ReturnsAsync(ArchitectureIntelligenceProductRunSourceContextLoadResult.Empty("empty"));
-
-        orchestrator.Setup(o => o.RunForNewAuthorityRunAsync(
-                It.IsAny<ClosedLoopReasoningRequest>(), scope, run, unitOfWork, ct, It.IsAny<Action<ArchitectureKnowledgeModel>>()))
-            .Returns((ClosedLoopReasoningRequest _, ScopeContext _, RunRecord _, IArchLucidUnitOfWork _, CancellationToken _,
-                Action<ArchitectureKnowledgeModel> capture) =>
-            {
-                capture(model);
-                if (outcome == "reasoning")
-                    return Task.FromException<ClosedLoopReasoningResult>(fault);
-                if (outcome == "cancellation")
-                    return Task.FromException<ClosedLoopReasoningResult>(new OperationCanceledException());
-                return Task.FromResult(new ClosedLoopReasoningResult { Model = model, PublishBlocked = outcome == "blocked" });
-            });
-        var save = access.Setup(a => a.SaveForNewAuthorityRunAsync(scope, run, model, unitOfWork, ct));
-        if (outcome == "storage")
-            save.ThrowsAsync(fault);
-        else
-            save.Returns(Task.CompletedTask);
-
-        AuthorityClosedLoopStrengtheningPass sut = CreateSut(orchestrator.Object, sourceLoader.Object,
-            Mock.Of<IClosedLoopManifestMerger>(), Mock.Of<IArchitectureIntelligenceProductPublishService>(),
-            Mock.Of<IOptionsMonitor<ArchitectureIntelligencePipelineOptions>>(), access.Object);
-
-        if (outcome == "storage")
-            Assert.Same(fault, await Assert.ThrowsAsync<InvalidOperationException>(
-                () => sut.PrepareInlinePublicationAsync(scope, run, request, unitOfWork, ct)));
-        else if (outcome == "cancellation")
-            await Assert.ThrowsAsync<OperationCanceledException>(
-                () => sut.PrepareInlinePublicationAsync(scope, run, request, unitOfWork, ct));
-        else
-            Assert.Null(await sut.PrepareInlinePublicationAsync(scope, run, request, unitOfWork, ct));
-
-        access.Verify(a => a.SaveForNewAuthorityRunAsync(scope, run, model, unitOfWork, ct),
-            outcome is "storage" or "blocked" ? Times.Once() : Times.Never());
-    }
-
     private static AuthorityClosedLoopStrengtheningPass CreateSut(
         IClosedLoopArchitectureReasoningOrchestrator orchestrator,
         IArchitectureIntelligenceProductRunSourceContextLoader sourceLoader,
         IClosedLoopManifestMerger merger,
         IArchitectureIntelligenceProductPublishService publishService,
         IOptionsMonitor<ArchitectureIntelligencePipelineOptions> options,
-        IArchitectureKnowledgeModelAccess? knowledgeModelAccess = null) =>
+        IArchitectureKnowledgeModelAccess? modelAccess = null) =>
         new(
             orchestrator,
             sourceLoader,
@@ -221,5 +232,5 @@ public sealed class AuthorityClosedLoopStrengtheningPassTests
             architectureRequestRepository: null,
             options,
             NullLogger<AuthorityClosedLoopStrengtheningPass>.Instance,
-            knowledgeModelAccess ?? Mock.Of<IArchitectureKnowledgeModelAccess>());
+            modelAccess ?? Mock.Of<IArchitectureKnowledgeModelAccess>());
 }

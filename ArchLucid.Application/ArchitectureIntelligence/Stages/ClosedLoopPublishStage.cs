@@ -122,8 +122,8 @@ public sealed class ClosedLoopPublishStage(
 
         if (persistModel)
         {
-            if (context.AuthorityModelTarget?.CaptureModelForPublication is { } capture)
-                capture(context.Model);
+            if (context.AuthorityModelTarget is { ReturnPublicationToCaller: true } callerTarget)
+                callerTarget.PreparedModel = context.Model;
             else if (context.AuthorityModelTarget is { } target)
                 await _persistenceHelper.SaveAuthorityModelAsync(target, context.Model, cancellationToken);
             else

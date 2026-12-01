@@ -17,6 +17,12 @@ public interface IClosedLoopArchitectureReasoningOrchestrator
         ScopeContext scope,
         RunRecord run,
         IArchLucidUnitOfWork unitOfWork,
-        CancellationToken cancellationToken,
-        Action<ArchitectureKnowledgeModel>? captureModelForPublication = null);
+        CancellationToken cancellationToken);
+
+    /// <summary>Prepares inline review output without saving the model or publishing to the run.</summary>
+    Task<AuthorityClosedLoopPreparation> PrepareForNewAuthorityRunAsync(
+        ClosedLoopReasoningRequest request, ScopeContext scope, RunRecord run,
+        IArchLucidUnitOfWork unitOfWork, CancellationToken cancellationToken);
 }
+
+public sealed record AuthorityClosedLoopPreparation(ClosedLoopReasoningResult Review, ArchitectureKnowledgeModel? ModelToSave);
