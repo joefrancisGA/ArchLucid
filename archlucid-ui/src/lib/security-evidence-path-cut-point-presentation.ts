@@ -102,6 +102,14 @@ function resolveCutKindLabel(trimmed: string): string | undefined {
     }
   }
 
+  for (const label of Object.values(CUT_KIND_LABELS)) {
+    const firstWord = label.split(" ")[0]?.trim().toLowerCase() ?? "";
+
+    if (firstWord.length > 0 && lower === firstWord) {
+      return label;
+    }
+  }
+
   return undefined;
 }
 
