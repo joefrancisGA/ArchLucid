@@ -42,5 +42,7 @@ public sealed class PolicyPacksPageBundleResponseDeserializationTests
         response.Should().NotBeNull();
         response!.Effective.Should().NotBeNull();
         response.EffectiveContent.Should().NotBeNull();
+        response.Effective.Packs.Should().BeEmpty();
+        response.EffectiveContent.ComplianceRuleKeys.Should().BeEmpty();
     }
 }

@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 using ArchLucid.Core.Analytics;
 
 using FluentAssertions;
@@ -57,5 +59,9 @@ public sealed class AnalyticsTenantKeyDeriverTests
         json.Should().NotContain(tenantId.ToString("N"));
         csv.Should().Contain(row.AnalyticsTenantKey);
         json.Should().Contain(row.AnalyticsTenantKey);
+
+        using JsonDocument output = JsonDocument.Parse(json);
+        output.RootElement[0].GetProperty("totalCompletedRuns").GetInt64()
+            .Should().Be(row.TotalCompletedRuns);
     }
 }

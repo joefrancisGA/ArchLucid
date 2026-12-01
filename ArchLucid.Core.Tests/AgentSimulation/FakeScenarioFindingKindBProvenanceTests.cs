@@ -42,6 +42,7 @@ public sealed class FakeScenarioFindingKindBProvenanceTests
             FakeScenarioFindingKindBProvenance.KeyVaultSecretsRuleId);
 
         finding.EvidenceRefs.Should().Equal(policyRef);
+        finding.PolicyRuleId.Should().Be(FakeScenarioFindingKindBProvenance.KeyVaultSecretsRuleId);
     }
 
     [Fact]

@@ -15,6 +15,8 @@ public sealed class ReviewRunEngineProvenanceDeserializationTests
     {
         const string json = """
             {
+              "providerKind": "deterministic",
+              "deploymentOrModelId": "fixture-model",
               "taskEvaluationSnapshotsAtSelection": null
             }
             """;
@@ -25,5 +27,7 @@ public sealed class ReviewRunEngineProvenanceDeserializationTests
         provenance.Should().NotBeNull();
         provenance!.TaskEvaluationSnapshotsAtSelection.Should().BeNull(
             "nullable property has no collection initializer; explicit null means absent snapshots");
+        provenance.ProviderKind.Should().Be("deterministic");
+        provenance.DeploymentOrModelId.Should().Be("fixture-model");
     }
 }

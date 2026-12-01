@@ -40,6 +40,16 @@ public sealed class ActivityScopeTagsTests
     }
 
     [Fact]
+    public void ApplyEvidencePackageId_omits_tag_when_guid_is_empty()
+    {
+        using Activity activity = new("test");
+
+        ActivityScopeTags.ApplyEvidencePackageId(activity, Guid.Empty);
+
+        activity.GetTagItem(ActivityScopeTags.EvidencePackageIdTag).Should().BeNull();
+    }
+
+    [Fact]
     public void ApplyEvidencePackageId_sets_tag_when_guid_present()
     {
         using Activity activity = new("test");
