@@ -13,9 +13,11 @@ export default defineConfig({
     include: [
       "src/lib/infra-evidence/apply-diagram-view-plan-to-search.test.ts",
       "src/lib/infra-evidence/infra-evidence-diagrams-filter-url.test.ts",
+      "src/lib/infra-evidence/infra-diagrams-resource-id-disclosure-url.test.ts",
     ],
     pool: "forks",
     maxWorkers: 1,
     testTimeout: 30_000,
   },
 });
+

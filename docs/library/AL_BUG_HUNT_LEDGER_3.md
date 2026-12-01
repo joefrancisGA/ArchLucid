@@ -1,3 +1,12 @@
+2026-12-01 seed hunt (seed→hit): no rotation (`shouldRotate: false`). **proven** `parseInfraDiagramsResourceIdDisclosureOpenFromSearch` accepted only `1` and `true` while sibling diagram query parsers honor `yes`, so deep links with `infraDiagramsResourceIdDisclosureOpen=yes` left scoped ARM ids collapsed on load; accept `yes` like diagram truthy params. Regression `treats yes as open for resource id disclosure deep links`. Scoped vitest infra-evidence-diagrams-hunt **22/22**. Reseeded five pass-5 `(candidate)` monitors below. Private beta: Invited operators who share diagrams workbench links that open resource-id disclosure with `yes` see expanded ids on arrival instead of staying collapsed.
+
+- [x] (proven) `parseInfraDiagramsResourceIdDisclosureOpenFromSearch` yes — **hit 2026-12-01 seed hunt (infra-evidence-diagrams pass-5)** — locus: disclosure-url parser; input: `yes`; wrong outcome: closed disclosure; reachability: diagrams deep link (monitor).
+
+- [ ] (candidate) `applyDiagramViewPlanToSearch` orphan seed — locus: view plan; input: network plan over dependency seed URL; wrong outcome: stale seedNodeId; reachability: Ask navigation (monitor).
+- [ ] (candidate) `parseInfraDiagramsHiddenExecutiveTierKeysFromSearch` spacing — locus: executive tiers; input: padded tier keys; wrong outcome: dropped tiers; reachability: executive hide URL (monitor).
+- [ ] (candidate) `parseInfraDiagramsMermaidViewFromSearch` RG orphan on load — locus: workbench SSR; input: network mode + RG view param; wrong outcome: partitioned skew; reachability: bookmarked URL (monitor).
+- [ ] (candidate) `InfraEvidenceMermaidModeParser` UI drift — locus: Application parser; input: mode alias only accepted server-side; wrong outcome: 400 on render; reachability: diagrams API client (monitor).
+- [ ] (candidate) `parseTruthyDiagramSearchParam` on disclosure — locus: cross-surface parity; input: `on`; wrong outcome: closed disclosure; reachability: shared URL bookmarks (monitor).
 2026-12-01 seed hunt (seed→hit): no rotation (`shouldRotate: false`). **proven** `infraDiagramsFilterHrefFromSearch` left a resource-group `mermaidView` on the URL when the mode patch switched away from `resourceGroup` without an explicit view patch, so deep links and programmatic syncs could treat an orphan RG name as a partition view key and force partitioned fallbacks in non–resource-group modes; drop `mermaidView` when the previous resolved mode was `resourceGroup` and the next mode is not. Regression `clears resource group mermaidView when mode changes without an explicit view patch`. Scoped vitest infra-evidence-diagrams-hunt **21/21**. Reseeded five pass-4 `(candidate)` monitors below. Private beta: Invited operators who switch diagram modes off a resource-group scope via shared links or workbench URL sync no longer carry a stale resource-group view param that skews partitioned rendering.
 
 - [x] (proven) `infraDiagramsFilterHrefFromSearch` stale mermaidView — **hit 2026-12-01 seed hunt (infra-evidence-diagrams pass-4)** — locus: filter-url mode patch; input: RG view + mode→network; wrong outcome: orphan `mermaidView`; reachability: diagrams URL sync (monitor).
@@ -25693,6 +25702,7 @@ ABQ-09 churn hotspot.
 2026-10-11 thorough hunt (dry): `host-core-jobs` — repeated unchanged candidate review after the 45-hunt threshold; no reachable failing repro or hunt-ready promotion. The scoped host-core job suite passed 76/76. No production change.
 2026-10-11 thorough hunt (dry): `host-core-jobs` — repeated unchanged candidate review after the 45-hunt threshold; no reachable failing repro or hunt-ready promotion. The scoped host-core job suite passed 76/76. No production change.
 2026-10-11 seed hunt (seed→hit): `ui-infra-resource-hub` — `ResourceHubClient` supplied `shortcutsTestId` to `InfraEvidenceWorkbenchHeaderActions`, but the shared header action wrapper dropped it, making the shortcut region unqueryable and breaking the focused ResourceHubClient test. The wrapper now applies the supplied test id; the focused ResourceHubClient, working-mode, and buyer-polished suites passed 52/52.
+
 
 
 
