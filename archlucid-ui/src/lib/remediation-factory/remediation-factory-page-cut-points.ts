@@ -44,7 +44,7 @@ function cutsCitedByRankedPage(
       const prior = byId.get(cut.cutPointId);
 
       if (prior === undefined) {
-        byId.set(cut.cutPointId, cut);
+        byId.set(cut.cutPointId, normalizeCutPointCollapsedPathIds(cut));
       } else {
         byId.set(cut.cutPointId, retainRicherCutPoint(prior, cut));
       }
@@ -52,6 +52,16 @@ function cutsCitedByRankedPage(
   }
 
   return [...byId.values()].sort(comparePageCuts).slice(0, PAGE_CUT_LIMIT);
+}
+
+function normalizeCutPointCollapsedPathIds(
+  cut: SecurityEvidencePathCutPoint,
+): SecurityEvidencePathCutPoint {
+  return combineCutPointCollapsedPaths(cut, {
+    ...cut,
+    collapsedPathIds: [],
+    pathsCollapsedCount: null,
+  });
 }
 
 function retainRicherCutPoint(

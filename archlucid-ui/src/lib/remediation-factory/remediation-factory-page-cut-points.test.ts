@@ -111,4 +111,14 @@ describe("remediationFactoryCutsForRankedPage", () => {
 
     expect(listed).toEqual([]);
   });
+
+  it("trims and dedupes collapsed path ids cited once on a ranked row", () => {
+    const rowCut = { ...cut("cut-one"), collapsedPathIds: ["  path-a  ", "path-a", ""] };
+    const listed = remediationFactoryCutsForRankedPage({
+      items: [item([rowCut])],
+      topCutPoints: [],
+    });
+
+    expect(listed[0]?.collapsedPathIds).toEqual(["path-a"]);
+  });
 });
