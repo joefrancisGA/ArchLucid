@@ -12,7 +12,7 @@ import { remediationFactoryTopCutPointsErrorRecovery } from "@/lib/remediation-f
 import {
   formatCutPointExplanationSummary,
   formatCutPointHeadline,
-  formatSecurityEvidenceCutPointToNodeResourceLabel,
+  formatSecurityEvidenceCutPointResourceNameLabel,
 } from "@/lib/security-evidence-path-cut-point-presentation";
 import type { SecurityEvidencePathCutPoint } from "@/lib/security-evidence-path-types";
 import { cn } from "@/lib/utils";
@@ -133,7 +133,7 @@ export function RemediationFactoryTopCutPointsSection(props: {
             const highlightPathId = firstCollapsedPathId(cutPoint);
             const additionalPathIds = collapsedPathIdsExceptHighlight(cutPoint.collapsedPathIds, highlightPathId);
             const patternKey = cutPoint.suggestedPatternKey?.trim() ?? "";
-            const resourceName = formatSecurityEvidenceCutPointToNodeResourceLabel(cutPoint.toNodeLabel);
+            const resourceName = formatSecurityEvidenceCutPointResourceNameLabel(cutPoint);
 
             return (
               <li

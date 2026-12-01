@@ -126,7 +126,7 @@ import {
 import {
   formatCutPointExplanationSummary,
   formatCutPointHeadline,
-  formatSecurityEvidenceCutPointToNodeResourceLabel,
+  formatSecurityEvidenceCutPointResourceNameLabel,
 } from "@/lib/security-evidence-path-cut-point-presentation";
 import {
   pathInspectDetailLoadErrorRecovery,
@@ -1219,7 +1219,7 @@ export function SecurityEvidencePathInspectPanel(props: {
               </p>
               <ul className="space-y-2">
                 {pathQuery.data.relatedCutPoints.map((cutPoint) => {
-                  const resourceId = formatSecurityEvidenceCutPointToNodeResourceLabel(cutPoint.toNodeLabel);
+                  const resourceId = formatSecurityEvidenceCutPointResourceNameLabel(cutPoint);
 
                   return (
                   <li

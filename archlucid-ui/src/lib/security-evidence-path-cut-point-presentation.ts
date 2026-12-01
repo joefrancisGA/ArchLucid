@@ -140,6 +140,39 @@ export function formatSecurityEvidenceCutPointToNodeResourceLabel(
   );
 }
 
+/** Short node name for resource name / id rows (node cuts persist the removed node on fromNodeId). */
+export function formatSecurityEvidenceCutPointResourceNameLabel(
+  cutPoint: Pick<SecurityEvidencePathCutPoint, "cutKind" | "fromNodeLabel" | "toNodeLabel">,
+): string {
+  const cutKindLabel = formatStoredCutKindLabel(cutPoint.cutKind);
+
+  if (cutKindLabel === "Resource cut") {
+    const fromLabel = formatSecurityEvidenceCutEndpointLabel(
+      cutPoint.fromNodeLabel,
+      SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED,
+      SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_STORED_EMPTY,
+    );
+
+    if (fromLabel.length > 0) {
+      return fromLabel;
+    }
+
+    return formatSecurityEvidenceCutPointToNodeResourceLabel(cutPoint.toNodeLabel);
+  }
+
+  const toLabel = formatSecurityEvidenceCutPointToNodeResourceLabel(cutPoint.toNodeLabel);
+
+  if (toLabel.length > 0) {
+    return toLabel;
+  }
+
+  return formatSecurityEvidenceCutEndpointLabel(
+    cutPoint.fromNodeLabel,
+    SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED,
+    SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_STORED_EMPTY,
+  );
+}
+
 const CUT_KIND_LABELS: Readonly<Record<string, string>> = {
   Node: "Resource cut",
   Edge: "Relationship cut",

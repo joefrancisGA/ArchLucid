@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatCutPointExplanationSummary,
   formatCutPointHeadline,
+  formatSecurityEvidenceCutPointResourceNameLabel,
   formatSecurityEvidenceCutPointToNodeResourceLabel,
   formatSecurityEvidencePathCutEndpointSuffix,
   SECURITY_EVIDENCE_PATH_CUT_ENDPOINT_PAIR_NOT_STORED,
@@ -10,6 +11,35 @@ import {
 } from "@/lib/security-evidence-path-cut-point-presentation";
 import type { SecurityEvidencePathCutPoint } from "@/lib/security-evidence-path-types";
 import { SECURITY_EVIDENCE_PATH_NODE_NAME_NOT_STORED } from "@/lib/security-evidence-path-types";
+
+describe("formatSecurityEvidenceCutPointResourceNameLabel", () => {
+  it("reads the removed node from the source field on resource cuts", () => {
+    expect(
+      formatSecurityEvidenceCutPointResourceNameLabel({
+        cutKind: "Node",
+        fromNodeLabel: "mi-worker",
+        toNodeLabel: null,
+      }),
+    ).toBe("mi-worker");
+    expect(
+      formatSecurityEvidenceCutPointResourceNameLabel({
+        cutKind: "Resource cut",
+        fromNodeLabel: "Hop source was not stored",
+        toNodeLabel: null,
+      }),
+    ).toBe("Source endpoint was not stored.");
+  });
+
+  it("keeps destination naming on relationship cuts", () => {
+    expect(
+      formatSecurityEvidenceCutPointResourceNameLabel({
+        cutKind: "Edge",
+        fromNodeLabel: "vm-a",
+        toNodeLabel: "storage-account",
+      }),
+    ).toBe("storage-account");
+  });
+});
 
 describe("formatSecurityEvidenceCutPointToNodeResourceLabel", () => {
   it("humanizes hop-table omission copy on the destination resource label", () => {
