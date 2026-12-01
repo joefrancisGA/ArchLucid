@@ -49,4 +49,13 @@ describe("formatSecurityEvidencePathRankLead", () => {
       explanationSummary: "Rank explanation summary was stored empty.",
     }))).toBe("Overall prose from dimension store.");
   });
+
+  it("falls back to canonical rank lead when overall dimension prose is stored-empty honesty", () => {
+    expect(formatSecurityEvidencePathRankLead(baseRank({
+      dimensionProse: {
+        ...baseRank({}).dimensionProse,
+        overall: "Overall rank prose was stored empty.",
+      },
+    }))).toBe("Rank explanation was not stored.");
+  });
 });

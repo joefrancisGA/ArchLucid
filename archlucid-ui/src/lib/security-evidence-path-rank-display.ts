@@ -18,9 +18,13 @@ export function formatSecurityEvidencePathRankLead(rank: SecurityEvidencePathRan
     return summary;
   }
 
-  return rank.dimensionProse.overall.trim().length > 0
-    ? rank.dimensionProse.overall.trim()
-    : "Rank explanation was not stored.";
+  const overall = rank.dimensionProse.overall.trim();
+
+  if (overall.length > 0 && !isSecurityEvidenceStoredFieldOmission(overall)) {
+    return overall;
+  }
+
+  return "Rank explanation was not stored.";
 }
 
 export function formatSecurityEvidencePathCompositeSortKeyLine(compositeSortScore: number | null): string {
