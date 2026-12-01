@@ -12,6 +12,12 @@
 
 
 
+## 2026-12-01 - Score lift round 190 (golden manifest export error prerequisite)
+
+**Outcome.** Golden manifest export error alerts name capture, seal, or finalize when a click-time block is not an HTTP verify failure — PathRankingEngine weights unchanged.
+
+**Surfaces.** GoldenManifestExportMenu export error blocks (primary and more-formats), drift guard and mounted-contract tests.
+
 ## 2026-12-01 - Score lift round 189 (golden manifest blocked prerequisite)
 
 **Outcome.** Blocked golden manifest markdown exports name capture, seal, or finalize — not a failed download — PathRankingEngine weights unchanged.

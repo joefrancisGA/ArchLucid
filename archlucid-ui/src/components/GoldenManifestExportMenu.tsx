@@ -134,6 +134,7 @@ export function GoldenManifestExportMenu(props: GoldenManifestExportMenuProps) {
     typeof exportVerifyBlockedRecovery
   > | null>(null);
   const [exportVerifyRequestFailed, setExportVerifyRequestFailed] = useState(false);
+  const goldenManifestExportErrorNamesPrerequisite = exportError !== null && !exportVerifyRequestFailed;
   const buyerPolishedShell = isBuyerPolishedOperatorShellEnv();
 
   const canExport: boolean =
@@ -447,6 +448,12 @@ export function GoldenManifestExportMenu(props: GoldenManifestExportMenuProps) {
                 {REVIEW_COMMIT_EVIDENCE_BEFORE_SEAL_LINE}
               </p>
             )}
+            {goldenManifestExportErrorNamesPrerequisite ? (
+              <RunDetailDeliverablesBlockedPrerequisiteLine
+                packageSealed={packageSealedForGoldenExport}
+                testIdSuffix="golden-manifest-error-primary"
+              />
+            ) : null}
             <p className={cn("m-0 text-rose-700 dark:text-rose-300", OPERATOR_TYPOGRAPHY.helper)}>{exportError}</p>
           </div>
         ) : null}
@@ -564,6 +571,12 @@ export function GoldenManifestExportMenu(props: GoldenManifestExportMenuProps) {
             {REVIEW_COMMIT_EVIDENCE_BEFORE_SEAL_LINE}
           </p>
           )}
+          {goldenManifestExportErrorNamesPrerequisite ? (
+            <RunDetailDeliverablesBlockedPrerequisiteLine
+              packageSealed={packageSealedForGoldenExport}
+              testIdSuffix="golden-manifest-error-more-formats"
+            />
+          ) : null}
           <p className={cn("m-0 text-rose-700 dark:text-rose-300", OPERATOR_TYPOGRAPHY.helper)}>{exportError}</p>
         </div>
       ) : null}
