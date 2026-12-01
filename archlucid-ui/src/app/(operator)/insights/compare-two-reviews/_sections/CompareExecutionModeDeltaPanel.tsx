@@ -37,6 +37,10 @@ export function CompareExecutionModeDeltaPanel(
         <div className="mt-2">
           <CompareExecutionModeOneUnsealedPartialHonesty />
         </div>
+        <CompareVerdictPipelineIncompleteHonesty
+          baselinePickedSummary={props.baselinePickedSummary}
+          updatedPickedSummary={props.updatedPickedSummary}
+        />
       </section>
     );
   }

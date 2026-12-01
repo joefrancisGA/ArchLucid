@@ -5,7 +5,32 @@ import { COMPARE_ROI_HEADLINE_NONZERO_ESTIMATES_ONE_UNSEALED_NOT_LOAD_FAILURE_LI
 import { CompareRoiHeadlineDeltaPanel } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareRoiHeadlineDeltaPanel";
 import { render, screen } from "@testing-library/react";
 
+import { COMPARE_VERDICT_PIPELINE_INCOMPLETE_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-verdict-pipeline-incomplete-not-load-failure-copy";
+import type { RunSummary } from "@/types/authority";
+
 describe("CompareRoiHeadlineDeltaPanel", () => {
+  const incomplete = {
+    runId: "run-1",
+    projectId: "proj",
+    createdUtc: "2026-01-01T00:00:00Z",
+    authorityLifecyclePhase: "InProgress",
+  } satisfies RunSummary;
+
+  it("mounts pipeline incomplete on zero-estimates unsealed path", () => {
+    render(
+      <CompareRoiHeadlineDeltaPanel
+        showZeroEstimatesUnsealedHonesty
+        view={null}
+        baselinePickedSummary={incomplete}
+        updatedPickedSummary={null}
+      />,
+    );
+    expect(screen.getByTestId("compare-roi-headline-zero-estimates-one-unsealed")).toBeTruthy();
+    expect(screen.getByTestId("compare-verdict-pipeline-incomplete-not-load-failure")).toHaveTextContent(
+      COMPARE_VERDICT_PIPELINE_INCOMPLETE_NOT_LOAD_FAILURE_LINE,
+    );
+  });
+
   it("mounts non-zero unsealed honesty beside ROI headline rows", () => {
     render(
       <CompareRoiHeadlineDeltaPanel

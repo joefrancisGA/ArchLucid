@@ -54,6 +54,10 @@ export function CompareRoiHeadlineDeltaPanel(
         <div className="mt-2">
           <CompareRoiHeadlineZeroEstimatesOneUnsealedPartialHonesty />
         </div>
+        <CompareVerdictPipelineIncompleteHonesty
+          baselinePickedSummary={props.baselinePickedSummary}
+          updatedPickedSummary={props.updatedPickedSummary}
+        />
       </section>
     );
   }
