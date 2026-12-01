@@ -71,6 +71,7 @@ import { RunDetailExportBlobPushPanel } from "@/components/runs/RunDetailExportB
 import { SponsorExportSendHonestyStrip } from "@/components/exports/SponsorExportSendHonestyStrip";
 import { ExportPartialCaptureRecoveryHonesty } from "@/components/exports/ExportPartialCaptureRecoveryHonesty";
 import { RunDetailDeliverablesBlockedExportFinalizeAndPartialHonesty } from "@/components/runs/RunDetailDeliverablesBlockedExportFinalizeAndPartialHonesty";
+import { RunDetailDeliverablesBlockedPrerequisiteLine } from "@/components/runs/RunDetailDeliverablesBlockedPrerequisiteLine";
 import { RUN_DETAIL_DELIVERABLES_BLOCKED_EXPORT_FINALIZE_AND_PARTIAL_CAPTURE_LINE } from "@/lib/runs/run-detail-deliverables-blocked-export-finalize-and-partial-capture-copy";
 import { RUN_DETAIL_DELIVERABLES_PRIMARY_EXPORT_FINALIZE_NOT_LOAD_FAILURE_LINE } from "@/lib/runs/run-detail-deliverables-primary-export-finalize-not-load-failure-copy";
 import { RUN_DETAIL_DELIVERABLES_SECONDARY_EXPORTS_FINALIZE_NOT_LOAD_FAILURE_LINE } from "@/lib/runs/run-detail-deliverables-secondary-exports-finalize-not-load-failure-copy";
@@ -374,6 +375,7 @@ export function RunDetailArtifactsExportsSection(
               >
                 {RUN_DETAIL_DELIVERABLES_SECONDARY_EXPORTS_FINALIZE_NOT_LOAD_FAILURE_LINE}
               </p>
+              <RunDetailDeliverablesBlockedPrerequisiteLine packageSealed={packageSealedForDeliverables} />
             </div>
           ) : null}
           <div className="mb-4 flex flex-wrap gap-3">
