@@ -13,13 +13,15 @@ namespace ArchLucid.Api.Health;
 /// </summary>
 public sealed class DbUpMigrationHealthCheck(
     IOptions<ArchLucidOptions> archLucidOptions,
-    ISqlConnectionFactory connectionFactory) : IHealthCheck
+    ISqlConnectionFactory? connectionFactory = null) : IHealthCheck
 {
     private readonly IOptions<ArchLucidOptions> _archLucidOptions =
         archLucidOptions ?? throw new ArgumentNullException(nameof(archLucidOptions));
 
-    private readonly ISqlConnectionFactory _connectionFactory =
-        connectionFactory ?? throw new ArgumentNullException(nameof(connectionFactory));
+    // InMemory hosts do not register ISqlConnectionFactory. The dependency is optional so
+    // ASP.NET Core can construct this check on /health/ready and skip the SQL probe.
+    // A required constructor argument throws before CheckHealthAsync runs.
+    private readonly ISqlConnectionFactory? _connectionFactory = connectionFactory;
 
     public async Task<HealthCheckResult> CheckHealthAsync(
         HealthCheckContext context,
@@ -30,11 +32,18 @@ public sealed class DbUpMigrationHealthCheck(
             return HealthCheckResult.Healthy(
                 "DbUp migration status skipped: storage is InMemory (no SQL persistence).");
 
+        // Copy to a local so the null check narrows across the await below.
+        ISqlConnectionFactory? sqlConnectionFactory = _connectionFactory;
+
+        if (sqlConnectionFactory is null)
+
+            return HealthCheckResult.Unhealthy(
+                "DbUp migration status probe failed: SQL storage is configured but ISqlConnectionFactory is not registered.");
 
         try
         {
             await using SqlConnection connection =
-                await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+                await sqlConnectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
             (bool tableMissing, IReadOnlyList<string> appliedScriptNames) =
                 await ReadAppliedScriptNamesAsync(connection, cancellationToken);
