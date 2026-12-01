@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace ArchLucid.Contracts.Findings;
 
@@ -11,7 +12,15 @@ public sealed record FindingMergeReviewCandidate(
     string Rationale,
     IReadOnlyList<string> Recommendations,
     IReadOnlyList<string> EvidenceReferences,
-    IReadOnlyList<string> RelatedNodeIds);
+    IReadOnlyList<string> RelatedNodeIds)
+{
+    // Omit the extension when reading a legacy draft so its serialized evidence and receipt revision do not change.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public FindingMergeReviewSourceContext? SourceContext { get; init; }
+}
+
+/// <summary>Original source classification and optional engine-declared package pin, not a verification of that package.</summary>
+public sealed record FindingMergeReviewSourceContext(string FindingType, string Category, Guid? EvidencePackageId);
 
 /// <summary>Bounded source evidence for human adjudication, never used to reconstruct an alternate finding.</summary>
 public sealed record FindingMergeReviewEvidence(string PrimaryFindingId, IReadOnlyList<FindingMergeReviewCandidate> Candidates)
@@ -46,7 +55,10 @@ public sealed record FindingMergeReviewEvidence(string PrimaryFindingId, IReadOn
             .ThenBy(member => member.FindingId, StringComparer.Ordinal)
             .Select(member => new FindingMergeReviewCandidate(member.FindingId, member.EngineType, member.Severity,
                 member.Title, member.Rationale, member.RecommendedActions.ToArray(), member.EvidenceRefs.ToArray(),
-                member.RelatedNodeIds.ToArray()))
+                member.RelatedNodeIds.ToArray())
+            {
+                SourceContext = new(member.FindingType, member.Category, member.EvidencePackageId),
+            })
             .ToArray());
 
         return evidence.IsValid() && evidence.ToJson().Length <= MaxJsonLength ? evidence : null;
@@ -76,6 +88,9 @@ public sealed record FindingMergeReviewEvidence(string PrimaryFindingId, IReadOn
             IsReference(candidate.FindingId) && IsReference(candidate.Engine) && Enum.IsDefined(candidate.Severity) &&
             candidate.Title is { Length: <= 512 } && candidate.Rationale is { Length: <= 2048 } &&
             Fits(candidate.Recommendations) && Fits(candidate.EvidenceReferences) && Fits(candidate.RelatedNodeIds))
+        && (Candidates.All(candidate => candidate.SourceContext is null) ||
+            Candidates.All(candidate => candidate.SourceContext is { FindingType.Length: <= 256, Category.Length: <= 256 } context &&
+                context.EvidencePackageId != Guid.Empty))
         && Candidates.Select(candidate => candidate.FindingId).Distinct(StringComparer.OrdinalIgnoreCase).Count() == Candidates.Count
         && Candidates.Count(candidate => string.Equals(candidate.FindingId, PrimaryFindingId, StringComparison.Ordinal)) == 1;
 

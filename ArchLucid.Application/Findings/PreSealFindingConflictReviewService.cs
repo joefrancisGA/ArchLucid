@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 using ArchLucid.Application.Runs.Orchestration.Pipeline;
 using ArchLucid.Contracts.Common;
@@ -8,6 +9,7 @@ using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Decisioning.Findings;
 using ArchLucid.Persistence.Audit;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
@@ -34,7 +36,26 @@ public sealed class PreSealFindingConflictReviewService(
     internal const string AwaitingReviewCode = "authority_preseal_review_pending";
     private const string ConflictReason = "The run is paused for pre-seal finding conflict review.";
 
-    public sealed record Review(string ConflictId, string EvidenceRevision, FindingMergeReviewEvidence Evidence, bool Accepted);
+    public sealed record Review(string ConflictId, string EvidenceRevision, FindingMergeReviewEvidence Evidence, bool Accepted)
+    {
+        // A read-only aid for the operator. Never serialized into private draft evidence or its receipt revision.
+        public IReadOnlyList<ConflictDifference> Differences => DescribeDifferences(Evidence);
+    }
+
+    [JsonConverter(typeof(JsonStringEnumConverter<ConflictDifference>))]
+    public enum ConflictDifference
+    {
+        Severity,
+        Remediation,
+        FindingType,
+        Category,
+        Title,
+        Rationale,
+        OtherLegacyPayload,
+        EvidenceReferences,
+        EvidencePackage,
+        RelatedNodes,
+    }
 
     internal sealed record Approval(Finding Marker, FindingEngineFailure Failure, FindingMergeReviewEvidence Evidence, string Revision);
 
@@ -276,7 +297,10 @@ public sealed class PreSealFindingConflictReviewService(
                 FindingMergeReviewEvidence.Read(json) is not { } evidence)
                 continue;
 
-            if (evidence.Candidates.Any(item => item.EvidenceReferences.Count == 0))
+            if (snapshot.Findings.Count(row => row.FindingId == marker.FindingId) != 1 ||
+                evidence.Candidates.Any(item => item.EvidenceReferences.Count == 0 ||
+                    item.EvidenceReferences.Any(string.IsNullOrWhiteSpace)) ||
+                !HasWithheldSourceBindings(snapshot, marker.FindingId, evidence))
                 continue;
 
             string failureText = FindingMergeReviewEvidence.DescribeFailure(
@@ -310,14 +334,61 @@ public sealed class PreSealFindingConflictReviewService(
         return candidates;
     }
 
+    private static bool HasWithheldSourceBindings(
+        FindingsSnapshot snapshot, string conflictId, FindingMergeReviewEvidence evidence)
+    {
+        WithheldFindingSummary[] withheld = snapshot.WithheldFindings
+            .Where(row => row.ConflictFindingId == conflictId)
+            .Take(evidence.Candidates.Count)
+            .ToArray();
+        return withheld.Length == evidence.Candidates.Count - 1 &&
+            evidence.Candidates.Where(source => source.FindingId != evidence.PrimaryFindingId)
+                .All(source => withheld.Count(row =>
+                    WithheldFindingSummaryMapper.MatchesMergeDroppedSource(row, conflictId, source)) == 1);
+    }
+
     private static bool MatchesPrimary(Finding primary, FindingMergeReviewEvidence evidence)
     {
         FindingMergeReviewCandidate source = evidence.Candidates.Single(item => item.FindingId == evidence.PrimaryFindingId);
         // Enrichment may add evidence links after merge. It must not change or remove what the operator reviewed.
         return source.Engine == primary.EngineType && source.Severity == primary.Severity &&
             source.Title == primary.Title && source.Rationale == primary.Rationale &&
+            (source.SourceContext is not { } context ||
+                (context.FindingType == primary.FindingType && context.Category == primary.Category &&
+                    context.EvidencePackageId == primary.EvidencePackageId)) &&
             source.Recommendations.SequenceEqual(primary.RecommendedActions, StringComparer.Ordinal) &&
             source.EvidenceReferences.All(reference => primary.EvidenceRefs.Contains(reference, StringComparer.Ordinal)) &&
             source.RelatedNodeIds.SequenceEqual(primary.RelatedNodeIds, StringComparer.Ordinal);
+    }
+
+    private static IReadOnlyList<ConflictDifference> DescribeDifferences(FindingMergeReviewEvidence evidence)
+    {
+        FindingMergeReviewCandidate primary = evidence.Candidates.Single(source => source.FindingId == evidence.PrimaryFindingId);
+        List<ConflictDifference> differences = [];
+
+        Add(ConflictDifference.Severity, source => source.Severity != primary.Severity);
+        Add(ConflictDifference.Remediation, source =>
+            !source.Recommendations.SequenceEqual(primary.Recommendations, StringComparer.Ordinal));
+        Add(ConflictDifference.FindingType, source => source.SourceContext?.FindingType != primary.SourceContext?.FindingType);
+        Add(ConflictDifference.Category, source => source.SourceContext?.Category != primary.SourceContext?.Category);
+        Add(ConflictDifference.Title, source => source.Title != primary.Title);
+        Add(ConflictDifference.Rationale, source => source.Rationale != primary.Rationale);
+        if (differences.Count == 0 && primary.SourceContext is null)
+            differences.Add(ConflictDifference.OtherLegacyPayload);
+
+        // Citation order alone is not a provenance difference; remediation order remains significant.
+        var references = primary.EvidenceReferences.ToHashSet(StringComparer.Ordinal);
+        var nodes = primary.RelatedNodeIds.ToHashSet(StringComparer.Ordinal);
+        Add(ConflictDifference.EvidenceReferences, source => !references.SetEquals(source.EvidenceReferences));
+        Add(ConflictDifference.EvidencePackage, source =>
+            source.SourceContext?.EvidencePackageId != primary.SourceContext?.EvidencePackageId);
+        Add(ConflictDifference.RelatedNodes, source => !nodes.SetEquals(source.RelatedNodeIds));
+        return differences;
+
+        void Add(ConflictDifference difference, Func<FindingMergeReviewCandidate, bool> differs)
+        {
+            if (evidence.Candidates.Any(differs))
+                differences.Add(difference);
+        }
     }
 }

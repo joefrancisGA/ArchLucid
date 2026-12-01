@@ -45,6 +45,8 @@
 
 - **Transferred FND-065 release verification (2026-12-01):** The outbound resilience implementation shipped in [#8318](https://github.com/joefrancisGA/ArchLucid/pull/8318), and its [focused disposable SQL run](https://github.com/joefrancisGA/ArchLucid/actions/runs/46058817029) verified both named replay tests. See the [adoption record](library/FND065_OUTBOUND_RESILIENCE_ADOPTION.md) for the 23 reviewed surfaces and their limits. Exact release-revision evidence and any launch-scope exception acceptance move to [G-OPS-09](go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution). No release, vendor delivery, or production validation is claimed.
 
+- **Closed FND-067 for delivered scope (2026-12-01):** The [pre-seal review](library/FND067_PRESEAL_FINDING_CONFLICT_REVIEW.md) preserves the shared typed severity and original per-engine remediation, identifies disagreements, and requires matching source records and a durable, revision-bound acceptance before explicit resume. The lifecycle was restored in [#8555](https://github.com/joefrancisGA/ArchLucid/pull/8555) and [#8574](https://github.com/joefrancisGA/ArchLucid/pull/8574). Deterministic merge behavior and specialized streams are unchanged. Production rollout remains a separate opt-in decision.
+
 - **Reconciled FND-164:** Closed at the verified scoring, evidence validation, and PersistenceCoordination scope. The [target closeout](library/MUTATION_TESTING_STRYKER.md#fnd-164-persistencecoordination-closeout) records separate score and assertion-kill rates, the exact hosted artifact replay, and unchanged thresholds. FND-169 remains separate.
 
 - **Reconciled TB-883 (2026-11-30):** Closed engineering tracking for the shipped Graph-RAG ablation tooling. Reassessment on real pilot evidence is tracked under [G-REAL-06](go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution); the pilot status is unchanged.
@@ -76,7 +78,7 @@
 | Priority | QA & stabilization | Release readiness | 2.0 foundations | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Immediate | 0 | 0 | 0 | 0 |
-| Critical | 98 | 5 | 0 | 103 |
+| Critical | 97 | 5 | 0 | 102 |
 | High | 267 | 136 | 0 | 403 |
 | Medium | 8 | 2 | 15 | 25 |
 | Low | 0 | 0 | 59 | 59 |
@@ -93,11 +95,10 @@ No reproducible Immediate blockers are listed. This is not a full release-gate r
 
 ### Critical
 
-#### QA & stabilization (98)
+#### QA & stabilization (97)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
-| FND-067 | Canonical finding severity and remediation conflict resolution | Critical extension of FND-005/FND-007 and existing finding engines; shared typed severity/evidence standards, explicit conflict adjudication, source provenance and human review where necessary; preserve specialized analysis and separate finding streams; test contradictory recommendations. **Verified lifecycle slice:** [#8555](https://github.com/joefrancisGA/ArchLucid/pull/8555) restored private draft handoff. [#8574](https://github.com/joefrancisGA/ArchLucid/pull/8574) fixed the expected pause, revision-bound explicit resume, and failure distinction on master. [Scoped evidence](https://github.com/joefrancisGA/ArchLucid/actions/runs/46338399638): 39 passing tests, including disposable SQL. See [operator, restart, concurrency, and mixed-build checks](library/FND067_PRESEAL_FINDING_CONFLICT_REVIEW.md). Production rollout remains separate. |
 | FND-068 | Persistence tenant and scope boundary enforcement audit | Critical targeted implementation slice of FND-047/TB-1418/TB-1232. Preserve ADR 0037 database-per-tenant topology; validate authorized connection resolution, workspace/project predicates, trusted background scopes and direct SQL bypasses; fail closed and add cross-scope tests; do not reinstate retired RLS. |
 | FND-069 | Mandatory independent factual verification of decision-grade AI findings | Critical hardening of TB-1981/TB-1221/TB-1230/TB-2034 and FND-005/FND-008; reuse existing grounding, authority and commit gates across both products. Resolve scoped evidence, verify claim semantics deterministically where feasible, distinguish unsupported or contradicted claims from confirmed facts; never grant decision-grade authority solely on model confidence, citation presence or model agreement. Test plausible false claims, missing evidence and bypass paths; revalidate current runtime coverage before enforcement. |
 | FND-070 | Executable adversarial falsification tests | Critical implementation slice of TB-1983/FND-026/TB-2409. Extend existing adversarial review to execute safe read-only deterministic counterexample probes where feasible; record refuted, survived within tested scope, untestable or human review required. Keep hypotheses outside authoritative findings; verify negative controls and incomplete coverage; no customer mutation. |
