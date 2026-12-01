@@ -6513,9 +6513,9 @@ export interface components {
         ManifestMetadata: {
             changeDescription?: string;
             /** Format: date-time */
-            createdUtc?: string;
+            createdUtc: string;
             decisionTraceIds?: string[];
-            manifestVersion?: string;
+            manifestVersion: string;
             parentManifestVersion?: null | string;
         };
         ManifestProvenance: {

@@ -22517,6 +22517,10 @@
             ]
           }
         },
+        "required": [
+          "createdUtc",
+          "manifestVersion"
+        ],
         "type": "object"
       },
       "ManifestProvenance": {
