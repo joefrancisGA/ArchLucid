@@ -12,6 +12,7 @@ import {
   SECURENOW_STANDARDS_AND_RULES_PATH,
 } from "@/lib/governance/governance-route-paths";
 import {
+  remapGovernanceOperatorHref,
   auditEvidencePathForProductLine,
   findingsPathForProductLine,
   findingsQueuePathFromPathname,
@@ -127,4 +128,14 @@ describe("securenow-compliance-routes", () => {
       SECURENOW_ASSIGNED_TO_ME_FINDINGS_PATH,
     );
   });
+
+  it("remaps governance findings hrefs with hash fragments for SecureNow", () => {
+    expect(remapGovernanceOperatorHref(`${GOVERNANCE_FINDINGS_PATH}#queue`, "security")).toBe(
+      `${SECURENOW_FINDINGS_PATH}#queue`,
+    );
+    expect(remapGovernanceOperatorHref(`${GOVERNANCE_FINDINGS_PATH}?filter=open#queue`, "security")).toBe(
+      `${SECURENOW_FINDINGS_PATH}?filter=open#queue`,
+    );
+  });
 });
+

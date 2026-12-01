@@ -20,6 +20,7 @@ export default defineConfig({
     setupFiles: ["./testing/vitest-setup-rtl-mock.tsx", "./vitest.setup.ts", "./testing/vitest-memory-telemetry.mjs"],
     include: [
       "src/lib/product-line/securenow-citation-rejection-detail.test.ts",
+      "src/lib/product-line/securenow-compliance-routes.test.ts",
       "src/lib/auth/livelihood-mutation-401-resume.test.ts",
       "src/lib/auth/live-seat-training-walkthrough-from-home.test.ts",
       "src/lib/auth/exit-live-seat-training.test.ts",
