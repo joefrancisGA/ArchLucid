@@ -5034,7 +5034,7 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **bugs-found:** 12
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-25
-- **last-bug:** 2026-11-24
+- **last-bug:** 2026-12-01
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 ## Zone: ui-form-validation
