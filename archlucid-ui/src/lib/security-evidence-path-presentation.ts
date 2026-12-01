@@ -179,6 +179,45 @@ export function formatSecurityEvidencePathKindLabel(kind: string | null | undefi
   return "Path kind was not recognized.";
 }
 
+export function securityEvidencePathKindCode(kind: string | null | undefined): string {
+  if (kind === null || kind === undefined) {
+    return "";
+  }
+
+  const trimmed = kind.trim();
+
+  if (trimmed.length === 0) {
+    return "";
+  }
+
+  if (
+    trimmed === "Path kind was not stored."
+    || trimmed === "Path kind was not stored"
+    || trimmed === "Path kind was stored empty."
+    || trimmed === "Path kind was stored empty"
+  ) {
+    return "";
+  }
+
+  const lower = trimmed.toLowerCase();
+
+  for (const key of Object.keys(PATH_KIND_LABELS)) {
+    if (key.toLowerCase() === lower) {
+      return key;
+    }
+  }
+
+  if (lower === "reachabilitypath") {
+    return "IntendedReachability";
+  }
+
+  if (lower === "privilegepath" || lower === "privilegeescalationpath") {
+    return "Privilege";
+  }
+
+  return "";
+}
+
 export function securityEvidencePathConfidenceBandCode(band: string): string {
   const parsed = parseSecurityEvidencePathConfidenceBand(band);
 

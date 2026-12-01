@@ -1,6 +1,7 @@
 import {
   isInsufficientEvidencePathConfidenceBand,
   isSecurityEvidencePathConfidenceBandAbsent,
+  securityEvidencePathKindCode,
 } from "@/lib/security-evidence-path-presentation";
 import type { SecurityEvidencePathRankSummary } from "@/lib/security-evidence-path-types";
 
@@ -24,13 +25,13 @@ export function resolveRemediationFactoryPathViewForRankedPath(
     return "all";
   }
 
-  const kind = row.pathKind.toLowerCase();
+  const pathKindCode = securityEvidencePathKindCode(row.pathKind).toLowerCase();
 
-  if (kind.includes("reachability")) {
+  if (pathKindCode === "intendedreachability") {
     return "public-exposure";
   }
 
-  if (kind.includes("privilege")) {
+  if (pathKindCode === "privilege") {
     return "privilege";
   }
 
