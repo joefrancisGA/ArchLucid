@@ -174,7 +174,15 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
   );
 
   const applyDiagramSelectionFromRouter = useCallback((): void => {
-    applyDiagramSelectionFromSearch(diagramSelectionUrlKey);
+    const routerSearch = diagramSelectionUrlKey.trim();
+
+    if (routerSearch.length > 0) {
+      const normalized = routerSearch.startsWith("?") ? routerSearch : "?" + routerSearch;
+      applyDiagramSelectionFromSearch(normalized);
+      return;
+    }
+
+    applyDiagramSelectionFromSearch(readWindowLocationSearch());
   }, [applyDiagramSelectionFromSearch, diagramSelectionUrlKey]);
 
   const applyDiagramSelectionFromCommittedWindow = useCallback((): void => {
