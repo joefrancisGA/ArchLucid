@@ -13,5 +13,5 @@ public static class ArchitectureSealDeltaHonesty
         "No open draft to compare against the last seal. Create or reopen a draft version to see what changed since the sealed record.";
 
     public const string NoChanges =
-        "Current draft matches the last sealed assumptions and provenance on record.";
+        "No differences were found in the assumptions and provenance available for comparison.";
 }
