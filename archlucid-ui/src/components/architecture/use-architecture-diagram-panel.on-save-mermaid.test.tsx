@@ -69,4 +69,21 @@ describe("useArchitectureDiagramPanel onSaveMermaid", () => {
 
     await waitFor(() => expect(generateArchitectureDiagramAsyncMock).toHaveBeenCalledTimes(2));
   });
+
+  it("keeps the user-edit version active after save when generation fingerprint disagrees", async () => {
+    const { result } = renderHook(() => useArchitectureDiagramPanel(panelProps));
+
+    await waitFor(() => expect(result.current.phase).toBe("ready"));
+    const versionsBeforeSave = result.current.versionsCount;
+
+    const edited = 'flowchart TB\n  gateway["Gateway"] --> api["API"]\n  api --> newSvc["New"]';
+
+    await act(async () => {
+      result.current.onSaveMermaid(edited);
+    });
+
+    await waitFor(() => expect(result.current.inferredReviewLocked).toBe(true));
+    expect(result.current.diagramVersionSource).toBe("user-edit");
+    expect(result.current.versionsCount).toBe(versionsBeforeSave + 1);
+  });
 });
