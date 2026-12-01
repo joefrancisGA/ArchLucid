@@ -22,8 +22,10 @@ describe("score lift round187 deliverables secondary prerequisite mounted contra
       "app/(operator)/architecture/reviews/[reviewId]/_sections/RunDetailArtifactsExportsSection.tsx",
     );
     for (const suffix of SECONDARY_PREREQUISITE_SUFFIXES) {
-      expect(section).toContain(`testIdSuffix="${suffix}"`);
+      // Allow quote style changes (' vs ") and flexible whitespace/line wrapping around '='
+      expect(section).toMatch(new RegExp(`testIdSuffix\\s*=\\s*["']${suffix}["']`));
     }
-    expect(section).toContain("packageSealed={packageSealedForDeliverables}");
+    // Allow whitespace and line wrapping inside the JSX expression braces.
+    expect(section).toMatch(/packageSealed\s*=\s*{\s*packageSealedForDeliverables\s*}/);
   });
 });
