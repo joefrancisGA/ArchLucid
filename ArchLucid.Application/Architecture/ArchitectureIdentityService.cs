@@ -127,10 +127,15 @@ public sealed class ArchitectureIdentityService(
                 .ConfigureAwait(false);
         }
 
+        // ProjectId is the persisted review system name. Description is an unbounded
+        // brief, not an architecture title. Retain short legacy labels for nameless rows.
+        string? title = string.IsNullOrWhiteSpace(run.ProjectId)
+            ? (run.Description?.Trim() is { Length: <= 200 } legacyTitle ? legacyTitle : null)
+            : run.ProjectId;
         ArchitectureIdentityRecord identity = await _architectureIdentityRepository
             .CreateAsync(
                 scope,
-                ArchitectureIdentityDisplayNameDefaults.Resolve(run.Description),
+                ArchitectureIdentityDisplayNameDefaults.Resolve(title),
                 knowledgeModelId,
                 cancellationToken)
             .ConfigureAwait(false);

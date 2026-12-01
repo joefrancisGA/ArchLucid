@@ -51,6 +51,7 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
             ?? Environment.GetEnvironmentVariable(TestDatabaseEnvironment.PersistenceSqlEnvironmentVariable));
         using CancellationTokenSource budget = new(TimeSpan.FromSeconds(150));
         CancellationToken ct = budget.Token;
+        FocusedBoundaryTestEvidence.Stage(output, "fixture-bootstrap");
         await using CaptureOnlyFactory factory = new();
         var catalog = RequireLoopback(factory.SqlConnectionString);
         Assert.Equal(endpoint.DataSource, catalog.DataSource);
@@ -64,6 +65,7 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
         using HttpClient client = await IntegrationTestSqlClientBootstrap.CreateSqlIntegrationClientAsync(factory, ct);
         Assert.False(factory.Services.GetRequiredService<IOptionsMonitor<AnalysisStageExecutionOptions>>()
             .CurrentValue.EnableDurableSecureNowRecovery);
+        FocusedBoundaryTestEvidence.Stage(output, "fixture-materialization");
         Guid snapshot = await UploadFixtureAsync(client, ct);
         ScopeContext scope = new()
         {
@@ -87,6 +89,7 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
         Assert.Null(await jobs.TryGetAsync(project, snapshot, ct));
         Assert.Null(await stages.ReadAsync(priorKey, ct));
 
+        FocusedBoundaryTestEvidence.Stage(output, "job-admission");
         await using SqlConnection barrier = new(cs);
         await barrier.OpenAsync(ct);
         await InstallPauseAsync(barrier, scope, snapshot, ct);
@@ -96,6 +99,7 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
         var admitted = await jobs.AdmitAsync(project, snapshot, Subscription, true, pin,
             admittedAt, admittedAt.AddMinutes(4), ct);
 
+        FocusedBoundaryTestEvidence.Stage(output, "first-worker-checkpoint");
         using Process original = StartWorker(workerDll, cs);
         try
         {
@@ -115,6 +119,7 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
             DateTime checkpointTime = Assert.IsType<DateTime>(await PriorUpdateAsync(observer, snapshot, ct));
             Assert.False(original.HasExited);
             int firstPid = original.Id;
+            FocusedBoundaryTestEvidence.Stage(output, "hard-stop");
             original.Kill(entireProcessTree: true);
             await original.WaitForExitAsync(ct);
             Assert.NotEqual(0, original.ExitCode);
@@ -125,6 +130,7 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
                 DROP TRIGGER dbo.ArchLucidFullWorkerRehearsalPause;
                 """, ct);
 
+            FocusedBoundaryTestEvidence.Stage(output, "replacement-worker-recovery");
             using Process replacement = StartWorker(workerDll, cs);
             try
             {
@@ -136,6 +142,7 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
                     return outcome == "succeeded";
                 }, "the replacement Worker did not complete the original admission", ct);
 
+                FocusedBoundaryTestEvidence.Stage(output, "durability-and-fencing");
                 var finished = Assert.IsType<AnalysisRecoveryClaim>(await stages.ReadAsync(jobKey, ct));
                 var reused = Assert.IsType<AnalysisRecoveryClaim>(await stages.ReadAsync(priorKey, ct));
                 var later = Assert.IsType<AnalysisRecoveryClaim>(await stages.ReadAsync(laterKey, ct));
@@ -308,6 +315,8 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
         start.Environment["Demo__Enabled"] = "false";
         start.Environment["Demo__SeedOnStartup"] = "false";
         start.Environment["Observability__ConsoleExporter__Enabled"] = "false";
+        // This synthetic catalog is not exercising the independent tenant health recomputation job.
+        start.Environment["ArchLucid__TenantHealthScoring__Enabled"] = "false";
         start.Environment["AnalysisExecution__EnableDurableSecureNowRecovery"] = "true";
         start.Environment["AnalysisExecution__EnableDependencyAwareAnalysisReuse"] = "false";
         start.Environment["AnalysisExecution__EnableAnalyticalDependencyGraph"] = "false";
@@ -355,6 +364,7 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
         {
             base.ApplySqlCatalogCustomSettings(settings);
             settings["AnalysisExecution:EnableDurableSecureNowRecovery"] = "false";
+            settings["ArchLucid:TenantHealthScoring:Enabled"] = "false";
         }
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)

@@ -226,6 +226,16 @@ class FocusedApiSqlResultTests(TestCase):
         self.assertEqual(self.inventory_report(output, outcome="Passed", name=name), ("passed", None, None))
         self.assertEqual(self.inventory_report(output, name=CASE), ("failed", None, None))
 
+    def test_full_worker_failure_names_the_rehearsal_phase_without_process_output(self):
+        marker = RUNNER.BOUNDARY_MARKER
+        output = (f"{marker}first-worker-checkpoint\n"
+                  f"{marker}replacement-worker-recovery\n"
+                  f"{marker}durability-and-fencing synthetic-worker-output\n")
+        self.assertEqual(
+            self.inventory_report(output, name=RUNNER.FULL_WORKER_CASE),
+            ("failed", {"stage": "replacement-worker-recovery"}, None),
+        )
+
     def test_failed_download_boundary_never_publishes_an_assertion_message_or_payload(self):
         name = ("ArchLucid.Api.Tests.Security.AuditExportTenantIsolationIntegrationTests."
                 "Copying_sealed_review_download_links_cannot_cross_tenant_scope")

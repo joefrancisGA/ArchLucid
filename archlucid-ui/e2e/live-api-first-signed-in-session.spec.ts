@@ -16,6 +16,7 @@ import {
 import {
   fetchAuthMeViaProxy, LIVE_E2E_DEFAULT_TENANT_ID, readClaimValue, writeJwtBrowserSession,
 } from "./helpers/live-private-beta-access";
+import { firstSessionHttp, hasFirstSessionProblem } from "./helpers/first-session-http-evidence";
 import { ensureFirstSessionPurposeChooserClosed } from "./helpers/live-seat-scope-assertions";
 import {
   ensureBuyerDeliverablesSectionExpanded, expectFinalizedManifestLinkVisible, expectLiveRunDetailPageReady,
@@ -63,11 +64,11 @@ async function signIn(page: Page, product: SessionProduct): Promise<void> {
     throw new Error("First-session tests require a synthetic JWT from the local live harness.");
   }
   await page.context().addCookies([{ name: PRODUCT_LINE_COOKIE, value: product, url: appOrigin }]);
-  await writeJwtBrowserSession(page, accessToken);
+  await firstSessionHttp("sign-in-session", () => writeJwtBrowserSession(page, accessToken));
   const cookies = await page.context().cookies(appOrigin);
   // Assert the actual BFF session exists. /me alone can succeed with the CI proxy fallback.
   expect(cookies.some((cookie) => cookie.name === BFF_SESSION_COOKIE_NAME && cookie.httpOnly)).toBe(true);
-  const me = await fetchAuthMeViaProxy(page);
+  const me = await firstSessionHttp("sign-in-session", () => fetchAuthMeViaProxy(page));
   expect(readClaimValue(me.claims, "tenant_id")).toBe(LIVE_E2E_DEFAULT_TENANT_ID);
 }
 
@@ -111,13 +112,13 @@ async function captureAzureEvidence(page: Page, partial: boolean): Promise<Captu
     "resources.json": strToU8(JSON.stringify(resources)),
   });
   const evidenceZip = { name: "first-session.zip", mimeType: "application/zip", buffer: Buffer.from(zip) };
-  const response = await page.request.post("/api/proxy/v1/azure-extractor/upload", {
+  const response = await firstSessionHttp("capture-upload", async () => page.request.post("/api/proxy/v1/azure-extractor/upload", {
     headers: await authenticatedMutationHeaders(page, "security"),
     multipart: { file: evidenceZip },
     maxRedirects: 0,
     timeout: 90_000,
-  });
-  expect(response.status(), await response.text()).toBe(202);
+  }));
+  expect(response.status(), "capture-upload: unexpected HTTP status").toBe(202);
   const accepted = (await response.json()) as { snapshotId?: string };
   expect(accepted.snapshotId, "upload returns an exact snapshot ID").toMatch(/^[a-f0-9-]{36}$/i);
   return { snapshotId: accepted.snapshotId!, subscriptionId, resourceId, evidenceZip };
@@ -146,13 +147,13 @@ async function timed<T>(phase: string, work: () => Promise<T>): Promise<T> {
 async function readPathReport(page: Page, capture: Capture, partial: boolean): Promise<void> {
   let report: PathReport = {};
   await expect.poll(async () => {
-    const response = await page.request.get(securityReportPath(capture.snapshotId), {
+    const response = await firstSessionHttp("security-report", () => page.request.get(securityReportPath(capture.snapshotId), {
       headers: { "X-ArchLucid-Product-Line": "security" }, timeout: 20_000,
-    });
+    }));
     if (response.status() === 404) {
       return undefined;
     }
-    await expect(response).toBeOK();
+    expect(response.ok(), `security-report: HTTP ${response.status()}`).toBe(true);
     report = await response.json() as PathReport;
     const coverage = report.analysisCoverage;
     return partial
@@ -175,9 +176,9 @@ async function readPathReport(page: Page, capture: Capture, partial: boolean): P
 }
 
 async function finalizeArchReview(page: Page, runId: string): Promise<APIResponse> {
-  return page.request.post(`/api/proxy/v1/architecture/review/${encodeURIComponent(runId)}/finalize`, {
+  return firstSessionHttp("review-finalize", async () => page.request.post(`/api/proxy/v1/architecture/review/${encodeURIComponent(runId)}/finalize`, {
     headers: await authenticatedMutationHeaders(page, "architecture"), timeout: 90_000,
-  });
+  }));
 }
 
 // The BFF handshake carries the ephemeral test JWT. Do not upload it in browser traces.
@@ -254,45 +255,46 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
         await expect(page.getByTestId("review-detail-workspace-panel-architecture")
           .or(page.getByTestId("review-workbench-column-architecture")).first()).toBeVisible();
         await expect.poll(async () => {
-          const response = await page.request.get(`/api/proxy/v1/evidence-graph/reviews/${toRunGuidPathSegment(runId)}`, {
+          const response = await firstSessionHttp("review-graph", () => page.request.get(`/api/proxy/v1/evidence-graph/reviews/${toRunGuidPathSegment(runId)}`, {
             headers: { "X-ArchLucid-Product-Line": "architecture" }, timeout: 20_000,
-          });
+          }));
           if (response.status() === 404) {
-            return 0;
+            return "graph-not-materialized";
           }
-          await expect(response).toBeOK();
+          expect(response.ok(), `review-graph: HTTP ${response.status()}`).toBe(true);
           const graph = await response.json() as { nodes?: unknown[] };
-          return graph.nodes?.length ?? 0;
-        }, { timeout: 90_000, message: "the architecture tab has a graph generated for this review" }).toBeGreaterThan(0);
+          return (graph.nodes?.length ?? 0) > 0 ? "graph-has-nodes" : "graph-empty";
+        }, { timeout: 90_000, message: "the architecture tab has a graph generated for this review" }).toBe("graph-has-nodes");
       });
 
       const exportPhase = partial ? "review graph to export denial verified" : "review graph to Word download verified";
       await timed(exportPhase, async () => {
         if (partial) {
           const finalization = await finalizeArchReview(page, runId);
-          expect(finalization.status(), await finalization.text()).toBe(409);
-          expect(await finalization.text()).toMatch(/recorded evidence conflicts remain unresolved/i);
+          expect(finalization.status(), "review-finalize: unexpected HTTP status").toBe(409);
+          expect(hasFirstSessionProblem(await finalization.text(), "evidence-conflict"), "evidence-conflict").toBe(true);
           // Match the exact GET used by the UI download button. A generic route 404 would not
           // prove that the downloadable review package was correctly gated.
-          const exportResponse = await page.request.get(`/api/proxy/v1/runs/${encodeURIComponent(runId)}/export/docx`, {
+          const exportResponse = await firstSessionHttp("review-export", () => page.request.get(`/api/proxy/v1/runs/${encodeURIComponent(runId)}/export/docx`, {
             headers: { "X-ArchLucid-Product-Line": "architecture" }, timeout: 90_000,
-          });
+          }));
           expect(exportResponse.status(), "an unsealed review must not return a Word package").toBe(409);
-          expect(await exportResponse.text()).toMatch(/export requires a finalized review/i);
+          expect(hasFirstSessionProblem(await exportResponse.text(), "unsealed-export"), "unsealed-export").toBe(true);
         } else {
-          await waitForReadyForCommit(request, runId, 90_000);
+          await firstSessionHttp("review-readiness", () => waitForReadyForCommit(request, runId, 90_000));
           // The wizard may have already sealed the review. The first session must not repeat that mutation.
-          const { run } = await getRunDetailsWithTransientRetries(request, runId);
+          const { run } = await firstSessionHttp("review-readiness", () => getRunDetailsWithTransientRetries(request, runId));
           if (!isArchitectureRunStatusCommitted(run?.status)) {
-            await expect(await finalizeArchReview(page, runId)).toBeOK();
+            const finalized = await finalizeArchReview(page, runId);
+            expect(finalized.ok(), `review-finalize: HTTP ${finalized.status()}`).toBe(true);
           }
           // The run status alone is not the published seal that the review page reads.
-          await waitForAuthorityBuyerSummaryGoldenManifest(request, runId, 90_000);
-          const exportsResponse = await page.request.get(
+          await firstSessionHttp("review-readiness", () => waitForAuthorityBuyerSummaryGoldenManifest(request, runId, 90_000));
+          const exportsResponse = await firstSessionHttp("review-export-eligibility", () => page.request.get(
             `/api/proxy/v1/architecture/review/${encodeURIComponent(runId)}/exports`,
             { headers: { "X-ArchLucid-Product-Line": "architecture" }, timeout: 20_000 },
-          );
-          await expect(exportsResponse, "the signed-in review must be eligible for evidence-backed export").toBeOK();
+          ));
+          expect(exportsResponse.ok(), `review-export-eligibility: HTTP ${exportsResponse.status()}`).toBe(true);
 
           await page.goto(`/architecture/reviews/${encodeURIComponent(runId)}`, { waitUntil: "domcontentloaded" });
           await expectFinalizedManifestLinkVisible(page, { runId, timeoutMs: 90_000 });

@@ -27,6 +27,8 @@ FREE_PREVIEW_CASE = ("ArchLucid.Api.Tests.OperationalSecurity.SecureNowPublicIpA
                      "Explicit_free_grant_allows_only_the_SecureNow_read_and_does_not_unlock_premium_paths")
 TENANT_DOWNLOAD_CASE = ("ArchLucid.Api.Tests.Security.AuditExportTenantIsolationIntegrationTests."
                         "Copying_sealed_review_download_links_cannot_cross_tenant_scope")
+FULL_WORKER_CASE = ("ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests."
+                    "Actual_worker_restarts_from_a_durable_secure_now_checkpoint")
 BOUNDARY_MARKER = "ARCHLUCID_SQL_BOUNDARY "
 FREE_PREVIEW_NOT_FOUND = {
     f"{endpoint}-{reason}"
@@ -36,11 +38,17 @@ FREE_PREVIEW_NOT_FOUND = {
 BOUNDARY_STATUS = {
     FREE_PREVIEW_CASE: {
         "assessment-granted": 200, "diagram-granted": 200, "diagram-invalid-mode": 400,
-        "assessment-granted-invalid-page": 400, "premium-report": 403, "premium-remediation": 403,
+        "assessment-granted-invalid-page": 400, "premium-specialized-diagram": 403,
+        "premium-report": 403, "premium-remediation": 403,
     } | dict.fromkeys(FREE_PREVIEW_NOT_FOUND, 404),
+    FULL_WORKER_CASE: {},
     TENANT_DOWNLOAD_CASE: {"docx-owner": 200, "packet-owner": 200, "docx-foreign": 404, "packet-foreign": 404},
 }
 BOUNDARY_CHECKS = {
+    FULL_WORKER_CASE: {
+        "fixture-bootstrap", "fixture-materialization", "job-admission", "first-worker-checkpoint",
+        "hard-stop", "replacement-worker-recovery", "durability-and-fencing",
+    },
     FREE_PREVIEW_CASE: {"host-start", "assessment-payload", "diagram-download", "no-extra-evidence-reads"}
     | {f"{stage}-problem" for stage in FREE_PREVIEW_NOT_FOUND},
     TENANT_DOWNLOAD_CASE: {"seed-sealed-review", "docx-payload", "packet-payload", "docx-foreign-problem", "packet-foreign-problem"},
