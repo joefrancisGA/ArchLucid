@@ -43,6 +43,23 @@ describe("downloadRunFindingsCsv", () => {
     expect(triggerBrowserBlobDownload).not.toHaveBeenCalled();
   });
 
+
+  it("does not save a 200 application/json problem as findings CSV", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response("{\"title\":\"blocked\"}", {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      ),
+    );
+
+    await expect(downloadRunFindingsCsv("run-1")).rejects.toThrow(/problem response/);
+
+    expect(triggerBrowserBlobDownload).not.toHaveBeenCalled();
+  });
+
   it("still downloads when content type is text/csv with charset", async () => {
     vi.stubGlobal(
       "fetch",
