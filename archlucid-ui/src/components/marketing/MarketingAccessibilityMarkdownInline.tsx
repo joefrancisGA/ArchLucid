@@ -120,7 +120,7 @@ export function renderInline(text: string, keyPrefix: string, options: RenderInl
     const label = remaining.slice(next.at + 1, closeBracket);
     const href = remaining.slice(openParen + 1, closeParen);
     const isHttpExternal = href.startsWith("https://") || href.startsWith("http://");
-    const isExternal = isHttpExternal || href.startsWith("mailto:");
+    const isExternal = isHttpExternal || href.startsWith("mailto:") || href.startsWith("tel:");
     const isInAppHelp = options.linkMode === "help" && href.startsWith("/help");
     const isSamePageAnchor = options.linkMode === "help" && href.startsWith("#") && href.length > 1;
     const isInternalOperatorRoute =
