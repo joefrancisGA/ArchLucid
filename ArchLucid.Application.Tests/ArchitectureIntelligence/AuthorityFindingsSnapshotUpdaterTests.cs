@@ -23,7 +23,7 @@ public sealed class AuthorityFindingsSnapshotUpdaterTests
     };
 
     [Fact]
-    public async Task MergeSubstantiatedFindingsAsync_merges_only_substantiated_findings()
+    public async Task MergeSubstantiatedFindingsAsync_does_not_write_candidate_to_an_existing_snapshot()
     {
         Guid runId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd");
         Guid snapshotId = Guid.Parse("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
@@ -83,12 +83,14 @@ public sealed class AuthorityFindingsSnapshotUpdaterTests
             substantiation,
             CancellationToken.None);
 
-        mergedIds.Should().ContainSingle(id => id == "finding-substantiated");
-        snapshot.Findings.Should().ContainSingle(finding => finding.FindingId == "finding-substantiated");
+        mergedIds.Should().BeEmpty();
+        snapshot.Findings.Should().BeEmpty();
+        findingsRepository.Verify(repository => repository.SaveAsync(
+            It.IsAny<FindingsSnapshot>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
-    public async Task MergeSubstantiatedFindingsAsync_creates_snapshot_when_run_has_none()
+    public async Task MergeSubstantiatedFindingsAsync_does_not_create_snapshot_without_scoped_proof()
     {
         Guid runId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd");
 
@@ -138,13 +140,9 @@ public sealed class AuthorityFindingsSnapshotUpdaterTests
             substantiation,
             CancellationToken.None);
 
-        mergedIds.Should().ContainSingle(id => id == "finding-new-snapshot");
-        run.FindingsSnapshotId.Should().NotBeNull();
-        findingsRepository.Verify(
-            repository => repository.SaveAsync(
-                It.Is<FindingsSnapshot>(snapshot =>
-                    snapshot.Findings!.Any(finding => finding.FindingId == "finding-new-snapshot")),
-                It.IsAny<CancellationToken>()),
-            Times.Once);
+        mergedIds.Should().BeEmpty();
+        run.FindingsSnapshotId.Should().BeNull();
+        findingsRepository.Verify(repository => repository.SaveAsync(
+            It.IsAny<FindingsSnapshot>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 }

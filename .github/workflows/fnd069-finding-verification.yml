@@ -12,6 +12,10 @@ on:
       - 'ArchLucid.Application/InfraEvidence/PublicNetworkAccessCounterexample.cs'
       - 'ArchLucid.Application/InfraEvidence/SecurityEvidencePathExplanation*.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/SecurityEvidencePathExplanation*Tests.cs'
+      - 'ArchLucid.Application/Findings/DecisionGradeFindingExportFilter.cs'
+      - 'ArchLucid.Decisioning/Services/AuthorityFindingAuthorityGate.cs'
+      - 'ArchLucid.Decisioning/Findings/DecisionGradeFindingProvenanceValidator.cs'
+      - 'ArchLucid.Decisioning.Tests/AuthorityFindingAuthorityGateTests.cs'
       - 'ArchLucid.Application/Findings/FindingVerification/FindingVerificationReportExportApplicationService.cs'
       - 'ArchLucid.ArtifactSynthesis/FindingVerification/**'
       - 'ArchLucid.Application.Tests/Findings/FindingVerificationReportExportApplicationServiceTests.cs'
@@ -39,7 +43,12 @@ jobs:
       - name: Require finding verification and publish regressions to pass
         run: >-
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
-          --filter 'FullyQualifiedName~EvidenceValidationPipelineTests|FullyQualifiedName~ReviewResultCacheTests|FullyQualifiedName~EvidenceValidationSourceRereadTests|FullyQualifiedName~TrustPublishGateTests|FullyQualifiedName~FindingVerificationReportExportApplicationServiceTests|FullyQualifiedName~SecurityEvidencePathExplanationServiceTests|FullyQualifiedName~SecurityEvidencePathExplanationBuilderTests|FullyQualifiedName~ArchitectureIntelligenceProductPublishServiceTests|FullyQualifiedName~AdversarialReviewServiceTests|FullyQualifiedName~AdversarialReviewRouterServiceTests|FullyQualifiedName~ArchitectureIntelligenceBatch45Tests|FullyQualifiedName~ArchitectureIntelligenceLlmResponseMapperMissingValueTests|FullyQualifiedName~ArchitectureIntelligenceProductBridge|FullyQualifiedName~ClosedLoopReReviewPublishIntegratorTests|FullyQualifiedName~ClosedLoopReasoningResultClonerTests'
+          --filter 'FullyQualifiedName~EvidenceValidationPipelineTests|FullyQualifiedName~ReviewResultCacheTests|FullyQualifiedName~EvidenceValidationSourceRereadTests|FullyQualifiedName~TrustPublishGateTests|FullyQualifiedName~AuthorityFindingsSnapshotUpdaterTests|FullyQualifiedName~AuthorityClosedLoopStrengtheningPassTests|FullyQualifiedName~ClosedLoopManifestMergerTests|FullyQualifiedName~FindingVerificationReportExportApplicationServiceTests|FullyQualifiedName~SecurityEvidencePathExplanationServiceTests|FullyQualifiedName~SecurityEvidencePathExplanationBuilderTests|FullyQualifiedName~ArchitectureIntelligenceProductPublishServiceTests|FullyQualifiedName~AdversarialReviewServiceTests|FullyQualifiedName~AdversarialReviewRouterServiceTests|FullyQualifiedName~ArchitectureIntelligenceBatch45Tests|FullyQualifiedName~ArchitectureIntelligenceLlmResponseMapperMissingValueTests|FullyQualifiedName~ArchitectureIntelligenceProductBridge|FullyQualifiedName~ClosedLoopReReviewPublishIntegratorTests|FullyQualifiedName~ClosedLoopReasoningResultClonerTests'
+          --logger 'console;verbosity=normal'
+      - name: Verify snapshot merge and commit receipt enforcement
+        run: >-
+          dotnet test ArchLucid.Decisioning.Tests/ArchLucid.Decisioning.Tests.csproj -c Release
+          --filter 'FullyQualifiedName~AuthorityFindingAuthorityGateTests'
           --logger 'console;verbosity=normal'
       - name: Check the wider architecture intelligence suite for new failures
         env:

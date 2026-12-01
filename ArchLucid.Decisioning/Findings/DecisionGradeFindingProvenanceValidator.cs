@@ -1,6 +1,7 @@
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Findings;
+using ArchLucid.Decisioning.Services;
 
 namespace ArchLucid.Decisioning.Findings;
 
@@ -36,6 +37,11 @@ public static partial class DecisionGradeFindingProvenanceValidator
 
         if (AuthorityAnalysisCoverage.IsMergeConflictTriageRow(finding))
             return null;
+
+        if (AuthorityFindingAuthorityGate.RequiresIndependentVerification(finding))
+            return AuthorityFindingAuthorityGate.IsExcludedFromAuthoritySnapshotMerge(finding)
+                ? $"Finding '{finding.FindingId}' ({finding.FindingType}) lacks a scoped independent verification receipt."
+                : null;
 
         if (InsightDensityFindingSourceClassifier.IsAgentArchitectureFinding(finding.FindingType))
             return HasAgentCitationProvenance(finding)

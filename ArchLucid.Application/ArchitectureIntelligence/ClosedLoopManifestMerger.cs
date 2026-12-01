@@ -3,6 +3,7 @@ using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Requests;
 using ArchLucid.Core.Manifest;
 using ArchLucid.Core.Manifest.Sections;
+using ArchLucid.Decisioning.Services;
 
 namespace ArchLucid.Application.ArchitectureIntelligence;
 
@@ -73,7 +74,8 @@ public sealed class ClosedLoopManifestMerger : IClosedLoopManifestMerger
 
         foreach (Finding finding in productFindings)
         {
-            if (finding is null || string.IsNullOrWhiteSpace(finding.FindingId))
+            if (finding is null || string.IsNullOrWhiteSpace(finding.FindingId) ||
+                AuthorityFindingAuthorityGate.IsExcludedFromAuthoritySnapshotMerge(finding))
                 continue;
 
             if (existingFindingIds.Contains(finding.FindingId))

@@ -344,6 +344,12 @@ public sealed class SecurityEvidencePathExplanationService(
                 content.CitedEvidenceRefs,
                 allowedEvidenceRefs);
 
+            string summary = provenanceKind == ProvenanceKind.AiInference
+                ? "Model commentary (not independently verified): " + content.ExecutiveSummary
+                : content.ExecutiveSummary;
+            if (configurationFact is not null)
+                summary += " Independently verified configuration: " + configurationFact.TrimStart();
+
             DateTime createdUtc = TimeProvider.System.UtcNowDateTime();
             Guid explanationId = Guid.NewGuid();
 
@@ -352,7 +358,7 @@ public sealed class SecurityEvidencePathExplanationService(
                 ExplanationId = explanationId,
                 PathId = pathId,
                 TenantId = scope.TenantId,
-                ExecutiveSummary = content.ExecutiveSummary + configurationFact,
+                ExecutiveSummary = summary,
                 BusinessImpactHypotheses = content.BusinessImpactHypotheses,
                 ProposedRemediation = content.ProposedRemediation,
                 CitedEvidenceRefs = validCitations,

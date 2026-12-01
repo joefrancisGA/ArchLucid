@@ -31,6 +31,7 @@ public sealed class TrustPublishGate : ITrustPublishGate
         HashSet<string> supportedIds = EvidenceSupportTierResolver.SupportedFindingIds(validationResults);
         List<SpecialistReviewFinding> publishableFindings = findings
             .Where(finding => supportedIds.Contains(finding.FindingId))
+            .Where(HasSingleTypedInventoryClaim)
             .Where(finding => finding.PublicNetworkAccessDisabledResourceId is not Guid resourceId ||
                 validationResults.Where(result => result.FindingId == finding.FindingId).All(result =>
                     result.PublicNetworkAccess is { Outcome: PublicNetworkAccessVerificationOutcome.Verified,
@@ -70,6 +71,17 @@ public sealed class TrustPublishGate : ITrustPublishGate
             PublishBlocked = publishBlocked,
             BlockReasons = blockReasons,
         };
+    }
+
+    // General citation and model support remains useful in review. It cannot admit a product finding.
+    private static bool HasSingleTypedInventoryClaim(SpecialistReviewFinding finding)
+    {
+        Guid? network = finding.PublicNetworkAccessDisabledResourceId;
+        Guid? tls = finding.StorageMinimumTls12ResourceId;
+        Guid? sharedKey = finding.StorageSharedKeyAccessDisabledResourceId;
+        int supplied = (network.HasValue ? 1 : 0) + (tls.HasValue ? 1 : 0) + (sharedKey.HasValue ? 1 : 0);
+
+        return supplied == 1 && (network ?? tls ?? sharedKey) is Guid selected && selected != Guid.Empty;
     }
 
     internal static bool RequiresStorageSharedKeyVerification(SpecialistReviewFinding finding) =>
