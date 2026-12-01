@@ -29,6 +29,36 @@ public sealed class CachedAzureRetailPriceStructuredLookupTests
     }
 
     [Fact]
+    public void TryLookup_reuses_and_expires_rows_on_the_injected_clock()
+    {
+        CountingAzureRetailPriceStructuredLookup inner = new();
+        using MemoryCache memoryCache = new(new MemoryCacheOptions { SizeLimit = 32 });
+        StubTenantCostSettingsContext tenantContext = new(TenantId, 1.0m);
+        AdjustableClock clock = new();
+        CachedAzureRetailPriceStructuredLookup sut = new(inner, memoryCache, tenantContext, clock);
+
+        bool Lookup() => sut.TryLookup("Virtual Machines", "eastus", "Standard_D2s_v5", out _);
+
+        Lookup().Should().BeTrue();
+        clock.Advance(TimeSpan.FromHours(23));
+        Lookup().Should().BeTrue();
+        inner.LookupCalls.Should().Be(1);
+
+        clock.Advance(TimeSpan.FromHours(1));
+        Lookup().Should().BeTrue();
+        inner.LookupCalls.Should().Be(2);
+    }
+
+    private sealed class AdjustableClock : TimeProvider
+    {
+        private DateTimeOffset _utcNow = new(2001, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+        public override DateTimeOffset GetUtcNow() => _utcNow;
+
+        public void Advance(TimeSpan interval) => _utcNow = _utcNow.Add(interval);
+    }
+
+    [Fact]
     public void BuildCacheKey_includes_tenant_and_ea_multiplier()
     {
         string keyA = CachedAzureRetailPriceStructuredLookup.BuildCacheKey(

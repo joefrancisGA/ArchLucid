@@ -30,9 +30,11 @@ public sealed class CachedAzureRetailPriceStructuredLookup(
     {
         string cacheKey = BuildCacheKey(serviceName, region, sku);
 
-        if (_memoryCache.TryGetValue(cacheKey, out AzureRetailPriceRow? cached) && cached is not null)
+        if (_memoryCache.TryGetValue(cacheKey, out CachedPrice? cached)
+            && cached is not null
+            && cached.ExpiresAt > _clock.GetUtcNow())
         {
-            row = cached;
+            row = cached.Row;
             return true;
         }
 
@@ -41,11 +43,12 @@ public sealed class CachedAzureRetailPriceStructuredLookup(
 
         MemoryCacheEntryOptions entryOptions = new()
         {
-            AbsoluteExpiration = _clock.GetUtcNow().Add(CacheLifetime),
+            // Bound memory retention without comparing timestamps from two different clocks.
+            AbsoluteExpirationRelativeToNow = CacheLifetime,
             Size = 1,
         };
 
-        _memoryCache.Set(cacheKey, row, entryOptions);
+        _memoryCache.Set(cacheKey, new CachedPrice(row, _clock.GetUtcNow().Add(CacheLifetime)), entryOptions);
 
         return true;
     }
@@ -60,6 +63,8 @@ public sealed class CachedAzureRetailPriceStructuredLookup(
         string region,
         string? sku) =>
         $"retail:{tenantId:D}:{eaDiscountMultiplier:0.####}:{serviceName}:{region}:{sku}".ToLowerInvariant();
+
+    private sealed record CachedPrice(AzureRetailPriceRow Row, DateTimeOffset ExpiresAt);
 
     private string BuildCacheKey(string serviceName, string region, string? sku) =>
         BuildCacheKey(
