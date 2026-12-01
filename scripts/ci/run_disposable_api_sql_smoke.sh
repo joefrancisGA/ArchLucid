@@ -2,12 +2,13 @@
 # Run after building ArchLucid.Api.Tests in Release. Owns the database for this invocation.
 set -euo pipefail
 
-if [[ ( $# != 1 && $# != 3 ) || -z "${1:-}" || -e "$1" ]]; then
-  echo "Usage: $0 <new-results-directory> [--case <listed-test>]" >&2
+if [[ -z "${1:-}" || -e "$1" ]] || (( $# % 2 != 1 )); then
+  echo "Usage: $0 <new-results-directory> [--case <listed-test>]..." >&2
   exit 2
 fi
 
 results_dir=$1
+shift
 setup_seconds=${ARCHLUCID_FOCUSED_SQL_SETUP_SECONDS:-180}
 cleanup_seconds=${ARCHLUCID_FOCUSED_SQL_CLEANUP_SECONDS:-15}
 if ! [[ "$setup_seconds" =~ ^[1-9][0-9]{0,3}$ && "$cleanup_seconds" =~ ^[1-9][0-9]{0,3}$ ]]; then
@@ -18,12 +19,22 @@ if ! timeout_command=$(command -v timeout || command -v gtimeout); then
   echo 'The focused SQL wrapper requires GNU timeout.' >&2
   exit 2
 fi
-if [[ $# == 3 ]]; then
-  if [[ "$2" != --case || -z "$3" ]] || ! grep -Fxq -- "$3" scripts/ci/focused-api-sql-cases.txt; then
-    echo 'Provide one exact test from the focused API SQL case list.' >&2
-    exit 2
-  fi
-  cases=(--case "$3")
+if (( $# > 0 )); then
+  cases=()
+  while (( $# > 0 )); do
+    if [[ "$1" != --case || -z "$2" ]] || ! grep -Fxq -- "$2" scripts/ci/focused-api-sql-cases.txt; then
+      echo 'Provide exact tests from the focused API SQL case list.' >&2
+      exit 2
+    fi
+    for selected in "${cases[@]}"; do
+      if [[ "$selected" == "$2" ]]; then
+        echo 'Do not repeat a focused API SQL case.' >&2
+        exit 2
+      fi
+    done
+    cases+=(--case "$2")
+    shift 2
+  done
 else
   cases=(
     --case ArchLucid.Api.Tests.AuthorityPipelineCommittedInventorySqlIntegrationTests.Fresh_sql_review_finalization_replays_the_sealed_artifact_inventory

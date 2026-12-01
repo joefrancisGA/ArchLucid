@@ -49,6 +49,22 @@ public sealed class DraftAdmissionGateTests
     }
 
     [Fact]
+    public void Evaluate_Redirects_WhenActorEntryIsMissing()
+    {
+        DraftRequestDocument document = new()
+        {
+            FreeTextIntent = DraftIntakeTestIntents.ValidCompliancePlatform,
+            BusinessOutcome = "Reduce manual audit prep time",
+            ActorSet = new ActorSet { Actors = [null!] },
+        };
+
+        DraftAdmissionEvaluation result = _gate.Evaluate(document);
+
+        result.Admitted.Should().BeFalse();
+        result.RedirectReason.Should().Contain("user");
+    }
+
+    [Fact]
     public void Evaluate_Admits_WhenActorAndOutcomePresent()
     {
         DraftRequestDocument document = new()

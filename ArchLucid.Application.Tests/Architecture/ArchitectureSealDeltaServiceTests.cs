@@ -28,8 +28,10 @@ public sealed class ArchitectureSealDeltaServiceTests
         ProjectId = Guid.Parse("33333333-3333-3333-3333-333333333333"),
     };
 
-    [Fact]
-    public async Task GetSealDeltaAsync_one_edited_assumption_returns_changed_row()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GetSealDeltaAsync_reports_changes_or_limits_claim_to_comparable_inputs(bool hasDraftChanges)
     {
         Guid architectureId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
         Guid sealedManifestId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
@@ -82,15 +84,17 @@ public sealed class ArchitectureSealDeltaServiceTests
             FreeTextIntent = "Extend the platform for multi-region resilience.",
             StructuredBrief = new ArchitectureDraftStructuredBrief
             {
-                ConfirmedAssumptions = [draftOnlyAssumption],
+                ConfirmedAssumptions = [hasDraftChanges ? draftOnlyAssumption : sharedAssumption],
             },
-            TransparencyTrail = new TransparencyTrail
-            {
-                Asserted =
-                [
-                    new AssertedTrailEntry { Key = "cloudTarget", Value = "Azure and AWS" },
-                ],
-            },
+            TransparencyTrail = hasDraftChanges
+                ? new TransparencyTrail
+                {
+                    Asserted =
+                    [
+                        new AssertedTrailEntry { Key = "cloudTarget", Value = "Azure and AWS" },
+                    ],
+                }
+                : new TransparencyTrail(),
         };
 
         Mock<IDraftRequestRepository> draftRepository = new();
@@ -135,6 +139,14 @@ public sealed class ArchitectureSealDeltaServiceTests
         result.Should().NotBeNull();
         result!.HasPriorSeal.Should().BeTrue();
         result.LatestSealedReviewRunId.Should().Be(sealedReviewRunId);
+        if (!hasDraftChanges)
+        {
+            result.Diffs.Should().BeEmpty();
+            result.EmptyStateCopy.Should().Be(
+                "No differences were found in the assumptions and provenance available for comparison.");
+            return;
+        }
+
         result.Diffs.Should().Contain(d =>
             d.Section == "Assumptions"
             && d.DiffKind == "Added"

@@ -10,6 +10,14 @@
 
 This module does not scan live hosts, import private keys, write trust stores, or assert compromise without verified advisory plus runtime intersection.
 
+## Offline .NET runtime evidence gate
+
+Use the application-layer `RuntimeCertificateEvidenceVerifier` for an offline assessed observation, not the raw Core path assessor when provenance matters. The caller supplies a host-authorized tenant/workspace/project scope, the exact runtime and TLS server or code-signing purpose, and the expected DER SHA-256 leaf fingerprint. The server-owned collector key source must independently authorize the key registration for that complete scope. There is no default key source and no live or customer-facing wiring.
+
+The gate verifies a P-256/SHA-256 signature over the exact versioned payload, including the scope, collector key ID, leaf, anchors/distrust, revocation policy and capture time. It accepts only captures at most 15 minutes old, with capture no later than issuance, issuance no later than evaluation, and an unexpired attestation of at most 15 minutes' lifetime. Missing, stale, unauthorized or mismatched evidence yields **Unknown** with no chain or evidence reference. Verified evidence is referenced by its payload SHA-256. Leaf date validity and path trust remain independent, and a signature does not supply missing revocation evidence.
+
+Results describe the observed path **at capture time**. This gate does not collect evidence, implement a production key registry, select the latest observation, enforce a durable replay watermark, or change SAML authentication. A replay within the freshness window is still only a point-in-time observation.
+
 ## Focused checks
 
 From repository root (requires `cryptography` and `jsonschema` like other FND reference tests):

@@ -92,6 +92,7 @@ public sealed class AuditExportTenantIsolationIntegrationTests
         Skip.IfNot(AuditTrailCommitIntegrityIntegrationTestsHelpers.IsSqlReachable(), SqlExplicitUnavailable);
         GreenfieldSqlIntegrationWarmup.Shared.SkipIfShardWarmupAlreadyTimedOut();
 
+        FocusedBoundaryTestEvidence.Stage(output, "seed-sealed-review");
         await using SealedReviewExportSqlApiFactory factory = new();
         using HttpClient owner = factory.CreateClient();
         WireScope(owner, ScopeIds.DefaultTenant, ScopeIds.DefaultWorkspace, ScopeIds.DefaultProject);
@@ -127,9 +128,10 @@ public sealed class AuditExportTenantIsolationIntegrationTests
                      ("packet", $"/v1/pilots/runs/{review:D}/sponsor-review-packet", "text/markdown"),
                  })
         {
+            FocusedBoundaryTestEvidence.Stage(output, $"{kind}-owner");
             using HttpResponseMessage allowed = await owner.GetAsync(url);
-            await allowed.EnsureSuccessForTestAsync();
-            Assert.Equal(HttpStatusCode.OK, allowed.StatusCode);
+            FocusedBoundaryTestEvidence.ExpectStatus(output, $"{kind}-owner", HttpStatusCode.OK, allowed);
+            FocusedBoundaryTestEvidence.Stage(output, $"{kind}-payload");
             Assert.Equal(mediaType, allowed.Content.Headers.ContentType?.MediaType);
             if (kind == "docx")
             {
@@ -142,8 +144,10 @@ public sealed class AuditExportTenantIsolationIntegrationTests
                 Assert.NotEmpty((await allowed.Content.ReadAsStringAsync()).Trim());
             }
 
+            FocusedBoundaryTestEvidence.Stage(output, $"{kind}-foreign");
             using HttpResponseMessage rejected = await other.GetAsync(url);
-            Assert.Equal(HttpStatusCode.NotFound, rejected.StatusCode);
+            FocusedBoundaryTestEvidence.ExpectStatus(output, $"{kind}-foreign", HttpStatusCode.NotFound, rejected);
+            FocusedBoundaryTestEvidence.Stage(output, $"{kind}-foreign-problem");
             rejected.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
         }
     }

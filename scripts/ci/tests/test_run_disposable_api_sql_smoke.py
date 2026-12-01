@@ -334,6 +334,31 @@ fi
         self.assertFalse(argv)
         self.assertIsNone(plan)
 
+    def test_explicit_cases_share_one_pinned_server_and_keep_their_order(self):
+        names = (CI / "focused-api-sql-cases.txt").read_text(encoding="utf-8").splitlines()
+        cases = [next(name for name in names if name.endswith(suffix)) for suffix in (
+            ".Explicit_free_grant_allows_only_the_SecureNow_read_and_does_not_unlock_premium_paths",
+            ".Copying_sealed_review_download_links_cannot_cross_tenant_scope",
+        )]
+        completed, docker, argv, plan = self.invoke(extra_args=("--case", cases[0], "--case", cases[1]))
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual([argv[i + 1] for i, arg in enumerate(argv) if arg == "--case"], cases)
+        self.assertEqual([row["case"] for row in plan["cases"]], cases)
+        self.assertEqual(sum(line.startswith("run ") for line in docker), 1)
+        self.assertEqual(docker[-1], "rm -f fake-container")
+
+    def test_rejects_malformed_or_duplicate_explicit_cases_before_starting_docker(self):
+        case = (CI / "focused-api-sql-cases.txt").read_text(encoding="utf-8").splitlines()[0]
+        for args in (("--case", case, "--case"), ("--case", case, "--case", case),
+                     ("--case", case, "--other", case),
+                     ("--case", case, "--case", "ArchLucid.Api.Tests.Other.Test")):
+            with self.subTest(args=args):
+                completed, docker, argv, plan = self.invoke(extra_args=args)
+                self.assertEqual(completed.returncode, 2)
+                self.assertFalse(docker)
+                self.assertFalse(argv)
+                self.assertIsNone(plan)
+
     def test_startup_failure_does_not_run_tests_or_leak_the_container(self):
         completed, docker, argv, plan = self.invoke(server_exit=True)
         self.assertNotEqual(completed.returncode, 0)
