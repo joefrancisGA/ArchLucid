@@ -11,11 +11,20 @@ using ArchLucid.Api.Models;
 using ArchLucid.Api.Tests.TestDtos;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Findings.Payloads;
+using ArchLucid.Contracts.Persistence.DecisionTraces;
+using ArchLucid.Contracts.Persistence.Graph;
 using ArchLucid.Contracts.Governance.PolicyPacks;
 using ArchLucid.Contracts.Requests;
+using ArchLucid.Core.GoldenCorpus;
+using ArchLucid.Core.Governance.PolicyPacks;
+using ArchLucid.Core.Governance.PolicyPacks.CuratedRules;
+using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Persistence.Ports;
+using ArchLucid.Decisioning.Compliance.Evaluators;
+using ArchLucid.KnowledgeGraph;
 using ArchLucid.Persistence.Caching;
 using ArchLucid.Persistence.Coordination.Replay;
+using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
 using ArchLucid.Persistence.Serialization;
@@ -45,6 +54,249 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
         WorkspaceId = ScopeIds.DefaultWorkspace,
         ProjectId = ScopeIds.DefaultProject,
     };
+
+    [SkippableFact]
+    public async Task Fresh_golden_anchor_retains_both_decision_traces_for_comparison()
+    {
+        RequireSql();
+        using CancellationTokenSource budget = new(TimeSpan.FromMinutes(2));
+        CancellationToken ct = budget.Token;
+        await using ArchLucidApiFactory factory = new(sqlAuthorityStorage: true);
+        using HttpClient client = await IntegrationTestSqlClientBootstrap.CreateSqlIntegrationClientAsync(factory, ct);
+        var golden = new GoldenCohortItem { Id = "gc-001", Title = "Baseline Azure web workload (single region)" };
+        RunRecord first = await CreateAndReadAsync("a");
+        RunRecord second = await CreateAndReadAsync("b");
+        Assert.Equal(first.PinnedPolicyPackIdsHashSha256, second.PinnedPolicyPackIdsHashSha256);
+        Assert.Equal(first.PinnedEvidencePackagePinsHashSha256, second.PinnedEvidencePackagePinsHashSha256);
+        Assert.NotEqual(first.DecisionTraceId, second.DecisionTraceId);
+        byte[] firstExport = await ReadTraceExportAsync(client, first.RunId, ct);
+        byte[] secondExport = await ReadTraceExportAsync(client, second.RunId, ct);
+        output.WriteLine($"gc-001 fresh trace SHA256: {Convert.ToHexString(SHA256.HashData(firstExport))} / {Convert.ToHexString(SHA256.HashData(secondExport))}");
+
+        // Only the focused synthetic fixture writes these optional artifacts. It never reads or re-locks the cohort.
+        string? evidenceDirectory = Environment.GetEnvironmentVariable("ARCHLUCID_FRESH_GOLDEN_TRACE_DIRECTORY");
+        if (!string.IsNullOrWhiteSpace(evidenceDirectory))
+        {
+            Directory.CreateDirectory(evidenceDirectory);
+            await File.WriteAllBytesAsync(Path.Combine(evidenceDirectory, "gc-001-fresh-a.json"), firstExport, ct);
+            await File.WriteAllBytesAsync(Path.Combine(evidenceDirectory, "gc-001-fresh-b.json"), secondExport, ct);
+        }
+
+        using IServiceScope services = factory.Services.CreateScope();
+        IDecisionTraceRepository traceRepository = services.ServiceProvider.GetRequiredService<IDecisionTraceRepository>();
+        var firstTrace = await ReadTraceAsync(first);
+        var secondTrace = await ReadTraceAsync(second);
+        Assert.False(string.IsNullOrWhiteSpace(firstTrace.RuleSetHash));
+        Assert.Equal(firstTrace.RuleSetHash, secondTrace.RuleSetHash);
+        Assert.Equal(firstTrace.AppliedRuleIds.Order(StringComparer.Ordinal), secondTrace.AppliedRuleIds.Order(StringComparer.Ordinal));
+        Assert.Equal(firstTrace.AcceptedFindingIds.Count, secondTrace.AcceptedFindingIds.Count);
+        Assert.Equal(firstTrace.RequiredFindingIds.Count, secondTrace.RequiredFindingIds.Count);
+        Assert.Equal(firstTrace.RejectedFindingIds.Count, secondTrace.RejectedFindingIds.Count);
+
+        async Task<RunRecord> CreateAndReadAsync(string suffix)
+        {
+            ArchitectureRequest request = GoldenCohortArchitectureRequestFactory.FromCohortItem(golden);
+            // Unique admission keys, identical workload description, capabilities, scope and pins.
+            request.RequestId += $"-trace-{suffix}";
+            request.SystemName += $"-trace-{suffix}";
+            return (await CreateAndReadSnapshotAsync(factory, client, suffix, ct, request)).Run;
+        }
+
+        async Task<RuleAuditTracePayload> ReadTraceAsync(RunRecord run)
+        {
+            var trace = Assert.IsType<RuleAuditTraceDto>(
+                await traceRepository.GetByIdAsync(Scope, Assert.IsType<Guid>(run.DecisionTraceId), ct));
+            Assert.Equal(run.RunId, trace.RuleAudit.RunId);
+            Assert.Equal(run.FindingsSnapshotId, trace.RuleAudit.FindingsSnapshotId);
+            return trace.RuleAudit;
+        }
+    }
+
+    [SkippableFact]
+    public async Task Changed_policy_rejects_old_pin_at_committed_replay_and_new_admission_seals()
+    {
+        RequireSql();
+        using CancellationTokenSource budget = new(TimeSpan.FromMinutes(2));
+        CancellationToken ct = budget.Token;
+        await using ArchLucidApiFactory factory = new(sqlAuthorityStorage: true);
+        using HttpClient client = await IntegrationTestSqlClientBootstrap.CreateSqlIntegrationClientAsync(factory, ct);
+        await UploadInventoryAsync(client, ct);
+        var (prior, _) = await CreateAndReadSnapshotAsync(factory, client, "old-policy", ct);
+        await AssertVerifiedSealAsync(client, prior, ct);
+        byte[] sealedPriorTrace = await ReadTraceExportAsync(client, prior.RunId, ct);
+
+        await RequireInventoryInPolicyAsync(client, ct);
+        using HttpResponseMessage stale = await client.PostReviewReplayForTestAsync(null, prior.RunId.ToString("D"),
+            commitReplay: true, manifestVersionOverride: ReplaySession.NewReplayCommittedManifestVersion(), cancellationToken: ct);
+        string problem = await stale.Content.ReadAsStringAsync(ct);
+        Assert.False(stale.IsSuccessStatusCode, problem);
+        Assert.Contains("policy pack pin drift", problem, StringComparison.OrdinalIgnoreCase);
+
+        var (fresh, _) = await CreateAndReadSnapshotAsync(factory, client, "new-policy", ct);
+        Assert.Equal(prior.PinnedEvidencePackagePinsHashSha256, fresh.PinnedEvidencePackagePinsHashSha256);
+        Assert.False(prior.PinnedPolicyPackIdsHashSha256!.SequenceEqual(fresh.PinnedPolicyPackIdsHashSha256!));
+        await AssertVerifiedSealAsync(client, fresh, ct);
+        Assert.Equal(sealedPriorTrace, await ReadTraceExportAsync(client, prior.RunId, ct));
+
+        using IServiceScope services = factory.Services.CreateScope();
+        IRunRepository runs = services.ServiceProvider.GetRequiredService<IRunRepository>();
+        var retained = Assert.IsType<RunRecord>(await runs.GetByIdAsync(Scope, prior.RunId, ct));
+        Assert.Equal(prior.GoldenManifestId, retained.GoldenManifestId);
+        Assert.Equal(prior.PinnedPolicyPackIdsHashSha256, retained.PinnedPolicyPackIdsHashSha256);
+        using HttpResponseMessage original = await client.PostAsJsonAsync("/v1/authority/replay",
+            new { runId = prior.RunId, mode = ReplayMode.ReconstructOnly }, Json, ct);
+        ReplayResponse reconstruction = await original.ReadJsonForTestAsync<ReplayResponse>(Json, ct);
+        Assert.True(reconstruction.Validation.ManifestHashMatches);
+        Assert.False(reconstruction.HasRebuildOutput);
+    }
+
+    [SkippableFact]
+    public async Task Imported_curated_policy_preserves_provider_mapping_and_rationale_in_review()
+    {
+        RequireSql();
+        using CancellationTokenSource budget = new(TimeSpan.FromMinutes(2));
+        CancellationToken ct = budget.Token;
+        await using ArchLucidApiFactory factory = new(sqlAuthorityStorage: true);
+        using HttpClient client = await IntegrationTestSqlClientBootstrap.CreateSqlIntegrationClientAsync(factory, ct);
+        const string ruleId = "fixture-review-provider-scope";
+        const string rationale = "Only the two recorded providers apply to this imported control.";
+        string authored = JsonSerializer.Serialize(new
+        {
+            schemaVersion = 3, kind = "curated-policy-pack-rules", rules = new[]
+            {
+                new { id = ruleId, title = "Scoped review control", description = rationale, severity = "High",
+                    applicabilityConditions = new { cloudProvider = new[] { "Azure", "Aws" } } },
+            },
+        });
+        using HttpResponseMessage created = await client.PostAsJsonAsync("/v1/policy-packs", new
+        {
+            name = "Provider scope review fixture", description = "Synthetic curated import", packType = "ProjectCustom",
+            initialContentJson = JsonSerializer.Serialize(new
+            {
+                complianceRuleKeys = new[] { ruleId },
+                metadata = new Dictionary<string, string> { [PolicyPackCuratedRulesMetadataKey.V1] = authored },
+            }),
+        }, Json, ct);
+        PolicyPack pack = await created.ReadJsonForTestAsync<PolicyPack>(Json, ct);
+        using HttpResponseMessage assignment = await client.PostAsJsonAsync($"/v1/policy-packs/{pack.PolicyPackId:D}/assign",
+            new { version = "1.0.0", isPinned = true }, Json, ct);
+        await assignment.EnsureSuccessForTestAsync();
+
+        using IDisposable ambient = AmbientScopeContext.Push(Scope);
+        using IServiceScope services = factory.Services.CreateScope();
+        var provider = services.ServiceProvider
+            .GetRequiredService<ArchLucid.Decisioning.Compliance.Loaders.IComplianceRulePackProvider>();
+        GraphSnapshot reviewGraph = new()
+        {
+            Nodes = [new() { NodeId = "curated-fixture-resource", Label = "Fixture resource",
+                NodeType = GraphNodeTypes.TopologyResource, Category = "TenantCurated" }],
+        };
+        GraphComplianceEvaluator evaluator = new();
+        foreach (var cloud in new[] { ArchLucid.Contracts.Common.CloudProvider.Azure, ArchLucid.Contracts.Common.CloudProvider.Aws })
+        {
+            using IDisposable target = PilotModeGovernanceScope.BeginCloudTarget(cloud);
+            var applied = await provider.GetRulePackAsync(ct);
+            var rule = Assert.Single(applied.Rules, row => row.RuleId == ruleId);
+            Assert.Equal(new[] { "Azure", "Aws" }, rule.Applicability!.CloudProviders);
+            var evaluated = Assert.Single(evaluator.Evaluate(reviewGraph, applied).Violations, row => row.RuleId == ruleId);
+            Assert.Contains(rationale, evaluated.Description);
+            Assert.Contains("curated-fixture-resource", evaluated.AffectedNodeIds);
+        }
+        using (PilotModeGovernanceScope.BeginCloudTarget(ArchLucid.Contracts.Common.CloudProvider.Gcp))
+        {
+            var applied = await provider.GetRulePackAsync(ct);
+            Assert.DoesNotContain(evaluator.Evaluate(reviewGraph, applied).Violations, row => row.RuleId == ruleId);
+        }
+
+        var (review, _) = await CreateAndReadSnapshotAsync(factory, client, "curated-policy-provider", ct);
+        Assert.Contains(pack.PolicyPackId.ToString("D"), review.PinnedPolicyPackIdsJson, StringComparison.OrdinalIgnoreCase);
+        await AssertVerifiedSealAsync(client, review, ct);
+    }
+
+    [SkippableFact]
+    public async Task Sealed_audit_download_hashes_the_new_receipt_without_replacing_historical_evidence()
+    {
+        RequireSql();
+        using CancellationTokenSource budget = new(TimeSpan.FromMinutes(2));
+        CancellationToken ct = budget.Token;
+        await using ArchLucidApiFactory factory = new(sqlAuthorityStorage: true);
+        using HttpClient client = await IntegrationTestSqlClientBootstrap.CreateSqlIntegrationClientAsync(factory, ct);
+        using IDisposable ambient = AmbientScopeContext.Push(Scope);
+        using IServiceScope services = factory.Services.CreateScope();
+        IServiceProvider provider = services.ServiceProvider;
+        var frameworkRepository = provider.GetRequiredService<IAuditFrameworkRepository>();
+        var collection = provider.GetRequiredService<IAuditEvidenceSnapshotCollectionService>();
+        var inventory = provider.GetRequiredService<IAzureInventorySnapshotRepository>();
+        Guid frameworkId = Guid.NewGuid(), controlId = Guid.NewGuid();
+        byte[] spec = """{"name":"Disposable public-network audit fixture"}"""u8.ToArray();
+        var imported = await frameworkRepository.ImportAsync(Scope.TenantId,
+            new AuditFrameworkRecord
+            {
+                FrameworkId = frameworkId, TenantId = Scope.TenantId, Name = "Disposable inventory audit",
+                Version = "1.0", SourceReference = "synthetic-fixture", Status = AuditFrameworkStatus.Active,
+                SpecBlob = spec, ContentHashSha256 = SHA256.HashData(spec), CreatedUtc = DateTime.UtcNow,
+            },
+            [new() { FrameworkId = frameworkId, TenantId = Scope.TenantId, ControlId = controlId,
+                ControlNumber = "INV-1", Title = "Inventory" }],
+            new Dictionary<Guid, IReadOnlyDictionary<string, string>>(),
+            [new() { FrameworkId = frameworkId, TenantId = Scope.TenantId, ControlId = controlId,
+                RequirementId = Guid.NewGuid(), Name = "Scoped inventory", EvidenceType = AuditEvidenceTypeNames.Inventory }],
+            ct);
+        Assert.True(imported.Succeeded, imported.ErrorMessage);
+        var created = await collection.TryCreateAssessmentAsync(Scope, frameworkId, "fixture-auditor",
+            ["aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"], null, null, ct);
+        Assert.True(created.Succeeded, created.ErrorMessage);
+        Guid assessment = Assert.IsType<Guid>(created.AssessmentId);
+        var older = await CollectAsync(await UploadInventoryAsync(client, ct));
+        var oldDownload = await DownloadAsync(older);
+        Assert.DoesNotContain("Independent deterministic verification", oldDownload.Text);
+
+        var newer = await CollectAsync(await UploadInventoryAsync(client, ct, newerCapture: true, publicNetworkDisabled: true));
+        var newDownload = await DownloadAsync(newer);
+        Assert.Contains("publicNetworkAccess=Disabled", newDownload.Text);
+        Assert.Contains("does not establish network reachability or live state", newDownload.Text);
+        Assert.NotEqual(older.AuditEvidenceSnapshotId, newer.AuditEvidenceSnapshotId);
+        Assert.Equal(oldDownload, await DownloadAsync(older));
+
+        async Task<AuditEvidenceSnapshotCollectionResult> CollectAsync(Guid package)
+        {
+            while (true)
+            {
+                var current = await inventory.TryGetByPackageIdAsync(Scope, package, ct);
+                if (current is { CaptureStatus: AzureInventoryCaptureStatus.Succeeded })
+                {
+                    var seal = await collection.TryCollectSnapshotAsync(Scope, assessment, [current.SnapshotId], ct);
+                    Assert.True(seal.Succeeded, seal.ErrorMessage);
+                    return seal;
+                }
+                Assert.False(current?.CaptureStatus == AzureInventoryCaptureStatus.Failed, "The synthetic inventory capture failed.");
+                await Task.Delay(TimeSpan.FromMilliseconds(250), ct);
+            }
+        }
+
+        async Task<(string RootHash, string EvidenceHash, string Text)> DownloadAsync(AuditEvidenceSnapshotCollectionResult seal)
+        {
+            using HttpResponseMessage response = await client.GetAsync(
+                $"/v1/infra-evidence/audit-assessments/{assessment:D}/snapshots/{seal.AuditEvidenceSnapshotId:D}/evidence-package.zip", ct);
+            await response.EnsureSuccessForTestAsync();
+            Assert.Equal("application/zip", response.Content.Headers.ContentType?.MediaType);
+            using var zip = new ZipArchive(new MemoryStream(await response.Content.ReadAsByteArrayAsync(ct)));
+            var evidence = Assert.Single(zip.Entries, row => row.FullName.EndsWith("/Automated-Evidence.md", StringComparison.Ordinal));
+            var hashes = Assert.Single(zip.Entries, row => row.FullName.EndsWith("/Evidence-Hashes.json", StringComparison.Ordinal));
+            await using Stream hashesStream = hashes.Open();
+            using JsonDocument hashDoc = await JsonDocument.ParseAsync(hashesStream, cancellationToken: ct);
+            string rootHash = hashDoc.RootElement.GetProperty("snapshotRootHashSha256").GetString()!;
+            Assert.Equal(Convert.ToHexString(seal.EvidenceHashSha256!), rootHash);
+            var file = Assert.Single(hashDoc.RootElement.GetProperty("files").EnumerateArray(),
+                row => row.GetProperty("path").GetString() == evidence.FullName);
+            await using Stream payload = evidence.Open();
+            using var bytes = new MemoryStream();
+            await payload.CopyToAsync(bytes, ct);
+            string evidenceHash = Convert.ToHexString(SHA256.HashData(bytes.ToArray()));
+            Assert.Equal(file.GetProperty("sha256").GetString(), evidenceHash);
+            return (rootHash, evidenceHash, System.Text.Encoding.UTF8.GetString(bytes.ToArray()));
+        }
+    }
 
     [SkippableFact]
     public async Task Pinned_typed_inventory_produces_a_scoped_cited_finding_and_verified_seal()
@@ -328,9 +580,9 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
     };
 
     private static async Task<(RunRecord Run, FindingsSnapshot Snapshot)> CreateAndReadSnapshotAsync(
-        ArchLucidApiFactory factory, HttpClient client, string suffix, CancellationToken ct)
+        ArchLucidApiFactory factory, HttpClient client, string suffix, CancellationToken ct, ArchitectureRequest? request = null)
     {
-        using HttpResponseMessage response = await client.PostArchitectureRequestForTestAsync(CreateRequest(suffix), ct);
+        using HttpResponseMessage response = await client.PostArchitectureRequestForTestAsync(request ?? CreateRequest(suffix), ct);
         CreateRunResponseDto created = await response.ReadJsonForTestAsync<CreateRunResponseDto>(Json, ct);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Guid runId = Guid.Parse(created.Run.RunId);
@@ -399,6 +651,22 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
         return commit;
     }
 
+    private static async Task<byte[]> ReadTraceExportAsync(HttpClient client, Guid runId, CancellationToken ct)
+    {
+        using HttpResponseMessage response = await client.GetAsync($"/v1/architecture/review/{runId:D}/review-trail/export", ct);
+        await response.EnsureSuccessForTestAsync();
+        using var zip = new ZipArchive(new MemoryStream(await response.Content.ReadAsByteArrayAsync(ct), writable: false));
+        var entry = Assert.IsType<ZipArchiveEntry>(zip.GetEntry("decision-traces.json"));
+        await using Stream source = entry.Open();
+        using var buffer = new MemoryStream();
+        await source.CopyToAsync(buffer, ct);
+        byte[] data = buffer.ToArray();
+        Assert.NotEmpty(data);
+        using JsonDocument parsed = JsonDocument.Parse(data);
+        Assert.NotEqual(JsonValueKind.Null, parsed.RootElement.ValueKind);
+        return data;
+    }
+
     private static async Task RequireInventoryInPolicyAsync(HttpClient client, CancellationToken ct)
     {
         using HttpResponseMessage created = await client.PostAsJsonAsync("/v1/policy-packs", new
@@ -418,7 +686,7 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
     }
 
     private static async Task<Guid> UploadInventoryAsync(HttpClient client, CancellationToken ct,
-        bool includePublicIp = false, bool newerCapture = false)
+        bool includePublicIp = false, bool newerCapture = false, bool publicNetworkDisabled = false)
     {
         using MemoryStream stream = new();
         stream.Write(AzureExtractorTestZipBuilder.BuildValidZip(includeManifest: true));
@@ -432,13 +700,16 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
             manifest["collectionTimestamp"] = DateTimeOffset.UtcNow.AddMinutes(newerCapture ? -1 : -2).ToString("O");
 
             ReplaceEntry(archive, "manifest.json", manifest.ToJsonString());
+            Dictionary<string, object> storageProperties = new() { ["allowBlobPublicAccess"] = true };
+            if (publicNetworkDisabled)
+                storageProperties["publicNetworkAccess"] = "Disabled";
             List<object> resources =
             [
                 new
                 {
                     resourceType = "Microsoft.Storage/storageAccounts", resourceId = Account,
                     name = "cohortstorage", location = "eastus", resourceGroup = "rg",
-                    properties = new { allowBlobPublicAccess = true },
+                    properties = storageProperties,
                 },
             ];
             if (includePublicIp)
