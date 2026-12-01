@@ -23,6 +23,8 @@
 
 - **Reconciled TB-1152 (2026-12-01):** Removed the stale Critical row. The [source backlog](library/TECH_BACKLOG.md#tb-1152--azure-boards-page-load--isolate-failures-no-promiseall-wipe-p0) records completion on 2026-07-28. The Azure Boards loader applies settled results independently, so a failed settings request does not hide a successful connection. The [loader regression](../archlucid-ui/src/lib/azure-boards-page-load.test.ts) covers that behavior. The separate settings API work under **TB-1151** is unchanged.
 
+- **Reconciled TB-1153 (2026-12-01):** Removed the stale Critical row. The [source backlog](library/TECH_BACKLOG.md#tb-1153) records completion on 2026-07-28. The [Azure Boards status regression](../archlucid-ui/src/lib/azure-boards-integration-present.test.ts) verifies that raw database errors become buyer-safe connection status. The separate settings API work under **TB-1151** is unchanged.
+
 - **Reconciled V1 implementations (2026-11-29):** TB-1355 ([#8522](https://github.com/joefrancisGA/ArchLucid/pull/8522)), TB-1356 ([#8526](https://github.com/joefrancisGA/ArchLucid/pull/8526)), TB-1357 ([#8527](https://github.com/joefrancisGA/ArchLucid/pull/8527)), TB-1358 ([#8530](https://github.com/joefrancisGA/ArchLucid/pull/8530)), TB-1359 ([#8533](https://github.com/joefrancisGA/ArchLucid/pull/8533)), TB-1365 ([#8535](https://github.com/joefrancisGA/ArchLucid/pull/8535)), TB-1366 ([#8539](https://github.com/joefrancisGA/ArchLucid/pull/8539)), TB-1418 ([#8541](https://github.com/joefrancisGA/ArchLucid/pull/8541)), TB-1419 ([#8543](https://github.com/joefrancisGA/ArchLucid/pull/8543)) merged to master and were removed from the active queue. TB-1365 documentation is complete. The signed-in rehearsal was not performed and was not required for this closure. Historical source backlogs were not changed.
 
 - **Closed FND-061 for delivered scope (2026-12-01):** The reviewed evidence-read and cache authorization paths are implemented, including [Explorer and Evidence Hub](https://github.com/joefrancisGA/ArchLucid/pull/8248) and [scoped SQL, HTTP, and cache hardening](https://github.com/joefrancisGA/ArchLucid/pull/8626). [PR #8748](https://github.com/joefrancisGA/ArchLucid/pull/8748) tracks the evidence refresh and warm-draft-cache regression. Closure does not certify all readers or workers. The remaining coverage audit and restoration of the disabled merge requirement move to High-priority **FND-177** below.
@@ -58,7 +60,7 @@
 | Priority | QA & stabilization | Release readiness | 2.0 foundations | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Immediate | 3 | 0 | 0 | 3 |
-| Critical | 107 | 5 | 0 | 112 |
+| Critical | 103 | 5 | 0 | 108 |
 | High | 266 | 136 | 0 | 402 |
 | Medium | 8 | 2 | 15 | 25 |
 | Low | 0 | 0 | 59 | 59 |
@@ -79,11 +81,10 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 
 ### Critical
 
-#### QA & stabilization (107)
+#### QA & stabilization (106)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
-| TB-1153 | Azure Boards — never show raw Database Query Failed as status | TECH_BACKLOG_OPEN.md; Trustworthiness P0 **V1** — with **TB-1151** |
 | TB-1162 | ServiceNow page load — isolate failures (no Promise.all wipe) | TECH_BACKLOG_OPEN.md; Reliability P0 **V1** — with **TB-1161**; cf. **TB-1152** |
 | TB-1163 | ServiceNow — never show raw API/problem titles as connection status | TECH_BACKLOG_OPEN.md; Trustworthiness P0 **V1** — with **TB-1162**; cf. **TB-1153** |
 | TB-1175 | Teams draft vs saved honesty (prefilled recommended + example fields) | TECH_BACKLOG_OPEN.md; Trustworthiness P0 **V1** — with **TB-1174** |
