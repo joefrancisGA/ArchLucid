@@ -24,9 +24,13 @@ public static class AzureExtractorSubscriptionDisplayName
         if (Guid.TryParse(trimmed, out _))
             return null;
 
-        if (trimmed.Length > MaxStoredLength)
-            return trimmed[..MaxStoredLength];
+        if (trimmed.Length <= MaxStoredLength)
+            return trimmed;
 
-        return trimmed;
+        int length = char.IsSurrogatePair(trimmed, MaxStoredLength - 1)
+            ? MaxStoredLength - 1
+            : MaxStoredLength;
+
+        return trimmed[..length];
     }
 }
