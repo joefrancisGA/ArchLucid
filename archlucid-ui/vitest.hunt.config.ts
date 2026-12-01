@@ -19,6 +19,9 @@ export default defineConfig({
     globals: false,
     setupFiles: ["./testing/vitest-setup-rtl-mock.tsx", "./vitest.setup.ts", "./testing/vitest-memory-telemetry.mjs"],
     include: [
+      "src/lib/auth/livelihood-mutation-401-resume.test.ts",
+      "src/lib/proxy/bff-session-request.test.ts",
+      "src/lib/auth/post-auth-bootstrap-denial-copy.test.ts",
       "src/lib/api/downloads-blob-trigger-browser.test.ts",
       "src/lib/api/downloads-blob-trigger-scoped-proxy.test.ts",
       "src/lib/api/downloads-export-jobs.test.ts",
