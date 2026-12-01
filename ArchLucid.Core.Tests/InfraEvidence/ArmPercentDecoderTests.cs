@@ -34,7 +34,7 @@ public sealed class ArmPercentDecoderTests
     [Fact]
     public void PercentDecodeRepeatedly_stops_after_max_passes()
     {
-        string deeplyEncoded = "x";
+        string deeplyEncoded = "x y";
 
         for (int layer = 0; layer < ArmPercentDecoder.DefaultMaxPasses + 2; layer++)
         {
@@ -43,7 +43,7 @@ public sealed class ArmPercentDecoderTests
 
         ArmPercentDecoder.PercentDecodeRepeatedly(deeplyEncoded)
             .Should()
-            .Be(Uri.EscapeDataString(Uri.EscapeDataString("x")));
+            .Be("x%2520y");
     }
 
     [Fact]
