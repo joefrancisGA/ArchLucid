@@ -254,6 +254,50 @@ export function formatSecurityEvidencePathKindLabel(kind: string | null | undefi
   return "Path kind was not recognized.";
 }
 
+function resolveSecurityEvidencePathKindCatalogKey(trimmed: string): string {
+  const lower = trimmed.toLowerCase();
+
+  for (const key of Object.keys(PATH_KIND_LABELS)) {
+    if (key.toLowerCase() === lower) {
+      return key;
+    }
+  }
+
+  if (lower === "reachabilitypath") {
+    return "IntendedReachability";
+  }
+
+  if (lower === "privilegepath" || lower === "privilegeescalationpath") {
+    return "Privilege";
+  }
+
+  for (const [key, label] of Object.entries(PATH_KIND_LABELS)) {
+    if (label.toLowerCase() === lower) {
+      return "";
+    }
+  }
+
+  for (const [key, label] of Object.entries(PATH_KIND_LABELS)) {
+    const firstSentence = label.split(".")[0]?.trim() ?? label;
+
+    if (firstSentence.toLowerCase() === lower) {
+      return key;
+    }
+  }
+
+  const mapped = resolveCatalogMappedLabel(PATH_KIND_LABELS, trimmed);
+
+  if (mapped !== undefined) {
+    for (const [key, label] of Object.entries(PATH_KIND_LABELS)) {
+      if (label === mapped && trimmed.toLowerCase() !== label.toLowerCase()) {
+        return key;
+      }
+    }
+  }
+
+  return "";
+}
+
 export function securityEvidencePathKindCode(kind: string | null | undefined): string {
   if (kind === null || kind === undefined) {
     return "";
@@ -274,23 +318,7 @@ export function securityEvidencePathKindCode(kind: string | null | undefined): s
     return "";
   }
 
-  const lower = trimmed.toLowerCase();
-
-  for (const key of Object.keys(PATH_KIND_LABELS)) {
-    if (key.toLowerCase() === lower) {
-      return key;
-    }
-  }
-
-  if (lower === "reachabilitypath") {
-    return "IntendedReachability";
-  }
-
-  if (lower === "privilegepath" || lower === "privilegeescalationpath") {
-    return "Privilege";
-  }
-
-  return "";
+  return resolveSecurityEvidencePathKindCatalogKey(trimmed);
 }
 
 export function securityEvidencePathConfidenceBandCode(band: string): string {

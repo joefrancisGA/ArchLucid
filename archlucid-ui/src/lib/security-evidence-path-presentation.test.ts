@@ -125,7 +125,8 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathKindLabel("May access")).toBe(
       "May access. Observed use was not stored.",
     );
-    expect(securityEvidencePathKindCode("Intended reachability")).toBe("");
+    expect(securityEvidencePathKindCode("Intended reachability")).toBe("IntendedReachability");
+    expect(securityEvidencePathKindCode("May access")).toBe("CapabilityToFlow");
   });
 
   it("formats reader-facing path kind labels stored as the path kind field", () => {

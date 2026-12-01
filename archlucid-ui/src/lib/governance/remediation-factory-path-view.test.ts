@@ -59,6 +59,21 @@ describe("remediation-factory-path-view", () => {
     ).toBe("all");
   });
 
+  it("buckets ranked paths when the API stored a partial path-kind display prefix", () => {
+    expect(
+      resolveRemediationFactoryPathViewForRankedPath({
+        pathKind: "Intended reachability",
+        pathConfidenceBand: "HighlyLikely",
+      }),
+    ).toBe("public-exposure");
+    expect(
+      resolveRemediationFactoryPathViewForRankedPath({
+        pathKind: "May access",
+        pathConfidenceBand: "HighlyLikely",
+      }),
+    ).toBe("all");
+  });
+
   it("does not bucket ranked paths into kind views when the confidence band is unrecognized", () => {
     expect(
       resolveRemediationFactoryPathViewForRankedPath({
