@@ -182,7 +182,10 @@ public sealed class AzureInventoryAdfPipelineFlowExtractorTests
                   {
                     "name": "ReadChild",
                     "type": "Lookup",
-                    "inputs": [ { "referenceName": "ChildDs", "type": "DatasetReference" } ]
+                    "inputs": [ { "referenceName": "ChildDs", "type": "DatasetReference" } ],
+                    "typeProperties": {
+                      "dataset": { "referenceName": "LegacyDs", "type": "DatasetReference" }
+                    }
                   }
                 ]
               }
