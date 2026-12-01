@@ -1,3 +1,5 @@
+using System.Data;
+
 namespace ArchLucid.Contracts.ArchitectureIntelligence;
 
 public interface IArchitectureIntelligencePersistence
@@ -14,6 +16,12 @@ public interface IArchitectureIntelligencePersistence
         CancellationToken cancellationToken = default);
 
     Task SaveModelAsync(ArchitectureKnowledgeModel model, CancellationToken cancellationToken = default);
+
+    Task SaveModelInTransactionAsync(
+        ArchitectureKnowledgeModel model,
+        IDbConnection connection,
+        IDbTransaction transaction,
+        CancellationToken cancellationToken);
 
     Task<ArchitectureKnowledgeModel?> GetModelAsync(
         string tenantId,

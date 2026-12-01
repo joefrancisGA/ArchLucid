@@ -58,7 +58,9 @@ public sealed class ClosedLoopExtractionStage(
             if (!string.IsNullOrWhiteSpace(effectiveRequest.RunId))
             {
                 ArchitectureKnowledgeModel? existingForRun =
-                    await _persistenceHelper.TryLoadExistingModelAsync(tenantId, runId, cancellationToken);
+                    context.AuthorityModelTarget is { } target
+                        ? await _persistenceHelper.TryLoadAuthorityModelAsync(target, cancellationToken)
+                        : await _persistenceHelper.TryLoadExistingModelAsync(tenantId, runId, cancellationToken);
 
                 context.HadPersistedModelForRun = existingForRun is not null;
             }

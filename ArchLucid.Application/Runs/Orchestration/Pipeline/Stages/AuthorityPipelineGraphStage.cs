@@ -21,7 +21,8 @@ public sealed class AuthorityPipelineGraphStage(
     IBoundArchitectureInventoryGraphOverlayApplicator inventoryGraphOverlayApplicator,
     ILogger<AuthorityPipelineGraphStage> logger,
     IArchitectureKnowledgeModelAccess? knowledgeModelAccess = null,
-    IArchitectureKnowledgeModelGraphProjector? knowledgeModelGraphProjector = null) : IAuthorityPipelineGraphStage
+    IArchitectureKnowledgeModelGraphProjector? knowledgeModelGraphProjector = null,
+    IAuthorityClosedLoopStrengtheningPass? closedLoopStrengtheningPass = null) : IAuthorityPipelineGraphStage
 {
     private readonly IKnowledgeGraphService _knowledgeGraphService =
         knowledgeGraphService ?? throw new ArgumentNullException(nameof(knowledgeGraphService));
@@ -150,6 +151,13 @@ public sealed class AuthorityPipelineGraphStage(
         }
 
         StampGraphObservationFingerprints(context.ContextSnapshot!, knowledgeModel, graphSnapshot, run);
+
+        // A fresh inline strengthening pass can change graph coverage as well as findings.
+        // Keep both snapshots in memory until decisioning finishes so neither needs to be reinserted.
+        context.DeferSnapshotsForInlinePublication = context.IsInlineCreate && !context.UsesDurableRecovery &&
+            closedLoopStrengtheningPass?.CanPrepareInlinePublication(run, context.Request) == true;
+        if (context.DeferSnapshotsForInlinePublication)
+            return;
 
         await _stagePersistence.SaveGraphAsync(graphSnapshot, context.Scope, context.UnitOfWork, cancellationToken);
 

@@ -157,6 +157,7 @@ public sealed class ClosedLoopReviewStage(
                 {
                     Guid storageId = finding.StorageMinimumTls12ResourceId.GetValueOrDefault();
                     StorageMinimumTlsVerification observation = publicNetworkAccessVerifier is null ||
+                        context.AuthorityModelTarget?.ReturnPublicationToCaller == true ||
                         finding.PublicNetworkAccessDisabledResourceId.HasValue
                         ? new(storageId, StorageMinimumTlsOutcome.Unverified)
                         : await publicNetworkAccessVerifier.VerifyStorageTlsAsync(context.TenantId, context.EffectiveRequest.WorkspaceId,
@@ -172,7 +173,8 @@ public sealed class ClosedLoopReviewStage(
 
                 if (finding.PublicNetworkAccessDisabledResourceId is Guid resourceId)
                 {
-                    PublicNetworkAccessVerification observation = publicNetworkAccessVerifier is null
+                    PublicNetworkAccessVerification observation = publicNetworkAccessVerifier is null ||
+                        context.AuthorityModelTarget?.ReturnPublicationToCaller == true
                         ? new(resourceId, PublicNetworkAccessVerificationOutcome.Unverified)
                         : await publicNetworkAccessVerifier.VerifyAsync(context.TenantId, context.EffectiveRequest.WorkspaceId,
                             context.EffectiveRequest.ProjectId, context.RunId, resourceId, ct);

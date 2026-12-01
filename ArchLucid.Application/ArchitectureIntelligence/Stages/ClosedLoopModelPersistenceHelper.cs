@@ -43,6 +43,19 @@ public sealed class ClosedLoopModelPersistenceHelper(
             .ConfigureAwait(false);
     }
 
+    internal async Task<ArchitectureKnowledgeModel?> TryLoadAuthorityModelAsync(
+        AuthorityClosedLoopModelTarget target,
+        CancellationToken cancellationToken) =>
+        _knowledgeModelAccess is null ? null : await _knowledgeModelAccess
+            .GetForLoadedRunAsync(target.Scope, target.Run, cancellationToken).ConfigureAwait(false);
+
+    internal Task SaveAuthorityModelAsync(
+        AuthorityClosedLoopModelTarget target,
+        ArchitectureKnowledgeModel model,
+        CancellationToken cancellationToken) =>
+        (_knowledgeModelAccess ?? throw new InvalidOperationException("Authority knowledge model access is not registered."))
+            .SaveForNewAuthorityRunAsync(target.Scope, target.Run, model, target.UnitOfWork, cancellationToken);
+
     public async Task SaveModelAsync(
         string? runId,
         ArchitectureKnowledgeModel model,

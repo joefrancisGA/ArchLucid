@@ -1,3 +1,4 @@
+using System.Data;
 using System.Text.Json;
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using Dapper;
@@ -8,6 +9,28 @@ namespace ArchLucid.Persistence.ArchitectureIntelligence;
 public sealed partial class DapperArchitectureIntelligencePersistence
 {
     public async Task SaveModelAsync(ArchitectureKnowledgeModel model, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        await using SqlConnection connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        await SaveModelCoreAsync(model, connection, null, cancellationToken);
+    }
+
+    public Task SaveModelInTransactionAsync(
+        ArchitectureKnowledgeModel model,
+        IDbConnection connection,
+        IDbTransaction transaction,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+        ArgumentNullException.ThrowIfNull(transaction);
+        return SaveModelCoreAsync(model, connection, transaction, cancellationToken);
+    }
+
+    private static async Task SaveModelCoreAsync(
+        ArchitectureKnowledgeModel model,
+        IDbConnection connection,
+        IDbTransaction? transaction,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
         cancellationToken.ThrowIfCancellationRequested();
@@ -46,7 +69,6 @@ public sealed partial class DapperArchitectureIntelligencePersistence
                 );
             """;
 
-        await using SqlConnection connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
         await connection.ExecuteAsync(new CommandDefinition(
             sql,
             new
@@ -62,6 +84,7 @@ public sealed partial class DapperArchitectureIntelligencePersistence
                 CreatedUtc = model.CreatedUtc == default ? updatedUtc : model.CreatedUtc,
                 UpdatedUtc = updatedUtc,
             },
+            transaction,
             cancellationToken: cancellationToken));
     }
 
