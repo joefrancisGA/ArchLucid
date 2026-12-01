@@ -222,7 +222,12 @@ public sealed class DataConsistencyRemediationExecutorTests
 
             SequencedCommandDbConnection connection = new(scripted);
 
-            factoryProxy.Setup(f => f.CreateConnection()).Returns(connection);
+            factoryProxy.Setup(f => f.CreateOpenTenantConnectionAsync(It.IsAny<CancellationToken>()))
+                .Returns(async (CancellationToken ct) =>
+                {
+                    await connection.OpenAsync(ct);
+                    return connection;
+                });
 
             return connection;
         }

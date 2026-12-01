@@ -29,7 +29,8 @@ public sealed class DataConsistencyRemediationExecutor(
         ArgumentNullException.ThrowIfNull(definition);
 
         int capped = Math.Clamp(maxRows, 1, PaginationDefaults.MaxListingTake);
-        DbConnection connection = (DbConnection)_connectionFactory.CreateConnection();
+        DbConnection connection = (DbConnection)await _connectionFactory
+            .CreateOpenTenantConnectionAsync(cancellationToken).ConfigureAwait(false);
 
         // Dry-run and zero-candidate paths own their connection directly. After
         // a transaction starts, the existing Dapper UoW owns both connection
@@ -38,8 +39,6 @@ public sealed class DataConsistencyRemediationExecutor(
 
         try
         {
-            await connection.OpenAsync(cancellationToken);
-
             List<string> candidateIds = await SelectCandidateIdsAsync(
                 connection,
                 definition,

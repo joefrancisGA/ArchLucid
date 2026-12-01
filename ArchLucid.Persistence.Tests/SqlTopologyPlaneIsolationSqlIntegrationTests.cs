@@ -12,6 +12,7 @@ using Dapper;
 
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 namespace ArchLucid.Persistence.Tests;
@@ -63,7 +64,10 @@ public sealed class SqlTopologyPlaneIsolationSqlIntegrationTests
         ITenantDatabaseBindingRepository bindings = new DapperTenantDatabaseBindingRepository(systemFactory);
         IMemoryCache cache = new MemoryCache(new MemoryCacheOptions());
         IOptionsMonitor<ArchLucidPersistenceOptions> persistence =
-            new StubPersistenceOptionsMonitor(new ArchLucidPersistenceOptions());
+            new StubPersistenceOptionsMonitor(new ArchLucidPersistenceOptions
+            {
+                ReadOnlyConnectionStringTemplate = BuildMasterTemplateConnectionString(tenantBuilder),
+            });
         TenantDatabaseResolver resolver =
             new(bindings, cache, topologyMonitor, persistence, d.SystemCatalogConnectionString);
 
@@ -77,6 +81,15 @@ public sealed class SqlTopologyPlaneIsolationSqlIntegrationTests
         await using (SqlConnection tenantConn = await routingWithTenant.CreateOpenConnectionAsync(CancellationToken.None))
         {
             tenantConn.Database.Should().Be(logicalDbName);
+        }
+
+        ReadOnlyDbConnectionFactory readOnly = new(
+            routingWithTenant, systemFactory, resolver, new FixedScopeContextProvider(d.TenantId),
+            persistence, topologyMonitor, Microsoft.Extensions.Options.Options.Create(new SqlOpenResilienceOptions()),
+            NullLogger<ReadOnlyDbConnectionFactory>.Instance);
+        await using (SqlConnection readOnlyConn = await readOnly.CreateOpenConnectionAsync(CancellationToken.None))
+        {
+            readOnlyConn.Database.Should().Be(logicalDbName);
         }
 
         ScopedRoutingSqlConnectionFactory routingSystem = new(
