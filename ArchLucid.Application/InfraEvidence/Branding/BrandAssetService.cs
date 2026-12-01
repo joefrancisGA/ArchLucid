@@ -17,7 +17,13 @@ public sealed class BrandAssetService(
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(request);
 
-        BrandAssetValidationResult validation = BrandAssetUploadValidator.Validate(request.AssetBytes, request.OriginalFileName);
+        byte[] assetBytes = request.AssetBytes;
+
+        // Validate, hash, and upload the same bytes even if the caller reuses its buffer.
+        if (assetBytes is { Length: > 0 and <= BrandAssetUploadValidator.MaxAssetBytes })
+            assetBytes = assetBytes.ToArray();
+
+        BrandAssetValidationResult validation = BrandAssetUploadValidator.Validate(assetBytes, request.OriginalFileName);
 
         if (!validation.Succeeded)
         {
@@ -30,13 +36,13 @@ public sealed class BrandAssetService(
 
         Guid assetId = Guid.NewGuid();
         DateTime utcNow = TimeProvider.System.UtcNowDateTime();
-        byte[] checksum = BrandAssetChecksumHasher.ComputeSha256(request.AssetBytes);
+        byte[] checksum = BrandAssetChecksumHasher.ComputeSha256(assetBytes);
 
         string storageReference = await blobStore.WriteAsync(
             assetId,
             validation.FileExtension,
             validation.MimeType,
-            request.AssetBytes,
+            assetBytes,
             cancellationToken);
 
         BrandAssetRecord record = new()

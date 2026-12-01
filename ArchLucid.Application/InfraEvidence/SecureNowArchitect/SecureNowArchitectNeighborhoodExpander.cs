@@ -1,4 +1,5 @@
 using ArchLucid.Core.InfraEvidence;
+using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
 
 namespace ArchLucid.Application.InfraEvidence.SecureNowArchitect;
@@ -76,6 +77,20 @@ internal static class SecureNowArchitectNeighborhoodExpander
     internal static bool IsPublicIpRemoval(AzureInventoryChangeRecord change) =>
         change.ChangeType == AzureInventoryChangeType.ResourceRemoved
         && string.Equals(change.OldValue, "Microsoft.Network/publicIPAddresses", StringComparison.OrdinalIgnoreCase);
+
+    internal static bool CapturesSupportPublicIpRemoval(
+        ScopeContext scope, Guid priorId, AzureInventorySnapshotRecord prior,
+        Guid targetId, AzureInventorySnapshotRecord target) =>
+        CaptureSupportsRemoval(prior, priorId, scope) && CaptureSupportsRemoval(target, targetId, scope)
+        && !string.IsNullOrWhiteSpace(target.SubscriptionId)
+        && string.Equals(prior.SubscriptionId, target.SubscriptionId, StringComparison.OrdinalIgnoreCase)
+        && prior.CapturedUtc < target.CapturedUtc;
+
+    private static bool CaptureSupportsRemoval(AzureInventorySnapshotRecord capture, Guid snapshotId, ScopeContext scope) =>
+        capture.SnapshotId == snapshotId && capture.TenantId == scope.TenantId
+        && capture.WorkspaceId == scope.WorkspaceId && capture.ProjectId == scope.ProjectId
+        && capture.CaptureStatus == AzureInventoryCaptureStatus.Succeeded
+        && capture.CapturedUtc.HasValue && capture.ErrorCount == 0 && capture.WarningCount == 0;
 
     // A removed address cannot be found in the target index. The prior observed
     // resource and its attachment edges are required to invalidate old dependents.

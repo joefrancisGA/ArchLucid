@@ -131,9 +131,7 @@ public sealed class ArchitectureIntelligenceProductPublishService : IArchitectur
                     Guid.TryParse(sharedResource, out Guid sharedId) &&
                     sharedProperties.TryGetValue(ScopedPublicNetworkAccessVerifier.StorageSharedKeySnapshotProperty, out string? sharedSnapshot) &&
                     Guid.TryParse(sharedSnapshot, out Guid pinnedSnapshot) &&
-                    _publicNetworkAccessVerifier is not null &&
-                    finding.Title == ScopedPublicNetworkAccessVerifier.StorageSharedKeyTitle(sharedId) &&
-                    finding.Rationale == ScopedPublicNetworkAccessVerifier.StorageSharedKeyRationale)
+                    _publicNetworkAccessVerifier is not null)
                 {
                     StorageSharedKeyVerification current = await _publicNetworkAccessVerifier.VerifyStorageSharedKeyAsync(
                         tenantId, workspaceId, projectId, runId, sharedId, cancellationToken);
