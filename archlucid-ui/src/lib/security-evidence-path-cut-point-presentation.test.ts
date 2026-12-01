@@ -119,6 +119,20 @@ describe("formatCutPointHeadline", () => {
     );
   });
 
+
+  it("formats enum cut kind labels with a cut suffix stored as the cut kind field", () => {
+    const base: SecurityEvidencePathCutPoint = {
+      cutPointId: "cp-1",
+      cutKind: "Node cut",
+      fromNodeLabel: "a",
+      toNodeLabel: "b",
+      collapsedPathIds: [],
+    };
+
+    expect(formatCutPointHeadline(base)).toBe("Resource cut · a → b");
+    expect(formatCutPointHeadline({ ...base, cutKind: "Edge cut" })).toBe("Relationship cut · a → b");
+  });
+
   it("formats partial cut kind display prefixes stored as the cut kind field", () => {
     const base: SecurityEvidencePathCutPoint = {
       cutPointId: "cp-1",

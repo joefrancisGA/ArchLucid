@@ -94,6 +94,12 @@ function resolveCutKindLabel(trimmed: string): string | undefined {
     if (key.toLowerCase() === lower) {
       return CUT_KIND_LABELS[key];
     }
+
+    const enumCutPhrase = `${key} cut`;
+
+    if (lower === enumCutPhrase.toLowerCase()) {
+      return CUT_KIND_LABELS[key];
+    }
   }
 
   for (const label of Object.values(CUT_KIND_LABELS)) {
