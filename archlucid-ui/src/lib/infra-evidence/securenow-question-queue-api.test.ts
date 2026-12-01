@@ -608,6 +608,15 @@ describe("secureNowQuestionDispositionResponseEvidenceFingerprintMatchesRequest"
     ).toBe(true);
   });
 
+  it("treats hex evidence fingerprint casing as matching the submitted request", () => {
+    expect(
+      secureNowQuestionDispositionResponseEvidenceFingerprintMatchesRequest(
+        "C70C7C824299E81D30618883C7BF8C4833B97799C8BBD8B92017CC6CE1E7C9AD",
+        "c70c7c824299e81d30618883c7bf8c4833b97799c8bbd8b92017cc6ce1e7c9ad",
+      ),
+    ).toBe(true);
+  });
+
   it("rejects a different evidence fingerprint after trim", () => {
     expect(
       secureNowQuestionDispositionResponseEvidenceFingerprintMatchesRequest(
@@ -3483,5 +3492,6 @@ describe("securenow-question-queue-api", () => {
     expect(disposition).not.toHaveProperty("questionText");
   });
 });
+
 
 

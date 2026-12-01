@@ -265,7 +265,7 @@ export function secureNowQuestionDispositionResponseEvidenceFingerprintMatchesRe
     return false;
   }
 
-  return responseFingerprint === requestFingerprint;
+  return responseFingerprint.toLowerCase() === requestFingerprint.toLowerCase();
 }
 
 /** Whether a POST disposition's subscription id matches the submitted mutation request after trim. */
@@ -795,6 +795,7 @@ export function reopenSecureNowQuestion(
     options,
   );
 }
+
 
 
 
