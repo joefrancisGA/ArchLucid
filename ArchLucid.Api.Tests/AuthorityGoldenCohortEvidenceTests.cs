@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -71,6 +72,57 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
             held => held.EngineTypes.Contains(Engine));
 
         await AssertVerifiedSealAsync(client, header, ct);
+    }
+
+    [SkippableFact]
+    public async Task New_inventory_without_public_ip_does_not_rewrite_sealed_review_artifacts()
+    {
+        RequireSql();
+        using CancellationTokenSource budget = new(TimeSpan.FromMinutes(2));
+        CancellationToken ct = budget.Token;
+        await using ArchLucidApiFactory factory = new(sqlAuthorityStorage: true);
+        using HttpClient client = await IntegrationTestSqlClientBootstrap.CreateSqlIntegrationClientAsync(factory, ct);
+
+        Guid oldPackage = await UploadInventoryAsync(client, ct, includePublicIp: true);
+        var (original, _) = await CreateAndReadSnapshotAsync(factory, client, "public-ip-initial", ct);
+        Assert.Equal(oldPackage, Assert.Single(ReadPins(original), item => item.Provider == "azure-extractor").PackageId);
+        CommitRunResponse initialSeal = await AssertVerifiedSealAsync(client, original, ct);
+        byte[] initialTrace = await ReadTraceFromExportAsync();
+
+        Guid newPackage = await UploadInventoryAsync(client, ct, newerCapture: true);
+        Assert.NotEqual(oldPackage, newPackage);
+        var (fresh, _) = await CreateAndReadSnapshotAsync(factory, client, "public-ip-removed", ct);
+        Assert.Equal(newPackage, Assert.Single(ReadPins(fresh), item => item.Provider == "azure-extractor").PackageId);
+        Assert.NotEqual(original.RunId, fresh.RunId);
+
+        CommitRunResponse replayedSeal = await AssertVerifiedSealAsync(client, original, ct);
+        Assert.Equal(initialSeal.CommittedArtifactInventory.Select(item => (item.ArtifactName, item.ContentHashSha256)),
+            replayedSeal.CommittedArtifactInventory.Select(item => (item.ArtifactName, item.ContentHashSha256)));
+        byte[] replayedTrace = await ReadTraceFromExportAsync();
+        Assert.Equal(initialTrace, replayedTrace);
+        Assert.Equal(SHA256.HashData(initialTrace), SHA256.HashData(replayedTrace));
+
+        using HttpResponseMessage replay = await client.PostAsJsonAsync("/v1/authority/replay",
+            new { runId = original.RunId, mode = ReplayMode.ReconstructOnly }, Json, ct);
+        ReplayResponse summary = await replay.ReadJsonForTestAsync<ReplayResponse>(Json, ct);
+        Assert.Equal(original.RunId, summary.RunId);
+        Assert.True(summary.Validation.ManifestHashMatches);
+        Assert.False(summary.HasRebuildOutput);
+
+        async Task<byte[]> ReadTraceFromExportAsync()
+        {
+            using HttpResponseMessage export = await client.GetAsync(
+                $"/v1/architecture/review/{original.RunId:D}/review-trail/export", ct);
+            await export.EnsureSuccessForTestAsync();
+            using var buffer = new MemoryStream(await export.Content.ReadAsByteArrayAsync(ct), writable: false);
+            using var zip = new ZipArchive(buffer, ZipArchiveMode.Read);
+            var entry = Assert.IsType<ZipArchiveEntry>(zip.GetEntry("decision-traces.json"));
+            await using Stream trace = entry.Open();
+            using var destination = new MemoryStream();
+            await trace.CopyToAsync(destination, ct);
+            Assert.True(destination.Length > 0);
+            return destination.ToArray();
+        }
     }
 
     [SkippableFact]
@@ -332,7 +384,7 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
         return JsonSerializer.Deserialize<PinnedEvidencePackageRow[]>(header.PinnedEvidencePackagePinsJson, Json)!;
     }
 
-    private static async Task AssertVerifiedSealAsync(HttpClient client, RunRecord header, CancellationToken ct)
+    private static async Task<CommitRunResponse> AssertVerifiedSealAsync(HttpClient client, RunRecord header, CancellationToken ct)
     {
         Assert.NotNull(header.GoldenManifestId);
         Assert.NotNull(header.DecisionTraceId);
@@ -344,6 +396,7 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
         Assert.Equal(header.RunId, Guid.Parse(commit.Manifest.RunId));
         Assert.Contains(commit.CommittedArtifactInventory, row => row.ArtifactName == "findings-snapshot");
         Assert.Contains(commit.CommittedArtifactInventory, row => row.ArtifactName == "decision-trace");
+        return commit;
     }
 
     private static async Task RequireInventoryInPolicyAsync(HttpClient client, CancellationToken ct)
@@ -364,7 +417,8 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
         Assert.Equal("1.0.0", assignment.PolicyPackVersion);
     }
 
-    private static async Task<Guid> UploadInventoryAsync(HttpClient client, CancellationToken ct)
+    private static async Task<Guid> UploadInventoryAsync(HttpClient client, CancellationToken ct,
+        bool includePublicIp = false, bool newerCapture = false)
     {
         using MemoryStream stream = new();
         stream.Write(AzureExtractorTestZipBuilder.BuildValidZip(includeManifest: true));
@@ -375,18 +429,30 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
             JsonNode manifest;
             using (Stream source = manifestEntry.Open())
                 manifest = JsonNode.Parse(source)!;
-            manifest["collectionTimestamp"] = DateTimeOffset.UtcNow.AddMinutes(-2).ToString("O");
+            manifest["collectionTimestamp"] = DateTimeOffset.UtcNow.AddMinutes(newerCapture ? -1 : -2).ToString("O");
 
             ReplaceEntry(archive, "manifest.json", manifest.ToJsonString());
-            ReplaceEntry(archive, "resources.json", JsonSerializer.Serialize(new[]
-            {
+            List<object> resources =
+            [
                 new
                 {
                     resourceType = "Microsoft.Storage/storageAccounts", resourceId = Account,
                     name = "cohortstorage", location = "eastus", resourceGroup = "rg",
                     properties = new { allowBlobPublicAccess = true },
                 },
-            }));
+            ];
+            if (includePublicIp)
+            {
+                resources.Add(new
+                {
+                    resourceType = "Microsoft.Network/publicIPAddresses",
+                    resourceId = Account[..Account.IndexOf("/providers/", StringComparison.Ordinal)]
+                        + "/providers/Microsoft.Network/publicIPAddresses/old-address",
+                    name = "old-address", location = "eastus", resourceGroup = "rg",
+                    properties = new { publicIPAllocationMethod = "Static" },
+                });
+            }
+            ReplaceEntry(archive, "resources.json", JsonSerializer.Serialize(resources));
         }
 
         using MultipartFormDataContent form = new();

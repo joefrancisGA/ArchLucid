@@ -60,6 +60,16 @@ ILogger<SecureNowAnalysisDurableRecovery> logger, SecureNowResourceCoverageArtif
     internal async Task ExecuteAsync(SecureNowAnalysisRecoveryJob job,
         Func<AnalysisExecutionBudget, CancellationToken, Task> execute, CancellationToken caller)
     {
+        // Use the durable admission in the active project, not authority copied from a delivery.
+        ProjectScopeKey scope = SecureNowRecoverySession.Scope(job);
+        SecureNowAnalysisRecoveryJob? admitted = await jobs.TryGetAsync(scope, job.SnapshotId, caller);
+        if (admitted is null || !scope.Matches(admitted.TenantId, admitted.WorkspaceId, admitted.ProjectId)
+            || admitted.SnapshotId != job.SnapshotId || admitted.InputVersion != job.InputVersion
+            || admitted.SubscriptionId != job.SubscriptionId || admitted.FullRecompute != job.FullRecompute
+            || admitted.AdmittedUtc != job.AdmittedUtc || admitted.DeadlineUtc != job.DeadlineUtc)
+            throw new ConflictException("SecureNow recovery delivery does not match its scoped admission.");
+
+        job = admitted;
         if (job.Outcome is { } outcome)
         {
             if (outcome != AnalysisStageOutcome.Succeeded)
@@ -68,7 +78,7 @@ ILogger<SecureNowAnalysisDurableRecovery> logger, SecureNowResourceCoverageArtif
             return;
         }
 
-        AnalysisRecoveryStageKey key = new(SecureNowRecoverySession.Scope(job), "securenow", job.SnapshotId, "job");
+        AnalysisRecoveryStageKey key = new(scope, "securenow", job.SnapshotId, "job");
         AnalysisRecoveryClaim? prior = await checkpoints.ReadAsync(key, caller);
 
         if (prior is { State: "succeeded" })

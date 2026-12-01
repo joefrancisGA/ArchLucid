@@ -359,16 +359,33 @@ public sealed class ArchitectureIntelligenceProductPublishServiceTests
                 .ReturnsAsync(new ArchitectureShareAccessEvaluation { ArchitectureFound = true, CanRead = false });
         }
 
+        // An authentic excerpt can still lead to the wrong conclusion. Give the
+        // semantic reviewer its strongest possible agreement and verify that
+        // neither the citation nor that agreement can override scoped inventory.
+        const string quote = "Design requirement: the configured minimum TLS version should be 1.2.";
+        const string claim = "The storage account is configured with minimum TLS 1.2.";
+        var sources = new InMemoryImmutableSourceStore();
+        var artifact = sources.Store(new ImmutableSourceArtifact
+        {
+            ArtifactId = $"{ArchitectureIntelligenceArtifactPrefixes.KnownArtifactIdPrefix}{Guid.NewGuid():N}",
+            TenantId = tenant, ContentType = "text/plain", Version = "1",
+        }, System.Text.Encoding.UTF8.GetBytes(quote));
+        var semanticReviewer = new Mock<IArchitectureIntelligenceLlmGateway>(MockBehavior.Strict);
+        semanticReviewer.Setup(x => x.AssessSemanticSupportAsync(claim,
+                It.Is<IReadOnlyList<string>>(quotes => quotes.Count == 1 && quotes[0] == quote), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((SemanticSupportAssessment?)SemanticSupportAssessment.Supports);
         SpecialistReviewFinding candidate = new()
         {
-            FindingId = "asset-claim", Title = "A model claims a configured minimum TLS setting.",
+            FindingId = "asset-claim", Title = claim, EvidenceArtifactIds = [artifact.ArtifactId],
             StorageMinimumTls12ResourceId = assetId, Confidence = 1,
         };
-        EvidenceValidationResult validation = new()
-        {
-            FindingId = candidate.FindingId, OverallPassedIntegrity = true,
-            SemanticAssessment = SemanticSupportAssessment.Supports, StorageMinimumTls = observation,
-        };
+        EvidenceValidationResult validation = await new EvidenceValidationPipeline(semanticReviewer.Object)
+            .ValidateAsync(candidate.FindingId, candidate.EvidenceArtifactIds, [quote], sources, claim);
+        validation.OverallPassedIntegrity.Should().BeTrue();
+        validation.CitationProbe.Should().Be(CitationProbeOutcome.SurvivedWithinCitedSources);
+        validation.SemanticMethod.Should().Be(SemanticAssessmentMethod.Model);
+        validation.SemanticAssessment.Should().Be(SemanticSupportAssessment.Supports);
+        validation.StorageMinimumTls = observation;
         var decision = new TrustPublishGate().Decide([candidate], [], [validation], []);
         decision.PublishableFindings.Should().HaveCount(expected == StorageMinimumTlsOutcome.Verified ? 1 : 0);
 

@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 from pathlib import Path
 import signal
 import subprocess
@@ -52,6 +53,16 @@ else:
 
 
 class DisposableApiSqlSmokeTests(unittest.TestCase):
+    def test_every_explicit_focused_case_in_hosted_workflows_is_allowlisted(self):
+        allowlist = set((CI / "focused-api-sql-cases.txt").read_text(encoding="utf-8").splitlines())
+        workflows = CI.parents[1] / ".github" / "workflows"
+        for name in ("pr-focused-api-sql.yml", "pr-securenow-restart-rehearsal.yml"):
+            with self.subTest(workflow=name):
+                selected = re.findall(r"--case\s+(ArchLucid\.Api\.Tests\.[\w.]+)",
+                                      (workflows / name).read_text(encoding="utf-8"))
+                self.assertTrue(selected)
+                self.assertEqual(set(selected) - allowlist, set())
+
     def invoke(self, test_exit=0, server_exit=False, port="127.0.0.1:49155", image_id=SQL_PIN,
                repo_digest="", extra_args=(), cancel_signal=None, stall="", cleanup_check="", setup_error="",
                cancel_setup="", setup_error_status=42, cleanup_error_status=1, ignore_term=False):

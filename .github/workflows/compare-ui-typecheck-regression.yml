@@ -23,4 +23,7 @@ jobs:
           cache: npm
           cache-dependency-path: archlucid-ui/package-lock.json
       - run: npm --prefix archlucid-ui ci
-      - run: npm --prefix archlucid-ui run typecheck
+      - name: Typecheck operator UI
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: npm --prefix archlucid-ui run typecheck
