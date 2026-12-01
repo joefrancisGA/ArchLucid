@@ -104,6 +104,7 @@ export const AUDIT_EVENT_LIFECYCLE_STAGE_ORDER: ReadonlyArray<string> = [
   "Source context captured",
   "Graph created",
   "Findings generated",
+  "Review record activity",
   "Review finalized",
   "Approval recorded",
   "Artifacts bundled",
@@ -122,6 +123,9 @@ function lifecycleStageHeading(stage: ReviewAuditLifecycleStageValue): string | 
 
     case ReviewAuditLifecycleStage.FindingsCaptured:
       return "Findings generated";
+
+    case ReviewAuditLifecycleStage.ManifestActivity:
+      return "Review record activity";
 
     case ReviewAuditLifecycleStage.ManifestFinalized:
       return "Review finalized";
