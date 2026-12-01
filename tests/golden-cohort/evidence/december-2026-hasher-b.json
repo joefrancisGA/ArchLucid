@@ -1,0 +1,190 @@
+{
+  "schemaVersion": 1,
+  "purpose": "historical-drift-diagnostic-not-lock-input",
+  "anchorCaseId": "gc-001",
+  "novemberLockSourceCommit": "eba31e39d41c7bc9ea06f89704a55982bcee71ff",
+  "novemberHasherBInputBase64": "ewogICJzeXN0ZW1OYW1lIjogIkdvbGRlbkNvaG9ydF9nYy0wMDEiLAogICJzZXJ2aWNlcyI6IFsKICAgIHsKICAgICAgInNlcnZpY2VJZCI6ICJzdmMtYXBpIiwKICAgICAgInNlcnZpY2VOYW1lIjogInJhZy1hcGkiLAogICAgICAic2VydmljZVR5cGUiOiAiQXBpIiwKICAgICAgInJ1bnRpbWVQbGF0Zm9ybSI6ICJBcHBTZXJ2aWNlIiwKICAgICAgImluc3RhbmNlQ291bnQiOiAxLAogICAgICAidGFncyI6IFtdLAogICAgICAicmVxdWlyZWRDb250cm9scyI6IFtdCiAgICB9LAogICAgewogICAgICAic2VydmljZUlkIjogInN2Yy1vcGVuYWkiLAogICAgICAic2VydmljZU5hbWUiOiAicmFnLW9wZW5haSIsCiAgICAgICJzZXJ2aWNlVHlwZSI6ICJBaVNlcnZpY2UiLAogICAgICAicnVudGltZVBsYXRmb3JtIjogIkF6dXJlT3BlbkFpIiwKICAgICAgImluc3RhbmNlQ291bnQiOiAxLAogICAgICAidGFncyI6IFtdLAogICAgICAicmVxdWlyZWRDb250cm9scyI6IFtdCiAgICB9LAogICAgewogICAgICAic2VydmljZUlkIjogInN2Yy1zZWFyY2giLAogICAgICAic2VydmljZU5hbWUiOiAicmFnLXNlYXJjaCIsCiAgICAgICJzZXJ2aWNlVHlwZSI6ICJTZWFyY2hTZXJ2aWNlIiwKICAgICAgInJ1bnRpbWVQbGF0Zm9ybSI6ICJBenVyZUFpU2VhcmNoIiwKICAgICAgImluc3RhbmNlQ291bnQiOiAxLAogICAgICAidGFncyI6IFtdLAogICAgICAicmVxdWlyZWRDb250cm9scyI6IFtdCiAgICB9CiAgXSwKICAiZGF0YXN0b3JlcyI6IFsKICAgIHsKICAgICAgImRhdGFzdG9yZUlkIjogImRzLW1ldGEiLAogICAgICAiZGF0YXN0b3JlTmFtZSI6ICJyYWctbWV0YWRhdGEiLAogICAgICAiZGF0YXN0b3JlVHlwZSI6ICJTcWwiLAogICAgICAicnVudGltZVBsYXRmb3JtIjogIlNxbFNlcnZlciIsCiAgICAgICJwcml2YXRlRW5kcG9pbnRSZXF1aXJlZCI6IGZhbHNlLAogICAgICAiZW5jcnlwdGlvbkF0UmVzdFJlcXVpcmVkIjogdHJ1ZSwKICAgICAgImluc3RhbmNlQ291bnQiOiAxCiAgICB9CiAgXSwKICAicmVsYXRpb25zaGlwcyI6IFtdLAogICJnb3Zlcm5hbmNlIjogewogICAgImNvbXBsaWFuY2VUYWdzIjogW10sCiAgICAicG9saWN5Q29uc3RyYWludHMiOiBbXSwKICAgICJyZXF1aXJlZENvbnRyb2xzIjogW10sCiAgICAicmlza0NsYXNzaWZpY2F0aW9uIjogIiIsCiAgICAiY29zdENsYXNzaWZpY2F0aW9uIjogIiIKICB9LAogICJtZXRhZGF0YSI6IHsKICAgICJtYW5pZmVzdFZlcnNpb24iOiAidjEiLAogICAgImNoYW5nZURlc2NyaXB0aW9uIjogIiIKICB9LAogICJjb21taXR0ZWRBcnRpZmFjdEludmVudG9yeSI6IFsKICAgIHsKICAgICAgImFydGlmYWN0TmFtZSI6ICJhcnRpZmFjdC1idW5kbGUiLAogICAgICAiY29udGVudFR5cGUiOiAiYXBwbGljYXRpb24vdm5kLmFyY2hsdWNpZC5hcnRpZmFjdC1idW5kbGVcdTAwMkJqc29uIiwKICAgICAgInByb2R1Y2VyIjogIk1hbmlmZXN0RmluYWxpemF0aW9uU2VydmljZSIKICAgIH0sCiAgICB7CiAgICAgICJhcnRpZmFjdE5hbWUiOiAiZGVjaXNpb24tdHJhY2UiLAogICAgICAiY29udGVudFR5cGUiOiAiYXBwbGljYXRpb24vdm5kLmFyY2hsdWNpZC5kZWNpc2lvbi10cmFjZVx1MDAyQmpzb24iLAogICAgICAicHJvZHVjZXIiOiAiTWFuaWZlc3RGaW5hbGl6YXRpb25TZXJ2aWNlIgogICAgfSwKICAgIHsKICAgICAgImFydGlmYWN0TmFtZSI6ICJmaW5kaW5ncy1zbmFwc2hvdCIsCiAgICAgICJjb250ZW50VHlwZSI6ICJhcHBsaWNhdGlvbi92bmQuYXJjaGx1Y2lkLmZpbmRpbmdzLXNuYXBzaG90XHUwMDJCanNvbiIsCiAgICAgICJwcm9kdWNlciI6ICJNYW5pZmVzdEZpbmFsaXphdGlvblNlcnZpY2UiCiAgICB9LAogICAgewogICAgICAiYXJ0aWZhY3ROYW1lIjogImdvbGRlbi1tYW5pZmVzdCIsCiAgICAgICJjb250ZW50VHlwZSI6ICJhcHBsaWNhdGlvbi92bmQuYXJjaGx1Y2lkLmdvbGRlbi1tYW5pZmVzdFx1MDAyQmpzb24iLAogICAgICAicHJvZHVjZXIiOiAiTWFuaWZlc3RGaW5hbGl6YXRpb25TZXJ2aWNlIgogICAgfQogIF0KfQ==",
+  "decemberHasherBInputBase64": "ewogICJzeXN0ZW1OYW1lIjogIkdvbGRlbkNvaG9ydF9nYy0wMDEiLAogICJzZXJ2aWNlcyI6IFtdLAogICJkYXRhc3RvcmVzIjogW10sCiAgInJlbGF0aW9uc2hpcHMiOiBbXSwKICAiZ292ZXJuYW5jZSI6IHsKICAgICJjb21wbGlhbmNlVGFncyI6IFtdLAogICAgInBvbGljeUNvbnN0cmFpbnRzIjogW10sCiAgICAicmVxdWlyZWRDb250cm9scyI6IFtdLAogICAgInJpc2tDbGFzc2lmaWNhdGlvbiI6ICIiLAogICAgImNvc3RDbGFzc2lmaWNhdGlvbiI6ICIiCiAgfSwKICAibWV0YWRhdGEiOiB7CiAgICAibWFuaWZlc3RWZXJzaW9uIjogInYxIiwKICAgICJjaGFuZ2VEZXNjcmlwdGlvbiI6ICIiCiAgfSwKICAiY29tbWl0dGVkQXJ0aWZhY3RJbnZlbnRvcnkiOiBbCiAgICB7CiAgICAgICJhcnRpZmFjdE5hbWUiOiAiYXJ0aWZhY3QtYnVuZGxlIiwKICAgICAgImNvbnRlbnRUeXBlIjogImFwcGxpY2F0aW9uL3ZuZC5hcmNobHVjaWQuYXJ0aWZhY3QtYnVuZGxlXHUwMDJCanNvbiIsCiAgICAgICJwcm9kdWNlciI6ICJBdXRob3JpdHlQaXBlbGluZUFydGlmYWN0c1N0YWdlIgogICAgfSwKICAgIHsKICAgICAgImFydGlmYWN0TmFtZSI6ICJkZWNpc2lvbi10cmFjZSIsCiAgICAgICJjb250ZW50VHlwZSI6ICJhcHBsaWNhdGlvbi92bmQuYXJjaGx1Y2lkLmRlY2lzaW9uLXRyYWNlXHUwMDJCanNvbiIsCiAgICAgICJwcm9kdWNlciI6ICJBdXRob3JpdHlQaXBlbGluZUFydGlmYWN0c1N0YWdlIgogICAgfSwKICAgIHsKICAgICAgImFydGlmYWN0TmFtZSI6ICJmaW5kaW5ncy1zbmFwc2hvdCIsCiAgICAgICJjb250ZW50VHlwZSI6ICJhcHBsaWNhdGlvbi92bmQuYXJjaGx1Y2lkLmZpbmRpbmdzLXNuYXBzaG90XHUwMDJCanNvbiIsCiAgICAgICJwcm9kdWNlciI6ICJBdXRob3JpdHlQaXBlbGluZUFydGlmYWN0c1N0YWdlIgogICAgfSwKICAgIHsKICAgICAgImFydGlmYWN0TmFtZSI6ICJnb2xkZW4tbWFuaWZlc3QiLAogICAgICAiY29udGVudFR5cGUiOiAiYXBwbGljYXRpb24vdm5kLmFyY2hsdWNpZC5nb2xkZW4tbWFuaWZlc3RcdTAwMkJqc29uIiwKICAgICAgInByb2R1Y2VyIjogIkF1dGhvcml0eVBpcGVsaW5lQXJ0aWZhY3RzU3RhZ2UiCiAgICB9CiAgXQp9",
+  "decemberAuthorityObservations": {
+    "gc-001": {
+      "observedAuthoritySha256": "79c97bd2c99d98645437f025c60cb399808b6ad8586599c914806a8f5dbd42b4",
+      "legacyCategoryEvidence": "unavailable",
+      "authorityFindings": 0,
+      "checklistEntries": 6,
+      "withheldFindings": 0,
+      "engineFailures": 0,
+      "heldInputGroups": 6
+    },
+    "gc-002": {
+      "observedAuthoritySha256": "f99774c4206daee9dbaae52b25c7923505cc912cb211a2c8d92348666ca077d8",
+      "legacyCategoryEvidence": "unavailable",
+      "authorityFindings": 0,
+      "checklistEntries": 6,
+      "withheldFindings": 0,
+      "engineFailures": 0,
+      "heldInputGroups": 6
+    },
+    "gc-003": {
+      "observedAuthoritySha256": "837a405c6c8f5e25a660ab6a00f4ca984ca0b41a424ee56a07943f622a2d9374",
+      "legacyCategoryEvidence": "unavailable",
+      "authorityFindings": 0,
+      "checklistEntries": 6,
+      "withheldFindings": 0,
+      "engineFailures": 0,
+      "heldInputGroups": 6
+    },
+    "gc-004": {
+      "observedAuthoritySha256": "db93bdb7ea33727b7ec1b30dc4ba04b556f047413e0afe8ae6c2f17855ee9c73",
+      "legacyCategoryEvidence": "unavailable",
+      "authorityFindings": 0,
+      "checklistEntries": 6,
+      "withheldFindings": 0,
+      "engineFailures": 0,
+      "heldInputGroups": 6
+    },
+    "gc-005": {
+      "observedAuthoritySha256": "a3cd0768f3bbf91c9085ae21ce47107040fe74ced6ac885efeb3f7fbbf9921a1",
+      "legacyCategoryEvidence": "unavailable",
+      "authorityFindings": 0,
+      "checklistEntries": 6,
+      "withheldFindings": 0,
+      "engineFailures": 0,
+      "heldInputGroups": 6
+    },
+    "gc-006": {
+      "observedAuthoritySha256": "f8c29370921f2e7dcf7f46f01dd518514496a98ffc7d158ed66c9cd192589da2",
+      "legacyCategoryEvidence": "unavailable",
+      "authorityFindings": 0,
+      "checklistEntries": 6,
+      "withheldFindings": 0,
+      "engineFailures": 0,
+      "heldInputGroups": 6
+    },
+    "gc-007": {
+      "observedAuthoritySha256": "70f3e9aad923621ac6ea3752726a3af5b7fef73e82201de06c90b4ab4449500f",
+      "legacyCategoryEvidence": "unavailable",
+      "authorityFindings": 0,
+      "checklistEntries": 6,
+      "withheldFindings": 0,
+      "engineFailures": 0,
+      "heldInputGroups": 6
+    },
+    "gc-008": {
+      "observedAuthoritySha256": "4aefdc5156ea5e8a62d848ecb2cc7e51d16420837113bca3a2459f3eda990a51",
+      "legacyCategoryEvidence": "unavailable",
+      "authorityFindings": 0,
+      "checklistEntries": 6,
+      "withheldFindings": 0,
+      "engineFailures": 0,
+      "heldInputGroups": 6
+    },
+    "gc-009": {
+      "observedAuthoritySha256": "a24d7dc0ffeebb5d657c970b7cf873467057576eecbc42c4a9c68a348cde579c",
+      "legacyCategoryEvidence": "unavailable",
+      "authorityFindings": 0,
+      "checklistEntries": 6,
+      "withheldFindings": 0,
+      "engineFailures": 0,
+      "heldInputGroups": 6
+    },
+    "gc-010": {
+      "observedAuthoritySha256": "5aa616573ff2612dbb4dafb50302a20c6cd7be629ed252c0438dee9e739f4f02",
+      "legacyCategoryEvidence": "unavailable",
+      "authorityFindings": 0,
+      "checklistEntries": 6,
+      "withheldFindings": 0,
+      "engineFailures": 0,
+      "heldInputGroups": 6
+    },
+    "gc-011": {
+      "observedAuthoritySha256": "d70bc492813c61ea133a4696d5ef8b3ec758aa86f36238583514f31a8485df9e",
+      "legacyCategoryEvidence": "unavailable",
+      "authorityFindings": 0,
+      "checklistEntries": 6,
+      "withheldFindings": 0,
+      "engineFailures": 0,
+      "heldInputGroups": 6
+    },
+    "gc-012": {
+      "observedAuthoritySha256": "f3c938dda618be4cde05a2e453139fae5cdf57e03c31a1ced19f151bf5e51a5c",
+      "legacyCategoryEvidence": "unavailable",
+      "authorityFindings": 0,
+      "checklistEntries": 6,
+      "withheldFindings": 0,
+      "engineFailures": 0,
+      "heldInputGroups": 6
+    },
+    "gc-013": {
+      "observedAuthoritySha256": "1990d1341a9856b047b836fd1ba5af38ba1037f28054bc525af7155feb572059",
+      "legacyCategoryEvidence": "unavailable",
+      "authorityFindings": 0,
+      "checklistEntries": 6,
+      "withheldFindings": 0,
+      "engineFailures": 0,
+      "heldInputGroups": 6
+    },
+    "gc-014": {
+      "observedAuthoritySha256": "4386a35861efff465b506aee65c02bd32cccdbf9b039ac2d2f499bfc94f5b69e",
+      "legacyCategoryEvidence": "unavailable",
+      "authorityFindings": 0,
+      "checklistEntries": 6,
+      "withheldFindings": 0,
+      "engineFailures": 0,
+      "heldInputGroups": 6
+    },
+    "gc-015": {
+      "observedAuthoritySha256": "52a13e3899549c50dd1b175030227c298e15856e0c189800175a19049219f596",
+      "legacyCategoryEvidence": "unavailable",
+      "authorityFindings": 0,
+      "checklistEntries": 6,
+      "withheldFindings": 0,
+      "engineFailures": 0,
+      "heldInputGroups": 6
+    },
+    "gc-016": {
+      "observedAuthoritySha256": "af8488f8bf914d86d95da6e5ee6be8220e6c549fc80c96ba45fa16056b026a10",
+      "legacyCategoryEvidence": "unavailable",
+      "authorityFindings": 0,
+      "checklistEntries": 6,
+      "withheldFindings": 0,
+      "engineFailures": 0,
+      "heldInputGroups": 6
+    },
+    "gc-017": {
+      "observedAuthoritySha256": "9cfd58b0345c765eb3031b42821826c3a5d9c76feb00924667adebf4886f4dc8",
+      "legacyCategoryEvidence": "unavailable",
+      "authorityFindings": 0,
+      "checklistEntries": 6,
+      "withheldFindings": 0,
+      "engineFailures": 0,
+      "heldInputGroups": 6
+    },
+    "gc-018": {
+      "observedAuthoritySha256": "3f3c8b448e4ebda1e0d1e7e03331a938ea1fd65c8fb1bc2ae0040cb2ec95ec78",
+      "legacyCategoryEvidence": "unavailable",
+      "authorityFindings": 0,
+      "checklistEntries": 6,
+      "withheldFindings": 0,
+      "engineFailures": 0,
+      "heldInputGroups": 6
+    },
+    "gc-019": {
+      "observedAuthoritySha256": "b10653362beb6386b972f59f17523869c85107cd5a7396bda7894cd0686b6958",
+      "legacyCategoryEvidence": "unavailable",
+      "authorityFindings": 0,
+      "checklistEntries": 6,
+      "withheldFindings": 0,
+      "engineFailures": 0,
+      "heldInputGroups": 6
+    },
+    "gc-020": {
+      "observedAuthoritySha256": "2599e8648083b6d1105f35c4274254377f64c36d8ee71ed194016590533ef2dc",
+      "legacyCategoryEvidence": "unavailable",
+      "authorityFindings": 0,
+      "checklistEntries": 6,
+      "withheldFindings": 0,
+      "engineFailures": 0,
+      "heldInputGroups": 6
+    }
+  }
+}

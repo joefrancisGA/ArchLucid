@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "baselineCommit": "1c7fac96c5e3b6953f806e3e3e28cad1293fe788",
+  "baselineCommit": "a91ad4879faaf944130a46460424f02524b76b58",
   "scope": "Source-reviewed HTTP action-method cohort. Multiple route attributes on one method count once; distinct methods count separately. Resource-specific share/entitlement before evidence/cache/model access; identity-only discovery allowed. Partial = known adoption with unresolved pre-hydration/mode limitations. No mandatory-audit or runtime claim for share-gate paths.",
   "registryPath": "scripts/ci/data/route_tier_policy_nav_registry.json",
-  "registryBlob": "a45a41f449fba38a2386355898d52c6713943c90",
-  "controllerRegistryFiles": 255,
-  "controllerFolderCsFiles": 592,
+  "registryBlob": "81b41254a8a8d9ed207decfd7acb053db76ce24a",
+  "controllerRegistryFiles": 261,
+  "controllerFolderCsFiles": 599,
   "actions": [
     {
       "id": "AskController.GetTemplates",
@@ -40,7 +40,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Api/Support/AskEvidenceAccess.cs",
@@ -157,7 +157,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Api/Support/AskEvidenceAccess.cs",
@@ -274,7 +274,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Api/Support/AskEvidenceAccess.cs",
@@ -346,7 +346,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Api/Support/AskEvidenceAccess.cs",
@@ -432,7 +432,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Application/Architecture/AuthorizedEvidenceRunResolver.cs",
@@ -491,7 +491,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Api/Support/AskEvidenceAccess.cs",
@@ -563,7 +563,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Api/Support/AskEvidenceAccess.cs",
@@ -635,7 +635,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Api/Support/AskEvidenceAccess.cs",
@@ -717,7 +717,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Api/Controllers/Findings/FindingInspectController.SealedManifestGuard.cs",
@@ -774,7 +774,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Api/Support/AskEvidenceAccess.cs",
@@ -874,7 +874,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Api/Controllers/Planning/ComparisonController.SealedManifestGuard.cs",
@@ -916,7 +916,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Api/Controllers/Authority/DocxExportController.SealedManifestGuard.cs",
@@ -961,7 +961,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         }
       ],
       "orderChecks": [
@@ -1010,7 +1010,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.AgentRuntime/Explanation/CachingRunExplanationSummaryService.cs",
@@ -1067,7 +1067,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         }
       ],
       "orderChecks": [
@@ -1116,7 +1116,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Application/Explanation/FindingLlmAuditService.cs",
@@ -1169,7 +1169,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         }
       ],
       "orderChecks": [
@@ -1220,7 +1220,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Application/Explanation/HolisticCriticService.cs",
@@ -1273,7 +1273,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Api/Controllers/Authority/RunComparisonController.SealedManifestGuard.cs",
@@ -1325,7 +1325,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Api/Controllers/Authority/RunComparisonController.SealedManifestGuard.cs",
@@ -1377,7 +1377,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Api/Controllers/Authority/RunComparisonController.SealedManifestGuard.cs",
@@ -1429,7 +1429,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Api/Controllers/Authority/RunComparisonController.SealedManifestGuard.cs",
@@ -1481,7 +1481,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Api/Controllers/Authority/RunComparisonController.SealedManifestGuard.cs",
@@ -1533,7 +1533,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Api/Controllers/Authority/RunComparisonController.SealedManifestGuard.cs",
@@ -1585,7 +1585,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Api/Controllers/Authority/RunComparisonController.SealedManifestGuard.cs",
@@ -1637,7 +1637,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Api/Controllers/Planning/GraphController.cs",
@@ -1668,7 +1668,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Api/Controllers/Planning/GraphController.cs",
@@ -1691,7 +1691,7 @@
       "evidence": [
         {
           "path": "ArchLucid.Api/Controllers/Planning/GraphController.Snapshot.cs",
-          "blob": "f5ac4b3df453e3ef07b864d8d131b9a93b47d209"
+          "blob": "18fd079033ded3445bee865fc64ccab334457ed8"
         },
         {
           "path": "ArchLucid.Api/Support/ArchitectureShareAccessGate.cs",
@@ -1699,7 +1699,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Api/Security/EvidenceReadAuthorizationGate.cs",
@@ -1745,15 +1745,15 @@
       "evidence": [
         {
           "path": "ArchLucid.Api/Controllers/InfraEvidence/CloudResourceEvidenceHubController.cs",
-          "blob": "014d2b45438ee39d7217f701b4b2fae0e8dd03f2"
+          "blob": "41b2bd41c9852336179dae6f318cbad28e37e431"
         },
         {
           "path": "ArchLucid.Host.Composition/Startup/Modules/InfraEvidenceCompositionModule.cs",
-          "blob": "225828663719fc07b26b5399d75069149a2dd8b0"
+          "blob": "448a78f249d07abcc850de3afbddefd26edb384e"
         },
         {
           "path": "ArchLucid.Persistence/InfraEvidence/SqlCloudResourceIdentityDirectory.cs",
-          "blob": "bff6269b4a7d4cb6b375174746073319621c23f0"
+          "blob": "486ff98b7f0b5bad167f30d9a9f7a80cc53f143e"
         },
         {
           "path": "ArchLucid.Persistence/InfraEvidence/InMemoryCloudResourceIdentityDirectory.cs",
@@ -1806,7 +1806,7 @@
       "evidence": [
         {
           "path": "ArchLucid.Api/Controllers/InfraEvidence/CloudResourceEvidenceHubController.cs",
-          "blob": "014d2b45438ee39d7217f701b4b2fae0e8dd03f2"
+          "blob": "41b2bd41c9852336179dae6f318cbad28e37e431"
         },
         {
           "path": "ArchLucid.Api/Support/ArchitectureShareAccessGate.cs",
@@ -1814,7 +1814,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Api/Controllers/InfraEvidence/CloudResourceEvidenceHubController.SealedManifestGuard.cs",
@@ -1822,11 +1822,11 @@
         },
         {
           "path": "ArchLucid.Host.Composition/Startup/Modules/InfraEvidenceCompositionModule.cs",
-          "blob": "225828663719fc07b26b5399d75069149a2dd8b0"
+          "blob": "448a78f249d07abcc850de3afbddefd26edb384e"
         },
         {
           "path": "ArchLucid.Persistence/InfraEvidence/SqlCloudResourceIdentityDirectory.cs",
-          "blob": "bff6269b4a7d4cb6b375174746073319621c23f0"
+          "blob": "486ff98b7f0b5bad167f30d9a9f7a80cc53f143e"
         },
         {
           "path": "ArchLucid.Persistence/InfraEvidence/InMemoryCloudResourceIdentityDirectory.cs",
@@ -1834,7 +1834,7 @@
         },
         {
           "path": "ArchLucid.Application/InfraEvidence/CloudResourceEvidenceHubService.cs",
-          "blob": "504f228ee1310139fbee0b6b418cd43cef499816"
+          "blob": "b9ea37581d3ec770d4d9af5f450540cfe736b335"
         },
         {
           "path": "ArchLucid.Application/InfraEvidence/CloudResourceAuditLineageResolver.cs",
@@ -1842,7 +1842,7 @@
         },
         {
           "path": "ArchLucid.Persistence/InfraEvidence/SqlAuditEvidenceSnapshotRepository.cs",
-          "blob": "57233d21b4b23e294f3daa0c739ecb55a9a29302"
+          "blob": "1dd17ec85f769479f5e21b550d268477e9382f3e"
         },
         {
           "path": "ArchLucid.Application/InfraEvidence/IInfraEvidenceRunReadAccess.cs",
@@ -1854,19 +1854,19 @@
         },
         {
           "path": "ArchLucid.Persistence/InfraEvidence/SqlAzureInventorySnapshotRepository.cs",
-          "blob": "b6a801c7a940002dedd17800feefddd7bc8b0529"
+          "blob": "f53b98a50882d62dcb772f7e7e93aecac5f79538"
         },
         {
           "path": "ArchLucid.Persistence/InfraEvidence/SqlAzureInventorySnapshotRepository.ListResourcesPaged.cs",
-          "blob": "ebd5d9f24e912863fc68397dabb4620a2d7468e9"
+          "blob": "f481f14f5a20541660cacfcf37f71b37f1f93eae"
         },
         {
           "path": "ArchLucid.Persistence/InfraEvidence/SqlAzureInventorySnapshotRepository.ResourceHubSlice.cs",
-          "blob": "56c1eeeeb2932652658b6bbf6bde2163cf00b09a"
+          "blob": "8122ecb3ba4bcafc95084fb0e70dbf297f0ccff8"
         },
         {
           "path": "ArchLucid.Persistence/InfraEvidence/SqlAdvisoryTerraformRepresentationRepository.cs",
-          "blob": "e1b7995599217540bda379b570d90c59a5f22dea"
+          "blob": "dbfc18641ef9243003334a91413c40972303065f"
         }
       ],
       "orderChecks": [
@@ -1951,7 +1951,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Api/Support/AskEvidenceAccess.cs",
@@ -2007,11 +2007,11 @@
         },
         {
           "path": "ArchLucid.Persistence/Data/Repositories/InMemoryDraftRequestRepository.cs",
-          "blob": "9911f1282e87b6030930b596b9a5b5dbb2032406"
+          "blob": "fe863230f153b59d5456aa0cbfdf46b10c73b7da"
         },
         {
           "path": "ArchLucid.Persistence/Repositories/CachingDraftRequestRepository.cs",
-          "blob": "94037c0cd6189e91c7c813f4ac05967bf46def91"
+          "blob": "afee43ca36325495cf96376376dbb087d00bbde4"
         },
         {
           "path": "ArchLucid.Host.Core/Ask/ConversationService.cs",
@@ -2121,6 +2121,20 @@
             "SelectVerifiedDraftTurns(",
             "SelectVerifiedTurns("
           ]
+        },
+        {
+          "path": "ArchLucid.Persistence/Repositories/CachingDraftRequestRepository.cs",
+          "start": "public Task<DraftRequestAccessMetadata?> GetAccessMetadataAsync(",
+          "tokens": [
+            "_inner.GetAccessMetadataAsync(tenantId, workspaceId, projectId, draftId, cancellationToken)"
+          ]
+        },
+        {
+          "path": "ArchLucid.Persistence/Repositories/CachingDraftRequestRepository.cs",
+          "start": "public Task<DraftRequestResponse?> GetAtAccessRevisionAsync(",
+          "tokens": [
+            "_inner.GetAtAccessRevisionAsync(tenantId, workspaceId, projectId, draftId, expectedUpdatedUtc, cancellationToken)"
+          ]
         }
       ]
     },
@@ -2166,7 +2180,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Application/Drafts/DraftRequestService.cs",
@@ -2190,11 +2204,11 @@
         },
         {
           "path": "ArchLucid.Persistence/Data/Repositories/InMemoryDraftRequestRepository.cs",
-          "blob": "9911f1282e87b6030930b596b9a5b5dbb2032406"
+          "blob": "fe863230f153b59d5456aa0cbfdf46b10c73b7da"
         },
         {
           "path": "ArchLucid.Persistence/Repositories/CachingDraftRequestRepository.cs",
-          "blob": "94037c0cd6189e91c7c813f4ac05967bf46def91"
+          "blob": "afee43ca36325495cf96376376dbb087d00bbde4"
         },
         {
           "path": "ArchLucid.Api/Controllers/Architecture/DraftRequestsController.QuestionAccess.cs",
@@ -2277,6 +2291,20 @@
             "if (existing is null)",
             "_questionSelectionEngine.SelectAsync("
           ]
+        },
+        {
+          "path": "ArchLucid.Persistence/Repositories/CachingDraftRequestRepository.cs",
+          "start": "public Task<DraftRequestAccessMetadata?> GetAccessMetadataAsync(",
+          "tokens": [
+            "_inner.GetAccessMetadataAsync(tenantId, workspaceId, projectId, draftId, cancellationToken)"
+          ]
+        },
+        {
+          "path": "ArchLucid.Persistence/Repositories/CachingDraftRequestRepository.cs",
+          "start": "public Task<DraftRequestResponse?> GetAtAccessRevisionAsync(",
+          "tokens": [
+            "_inner.GetAtAccessRevisionAsync(tenantId, workspaceId, projectId, draftId, expectedUpdatedUtc, cancellationToken)"
+          ]
         }
       ]
     },
@@ -2322,7 +2350,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Application/Drafts/DraftRequestService.cs",
@@ -2346,11 +2374,11 @@
         },
         {
           "path": "ArchLucid.Persistence/Data/Repositories/InMemoryDraftRequestRepository.cs",
-          "blob": "9911f1282e87b6030930b596b9a5b5dbb2032406"
+          "blob": "fe863230f153b59d5456aa0cbfdf46b10c73b7da"
         },
         {
           "path": "ArchLucid.Persistence/Repositories/CachingDraftRequestRepository.cs",
-          "blob": "94037c0cd6189e91c7c813f4ac05967bf46def91"
+          "blob": "afee43ca36325495cf96376376dbb087d00bbde4"
         },
         {
           "path": "ArchLucid.Api/Controllers/Architecture/DraftRequestsController.QuestionAccess.cs",
@@ -2441,6 +2469,20 @@
             "authorizedUpdatedUtc.HasValue",
             "_draftRepository.UpdateAtAccessRevisionAsync("
           ]
+        },
+        {
+          "path": "ArchLucid.Persistence/Repositories/CachingDraftRequestRepository.cs",
+          "start": "public Task<DraftRequestAccessMetadata?> GetAccessMetadataAsync(",
+          "tokens": [
+            "_inner.GetAccessMetadataAsync(tenantId, workspaceId, projectId, draftId, cancellationToken)"
+          ]
+        },
+        {
+          "path": "ArchLucid.Persistence/Repositories/CachingDraftRequestRepository.cs",
+          "start": "public Task<DraftRequestResponse?> GetAtAccessRevisionAsync(",
+          "tokens": [
+            "_inner.GetAtAccessRevisionAsync(tenantId, workspaceId, projectId, draftId, expectedUpdatedUtc, cancellationToken)"
+          ]
         }
       ]
     },
@@ -2486,7 +2528,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Application/Drafts/DraftRequestService.cs",
@@ -2510,11 +2552,11 @@
         },
         {
           "path": "ArchLucid.Persistence/Data/Repositories/InMemoryDraftRequestRepository.cs",
-          "blob": "9911f1282e87b6030930b596b9a5b5dbb2032406"
+          "blob": "fe863230f153b59d5456aa0cbfdf46b10c73b7da"
         },
         {
           "path": "ArchLucid.Persistence/Repositories/CachingDraftRequestRepository.cs",
-          "blob": "94037c0cd6189e91c7c813f4ac05967bf46def91"
+          "blob": "afee43ca36325495cf96376376dbb087d00bbde4"
         },
         {
           "path": "ArchLucid.Api/Controllers/Architecture/DraftRequestsController.QuestionAccess.cs",
@@ -2605,6 +2647,20 @@
             "authorizedUpdatedUtc.HasValue",
             "_draftRepository.UpdateAtAccessRevisionAsync("
           ]
+        },
+        {
+          "path": "ArchLucid.Persistence/Repositories/CachingDraftRequestRepository.cs",
+          "start": "public Task<DraftRequestAccessMetadata?> GetAccessMetadataAsync(",
+          "tokens": [
+            "_inner.GetAccessMetadataAsync(tenantId, workspaceId, projectId, draftId, cancellationToken)"
+          ]
+        },
+        {
+          "path": "ArchLucid.Persistence/Repositories/CachingDraftRequestRepository.cs",
+          "start": "public Task<DraftRequestResponse?> GetAtAccessRevisionAsync(",
+          "tokens": [
+            "_inner.GetAtAccessRevisionAsync(tenantId, workspaceId, projectId, draftId, expectedUpdatedUtc, cancellationToken)"
+          ]
         }
       ]
     },
@@ -2634,7 +2690,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Api/Support/AuthorityRunReadHandlers.Inventory.cs",
@@ -2733,7 +2789,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         }
       ],
       "orderChecks": [
@@ -2786,7 +2842,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         }
       ],
       "orderChecks": [
@@ -2839,7 +2895,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         }
       ],
       "orderChecks": [
@@ -2892,7 +2948,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         }
       ],
       "orderChecks": [
@@ -2945,7 +3001,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         }
       ],
       "orderChecks": [
@@ -2998,7 +3054,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         }
       ],
       "orderChecks": [
@@ -3043,7 +3099,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         }
       ],
       "orderChecks": [
@@ -3085,7 +3141,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         }
       ],
       "orderChecks": [
@@ -3127,7 +3183,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         }
       ],
       "orderChecks": [
@@ -3169,7 +3225,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         }
       ],
       "orderChecks": [
@@ -3207,7 +3263,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         },
         {
           "path": "ArchLucid.Persistence/Data/Repositories/AgentEvidencePackageRepository.cs",
@@ -3256,7 +3312,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         }
       ],
       "orderChecks": [
@@ -3294,7 +3350,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         }
       ],
       "orderChecks": [
@@ -3348,7 +3404,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         }
       ],
       "orderChecks": [
@@ -3447,7 +3503,7 @@
         },
         {
           "path": "ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs",
-          "blob": "da797e3aa8af14fd215bf406dce4ed6a75a58f0c"
+          "blob": "28ad4fc031d2f9e67f8f78a71e14d6060a4af62a"
         }
       ],
       "orderChecks": [

@@ -2,6 +2,8 @@ using System.Data;
 using System.Net;
 
 using ArchLucid.Api.Tests.TestDtos;
+using ArchLucid.Application.Architecture;
+using ArchLucid.Application.ArchitectureIntelligence;
 using ArchLucid.Application.ArchitectureIntelligence.Stages;
 using ArchLucid.Application.Runs.Orchestration.Pipeline;
 using ArchLucid.Application.Runs.Orchestration.Pipeline.Stages;
@@ -128,7 +130,18 @@ public sealed class GoldenCohortSqlPublicationTests
             await services.ServiceProvider.GetRequiredService<IRunRepository>().GetByIdAsync(Scope, runId, ct));
         Assert.Equal(nameof(ArchitectureRunStatus.Committed), header.LegacyRunStatus);
         Assert.NotNull(header.GoldenManifestId);
-        Assert.Null(header.PinnedKnowledgeModelContentHashSha256);
+        // Intake already pins a model. Failing optional preparation must leave that model
+        // readable and must not publish the separate closed-loop draft.
+        ArchitectureKnowledgeModel pinned = Assert.IsAssignableFrom<ArchitectureKnowledgeModel>(await services.ServiceProvider
+            .GetRequiredService<IArchitectureKnowledgeModelAccess>().GetForLoadedRunAsync(Scope, header, ct));
+        Assert.Equal(pinned.ModelId, header.KnowledgeModelId);
+        byte[]? computedHash = KnowledgeModelContentFingerprint.TryComputeContentHashSha256(pinned);
+        Assert.NotNull(computedHash);
+        Assert.Equal(computedHash, Assert.IsType<byte[]>(header.PinnedKnowledgeModelContentHashSha256));
+        string failedDraftId = Assert.IsType<string>(factory.Input.FailedDraftModelId);
+        Assert.NotEqual(pinned.ModelId, failedDraftId);
+        Assert.Null(await services.ServiceProvider.GetRequiredService<IArchitectureIntelligencePersistence>()
+            .GetModelAsync(Scope.TenantId.ToString("D"), failedDraftId, ct));
     }
 
     private static void RequireSqlServer() =>
@@ -164,6 +177,7 @@ public sealed class GoldenCohortSqlPublicationTests
         internal Guid? RunId { get; private set; }
         internal Guid RecommendationId { get; } = Guid.NewGuid();
         internal bool FailureInjected { get; private set; }
+        internal string? FailedDraftModelId { get; private set; }
 
         public Task ExecuteAsync(ClosedLoopStageContext context, CancellationToken cancellationToken)
         {
@@ -172,6 +186,7 @@ public sealed class GoldenCohortSqlPublicationTests
             if (failDuringReview)
             {
                 FailureInjected = true;
+                FailedDraftModelId = context.Model.ModelId;
                 throw new IOException("Injected optional review preparation failure.");
             }
 

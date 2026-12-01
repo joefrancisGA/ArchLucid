@@ -234,6 +234,56 @@ Treat every proposed remediation as a graph transformation in an isolated, pinne
 
 **Backlog:** Existing FND-039 (model governance and prompt-injection defenses), FND-069–073 (independent verification and authority safeguards), and the documented [customer-content prompt composer contract](../library/CUSTOMER_CONTENT_PROMPT_COMPOSER_CONTRACT.md) (TB-949) and [LLM ingress/confinement contract](../library/LLM_TRUST_BOUNDARY_INGRESS_CONFINEMENT_CONTRACT.md) (TB-997, TB-950–952, TB-998). The repository contains CustomerContentPromptDelimiters and documents residual influence on finding prose and incomplete side-effect inventory assurance. These are source/document observations, not executed verification or a claim of cross-product enforcement. Extend existing controls and evaluate coverage gaps before proposing separate implementation requirements; no duplicate backlog row added.
 
+### AQ-015 — Customer-specific remediation feasibility and capability constraints
+
+**Question (level 8):** Suppose SecureNow identifies a critical security vulnerability and generates a technically correct remediation recommendation. However, the recommendation depends on an Azure service capability that is unavailable in the customer's subscription tier, geographic region or regulatory environment. How would you architect a reusable remediation feasibility framework that ensures recommendations are not only technically correct but also practically achievable within each customer's operational constraints?
+
+**Owner answer:**
+
+> Um, I could guess at this one, but I'm really not sure.
+
+**Assessment:** Unanswered; level 8 → 7. Corrective lecture: technical effectiveness, implementation feasibility, operational acceptability and authorization are distinct.
+
+**Refinement:** Reuse the existing feasibility verdict, evidence, remediation dependency, policy and
+portfolio mechanisms. Define versioned, provider-specific capability and action prerequisite contracts
+that identify required service/SKU/feature, region/cloud, subscription entitlement and resource-provider
+registration, quota/capacity, resource state/API compatibility, effective policy and regulatory
+constraints, authorized execution permissions, dependencies, migration and cost implications.
+Distinguish authoritative general service documentation from current subscription-specific evidence;
+perform authorized read-only scoped checks and record provenance, freshness, unknowns and
+contradictory evidence. Evaluate each prerequisite deterministically where feasible as satisfied,
+unsatisfied or unknown; distinguish feasible within verified scope, infeasible under current
+constraints, conditional on identified prerequisites, and inconclusive. Evaluate technical risk reduction
+separately, preserve the vulnerability even if no feasible remediation exists, and offer
+evidence-supported alternatives, compensating controls or staged prerequisite changes with their own
+cost, operational risk and approval needs. Feed only verified eligible actions into an executable-ready
+portfolio; conditional candidates may be explored explicitly without treating them as approved actions.
+Revalidate mutable prerequisites before any separately authorized execution. Never infer entitlement
+from public region availability or infer legal compliance from a region label. Test unavailable
+SKU/region/cloud, policy denial, quota exhaustion, missing permissions/evidence, dependencies, scope
+isolation, stale data, conflicting constraints, valid alternatives and no-feasible-option outcomes. No
+cloud mutation.
+
+**Invariant:** A technically effective remediation must not be presented as implementation-ready unless its relevant prerequisites and customer constraints are established; infeasibility never negates the underlying security risk.
+
+**Backlog:** Related FND-087–093 (ranking, prerequisites and constrained optimization), FND-117–123 (operational constraints, uncertainty and preflight), FND-069–073 (independent verification) and existing Decisioning/Feasibility components, including IFeasibilityVerdictValidator (ADR 0050 citation/shape validation). The source search establishes the existence of related components, not complete subscription/SKU/region/regulatory capability coverage. **Owner-authorized follow-up:** FND-173–176 added as Critical QA/stabilization in [PR #8742](https://github.com/joefrancisGA/ArchLucid/pull/8742). FND-173 establishes the customer capability and entitlement evidence contract; FND-174 evaluates remediation prerequisites deterministically; FND-175 integrates feasibility and conditional alternatives into existing portfolio optimization; FND-176 establishes independent feasibility assurance. Extend the existing mechanisms and verify coverage rather than introduce competing registries or optimizers. Backlog requirements only; no product implementation, tests or builds run.
+
+### AQ-016 — Evidence-class freshness, selective recollection and semantic invalidation
+
+**Question (level 7):** Suppose SecureNow identifies a significant security vulnerability, but the underlying evidence was collected 30 days ago. The customer's infrastructure may have changed substantially since then, and obtaining fresh evidence requires additional Azure API calls and computational expense. How would you architect a reusable evidence freshness framework that determines when previously collected evidence remains sufficiently reliable, when selective recollection is mandatory, and how stale evidence should affect the authority of security findings and remediation recommendations?
+
+**Owner answer:**
+
+> The additional API calls are not too much of a concern. This is particularly true since, you know, the API calls and any CPU is going to be used at the customer's expense rather than Secure Now's expense. The computational expense is a bit of a concern. But, you know, we don't want to soak the customer for that. The computational expense can get fairly substantive. What we have to do is understand that there are certain evidence classes which could affect the findings and recommendation decisions quite substantially. For instance, if we were looking at a public IP and the public IP is gone, well, yeah, that's a fairly big one. So what we have to do is take a look at all of the evidence factors that were going into a particular remediation recommendation, and if over a period of time, okay, we want to check and see if something has been remediated, if we haven't remediated it ourselves, whatever period of time we select, but in this case it's going to be 30 days, I think the API calls are probably something that we want to do anyway, but only if there's a certain criteria met with respect to the evidence classes, with respect to the particular chain of evidence for that problem, would we want to do a recomputation. Another one that we wouldn't want to do a recomputation on is if somebody just renamed something. You know, we don't care. If an IP address changed but the characteristics are the same, we don't care. Okay, so it's a matter of appropriately categorizing evidence types.
+
+**Assessment:** 90%; level 7 → 8. Correctly separates recollection and recomputation, evidence-class significance, dependency-aware selective invalidation, periodic verification of remediation and cost discipline. Actual API/CPU/billing allocation was not verified; customer-funded compute is still a cost and authorized quotas/limits matter. Thirty days is an example, not a universal freshness guarantee. A change in name or IP may be semantically irrelevant for one conclusion but material for identity, DNS, allowlists, routing, public exposure or other dependent conclusions. The remaining requirement is explicit freshness authority and safe treatment of missing/expired evidence.
+
+**Refinement:** Extend the existing consumer-specific evidence freshness policy and analytical dependency/fingerprint contracts. Define versioned rules by provider/resource/property, consumer assertion, security consequence, volatility, source authority and available change signals; select bounded age, event-triggered invalidation or mandatory fresh/no-cache reads as appropriate. Record observation/effective time, lineage, source coverage, scope, consistency, and last verification. Recollect only relevant authorized evidence and negative dependencies using cheap supported change/version checks and targeted reads; periodically reconcile missed events and prioritize material exposure. Evaluate security-relevant semantic differences independently against consumer contracts rather than raw text equality; exclude display-only names only if proven irrelevant, treat deletion and IP/identity transitions according to actual dependencies, and preserve provenance even when analytical output is reused. Recompute affected stages and transitive consumers only when semantic inputs, applicable policy or validity change, reusing independently verified compatible checkpoints. If refresh is unavailable or incomplete, retain the as-observed finding and explicit stale/unknown status, severity and next steps; do not assert current exposure, remediation completion or security solely from expired evidence or a failed read. Require fresh relevant preflight before implementation-ready remediation or separately authorized execution; preserve immutable historical records and escalate consequential unresolved risks. Test material deletion, display-only rename, address-sensitive and address-insensitive consumers, missing/late events, partial collection, denied reads, stale critical findings, budget exhaustion, and incremental/full equivalence. No customer mutation.
+
+**Invariant:** Freshness and semantic equivalence are consumer-specific; stale or missing evidence cannot establish current security or remediation success, and a change is ignorable only when its irrelevance to affected conclusions is substantiated.
+
+**Backlog:** Existing FND-064 (consumer-specific freshness), FND-071/077 (provenance and coverage authority), FND-075–076/083–086 (dependency-aware reuse and semantic invalidation), FND-112/114 (property-specific authority and reconciliation), FND-124–125 (event-driven refresh and reassessment), FND-130/132/134 (temporal evidence, recollection and authority gating), and FND-157–160 (budget and unresolved-risk safeguards) already address the principal requirements. This examination refines their combined application; no duplicate backlog entry or product implementation added, and no test or build executed.
+
 ## Earlier architecture exam topics — reconstructed appendix
 
 These entries preserve accessible earlier context from the examination sequence. Exact wording and complete scores were not available for all entries; no quotations or invented scores are supplied. The questions are reconstructed summaries, not verbatim transcripts. They are ordered by topic/available sequence, not asserted exact timestamps. Backlog references are related requirements, not proof of implementation.
