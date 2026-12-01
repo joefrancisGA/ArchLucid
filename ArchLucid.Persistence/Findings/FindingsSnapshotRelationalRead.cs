@@ -136,6 +136,13 @@ internal static class FindingsSnapshotRelationalRead
                 }
             };
 
+            // These envelope fields are persisted as relational properties, not FindingRecords columns.
+            if (finding.Properties.TryGetValue(FindingPropertyKeys.EnforcementTier, out string? enforcementTier))
+                finding.EnforcementTier = DefinedEnum.Parse<FindingEnforcementTier>(enforcementTier, true);
+            if (finding.Properties.TryGetValue(FindingPropertyKeys.EvidencePackageId, out string? package)
+                && Guid.TryParse(package, out Guid packageId))
+                finding.EvidencePackageId = packageId;
+
             findings.Add(finding);
         }
 

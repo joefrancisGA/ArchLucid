@@ -171,6 +171,8 @@ public sealed class SecureNowPublicIpAssessmentHttpTests(JwtLocalSigningWebAppFa
             "security", scope, AssessmentNotFoundDetail);
         await AssertNotFoundAsync("diagram-missing", $"/v1/securenow/free/architecture-diagram/{missingSnapshotId:D}",
             "security", scope, DiagramNotFoundDetail);
+        using HttpResponseMessage paidDiagram = await ReadAsync("premium-specialized-diagram",
+            $"/v1/infra-evidence/snapshots/{snapshotId:D}/mermaid?mode=network", "security", scope, HttpStatusCode.Forbidden);
         using HttpResponseMessage premium = await ReadAsync("premium-report",
             $"/v1/operational-security/paths/report?snapshotId={snapshotId:D}", "security", scope, HttpStatusCode.Forbidden);
         using HttpResponseMessage remediation = await ReadAsync("premium-remediation",

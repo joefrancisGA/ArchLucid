@@ -20,6 +20,8 @@ using FluentAssertions;
 
 using Microsoft.Data.SqlClient;
 
+using Xunit.Abstractions;
+
 namespace ArchLucid.Api.Tests.Security;
 
 /// <summary>
@@ -27,7 +29,7 @@ namespace ArchLucid.Api.Tests.Security;
 /// </summary>
 [Trait("Category", "Slow")]
 [Collection("ArchLucidEnvMutation")]
-public sealed class AuditExportTenantIsolationIntegrationTests
+public sealed class AuditExportTenantIsolationIntegrationTests(ITestOutputHelper output)
 {
     private const string SqlExplicitUnavailable =
         "TB-295 audit export isolation tests: set "

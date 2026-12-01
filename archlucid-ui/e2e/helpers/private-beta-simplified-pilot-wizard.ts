@@ -95,7 +95,7 @@ export async function submitPrivateBetaSimplifiedPilotWizard(
   // Baseline wizard prefills CustomerWebApp. Earlier private-beta cases in the same SQL catalog
   // already commit that name, and a timed-out first attempt still occupies it, so Playwright
   // retry 409s with "A review named 'CustomerWebApp' already exists" unless this create is unique.
-  await systemName.fill(uniquePrivateBetaSystemName("PrivateBetaInvitee"));
+  const uniqueName = uniquePrivateBetaSystemName("PrivateBetaInvitee");
 
   const description = page.getByRole("textbox", { name: "Description" });
   const descriptionText = (await description.inputValue()).trim();
@@ -111,6 +111,10 @@ export async function submitPrivateBetaSimplifiedPilotWizard(
   if (document) {
     await addWizardDocument(page, document);
   }
+  // Fill after the app is interactive and disclosures have settled. An earlier edit
+  // can be replaced by the hydrated wizard's default preset.
+  await systemName.fill(uniqueName);
+  await expect(systemName).toHaveValue(uniqueName);
   await clickThroughBlockingOverlays(page, forward);
 
   await expect(page.getByTestId("simplified-pilot-progress")).toContainText(/step 2 of 4/i, {
@@ -152,11 +156,12 @@ export async function submitPrivateBetaSimplifiedPilotWizard(
 
   expect(
     createResp.ok(),
-    `POST /architecture/request failed ${String(createResp.status())}: ${bodyText}`,
+    `POST /architecture/request failed with HTTP ${String(createResp.status())}`,
   ).toBeTruthy();
 
+  const posted = createResp.request().postDataJSON() as { systemName?: string; documents?: PilotWizardDocument[] };
+  expect(posted.systemName === uniqueName, "the wizard submitted the edited review name").toBe(true);
   if (document) {
-    const posted = createResp.request().postDataJSON() as { documents?: PilotWizardDocument[] };
     expect(posted.documents, "the wizard submitted the asserted topology with the review").toContainEqual(document);
   }
 

@@ -238,18 +238,21 @@ public sealed class ArchitectureIdentityServiceTests
             Times.Never);
     }
 
-    [Fact]
-    public async Task TryEnsureReviewRunLinkedAsync_mints_identity_for_greenfield_review_without_source()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TryEnsureReviewRunLinkedAsync_mints_identity_for_greenfield_review_without_source(bool named)
     {
         Guid reviewRunId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
         Guid architectureId = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
-        const string description =
-            "Baseline Azure web workload (single region). Provide a concise target architecture suitable for automated merge tests; prefer Azure patterns.";
+        string description = named ? new string('d', 500) : "Baseline Azure web workload (single region).";
+        string projectName = named ? "Azure web workload" : "";
+        string expectedTitle = named ? projectName : description;
 
         Mock<IRunRepository> runRepository = new();
         runRepository
             .Setup(r => r.GetByIdAsync(Scope, reviewRunId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new RunRecord { RunId = reviewRunId, Description = description });
+            .ReturnsAsync(new RunRecord { RunId = reviewRunId, Description = description, ProjectId = projectName });
         runRepository
             .Setup(r => r.UpdateAsync(
                 It.IsAny<RunRecord>(),
@@ -260,11 +263,11 @@ public sealed class ArchitectureIdentityServiceTests
 
         Mock<IArchitectureIdentityRepository> identityRepository = new();
         identityRepository
-            .Setup(r => r.CreateAsync(Scope, description, null, It.IsAny<CancellationToken>()))
+            .Setup(r => r.CreateAsync(Scope, expectedTitle, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ArchitectureIdentityRecord
             {
                 ArchitectureId = architectureId,
-                DisplayName = description,
+                DisplayName = expectedTitle,
             });
 
         ArchitectureIdentityService sut = ArchitectureIdentityServiceTestSupport.Create(
@@ -291,7 +294,7 @@ public sealed class ArchitectureIdentityServiceTests
                 It.IsAny<System.Data.IDbTransaction?>()),
             Times.Once);
         identityRepository.Verify(
-            r => r.CreateAsync(Scope, description, null, It.IsAny<CancellationToken>()),
+            r => r.CreateAsync(Scope, expectedTitle, null, It.IsAny<CancellationToken>()),
             Times.Once);
     }
 }

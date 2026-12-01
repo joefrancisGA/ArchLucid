@@ -7,8 +7,10 @@ using System.Text.Json.Nodes;
 
 using ArchLucid.Api.Models;
 using ArchLucid.Contracts.Analysis;
+using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core.Audit;
+using ArchLucid.Provenance;
 using ArchLucid.TestSupport;
 
 using FluentAssertions;
@@ -104,6 +106,44 @@ public sealed class Fnd116StorageConflictSqlIntegrationTests(ITestOutputHelper o
         Assert.Equal(original.Bytes, await download.Content.ReadAsByteArrayAsync(ct));
         await AssertCaptureAuditAsync(factory, original.PackageId, ct);
         await AssertSecureNowCoverageAsync(client, original.SnapshotId, conflict: true, ct);
+    }
+
+    [SkippableFact]
+    public async Task Conflict_held_review_keeps_findings_and_graph_visible_but_denies_word_export()
+    {
+        Skip.If(string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(TestDatabaseEnvironment.ApiIntegrationSqlEnvironmentVariable))
+            && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(TestDatabaseEnvironment.PersistenceSqlEnvironmentVariable))
+            && !OperatingSystem.IsWindows(), "Requires disposable SQL Server integration infrastructure.");
+
+        using CancellationTokenSource budget = new(TimeSpan.FromSeconds(140));
+        CancellationToken ct = budget.Token;
+        await using ArchLucidApiFactory factory = new(sqlAuthorityStorage: true);
+        using HttpClient client = await IntegrationTestSqlClientBootstrap.CreateSqlIntegrationClientAsync(factory, ct);
+        Capture original = await UploadAsync(client, DateTimeOffset.UtcNow, secondValue: false, ct);
+        Assert.Equal(new[] { "false", "true" }, await ReadSqlObservationsAsync(factory, original.SnapshotId, ct));
+
+        string held = await IntegrationTestRunLifecycleSupport.CreateArchitectureRunForTestAsync(
+            client, Json, TestRequestIds.ForScenario("SQL-FND116-PARTIAL-EXPORT"), ct);
+        using HttpResponseMessage execute = await client.PostAsync(
+            IntegrationTestRunLifecycleSupport.ExecuteReviewRelativeUrl(held), null, ct);
+        Assert.True(execute.IsSuccessStatusCode || execute.StatusCode == HttpStatusCode.Conflict);
+        await AssertRunPackagePinAsync(factory, held, original.PackageId, ct);
+        await AssertAuthorityHeldAsync(client, factory, held, ct);
+
+        // The real conflict holds the seal without preventing scoped findings and graph reads.
+        using HttpResponseMessage findings = await client.GetAsync($"/v1/runs/{held}/findings", ct);
+        var visibleFindings = await findings.ReadJsonForTestAsync<RunFindingsListResponse>(Json, ct);
+        Assert.NotEmpty(visibleFindings.Items);
+        using HttpResponseMessage graph = await client.GetAsync($"/v1/evidence-graph/reviews/{Guid.Parse(held):D}", ct);
+        var visibleGraph = await graph.ReadJsonForTestAsync<GraphViewModel>(Json, ct);
+        Assert.NotEmpty(visibleGraph.Nodes);
+
+        using (HttpResponseMessage deniedDownload = await client.GetAsync($"/v1/runs/{held}/export/docx", ct))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, deniedDownload.StatusCode);
+            Assert.Contains("Export requires a finalized review", await deniedDownload.Content.ReadAsStringAsync(ct),
+                StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     private static async Task AssertAuthorityHeldAsync(HttpClient client, ArchLucidApiFactory factory, string run, CancellationToken ct)
