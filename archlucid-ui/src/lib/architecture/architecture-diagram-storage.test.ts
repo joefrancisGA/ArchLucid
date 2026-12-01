@@ -123,4 +123,17 @@ describe("architecture diagram storage", () => {
     expect(() => getActiveArchitectureDiagramVersion(cache)).not.toThrow();
     expect(getActiveArchitectureDiagramVersion(cache)).toBeNull();
   });
+
+  it("treats padded content fingerprints as equal for regeneration decisions", () => {
+    const result = appendArchitectureDiagramVersion({
+      runId: "run-padding",
+      contentFingerprint: " fp-1 ",
+      mermaidSource: "flowchart TB\n  a[\"A\"]",
+      source: "generated",
+      label: "Generated diagram",
+    });
+
+    expect(shouldRegenerateArchitectureDiagram(result.record, "fp-1", false)).toBe(false);
+    expect(shouldRegenerateArchitectureDiagram(result.record, "  fp-1", false)).toBe(false);
+  });
 });
