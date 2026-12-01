@@ -241,7 +241,21 @@ export function isInsufficientEvidencePathConfidenceBand(band: string): boolean 
 export function isSecurityEvidencePathConfidenceBandAbsent(band: string | null | undefined): boolean {
   const parsed = parseSecurityEvidencePathConfidenceBand(band);
 
-  return parsed.isMissing || parsed.isStoredEmpty;
+  if (parsed.isMissing || parsed.isStoredEmpty) {
+    return true;
+  }
+
+  if (
+    parsed.trimmed === "Confidence band was not recognized."
+    || parsed.trimmed === "Confidence band was not recognized"
+  ) {
+    return true;
+  }
+
+  return (
+    resolveCatalogMappedLabel(PATH_CONFIDENCE_BAND_LABELS, parsed.trimmed) === undefined
+    && parsed.trimmed.toLowerCase() !== "insufficientevidence"
+  );
 }
 
 export function formatSecurityEvidencePathConfidenceBandLabel(band: string | null | undefined): string {

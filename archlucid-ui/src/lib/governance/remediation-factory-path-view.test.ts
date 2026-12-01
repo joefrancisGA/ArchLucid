@@ -11,13 +11,13 @@ describe("remediation-factory-path-view", () => {
     expect(
       resolveRemediationFactoryPathViewForRankedPath({
         pathKind: "ReachabilityPath",
-        pathConfidenceBand: "High",
+        pathConfidenceBand: "HighlyLikely",
       }),
     ).toBe("public-exposure");
     expect(
       resolveRemediationFactoryPathViewForRankedPath({
         pathKind: "PrivilegeEscalationPath",
-        pathConfidenceBand: "High",
+        pathConfidenceBand: "HighlyLikely",
       }),
     ).toBe("privilege");
     expect(
@@ -33,6 +33,21 @@ describe("remediation-factory-path-view", () => {
       resolveRemediationFactoryPathViewForRankedPath({
         pathKind: "Intended reachability. Observed reachability was not stored.",
         pathConfidenceBand: "HighlyLikely",
+      }),
+    ).toBe("all");
+  });
+
+  it("does not bucket ranked paths into kind views when the confidence band is unrecognized", () => {
+    expect(
+      resolveRemediationFactoryPathViewForRankedPath({
+        pathKind: "IntendedReachability",
+        pathConfidenceBand: "Confidence band was not recognized.",
+      }),
+    ).toBe("all");
+    expect(
+      resolveRemediationFactoryPathViewForRankedPath({
+        pathKind: "Privilege",
+        pathConfidenceBand: "High",
       }),
     ).toBe("all");
   });
