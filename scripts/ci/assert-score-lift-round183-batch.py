@@ -23,7 +23,7 @@ EMPTY_PIPELINE_PANELS = (
 
 
 def pipeline_mount_count(text: str) -> int:
-    return text.count("CompareVerdictPipelineIncompleteHonesty")
+    return text.count("<CompareVerdictPipelineIncompleteHonesty")
 
 
 def main() -> int:
