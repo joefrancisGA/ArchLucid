@@ -355,8 +355,11 @@ public sealed class PostCommitProjectionOutboxProcessorTests
         outbox.Verify(o => o.MarkProcessedAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Exactly(entries.Count));
     }
 
-    [Fact]
-    public async Task ProcessPendingBatchAsync_invokes_decision_node_materializer()
+    [Theory]
+    [InlineData("matching", true)]
+    [InlineData("other-workspace", false)]
+    [InlineData("other-project", false)]
+    public async Task ProcessPendingBatchAsync_checks_drain_scope_before_decision_node_evidence_reads(string scopeCase, bool allowed)
     {
         Guid outboxId = Guid.NewGuid();
         Guid runId = Guid.NewGuid();
@@ -393,7 +396,7 @@ public sealed class PostCommitProjectionOutboxProcessorTests
         Mock<IAuthorityQueryService> authorityQuery = new(MockBehavior.Strict);
         services.AddScoped(_ => authorityQuery.Object);
         RegisterBinding(services, authorityQuery, ScopedManifest(runId, tenantId, workspaceId, projectId));
-        ServiceProvider provider = services.BuildServiceProvider();
+        using ServiceProvider provider = services.BuildServiceProvider();
 
         PostCommitProjectionOutboxProcessor sut = new(
             provider.GetRequiredService<IServiceScopeFactory>(),
@@ -401,11 +404,33 @@ public sealed class PostCommitProjectionOutboxProcessorTests
             TimeProvider.System,
             NullLogger<PostCommitProjectionOutboxProcessor>.Instance);
 
+        using IDisposable drain = AmbientScopeContext.Push(new ScopeContext
+        {
+            TenantId = tenantId,
+            WorkspaceId = scopeCase == "other-workspace" ? Guid.NewGuid() : workspaceId,
+            ProjectId = scopeCase == "other-project" ? Guid.NewGuid() : projectId,
+        });
         await sut.ProcessPendingBatchAsync(CancellationToken.None);
 
-        materializer.Verify(
-            m => m.MaterializeForCommittedRunAsync(It.IsAny<ScopeContext>(), It.Is<RunRecord>(r => r.RunId == runId), It.IsAny<CancellationToken>()),
-            Times.Once);
+        Mock<IRunRepository> committedRuns = Mock.Get(provider.GetRequiredService<IRunRepository>());
+        if (!allowed)
+        {
+            committedRuns.VerifyNoOtherCalls();
+            authorityQuery.VerifyNoOtherCalls();
+            materializer.VerifyNoOtherCalls();
+        }
+        else
+        {
+            committedRuns.Verify(r => r.GetByIdIncludingArchivedAsync(
+                It.Is<ScopeContext>(s => s.TenantId == tenantId && s.WorkspaceId == workspaceId && s.ProjectId == projectId),
+                runId, It.IsAny<CancellationToken>()), Times.Once);
+            authorityQuery.Verify(q => q.GetManifestForSummaryVerificationAsync(
+                It.Is<ScopeContext>(s => s.TenantId == tenantId && s.WorkspaceId == workspaceId && s.ProjectId == projectId),
+                It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Once);
+            materializer.Verify(m => m.MaterializeForCommittedRunAsync(
+                It.Is<ScopeContext>(s => s.TenantId == tenantId && s.WorkspaceId == workspaceId && s.ProjectId == projectId),
+                It.Is<RunRecord>(r => r.RunId == runId), It.IsAny<CancellationToken>()), Times.Once);
+        }
         outbox.Verify(o => o.MarkProcessedAsync(outboxId, It.IsAny<CancellationToken>()), Times.Once);
     }
 
