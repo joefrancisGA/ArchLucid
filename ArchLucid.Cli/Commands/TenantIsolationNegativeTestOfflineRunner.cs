@@ -234,17 +234,8 @@ internal sealed class TenantIsolationNegativeTestOfflineRunner
         if (probe.ObservedStatusCode is not int fieldStatusCode)
             return true;
 
-        // Live list scans treat 204 No Content as unverified. A 2xx outcome sentence must not turn that capture into a pass.
-        if (fieldStatusCode == (int)HttpStatusCode.NoContent)
-            return false;
-
-        if (fieldStatusCode == (int)HttpStatusCode.ResetContent)
-            return false;
-
-        if (fieldStatusCode == (int)HttpStatusCode.NotModified)
-            return false;
-
-        if (fieldStatusCode == (int)HttpStatusCode.NonAuthoritativeInformation)
+        // Live list scans treat empty or non-authoritative list captures as unverified.
+        if (TenantIsolationNegativeTestAggregator.IsUnverifiedRunListCaptureStatusCode(fieldStatusCode))
             return false;
 
         if (fieldStatusCode is >= 200 and < 300)
@@ -325,7 +316,7 @@ internal sealed class TenantIsolationNegativeTestOfflineRunner
 
     private static TenantIsolationNegativeTestVerdict EvaluateExcludeRunIdProbeVerdict(int statusCode, bool foreignRunIdVisible)
     {
-        if (statusCode is (int)HttpStatusCode.NoContent or (int)HttpStatusCode.ResetContent or (int)HttpStatusCode.NonAuthoritativeInformation
+        if (TenantIsolationNegativeTestAggregator.IsUnverifiedRunListCaptureStatusCode(statusCode)
             || statusCode >= 500
             || statusCode is < 200 or >= 300)
             return TenantIsolationNegativeTestVerdict.Skip;
