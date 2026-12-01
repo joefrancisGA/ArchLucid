@@ -251,6 +251,8 @@ export function CompareResultsPanelVerdictChrome({
             !roiHeadlineDeltaState.roiHeadlineAllZero && ((viewModel.leftSummaryBlockedReason ?? null) !== null
               || (viewModel.rightSummaryBlockedReason ?? null) !== null)
           }
+          baselinePickedSummary={leftPickedSummary}
+          updatedPickedSummary={rightPickedSummary}
         />
       ) : null}
 
@@ -269,6 +271,8 @@ export function CompareResultsPanelVerdictChrome({
             && ((viewModel.leftSummaryBlockedReason ?? null) !== null
               || (viewModel.rightSummaryBlockedReason ?? null) !== null)
           }
+          baselinePickedSummary={leftPickedSummary}
+          updatedPickedSummary={rightPickedSummary}
         />
       ) : null}
 
