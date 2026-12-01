@@ -7,6 +7,9 @@ namespace ArchLucid.Core.Persistence.Ports;
 /// <summary>Persistence port for <see cref="PolicyPackVersion" /> rows.</summary>
 public interface IPolicyPackVersionRepository
 {
+    /// <summary>Maximum version metadata rows returned for a single pack.</summary>
+    const int ListByPackLimit = 200;
+
     Task CreateAsync(
         PolicyPackVersion version,
         CancellationToken ct,
@@ -27,7 +30,8 @@ public interface IPolicyPackVersionRepository
         CancellationToken ct);
 
     /// <summary>
-    ///     Lists version metadata for a pack (newest first). Implementations omit <c>ContentJson</c>
+    ///     Lists up to <see cref="ListByPackLimit" /> version metadata rows for a pack, newest first, with
+    ///     ties broken by descending SQL identifier order. Implementations omit <c>ContentJson</c>
     ///     (empty string); use <see cref="GetByPackAndVersionAsync" /> for the full body.
     /// </summary>
     Task<IReadOnlyList<PolicyPackVersion>> ListByPackAsync(

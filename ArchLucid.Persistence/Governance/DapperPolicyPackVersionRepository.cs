@@ -279,17 +279,19 @@ public sealed class DapperPolicyPackVersionRepository(
     public async Task<IReadOnlyList<PolicyPackVersion>> ListByPackAsync(Guid policyPackId, CancellationToken ct)
     {
         const string sql = """
-                           SELECT TOP 200 PolicyPackVersionId, PolicyPackId, [Version] AS Version,
+                           SELECT TOP (@Take) PolicyPackVersionId, PolicyPackId, [Version] AS Version,
                                   CAST('' AS nvarchar(max)) AS ContentJson, CreatedUtc, IsPublished
                            FROM dbo.PolicyPackVersions WITH (NOLOCK)
                            WHERE PolicyPackId = @PolicyPackId
-                           ORDER BY CreatedUtc DESC;
+                           ORDER BY CreatedUtc DESC, PolicyPackVersionId DESC;
                            """;
 
         await using SqlConnection connection =
             await governanceResolutionReadConnectionFactory.CreateOpenConnectionAsync(ct);
         IEnumerable<PolicyPackVersion> rows = await connection.QueryAsync<PolicyPackVersion>(
-            new CommandDefinition(sql, new { PolicyPackId = policyPackId }, cancellationToken: ct));
+            new CommandDefinition(
+                sql, new { PolicyPackId = policyPackId, Take = IPolicyPackVersionRepository.ListByPackLimit },
+                cancellationToken: ct));
         return rows.ToList();
     }
 

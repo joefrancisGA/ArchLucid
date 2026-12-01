@@ -12,7 +12,7 @@ namespace ArchLucid.Core.Persistence.Ports;
 public interface IDecisionTraceRepository
 {
     /// <summary>
-    ///     Persists a decision trace. Callers may pass an existing <paramref name="connection" />
+    ///     Inserts a new decision trace. Duplicate retained trace identifiers are rejected. Callers may pass an existing <paramref name="connection" />
     ///     and <paramref name="transaction" /> to participate in a multi-statement transaction.
     /// </summary>
     /// <param name="trace">The trace to persist.</param>

@@ -154,6 +154,57 @@ public sealed class InMemoryPolicyPackVersionRepositoryTests
         list.Should().ContainSingle();
     }
 
+    [Fact]
+    public async Task ListByPackAsync_caps_metadata_history_but_keeps_older_version_body_readable()
+    {
+        var repository = new InMemoryPolicyPackVersionRepository();
+        Guid packId = Guid.NewGuid();
+        DateTime start = new(2026, 10, 1, 0, 0, 0, DateTimeKind.Utc);
+        CancellationToken ct = CancellationToken.None;
+        for (int i = 0; i <= 200; i++)
+        {
+            await repository.CreateAsync(new PolicyPackVersion
+            {
+                PolicyPackId = packId,
+                Version = $"1.0.{i}",
+                ContentJson = "{}",
+                CreatedUtc = start.AddSeconds(i),
+            }, ct);
+        }
+
+        IReadOnlyList<PolicyPackVersion> history = await repository.ListByPackAsync(packId, ct);
+        history.Should().HaveCount(200);
+        history[0].Version.Should().Be("1.0.200");
+        history[^1].Version.Should().Be("1.0.1");
+        history.Should().OnlyContain(item => item.ContentJson == string.Empty);
+        (await repository.GetByPackAndVersionAsync(packId, "1.0.0", ct))!.ContentJson.Should().Be("{}");
+    }
+
+    [Fact]
+    public async Task ListByPackAsync_breaks_creation_time_ties_in_sql_id_order()
+    {
+        var repository = new InMemoryPolicyPackVersionRepository();
+        Guid packId = Guid.NewGuid();
+        DateTime timestamp = new(2026, 10, 1, 0, 0, 0, DateTimeKind.Utc);
+        Guid firstInserted = Guid.Parse("f0000000-0000-0000-0000-000000000001");
+        Guid secondInserted = Guid.Parse("10000000-0000-0000-0000-000000000002");
+        CancellationToken ct = CancellationToken.None;
+
+        await repository.CreateAsync(new PolicyPackVersion
+        {
+            PolicyPackId = packId, PolicyPackVersionId = firstInserted, Version = "1.0.0", CreatedUtc = timestamp,
+            ContentJson = "{}",
+        }, ct);
+        await repository.CreateAsync(new PolicyPackVersion
+        {
+            PolicyPackId = packId, PolicyPackVersionId = secondInserted, Version = "1.0.1", CreatedUtc = timestamp,
+            ContentJson = "{}",
+        }, ct);
+
+        (await repository.ListByPackAsync(packId, ct)).Select(version => version.PolicyPackVersionId)
+            .Should().Equal(secondInserted, firstInserted);
+    }
+
     [SkippableFact]
     public async Task ListByPackAsync_orders_newest_first()
     {
