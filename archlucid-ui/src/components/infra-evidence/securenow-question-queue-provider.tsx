@@ -17,6 +17,7 @@ import {
   ignoreSecureNowQuestion,
   listSecureNowQuestions,
   reopenSecureNowQuestion,
+  secureNowQuestionActiveSnapshotMatches,
   secureNowQuestionListedSnapshotMatchesContext,
   type SecureNowQuestion,
   type SecureNowQuestionDispositionPostOptions,
@@ -67,7 +68,7 @@ function secureNowQueueLoadAffectsActiveSnapshot(
   loadingSnapshotId: string,
   activeSnapshotId: string,
 ): boolean {
-  return loadingSnapshotId === activeSnapshotId;
+  return secureNowQuestionActiveSnapshotMatches(loadingSnapshotId, activeSnapshotId);
 }
 
 export type SecureNowQuestionQueueProviderProps = {
@@ -613,7 +614,7 @@ export function SecureNowQuestionQueueProvider(
 
     const requestSequence = ++mutationSequence.current;
     const isCurrentMutation = () =>
-      requestSequence === mutationSequence.current && snapshotId === snapshotIdRef.current;
+      requestSequence === mutationSequence.current && secureNowQuestionActiveSnapshotMatches(snapshotId, snapshotIdRef.current);
     setBusy(true);
     setError((current) => (current?.kind === "mutation" ? null : current));
     try {

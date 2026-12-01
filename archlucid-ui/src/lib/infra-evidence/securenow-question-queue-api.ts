@@ -224,6 +224,14 @@ export function secureNowQuestionListedSnapshotMatchesContext(
 
   return secureNowQuestionStoredGuidOrLiteralMatches(listed, contextSnapshotId);
 }
+/** Whether two queue snapshot contexts refer to the same snapshot after trim (GUIDs case-insensitive). */
+export function secureNowQuestionActiveSnapshotMatches(
+  leftSnapshotId: string,
+  rightSnapshotId: string,
+): boolean {
+  return secureNowQuestionListedSnapshotMatchesContext(leftSnapshotId, rightSnapshotId);
+}
+
 
 /** Whether a POST disposition's question key matches the submitted mutation request after trim. */
 export function secureNowQuestionDispositionResponseQuestionKeyMatchesRequest(
