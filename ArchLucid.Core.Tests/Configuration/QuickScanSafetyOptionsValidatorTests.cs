@@ -76,6 +76,37 @@ public sealed class QuickScanSafetyOptionsValidatorTests
         result.Failures.Should().Contain(f => f.Contains("ApprovedFallbackModelIds", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData(true, true, 2, 4, true)]
+    [InlineData(true, true, 4, 4, false)]
+    [InlineData(true, true, 4, 2, false)]
+    [InlineData(true, false, 4, 2, true)]
+    [InlineData(false, true, 4, 2, true)]
+    public void Validate_requires_captcha_before_sign_in_when_both_are_enabled(
+        bool captchaEnabled,
+        bool signInEnabled,
+        int captchaThreshold,
+        int signInThreshold,
+        bool shouldSucceed)
+    {
+        QuickScanSafetyOptionsValidator sut = CreateValidator(isProduction: true);
+        QuickScanSafetyOptions options = CreateProductionSafeEnabledOptions();
+        options.ProgressiveFriction.CaptchaEnabled = captchaEnabled;
+        options.ProgressiveFriction.SignInFrictionEnabled = signInEnabled;
+        options.ProgressiveFriction.ScansBeforeCaptchaRequired = captchaThreshold;
+        options.ProgressiveFriction.ScansBeforeSignInRequired = signInThreshold;
+
+        ValidateOptionsResult result = sut.Validate(Options.DefaultName, options);
+
+        Assert.Equal(shouldSucceed, result.Succeeded);
+        if (!shouldSucceed)
+        {
+            string failure = Assert.Single(result.Failures ?? []);
+            Assert.Contains(nameof(options.ProgressiveFriction.ScansBeforeSignInRequired), failure);
+            Assert.Contains(nameof(options.ProgressiveFriction.ScansBeforeCaptchaRequired), failure);
+        }
+    }
+
     [Fact]
     public void Validate_emergency_disabled_requires_message()
     {
