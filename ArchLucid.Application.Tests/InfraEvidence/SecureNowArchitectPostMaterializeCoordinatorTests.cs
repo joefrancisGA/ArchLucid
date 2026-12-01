@@ -3,6 +3,7 @@ using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Resilience;
 using ArchLucid.Persistence.InfraEvidence;
 
 using FluentAssertions;
@@ -525,6 +526,114 @@ public sealed class SecureNowArchitectPostMaterializeCoordinatorTests
         Assert.Empty(ranking.Invocations);
     }
 
+    [Theory]
+    [InlineData("retry")]
+    [InlineData("permanent")]
+    [InlineData("cancel")]
+    public async Task Coordinator_prior_snapshot_read_honors_retry_and_caller_cancellation(string scenario)
+    {
+        FakeTimeProvider clock = new();
+        using CancellationTokenSource caller = new();
+        var failure = new InvalidOperationException("Synthetic repository read failure.");
+        var privilege = new Mock<IPrivilegePathEngine>();
+        var reachability = new Mock<IIntendedReachabilityEngine>();
+        var toxic = new Mock<IToxicCombinationEngine>();
+        var capability = new Mock<ICapabilityToFlowEngine>();
+        var shared = new Mock<ISharedControlBlastRadiusEngine>();
+        var drift = new Mock<IFourRealityDriftEngine>();
+        var ranking = new Mock<IPathRankingEngine>();
+        var cuts = new Mock<ICutPointAnalysisEngine>();
+        SetupSuccessfulEngine(privilege);
+        SetupSuccessfulEngine(reachability);
+        SetupSuccessfulEngine(toxic);
+        SetupSuccessfulEngine(capability);
+        SetupSuccessfulEngine(shared);
+        SetupSuccessfulEngine(drift);
+        SetupSuccessfulRankingEngine(ranking);
+        SetupSuccessfulCutPointEngine(cuts);
+        int reads = 0;
+        var coordinator = CreateCoordinator(true, false, true, false, true, privilege, reachability, toxic,
+            capability, shared, drift, ranking, cuts, new Mock<ISecureNowArchitectNeighborhoodRunner>(),
+            clock: clock, readPrior: _ =>
+            {
+                if (++reads > 1)
+                    return Task.FromResult<Guid?>(null);
+
+                return Task.FromException<Guid?>(scenario == "permanent" ? failure
+                    : new ReplaySafeAnalysisReadException(failure, TimeSpan.FromSeconds(3)));
+            });
+
+        Task analysis = coordinator.OnSnapshotMaterializedAsync(Scope, SnapshotId, SubscriptionId, caller.Token);
+        Assert.Equal(1, reads);
+        if (scenario == "retry")
+        {
+            clock.Advance(TimeSpan.FromMilliseconds(2999));
+            Assert.False(analysis.IsCompleted);
+            Assert.Equal(1, reads);
+            clock.Advance(TimeSpan.FromMilliseconds(1));
+            await analysis;
+            Assert.Equal(2, reads);
+            Assert.Single(privilege.Invocations);
+            Assert.Single(ranking.Invocations);
+            return;
+        }
+
+        if (scenario == "cancel")
+        {
+            caller.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => analysis);
+        }
+        else
+        {
+            Assert.Same(failure, await Record.ExceptionAsync(() => analysis));
+        }
+        Assert.Equal(1, reads);
+        Assert.Empty(privilege.Invocations);
+        Assert.Empty(ranking.Invocations);
+    }
+
+    [Fact]
+    public async Task Cancellation_after_independent_work_does_not_replay_it_or_publish_cut_points()
+    {
+        using CancellationTokenSource caller = new();
+        var privilege = new Mock<IPrivilegePathEngine>();
+        var reachability = new Mock<IIntendedReachabilityEngine>();
+        var toxic = new Mock<IToxicCombinationEngine>();
+        var capability = new Mock<ICapabilityToFlowEngine>();
+        var shared = new Mock<ISharedControlBlastRadiusEngine>();
+        var drift = new Mock<IFourRealityDriftEngine>();
+        var ranking = new Mock<IPathRankingEngine>();
+        var cuts = new Mock<ICutPointAnalysisEngine>();
+        SetupSuccessfulEngine(privilege);
+        SetupSuccessfulEngine(reachability);
+        SetupSuccessfulEngine(toxic);
+        SetupSuccessfulEngine(capability);
+        SetupSuccessfulEngine(shared);
+        SetupSuccessfulEngine(drift);
+        ranking.Setup(engine => engine.RunAsync(Scope, SnapshotId, SecureNowArchitectConstants.SystemActorId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() =>
+            {
+                Assert.Single(privilege.Invocations);
+                Assert.Single(reachability.Invocations);
+                Assert.Single(capability.Invocations);
+                Assert.Single(shared.Invocations);
+                caller.Cancel();
+                return new PathRankingEngineResult { Succeeded = true };
+            });
+
+        var coordinator = CreateCoordinator(true, false, true, false, true, privilege, reachability, toxic,
+            capability, shared, drift, ranking, cuts, new Mock<ISecureNowArchitectNeighborhoodRunner>());
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            coordinator.OnSnapshotMaterializedAsync(Scope, SnapshotId, SubscriptionId, caller.Token));
+        Assert.Single(privilege.Invocations);
+        Assert.Single(reachability.Invocations);
+        Assert.Single(capability.Invocations);
+        Assert.Single(shared.Invocations);
+        Assert.Empty(cuts.Invocations);
+    }
+
     private static AzureInventorySnapshotPostMaterializeCoordinator CreateCoordinator(
         bool fullRecompute,
         bool hasPrior,
@@ -542,11 +651,18 @@ public sealed class SecureNowArchitectPostMaterializeCoordinatorTests
         Mock<ISecureNowArchitectNeighborhoodRunner> neighborhoodRunner,
         bool consumerFanOutSucceeded = true,
         AnalysisStageExecutionOptions? executionOptions = null,
-        TimeProvider? clock = null)
+        TimeProvider? clock = null,
+        Func<CancellationToken, Task<Guid?>>? readPrior = null)
     {
         Mock<IAzureInventorySnapshotRepository> snapshotRepository = new();
 
-        if (hasPrior)
+        if (readPrior is not null)
+        {
+            snapshotRepository.Setup(repository => repository.TryGetPriorMaterializedSnapshotIdAsync(
+                Scope, SubscriptionId, SnapshotId, It.IsAny<CancellationToken>())).Returns(
+                    (ScopeContext _, string _, Guid _, CancellationToken token) => readPrior(token));
+        }
+        else if (hasPrior)
         {
             snapshotRepository
                 .Setup(repository => repository.TryGetPriorMaterializedSnapshotIdAsync(

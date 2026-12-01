@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 
+using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Core.Authorization;
 using ArchLucid.Core.InfraEvidence;
@@ -9,6 +10,7 @@ using ArchLucid.Core.ProductLine;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Tenancy;
 using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 
 using FluentAssertions;
 
@@ -37,7 +39,7 @@ public sealed class OperationalSecurityPathsControllerDownloadHttpTests(JwtLocal
         Guid snapshotId = Guid.NewGuid(), pathId = Guid.NewGuid(), legacyPathId = Guid.NewGuid();
         Guid explanationId = Guid.NewGuid(), resourceId = Guid.NewGuid(), rowId = Guid.NewGuid();
         var key = ProjectSnapshotScopeKey.Create(scope.ToProjectScopeKey(), snapshotId);
-        DateTime captured = new(2026, 11, 25, 1, 0, 0, DateTimeKind.Utc);
+        DateTime captured = DateTime.UtcNow.AddMinutes(-5);
         const string version = "azure-inventory-public-network-access/1";
         const string coverageText = "The explicit Azure property only, for the cited resource and snapshot.";
         var observation = new PublicNetworkAccessVerification(
@@ -59,6 +61,8 @@ public sealed class OperationalSecurityPathsControllerDownloadHttpTests(JwtLocal
                     {
                         SnapshotId = snapshotId, TenantId = scope.TenantId, WorkspaceId = scope.WorkspaceId,
                         ProjectId = scope.ProjectId, CapturedUtc = captured,
+                        CaptureStatus = AzureInventoryCaptureStatus.Succeeded,
+                        CompletenessScore = 1m, ContentHashSha256 = new byte[32],
                     }
                     : null);
 
@@ -85,7 +89,22 @@ public sealed class OperationalSecurityPathsControllerDownloadHttpTests(JwtLocal
                 It.Is<ScopeContext>(s => s.TenantId == scope.TenantId && s.WorkspaceId == scope.WorkspaceId && s.ProjectId == scope.ProjectId),
                 snapshotId, It.Is<IReadOnlyList<Guid>>(ids => ids.SequenceEqual(new[] { pathId, legacyPathId })),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync([new(pathId, explanationId, captured.AddMinutes(1), probe)]);
+            .ReturnsAsync([
+                new(pathId, explanationId, captured.AddMinutes(1), probe),
+                new(legacyPathId, Guid.NewGuid(), captured.AddMinutes(2),
+                    probe with { Verification = observation with
+                    {
+                        Evidence = observation.Evidence! with { ProjectId = Guid.NewGuid() },
+                    } }),
+            ]);
+
+        var jobs = new Mock<ISecureNowAnalysisRecoveryJobs>(MockBehavior.Strict);
+        jobs.Setup(repo => repo.TryGetAsync(scope.ToProjectScopeKey(), snapshotId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SecureNowAnalysisRecoveryJob
+            {
+                TenantId = scope.TenantId, WorkspaceId = scope.WorkspaceId, ProjectId = scope.ProjectId,
+                SnapshotId = snapshotId, Outcome = "failed", SubscriptionId = "synthetic",
+            });
 
         using var host = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
@@ -95,6 +114,7 @@ public sealed class OperationalSecurityPathsControllerDownloadHttpTests(JwtLocal
             services.AddSingleton(ranks.Object);
             services.AddSingleton(coverage.Object);
             services.AddSingleton(explanations.Object);
+            services.AddSingleton(new SecureNowCoverageReceiptReader(jobs.Object));
         }));
         using HttpClient client = host.CreateClient();
 
@@ -145,8 +165,20 @@ public sealed class OperationalSecurityPathsControllerDownloadHttpTests(JwtLocal
         JsonElement source = verification.GetProperty("verification");
         source.GetProperty("snapshotId").GetGuid().Should().Be(snapshotId);
         source.GetProperty("capturedUtc").GetDateTime().Should().Be(captured);
-        source.GetProperty("evidence").GetProperty("verifierVersion").GetString().Should().Be(version);
-        source.GetProperty("evidence").GetProperty("resourceRowId").GetGuid().Should().Be(rowId);
+        source.GetProperty("cloudResourceId").GetGuid().Should().Be(resourceId);
+        JsonElement evidence = source.GetProperty("evidence");
+        evidence.GetProperty("verifierVersion").GetString().Should().Be(version);
+        evidence.GetProperty("tenantId").GetGuid().Should().Be(scope.TenantId);
+        evidence.GetProperty("workspaceId").GetGuid().Should().Be(scope.WorkspaceId);
+        evidence.GetProperty("projectId").GetGuid().Should().Be(scope.ProjectId);
+        evidence.GetProperty("resourceRowId").GetGuid().Should().Be(rowId);
+        evidence.GetProperty("propertyKey").GetString().Should().Be("publicNetworkAccess");
+        evidence.GetProperty("maximumCaptureAgeHours").GetInt32().Should().Be(24);
+        row.GetProperty("recordedUtc").GetDateTime().Should().Be(captured.AddMinutes(1));
+        JsonElement analysisCoverage = downloadJson.RootElement.GetProperty("analysisCoverage");
+        analysisCoverage.GetProperty("state").GetString().Should().Be("failed");
+        analysisCoverage.GetProperty("canAssertAbsence").GetBoolean().Should().BeFalse(
+            "even a complete capture does not establish absence if path analysis failed");
 
         using HttpResponseMessage foreign = await ReadAsync(Guid.NewGuid(), download: true);
         foreign.StatusCode.Should().Be(HttpStatusCode.NotFound);
