@@ -19,6 +19,8 @@ on:
       - 'ArchLucid.Application/InfraEvidence/SecurityEvidencePathExplanation*.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/SecurityEvidencePathExplanation*Tests.cs'
       - 'ArchLucid.Application/Findings/DecisionGradeFindingExportFilter.cs'
+      - 'ArchLucid.Application/Integrations/Itsm/Outbound/ItsmFindingAuthorityPayloadMapper.cs'
+      - 'ArchLucid.Persistence/Data/Repositories/InMemoryAgentResultRepository.cs'
       - 'ArchLucid.Decisioning/Services/AuthorityFindingAuthorityGate.cs'
       - 'ArchLucid.Decisioning/Findings/DecisionGradeFindingProvenanceValidator.cs'
       - 'ArchLucid.Decisioning/Findings/AgentStorageSharedKeyAssertion.cs'

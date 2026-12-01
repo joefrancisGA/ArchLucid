@@ -25,6 +25,13 @@ The conservative fallback intentionally does not infer path-specific equivalence
 
 ## Rollout
 
+The focused SQL PR job includes a same-pin interruption control for Authority. It
+stops the test host's Worker after the upstream checkpoints commit but before
+artifact publication, then starts a replacement. The test compares the clean and
+resumed published findings, checks that the checkpoint and pin identities did not
+change, and checks that the original seal is unchanged. It uses fixture findings
+and does not qualify enabled SecureNow recovery.
+
 1. Apply tenant migration 440 and upgrade API and worker replicas before enabling `AnalysisExecution:EnableDependencyAwareAnalysisReuse`. It defaults off and uses the existing FND-075 durable Authority and SecureNow flags and infrastructure.
 2. Enable in an isolated SQL environment and observe stage dispositions such as `stale_dependencies`, `output_missing`, `incomplete_findings` and `stale_snapshot_plan`. SecureNow's carry-forward window defaults to 24 hours via `AnalysisExecution:SecureNowReuseMaxAgeHours`.
 3. Do not backfill legacy receipts or toggle the feature while versioned work is in flight. Drain or reconcile active jobs before disabling. An Authority legacy checkpoint without a compatible version may be superseded only in an unsealed run. An old SecureNow source without a receipt never qualifies for carry-forward. The migration rollback refuses to drop recorded supersession history.

@@ -1,0 +1,89 @@
+name: FND-081 preproduction evidence shadow
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Immutable SHA selected by the current staging approval pins
+        required: true
+        type: string
+      expected:
+        description: Expected outcome of the independently collected preproduction case
+        required: true
+        type: choice
+        options:
+          - pass-with-rollback
+          - confirmed-critical-block
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  evidence-shadow:
+    if: github.ref == 'refs/heads/master'
+    environment: staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify the selected evidence run and candidate were supplied
+        shell: bash
+        env:
+          EVIDENCE_RUN_ID: ${{ vars.FND081_EVIDENCE_RUN_ID }}
+          CANDIDATE: ${{ inputs.candidate }}
+        run: |
+          set -euo pipefail
+          [[ "$EVIDENCE_RUN_ID" =~ ^[1-9][0-9]*$ ]] && [[ "$CANDIDATE" =~ ^[a-f0-9]{40}$ ]] || {
+            echo 'Select an independently approved staging evidence run and its exact candidate SHA.' >&2
+            exit 1
+          }
+      - uses: actions/download-artifact@v8
+        with:
+          name: fnd081-engine-promotion-evidence
+          path: ${{ runner.temp }}/fnd081-shadow/input
+          github-token: ${{ github.token }}
+          run-id: ${{ vars.FND081_EVIDENCE_RUN_ID }}
+      - name: Check the independently pinned shadow outcome
+        shell: bash
+        env:
+          CANDIDATE: ${{ inputs.candidate }}
+          EXPECTED: ${{ inputs.expected }}
+          FND081_APPROVAL_PINS: ${{ secrets.FND081_APPROVAL_PINS }}
+        run: |
+          set -euo pipefail
+          receipt="$RUNNER_TEMP/fnd081-shadow/decision.json"
+          status=0
+          python3 scripts/assurance/check_engine_release_promotion.py --shadow \
+            --candidate "$CANDIDATE" --bundle "$RUNNER_TEMP/fnd081-shadow/input" --receipt "$receipt" || status=$?
+          python3 - "$receipt" "$EXPECTED" "$status" <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+
+          receipt = json.loads(Path(sys.argv[1]).read_bytes())
+          expected, status = sys.argv[2], int(sys.argv[3])
+          evidence = receipt["evidence"]
+          common = receipt["kind"] == "fnd081-release-shadow" and receipt["promotionAuthorized"] is False
+          if expected == "pass-with-rollback":
+              match = status == 0 and receipt["decision"] == "pass" and evidence.get("rollbackIdentityVerified") is True
+          elif expected == "confirmed-critical-block":
+              match = (status == 1 and receipt["decision"] == "block"
+                       and "confirmed_critical_regression" in evidence.get("reasonCodes", [])
+                       and evidence.get("rollbackIdentityVerified") is False)
+          else:
+              match = False
+          if not common or not match:
+              raise SystemExit("The shadow receipt did not establish the selected independent expectation.")
+          print("Observed the expected non-authorizing FND-081 result.")
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fnd081-preprod-shadow-receipt
+          path: ${{ runner.temp }}/fnd081-shadow/decision.json
+          if-no-files-found: ignore
+          retention-days: 30
