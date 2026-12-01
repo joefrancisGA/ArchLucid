@@ -147,4 +147,38 @@ describe("useArchitectureDiagramPanel pass-25 monitors", () => {
     await waitFor(() => expect(result.current.versionsCount).toBe(countBefore + 1));
     expect(result.current.inferredReviewLocked).toBe(true);
   });
+
+  it("keeps the user-edit version active when runGeneration(false) sees brief fingerprint drift", async () => {
+    const { result } = renderHook(() => useArchitectureDiagramPanel(panelProps));
+
+    await waitFor(() => expect(result.current.phase).toBe("ready"));
+
+    const userEditMermaid = `${generatedMermaid}\n  api --> driftSvc["Drift"]`;
+
+    await act(async () => {
+      result.current.onSaveMermaid(userEditMermaid);
+    });
+
+    await waitFor(() => expect(result.current.inferredReviewLocked).toBe(true));
+    const versionsAfterSave = result.current.versionsCount;
+
+    generateArchitectureDiagramAsyncMock.mockResolvedValueOnce({
+      readiness: { sufficient: true, missingCategories: [] },
+      model: diagramModel,
+      mermaidSource: 'flowchart TB\n  gateway["Gateway"] --> api["API"]\n  api --> newGen["NewGen"]',
+      textAlternative: "Gateway -> API -> NewGen",
+      contentFingerprint: "fp-after-brief-edit",
+    });
+
+    await act(async () => {
+      await result.current.runGeneration(false);
+    });
+
+    await waitFor(() => expect(result.current.phase).toBe("ready"));
+    expect(result.current.inferredReviewLocked).toBe(true);
+    expect(result.current.diagramVersionSource).toBe("user-edit");
+    expect(result.current.versionsCount).toBe(versionsAfterSave);
+    expect(result.current.mermaidSource).toContain("driftSvc");
+    expect(result.current.mermaidSource).not.toContain("newGen");
+  });
 });

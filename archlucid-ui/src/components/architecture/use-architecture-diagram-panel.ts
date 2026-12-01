@@ -335,6 +335,17 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
           return;
         }
 
+
+        if (!forceRegenerate && cachedActive?.source === "user-edit") {
+          setDiagramModel(result.model);
+          setTextAlternative(result.textAlternative);
+          setMermaidSource(cachedActive.mermaidSource);
+          setContentFingerprint(cachedActive.contentFingerprint);
+          setLiveModelSynced(false);
+          setPhase(isValidMermaidArchitectureDiagram(cachedActive.mermaidSource) ? "ready" : "invalid");
+          return;
+        }
+
         const appendResult = appendArchitectureDiagramVersion({
           runId: props.runId,
           contentFingerprint: result.contentFingerprint,
