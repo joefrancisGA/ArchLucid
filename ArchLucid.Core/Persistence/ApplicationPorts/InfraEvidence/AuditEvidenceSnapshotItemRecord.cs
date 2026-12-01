@@ -123,4 +123,7 @@ public sealed class AuditEvidenceSnapshotItemRecord
         get;
         init;
     }
+    /// <summary>Optional canonical provenance captured before sealing. Not exposed as raw API JSON.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? VerificationProvenanceJson { get; init; }
 }

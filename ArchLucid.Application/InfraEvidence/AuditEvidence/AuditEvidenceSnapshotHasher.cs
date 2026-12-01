@@ -30,6 +30,11 @@ public static class AuditEvidenceSnapshotHasher
             (int)item.CollectionStatus,
             item.Summary);
 
+        // Keep the original payload byte-for-byte for historical rows. Domain-separate new sealed items.
+        if (item.VerificationProvenanceJson is { } provenance)
+            canonical = "audit-evidence-item/verification-v1\n" +
+                JsonSerializer.Serialize(new[] { canonical, provenance }, CanonicalJsonOptions);
+
         return SHA256.HashData(Encoding.UTF8.GetBytes(canonical));
     }
 

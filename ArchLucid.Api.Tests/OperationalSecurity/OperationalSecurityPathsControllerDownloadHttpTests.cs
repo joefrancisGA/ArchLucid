@@ -217,6 +217,18 @@ public sealed class OperationalSecurityPathsControllerDownloadHttpTests(JwtLocal
                 source.GetProperty("observedEnabled").GetBoolean().Should().BeTrue();
         }
         row.GetProperty("recordedUtc").GetDateTime().Should().Be(captured.AddMinutes(1));
+        JsonElement provenance = row.GetProperty("verificationProvenance");
+        provenance.GetProperty("schemaVersion").GetInt32().Should().Be(1);
+        provenance.GetProperty("subjectId").GetGuid().Should().Be(pathId);
+        provenance.GetProperty("sourceSnapshotId").GetGuid().Should().Be(snapshotId);
+        provenance.GetProperty("evidenceRowId").GetGuid().Should().Be(rowId);
+        provenance.GetProperty("verifierVersion").GetString().Should().Be(version);
+        provenance.GetProperty("observedValue").GetString().Should().Be(family switch
+        {
+            "shared-key" => "true",
+            "tls" => "1.1",
+            _ => "Enabled",
+        });
         JsonElement analysisCoverage = downloadJson.RootElement.GetProperty("analysisCoverage");
         analysisCoverage.GetProperty("state").GetString().Should().Be("failed");
         analysisCoverage.GetProperty("missingSources").EnumerateArray().Select(value => value.GetString())

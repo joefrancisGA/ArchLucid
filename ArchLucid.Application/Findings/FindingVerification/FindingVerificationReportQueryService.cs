@@ -2,11 +2,13 @@ using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Persistence.Artifacts;
 using ArchLucid.Core.Findings;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.Queries;
 
 namespace ArchLucid.Application.Findings.FindingVerification;
 
 public sealed class FindingVerificationReportQueryService(
-    IAppendOnlyFindingVerificationReportRepository verificationReportRepository) : IFindingVerificationReportQueryService
+    IAppendOnlyFindingVerificationReportRepository verificationReportRepository,
+    IAuthorityQueryService authorityQueryService) : IFindingVerificationReportQueryService
 {
     private readonly IAppendOnlyFindingVerificationReportRepository _verificationReportRepository =
         verificationReportRepository ?? throw new ArgumentNullException(nameof(verificationReportRepository));
@@ -27,7 +29,8 @@ public sealed class FindingVerificationReportQueryService(
             return null;
         }
 
-        return MapResponse(record);
+        RunDetailDto? detail = await authorityQueryService.GetRunDetailAsync(scope, runId, cancellationToken);
+        return FindingVerificationReportProvenance.MapResponse(scope, record, detail);
     }
 
     public async Task<IReadOnlyList<FindingVerificationReportSummaryResponse>> ListReportsByRunAsync(
@@ -77,23 +80,4 @@ public sealed class FindingVerificationReportQueryService(
             ConfirmedRate = summary.ConfirmedRate,
         };
     }
-
-    private static FindingVerificationReportResponse MapResponse(FindingVerificationReportRecord record) =>
-        new()
-        {
-            ReportId = record.ReportId,
-            RunId = record.RunId,
-            SourceManifestHash = record.SourceManifestHash,
-            ReportHash = record.ReportHash,
-            VerificationFindingsSnapshotId = record.VerificationFindingsSnapshotId,
-            CreatedUtc = record.CreatedUtc,
-            Results = record.Results
-                .Select(result => new FindingVerificationResultResponse
-                {
-                    FindingId = result.FindingId,
-                    Status = result.Status,
-                    TraceText = result.TraceText,
-                })
-                .ToList(),
-        };
 }

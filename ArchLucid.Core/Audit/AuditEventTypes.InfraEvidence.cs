@@ -54,6 +54,9 @@ public static partial class AuditEventTypes
     /// <summary>Remediation instance closed after successful verification.</summary>
     public const string RemediationInstanceClosed = "RemediationInstance.Closed";
 
+    /// <summary>A persisted scoped path verification decision, independent of provider-quality transitions.</summary>
+    public const string SecurityEvidencePathVerificationRecorded = "SecurityEvidencePath.VerificationRecorded";
+
     /// <summary>SecureNow architect neighborhood path recompute after IE-06 diff (SA-13).</summary>
     public const string SecureNowArchitectNeighborhoodRecomputed = "SecureNowArchitect.NeighborhoodRecomputed";
 
