@@ -16,7 +16,7 @@ export const SECURENOW_ACCELERATOR_INDEX_LEAD =
   "Labeled walks and review packs. Synthetic until you capture your subscription. SecureNow beta remains NO_GO." as const;
 
 export const SECURENOW_ACCELERATOR_INDEX_GUARDRAIL =
-  "None of these rows are customer accelerators or sealed outcomes." as const;
+  "Fixture rows only — not customer accelerators, sealed outcomes, or a NO_GO override." as const;
 
 export const SECURENOW_ACCELERATOR_INDEX_ROWS: readonly SecureNowHomeDestinationRow[] = [
   {

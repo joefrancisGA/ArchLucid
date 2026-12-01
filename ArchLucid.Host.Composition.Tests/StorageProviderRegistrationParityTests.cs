@@ -1,4 +1,8 @@
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.Analysis.HistoricalImpact;
+using ArchLucid.Core.Persistence.ApplicationPorts.AnalysisRecovery;
+using ArchLucid.Core.Persistence.ApplicationPorts.HistoricalImpact;
+using ArchLucid.Core.Persistence.ApplicationPorts.HistoricalRevalidation;
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Application.Runs.Orchestration.Pipeline;
 using ArchLucid.Application.Tenancy;
@@ -91,6 +95,11 @@ public sealed class StorageProviderRegistrationParityTests
         typeof(SqlAzureInventorySnapshotRepository),
         typeof(IRunStoredEvidenceFileRepository),
         typeof(DapperAdvisoryDraftOperationRepository),
+        typeof(IAuthorityFindingsReviewDraftRepository),
+        typeof(IHistoricalImpactStore),
+        typeof(IHistoricalCampaignStore),
+        typeof(HistoricalImpactCapture),
+        typeof(HistoricalImpactQuery),
     ];
 
     private static readonly HashSet<Type> InMemoryOnlyServiceTypes =

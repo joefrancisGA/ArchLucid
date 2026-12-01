@@ -6,6 +6,8 @@ using Judge = ArchLucid.Decisioning.Findings.EvidenceBoundFindingDeduplication;
 
 namespace ArchLucid.Decisioning.Tests.Findings;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Core")]
 public sealed class EvidenceBoundFindingDeduplicationTests
 {
     private static readonly ProjectScopeKey Scope = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());

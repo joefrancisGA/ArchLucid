@@ -1594,10 +1594,14 @@ export function DiagramReconcileWorkbenchClient() {
       <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)} data-testid="infra-diagram-reconcile-snapshot-honesty">
         {DIAGRAM_RECONCILE_INVENTORY_SNAPSHOT_HONESTY_LINE}
       </p>
-
       {isSecureNowProductLine(productLine) ? (
-        <SecureNowAdminSecondCapturePathDeltaStrip testIdPrefix="infra-diagram-reconcile" />
+        <>
+          <SecureNowCuttingEdgeSubstrateAuto testId="infra-diagram-reconcile-cutting-edge-substrate" />
+          <SecureNowAgentReadinessSubstrateAuto testId="infra-diagram-reconcile-agent-readiness-substrate" />
+          <SecureNowAdminSecondCapturePathDeltaStrip testIdPrefix="infra-diagram-reconcile" />
+        </>
       ) : null}
+
 
       {urlSecurityEvidencePathId.length > 0 && scopedSnapshotId.length > 0 ? (
         <RemediationFactoryRankedPathAskHandoff

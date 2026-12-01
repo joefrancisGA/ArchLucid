@@ -85,9 +85,11 @@ export function evaluateFinalizeQualityScorecard(input: FinalizeQualityScorecard
   if (input.unacknowledgedExistentialAssumptionCount > 0) {
     const noun =
       input.unacknowledgedExistentialAssumptionCount === 1 ? "assumption" : "assumptions";
+    const needsOrNeed =
+      input.unacknowledgedExistentialAssumptionCount === 1 ? "needs" : "need";
 
     blockingReasons.push(
-      `${input.unacknowledgedExistentialAssumptionCount} existential ${noun} still ${input.unacknowledgedExistentialAssumptionCount === 1 ? "needs" : "need"} confirmation before finalize.`,
+      `${input.unacknowledgedExistentialAssumptionCount} existential ${noun} still ${needsOrNeed} confirmation before finalize.`,
     );
   }
 

@@ -4,6 +4,7 @@ using ArchLucid.Application.Findings.PortfolioSharedTopology;
 using ArchLucid.Capabilities.Cost;
 using ArchLucid.Core.Findings;
 using ArchLucid.Decisioning.Analysis;
+using ArchLucid.Core.Decisioning;
 using ArchLucid.Decisioning.Feasibility;
 using ArchLucid.Decisioning.Configuration;
 using ArchLucid.Decisioning.Compliance.Evaluators;

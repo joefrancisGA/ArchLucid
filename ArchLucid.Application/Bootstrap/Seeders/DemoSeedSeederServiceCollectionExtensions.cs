@@ -1,6 +1,7 @@
 using ArchLucid.Application.Authority;
 using ArchLucid.Application.Common;
 using ArchLucid.Core.Audit;
+using ArchLucid.Core.Decisioning;
 using ArchLucid.Decisioning.Feasibility;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Manifest;

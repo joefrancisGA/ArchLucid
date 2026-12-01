@@ -6,6 +6,8 @@ using Access = ArchLucid.Core.InfraEvidence.AzureInventoryPublicNetworkAccessRes
 
 namespace ArchLucid.Application.Tests.OperationalDependencies;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Core")]
 public sealed class OperationalPublicAccessSimulationTests
 {
     private const string Root = "graph:checkout";

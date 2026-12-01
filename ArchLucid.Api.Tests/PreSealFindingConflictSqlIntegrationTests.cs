@@ -474,7 +474,7 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
             using HttpResponseMessage response = await client.GetAsync(url, ct);
             if (response.StatusCode == HttpStatusCode.OK)
             {
-                JsonElement list = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+                string body = await response.Content.ReadAsStringAsync(ct); JsonElement list = JsonSerializer.Deserialize<JsonElement>(body)!;
                 if (list.GetArrayLength() != 0)
                     return list[0];
             }

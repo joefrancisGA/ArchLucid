@@ -25,6 +25,8 @@ using Moq;
 
 namespace ArchLucid.Api.Tests.InfraEvidence;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Core")]
 public sealed class OperationalDependencyCoverageControllerTests
 {
     [Fact]

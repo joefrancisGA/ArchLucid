@@ -12,6 +12,8 @@ using Moq;
 
 namespace ArchLucid.Application.Tests.OperationalDependencies;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Core")]
 public sealed class OperationalDependencyGraphQueryTests
 {
     private const string ArmPrefix = "/subscriptions/sub/resourceGroups/shared/providers/";

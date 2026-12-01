@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "updatedUtc": "2026-11-26T15:30:00.000Z",
+  "updatedUtc": "2026-12-01T15:17:19.294Z",
   "regressionToleranceKb": 25,
   "routes": {
     "/": {
-      "firstLoadJsKb": 2690.8
+      "firstLoadJsKb": 2746.6
     },
     "/welcome": {
       "firstLoadJsKb": 1779.6
@@ -22,7 +22,7 @@
       "firstLoadJsKb": 2480.2
     },
     "/architecture/reviews/[reviewId]": {
-      "firstLoadJsKb": 3472
+      "firstLoadJsKb": 3515.7
     },
     "/architecture/sponsor-dashboard": {
       "firstLoadJsKb": 1667.2
@@ -31,5 +31,6 @@
       "firstLoadJsKb": 1667.7
     }
   },
-  "notes": "RC50 CI run 45758810698 (f9263007): refresh tracked First Load JS baselines after master/RC49 merges into RC50; measured from production build route-bundle-stats.json."
+  "notes": "RC51 CI run 46508435243: refresh / and review detail First Load JS after score-lift substrate mounts."
 }
+

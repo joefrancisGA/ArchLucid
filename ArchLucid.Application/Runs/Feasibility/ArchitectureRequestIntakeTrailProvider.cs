@@ -1,7 +1,7 @@
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Requests;
+using ArchLucid.Core.Decisioning;
 using ArchLucid.Core.Scoping;
-using ArchLucid.Decisioning.Feasibility;
 using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
@@ -29,14 +29,16 @@ public sealed class ArchitectureRequestIntakeTrailProvider(
         ScopeContext scope = _scopeContextProvider.GetCurrentScope();
         RunRecord? run = await _runRepository.GetByIdAsync(scope, runId, cancellationToken);
 
-        return run is null
-            ? null
-            : await TryGetTransparencyTrailForLoadedRunAsync(scope, run, cancellationToken);
+        if (run is null)
+            return null;
+
+        DecisionIntakeRunHeader header = ToHeader(run);
+        return await TryGetTransparencyTrailForLoadedRunAsync(scope, header, cancellationToken);
     }
 
     /// <inheritdoc />
     public async Task<TransparencyTrail?> TryGetTransparencyTrailForLoadedRunAsync(
-        ScopeContext scope, RunRecord run, CancellationToken cancellationToken)
+        ScopeContext scope, DecisionIntakeRunHeader run, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(run);
@@ -57,4 +59,7 @@ public sealed class ArchitectureRequestIntakeTrailProvider(
 
         return request.IntakeTransparencyTrail;
     }
+
+    internal static DecisionIntakeRunHeader ToHeader(RunRecord run) =>
+        new(run.TenantId, run.WorkspaceId, run.ScopeProjectId, run.ArchivedUtc, run.ArchitectureRequestId);
 }

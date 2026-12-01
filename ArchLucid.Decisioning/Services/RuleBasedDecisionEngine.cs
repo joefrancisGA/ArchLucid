@@ -5,6 +5,7 @@ using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Manifest;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Decisioning.DecisionTraces;
+using ArchLucid.Core.Decisioning;
 using ArchLucid.Decisioning.Feasibility;
 using ArchLucid.Decisioning.Interfaces;
 using ArchLucid.Decisioning.Models;

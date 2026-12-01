@@ -7,6 +7,8 @@ using ArchLucid.Host.Composition.Services;
 
 namespace ArchLucid.Host.Composition.Tests;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Core")]
 public sealed class OpenAiCompatibleAdvisoryPilotTests
 {
     private static readonly Uri Endpoint = new("https://models.example.test/v1/chat/completions");

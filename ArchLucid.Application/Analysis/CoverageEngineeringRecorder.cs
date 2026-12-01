@@ -3,7 +3,6 @@ using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Persistence.ApplicationPorts.AnalysisRecovery;
 using ArchLucid.Core.Scoping;
 
-using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
 
 namespace ArchLucid.Application.Analysis;
@@ -24,11 +23,14 @@ public sealed class CoverageEngineeringRecorder(ICoverageEngineeringRepository r
             {
                 await repository.ObserveAsync(scope, signal, ct);
             }
-            catch (Exception ex) when (ex is SqlException or TimeoutException or OperationCanceledException)
+            catch (Exception ex) when (ex is TimeoutException or OperationCanceledException || IsSqlProviderFault(ex))
             {
                 logger.LogWarning("The scoped coverage engineering observation was not recorded.");
                 return;
             }
         }
     }
+
+    private static bool IsSqlProviderFault(Exception ex) =>
+        string.Equals(ex.GetType().FullName, "Microsoft.Data.SqlClient.SqlException", StringComparison.Ordinal);
 }
