@@ -80,11 +80,8 @@ public sealed class SecureNowArchitectNeighborhoodRunner(
             var removedSeeds = new HashSet<Guid>(seeds);
             var carryForwardArmIds = new Dictionary<string, Guid>(cloudResourceIdByArmId, StringComparer.OrdinalIgnoreCase);
 
-            if (prior is null || !CaptureSupportsRemoval(prior.Snapshot.Header, summary.SnapshotAId, scope)
-                || !CaptureSupportsRemoval(snapshot.Header, summary.SnapshotBId, scope)
-                || string.IsNullOrWhiteSpace(snapshot.Header.SubscriptionId)
-                || !string.Equals(prior.Snapshot.Header.SubscriptionId, snapshot.Header.SubscriptionId, StringComparison.OrdinalIgnoreCase)
-                || prior.Snapshot.Header.CapturedUtc >= snapshot.Header.CapturedUtc
+            if (prior is null || !SecureNowArchitectNeighborhoodExpander.CapturesSupportPublicIpRemoval(
+                    scope, summary.SnapshotAId, prior.Snapshot.Header, summary.SnapshotBId, snapshot.Header)
                 || !SecureNowArchitectNeighborhoodExpander.TrySeedRemovedPublicIps(
                     prior.Snapshot, snapshot, publicIpRemovals, removedSeeds, carryForwardArmIds))
             {
@@ -186,12 +183,6 @@ public sealed class SecureNowArchitectNeighborhoodRunner(
             PathsPersisted = pathsPersisted,
         };
     }
-
-    private static bool CaptureSupportsRemoval(AzureInventorySnapshotRecord capture, Guid snapshotId, ScopeContext scope) =>
-        capture.SnapshotId == snapshotId && capture.TenantId == scope.TenantId
-        && capture.WorkspaceId == scope.WorkspaceId && capture.ProjectId == scope.ProjectId
-        && capture.CaptureStatus == AzureInventoryCaptureStatus.Succeeded
-        && capture.CapturedUtc.HasValue && capture.ErrorCount == 0 && capture.WarningCount == 0;
 
     public Task<int> CarryForwardAllAsync(
         ScopeContext scope,

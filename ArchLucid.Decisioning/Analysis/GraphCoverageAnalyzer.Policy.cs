@@ -9,10 +9,14 @@ partial class GraphCoverageAnalyzer
     {
         IReadOnlyList<GraphNode> policyNodes = graphSnapshot.GetNodesByType(GraphNodeTypes.PolicyControl);
         IReadOnlyList<GraphNode> topologyNodes = graphSnapshot.GetNodesByType(GraphNodeTypes.TopologyResource);
+        HashSet<string> policyIds = policyNodes.Select(node => node.NodeId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> topologyIds = topologyNodes.Select(node => node.NodeId).ToHashSet(StringComparer.OrdinalIgnoreCase);
         IReadOnlyList<GraphEdge> appliesToEdges = graphSnapshot.Edges
             .Where(x =>
                 string.Equals(x.EdgeType, GraphEdgeTypes.AppliesTo, StringComparison.OrdinalIgnoreCase) &&
-                x.Weight >= GraphEdgeDecisioningThresholds.MinWeightForSemanticLink)
+                x.Weight >= GraphEdgeDecisioningThresholds.MinWeightForSemanticLink &&
+                policyIds.Contains(x.FromNodeId) &&
+                topologyIds.Contains(x.ToNodeId))
             .ToList();
 
         HashSet<string> coveredIds = appliesToEdges

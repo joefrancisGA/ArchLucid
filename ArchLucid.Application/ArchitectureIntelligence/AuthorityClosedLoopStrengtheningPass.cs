@@ -98,13 +98,11 @@ public sealed class AuthorityClosedLoopStrengtheningPass(
                     closedLoopRequest, scope, run, unitOfWork!, cancellationToken)
                 : await closedLoopOrchestrator.RunAsync(closedLoopRequest, cancellationToken);
 
-            if (result.BudgetRejected || result.PublishBlocked)
+            if (result.BudgetRejected || result.PublishBlocked || result.CacheHit)
                 return;
 
             ArchitectureRequest? architectureRequest =
                 await TryLoadArchitectureRequestAsync(run, cancellationToken);
-
-            manifestMerger.MergeStrengtheningResult(manifest, result, architectureRequest);
 
             if (result.ProductFindings.Count > 0 || result.ProductRecommendations.Count > 0)
             {
@@ -116,6 +114,9 @@ public sealed class AuthorityClosedLoopStrengtheningPass(
                     run.RunId.ToString("D"),
                     cancellationToken);
             }
+
+            // The product publisher removes findings whose scoped evidence no longer supports the claim.
+            manifestMerger.MergeStrengtheningResult(manifest, result, architectureRequest);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

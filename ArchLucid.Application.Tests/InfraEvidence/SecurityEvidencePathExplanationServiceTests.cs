@@ -162,6 +162,7 @@ public sealed class SecurityEvidencePathExplanationServiceTests
         redactor.Verify(item => item.Redact(It.IsAny<string?>()), Times.Once);
         result.Explanation!.ProvenanceKind.Should().Be(ProvenanceKind.AiInference);
         result.Explanation.ModelOutputRejection.Should().BeNull();
+        result.Explanation.ExecutiveSummary.Should().StartWith("Model commentary (not independently verified):");
         llm.Verify(
             client => client.CompleteJsonAsync(
                 It.IsAny<string>(),
@@ -497,6 +498,28 @@ public sealed class SecurityEvidencePathExplanationServiceTests
         var explanation = persisted.LastInserted!;
         explanation.ProvenanceKind.Should().Be(ProvenanceKind.DeterministicInference);
         explanation.ExecutiveSummary.Should().NotContain("the asset is unreachable");
+        var probe = Assert.IsType<InventoryFalsificationProbe>(explanation.InventoryFalsification);
+        if (rejection is null || rejection == "Refuted")
+        {
+            var proof = Assert.IsType<StorageSharedKeyVerification>(probe.StorageSharedKeyAccess);
+            proof.VerifierVersion.Should().Be(StorageSharedKeyVerification.CurrentVerifierVersion);
+            proof.ResourceRowId.Should().Be(rowId);
+            proof.CapturedUtc.Should().Be(captured);
+            proof.ObservedEnabled.Should().Be(rejection == "Refuted");
+            var exported = System.Text.Json.JsonSerializer.Deserialize<InventoryFalsificationProbe>(
+                System.Text.Json.JsonSerializer.Serialize(probe));
+            exported.Should().Be(probe);
+            probe.HasBoundSharedKeyProof(scope.TenantId, scope.WorkspaceId, scope.ProjectId, path.SnapshotId)
+                .Should().BeTrue();
+            probe.HasBoundSharedKeyProof(scope.TenantId, scope.WorkspaceId, Guid.NewGuid(), path.SnapshotId)
+                .Should().BeFalse();
+        }
+        else
+        {
+            probe.Outcome.Should().Be(InventoryFalsificationOutcome.Untestable);
+            probe.StorageSharedKeyAccess.Should().BeNull();
+        }
+
         if (rejection is null)
         {
             explanation.ModelOutputRejection.Should().BeNull();

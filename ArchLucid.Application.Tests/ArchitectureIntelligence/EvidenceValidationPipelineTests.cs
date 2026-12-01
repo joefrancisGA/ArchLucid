@@ -204,6 +204,60 @@ public sealed class EvidenceValidationPipelineTests
         AssertDeferred(result);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Exhausted_critical_review_cannot_publish_or_reuse_another_manifest(bool changeScope)
+    {
+        const string passage = "The inventory describes the endpoint, but its observed access is unknown.";
+        var source = StoreArtifact(passage);
+        var stub = new Mock<IAgentCompletionClient>(MockBehavior.Strict);
+        using var services = CreateServices(stub.Object, new ArchitectureIntelligencePipelineOptions
+        {
+            SemanticVerificationTokenAllowance = 0,
+        });
+        var finding = new SpecialistReviewFinding { FindingId = "endpoint", Severity = "Critical", Confidence = 1 };
+        var result = await new EvidenceValidationPipeline(new ArchitectureIntelligenceLlmGateway(services))
+            .ValidateAsync(finding.FindingId, [source.ArtifactId], [passage], _store, "Fail:Critical:Private endpoint");
+        AssertDeferred(result);
+        var cache = new ReviewResultCache();
+        var former = new ReviewCacheDependencyManifest
+        {
+            ContentHash = "same-cited-input", TenantConfigurationHash = "scope-a", ModelVersion = "v1",
+        };
+        var current = new ReviewCacheDependencyManifest
+        {
+            ContentHash = former.ContentHash,
+            TenantConfigurationHash = changeScope ? "scope-b" : former.TenantConfigurationHash,
+            ModelVersion = changeScope ? former.ModelVersion : "v2",
+        };
+        Guid resource = Guid.NewGuid();
+        finding.PublicNetworkAccessDisabledResourceId = resource;
+        PublicNetworkAccessVerification corroborated = new(resource, PublicNetworkAccessVerificationOutcome.Verified,
+            Guid.NewGuid(), DateTime.UtcNow);
+        var supportedElsewhere = new EvidenceValidationResult
+        {
+            FindingId = finding.FindingId, OverallPassedIntegrity = true, SemanticAssessment = SemanticSupportAssessment.Supports,
+            PublicNetworkAccess = corroborated,
+        };
+        cache.Set(former, new ClosedLoopReasoningResult { RunId = "prior", ValidationResults = [supportedElsewhere] });
+        cache.TryGet(former, out var warm).Should().BeTrue();
+        cache.TryGet(current, out _).Should().BeFalse();
+
+        var gate = new TrustPublishGate();
+        gate.Decide([finding], [], [supportedElsewhere], []).PublishableFindings.Should().ContainSingle();
+        gate.Decide([finding], [], [.. warm!.ValidationResults, result], []).PublishableFindings.Should().BeEmpty();
+
+        // A carried semantic status cannot override the explicit deferral if it is present on the same record.
+        result.SemanticAssessment = SemanticSupportAssessment.Supports;
+        EvidenceSupportTierResolver.ApplyToFinding(finding, result);
+        finding.EvidenceSupportTier.Should().Be(EvidenceSupportTier.Unverified);
+        gate.Decide([finding], [], [result], []).PublishableFindings.Should().BeEmpty();
+        cache.Set(current, new ClosedLoopReasoningResult { RunId = "current", ValidationResults = [result] });
+        cache.TryGet(current, out _).Should().BeFalse();
+        stub.VerifyNoOtherCalls();
+    }
+
     [Fact]
     public async Task Ordinary_findings_cannot_spend_capacity_reserved_for_high_severity()
     {

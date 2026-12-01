@@ -1,6 +1,8 @@
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Core.Configuration;
+using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.Connections;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 
 using Microsoft.Extensions.Logging.Abstractions;
@@ -30,14 +32,79 @@ public sealed class SecureNowRecoverySessionTests
             State = "succeeded", InputVersion = new string('B', 64), ResultReference = job.SnapshotId.ToString("D")
         });
         Mock<ISecureNowAnalysisRecoveryJobs> jobs = new(MockBehavior.Strict);
+        jobs.Setup(repo => repo.TryGetAsync(key.Scope, job.SnapshotId, CancellationToken.None)).ReturnsAsync(job);
         Mock<IOptionsMonitor<AnalysisStageExecutionOptions>> options = new(MockBehavior.Strict);
         var restarted = new SecureNowAnalysisDurableRecovery(jobs.Object, stages.Object, options.Object,
             new FakeTimeProvider(), NullLogger<SecureNowAnalysisDurableRecovery>.Instance);
 
         await Assert.ThrowsAsync<ConflictException>(() => restarted.ExecuteAsync(job,
             (_, _) => throw new InvalidOperationException("A version mismatch must not replay work."), CancellationToken.None));
-        jobs.VerifyNoOtherCalls();
+        jobs.VerifyAll();
         stages.VerifyAll();
+    }
+
+    [Theory]
+    [InlineData("workspace")]
+    [InlineData("project")]
+    [InlineData("missing")]
+    [InlineData("deadline")]
+    public async Task Recovered_delivery_must_bind_to_its_scoped_admission_before_checkpoint_or_evidence_reads(string mismatch)
+    {
+        SecureNowAnalysisRecoveryJob delivery = new()
+        {
+            TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid(),
+            SnapshotId = Guid.NewGuid(), InputVersion = new string('A', 64), Outcome = AnalysisStageOutcome.Succeeded,
+        };
+        SecureNowAnalysisRecoveryJob? stored = mismatch == "missing" ? null : new()
+        {
+            TenantId = delivery.TenantId,
+            WorkspaceId = mismatch == "workspace" ? Guid.NewGuid() : delivery.WorkspaceId,
+            ProjectId = mismatch == "project" ? Guid.NewGuid() : delivery.ProjectId,
+            SnapshotId = delivery.SnapshotId,
+            InputVersion = delivery.InputVersion,
+            DeadlineUtc = mismatch == "deadline" ? DateTime.UnixEpoch : delivery.DeadlineUtc,
+            Outcome = AnalysisStageOutcome.Succeeded,
+        };
+        ProjectScopeKey project = SecureNowRecoverySession.Scope(delivery);
+        Mock<ISecureNowAnalysisRecoveryJobs> jobs = new(MockBehavior.Strict);
+        jobs.Setup(repo => repo.TryGetAsync(project, delivery.SnapshotId, CancellationToken.None)).ReturnsAsync(stored);
+        Mock<IAnalysisRecoveryRepository> stages = new(MockBehavior.Strict);
+        var restarted = new SecureNowAnalysisDurableRecovery(jobs.Object, stages.Object,
+            Mock.Of<IOptionsMonitor<AnalysisStageExecutionOptions>>(), new FakeTimeProvider(),
+            NullLogger<SecureNowAnalysisDurableRecovery>.Instance);
+
+        await Assert.ThrowsAsync<ConflictException>(() => restarted.ExecuteAsync(delivery,
+            (_, _) => throw new InvalidOperationException("Unbound recovery may not read evidence."), CancellationToken.None));
+
+        jobs.Verify(repo => repo.TryGetAsync(project, delivery.SnapshotId, CancellationToken.None), Times.Once);
+        stages.VerifyNoOtherCalls();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Sql_recovery_denies_another_project_or_workspace_before_opening_a_catalog(bool otherWorkspace)
+    {
+        ScopeContext active = new() { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() };
+        SecureNowAnalysisRecoveryJob delivery = new()
+        {
+            TenantId = active.TenantId, WorkspaceId = otherWorkspace ? Guid.NewGuid() : active.WorkspaceId,
+            ProjectId = otherWorkspace ? active.ProjectId : Guid.NewGuid(), SnapshotId = Guid.NewGuid(),
+        };
+        var factory = new Mock<ISqlConnectionFactory>(MockBehavior.Strict);
+        var stages = new Mock<IAnalysisRecoveryRepository>(MockBehavior.Strict);
+        var jobs = new SqlSecureNowAnalysisRecoveryJobs(factory.Object,
+            Mock.Of<IScopeContextProvider>(provider => provider.GetCurrentScope() == active));
+        var restarted = new SecureNowAnalysisDurableRecovery(jobs, stages.Object,
+            Mock.Of<IOptionsMonitor<AnalysisStageExecutionOptions>>(), new FakeTimeProvider(),
+            NullLogger<SecureNowAnalysisDurableRecovery>.Instance);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => restarted.ExecuteAsync(delivery,
+            (_, _) => throw new InvalidOperationException("Wrong-scope recovery may not read evidence."), CancellationToken.None));
+
+        Assert.Equal("SecureNow recovery requires the active project scope.", error.Message);
+        factory.VerifyNoOtherCalls();
+        stages.VerifyNoOtherCalls();
     }
 
     [Fact]

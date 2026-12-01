@@ -17,9 +17,10 @@ namespace ArchLucid.Application.ArchitectureIntelligence;
 /// </summary>
 public sealed class ArchitectureIntelligenceProductPublishService : IArchitectureIntelligenceProductPublishService
 {
-    internal const string InventoryVerificationProperty = "architectureIntelligence.independentInventoryVerification";
+    internal const string InventoryVerificationProperty = AuthorityFindingAuthorityGate.InventoryVerificationProperty;
 
-    internal const string StorageTlsVerificationProperty = "architectureIntelligence.independentStorageTlsVerification";
+    internal const string StorageTlsVerificationProperty = AuthorityFindingAuthorityGate.StorageTlsVerificationProperty;
+    internal const string StorageSharedKeyVerificationProperty = AuthorityFindingAuthorityGate.StorageSharedKeyVerificationProperty;
 
     private readonly IFindingsSnapshotRepository? _findingsSnapshotRepository;
     private readonly IRecommendationRepository? _recommendationRepository;
@@ -122,6 +123,29 @@ public sealed class ArchitectureIntelligenceProductPublishService : IArchitectur
         foreach (Finding finding in result.ProductFindings)
         {
             ClearInventoryVerification(finding);
+            if (RequiresStorageSharedKeyVerification(finding))
+            {
+                if (finding.Properties is { } sharedProperties &&
+                    !RequiresStorageTlsVerification(finding) && !RequiresPublicNetworkVerification(finding) &&
+                    sharedProperties.TryGetValue(ScopedPublicNetworkAccessVerifier.StorageSharedKeyResourceProperty, out string? sharedResource) &&
+                    Guid.TryParse(sharedResource, out Guid sharedId) &&
+                    sharedProperties.TryGetValue(ScopedPublicNetworkAccessVerifier.StorageSharedKeySnapshotProperty, out string? sharedSnapshot) &&
+                    Guid.TryParse(sharedSnapshot, out Guid pinnedSnapshot) &&
+                    _publicNetworkAccessVerifier is not null)
+                {
+                    StorageSharedKeyVerification current = await _publicNetworkAccessVerifier.VerifyStorageSharedKeyAsync(
+                        tenantId, workspaceId, projectId, runId, sharedId, cancellationToken);
+                    if (current.Outcome == StorageSharedKeyVerificationOutcome.Verified &&
+                        current.SnapshotId == pinnedSnapshot && current.HasBoundEvidence())
+                    {
+                        sharedProperties[StorageSharedKeyVerificationProperty] = JsonSerializer.Serialize(current);
+                        publishable.Add(finding);
+                    }
+                }
+
+                continue;
+            }
+
             if (RequiresStorageTlsVerification(finding))
             {
                 if (finding.Properties is { } properties &&
@@ -148,7 +172,9 @@ public sealed class ArchitectureIntelligenceProductPublishService : IArchitectur
             }
             if (finding.Properties is null || !finding.Properties.TryGetValue(ScopedPublicNetworkAccessVerifier.ResourceProperty, out string? resource))
             {
-                publishable.Add(finding);
+                if (!AuthorityFindingAuthorityGate.RequiresIndependentVerification(finding) &&
+                    !RequiresPublicNetworkVerification(finding))
+                    publishable.Add(finding);
                 continue;
             }
 
@@ -171,7 +197,7 @@ public sealed class ArchitectureIntelligenceProductPublishService : IArchitectur
             }
         }
 
-        result.ProductFindings = publishable;
+        result.ProductFindings = AuthorityFindingAuthorityGate.ForAuthoritySnapshotMerge(publishable);
     }
 
     internal static List<Finding> FilterForUnlinkedAuthorityRun(IReadOnlyList<Finding> findings)
@@ -184,7 +210,11 @@ public sealed class ArchitectureIntelligenceProductPublishService : IArchitectur
             finding.Properties?.Remove(ScopedPublicNetworkAccessVerifier.SnapshotProperty);
             finding.Properties?.Remove(ScopedPublicNetworkAccessVerifier.StorageTlsSnapshotProperty);
 
-            if (RequiresStorageTlsVerification(finding) || RequiresPublicNetworkVerification(finding))
+            finding.Properties?.Remove(ScopedPublicNetworkAccessVerifier.StorageSharedKeySnapshotProperty);
+
+            if (AuthorityFindingAuthorityGate.RequiresIndependentVerification(finding) ||
+                RequiresStorageSharedKeyVerification(finding) || RequiresStorageTlsVerification(finding) ||
+                RequiresPublicNetworkVerification(finding))
                 continue;
 
             publishable.Add(finding);
@@ -197,7 +227,13 @@ public sealed class ArchitectureIntelligenceProductPublishService : IArchitectur
     {
         finding.Properties?.Remove(InventoryVerificationProperty);
         finding.Properties?.Remove(StorageTlsVerificationProperty);
+        finding.Properties?.Remove(StorageSharedKeyVerificationProperty);
     }
+
+    private static bool RequiresStorageSharedKeyVerification(Finding finding) =>
+        finding.Properties?.ContainsKey(ScopedPublicNetworkAccessVerifier.StorageSharedKeyResourceProperty) == true ||
+        InventoryStorageSharedKeyVerifier.MentionsSetting(finding.Title) ||
+        InventoryStorageSharedKeyVerifier.MentionsSetting(finding.Rationale);
 
     private static bool RequiresStorageTlsVerification(Finding finding) =>
         finding.Properties?.ContainsKey(ScopedPublicNetworkAccessVerifier.StorageTlsResourceProperty) == true ||

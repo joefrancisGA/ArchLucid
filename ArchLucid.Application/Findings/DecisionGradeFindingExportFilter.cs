@@ -1,4 +1,5 @@
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Decisioning.Services;
 
 namespace ArchLucid.Application.Findings;
 
@@ -48,6 +49,7 @@ public static class DecisionGradeFindingExportFilter
             return false;
         }
 
-        return IsDecisionGradeForExport(finding.Classification);
+        return IsDecisionGradeForExport(finding.Classification) &&
+            !AuthorityFindingAuthorityGate.IsExcludedFromAuthoritySnapshotMerge(finding);
     }
 }

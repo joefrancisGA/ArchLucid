@@ -24,8 +24,10 @@ public sealed class SqlSecurityEvidencePathRepositorySqlIntegrationTests(SqlServ
     private static readonly Guid WorkspaceId = Guid.Parse("b3b3b3b3-b3b3-b3b3-b3b3-b3b3b3b3b3b3");
     private static readonly Guid ProjectId = Guid.Parse("b4b4b4b4-b4b4-b4b4-b4b4-b4b4b4b4b4b4");
 
-    [SkippableFact]
-    public async Task Explanation_inventory_provenance_round_trips_only_in_the_authorized_path_scope()
+    [SkippableTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Explanation_inventory_provenance_round_trips_only_in_the_authorized_path_scope(bool sharedKey)
     {
         Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
         SqlConnectionFactory factory = new(fixture.ConnectionString);
@@ -44,20 +46,40 @@ public sealed class SqlSecurityEvidencePathRepositorySqlIntegrationTests(SqlServ
         var observation = new PublicNetworkAccessVerification(
             Guid.NewGuid(), PublicNetworkAccessVerificationOutcome.Verified, snapshotId, captured) { Evidence = evidence };
         const string coverage = "The explicit Azure property only, for the cited resource and snapshot.";
-        var verified = new InventoryFalsificationProbe(InventoryFalsificationOutcome.SurvivedWithinTestedScope, coverage, observation);
+        var sharedObservation = new StorageSharedKeyVerification(observation.CloudResourceId,
+            StorageSharedKeyVerificationOutcome.Verified, snapshotId, captured, evidence.ResourceRowId)
+        {
+            TenantId = TenantA, WorkspaceId = WorkspaceId, ProjectId = ProjectId, ObservedEnabled = false,
+        };
+        var verified = new InventoryFalsificationProbe(
+            InventoryFalsificationOutcome.SurvivedWithinTestedScope, coverage, sharedKey ? null : observation)
+        {
+            StorageSharedKeyAccess = sharedKey ? sharedObservation : null,
+        };
         var contradicted = new InventoryFalsificationProbe(InventoryFalsificationOutcome.Refuted, coverage,
-            observation with { Outcome = PublicNetworkAccessVerificationOutcome.Contradicted });
+            sharedKey ? null : observation with { Outcome = PublicNetworkAccessVerificationOutcome.Contradicted })
+        {
+            StorageSharedKeyAccess = sharedKey ? sharedObservation with
+            {
+                Outcome = StorageSharedKeyVerificationOutcome.Contradicted, ObservedEnabled = true,
+            } : null,
+        };
         var unverified = new InventoryFalsificationProbe(InventoryFalsificationOutcome.Untestable, coverage,
-            observation with { Outcome = PublicNetworkAccessVerificationOutcome.Unverified });
+            sharedKey ? null : observation with { Outcome = PublicNetworkAccessVerificationOutcome.Unverified });
         var unbound = new InventoryFalsificationProbe(InventoryFalsificationOutcome.HumanReviewRequired, coverage, null);
-        var foreign = contradicted with { Verification = observation with
-            { Outcome = PublicNetworkAccessVerificationOutcome.Contradicted, Evidence = evidence with { ProjectId = Guid.NewGuid() } } };
-        var wrongSnapshot = verified with { Verification = observation with { SnapshotId = Guid.NewGuid() } };
+        var foreign = sharedKey
+            ? verified with { StorageSharedKeyAccess = sharedObservation with { ProjectId = Guid.NewGuid() } }
+            : contradicted with { Verification = observation with
+                { Outcome = PublicNetworkAccessVerificationOutcome.Contradicted, Evidence = evidence with { ProjectId = Guid.NewGuid() } } };
+        var wrongSnapshot = sharedKey
+            ? verified with { StorageSharedKeyAccess = sharedObservation with { SnapshotId = Guid.NewGuid() } }
+            : verified with { Verification = observation with { SnapshotId = Guid.NewGuid() } };
         var inconsistent = verified with { Outcome = InventoryFalsificationOutcome.Refuted };
+        var mixed = verified with { Verification = observation, StorageSharedKeyAccess = sharedObservation };
         var rows = new (InventoryFalsificationProbe? Stored, InventoryFalsificationProbe? Expected)[]
         {
             (verified, verified), (contradicted, contradicted), (unverified, unverified), (unbound, unbound),
-            (null, null), (foreign, null), (wrongSnapshot, null), (inconsistent, null),
+            (null, null), (foreign, null), (wrongSnapshot, null), (inconsistent, null), (mixed, null),
         };
         Dictionary<Guid, InventoryFalsificationProbe?> expected = new();
         Guid legacyId = Guid.Empty;

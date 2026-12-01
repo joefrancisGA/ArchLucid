@@ -31,6 +31,7 @@ public sealed class TrustPublishGate : ITrustPublishGate
         HashSet<string> supportedIds = EvidenceSupportTierResolver.SupportedFindingIds(validationResults);
         List<SpecialistReviewFinding> publishableFindings = findings
             .Where(finding => supportedIds.Contains(finding.FindingId))
+            .Where(HasSingleTypedInventoryClaim)
             .Where(finding => finding.PublicNetworkAccessDisabledResourceId is not Guid resourceId ||
                 validationResults.Where(result => result.FindingId == finding.FindingId).All(result =>
                     result.PublicNetworkAccess is { Outcome: PublicNetworkAccessVerificationOutcome.Verified,
@@ -41,6 +42,12 @@ public sealed class TrustPublishGate : ITrustPublishGate
                     result.StorageMinimumTls is { Outcome: StorageMinimumTlsOutcome.Verified, SnapshotId: not null,
                         CapturedUtc: not null, ResourceRowId: not null, ObservedVersion: StorageMinimumTlsVerification.ExpectedVersion }
                     proof && proof.CloudResourceId == tlsResourceId))
+            .Where(finding => !RequiresStorageSharedKeyVerification(finding) ||
+                !RequiresStorageTlsVerification(finding) && !finding.PublicNetworkAccessDisabledResourceId.HasValue &&
+                finding.StorageSharedKeyAccessDisabledResourceId is Guid sharedKeyResourceId &&
+                validationResults.Where(result => result.FindingId == finding.FindingId).All(result =>
+                    result.StorageSharedKeyAccess is { Outcome: StorageSharedKeyVerificationOutcome.Verified } proof
+                    && proof.CloudResourceId == sharedKeyResourceId && proof.HasBoundEvidence()))
             .Where(finding => !blockedFindingIds.Contains(finding.FindingId))
             .ToList();
 
@@ -65,6 +72,22 @@ public sealed class TrustPublishGate : ITrustPublishGate
             BlockReasons = blockReasons,
         };
     }
+
+    // General citation and model support remains useful in review. It cannot admit a product finding.
+    private static bool HasSingleTypedInventoryClaim(SpecialistReviewFinding finding)
+    {
+        Guid? network = finding.PublicNetworkAccessDisabledResourceId;
+        Guid? tls = finding.StorageMinimumTls12ResourceId;
+        Guid? sharedKey = finding.StorageSharedKeyAccessDisabledResourceId;
+        int supplied = (network.HasValue ? 1 : 0) + (tls.HasValue ? 1 : 0) + (sharedKey.HasValue ? 1 : 0);
+
+        return supplied == 1 && (network ?? tls ?? sharedKey) is Guid selected && selected != Guid.Empty;
+    }
+
+    internal static bool RequiresStorageSharedKeyVerification(SpecialistReviewFinding finding) =>
+        finding.StorageSharedKeyAccessDisabledResourceId.HasValue ||
+        InventoryStorageSharedKeyVerifier.MentionsSetting(finding.Title) ||
+        InventoryStorageSharedKeyVerifier.MentionsSetting(finding.Rationale);
 
     internal static bool RequiresStorageTlsVerification(SpecialistReviewFinding finding) =>
         finding.StorageMinimumTls12ResourceId.HasValue ||

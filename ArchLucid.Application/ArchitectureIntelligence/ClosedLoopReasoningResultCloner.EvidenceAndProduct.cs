@@ -32,6 +32,7 @@ internal static partial class ClosedLoopReasoningResultCloner
             CitationProbe = result.CitationProbe,
             PublicNetworkAccess = result.PublicNetworkAccess,
             StorageMinimumTls = result.StorageMinimumTls,
+            StorageSharedKeyAccess = result.StorageSharedKeyAccess,
             CompletenessNotes = result.CompletenessNotes,
             Escalated = result.Escalated,
             SupportTier = result.SupportTier,

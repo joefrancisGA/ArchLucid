@@ -7,6 +7,7 @@ on:
       - '.github/workflows/pr-securenow-restart-rehearsal.yml'
       - 'scripts/assurance/regression-evidence/worker-restart/**'
       - 'ArchLucid.Api.Tests/SecureNowFullWorkerRestartSqlIntegrationTests.cs'
+      - 'ArchLucid.Application/InfraEvidence/SecureNowAnalysisDurableRecovery.cs'
 
 permissions:
   contents: read

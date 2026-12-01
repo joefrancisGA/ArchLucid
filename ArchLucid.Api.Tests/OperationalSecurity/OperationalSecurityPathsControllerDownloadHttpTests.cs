@@ -27,8 +27,10 @@ namespace ArchLucid.Api.Tests.OperationalSecurity;
 public sealed class OperationalSecurityPathsControllerDownloadHttpTests(JwtLocalSigningWebAppFactory factory)
     : IClassFixture<JwtLocalSigningWebAppFactory>
 {
-    [Fact]
-    public async Task Download_reuses_scoped_report_json_and_denies_foreign_project_before_provenance_read()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Download_reuses_scoped_report_json_and_denies_foreign_project_before_provenance_read(bool sharedKey)
     {
         ScopeContext scope = new()
         {
@@ -40,14 +42,22 @@ public sealed class OperationalSecurityPathsControllerDownloadHttpTests(JwtLocal
         Guid explanationId = Guid.NewGuid(), resourceId = Guid.NewGuid(), rowId = Guid.NewGuid();
         var key = ProjectSnapshotScopeKey.Create(scope.ToProjectScopeKey(), snapshotId);
         DateTime captured = DateTime.UtcNow.AddMinutes(-5);
-        const string version = "azure-inventory-public-network-access/1";
+        string version = sharedKey ? StorageSharedKeyVerification.CurrentVerifierVersion : "azure-inventory-public-network-access/1";
         const string coverageText = "The explicit Azure property only, for the cited resource and snapshot.";
         var observation = new PublicNetworkAccessVerification(
             resourceId, PublicNetworkAccessVerificationOutcome.Contradicted, snapshotId, captured)
         {
             Evidence = new(version, scope.TenantId, scope.WorkspaceId, scope.ProjectId, rowId, "publicNetworkAccess", 24),
         };
-        var probe = new InventoryFalsificationProbe(InventoryFalsificationOutcome.Refuted, coverageText, observation);
+        var sharedObservation = new StorageSharedKeyVerification(resourceId,
+            StorageSharedKeyVerificationOutcome.Contradicted, snapshotId, captured, rowId)
+        {
+            TenantId = scope.TenantId, WorkspaceId = scope.WorkspaceId, ProjectId = scope.ProjectId, ObservedEnabled = true,
+        };
+        var probe = sharedKey
+            ? new InventoryFalsificationProbe(InventoryFalsificationOutcome.Refuted, coverageText, null)
+                { StorageSharedKeyAccess = sharedObservation }
+            : new InventoryFalsificationProbe(InventoryFalsificationOutcome.Refuted, coverageText, observation);
 
         Mock<ITenantRepository> tenants = new();
         tenants.Setup(r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
@@ -91,8 +101,9 @@ public sealed class OperationalSecurityPathsControllerDownloadHttpTests(JwtLocal
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync([
                 new(pathId, explanationId, captured.AddMinutes(1), probe),
-                new(legacyPathId, Guid.NewGuid(), captured.AddMinutes(2),
-                    probe with { Verification = observation with
+                new(legacyPathId, Guid.NewGuid(), captured.AddMinutes(2), sharedKey
+                    ? probe with { StorageSharedKeyAccess = sharedObservation with { ProjectId = Guid.NewGuid() } }
+                    : probe with { Verification = observation with
                     {
                         Evidence = observation.Evidence! with { ProjectId = Guid.NewGuid() },
                     } }),
@@ -162,17 +173,19 @@ public sealed class OperationalSecurityPathsControllerDownloadHttpTests(JwtLocal
             outcome.GetInt32().Should().Be((int)InventoryFalsificationOutcome.Refuted);
         else
             outcome.GetString().Should().BeEquivalentTo(nameof(InventoryFalsificationOutcome.Refuted));
-        JsonElement source = verification.GetProperty("verification");
+        JsonElement source = verification.GetProperty(sharedKey ? "storageSharedKeyAccess" : "verification");
         source.GetProperty("snapshotId").GetGuid().Should().Be(snapshotId);
         source.GetProperty("capturedUtc").GetDateTime().Should().Be(captured);
         source.GetProperty("cloudResourceId").GetGuid().Should().Be(resourceId);
-        JsonElement evidence = source.GetProperty("evidence");
+        JsonElement evidence = sharedKey ? source : source.GetProperty("evidence");
         evidence.GetProperty("verifierVersion").GetString().Should().Be(version);
         evidence.GetProperty("tenantId").GetGuid().Should().Be(scope.TenantId);
         evidence.GetProperty("workspaceId").GetGuid().Should().Be(scope.WorkspaceId);
         evidence.GetProperty("projectId").GetGuid().Should().Be(scope.ProjectId);
         evidence.GetProperty("resourceRowId").GetGuid().Should().Be(rowId);
-        evidence.GetProperty("propertyKey").GetString().Should().Be("publicNetworkAccess");
+        evidence.GetProperty("propertyKey").GetString().Should().Be(sharedKey ? "allowSharedKeyAccess" : "publicNetworkAccess");
+        if (sharedKey)
+            source.GetProperty("observedEnabled").GetBoolean().Should().BeTrue();
         evidence.GetProperty("maximumCaptureAgeHours").GetInt32().Should().Be(24);
         row.GetProperty("recordedUtc").GetDateTime().Should().Be(captured.AddMinutes(1));
         JsonElement analysisCoverage = downloadJson.RootElement.GetProperty("analysisCoverage");

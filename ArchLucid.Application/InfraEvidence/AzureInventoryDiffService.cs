@@ -59,6 +59,10 @@ public sealed class AzureInventoryDiffService(
             if (snapshotA.Header.CaptureStatus != AzureInventoryCaptureStatus.Succeeded
                 || snapshotB.Header.CaptureStatus != AzureInventoryCaptureStatus.Succeeded)
             {
+                // Keep the ordinary diff failure for unrelated inventory. If a former
+                // public address is absent, a partial capture must not trigger fallback.
+                RequirePublicIpRemovalEvidence(scope, snapshotAId, snapshotA, snapshotBId, snapshotB,
+                    AzureInventoryDiffComparer.Compare(snapshotA, snapshotB, snapshotAId, snapshotBId));
                 return new AzureInventoryDiffComputeResult
                 {
                     Succeeded = false,
@@ -73,6 +77,8 @@ public sealed class AzureInventoryDiffService(
             {
                 IReadOnlyList<AzureInventoryChangeRecord> existingChanges =
                     await diffRepository.ListChangesByDiffIdAsync(scope, existing.DiffId, cancellationToken);
+
+                RequirePublicIpRemovalEvidence(scope, snapshotAId, snapshotA, snapshotBId, snapshotB, existingChanges);
 
                 bool consumerFanOutSucceeded =
                     await NotifyDiffConsumersAsync(existing, existingChanges, cancellationToken);
@@ -93,6 +99,8 @@ public sealed class AzureInventoryDiffService(
                 AzureInventoryDiffComparer.Compare(snapshotA, snapshotB, snapshotAId, snapshotBId),
                 snapshotA,
                 snapshotB);
+
+            RequirePublicIpRemovalEvidence(scope, snapshotAId, snapshotA, snapshotBId, snapshotB, changes);
 
             if (changes.Count == 0)
             {
@@ -130,6 +138,21 @@ public sealed class AzureInventoryDiffService(
                 Succeeded = false,
                 ErrorMessage = ex.Message,
             };
+        }
+    }
+
+    private static void RequirePublicIpRemovalEvidence(
+        ScopeContext scope, Guid priorId, AzureInventorySnapshotDetailReadModel prior,
+        Guid targetId, AzureInventorySnapshotDetailReadModel target,
+        IReadOnlyList<AzureInventoryChangeRecord> changes)
+    {
+        if (changes.Any(SecureNowArchitectNeighborhoodExpander.IsPublicIpRemoval)
+            && !SecureNowArchitectNeighborhoodExpander.CapturesSupportPublicIpRemoval(
+                scope, priorId, prior.Header, targetId, target.Header))
+        {
+            // Full and versioned recompute can skip the neighborhood consumer. Do not turn an
+            // incomplete removal into a normal diff failure that the coordinator may fall back from.
+            throw new AnalysisStageExecutionException("securenow.public_ip_removal_evidence", AnalysisStageOutcome.Failed);
         }
     }
 

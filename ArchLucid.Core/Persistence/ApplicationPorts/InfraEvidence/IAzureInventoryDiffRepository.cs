@@ -33,13 +33,16 @@ public interface IAzureInventoryDiffRepository
     {
         ArgumentNullException.ThrowIfNull(cloudResourceIds);
 
-        if (cloudResourceIds.Count == 0)
+        if (diffId == Guid.Empty || cloudResourceIds.Count == 0)
+            return [];
+
+        HashSet<Guid> allowed = cloudResourceIds.Where(id => id != Guid.Empty).ToHashSet();
+
+        if (allowed.Count == 0)
             return [];
 
         IReadOnlyList<AzureInventoryChangeRecord> changes =
             await ListChangesByDiffIdAsync(scope, diffId, cancellationToken);
-
-        HashSet<Guid> allowed = cloudResourceIds.Where(id => id != Guid.Empty).ToHashSet();
 
         return changes
             .Where(change => change.CloudResourceId is Guid cloudResourceId && allowed.Contains(cloudResourceId))

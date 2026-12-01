@@ -89,6 +89,7 @@ public static class GraphSnapshotRequirementDiffAnalyzer
         return graphSnapshot.GetNodesByType(GraphNodeTypes.Requirement)
             .Select(static node => node.Label)
             .Where(static label => !string.IsNullOrWhiteSpace(label))
+            .Select(static label => label.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(static label => label, StringComparer.OrdinalIgnoreCase)
             .ToList();

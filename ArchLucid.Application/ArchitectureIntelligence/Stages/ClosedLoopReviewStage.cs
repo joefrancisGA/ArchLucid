@@ -153,6 +153,25 @@ public sealed class ClosedLoopReviewStage(
             EvidenceValidationMaxConcurrent,
             async (finding, ct) =>
             {
+                if (TrustPublishGate.RequiresStorageSharedKeyVerification(finding))
+                {
+                    Guid storageId = finding.StorageSharedKeyAccessDisabledResourceId.GetValueOrDefault();
+                    StorageSharedKeyVerification observation = publicNetworkAccessVerifier is null ||
+                        context.AuthorityModelTarget?.ReturnPublicationToCaller == true ||
+                        TrustPublishGate.RequiresStorageTlsVerification(finding) ||
+                        finding.PublicNetworkAccessDisabledResourceId.HasValue
+                        ? new(storageId, StorageSharedKeyVerificationOutcome.Unverified)
+                        : await publicNetworkAccessVerifier.VerifyStorageSharedKeyAsync(context.TenantId,
+                            context.EffectiveRequest.WorkspaceId, context.EffectiveRequest.ProjectId, context.RunId, storageId, ct);
+                    return new EvidenceValidationResult
+                    {
+                        FindingId = finding.FindingId,
+                        StorageSharedKeyAccess = observation,
+                        Escalated = observation.Outcome != StorageSharedKeyVerificationOutcome.Verified,
+                        SemanticMethod = SemanticAssessmentMethod.NotPerformed,
+                    };
+                }
+
                 if (TrustPublishGate.RequiresStorageTlsVerification(finding))
                 {
                     Guid storageId = finding.StorageMinimumTls12ResourceId.GetValueOrDefault();
