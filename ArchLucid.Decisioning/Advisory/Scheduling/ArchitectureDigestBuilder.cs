@@ -97,15 +97,20 @@ public sealed class ArchitectureDigestBuilder : IArchitectureDigestBuilder
 
         sb.AppendLine();
 
-        if (!string.IsNullOrWhiteSpace(decisionNeededMarkdown))
+        bool hasDecisionNeeded = !string.IsNullOrWhiteSpace(decisionNeededMarkdown);
+        if (hasDecisionNeeded)
         {
-            sb.AppendLine(decisionNeededMarkdown.Trim());
+            sb.AppendLine(decisionNeededMarkdown!.Trim());
             sb.AppendLine();
         }
 
-        string summary = top.Count == 0
-            ? NoIssuesSummary
-            : $"Top advisory items: {string.Join("; ", top.Select(x => x.Title))}";
+        string summary = (top.Count, alerts.Count, hasDecisionNeeded) switch
+        {
+            (> 0, _, _) => $"Top advisory items: {string.Join("; ", top.Select(x => x.Title))}",
+            (_, > 0, _) => $"Alerts from the latest scan: {alerts.Count} total, {highCritical} high or critical.",
+            (_, _, true) => "Governance decisions need review in the latest scan.",
+            _ => NoIssuesSummary,
+        };
 
         return new ArchitectureDigest
         {
