@@ -1,4 +1,7 @@
-import { isInsufficientEvidencePathConfidenceBand } from "@/lib/security-evidence-path-presentation";
+import {
+  isInsufficientEvidencePathConfidenceBand,
+  isSecurityEvidencePathConfidenceBandAbsent,
+} from "@/lib/security-evidence-path-presentation";
 import type { SecurityEvidencePathRankSummary } from "@/lib/security-evidence-path-types";
 
 export const REMEDIATION_FACTORY_PATH_VIEW_VALUES = [
@@ -15,6 +18,10 @@ export function resolveRemediationFactoryPathViewForRankedPath(
 ): RemediationFactoryPathView {
   if (isInsufficientEvidencePathConfidenceBand(row.pathConfidenceBand)) {
     return "insufficient-evidence";
+  }
+
+  if (isSecurityEvidencePathConfidenceBandAbsent(row.pathConfidenceBand)) {
+    return "all";
   }
 
   const kind = row.pathKind.toLowerCase();
