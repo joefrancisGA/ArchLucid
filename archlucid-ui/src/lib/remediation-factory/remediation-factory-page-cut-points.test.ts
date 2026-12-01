@@ -122,6 +122,19 @@ describe("remediationFactoryCutsForRankedPage", () => {
     expect(listed[0]?.collapsedPathIds).toEqual(["path-a"]);
   });
 
+  it("merges cut points that share the same trimmed cut point id", () => {
+    const padded = { ...cut(" cut-shared "), leverageScore: 1, explanationSummary: "stale" };
+    const plain = { ...cut("cut-shared"), leverageScore: 9, explanationSummary: "current" };
+    const listed = remediationFactoryCutsForRankedPage({
+      items: [item([padded]), item([plain])],
+      topCutPoints: [],
+    });
+
+    expect(listed).toHaveLength(1);
+    expect(listed[0]?.leverageScore).toBe(9);
+    expect(listed[0]?.explanationSummary).toBe("current");
+  });
+
   it("normalizes collapsed path ids on snapshot top cut points fallback", () => {
     const snapshotCut = { ...cut("cut-snapshot"), collapsedPathIds: ["  path-a  ", "path-a", ""] };
     const listed = remediationFactoryCutsForRankedPage({
