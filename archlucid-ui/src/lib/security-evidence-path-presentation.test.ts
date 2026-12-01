@@ -590,6 +590,16 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathRoutingRoleLabel("Routing role was not stored")).not.toMatch(/not recognized/i);
   });
 
+  it("maps confidence band status kinds when the API stored reader-facing band labels", () => {
+    expect(securityEvidencePathConfidenceBandStatusKind("Highly likely")).toBe("ready");
+    expect(
+      securityEvidencePathConfidenceBandStatusKind(
+        "Stored band: Highly likely. Not a probability and not observed traffic.",
+      ),
+    ).toBe("ready");
+    expect(securityEvidencePathConfidenceBandStatusKind("Insufficient evidence")).toBe("needs-attention");
+  });
+
   it("names the other stored routing roles and keeps a missing role", () => {
     expect(formatSecurityEvidencePathRoutingRoleLabel("TechnicalOwner")).toBe("Technical owner");
     expect(formatSecurityEvidencePathRoutingRoleLabel("SecurityOwner")).toBe("Security owner");

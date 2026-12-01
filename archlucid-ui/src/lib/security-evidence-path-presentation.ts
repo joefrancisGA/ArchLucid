@@ -678,6 +678,39 @@ export function explainSecurityEvidenceProvenanceKind(kind: string | null | unde
   return resolveCatalogMappedLabel(PROVENANCE_KIND_MEANINGS, trimmed) ?? null;
 }
 
+
+function resolveSecurityEvidencePathConfidenceBandStatusKey(trimmed: string): string {
+  if (trimmed === "Stored band: Confirmed. Not observed traffic.") {
+    return "confirmed";
+  }
+
+  if (trimmed === "Stored band: Highly likely. Not a probability and not observed traffic.") {
+    return "highlylikely";
+  }
+
+  for (const label of Object.values(PATH_CONFIDENCE_BAND_LABELS)) {
+    if (label.toLowerCase() === trimmed.toLowerCase()) {
+      for (const [key, value] of Object.entries(PATH_CONFIDENCE_BAND_LABELS)) {
+        if (value === label) {
+          return key.toLowerCase();
+        }
+      }
+    }
+  }
+
+  const mapped = resolveCatalogMappedLabel(PATH_CONFIDENCE_BAND_LABELS, trimmed);
+
+  if (mapped !== undefined) {
+    for (const [key, value] of Object.entries(PATH_CONFIDENCE_BAND_LABELS)) {
+      if (value === mapped) {
+        return key.toLowerCase();
+      }
+    }
+  }
+
+  return trimmed.toLowerCase().replace(/\s+/g, "");
+}
+
 export function securityEvidencePathConfidenceBandStatusKind(
   band: string | null | undefined,
 ): EnterpriseStatusKind {
@@ -687,17 +720,17 @@ export function securityEvidencePathConfidenceBandStatusKind(
     return "neutral";
   }
 
-  const bandLower = parsed.trimmed.toLowerCase();
+  const bandKey = resolveSecurityEvidencePathConfidenceBandStatusKey(parsed.trimmed);
 
-  if (bandLower === "confirmed" || bandLower === "highlylikely") {
+  if (bandKey === "confirmed" || bandKey === "highlylikely") {
     return "ready";
   }
 
-  if (bandLower === "probable") {
+  if (bandKey === "probable") {
     return "in-progress";
   }
 
-  if (bandLower === "possible" || bandLower === "insufficientevidence") {
+  if (bandKey === "possible" || bandKey === "insufficientevidence") {
     return "needs-attention";
   }
 
