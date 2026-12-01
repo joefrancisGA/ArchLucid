@@ -27,7 +27,7 @@
 
 - **Reconciled TB-1175 (2026-12-01):** Removed the stale Critical row. The [source backlog](library/TECH_BACKLOG.md) records completion on 2026-07-28. The Teams page and draft-copy tests ran 15 focused cases successfully, including explicit unsaved labeling and avoiding preselected triggers. TB-1174 remains separate.
 
-- **Reconciled FND-063 (2026-12-01):** The retention fix shipped in [#8018](https://github.com/joefrancisGA/ArchLucid/pull/8018). The current implementation removes oversized completed snapshots from the run index while existing waiters share the result. The regression cases cover a fresh subsequent read and retention of a small cached snapshot under oversized-entry pressure. This closeout is limited to oversized retention.
+- **Reconciled FND-063 (2026-12-01):** The retention fix shipped in [#8018](https://github.com/joefrancisGA/ArchLucid/pull/8018). The current implementation removes oversized completed snapshots from the run index while existing waiters share the result. The regression cases cover a fresh subsequent read and retention of a small cached snapshot under oversized-entry pressure. All 19 focused cache tests passed on unchanged current sources. This closeout is limited to oversized retention.
 
 - **Reconciled TB-1153 (2026-12-01):** Removed the stale Critical row. The [source backlog](library/TECH_BACKLOG.md#tb-1153--azure-boards--never-show-raw-database-query-failed-as-connection-status-p0) records completion on 2026-07-28. Azure Boards replaces known raw database and server error messages with safe connection-status copy. The [status regression](../archlucid-ui/src/lib/azure-boards-integration-present.test.ts) covers the original failure. The separate settings API work under **TB-1151** is unchanged.
 
@@ -40,6 +40,8 @@
 - **Closed FND-062 for delivered scope (2026-12-01):** Shipped shared V1 normalization without changing legacy keys, plus the scoped V2 candidate and compatibility bridge ([#8263](https://github.com/joefrancisGA/ArchLucid/pull/8263), [#8268](https://github.com/joefrancisGA/ArchLucid/pull/8268)). Live comparison and snapshot merging remain on V1. The representative comparison and optional live rollout move to High-priority **FND-178** and are non-blocking unless/until a feature explicitly depends on live V2 matching (V1 remains the active path).
 
 - **Closed FND-066 for delivered scope (2026-12-01):** The [read-only preview and sealed fixture cohort](library/FND066_EVIDENCE_BOUND_FINDING_DEDUPLICATION.md) bind optional proposals to authorized evidence without modifying findings or changing live V1 matching. Model and operator routing remain disabled. Representative proposal-quality assessment and any rollout decision move to High-priority **FND-179**.
+
+- **Closed FND-064 for delivered scope (2026-12-01):** SecureNow Resource Hub enforces bounded-age current evidence and exact pinned history ([#8271](https://github.com/joefrancisGA/ArchLucid/pull/8271)). Ask reuses the same policy for resource questions and returns no-store. Choosing the next consumer and approving its freshness policy remain in the GTM backlog as [G-OPS-08](go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution). No universal freshness limit or new collection is implied.
 
 - **Transferred FND-065 release verification (2026-12-01):** The outbound resilience implementation shipped in [#8318](https://github.com/joefrancisGA/ArchLucid/pull/8318), and its [focused disposable SQL run](https://github.com/joefrancisGA/ArchLucid/actions/runs/46058817029) verified both named replay tests. See the [adoption record](library/FND065_OUTBOUND_RESILIENCE_ADOPTION.md) for the 23 reviewed surfaces and their limits. Exact release-revision evidence and any launch-scope exception acceptance move to [G-OPS-09](go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution). No release, vendor delivery, or production validation is claimed.
 
@@ -74,7 +76,7 @@
 | Priority | QA & stabilization | Release readiness | 2.0 foundations | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Immediate | 0 | 0 | 0 | 0 |
-| Critical | 99 | 5 | 0 | 104 |
+| Critical | 98 | 5 | 0 | 103 |
 | High | 267 | 136 | 0 | 403 |
 | Medium | 8 | 2 | 15 | 25 |
 | Low | 0 | 0 | 59 | 59 |
@@ -91,11 +93,10 @@ No reproducible Immediate blockers are listed. This is not a full release-gate r
 
 ### Critical
 
-#### QA & stabilization (99)
+#### QA & stabilization (98)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
-| FND-064 | Consumer-specific authorized evidence freshness policy | Critical verification of the known SecureNow Resource Hub and Ask boundaries. The Resource Hub enforces bounded-age current evidence and exact pinned history ([#8271](https://github.com/joefrancisGA/ArchLucid/pull/8271)). Ask reuses that policy for resource questions and returns no-store. No new collection or universal age limit. Further consumer selection and freshness policy decisions are owned by [G-OPS-08](go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution). |
 | FND-067 | Canonical finding severity and remediation conflict resolution | Critical extension of FND-005/FND-007 and existing finding engines; shared typed severity/evidence standards, explicit conflict adjudication, source provenance and human review where necessary; preserve specialized analysis and separate finding streams; test contradictory recommendations. **Verified lifecycle slice:** [#8555](https://github.com/joefrancisGA/ArchLucid/pull/8555) restored private draft handoff. [#8574](https://github.com/joefrancisGA/ArchLucid/pull/8574) fixed the expected pause, revision-bound explicit resume, and failure distinction on master. [Scoped evidence](https://github.com/joefrancisGA/ArchLucid/actions/runs/46338399638): 39 passing tests, including disposable SQL. See [operator, restart, concurrency, and mixed-build checks](library/FND067_PRESEAL_FINDING_CONFLICT_REVIEW.md). Production rollout remains separate. |
 | FND-068 | Persistence tenant and scope boundary enforcement audit | Critical targeted implementation slice of FND-047/TB-1418/TB-1232. Preserve ADR 0037 database-per-tenant topology; validate authorized connection resolution, workspace/project predicates, trusted background scopes and direct SQL bypasses; fail closed and add cross-scope tests; do not reinstate retired RLS. |
 | FND-069 | Mandatory independent factual verification of decision-grade AI findings | Critical hardening of TB-1981/TB-1221/TB-1230/TB-2034 and FND-005/FND-008; reuse existing grounding, authority and commit gates across both products. Resolve scoped evidence, verify claim semantics deterministically where feasible, distinguish unsupported or contradicted claims from confirmed facts; never grant decision-grade authority solely on model confidence, citation presence or model agreement. Test plausible false claims, missing evidence and bypass paths; revalidate current runtime coverage before enforcement. |
