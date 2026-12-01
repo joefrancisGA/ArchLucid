@@ -65,9 +65,7 @@
 
 | Priority | QA & stabilization | Release readiness | 2.0 foundations | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Immediate | 0 | 0 | 0 | 0 |
-| Critical | 103 | 5 | 0 | 108 |
-| High | 267 | 136 | 0 | 403 |
+| Immediate | 0 | 0 | 0 | 0 |`r`n| Critical | 103 | 5 | 0 | 108 |`r`n| High | 267 | 136 | 0 | 403 |
 | Medium | 8 | 2 | 15 | 25 |
 | Low | 0 | 0 | 59 | 59 |
 

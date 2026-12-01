@@ -52,12 +52,13 @@ public sealed class AzureExtractorChunkSessionMetadata
         DateTimeOffset createdUtc)
     {
         ArgumentNullException.ThrowIfNull(descriptor);
+        ScopeContext scope = descriptor.Scope;
 
         return new AzureExtractorChunkSessionMetadata
         {
-            TenantId = descriptor.Scope.TenantId,
-            WorkspaceId = descriptor.Scope.WorkspaceId,
-            ProjectId = descriptor.Scope.ProjectId,
+            TenantId = scope.TenantId,
+            WorkspaceId = scope.WorkspaceId,
+            ProjectId = scope.ProjectId,
             OriginalFileName = descriptor.OriginalFileName,
             TotalChunks = descriptor.TotalChunks,
             DeclaredTotalBytes = descriptor.DeclaredTotalBytes,
