@@ -22,6 +22,8 @@ export default defineConfig({
       "src/lib/architecture/architecture-diagram-storage.test.ts",
       "src/lib/architecture/architecture-diagram-selection-url-sync.test.ts",
       "src/components/architecture/use-architecture-diagram-panel.on-save-mermaid.test.tsx",
+      "src/components/architecture/use-architecture-diagram-panel.diagram-model-url-sync.test.tsx",
+      "src/components/architecture/use-architecture-diagram-panel.highlighted-node-url.test.tsx",
     ],
     pool: "forks",
     maxWorkers: 1,

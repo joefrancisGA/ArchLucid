@@ -206,6 +206,13 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
       return;
     }
 
+    const urlDiagramSelection = parseArchitectureDiagramSelectionFromSearch(diagramSelectionUrlKey);
+    const committedDiagramId = (urlDiagramSelection.elementId ?? "").trim();
+
+    if (urlDiagramSelection.elementKind !== null && committedDiagramId.length > 0) {
+      return;
+    }
+
     const id = highlightedNodeId.trim();
 
     if (id.length === 0 || diagramModel === null) {
@@ -223,7 +230,7 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
     selectedElementKindRef.current = "node";
     selectedElementIdRef.current = id;
     syncDiagramSelectionToUrl("node", id, editorOpenRef.current);
-  }, [diagramModel, highlightedNodeId, syncDiagramSelectionToUrl]);
+  }, [diagramModel, diagramSelectionUrlKey, highlightedNodeId, syncDiagramSelectionToUrl]);
 
   const cache = readArchitectureDiagramCache(props.runId);
   const versions = cache?.versions ?? [];
