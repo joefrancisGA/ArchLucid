@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 
 import { generateArchitectureDiagramAsync } from "@/lib/architecture/architecture-diagram-generate";
 import { architectureDiagramModelToMermaid, isValidMermaidArchitectureDiagram } from "@/lib/architecture/architecture-diagram-mermaid";
@@ -60,6 +60,8 @@ export type PanelPhase = "idle" | "loading" | "ready" | "insufficient" | "invali
 export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps) {
   const variant = props.variant ?? "full";
   const pathname = usePathname() ?? `/architecture/reviews/${props.runId}`;
+  const searchParams = useSearchParams();
+  const diagramSelectionUrlKey = searchParams?.toString() ?? "";
   const readDiagramSelectionFromUrl = useCallback(() => {
     const params = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
 
@@ -180,6 +182,9 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
 
   useEffect(() => {
     applyDiagramSelectionFromUrl();
+  }, [applyDiagramSelectionFromUrl, diagramSelectionUrlKey]);
+
+  useEffect(() => {
     window.addEventListener("popstate", applyDiagramSelectionFromUrl);
 
     return () => {

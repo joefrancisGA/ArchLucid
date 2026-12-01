@@ -4,7 +4,10 @@ import { resolveArchitectureDiagramSelectionFromUrl } from "@/lib/architecture/a
 import type { ArchitectureDiagramModel } from "@/lib/architecture/architecture-diagram-types";
 
 const model: ArchitectureDiagramModel = {
-  nodes: [{ id: "api", label: "API", kind: "system", removed: false, provenance: "asserted", detail: "" }],
+  nodes: [
+    { id: "api", label: "API", kind: "system", removed: false, provenance: "asserted", detail: "" },
+    { id: "gateway", label: "Gateway", kind: "system", removed: false, provenance: "asserted", detail: "" },
+  ],
   edges: [],
   skippedUnlabeledEntityCount: 0,
   entitySectionHonestyLines: [],
@@ -22,6 +25,20 @@ describe("resolveArchitectureDiagramSelectionFromUrl", () => {
       elementId: "api",
       editorOpen: true,
     });
+  });
+
+  it("applies the next committed query when search params change without popstate", () => {
+    const first = resolveArchitectureDiagramSelectionFromUrl(
+      { elementKind: "node", elementId: "api", editorOpen: false },
+      model,
+    );
+    const second = resolveArchitectureDiagramSelectionFromUrl(
+      { elementKind: "node", elementId: "gateway", editorOpen: false },
+      model,
+    );
+
+    expect(first.elementId).toBe("api");
+    expect(second.elementId).toBe("gateway");
   });
 
   it("preserves deep-link selection while the structured model is still loading", () => {
