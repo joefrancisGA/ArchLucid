@@ -4,6 +4,12 @@ on:
   pull_request:
     branches: [master, codex/fnd069-citation-verification]
     paths:
+      - 'ArchLucid.Application/Agents/Evidence/Agent*Finding*.cs'
+      - 'ArchLucid.Application.Tests/Agents/Evidence/Agent*Finding*.cs'
+      - 'ArchLucid.Application.Tests/Agents/Evidence/AgentResultPostExecutionEnricherTests.cs'
+      - 'ArchLucid.Contracts/Findings/AgentInventoryFindingClaim.cs'
+      - 'ArchLucid.Decisioning/Merge/AgentArchitectureFindingEmissionGate.cs'
+      - 'archlucid-ui/src/lib/findings/findings-withheld-band*.ts'
       - 'ArchLucid.Application/ArchitectureIntelligence/**'
       - 'ArchLucid.Contracts/ArchitectureIntelligence/**'
       - 'ArchLucid.Application.Tests/ArchitectureIntelligence/**'
@@ -43,12 +49,12 @@ jobs:
       - name: Require finding verification and publish regressions to pass
         run: >-
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
-          --filter 'FullyQualifiedName~EvidenceValidationPipelineTests|FullyQualifiedName~ReviewResultCacheTests|FullyQualifiedName~EvidenceValidationSourceRereadTests|FullyQualifiedName~TrustPublishGateTests|FullyQualifiedName~AuthorityFindingsSnapshotUpdaterTests|FullyQualifiedName~AuthorityClosedLoopStrengtheningPassTests|FullyQualifiedName~ClosedLoopManifestMergerTests|FullyQualifiedName~FindingVerificationReportExportApplicationServiceTests|FullyQualifiedName~SecurityEvidencePathExplanationServiceTests|FullyQualifiedName~SecurityEvidencePathExplanationBuilderTests|FullyQualifiedName~ArchitectureIntelligenceProductPublishServiceTests|FullyQualifiedName~AdversarialReviewServiceTests|FullyQualifiedName~AdversarialReviewRouterServiceTests|FullyQualifiedName~ArchitectureIntelligenceBatch45Tests|FullyQualifiedName~ArchitectureIntelligenceLlmResponseMapperMissingValueTests|FullyQualifiedName~ArchitectureIntelligenceProductBridge|FullyQualifiedName~ClosedLoopReReviewPublishIntegratorTests|FullyQualifiedName~ClosedLoopReasoningResultClonerTests'
+          --filter 'FullyQualifiedName~EvidenceValidationPipelineTests|FullyQualifiedName~ReviewResultCacheTests|FullyQualifiedName~EvidenceValidationSourceRereadTests|FullyQualifiedName~TrustPublishGateTests|FullyQualifiedName~AgentInventoryFindingAuthorityTests|FullyQualifiedName~AgentResultPostExecutionEnricherTests|FullyQualifiedName~AuthorityFindingsSnapshotUpdaterTests|FullyQualifiedName~AuthorityClosedLoopStrengtheningPassTests|FullyQualifiedName~ClosedLoopManifestMergerTests|FullyQualifiedName~FindingVerificationReportExportApplicationServiceTests|FullyQualifiedName~SecurityEvidencePathExplanationServiceTests|FullyQualifiedName~SecurityEvidencePathExplanationBuilderTests|FullyQualifiedName~ArchitectureIntelligenceProductPublishServiceTests|FullyQualifiedName~AdversarialReviewServiceTests|FullyQualifiedName~AdversarialReviewRouterServiceTests|FullyQualifiedName~ArchitectureIntelligenceBatch45Tests|FullyQualifiedName~ArchitectureIntelligenceLlmResponseMapperMissingValueTests|FullyQualifiedName~ArchitectureIntelligenceProductBridge|FullyQualifiedName~ClosedLoopReReviewPublishIntegratorTests|FullyQualifiedName~ClosedLoopReasoningResultClonerTests'
           --logger 'console;verbosity=normal'
       - name: Verify snapshot merge and commit receipt enforcement
         run: >-
           dotnet test ArchLucid.Decisioning.Tests/ArchLucid.Decisioning.Tests.csproj -c Release
-          --filter 'FullyQualifiedName~AuthorityFindingAuthorityGateTests'
+          --filter 'FullyQualifiedName~AuthorityFindingAuthorityGateTests|FullyQualifiedName~GovernanceComplianceTagLiftPolicyTests'
           --logger 'console;verbosity=normal'
       - name: Check the wider architecture intelligence suite for new failures
         env:
@@ -125,3 +131,4 @@ jobs:
       - run: >-
           npm run test:vitest-single-worker --
           'src/app/(operator)/architecture/architecture-intelligence/_sections/ArchitectureIntelligenceReasoningResults.test.tsx'
+          src/lib/findings/findings-withheld-band.test.ts

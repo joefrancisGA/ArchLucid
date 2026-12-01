@@ -1,5 +1,6 @@
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Decisioning.Services;
+using ArchLucid.Decisioning.Merge;
 
 namespace ArchLucid.Application.Findings;
 
@@ -32,15 +33,8 @@ public static class DecisionGradeFindingExportFilter
         return classification == FindingClassification.ChecklistCoverage;
     }
 
-    public static bool IsDecisionGradeForExport(ArchitectureFinding? finding)
-    {
-        if (finding is null)
-        {
-            return false;
-        }
-
-        return IsDecisionGradeForExport(finding.Classification);
-    }
+    public static bool IsDecisionGradeForExport(ArchitectureFinding? finding) =>
+        finding is not null && AgentArchitectureFindingEmissionGate.HasIndependentAuthority(finding);
 
     public static bool IsDecisionGradeForExport(Finding? finding)
     {

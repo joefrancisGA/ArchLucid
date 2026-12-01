@@ -107,6 +107,7 @@ public sealed class InMemoryFindingInspectReadRepository(IAuthorityQueryService 
         return new FindingInspectResponse
         {
             FindingId = FindingInspectReadRepositoryCore.NormalizeFindingId(match.FindingId),
+            FindingType = match.FindingType,
             Severity = match.Severity,
             SeverityStored = true,
             TypedPayload = typed,

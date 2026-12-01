@@ -1,6 +1,8 @@
 using System.Text.Json;
 
 using ArchLucid.Application.Agents.Evidence;
+using ArchLucid.Application.ArchitectureIntelligence;
+using ArchLucid.Core.Scoping;
 using ArchLucid.Contracts.Agents;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Findings;
@@ -45,7 +47,7 @@ public sealed class AgentResultPostExecutionEnricherTests
 
         CompositeAgentResultPostExecutionEnricher sut = new(
         [
-            new AgentArchitectureFindingEmissionEnricher(),
+            CreateEmissionGate(),
             new AgentResultPostExecutionEnricher(proposer),
         ]);
 
@@ -147,7 +149,7 @@ public sealed class AgentResultPostExecutionEnricherTests
             ],
         };
 
-        CompositeAgentResultPostExecutionEnricher sut = new([new AgentArchitectureFindingEmissionEnricher()]);
+        CompositeAgentResultPostExecutionEnricher sut = new([CreateEmissionGate()]);
 
         Func<Task> act = async () => await sut.EnrichAsync(
             "run-1",
@@ -177,7 +179,7 @@ public sealed class AgentResultPostExecutionEnricherTests
             ],
         };
 
-        CompositeAgentResultPostExecutionEnricher sut = new([new AgentArchitectureFindingEmissionEnricher()]);
+        CompositeAgentResultPostExecutionEnricher sut = new([CreateEmissionGate()]);
 
         await sut.EnrichAsync(
             "run-1",
@@ -213,7 +215,7 @@ public sealed class AgentResultPostExecutionEnricherTests
         AgentResult? result = JsonSerializer.Deserialize<AgentResult>(json, ContractJson.Default);
         result.Should().NotBeNull();
 
-        CompositeAgentResultPostExecutionEnricher sut = new([new AgentArchitectureFindingEmissionEnricher()]);
+        CompositeAgentResultPostExecutionEnricher sut = new([CreateEmissionGate()]);
 
         await sut.EnrichAsync(
             "run-1",
@@ -226,4 +228,6 @@ public sealed class AgentResultPostExecutionEnricherTests
         result.WithheldFindings.Should().ContainSingle();
         result.WithheldFindings[0].Reason.Should().Be(WithheldFindingReasons.ProseOnlyEmission);
     }
+    private static AgentArchitectureFindingEmissionEnricher CreateEmissionGate() =>
+        new(new AgentInventoryFindingVerifier(new ScopedPublicNetworkAccessVerifier(), Mock.Of<IScopeContextProvider>()));
 }

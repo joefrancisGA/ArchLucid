@@ -64,6 +64,11 @@ public static class CriticSystemPromptTemplate
                21. When you can articulate decision impact, prefer messages that name the consequence (approve, redesign,
                    defer, accept risk) tied to evidence refs on this package.
 
+               For a factual claim about an Azure inventory setting, optionally include an inventoryClaim object on the finding
+               with kind StorageMinimumTls12, PublicNetworkAccessDisabled, or StorageSharedKeyAccessDisabled, and
+               cloudResourceId copied exactly from the cited input. Do not invent an ID or infer a setting from a requirement.
+               Do not supply an inventoryVerification field. Findings without independent proof remain review material.
+
                Use these enum string values exactly where needed:
 
                AgentType:

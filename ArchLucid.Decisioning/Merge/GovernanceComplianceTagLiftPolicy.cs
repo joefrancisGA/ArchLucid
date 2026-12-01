@@ -7,8 +7,7 @@ using ArchLucid.Decisioning.Findings;
 namespace ArchLucid.Decisioning.Merge;
 
 /// <summary>
-///     TB-1196 / DR-15: lifts <see cref="ManifestGovernance.ComplianceTags" /> only from pack rule ids — never from
-///     agent finding <see cref="ArchitectureFinding.Message" /> prose.
+///     TB-1196 / DR-15: preserves the prose quarantine. Agent findings do not originate compliance tags.
 /// </summary>
 public static class GovernanceComplianceTagLiftPolicy
 {
@@ -35,41 +34,13 @@ public static class GovernanceComplianceTagLiftPolicy
 
         string? policyRuleId = finding.PolicyRuleId?.Trim();
 
+        // An agent's policy ID, like its prose, is not authority to assign a compliance tag.
         if (!string.IsNullOrWhiteSpace(policyRuleId))
-        {
-            AddComplianceTag(manifest, policyRuleId, output, result, finding);
-
             return;
-        }
 
         if (!string.IsNullOrWhiteSpace(finding.Message))
         {
             QuarantineProseTagCandidate(result, finding, output);
-        }
-    }
-
-    private static void AddComplianceTag(
-        GoldenManifest manifest,
-        string policyRuleId,
-        DecisionMergeResult output,
-        AgentResult result,
-        ArchitectureFinding finding)
-    {
-        if (!manifest.Governance.ComplianceTags.Contains(policyRuleId, StringComparer.OrdinalIgnoreCase))
-        {
-            manifest.Governance.ComplianceTags.Add(policyRuleId);
-
-            DecisionMergeTraceRecorder.AddTrace(
-                output,
-                manifest.RunId,
-                "ComplianceTagLifted",
-                $"Lifted compliance tag '{policyRuleId}' from pack rule on {result.AgentType}.",
-                new Dictionary<string, string>
-                {
-                    ["policyRuleId"] = policyRuleId,
-                    ["findingId"] = finding.FindingId,
-                    ["agentType"] = result.AgentType.ToString(),
-                });
         }
     }
 

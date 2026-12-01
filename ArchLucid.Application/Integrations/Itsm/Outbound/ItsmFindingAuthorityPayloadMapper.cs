@@ -1,6 +1,9 @@
 ﻿using System.Text.Json;
 
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Findings;
+using ArchLucid.Decisioning.Merge;
 
 namespace ArchLucid.Application.Integrations.Itsm.Outbound;
 
@@ -23,6 +26,30 @@ internal static class ItsmFindingAuthorityPayloadMapper
         catch (JsonException)
         {
             return null;
+        }
+    }
+
+    public static bool AllowsAgentInventoryExport(FindingInspectResponse inspect, ScopeContext scope)
+    {
+        bool isAgentResult = InsightDensityFindingSourceClassifier.IsAgentArchitectureFinding(inspect.FindingType) &&
+            !InsightDensityFindingSourceClassifier.IsInsightGeneratorFinding(inspect.FindingType);
+        if (!isAgentResult && inspect.DecisionRuleId?.StartsWith("agent-", StringComparison.OrdinalIgnoreCase) != true)
+            return true;
+
+        if (inspect.TypedPayload is not { ValueKind: JsonValueKind.Object } payload)
+            return false;
+
+        try
+        {
+            ArchitectureFinding? finding = payload.Deserialize<ArchitectureFinding>(SerializerOptions);
+            return finding?.InventoryVerification is { } receipt &&
+                receipt.TenantId == scope.TenantId && receipt.WorkspaceId == scope.WorkspaceId &&
+                receipt.ProjectId == scope.ProjectId &&
+                AgentArchitectureFindingEmissionGate.HasIndependentAuthority(finding, inspect.RunId.ToString("D"));
+        }
+        catch (JsonException)
+        {
+            return false;
         }
     }
 

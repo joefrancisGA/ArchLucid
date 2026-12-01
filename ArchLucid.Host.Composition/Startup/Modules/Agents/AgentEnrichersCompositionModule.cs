@@ -127,6 +127,7 @@ public static class AgentEnrichersCompositionModule
             services.AddScoped<AgentProposalStructuralPostProcessorEnricher>();
             services.AddScoped<CrossAgentProposalConsistencyEnricher>();
             services.AddScoped<TopologyProposalDualModelConsensusEnricher>();
+            services.AddScoped<AgentInventoryFindingVerifier>();
             services.AddScoped<AgentArchitectureFindingEmissionEnricher>();
             services.AddScoped<IAgentResultPostExecutionEnricher>(static sp =>
                 new CompositeAgentResultPostExecutionEnricher(

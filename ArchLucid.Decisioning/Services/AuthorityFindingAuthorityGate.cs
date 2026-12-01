@@ -2,6 +2,7 @@ using System.Text.Json;
 
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Core.Findings;
 
 namespace ArchLucid.Decisioning.Services;
 
@@ -34,11 +35,32 @@ public static class AuthorityFindingAuthorityGate
             && string.Equals(lane, AdversarialLane.AdversarialChallenge.ToString(), StringComparison.Ordinal))
             return true;
 
+        if (IsAgentResultFinding(finding))
+            return finding.Classification != FindingClassification.DecisionGradeFinding ||
+                ReadAgentInventoryReceipt(finding) is null;
+
         return RequiresIndependentVerification(finding) && !HasIndependentVerificationReceipt(finding);
     }
 
     public static bool RequiresIndependentVerification(Finding finding) =>
         string.Equals(finding.FindingType, SpecialistReviewFindingType, StringComparison.OrdinalIgnoreCase);
+
+    public static bool IsAgentResultFinding(Finding finding) =>
+        InsightDensityFindingSourceClassifier.IsAgentArchitectureFinding(finding.FindingType) &&
+        !InsightDensityFindingSourceClassifier.IsInsightGeneratorFinding(finding.FindingType);
+
+    public static AgentInventoryFindingReceipt? ReadAgentInventoryReceipt(Finding finding)
+    {
+        if (finding.Properties is null ||
+            !finding.Properties.TryGetValue(AgentInventoryFindingReceipt.PropertyKey, out string? json) ||
+            ReadReceipt<AgentInventoryFindingReceipt>(json) is not { } receipt ||
+            !receipt.Matches(receipt.Claim, finding.Title) ||
+            !string.Equals(finding.Rationale, receipt.Claim.VerifiedStatement, StringComparison.Ordinal) ||
+            finding.EnforcementTier != FindingEnforcementTier.Advisory)
+            return null;
+
+        return receipt;
+    }
 
     // The scoped publisher issues these receipts only after rereading the actual evidence. The merge
     // boundary only checks the saved format. It cannot independently attest a binding or reread it.

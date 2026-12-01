@@ -42,7 +42,7 @@ public sealed class GovernanceComplianceTagLiftPolicyTests
     }
 
     [Fact]
-    public void Apply_lifts_compliance_tag_from_policy_rule_id_not_message()
+    public void Apply_does_not_treat_an_agent_supplied_policy_rule_id_as_compliance_proof()
     {
         GoldenManifest manifest = CreateManifest();
         AgentResult result = CreateComplianceResult(
@@ -57,8 +57,7 @@ public sealed class GovernanceComplianceTagLiftPolicyTests
             result,
             output);
 
-        manifest.Governance.ComplianceTags.Should().ContainSingle("policy-pack-soc2-rule-1");
-        manifest.Governance.ComplianceTags.Should().NotContain("SOC 2 narrative prose");
+        manifest.Governance.ComplianceTags.Should().BeEmpty();
         result.WithheldFindings.Should().BeEmpty();
     }
 
