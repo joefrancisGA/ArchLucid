@@ -77,6 +77,10 @@ internal static class ExplanationFaithfulnessTraceCorpusBuilder
             foreach (string s in t.Notes)
 
                 Append(sb, s);
+
+            foreach (string s in t.Citations)
+
+                Append(sb, s);
         }
 
         return sb.ToString().ToLowerInvariant();

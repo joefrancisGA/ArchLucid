@@ -56,15 +56,13 @@ public static class FindingPayloadLlmRemediationCompletion
                 .CompleteJsonAsync(systemPrompt, userPrompt, cancellationToken)
                 .ConfigureAwait(false);
 
-            Finding candidate = MergePayload(findingEnvelope, rawJson);
+            Finding? candidate = TryBuildValidatedCandidate(validator, findingEnvelope, rawJson, out lastValidationError);
 
-            if (FindingPayloadValidatorExtensions.TryValidate(validator, candidate, out string? validationError))
+            if (candidate is not null)
             {
                 AppendRemediationNote(candidate, attemptIndex);
                 return candidate;
             }
-
-            lastValidationError = validationError;
 
             if (attemptIndex >= maxAttempts - 1)
                 break;
@@ -73,6 +71,34 @@ public static class FindingPayloadLlmRemediationCompletion
         throw new InvalidOperationException(
             $"Finding payload validation failed after {maxAttempts} attempts for finding '{findingEnvelope.FindingId}' "
             + $"(FindingType={findingEnvelope.FindingType}). Last error: {lastValidationError}");
+    }
+
+    private static Finding? TryBuildValidatedCandidate(
+        IFindingPayloadValidator validator,
+        Finding findingEnvelope,
+        string rawJson,
+        out string validationError)
+    {
+        if (string.IsNullOrWhiteSpace(rawJson))
+        {
+            validationError = "Completion did not return a JSON payload.";
+            return null;
+        }
+
+        Finding candidate;
+        try
+        {
+            candidate = MergePayload(findingEnvelope, rawJson);
+        }
+        catch (JsonException)
+        {
+            validationError = "Completion returned malformed JSON.";
+            return null;
+        }
+
+        return FindingPayloadValidatorExtensions.TryValidate(validator, candidate, out validationError)
+            ? candidate
+            : null;
     }
 
     internal static Finding MergePayload(Finding findingEnvelope, string rawJson)

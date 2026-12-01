@@ -76,6 +76,57 @@ public sealed class FindingPayloadLlmRemediationCompletionTests
         client.Calls[1].UserPrompt.Should().Contain("cannot be deserialized");
     }
 
+    [Theory]
+    [InlineData("{\"requirementName\":", "Completion returned malformed JSON.")]
+    [InlineData("   ", "Completion did not return a JSON payload.")]
+    public async Task GenerateFinding_WithSyntaxFailureThenValidSchema_UsesRemediationAttempt(
+        string invalidPayload,
+        string expectedHint)
+    {
+        const string validPayload =
+            """{"requirementName":"Recovered","requirementText":"After remediation","isMandatory":true}""";
+
+        StubFindingPayloadJsonCompletionClient client = new(new Queue<string>([invalidPayload, validPayload]));
+        IOptionsMonitor<FindingPayloadRemediationOptions> options =
+            FindingPayloadRemediationOptionsMonitorTestFactory.Create(maxCompletionAttempts: 2);
+
+        Finding result = await FindingPayloadLlmRemediationCompletion.CompleteAsync(
+            client,
+            new FindingPayloadValidator(),
+            options,
+            BuildRequirementEnvelope(),
+            "system",
+            "user",
+            CancellationToken.None);
+
+        FindingPayloadConverter.ToRequirementPayload(result)!.RequirementName.Should().Be("Recovered");
+        client.Calls.Should().HaveCount(2);
+        client.Calls[1].UserPrompt.Should().Contain(expectedHint);
+        result.Trace.Notes.Should().Contain(note => note.Contains("schema remediation", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task GenerateFinding_WithConsistentlyMalformedJson_ExhaustsConfiguredAttempts()
+    {
+        const string invalidPayload = "{";
+        StubFindingPayloadJsonCompletionClient client = new(new Queue<string>([invalidPayload, invalidPayload]));
+        IOptionsMonitor<FindingPayloadRemediationOptions> options =
+            FindingPayloadRemediationOptionsMonitorTestFactory.Create(maxCompletionAttempts: 2);
+
+        Func<Task> act = () => FindingPayloadLlmRemediationCompletion.CompleteAsync(
+            client,
+            new FindingPayloadValidator(),
+            options,
+            BuildRequirementEnvelope(),
+            "system",
+            "user",
+            CancellationToken.None);
+
+        InvalidOperationException exception = (await act.Should().ThrowAsync<InvalidOperationException>()).Which;
+        exception.Message.Should().Contain("after 2 attempts").And.Contain("malformed JSON");
+        client.Calls.Should().HaveCount(2);
+    }
+
     private static Finding BuildRequirementEnvelope()
     {
         return new Finding
