@@ -15,13 +15,17 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { RunDetailDeliverablesBlockedPrerequisiteLine } from "@/components/runs/RunDetailDeliverablesBlockedPrerequisiteLine";
 import { Button } from "@/components/ui/button";
 import { downloadTerraformAdvisoryExportZip } from "@/lib/api";
 import { toApiLoadFailure } from "@/lib/api-load-failure";
 import { recordFirstExportOpenedOnce } from "@/lib/first-tenant-funnel-telemetry";
 import { showError } from "@/lib/toast";
 import { EXPORT_TERRAFORM_ADVISORY_FINALIZE_NOT_LOAD_FAILURE_LINE } from "@/lib/exports/export-terraform-advisory-finalize-not-load-failure-copy";
-import { runCollateralSealedManifestCopyBlockedReason } from "@/lib/runs/run-collateral-sealed-manifest-guard";
+import {
+  runCollateralExportBlockedBecauseUnsealed,
+  runCollateralSealedManifestCopyBlockedReason,
+} from "@/lib/runs/run-collateral-sealed-manifest-guard";
 import { terraformAdvisoryExportMutationBlockedReason } from "@/lib/runs/terraform-advisory-export-mutation-blocked-reason";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import {
@@ -116,6 +120,12 @@ export function ExportTerraformAdvisoryButton(props: ExportTerraformAdvisoryButt
             >
               {sealedManifestBlockedReason}
             </p>
+            {runCollateralExportBlockedBecauseUnsealed({ runId, manifestVersion }) ? (
+              <RunDetailDeliverablesBlockedPrerequisiteLine
+                packageSealed={false}
+                testIdSuffix="terraform-advisory"
+              />
+            ) : null}
             <p
               className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
               data-testid="export-terraform-advisory-finalize-not-load-failure"
