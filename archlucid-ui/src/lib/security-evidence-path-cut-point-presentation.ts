@@ -67,35 +67,23 @@ function formatSecurityEvidenceCutEndpointLabel(
     return endpointStoredEmpty;
   }
 
-  if (
-    endpointNotStored === SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED
-    && normalizeSecurityEvidenceCutEndpointHonesty(trimmed, HOP_CUT_SOURCE_ENDPOINT_NOT_STORED) === HOP_CUT_SOURCE_ENDPOINT_NOT_STORED
-  ) {
-    return endpointNotStored;
+  if (normalizeSecurityEvidenceCutEndpointHonesty(trimmed, HOP_CUT_SOURCE_ENDPOINT_NOT_STORED) === HOP_CUT_SOURCE_ENDPOINT_NOT_STORED) {
+    return SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED;
   }
 
-  if (
-    endpointNotStored === SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_NOT_STORED
-    && normalizeSecurityEvidenceCutEndpointHonesty(trimmed, HOP_CUT_DESTINATION_ENDPOINT_NOT_STORED) === HOP_CUT_DESTINATION_ENDPOINT_NOT_STORED
-  ) {
-    return endpointNotStored;
+  if (normalizeSecurityEvidenceCutEndpointHonesty(trimmed, HOP_CUT_DESTINATION_ENDPOINT_NOT_STORED) === HOP_CUT_DESTINATION_ENDPOINT_NOT_STORED) {
+    return SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_NOT_STORED;
   }
 
-  if (
-    endpointStoredEmpty === SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_STORED_EMPTY
-    && normalizeSecurityEvidenceCutEndpointHonesty(trimmed, HOP_CUT_SOURCE_ENDPOINT_STORED_EMPTY) === HOP_CUT_SOURCE_ENDPOINT_STORED_EMPTY
-  ) {
-    return endpointStoredEmpty;
+  if (normalizeSecurityEvidenceCutEndpointHonesty(trimmed, HOP_CUT_SOURCE_ENDPOINT_STORED_EMPTY) === HOP_CUT_SOURCE_ENDPOINT_STORED_EMPTY) {
+    return SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_STORED_EMPTY;
   }
 
-  if (
-    endpointStoredEmpty === SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_STORED_EMPTY
-    && normalizeSecurityEvidenceCutEndpointHonesty(trimmed, HOP_CUT_DESTINATION_ENDPOINT_STORED_EMPTY) === HOP_CUT_DESTINATION_ENDPOINT_STORED_EMPTY
-  ) {
-    return endpointStoredEmpty;
+  if (normalizeSecurityEvidenceCutEndpointHonesty(trimmed, HOP_CUT_DESTINATION_ENDPOINT_STORED_EMPTY) === HOP_CUT_DESTINATION_ENDPOINT_STORED_EMPTY) {
+    return SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_STORED_EMPTY;
   }
 
-  return securityEvidencePathHopNodeName(trimmed);
+    return securityEvidencePathHopNodeName(trimmed);
 }
 
 function normalizeSecurityEvidenceCutEndpointHonesty(label: string, canonical: string): string {

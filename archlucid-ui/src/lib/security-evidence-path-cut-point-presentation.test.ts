@@ -28,6 +28,10 @@ describe("formatSecurityEvidencePathCutEndpointSuffix", () => {
         "storage",
       ),
     ).toBe(" · Source endpoint was stored empty. → storage");
+
+    expect(
+      formatSecurityEvidencePathCutEndpointSuffix("vm-a", "Hop destination was stored empty"),
+    ).toBe(" · vm-a → Destination endpoint was stored empty.");
   });
 
 
@@ -67,6 +71,18 @@ describe("formatSecurityEvidencePathCutEndpointSuffix", () => {
       formatSecurityEvidencePathCutEndpointSuffix("vm-a", "Hop destination was not stored."),
     ).toBe(` · vm-a → Destination endpoint was not stored.`);
   });
+  it("normalizes mis-filed hop destination omission copy on the source cut label", () => {
+    expect(
+      formatSecurityEvidencePathCutEndpointSuffix("Hop destination was not stored.", "vm-a"),
+    ).toBe(" · Destination endpoint was not stored. → vm-a");
+  });
+
+  it("normalizes mis-filed hop source omission copy on the destination cut label", () => {
+    expect(
+      formatSecurityEvidencePathCutEndpointSuffix("vm-a", "Hop source was not stored"),
+    ).toBe(" · vm-a → Source endpoint was not stored.");
+  });
+
   it("normalizes hop stored-empty copy on cut endpoint labels", () => {
     expect(
       formatSecurityEvidencePathCutEndpointSuffix("Hop source was stored empty", "storage"),
@@ -378,6 +394,30 @@ describe("formatCutPointExplanationSummary", () => {
     );
   });
 
+
+  it("humanizes hop destination stored-empty copy embedded in edge-cut explanation summaries", () => {
+    expect(
+      formatCutPointExplanationSummary({
+        explanationSummary:
+          "SA10-cut-v1: removing edge RoleAssignment from vm-a to Hop destination was stored empty collapses 1 ranked path(s) with operational cost NetworkNsG (leverage 0.9).",
+        operationalCostClass: "NetworkNsG",
+      }),
+    ).toBe(
+      "SA10-cut-v1: removing edge RoleAssignment from vm-a to Destination endpoint was stored empty. collapses 1 ranked path(s) with operational cost a network security group (leverage 0.9).",
+    );
+  });
+
+  it("humanizes hop source stored-empty copy embedded in node-cut explanation summaries", () => {
+    expect(
+      formatCutPointExplanationSummary({
+        explanationSummary:
+          "SA10-cut-v1: removing node Hop source was stored empty. collapses 1 ranked path(s) with operational cost RoleAssignment (leverage 0.8).",
+        operationalCostClass: "RoleAssignment",
+      }),
+    ).toBe(
+      "SA10-cut-v1: removing node Source endpoint was stored empty. collapses 1 ranked path(s) with operational cost a role assignment (leverage 0.8).",
+    );
+  });
   it("humanizes hop source stored-empty copy embedded in edge-cut explanation summaries", () => {
     expect(
       formatCutPointExplanationSummary({
