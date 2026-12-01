@@ -25,7 +25,7 @@ public sealed class OrchestratorHealthCheck(
 
     private static readonly TimeSpan StallThreshold = TimeSpan.FromHours(2);
 
-    private const string CountSql = """
+    internal const string CountSql = """
                                     SELECT COUNT_BIG(1)
                                     FROM (
                                         SELECT 1 AS StallKind
@@ -39,6 +39,7 @@ public sealed class OrchestratorHealthCheck(
                                         SELECT 1 AS StallKind
                                         FROM dbo.AuthorityPipelineWorkOutbox AS o
                                         WHERE o.ProcessedUtc IS NULL
+                                          AND o.DeadLetteredUtc IS NULL
                                           AND o.CreatedUtc < DATEADD(HOUR, -@StallHours, SYSUTCDATETIME())
                                     ) AS stalled;
                                     """;

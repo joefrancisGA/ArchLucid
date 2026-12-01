@@ -83,9 +83,9 @@ Authority-finalized runs (golden manifest already committed via the pipeline) sh
 **`OrchestratorHealthCheck`** (`ArchLucid.Host.Core/Health/OrchestratorHealthCheck.cs`) reports **Degraded** when:
 
 - Agent tasks remain **`InProgress`** for more than **2 hours**, or
-- **`AuthorityPipelineWorkOutbox`** rows are unprocessed for more than **2 hours**.
+- **`AuthorityPipelineWorkOutbox`** rows are pending for more than **2 hours** (neither processed nor dead-lettered).
 
-Registered on the host **`/health`** endpoint as check name **`orchestrator`**. InMemory storage skips the probe.
+Registered on **`/health/ready`** and **`/health/detailed`** as **`orchestrator`**. InMemory storage skips the probe. Use the separate dead-letter metrics to investigate terminal failures.
 
 ---
 
