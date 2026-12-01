@@ -32,6 +32,8 @@ on:
       - 'ArchLucid.Api/Controllers/OperationalSecurity/SecureNowPublicIpAssessmentController.cs'
       - 'ArchLucid.Api.Tests/Security/AuditExportTenantIsolationIntegrationTests.cs'
       - 'ArchLucid.Api.Tests/AuthorityGoldenCohortEvidenceTests.cs'
+      - 'ArchLucid.Application/InfraEvidence/AuditEvidence/AuditEvidenceSnapshotCollectionService.cs'
+      - 'ArchLucid.Application/Runs/RunPolicyPackPinService.cs'
       - 'ArchLucid.Api.Tests/GoldenCohortCreateSqlOwnershipTests.cs'
       - 'ArchLucid.Application/Runs/Orchestration/ArchitectureRunCreateOrchestrator*.cs'
       - 'ArchLucid.Application/Runs/Query/Stages/RunFindingsCsvExportStage.cs'
@@ -91,6 +93,9 @@ jobs:
           if grep -Eq '(^|/)(AuthorityGoldenCohortEvidenceTests\.cs|pr-focused-api-sql\.yml|run_focused_api_sql\.py|focused-api-sql-cases\.txt|verify_december_golden_cohort_attribution\.py)$' <<<"$paths"; then
             echo "authority_evidence=true" >> "$GITHUB_OUTPUT"
           fi
+          if grep -Eq '(^|/)(AuthorityGoldenCohortEvidenceTests|AuditEvidenceSnapshotCollectionService|RunPolicyPackPinService)\.cs$' <<<"$paths"; then
+            echo "release_rehearsal=true" >> "$GITHUB_OUTPUT"
+          fi
 
           if grep -Eq '(^|/)(pr-focused-api-sql\.yml|run_focused_api_sql\.py|run_disposable_api_sql_smoke\.sh|build_product_capability_map\.py|product-capability-map\.json|focused-api-sql-cases\.txt|FocusedBoundaryTestEvidence\.cs|SecureNowPublicIpAssessment(HttpTests|Controller)\.cs|SecureNowFreeArchitectureDiagramController\.cs|AuditExportTenantIsolationIntegrationTests\.cs|SecurityCommittedRunSeed\.cs|RunsExportController(\.SealedManifestGuard)?\.cs|PilotsController\.(Packs|SealedManifestGuard)\.cs)$' <<<"$paths"; then
             echo "first_session_boundaries=true" >> "$GITHUB_OUTPUT"
@@ -106,6 +111,30 @@ jobs:
       - name: Build API test project in Release
         id: api_release_build
         run: dotnet build ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release -p:TreatWarningsAsErrors=true
+
+      - name: Rehearse release evidence in disposable SQL
+        if: steps.finding_checks.outputs.release_rehearsal == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+        id: release_rehearsal
+        continue-on-error: true
+        env:
+          ARCHLUCID_FRESH_GOLDEN_TRACE_DIRECTORY: ${{ runner.temp }}/fresh-golden-traces
+        run: >-
+          exec bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/focused-release-rehearsal"
+          --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Fresh_golden_anchor_retains_both_decision_traces_for_comparison
+          --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Changed_policy_rejects_old_pin_at_committed_replay_and_new_admission_seals
+          --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Imported_curated_policy_preserves_provider_mapping_and_rationale_in_review
+          --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Sealed_audit_download_hashes_the_new_receipt_without_replacing_historical_evidence
+
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.finding_checks.outputs.release_rehearsal == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+        with:
+          name: focused-release-rehearsal
+          path: |
+            ${{ runner.temp }}/focused-release-rehearsal/summary.json
+            ${{ runner.temp }}/fresh-golden-traces/gc-001-fresh-a.json
+            ${{ runner.temp }}/fresh-golden-traces/gc-001-fresh-b.json
+          retention-days: 3
+          if-no-files-found: ignore
 
       - name: Verify Authority-native evidence independently of locked simulator drift
         if: steps.finding_checks.outputs.authority_evidence == 'true'
@@ -207,6 +236,12 @@ jobs:
         env:
           AUTHORITY_EVIDENCE_OUTCOME: ${{ steps.authority_evidence.outcome }}
         run: test "$AUTHORITY_EVIDENCE_OUTCOME" = success
+
+      - name: Require the selected release rehearsal to pass
+        if: ${{ !cancelled() && steps.api_release_build.outcome == 'success' && steps.finding_checks.outputs.release_rehearsal == 'true' && github.event.pull_request.head.repo.full_name == github.repository }}
+        env:
+          RELEASE_REHEARSAL_OUTCOME: ${{ steps.release_rehearsal.outcome }}
+        run: test "$RELEASE_REHEARSAL_OUTCOME" = success
 
       - uses: actions/upload-artifact@v7
         if: always() && steps.finding_checks.outputs.authority_evidence == 'true'
