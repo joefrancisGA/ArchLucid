@@ -12,8 +12,10 @@ public sealed class ExecuteTimeCareerPostureCaptureService(
     IRunRepository runRepository,
     IScopeContextProvider scopeContextProvider,
     IWorkingCareerRehearsalDoorReader doorReader,
-    IActorContext actorContext) : IExecuteTimeCareerPostureCaptureService
+    IActorContext actorContext,
+    TimeProvider? timeProvider = null) : IExecuteTimeCareerPostureCaptureService
 {
+    private readonly TimeProvider _clock = timeProvider ?? TimeProvider.System;
     private readonly IRunRepository _runRepository =
         runRepository ?? throw new ArgumentNullException(nameof(runRepository));
 
@@ -37,21 +39,30 @@ public sealed class ExecuteTimeCareerPostureCaptureService(
         ScopeContext scope = _scopeContextProvider.GetCurrentScope();
         RunRecord? header = await _runRepository.GetByIdAsync(scope, runGuid, cancellationToken).ConfigureAwait(false);
 
-        if (header is null)
-            return;
+        if (header is not null && await TryCaptureOnHeaderAsync(header, cancellationToken).ConfigureAwait(false))
+            await _runRepository.UpdateAsync(header, cancellationToken).ConfigureAwait(false);
+    }
 
-        if (header.GoldenManifestId.HasValue)
-            return;
+    /// <inheritdoc />
+    public async Task<bool> TryCaptureOnHeaderAsync(RunRecord header, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(header);
 
-        if (header.ExecutePostureCapturedUtc.HasValue)
-            return;
+        ScopeContext scope = _scopeContextProvider.GetCurrentScope();
+        if (header.GoldenManifestId.HasValue || header.ExecutePostureCapturedUtc.HasValue
+            || scope.TenantId == Guid.Empty || header.TenantId != scope.TenantId
+            || scope.WorkspaceId == Guid.Empty || header.WorkspaceId != scope.WorkspaceId
+            || scope.ProjectId == Guid.Empty || header.ScopeProjectId != scope.ProjectId)
+        {
+            return false;
+        }
 
         string actorId = _actorContext.GetActorId();
         string? stored = await _doorReader.TryGetStoredDoorAsync(actorId, cancellationToken).ConfigureAwait(false);
 
         header.WorkingCareerRehearsalDoor = WorkingCareerRehearsalDoorValues.ParseOrDefault(stored);
-        header.ExecutePostureCapturedUtc = TimeProvider.System.UtcNowDateTime();
-        await _runRepository.UpdateAsync(header, cancellationToken).ConfigureAwait(false);
+        header.ExecutePostureCapturedUtc = _clock.UtcNowDateTime();
+        return true;
     }
 
     private static bool TryParseRunGuid(string runId, out Guid runGuid) =>

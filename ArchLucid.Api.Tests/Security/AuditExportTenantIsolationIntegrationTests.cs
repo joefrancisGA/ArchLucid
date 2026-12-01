@@ -7,26 +7,27 @@ using System.Text.Json.Serialization;
 using ArchLucid.Api.Tests.TestDtos;
 using ArchLucid.Application.Drafts;
 using ArchLucid.Contracts.Drafts;
+using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.User;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Pagination;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Decisioning.Findings;
+using ArchLucid.Persistence.Queries;
 using ArchLucid.TestSupport;
 
 using FluentAssertions;
 
 using Microsoft.Data.SqlClient;
 
-using Xunit.Abstractions;
-
 namespace ArchLucid.Api.Tests.Security;
 
 /// <summary>
-///     TB-295: tenant B must not see tenant A audit rows via list or CSV export through the HTTP stack (SQL RLS).
+///     Tenant B must not see tenant A's audit rows or sealed downloads through the SQL-backed HTTP stack.
 /// </summary>
 [Trait("Category", "Slow")]
 [Collection("ArchLucidEnvMutation")]
-public sealed class AuditExportTenantIsolationIntegrationTests(ITestOutputHelper output)
+public sealed class AuditExportTenantIsolationIntegrationTests
 {
     private const string SqlExplicitUnavailable =
         "TB-295 audit export isolation tests: set "
@@ -92,7 +93,7 @@ public sealed class AuditExportTenantIsolationIntegrationTests(ITestOutputHelper
         GreenfieldSqlIntegrationWarmup.Shared.SkipIfShardWarmupAlreadyTimedOut();
 
         FocusedBoundaryTestEvidence.Stage(output, "seed-sealed-review");
-        await using IdorGreenfieldSqlApiFactory factory = new();
+        await using SealedReviewExportSqlApiFactory factory = new();
         using HttpClient owner = factory.CreateClient();
         WireScope(owner, ScopeIds.DefaultTenant, ScopeIds.DefaultWorkspace, ScopeIds.DefaultProject);
         // The disposable host runs simulated engines. Exercise a sealed rehearsal export without disabling any career gate.
@@ -101,6 +102,23 @@ public sealed class AuditExportTenantIsolationIntegrationTests(ITestOutputHelper
             new SetWorkingCareerRehearsalDoorRequest { Door = WorkingCareerRehearsalDoorValues.Rehearsal });
         Assert.Equal(HttpStatusCode.NoContent, posture.StatusCode);
         Guid review = await SeedDownloadableSealedReviewAsync(factory, owner);
+        // Read the sealed SQL review through the production API before attempting downloads.
+        using HttpResponseMessage detail = await owner.GetAsync($"/v1/runs/{review:D}");
+        RunDetailDto stored = await detail.ReadJsonForTestAsync<RunDetailDto>(JsonOptions);
+        Assert.NotNull(stored.GoldenManifest);
+        Assert.Equal(WorkingCareerRehearsalDoorValues.Rehearsal, stored.Run.WorkingCareerRehearsalDoor);
+        Assert.NotNull(stored.Run.ExecutePostureCapturedUtc);
+        RunFindingCoverageSummary coverage = Assert.IsType<RunFindingCoverageSummary>(stored.FindingCoverageSummary);
+        Assert.True(coverage.EnginesSucceeded >= InsightDensityMeasurementFloorPresenter.CareerExportMeasurementFloorMinEngines,
+            $"The sealed test review only measured {coverage.EnginesSucceeded} finding engines.");
+        using HttpResponseMessage eligible = await owner.GetAsync($"/v1/architecture/review/{review:D}/exports");
+        await eligible.EnsureSuccessForTestAsync();
+
+        // A later preference must not change the posture already bound to the sealed review.
+        using HttpResponseMessage changedPreference = await owner.PutAsJsonAsync(
+            "/v1/user/preferences/working-career-rehearsal-door",
+            new SetWorkingCareerRehearsalDoorRequest { Door = WorkingCareerRehearsalDoorValues.Career });
+        Assert.Equal(HttpStatusCode.NoContent, changedPreference.StatusCode);
         using HttpClient other = factory.CreateClient();
         WireScope(other, TenantB, WorkspaceB, ProjectB);
 
@@ -157,7 +175,7 @@ public sealed class AuditExportTenantIsolationIntegrationTests(ITestOutputHelper
         page!.Items.Should().BeEmpty(because: "tenant B scoped audit search must not return tenant A run events");
     }
 
-    private static async Task<Guid> SeedDownloadableSealedReviewAsync(IdorGreenfieldSqlApiFactory factory, HttpClient owner)
+    private static async Task<Guid> SeedDownloadableSealedReviewAsync(SealedReviewExportSqlApiFactory factory, HttpClient owner)
     {
         await GreenfieldSqlIntegrationWarmup.WarmArchitectureRequestHostAsync(owner);
         await EnsureAlternateTenantAndWorkspaceAsync(factory.SqlConnectionString, TenantB, WorkspaceB, ProjectB);
@@ -209,7 +227,15 @@ public sealed class AuditExportTenantIsolationIntegrationTests(ITestOutputHelper
 
         using HttpResponseMessage submitted = await owner.PostAsJsonAsync($"{path}/submit", new { });
         SubmitDraftResponse run = await submitted.ReadJsonForTestAsync<SubmitDraftResponse>(JsonOptions);
-        await ArchitectureRequestConcurrencyTestSupport.PostExecuteAndCommitUnderGreenfieldBootstrapBudgetAsync(owner, run.RunId);
+        await ArchitectureRequestConcurrencyTestSupport.PostExecuteWithGreenfieldTransientRetryAsync(owner, run.RunId);
+        await GreenfieldCommittedRunReadinessPoll.WaitUntilRunManifestReadableForCommitAsync(owner, run.RunId);
+        using HttpResponseMessage current = await owner.GetRunHttpAsync(run.RunId);
+        GetRunResponseDto state = await current.ReadJsonForTestAsync<GetRunResponseDto>(JsonOptions);
+        // The authority pipeline can publish the seal itself. Finalize only a staged run.
+        if (state.Run.Status != "Committed")
+            await ArchitectureRequestConcurrencyTestSupport.PostCommitWithGreenfieldTransientRetryAsync(owner, run.RunId);
+
+        await GreenfieldCommittedRunReadinessPoll.WaitUntilCommittedRunDetailReadableAsync(owner, run.RunId);
         return Guid.Parse(run.RunId);
     }
 

@@ -17,6 +17,41 @@ namespace ArchLucid.Application.Tests.Runs;
 public sealed class ExecuteTimeCareerPostureCaptureServiceTests
 {
     [Fact]
+    public async Task TryCaptureOnHeaderAsync_stamps_without_a_separate_repository_write()
+    {
+        ScopeContext scope = Scope(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        RunRecord header = Header(Guid.NewGuid(), scope.TenantId, scope.WorkspaceId, scope.ProjectId);
+        Mock<IRunRepository> runs = new(MockBehavior.Strict);
+        Mock<IWorkingCareerRehearsalDoorReader> doors = new(MockBehavior.Strict);
+        doors.Setup(x => x.TryGetStoredDoorAsync("jwt:operator", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(WorkingCareerRehearsalDoorValues.Rehearsal);
+        ExecuteTimeCareerPostureCaptureService sut = CreateSut(runs.Object, scope, doors.Object);
+
+        (await sut.TryCaptureOnHeaderAsync(header)).Should().BeTrue();
+
+        header.WorkingCareerRehearsalDoor.Should().Be(WorkingCareerRehearsalDoorValues.Rehearsal);
+        header.ExecutePostureCapturedUtc.Should().NotBeNull();
+        runs.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task TryCaptureOnHeaderAsync_will_not_stamp_a_header_from_another_project()
+    {
+        ScopeContext scope = Scope(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        RunRecord header = Header(Guid.NewGuid(), scope.TenantId, scope.WorkspaceId, Guid.NewGuid());
+        Mock<IRunRepository> runs = new(MockBehavior.Strict);
+        Mock<IWorkingCareerRehearsalDoorReader> doors = new(MockBehavior.Strict);
+        ExecuteTimeCareerPostureCaptureService sut = CreateSut(runs.Object, scope, doors.Object);
+
+        (await sut.TryCaptureOnHeaderAsync(header)).Should().BeFalse();
+
+        header.WorkingCareerRehearsalDoor.Should().BeNull();
+        header.ExecutePostureCapturedUtc.Should().BeNull();
+        runs.VerifyNoOtherCalls();
+        doors.VerifyNoOtherCalls();
+    }
+
+    [Fact]
     public async Task TryCaptureAndPersistAsync_stamps_door_and_captured_utc_on_first_execute()
     {
         Guid tenantId = Guid.NewGuid();

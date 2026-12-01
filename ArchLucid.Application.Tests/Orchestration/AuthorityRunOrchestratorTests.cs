@@ -6,6 +6,7 @@ using ArchLucid.ContextIngestion.Models;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Persistence.DecisionTraces;
 using ArchLucid.Contracts.Requests;
+using ArchLucid.Contracts.User;
 using ArchLucid.Core.Agents;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Authority;
@@ -93,6 +94,24 @@ public sealed class AuthorityRunOrchestratorTests
         StubRunRepositoryListByProjectEmpty(runRepo);
 
         List<string> stageOrder = [];
+        Mock<IExecuteTimeCareerPostureCaptureService> posture = new(MockBehavior.Strict);
+        DateTime capturedUtc = new(2026, 11, 30, 0, 0, 0, DateTimeKind.Utc);
+        posture.Setup(x => x.TryCaptureOnHeaderAsync(admittedStub, It.IsAny<CancellationToken>()))
+            .Callback<RunRecord, CancellationToken>((header, _) =>
+            {
+                header.GoldenManifestId.Should().BeNull();
+                header.WorkingCareerRehearsalDoor = WorkingCareerRehearsalDoorValues.Rehearsal;
+                header.ExecutePostureCapturedUtc = capturedUtc;
+                stageOrder.Add("capture_posture");
+            })
+            .ReturnsAsync(true);
+        runRepo.Setup(x => x.UpdateAsync(admittedStub, It.IsAny<CancellationToken>(), null, null))
+            .Callback<RunRecord, CancellationToken, IDbConnection?, IDbTransaction?>((header, _, _, _) =>
+            {
+                if (header.GoldenManifestId is null && header.ExecutePostureCapturedUtc == capturedUtc)
+                    stageOrder.Add("persist_posture");
+            })
+            .Returns(Task.CompletedTask);
         Mock<IRunCreatePinOrchestrator> pinOrchestrator = new();
         pinOrchestrator
             .Setup(x => x.ApplyCreateTimePinsAsync(
@@ -208,7 +227,8 @@ public sealed class AuthorityRunOrchestratorTests
             CreatePublicSiteOptionsMonitor().Object,
             CreateUnlimitedTenantConcurrencyGate(),
             NullLogger<AuthorityRunOrchestrator>.Instance,
-            pinOrchestrator.Object);
+            pinOrchestrator.Object,
+            posture.Object);
 
         ContextIngestionRequest request = new()
         {
@@ -221,7 +241,8 @@ public sealed class AuthorityRunOrchestratorTests
         RunRecord result = await sut.ExecuteAsync(request, CancellationToken.None);
 
         result.RunId.Should().Be(runId);
-        stageOrder.Should().Equal("apply_pins", "pipeline_stages");
+        stageOrder.Should().ContainInOrder("apply_pins", "capture_posture", "persist_posture", "pipeline_stages");
+        posture.Verify(x => x.TryCaptureOnHeaderAsync(admittedStub, It.IsAny<CancellationToken>()), Times.Once);
         pinOrchestrator.Verify(
             x => x.ApplyCreateTimePinsAsync(
                 admittedStub,
@@ -234,7 +255,6 @@ public sealed class AuthorityRunOrchestratorTests
             Times.AtLeastOnce);
         admittedStub.EngineProvenanceJson.Should().NotBeNullOrWhiteSpace(
             "engine provenance must be persisted before pipeline stages persist GoldenManifestId");
-        stageOrder.Should().ContainInOrder("apply_pins", "pipeline_stages");
     }
 
     [SkippableFact]
@@ -1409,7 +1429,8 @@ public sealed class AuthorityRunOrchestratorTests
         IOptionsMonitor<PublicSiteOptions> publicSiteOpts,
         ITenantAuthorityPipelineConcurrencyGate tenantConcurrencyGate,
         ILogger<AuthorityRunOrchestrator> logger,
-        IRunCreatePinOrchestrator? runCreatePinOrchestrator = null)
+        IRunCreatePinOrchestrator? runCreatePinOrchestrator = null,
+        IExecuteTimeCareerPostureCaptureService? careerPostureCaptureService = null)
     {
         InlineAuthorityPipelineStagesExecutionDriver driver = new(pipeline);
         AuthorityCommittedPipelineFinalizer finalizer = new(
@@ -1439,6 +1460,7 @@ public sealed class AuthorityRunOrchestratorTests
             new RunStateTransitionService(),
             new EmptyAgentModelAliasRegistryStub(),
             runCreatePinOrchestrator ?? Mock.Of<IRunCreatePinOrchestrator>(),
+            careerPostureCaptureService ?? Mock.Of<IExecuteTimeCareerPostureCaptureService>(),
             logger);
     }
 
