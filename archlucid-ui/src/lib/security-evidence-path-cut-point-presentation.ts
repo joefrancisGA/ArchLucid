@@ -96,6 +96,12 @@ function resolveCutKindLabel(trimmed: string): string | undefined {
     }
   }
 
+  for (const label of Object.values(CUT_KIND_LABELS)) {
+    if (label.toLowerCase() === lower) {
+      return label;
+    }
+  }
+
   return undefined;
 }
 

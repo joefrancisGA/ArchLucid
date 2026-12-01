@@ -104,6 +104,21 @@ describe("formatCutPointHeadline", () => {
     );
   });
 
+  it("formats reader-facing cut kind labels stored as the cut kind field", () => {
+    const base: SecurityEvidencePathCutPoint = {
+      cutPointId: "cp-1",
+      cutKind: "Resource cut",
+      fromNodeLabel: "a",
+      toNodeLabel: "b",
+      collapsedPathIds: [],
+    };
+
+    expect(formatCutPointHeadline(base)).toBe("Resource cut · a → b");
+    expect(formatCutPointHeadline({ ...base, cutKind: "relationship cut" })).toBe(
+      "Relationship cut · a → b",
+    );
+  });
+
   it("names stored cut kinds regardless of casing", () => {
     const base: SecurityEvidencePathCutPoint = {
       cutPointId: "cp-1",
