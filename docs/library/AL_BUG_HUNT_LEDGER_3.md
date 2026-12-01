@@ -3,7 +3,7 @@
 - [x] (proven) editorOpen mismatch / `diagEdit` on read-only review — **hit 2026-12-01 seed hunt (pass-21):** clamp + URL scrub when `!canEdit`.
 - [x] (valid-no-repro) router ahead of window on soft nav — **cheap-disproof pass-21:** client navigation updates bar and router together.
 - [x] (valid-no-repro) popstate then router catch-up — **cheap-disproof pass-21:** committed window apply on popstate; router effect follows when key changes.
-- [x] (valid-no-repro) `syncDiagramSelectionToUrl` tab param loss — **cheap-disproof pass-21:** apply parses diagram keys only; sync仍 reads full `readWindowLocationSearch()`.
+- [x] (valid-no-repro) `syncDiagramSelectionToUrl` tab param loss — **cheap-disproof pass-21:** apply parses diagram keys only; sync still reads full `readWindowLocationSearch()`.
 - [x] (valid-no-repro) `runGeneration` after selection disagree — **cheap-disproof pass-21:** regen path does not re-parse stale selection alone.
 
 - [ ] (candidate) `diagEdit` deep link before model null — locus: first apply with `canEdit` true; input: diagEdit before ready; wrong outcome: editor flash; reachability: cold load (monitor).
