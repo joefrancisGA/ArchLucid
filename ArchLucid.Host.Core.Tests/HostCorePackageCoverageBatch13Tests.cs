@@ -265,6 +265,7 @@ public sealed class HostCorePackageCoverageBatch13Tests
             .Returns(Task.CompletedTask);
 
         ServiceCollection services = new();
+        services.Configure<SqlTopologyOptions>(_ => { });
         services.AddScoped<IDataArchivalCoordinator>(_ => coordinator.Object);
         services.AddScoped<IAuditService>(_ => audit.Object);
         IServiceScopeFactory scopeFactory = services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();

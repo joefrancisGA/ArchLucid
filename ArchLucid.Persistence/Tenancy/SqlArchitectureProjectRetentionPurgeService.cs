@@ -1,7 +1,7 @@
 using ArchLucid.Core.Configuration;
+using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Tenancy;
 using ArchLucid.Persistence.Connections;
-using ArchLucid.Persistence.Data.Infrastructure;
 
 using Dapper;
 
@@ -15,20 +15,16 @@ namespace ArchLucid.Persistence.Tenancy;
 ///     Hard-deletes expired soft-deleted <c>dbo.Projects</c> in tenant catalogs (single or per-tenant topology).
 /// </summary>
 public sealed class SqlArchitectureProjectRetentionPurgeService(
-    ISqlConnectionFactory tenantPlaneConnectionFactory,
+    ITenantSqlConnectionFactory tenantPlaneConnectionFactory,
     ITenantRepository tenantRepository,
-    ITenantDatabaseResolver tenantDatabaseResolver,
     IOptionsMonitor<SqlTopologyOptions> topologyOptions,
     ILogger<SqlArchitectureProjectRetentionPurgeService> logger) : IArchitectureProjectRetentionPurgeService
 {
-    private readonly ISqlConnectionFactory _tenantPlaneConnectionFactory =
+    private readonly ITenantSqlConnectionFactory _tenantPlaneConnectionFactory =
         tenantPlaneConnectionFactory ?? throw new ArgumentNullException(nameof(tenantPlaneConnectionFactory));
 
     private readonly ITenantRepository _tenantRepository =
         tenantRepository ?? throw new ArgumentNullException(nameof(tenantRepository));
-
-    private readonly ITenantDatabaseResolver _tenantDatabaseResolver =
-        tenantDatabaseResolver ?? throw new ArgumentNullException(nameof(tenantDatabaseResolver));
 
     private readonly IOptionsMonitor<SqlTopologyOptions> _topologyOptions =
         topologyOptions ?? throw new ArgumentNullException(nameof(topologyOptions));
@@ -46,9 +42,9 @@ public sealed class SqlArchitectureProjectRetentionPurgeService(
         if (snapshot.Mode == SqlTopologyMode.SingleCatalog)
         {
             await using SqlConnection connection =
-                (SqlConnection)await _tenantPlaneConnectionFactory.CreateOpenConnectionAsync(ct);
+                await _tenantPlaneConnectionFactory.CreateOpenConnectionAsync(ct);
 
-            return await PurgeOnConnectionAsync(connection, cutoffUtc, ct);
+            return await PurgeOnConnectionAsync(connection, cutoffUtc, tenantId: null, ct);
         }
 
         List<ArchitectureProjectPurgeDeletion> all = [];
@@ -59,15 +55,15 @@ public sealed class SqlArchitectureProjectRetentionPurgeService(
         {
             ct.ThrowIfCancellationRequested();
 
+            if (tenant.Id == Guid.Empty || tenant.Id == ScopeIds.DefaultTenant)
+                continue;
+
             try
             {
-                string connectionString =
-                    await _tenantDatabaseResolver.ResolveTenantConnectionStringAsync(tenant.Id, ct);
-                string secured = SqlConnectionStringSecurity.EnsureSqlClientEncryptMandatory(connectionString);
-                await using SqlConnection connection = new(secured);
-                await connection.OpenAsync(ct);
+                using IDisposable boundary = AmbientScopeContext.Push(new ScopeContext { TenantId = tenant.Id });
+                await using SqlConnection connection = await _tenantPlaneConnectionFactory.CreateOpenConnectionAsync(ct);
 
-                all.AddRange(await PurgeOnConnectionAsync(connection, cutoffUtc, ct));
+                all.AddRange(await PurgeOnConnectionAsync(connection, cutoffUtc, tenant.Id, ct));
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
@@ -85,6 +81,7 @@ public sealed class SqlArchitectureProjectRetentionPurgeService(
     private static async Task<IReadOnlyList<ArchitectureProjectPurgeDeletion>> PurgeOnConnectionAsync(
         SqlConnection connection,
         DateTimeOffset cutoffUtc,
+        Guid? tenantId,
         CancellationToken ct)
     {
         const string sql = """
@@ -93,7 +90,8 @@ public sealed class SqlArchitectureProjectRetentionPurgeService(
                            DELETE FROM p
                            OUTPUT deleted.Id, deleted.TenantId, deleted.WorkspaceId INTO @Out
                            FROM dbo.Projects AS p
-                           WHERE p.IsDeleted = 1
+                           WHERE (@TenantId IS NULL OR p.TenantId = @TenantId)
+                             AND p.IsDeleted = 1
                              AND p.DeletedUtc IS NOT NULL
                              AND p.DeletedUtc < @Cutoff
                              AND NOT EXISTS (SELECT 1 FROM dbo.TenantWorkspaces AS tw WHERE tw.DefaultProjectId = p.Id);
@@ -102,7 +100,7 @@ public sealed class SqlArchitectureProjectRetentionPurgeService(
                            """;
 
         IEnumerable<SqlArchitectureProjectRetentionPurgeRow> rows = await connection.QueryAsync<SqlArchitectureProjectRetentionPurgeRow>(
-            new CommandDefinition(sql, new { Cutoff = cutoffUtc }, cancellationToken: ct));
+            new CommandDefinition(sql, new { Cutoff = cutoffUtc, TenantId = tenantId }, cancellationToken: ct));
 
         List<ArchitectureProjectPurgeDeletion> list = new();
 

@@ -8,7 +8,7 @@ namespace ArchLucid.Persistence.Tests;
 ///     Opens real <see cref="SqlConnection" /> instances for contract tests that need <see cref="ISqlConnectionFactory" />
 ///     .
 /// </summary>
-public sealed class TestSqlConnectionFactory(string connectionString) : ISqlConnectionFactory
+public sealed class TestSqlConnectionFactory(string connectionString) : ISqlConnectionFactory, ITenantSqlConnectionFactory
 {
     private readonly string _connectionString =
         connectionString ?? throw new ArgumentNullException(nameof(connectionString));

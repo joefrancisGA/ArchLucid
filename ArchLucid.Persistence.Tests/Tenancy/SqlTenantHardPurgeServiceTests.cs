@@ -1,4 +1,6 @@
-﻿using ArchLucid.Persistence.Connections;
+﻿using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Tenancy;
+using ArchLucid.Persistence.Connections;
 using ArchLucid.Persistence.Tenancy;
 
 using Moq;
@@ -19,12 +21,41 @@ public sealed class SqlTenantHardPurgeServiceTests
     [Fact]
     public async Task PurgeTenantAsync_throws_ArgumentNullException_when_options_null()
     {
-        SqlTenantHardPurgeService sut = new(Mock.Of<ISqlConnectionFactory>());
+        SqlTenantHardPurgeService sut = new(Mock.Of<ITenantSqlConnectionFactory>());
 
         Func<Task> act = async () =>
             await sut.PurgeTenantAsync(Guid.NewGuid(), null!, CancellationToken.None);
 
         await act.Should().ThrowAsync<ArgumentNullException>().WithParameterName("options");
+    }
+
+    [Fact]
+    public async Task Empty_tenant_is_rejected_before_open()
+    {
+        var factory = new Mock<ITenantSqlConnectionFactory>(MockBehavior.Strict);
+        SqlTenantHardPurgeService sut = new(factory.Object);
+        Func<Task> act = () => sut.PurgeTenantAsync(Guid.Empty, new TenantHardPurgeOptions(), CancellationToken.None);
+
+        await act.Should().ThrowAsync<ArgumentException>().WithParameterName("tenantId");
+        factory.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Hard_purge_uses_the_explicit_tenant_and_restores_the_caller_scope()
+    {
+        Guid selectedTenant = Guid.NewGuid();
+        var caller = new ScopeContext { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid() };
+        using IDisposable boundary = AmbientScopeContext.Push(caller);
+        var factory = new Mock<ITenantSqlConnectionFactory>(MockBehavior.Strict);
+        factory.Setup(f => f.CreateOpenConnectionAsync(CancellationToken.None))
+            .Callback(() => AmbientScopeContext.CurrentOverride!.TenantId.Should().Be(selectedTenant))
+            .ThrowsAsync(new InvalidOperationException("Stop after recording the selected tenant."));
+        SqlTenantHardPurgeService sut = new(factory.Object);
+        Func<Task> act = () => sut.PurgeTenantAsync(selectedTenant, new TenantHardPurgeOptions(), CancellationToken.None);
+
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("Stop after recording the selected tenant.");
+        factory.Verify(f => f.CreateOpenConnectionAsync(CancellationToken.None), Times.Once);
+        AmbientScopeContext.CurrentOverride.Should().BeSameAs(caller);
     }
 
     [Fact]
