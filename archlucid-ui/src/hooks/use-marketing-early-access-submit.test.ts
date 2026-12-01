@@ -149,4 +149,38 @@ describe("useMarketingEarlyAccessSubmit", () => {
     const body = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
     expect(body.email).toBe("buyer@example.com");
   });
+  it("ignores a second submit while the early-access request is in flight", async () => {
+  const fetchMock = vi.mocked(globalThis.fetch);
+    let resolveFetch: () => void = () => {};
+    fetchMock.mockImplementation(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveFetch = () => resolve(new Response(null, { status: 204 }));
+        }),
+    );
+
+    const { result } = renderHook(() => useMarketingEarlyAccessSubmit({ source: "hero" }));
+
+    act(() => {
+      result.current.setEmail("architect@example.com");
+    });
+
+    const event = { preventDefault: vi.fn() } as React.FormEvent;
+
+    await act(async () => {
+      void result.current.handleSubmit(event);
+      void result.current.handleSubmit(event);
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveFetch();
+    });
+
+    await waitFor(() => {
+      expect(result.current.done).toBe(true);
+    });
+  });
+
 });

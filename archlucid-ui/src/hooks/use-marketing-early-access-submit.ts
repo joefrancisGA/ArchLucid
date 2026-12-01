@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { ApiV1Routes } from "@/lib/api-v1-routes";
 import { extractEmailDomainForAnalytics } from "@/lib/marketing/extract-email-domain-for-analytics";
@@ -47,6 +47,7 @@ export function useMarketingEarlyAccessSubmit(
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [emailTouched, setEmailTouched] = useState(false);
+  const earlyAccessInFlightRef = useRef(false);
 
   const emailValid = isSubmittableWorkEmail(email);
   const showEmailFormatError = emailTouched && email.trim().length > 0 && !emailValid;
@@ -61,16 +62,21 @@ export function useMarketingEarlyAccessSubmit(
       event.preventDefault();
       setEmailTouched(true);
 
+      if (earlyAccessInFlightRef.current) {
+        return;
+      }
+
       if (!canSubmit) {
         return;
       }
 
       const trimmedEmail = email.trim();
 
+      earlyAccessInFlightRef.current = true;
       setBusy(true);
       setError(null);
 
-      try {
+            try {
         const res = await fetch(`/api/proxy/${ApiV1Routes.marketingEarlyAccess}`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "application/json" },
