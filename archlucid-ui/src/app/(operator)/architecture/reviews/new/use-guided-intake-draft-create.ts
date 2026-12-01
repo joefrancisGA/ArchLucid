@@ -88,7 +88,13 @@ export function useGuidedIntakeDraftCreate(options: Options) {
   );
 
   useEffect(() => {
-    if (!isCreateArchitectureFlow || creationInitStartedRef.current) {
+    if (!isCreateArchitectureFlow) {
+      creationInitStartedRef.current = false;
+
+      return;
+    }
+
+    if (creationInitStartedRef.current) {
       return;
     }
 
