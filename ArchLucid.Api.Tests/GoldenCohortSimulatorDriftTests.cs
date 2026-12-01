@@ -13,6 +13,7 @@ using ArchLucid.Core.AgentEvaluation;
 using ArchLucid.Application.Runs.Finalization;
 using ArchLucid.Contracts.Manifest;
 using ArchLucid.Core.GoldenCorpus;
+using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
 
@@ -28,6 +29,13 @@ namespace ArchLucid.Api.Tests;
 [Trait("Suite", "GoldenCohort")]
 public sealed class GoldenCohortSimulatorDriftTests(ArchLucidApiFactory factory) : IntegrationTestBase(factory)
 {
+    private static readonly ScopeContext DefaultScope = new()
+    {
+        TenantId = ScopeIds.DefaultTenant,
+        WorkspaceId = ScopeIds.DefaultWorkspace,
+        ProjectId = ScopeIds.DefaultProject,
+    };
+
     [Fact]
     public async Task Simulator_create_seals_the_run_with_its_strengthened_knowledge_model()
     {
@@ -43,14 +51,8 @@ public sealed class GoldenCohortSimulatorDriftTests(ArchLucidApiFactory factory)
         response.StatusCode.Should().Be(HttpStatusCode.Created);
 
         using IServiceScope services = Factory.Services.CreateScope();
-        ScopeContext scope = new()
-        {
-            TenantId = ScopeIds.DefaultTenant,
-            WorkspaceId = ScopeIds.DefaultWorkspace,
-            ProjectId = ScopeIds.DefaultProject,
-        };
         IRunRepository runs = services.ServiceProvider.GetRequiredService<IRunRepository>();
-        RunRecord header = await runs.GetByIdAsync(scope, Guid.Parse(created.Run.RunId), CancellationToken.None)
+        RunRecord header = await runs.GetByIdAsync(DefaultScope, Guid.Parse(created.Run.RunId), CancellationToken.None)
             ?? throw new InvalidOperationException("The create response did not reference a persisted run.");
 
         header.GoldenManifestId.Should().NotBeNull();
@@ -59,7 +61,7 @@ public sealed class GoldenCohortSimulatorDriftTests(ArchLucidApiFactory factory)
         header.PinnedKnowledgeModelContentHashSha256.Should().HaveCount(32);
         IArchitectureKnowledgeModelAccess knowledgeModels =
             services.ServiceProvider.GetRequiredService<IArchitectureKnowledgeModelAccess>();
-        var model = await knowledgeModels.GetForLoadedRunAsync(scope, header);
+        var model = await knowledgeModels.GetForLoadedRunAsync(DefaultScope, header);
         model.Should().NotBeNull();
         model!.ModelId.Should().Be(header.KnowledgeModelId);
     }
@@ -106,6 +108,7 @@ public sealed class GoldenCohortSimulatorDriftTests(ArchLucidApiFactory factory)
             cap = parsedCap;
 
         List<GoldenCohortDriftRow> rows = [];
+        int unavailableCategoryChecks = 0;
 
         for (int i = 0; i < cap; i++)
         {
@@ -162,10 +165,6 @@ public sealed class GoldenCohortSimulatorDriftTests(ArchLucidApiFactory factory)
             string expectedSha = item.ExpectedCommittedManifestSha256.Trim();
             bool shaMatches = string.Equals(actualSha, expectedSha, StringComparison.OrdinalIgnoreCase);
 
-            runPayload.Results.Should().NotBeEmpty();
-
-            SortedSet<string> actualCategories =
-                GoldenCohortFindingCategoryAggregator.DistinctCategories(runPayload.Results);
             SortedSet<string> expectedCategories = new(StringComparer.Ordinal);
 
             foreach (string c in item.ExpectedFindingCategories.Where(c => !string.IsNullOrWhiteSpace(c)))
@@ -173,7 +172,12 @@ public sealed class GoldenCohortSimulatorDriftTests(ArchLucidApiFactory factory)
                 expectedCategories.Add(c.Trim());
             }
 
-            bool categoryMatches = actualCategories.SetEquals(expectedCategories);
+            (string actualCategories, bool categoryMatches) = CompareLegacyCategories(runPayload.Results, expectedCategories);
+            if (runPayload.Results.Count == 0)
+            {
+                unavailableCategoryChecks++;
+                actualCategories += ". " + await DescribeAuthoritySnapshotAsync(Guid.Parse(runId));
+            }
 
             rows.Add(
                 new GoldenCohortDriftRow(
@@ -182,28 +186,73 @@ public sealed class GoldenCohortSimulatorDriftTests(ArchLucidApiFactory factory)
                     actualSha,
                     shaMatches,
                     string.Join(", ", expectedCategories),
-                    string.Join(", ", actualCategories),
+                    actualCategories,
                     categoryMatches));
         }
 
         string preamble =
             "Simulator path: POST /v1/architecture/request → execute → commit; "
             + "SHA from `GoldenManifestFingerprint.ComputeContentSha256Hex` (excludes RunId/CreatedUtc/DecisionTraceIds); "
-            + "categories from distinct finding categories across agent results after execute.";
+            + "The category oracle still uses persisted legacy agent results. Authority findings are diagnostic only. "
+            + "An unavailable category check fails the gate but is not evidence of category drift.";
 
         string markdown = GoldenCohortDriftMarkdown.BuildReport(TimeProvider.System.GetUtcNow(), rows, preamble);
         // Compact table stays under FluentAssertions MaxLines so all 20 SHA actuals appear in CI logs.
         string compact = GoldenCohortDriftMarkdown.BuildCompactShaTable(rows);
+        if (unavailableCategoryChecks > 0)
+        {
+            // Keep the compact table at its current line count and distinguish unavailable checks from measured mismatches.
+            compact = compact.TrimEnd()
+                + $" Of the failed category checks, {unavailableCategoryChecks.ToString(CultureInfo.InvariantCulture)} were unavailable."
+                + Environment.NewLine;
+        }
+
         Console.WriteLine(compact);
-        await WriteDriftDiagnosticsAsync(markdown, compact, rows);
+        await WriteDriftDiagnosticsAsync(markdown, compact, rows, unavailableCategoryChecks == 0);
 
         rows.Should().OnlyContain(static r => r.ShaMatches && r.CategoryMatches, compact);
+    }
+
+    internal static (string Actual, bool Matches) CompareLegacyCategories(
+        IReadOnlyCollection<AgentResult> results,
+        SortedSet<string> expectedCategories)
+    {
+        if (results.Count == 0)
+            return ("Unavailable (no legacy agent results)", false);
+
+        SortedSet<string> categories = GoldenCohortFindingCategoryAggregator.DistinctCategories(results);
+
+        return (string.Join(", ", categories), categories.SetEquals(expectedCategories));
+    }
+
+    private async Task<string> DescribeAuthoritySnapshotAsync(Guid runId)
+    {
+        using IServiceScope services = Factory.Services.CreateScope();
+        IRunRepository runs = services.ServiceProvider.GetRequiredService<IRunRepository>();
+        RunRecord? stored = await runs.GetByIdAsync(DefaultScope, runId, CancellationToken.None);
+        if (stored?.FindingsSnapshotId is not Guid snapshotId)
+            return "Authority findings snapshot was not attached to the run.";
+
+        IFindingsSnapshotRepository findings = services.ServiceProvider.GetRequiredService<IFindingsSnapshotRepository>();
+        FindingsSnapshot? snapshot = await findings.GetByIdAsync(DefaultScope, snapshotId, CancellationToken.None);
+        if (snapshot is null || snapshot.RunId != runId || snapshot.CoverageOutputUnavailable)
+            return "Authority findings snapshot was not available for the scoped run.";
+
+        string categories = string.Join(", ", snapshot.Findings
+            .Select(static finding => finding.Category.Trim())
+            .Where(static category => category.Length > 0)
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(static category => category, StringComparer.Ordinal));
+
+        return FormattableString.Invariant(
+            $"Authority snapshot ({snapshot.GenerationStatus}): {snapshot.Findings.Count} findings, {snapshot.ChecklistCoverage.Count} checklist, {snapshot.WithheldFindings.Count} withheld, {snapshot.EngineFailures.Count} engine failures, {snapshot.InsightDensityCuration?.HeldCheckLedgerEntries.Count ?? 0} held-input groups. Categories: {(categories.Length > 0 ? categories : "none")}.");
     }
 
     private async Task WriteDriftDiagnosticsAsync(
         string markdown,
         string compact,
-        IReadOnlyList<GoldenCohortDriftRow> rows)
+        IReadOnlyList<GoldenCohortDriftRow> rows,
+        bool canWriteRelockActuals)
     {
         string? reportRoot = Environment.GetEnvironmentVariable("ARCHLUCID_GOLDEN_COHORT_DRIFT_REPORT_ROOT");
 
@@ -213,12 +262,15 @@ public sealed class GoldenCohortSimulatorDriftTests(ArchLucidApiFactory factory)
             string latestPath = Path.Combine(reportRoot, "golden-cohort-drift-latest.md");
             await File.WriteAllTextAsync(latestPath, markdown);
 
-            // Machine-readable actuals for operator re-lock after intentional content-hasher changes.
-            string actualsPath = Path.Combine(reportRoot, "golden-cohort-drift-actuals.json");
-            string actualsJson = JsonSerializer.Serialize(
-                rows.Select(static r => new { id = r.ItemId, committedManifestSha256 = r.ActualSha.ToLowerInvariant() }),
-                JsonOptions);
-            await File.WriteAllTextAsync(actualsPath, actualsJson);
+            // The unchanged lock path requires legacy evidence. Keep incomplete measurements out of re-lock inputs.
+            if (canWriteRelockActuals)
+            {
+                string actualsPath = Path.Combine(reportRoot, "golden-cohort-drift-actuals.json");
+                string actualsJson = JsonSerializer.Serialize(
+                    rows.Select(static r => new { id = r.ItemId, committedManifestSha256 = r.ActualSha.ToLowerInvariant() }),
+                    JsonOptions);
+                await File.WriteAllTextAsync(actualsPath, actualsJson);
+            }
         }
 
         string? summaryPath = Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY");
