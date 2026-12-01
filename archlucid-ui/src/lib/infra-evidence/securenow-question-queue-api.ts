@@ -308,10 +308,7 @@ export function secureNowQuestionDispositionResponseSourceMatchesRequest(
   dispositionSource: string,
   requestSource: string,
 ): boolean {
-  return secureNowQuestionDispositionResponseTrimmedStringMatchesRequest(
-    dispositionSource,
-    requestSource,
-  );
+  return dispositionSource.trim().toLowerCase() === requestSource.trim().toLowerCase();
 }
 
 /** Whether a POST disposition's scope kind matches the submitted answer/ignore write after trim. */
@@ -795,6 +792,7 @@ export function reopenSecureNowQuestion(
     options,
   );
 }
+
 
 
 

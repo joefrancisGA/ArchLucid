@@ -486,6 +486,21 @@ describe("secureNowQuestionDispositionResponseSourceMatchesRequest", () => {
     ).toBe(true);
   });
 
+  it("treats source casing as matching the submitted write", () => {
+    expect(
+      secureNowQuestionDispositionResponseSourceMatchesRequest(
+        "inventoryEvidence",
+        "InventoryEvidence",
+      ),
+    ).toBe(true);
+    expect(
+      secureNowQuestionDispositionResponseSourceMatchesRequest(
+        "POLICYPACK",
+        "PolicyPack",
+      ),
+    ).toBe(true);
+  });
+
   it("rejects a different source after trim", () => {
     expect(
       secureNowQuestionDispositionResponseSourceMatchesRequest(
@@ -3492,6 +3507,7 @@ describe("securenow-question-queue-api", () => {
     expect(disposition).not.toHaveProperty("questionText");
   });
 });
+
 
 
 
