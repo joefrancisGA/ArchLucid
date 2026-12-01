@@ -21,6 +21,18 @@ public sealed class DefenderSecureScoreRankAdjustmentTests
     }
 
     [Theory]
+    [InlineData(DefenderSecureScoreOrdinalBand.Low, "defender-posture-low")]
+    [InlineData(DefenderSecureScoreOrdinalBand.Medium, "defender-posture-medium")]
+    [InlineData(DefenderSecureScoreOrdinalBand.High, "defender-posture-high")]
+    [InlineData(DefenderSecureScoreOrdinalBand.Unknown, "")]
+    public void DescribeBlastRadiusPostureSource_emits_only_the_documented_ordinal_tokens(
+        DefenderSecureScoreOrdinalBand band,
+        string token)
+    {
+        DefenderSecureScoreRankAdjustment.DescribeBlastRadiusPostureSource(band).Should().Be(token);
+    }
+
+    [Theory]
     [InlineData("resources:0+defender-posture-low", "Low")]
     [InlineData("shared-control-fan-out+defender-posture-medium", "Medium")]
     [InlineData("resources:2+defender-posture-high", "High")]
