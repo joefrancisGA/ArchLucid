@@ -20,6 +20,18 @@ public sealed class FindingEnumJsonConverterWriteTests
     public void Classification_round_trips_defined_values_and_rejects_undefined_value() =>
         AssertWriteContract(new FindingClassificationJsonConverter());
 
+    [Fact]
+    public void Enforcement_tier_round_trips_defined_values_and_rejects_undefined_value() =>
+        AssertWriteContract(new FindingEnforcementTierJsonConverter());
+
+    [Fact]
+    public void Human_review_status_round_trips_defined_values_and_rejects_undefined_value() =>
+        AssertWriteContract(new FindingHumanReviewStatusJsonConverter());
+
+    [Fact]
+    public void Treatment_round_trips_defined_values_and_rejects_undefined_value() =>
+        AssertWriteContract(new FindingTreatmentJsonConverter());
+
     private static void AssertWriteContract<TEnum>(JsonConverter<TEnum> converter)
         where TEnum : struct, Enum
     {
