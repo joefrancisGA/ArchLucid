@@ -88,7 +88,7 @@ public sealed class AdminDiagnosticsServiceSqlPathTests
 
             SequencedCommandDbConnection connection = new(scripted);
 
-            factoryProxy.Setup(f => f.CreateConnection()).Returns(connection);
+            ConfigureTenantOpen(factoryProxy, connection);
 
             return connection;
         }
@@ -579,7 +579,7 @@ public sealed class AdminDiagnosticsServiceSqlPathTests
         queue.Enqueue(BuildReaderCommand(ReadResult.OnlyGuids(sampleId), null));
 
         SequencedCommandDbConnection connection = new(queue);
-        factoryOuter.Setup(f => f.CreateConnection()).Returns(connection);
+        ConfigureTenantOpen(factoryOuter, connection);
 
         AdminDiagnosticsService sut = CreateDiagnosticsService(factoryOuter.Object);
 
@@ -741,7 +741,7 @@ public sealed class AdminDiagnosticsServiceSqlPathTests
         queue.Enqueue(BuildReaderCommand(ReadResult.OnlyGuids(sampleId), null));
 
         SequencedCommandDbConnection connection = new(queue);
-        factoryOuter.Setup(f => f.CreateConnection()).Returns(connection);
+        ConfigureTenantOpen(factoryOuter, connection);
 
         AdminDiagnosticsService sut = CreateDiagnosticsService(factoryOuter.Object);
 
@@ -857,8 +857,16 @@ public sealed class AdminDiagnosticsServiceSqlPathTests
 
         SequencedCommandDbConnection connection = new(queue);
 
-        factoryProxy.Setup(f => f.CreateConnection()).Returns(connection);
+        ConfigureTenantOpen(factoryProxy, connection);
     }
+
+    private static void ConfigureTenantOpen(Mock<IDbConnectionFactory> factory, DbConnection connection) =>
+        factory.Setup(f => f.CreateOpenTenantConnectionAsync(It.IsAny<CancellationToken>()))
+            .Returns(async (CancellationToken ct) =>
+            {
+                await connection.OpenAsync(ct);
+                return connection;
+            });
 
     private static RecordingDbTransaction AttachTransaction(SequencedCommandDbConnection connection)
     {

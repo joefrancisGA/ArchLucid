@@ -1,5 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
-
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Tenancy;
 using ArchLucid.Persistence.Data.Infrastructure;
@@ -58,6 +56,7 @@ public sealed class TenantDatabaseResolver : ITenantDatabaseResolver
         if (snapshot.Mode == SqlTopologyMode.SingleCatalog)
             return _singleCatalogConnectionString;
 
+        RequireProductTenant(tenantId);
         string cacheKey = CacheKeyPrefix + tenantId.ToString("D");
         string? template = snapshot.TenantCatalogConnectionStringTemplate?.Trim();
 
@@ -65,12 +64,7 @@ public sealed class TenantDatabaseResolver : ITenantDatabaseResolver
             && cached is not null && cached.Template == template)
             return cached.Value;
 
-        TenantDatabaseBindingRecord? row = await _bindings.GetByTenantIdAsync(tenantId, cancellationToken);
-
-        if (row is null || row.ProvisioningState != TenantDatabaseProvisioningState.Active)
-
-            throw new InvalidOperationException(
-                "Tenant SQL catalog binding is missing or not active for tenant '" + tenantId.ToString("D") + "'.");
+        TenantDatabaseBindingRecord row = await RequireActiveBindingAsync(tenantId, cancellationToken);
 
         if (string.IsNullOrEmpty(template))
             throw new InvalidOperationException(
@@ -100,18 +94,14 @@ public sealed class TenantDatabaseResolver : ITenantDatabaseResolver
                 template,
                 _enforceServerCertificateTrust);
 
+        RequireProductTenant(tenantId);
         string cacheKey = ReadOnlyCacheKeyPrefix + tenantId.ToString("D");
 
         if (_cache.TryGetValue(cacheKey, out CachedConnectionString? cached)
             && cached is not null && cached.Template == template)
             return cached.Value;
 
-        TenantDatabaseBindingRecord? row = await _bindings.GetByTenantIdAsync(tenantId, cancellationToken);
-
-        if (row is null || row.ProvisioningState != TenantDatabaseProvisioningState.Active)
-
-            throw new InvalidOperationException(
-                "Tenant SQL catalog binding is missing or not active for tenant '" + tenantId.ToString("D") + "'.");
+        TenantDatabaseBindingRecord row = await RequireActiveBindingAsync(tenantId, cancellationToken);
 
         if (string.IsNullOrWhiteSpace(snapshot.TenantCatalogConnectionStringTemplate))
 
@@ -123,5 +113,21 @@ public sealed class TenantDatabaseResolver : ITenantDatabaseResolver
         _cache.Set(cacheKey, new CachedConnectionString(template, resolved), TimeSpan.FromSeconds(seconds));
 
         return resolved;
+    }
+
+    private async Task<TenantDatabaseBindingRecord> RequireActiveBindingAsync(Guid tenantId, CancellationToken cancellationToken)
+    {
+        TenantDatabaseBindingRecord? row = await _bindings.GetByTenantIdAsync(tenantId, cancellationToken);
+        if (row is null || row.TenantId != tenantId || row.ProvisioningState != TenantDatabaseProvisioningState.Active ||
+            string.IsNullOrWhiteSpace(row.SqlLogicalDatabaseName))
+            throw new TenantIsolationException("Tenant SQL catalog binding is missing, inactive, or does not match the requested tenant.");
+
+        return row;
+    }
+
+    private static void RequireProductTenant(Guid tenantId)
+    {
+        if (tenantId == Guid.Empty)
+            throw new TenantIsolationException("Tenant SQL resolution requires an explicit tenant.");
     }
 }

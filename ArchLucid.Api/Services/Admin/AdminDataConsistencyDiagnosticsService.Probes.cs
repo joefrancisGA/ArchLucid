@@ -15,9 +15,8 @@ public sealed partial class AdminDataConsistencyDiagnosticsService
         if (ArchLucidOptions.EffectiveIsInMemory(_archLucidOptions.Value.StorageProvider))
             return new DataConsistencyOrphanCounts(0, 0, 0, 0, 0, 0);
 
-        DbConnection connection = (DbConnection)_connectionFactory.CreateConnection();
-        await using DbConnection _ = connection;
-        await connection.OpenAsync(cancellationToken);
+        await using DbConnection connection =
+            (DbConnection)await _connectionFactory.CreateOpenTenantConnectionAsync(cancellationToken);
 
         long golden = await AdminDiagnosticsSqlSupport.ExecuteCountAsync(connection, DataConsistencyOrphanProbeSql.GoldenManifestsRunId,
             cancellationToken);
@@ -38,9 +37,8 @@ public sealed partial class AdminDataConsistencyDiagnosticsService
         if (ArchLucidOptions.EffectiveIsInMemory(_archLucidOptions.Value.StorageProvider))
             return new DataConsistencyHeaderRepointCounts(0, 0, 0, 0, 0, 0);
 
-        DbConnection connection = (DbConnection)_connectionFactory.CreateConnection();
-        await using DbConnection _ = connection;
-        await connection.OpenAsync(cancellationToken);
+        await using DbConnection connection =
+            (DbConnection)await _connectionFactory.CreateOpenTenantConnectionAsync(cancellationToken);
 
         long contextSnapshotId = await AdminDiagnosticsSqlSupport.ExecuteCountAsync(
             connection,
@@ -82,6 +80,7 @@ public sealed partial class AdminDataConsistencyDiagnosticsService
         if (ArchLucidOptions.EffectiveIsInMemory(_archLucidOptions.Value.StorageProvider))
             return new CrossTenantUsageRollup(0, 0, 0, TimeProvider.System.GetUtcNow());
 
+        // Separately authorized legacy flat-catalog aggregate, not tenant product maintenance.
         DbConnection connection = (DbConnection)_connectionFactory.CreateConnection();
         await using DbConnection _ = connection;
         await connection.OpenAsync(cancellationToken);

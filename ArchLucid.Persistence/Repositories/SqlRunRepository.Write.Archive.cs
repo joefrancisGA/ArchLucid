@@ -27,7 +27,7 @@ public sealed partial class SqlRunRepository
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(scope);
-        PersistenceTenantScope.RequireScopedTenant(scope);
+        _ = ProjectScopeKey.From(scope);
 
         return await ArchiveRunsCreatedBeforeCoreAsync(
             RunRepositorySql.ArchiveRunsCreatedBeforeInScope,
@@ -86,7 +86,7 @@ public sealed partial class SqlRunRepository
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(runIds);
-        PersistenceTenantScope.RequireScopedTenant(scope);
+        _ = ProjectScopeKey.From(scope);
 
         if (runIds.Count == 0)
             return Task.FromResult(new RunArchiveByIdsResult());
@@ -109,7 +109,7 @@ public sealed partial class SqlRunRepository
     public Task<RunArchiveByIdsResult> ArchiveUnsealedRunAsync(ScopeContext scope, Guid runId, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(scope);
-        PersistenceTenantScope.RequireScopedTenant(scope);
+        _ = ProjectScopeKey.From(scope);
         Guid[] runIds = [runId];
         return ArchiveRunsByIdsCoreAsync(
             runIds,

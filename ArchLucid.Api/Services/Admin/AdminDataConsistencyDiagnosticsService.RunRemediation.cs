@@ -21,9 +21,8 @@ public sealed partial class AdminDataConsistencyDiagnosticsService
             return new DataConsistencyStaleInFlightSnapshot(0, []);
 
         int capped = Math.Clamp(maxSampleRows, 1, PaginationDefaults.MaxListingTake);
-        DbConnection connection = (DbConnection)_connectionFactory.CreateConnection();
-        await using DbConnection _ = connection;
-        await connection.OpenAsync(cancellationToken);
+        await using DbConnection connection =
+            (DbConnection)await _connectionFactory.CreateOpenTenantConnectionAsync(cancellationToken);
 
         long count = await AdminDiagnosticsSqlSupport.ExecuteCountAsync(
             connection,
@@ -59,9 +58,8 @@ public sealed partial class AdminDataConsistencyDiagnosticsService
             return new StaleInFlightRemediationResult(dryRun, 0, [], [], []);
 
         int capped = Math.Clamp(maxRows, 1, PaginationDefaults.MaxListingTake);
-        DbConnection connection = (DbConnection)_connectionFactory.CreateConnection();
-        await using DbConnection _ = connection;
-        await connection.OpenAsync(cancellationToken);
+        await using DbConnection connection =
+            (DbConnection)await _connectionFactory.CreateOpenTenantConnectionAsync(cancellationToken);
 
         List<Guid> candidateIds = [];
 
@@ -120,9 +118,8 @@ public sealed partial class AdminDataConsistencyDiagnosticsService
 
         int capped = Math.Clamp(maxSampleRows, 1, PaginationDefaults.MaxListingTake);
         int minAgeMinutes = ResolveMissingArchitectureRequestMinAgeMinutes();
-        DbConnection connection = (DbConnection)_connectionFactory.CreateConnection();
-        await using DbConnection _ = connection;
-        await connection.OpenAsync(cancellationToken);
+        await using DbConnection connection =
+            (DbConnection)await _connectionFactory.CreateOpenTenantConnectionAsync(cancellationToken);
 
         long count = await AdminDiagnosticsSqlSupport.ExecuteCountWithMinAgeAsync(
             connection,
@@ -159,9 +156,8 @@ public sealed partial class AdminDataConsistencyDiagnosticsService
 
         int capped = Math.Clamp(maxRows, 1, PaginationDefaults.MaxListingTake);
         int minAgeMinutes = ResolveMissingArchitectureRequestMinAgeMinutes();
-        DbConnection connection = (DbConnection)_connectionFactory.CreateConnection();
-        await using DbConnection _ = connection;
-        await connection.OpenAsync(cancellationToken);
+        await using DbConnection connection =
+            (DbConnection)await _connectionFactory.CreateOpenTenantConnectionAsync(cancellationToken);
 
         List<Guid> candidateIds = [];
 

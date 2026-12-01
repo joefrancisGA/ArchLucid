@@ -31,6 +31,61 @@ public sealed class ArchitectureRunAsyncOperationHostedServiceTests
     };
 
     [Fact]
+    public void Async_work_requires_complete_scope_and_does_not_inherit_another_tenants_boundary()
+    {
+        ScopeContext first = new()
+        {
+            TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid(),
+        };
+        ScopeContext second = new()
+        {
+            TenantId = Guid.NewGuid(), WorkspaceId = first.WorkspaceId, ProjectId = first.ProjectId,
+        };
+
+        Assert.False(ArchitectureRunAsyncOperationHostedService.HasTrustedJobScope(new ScopeContext()));
+        using (AmbientScopeContext.Push(first))
+        {
+            Assert.True(ArchitectureRunAsyncOperationHostedService.HasTrustedJobScope(first));
+            Assert.False(ArchitectureRunAsyncOperationHostedService.HasTrustedJobScope(second));
+            Assert.False(ArchitectureRunAsyncOperationHostedService.HasTrustedJobScope(
+                new ScopeContext { TenantId = first.TenantId, WorkspaceId = first.WorkspaceId }));
+            Assert.Same(first, AmbientScopeContext.CurrentOverride);
+        }
+
+        Assert.True(ArchitectureRunAsyncOperationHostedService.HasTrustedJobScope(second));
+        Assert.Null(AmbientScopeContext.CurrentOverride);
+    }
+
+    [Fact]
+    public async Task Dispatch_with_an_incomplete_scope_releases_registration_without_reading_the_run()
+    {
+        ScopeContext incomplete = new()
+        {
+            TenantId = DefaultScope.TenantId, WorkspaceId = DefaultScope.WorkspaceId,
+        };
+        var item = ExecuteItem(Guid.NewGuid()) with { Scope = incomplete };
+        var drain = new Mock<IArchitectureRunAsyncOperationQueueDrainWorker>(MockBehavior.Strict);
+        drain.Setup(worker => worker.DrainAsync(
+                It.IsAny<Func<ArchitectureRunAsyncOperationWorkItem, CancellationToken, Task>>(),
+                It.IsAny<CancellationToken>()))
+            .Returns((Func<ArchitectureRunAsyncOperationWorkItem, CancellationToken, Task> dispatch, CancellationToken ct) =>
+                dispatch(item, ct));
+
+        var runs = new Mock<IRunRepository>(MockBehavior.Strict);
+        var registrar = new ArchitectureRunAsyncOperationRegistrar();
+        Assert.True(registrar.TryRegister(item.Scope, item.RunId, item.Kind));
+        using var sut = CreateSut(new ArchitectureRunAsyncOperationQueue(), registrar,
+            Mock.Of<IArchitectureRunCreateOrchestrator>(), Mock.Of<IArchitectureRunExecuteOrchestrator>(), runs.Object, drain.Object);
+
+        await sut.StartAsync(CancellationToken.None);
+        await sut.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(5));
+
+        runs.VerifyNoOtherCalls();
+        Assert.False(registrar.IsRegistered(item.Scope, item.RunId, item.Kind));
+        Assert.Null(AmbientScopeContext.CurrentOverride);
+    }
+
+    [Fact]
     public async Task Create_is_processed_while_execute_is_still_running()
     {
         TaskCompletionSource executeEntered = new(TaskCreationOptions.RunContinuationsAsynchronously);

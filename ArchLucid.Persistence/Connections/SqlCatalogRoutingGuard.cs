@@ -1,3 +1,5 @@
+using ArchLucid.Core.Tenancy;
+
 using Microsoft.Data.SqlClient;
 
 namespace ArchLucid.Persistence.Connections;
@@ -17,6 +19,18 @@ internal static class SqlCatalogRoutingGuard
             return false;
 
         return string.Equals(leftCatalog, rightCatalog, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Rejects absent or ambiguous catalog identity before a tenant-plane connection is opened.</summary>
+    internal static void RequireTenantProductCatalog(string tenantConnectionString, string systemConnectionString)
+    {
+        if (string.IsNullOrWhiteSpace(tenantConnectionString) || string.IsNullOrWhiteSpace(systemConnectionString) ||
+            !TryGetInitialCatalog(tenantConnectionString, out string tenantCatalog) ||
+            !TryGetInitialCatalog(systemConnectionString, out string systemCatalog))
+            throw new TenantIsolationException("Tenant SQL routing requires explicit product and control-plane catalogs.");
+
+        if (string.Equals(tenantCatalog, systemCatalog, StringComparison.OrdinalIgnoreCase))
+            throw new TenantIsolationException("Tenant-scoped SQL resolved to the control-plane catalog; refusing to open.");
     }
 
     private static bool TryGetInitialCatalog(string connectionString, out string initialCatalog)

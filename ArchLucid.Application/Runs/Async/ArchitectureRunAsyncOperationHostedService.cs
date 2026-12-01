@@ -5,6 +5,7 @@ using ArchLucid.Application.Runs;
 using ArchLucid.Application.Runs.Async.Workers;
 using ArchLucid.Application.Runs.Orchestration;
 using ArchLucid.Contracts.Common;
+using ArchLucid.Core.Runs;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
@@ -60,6 +61,13 @@ public sealed class ArchitectureRunAsyncOperationHostedService(
 
     private async Task DispatchAsync(ArchitectureRunAsyncOperationWorkItem item, CancellationToken cancellationToken)
     {
+        if (!HasTrustedJobScope(item.Scope))
+        {
+            logger.LogWarning("Rejected async run work with missing or mismatched scope before opening product persistence.");
+            registrar.Release(item.Scope, item.RunId, item.Kind);
+            return;
+        }
+
         using IDisposable _ = AmbientScopeContext.Push(item.Scope);
 
         if (item.Kind == ArchitectureRunAsyncOperationKind.Create)
@@ -81,13 +89,17 @@ public sealed class ArchitectureRunAsyncOperationHostedService(
             cancellationToken);
     }
 
+    internal static bool HasTrustedJobScope(ScopeContext scope) =>
+        CommittedRunEvidenceBinding.HasExplicitScope(scope) &&
+        CommittedRunEvidenceBinding.MatchesDrainScope(scope, AmbientScopeContext.CurrentOverride);
+
     private async Task CloseCanceledExecuteOrReplayAsync(
         ArchitectureRunAsyncOperationWorkItem item,
         OperationCanceledException cancellation)
     {
         try
         {
-            if (item.Kind == ArchitectureRunAsyncOperationKind.Replay)
+            if (item.Kind == ArchitectureRunAsyncOperationKind.Replay && HasTrustedJobScope(item.Scope))
             {
                 using IDisposable _ = AmbientScopeContext.Push(item.Scope);
                 await TryMarkExecuteOrReplayFailedAsync(item, cancellation, CancellationToken.None);
