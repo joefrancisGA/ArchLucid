@@ -1,4 +1,6 @@
 using ArchLucid.Contracts.Architecture;
+using ArchLucid.Contracts.Common;
+using ArchLucid.Contracts.Manifest;
 using ArchLucid.Contracts.Risk;
 using ArchLucid.Core.Manifest;
 using ArchLucid.Core.Manifest.Sections;
@@ -174,6 +176,52 @@ public sealed class TradeoffDetectionEngineTests
             .Subject;
 
         tradeoff.RelatedOutcomeRef.Should().Be("businessOutcome");
+    }
+
+    [Theory]
+    [InlineData(1, false, ReversibilityClass.Reversible)]
+    [InlineData(2, false, ReversibilityClass.Costly)]
+    [InlineData(5, false, ReversibilityClass.OneWayDoor)]
+    [InlineData(5, true, ReversibilityClass.OneWayDoor)]
+    public async Task DetectAsync_scores_dependencies_of_the_matching_component(
+        int dependentCount,
+        bool useDatastore,
+        ReversibilityClass expected)
+    {
+        ManifestDocument manifest = new();
+        manifest.Topology.Services.Add(new ManifestService { ServiceId = "unrelated", ServiceName = "Other processor" });
+        if (useDatastore)
+        {
+            manifest.Topology.Datastores.Add(new ManifestDatastore
+            {
+                DatastoreId = "worker", DatastoreName = "Worker", Purpose = "Scale-to-zero processing",
+            });
+        }
+        else
+        {
+            manifest.Topology.Services.Add(new ManifestService
+            {
+                ServiceId = "worker", ServiceName = "Worker", Purpose = "Scale-to-zero processing",
+            });
+        }
+        manifest.Topology.Relationships = Enumerable.Range(0, dependentCount)
+            .Select(index => new ManifestRelationship
+            {
+                SourceId = $"caller-{index}", TargetId = "WORKER", RelationshipType = RelationshipType.Calls,
+            })
+            .Concat(Enumerable.Range(0, 6).Select(index => new ManifestRelationship
+            {
+                SourceId = $"other-caller-{index}", TargetId = "unrelated", RelationshipType = RelationshipType.Calls,
+            }))
+            .ToList();
+
+        IReadOnlyList<ArchitectureTradeoff> tradeoffs = await CreateEngine().DetectAsync(
+            manifest, new TransparencyTrail(), [], businessOutcome: null);
+
+        ArchitectureTradeoff tradeoff = tradeoffs.Should()
+            .ContainSingle(t => t.Mechanism == "cost-performance/scale-to-zero").Subject;
+        tradeoff.Reversibility.Should().Be(expected);
+        tradeoff.EvidenceNodeIds.Should().Contain("manifest:cost-performance/scale-to-zero:scale-to-zero");
     }
 
     private static TradeoffDetectionEngine CreateEngine() =>

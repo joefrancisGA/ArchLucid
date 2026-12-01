@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 
+using ArchLucid.Contracts.Manifest;
 using ArchLucid.Core.Manifest;
 
 namespace ArchLucid.Decisioning.Risk;
@@ -33,7 +34,20 @@ internal static class ManifestTradeoffScanContextBuilder
 
         Dictionary<string, int> fanIn = BuildDependencyFanIn(manifest);
 
-        return new ManifestTradeoffScanContext(textBuilder.ToString().ToLowerInvariant(), fanIn);
+        List<ManifestTradeoffComponentDependencies> componentDependencies = [];
+        foreach (ManifestService service in manifest.Topology.Services)
+        {
+            if (!string.IsNullOrWhiteSpace(service.ServiceId) && fanIn.TryGetValue(service.ServiceId, out int count))
+                componentDependencies.Add(new ManifestTradeoffComponentDependencies(
+                    JsonSerializer.Serialize(service, JsonOptions), count));
+        }
+        foreach (ManifestDatastore datastore in manifest.Topology.Datastores)
+        {
+            if (!string.IsNullOrWhiteSpace(datastore.DatastoreId) && fanIn.TryGetValue(datastore.DatastoreId, out int count))
+                componentDependencies.Add(new ManifestTradeoffComponentDependencies(
+                    JsonSerializer.Serialize(datastore, JsonOptions), count));
+        }
+        return new ManifestTradeoffScanContext(textBuilder.ToString().ToLowerInvariant(), componentDependencies);
     }
 
     private static void AppendSection(StringBuilder textBuilder, object? section)
@@ -49,7 +63,7 @@ internal static class ManifestTradeoffScanContextBuilder
     {
         Dictionary<string, int> fanIn = new(StringComparer.OrdinalIgnoreCase);
 
-        foreach (ArchLucid.Contracts.Manifest.ManifestRelationship relationship in manifest.Topology.Relationships)
+        foreach (ManifestRelationship relationship in manifest.Topology.Relationships)
         {
             if (string.IsNullOrWhiteSpace(relationship.TargetId))
                 continue;
