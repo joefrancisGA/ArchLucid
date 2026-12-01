@@ -18,6 +18,9 @@ export const SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_STORED_EMPTY =
 export const SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_STORED_EMPTY =
   "Destination endpoint was stored empty." as const;
 
+const GENERIC_CUT_ENDPOINT_NOT_STORED = "Endpoint was not stored." as const;
+const GENERIC_CUT_ENDPOINT_STORED_EMPTY = "Endpoint was stored empty." as const;
+
 function formatSecurityEvidenceCutEndpointLabel(
   label: string | null | undefined,
   endpointNotStored: string,
@@ -39,6 +42,24 @@ function formatSecurityEvidenceCutEndpointLabel(
 
   if (storedEmptyNormalized !== trimmed) {
     return storedEmptyNormalized;
+  }
+
+  const genericNotStored = normalizeSecurityEvidenceCutEndpointHonesty(
+    trimmed,
+    GENERIC_CUT_ENDPOINT_NOT_STORED,
+  );
+
+  if (genericNotStored !== trimmed) {
+    return endpointNotStored;
+  }
+
+  const genericStoredEmpty = normalizeSecurityEvidenceCutEndpointHonesty(
+    trimmed,
+    GENERIC_CUT_ENDPOINT_STORED_EMPTY,
+  );
+
+  if (genericStoredEmpty !== trimmed) {
+    return endpointStoredEmpty;
   }
 
   return securityEvidencePathHopNodeName(trimmed);

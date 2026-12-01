@@ -44,6 +44,19 @@ describe("formatSecurityEvidencePathCutEndpointSuffix", () => {
       "Resource cut · storage → Destination endpoint was stored empty.",
     );
   });
+
+  it("normalizes generic endpoint omission copy on the source cut label", () => {
+    expect(formatSecurityEvidencePathCutEndpointSuffix("Endpoint was not stored", "storage")).toBe(
+      ` · ${SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED} → storage`,
+    );
+  });
+
+  it("normalizes generic endpoint stored-empty copy on the destination cut label", () => {
+    expect(
+      formatSecurityEvidencePathCutEndpointSuffix("storage", "Endpoint was stored empty"),
+    ).toBe(" · storage → Destination endpoint was stored empty.");
+  });
+
   it("degrades missing endpoints", () => {
     expect(formatSecurityEvidencePathCutEndpointSuffix(" ", " ")).toBe(
       ` · ${SECURITY_EVIDENCE_PATH_CUT_ENDPOINT_PAIR_NOT_STORED}`,
@@ -52,6 +65,20 @@ describe("formatSecurityEvidencePathCutEndpointSuffix", () => {
 });
 
 describe("formatCutPointHeadline", () => {
+  it("normalizes generic endpoint omission on cut headlines", () => {
+    const cutPoint: SecurityEvidencePathCutPoint = {
+      cutPointId: "cp-1",
+      cutKind: "Node",
+      fromNodeLabel: "Endpoint was not stored",
+      toNodeLabel: "storage",
+      collapsedPathIds: [],
+    };
+
+    expect(formatCutPointHeadline(cutPoint)).toBe(
+      "Resource cut · " + SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED + " → storage",
+    );
+  });
+
   it("includes cut kind and endpoints", () => {
     const cutPoint: SecurityEvidencePathCutPoint = {
       cutPointId: "cp-1",
