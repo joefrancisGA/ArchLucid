@@ -155,8 +155,31 @@ public interface ISecurityEvidencePathRepository
         return rows;
     }
 
-    Task<IReadOnlyList<SecurityEvidencePathWithHops>> ListSharedControlFanOutHopsBySnapshotAsync(
+    /// <summary>Returns each path with its shared-control fan-out hops only, omitting paths with no such hops.</summary>
+    async Task<IReadOnlyList<SecurityEvidencePathWithHops>> ListSharedControlFanOutHopsBySnapshotAsync(
         ProjectSnapshotScopeKey scope,
-        CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<SecurityEvidencePathWithHops>>([]);
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        IReadOnlyList<SecurityEvidencePathWithHops> paths =
+            await ListWithHopsBySnapshotAsync(scope, cancellationToken);
+
+        List<SecurityEvidencePathWithHops> result = [];
+        foreach (SecurityEvidencePathWithHops path in paths)
+        {
+            IReadOnlyList<SecurityEvidencePathHopRecord> fanOutHops = path.Hops
+                .Where(hop => string.Equals(
+                    hop.EdgeType,
+                    SecureNowArchitectConstants.SharedControlFanOutHopEdgeType,
+                    StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            if (fanOutHops.Count > 0)
+                result.Add(new SecurityEvidencePathWithHops(path.Path, fanOutHops));
+        }
+
+        return result;
+    }
 }

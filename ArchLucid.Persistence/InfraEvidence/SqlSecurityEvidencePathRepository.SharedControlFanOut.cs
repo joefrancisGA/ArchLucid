@@ -18,13 +18,16 @@ public sealed partial class SqlSecurityEvidencePathRepository
             SELECT p.PathId, p.TenantId, p.WorkspaceId, p.ProjectId, p.SnapshotId, p.PathKind, p.PathConfidenceBand,
                 p.CanonicalHopHashSha256, p.WeakestHopOrdinal, p.WeakestHopReason, p.CrownJewelAssertionId, p.CreatedUtc, p.UpdatedUtc
             FROM dbo.SecurityEvidencePaths p
-            INNER JOIN dbo.SecurityEvidencePathHops h
-                ON h.TenantId = p.TenantId AND h.PathId = p.PathId
             WHERE p.TenantId = @TenantId
               AND p.WorkspaceId = @WorkspaceId
               AND p.ProjectId = @ProjectId
               AND p.SnapshotId = @SnapshotId
-              AND h.EdgeType = @FanOutEdgeType
+              AND EXISTS (
+                  SELECT 1
+                  FROM dbo.SecurityEvidencePathHops h
+                  WHERE h.TenantId = p.TenantId AND h.PathId = p.PathId
+                    AND h.EdgeType = @FanOutEdgeType
+              )
             ORDER BY p.CreatedUtc, p.PathId;
 
             SELECT h.HopRowId, h.PathId, h.TenantId, h.HopOrdinal, h.FromNodeId, h.ToNodeId, h.EdgeType,
