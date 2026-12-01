@@ -327,6 +327,14 @@ function humanizeEmbeddedGenericCutEndpointHonesty(summary: string): string {
       replacement: `to ${SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_NOT_STORED}`,
     },
     {
+      pattern: /\bfrom Hop destination was not stored\.?(?=\s|to\b)/gi,
+      replacement: `from ${SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_NOT_STORED}`,
+    },
+    {
+      pattern: /\bto Hop source was not stored\.?(?=\s|$)/gi,
+      replacement: `to ${SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED}`,
+    },
+        {
       pattern: /\bfrom Endpoint was not stored\.?(?=\s)/gi,
       replacement: `from ${SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED}`,
     },
@@ -355,6 +363,14 @@ function humanizeEmbeddedGenericCutEndpointHonesty(summary: string): string {
       replacement: `to ${SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_STORED_EMPTY}`,
     },
     {
+      pattern: /\bfrom Hop destination was stored empty\.?(?=\s|to\b)/gi,
+      replacement: `from ${SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_STORED_EMPTY}`,
+    },
+    {
+      pattern: /\bto Hop source was stored empty\.?(?=\s|$)/gi,
+      replacement: `to ${SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_STORED_EMPTY}`,
+    },
+        {
       pattern: /\bnode Hop source was stored empty\.?(?=\s)/gi,
       replacement: `node ${SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_STORED_EMPTY}`,
     },
@@ -362,7 +378,7 @@ function humanizeEmbeddedGenericCutEndpointHonesty(summary: string): string {
       pattern: /\bnode Hop destination was stored empty\.?(?=\s)/gi,
       replacement: `node ${SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_STORED_EMPTY}`,
     },
-        {
+    {
       pattern: /\bfrom Endpoint was stored empty\.?(?=\s)/gi,
       replacement: `from ${SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_STORED_EMPTY}`,
     },
