@@ -1063,3 +1063,5 @@
 {"at":"2026-12-01T20:59:50.1581933Z","zoneId":"ui-architecture-diagram","outcome":"seed-only","productLine":"archlucid-shared"}
 {"productLine":"archlucid-shared","outcome":"hit","paths":["archlucid-ui/src/lib/operator/operator-response-guards-run.ts","archlucid-ui/src/lib/operator/operator-response-guards.test.ts","archlucid-ui/vitest.operator-lib-hunt.config.ts","docs/library/AL_BUG_HUNT_LEDGER_3.md","docs/library/AL_BUG_HUNT_RUN_LOG_3.jsonl"],"note":"rotation hit: fractional keyset context page","at":"2026-12-01T21:08:30.9105576Z","set":3,"zoneId":"ui-operator-lib"}
 {"at":"2026-12-01T21:08:31.0065506Z","zoneId":"ui-operator-lib","outcome":"hit","productLine":"archlucid-shared"}
+{"at":"2026-12-01T21:30:59.8767369Z","zoneId":"infra-evidence-diagrams","outcome":"hit","productLine":"archlucid-shared"}
+{"at":"2026-12-01T21:31:10.5686082Z","zoneId":"infra-evidence-diagrams","outcome":"hit","productLine":"archlucid-shared"}
