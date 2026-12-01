@@ -8,6 +8,7 @@ import {
 const RANK_EXPLANATION_SUMMARY_OMISSION = "Rank explanation summary was not stored." as const;
 const NEXT_STORED_PATH_RANK_CONTEXT_OMISSION = "Next stored path rank context was not stored." as const;
 const EXECUTIVE_SUMMARY_OMISSION = "Executive summary was not stored." as const;
+const RECOMMENDED_CHANGE_OMISSION = "Recommended change was not stored." as const;
 
 /** Reader-facing overall rank prose, or null when the API stored omission or stored-empty honesty. */
 export function formatSecurityEvidencePathRankOverallProse(overall: string): string | null {
@@ -76,6 +77,39 @@ export function formatSecurityEvidencePathExplanationExecutiveSummary(value: str
   }
 
   return normalized;
+}
+
+
+export function listSecurityEvidencePathExplanationHypothesisLines(hypotheses: readonly string[]): string[] {
+  return hypotheses
+    .map((hypothesis) => hypothesis.trim())
+    .filter((hypothesis) => hypothesis.length > 0 && !isWithheldRankHonestyProse(hypothesis));
+}
+
+export function formatSecurityEvidencePathExplanationRecommendedChangeLine(recommendedChange: string): string | null {
+  const raw = recommendedChange.trim();
+
+  if (raw.length === 0) {
+    return null;
+  }
+
+  const normalized = securityEvidencePathStoredText(raw, RECOMMENDED_CHANGE_OMISSION);
+
+  if (normalized === RECOMMENDED_CHANGE_OMISSION || isWithheldRankHonestyProse(normalized)) {
+    return null;
+  }
+
+  return `Recommended change: ${normalized}`;
+}
+
+export function formatSecurityEvidencePathExplanationCitedEvidenceLine(citedEvidenceRefs: readonly string[]): string | null {
+  const refs = citedEvidenceRefs.map((ref) => ref.trim()).filter((ref) => ref.length > 0);
+
+  if (refs.length === 0) {
+    return null;
+  }
+
+  return `Cited evidence: ${refs.join(", ")}`;
 }
 
 export function formatSecurityEvidencePathRankLead(rank: SecurityEvidencePathRankDetail): string {

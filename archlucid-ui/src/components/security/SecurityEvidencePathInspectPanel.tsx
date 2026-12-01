@@ -123,6 +123,9 @@ import {
   formatSecurityEvidencePathRankDimensionLine,
   listSecurityEvidencePathRankDimensionLines,
   formatSecurityEvidencePathExplanationExecutiveSummary,
+  formatSecurityEvidencePathExplanationCitedEvidenceLine,
+  formatSecurityEvidencePathExplanationRecommendedChangeLine,
+  listSecurityEvidencePathExplanationHypothesisLines,
   formatSecurityEvidencePathRankNextStoredContext,
   formatSecurityEvidencePathRankOverallProse,
 } from "@/lib/security-evidence-path-rank-display";
@@ -142,7 +145,6 @@ import {
 import {
   SECURITY_EVIDENCE_PATH_HOP_EVIDENCE_NOT_STORED,
   SECURITY_EVIDENCE_PATH_PATTERN_NOT_STORED,
-  SECURITY_EVIDENCE_PATH_RECOMMENDED_CHANGE_NOT_STORED,
 } from "@/lib/security-evidence-path-types";
 import { buildSecurityEvidencePathExplanation } from "@/lib/security-evidence-path-api";
 import { buildPathDecisionReadiness } from "@/lib/security-evidence-path-decision-readiness";
@@ -458,12 +460,25 @@ function PathExplanationSection(props: {
     ? SECURENOW_PATH_INSPECT_EXPLANATION_SIMULATOR_LEAD
     : SECURENOW_PATH_INSPECT_EXPLANATION_MODEL_LEAD;
   const rankContext = formatSecurityEvidencePathRankNextStoredContext(props.nextStoredPathRankContext ?? "") ?? "";
-  const executiveSummary = props.explanation?.executiveSummary.trim() ?? "";
+  const citedEvidenceRefs = props.explanation?.citedEvidenceRefs.filter((ref) => ref.trim().length > 0) ?? [];
+  const executiveSummaryLine =
+    props.explanation != null
+      ? formatSecurityEvidencePathExplanationExecutiveSummary(props.explanation.executiveSummary)
+      : null;
+  const executiveSummary = executiveSummaryLine ?? "";
   const showRankContextInExplanation =
     rankContext.length > 0
     && rankContext !== executiveSummary
     && (executiveSummary.length === 0 || !executiveSummary.includes(rankContext));
-  const citedEvidenceRefs = props.explanation?.citedEvidenceRefs.filter((ref) => ref.trim().length > 0) ?? [];
+  const explanationHypothesisLines =
+    props.explanation != null
+      ? listSecurityEvidencePathExplanationHypothesisLines(props.explanation.businessImpactHypotheses)
+      : [];
+  const recommendedChangeLine =
+    props.explanation != null
+      ? formatSecurityEvidencePathExplanationRecommendedChangeLine(props.explanation.proposedRemediation.recommendedChange)
+      : null;
+  const citedEvidenceLine = formatSecurityEvidencePathExplanationCitedEvidenceLine(citedEvidenceRefs);
   const citationRejection = props.explanation?.modelOutputRejection?.trim() ?? "";
   const citationRejectionDetail = formatSecureNowCitationRejectionDetail(citationRejection, citedEvidenceRefs);
   const showCitationRejection =
@@ -544,23 +559,10 @@ function PathExplanationSection(props: {
           generatedAt={props.generatedAt}
           targetLabel={props.targetLabel}
           body={securityEvidencePathNonBlankLines([
-            props.explanation.executiveSummary,
-            ...props.explanation.businessImpactHypotheses,
-            (() => {
-              const recommendedChange = securityEvidencePathStoredText(
-                props.explanation.proposedRemediation.recommendedChange,
-                SECURITY_EVIDENCE_PATH_RECOMMENDED_CHANGE_NOT_STORED,
-              );
-
-              if (recommendedChange === SECURITY_EVIDENCE_PATH_RECOMMENDED_CHANGE_NOT_STORED) {
-                return recommendedChange;
-              }
-
-              return `Recommended change: ${recommendedChange}`;
-            })(),
-            citedEvidenceRefs.length > 0
-              ? `Cited evidence: ${citedEvidenceRefs.join(", ")}`
-              : "Cited evidence was not stored.",
+            ...(executiveSummaryLine !== null ? [executiveSummaryLine] : []),
+            ...explanationHypothesisLines,
+            ...(recommendedChangeLine !== null ? [recommendedChangeLine] : []),
+            ...(citedEvidenceLine !== null ? [citedEvidenceLine] : []),
             citedEvidenceRefs.length > 0
               ? `${SECURENOW_PATH_INSPECT_EXPLANATION_GROUNDED_ON} ${citedEvidenceRefs.length} citations.`
               : "",

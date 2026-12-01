@@ -6,6 +6,9 @@ import {
   formatSecurityEvidencePathRankNextStoredContext,
   formatSecurityEvidencePathRankDimensionLine,
   formatSecurityEvidencePathExplanationExecutiveSummary,
+  formatSecurityEvidencePathExplanationCitedEvidenceLine,
+  formatSecurityEvidencePathExplanationRecommendedChangeLine,
+  listSecurityEvidencePathExplanationHypothesisLines,
   listSecurityEvidencePathRankDimensionLines,
   formatSecurityEvidencePathRankRuleLine,
 } from "@/lib/security-evidence-path-rank-display";
@@ -116,6 +119,44 @@ describe("listSecurityEvidencePathRankDimensionLines", () => {
         { key: "privilegeDepth", label: "Privilege depth", value: "Privilege depth prose was not stored." },
       ]),
     ).toEqual([{ key: "blastRadius", line: "Blast radius: Wide." }]);
+  });
+});
+
+
+describe("listSecurityEvidencePathExplanationHypothesisLines", () => {
+  it("withholds not-stored and stored-empty business impact hypothesis honesty", () => {
+    expect(
+      listSecurityEvidencePathExplanationHypothesisLines([
+        "Business impact hypothesis was not stored.",
+        "Impact was stored empty.",
+        "Credential exposure could widen blast radius.",
+      ]),
+    ).toEqual(["Credential exposure could widen blast radius."]);
+  });
+});
+
+describe("formatSecurityEvidencePathExplanationRecommendedChangeLine", () => {
+  it("withholds recommended change omission honesty", () => {
+    expect(formatSecurityEvidencePathExplanationRecommendedChangeLine("Recommended change was not stored.")).toBeNull();
+  });
+
+  it("prefixes stored recommended change copy", () => {
+    expect(formatSecurityEvidencePathExplanationRecommendedChangeLine("Close public ingress.")).toBe(
+      "Recommended change: Close public ingress.",
+    );
+  });
+});
+
+describe("formatSecurityEvidencePathExplanationCitedEvidenceLine", () => {
+  it("withholds the cited evidence line when no refs are present", () => {
+    expect(formatSecurityEvidencePathExplanationCitedEvidenceLine([])).toBeNull();
+    expect(formatSecurityEvidencePathExplanationCitedEvidenceLine(["  ", ""])).toBeNull();
+  });
+
+  it("lists trimmed cited evidence refs", () => {
+    expect(formatSecurityEvidencePathExplanationCitedEvidenceLine([" hop-1 ", "hop-2"])).toBe(
+      "Cited evidence: hop-1, hop-2",
+    );
   });
 });
 
