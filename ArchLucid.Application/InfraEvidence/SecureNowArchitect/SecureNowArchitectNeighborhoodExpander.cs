@@ -73,6 +73,42 @@ internal static class SecureNowArchitectNeighborhoodExpander
         return expanded;
     }
 
+    internal static bool IsPublicIpRemoval(AzureInventoryChangeRecord change) =>
+        change.ChangeType == AzureInventoryChangeType.ResourceRemoved
+        && string.Equals(change.OldValue, "Microsoft.Network/publicIPAddresses", StringComparison.OrdinalIgnoreCase);
+
+    // A removed address cannot be found in the target index. The prior observed
+    // resource and its attachment edges are required to invalidate old dependents.
+    internal static bool TrySeedRemovedPublicIps(
+        AzureInventorySnapshotDetailReadModel prior,
+        AzureInventorySnapshotDetailReadModel target,
+        IReadOnlyList<AzureInventoryChangeRecord> removals,
+        HashSet<Guid> seeds,
+        Dictionary<string, Guid> armIds)
+    {
+        var priorSnapshot = new SecureNowAnalysisSnapshot(prior);
+        var priorResources = priorSnapshot.CloudResourceIdsByArmId;
+        var priorAdjacency = BuildAdjacency(prior, priorResources);
+        foreach (AzureInventoryChangeRecord change in removals)
+        {
+            if (change.SnapshotAId != prior.Header.SnapshotId || change.SnapshotBId != target.Header.SnapshotId
+                || string.IsNullOrWhiteSpace(change.AzureResourceId)
+                || !priorSnapshot.ResourcesByArmId.TryGetValue(change.AzureResourceId, out var removed)
+                || !string.Equals(removed.ResourceType, change.OldValue, StringComparison.OrdinalIgnoreCase)
+                || !priorResources.TryGetValue(change.AzureResourceId, out Guid removedId)
+                || (change.CloudResourceId is Guid expectedId && expectedId != removedId)
+                || target.Resources.Any(row => change.AzureResourceId.Equals(row.AzureResourceId, StringComparison.OrdinalIgnoreCase)))
+                return false;
+
+            armIds[change.AzureResourceId] = removedId;
+            seeds.Add(removedId);
+            if (priorAdjacency.TryGetValue(removedId, out HashSet<Guid>? neighbors))
+                seeds.UnionWith(neighbors);
+        }
+
+        return true;
+    }
+
     private static Dictionary<Guid, HashSet<Guid>> BuildAdjacency(
         AzureInventorySnapshotDetailReadModel snapshot,
         IReadOnlyDictionary<string, Guid> cloudResourceIdByArmId)

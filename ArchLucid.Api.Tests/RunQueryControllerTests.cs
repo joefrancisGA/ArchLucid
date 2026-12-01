@@ -477,6 +477,7 @@ public sealed class RunQueryControllerTests
             new RunFindingsCsvExportStage(
                 Mock.Of<IRunDetailQueryService>(),
                 runs.Object,
+                Mock.Of<IFindingsSnapshotRepository>(),
                 CreateExternalTrackingEnrichmentService(),
                 scopeProvider.Object,
                 Mock.Of<IAuthorityQueryService>(),
