@@ -35,6 +35,7 @@ public sealed class CuratedPolicyPackRulesDocumentTests
                   "priority": "P0",
                   "remediationGuidance": "Disable public network access.",
                   "evidenceHints": ["Network rule set", "Firewall config"],
+                  "applicabilityConditions": { "cloudProvider": ["Azure", "Aws"] },
                   "frameworkMappings": [
                     {
                       "framework": "SOC 2",
@@ -73,6 +74,8 @@ public sealed class CuratedPolicyPackRulesDocumentTests
         ruleEntry.Priority.Should().Be("P0");
         ruleEntry.RemediationGuidance.Should().Be("Disable public network access.");
         ruleEntry.EvidenceHints.Should().Equal("Network rule set", "Firewall config");
+        ruleEntry.ApplicabilityConditions.Should().NotBeNull();
+        ruleEntry.ApplicabilityConditions!.CloudProvider.Should().Equal("Azure", "Aws");
 
         ruleEntry.FrameworkMappings.Should().HaveCount(1);
         ruleEntry.FrameworkMappings![0].Framework.Should().Be("SOC 2");
