@@ -31,6 +31,27 @@ public sealed class CloudPlatformScopeValuesTests
     }
 
     [Fact]
+    public void Default_scope_is_not_shared_across_requests_responses_or_fallbacks()
+    {
+        SetCloudPlatformScopeRequest request = new();
+        bool originalAzure = request.Scope.Azure;
+        try
+        {
+            request.Scope.Azure = false;
+
+            CloudPlatformScopeValues.Default.Azure.Should().BeTrue();
+            new SetCloudPlatformScopeRequest().Scope.Azure.Should().BeTrue();
+            new UserPreferencesResponse().CloudPlatformScope.Azure.Should().BeTrue();
+            CloudPlatformScopeValues.NormalizeOrDefault(null).Azure.Should().BeTrue();
+            CloudPlatformScopeValues.NormalizeOrDefault("{invalid").Azure.Should().BeTrue();
+        }
+        finally
+        {
+            request.Scope.Azure = originalAzure;
+        }
+    }
+
+    [Fact]
     public void NormalizeOrDefault_falls_back_when_unset()
     {
         CloudPlatformScopeDto scope = CloudPlatformScopeValues.NormalizeOrDefault(null);

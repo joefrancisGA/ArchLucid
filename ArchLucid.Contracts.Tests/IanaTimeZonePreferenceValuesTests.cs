@@ -28,6 +28,12 @@ public sealed class IanaTimeZonePreferenceValuesTests
     }
 
     [Fact]
+    public void NormalizeOrNull_MapsLegacyWindowsIdToIana()
+    {
+        IanaTimeZonePreferenceValues.NormalizeOrNull(" Pacific Standard Time ").Should().Be("America/Los_Angeles");
+    }
+
+    [Fact]
     public void NormalizeOrNull_RejectsUnknownZone()
     {
         IanaTimeZonePreferenceValues.NormalizeOrNull("Not/AZone").Should().BeNull();
