@@ -29,4 +29,22 @@ describe("MarketingAccessibilityMarkdownInline", () => {
 
     expect(link).toHaveAttribute("target", "_blank");
   });
+  it("renders tel links when the scheme uses uppercase letters", () => {
+    render(<>{renderInline("[Call](TEL:+15551234567)", "t", { linkMode: "external-only" })}</>);
+
+    const link = screen.getByRole("link", { name: "Call" });
+
+    expect(link).toHaveAttribute("href", "TEL:+15551234567");
+    expect(link).not.toHaveAttribute("target", "_blank");
+  });
+
+  it("renders mailto links when the scheme uses uppercase letters", () => {
+    render(<>{renderInline("[Contact](MAILTO:privacy@example.com)", "t", { linkMode: "external-only" })}</>);
+
+    const link = screen.getByRole("link", { name: "Contact" });
+
+    expect(link).toHaveAttribute("href", "MAILTO:privacy@example.com");
+    expect(link).not.toHaveAttribute("target", "_blank");
+  });
+
 });
