@@ -88,7 +88,7 @@ function barePathname(pathname: string | null | undefined): string | null {
     return null;
   }
 
-  return pathname.split("?", 1)[0] ?? pathname;
+  return splitPathQueryAndHashSuffix(pathname).bare;
 }
 
 /** Product-line canonical operator route for the policy packs hub. */

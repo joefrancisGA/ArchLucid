@@ -107,6 +107,12 @@ describe("securenow-compliance-routes", () => {
     );
   });
 
+  it("recognizes compliance route families with hash fragments", () => {
+    expect(isFindingsRoutePath(`${GOVERNANCE_FINDINGS_PATH}#queue`)).toBe(true);
+    expect(isPolicyPacksRoutePath(`${SECURENOW_POLICY_PACKS_PATH}#pack-1`)).toBe(true);
+    expect(isFindingsRoutePath(`${GOVERNANCE_FINDINGS_PATH}?filter=open#queue`)).toBe(true);
+  });
+
   it("remaps findings queue pathnames to the active product line namespace", () => {
     expect(findingsQueuePathFromPathname(`${GOVERNANCE_FINDINGS_PATH}?register=open`, "security")).toBe(
       `${SECURENOW_FINDINGS_PATH}?register=open`,
