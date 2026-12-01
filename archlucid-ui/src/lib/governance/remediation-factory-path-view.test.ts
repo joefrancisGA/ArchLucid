@@ -7,6 +7,22 @@ import {
 } from "@/lib/governance/remediation-factory-path-view";
 
 describe("remediation-factory-path-view", () => {
+  it("buckets ranked paths when the API stored a formatted confidence band label", () => {
+    expect(
+      resolveRemediationFactoryPathViewForRankedPath({
+        pathKind: "IntendedReachability",
+        pathConfidenceBand: "Stored band: Highly likely. Not a probability and not observed traffic.",
+      }),
+    ).toBe("public-exposure");
+    expect(
+      resolveRemediationFactoryPathViewForRankedPath({
+        pathKind: "Privilege",
+        pathConfidenceBand: "Highly likely",
+      }),
+    ).toBe("privilege");
+  });
+
+
   it("maps ranked path kinds to path views", () => {
     expect(
       resolveRemediationFactoryPathViewForRankedPath({

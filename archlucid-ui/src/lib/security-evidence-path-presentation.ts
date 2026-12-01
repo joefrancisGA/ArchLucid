@@ -247,6 +247,38 @@ export function isInsufficientEvidencePathConfidenceBand(band: string): boolean 
   );
 }
 
+
+function isSecurityEvidencePathConfidenceBandKnownForRemediationView(trimmed: string): boolean {
+  if (resolveCatalogMappedLabel(PATH_CONFIDENCE_BAND_LABELS, trimmed) !== undefined) {
+    return true;
+  }
+
+  const lower = trimmed.toLowerCase();
+
+  for (const label of Object.values(PATH_CONFIDENCE_BAND_LABELS)) {
+    if (label.toLowerCase() === lower) {
+      return true;
+    }
+  }
+
+  if (
+    trimmed === "Stored band: Confirmed. Not observed traffic."
+    || trimmed === "Stored band: Highly likely. Not a probability and not observed traffic."
+  ) {
+    return true;
+  }
+
+  const normalized = lower.replace(/\s+/g, "");
+
+  return (
+    normalized === "confirmed"
+    || normalized === "highlylikely"
+    || normalized === "probable"
+    || normalized === "possible"
+    || normalized === "insufficientevidence"
+  );
+}
+
 export function isSecurityEvidencePathConfidenceBandAbsent(band: string | null | undefined): boolean {
   if (band !== null && band !== undefined && isInsufficientEvidencePathConfidenceBand(band)) {
     return false;
@@ -265,7 +297,7 @@ export function isSecurityEvidencePathConfidenceBandAbsent(band: string | null |
     return true;
   }
 
-  return resolveCatalogMappedLabel(PATH_CONFIDENCE_BAND_LABELS, parsed.trimmed) === undefined;
+  return !isSecurityEvidencePathConfidenceBandKnownForRemediationView(parsed.trimmed);
 }
 
 export function formatSecurityEvidencePathConfidenceBandLabel(band: string | null | undefined): string {
