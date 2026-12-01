@@ -5,12 +5,24 @@ import {
   formatCutPointHeadline,
   formatSecurityEvidenceCutPointResourceNameLabel,
   formatSecurityEvidenceCutPointToNodeResourceLabel,
+  formatSecurityEvidencePathCutOrderDisplay,
+  formatSecurityEvidencePathCutOrderPrefix,
+  SECURITY_EVIDENCE_PATH_CUT_ORDER_NOT_STORED,
   formatSecurityEvidencePathCutEndpointSuffix,
   SECURITY_EVIDENCE_PATH_CUT_ENDPOINT_PAIR_NOT_STORED,
   SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED,
 } from "@/lib/security-evidence-path-cut-point-presentation";
 import type { SecurityEvidencePathCutPoint } from "@/lib/security-evidence-path-types";
 import { SECURITY_EVIDENCE_PATH_NODE_NAME_NOT_STORED } from "@/lib/security-evidence-path-types";
+
+describe("formatSecurityEvidencePathCutOrderDisplay", () => {
+  it("names stored cut orders and punctuates omission copy", () => {
+    expect(formatSecurityEvidencePathCutOrderDisplay(2)).toBe("2");
+    expect(formatSecurityEvidencePathCutOrderDisplay(null)).toBe(SECURITY_EVIDENCE_PATH_CUT_ORDER_NOT_STORED);
+    expect(formatSecurityEvidencePathCutOrderPrefix(3)).toBe("#3");
+    expect(formatSecurityEvidencePathCutOrderPrefix(null)).toBe(SECURITY_EVIDENCE_PATH_CUT_ORDER_NOT_STORED);
+  });
+});
 
 describe("formatSecurityEvidenceCutPointResourceNameLabel", () => {
   it("reads the removed node from the source field on resource cuts", () => {

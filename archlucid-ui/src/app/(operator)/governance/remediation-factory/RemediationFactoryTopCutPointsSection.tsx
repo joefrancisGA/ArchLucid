@@ -13,6 +13,7 @@ import {
   formatCutPointExplanationSummary,
   formatCutPointHeadline,
   formatSecurityEvidenceCutPointResourceNameLabel,
+  formatSecurityEvidencePathCutOrderPrefix,
 } from "@/lib/security-evidence-path-cut-point-presentation";
 import type { SecurityEvidencePathCutPoint } from "@/lib/security-evidence-path-types";
 import { cn } from "@/lib/utils";
@@ -143,7 +144,7 @@ export function RemediationFactoryTopCutPointsSection(props: {
               >
                 <p className={cn("m-0", OPERATOR_TYPOGRAPHY.body)}>
                   <span className="font-mono text-muted-foreground">
-                    #{cutPoint.cutOrder ?? "not stored"}
+                    {formatSecurityEvidencePathCutOrderPrefix(cutPoint.cutOrder)}
                   </span>
                   {" "}
                   {formatCutPointHeadline(cutPoint)}

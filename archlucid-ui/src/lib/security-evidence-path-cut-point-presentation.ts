@@ -4,6 +4,31 @@ import { securityEvidencePathHopNodeName } from "@/lib/security-evidence-path-ty
 
 export const SECURITY_EVIDENCE_PATH_CUT_KIND_NOT_STORED = "Cut kind was not stored." as const;
 
+export const SECURITY_EVIDENCE_PATH_CUT_ORDER_NOT_STORED = "Cut order was not stored." as const;
+
+export function formatSecurityEvidencePathCutOrderDisplay(cutOrder: number | null | undefined): string {
+  if (
+    cutOrder === null
+    || cutOrder === undefined
+    || !Number.isFinite(cutOrder)
+    || cutOrder < 0
+  ) {
+    return SECURITY_EVIDENCE_PATH_CUT_ORDER_NOT_STORED;
+  }
+
+  return String(cutOrder);
+}
+
+export function formatSecurityEvidencePathCutOrderPrefix(cutOrder: number | null | undefined): string {
+  const display = formatSecurityEvidencePathCutOrderDisplay(cutOrder);
+
+  if (display === SECURITY_EVIDENCE_PATH_CUT_ORDER_NOT_STORED) {
+    return display;
+  }
+
+  return "#" + display;
+}
+
 export const SECURITY_EVIDENCE_PATH_CUT_ENDPOINT_PAIR_NOT_STORED =
   "Cut endpoints were not stored." as const;
 
