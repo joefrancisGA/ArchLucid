@@ -7,6 +7,7 @@ using ArchLucid.Application.ArchitectureIntelligence;
 using ArchLucid.Application.Common;
 using ArchLucid.Application.Findings;
 using ArchLucid.Application.Integrations.Itsm.Outbound;
+using ArchLucid.Application.Runs.Query.Stages;
 using ArchLucid.Contracts.Agents;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Common;
@@ -46,7 +47,11 @@ public sealed class AgentInventoryFindingAuthorityTests
         ArchitectureFinding candidate = result.Findings.Should().ContainSingle().Which;
         candidate.InventoryClaim.Should().Be(new AgentInventoryFindingClaim(kind, fixture.Resource));
         candidate.InventoryVerification.Should().BeNull();
-        DecisionGradeFindingExportFilter.IsDecisionGradeForExport(candidate).Should().BeFalse();
+        DecisionGradeFindingExportFilter.IsVerifiedAgentFindingForExport(candidate, fixture.Run, fixture.Scope).Should().BeFalse();
+        RunFindingsCsvExportStage.PrepareAuthorizedFindingRows(
+            new ArchitectureRunDetail { Results = [result] }, fixture.Run, fixture.Scope)
+            .Results.Should().ContainSingle().Which.Findings.Should().BeEmpty();
+        result.Findings.Should().ContainSingle();
 
         await fixture.EnrichAsync(result);
 
@@ -62,6 +67,9 @@ public sealed class AgentInventoryFindingAuthorityTests
         AgentResult restored = AgentResultJsonSerialization.DeserializeAgentResult(JsonSerializer.Serialize(result, ContractJson.Default))!;
         ArchitectureFinding observed = restored.Findings.Should().ContainSingle().Which;
         observed.InventoryVerification.Should().NotBeNull();
+        RunFindingsCsvExportStage.PrepareAuthorizedFindingRows(
+            new ArchitectureRunDetail { Results = [restored] }, fixture.Run, fixture.Scope)
+            .Results.Should().ContainSingle().Which.Findings.Should().ContainSingle();
         observed.Message.Should().Be(observed.InventoryClaim!.VerifiedStatement);
         observed.PolicyRuleId.Should().BeNull();
         observed.EnforcementTier.Should().Be(FindingEnforcementTier.Advisory);

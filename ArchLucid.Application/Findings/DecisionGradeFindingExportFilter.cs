@@ -1,6 +1,7 @@
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Decisioning.Services;
 using ArchLucid.Decisioning.Merge;
+using ArchLucid.Core.Scoping;
 
 namespace ArchLucid.Application.Findings;
 
@@ -34,7 +35,13 @@ public static class DecisionGradeFindingExportFilter
     }
 
     public static bool IsDecisionGradeForExport(ArchitectureFinding? finding) =>
-        finding is not null && AgentArchitectureFindingEmissionGate.HasIndependentAuthority(finding);
+        finding?.Classification == FindingClassification.DecisionGradeFinding;
+
+    public static bool IsVerifiedAgentFindingForExport(ArchitectureFinding? finding, Guid runId, ScopeContext scope) =>
+        finding?.InventoryVerification is { } receipt &&
+        receipt.TenantId == scope.TenantId && receipt.WorkspaceId == scope.WorkspaceId &&
+        receipt.ProjectId == scope.ProjectId &&
+        AgentArchitectureFindingEmissionGate.HasIndependentAuthority(finding, runId.ToString("D"));
 
     public static bool IsDecisionGradeForExport(Finding? finding)
     {

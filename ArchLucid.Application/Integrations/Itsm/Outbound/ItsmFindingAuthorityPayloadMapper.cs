@@ -3,7 +3,7 @@
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Findings;
-using ArchLucid.Decisioning.Merge;
+using ArchLucid.Application.Findings;
 
 namespace ArchLucid.Application.Integrations.Itsm.Outbound;
 
@@ -42,10 +42,7 @@ internal static class ItsmFindingAuthorityPayloadMapper
         try
         {
             ArchitectureFinding? finding = payload.Deserialize<ArchitectureFinding>(SerializerOptions);
-            return finding?.InventoryVerification is { } receipt &&
-                receipt.TenantId == scope.TenantId && receipt.WorkspaceId == scope.WorkspaceId &&
-                receipt.ProjectId == scope.ProjectId &&
-                AgentArchitectureFindingEmissionGate.HasIndependentAuthority(finding, inspect.RunId.ToString("D"));
+            return DecisionGradeFindingExportFilter.IsVerifiedAgentFindingForExport(finding, inspect.RunId, scope);
         }
         catch (JsonException)
         {
