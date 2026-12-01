@@ -1,4 +1,5 @@
 using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
+using ArchLucid.Application.InfraEvidence.SecurityAssetAssertions;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
@@ -109,7 +110,7 @@ public sealed class SecureNowArchitectNeighborhoodExpanderTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Neighborhood_recomputes_removed_ip_dependents_only_after_complete_capture(bool incomplete)
+    public async Task Public_ip_removal_withdraws_only_the_dependent_cut_point_recommendation_after_complete_capture(bool incomplete)
     {
         const string ip = "/subscriptions/sub/resourceGroups/rg1/providers/Microsoft.Network/publicIPAddresses/fixture";
         const string ipType = "Microsoft.Network/publicIPAddresses";
@@ -141,16 +142,76 @@ public sealed class SecureNowArchitectNeighborhoodExpanderTests
         Mock<IAzureInventorySnapshotRepository> snapshots = new();
         snapshots.Setup(x => x.TryGetSnapshotDetailAsync(It.IsAny<ScopeContext>(), priorId, It.IsAny<CancellationToken>())).ReturnsAsync(prior);
         snapshots.Setup(x => x.TryGetSnapshotDetailAsync(It.IsAny<ScopeContext>(), targetId, It.IsAny<CancellationToken>())).ReturnsAsync(target);
-        SecurityEvidencePathWithHops CurrentPath(string source, string destination) => new(
-            new SecurityEvidencePathRecord { SnapshotId = priorId },
-            [new SecurityEvidencePathHopRecord { FromNodeId = source, ToNodeId = destination, TenantId = scope.TenantId }]);
+        SecurityEvidencePathWithHops CurrentPath(string source, string destination, Guid cloudId)
+        {
+            Guid pathId = Guid.NewGuid();
+            return new(
+                new SecurityEvidencePathRecord
+                {
+                    PathId = pathId, SnapshotId = priorId, TenantId = scope.TenantId,
+                    WorkspaceId = scope.WorkspaceId, ProjectId = scope.ProjectId,
+                },
+                [new SecurityEvidencePathHopRecord
+                {
+                    PathId = pathId, FromNodeId = source, ToNodeId = destination, TenantId = scope.TenantId,
+                    CloudResourceId = cloudId, EdgeType = "exposes",
+                }]);
+        }
+        IReadOnlyList<SecurityEvidencePathWithHops> priorPaths =
+            [CurrentPath(ip, StorageRg1Arm, ipId), CurrentPath(StorageRg2Arm, ManagedIdentityArm, StorageRg2Id)];
+        IReadOnlyList<SecurityEvidencePathWithHops> carried = [];
         Mock<ISecurityEvidencePathRepository> paths = new();
         paths.Setup(x => x.ListWithHopsBySnapshotAsync(It.IsAny<ProjectSnapshotScopeKey>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync([CurrentPath(ip, StorageRg1Arm), CurrentPath(StorageRg2Arm, ManagedIdentityArm)]);
-        IReadOnlyList<SecurityEvidencePathWithHops> carried = [];
+            .ReturnsAsync((ProjectSnapshotScopeKey key, CancellationToken _) => key.SnapshotId == priorId ? priorPaths : carried);
         paths.Setup(x => x.InsertBatchIfNotExistsAsync(It.IsAny<IReadOnlyList<SecurityEvidencePathWithHops>>(), It.IsAny<CancellationToken>()))
             .Callback<IReadOnlyList<SecurityEvidencePathWithHops>, CancellationToken>((writes, _) => carried = writes)
             .ReturnsAsync(Array.Empty<SecurityEvidencePathInsertResult>());
+
+        snapshots.Setup(x => x.ListResourcesBySnapshotIdAsync(It.IsAny<ScopeContext>(), priorId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(prior.Resources);
+        snapshots.Setup(x => x.ListResourcesBySnapshotIdAsync(It.IsAny<ScopeContext>(), targetId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(target.Resources);
+
+        var rankRows = new Dictionary<Guid, IReadOnlyList<SecurityEvidencePathRankRecord>>();
+        Mock<ISecurityEvidencePathRankRepository> ranks = new();
+        ranks.Setup(x => x.ReplaceRanksForSnapshotInScopeAsync(It.IsAny<ProjectScopeKey>(), It.IsAny<Guid>(),
+                It.IsAny<IReadOnlyList<SecurityEvidencePathRankRecord>>(), It.IsAny<CancellationToken>()))
+            .Callback<ProjectScopeKey, Guid, IReadOnlyList<SecurityEvidencePathRankRecord>, CancellationToken>(
+                (_, snapshot, records, _) => rankRows[snapshot] = records)
+            .Returns(Task.CompletedTask);
+        ranks.Setup(x => x.ListBySnapshotAsync(It.IsAny<ProjectSnapshotScopeKey>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ProjectSnapshotScopeKey key, CancellationToken _) => rankRows.GetValueOrDefault(key.SnapshotId) ?? []);
+        Mock<ISecurityAssetAssertionResolver> assertions = new();
+        assertions.Setup(x => x.GetActiveCrownJewelAssertionIdsAsync(It.IsAny<ProjectScopeKey>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new HashSet<Guid>());
+
+        var recommendationRows = new Dictionary<Guid, IReadOnlyList<SecurityEvidenceCutPointRecord>>();
+        Mock<ISecurityEvidenceCutPointRepository> cutPoints = new();
+        cutPoints.Setup(x => x.ReplaceCutPointsForSnapshotInScopeAsync(It.IsAny<ProjectScopeKey>(), It.IsAny<Guid>(),
+                It.IsAny<IReadOnlyList<SecurityEvidenceCutPointRecord>>(), It.IsAny<CancellationToken>()))
+            .Callback<ProjectScopeKey, Guid, IReadOnlyList<SecurityEvidenceCutPointRecord>, CancellationToken>(
+                (_, snapshot, records, _) => recommendationRows[snapshot] = records)
+            .Returns(Task.CompletedTask);
+        Mock<IRemediationPatternRepository> patterns = new();
+        patterns.Setup(x => x.ListApprovedVersionsForTenantAsync(scope.TenantId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new RemediationPatternApprovedVersionRecord
+            {
+                Pattern = new RemediationPatternRecord { PatternKey = "remove-public-ip" },
+                Version = new RemediationPatternVersionRecord { MatchResourceType = ipType },
+            }]);
+        var rankingEngine = new PathRankingEngine(paths.Object, ranks.Object, assertions.Object,
+            snapshots.Object, NullLogger<PathRankingEngine>.Instance);
+        var cutPointEngine = new CutPointAnalysisEngine(paths.Object, ranks.Object, cutPoints.Object,
+            snapshots.Object, patterns.Object, NullLogger<CutPointAnalysisEngine>.Instance);
+        async Task RankAndRecommendAsync(Guid snapshot)
+        {
+            Assert.True((await rankingEngine.RunAsync(scope, snapshot, SecureNowArchitectConstants.SystemActorId)).Succeeded);
+            Assert.True((await cutPointEngine.RunAsync(scope, snapshot, SecureNowArchitectConstants.SystemActorId)).Succeeded);
+        }
+        await RankAndRecommendAsync(priorId);
+        var historical = recommendationRows[priorId];
+        Assert.Contains(historical, x => x.FromNodeId == ip && x.SuggestedPatternKey == "remove-public-ip");
+        paths.Invocations.Clear();
         var successful = new PrivilegePathEngineResult { Succeeded = true };
         Mock<IPrivilegePathEngine> privilege = new();
         privilege.Setup(x => x.RunAsync(scope, targetId, It.IsAny<string>(), It.IsAny<CancellationToken>(),
@@ -176,15 +237,21 @@ public sealed class SecureNowArchitectNeighborhoodExpanderTests
         {
             paths.VerifyNoOtherCalls();
             reachability.VerifyNoOtherCalls();
+            Assert.False(recommendationRows.ContainsKey(targetId));
         }
         else
         {
             var retained = Assert.Single(carried);
             Assert.Equal(targetId, retained.Path.SnapshotId);
             Assert.Equal(StorageRg2Arm, Assert.Single(retained.Hops).FromNodeId);
+            await RankAndRecommendAsync(targetId);
+            Assert.DoesNotContain(recommendationRows[targetId], x => x.SuggestedPatternKey == "remove-public-ip");
+            Assert.Contains(recommendationRows[targetId], x => x.FromNodeId == StorageRg2Arm);
             reachability.Verify(x => x.RunAsync(scope, targetId, It.IsAny<string>(), It.IsAny<CancellationToken>(),
                 It.IsAny<SecureNowArchitectEngineRunScope>(), null), Times.Once);
         }
+        Assert.Same(historical, recommendationRows[priorId]);
+        Assert.Contains(recommendationRows[priorId], x => x.SuggestedPatternKey == "remove-public-ip");
         Assert.Equal(priorId, prior.Header.SnapshotId);
         Assert.Contains(prior.Resources, row => row.AzureResourceId == ip);
     }
