@@ -12,6 +12,32 @@ namespace ArchLucid.Core.Tests.AzureExtractor;
 public sealed class AzureInventoryRelationshipAssociationTypesTests
 {
     [Fact]
+    public void Enumerated_catalog_is_read_only_and_matches_lookup()
+    {
+        IReadOnlyList<AzureInventoryRelationshipAssociationTypeDefinition> catalog =
+            AzureInventoryRelationshipAssociationTypes.All;
+
+        if (catalog is IList<AzureInventoryRelationshipAssociationTypeDefinition> list)
+        {
+            // Arrays report IsReadOnly but still permit indexed writes; never modify shared state
+            // when this test runs against the defective implementation.
+            Assert.IsNotType<AzureInventoryRelationshipAssociationTypeDefinition[]>(list);
+            AzureInventoryRelationshipAssociationTypeDefinition original = list[0];
+            Assert.Throws<NotSupportedException>(() =>
+            {
+                list[0] = list[1];
+            });
+            Assert.Same(original, list[0]);
+        }
+
+        foreach (AzureInventoryRelationshipAssociationTypeDefinition definition in catalog)
+        {
+            Assert.True(AzureInventoryRelationshipAssociationTypes.TryGet(definition.AssociationType, out var indexed));
+            Assert.Same(definition, indexed);
+        }
+    }
+
+    [Fact]
     public void All_association_types_are_unique_ordinal_ignore_case()
     {
         string[] types = AzureInventoryRelationshipAssociationTypes.All
