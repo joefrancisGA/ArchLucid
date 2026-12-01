@@ -40,7 +40,7 @@ public sealed class DistributedCacheHealthCheck(IServiceProvider serviceProvider
 
             byte[]? roundTrip = await cache.GetAsync(probeKey, timeout.Token).ConfigureAwait(false);
 
-            if (roundTrip is null || roundTrip.Length != payload.Length)
+            if (roundTrip is null || !roundTrip.AsSpan().SequenceEqual(payload))
 
                 return UnreachableRegistered("Distributed cache read did not round-trip the probe value.");
 

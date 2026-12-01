@@ -21,7 +21,7 @@ internal static partial class PipelineExtensions
             .CacheOutput("ImmutableShort");
         app.MapHealthChecks("/health/ready", new HealthCheckOptions
             {
-                Predicate = static check => check.Tags.Contains(ReadinessTags.Ready),
+                Predicate = check => ArchLucidReadinessHealthCheckOptions.ShouldInclude(check, app.Configuration),
                 ResultStatusCodes = ArchLucidReadinessHealthCheckOptions.ReadyEndpointResultStatusCodes,
                 ResponseWriter = static (ctx, r) =>
                     DetailedHealthCheckResponseWriter.WriteAsync(ctx, r, HealthCheckResponseDetailLevel.Summary)

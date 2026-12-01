@@ -18,6 +18,8 @@ public sealed class VectorStoreHealthCheck(
 {
     public const string RegistrationName = "vector_store";
 
+    internal const string FailReadinessConfigurationKey = "Retrieval:VectorStoreHealthCheck:FailReadinessWhenUnavailable";
+
     /// <inheritdoc />
     public async Task<HealthCheckResult> CheckHealthAsync(
         HealthCheckContext context,
@@ -83,7 +85,7 @@ public sealed class VectorStoreHealthCheck(
         Exception? exception = null)
     {
         bool failReadiness = configuration.GetValue(
-            "Retrieval:VectorStoreHealthCheck:FailReadinessWhenUnavailable",
+            FailReadinessConfigurationKey,
             false);
 
         HealthStatus status = failReadiness ? HealthStatus.Unhealthy : HealthStatus.Degraded;
