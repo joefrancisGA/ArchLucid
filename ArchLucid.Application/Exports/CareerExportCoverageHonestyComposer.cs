@@ -149,10 +149,7 @@ public static class CareerExportCoverageHonestyComposer
 
         (string? corePlain, IReadOnlyList<string> sponsorLines) = BuildCareerExportPlainTextParts(input);
 
-        List<string> sections =
-        [
-            "Analysis coverage\n" + AnalysisCoverageCopy.Explain(AuthorityAnalysisCoverage.Evaluate(input.FindingsSnapshot)),
-        ];
+        List<string> sections = [];
 
         if (corePlain is not null)
         {

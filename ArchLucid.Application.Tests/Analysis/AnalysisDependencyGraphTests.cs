@@ -1,6 +1,10 @@
+using System.Security.Cryptography;
+using System.Text;
+
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.Runs.Orchestration.Pipeline;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.Models;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -63,6 +67,54 @@ public sealed class AnalysisDependencyGraphTests
         }
 
         Assert.DoesNotContain("securenow.privilege", AnalysisDependencyGraphs.SecureCarry.Order);
+    }
+
+    [Fact]
+    public void Authority_policy_pin_change_keeps_context_witness_but_invalidates_graph_findings_and_publication()
+    {
+        var scope = Scope();
+        Guid run = Guid.NewGuid();
+        var previous = Bind("pinned-policy-v1");
+        var replay = Bind("pinned-policy-v1");
+        var updated = Bind("pinned-policy-v2");
+
+        Assert.Equal(previous.ToArray(), replay.ToArray());
+        Assert.Equal(previous[AuthorityPipelineStageNames.ContextIngestion], updated[AuthorityPipelineStageNames.ContextIngestion]);
+        foreach (string stage in new[]
+                 {
+                     AuthorityPipelineStageNames.Graph, AuthorityPipelineStageNames.Findings, AnalysisDependencyGraphs.AuthorityPublish,
+                 })
+        {
+            Assert.NotEqual(previous[stage], updated[stage]);
+        }
+
+        Dictionary<string, string> Bind(string policy)
+        {
+            var execution = new AnalysisDependencyExecution(AnalysisDependencyGraphs.Authority, scope, run);
+            Dictionary<string, string> versions = new(StringComparer.Ordinal);
+            RunRecord header = new()
+            {
+                RunId = run,
+                PinnedPolicyPackIdsHashSha256 = Digest(policy),
+                PinnedEvidencePackagePinsHashSha256 = Digest("fixed-evidence"),
+                PinnedArchitectureVersionContentHashSha256 = Digest("fixed-architecture"),
+                PinnedKnowledgeModelContentHashSha256 = Digest("fixed-knowledge"),
+                EngineProvenanceJson = "{}",
+            };
+            foreach (string stage in execution.Order)
+            {
+                var binding = AuthorityRecoveryPipeline.BindStageInputs(execution, stage, "fixed-request-and-engine",
+                    "fixed-effective-configuration", header);
+
+                Assert.Null(binding.MissingStage);
+                versions.Add(stage, binding.InputVersion);
+                execution.Record(stage, binding.InputVersion, $"same-output:{stage}", 1);
+            }
+
+            return versions;
+        }
+
+        static byte[] Digest(string value) => SHA256.HashData(Encoding.UTF8.GetBytes(value));
     }
 
     [Fact]

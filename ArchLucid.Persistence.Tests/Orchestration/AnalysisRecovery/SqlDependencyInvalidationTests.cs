@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text;
+
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Connections;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
@@ -28,12 +31,18 @@ public sealed class SqlDependencyInvalidationTests(SqlServerPersistenceFixture f
         SqlAnalysisRecoveryRepository checkpoints = new(connections, scoped.Object);
         Guid priorOwner = Guid.NewGuid();
         Guid replacementOwner = Guid.NewGuid();
-        string priorVersion = new('A', 64);
-        string nextVersion = new('B', 64);
+        const string fixedEvidence = "synthetic-evidence/v1";
+        string priorVersion = PolicyVersion("fixture-policy/v1");
+        string nextVersion = PolicyVersion("fixture-policy/v2");
+        string contextVersion = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fixedEvidence)));
+        var contextKey = key with { Stage = "context_ingestion" };
         CancellationToken ct = CancellationToken.None;
         await using SqlConnection db = await connections.CreateOpenConnectionAsync(ct);
         await ArchitectureCommitTestSeed.InsertRequestAndRunAsync(db,
             "fnd076-" + key.RunId.ToString("N"), key.RunId.ToString("N"), ct);
+
+        AnalysisRecoveryClaim upstream = await checkpoints.ClaimForAuthorityInputsAsync(contextKey, contextVersion, priorOwner, 30, 3, ct);
+        Assert.True(await checkpoints.CompleteAsync(contextKey, priorOwner, upstream.Fence, "retained-context", null, ct));
 
         AnalysisRecoveryClaim first = await checkpoints.ClaimForAuthorityInputsAsync(key, priorVersion, priorOwner, 30, 3, ct);
         AnalysisRecoveryClaim contended = await checkpoints.ClaimForAuthorityInputsAsync(key, nextVersion, replacementOwner, 30, 3, ct);
@@ -71,5 +80,14 @@ public sealed class SqlDependencyInvalidationTests(SqlServerPersistenceFixture f
         AnalysisRecoveryClaim sealedRun = await checkpoints.ClaimForAuthorityInputsAsync(key, priorVersion, priorOwner, 30, 3, ct);
         Assert.Equal(nextVersion, sealedRun.InputVersion);
         Assert.Equal("replacement-output", sealedRun.ResultReference);
+        AnalysisRecoveryClaim kept = await checkpoints.ClaimForAuthorityInputsAsync(contextKey, contextVersion, replacementOwner, 30, 3, ct);
+        Assert.Equal("succeeded", kept.State);
+        Assert.Equal(contextVersion, kept.InputVersion);
+        Assert.Equal("retained-context", kept.ResultReference);
+        Assert.Equal(upstream.Attempts, kept.Attempts);
+        Assert.Equal(upstream.Fence, kept.Fence);
+
+        string PolicyVersion(string policy) =>
+            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{fixedEvidence}|{policy}")));
     }
 }

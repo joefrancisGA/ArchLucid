@@ -3,8 +3,10 @@ using ArchLucid.Application.Runs;
 using ArchLucid.Application.Runs.Orchestration.Pipeline;
 using ArchLucid.Application.Runs.Orchestration.Pipeline.Stages;
 using ArchLucid.ContextIngestion.Models;
+using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Persistence.Context;
 using ArchLucid.Contracts.Persistence.DecisionTraces;
+using ArchLucid.Contracts.Persistence.Graph;
 using ArchLucid.Contracts.Persistence.Ports;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Integration;
@@ -61,6 +63,74 @@ public sealed class AuthorityRecoveryPipelineTests
     }
 
     [Fact]
+    public async Task Restart_preserves_recovered_findings_but_never_claims_publication_after_required_engine_failure()
+    {
+        ScopeContext scope = CreateScope();
+        RunRecord run = new()
+        {
+            RunId = Guid.NewGuid(), ContextSnapshotId = Guid.NewGuid(),
+            GraphSnapshotId = Guid.NewGuid(), FindingsSnapshotId = Guid.NewGuid(),
+        };
+        Finding retained = new() { FindingId = "verified-independent", Title = "Verified configuration observation" };
+        FindingsSnapshot snapshot = new()
+        {
+            FindingsSnapshotId = run.FindingsSnapshotId.Value,
+            RunId = run.RunId,
+            GenerationStatus = FindingsSnapshotGenerationStatus.PartiallyComplete,
+            Findings = [retained],
+            EngineFailures = [new()
+            {
+                EngineType = "required-security-fixture", Category = "Security",
+                ExceptionType = "FixtureFailure", ErrorMessage = "synthetic required evidence unavailable",
+            }],
+        };
+        var storage = new Mock<IAnalysisRecoveryRepository>(MockBehavior.Strict);
+        var transactions = new Mock<IArchLucidUnitOfWorkFactory>(MockBehavior.Strict);
+        var contexts = new Mock<IContextSnapshotRepository>(MockBehavior.Strict);
+        var graphs = new Mock<IGraphSnapshotRepository>(MockBehavior.Strict);
+        var findings = new Mock<IFindingsSnapshotRepository>(MockBehavior.Strict);
+        contexts.Setup(r => r.GetByIdAsync(scope.ToReadScope(), run.ContextSnapshotId.Value, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ContextSnapshot());
+        graphs.Setup(r => r.GetByIdAsync(scope, run.GraphSnapshotId.Value, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new GraphSnapshot());
+        findings.Setup(r => r.GetByIdAsync(scope, run.FindingsSnapshotId.Value, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(snapshot);
+
+        Stage("context_ingestion", run.ContextSnapshotId.Value);
+        Stage("graph", run.GraphSnapshotId.Value);
+        Stage("findings", run.FindingsSnapshotId.Value);
+
+        FakeTimeProvider clock = new();
+        var replacement = CreatePipeline(storage.Object, transactions.Object, clock, contexts.Object, graphs.Object, findings.Object);
+        using AnalysisExecutionBudget budget = new(new AnalysisStageExecutionOptions(), clock, TimeSpan.FromMinutes(5),
+            CancellationToken.None);
+        AuthorityPipelineContext context = new()
+        {
+            Run = run, Scope = scope, Request = new ContextIngestionRequest(), ExecutionBudget = budget,
+            UnitOfWork = Mock.Of<IArchLucidUnitOfWork>(), UsesDurableRecovery = true,
+        };
+
+        var rejection = await Assert.ThrowsAsync<AnalysisDependencyRejectionException>(() => replacement.ExecuteAsync(context,
+            (_, _) => throw new InvalidOperationException("A hydrated checkpoint must not regenerate."),
+            (_, _) => throw new InvalidOperationException("Incomplete required coverage must not publish."),
+            CancellationToken.None));
+
+        Assert.Equal("incomplete_findings", rejection.Reason);
+        Assert.Same(snapshot, context.FindingsSnapshot);
+        Assert.Same(retained, Assert.Single(snapshot.Findings));
+        Assert.Null(run.GoldenManifestId);
+        storage.Verify(s => s.ClaimAsync(AuthorityRecoveryPipeline.Key(scope, run.RunId, "seal_and_publish"),
+            It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+        transactions.VerifyNoOtherCalls();
+
+        void Stage(string name, Guid output) =>
+            storage.Setup(s => s.ClaimAsync(AuthorityRecoveryPipeline.Key(scope, run.RunId, name), It.IsAny<string>(),
+                    It.IsAny<Guid>(), 30, 3, It.IsAny<CancellationToken>()))
+                .ReturnsAsync((AnalysisRecoveryStageKey _, string version, Guid _, int _, int _, CancellationToken _) =>
+                    new AnalysisRecoveryClaim { State = "succeeded", InputVersion = version, ResultReference = output.ToString("D") });
+    }
+
+    [Fact]
     public async Task Redelivery_after_handoff_commit_does_not_create_starter_tasks_twice()
     {
         ScopeContext scope = CreateScope();
@@ -111,11 +181,12 @@ public sealed class AuthorityRecoveryPipelineTests
     };
 
     private static AuthorityRecoveryPipeline CreatePipeline(IAnalysisRecoveryRepository storage,
-        IArchLucidUnitOfWorkFactory factory, TimeProvider clock)
+        IArchLucidUnitOfWorkFactory factory, TimeProvider clock, IContextSnapshotRepository? contexts = null,
+        IGraphSnapshotRepository? graphs = null, IFindingsSnapshotRepository? findings = null)
     {
         AuthorityPipelineStageContextHydrator hydrator = new(
-            Mock.Of<IContextSnapshotRepository>(), Mock.Of<IGraphSnapshotRepository>(),
-            Mock.Of<IFindingsSnapshotRepository>(), Mock.Of<IDecisionTraceRepository>(),
+            contexts ?? Mock.Of<IContextSnapshotRepository>(), graphs ?? Mock.Of<IGraphSnapshotRepository>(),
+            findings ?? Mock.Of<IFindingsSnapshotRepository>(), Mock.Of<IDecisionTraceRepository>(),
             Mock.Of<IGoldenManifestRepository>(), Mock.Of<IArtifactBundleRepository>());
         AuthorityPipelineStagesExecutor executor = new(
             Mock.Of<IAuthorityPipelineContextIngestionStage>(), Mock.Of<IAuthorityPipelineGraphStage>(),

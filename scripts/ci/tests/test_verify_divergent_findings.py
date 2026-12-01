@@ -239,6 +239,36 @@ class VerdictTests(unittest.TestCase):
                          {"baseline": ("refuted", "critical"), "candidate": ("supported", "critical")})
         self.assertEqual(sides["baseline"]["comparisonRowSha256"], sides["candidate"]["comparisonRowSha256"])
 
+    def test_known_decision_dispute_uses_independent_policy_witness_or_remains_unknown(self):
+        # Hand-authored witness from the approved synthetic policy row, not either output.
+        identity = "storage-access"
+        current = "hold_for_review"
+        for status in ("complete", "partial"):
+            with self.subTest(status=status):
+                baseline = report_finding(identity, current, "critical", family="decision")
+                candidate = report_finding(identity, "allow", "critical", family="decision")
+                baseline["semantics"]["assertionId"] = "effective-disposition"
+                candidate["semantics"]["assertionId"] = "effective-disposition"
+                witness = fact("approved-policy-row", current, family="decision", status=status)
+                method = oracle(identity, "approved-policy-row", family="decision", kind="string")
+                method["assertionId"] = "effective-disposition"
+                args = inputs(
+                    base=[baseline], candidate=[candidate], facts=[witness], entries=[method],
+                    coverage_rows=[coverage(family="decision")], partitions=[partition(family="decision")],
+                )
+                result = run(args)
+                sides = {row["side"]: row for row in result["results"]}
+                self.assertEqual(set(sides), {"baseline", "candidate"})
+                self.assertEqual({row["comparison"] for row in sides.values()}, {"changed"})
+                if status == "complete":
+                    self.assertEqual(sides["baseline"]["verdict"], "supported")
+                    self.assertEqual(sides["candidate"]["verdict"], "refuted")
+                    self.assertEqual(sides["candidate"]["attempts"][0]["evidenceReferences"],
+                                     ["reviewed-fixture:approved-policy-row"])
+                else:
+                    self.assertEqual({row["verdict"] for row in sides.values()}, {"inconclusive"})
+                    self.assertEqual({row["reason"] for row in sides.values()}, {"evidence_incomplete"})
+
     def test_incomplete_comparison_coverage_never_becomes_removal_or_support(self):
         args = inputs(base=[report_finding("prior", 3, "high")], facts=[fact("actual", 3)],
                       entries=[oracle("prior", "actual")])

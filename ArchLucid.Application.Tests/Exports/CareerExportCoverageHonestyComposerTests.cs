@@ -214,6 +214,39 @@ public sealed class CareerExportCoverageHonestyComposerTests
     }
 
     [Fact]
+    public void Fresh_exports_warn_once_about_withheld_required_evidence_without_rewriting_findings()
+    {
+        var snapshot = new FindingsSnapshot
+        {
+            GenerationStatus = FindingsSnapshotGenerationStatus.PartiallyComplete,
+            Findings = [],
+            EngineFailures = [new()
+            {
+                EngineType = "required-security-fixture", Category = "Security", ExceptionType = "FixtureFailure",
+                ErrorMessage = "private fixture diagnostic should not be rendered",
+            }],
+        };
+        var input = CreateInput(enginesSucceeded: 0, workingDesk: false) with { FindingsSnapshot = snapshot };
+        string markdown = CareerExportCoverageHonestyComposer.FormatMarkdown(input);
+        string plainText = CareerExportCoverageHonestyComposer.FormatPlainText(input);
+        string documentLines = string.Join("\n", CareerExportCoverageHonestyComposer.RenderPlainTextLines(input));
+        const string absence = "Absence of findings cannot be established.";
+
+        foreach (string exported in new[] { markdown, plainText, documentLines })
+        {
+            Assert.Equal(2, exported.Split(absence, StringSplitOptions.None).Length);
+            exported.Should().Contain("Coverage was not verified as complete")
+                .And.Contain("finding engines")
+                .And.NotContain("private fixture diagnostic")
+                .And.NotContain("No findings were found");
+        }
+
+        snapshot.GenerationStatus.Should().Be(FindingsSnapshotGenerationStatus.PartiallyComplete);
+        snapshot.Findings.Should().BeEmpty();
+        snapshot.EngineFailures.Should().ContainSingle();
+    }
+
+    [Fact]
     public void FormatPlainText_strips_markdown_headings()
     {
         CareerExportCoverageHonestyInput input = CreateInput(
