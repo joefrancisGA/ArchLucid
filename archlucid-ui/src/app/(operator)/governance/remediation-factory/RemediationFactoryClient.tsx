@@ -537,7 +537,7 @@ export function RemediationFactoryClient() {
 
   const selectPath = useCallback(
     (nextPathId: string) => {
-      const row = rankedPathsRef.current.find((entry) => entry.pathId === nextPathId);
+      const row = rankedPathsRef.current.find((entry) => remediationFactoryRankedPathMatchesSelectedPathId(entry.pathId, nextPathId));
 
       if (row === undefined) {
         selectPathFromUrlState(nextPathId);
@@ -690,7 +690,7 @@ export function RemediationFactoryClient() {
         return;
       }
 
-      if (rankedPathsRef.current.some((row) => row.pathId === rowId)) {
+      if (rankedPathsRef.current.some((row) => remediationFactoryRankedPathMatchesSelectedPathId(row.pathId, rowId))) {
         selectPath(rowId);
       }
     },

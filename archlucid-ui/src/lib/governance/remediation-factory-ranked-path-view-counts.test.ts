@@ -33,6 +33,12 @@ describe("remediationFactoryRankedPathMatchesSelectedPathId", () => {
   });
 });
 
+describe("remediationFactoryRankedPathMatchesSelectedPathId routing", () => {
+  it("matches a routed row id when either side includes padding", () => {
+    expect(remediationFactoryRankedPathMatchesSelectedPathId("path-a", "  path-a  ")).toBe(true);
+  });
+});
+
 describe("remediationFactoryRankedFindingMatchesSelectedFindingId", () => {
   it("matches padded stored finding ids to the trimmed selection", () => {
     const findingId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
