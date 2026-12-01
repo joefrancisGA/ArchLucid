@@ -43,6 +43,17 @@ describe("security-evidence-path-presentation", () => {
     );
   });
 
+  it("normalizes echoed omission sentences for stored text fields", () => {
+    expect(securityEvidencePathStoredText(
+      "Inference source was not stored",
+      "Inference source was not stored.",
+    )).toBe("Inference source was not stored.");
+    expect(securityEvidencePathStoredText(
+      "Routing display name was not stored",
+      "Routing display name was not stored.",
+    )).toBe("Routing display name was not stored.");
+  });
+
   it("formats provenance and confidence band labels in sentence case", () => {
     expect(formatSecurityEvidenceProvenanceKindLabel("ObservedFact")).toBe(
       "Read from collected evidence. Not observed traffic by itself.",

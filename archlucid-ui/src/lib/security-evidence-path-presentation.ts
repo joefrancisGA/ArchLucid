@@ -4,6 +4,16 @@ import {
   SECURITY_EVIDENCE_PATH_RELATIONSHIP_TYPE_NOT_STORED,
 } from "@/lib/security-evidence-path-types";
 
+function securityEvidencePathOmissionKey(text: string): string {
+  const trimmed = text.trim();
+
+  if (trimmed.endsWith(".")) {
+    return trimmed.slice(0, -1);
+  }
+
+  return trimmed;
+}
+
 /** Trimmed stored text, or the omission sentence when absent or whitespace-only. */
 export function securityEvidencePathStoredText(
   value: string | null | undefined,
@@ -11,7 +21,15 @@ export function securityEvidencePathStoredText(
 ): string {
   const trimmed = value?.trim() ?? "";
 
-  return trimmed.length > 0 ? trimmed : omissionLabel;
+  if (trimmed.length === 0) {
+    return omissionLabel;
+  }
+
+  if (securityEvidencePathOmissionKey(trimmed) === securityEvidencePathOmissionKey(omissionLabel)) {
+    return omissionLabel;
+  }
+
+  return trimmed;
 }
 
 export function isSecurityEvidenceStoredFieldOmission(value: string): boolean {
