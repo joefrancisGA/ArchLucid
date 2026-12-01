@@ -24,6 +24,7 @@ import {
   parseArchitectureDiagramIdFromSearch,
   parseArchitectureDiagramKindFromSearch,
 } from "@/lib/architecture/architecture-diagram-selection-url";
+import { resolveArchitectureDiagramSelectionFromUrl } from "@/lib/architecture/architecture-diagram-selection-url-sync";
 import { commitHrefIfChanged, readWindowLocationSearch } from "@/lib/navigation/replace-if-href-changed";
 import type { ArchitectureCreationUserAssertions } from "@/lib/architecture/architecture-structured-content-types";
 import {
@@ -162,26 +163,19 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
   );
 
   const applyDiagramSelectionFromUrl = useCallback((): void => {
-    const { kind: urlDiagramKind, id: urlDiagramId, editorOpen: urlDiagramEditOpen } = readDiagramSelectionFromUrl();
+    const { kind: urlDiagramKind, id: urlDiagramId, editorOpen: urlDiagramEditOpen } =
+      readDiagramSelectionFromUrl();
+    const resolved = resolveArchitectureDiagramSelectionFromUrl(
+      { elementKind: urlDiagramKind, elementId: urlDiagramId, editorOpen: urlDiagramEditOpen },
+      diagramModel,
+    );
 
-    if (diagramModel !== null && urlDiagramKind !== null && urlDiagramId.length > 0) {
-      const elementExists =
-        urlDiagramKind === "node"
-          ? diagramModel.nodes.some((node) => node.id === urlDiagramId && !node.removed)
-          : diagramModel.edges.some((edge) => edge.id === urlDiagramId && !edge.removed);
-
-      if (elementExists) {
-        selectedElementKindRef.current = urlDiagramKind;
-        selectedElementIdRef.current = urlDiagramId;
-        editorOpenRef.current = urlDiagramEditOpen;
-        setSelectedElementKind(urlDiagramKind);
-        setSelectedElementId(urlDiagramId);
-        setEditorOpen(urlDiagramEditOpen);
-      }
-    } else if (editorOpenRef.current !== urlDiagramEditOpen) {
-      editorOpenRef.current = urlDiagramEditOpen;
-      setEditorOpen(urlDiagramEditOpen);
-    }
+    selectedElementKindRef.current = resolved.elementKind;
+    selectedElementIdRef.current = resolved.elementId;
+    editorOpenRef.current = resolved.editorOpen;
+    setSelectedElementKind(resolved.elementKind);
+    setSelectedElementId(resolved.elementId);
+    setEditorOpen(resolved.editorOpen);
   }, [diagramModel, readDiagramSelectionFromUrl]);
 
   useEffect(() => {

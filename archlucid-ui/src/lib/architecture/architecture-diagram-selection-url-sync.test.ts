@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+
+import { resolveArchitectureDiagramSelectionFromUrl } from "@/lib/architecture/architecture-diagram-selection-url-sync";
+import type { ArchitectureDiagramModel } from "@/lib/architecture/architecture-diagram-types";
+
+const model: ArchitectureDiagramModel = {
+  nodes: [{ id: "api", label: "API", kind: "system", removed: false, provenance: "asserted", detail: "" }],
+  edges: [],
+  skippedUnlabeledEntityCount: 0,
+  entitySectionHonestyLines: [],
+};
+
+describe("resolveArchitectureDiagramSelectionFromUrl", () => {
+  it("keeps selection when the URL element exists on the model", () => {
+    expect(
+      resolveArchitectureDiagramSelectionFromUrl(
+        { elementKind: "node", elementId: "api", editorOpen: true },
+        model,
+      ),
+    ).toEqual({
+      elementKind: "node",
+      elementId: "api",
+      editorOpen: true,
+    });
+  });
+
+  it("clears selection when diagram URL params are removed (popstate)", () => {
+    expect(
+      resolveArchitectureDiagramSelectionFromUrl(
+        { elementKind: null, elementId: null, editorOpen: false },
+        model,
+      ),
+    ).toEqual({
+      elementKind: null,
+      elementId: null,
+      editorOpen: false,
+    });
+  });
+
+  it("clears selection when the URL references a missing element", () => {
+    expect(
+      resolveArchitectureDiagramSelectionFromUrl(
+        { elementKind: "node", elementId: "missing", editorOpen: false },
+        model,
+      ),
+    ).toEqual({
+      elementKind: null,
+      elementId: null,
+      editorOpen: false,
+    });
+  });
+});
