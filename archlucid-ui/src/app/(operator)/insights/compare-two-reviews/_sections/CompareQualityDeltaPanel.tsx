@@ -86,10 +86,12 @@ export function CompareQualityDeltaPanel(props: CompareQualityDeltaPanelProps): 
           {COMPARE_QUALITY_DELTA_NONZERO_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE}
         </p>
       ) : null}
-      <CompareVerdictPipelineIncompleteHonesty
-        baselinePickedSummary={props.baselinePickedSummary}
-        updatedPickedSummary={props.updatedPickedSummary}
-      />
+      {!showZeroCountsUnsealedHonesty ? (
+        <CompareVerdictPipelineIncompleteHonesty
+          baselinePickedSummary={props.baselinePickedSummary}
+          updatedPickedSummary={props.updatedPickedSummary}
+        />
+      ) : null}
       {trustLanes.length > 0 ? (
         <div className="mt-4" data-testid="compare-quality-delta-trust-lanes">
           <h3 className={cn("m-0 text-al-text-primary", OPERATOR_TYPOGRAPHY.helper)}>
@@ -122,6 +124,10 @@ export function CompareQualityDeltaPanel(props: CompareQualityDeltaPanelProps): 
             {COMPARE_QUALITY_DELTA_ZERO_COUNTS_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE}
           </p>
           <CompareQualityDeltaZeroCountsOneUnsealedPartialHonesty />
+          <CompareVerdictPipelineIncompleteHonesty
+            baselinePickedSummary={props.baselinePickedSummary}
+            updatedPickedSummary={props.updatedPickedSummary}
+          />
         </div>
       ) : null}
       <CompareQualityDeltaPartialInventoryFootnote />
