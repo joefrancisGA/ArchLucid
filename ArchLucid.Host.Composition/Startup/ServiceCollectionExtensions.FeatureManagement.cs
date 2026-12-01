@@ -13,7 +13,9 @@ public static partial class ServiceCollectionExtensions
         IConfiguration configuration)
     {
         services.AddFeatureManagement(configuration.GetSection("FeatureManagement"));
-        services.AddSingleton<IFeatureFlags, FeatureManagementFeatureFlags>();
+        IConfigurationSection authorityQueueOverrides = configuration.GetSection("FeatureManagement:FeatureFlags");
+        services.AddSingleton<IFeatureFlags>(sp =>
+            new FeatureManagementFeatureFlags(sp.GetRequiredService<IFeatureManager>(), authorityQueueOverrides));
 
         return services;
     }
