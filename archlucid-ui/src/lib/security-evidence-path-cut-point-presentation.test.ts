@@ -3,12 +3,25 @@ import { describe, expect, it } from "vitest";
 import {
   formatCutPointExplanationSummary,
   formatCutPointHeadline,
+  formatSecurityEvidenceCutPointToNodeResourceLabel,
   formatSecurityEvidencePathCutEndpointSuffix,
   SECURITY_EVIDENCE_PATH_CUT_ENDPOINT_PAIR_NOT_STORED,
   SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED,
 } from "@/lib/security-evidence-path-cut-point-presentation";
 import type { SecurityEvidencePathCutPoint } from "@/lib/security-evidence-path-types";
 import { SECURITY_EVIDENCE_PATH_NODE_NAME_NOT_STORED } from "@/lib/security-evidence-path-types";
+
+describe("formatSecurityEvidenceCutPointToNodeResourceLabel", () => {
+  it("humanizes hop-table omission copy on the destination resource label", () => {
+    expect(formatSecurityEvidenceCutPointToNodeResourceLabel("Hop destination was not stored")).toBe(
+      "Destination endpoint was not stored.",
+    );
+    expect(formatSecurityEvidenceCutPointToNodeResourceLabel("Endpoint was stored empty")).toBe(
+      "Destination endpoint was stored empty.",
+    );
+    expect(formatSecurityEvidenceCutPointToNodeResourceLabel("storage-account")).toBe("storage-account");
+  });
+});
 
 describe("formatSecurityEvidencePathCutEndpointSuffix", () => {
   it("renders a trimmed from→to pair", () => {

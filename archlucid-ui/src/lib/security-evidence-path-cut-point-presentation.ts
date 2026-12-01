@@ -129,6 +129,17 @@ export function formatSecurityEvidencePathCutEndpointSuffix(
   return ` · ${fromLabel} → ${toLabel}`;
 }
 
+/** Reader-facing destination endpoint on cut-point resource name / id rows. */
+export function formatSecurityEvidenceCutPointToNodeResourceLabel(
+  toNodeLabel: string | null | undefined,
+): string {
+  return formatSecurityEvidenceCutEndpointLabel(
+    toNodeLabel,
+    SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_NOT_STORED,
+    SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_STORED_EMPTY,
+  );
+}
+
 const CUT_KIND_LABELS: Readonly<Record<string, string>> = {
   Node: "Resource cut",
   Edge: "Relationship cut",

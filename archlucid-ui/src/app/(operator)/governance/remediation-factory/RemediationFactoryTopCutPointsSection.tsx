@@ -9,7 +9,11 @@ import { RefreshButton } from "@/components/ui/refresh-button";
 import { EnterpriseCompactEmptyState } from "@/components/EnterpriseCompactEmptyState";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens-shell-typography";
 import { remediationFactoryTopCutPointsErrorRecovery } from "@/lib/remediation-factory/remediation-factory-error-recovery";
-import { formatCutPointExplanationSummary, formatCutPointHeadline } from "@/lib/security-evidence-path-cut-point-presentation";
+import {
+  formatCutPointExplanationSummary,
+  formatCutPointHeadline,
+  formatSecurityEvidenceCutPointToNodeResourceLabel,
+} from "@/lib/security-evidence-path-cut-point-presentation";
 import type { SecurityEvidencePathCutPoint } from "@/lib/security-evidence-path-types";
 import { cn } from "@/lib/utils";
 import type { ProductLineId } from "@/lib/product-line/product-line-id";
@@ -129,6 +133,7 @@ export function RemediationFactoryTopCutPointsSection(props: {
             const highlightPathId = firstCollapsedPathId(cutPoint);
             const additionalPathIds = collapsedPathIdsExceptHighlight(cutPoint.collapsedPathIds, highlightPathId);
             const patternKey = cutPoint.suggestedPatternKey?.trim() ?? "";
+            const resourceName = formatSecurityEvidenceCutPointToNodeResourceLabel(cutPoint.toNodeLabel);
 
             return (
               <li
@@ -159,11 +164,11 @@ export function RemediationFactoryTopCutPointsSection(props: {
                     REMEDIATION_FACTORY_TOP_CUT_POINTS_SUGGESTED_PATTERN_NOT_STORED
                   )}
                 </p>
-                {(cutPoint.toNodeLabel?.trim().length ?? 0) > 0 ? (
+                {resourceName.length > 0 ? (
                   <p className={cn("m-0 mt-2 inline-flex flex-wrap items-center gap-1", OPERATOR_TYPOGRAPHY.helper)}>
                     {/* The API sends the node name, the last segment of the id, not the full resource id. */}
-                    Resource name: <span className="font-mono text-xs">{cutPoint.toNodeLabel ?? ""}</span>
-                    <CopyIdButton value={cutPoint.toNodeLabel ?? ""} aria-label="Copy cut-point resource name" />
+                    Resource name: <span className="font-mono text-xs">{resourceName}</span>
+                    <CopyIdButton value={resourceName} aria-label="Copy cut-point resource name" />
                   </p>
                 ) : null}
                 {highlightPathId != null ? (
