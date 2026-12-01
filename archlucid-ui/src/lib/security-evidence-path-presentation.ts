@@ -445,7 +445,7 @@ export function formatSecurityEvidenceProvenanceKindLabel(kind: string | null | 
     return "Provenance kind was stored empty.";
   }
 
-  return resolveCatalogMappedLabel(PROVENANCE_KIND_LABELS, trimmed) ?? "Provenance kind was not recognized.";
+  return resolveCatalogStoredDisplayLabel(PROVENANCE_KIND_LABELS, trimmed) ?? "Provenance kind was not recognized.";
 }
 
 const PATH_RELATIONSHIP_LABELS: Readonly<Record<string, string>> = {
@@ -595,7 +595,7 @@ export function formatSecurityEvidencePathRoutingProvenanceKindLabel(kind: strin
   }
 
   // Routing cites are not hops. The hop label talks about traffic; this column does not.
-  return resolveCatalogMappedLabel(ROUTING_PROVENANCE_KIND_LABELS, trimmed) ?? "Provenance kind was not recognized.";
+  return resolveCatalogStoredDisplayLabel(ROUTING_PROVENANCE_KIND_LABELS, trimmed) ?? "Provenance kind was not recognized.";
 }
 
 export function formatSecurityEvidencePathDimensionLine(label: string, value: string): string {
@@ -613,6 +613,27 @@ export function formatSecurityEvidencePathDimensionLine(label: string, value: st
   return `${label}: ${trimmed}`;
 }
 
+
+function resolveCatalogStoredDisplayLabel(
+  labels: Readonly<Record<string, string>>,
+  trimmed: string,
+): string | undefined {
+  const mapped = resolveCatalogMappedLabel(labels, trimmed);
+
+  if (mapped !== undefined) {
+    return mapped;
+  }
+
+  const lower = trimmed.toLowerCase();
+
+  for (const label of Object.values(labels)) {
+    if (label.toLowerCase() === lower) {
+      return label;
+    }
+  }
+
+  return undefined;
+}
 
 function resolveCatalogMappedLabel(
   labels: Readonly<Record<string, string>>,
@@ -703,6 +724,14 @@ export function explainSecurityEvidenceProvenanceKind(kind: string | null | unde
   const trimmed = kind?.trim() ?? "";
   if (trimmed.length === 0) {
     return null;
+  }
+
+  const lower = trimmed.toLowerCase();
+
+  for (const [key, label] of Object.entries(PROVENANCE_KIND_LABELS)) {
+    if (label.toLowerCase() === lower) {
+      return PROVENANCE_KIND_MEANINGS[key] ?? null;
+    }
   }
 
   return resolveCatalogMappedLabel(PROVENANCE_KIND_MEANINGS, trimmed) ?? null;

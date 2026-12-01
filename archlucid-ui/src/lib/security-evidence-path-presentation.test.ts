@@ -591,6 +591,17 @@ describe("security-evidence-path-presentation", () => {
   });
 
 
+  it("formats reader-facing provenance labels stored as the hop or routing field", () => {
+    expect(formatSecurityEvidenceProvenanceKindLabel("Derived fact")).toBe("Derived fact");
+    expect(formatSecurityEvidenceProvenanceKindLabel(
+      "Read from collected evidence. Not observed traffic by itself.",
+    )).toBe("Read from collected evidence. Not observed traffic by itself.");
+    expect(explainSecurityEvidenceProvenanceKind("Derived fact")).toBe(
+      "This hop was calculated from collected evidence. It is not a separately observed hop.",
+    );
+    expect(formatSecurityEvidencePathRoutingProvenanceKindLabel("Observed fact")).toBe("Observed fact");
+  });
+
   it("names routing provenance without hop-traffic copy", () => {
     expect(formatSecurityEvidencePathRoutingProvenanceKindLabel("ObservedFact")).toBe("Observed fact");
     expect(formatSecurityEvidencePathRoutingProvenanceKindLabel("ObservedFact")).not.toMatch(/traffic/i);
