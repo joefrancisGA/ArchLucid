@@ -7,7 +7,7 @@ using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 
 using Microsoft.Data.SqlClient;
 
-await RestartRehearsal.RunAsync(args);
+await RestartRehearsal.RunAsync(args, TimeProvider.System);
 
 internal sealed class RestartRehearsal
 {
@@ -16,7 +16,7 @@ internal sealed class RestartRehearsal
     private const int LeaseSeconds = 15;
     private const string StageReference = "fixture:committed-recovery-stage";
 
-    internal static async Task RunAsync(string[] args)
+    internal static async Task RunAsync(string[] args, TimeProvider clock)
     {
         string cs = GetDisposableConnection();
         using CancellationTokenSource budget = new(TimeSpan.FromSeconds(90));
@@ -72,7 +72,7 @@ internal sealed class RestartRehearsal
 
         if (args[0] == "first")
         {
-            DateTime now = DateTime.UtcNow;
+            DateTime now = clock.GetUtcNow().UtcDateTime;
             var admitted = await admissions.AdmitAsync(project, snapshot, "fixture", false, Version, now, now.AddMinutes(5), ct);
             var claimedJob = await stages.ClaimAsync(job, Version, previousOwner, LeaseSeconds, 3, ct);
             var claimedStage = await stages.ClaimAsync(stage, Version, previousOwner, LeaseSeconds, 3, ct);
@@ -92,8 +92,9 @@ internal sealed class RestartRehearsal
         await admissions.RecordOutcomeAsync(priorJob, "succeeded", ct);
         Require((await admissions.TryGetAsync(project, snapshot, ct))?.Outcome is null,
             "A completed stage must not publish premature job success.");
+        DateTime redeliveryTime = clock.GetUtcNow().UtcDateTime;
         var duplicate = await admissions.AdmitAsync(project, snapshot, "other", true, OtherVersion,
-            DateTime.UtcNow, DateTime.UtcNow.AddHours(1), ct);
+            redeliveryTime, redeliveryTime.AddHours(1), ct);
         Require(duplicate.InputVersion == Version && duplicate.DeadlineUtc == priorJob.DeadlineUtc && !duplicate.FullRecompute,
             "Redelivery replaced the original analysis inputs or deadline.");
         Guid replacementOwner = Guid.NewGuid();
@@ -114,8 +115,9 @@ internal sealed class RestartRehearsal
         Require(await stages.CompleteAsync(job, replacementOwner, claim.Fence, snapshot.ToString("D"), null, ct),
             "The replacement did not commit the terminal checkpoint.");
         await admissions.RecordOutcomeAsync(duplicate, "succeeded", ct);
+        DateTime replayTime = clock.GetUtcNow().UtcDateTime;
         var replay = await admissions.AdmitAsync(project, snapshot, "fixture", false, Version,
-            DateTime.UtcNow, DateTime.UtcNow.AddMinutes(5), ct);
+            replayTime, replayTime.AddMinutes(5), ct);
         Require(replay.Outcome == "succeeded" && replay.DeadlineUtc == priorJob.DeadlineUtc,
             "Redelivery after completion did not preserve the one terminal result.");
         Console.WriteLine("checkpoint-reused-and-job-completed");
