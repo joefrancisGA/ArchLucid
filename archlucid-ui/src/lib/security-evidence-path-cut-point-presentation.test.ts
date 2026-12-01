@@ -299,7 +299,18 @@ describe("formatCutPointExplanationSummary", () => {
     );
   });
 
-  it("humanizes generic endpoint honesty embedded in edge-cut explanation summaries", () => {
+
+  it("humanizes hop omission copy embedded in edge-cut explanation summaries", () => {
+    expect(
+      formatCutPointExplanationSummary({
+        explanationSummary:
+          "SA10-cut-v1: removing edge RoleAssignment from Hop source was not stored to storage-account collapses 1 ranked path(s) with operational cost RoleAssignment (leverage 0.9).",
+        operationalCostClass: "RoleAssignment",
+      }),
+    ).toBe(
+      "SA10-cut-v1: removing edge RoleAssignment from Source endpoint was not stored. to storage-account collapses 1 ranked path(s) with operational cost a role assignment (leverage 0.9).",
+    );
+  });  it("humanizes generic endpoint honesty embedded in edge-cut explanation summaries", () => {
     expect(
       formatCutPointExplanationSummary({
         explanationSummary:

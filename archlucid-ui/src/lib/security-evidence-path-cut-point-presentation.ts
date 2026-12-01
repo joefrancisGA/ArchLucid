@@ -315,6 +315,14 @@ function cutOperationalCostReplacementPhrases(): ReadonlyArray<{ readonly phrase
 function humanizeEmbeddedGenericCutEndpointHonesty(summary: string): string {
   const replacements: ReadonlyArray<{ readonly pattern: RegExp; readonly replacement: string }> = [
     {
+      pattern: /\bfrom Hop source was not stored\.?(?=\s|to\b)/gi,
+      replacement: `from ${SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED}`,
+    },
+    {
+      pattern: /\bto Hop destination was not stored\.?(?=\s|$)/gi,
+      replacement: `to ${SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_NOT_STORED}`,
+    },
+    {
       pattern: /\bfrom Endpoint was not stored\.?(?=\s)/gi,
       replacement: `from ${SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED}`,
     },
