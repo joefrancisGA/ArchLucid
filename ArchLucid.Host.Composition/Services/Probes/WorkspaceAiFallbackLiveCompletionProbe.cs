@@ -15,7 +15,8 @@ internal static class WorkspaceAiFallbackLiveCompletionProbe
         ILogger<AzureOpenAiCompletionClient> completionClientLogger,
         List<WorkspaceAiAvailabilityCheckRow> checks,
         Dictionary<string, string> debug,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Func<FallbackLlmResolvedEndpoint, CancellationToken, Task<WorkspaceAiLiveCompletionProbeResult>>? probeEndpoint = null)
     {
         ArgumentNullException.ThrowIfNull(configuration);
         ArgumentNullException.ThrowIfNull(completionClientLogger);
@@ -57,46 +58,51 @@ internal static class WorkspaceAiFallbackLiveCompletionProbe
         if (endpoints.Count == 0)
             return false;
 
-        FallbackLlmResolvedEndpoint first = endpoints[0];
-        debug["fallbackProbeDeploymentName"] = first.DeploymentName;
-        debug["fallbackProbeEndpointHost"] = WorkspaceAiAvailabilityProbeResponses.TryHost(first.Endpoint);
-        debug["fallbackProbeUseManagedIdentity"] = first.UseManagedIdentity.ToString();
-
-        using AzureOpenAiCompletionClient? client = WorkspaceAiLiveCompletionProbe.TryCreateFallbackClient(
-            first,
-            completionClientLogger);
-
-        if (client is null)
+        probeEndpoint ??= (endpoint, token) => ProbeEndpointAsync(endpoint, completionClientLogger, token);
+        WorkspaceAiLiveCompletionProbeResult? lastProbe = null;
+        foreach (FallbackLlmResolvedEndpoint endpoint in endpoints)
         {
-            checks.Add(
-                new WorkspaceAiAvailabilityCheckRow
-                {
-                    Name = "azure_openai_fallback_live_completion_probe",
-                    Status = "failed",
-                    Detail = "Fallback Azure OpenAI client could not be created from configuration.",
-                });
+            if (cancellationToken.IsCancellationRequested)
+                break;
 
-            return false;
+            debug["fallbackProbeDeploymentName"] = endpoint.DeploymentName;
+            debug["fallbackProbeEndpointHost"] = WorkspaceAiAvailabilityProbeResponses.TryHost(endpoint.Endpoint);
+            debug["fallbackProbeUseManagedIdentity"] = endpoint.UseManagedIdentity.ToString();
+            lastProbe = await probeEndpoint(endpoint, cancellationToken).ConfigureAwait(false);
+            if (lastProbe.Succeeded)
+                break;
         }
 
-        WorkspaceAiLiveCompletionProbeResult liveProbe = await WorkspaceAiLiveCompletionProbe
-            .RunAsync(client, first.DeploymentName, cancellationToken)
-            .ConfigureAwait(false);
-
+        bool succeeded = lastProbe?.Succeeded == true;
         checks.Add(
             new WorkspaceAiAvailabilityCheckRow
             {
                 Name = "azure_openai_fallback_live_completion_probe",
-                Status = liveProbe.Succeeded ? "ok" : "failed",
-                Detail = liveProbe.Detail,
+                Status = succeeded ? "ok" : "failed",
+                Detail = lastProbe?.Detail ?? "The probe budget ended before a fallback endpoint could be checked.",
             });
 
-        if (!liveProbe.Succeeded)
+        if (!succeeded)
             return false;
 
-        WorkspaceAiLiveCompletionCheckProbe.AppendProbeMetadata(debug, liveProbe);
+        WorkspaceAiLiveCompletionCheckProbe.AppendProbeMetadata(debug, lastProbe!);
         debug["probeUsedFallback"] = "true";
-
         return true;
+    }
+
+    private static async Task<WorkspaceAiLiveCompletionProbeResult> ProbeEndpointAsync(
+        FallbackLlmResolvedEndpoint endpoint,
+        ILogger<AzureOpenAiCompletionClient> logger,
+        CancellationToken cancellationToken)
+    {
+        using AzureOpenAiCompletionClient? client = WorkspaceAiLiveCompletionProbe.TryCreateFallbackClient(endpoint, logger);
+        if (client is null)
+        {
+            return WorkspaceAiLiveCompletionProbeResult.Failed(
+                endpoint.DeploymentName, "Fallback Azure OpenAI client could not be created from configuration.");
+        }
+
+        return await WorkspaceAiLiveCompletionProbe.RunAsync(client, endpoint.DeploymentName, cancellationToken)
+            .ConfigureAwait(false);
     }
 }
