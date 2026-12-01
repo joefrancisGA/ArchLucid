@@ -33,5 +33,5 @@ public sealed class ArchitectureRunStatusJsonConverter : JsonConverter<Architect
     }
 
     public override void Write(Utf8JsonWriter writer, ArchitectureRunStatus value, JsonSerializerOptions options) =>
-        writer.WriteStringValue(value.ToString());
+        writer.WriteStringValue(ContractCollectionDefaults.RequireDefinedEnum(value).ToString());
 }

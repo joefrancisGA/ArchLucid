@@ -44,5 +44,5 @@ public sealed class RelationshipTypeJsonConverter : JsonConverter<RelationshipTy
     }
 
     public override void Write(Utf8JsonWriter writer, RelationshipType value, JsonSerializerOptions options) =>
-        writer.WriteStringValue(value.ToString());
+        writer.WriteStringValue(ContractCollectionDefaults.RequireDefinedEnum(value).ToString());
 }
