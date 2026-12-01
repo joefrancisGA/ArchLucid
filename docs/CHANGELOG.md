@@ -12,6 +12,12 @@
 
 
 
+## 2026-12-01 - Score lift round 192 (audit click prerequisite gate)
+
+**Outcome.** Run-scoped audit export names capture, seal, or finalize only for unsealed and finalize blocks. Role, permission, and career-posture blocks keep their own copy. PathRankingEngine weights unchanged.
+
+**Surfaces.** RunScopedAuditExportButton click-time gate, drift guard and mounted-contract tests.
+
 ## 2026-12-01 - Score lift round 191 (run-scoped audit blocked prerequisite)
 
 **Outcome.** Blocked run-scoped audit CSV export names capture, seal, or finalize — not a failed download — PathRankingEngine weights unchanged.
