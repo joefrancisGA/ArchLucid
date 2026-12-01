@@ -76,6 +76,13 @@ export function remediationFactoryRankedPathMatchesSelectedPathId(
   return rowPathId.trim() === selected;
 }
 
+export function remediationFactoryRankedFindingMatchesSelectedFindingId(
+  rowFindingId: string,
+  selectedFindingId: string | null,
+): boolean {
+  return remediationFactoryRankedPathMatchesSelectedPathId(rowFindingId, selectedFindingId);
+}
+
 export function remediationFactoryRankedPathViewFilteredCount(
   view: RemediationFactoryRankedPathViewValue,
   counts: RemediationFactoryRankedPathViewCounts,

@@ -100,7 +100,7 @@ export function RemediationFactoryPriorityTable(props: {
             const storedRankOrder = row.rankOrder;
             const oneBasedRowIndex = rowIndex + 1;
             const queueRankOrder = resolveRemediationPriorityQueueRankOrder(storedRankOrder, oneBasedRowIndex);
-            const selected = props.selectedFindingId === row.findingId;
+            const selected = remediationFactoryRankedFindingMatchesSelectedFindingId(row.findingId, props.selectedFindingId);
 
             return (
               <EnterpriseTableInteractiveRow

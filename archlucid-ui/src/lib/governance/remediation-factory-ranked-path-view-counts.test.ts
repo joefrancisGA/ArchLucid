@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   isRemediationFactoryRankedPathViewFiltered,
   normalizeRemediationFactoryPathViewQuery,
+  remediationFactoryRankedFindingMatchesSelectedFindingId,
   remediationFactoryRankedPathMatchesSelectedPathId,
 } from "@/app/(operator)/governance/remediation-factory/remediation-factory-ranked-path-view-counts";
 
@@ -29,5 +30,14 @@ describe("remediationFactoryRankedPathMatchesSelectedPathId", () => {
     expect(remediationFactoryRankedPathMatchesSelectedPathId("  path-a  ", "path-a")).toBe(true);
     expect(remediationFactoryRankedPathMatchesSelectedPathId("path-a", "  path-a  ")).toBe(true);
     expect(remediationFactoryRankedPathMatchesSelectedPathId("path-b", "path-a")).toBe(false);
+  });
+});
+
+describe("remediationFactoryRankedFindingMatchesSelectedFindingId", () => {
+  it("matches padded stored finding ids to the trimmed selection", () => {
+    const findingId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+
+    expect(remediationFactoryRankedFindingMatchesSelectedFindingId(`  ${findingId}  `, findingId)).toBe(true);
+    expect(remediationFactoryRankedFindingMatchesSelectedFindingId(findingId, `  ${findingId}  `)).toBe(true);
   });
 });

@@ -137,6 +137,7 @@ import {
   computeRemediationFactoryRankedPathViewCounts,
   isRemediationFactoryRankedPathViewFiltered,
   normalizeRemediationFactoryPathViewQuery,
+  remediationFactoryRankedFindingMatchesSelectedFindingId,
   remediationFactoryRankedPathMatchesSelectedPathId,
   remediationFactoryRankedPathMatchesView,
   remediationFactoryRankedPathViewFilteredCount,
@@ -587,7 +588,7 @@ export function RemediationFactoryClient() {
     outcomeQueryState?.refetchAll();
   }, [metricsQuery, outcomeQueryState, rankedPathsQuery, rankedQuery]);
 
-  const selectedFinding = ranked.find((row) => row.findingId === selectedFindingId) ?? null;
+  const selectedFinding = ranked.find((row) => remediationFactoryRankedFindingMatchesSelectedFindingId(row.findingId, selectedFindingId)) ?? null;
   const selectedPath = rankedPaths.find((row) => remediationFactoryRankedPathMatchesSelectedPathId(row.pathId, selectedPathId)) ?? null;
 
   const selectionLabel = useMemo(() => {
@@ -622,7 +623,7 @@ export function RemediationFactoryClient() {
       return;
     }
 
-    const stillPresent = ranked.some((row) => row.findingId === selectedFindingId);
+    const stillPresent = ranked.some((row) => remediationFactoryRankedFindingMatchesSelectedFindingId(row.findingId, selectedFindingId));
 
     if (!stillPresent) {
       syncSelection({ findingId: null });
@@ -683,7 +684,7 @@ export function RemediationFactoryClient() {
 
   const onSelectRowId = useCallback(
     (rowId: string) => {
-      if (rankedRef.current.some((row) => row.findingId === rowId)) {
+      if (rankedRef.current.some((row) => remediationFactoryRankedFindingMatchesSelectedFindingId(row.findingId, rowId))) {
         selectFinding(rowId);
 
         return;
