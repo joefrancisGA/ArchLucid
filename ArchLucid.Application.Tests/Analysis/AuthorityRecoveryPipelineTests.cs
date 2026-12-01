@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.Runs;
 using ArchLucid.Application.Runs.Orchestration.Pipeline;
@@ -8,6 +11,7 @@ using ArchLucid.Contracts.Persistence.Context;
 using ArchLucid.Contracts.Persistence.DecisionTraces;
 using ArchLucid.Contracts.Persistence.Graph;
 using ArchLucid.Contracts.Persistence.Ports;
+using ArchLucid.Contracts.Scoping;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Integration;
 using ArchLucid.Core.Manifest;
@@ -16,9 +20,13 @@ using ArchLucid.Core.Persistence.Graph;
 using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Transactions;
+using ArchLucid.Decisioning.Analysis;
+using ArchLucid.Decisioning.Services;
+using ArchLucid.KnowledgeGraph;
 using ArchLucid.Persistence.Models;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
@@ -131,6 +139,165 @@ public sealed class AuthorityRecoveryPipelineTests
     }
 
     [Fact]
+    public async Task Changed_policy_reuses_intake_and_publishes_the_same_findings_as_a_clean_run()
+    {
+        ScopeContext scope = CreateScope();
+        FakeTimeProvider clock = new();
+        var priorPolicy = SHA256.HashData("policy-v1"u8);
+        var nextPolicy = SHA256.HashData("policy-v2"u8);
+        var fixedEvidence = SHA256.HashData("same-input-inventory"u8);
+        Dictionary<AnalysisRecoveryStageKey, AnalysisRecoveryClaim> journal = [];
+        Dictionary<Guid, byte[]> seals = [];
+        Dictionary<Guid, ContextSnapshot> intakeOutputs = [];
+        List<(Guid Run, string Stage)> executed = [];
+        var storage = new Mock<IAnalysisRecoveryRepository>(MockBehavior.Strict);
+        storage.Setup(r => r.ReadAsync(It.IsAny<AnalysisRecoveryStageKey>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((AnalysisRecoveryStageKey key, CancellationToken _) => journal.GetValueOrDefault(key));
+        storage.Setup(r => r.ClaimForAuthorityInputsAsync(It.IsAny<AnalysisRecoveryStageKey>(), It.IsAny<string>(),
+                It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((AnalysisRecoveryStageKey key, string version, Guid owner, int _, int _, CancellationToken _) =>
+            {
+                var previous = journal.GetValueOrDefault(key);
+                return previous is { State: "succeeded" } && previous.InputVersion == version
+                    ? previous
+                    : journal[key] = new AnalysisRecoveryClaim
+                    {
+                        State = "running", Owner = owner, InputVersion = version,
+                        Fence = (previous?.Fence ?? 0) + 1, Attempts = (previous?.Attempts ?? 0) + 1,
+                    };
+            });
+        storage.Setup(r => r.CompleteAsync(It.IsAny<AnalysisRecoveryStageKey>(), It.IsAny<Guid>(),
+                It.IsAny<long>(), It.IsAny<string>(), It.IsAny<IArchLucidUnitOfWork>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((AnalysisRecoveryStageKey key, Guid owner, long fence, string result, IArchLucidUnitOfWork? _, CancellationToken _) =>
+            {
+                var active = journal[key];
+                Assert.Equal(owner, active.Owner);
+                Assert.Equal(fence, active.Fence);
+                journal[key] = new AnalysisRecoveryClaim
+                {
+                    State = "succeeded", InputVersion = active.InputVersion, Fence = fence,
+                    Attempts = active.Attempts, ResultReference = result,
+                };
+                return true;
+            });
+        storage.Setup(r => r.ReleaseAsync(It.IsAny<AnalysisRecoveryStageKey>(), It.IsAny<Guid>(),
+                It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((AnalysisRecoveryStageKey key, Guid _, long _, bool _, CancellationToken _) => journal.Remove(key));
+        storage.Setup(r => r.IsCurrentAsync(It.IsAny<AnalysisRecoveryStageKey>(), It.IsAny<string>(),
+                It.IsAny<string>(), It.IsAny<IArchLucidUnitOfWork>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((AnalysisRecoveryStageKey key, string version, string result, IArchLucidUnitOfWork _, CancellationToken _) =>
+                journal.TryGetValue(key, out var claim) && claim.State == "succeeded" &&
+                claim.InputVersion == version && claim.ResultReference == result);
+
+        var contexts = new Mock<IContextSnapshotRepository>();
+        contexts.Setup(r => r.GetByIdAsync(scope.ToReadScope(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ReadScopeTriple _, Guid id, CancellationToken _) => intakeOutputs[id]);
+        var transactions = new Mock<IArchLucidUnitOfWorkFactory>();
+        transactions.Setup(f => f.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(Mock.Of<IArchLucidUnitOfWork>());
+        var intake = new Mock<IAuthorityPipelineContextIngestionStage>();
+        var graph = new Mock<IAuthorityPipelineGraphStage>();
+        var findings = new Mock<IAuthorityPipelineFindingsStage>();
+        var artifacts = new Mock<IAuthorityPipelineArtifactsStage>();
+        var engine = new PolicyCoverageFindingEngine(new GraphCoverageAnalyzer());
+        bool stopBeforePublish = false;
+        intake.Setup(s => s.ExecuteAsync(It.IsAny<AuthorityPipelineContext>(), It.IsAny<CancellationToken>()))
+            .Returns((AuthorityPipelineContext ctx, CancellationToken _) =>
+            {
+                executed.Add((ctx.Run.RunId, "context_ingestion"));
+                ctx.Run.ContextSnapshotId = Guid.NewGuid();
+                intakeOutputs.Add(ctx.Run.ContextSnapshotId.Value, ctx.ContextSnapshot = new ContextSnapshot());
+                return Task.CompletedTask;
+            });
+        graph.Setup(s => s.ExecuteAsync(It.IsAny<AuthorityPipelineContext>(), It.IsAny<CancellationToken>()))
+            .Returns((AuthorityPipelineContext ctx, CancellationToken _) =>
+            {
+                executed.Add((ctx.Run.RunId, "graph"));
+                ctx.Run.GraphSnapshotId = Guid.NewGuid();
+                ctx.GraphSnapshot = new GraphSnapshot
+                {
+                    Nodes =
+                    [
+                        new() { NodeId = "storage", Label = "storage", NodeType = GraphNodeTypes.TopologyResource },
+                        new() { NodeId = "rule", Label = "rule", NodeType = GraphNodeTypes.PolicyControl },
+                    ],
+                    Edges = priorPolicy.SequenceEqual(ctx.Run.PinnedPolicyPackIdsHashSha256!)
+                        ? [new() { FromNodeId = "rule", ToNodeId = "storage", EdgeType = GraphEdgeTypes.AppliesTo, Weight = 1 }]
+                        : [],
+                };
+                return Task.CompletedTask;
+            });
+        findings.Setup(s => s.ExecuteAsync(It.IsAny<AuthorityPipelineContext>(), It.IsAny<CancellationToken>()))
+            .Returns(async (AuthorityPipelineContext ctx, CancellationToken ct) =>
+            {
+                executed.Add((ctx.Run.RunId, "findings"));
+                ctx.Run.FindingsSnapshotId = Guid.NewGuid();
+                ctx.FindingsSnapshot = new FindingsSnapshot
+                {
+                    GenerationStatus = FindingsSnapshotGenerationStatus.Complete,
+                    Findings = (await engine.AnalyzeAsync(ctx.GraphSnapshot!, null, ct)).ToList(),
+                };
+            });
+        artifacts.Setup(s => s.ExecuteAsync(It.IsAny<AuthorityPipelineContext>(), It.IsAny<CancellationToken>()))
+            .Returns((AuthorityPipelineContext ctx, CancellationToken _) =>
+            {
+                if (stopBeforePublish)
+                    throw new InvalidOperationException("fixture interruption before sealing");
+                ctx.Run.GoldenManifestId = Guid.NewGuid();
+                ctx.Run.ArtifactBundleId = Guid.NewGuid();
+                return Task.CompletedTask;
+            });
+        RunRecord publishedPrior = NewRun(priorPolicy);
+        await RunAsync(publishedPrior);
+        byte[] archived = seals[publishedPrior.RunId].ToArray();
+
+        RunRecord resumed = NewRun(priorPolicy);
+        stopBeforePublish = true;
+        var interruption = await Assert.ThrowsAsync<InvalidOperationException>(() => RunAsync(resumed));
+        Assert.Equal("fixture interruption before sealing", interruption.Message);
+        Assert.DoesNotContain(resumed.RunId, seals.Keys);
+        Guid intakeId = resumed.ContextSnapshotId!.Value;
+        Guid oldFindingsId = resumed.FindingsSnapshotId!.Value;
+        resumed.PinnedPolicyPackIdsHashSha256 = nextPolicy;
+        stopBeforePublish = false;
+        await RunAsync(resumed);
+
+        RunRecord clean = NewRun(nextPolicy);
+        await RunAsync(clean);
+        Assert.Equal(intakeId, resumed.ContextSnapshotId);
+        Assert.NotEqual(oldFindingsId, resumed.FindingsSnapshotId);
+        Assert.Equal(new[] { "context_ingestion", "graph", "findings", "graph", "findings" },
+            executed.Where(row => row.Run == resumed.RunId).Select(row => row.Stage));
+        Assert.Equal(seals[clean.RunId], seals[resumed.RunId]);
+        Assert.Equal(archived, seals[publishedPrior.RunId]);
+        Assert.False(archived.SequenceEqual(seals[resumed.RunId]));
+
+        RunRecord NewRun(byte[] policy) => new()
+        {
+            RunId = Guid.NewGuid(), PinnedPolicyPackIdsHashSha256 = policy, PinnedEvidencePackagePinsHashSha256 = fixedEvidence,
+        };
+
+        async Task RunAsync(RunRecord run)
+        {
+            AuthorityRecoveryPipeline pipeline = CreatePipeline(storage.Object, transactions.Object, clock, contexts.Object,
+                dependencies: new AnalysisDependencyConfiguration(new ConfigurationBuilder().Build()),
+                stageOverrides: (intake.Object, graph.Object, findings.Object, artifacts.Object));
+            using AnalysisExecutionBudget budget = new(new AnalysisStageExecutionOptions(), clock, TimeSpan.FromMinutes(5),
+                CancellationToken.None);
+            AuthorityPipelineContext ctx = new()
+            {
+                Run = run, Scope = scope, Request = new ContextIngestionRequest(), ExecutionBudget = budget,
+                UnitOfWork = Mock.Of<IArchLucidUnitOfWork>(), UsesDurableRecovery = true,
+            };
+            await pipeline.ExecuteAsync(ctx, (_, _) => Task.CompletedTask, (_, _) =>
+            {
+                seals.Add(run.RunId, JsonSerializer.SerializeToUtf8Bytes(ctx.FindingsSnapshot!.Findings
+                    .Select(finding => new { finding.FindingType, finding.Title, finding.RelatedNodeIds })));
+                return Task.FromResult(run);
+            }, CancellationToken.None);
+        }
+    }
+
+    [Fact]
     public async Task Redelivery_after_handoff_commit_does_not_create_starter_tasks_twice()
     {
         ScopeContext scope = CreateScope();
@@ -182,23 +349,31 @@ public sealed class AuthorityRecoveryPipelineTests
 
     private static AuthorityRecoveryPipeline CreatePipeline(IAnalysisRecoveryRepository storage,
         IArchLucidUnitOfWorkFactory factory, TimeProvider clock, IContextSnapshotRepository? contexts = null,
-        IGraphSnapshotRepository? graphs = null, IFindingsSnapshotRepository? findings = null)
+        IGraphSnapshotRepository? graphs = null, IFindingsSnapshotRepository? findings = null,
+        AnalysisDependencyConfiguration? dependencies = null,
+        (IAuthorityPipelineContextIngestionStage Intake, IAuthorityPipelineGraphStage Graph,
+            IAuthorityPipelineFindingsStage Findings, IAuthorityPipelineArtifactsStage Artifacts)? stageOverrides = null)
     {
         AuthorityPipelineStageContextHydrator hydrator = new(
             contexts ?? Mock.Of<IContextSnapshotRepository>(), graphs ?? Mock.Of<IGraphSnapshotRepository>(),
             findings ?? Mock.Of<IFindingsSnapshotRepository>(), Mock.Of<IDecisionTraceRepository>(),
             Mock.Of<IGoldenManifestRepository>(), Mock.Of<IArtifactBundleRepository>());
         AuthorityPipelineStagesExecutor executor = new(
-            Mock.Of<IAuthorityPipelineContextIngestionStage>(), Mock.Of<IAuthorityPipelineGraphStage>(),
-            Mock.Of<IAuthorityPipelineFindingsStage>(), Mock.Of<IAuthorityPipelineDecisioningStage>(),
-            Mock.Of<IAuthorityPipelineArtifactsStage>(), hydrator, Mock.Of<IRunGovernanceScopePinService>(),
+            stageOverrides?.Intake ?? Mock.Of<IAuthorityPipelineContextIngestionStage>(),
+            stageOverrides?.Graph ?? Mock.Of<IAuthorityPipelineGraphStage>(),
+            stageOverrides?.Findings ?? Mock.Of<IAuthorityPipelineFindingsStage>(), Mock.Of<IAuthorityPipelineDecisioningStage>(),
+            stageOverrides?.Artifacts ?? Mock.Of<IAuthorityPipelineArtifactsStage>(), hydrator, Mock.Of<IRunGovernanceScopePinService>(),
             Mock.Of<IRunStageOutcomesRepository>(), NullLogger<AuthorityPipelineStagesExecutor>.Instance);
         Mock<IOptionsMonitor<AnalysisStageExecutionOptions>> options = new();
-        options.SetupGet(o => o.CurrentValue).Returns(new AnalysisStageExecutionOptions { EnableDurableAuthorityRecovery = true });
+        options.SetupGet(o => o.CurrentValue).Returns(new AnalysisStageExecutionOptions
+        {
+            EnableDurableAuthorityRecovery = true,
+            EnableDependencyAwareAnalysisReuse = dependencies is not null,
+        });
         Mock<IOptionsMonitor<IntegrationEventsOptions>> integration = new();
         integration.SetupGet(o => o.CurrentValue).Returns(new IntegrationEventsOptions());
 
         return new AuthorityRecoveryPipeline(storage, factory, executor, options.Object, clock,
-            NullLogger<AuthorityRecoveryPipeline>.Instance, integration.Object);
+            NullLogger<AuthorityRecoveryPipeline>.Instance, integration.Object, dependencies);
     }
 }

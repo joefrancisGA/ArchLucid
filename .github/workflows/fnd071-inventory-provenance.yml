@@ -15,6 +15,9 @@ on:
       - '**/SecurityEvidencePathReportResponse.cs'
       - 'ArchLucid.Api/Controllers/OperationalSecurity/OperationalSecurityPathsController.cs'
       - 'ArchLucid.Api.Tests/OperationalSecurity/OperationalSecurityPathsController*Tests.cs'
+      - 'ArchLucid.Application/InfraEvidence/AuditEvidence/AuditEvidenceSnapshotCollectionService.cs'
+      - 'ArchLucid.Persistence.Tests/InfraEvidence/AuditEvidenceSnapshotCollectionServiceTests.cs'
+      - 'ArchLucid.Api.Tests/InfraEvidence/AuditEvidencePackageExportTests.cs'
       - '**/SqlSecurityEvidencePathRepositorySqlIntegrationTests.cs'
       - 'scripts/ci/tests/test_security_evidence_path_explanations_greenfield_parity.py'
       - '.github/workflows/fnd071-inventory-provenance.yml'
@@ -75,6 +78,11 @@ jobs:
           if len(rows) != 3 or any(row.get("outcome") != "Passed" for row in rows):
               raise SystemExit("Expected all three disposable SQL round-trips to execute and pass.")
           PY
+      - name: Verify newly collected receipts and unchanged historical evidence
+        run: >-
+          dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj -c Release --no-build
+          --filter 'FullyQualifiedName~AuditEvidenceSnapshotCollectionServiceTests'
+          --logger 'console;verbosity=normal'
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -108,5 +116,5 @@ jobs:
           global-json-file: global.json
       - run: >-
           dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release
-          --filter 'FullyQualifiedName~OperationalSecurityPathsController'
+          --filter 'FullyQualifiedName~OperationalSecurityPathsController|FullyQualifiedName~AuditEvidencePackageExportTests'
           --logger 'console;verbosity=normal'

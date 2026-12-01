@@ -219,6 +219,10 @@ public sealed class OperationalSecurityPathsControllerDownloadHttpTests(JwtLocal
         row.GetProperty("recordedUtc").GetDateTime().Should().Be(captured.AddMinutes(1));
         JsonElement analysisCoverage = downloadJson.RootElement.GetProperty("analysisCoverage");
         analysisCoverage.GetProperty("state").GetString().Should().Be("failed");
+        analysisCoverage.GetProperty("missingSources").EnumerateArray().Select(value => value.GetString())
+            .Should().Contain("path_engines");
+        downloadJson.RootElement.GetProperty("vulnerableAttackPaths").EnumerateArray()
+            .Select(value => value.GetProperty("pathId").GetGuid()).Should().BeEquivalentTo(new[] { pathId, legacyPathId });
         analysisCoverage.GetProperty("canAssertAbsence").GetBoolean().Should().BeFalse(
             "even a complete capture does not establish absence if path analysis failed");
 

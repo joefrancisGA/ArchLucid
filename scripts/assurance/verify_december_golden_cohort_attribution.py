@@ -83,14 +83,41 @@ def verify(lock, evidence):
     return len(locked), changes, unavailable
 
 
+def replay_anchor(lock, evidence):
+    """Compare the captured manifest projection without implying unseen decisions were equivalent."""
+    verify(lock, evidence)
+    previous = json.loads(base64.b64decode(evidence["novemberHasherBInputBase64"], validate=True))
+    current = json.loads(base64.b64decode(evidence["decemberHasherBInputBase64"], validate=True))
+    before_artifacts = {item["artifactName"]: item for item in previous["committedArtifactInventory"]}
+    after_artifacts = {item["artifactName"]: item for item in current["committedArtifactInventory"]}
+    return {
+        "caseId": ANCHOR,
+        "removedServices": sorted({item["serviceId"] for item in previous["services"]}
+                                  - {item["serviceId"] for item in current["services"]}),
+        "removedDatastores": sorted({item["datastoreId"] for item in previous["datastores"]}
+                                    - {item["datastoreId"] for item in current["datastores"]}),
+        "changedArtifactProducers": sorted(
+            name for name in before_artifacts.keys() & after_artifacts.keys()
+            if before_artifacts[name]["producer"] != after_artifacts[name]["producer"]
+        ),
+        "governanceProjectionChanged": previous["governance"] != current["governance"],
+        # Hasher B lists the decision trace artifact; it does not retain either decision trace payload.
+        "decisionEquivalence": "not_established",
+        "reason": "matching_trace_payloads_not_retained",
+    }
+
+
 def main():
     try:
-        count, changes, unavailable = verify(json.loads(COHORT.read_bytes()), json.loads(EVIDENCE.read_bytes()))
+        lock, evidence = json.loads(COHORT.read_bytes()), json.loads(EVIDENCE.read_bytes())
+        count, changes, unavailable = verify(lock, evidence)
+        anchor = replay_anchor(lock, evidence)
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise SystemExit(f"December golden-cohort attribution not verified: {error}") from error
     print(f"Verified {count}/{count} November locked hashes and {count}/{count} observed December Authority hashes.")
     print(f"Changed Hasher B fields: {', '.join(changes)}.")
     print(f"Recorded legacy category evidence: unavailable in {unavailable}/{count} December cases.")
+    print("Recorded decision boundary:", json.dumps(anchor, sort_keys=True))
 
 
 if __name__ == "__main__":

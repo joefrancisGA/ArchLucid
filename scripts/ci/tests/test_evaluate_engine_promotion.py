@@ -149,6 +149,30 @@ class EnginePromotionTests(unittest.TestCase):
         self.assertGreater(result["metrics"]["ArchLucid"]["weighted"]["candidate"]["tp"],
                            result["metrics"]["ArchLucid"]["weighted"]["baseline"]["tp"])
 
+    def test_shadow_critical_block_is_independent_of_fixture_quality_floors(self):
+        for product in PRODUCTS:
+            with self.subTest(product=product):
+                policy, cohort, run = make_inputs()
+                policy["severity"]["critical"].update(minPrecisionBps=0, minRecallBps=0,
+                    maxPrecisionDropBps=10000, maxRecallDropBps=10000)
+                index = PRODUCTS.index(product)
+                target = run["cases"][index]
+                target["candidate"]["findings"] = []
+                for number in range(150):
+                    identity = f"lower-severity-{number}"
+                    cohort["cases"][index]["labels"].append(labelled(identity, "low"))
+                    target["candidate"]["findings"].append(observed(identity, "low"))
+                clean = copy.deepcopy(run)
+                clean["cases"][index]["candidate"]["findings"].append(observed("present"))
+                control = evaluate(policy, cohort, clean)
+                self.assertEqual(control["decision"], "pass")
+                blocked = evaluate(policy, cohort, run)
+                self.assertEqual(blocked["decision"], "block")
+                self.assertIs(blocked["promotionAuthorized"], False)
+                self.assertEqual(codes(blocked), {"confirmed_critical_regression"})
+                scores = blocked["metrics"][product]["weighted"]
+                self.assertGreater(scores["candidate"]["recallBps"], scores["baseline"]["recallBps"])
+
     def test_refuted_new_critical_finding_blocks(self):
         self.input["candidate"]["findings"].append(observed("absent"))
         result = self.evaluate()

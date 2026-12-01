@@ -42,7 +42,7 @@ The witness value has exactly `query`, `nodes` and `edges`. The query has `start
 
 Use `reachability_assertion_id(query)` to assign the same `reachable-within-hops/v1:<canonical-query-sha256>` ID to the observation and its approved Boolean check. This binds the start, target and hop limit through verification, adjudication and regression replay. The result is only whether a directed route exists within that limit and the declared inventory. It does not certify a specific route, edge type, shortest path length, severity, or reachability beyond the approved inventory.
 
-The focused suite replays the unchanged published FND-078 SecureNow receipts and adds a separate, receipt-linked Boolean projection of the candidate's one-hop observation. A hand-transcribed witness from the fixture input supports that observation. The truncated partition remains incomparable. Disconnected and incomplete witness controls are synthetic cases, not additional findings from either product run. No engine is built or run for this offline check.
+The focused suite replays the unchanged published FND-078 SecureNow receipts and adds a separate, receipt-linked Boolean projection of the candidate's one-hop observation. The [retained witness](../../scripts/assurance/product-pairs/evidence/securenow/fnd079-one-hop-witness.json) records the independent fixture input, original receipt pins, rationale, and expected verdicts. Its complete partition supports the observation. The truncated partition remains incomparable. Disconnected and incomplete witness controls are synthetic cases, not additional findings from either product run. No engine is built or run for this offline check.
 
 ## Routing and budgets
 
