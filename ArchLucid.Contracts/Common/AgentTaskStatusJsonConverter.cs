@@ -33,5 +33,5 @@ public sealed class AgentTaskStatusJsonConverter : JsonConverter<AgentTaskStatus
     }
 
     public override void Write(Utf8JsonWriter writer, AgentTaskStatus value, JsonSerializerOptions options) =>
-        writer.WriteStringValue(value.ToString());
+        writer.WriteStringValue(ContractCollectionDefaults.RequireDefinedEnum(value).ToString());
 }

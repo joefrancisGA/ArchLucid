@@ -47,5 +47,5 @@ public sealed class ServiceTypeJsonConverter : JsonConverter<ServiceType>
     }
 
     public override void Write(Utf8JsonWriter writer, ServiceType value, JsonSerializerOptions options) =>
-        writer.WriteStringValue(value.ToString());
+        writer.WriteStringValue(ContractCollectionDefaults.RequireDefinedEnum(value).ToString());
 }

@@ -63,5 +63,5 @@ public sealed class RuntimePlatformJsonConverter : JsonConverter<RuntimePlatform
     }
 
     public override void Write(Utf8JsonWriter writer, RuntimePlatform value, JsonSerializerOptions options) =>
-        writer.WriteStringValue(value.ToString());
+        writer.WriteStringValue(ContractCollectionDefaults.RequireDefinedEnum(value).ToString());
 }
