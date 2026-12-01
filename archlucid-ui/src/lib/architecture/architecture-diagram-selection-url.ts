@@ -47,6 +47,16 @@ export function parseArchitectureDiagramEditOpenFromSearch(raw: string | null | 
   return trimmed === "1" || trimmed === "true";
 }
 
+
+export function parseArchitectureDiagramSelectionFromSearch(search: string): ArchitectureDiagramSelectionUrlState {
+  const params = new URLSearchParams(search);
+
+  return {
+    elementKind: parseArchitectureDiagramKindFromSearch(params.get(ARCHITECTURE_DIAGRAM_KIND_PARAM)),
+    elementId: parseArchitectureDiagramIdFromSearch(params.get(ARCHITECTURE_DIAGRAM_ID_PARAM)),
+    editorOpen: parseArchitectureDiagramEditOpenFromSearch(params.get(ARCHITECTURE_DIAGRAM_EDIT_PARAM)),
+  };
+}
 export function architectureDiagramSelectionHrefFromSearch(
   currentSearch: string,
   state: ArchitectureDiagramSelectionUrlState,

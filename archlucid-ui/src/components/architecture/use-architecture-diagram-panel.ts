@@ -20,9 +20,7 @@ import type { ArchitectureDiagramModel, ArchitectureDiagramNode, ArchitectureDia
 import type { ArchitectureDiagramElementKind } from "@/lib/architecture/architecture-diagram-provenance";
 import {
   architectureDiagramSelectionHrefFromSearch,
-  parseArchitectureDiagramEditOpenFromSearch,
-  parseArchitectureDiagramIdFromSearch,
-  parseArchitectureDiagramKindFromSearch,
+  parseArchitectureDiagramSelectionFromSearch,
 } from "@/lib/architecture/architecture-diagram-selection-url";
 import { resolveArchitectureDiagramSelectionFromUrl } from "@/lib/architecture/architecture-diagram-selection-url-sync";
 import { commitHrefIfChanged, readWindowLocationSearch } from "@/lib/navigation/replace-if-href-changed";
@@ -62,15 +60,6 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
   const pathname = usePathname() ?? `/architecture/reviews/${props.runId}`;
   const searchParams = useSearchParams();
   const diagramSelectionUrlKey = searchParams?.toString() ?? "";
-  const readDiagramSelectionFromUrl = useCallback(() => {
-    const params = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
-
-    return {
-      kind: parseArchitectureDiagramKindFromSearch(params.get("diagKind")),
-      id: parseArchitectureDiagramIdFromSearch(params.get("diagId")),
-      editorOpen: parseArchitectureDiagramEditOpenFromSearch(params.get("diagEdit")),
-    };
-  }, []);
   const [phase, setPhase] = useState<PanelPhase>("idle");
   const [mermaidSource, setMermaidSource] = useState<string | null>(null);
   const [textAlternative, setTextAlternative] = useState("");
@@ -164,32 +153,41 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
     [syncDiagramSelectionToUrl],
   );
 
-  const applyDiagramSelectionFromUrl = useCallback((): void => {
-    const { kind: urlDiagramKind, id: urlDiagramId, editorOpen: urlDiagramEditOpen } =
-      readDiagramSelectionFromUrl();
-    const resolved = resolveArchitectureDiagramSelectionFromUrl(
-      { elementKind: urlDiagramKind, elementId: urlDiagramId, editorOpen: urlDiagramEditOpen },
-      diagramModel,
-    );
+  const applyDiagramSelectionFromSearch = useCallback(
+    (search: string): void => {
+      const url = parseArchitectureDiagramSelectionFromSearch(search);
+      const resolved = resolveArchitectureDiagramSelectionFromUrl(url, diagramModel);
 
-    selectedElementKindRef.current = resolved.elementKind;
-    selectedElementIdRef.current = resolved.elementId;
-    editorOpenRef.current = resolved.editorOpen;
-    setSelectedElementKind(resolved.elementKind);
-    setSelectedElementId(resolved.elementId);
-    setEditorOpen(resolved.editorOpen);
-  }, [diagramModel, readDiagramSelectionFromUrl]);
+      selectedElementKindRef.current = resolved.elementKind;
+      selectedElementIdRef.current = resolved.elementId;
+      editorOpenRef.current = resolved.editorOpen;
+      setSelectedElementKind(resolved.elementKind);
+      setSelectedElementId(resolved.elementId);
+      setEditorOpen(resolved.editorOpen);
+    },
+    [diagramModel],
+  );
+
+  const applyDiagramSelectionFromRouter = useCallback((): void => {
+    applyDiagramSelectionFromSearch(diagramSelectionUrlKey);
+  }, [applyDiagramSelectionFromSearch, diagramSelectionUrlKey]);
+
+  const applyDiagramSelectionFromCommittedWindow = useCallback((): void => {
+    applyDiagramSelectionFromSearch(readWindowLocationSearch());
+  }, [applyDiagramSelectionFromSearch]);
 
   useEffect(() => {
-    applyDiagramSelectionFromUrl();
-  }, [applyDiagramSelectionFromUrl, diagramSelectionUrlKey]);
+    applyDiagramSelectionFromRouter();
+  }, [applyDiagramSelectionFromRouter, diagramSelectionUrlKey]);
 
   useEffect(() => {
-    window.addEventListener("popstate", applyDiagramSelectionFromUrl);
+    window.addEventListener("popstate", applyDiagramSelectionFromCommittedWindow);
 
     return () => {
-      window.removeEventListener("popstate", applyDiagramSelectionFromUrl);
+      window.removeEventListener("popstate", applyDiagramSelectionFromCommittedWindow);
     };
+  }, [applyDiagramSelectionFromCommittedWindow]);
+
   }, [applyDiagramSelectionFromUrl]);
 
   useEffect(() => {

@@ -41,6 +41,19 @@ describe("resolveArchitectureDiagramSelectionFromUrl", () => {
     expect(second.elementId).toBe("gateway");
   });
 
+  it("hydrates router diagram params when the query disagrees with a lagging committed window", () => {
+    expect(
+      resolveArchitectureDiagramSelectionFromUrl(
+        { elementKind: "node", elementId: "gateway", editorOpen: true },
+        model,
+      ),
+    ).toEqual({
+      elementKind: "node",
+      elementId: "gateway",
+      editorOpen: true,
+    });
+  });
+
   it("preserves deep-link selection while the structured model is still loading", () => {
     expect(
       resolveArchitectureDiagramSelectionFromUrl(
