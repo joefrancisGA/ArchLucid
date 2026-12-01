@@ -614,7 +614,8 @@ function RecommendedActionSection(props: {
       ),
     },
   ];
-  const displayForLine = (line: { readonly label: string; readonly value: string }): string => line.value;
+  const displayForLine = (line: { readonly label: string; readonly value: string }): string =>
+    normalizeSecurityEvidenceStoredHonestyCopy(line.value);
 
   const linesWithDisplay = lines.map((line) => ({
     ...line,

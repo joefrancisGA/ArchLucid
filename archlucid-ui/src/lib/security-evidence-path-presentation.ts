@@ -35,20 +35,25 @@ export function securityEvidencePathStoredText(
 export function isSecurityEvidenceStoredFieldOmission(value: string): boolean {
   const trimmed = value.trim();
 
-  return trimmed.endsWith(" was not stored.") || trimmed.endsWith(" was not stored");
+  return (
+    trimmed.endsWith(" was not stored.") || trimmed.endsWith(" was not stored")
+    || trimmed.endsWith(" was stored empty.") || trimmed.endsWith(" was stored empty")
+  );
 }
 
-function isSecurityEvidenceStoredFieldStoredEmpty(value: string): boolean {
+/** Punctuate single-sentence stored honesty copy echoed without a period. */
+export function normalizeSecurityEvidenceStoredHonestyCopy(value: string): string {
   const trimmed = value.trim();
 
-  return trimmed.endsWith(" was stored empty.") || trimmed.endsWith(" was stored empty");
+  if (isSecurityEvidenceStoredFieldOmission(trimmed) && !trimmed.includes(". ")) {
+    return finishStoredSentence(trimmed);
+  }
+
+  return trimmed;
 }
 
 function isSingleSentenceRankDimensionHonestyCopy(trimmed: string): boolean {
-  return (
-    (isSecurityEvidenceStoredFieldOmission(trimmed) || isSecurityEvidenceStoredFieldStoredEmpty(trimmed))
-    && !trimmed.includes(". ")
-  );
+  return isSecurityEvidenceStoredFieldOmission(trimmed) && !trimmed.includes(". ");
 }
 
 /** Reader-facing rank order — numeric when stored, otherwise one omission label. */

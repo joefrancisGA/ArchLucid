@@ -22,6 +22,8 @@ import {
   securityEvidencePathKindCode,
   securityEvidencePathConfidenceBandCode,
   securityEvidencePathConfidenceBandStatusKind,
+  isSecurityEvidenceStoredFieldOmission,
+  normalizeSecurityEvidenceStoredHonestyCopy,
   securityEvidencePathStoredText,
 } from "@/lib/security-evidence-path-presentation";
 import {
@@ -34,6 +36,14 @@ import {
 } from "@/lib/security-evidence-path-types";
 
 describe("security-evidence-path-presentation", () => {
+  it("treats stored-empty honesty copy as a stored-field omission", () => {
+    expect(isSecurityEvidenceStoredFieldOmission("Proposed change was stored empty.")).toBe(true);
+    expect(isSecurityEvidenceStoredFieldOmission("Proposed change was stored empty")).toBe(true);
+    expect(normalizeSecurityEvidenceStoredHonestyCopy("Proposed change was stored empty")).toBe(
+      "Proposed change was stored empty.",
+    );
+  });
+
   it("formats hop ordinals and trims stored omission text", () => {
     expect(formatSecurityEvidencePathHopOrdinalDisplay(2)).toBe("2");
     expect(formatSecurityEvidencePathHopOrdinalDisplay(null)).toBe(SECURITY_EVIDENCE_PATH_HOP_ORDER_NOT_STORED);
