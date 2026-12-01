@@ -23,6 +23,10 @@ Categories listed per item are **expected high-level finding buckets** for regre
 
 ## Baseline SHAs
 
+The [December 1 drift investigation](../../docs/quality/golden-cohort-gc001-2026-12-01.md)
+reproduces all 20 hash differences and explains the unavailable legacy category
+evidence. Its offline verifier is diagnostic only and does not modify this lock.
+
 `expectedCommittedManifestSha256` carries the **canonical Simulator-path** committed-manifest **content** SHA-256 (lowercase hex) for each cohort row — see `GoldenManifestFingerprint.ComputeContentSha256Hex`. Nightly drift compares fresh simulator runs to these values when the repository variable `ARCHLUCID_GOLDEN_COHORT_BASELINE_LOCKED` is `true`.
 
 ### Locked baseline (Simulator) — 2026-11-02
