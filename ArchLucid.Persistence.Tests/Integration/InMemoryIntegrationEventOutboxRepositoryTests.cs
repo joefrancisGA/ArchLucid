@@ -79,6 +79,62 @@ public sealed class InMemoryIntegrationEventOutboxRepositoryTests
         (await sut.CountIntegrationOutboxPublishPendingAsync(CancellationToken.None)).Should().Be(0);
     }
 
+    [Fact]
+    public async Task DequeuePendingAsync_returns_an_independent_payload_on_each_read()
+    {
+        var sut = new InMemoryIntegrationEventOutboxRepository();
+        Guid runId = Guid.NewGuid();
+        Guid tenantId = Guid.NewGuid();
+        Guid workspaceId = Guid.NewGuid();
+        Guid projectId = Guid.NewGuid();
+        CancellationToken ct = CancellationToken.None;
+        await sut.EnqueueAsync(runId, "test-event", "test-message", new byte[] { 1, 2, 3 },
+            tenantId, workspaceId, projectId, ct);
+
+        IntegrationEventOutboxEntry first = Assert.Single(await sut.DequeuePendingAsync(1, ct));
+        IntegrationEventOutboxEntry second = Assert.Single(await sut.DequeuePendingAsync(1, ct));
+
+        Assert.NotSame(first.PayloadUtf8, second.PayloadUtf8);
+        Assert.Equal(new byte[] { 1, 2, 3 }, second.PayloadUtf8);
+        Assert.Equal(first.OutboxId, second.OutboxId);
+        Assert.Equal(runId, second.RunId);
+        Assert.Equal(tenantId, second.TenantId);
+        Assert.Equal(workspaceId, second.WorkspaceId);
+        Assert.Equal(projectId, second.ProjectId);
+        Assert.Equal("test-event", second.EventType);
+        Assert.Equal("test-message", second.MessageId);
+        Assert.Equal(first.Priority, second.Priority);
+        Assert.Equal(first.CreatedUtc, second.CreatedUtc);
+    }
+
+    [Fact]
+    public async Task Dead_letter_read_and_requeued_entry_have_independent_payloads()
+    {
+        var sut = new InMemoryIntegrationEventOutboxRepository();
+        Guid tenantId = Guid.NewGuid();
+        CancellationToken ct = CancellationToken.None;
+        await sut.EnqueueAsync(null, "test-event", null, new byte[] { 1, 2, 3 },
+            tenantId, Guid.NewGuid(), Guid.NewGuid(), ct);
+        var pending = Assert.Single(await sut.DequeuePendingAsync(1, ct));
+        DateTime deadLetteredUtc = TimeProvider.System.GetUtcNow().UtcDateTime;
+        await sut.RecordPublishFailureAsync(pending.OutboxId, 3, null, deadLetteredUtc, "fixture failure", ct);
+
+        var deadLetter = Assert.IsType<IntegrationEventOutboxEntry>(
+            await sut.TryGetDeadLetterEntryAsync(pending.OutboxId, tenantId, ct));
+        Assert.Equal(deadLetteredUtc, deadLetter.DeadLetteredUtc);
+        Assert.Equal(3, deadLetter.RetryCount);
+        Assert.Equal("fixture failure", deadLetter.LastErrorMessage);
+
+        Assert.True(await sut.ResetDeadLetterForRetryAsync(pending.OutboxId, tenantId, ct));
+        var retried = Assert.Single(await sut.DequeuePendingAsync(1, ct));
+
+        Assert.NotSame(deadLetter.PayloadUtf8, retried.PayloadUtf8);
+        Assert.Equal(new byte[] { 1, 2, 3 }, retried.PayloadUtf8);
+        Assert.Equal(pending.OutboxId, retried.OutboxId);
+        Assert.Equal(0, retried.RetryCount);
+        Assert.Null(retried.DeadLetteredUtc);
+    }
+
     [SkippableFact]
     public async Task DequeuePendingAsync_respects_next_retry_utc_and_order()
     {
