@@ -5,11 +5,17 @@ import { cn } from "@/lib/utils";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import type { CompareExecutionModeDeltaView } from "@/lib/review-quality/compare-execution-mode-delta";
 import { COMPARE_EXECUTION_MODE_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-execution-mode-one-unsealed-not-load-failure-copy";
+import { COMPARE_EXECUTION_MODE_NONZERO_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-execution-mode-nonzero-one-unsealed-not-load-failure-copy";
 import { CompareExecutionModeOneUnsealedPartialHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareExecutionModeOneUnsealedPartialHonesty";
+import { CompareVerdictPipelineIncompleteHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareVerdictPipelineIncompleteHonesty";
+import type { RunSummary } from "@/types/authority";
 
 export type CompareExecutionModeDeltaPanelProps = {
   readonly view: CompareExecutionModeDeltaView | null;
   readonly showOneUnsealedHonesty?: boolean;
+  readonly showNonZeroUnsealedHonesty?: boolean;
+  readonly baselinePickedSummary?: RunSummary | null;
+  readonly updatedPickedSummary?: RunSummary | null;
 };
 
 /** Compare-two-reviews execution-mode delta in buyer verdict chrome (TB-2071 hoist). */
@@ -76,6 +82,18 @@ export function CompareExecutionModeDeltaPanel(
           {advisoryParagraph}
         </p>
       ) : null}
+      {props.showNonZeroUnsealedHonesty ? (
+        <p
+          className={cn("m-0 mt-3 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+          data-testid="compare-execution-mode-nonzero-one-unsealed-not-load-failure"
+        >
+          {COMPARE_EXECUTION_MODE_NONZERO_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE}
+        </p>
+      ) : null}
+      <CompareVerdictPipelineIncompleteHonesty
+        baselinePickedSummary={props.baselinePickedSummary}
+        updatedPickedSummary={props.updatedPickedSummary}
+      />
     </section>
   );
 }

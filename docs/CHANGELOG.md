@@ -11,6 +11,11 @@
 
 
 
+## 2026-12-01 - Score lift round 179 (pack assignment and execution mode unsealed honesty)
+
+**Outcome.** Compare pack assignment and execution mode panels show non-zero unsealed not-load-failure when assignment or mode labels exist while a review is unsealed; both mount pipeline-incomplete honesty with picked summaries — PathRankingEngine weights unchanged.
+
+**Surfaces.** Compare pack assignment, compare execution mode, drift guard and mounted-contract tests.
 ## 2026-12-01 - Score lift round 178 (gate unsealed honesty and band pipeline discipline)
 
 **Outcome.** Compare gate outcome panel shows non-zero unsealed not-load-failure when labels exist while a review is unsealed; classification and treatment band panels mount pipeline-incomplete honesty with picked summaries — PathRankingEngine weights unchanged.
