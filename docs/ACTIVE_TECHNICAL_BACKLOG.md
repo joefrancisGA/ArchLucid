@@ -37,6 +37,8 @@
 
 - **Closed FND-066 for delivered scope (2026-12-01):** The [read-only preview and sealed fixture cohort](library/FND066_EVIDENCE_BOUND_FINDING_DEDUPLICATION.md) bind optional proposals to authorized evidence without modifying findings or changing live V1 matching. Model and operator routing remain disabled. Representative proposal-quality assessment and any rollout decision move to High-priority **FND-179**.
 
+- **Closed FND-064 for delivered scope (2026-12-01):** SecureNow Resource Hub enforces bounded-age current evidence and exact pinned history ([#8271](https://github.com/joefrancisGA/ArchLucid/pull/8271)). Ask reuses the same policy for resource questions and returns no-store. Choosing the next consumer and approving its freshness policy remain in the GTM backlog as [G-OPS-08](go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution). No universal freshness limit or new collection is implied.
+
 - **Transferred FND-065 release verification (2026-12-01):** The outbound resilience implementation shipped in [#8318](https://github.com/joefrancisGA/ArchLucid/pull/8318), and its [focused disposable SQL run](https://github.com/joefrancisGA/ArchLucid/actions/runs/46058817029) verified both named replay tests. See the [adoption record](library/FND065_OUTBOUND_RESILIENCE_ADOPTION.md) for the 23 reviewed surfaces and their limits. Exact release-revision evidence and any launch-scope exception acceptance move to [G-OPS-09](go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution). No release, vendor delivery, or production validation is claimed.
 
 - **Reconciled FND-164:** Closed at the verified scoring, evidence validation, and PersistenceCoordination scope. The [target closeout](library/MUTATION_TESTING_STRYKER.md#fnd-164-persistencecoordination-closeout) records separate score and assertion-kill rates, the exact hosted artifact replay, and unchanged thresholds. FND-169 remains separate.
@@ -70,7 +72,7 @@
 | Priority | QA & stabilization | Release readiness | 2.0 foundations | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Immediate | 0 | 0 | 0 | 0 |
-| Critical | 103 | 5 | 0 | 108 |
+| Critical | 100 | 5 | 0 | 105 |
 | High | 267 | 136 | 0 | 403 |
 | Medium | 8 | 2 | 15 | 25 |
 | Low | 0 | 0 | 59 | 59 |
@@ -87,13 +89,12 @@ No reproducible Immediate blockers are listed. This is not a full release-gate r
 
 ### Critical
 
-#### QA & stabilization (103)
+#### QA & stabilization (100)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
 | TB-1175 | Teams draft vs saved honesty (prefilled recommended + example fields) | TECH_BACKLOG_OPEN.md; Trustworthiness P0 **V1** — with **TB-1174** |
 | FND-063 | SecureNow snapshot cache oversized-entry retention | Critical candidate from static review of SecureNowAnalysisRun; confirm completed oversized entries remain strongly referenced outside LRU accounting; correct retention without breaking single-flight, cancellation isolation or concurrency limits; add retention-pressure regression. |
-| FND-064 | Consumer-specific authorized evidence freshness policy | Critical verification of the known SecureNow Resource Hub and Ask boundaries. The Resource Hub enforces bounded-age current evidence and exact pinned history ([#8271](https://github.com/joefrancisGA/ArchLucid/pull/8271)). Ask reuses that policy for resource questions and returns no-store. No new collection or universal age limit. Further consumer selection and freshness policy decisions are owned by [G-OPS-08](go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution). |
 | FND-067 | Canonical finding severity and remediation conflict resolution | Critical extension of FND-005/FND-007 and existing finding engines; shared typed severity/evidence standards, explicit conflict adjudication, source provenance and human review where necessary; preserve specialized analysis and separate finding streams; test contradictory recommendations. **Verified lifecycle slice:** [#8555](https://github.com/joefrancisGA/ArchLucid/pull/8555) restored private draft handoff. [#8574](https://github.com/joefrancisGA/ArchLucid/pull/8574) fixed the expected pause, revision-bound explicit resume, and failure distinction on master. [Scoped evidence](https://github.com/joefrancisGA/ArchLucid/actions/runs/46338399638): 39 passing tests, including disposable SQL. See [operator, restart, concurrency, and mixed-build checks](library/FND067_PRESEAL_FINDING_CONFLICT_REVIEW.md). Production rollout remains separate. |
 | FND-068 | Persistence tenant and scope boundary enforcement audit | Critical targeted implementation slice of FND-047/TB-1418/TB-1232. Preserve ADR 0037 database-per-tenant topology; validate authorized connection resolution, workspace/project predicates, trusted background scopes and direct SQL bypasses; fail closed and add cross-scope tests; do not reinstate retired RLS. |
 | FND-069 | Mandatory independent factual verification of decision-grade AI findings | Critical hardening of TB-1981/TB-1221/TB-1230/TB-2034 and FND-005/FND-008; reuse existing grounding, authority and commit gates across both products. Resolve scoped evidence, verify claim semantics deterministically where feasible, distinguish unsupported or contradicted claims from confirmed facts; never grant decision-grade authority solely on model confidence, citation presence or model agreement. Test plausible false claims, missing evidence and bypass paths; revalidate current runtime coverage before enforcement. |
