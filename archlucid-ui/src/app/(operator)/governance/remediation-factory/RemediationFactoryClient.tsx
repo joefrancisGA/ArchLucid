@@ -135,6 +135,7 @@ import { RemediationFactoryRankedPathsTable } from "./RemediationFactoryRankedPa
 import { remediationFactoryPageShortcutsDisclosureEntries } from "./remediation-factory-page-shortcuts-disclosure";
 import {
   computeRemediationFactoryRankedPathViewCounts,
+  isRemediationFactoryRankedPathViewFiltered,
   remediationFactoryRankedPathMatchesView,
   remediationFactoryRankedPathViewFilteredCount,
 } from "./remediation-factory-ranked-path-view-counts";
@@ -466,16 +467,25 @@ export function RemediationFactoryClient() {
   }, [selectedPathId]);
 
   const visibleRankedPaths = useMemo(() => {
-    if (
-      pathView === "public-exposure"
-      || pathView === "privilege"
-      || pathView === "insufficient-evidence"
-    ) {
+    if (isRemediationFactoryRankedPathViewFiltered(pathView)) {
       return rankedPaths.filter((row) => remediationFactoryRankedPathMatchesView(pathView, row));
     }
 
     return rankedPaths;
   }, [pathView, rankedPaths]);
+  const rankedPageForTopCuts = useMemo(() => {
+    const page = rankedPathsQuery.data;
+
+    if (page == null) {
+      return null;
+    }
+
+    return {
+      items: isRemediationFactoryRankedPathViewFiltered(pathView) ? visibleRankedPaths : page.items,
+      topCutPoints: page.topCutPoints,
+    };
+  }, [pathView, rankedPathsQuery.data, visibleRankedPaths]);
+
   const rankedPathsPaginationLine = useMemo(() => {
     const totalCount = rankedPathsQuery.data?.totalCount ?? rankedPaths.length;
 
@@ -933,7 +943,9 @@ export function RemediationFactoryClient() {
           />
 
           <RemediationFactoryTopCutPointsSection
-            cutPoints={remediationFactoryCutsForRankedPage(rankedPathsQuery.data)}
+            cutPoints={remediationFactoryCutsForRankedPage(rankedPageForTopCuts, {
+              omitSnapshotTopCutPointsFallback: isRemediationFactoryRankedPathViewFiltered(pathView),
+            })}
             isLoading={rankedPathsQuery.isLoading}
             isError={rankedPathsQuery.isError}
             isFetching={rankedPathsQuery.isFetching}

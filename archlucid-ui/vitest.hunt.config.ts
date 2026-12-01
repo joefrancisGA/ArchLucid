@@ -1,0 +1,37 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vitest/config";
+
+const huntRoot = path.dirname(fileURLToPath(import.meta.url));
+
+export default defineConfig({
+  plugins: [react()],
+  resolve: {
+    alias: {
+      "@": path.resolve(huntRoot, "src"),
+    },
+    tsconfigPaths: true,
+  },
+  test: {
+    environment: "jsdom",
+    globals: false,
+    setupFiles: ["./testing/vitest-setup-rtl-mock.tsx", "./vitest.setup.ts", "./testing/vitest-memory-telemetry.mjs"],
+    include: [
+      "src/lib/security-evidence-path-api.test.ts",
+      "src/lib/security-evidence-path-presentation.test.ts",
+      "src/lib/security-evidence-path-cut-point-presentation.test.ts",
+      "src/lib/security-evidence-path-rank-display.test.ts",
+      "src/lib/governance/remediation-factory-path-view.test.ts",
+      "src/lib/governance/remediation-factory-ranked-path-view-counts.test.ts",
+      "src/lib/remediation-factory/remediation-factory-page-cut-points.test.ts",
+      "src/lib/remediation-factory/remediation-factory-top-cut-path-highlight.test.ts",
+    ],
+    pool: "forks",
+    maxWorkers: 1,
+    clearMocks: true,
+    restoreMocks: true,
+    testTimeout: 30_000,
+  },
+});

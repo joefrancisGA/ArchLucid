@@ -37,4 +37,10 @@ describe("formatSecurityEvidencePathRankLead", () => {
   it("falls back to overall dimension prose when summary is omission copy", () => {
     expect(formatSecurityEvidencePathRankLead(baseRank({}))).toBe("Overall prose from dimension store.");
   });
+
+  it("falls back to overall dimension prose when summary omission copy omits the period", () => {
+    expect(formatSecurityEvidencePathRankLead(baseRank({
+      explanationSummary: "Rank explanation summary was not stored",
+    }))).toBe("Overall prose from dimension store.");
+  });
 });

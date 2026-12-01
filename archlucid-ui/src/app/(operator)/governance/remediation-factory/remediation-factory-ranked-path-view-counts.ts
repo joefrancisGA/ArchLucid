@@ -14,6 +14,16 @@ export type RemediationFactoryRankedPathViewValue =
   | "privilege"
   | "insufficient-evidence";
 
+export function isRemediationFactoryRankedPathViewFiltered(
+  pathView: string,
+): pathView is Exclude<RemediationFactoryRankedPathViewValue, "all"> {
+  return (
+    pathView === "public-exposure"
+    || pathView === "privilege"
+    || pathView === "insufficient-evidence"
+  );
+}
+
 /** Insufficient evidence is its own view. A reachability or privilege path in that band is not also a kind view. */
 export function remediationFactoryRankedPathMatchesView(
   view: RemediationFactoryRankedPathViewValue,

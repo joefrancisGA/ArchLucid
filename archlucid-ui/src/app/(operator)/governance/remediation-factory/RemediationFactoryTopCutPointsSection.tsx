@@ -9,7 +9,12 @@ import { RefreshButton } from "@/components/ui/refresh-button";
 import { EnterpriseCompactEmptyState } from "@/components/EnterpriseCompactEmptyState";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens-shell-typography";
 import { remediationFactoryTopCutPointsErrorRecovery } from "@/lib/remediation-factory/remediation-factory-error-recovery";
-import { formatCutPointExplanationSummary, formatCutPointHeadline } from "@/lib/security-evidence-path-cut-point-presentation";
+import {
+  formatCutPointExplanationSummary,
+  formatCutPointHeadline,
+  formatSecurityEvidenceCutPointResourceNameLabel,
+  formatSecurityEvidencePathCutOrderPrefix,
+} from "@/lib/security-evidence-path-cut-point-presentation";
 import type { SecurityEvidencePathCutPoint } from "@/lib/security-evidence-path-types";
 import { cn } from "@/lib/utils";
 import type { ProductLineId } from "@/lib/product-line/product-line-id";
@@ -20,6 +25,10 @@ import {
   shouldShowPathInspectLongPathIdHonesty,
 } from "@/lib/product-line/path-inspect-long-path-id-honesty-copy";
 import { formatAttackPathReportPathChipLabel } from "@/lib/remediation-factory/attack-path-report-path-chip-label";
+import {
+  remediationFactoryTopCutAdditionalPathIds,
+  resolveRemediationFactoryTopCutHighlightPathId,
+} from "@/lib/remediation-factory/remediation-factory-top-cut-path-highlight";
 
 import { RemediationFactoryBorderedSection } from "./RemediationFactoryBorderedSection";
 import {
@@ -31,27 +40,6 @@ import {
   REMEDIATION_FACTORY_TOP_CUT_POINTS_TITLE,
   REMEDIATION_FACTORY_TOP_CUT_POINTS_VIEW_PATH,
 } from "./remediation-factory-top-cut-points-copy";
-
-function collapsedPathIdsExceptHighlight(
-  pathIds: ReadonlyArray<string>,
-  highlightPathId: string | null,
-): readonly string[] {
-  if (highlightPathId == null) {
-    return pathIds;
-  }
-
-  return pathIds.filter((pathId) => pathId.trim() !== highlightPathId);
-}
-
-function firstCollapsedPathId(cutPoint: SecurityEvidencePathCutPoint): string | null {
-  const first = cutPoint.collapsedPathIds[0]?.trim();
-
-  if (first == null || first.length === 0) {
-    return null;
-  }
-
-  return first;
-}
 
 export function RemediationFactoryTopCutPointsSection(props: {
   readonly cutPoints: ReadonlyArray<SecurityEvidencePathCutPoint>;
@@ -129,6 +117,7 @@ export function RemediationFactoryTopCutPointsSection(props: {
             const highlightPathId = firstCollapsedPathId(cutPoint);
             const additionalPathIds = collapsedPathIdsExceptHighlight(cutPoint.collapsedPathIds, highlightPathId);
             const patternKey = cutPoint.suggestedPatternKey?.trim() ?? "";
+            const resourceName = formatSecurityEvidenceCutPointResourceNameLabel(cutPoint);
 
             return (
               <li
@@ -138,7 +127,7 @@ export function RemediationFactoryTopCutPointsSection(props: {
               >
                 <p className={cn("m-0", OPERATOR_TYPOGRAPHY.body)}>
                   <span className="font-mono text-muted-foreground">
-                    #{cutPoint.cutOrder ?? "not stored"}
+                    {formatSecurityEvidencePathCutOrderPrefix(cutPoint.cutOrder)}
                   </span>
                   {" "}
                   {formatCutPointHeadline(cutPoint)}
@@ -159,11 +148,11 @@ export function RemediationFactoryTopCutPointsSection(props: {
                     REMEDIATION_FACTORY_TOP_CUT_POINTS_SUGGESTED_PATTERN_NOT_STORED
                   )}
                 </p>
-                {(cutPoint.toNodeLabel?.trim().length ?? 0) > 0 ? (
+                {resourceName.length > 0 ? (
                   <p className={cn("m-0 mt-2 inline-flex flex-wrap items-center gap-1", OPERATOR_TYPOGRAPHY.helper)}>
                     {/* The API sends the node name, the last segment of the id, not the full resource id. */}
-                    Resource name: <span className="font-mono text-xs">{cutPoint.toNodeLabel ?? ""}</span>
-                    <CopyIdButton value={cutPoint.toNodeLabel ?? ""} aria-label="Copy cut-point resource name" />
+                    Resource name: <span className="font-mono text-xs">{resourceName}</span>
+                    <CopyIdButton value={resourceName} aria-label="Copy cut-point resource name" />
                   </p>
                 ) : null}
                 {highlightPathId != null ? (

@@ -117,12 +117,17 @@ import {
   formatSecurityEvidenceProvenanceKindLabel,
   securityEvidencePathConfidenceBandStatusKind,
   securityEvidencePathStoredText,
+  normalizeSecurityEvidenceStoredHonestyCopy,
 } from "@/lib/security-evidence-path-presentation";
 import {
   parseSecurityEvidencePathStoredUtc,
   securityEvidencePathNonBlankLines,
 } from "@/lib/security-evidence-path-text";
-import { formatCutPointExplanationSummary, formatCutPointHeadline } from "@/lib/security-evidence-path-cut-point-presentation";
+import {
+  formatCutPointExplanationSummary,
+  formatCutPointHeadline,
+  formatSecurityEvidenceCutPointResourceNameLabel,
+} from "@/lib/security-evidence-path-cut-point-presentation";
 import {
   pathInspectDetailLoadErrorRecovery,
   pathInspectRankLoadErrorRecovery,
@@ -614,7 +619,8 @@ function RecommendedActionSection(props: {
       ),
     },
   ];
-  const displayForLine = (line: { readonly label: string; readonly value: string }): string => line.value;
+  const displayForLine = (line: { readonly label: string; readonly value: string }): string =>
+    normalizeSecurityEvidenceStoredHonestyCopy(line.value);
 
   const linesWithDisplay = lines.map((line) => ({
     ...line,
@@ -1212,7 +1218,10 @@ export function SecurityEvidencePathInspectPanel(props: {
                 {SECURENOW_PATH_INSPECT_EXPECTATION_KEYS_LINE}
               </p>
               <ul className="space-y-2">
-                {pathQuery.data.relatedCutPoints.map((cutPoint) => (
+                {pathQuery.data.relatedCutPoints.map((cutPoint) => {
+                  const resourceId = formatSecurityEvidenceCutPointResourceNameLabel(cutPoint);
+
+                  return (
                   <li
                     key={cutPoint.cutPointId}
                     className="rounded border border-border p-3"
@@ -1227,14 +1236,15 @@ export function SecurityEvidencePathInspectPanel(props: {
                         ? `Pattern: ${cutPoint.suggestedPatternKey}`
                         : SECURITY_EVIDENCE_PATH_PATTERN_NOT_STORED}
                     </p>
-                    {(cutPoint.toNodeLabel?.trim().length ?? 0) > 0 ? (
+                    {resourceId.length > 0 ? (
                       <p className={cn("m-0 mt-1 inline-flex flex-wrap items-center gap-1", OPERATOR_TYPOGRAPHY.helper)}>
-                        Resource id: <span className="font-mono text-xs">{cutPoint.toNodeLabel ?? ""}</span>
-                        <CopyIdButton value={cutPoint.toNodeLabel ?? ""} aria-label="Copy cut-point resource id" />
+                        Resource id: <span className="font-mono text-xs">{resourceId}</span>
+                        <CopyIdButton value={resourceId} aria-label="Copy cut-point resource id" />
                       </p>
                     ) : null}
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             </div>
           ) : null}

@@ -230,4 +230,15 @@ describe("security-evidence-path-api", () => {
 
     expect(detail?.weakestHopReason).toBe(SECURITY_EVIDENCE_PATH_WEAKEST_HOP_REASON_NOT_STORED);
   });
+
+  it("normalizes echoed rank breakdown omission copy without a period", async () => {
+    vi.mocked(proxyJsonGet).mockResolvedValue({
+      pathId: "path-1",
+      breakdownJson: "Rank breakdown was not stored",
+    });
+
+    const rank = await fetchSecurityEvidencePathRank("path-1");
+
+    expect(rank?.breakdownJson).toBe("Rank breakdown was not stored.");
+  });
 });
