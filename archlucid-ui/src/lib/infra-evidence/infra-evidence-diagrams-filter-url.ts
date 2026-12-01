@@ -11,6 +11,11 @@ import {
   RESOURCE_HUB_RUN_ID_PARAM,
   RESOURCE_HUB_SECURITY_EVIDENCE_PATH_ID_PARAM,
 } from "@/lib/infra-evidence/infra-evidence-hub-filter-url";
+import {
+  isInfraDiagramsFullMachineFallbackKey,
+  isInfraDiagramsResourceGroupMode,
+  isInfraDiagramsThematicPartitionKey,
+} from "@/lib/infra-evidence/infra-evidence-diagrams-resource-group-view";
 
 export const INFRA_DIAGRAMS_SNAPSHOT_ID_PARAM = "snapshotId";
 export const INFRA_DIAGRAMS_CLOUD_RESOURCE_ID_PARAM = "cloudResourceId";
@@ -151,6 +156,47 @@ export function parseInfraDiagramsSeedNodeIdFromSearch(raw: string | null | unde
   }
 
   return raw.trim();
+}
+export function resolveInfraDiagramsMermaidViewForMode(
+  modeRaw: string | null | undefined,
+  viewRaw: string | null | undefined,
+): string {
+  const view = parseInfraDiagramsMermaidViewFromSearch(viewRaw);
+
+  if (view.length === 0) {
+    return "";
+  }
+
+  const mode = parseInfraDiagramsMermaidModeFromSearch(modeRaw);
+
+  if (isInfraDiagramsResourceGroupMode(mode)) {
+    return view;
+  }
+
+  if (isInfraDiagramsThematicPartitionKey(view) || isInfraDiagramsFullMachineFallbackKey(view)) {
+    return view;
+  }
+
+  return "";
+}
+
+export function resolveInfraDiagramsSeedNodeIdForMode(
+  modeRaw: string | null | undefined,
+  seedRaw: string | null | undefined,
+): string {
+  const seed = parseInfraDiagramsSeedNodeIdFromSearch(seedRaw);
+
+  if (seed.length === 0) {
+    return "";
+  }
+
+  const mode = parseInfraDiagramsMermaidModeFromSearch(modeRaw);
+
+  if (mode === "dependencyNeighborhood") {
+    return seed;
+  }
+
+  return "";
 }
 
 function parseTruthyDiagramSearchParam(raw: string | null | undefined): boolean {
@@ -358,6 +404,14 @@ export function infraDiagramsFilterHrefFromSearch(
     if (patch.mermaidView === undefined && previousMode === "resourceGroup" && nextMode !== "resourceGroup") {
       params.delete(INFRA_DIAGRAMS_MERMAID_VIEW_PARAM);
     }
+
+    if (
+      patch.seedNodeId === undefined
+      && previousMode === "dependencyNeighborhood"
+      && nextMode !== "dependencyNeighborhood"
+    ) {
+      params.delete(INFRA_DIAGRAMS_SEED_NODE_ID_PARAM);
+    }
   }
 
   if (patch.mermaidView !== undefined) {
@@ -514,6 +568,8 @@ export function infraDiagramsFilterHrefFromSearch(
 
   return nextQuery.length === 0 ? pathname : `${pathname}?${nextQuery}`;
 }
+
+
 
 
 

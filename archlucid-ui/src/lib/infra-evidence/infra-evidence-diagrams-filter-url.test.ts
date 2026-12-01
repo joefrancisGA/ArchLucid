@@ -15,6 +15,8 @@ import {
   parseInfraDiagramsIncludeAvdAssetsFromSearch,
   parseInfraDiagramsMermaidModeFromSearch,
   parseInfraDiagramsMermaidViewFromSearch,
+  resolveInfraDiagramsMermaidViewForMode,
+  resolveInfraDiagramsSeedNodeIdForMode,
   parseInfraDiagramsSeedNodeIdFromSearch,
   parseInfraDiagramsSnapshotIdFromSearch,
   parseInfraDiagramsSubscriptionFilterFromSearch,
@@ -248,6 +250,34 @@ describe("infra-evidence-diagrams-filter-url", () => {
     expect(
       infraDiagramsFilterHrefFromSearch(
         "snapshotId=snap-1&mermaidMode=resourceGroup&mermaidView=rg-prod",
+        { mermaidMode: "network" },
+      ),
+    ).toBe("/governance/infrastructure/diagrams?snapshotId=snap-1&mermaidMode=network");
+  });
+
+  it("reconciles orphaned URL view and seed params against the active mode", () => {
+    expect(
+      resolveInfraDiagramsMermaidViewForMode("network", "rg-prod"),
+    ).toBe("");
+    expect(
+      resolveInfraDiagramsMermaidViewForMode("resourceGroup", "rg-prod"),
+    ).toBe("rg-prod");
+    expect(
+      resolveInfraDiagramsMermaidViewForMode("full", "network"),
+    ).toBe("network");
+    expect(
+      resolveInfraDiagramsSeedNodeIdForMode("network", "/subscriptions/sub/resource"),
+    ).toBe("");
+    expect(
+      resolveInfraDiagramsSeedNodeIdForMode(
+        "dependencyNeighborhood",
+        "/subscriptions/sub/resource",
+      ),
+    ).toBe("/subscriptions/sub/resource");
+
+    expect(
+      infraDiagramsFilterHrefFromSearch(
+        "snapshotId=snap-1&mermaidMode=dependencyNeighborhood&seedNodeId=/subscriptions/sub/resource",
         { mermaidMode: "network" },
       ),
     ).toBe("/governance/infrastructure/diagrams?snapshotId=snap-1&mermaidMode=network");

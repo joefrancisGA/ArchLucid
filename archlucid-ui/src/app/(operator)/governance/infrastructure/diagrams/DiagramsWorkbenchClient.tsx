@@ -96,6 +96,8 @@ import {
   isInfraDiagramsMermaidModeSelected,
   parseInfraDiagramsMermaidModeFromSearch,
   parseInfraDiagramsMermaidViewFromSearch,
+  resolveInfraDiagramsMermaidViewForMode,
+  resolveInfraDiagramsSeedNodeIdForMode,
   parseInfraDiagramsSeedNodeIdFromSearch,
   parseInfraDiagramsSnapshotIdFromSearch,
   resolveInfraDiagramsSelectedSnapshotId,
@@ -479,8 +481,14 @@ export function DiagramsWorkbenchClient() {
   const pathDetailQuery = useSecurityEvidencePathDetailQuery(pathFocusId || null);
   const [expandedPathScope, setExpandedPathScope] = useState<string | null>(null);
   const urlMermaidMode = parseInfraDiagramsMermaidModeFromSearch(searchParams.get(INFRA_DIAGRAMS_MERMAID_MODE_PARAM));
-  const urlMermaidView = parseInfraDiagramsMermaidViewFromSearch(searchParams.get(INFRA_DIAGRAMS_MERMAID_VIEW_PARAM));
-  const urlSeedNodeId = parseInfraDiagramsSeedNodeIdFromSearch(searchParams.get(INFRA_DIAGRAMS_SEED_NODE_ID_PARAM));
+  const urlMermaidView = resolveInfraDiagramsMermaidViewForMode(
+    searchParams.get(INFRA_DIAGRAMS_MERMAID_MODE_PARAM),
+    searchParams.get(INFRA_DIAGRAMS_MERMAID_VIEW_PARAM),
+  );
+  const urlSeedNodeId = resolveInfraDiagramsSeedNodeIdForMode(
+    searchParams.get(INFRA_DIAGRAMS_MERMAID_MODE_PARAM),
+    searchParams.get(INFRA_DIAGRAMS_SEED_NODE_ID_PARAM),
+  );
   const urlSubscriptionFilter = parseInfraDiagramsSubscriptionFilterFromSearch(
     searchParams.get(INFRA_DIAGRAMS_SUBSCRIPTION_FILTER_PARAM),
   );
@@ -3402,3 +3410,6 @@ export function DiagramsWorkbenchClient() {
     </OperatorPageContainer>
   );
 }
+
+
+
