@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Security.Cryptography;
@@ -10,6 +11,11 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using ArchLucid.Application.InfraEvidence;
+using ArchLucid.Contracts.Findings;
+using ArchLucid.Core.GoldenCorpus;
+using ArchLucid.Core.Persistence.Ports;
+using ArchLucid.Host.Core.Hosted;
+using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Connections;
@@ -37,6 +43,201 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
     private const string PauseName = "ArchLucid.FullWorkerRestart.AfterPriorSnapshot";
     private const string CatalogPrefix = "ArchLucidTest_";
     private const string Subscription = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+
+    [SkippableFact]
+    public async Task Actual_worker_keeps_required_failure_unsealed_and_publishes_complete_control_once()
+    {
+        string? workerSetting = Environment.GetEnvironmentVariable(WorkerPathVariable);
+        Skip.If(string.IsNullOrWhiteSpace(workerSetting), "Only the opt-in SQL rehearsal builds and supplies the Worker.");
+        string workerDll = Path.GetFullPath(workerSetting!);
+        Assert.Equal("ArchLucid.Worker.dll", Path.GetFileName(workerDll));
+        Assert.True(File.Exists(workerDll));
+        var endpoint = RequireLoopback(Environment.GetEnvironmentVariable(TestDatabaseEnvironment.ApiIntegrationSqlEnvironmentVariable)
+            ?? Environment.GetEnvironmentVariable(TestDatabaseEnvironment.PersistenceSqlEnvironmentVariable));
+        using CancellationTokenSource budget = new(TimeSpan.FromSeconds(150));
+        CancellationToken ct = budget.Token;
+        await using AuthorityAdmissionOnlyFactory factory = new();
+        var catalog = RequireLoopback(factory.SqlConnectionString);
+        Assert.Equal(endpoint.DataSource, catalog.DataSource);
+        Assert.True(catalog.InitialCatalog.StartsWith(CatalogPrefix, StringComparison.Ordinal)
+            && Guid.TryParseExact(catalog.InitialCatalog[CatalogPrefix.Length..], "N", out _));
+        catalog.Pooling = false;
+        const string workerApplication = "ArchLucid.AuthorityWorkerRestartRehearsal";
+        catalog.ApplicationName = workerApplication;
+        string cs = catalog.ConnectionString;
+        using HttpClient client = await IntegrationTestSqlClientBootstrap.CreateSqlIntegrationClientAsync(factory, ct);
+
+        ScopeContext scope = new()
+        {
+            TenantId = ScopeIds.DefaultTenant, WorkspaceId = ScopeIds.DefaultWorkspace, ProjectId = ScopeIds.DefaultProject,
+        };
+        using IDisposable ambient = AmbientScopeContext.Push(scope);
+        using IServiceScope readers = factory.Services.CreateScope();
+        var runs = readers.ServiceProvider.GetRequiredService<IRunRepository>();
+        var findings = readers.ServiceProvider.GetRequiredService<IFindingsSnapshotRepository>();
+        var stages = new SqlAnalysisRecoveryRepository(new SqlConnectionFactory(cs), new FixtureScopeProvider(scope));
+        await using SqlConnection sql = new(cs);
+        await using SqlConnection barrier = new(cs);
+        await sql.OpenAsync(ct);
+        await barrier.OpenAsync(ct);
+        Guid failedRun = await AdmitAsync("authority-restart-required");
+        var findingsKey = new AnalysisRecoveryStageKey(ProjectScopeKey.From(scope), "authority", failedRun, "findings");
+        var publicationKey = findingsKey with { Stage = "seal_and_publish" };
+        const string pause = "ArchLucid.AuthorityWorkerRestart.BeforePublish";
+        Assert.Equal(0, Convert.ToInt32(await ScalarAsync(barrier, $"""
+            DECLARE @status int;
+            EXEC @status = sys.sp_getapplock @Resource = N'{pause}',
+                @LockMode = N'Exclusive', @LockOwner = N'Session', @LockTimeout = 0;
+            SELECT @status;
+            """, ct)));
+        await ScalarAsync(barrier, $"""
+            CREATE TRIGGER dbo.ArchLucidAuthorityRestartPause ON dbo.AnalysisStageRecovery AFTER INSERT, UPDATE AS
+            BEGIN
+                SET NOCOUNT ON;
+                IF EXISTS (SELECT 1 FROM inserted WHERE TenantId = '{scope.TenantId:D}'
+                    AND WorkspaceId = '{scope.WorkspaceId:D}' AND ProjectId = '{scope.ProjectId:D}' AND RunId = '{failedRun:D}'
+                    AND Pipeline = N'authority' AND Stage = N'seal_and_publish' AND State = N'running')
+                BEGIN
+                    DECLARE @status int;
+                    EXEC @status = sys.sp_getapplock @Resource = N'{pause}',
+                        @LockMode = N'Exclusive', @LockOwner = N'Transaction', @LockTimeout = 30000;
+                    IF @status < 0 THROW 51001, 'The Authority rehearsal SQL pause expired', 1;
+                END
+            END;
+            """, ct);
+        int blocker = Convert.ToInt32(await ScalarAsync(barrier, "SELECT @@SPID;", ct));
+
+        FocusedBoundaryTestEvidence.Stage(output, "authority-first-worker-checkpoint");
+        using Process original = StartWorker(workerDll, cs, authority: true);
+        AnalysisRecoveryClaim? saved = null;
+        Guid snapshotId = default;
+        string[] retained = [];
+        int originalPid = original.Id;
+        try
+        {
+            await WaitForAsync(original, async () => (int)(await ScalarAsync(sql, $"""
+                SELECT COUNT(*) FROM sys.dm_exec_requests request
+                INNER JOIN sys.dm_exec_sessions session ON request.session_id = session.session_id
+                WHERE request.blocking_session_id = {blocker:D} AND request.database_id = DB_ID()
+                  AND session.program_name = N'{workerApplication}';
+                """, ct) ?? 0) > 0, "the first Authority Worker did not pause immediately before publication", ct);
+            saved = Assert.IsType<AnalysisRecoveryClaim>(await stages.ReadAsync(findingsKey, ct));
+            Assert.Equal("succeeded", saved.State);
+            Assert.Equal(1, saved.Attempts);
+            snapshotId = Guid.Parse(saved.ResultReference!);
+            var before = await findings.GetByIdAsync(scope, snapshotId, ct);
+            Assert.NotNull(before);
+            retained = before.Findings.Select(finding => finding.FindingId).Order(StringComparer.Ordinal).ToArray();
+            Assert.NotEmpty(retained);
+            Assert.Empty(before.EngineFailures);
+            // Simulate a previously saved partial result in the unique test catalog. The real Worker is
+            // held at an uncommitted publish claim, so it cannot publish the earlier complete fixture.
+            Assert.Equal(1, await FixtureSqlAsync("""
+                UPDATE dbo.FindingsSnapshots SET GenerationStatus = 3,
+                    FindingsJson = JSON_MODIFY(FindingsJson, '$.engineFailures',
+                        JSON_QUERY(N'[{"engineType":"fixture-required-engine","category":"Security","errorMessage":"fixture","exceptionType":"FixtureFailure"}]'))
+                WHERE TenantId = @tenant AND WorkspaceId = @workspace AND ProjectId = @project
+                  AND RunId = @run AND FindingsSnapshotId = @snapshot;
+                SELECT @@ROWCOUNT;
+                """, failedRun, snapshotId));
+            original.Kill(entireProcessTree: true);
+            await original.WaitForExitAsync(ct);
+            Assert.NotEqual(0, original.ExitCode);
+        }
+        finally
+        {
+            await StopAsync(original);
+        }
+
+        await ScalarAsync(barrier, $"""
+            EXEC sys.sp_releaseapplock @Resource = N'{pause}', @LockOwner = N'Session';
+            DROP TRIGGER dbo.ArchLucidAuthorityRestartPause;
+            """, ct);
+        Assert.Null(await stages.ReadAsync(publicationKey, ct));
+        // Fast-forward only lease wall time for the confirmed-dead process in this synthetic catalog.
+        Assert.Equal(1, await FixtureSqlAsync("""
+            UPDATE dbo.AuthorityPipelineWorkOutbox SET LockedUntilUtc = SYSUTCDATETIME()
+            WHERE TenantId = @tenant AND WorkspaceId = @workspace AND ProjectId = @project AND RunId = @run AND ProcessedUtc IS NULL;
+            SELECT @@ROWCOUNT;
+            """, failedRun));
+
+        FocusedBoundaryTestEvidence.Stage(output, "authority-replacement-worker");
+        using Process replacement = StartWorker(workerDll, cs, authority: true);
+        try
+        {
+            Assert.NotEqual(originalPid, replacement.Id);
+            await WaitForAsync(replacement, async () => await FixtureSqlAsync("""
+                SELECT COUNT(*) FROM dbo.AuthorityPipelineWorkOutbox WHERE TenantId = @tenant AND WorkspaceId = @workspace
+                  AND ProjectId = @project AND RunId = @run AND DeadLetteredUtc IS NOT NULL;
+                """, failedRun) == 1, "the replacement did not reject the recovered required failure", ct);
+            Assert.Equal(1, await FixtureSqlAsync("""
+                SELECT COUNT(*) FROM dbo.AuthorityPipelineWorkOutbox WHERE TenantId = @tenant AND WorkspaceId = @workspace
+                  AND ProjectId = @project AND RunId = @run AND LastAttemptError LIKE N'%(incomplete_findings)%';
+                """, failedRun));
+            Assert.Null(await stages.ReadAsync(publicationKey, ct));
+            var stillSaved = Assert.IsType<AnalysisRecoveryClaim>(await stages.ReadAsync(findingsKey, ct));
+            Assert.Equal(saved!.Fence, stillSaved.Fence);
+            Assert.Equal(saved.ResultReference, stillSaved.ResultReference);
+            var partial = await findings.GetByIdAsync(scope, snapshotId, ct);
+            Assert.NotNull(partial);
+            Assert.Equal(FindingsSnapshotGenerationStatus.PartiallyComplete, partial.GenerationStatus);
+            Assert.Equal("fixture-required-engine", Assert.Single(partial.EngineFailures).EngineType);
+            Assert.Equal(retained, partial.Findings.Select(finding => finding.FindingId).Order(StringComparer.Ordinal).ToArray());
+            Assert.Null((await runs.GetByIdAsync(scope, failedRun, ct))?.GoldenManifestId);
+
+            Guid control = await AdmitAsync("authority-restart-complete");
+            var controlKey = publicationKey with { RunId = control };
+            await WaitForAsync(replacement, async () => await FixtureSqlAsync("""
+                SELECT COUNT(*) FROM dbo.AuthorityPipelineWorkOutbox WHERE TenantId = @tenant AND WorkspaceId = @workspace
+                  AND ProjectId = @project AND RunId = @run AND ProcessedUtc IS NOT NULL AND DeadLetteredUtc IS NULL;
+                """, control) == 1, "the complete control Worker job did not finish", ct);
+            var controlSeal = Assert.IsType<AnalysisRecoveryClaim>(await stages.ReadAsync(controlKey, ct));
+            Assert.Equal("succeeded", controlSeal.State);
+            Assert.Equal(1, controlSeal.Attempts);
+            Assert.Equal(Guid.Parse(controlSeal.ResultReference!), (await runs.GetByIdAsync(scope, control, ct))?.GoldenManifestId);
+            Assert.Equal(1, await FixtureSqlAsync("""
+                UPDATE dbo.AuthorityPipelineWorkOutbox SET ProcessedUtc = NULL, LockedUntilUtc = NULL, NextAttemptUtc = NULL
+                WHERE TenantId = @tenant AND WorkspaceId = @workspace AND ProjectId = @project AND RunId = @run
+                  AND ProcessedUtc IS NOT NULL AND DeadLetteredUtc IS NULL;
+                SELECT @@ROWCOUNT;
+                """, control));
+            await WaitForAsync(replacement, async () => await FixtureSqlAsync("""
+                SELECT COUNT(*) FROM dbo.AuthorityPipelineWorkOutbox WHERE TenantId = @tenant AND WorkspaceId = @workspace
+                  AND ProjectId = @project AND RunId = @run AND ProcessedUtc IS NOT NULL AND DeadLetteredUtc IS NULL;
+                """, control) == 1, "the Worker did not acknowledge the exact control redelivery", ct);
+            var redelivered = Assert.IsType<AnalysisRecoveryClaim>(await stages.ReadAsync(controlKey, ct));
+            Assert.Equal(controlSeal.Fence, redelivered.Fence);
+            Assert.Equal(1, redelivered.Attempts);
+            Assert.Equal(controlSeal.ResultReference, redelivered.ResultReference);
+        }
+        finally
+        {
+            await StopAsync(replacement);
+        }
+
+        async Task<Guid> AdmitAsync(string id)
+        {
+            GoldenCohortItem item = new() { Id = id, Title = "Baseline Azure web workload (single region)" };
+            using var response = await client.PostAsJsonAsync("/v1/architecture/request/async",
+                GoldenCohortArchitectureRequestFactory.FromCohortItem(item), ct);
+            Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+            string operation = response.Headers.Location?.OriginalString.Split('/').Last() ?? string.Empty;
+            Assert.StartsWith("run:", operation, StringComparison.Ordinal);
+            return Guid.Parse(operation[4..]);
+        }
+
+        async Task<int> FixtureSqlAsync(string text, Guid run, Guid? snapshot = null)
+        {
+            await using SqlCommand command = new(text, sql) { CommandTimeout = 10 };
+            command.Parameters.AddWithValue("@tenant", scope.TenantId);
+            command.Parameters.AddWithValue("@workspace", scope.WorkspaceId);
+            command.Parameters.AddWithValue("@project", scope.ProjectId);
+            command.Parameters.AddWithValue("@run", run);
+            if (snapshot is Guid key)
+                command.Parameters.AddWithValue("@snapshot", key);
+            return Convert.ToInt32(await command.ExecuteScalarAsync(ct));
+        }
+    }
 
     [SkippableFact]
     public async Task Actual_worker_restarts_from_a_durable_secure_now_checkpoint()
@@ -323,7 +524,7 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
         return await command.ExecuteScalarAsync(ct);
     }
 
-    private static Process StartWorker(string workerDll, string cs, Action<string>? observe = null)
+    private static Process StartWorker(string workerDll, string cs, Action<string>? observe = null, bool authority = false)
     {
         ProcessStartInfo start = new("dotnet")
         {
@@ -351,7 +552,9 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
         start.Environment["Observability__ConsoleExporter__Enabled"] = "false";
         // This synthetic catalog is not exercising the independent tenant health recomputation job.
         start.Environment["ArchLucid__TenantHealthScoring__Enabled"] = "false";
-        start.Environment["AnalysisExecution__EnableDurableSecureNowRecovery"] = "true";
+        start.Environment["AnalysisExecution__EnableDurableSecureNowRecovery"] = authority ? "false" : "true";
+        if (authority)
+            start.Environment["AnalysisExecution__EnableDurableAuthorityRecovery"] = "true";
         start.Environment["AnalysisExecution__EnableDependencyAwareAnalysisReuse"] = "false";
         start.Environment["AnalysisExecution__EnableAnalyticalDependencyGraph"] = "false";
         start.Environment["HostLeaderElection__LeaseDurationSeconds"] = "15";
@@ -405,6 +608,27 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
     private sealed class FixtureScopeProvider(ScopeContext scope) : IScopeContextProvider
     {
         public ScopeContext GetCurrentScope() => scope;
+    }
+
+    private sealed class AuthorityAdmissionOnlyFactory() : ArchLucidApiFactory(sqlAuthorityStorage: true)
+    {
+        protected override IReadOnlyDictionary<string, string?> GetAdditionalHostConfigurationOverrides() =>
+            new Dictionary<string, string?>
+            {
+                ["AnalysisExecution:EnableDurableAuthorityRecovery"] = "true",
+                ["FeatureManagement:FeatureFlags:AsyncAuthorityPipeline"] = "true",
+                ["FeatureManagement:AsyncAuthorityPipeline"] = "true",
+            };
+
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            base.ConfigureWebHost(builder);
+            builder.ConfigureTestServices(services =>
+            {
+                foreach (var registered in services.Where(service => service.ImplementationType == typeof(AuthorityPipelineWorkHostedService)).ToArray())
+                    services.Remove(registered);
+            });
+        }
     }
 
     private sealed class CaptureOnlyFactory() : ArchLucidApiFactory(sqlAuthorityStorage: true)

@@ -15,6 +15,10 @@ on:
       - 'ArchLucid.Application/Findings/DecisionGradeFindingExportFilter.cs'
       - 'ArchLucid.Decisioning/Services/AuthorityFindingAuthorityGate.cs'
       - 'ArchLucid.Decisioning/Findings/DecisionGradeFindingProvenanceValidator.cs'
+      - 'ArchLucid.Decisioning/Findings/AgentStorageSharedKeyAssertion.cs'
+      - 'ArchLucid.Decisioning/Merge/AgentArchitectureFindingEmissionGate.cs'
+      - 'ArchLucid.Application/ArchitectureApplicationService.SubmitAgentResult.cs'
+      - 'ArchLucid.Application.Tests/Runs/Orchestration/AgentArchitectureFindingEmissionGateTests.cs'
       - 'ArchLucid.Decisioning.Tests/AuthorityFindingAuthorityGateTests.cs'
       - 'ArchLucid.Application/Findings/FindingVerification/FindingVerificationReportExportApplicationService.cs'
       - 'ArchLucid.ArtifactSynthesis/FindingVerification/**'
@@ -49,6 +53,11 @@ jobs:
         run: >-
           dotnet test ArchLucid.Decisioning.Tests/ArchLucid.Decisioning.Tests.csproj -c Release
           --filter 'FullyQualifiedName~AuthorityFindingAuthorityGateTests'
+          --logger 'console;verbosity=normal'
+      - name: Verify AgentResult citation and independent evidence boundaries
+        run: >-
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-build
+          --filter 'FullyQualifiedName~AgentArchitectureFindingEmissionGateTests'
           --logger 'console;verbosity=normal'
       - name: Check the wider architecture intelligence suite for new failures
         env:

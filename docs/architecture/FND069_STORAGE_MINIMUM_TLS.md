@@ -34,3 +34,11 @@ The publication boundary re-reads that binding and validates the same snapshot
 before writing, without accepting a model's agreement or a cached proof.
 An unlinked review cannot publish the claim. The receipt does not establish
 network reachability, current configuration, or whether any request succeeds.
+
+An AgentResult that states the explicit `allowSharedKeyAccess=false` setting in
+key/value form is held even if its citation passes structural validation. Both
+agent emission and direct result submission retain a review summary, not a
+decision-grade assertion. A previously persisted AgentResult citation is also
+insufficient at the decision-grade evidence boundary. Only the resource-bound
+specialist path above can establish this configuration fact. Other AgentResult
+claim families are outside this slice.

@@ -13,10 +13,18 @@ public static class AgentArchitectureFindingEmissionGate
     {
         ArgumentNullException.ThrowIfNull(finding);
 
-        return AgentArchitectureFindingProvenanceValidator.HasKindBProvenance(finding);
+        return !AgentStorageSharedKeyAssertion.IsClaim(finding.Message) &&
+               AgentArchitectureFindingProvenanceValidator.HasKindBProvenance(finding);
     }
 
-    public static void ApplyToResults(IReadOnlyList<AgentResult> results)
+    public static void ApplyToResults(IReadOnlyList<AgentResult> results) =>
+        ApplyToResults(results, onlyInventoryAssertions: false);
+
+    /// <summary>Protects direct AgentResult submission without changing its other emission rules.</summary>
+    public static void HoldUnverifiedInventoryAssertions(AgentResult result) =>
+        ApplyToResults([result], onlyInventoryAssertions: true);
+
+    private static void ApplyToResults(IReadOnlyList<AgentResult> results, bool onlyInventoryAssertions)
     {
         ArgumentNullException.ThrowIfNull(results);
 
@@ -37,7 +45,11 @@ public static class AgentArchitectureFindingEmissionGate
                 if (finding is null)
                     continue;
 
-                if (HasTypedEmission(finding))
+                bool canRetain = onlyInventoryAssertions
+                    ? !AgentStorageSharedKeyAssertion.IsClaim(finding.Message)
+                    : HasTypedEmission(finding);
+
+                if (canRetain)
                 {
                     retained.Add(finding);
                     continue;
@@ -53,6 +65,9 @@ public static class AgentArchitectureFindingEmissionGate
 
     private static string ResolveWithheldReason(ArchitectureFinding finding)
     {
+        if (AgentStorageSharedKeyAssertion.IsClaim(finding.Message))
+            return WithheldFindingReasons.ProvenanceHoldEmission;
+
         bool hasAnyRef = finding.EvidenceRefs is { Count: > 0 } refs
                          && refs.Any(static reference => !string.IsNullOrWhiteSpace(reference));
 

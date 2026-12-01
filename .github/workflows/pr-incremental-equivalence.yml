@@ -10,6 +10,9 @@ on:
       - 'ArchLucid.Application/InfraEvidence/SecureNowDependencyInputs.cs'
       - 'ArchLucid.Application/InfraEvidence/SecureNowArchitect/**'
       - 'ArchLucid.Application.Tests/Analysis/SecureNowDependencyInputsTests.cs'
+      - 'ArchLucid.Application.Tests/Analysis/AnalysisDependencyGraphTests.cs'
+      - 'ArchLucid.Application.Tests/Analysis/AuthorityRecoveryPipelineTests.cs'
+      - 'ArchLucid.Application/Runs/Orchestration/Pipeline/AuthorityRecoveryPipeline.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/SecureNowArchitect*Tests.cs'
       - 'docs/assurance/FND086_INCREMENTAL_EQUIVALENCE.md'
       - 'scripts/assurance/verify_incremental_equivalence.py'
@@ -53,10 +56,10 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
-      - name: Test scoped dependency and coordinator behavior in Release
+      - name: Test scoped Authority and SecureNow dependency behavior in Release
         run: >-
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
-          --filter 'FullyQualifiedName~SecureNowDependencyInputsTests|FullyQualifiedName~SecureNowArchitectPostMaterializeCoordinatorTests|FullyQualifiedName~SecureNowArchitectDiffConsumerTests|FullyQualifiedName~SecureNowArchitectProductReachabilityShadowTests'
+          --filter 'FullyQualifiedName~AnalysisDependencyGraphTests|FullyQualifiedName~AuthorityRecoveryPipelineTests|FullyQualifiedName~SecureNowDependencyInputsTests|FullyQualifiedName~SecureNowArchitectPostMaterializeCoordinatorTests|FullyQualifiedName~SecureNowArchitectDiffConsumerTests|FullyQualifiedName~SecureNowArchitectProductReachabilityShadowTests'
           --results-directory "$RUNNER_TEMP/incremental-equivalence"
           --logger 'trx;LogFileName=application.trx'
       - name: Require executed passing tests
