@@ -366,6 +366,55 @@ public sealed class SqlSecurityEvidencePathRepositorySqlIntegrationTests(SqlServ
     }
 
     [SkippableFact]
+    public async Task Shared_control_fan_out_returns_each_path_once_with_only_matching_hops()
+    {
+        Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
+        SqlConnectionFactory factory = new(fixture.ConnectionString);
+        SqlSecurityEvidencePathRepository repository = new(factory);
+        Guid snapshotId = await InsertSnapshotAsync(factory, TenantA);
+        Guid pathId = Guid.NewGuid();
+        Guid unrelatedId = Guid.NewGuid();
+        DateTime now = DateTime.UtcNow;
+
+        await repository.InsertBatchIfNotExistsAsync(
+        [
+            new(CreatePathHeader(pathId, TenantA, snapshotId, now),
+            [
+                FanOutHop(1),
+                CreateHop(pathId, TenantA, 2, PathConfidenceBand.Confirmed, ProvenanceKind.ObservedFact),
+                FanOutHop(3),
+            ]),
+            new(CreatePathHeader(unrelatedId, TenantA, snapshotId, now),
+                CreateHops(unrelatedId, TenantA, PathConfidenceBand.Confirmed)),
+        ]);
+
+        ProjectSnapshotScopeKey scope = ProjectSnapshotScopeKey.Create(
+            ProjectScopeKey.Create(TenantA, WorkspaceId, ProjectId), snapshotId);
+        IReadOnlyList<SecurityEvidencePathWithHops> result =
+            await repository.ListSharedControlFanOutHopsBySnapshotAsync(scope);
+
+        SecurityEvidencePathWithHops match = result.Should().ContainSingle().Which;
+        match.Path.PathId.Should().Be(pathId);
+        match.Hops.Select(hop => hop.HopOrdinal).Should().Equal(1, 3);
+        match.Hops.Should().OnlyContain(hop =>
+            hop.EdgeType == SecureNowArchitectConstants.SharedControlFanOutHopEdgeType);
+
+        SecurityEvidencePathHopRecord FanOutHop(int ordinal) => new()
+        {
+            HopRowId = Guid.NewGuid(),
+            PathId = pathId,
+            TenantId = TenantA,
+            HopOrdinal = ordinal,
+            FromNodeId = "shared-control",
+            ToNodeId = $"dependent-{ordinal}",
+            EdgeType = SecureNowArchitectConstants.SharedControlFanOutHopEdgeType,
+            ProvenanceKind = ProvenanceKind.ObservedFact,
+            HopConfidenceBand = PathConfidenceBand.Confirmed,
+            EvidenceReference = $"fixture:fan-out:{ordinal}",
+        };
+    }
+
+    [SkippableFact]
     public async Task Failed_batch_rolls_back_headers_when_hops_violate_unique_ordinals()
     {
         Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
