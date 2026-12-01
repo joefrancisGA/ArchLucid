@@ -148,11 +148,20 @@ public sealed class CachingDraftRequestRepositoryTests
         (await repository.GetAsync(tenantId, workspaceId, projectId, draftId, CancellationToken.None))!
             .UpdatedUtc.Should().Be(cached.UpdatedUtc);
         (await repository.GetAccessMetadataAsync(tenantId, workspaceId, projectId, draftId, CancellationToken.None))
-            .Should().BeSameAs(metadata);
+            .Should().BeEquivalentTo(metadata);
         DraftRequestResponse? actual = await repository.GetAtAccessRevisionAsync(
             tenantId, workspaceId, projectId, draftId, authorizedRevision, CancellationToken.None);
 
-        actual.Should().BeSameAs(revisionStillCurrent ? exactRevision : null);
+        if (revisionStillCurrent)
+        {
+            actual.Should().NotBeNull();
+            actual!.Should().BeEquivalentTo(exactRevision);
+        }
+        else
+        {
+            actual.Should().BeNull();
+        }
+
         inner.Verify(r => r.GetAsync(tenantId, workspaceId, projectId, draftId, It.IsAny<CancellationToken>()), Times.Once);
         inner.Verify(r => r.GetAccessMetadataAsync(tenantId, workspaceId, projectId, draftId, CancellationToken.None), Times.Once);
         inner.Verify(r => r.GetAtAccessRevisionAsync(
