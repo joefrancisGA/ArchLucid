@@ -28,7 +28,13 @@ public static class AzureInventoryApplicationGatewayEdgeControlRuleParser
             return AzureInventoryNetworkEdgeControlDecision.Unknown;
         }
 
-        if (!BackendPoolContainsAsset(properties[BackendAddressPoolsPropertyKey], backendAssetArmId))
+        bool? containsAsset = BackendPoolContainsAsset(properties[BackendAddressPoolsPropertyKey], backendAssetArmId);
+        if (containsAsset is null)
+        {
+            return AzureInventoryNetworkEdgeControlDecision.Unknown;
+        }
+
+        if (containsAsset == false)
         {
             return AzureInventoryNetworkEdgeControlDecision.Deny;
         }
@@ -41,7 +47,8 @@ public static class AzureInventoryApplicationGatewayEdgeControlRuleParser
         return AzureInventoryNetworkEdgeControlDecision.Allow;
     }
 
-    private static bool BackendPoolContainsAsset(string poolsJson, string backendAssetArmId)
+    // Null means the captured collection could not be read, not that it lacked a match.
+    private static bool? BackendPoolContainsAsset(string poolsJson, string backendAssetArmId)
     {
         string normalizedBackend = ArmResourceIdNormalizer.Normalize(backendAssetArmId);
 
@@ -51,7 +58,7 @@ public static class AzureInventoryApplicationGatewayEdgeControlRuleParser
 
             if (document.RootElement.ValueKind is not JsonValueKind.Array)
             {
-                return false;
+                return null;
             }
 
             foreach (JsonElement poolElement in document.RootElement.EnumerateArray())
@@ -102,7 +109,7 @@ public static class AzureInventoryApplicationGatewayEdgeControlRuleParser
         }
         catch (JsonException)
         {
-            return false;
+            return null;
         }
 
         return false;

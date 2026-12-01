@@ -4,6 +4,7 @@ import type { ManifestSummary } from "@/types/authority";
 
 import {
   manifestSummarySealedVersionForCopyGuard,
+  runCollateralExportBlockedBecauseUnsealed,
   runCollateralSealedManifestCopyBlockedReason,
 } from "@/lib/runs/run-collateral-sealed-manifest-guard";
 
@@ -37,6 +38,12 @@ describe("run-collateral-sealed-manifest-guard", () => {
         manifestVersion: "v12",
       }),
     ).toBeNull();
+  });
+
+  it("names an unsealed run separately from a missing run id", () => {
+    expect(runCollateralExportBlockedBecauseUnsealed({ runId: "run-1", manifestVersion: null })).toBe(true);
+    expect(runCollateralExportBlockedBecauseUnsealed({ runId: "run-1", manifestVersion: "v12" })).toBe(false);
+    expect(runCollateralExportBlockedBecauseUnsealed({ runId: "  ", manifestVersion: null })).toBe(false);
   });
 
   it("derives sealed version from committed manifest summary", () => {

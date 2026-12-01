@@ -25,14 +25,16 @@ public static class AzureInventoryStorageSharedKeyAccessResolver
             return AzureInventoryStorageSharedKeyAccessState.AllowedPlatformDefault;
         }
 
-        if (rawValue.Equals("false", StringComparison.OrdinalIgnoreCase)
-            || rawValue.Equals("disabled", StringComparison.OrdinalIgnoreCase))
+        string normalizedValue = rawValue.Trim();
+
+        if (normalizedValue.Equals("false", StringComparison.OrdinalIgnoreCase)
+            || normalizedValue.Equals("disabled", StringComparison.OrdinalIgnoreCase))
         {
             return AzureInventoryStorageSharedKeyAccessState.Disabled;
         }
 
-        if (rawValue.Equals("true", StringComparison.OrdinalIgnoreCase)
-            || rawValue.Equals("enabled", StringComparison.OrdinalIgnoreCase))
+        if (normalizedValue.Equals("true", StringComparison.OrdinalIgnoreCase)
+            || normalizedValue.Equals("enabled", StringComparison.OrdinalIgnoreCase))
         {
             return AzureInventoryStorageSharedKeyAccessState.Enabled;
         }
