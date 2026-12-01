@@ -61,4 +61,28 @@ describe("remediationFactoryCutsForRankedPage", () => {
     expect(listed[0]?.leverageScore).toBe(9);
     expect(listed[0]?.explanationSummary).toBe("current");
   });
+
+  it("unions collapsed path ids when the same cut point id appears on multiple ranked paths", () => {
+    const first = { ...cut("cut-shared"), leverageScore: 5, collapsedPathIds: ["path-a"] };
+    const second = { ...cut("cut-shared"), leverageScore: 5, collapsedPathIds: ["path-b"] };
+    const listed = remediationFactoryCutsForRankedPage({
+      items: [item([first]), item([second])],
+      topCutPoints: [],
+    });
+
+    expect(listed).toHaveLength(1);
+    expect(listed[0]?.collapsedPathIds).toEqual(["path-a", "path-b"]);
+  });
+
+  it("unions collapsed path ids when a higher-leverage duplicate arrives later", () => {
+    const stale = { ...cut("cut-shared"), leverageScore: 1, collapsedPathIds: ["path-a"] };
+    const current = { ...cut("cut-shared"), leverageScore: 9, collapsedPathIds: ["path-b"] };
+    const listed = remediationFactoryCutsForRankedPage({
+      items: [item([stale]), item([current])],
+      topCutPoints: [],
+    });
+
+    expect(listed[0]?.leverageScore).toBe(9);
+    expect(listed[0]?.collapsedPathIds).toEqual(["path-b", "path-a"]);
+  });
 });

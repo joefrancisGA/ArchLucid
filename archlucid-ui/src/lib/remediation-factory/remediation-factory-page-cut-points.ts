@@ -49,6 +49,16 @@ function retainRicherCutPoint(
   existing: SecurityEvidencePathCutPoint,
   candidate: SecurityEvidencePathCutPoint,
 ): SecurityEvidencePathCutPoint {
+  const preferred = pickPreferredCutPointPayload(existing, candidate);
+  const secondary = preferred === existing ? candidate : existing;
+
+  return combineCutPointCollapsedPaths(preferred, secondary);
+}
+
+function pickPreferredCutPointPayload(
+  existing: SecurityEvidencePathCutPoint,
+  candidate: SecurityEvidencePathCutPoint,
+): SecurityEvidencePathCutPoint {
   const leverage = compareOptionalNumberDescending(existing.leverageScore, candidate.leverageScore);
 
   if (leverage > 0) {
@@ -70,6 +80,57 @@ function retainRicherCutPoint(
   }
 
   return existing;
+}
+
+function combineCutPointCollapsedPaths(
+  primary: SecurityEvidencePathCutPoint,
+  secondary: SecurityEvidencePathCutPoint,
+): SecurityEvidencePathCutPoint {
+  const seen = new Set<string>();
+  const mergedPathIds: string[] = [];
+
+  for (const pathId of [...primary.collapsedPathIds, ...secondary.collapsedPathIds]) {
+    const trimmed = pathId.trim();
+
+    if (trimmed.length === 0 || seen.has(trimmed)) {
+      continue;
+    }
+
+    seen.add(trimmed);
+    mergedPathIds.push(trimmed);
+  }
+
+  const storedCount = maxFiniteNumber(primary.pathsCollapsedCount, secondary.pathsCollapsedCount);
+  const pathsCollapsedCount =
+    storedCount !== null
+      ? Math.max(storedCount, mergedPathIds.length)
+      : mergedPathIds.length > 0
+        ? mergedPathIds.length
+        : null;
+
+  return {
+    ...primary,
+    collapsedPathIds: mergedPathIds,
+    pathsCollapsedCount,
+  };
+}
+
+function maxFiniteNumber(left: number | null, right: number | null): number | null {
+  const values: number[] = [];
+
+  if (left !== null && Number.isFinite(left)) {
+    values.push(left);
+  }
+
+  if (right !== null && Number.isFinite(right)) {
+    values.push(right);
+  }
+
+  if (values.length === 0) {
+    return null;
+  }
+
+  return Math.max(...values);
 }
 
 function comparePageCuts(
