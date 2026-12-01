@@ -1,3 +1,16 @@
+export function remediationFactoryTopCutPathHighlightPressed(
+  highlightPathId: string,
+  selectedPathId: string | null,
+): boolean {
+  const selected = selectedPathId?.trim() ?? "";
+
+  if (selected.length === 0) {
+    return false;
+  }
+
+  return highlightPathId.trim() === selected;
+}
+
 export function resolveRemediationFactoryTopCutHighlightPathId(
   collapsedPathIds: ReadonlyArray<string>,
   selectedPathId: string | null,

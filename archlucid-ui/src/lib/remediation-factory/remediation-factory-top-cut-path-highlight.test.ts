@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   remediationFactoryTopCutAdditionalPathIds,
+  remediationFactoryTopCutPathHighlightPressed,
   resolveRemediationFactoryTopCutHighlightPathId,
 } from "@/lib/remediation-factory/remediation-factory-top-cut-path-highlight";
 
@@ -37,5 +38,11 @@ describe("remediation-factory-top-cut-path-highlight", () => {
     expect(
       resolveRemediationFactoryTopCutHighlightPathId(collapsedPathIds, "  path-selected  "),
     ).toBe("path-selected");
+  });
+
+  it("treats a padded highlight path id as pressed for the trimmed selection", () => {
+    expect(remediationFactoryTopCutPathHighlightPressed("  path-selected  ", "path-selected")).toBe(true);
+    expect(remediationFactoryTopCutPathHighlightPressed("path-selected", "  path-selected  ")).toBe(true);
+    expect(remediationFactoryTopCutPathHighlightPressed("path-other", "path-selected")).toBe(false);
   });
 });

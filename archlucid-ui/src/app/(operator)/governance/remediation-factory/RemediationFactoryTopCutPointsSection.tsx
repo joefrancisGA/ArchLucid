@@ -27,6 +27,7 @@ import {
 import { formatAttackPathReportPathChipLabel } from "@/lib/remediation-factory/attack-path-report-path-chip-label";
 import {
   remediationFactoryTopCutAdditionalPathIds,
+  remediationFactoryTopCutPathHighlightPressed,
   resolveRemediationFactoryTopCutHighlightPathId,
 } from "@/lib/remediation-factory/remediation-factory-top-cut-path-highlight";
 
@@ -167,7 +168,7 @@ export function RemediationFactoryTopCutPointsSection(props: {
                       type="button"
                       variant="secondary"
                       size="sm"
-                      aria-pressed={(props.selectedPathId?.trim() ?? "") === highlightPathId}
+                      aria-pressed={remediationFactoryTopCutPathHighlightPressed(highlightPathId, props.selectedPathId)}
                       onClick={() => props.onSelectPath(highlightPathId)}
                     >
                       {REMEDIATION_FACTORY_TOP_CUT_POINTS_VIEW_PATH}
