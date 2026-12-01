@@ -25,6 +25,10 @@
 
 - **Revalidated the three Immediate build reports (2026-12-01):** At master `85dbb5b2dc98`, the [OpenAPI enum failure](https://github.com/joefrancisGA/ArchLucid/actions/runs/46309304777) did not reproduce with the actual enum analyzer active in a focused Release build, and all 12 transformer cases passed. The [backfill compile failure](https://github.com/joefrancisGA/ArchLucid/actions/runs/46305669796) did not reproduce when compiling current cursor-aware sources and all three progress cases passed. Both files from the [operator UI syntax report](https://github.com/joefrancisGA/ArchLucid/actions/runs/46305669891) passed the focused TypeScript project check. The full UI typecheck did not finish within local memory limits, and full master CI was not dispatched.
 
+- **Reconciled TB-1175 (2026-12-01):** Removed the stale Critical row. The [source backlog](library/TECH_BACKLOG.md) records completion on 2026-07-28. The Teams page and draft-copy tests ran 15 focused cases successfully, including explicit unsaved labeling and avoiding preselected triggers. TB-1174 remains separate.
+
+- **Reconciled FND-063 (2026-12-01):** The retention fix shipped in [#8018](https://github.com/joefrancisGA/ArchLucid/pull/8018). The current implementation removes oversized completed snapshots from the run index while existing waiters share the result. The regression cases cover a fresh subsequent read and retention of a small cached snapshot under oversized-entry pressure. All 19 focused cache tests passed on unchanged current sources. This closeout is limited to oversized retention.
+
 - **Reconciled TB-1153 (2026-12-01):** Removed the stale Critical row. The [source backlog](library/TECH_BACKLOG.md#tb-1153--azure-boards--never-show-raw-database-query-failed-as-connection-status-p0) records completion on 2026-07-28. Azure Boards replaces known raw database and server error messages with safe connection-status copy. The [status regression](../archlucid-ui/src/lib/azure-boards-integration-present.test.ts) covers the original failure. The separate settings API work under **TB-1151** is unchanged.
 
 - **Reconciled TB-1162 and TB-1163 (2026-12-01):** Removed stale Critical rows marked done in the [source backlog](library/TECH_BACKLOG.md). The [ServiceNow loader regression](../archlucid-ui/src/lib/servicenow-page-load.test.ts) preserves connection data when settings fail. The [presentation regression](../archlucid-ui/src/lib/servicenow-integration-present.test.ts) verifies that raw errors do not reach the connection status. TB-1161 remains separate.
@@ -72,7 +76,7 @@
 | Priority | QA & stabilization | Release readiness | 2.0 foundations | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Immediate | 0 | 0 | 0 | 0 |
-| Critical | 100 | 5 | 0 | 105 |
+| Critical | 98 | 5 | 0 | 103 |
 | High | 267 | 136 | 0 | 403 |
 | Medium | 8 | 2 | 15 | 25 |
 | Low | 0 | 0 | 59 | 59 |
@@ -89,12 +93,10 @@ No reproducible Immediate blockers are listed. This is not a full release-gate r
 
 ### Critical
 
-#### QA & stabilization (100)
+#### QA & stabilization (98)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
-| TB-1175 | Teams draft vs saved honesty (prefilled recommended + example fields) | TECH_BACKLOG_OPEN.md; Trustworthiness P0 **V1** — with **TB-1174** |
-| FND-063 | SecureNow snapshot cache oversized-entry retention | Critical candidate from static review of SecureNowAnalysisRun; confirm completed oversized entries remain strongly referenced outside LRU accounting; correct retention without breaking single-flight, cancellation isolation or concurrency limits; add retention-pressure regression. |
 | FND-067 | Canonical finding severity and remediation conflict resolution | Critical extension of FND-005/FND-007 and existing finding engines; shared typed severity/evidence standards, explicit conflict adjudication, source provenance and human review where necessary; preserve specialized analysis and separate finding streams; test contradictory recommendations. **Verified lifecycle slice:** [#8555](https://github.com/joefrancisGA/ArchLucid/pull/8555) restored private draft handoff. [#8574](https://github.com/joefrancisGA/ArchLucid/pull/8574) fixed the expected pause, revision-bound explicit resume, and failure distinction on master. [Scoped evidence](https://github.com/joefrancisGA/ArchLucid/actions/runs/46338399638): 39 passing tests, including disposable SQL. See [operator, restart, concurrency, and mixed-build checks](library/FND067_PRESEAL_FINDING_CONFLICT_REVIEW.md). Production rollout remains separate. |
 | FND-068 | Persistence tenant and scope boundary enforcement audit | Critical targeted implementation slice of FND-047/TB-1418/TB-1232. Preserve ADR 0037 database-per-tenant topology; validate authorized connection resolution, workspace/project predicates, trusted background scopes and direct SQL bypasses; fail closed and add cross-scope tests; do not reinstate retired RLS. |
 | FND-069 | Mandatory independent factual verification of decision-grade AI findings | Critical hardening of TB-1981/TB-1221/TB-1230/TB-2034 and FND-005/FND-008; reuse existing grounding, authority and commit gates across both products. Resolve scoped evidence, verify claim semantics deterministically where feasible, distinguish unsupported or contradicted claims from confirmed facts; never grant decision-grade authority solely on model confidence, citation presence or model agreement. Test plausible false claims, missing evidence and bypass paths; revalidate current runtime coverage before enforcement. |
