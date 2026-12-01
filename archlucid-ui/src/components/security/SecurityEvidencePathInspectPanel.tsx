@@ -125,6 +125,7 @@ import {
   formatSecurityEvidencePathExplanationExecutiveSummary,
   formatSecurityEvidencePathExplanationCitedEvidenceLine,
   formatSecurityEvidencePathExplanationRecommendedChangeLine,
+  formatSecurityEvidencePathExplanationModelOutputRejectionLine,
   listSecurityEvidencePathExplanationHypothesisLines,
   formatSecurityEvidencePathRankNextStoredContext,
   formatSecurityEvidencePathRankOverallProse,
@@ -479,10 +480,16 @@ function PathExplanationSection(props: {
       ? formatSecurityEvidencePathExplanationRecommendedChangeLine(props.explanation.proposedRemediation.recommendedChange)
       : null;
   const citedEvidenceLine = formatSecurityEvidencePathExplanationCitedEvidenceLine(citedEvidenceRefs);
-  const citationRejection = props.explanation?.modelOutputRejection?.trim() ?? "";
-  const citationRejectionDetail = formatSecureNowCitationRejectionDetail(citationRejection, citedEvidenceRefs);
+  const modelOutputRejectionLine =
+    props.explanation != null
+      ? formatSecurityEvidencePathExplanationModelOutputRejectionLine(props.explanation.modelOutputRejection)
+      : null;
+  const citationRejectionDetail =
+    modelOutputRejectionLine != null
+      ? formatSecureNowCitationRejectionDetail(modelOutputRejectionLine, citedEvidenceRefs)
+      : null;
   const showCitationRejection =
-    props.explanation?.provenanceKind === "DeterministicInference" && citationRejection.length > 0;
+    props.explanation?.provenanceKind === "DeterministicInference" && modelOutputRejectionLine !== null;
   const showRealSessionFallbackDiscipline =
     !props.useSimulator
     && props.explanation !== null
@@ -545,9 +552,9 @@ function PathExplanationSection(props: {
         <div data-testid="security-evidence-path-explanation-citation-rejection">
           <StatusTag kind="needs-attention" label={SECURENOW_PATH_INSPECT_EXPLANATION_CITATION_REJECTION_TAG} />
           <p className={cn("m-0 mt-2", OPERATOR_TYPOGRAPHY.helper)}>
-            {citationRejectionDetail != null && citationRejectionDetail !== citationRejection
-              ? `${citationRejection} ${citationRejectionDetail}`
-              : citationRejection}
+            {citationRejectionDetail != null && citationRejectionDetail !== modelOutputRejectionLine
+              ? `${modelOutputRejectionLine} ${citationRejectionDetail}`
+              : (modelOutputRejectionLine ?? "")}
           </p>
         </div>
       ) : null}
@@ -567,7 +574,7 @@ function PathExplanationSection(props: {
               ? `${SECURENOW_PATH_INSPECT_EXPLANATION_GROUNDED_ON} ${citedEvidenceRefs.length} citations.`
               : "",
             showRankContextInExplanation ? rankContext : "",
-            showCitationRejection ? "" : props.explanation.modelOutputRejection?.trim() ?? "",
+            ...(!showCitationRejection && modelOutputRejectionLine !== null ? [modelOutputRejectionLine] : []),
           ]).join("\n\n")}
           auditTrailRecorded={isModelExplanation}
           testId="security-evidence-path-explanation-output"

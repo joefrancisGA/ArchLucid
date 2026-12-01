@@ -102,6 +102,24 @@ export function formatSecurityEvidencePathExplanationRecommendedChangeLine(recom
   return `Recommended change: ${normalized}`;
 }
 
+
+/** Reader-facing model output rejection copy, or null when omitted or stored-empty honesty. */
+export function formatSecurityEvidencePathExplanationModelOutputRejectionLine(
+  modelOutputRejection: string | null | undefined,
+): string | null {
+  if (modelOutputRejection == null) {
+    return null;
+  }
+
+  const trimmed = modelOutputRejection.trim();
+
+  if (isWithheldRankHonestyProse(trimmed)) {
+    return null;
+  }
+
+  return trimmed;
+}
+
 export function formatSecurityEvidencePathExplanationCitedEvidenceLine(citedEvidenceRefs: readonly string[]): string | null {
   const refs = citedEvidenceRefs.map((ref) => ref.trim()).filter((ref) => ref.length > 0);
 

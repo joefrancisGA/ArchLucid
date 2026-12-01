@@ -7,6 +7,7 @@ import {
   formatSecurityEvidencePathRankDimensionLine,
   formatSecurityEvidencePathExplanationExecutiveSummary,
   formatSecurityEvidencePathExplanationCitedEvidenceLine,
+  formatSecurityEvidencePathExplanationModelOutputRejectionLine,
   formatSecurityEvidencePathExplanationRecommendedChangeLine,
   listSecurityEvidencePathExplanationHypothesisLines,
   listSecurityEvidencePathRankDimensionLines,
@@ -144,6 +145,22 @@ describe("formatSecurityEvidencePathExplanationRecommendedChangeLine", () => {
     expect(formatSecurityEvidencePathExplanationRecommendedChangeLine("Close public ingress.")).toBe(
       "Recommended change: Close public ingress.",
     );
+  });
+});
+
+
+describe("formatSecurityEvidencePathExplanationModelOutputRejectionLine", () => {
+  it("withholds stored-empty model output rejection honesty", () => {
+    expect(formatSecurityEvidencePathExplanationModelOutputRejectionLine("Model output rejection was stored empty.")).toBeNull();
+    expect(formatSecurityEvidencePathExplanationModelOutputRejectionLine("   ")).toBeNull();
+  });
+
+  it("returns trimmed supplemental rejection copy", () => {
+    expect(
+      formatSecurityEvidencePathExplanationModelOutputRejectionLine(
+        "  Model cited hop-99 which is not on this path.  ",
+      ),
+    ).toBe("Model cited hop-99 which is not on this path.");
   });
 });
 
