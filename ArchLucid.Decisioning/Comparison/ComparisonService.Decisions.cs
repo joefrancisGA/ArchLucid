@@ -8,12 +8,13 @@ public sealed partial class ComparisonService
 {
     private static void CompareDecisions(ManifestDocument baseM, ManifestDocument targetM, ComparisonResult result)
     {
+        HashSet<string> ambiguousKeys = new(StringComparer.Ordinal);
         Dictionary<string, ResolvedArchitectureDecision> baseMap =
-            BuildUniqueDecisionMap(baseM.Decisions, result, "Decisions(base)");
+            BuildUniqueDecisionMap(baseM.Decisions, result, "Decisions(base)", ambiguousKeys);
         Dictionary<string, ResolvedArchitectureDecision> targetMap =
-            BuildUniqueDecisionMap(targetM.Decisions, result, "Decisions(target)");
+            BuildUniqueDecisionMap(targetM.Decisions, result, "Decisions(target)", ambiguousKeys);
 
-        foreach (string key in baseMap.Keys.Union(targetMap.Keys))
+        foreach (string key in baseMap.Keys.Union(targetMap.Keys).Except(ambiguousKeys, StringComparer.Ordinal))
         {
             baseMap.TryGetValue(key, out ResolvedArchitectureDecision? b);
             targetMap.TryGetValue(key, out ResolvedArchitectureDecision? t);

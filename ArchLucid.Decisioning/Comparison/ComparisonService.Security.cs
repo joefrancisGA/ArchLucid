@@ -8,12 +8,13 @@ public sealed partial class ComparisonService
 {
     private static void CompareSecurity(ManifestDocument baseM, ManifestDocument targetM, ComparisonResult result)
     {
+        HashSet<string> ambiguousKeys = new(StringComparer.Ordinal);
         Dictionary<string, SecurityPostureItem> baseMap =
-            BuildUniqueSecurityMap(baseM.Security.Controls, result, "Security(base)");
+            BuildUniqueSecurityMap(baseM.Security.Controls, result, "Security(base)", ambiguousKeys);
         Dictionary<string, SecurityPostureItem> targetMap =
-            BuildUniqueSecurityMap(targetM.Security.Controls, result, "Security(target)");
+            BuildUniqueSecurityMap(targetM.Security.Controls, result, "Security(target)", ambiguousKeys);
 
-        foreach (string key in baseMap.Keys.Union(targetMap.Keys))
+        foreach (string key in baseMap.Keys.Union(targetMap.Keys).Except(ambiguousKeys, StringComparer.Ordinal))
         {
             baseMap.TryGetValue(key, out SecurityPostureItem? b);
             targetMap.TryGetValue(key, out SecurityPostureItem? t);
