@@ -67,4 +67,23 @@ describe("product-learning-report-download", () => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
+
+  it("does not save application/pdf as the pilot feedback markdown export", async () => {
+    const fetchMock = vi.fn(async () =>
+      new Response("%PDF", {
+        status: 200,
+        headers: { "Content-Type": "application/pdf" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const createObjectUrl = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:mock");
+
+    await expect(downloadProductLearningReportMarkdown("2026-01-01T00:00:00.000Z")).rejects.toThrow(
+      /unexpected content type/i,
+    );
+
+    expect(createObjectUrl).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 });

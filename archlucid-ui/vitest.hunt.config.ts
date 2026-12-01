@@ -19,6 +19,11 @@ export default defineConfig({
     globals: false,
     setupFiles: ["./testing/vitest-setup-rtl-mock.tsx", "./vitest.setup.ts", "./testing/vitest-memory-telemetry.mjs"],
     include: [
+      "src/lib/api/downloads-blob-trigger-browser.test.ts",
+      "src/lib/api/downloads-blob-trigger-scoped-proxy.test.ts",
+      "src/lib/api/downloads-export-jobs.test.ts",
+      "src/lib/learning-planning-report-download.test.ts",
+      "src/lib/product-learning-report-download.test.ts",
       "src/lib/security-evidence-path-api.test.ts",
       "src/lib/security-evidence-path-presentation.test.ts",
       "src/lib/security-evidence-path-cut-point-presentation.test.ts",
