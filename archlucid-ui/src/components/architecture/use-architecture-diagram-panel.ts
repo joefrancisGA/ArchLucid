@@ -401,12 +401,19 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
           return;
         }
 
+        const activeAfterReload = getActiveArchitectureDiagramVersion(readArchitectureDiagramCache(props.runId));
+
+        if (activeAfterReload === null) {
+          setPhase("error");
+          return;
+        }
+
         setDiagramModel(result.model);
         setTextAlternative(result.textAlternative);
-        setMermaidSource(cachedActive.mermaidSource);
-        setContentFingerprint(cachedActive.contentFingerprint);
-        setLiveModelSynced(cachedActive.source !== "user-edit");
-        setPhase(isValidMermaidArchitectureDiagram(cachedActive.mermaidSource) ? "ready" : "invalid");
+        setMermaidSource(activeAfterReload.mermaidSource);
+        setContentFingerprint(activeAfterReload.contentFingerprint);
+        setLiveModelSynced(activeAfterReload.source !== "user-edit");
+        setPhase(isValidMermaidArchitectureDiagram(activeAfterReload.mermaidSource) ? "ready" : "invalid");
       } catch {
         setMermaidSource(null);
         setDiagramModel(null);

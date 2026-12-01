@@ -34,6 +34,7 @@ export default defineConfig({
       "src/components/architecture/use-architecture-diagram-panel.diag-edit-inferred-lock.test.tsx",
       "src/components/architecture/use-architecture-diagram-panel.version-switch-editor.test.tsx",
       "src/components/architecture/use-architecture-diagram-panel.pass-25-monitors.test.tsx",
+      "src/components/architecture/use-architecture-diagram-panel.version-activate-race.test.tsx",
     ],
     pool: "forks",
     maxWorkers: 1,
