@@ -78,6 +78,29 @@ public sealed class ExplanationFaithfulnessCheckerTests
     }
 
     [Fact]
+    public void CheckFaithfulness_counts_tokens_found_only_in_persisted_citations()
+    {
+        ExplanationResult explanation = new() { Summary = "monthly-ledger other-source" };
+        FindingsSnapshot snap = new()
+        {
+            Findings =
+            [
+                new Finding
+                {
+                    Trace = new ExplainabilityTrace { Citations = ["artifact:monthly-ledger"] },
+                },
+            ],
+        };
+
+        ExplanationFaithfulnessReport report = _sut.CheckFaithfulness(explanation, snap);
+
+        report.ClaimsChecked.Should().Be(2);
+        report.ClaimsSupported.Should().Be(1);
+        report.SupportRatio.Should().Be(0.5);
+        report.UnsupportedClaims.Should().Equal("other-source");
+    }
+
+    [Fact]
     public void CheckFaithfulness_unknown_token_lists_unsupported()
     {
         ExplanationResult explanation = new()
