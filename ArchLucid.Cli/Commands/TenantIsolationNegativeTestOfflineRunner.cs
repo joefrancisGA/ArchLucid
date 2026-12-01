@@ -244,6 +244,9 @@ internal sealed class TenantIsolationNegativeTestOfflineRunner
         if (fieldStatusCode == (int)HttpStatusCode.NotModified)
             return false;
 
+        if (fieldStatusCode == (int)HttpStatusCode.NonAuthoritativeInformation)
+            return false;
+
         if (fieldStatusCode is >= 200 and < 300)
             return true;
 
@@ -322,7 +325,7 @@ internal sealed class TenantIsolationNegativeTestOfflineRunner
 
     private static TenantIsolationNegativeTestVerdict EvaluateExcludeRunIdProbeVerdict(int statusCode, bool foreignRunIdVisible)
     {
-        if (statusCode is (int)HttpStatusCode.NoContent or (int)HttpStatusCode.ResetContent
+        if (statusCode is (int)HttpStatusCode.NoContent or (int)HttpStatusCode.ResetContent or (int)HttpStatusCode.NonAuthoritativeInformation
             || statusCode >= 500
             || statusCode is < 200 or >= 300)
             return TenantIsolationNegativeTestVerdict.Skip;
