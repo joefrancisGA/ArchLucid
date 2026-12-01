@@ -2,6 +2,7 @@ using ArchLucid.Api.Services.Admin;
 using ArchLucid.Application.Common;
 using ArchLucid.Application.DataConsistency;
 using ArchLucid.Core.Audit;
+using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Diagnostics;
 using ArchLucid.Core.Integration;
 using ArchLucid.Core.Scoping;
@@ -30,7 +31,8 @@ internal static class AdminDiagnosticsServiceTestFactory
         IAdminOutboxSnapshotReader outboxSnapshotReader,
         IIntegrationEventOutboxRepository integrationEventOutbox,
         IHostLeaderLeaseRepository hostLeaderLeases,
-        IRunRepository runRepository)
+        IRunRepository runRepository,
+        SqlTopologyMode topologyMode = SqlTopologyMode.SingleCatalog)
     {
         IAdminRunArchiveAuditLogger archiveAuditLogger =
             new AdminRunArchiveAuditLogger(actorContext, auditService);
@@ -49,11 +51,15 @@ internal static class AdminDiagnosticsServiceTestFactory
         IOptionsMonitor<MissingArchitectureRequestAutoRemediationOptions> missingArchitectureOptions =
             MissingArchitectureRequestOptionsMonitor();
 
+        var topology = new Mock<IOptionsMonitor<SqlTopologyOptions>>();
+        topology.SetupGet(options => options.CurrentValue).Returns(new SqlTopologyOptions { Mode = topologyMode });
+
         IAdminDataConsistencyDiagnosticsService dataConsistencyDiagnostics =
             new AdminDataConsistencyDiagnosticsService(
                 runRepository,
                 connectionFactory,
                 archLucidOptions,
+                topology.Object,
                 missingArchitectureOptions,
                 remediationExecutor,
                 archiveAuditLogger);

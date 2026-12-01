@@ -1,6 +1,7 @@
 using System.Text.Json;
 
 using ArchLucid.Core.Audit;
+using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Tenancy;
 
@@ -51,6 +52,10 @@ public static class ArchitectureProjectRetentionPurgeBackgroundWork
             // These deletions have already been committed. Finish their audit writes during shutdown.
             foreach (ArchitectureProjectPurgeDeletion d in deleted)
             {
+                using IDisposable tenantBoundary = AmbientScopeContext.Push(new ScopeContext
+                {
+                    TenantId = d.TenantId, WorkspaceId = d.WorkspaceId, ProjectId = d.ProjectId,
+                });
                 await DurableAuditLogRetry.TryLogAsync(
                     ct => audit.LogAsync(
                         new AuditEvent
