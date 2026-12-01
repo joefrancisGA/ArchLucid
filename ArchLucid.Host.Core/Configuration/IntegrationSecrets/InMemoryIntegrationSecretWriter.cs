@@ -11,6 +11,7 @@ public sealed class InMemoryIntegrationSecretWriter(InMemoryIntegrationSecretSto
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(secretName);
         ArgumentException.ThrowIfNullOrWhiteSpace(secretValue);
+        cancellationToken.ThrowIfCancellationRequested();
 
         _store.Upsert(secretName.Trim(), secretValue);
 
