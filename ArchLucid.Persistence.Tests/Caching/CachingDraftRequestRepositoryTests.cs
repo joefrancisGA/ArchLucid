@@ -107,6 +107,59 @@ public sealed class CachingDraftRequestRepositoryTests
             Times.Once);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Access_bound_reads_bypass_a_warm_unversioned_draft_cache(bool revisionStillCurrent)
+    {
+        Guid tenantId = Guid.NewGuid();
+        Guid workspaceId = Guid.NewGuid();
+        Guid projectId = Guid.NewGuid();
+        Guid draftId = Guid.NewGuid();
+        DateTime authorizedRevision = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        DraftRequestResponse cached = new()
+        {
+            DraftId = draftId,
+            UpdatedUtc = authorizedRevision.AddMinutes(-1),
+            Document = new() { FreeTextIntent = "Previously cached draft" },
+        };
+        DraftRequestResponse exactRevision = new()
+        {
+            DraftId = draftId,
+            UpdatedUtc = authorizedRevision,
+            Document = new() { FreeTextIntent = "Authorization-bound draft" },
+        };
+        DraftRequestAccessMetadata metadata = new(
+            draftId, tenantId, workspaceId, projectId, null, "operator", null, null, authorizedRevision);
+
+        Mock<IDraftRequestRepository> inner = new(MockBehavior.Strict);
+        inner.Setup(r => r.GetAsync(tenantId, workspaceId, projectId, draftId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(cached);
+        inner.Setup(r => r.GetAccessMetadataAsync(tenantId, workspaceId, projectId, draftId, CancellationToken.None))
+            .ReturnsAsync(metadata);
+        inner.Setup(r => r.GetAtAccessRevisionAsync(
+                tenantId, workspaceId, projectId, draftId, authorizedRevision, CancellationToken.None))
+            .ReturnsAsync(revisionStillCurrent ? exactRevision : null);
+        HybridHotPathReadCache cache = HybridHotPathCacheTestFactory.Create(new HotPathCacheOptions());
+        CachingDraftRequestRepository repository = new(inner.Object, cache);
+
+        (await repository.GetAsync(tenantId, workspaceId, projectId, draftId, CancellationToken.None))
+            .Should().NotBeNull();
+        (await repository.GetAsync(tenantId, workspaceId, projectId, draftId, CancellationToken.None))!
+            .UpdatedUtc.Should().Be(cached.UpdatedUtc);
+        (await repository.GetAccessMetadataAsync(tenantId, workspaceId, projectId, draftId, CancellationToken.None))
+            .Should().BeSameAs(metadata);
+        DraftRequestResponse? actual = await repository.GetAtAccessRevisionAsync(
+            tenantId, workspaceId, projectId, draftId, authorizedRevision, CancellationToken.None);
+
+        actual.Should().BeSameAs(revisionStillCurrent ? exactRevision : null);
+        inner.Verify(r => r.GetAsync(tenantId, workspaceId, projectId, draftId, It.IsAny<CancellationToken>()), Times.Once);
+        inner.Verify(r => r.GetAccessMetadataAsync(tenantId, workspaceId, projectId, draftId, CancellationToken.None), Times.Once);
+        inner.Verify(r => r.GetAtAccessRevisionAsync(
+            tenantId, workspaceId, projectId, draftId, authorizedRevision, CancellationToken.None), Times.Once);
+        inner.VerifyNoOtherCalls();
+    }
+
     [Fact]
     public async Task HardDeleteTerminalDraftsBatchAsync_evicts_deleted_draft_from_scoped_cache()
     {
