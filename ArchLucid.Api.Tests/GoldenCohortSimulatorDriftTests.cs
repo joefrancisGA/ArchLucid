@@ -5,6 +5,7 @@ using System.Text.Json;
 
 using ArchLucid.Api.Models;
 using ArchLucid.Api.Tests.TestDtos;
+using ArchLucid.Application.ArchitectureIntelligence;
 using ArchLucid.Application.Runs;
 using ArchLucid.Contracts.Agents;
 using ArchLucid.Contracts.User;
@@ -12,20 +13,57 @@ using ArchLucid.Core.AgentEvaluation;
 using ArchLucid.Application.Runs.Finalization;
 using ArchLucid.Contracts.Manifest;
 using ArchLucid.Core.GoldenCorpus;
+using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
 
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace ArchLucid.Api.Tests;
 
 /// <summary>
-///     End-to-end simulator path vs locked <c>cohort.json</c> expectations. Skips unless
-///     <c>ARCHLUCID_GOLDEN_COHORT_BASELINE_LOCKED=true</c> and SHAs in the cohort file are non-placeholder.
+///     Simulator create regression and end-to-end comparison against locked <c>cohort.json</c> expectations.
 /// </summary>
 [Trait("Category", "Slow")]
 [Trait("Suite", "GoldenCohort")]
 public sealed class GoldenCohortSimulatorDriftTests(ArchLucidApiFactory factory) : IntegrationTestBase(factory)
 {
+    [Fact]
+    public async Task Simulator_create_seals_the_run_with_its_strengthened_knowledge_model()
+    {
+        GoldenCohortItem item = new()
+        {
+            Id = "create-ownership-regression",
+            Title = "Baseline Azure web workload (single region)",
+        };
+
+        using HttpResponseMessage response = await Client.PostArchitectureRequestForTestAsync(
+            GoldenCohortArchitectureRequestFactory.FromCohortItem(item));
+        CreateRunResponseDto created = await response.ReadJsonForTestAsync<CreateRunResponseDto>(JsonOptions);
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        using IServiceScope services = Factory.Services.CreateScope();
+        ScopeContext scope = new()
+        {
+            TenantId = ScopeIds.DefaultTenant,
+            WorkspaceId = ScopeIds.DefaultWorkspace,
+            ProjectId = ScopeIds.DefaultProject,
+        };
+        IRunRepository runs = services.ServiceProvider.GetRequiredService<IRunRepository>();
+        RunRecord header = await runs.GetByIdAsync(scope, Guid.Parse(created.Run.RunId), CancellationToken.None)
+            ?? throw new InvalidOperationException("The create response did not reference a persisted run.");
+
+        header.GoldenManifestId.Should().NotBeNull();
+        header.GraphSnapshotId.Should().NotBeNull();
+        header.FindingsSnapshotId.Should().NotBeNull();
+        header.PinnedKnowledgeModelContentHashSha256.Should().HaveCount(32);
+        IArchitectureKnowledgeModelAccess knowledgeModels =
+            services.ServiceProvider.GetRequiredService<IArchitectureKnowledgeModelAccess>();
+        var model = await knowledgeModels.GetForLoadedRunAsync(scope, header);
+        model.Should().NotBeNull();
+        model!.ModelId.Should().Be(header.KnowledgeModelId);
+    }
+
     [SkippableFact]
     public async Task Simulator_path_matches_locked_baseline_when_enabled()
     {

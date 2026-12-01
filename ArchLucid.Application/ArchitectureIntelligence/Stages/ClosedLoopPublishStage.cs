@@ -120,7 +120,12 @@ public sealed class ClosedLoopPublishStage(
         bool persistModel = !context.PublishDecision.PublishBlocked || !context.HadPersistedModelForRun;
 
         if (persistModel)
-            await _persistenceHelper.SaveModelAsync(runId, context.Model, cancellationToken);
+        {
+            if (context.AuthorityModelTarget is { } target)
+                await _persistenceHelper.SaveAuthorityModelAsync(target, context.Model, cancellationToken);
+            else
+                await _persistenceHelper.SaveModelAsync(runId, context.Model, cancellationToken);
+        }
 
         string workspaceId = effectiveRequest.WorkspaceId ?? tenantId;
         string projectId = effectiveRequest.ProjectId ?? tenantId;

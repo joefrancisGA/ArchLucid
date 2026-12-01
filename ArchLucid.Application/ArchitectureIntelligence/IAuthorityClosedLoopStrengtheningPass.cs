@@ -1,6 +1,7 @@
 using ArchLucid.Contracts.Persistence.Context;
 using ArchLucid.Core.Manifest;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Models;
 
 namespace ArchLucid.Application.ArchitectureIntelligence;
@@ -12,5 +13,6 @@ public interface IAuthorityClosedLoopStrengtheningPass
         RunRecord run,
         ContextIngestionRequest request,
         ManifestDocument manifest,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        IArchLucidUnitOfWork? unitOfWork = null);
 }

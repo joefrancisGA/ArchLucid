@@ -3,6 +3,7 @@ using ArchLucid.Contracts.Persistence.Context;
 using ArchLucid.Contracts.Requests;
 using ArchLucid.Core.Manifest;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.Persistence.Models;
 
@@ -25,7 +26,8 @@ public sealed class AuthorityClosedLoopStrengtheningPass(
         RunRecord run,
         ContextIngestionRequest request,
         ManifestDocument manifest,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IArchLucidUnitOfWork? unitOfWork = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(run);
@@ -40,11 +42,15 @@ public sealed class AuthorityClosedLoopStrengtheningPass(
 
         try
         {
+            // Existing linked runs retain the version-pin and identity updates of the standalone save path.
+            bool useOwnedHeader = unitOfWork is not null && run.ArchitectureId is null && run.GoldenManifestId is null;
             ClosedLoopReasoningRequest closedLoopRequest =
-                await BuildClosedLoopRequestAsync(run, request, cancellationToken);
+                await BuildClosedLoopRequestAsync(scope, run, request, useOwnedHeader, cancellationToken);
 
-            ClosedLoopReasoningResult result =
-                await closedLoopOrchestrator.RunAsync(closedLoopRequest, cancellationToken);
+            ClosedLoopReasoningResult result = useOwnedHeader
+                ? await closedLoopOrchestrator.RunForNewAuthorityRunAsync(
+                    closedLoopRequest, scope, run, unitOfWork!, cancellationToken)
+                : await closedLoopOrchestrator.RunAsync(closedLoopRequest, cancellationToken);
 
             if (result.BudgetRejected || result.PublishBlocked)
                 return;
@@ -78,12 +84,15 @@ public sealed class AuthorityClosedLoopStrengtheningPass(
     }
 
     private async Task<ClosedLoopReasoningRequest> BuildClosedLoopRequestAsync(
+        ScopeContext scope,
         RunRecord run,
         ContextIngestionRequest request,
+        bool useOwnedHeader,
         CancellationToken cancellationToken)
     {
-        ArchitectureIntelligenceProductRunSourceContextLoadResult loaded =
-            await sourceContextLoader.LoadAsync(run.RunId.ToString("D"), cancellationToken);
+        ArchitectureIntelligenceProductRunSourceContextLoadResult loaded = useOwnedHeader
+            ? await sourceContextLoader.LoadForAuthorityRunAsync(scope, run, cancellationToken)
+            : await sourceContextLoader.LoadAsync(run.RunId.ToString("D"), cancellationToken);
 
         if (loaded is { HasContent: true, Request: not null })
         {

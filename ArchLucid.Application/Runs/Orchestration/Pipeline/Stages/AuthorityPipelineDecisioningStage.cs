@@ -77,7 +77,8 @@ public sealed class AuthorityPipelineDecisioningStage(
             run,
             context.Request,
             manifest,
-            cancellationToken);
+            cancellationToken,
+            context.UnitOfWork);
 
         if (context.FindingsSnapshot is not null && context.GraphSnapshot is not null)
         {

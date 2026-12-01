@@ -1,5 +1,6 @@
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Models;
 
 namespace ArchLucid.Application.ArchitectureIntelligence;
@@ -20,6 +21,14 @@ public interface IArchitectureKnowledgeModelAccess
         ScopeContext scope,
         RunRecord run,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Persists the model and attaches its pin to the Authority-owned header for the later seal write.</summary>
+    Task SaveForNewAuthorityRunAsync(
+        ScopeContext scope,
+        RunRecord run,
+        ArchitectureKnowledgeModel model,
+        IArchLucidUnitOfWork unitOfWork,
+        CancellationToken cancellationToken);
 
     Task SaveForRunAsync(
         ScopeContext scope,

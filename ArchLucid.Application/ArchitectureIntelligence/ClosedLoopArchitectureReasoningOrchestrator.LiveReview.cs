@@ -12,7 +12,8 @@ public sealed partial class ClosedLoopArchitectureReasoningOrchestrator
         ArchitectureIntelligenceBudgetDecision budget,
         ReviewCacheDependencyManifest? cacheManifest,
         ReviewCacheStorageKind? storageKind,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        AuthorityClosedLoopModelTarget? authorityModelTarget = null)
     {
         ClosedLoopStageContext context = new()
         {
@@ -22,6 +23,7 @@ public sealed partial class ClosedLoopArchitectureReasoningOrchestrator
             Budget = budget,
             CacheManifest = cacheManifest,
             StorageKind = storageKind,
+            AuthorityModelTarget = authorityModelTarget,
         };
 
         await _extractionStage.ExecuteAsync(context, cancellationToken);
