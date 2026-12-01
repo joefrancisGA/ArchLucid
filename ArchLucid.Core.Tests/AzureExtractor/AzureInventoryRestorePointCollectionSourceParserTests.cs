@@ -41,6 +41,43 @@ public sealed class AzureInventoryRestorePointCollectionSourceParserTests
     }
 
     [Fact]
+    public void Parse_falls_back_to_captured_vm_when_hydrated_source_is_a_vm_extension()
+    {
+        Dictionary<string, string> properties = new(StringComparer.Ordinal)
+        {
+            [InventoryDiagramParentAttachmentPropertyKeys.RestorePointSourceArmId] =
+                VirtualMachineArmId + "/extensions/agent",
+            ["source.id"] = VirtualMachineArmId,
+        };
+
+        AzureInventoryRestorePointCollectionSourceParser.Parse(properties)
+            .Should().Be(ArmResourceIdNormalizer.Normalize(VirtualMachineArmId));
+        AzureInventoryRestorePointCollectionSourceParser.ParseGraphStorageArmId(properties)
+            .Should().Be(VirtualMachineArmId);
+    }
+
+    [Theory]
+    [InlineData("Microsoft.Compute/virtualMachines", false)]
+    [InlineData("Microsoft.Compute/virtualMachines/vm-app/extensions/agent", false)]
+    [InlineData("Microsoft.Storage/storageAccounts/archive", false)]
+    [InlineData("Microsoft.Compute/virtualMachineScaleSets/pool", true)]
+    [InlineData("Microsoft.Compute/virtualMachineScaleSets/pool/virtualMachines/0", true)]
+    public void Parse_accepts_only_complete_protected_compute_references(
+        string providerPath,
+        bool expected)
+    {
+        string sourceArmId = "/subscriptions/sub/resourceGroups/rg/providers/" + providerPath;
+        Dictionary<string, string> properties = new(StringComparer.Ordinal)
+        {
+            ["source"] = $$"""{"id":"{{sourceArmId}}"}""",
+        };
+
+        string? expectedArmId = expected ? ArmResourceIdNormalizer.Normalize(sourceArmId) : null;
+        Assert.Equal(expectedArmId, AzureInventoryRestorePointCollectionSourceParser.Parse(properties));
+        Assert.Equal(expectedArmId, AzureInventoryRestorePointCollectionSourceParser.ParseGraphStorageArmId(properties));
+    }
+
+    [Fact]
     public void Parse_uses_source_object_when_higher_priority_sources_are_invalid()
     {
         Dictionary<string, string> properties = new(StringComparer.Ordinal)

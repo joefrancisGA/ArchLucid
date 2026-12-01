@@ -35,6 +35,12 @@ The replacement must complete the same admission without refreshing the
 deadline or rewriting the committed checkpoint. The original fence must not
 accept a stale terminal write.
 
+The focused CI summary records the replacement's observed milestones as
+`worker_recovery_progress`: host lease acquired, original job reclaimed,
+and saved checkpoint reused. The list contains only those markers, not
+Worker output. Missing markers mean the milestone was not observed, not that
+the Worker necessarily failed to reach it. The test verdict is unchanged.
+
 To run on a machine with the SDK and Docker, build `ArchLucid.Api.Tests`
 and `ArchLucid.Worker` in Release, point `ARCHLUCID_FULL_WORKER_REHEARSAL_DLL`
 at the Worker DLL, and run the existing disposable SQL wrapper with the case

@@ -83,6 +83,37 @@ public sealed class ArchitectureIntelligenceProductPublishServiceTests
     }
 
     [Fact]
+    public void Unlinked_authority_publication_drops_inventory_claims_and_clears_unearned_verification()
+    {
+        Finding ordinary = new() { Title = "Check application restart policy" };
+        Finding publicAccess = new()
+        {
+            Title = "Public network access is disabled",
+            Properties = new() { [ScopedPublicNetworkAccessVerifier.ResourceProperty] = Guid.NewGuid().ToString("D") },
+        };
+        Finding taggedTls = new()
+        {
+            Title = "Storage transport configuration",
+            Properties = new() { [ScopedPublicNetworkAccessVerifier.StorageTlsResourceProperty] = Guid.NewGuid().ToString("D") },
+        };
+        Finding titleTls = new() { Title = "Storage is configured with minimum TLS 1.2" };
+        Finding rationaleTls = new() { Title = "Storage analysis", Rationale = "The minimum TLS version is 1.2." };
+        Finding[] inputs = [ordinary, publicAccess, taggedTls, titleTls, rationaleTls];
+        foreach (Finding input in inputs)
+        {
+            input.Properties[ArchitectureIntelligenceProductPublishService.InventoryVerificationProperty] = "stale";
+            input.Properties[ArchitectureIntelligenceProductPublishService.StorageTlsVerificationProperty] = "stale";
+        }
+
+        Assert.Same(ordinary, Assert.Single(ArchitectureIntelligenceProductPublishService.FilterForUnlinkedAuthorityRun(inputs)));
+        foreach (Finding input in inputs)
+        {
+            Assert.DoesNotContain(ArchitectureIntelligenceProductPublishService.InventoryVerificationProperty, input.Properties.Keys);
+            Assert.DoesNotContain(ArchitectureIntelligenceProductPublishService.StorageTlsVerificationProperty, input.Properties.Keys);
+        }
+    }
+
+    [Fact]
     public async Task PublishAsync_upserts_recommendations_and_saves_findings_snapshot()
     {
         RecordingFindingsRepository findings = new();

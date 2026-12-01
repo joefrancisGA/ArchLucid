@@ -181,7 +181,8 @@ public static class InventoryDiagramDataFlowNsgEndpointAddressResolver
 
             foreach (JsonElement ipConfiguration in document.RootElement.EnumerateArray())
             {
-                if (!ipConfiguration.TryGetProperty("properties", out JsonElement propertiesElement)
+                if (ipConfiguration.ValueKind is not JsonValueKind.Object
+                    || !ipConfiguration.TryGetProperty("properties", out JsonElement propertiesElement)
                     || propertiesElement.ValueKind is not JsonValueKind.Object)
                 {
                     continue;

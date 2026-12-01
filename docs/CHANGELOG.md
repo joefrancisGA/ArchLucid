@@ -12,6 +12,12 @@
 
 
 
+## 2026-12-01 - Score lift round 184 (compare verdict chrome unsealed discipline)
+
+**Outcome.** Compare verdict summary shows unsealed not-load-failure when add/remove counts exist; quality delta mounts pipeline incomplete inside zero-counts unsealed block — PathRankingEngine weights unchanged.
+
+**Surfaces.** Compare verdict summary, compare quality delta, drift guard and mounted-contract tests.
+
 ## 2026-12-01 - Score lift round 183 (compare empty path pipeline discipline)
 
 **Outcome.** Compare gate, ROI, semantic, classification, treatment, and execution mode empty-unsealed sections mount pipeline-incomplete honesty with picked summaries — PathRankingEngine weights unchanged.

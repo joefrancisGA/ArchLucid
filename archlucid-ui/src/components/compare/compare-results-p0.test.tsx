@@ -6,6 +6,7 @@ import { CompareComparisonTrustBanner } from "@/components/compare/CompareCompar
 import { CompareVerdictSummary } from "@/components/compare/CompareVerdictSummary";
 import { SponsorLensCompareSummaryPanel } from "@/components/compare/SponsorLensCompareSummaryPanel";
 import { COMPARE_VERDICT_ZERO_CHANGES_TEACHING } from "@/lib/compare-empty-diff-teaching";
+import { COMPARE_VERDICT_SUMMARY_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-verdict-summary-one-unsealed-not-load-failure-copy";
 import type { GoldenManifestComparison } from "@/types/comparison";
 
 vi.mock("@/app/(operator)/insights/compare-two-reviews/_sections/useCompareGovernanceDiff", () => ({
@@ -70,6 +71,14 @@ describe("Compare verdict and trust banner", () => {
     expect(screen.getByTestId("compare-top-change-highlight")).toHaveTextContent("from structured comparison summary");
     expect(screen.getByTestId("compare-verdict-delta-counts-two-sealed")).toBeInTheDocument();
     expect(screen.queryByTestId("compare-verdict-zero-changes-teaching")).not.toBeInTheDocument();
+  });
+
+  it("CompareVerdictSummary mounts unsealed honesty when deltas exist and compare includes unsealed review", () => {
+    render(<CompareVerdictSummary golden={goldenWithDeltas} compareIncludesUnsealedReview />);
+
+    expect(screen.getByTestId("compare-verdict-summary-one-unsealed-not-load-failure")).toHaveTextContent(
+      COMPARE_VERDICT_SUMMARY_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE,
+    );
   });
 
   it("CompareVerdictSummary teaches next steps when total changes are zero", () => {

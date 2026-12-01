@@ -128,6 +128,7 @@ public sealed class GoldenCohortSqlPublicationTests
             await services.ServiceProvider.GetRequiredService<IRunRepository>().GetByIdAsync(Scope, runId, ct));
         Assert.Equal(nameof(ArchitectureRunStatus.Committed), header.LegacyRunStatus);
         Assert.NotNull(header.GoldenManifestId);
+        Assert.Null(header.PinnedKnowledgeModelContentHashSha256);
     }
 
     private static void RequireSqlServer() =>
