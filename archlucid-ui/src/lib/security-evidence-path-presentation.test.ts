@@ -95,6 +95,15 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathKindLabel(null)).toBe("Path kind was not stored.");
     expect(formatSecurityEvidencePathKindLabel("")).toBe("Path kind was stored empty.");
   });
+  it("formats reader-facing path kind labels stored as the path kind field", () => {
+    expect(formatSecurityEvidencePathKindLabel(
+      "Intended reachability. Observed reachability was not stored.",
+    )).toBe("Intended reachability. Observed reachability was not stored.");
+    expect(formatSecurityEvidencePathKindLabel(
+      "May access. Observed use was not stored.",
+    )).toBe("May access. Observed use was not stored.");
+  });
+
   it("names the stored blast-radius, toxic-combination, and four-reality path kinds", () => {
     expect(formatSecurityEvidencePathKindLabel("SharedControlBlastRadius")).toBe("Shared control blast radius");
     expect(formatSecurityEvidencePathKindLabel("ToxicCombination")).toBe("Toxic combination");

@@ -170,6 +170,14 @@ export function formatSecurityEvidencePathKindLabel(kind: string | null | undefi
     return "Path kind was stored empty.";
   }
 
+  const lowerKind = trimmed.toLowerCase();
+
+  for (const label of Object.values(PATH_KIND_LABELS)) {
+    if (label.toLowerCase() === lowerKind) {
+      return label;
+    }
+  }
+
   const mapped = resolveCatalogMappedLabel(PATH_KIND_LABELS, trimmed);
 
   if (mapped !== undefined) {
