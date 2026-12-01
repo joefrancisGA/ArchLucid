@@ -44,6 +44,45 @@ namespace ArchLucid.Api.Tests;
 public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper output)
 {
     [SkippableFact]
+    public async Task Reviewable_partial_findings_do_not_unlock_word_export()
+    {
+        Skip.If(string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(TestDatabaseEnvironment.ApiIntegrationSqlEnvironmentVariable)) &&
+            string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(TestDatabaseEnvironment.PersistenceSqlEnvironmentVariable)) &&
+            !OperatingSystem.IsWindows(), "Requires disposable SQL Server integration infrastructure.");
+
+        using CancellationTokenSource budget = new(TimeSpan.FromSeconds(90));
+        CancellationToken ct = budget.Token;
+        await using ReviewFactory host = new();
+        using HttpClient reviewer = await host.CreateBoundedClientAsync();
+        reviewer.DefaultRequestHeaders.Authorization = new("Bearer", host.Token());
+
+        host.PinGate.Release.TrySetResult(true);
+        using HttpResponseMessage admitted = await reviewer.PostAsJsonAsync("/v1/architecture/request/async",
+            TestRequestFactory.CreateArchitectureRequest(TestRequestIds.ForScenario("FND067-PARTIAL-WORD")), ct);
+        Assert.Equal(HttpStatusCode.Accepted, admitted.StatusCode);
+        string operation = admitted.Headers.Location?.OriginalString.Split('/').Last() ?? "";
+        Assert.StartsWith("run:", operation, StringComparison.Ordinal);
+        Guid runId = Guid.Parse(operation[4..]);
+
+        JsonElement draft = await WaitForDraftAsync(reviewer,
+            $"/v1/governance/runs/{runId:D}/pre-seal-finding-conflicts", ct);
+        Assert.False(draft.GetProperty("accepted").GetBoolean());
+        Assert.Equal(2, draft.GetProperty("evidence").GetProperty("candidates").GetArrayLength());
+
+        using HttpResponseMessage readiness = await reviewer.GetAsync($"/v1/governance/pre-finalize/readiness/{runId:D}", ct);
+        await readiness.EnsureSuccessForTestAsync();
+        using JsonDocument ready = JsonDocument.Parse(await readiness.Content.ReadAsStringAsync(ct));
+        Assert.False(ready.RootElement.GetProperty("readyToFinalize").GetBoolean());
+        Assert.Equal("authority_preseal_review_pending",
+            Assert.Single(ready.RootElement.GetProperty("blocks").EnumerateArray()).GetProperty("code").GetString());
+
+        using HttpResponseMessage download = await reviewer.GetAsync($"/v1/runs/{runId:D}/export/docx", ct);
+        Assert.Equal(HttpStatusCode.Conflict, download.StatusCode);
+        using JsonDocument problem = JsonDocument.Parse(await download.Content.ReadAsStringAsync(ct));
+        Assert.Contains("Export requires a finalized review", problem.RootElement.GetProperty("detail").GetString());
+    }
+
+    [SkippableFact]
     public async Task Approved_run_reuses_original_sql_queue_input_and_seals_only_without_other_blockers()
     {
         Skip.If(string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(TestDatabaseEnvironment.ApiIntegrationSqlEnvironmentVariable)) &&

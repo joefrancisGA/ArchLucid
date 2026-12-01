@@ -45,8 +45,8 @@ public sealed class AuthorityPipelineCommittedInventorySqlIntegrationTests(ITest
         repeated.Manifest.Should().BeEquivalentTo(first.Manifest);
         repeated.CommittedArtifactInventory.Should().BeEquivalentTo(first.CommittedArtifactInventory);
 
-        // Change the relational source while keeping the saved digest and JSON envelope untouched.
-        await ChangeOneFindingAsync(factory, runId, CancellationToken.None);
+        // Change a persisted snapshot field that is hashed even when there are zero findings.
+        await ChangeFindingsSnapshotTimestampAsync(factory, runId, CancellationToken.None);
         using HttpResponseMessage changed = await client.PostAsync(
             IntegrationTestRunLifecycleSupport.FinalizeReviewRelativeUrl(runId), null);
         Assert.Equal(HttpStatusCode.Conflict, changed.StatusCode);
@@ -105,17 +105,17 @@ public sealed class AuthorityPipelineCommittedInventorySqlIntegrationTests(ITest
         ReportStage("cleanup");
     }
 
-    private static async Task ChangeOneFindingAsync(ArchLucidApiFactory factory, string runId, CancellationToken ct)
+    private static async Task ChangeFindingsSnapshotTimestampAsync(ArchLucidApiFactory factory, string runId, CancellationToken ct)
     {
         await using SqlConnection sql = new(factory.SqlConnectionString);
         await sql.OpenAsync(ct);
         await using SqlCommand update = sql.CreateCommand();
         update.CommandText = """
-            UPDATE TOP (1) finding SET Rationale = N'Fixture: deliberately altered sealed finding.'
-            FROM dbo.FindingRecords finding
-            INNER JOIN dbo.Runs run ON run.FindingsSnapshotId = finding.FindingsSnapshotId
-                AND run.TenantId = finding.TenantId AND run.WorkspaceId = finding.WorkspaceId
-                AND run.ScopeProjectId = finding.ProjectId
+            UPDATE snapshot SET CreatedUtc = DATEADD(second, 1, snapshot.CreatedUtc)
+            FROM dbo.FindingsSnapshots snapshot
+            INNER JOIN dbo.Runs run ON run.FindingsSnapshotId = snapshot.FindingsSnapshotId
+                AND run.TenantId = snapshot.TenantId AND run.WorkspaceId = snapshot.WorkspaceId
+                AND run.ScopeProjectId = snapshot.ProjectId
             WHERE run.RunId = @run AND run.TenantId = @tenant;
             """;
         update.Parameters.AddWithValue("@run", Guid.Parse(runId));
