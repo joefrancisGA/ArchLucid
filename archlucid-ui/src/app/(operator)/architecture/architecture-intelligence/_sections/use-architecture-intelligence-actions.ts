@@ -168,6 +168,7 @@ export function useArchitectureIntelligenceActions(
 
     setLoadingAction("continue");
     setError(null);
+    setRunState(null);
     const generation = actionGenerationRef.current;
 
     try {

@@ -148,4 +148,31 @@ describe("useArchitectureIntelligenceActions", () => {
     });
   });
 
+  it("clears prior output before continue-with-answers POST returns", async () => {
+    const postJsonMock = vi.mocked(postJson);
+    let resolvePost;
+    const postPromise = new Promise((resolve) => {
+      resolvePost = resolve;
+    });
+    postJsonMock.mockReturnValue(postPromise);
+
+    const ctx = createContext({
+      architectureDescription: "Brief",
+      activeRunId: "run-1",
+    });
+    const { result } = renderHook(() => useArchitectureIntelligenceActions(ctx));
+
+    let continuePromise;
+    act(() => {
+      continuePromise = result.current.continueWithAnswers();
+    });
+
+    expect(vi.mocked(ctx.setRunState).mock.calls.some((call) => call[0] === null)).toBe(true);
+
+    await act(async () => {
+      resolvePost({ runId: "run-1", specialistReviews: [] });
+      await continuePromise;
+    });
+  });
+
 });
