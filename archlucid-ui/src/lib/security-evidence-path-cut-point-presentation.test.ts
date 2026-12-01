@@ -1,15 +1,24 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  formatCutPointExplanationSummary,
   formatCutPointHeadline,
   formatSecurityEvidencePathCutEndpointSuffix,
   SECURITY_EVIDENCE_PATH_CUT_ENDPOINT_PAIR_NOT_STORED,
+  SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED,
 } from "@/lib/security-evidence-path-cut-point-presentation";
 import type { SecurityEvidencePathCutPoint } from "@/lib/security-evidence-path-types";
+import { SECURITY_EVIDENCE_PATH_NODE_NAME_NOT_STORED } from "@/lib/security-evidence-path-types";
 
 describe("formatSecurityEvidencePathCutEndpointSuffix", () => {
   it("renders a trimmed from→to pair", () => {
     expect(formatSecurityEvidencePathCutEndpointSuffix("  src ", " dst ")).toBe(" · src → dst");
+  });
+
+  it("normalizes persisted source-endpoint omission copy without a period", () => {
+    expect(
+      formatSecurityEvidencePathCutEndpointSuffix("Source endpoint was not stored", "storage"),
+    ).toBe(` · ${SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED} → storage`);
   });
 
   it("degrades missing endpoints", () => {
@@ -43,5 +52,79 @@ describe("formatCutPointHeadline", () => {
 
     expect(formatCutPointHeadline(base)).toBe("Resource cut · a → b");
     expect(formatCutPointHeadline({ ...base, cutKind: "Edge" })).toBe("Relationship cut · a → b");
+  });
+
+  it("normalizes hop node omission copy on ARM-qualified cut endpoint labels", () => {
+    const cutPoint: SecurityEvidencePathCutPoint = {
+      cutPointId: "cp-1",
+      cutKind: "Node",
+      fromNodeLabel:
+        "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/Node name was not stored",
+      toNodeLabel: "storage-account",
+      collapsedPathIds: [],
+    };
+
+    expect(formatCutPointHeadline(cutPoint)).toBe(
+      `Resource cut · ${SECURITY_EVIDENCE_PATH_NODE_NAME_NOT_STORED} → storage-account`,
+    );
+    expect(
+      formatSecurityEvidencePathCutEndpointSuffix(cutPoint.fromNodeLabel, cutPoint.toNodeLabel),
+    ).toBe(` · ${SECURITY_EVIDENCE_PATH_NODE_NAME_NOT_STORED} → storage-account`);
+  });
+
+  it("normalizes hop node omission copy on ARM-qualified cut endpoint labels", () => {
+    const cutPoint: SecurityEvidencePathCutPoint = {
+      cutPointId: "cp-1",
+      cutKind: "Node",
+      fromNodeLabel:
+        "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/Node name was not stored",
+      toNodeLabel: "storage-account",
+      collapsedPathIds: [],
+    };
+
+    expect(formatCutPointHeadline(cutPoint)).toBe(
+      `Resource cut · ${SECURITY_EVIDENCE_PATH_NODE_NAME_NOT_STORED} → storage-account`,
+    );
+    expect(
+      formatSecurityEvidencePathCutEndpointSuffix(cutPoint.fromNodeLabel, cutPoint.toNodeLabel),
+    ).toBe(` · ${SECURITY_EVIDENCE_PATH_NODE_NAME_NOT_STORED} → storage-account`);
+  });
+
+  it("normalizes persisted cut endpoint omission sentences on headlines", () => {
+    const cutPoint: SecurityEvidencePathCutPoint = {
+      cutPointId: "cp-1",
+      cutKind: "Node",
+      fromNodeLabel: "Source endpoint was not stored",
+      toNodeLabel: "storage-account",
+      collapsedPathIds: [],
+    };
+
+    expect(formatCutPointHeadline(cutPoint)).toBe(
+      "Resource cut · Source endpoint was not stored. → storage-account",
+    );
+  });
+
+  it("names stored cut kinds regardless of casing", () => {
+    const base: SecurityEvidencePathCutPoint = {
+      cutPointId: "cp-1",
+      cutKind: "node",
+      fromNodeLabel: "a",
+      toNodeLabel: "b",
+      collapsedPathIds: [],
+    };
+
+    expect(formatCutPointHeadline(base)).toBe("Resource cut · a → b");
+    expect(formatCutPointHeadline({ ...base, cutKind: "EDGE" })).toBe("Relationship cut · a → b");
+  });
+});
+describe("formatCutPointExplanationSummary", () => {
+  it("humanizes operational cost class tokens case-insensitively", () => {
+    const summary = formatCutPointExplanationSummary({
+      explanationSummary: "Lower operational cost RoleAssignment on this hop.",
+      operationalCostClass: "roleassignment",
+    });
+
+    expect(summary).toBe("Lower operational cost a role assignment on this hop.");
+    expect(summary).not.toMatch(/RoleAssignment/);
   });
 });

@@ -98,10 +98,12 @@ import {
 import {
   explainSecurityEvidenceProvenanceKind,
   formatSecurityEvidencePathConfidenceBandLabel,
+  formatSecurityEvidencePathConfidenceWhyMessage,
   formatSecurityEvidencePathHopBandMeaning,
   formatSecurityEvidencePathWeakestHopCapLine,
   formatSecurityEvidencePathDimensionLine,
   formatSecurityEvidencePathRoutingRoleLabel,
+  formatSecurityEvidencePathRoutingProvenanceKindLabel,
   formatSecurityEvidencePathHopNarrative,
   formatSecurityEvidencePathOmissionSummary,
   formatSecurityEvidencePathHopOrdinalDisplay,
@@ -146,7 +148,10 @@ import type {
   SecurityEvidencePathRankSummary,
   SecurityEvidencePathWeakestHop,
 } from "@/lib/security-evidence-path-types";
-import { securityEvidencePathHopNodeName } from "@/lib/security-evidence-path-types";
+import {
+  securityEvidencePathHopNodeIsInternetBoundary,
+  securityEvidencePathHopNodeName,
+} from "@/lib/security-evidence-path-types";
 import { RemediationPrioritySortKeyDisclosure } from "@/app/(operator)/governance/remediation-factory/RemediationPrioritySortKeyDisclosure";
 import { SecurityEvidencePathRankReaderDisclosures } from "@/components/security/SecurityEvidencePathRankReaderDisclosures";
 import { cn } from "@/lib/utils";
@@ -164,8 +169,8 @@ function PathHopsTable(props: {
 }) {
   const internetHopOrdinal = props.hops.find(
     (hop) =>
-      securityEvidencePathHopNodeName(hop.fromNodeLabel) === "Internet"
-      || securityEvidencePathHopNodeName(hop.toNodeLabel) === "Internet",
+      securityEvidencePathHopNodeIsInternetBoundary(hop.fromNodeLabel)
+      || securityEvidencePathHopNodeIsInternetBoundary(hop.toNodeLabel),
   )?.hopOrdinal;
 
   return (
@@ -329,16 +334,11 @@ function PathBandWeakestHopLimitNote(props: {
 }
 
 function PathConfidenceWhy(props: { readonly band: string }): React.JSX.Element | null {
-  const band = props.band.trim();
+  const message = formatSecurityEvidencePathConfidenceWhyMessage(props.band);
 
-  if (band !== "InsufficientEvidence" && band !== "Possible") {
+  if (message === null) {
     return null;
   }
-
-  const message =
-    band === "InsufficientEvidence"
-      ? "This result stays open because the cited evidence does not support a stronger band."
-      : `Stored confidence band is ${formatSecurityEvidencePathConfidenceBandLabel(props.band)}. An observed flow was not stored.`;
 
   return (
     <details className="text-sm" data-testid="security-evidence-path-confidence-why">
@@ -1307,7 +1307,7 @@ export function SecurityEvidencePathInspectPanel(props: {
                             )
                             : "Owner was not stored"}
                       </EnterpriseTableCell>
-                      <EnterpriseTableCell>{formatSecurityEvidenceProvenanceKindLabel(row.provenanceKind)}</EnterpriseTableCell>
+                      <EnterpriseTableCell>{formatSecurityEvidencePathRoutingProvenanceKindLabel(row.provenanceKind)}</EnterpriseTableCell>
                     </EnterpriseTableRow>
                   ))}
                 </EnterpriseTableBody>

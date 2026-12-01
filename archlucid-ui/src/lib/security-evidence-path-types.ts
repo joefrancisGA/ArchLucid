@@ -34,6 +34,30 @@ export const SECURITY_EVIDENCE_PATH_RECOMMENDED_CHANGE_NOT_STORED = "Recommended
 
 export const SECURITY_EVIDENCE_PATH_COMPUTED_UTC_NOT_STORED = "Computed time was not stored." as const;
 
+function normalizeSecurityEvidencePathHopNodeDisplayName(name: string): string {
+  const trimmed = name.trim();
+
+  if (trimmed.length === 0) {
+    return SECURITY_EVIDENCE_PATH_NODE_NAME_STORED_EMPTY;
+  }
+
+  if (
+    trimmed === SECURITY_EVIDENCE_PATH_NODE_NAME_NOT_STORED
+    || trimmed === "Node name was not stored"
+  ) {
+    return SECURITY_EVIDENCE_PATH_NODE_NAME_NOT_STORED;
+  }
+
+  if (
+    trimmed === SECURITY_EVIDENCE_PATH_NODE_NAME_STORED_EMPTY
+    || trimmed === "Node name was stored empty"
+  ) {
+    return SECURITY_EVIDENCE_PATH_NODE_NAME_STORED_EMPTY;
+  }
+
+  return trimmed;
+}
+
 export function securityEvidencePathHopNodeName(label: string): string {
   const trimmed = label.trim();
 
@@ -43,7 +67,11 @@ export function securityEvidencePathHopNodeName(label: string): string {
 
   const lastSegment = trimmed.split("/").filter((segment) => segment.length > 0).at(-1);
 
-  return lastSegment ?? trimmed;
+  return normalizeSecurityEvidencePathHopNodeDisplayName(lastSegment ?? trimmed);
+}
+
+export function securityEvidencePathHopNodeIsInternetBoundary(nodeLabel: string): boolean {
+  return securityEvidencePathHopNodeName(nodeLabel).toLowerCase() === "internet";
 }
 
 export type SecurityEvidencePathWeakestHop = {

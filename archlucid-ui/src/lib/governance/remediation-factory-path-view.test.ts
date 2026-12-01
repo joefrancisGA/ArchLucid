@@ -28,6 +28,30 @@ describe("remediation-factory-path-view", () => {
     ).toBe("insufficient-evidence");
   });
 
+  it("does not bucket ranked paths when the API stored a path-kind display label instead of the enum", () => {
+    expect(
+      resolveRemediationFactoryPathViewForRankedPath({
+        pathKind: "Intended reachability. Observed reachability was not stored.",
+        pathConfidenceBand: "HighlyLikely",
+      }),
+    ).toBe("all");
+  });
+
+  it("does not bucket ranked paths into kind views when the confidence band was not stored", () => {
+    expect(
+      resolveRemediationFactoryPathViewForRankedPath({
+        pathKind: "IntendedReachability",
+        pathConfidenceBand: "Confidence band was not stored.",
+      }),
+    ).toBe("all");
+    expect(
+      resolveRemediationFactoryPathViewForRankedPath({
+        pathKind: "Privilege",
+        pathConfidenceBand: "Confidence band was stored empty.",
+      }),
+    ).toBe("all");
+  });
+
   it("labels path views for operator copy", () => {
     expect(remediationFactoryPathViewLabel("public-exposure")).toBe("Public exposure");
   });

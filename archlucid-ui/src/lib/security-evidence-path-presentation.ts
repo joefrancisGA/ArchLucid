@@ -103,6 +103,20 @@ function parseSecurityEvidencePathConfidenceBand(
     return { trimmed: "", isMissing: false, isStoredEmpty: true };
   }
 
+  if (
+    trimmed === "Confidence band was not stored."
+    || trimmed === "Confidence band was not stored"
+  ) {
+    return { trimmed: "", isMissing: true, isStoredEmpty: false };
+  }
+
+  if (
+    trimmed === "Confidence band was stored empty."
+    || trimmed === "Confidence band was stored empty"
+  ) {
+    return { trimmed: "", isMissing: false, isStoredEmpty: true };
+  }
+
   return { trimmed, isMissing: false, isStoredEmpty: false };
 }
 
@@ -142,7 +156,21 @@ export function formatSecurityEvidencePathKindLabel(kind: string | null | undefi
     return "Path kind was stored empty.";
   }
 
-  const mapped = PATH_KIND_LABELS[trimmed];
+  if (
+    trimmed === "Path kind was not stored."
+    || trimmed === "Path kind was not stored"
+  ) {
+    return "Path kind was not stored.";
+  }
+
+  if (
+    trimmed === "Path kind was stored empty."
+    || trimmed === "Path kind was stored empty"
+  ) {
+    return "Path kind was stored empty.";
+  }
+
+  const mapped = resolveCatalogMappedLabel(PATH_KIND_LABELS, trimmed);
 
   if (mapped !== undefined) {
     return mapped;
@@ -151,12 +179,69 @@ export function formatSecurityEvidencePathKindLabel(kind: string | null | undefi
   return "Path kind was not recognized.";
 }
 
+export function securityEvidencePathKindCode(kind: string | null | undefined): string {
+  if (kind === null || kind === undefined) {
+    return "";
+  }
+
+  const trimmed = kind.trim();
+
+  if (trimmed.length === 0) {
+    return "";
+  }
+
+  if (
+    trimmed === "Path kind was not stored."
+    || trimmed === "Path kind was not stored"
+    || trimmed === "Path kind was stored empty."
+    || trimmed === "Path kind was stored empty"
+  ) {
+    return "";
+  }
+
+  const lower = trimmed.toLowerCase();
+
+  for (const key of Object.keys(PATH_KIND_LABELS)) {
+    if (key.toLowerCase() === lower) {
+      return key;
+    }
+  }
+
+  if (lower === "reachabilitypath") {
+    return "IntendedReachability";
+  }
+
+  if (lower === "privilegepath" || lower === "privilegeescalationpath") {
+    return "Privilege";
+  }
+
+  return "";
+}
+
 export function securityEvidencePathConfidenceBandCode(band: string): string {
-  return band.trim();
+  const parsed = parseSecurityEvidencePathConfidenceBand(band);
+
+  if (parsed.isMissing || parsed.isStoredEmpty) {
+    return "";
+  }
+
+  return parsed.trimmed;
 }
 
 export function isInsufficientEvidencePathConfidenceBand(band: string): boolean {
-  return securityEvidencePathConfidenceBandCode(band) === "InsufficientEvidence";
+  const parsed = parseSecurityEvidencePathConfidenceBand(band);
+
+  if (parsed.isMissing || parsed.isStoredEmpty) {
+    return false;
+  }
+
+  return parsed.trimmed.toLowerCase() === "insufficientevidence";
+}
+
+export function isSecurityEvidencePathConfidenceBandAbsent(band: string | null | undefined): boolean {
+  const parsed = parseSecurityEvidencePathConfidenceBand(band);
+
+  return parsed.isMissing || parsed.isStoredEmpty;
 }
 
 export function formatSecurityEvidencePathConfidenceBandLabel(band: string | null | undefined): string {
@@ -172,21 +257,25 @@ export function formatSecurityEvidencePathConfidenceBandLabel(band: string | nul
 
   const trimmed = parsed.trimmed;
 
-  if (trimmed === "Confirmed") {
+  if (trimmed.toLowerCase() === "confirmed") {
     return "Stored band: Confirmed. Not observed traffic.";
   }
 
-  if (trimmed === "HighlyLikely") {
+  if (trimmed.toLowerCase() === "highlylikely") {
     return "Stored band: Highly likely. Not a probability and not observed traffic.";
   }
 
-  return PATH_CONFIDENCE_BAND_LABELS[trimmed] ?? "Confidence band was not recognized.";
+  return resolveCatalogMappedLabel(PATH_CONFIDENCE_BAND_LABELS, trimmed) ?? "Confidence band was not recognized.";
 }
 
 export function formatSecurityEvidencePathHopBandMeaning(band: string | null | undefined): string | null {
   const label = formatSecurityEvidencePathConfidenceBandLabel(band);
 
-  if (label === "Confidence band was not stored.") {
+  if (
+    label === "Confidence band was not stored."
+    || label === "Confidence band was stored empty."
+    || label === "Confidence band was not recognized."
+  ) {
     return null;
   }
 
@@ -194,6 +283,28 @@ export function formatSecurityEvidencePathHopBandMeaning(band: string | null | u
   const separator = label.endsWith(".") ? " " : ". ";
 
   return `${label}${separator}An observed flow was not stored.`;
+}
+
+export function formatSecurityEvidencePathConfidenceWhyMessage(
+  band: string | null | undefined,
+): string | null {
+  const parsed = parseSecurityEvidencePathConfidenceBand(band);
+
+  if (parsed.isMissing || parsed.isStoredEmpty) {
+    return null;
+  }
+
+  const bandLower = parsed.trimmed.toLowerCase();
+
+  if (bandLower === "insufficientevidence") {
+    return "This result stays open because the cited evidence does not support a stronger band.";
+  }
+
+  if (bandLower === "possible") {
+    return `Stored confidence band is ${formatSecurityEvidencePathConfidenceBandLabel(band)}. An observed flow was not stored.`;
+  }
+
+  return null;
 }
 
 function formatSecurityEvidencePathConfidenceBandCapNoun(band: string | null | undefined): string {
@@ -208,7 +319,7 @@ function formatSecurityEvidencePathConfidenceBandCapNoun(band: string | null | u
   }
 
   // Confirmed and Highly likely are full sentences in the status label. This line needs the short name.
-  return PATH_CONFIDENCE_BAND_LABELS[parsed.trimmed] ?? "not recognized";
+  return resolveCatalogMappedLabel(PATH_CONFIDENCE_BAND_LABELS, parsed.trimmed) ?? "not recognized";
 }
 
 export function formatSecurityEvidencePathWeakestHopCapLine(
@@ -234,14 +345,47 @@ export function formatSecurityEvidenceProvenanceKindLabel(kind: string | null | 
     return "Provenance kind was stored empty.";
   }
 
-  return PROVENANCE_KIND_LABELS[trimmed] ?? "Provenance kind was not recognized.";
+  if (
+    trimmed === "Provenance kind was not stored."
+    || trimmed === "Provenance kind was not stored"
+  ) {
+    return "Provenance kind was not stored.";
+  }
+
+  if (
+    trimmed === "Provenance kind was stored empty."
+    || trimmed === "Provenance kind was stored empty"
+  ) {
+    return "Provenance kind was stored empty.";
+  }
+
+  return resolveCatalogMappedLabel(PROVENANCE_KIND_LABELS, trimmed) ?? "Provenance kind was not recognized.";
 }
 
 const PATH_RELATIONSHIP_LABELS: Readonly<Record<string, string>> = {
-  RoleAssignment: "Relationship type RoleAssignment has no reviewer label.",
+  RoleAssignment: "Role is assigned. Observed use was not stored.",
   CAN_READ: "Role allows read. This is not observed use.",
+  HAS_ROLE: "Role is assigned. Observed use was not stored.",
+  CAN_GRANT_ROLE: "Role can grant role. This is not observed use.",
+  CAN_CONTROL_CODE: "Role can control code. This is not an observed deployment.",
+  CAN_ADD_CREDENTIAL: "Role can add credential. This is not observed use.",
   CAN_WRITE: "Role allows write. This is not observed use.",
   USES_IDENTITY: "Identity is assigned. Use of that identity was not stored.",
+  CAN_ASSUME: "May assume this identity. An assumption was not observed.",
+  FEDERATES_AS: "Federated credential is configured. This is not an observed sign-in.",
+  CAN_REACH: "Reachable target was stored. Observed reachability was not stored.",
+  MAY_ACCESS: "Authorization may allow access. Observed use was not stored.",
+  ROUTES_TO: "Route was stored. Observed traffic was not stored.",
+  EXPOSES: "Exposure target was stored. A public IP attachment was not stored.",
+  CONNECTS_TO: "Connection was stored. Observed traffic was not stored.",
+  DEPENDS_ON: "Dependency was stored. Observed use was not stored.",
+  PROTECTS: "Protection link was stored. Observed protection was not stored.",
+  APPLIES_TO: "Applies-to link was stored. Enforcement was not observed.",
+  PEERS_WITH: "A remote network id was stored. Peering state was not stored.",
+  CONTAINS: "Contained in the inventory layout. This is not an observed dependency.",
+  CONTAINS_RESOURCE: "Contained in the inventory layout. This is not an observed dependency.",
+  RELATES_TO: "A relates-to link was stored. A more specific relationship was not stored.",
+  "unknown-role-actions": "Role actions were not on the data-plane map. Observed use was not stored.",
   MEMBER_OF: "Group membership was stored. Observed use of that membership was not stored.",
   PossibleMovement: "Possible movement. An observed move was not stored.",
   UnrestrictedEgress: "Declared NSG allow. Observed egress was not stored.",
@@ -258,6 +402,17 @@ const PATH_RELATIONSHIP_LABELS: Readonly<Record<string, string>> = {
   "four-reality-drift": "Four-reality drift. This hop is the stored widening of public access.",
   // Reachability materializer stores this when a network edge control allows the hop.
   "network-edge-control-allowed": "Network edge control allowed this hop. Observed traffic was not stored.",
+  // Reachability materializer stores this when edge controls were not collected or verified.
+  "network-edge-control-not-collected-or-unverified":
+    "Network edge control was not collected or verified. This is not a partial pass.",  // Reachability materializer stores this when NSG association was not collected.
+  "nsg-not-collected-or-unassociated":
+    "NSG was not collected or associated with this hop. This is not a partial pass.",
+  // Reachability materializer stores this when DNS was not collected or verified.
+  "dns-not-collected-or-unverified":
+    "DNS was not collected or verified. This is not a partial pass.",
+  // Reachability stores this when a custom VNet DNS resolver was not collected.
+  "custom-dns-resolver-not-collected-or-unverified":
+    "Custom DNS resolver was not collected or verified. This is not a partial pass.",
 };
 
 function finishStoredSentence(label: string): string {
@@ -299,13 +454,64 @@ export function formatSecurityEvidencePathRoutingRoleLabel(role: string | null |
 
   const trimmed = role.trim();
 
-  if (trimmed.length === 0 || trimmed === "Routing role was not stored.") {
+  if (trimmed.length === 0) {
+    return "Routing role was stored empty.";
+  }
+
+  if (
+    trimmed === "Routing role was not stored."
+    || trimmed === "Routing role was not stored"
+  ) {
     return "Routing role was not stored.";
   }
 
+  if (
+    trimmed === "Routing role was stored empty."
+    || trimmed === "Routing role was stored empty"
+  ) {
+    return "Routing role was stored empty.";
+  }
+
   // The routing row stores the enum name. The role column needs the words.
-  return ROUTING_ROLE_LABELS[trimmed] ?? "Routing role was not recognized.";
+  return resolveCatalogMappedLabel(ROUTING_ROLE_LABELS, trimmed) ?? "Routing role was not recognized.";
 }
+const ROUTING_PROVENANCE_KIND_LABELS: Readonly<Record<string, string>> = {
+  ObservedFact: "Observed fact",
+  DerivedFact: "Derived fact",
+  DeterministicInference: "Deterministic inference",
+  AiInference: "AI inference",
+  HumanAssertion: "Human assertion",
+};
+
+export function formatSecurityEvidencePathRoutingProvenanceKindLabel(kind: string | null | undefined): string {
+  if (kind === null || kind === undefined) {
+    return "Provenance kind was not stored.";
+  }
+
+  const trimmed = kind.trim();
+
+  if (trimmed.length === 0) {
+    return "Provenance kind was stored empty.";
+  }
+
+  if (
+    trimmed === "Provenance kind was not stored."
+    || trimmed === "Provenance kind was not stored"
+  ) {
+    return "Provenance kind was not stored.";
+  }
+
+  if (
+    trimmed === "Provenance kind was stored empty."
+    || trimmed === "Provenance kind was stored empty"
+  ) {
+    return "Provenance kind was stored empty.";
+  }
+
+  // Routing cites are not hops. The hop label talks about traffic; this column does not.
+  return resolveCatalogMappedLabel(ROUTING_PROVENANCE_KIND_LABELS, trimmed) ?? "Provenance kind was not recognized.";
+}
+
 export function formatSecurityEvidencePathDimensionLine(label: string, value: string): string {
   const trimmed = value.trim();
 
@@ -320,6 +526,47 @@ export function formatSecurityEvidencePathDimensionLine(label: string, value: st
 
   return `${label}: ${trimmed}`;
 }
+
+
+function resolveCatalogMappedLabel(
+  labels: Readonly<Record<string, string>>,
+  trimmed: string,
+): string | undefined {
+  const direct = labels[trimmed];
+
+  if (direct !== undefined) {
+    return direct;
+  }
+
+  const lower = trimmed.toLowerCase();
+
+  for (const key of Object.keys(labels)) {
+    if (key.toLowerCase() === lower) {
+      return labels[key];
+    }
+  }
+
+  return undefined;
+}
+
+function resolvePathRelationshipMappedLabel(trimmed: string): string | undefined {
+  const direct = PATH_RELATIONSHIP_LABELS[trimmed];
+
+  if (direct !== undefined) {
+    return direct;
+  }
+
+  const lower = trimmed.toLowerCase();
+
+  for (const key of Object.keys(PATH_RELATIONSHIP_LABELS)) {
+    if (key.toLowerCase() === lower) {
+      return PATH_RELATIONSHIP_LABELS[key];
+    }
+  }
+
+  return undefined;
+}
+
 export function formatSecurityEvidencePathOmissionSummary(labels: readonly string[]): string {
   // A missing problem statement is not an evidence citation.
   return `Not stored on this path: ${labels.join(", ")}.`;
@@ -342,11 +589,14 @@ export function formatSecurityEvidencePathRelationshipLabel(edgeType: string | n
     return SECURITY_EVIDENCE_PATH_RELATIONSHIP_TYPE_NOT_STORED;
   }
 
-  if (trimmed === "Relationship type was not stored") {
-    return trimmed;
+  if (
+    trimmed === "Relationship type was stored empty."
+    || trimmed === "Relationship type was stored empty"
+  ) {
+    return "Relationship type was stored empty.";
   }
 
-  const mapped = PATH_RELATIONSHIP_LABELS[trimmed];
+  const mapped = resolvePathRelationshipMappedLabel(trimmed);
 
   if (mapped !== undefined) {
     return mapped;
@@ -365,7 +615,11 @@ const PROVENANCE_KIND_MEANINGS: Readonly<Record<string, string>> = {
 
 export function explainSecurityEvidenceProvenanceKind(kind: string | null | undefined): string | null {
   const trimmed = kind?.trim() ?? "";
-  return PROVENANCE_KIND_MEANINGS[trimmed] ?? null;
+  if (trimmed.length === 0) {
+    return null;
+  }
+
+  return resolveCatalogMappedLabel(PROVENANCE_KIND_MEANINGS, trimmed) ?? null;
 }
 
 export function securityEvidencePathConfidenceBandStatusKind(
@@ -377,17 +631,17 @@ export function securityEvidencePathConfidenceBandStatusKind(
     return "neutral";
   }
 
-  const trimmed = parsed.trimmed;
+  const bandLower = parsed.trimmed.toLowerCase();
 
-  if (trimmed === "Confirmed" || trimmed === "HighlyLikely") {
+  if (bandLower === "confirmed" || bandLower === "highlylikely") {
     return "ready";
   }
 
-  if (trimmed === "Probable") {
+  if (bandLower === "probable") {
     return "in-progress";
   }
 
-  if (trimmed === "Possible" || trimmed === "InsufficientEvidence") {
+  if (bandLower === "possible" || bandLower === "insufficientevidence") {
     return "needs-attention";
   }
 
