@@ -1,3 +1,4 @@
+using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Core.Governance.PolicyPacks;
 
@@ -22,6 +23,20 @@ public sealed class PolicyPackExpectationFacetIsEmptyTests
         facet.RequireBudgetCap.Should().BeFalse();
         facet.IsEmpty.Should().BeFalse();
         ReferenceEquals(facet, PolicyPackExpectationFacet.Empty).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Parse_breach_severity_as_the_only_expectation_is_not_empty()
+    {
+        PolicyPackContentDocument document = new()
+        {
+            AdvisoryDefaults = { [PolicyPackExpectationAdvisoryKeys.CostBreachSeverity] = "Error" },
+        };
+
+        PolicyPackExpectationFacet facet = PolicyPackExpectationFacetParser.Parse(document);
+
+        facet.BreachSeverity.Should().Be(nameof(FindingSeverity.Error));
+        facet.IsEmpty.Should().BeFalse();
     }
 
     [Fact]

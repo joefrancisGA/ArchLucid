@@ -21,7 +21,7 @@ public sealed class ComplianceRuleApplicabilityFilterTests
         IReadOnlyList<ComplianceRule> filtered =
             ComplianceRuleApplicabilityFilter.FilterRules(rules, context: null);
 
-        filtered.Should().HaveCount(2);
+        filtered.Select(rule => rule.RuleId).Should().Equal("a", "b");
     }
 
     [Fact]
