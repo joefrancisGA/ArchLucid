@@ -1,4 +1,6 @@
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Manifest;
@@ -52,5 +54,22 @@ public sealed class GoldenManifestDeserializationTests
         manifest!.Governance.Should().NotBeNull();
         manifest.Metadata.Should().NotBeNull();
         manifest.DiagramSemantics.Should().NotBeNull();
+    }
+
+    [Fact]
+    public void Snapshot_fields_expose_required_annotations_to_OpenApi()
+    {
+        JsonSerializerOptions options = new(JsonSerializerDefaults.Web);
+        JsonTypeInfo jsonType = new DefaultJsonTypeInfoResolver().GetTypeInfo(typeof(GoldenManifest), options);
+
+        string[] requiredFields = jsonType.Properties
+            .Where(property => property.AttributeProvider?.IsDefined(typeof(RequiredAttribute), inherit: true) == true)
+            .Select(property => property.Name)
+            .ToArray();
+
+        requiredFields.Should().BeEquivalentTo(new[]
+        {
+            "runId", "systemName", "services", "datastores", "relationships", "governance", "metadata"
+        });
     }
 }

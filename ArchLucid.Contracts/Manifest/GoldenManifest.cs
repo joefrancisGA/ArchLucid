@@ -27,55 +27,55 @@ public sealed class GoldenManifest
         set;
     } = string.Empty;
 
-    /// <summary>All resolved services included in the target architecture.</summary>
-    [Required]
     private List<ManifestService> services = [];
 
+    /// <summary>All resolved services included in the target architecture.</summary>
+    [Required]
     public List<ManifestService> Services
     {
         get => services;
         set => services = ContractCollectionDefaults.Coalesce(value);
     }
 
-    /// <summary>All resolved datastores included in the target architecture.</summary>
-    [Required]
     private List<ManifestDatastore> datastores = [];
 
+    /// <summary>All resolved datastores included in the target architecture.</summary>
+    [Required]
     public List<ManifestDatastore> Datastores
     {
         get => datastores;
         set => datastores = ContractCollectionDefaults.Coalesce(value);
     }
 
-    /// <summary>All resolved inter-service and service-to-datastore relationships.</summary>
-    [Required]
     private List<ManifestRelationship> relationships = [];
 
+    /// <summary>All resolved inter-service and service-to-datastore relationships.</summary>
+    [Required]
     public List<ManifestRelationship> Relationships
     {
         get => relationships;
         set => relationships = ContractCollectionDefaults.Coalesce(value);
     }
 
+    private ManifestGovernance governance = new();
+
     /// <summary>
     ///     Governance metadata for this manifest including compliance tags, policy
     ///     constraints, required controls, and risk classification.
     /// </summary>
     [Required]
-    private ManifestGovernance governance = new();
-
     public ManifestGovernance Governance
     {
         get => governance;
         set => governance = value ?? new ManifestGovernance();
     }
 
+    private ManifestMetadata metadata = new();
+
     /// <summary>
     ///     Version, schema, and provenance metadata for this manifest snapshot.
     /// </summary>
     [Required]
-    private ManifestMetadata metadata = new();
-
     public ManifestMetadata Metadata
     {
         get => metadata;
