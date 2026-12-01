@@ -83,7 +83,7 @@ jobs:
           if grep -Eq '(^|/)(AuthorityGoldenCohortEvidenceTests|RunFindingsCsvExportStage|ArchitectureRunFindingsCsvFormatter)\.cs$' <<<"$paths"; then
             echo "same_tenant_cache=true" >> "$GITHUB_OUTPUT"
           fi
-          if grep -Eq '(^|/)(AuthorityGoldenCohortEvidenceTests\.cs|pr-focused-api-sql\.yml|run_focused_api_sql\.py|verify_december_golden_cohort_attribution\.py)$' <<<"$paths"; then
+          if grep -Eq '(^|/)(AuthorityGoldenCohortEvidenceTests\.cs|pr-focused-api-sql\.yml|run_focused_api_sql\.py|focused-api-sql-cases\.txt|verify_december_golden_cohort_attribution\.py)$' <<<"$paths"; then
             echo "authority_evidence=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -144,7 +144,7 @@ jobs:
         run: >-
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj
           -c Release --no-build
-          --filter 'FullyQualifiedName~AuthorityPipelineDecisioningStageTests|FullyQualifiedName~AuthorityPipelineArtifactsStageLegacyRunIdTests|FullyQualifiedName~AuthorityCommitRecoveryVerifierTests'
+          --filter 'FullyQualifiedName~AuthorityPipelineDecisioningStageTests|FullyQualifiedName~AuthorityPipelineArtifactsStageLegacyRunIdTests|FullyQualifiedName~AuthorityCommitRecoveryVerifierTests|FullyQualifiedName~SecureNowRecoverySessionTests|FullyQualifiedName~Scoped_storage_tls_controls_the_gate_and_persisted_finding'
 
       # Verify this follow-up's isolated case before running the normal smoke lane.
       - name: Verify the invalid-inventory case in isolation
