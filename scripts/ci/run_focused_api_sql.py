@@ -29,6 +29,8 @@ TENANT_DOWNLOAD_CASE = ("ArchLucid.Api.Tests.Security.AuditExportTenantIsolation
                         "Copying_sealed_review_download_links_cannot_cross_tenant_scope")
 FULL_WORKER_CASE = ("ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests."
                     "Actual_worker_restarts_from_a_durable_secure_now_checkpoint")
+FULL_WORKER_PROGRESS_MARKER = "ARCHLUCID_SQL_WORKER_PROGRESS "
+FULL_WORKER_MILESTONES = ("host-lease-acquired", "job-reclaimed", "checkpoint-reused")
 BOUNDARY_MARKER = "ARCHLUCID_SQL_BOUNDARY "
 FREE_PREVIEW_NOT_FOUND = {
     f"{endpoint}-{reason}"
@@ -115,7 +117,7 @@ def boundary_failure(result, name):
     return report
 
 
-def read_result(trx, name, code, timed_out):
+def read_result(trx, name, code, timed_out, *, recovery_progress=None):
     if timed_out:
         return "interrupted", None, "watchdog-timeout"
     try:
@@ -127,6 +129,10 @@ def read_result(trx, name, code, timed_out):
     if len(results) != 1 or results[0].get("testName") != name:
         return "interrupted", None, "invalid-result"
     recorded = results[0].get("outcome")
+    if (recovery_progress is not None and name == FULL_WORKER_CASE
+            and (recorded == "Failed" or (recorded == "Passed" and code == 0))):
+        observed = {fields[0] for fields in stdout_markers(results[0], FULL_WORKER_PROGRESS_MARKER) if len(fields) == 1}
+        recovery_progress.extend(milestone for milestone in FULL_WORKER_MILESTONES if milestone in observed)
     if recorded == "Passed" and code == 0:
         return "passed", None, None
     if recorded in ("NotExecuted", "Skipped"):
@@ -212,6 +218,7 @@ def drain_exited_linux_group(group):
 
 def run_case(name, output, timeout, cancellation):
     result = {"case": name, "outcome": "interrupted", "exit_code": None, "artifact_dir": output.name}
+    recovery_progress = []
     if cancellation.signum is not None:
         result["interruption"] = "cancelled"
         return result
@@ -239,7 +246,7 @@ def run_case(name, output, timeout, cancellation):
             if cancelled:
                 outcome, failure, interruption = "interrupted", None, "cancelled"
             else:
-                outcome, failure, interruption = read_result(trx, name, code, timed_out)
+                outcome, failure, interruption = read_result(trx, name, code, timed_out, recovery_progress=recovery_progress)
             # A valid result proves the test outcome, not that its helpers exited.
             if LINUX_PROCESS_GROUPS and not (timed_out or cancelled) and not drain_exited_linux_group(child.pid):
                 result["process_cleanup"] = "unverified"
@@ -250,6 +257,8 @@ def run_case(name, output, timeout, cancellation):
         result["interruption"] = interruption
     if failure is not None:
         result["failure"] = failure
+    if name == FULL_WORKER_CASE and outcome in ("passed", "failed"):
+        result["worker_recovery_progress"] = recovery_progress
     return result
 
 
@@ -370,6 +379,8 @@ def main(argv=None, cancellation=None):
         print(f"  {result['outcome']}{reason}", flush=True)
         if "failure" in result:
             print(f"  {json.dumps(result['failure'], sort_keys=True)}", flush=True)
+        if "worker_recovery_progress" in result:
+            print(f"  Worker recovery observed: {json.dumps(result['worker_recovery_progress'])}", flush=True)
         if result.get("interruption") == "launch-failed":
             print("Could not start the .NET test process. No further cases were started.", file=sys.stderr, flush=True)
             break
