@@ -294,6 +294,43 @@ function cutOperationalCostReplacementPhrases(): ReadonlyArray<{ readonly phrase
   return entries.sort((left, right) => right.phrase.length - left.phrase.length);
 }
 
+
+function humanizeEmbeddedGenericCutEndpointHonesty(summary: string): string {
+  const replacements: ReadonlyArray<{ readonly pattern: RegExp; readonly replacement: string }> = [
+    {
+      pattern: /\bfrom Endpoint was not stored\.?(?=\s)/gi,
+      replacement: `from ${SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED}`,
+    },
+    {
+      pattern: /\bto Endpoint was not stored\.?(?=\s|$)/gi,
+      replacement: `to ${SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_NOT_STORED}`,
+    },
+    {
+      pattern: /\bnode Endpoint was not stored\.?(?=\s)/gi,
+      replacement: `node ${SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED}`,
+    },
+    {
+      pattern: /\bfrom Endpoint was stored empty\.?(?=\s)/gi,
+      replacement: `from ${SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_STORED_EMPTY}`,
+    },
+    {
+      pattern: /\bto Endpoint was stored empty\.?(?=\s|$)/gi,
+      replacement: `to ${SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_STORED_EMPTY}`,
+    },
+    {
+      pattern: /\bnode Endpoint was stored empty\.?(?=\s)/gi,
+      replacement: `node ${SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_STORED_EMPTY}`,
+    },
+  ];
+
+  let result = summary;
+
+  for (const { pattern, replacement } of replacements) {
+    result = result.replace(pattern, replacement);
+  }
+
+  return result;
+}
 /** The explanation embeds the cost enum. Name that class in the sentence the operator reads. */
 export function formatCutPointExplanationSummary(
   cutPoint: Pick<SecurityEvidencePathCutPoint, "explanationSummary" | "operationalCostClass">,
@@ -306,6 +343,6 @@ export function formatCutPointExplanationSummary(
     summary = summary.replace(pattern, "operational cost " + label);
   }
 
-  return summary;
+  return humanizeEmbeddedGenericCutEndpointHonesty(summary);
 }
 

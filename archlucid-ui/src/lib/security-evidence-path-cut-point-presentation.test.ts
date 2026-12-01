@@ -278,4 +278,27 @@ describe("formatCutPointExplanationSummary", () => {
       "SA10-cut-v1: collapses 2 ranked path(s) with operational cost a public access setting (leverage 1.2).",
     );
   });
+  it("humanizes generic endpoint honesty embedded in node-cut explanation summaries", () => {
+    expect(
+      formatCutPointExplanationSummary({
+        explanationSummary:
+          "SA10-cut-v1: removing node Endpoint was not stored. collapses 2 ranked path(s) with operational cost NetworkNsG (leverage 1.2).",
+        operationalCostClass: "NetworkNsG",
+      }),
+    ).toBe(
+      "SA10-cut-v1: removing node Source endpoint was not stored. collapses 2 ranked path(s) with operational cost a network security group (leverage 1.2).",
+    );
+  });
+
+  it("humanizes generic endpoint honesty embedded in edge-cut explanation summaries", () => {
+    expect(
+      formatCutPointExplanationSummary({
+        explanationSummary:
+          "SA10-cut-v1: removing edge RoleAssignment from Endpoint was not stored. to storage-account collapses 1 ranked path(s) with operational cost RoleAssignment (leverage 0.9).",
+        operationalCostClass: "RoleAssignment",
+      }),
+    ).toBe(
+      "SA10-cut-v1: removing edge RoleAssignment from Source endpoint was not stored. to storage-account collapses 1 ranked path(s) with operational cost a role assignment (leverage 0.9).",
+    );
+  });
 });
