@@ -31,4 +31,18 @@ The AgentResult parser accepts the typed proposal, never a verification receipt 
 
 The Authority findings stage binds the persisted receipt to the exact run and scope before projecting it into the findings snapshot. The commit integrity check rereads evidence and requires the same scoped receipt. CSV and native ITSM export guards reject unverified agent findings. Existing sealed records are not rewritten. Independent deterministic findings and non-finding proposal lanes retain their own authorities. No approval, remediation, collection, cost policy or licensed feature changes.
 
-The item stays active pending exact hosted results and a representative review cohort comparing what remains authoritative against what becomes advisory. The focused synthetic cases exercise parser intake, per-property true and false observations, persistence round trip, export denial, scope, missing evidence, stale evidence, revoked access and mismatched run identity.
+## Representative review cohort
+
+The Release fixture compares the same AgentResult inputs against structural citation eligibility on [pre-#8800 master](https://github.com/joefrancisGA/ArchLucid/commit/941a662d7482a59aa357479a0fc465e9978949fa) and the scoped verification path on [master tested December 1, 2026](https://github.com/joefrancisGA/ArchLucid/commit/9d3f471f211be735a506709fbfb0832c99b2388c). The old emission gate delegated to the same Kind B predicate used for the comparison. Its count indicates admission by that gate, not a claim that all 13 rows passed historical finalization. The new path exercises the actual parser, authorization and inventory checks with synthetic repository responses, persisted JSON round-trip, snapshot merge, scoped CSV export gate, and a fresh commit reread for each verified row.
+
+| Fixtures | Cases | Before | After |
+| --- | ---: | --- | --- |
+| Inventory confirms the exact claim for minimum TLS, public network access or Shared Key | 3 | Citation-eligible | All three become verified observations and remain advisory in severity and enforcement |
+| Inventory contradicts the claim for each of those same settings | 3 | Citation-eligible | All three are withheld with the contradiction recorded |
+| Missing or stale observation, foreign project, revoked authorization, wrong run, citation-only prose and raw Shared Key assertion | 7 | Citation-eligible | All seven are withheld as unverified or held at emission, with no authority or CSV row |
+| Prose without a citation | 1 | Withheld | Still withheld |
+| Deterministic policy and topology controls | 2 | Decision-grade | Both retain decision-grade status and pass provenance validation |
+
+Local result: **13 of 14** agent cases met the old citation gate. **3 of 14** entered the verified snapshot and scoped CSV view. The other **11** remained in review. The fixture also verifies direct intake still holds the raw Shared Key assertion after #8801. One composite test asserts each case, separate outcome totals and the two independent deterministic controls.
+
+This is an offline fixture cohort, not a production sample, a model-quality benchmark or the locked Golden Cohort. No customer data, paid model calls, baseline re-lock or change to archived records was involved. The [hosted regression workflow](../../.github/workflows/fnd069-finding-verification.yml) now requires exactly one passing cohort result and preserves the focused TRX. FND-069 remains active until the revision-specific hosted checks complete successfully.

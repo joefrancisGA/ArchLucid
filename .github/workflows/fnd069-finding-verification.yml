@@ -55,6 +55,31 @@ jobs:
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
           --filter 'FullyQualifiedName~EvidenceValidationPipelineTests|FullyQualifiedName~ReviewResultCacheTests|FullyQualifiedName~EvidenceValidationSourceRereadTests|FullyQualifiedName~TrustPublishGateTests|FullyQualifiedName~AgentInventoryFindingAuthorityTests|FullyQualifiedName~AgentResultPostExecutionEnricherTests|FullyQualifiedName~AuthorityFindingsSnapshotUpdaterTests|FullyQualifiedName~AuthorityClosedLoopStrengtheningPassTests|FullyQualifiedName~ClosedLoopManifestMergerTests|FullyQualifiedName~FindingVerificationReportExportApplicationServiceTests|FullyQualifiedName~SecurityEvidencePathExplanationServiceTests|FullyQualifiedName~SecurityEvidencePathExplanationBuilderTests|FullyQualifiedName~ArchitectureIntelligenceProductPublishServiceTests|FullyQualifiedName~AdversarialReviewServiceTests|FullyQualifiedName~AdversarialReviewRouterServiceTests|FullyQualifiedName~ArchitectureIntelligenceBatch45Tests|FullyQualifiedName~ArchitectureIntelligenceLlmResponseMapperMissingValueTests|FullyQualifiedName~ArchitectureIntelligenceProductBridge|FullyQualifiedName~ClosedLoopReReviewPublishIntegratorTests|FullyQualifiedName~ClosedLoopReasoningResultClonerTests'
           --logger 'console;verbosity=normal'
+          --logger 'trx;LogFileName=fnd069-focused.trx'
+          --results-directory TestResults/fnd069
+      - name: Require a passing representative cohort result
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+
+          root = ET.parse("TestResults/fnd069/fnd069-focused.trx")
+          test = "AgentInventoryFindingAuthorityTests.Representative_cohort_compares_legacy_admission_with_verified_authority"
+          outcomes = [
+              row.attrib["outcome"]
+              for row in root.findall(".//{*}UnitTestResult")
+              if row.attrib.get("testName", "").endswith(test)
+          ]
+          if outcomes != ["Passed"]:
+              raise SystemExit(f"Expected one passing FND-069 review cohort, got {outcomes}")
+          PY
+      - name: Preserve focused verification results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fnd069-focused-verification-trx
+          path: TestResults/fnd069/fnd069-focused.trx
+          if-no-files-found: warn
+          retention-days: 14
       - name: Verify snapshot merge and commit receipt enforcement
         run: >-
           dotnet test ArchLucid.Decisioning.Tests/ArchLucid.Decisioning.Tests.csproj -c Release

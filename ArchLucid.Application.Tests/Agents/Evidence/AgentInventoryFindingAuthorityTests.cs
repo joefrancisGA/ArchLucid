@@ -31,7 +31,7 @@ using Moq;
 namespace ArchLucid.Application.Tests.Agents.Evidence;
 
 [Trait("Category", "Unit")]
-public sealed class AgentInventoryFindingAuthorityTests
+public sealed partial class AgentInventoryFindingAuthorityTests
 {
     [Theory]
     [InlineData(AgentInventoryClaimKind.StorageMinimumTls12, "minimumTlsVersion", "TLS1_2", true)]
