@@ -173,6 +173,14 @@ export function coerceRunSummaryPaged(
     };
   }
 
+  if (
+    typeof data.requestedTake === "number"
+    && Number.isFinite(data.requestedTake)
+    && !Number.isInteger(data.requestedTake)
+  ) {
+    return { ok: false, message: "Paged runs response has invalid requestedTake." };
+  }
+
   return {
     ok: false,
     message:

@@ -197,7 +197,7 @@ describe("coerceRunSummaryPaged", () => {
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.message).toContain("requestedTake");
+      expect(result.message).toBe("Paged runs response has invalid requestedTake.");
     }
   });
 
@@ -211,7 +211,7 @@ describe("coerceRunSummaryPaged", () => {
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.message).toContain("requestedTake");
+      expect(result.message).toBe("Paged runs response has invalid requestedTake.");
     }
   });
   it("rejects legacy offset envelope when pageSize is zero", () => {
