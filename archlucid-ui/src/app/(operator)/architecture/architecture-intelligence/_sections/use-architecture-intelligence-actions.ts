@@ -336,6 +336,7 @@ export function useArchitectureIntelligenceActions(
     invalidateInFlightActions();
     setLoadingAction("fixture");
     setError(null);
+    setRunState(null);
     const generation = actionGenerationRef.current;
 
     try {

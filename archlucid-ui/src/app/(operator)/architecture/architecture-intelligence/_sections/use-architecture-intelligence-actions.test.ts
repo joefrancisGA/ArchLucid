@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
 import { useArchitectureIntelligenceActions } from "./use-architecture-intelligence-actions";
@@ -9,10 +9,11 @@ vi.mock("./architecture-intelligence-client-api", async (importOriginal) => {
   return {
     ...actual,
     postJson: vi.fn(),
+    getJson: vi.fn(),
   };
 });
 
-import { postJson } from "./architecture-intelligence-client-api";
+import { getJson, postJson } from "./architecture-intelligence-client-api";
 
 function createContext(
   overrides: Partial<UseArchitectureIntelligenceProductContextResult> = {},
@@ -50,6 +51,10 @@ function createContext(
 }
 
 describe("useArchitectureIntelligenceActions", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   it("runReasoning posts attachment-only hydrated intake when the textarea is empty", async () => {
     const postJsonMock = vi.mocked(postJson);
     postJsonMock.mockResolvedValue({
@@ -119,4 +124,28 @@ describe("useArchitectureIntelligenceActions", () => {
       await runPromise!;
     });
   });
+  it("clears prior reasoning output before golden fixture GET returns", async () => {
+    const getJsonMock = vi.mocked(getJson);
+    let resolveGet: (value: unknown) => void;
+    const getPromise = new Promise((resolve) => {
+      resolveGet = resolve;
+    });
+    getJsonMock.mockReturnValue(getPromise as Promise<unknown>);
+
+    const ctx = createContext();
+    const { result } = renderHook(() => useArchitectureIntelligenceActions(ctx));
+
+    let loadPromise: Promise<void>;
+    act(() => {
+      loadPromise = result.current.loadGoldenFixture();
+    });
+
+    expect(vi.mocked(ctx.setRunState).mock.calls.some((call) => call[0] === null)).toBe(true);
+
+    await act(async () => {
+      resolveGet!({ sourceTexts: [], declaredPriorities: [] });
+      await loadPromise!;
+    });
+  });
+
 });
