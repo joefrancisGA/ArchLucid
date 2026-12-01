@@ -1,0 +1,16 @@
+{
+  "caseId": "intended-reachability-one-hop",
+  "fixtureSha256": "ab6384503a360767cd00ce3dc6d1fe7b22fb3cbff18eade29d1c1e707b669138",
+  "receiptSha256": {
+    "baseline": "7f2c96c97cd49f95b1106e0dc893795ef72c1c19f27fb15fa5f4f160fe7fdb6b",
+    "candidate": "bdb89e137ab9ff7f4b428a9a5373f8db905323cd29a27d3c8c494ed4c001d9c1"
+  },
+  "source": "securenow.json#/evidence/complete",
+  "witness": {
+    "query": { "start": "start", "target": "alpha", "maxHops": 1 },
+    "nodes": ["start", "alpha"],
+    "edges": [["start", "alpha"]]
+  },
+  "expectedVerdicts": { "complete": "supported", "truncated": "inconclusive" },
+  "rationale": "The retained fixture independently declares one direct edge to alpha. This settles only the candidate's one-hop claim in the complete partition. Baseline silence does not assert a negative, and the truncated partition cannot settle absence."
+}

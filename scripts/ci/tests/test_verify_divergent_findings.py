@@ -142,8 +142,11 @@ class ReachabilityTests(unittest.TestCase):
         baseline, candidate = (paired.read(location / "receipts" / (role + ".json"))
                                for role in paired.ROLES)
         raw_report = paired.read(location / "report.json")
-        self.assertEqual(world["caseId"], "intended-reachability-one-hop")
+        retained = paired.read(location / "fnd079-one-hop-witness.json")
+        self.assertEqual(world["caseId"], retained["caseId"])
+        self.assertEqual(plan["fixtureSha256"], retained["fixtureSha256"])
         original_pins = {role: upstream["runs"][role]["receiptSha256"] for role in paired.ROLES}
+        self.assertEqual(original_pins, retained["receiptSha256"])
         self.assertEqual(original_pins, {
             role: paired.sha(paired.canonical(receipt))
             for role, receipt in zip(paired.ROLES, (baseline, candidate))
@@ -155,9 +158,13 @@ class ReachabilityTests(unittest.TestCase):
         self.assertEqual(world["configuration"]["maxDepth"], 1)
         family = "securenow-intended-reachability"
         identity = "49b0889e6eb58ad78f29496024dc25eb33aec6107f097b58e10931051812961b"
-        query = {"start": "start", "target": "alpha", "maxHops": 1}
-        # Independent hand-transcription of the published input, not of either output.
-        witness = {"query": query, "nodes": ["start", "alpha"], "edges": [["start", "alpha"]]}
+        # The retained witness transcribes the published input, not either output.
+        witness = retained["witness"]
+        query = witness["query"]
+        self.assertEqual(witness, {
+            "query": {"start": "start", "target": "alpha", "maxHops": 1},
+            "nodes": ["start", "alpha"], "edges": [["start", "alpha"]],
+        })
         source_revision = plan["fixtureSha256"]
         assertion = check.reachability_assertion_id(query)
         world["evidence"]["verificationFacts"] = [fact(
@@ -186,11 +193,12 @@ class ReachabilityTests(unittest.TestCase):
                        kind="boolean", family=family, scope="complete")
         entry.update(assertionId=assertion, source={
             "id": "fnd078-securenow-input", "revision": source_revision,
-            "locator": "securenow.json#/evidence/complete",
+            "locator": retained["source"],
         })
         inputs = (world, plan, baseline, candidate,
                   {"schemaVersion": 1, "fixtureSha256": fixture_pin, "checks": [entry]})
         rows = {row["scopeKey"]: row for row in run(inputs)["results"]}
+        self.assertEqual({scope: row["verdict"] for scope, row in rows.items()}, retained["expectedVerdicts"])
         self.assertEqual(set(rows), {"complete", "truncated"})
         self.assertEqual((rows["complete"]["comparison"], rows["complete"]["side"],
                           rows["complete"]["verdict"]), ("added", "candidate", "supported"))

@@ -30,9 +30,18 @@ reachability nor establishes current configuration.
 - No historical rows are rewritten and no external probes are introduced.
 
 FND-071 remains partial. Provider-quality transition audit and attack-path report
-JSON export are in this slice. Sealed compliance packages, other exports, and broader
-durable audit propagation still need production integration. Other verification modes
-and claim families remain outside this slice.
+JSON export are in this slice. Other exports and broader durable audit propagation
+still need production integration. Other verification modes and claim families
+remain outside this slice.
+
+New audit evidence snapshots can store one deterministic public-network
+observation in the existing hash-bound inventory evidence summary. The collection
+path uses the same project-scoped verifier with at most eight eligible resource
+lookups per collection. The resulting snapshot-bound ZIP includes the stored
+summary, including source row, scope, capture timestamp, and coverage limits.
+Missing, redacted, ambiguous, stale, unrecognized or out-of-scope inputs add no
+receipt and do not change the rest of the assessment's evidence or decisions.
+Export never consults live inventory to upgrade a historical snapshot.
 
 
 The SecureNow JSON report now also carries a separate `storageSharedKeyAccess`

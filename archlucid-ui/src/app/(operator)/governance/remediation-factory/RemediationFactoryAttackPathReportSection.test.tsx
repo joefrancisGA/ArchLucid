@@ -389,4 +389,36 @@ describe("RemediationFactoryAttackPathReportSection", () => {
     expect(empty).not.toHaveTextContent("Inventory diagram");
     expect(empty).not.toHaveTextContent("diagram filter");
   });
+
+  it("keeps a confirmed path visible when the report and its download record a required-path-engine failure", () => {
+    render(
+      <RemediationFactoryAttackPathReportSection
+        snapshotId={snapshotId}
+        selectedPathId={null}
+        onSelectPath={vi.fn()}
+        awaitingRankedSnapshot={false}
+        showRankedSnapshotHint={false}
+        reportQuery={{
+          isLoading: false,
+          isError: false,
+          isFetching: false,
+          isSuccess: true,
+          refetch: vi.fn(),
+          data: {
+            snapshotId,
+            analysisCoverage: {
+              state: "failed", canAssertAbsence: false, freshness: "historical",
+              reasonCodes: ["failed"], missingSources: ["path_engines"],
+            },
+            vulnerableAttackPaths: [baseRankSummary(confirmedPathId, "Confirmed", "Privilege")],
+            unevaluatedGroups: [],
+          },
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId("analysis-coverage")).toHaveTextContent(/failed/i);
+    expect(screen.getByTestId(`security-evidence-ranked-path-row-${confirmedPathId}`)).toBeInTheDocument();
+    expect(screen.getByTestId("attack-path-report-section")).not.toHaveTextContent("No vulnerable paths were found");
+  });
 });

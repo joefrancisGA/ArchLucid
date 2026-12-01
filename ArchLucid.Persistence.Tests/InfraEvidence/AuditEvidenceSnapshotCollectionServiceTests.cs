@@ -1,3 +1,5 @@
+using System.IO.Compression;
+
 using ArchLucid.Application.InfraEvidence.AuditEvidence;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
@@ -13,8 +15,13 @@ namespace ArchLucid.Persistence.Tests.InfraEvidence;
 [Trait("Suite", "Persistence")]
 public sealed class AuditEvidenceSnapshotCollectionServiceTests
 {
-    [Fact]
-    public async Task TryCollectSnapshotAsync_second_collection_creates_new_snapshot_id()
+    [Theory]
+    [InlineData("Disabled", false, true)]
+    [InlineData("Enabled", false, true)]
+    [InlineData("Disabled", true, false)]
+    [InlineData("Unrecognized", false, false)]
+    public async Task TryCollectSnapshotAsync_second_collection_seals_only_an_attributable_receipt(
+        string setting, bool redacted, bool hasReceipt)
     {
         ScopeContext scope = new()
         {
@@ -66,6 +73,13 @@ public sealed class AuditEvidenceSnapshotCollectionServiceTests
             assessmentId,
             [inventorySnapshotId]);
 
+        first.Succeeded.Should().BeTrue();
+        Guid oldId = first.AuditEvidenceSnapshotId!.Value;
+        byte[] archived = await BuildZipAsync(oldId);
+        string archivedText = ReadAutomatedEvidence(archived);
+        string historicalHash = Convert.ToHexString(first.EvidenceHashSha256!);
+        inventoryRepository.PublicNetworkSetting = setting;
+        inventoryRepository.RedactPublicNetworkSetting = redacted;
         AuditEvidenceSnapshotCollectionResult second = await service.TryCollectSnapshotAsync(
             scope,
             assessmentId,
@@ -81,6 +95,61 @@ public sealed class AuditEvidenceSnapshotCollectionServiceTests
             await snapshotRepository.ListByAssessmentAsync(scope.TenantId, assessmentId);
 
         snapshots.Should().HaveCount(2);
+        var currentItems = await snapshotRepository.ListItemsAsync(scope.TenantId, second.AuditEvidenceSnapshotId.Value);
+        currentItems.Should().ContainSingle();
+        AuditEvidenceSnapshotHasher.ComputeRootHash(currentItems).Should().Equal(second.EvidenceHashSha256!);
+        var historicalItems = await snapshotRepository.ListItemsAsync(scope.TenantId, oldId);
+        Convert.ToHexString(AuditEvidenceSnapshotHasher.ComputeRootHash(historicalItems)).Should().Be(historicalHash);
+        ReadAutomatedEvidence(await BuildZipAsync(oldId)).Should().Be(archivedText);
+        archivedText.Should().NotContain("Independent deterministic verification");
+
+        string currentText = ReadAutomatedEvidence(await BuildZipAsync(second.AuditEvidenceSnapshotId.Value));
+        if (hasReceipt)
+        {
+            currentText.Should().Contain("Independent deterministic verification (azure-inventory-public-network-access/1)")
+                .And.Contain(inventorySnapshotId.ToString("D"))
+                .And.Contain(inventoryRepository.ResourceRowId.ToString("D"))
+                .And.Contain($"{scope.TenantId:D} / {scope.WorkspaceId:D} / {scope.ProjectId:D}")
+                .And.Contain($"Captured {inventoryRepository.CapturedUtc:O}")
+                .And.Contain($"publicNetworkAccess={setting}")
+                .And.Contain("does not establish network reachability or live state");
+        }
+        else
+            currentText.Should().NotContain("Independent deterministic verification");
+
+        async Task<byte[]> BuildZipAsync(Guid id)
+        {
+            var header = await snapshotRepository.TryGetHeaderAsync(scope.TenantId, id);
+            Assert.NotNull(header);
+            var framework = await frameworkRepository.TryGetByIdAsync(scope.TenantId, frameworkId);
+            Assert.NotNull(framework);
+            var assessment = await assessmentRepository.TryGetByIdAsync(scope.TenantId, assessmentId);
+            Assert.NotNull(assessment);
+            var requirements = await requirementRepository.ListByFrameworkIdAsync(scope.TenantId, frameworkId);
+            AuditEvidencePackageProjectionContext projection = new()
+            {
+                Assessment = assessment, Framework = framework, SnapshotHeader = header,
+                Requirements = requirements,
+                Controls = [new() { ControlId = requirements.Single().ControlId, ControlNumber = "INV-1", Title = "Inventory" }],
+                SnapshotItems = await snapshotRepository.ListItemsAsync(scope.TenantId, id),
+                ReadinessSummary = new(),
+            };
+            return AuditEvidencePackageZipBuilder.BuildZip(AuditEvidencePackageProjectionBuilder.BuildEntries(projection),
+                new AuditEvidencePackageCollectionManifest
+                {
+                    RootFolder = $"ARC-AMPE-{assessmentId:N}", AssessmentId = assessmentId, AuditEvidenceSnapshotId = id,
+                    ExportedUtc = header.CollectionCompletedUtc,
+                    SnapshotRootHashSha256 = Convert.ToHexString(header.EvidenceHashSha256),
+                }).ZipBytes;
+        }
+
+        static string ReadAutomatedEvidence(byte[] zip)
+        {
+            using var archive = new ZipArchive(new MemoryStream(zip));
+            var entry = Assert.Single(archive.Entries, row => row.FullName.EndsWith("/Automated-Evidence.md", StringComparison.Ordinal));
+            using var reader = new StreamReader(entry.Open());
+            return reader.ReadToEnd();
+        }
     }
 
     [Fact]
@@ -274,6 +343,11 @@ public sealed class AuditEvidenceSnapshotCollectionServiceTests
     internal sealed class InMemoryInventorySnapshotRepository : IAzureInventorySnapshotRepository
     {
         private readonly Guid _snapshotId;
+        private readonly Guid _resourceId = Guid.NewGuid();
+        public Guid ResourceRowId { get; } = Guid.NewGuid();
+        public DateTime CapturedUtc { get; } = DateTime.UtcNow.AddMinutes(-1);
+        public string? PublicNetworkSetting { get; set; }
+        public bool RedactPublicNetworkSetting { get; set; }
 
         public InMemoryInventorySnapshotRepository(Guid snapshotId) => _snapshotId = snapshotId;
 
@@ -294,6 +368,8 @@ public sealed class AuditEvidenceSnapshotCollectionServiceTests
                 PackageId = Guid.NewGuid(),
                 SubscriptionId = "sub-1",
                 CollectorVersion = "1.0.0",
+                CaptureStatus = AzureInventoryCaptureStatus.Succeeded,
+                CapturedUtc = CapturedUtc,
                 CreatedUtc = DateTime.UtcNow,
                 UpdatedUtc = DateTime.UtcNow,
             });
@@ -328,7 +404,8 @@ public sealed class AuditEvidenceSnapshotCollectionServiceTests
                 [
                     new AzureInventoryResourceRecord
                     {
-                        ResourceRowId = Guid.NewGuid(),
+                        ResourceRowId = ResourceRowId,
+                        CloudResourceId = _resourceId,
                         AzureResourceId = "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa1",
                         ResourceType = "Microsoft.Storage/storageAccounts",
                     },
@@ -341,6 +418,21 @@ public sealed class AuditEvidenceSnapshotCollectionServiceTests
             Guid packageId,
             CancellationToken cancellationToken = default)
             => Task.FromResult<AzureInventorySnapshotRecord?>(null);
+
+        public Task<(IReadOnlyList<AzureInventoryResourceRecord> Resources, IReadOnlyList<AzureInventoryResourcePropertyReadModel> Properties)>
+            ListResourcesAndPropertiesByCloudResourceIdsAsync(
+                ScopeContext scope, Guid snapshotId, IReadOnlyList<Guid> cloudResourceIds, CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            IReadOnlyList<AzureInventoryResourceRecord> resources = snapshotId == _snapshotId && cloudResourceIds.Contains(_resourceId)
+                ? [new() { ResourceRowId = ResourceRowId, CloudResourceId = _resourceId, SnapshotId = snapshotId, TenantId = scope.TenantId }]
+                : [];
+            IReadOnlyList<AzureInventoryResourcePropertyReadModel> properties = PublicNetworkSetting is { } setting
+                ? [new() { ResourceRowId = ResourceRowId, PropertyKey = "publicNetworkAccess", PropertyValue = setting,
+                    IsRedacted = RedactPublicNetworkSetting }]
+                : [];
+            return Task.FromResult((resources, properties));
+        }
 
         public Task InsertHeaderAsync(AzureInventorySnapshotRecord header, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();

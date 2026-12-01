@@ -1,5 +1,6 @@
 using System.Text.Json;
 
+using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
@@ -17,6 +18,9 @@ public sealed class AuditEvidenceSnapshotCollectionService(
     IProjectScopedAuditEvidenceSnapshotRepository auditEvidenceSnapshotRepository,
     ILogger<AuditEvidenceSnapshotCollectionService> logger) : IAuditEvidenceSnapshotCollectionService
 {
+    private const int MaximumReceiptReads = 8;
+    private const int MaximumStoredSummaryLength = 2000;
+
     public async Task<AuditAssessmentCreateResult> TryCreateAssessmentAsync(
         ScopeContext scope,
         Guid frameworkId,
@@ -158,6 +162,10 @@ public sealed class AuditEvidenceSnapshotCollectionService(
             HashSet<string> subscriptionIds = new(StringComparer.OrdinalIgnoreCase);
             int collectedRequirementCount = 0;
             int totalRequirementCount = 0;
+            // Include at most one demonstrated observation. Large assessments still have a small,
+            // fixed extra read budget and a missing receipt does not change collection status.
+            int receiptReadsRemaining = MaximumReceiptReads;
+            HashSet<(Guid Snapshot, Guid Resource)> attemptedReceipts = [];
 
             foreach (Guid inventorySnapshotId in inventorySnapshotIds.Distinct())
             {
@@ -220,6 +228,24 @@ public sealed class AuditEvidenceSnapshotCollectionService(
                     {
                         string normalizedPointer =
                             $"inventory:{inventorySnapshotId}/resource:{candidate.CloudResourceId?.ToString() ?? candidate.AzureResourceId}";
+                        string summary = candidate.Summary;
+                        if (receiptReadsRemaining > 0 &&
+                            candidate.EvidenceType == AuditEvidenceTypeNames.Inventory &&
+                            candidate.ProvenanceKind == ProvenanceKind.ObservedFact &&
+                            candidate.CloudResourceId is Guid resourceId && resourceId != Guid.Empty &&
+                            attemptedReceipts.Add((inventorySnapshotId, resourceId)))
+                        {
+                            receiptReadsRemaining--;
+                            string? receipt = await TryReadPublicNetworkReceiptAsync(
+                                scope, inventorySnapshotId, resourceId, cancellationToken);
+                            if (receipt is not null &&
+                                summary.Length + 1 + receipt.Length <= MaximumStoredSummaryLength)
+                            {
+                                // Store in the existing hash-bound evidence summary, not a fresh query during export.
+                                summary = $"{summary} {receipt}";
+                                receiptReadsRemaining = 0;
+                            }
+                        }
 
                         AuditEvidenceSnapshotItemRecord builtItem = BuildCandidateItem(
                             auditEvidenceSnapshotId,
@@ -229,7 +255,8 @@ public sealed class AuditEvidenceSnapshotCollectionService(
                             collectionStartedUtc,
                             collectorVersion,
                             normalizedPointer,
-                            rawPointer);
+                            rawPointer,
+                            summary);
 
                         byte[] itemHash = AuditEvidenceSnapshotHasher.ComputeItemHash(builtItem);
                         items.Add(CopyItemWithHash(builtItem, itemHash));
@@ -305,6 +332,25 @@ public sealed class AuditEvidenceSnapshotCollectionService(
         }
     }
 
+    private async Task<string?> TryReadPublicNetworkReceiptAsync(
+        ScopeContext scope, Guid snapshotId, Guid resourceId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var observation = await InventoryPublicNetworkAccessVerifier.VerifyAsync(
+                inventorySnapshotRepository, scope, snapshotId, resourceId, TimeProvider.System, cancellationToken);
+            return observation.Outcome is PublicNetworkAccessVerificationOutcome.Verified or PublicNetworkAccessVerificationOutcome.Contradicted
+                ? InventoryPublicNetworkAccessProvenance.Format(scope, observation)
+                : null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Absence of the extra receipt is not a finding, or a reason to discard other collected evidence.
+            logger.LogWarning("Optional audit inventory verification could not be read for snapshot {SnapshotId}.", snapshotId);
+            return null;
+        }
+    }
+
     private static AuditEvidenceSnapshotItemRecord BuildCandidateItem(
         Guid auditEvidenceSnapshotId,
         Guid tenantId,
@@ -313,7 +359,8 @@ public sealed class AuditEvidenceSnapshotCollectionService(
         DateTime collectedUtc,
         string collectorVersion,
         string normalizedPointer,
-        string rawPointer)
+        string rawPointer,
+        string summary)
     {
         return new AuditEvidenceSnapshotItemRecord
         {
@@ -332,7 +379,7 @@ public sealed class AuditEvidenceSnapshotCollectionService(
             CollectionStatus = AuditEvidenceCollectionStatus.Collected,
             FreshnessStatus = AuditEvidenceFreshnessStatus.Unknown,
             Confidence = 1.0m,
-            Summary = candidate.Summary,
+            Summary = summary,
             ProvenanceKind = candidate.ProvenanceKind,
             SelectorVersion = collectorVersion,
             AzureScope = requirementSelection.Requirement.RequiredAzureScopes,

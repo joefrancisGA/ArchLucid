@@ -34,6 +34,16 @@ class DecemberAttributionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "gc-020: November reconstruction"):
             probe.verify(altered, self.evidence)
 
+    def test_anchor_distinguishes_missing_topology_from_unavailable_decision_trace(self):
+        result = probe.replay_anchor(self.lock, self.evidence)
+        self.assertEqual(result["caseId"], "gc-001")
+        self.assertEqual(result["removedServices"], ["svc-api", "svc-openai", "svc-search"])
+        self.assertEqual(result["removedDatastores"], ["ds-meta"])
+        self.assertIn("decision-trace", result["changedArtifactProducers"])
+        self.assertFalse(result["governanceProjectionChanged"])
+        self.assertEqual(result["decisionEquivalence"], "not_established")
+        self.assertEqual(result["reason"], "matching_trace_payloads_not_retained")
+
     def test_rejects_a_changed_authority_observation(self):
         altered = copy.deepcopy(self.evidence)
         altered["decemberAuthorityObservations"]["gc-020"]["observedAuthoritySha256"] = "0" * 64
