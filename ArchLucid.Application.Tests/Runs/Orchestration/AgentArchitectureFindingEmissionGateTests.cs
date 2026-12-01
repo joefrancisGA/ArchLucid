@@ -45,7 +45,9 @@ public sealed class AgentArchitectureFindingEmissionGateTests
 
         Finding legacy = FindingFactory.CreateFromAgentArchitectureFinding(contradicted, result);
         Assert.Contains(citation, legacy.Trace.Citations);
-        Assert.Contains("lacks independent", DecisionGradeFindingProvenanceValidator.GetViolation(legacy));
+        Assert.Equal(FindingClassification.ChecklistCoverage, legacy.Classification);
+        Assert.EndsWith("lacks a scoped independent inventory receipt.",
+            DecisionGradeFindingProvenanceValidator.GetViolation(legacy));
 
         if (directSubmission)
             AgentArchitectureFindingEmissionGate.HoldUnverifiedInventoryAssertions(result);
