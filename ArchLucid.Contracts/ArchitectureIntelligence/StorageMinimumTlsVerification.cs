@@ -16,6 +16,19 @@ public sealed record StorageMinimumTlsVerification(
 
     public const string VerifierVersion = "azure-storage-minimum-tls/1";
     public const string ExpectedVersion = "1.2";
+
+    public bool HasBoundEvidence() =>
+        CloudResourceId != Guid.Empty && SnapshotId is Guid snapshot && snapshot != Guid.Empty &&
+        ResourceRowId is Guid row && row != Guid.Empty && CapturedUtc is not null &&
+        TenantId is Guid tenant && tenant != Guid.Empty &&
+        WorkspaceId is Guid workspace && workspace != Guid.Empty &&
+        ProjectId is Guid project && project != Guid.Empty && Version == VerifierVersion &&
+        (this is { Outcome: StorageMinimumTlsOutcome.Verified, ObservedVersion: ExpectedVersion }
+            or { Outcome: StorageMinimumTlsOutcome.Contradicted, ObservedVersion: "1.0" or "1.1" or "1.3" });
+
+    public bool MatchesScope(Guid tenantId, Guid workspaceId, Guid projectId, Guid snapshotId) =>
+        HasBoundEvidence() && TenantId == tenantId && WorkspaceId == workspaceId &&
+        ProjectId == projectId && SnapshotId == snapshotId;
 }
 
 public enum StorageMinimumTlsOutcome

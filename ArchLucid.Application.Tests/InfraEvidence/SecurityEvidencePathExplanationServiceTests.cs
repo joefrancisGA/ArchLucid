@@ -417,6 +417,29 @@ public sealed class SecurityEvidencePathExplanationServiceTests
         var explanation = persisted.LastInserted!;
         explanation.ProvenanceKind.Should().Be(ProvenanceKind.DeterministicInference);
         explanation.ExecutiveSummary.Should().NotContain("the asset is unreachable");
+        var probe = Assert.IsType<InventoryFalsificationProbe>(explanation.InventoryFalsification);
+        InventoryFalsificationOutcome expected = rejection is null
+            ? InventoryFalsificationOutcome.SurvivedWithinTestedScope
+            : rejection == "contradicts" ? InventoryFalsificationOutcome.Refuted
+                : !typedClaim || !citesHop ? InventoryFalsificationOutcome.HumanReviewRequired
+                    : InventoryFalsificationOutcome.Untestable;
+        probe.Outcome.Should().Be(expected);
+        probe.IsValidForScope(scope.TenantId, scope.WorkspaceId, scope.ProjectId, path.SnapshotId).Should().BeTrue();
+        if (expected is InventoryFalsificationOutcome.SurvivedWithinTestedScope or InventoryFalsificationOutcome.Refuted)
+        {
+            var proof = Assert.IsType<StorageMinimumTlsVerification>(probe.StorageMinimumTls);
+            proof.CloudResourceId.Should().Be(resourceId);
+            proof.ResourceRowId.Should().Be(rowId);
+            proof.CapturedUtc.Should().Be(captured);
+            proof.ObservedVersion.Should().Be(rejection is null ? "1.2" : "1.1");
+            probe.HasBoundMinimumTlsProof(scope.TenantId, scope.WorkspaceId, Guid.NewGuid(), path.SnapshotId)
+                .Should().BeFalse();
+        }
+        else
+        {
+            probe.StorageMinimumTls.Should().BeNull();
+        }
+
         if (rejection is null)
         {
             explanation.ModelOutputRejection.Should().BeNull();
@@ -445,8 +468,8 @@ public sealed class SecurityEvidencePathExplanationServiceTests
     [InlineData("unknown", false, false, true, true, "Untestable")]
     [InlineData("false", true, false, true, true, "Untestable")]
     [InlineData("false", false, true, true, true, "Untestable")]
-    [InlineData("false", false, false, false, true, "Untestable")]
-    [InlineData("false", false, false, true, false, "Untestable")]
+    [InlineData("false", false, false, false, true, "Human review")]
+    [InlineData("false", false, false, true, false, "Human review")]
     public async Task Storage_shared_key_claim_is_never_published_without_explicit_scoped_evidence(
         string? value, bool stale, bool wrongProject, bool typedClaim, bool citesHop, string? rejection)
     {
@@ -516,7 +539,8 @@ public sealed class SecurityEvidencePathExplanationServiceTests
         }
         else
         {
-            probe.Outcome.Should().Be(InventoryFalsificationOutcome.Untestable);
+            probe.Outcome.Should().Be(rejection == "Human review"
+                ? InventoryFalsificationOutcome.HumanReviewRequired : InventoryFalsificationOutcome.Untestable);
             probe.StorageSharedKeyAccess.Should().BeNull();
         }
 

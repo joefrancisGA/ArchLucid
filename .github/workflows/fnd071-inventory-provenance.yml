@@ -6,6 +6,9 @@ on:
     paths:
       - 'ArchLucid.Persistence/**/431_SecureNowInventoryFalsificationProvenance.sql'
       - 'ArchLucid.Persistence/Scripts/ArchLucid*.sql'
+      - '**/InventoryFalsificationProbe.cs'
+      - '**/StorageMinimumTlsVerification.cs'
+      - '**/StorageInventoryCounterexample.cs'
       - '**/SqlSecurityEvidencePathExplanationRepository.cs'
       - '**/SecurityEvidencePathExplanationRecord.cs'
       - '**/SecurityEvidencePathReport*Service*.cs'
@@ -61,7 +64,7 @@ jobs:
             --filter 'FullyQualifiedName~Explanation_inventory_provenance_round_trips_only_in_the_authorized_path_scope' \
             --logger 'trx;LogFileName=inventory-provenance.trx' \
             --results-directory TestResults/inventory-provenance
-      - name: Require both provenance SQL cases to execute and pass
+      - name: Require all three provenance SQL cases to execute and pass
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -69,9 +72,15 @@ jobs:
 
           root = ET.parse(Path("TestResults/inventory-provenance/inventory-provenance.trx")).getroot()
           rows = root.findall(".//{*}UnitTestResult")
-          if len(rows) != 2 or any(row.get("outcome") != "Passed" for row in rows):
-              raise SystemExit("Expected both disposable SQL round-trips to execute and pass.")
+          if len(rows) != 3 or any(row.get("outcome") != "Passed" for row in rows):
+              raise SystemExit("Expected all three disposable SQL round-trips to execute and pass.")
           PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: inventory-provenance-sql-results
+          path: TestResults/inventory-provenance/*.trx
+          if-no-files-found: ignore
       - name: Remove disposable SQL Server
         if: always()
         run: docker rm -f inventory-provenance-sql || true
