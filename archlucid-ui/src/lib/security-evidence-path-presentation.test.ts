@@ -661,6 +661,15 @@ describe("security-evidence-path-presentation", () => {
     ).toBe("Technical exposure prose was not stored.");
   });
 
+  it("punctuates dimension prose stored-empty copy that shares the dimension name prefix", () => {
+    expect(
+      formatSecurityEvidencePathDimensionLine(
+        "Privilege depth",
+        "Privilege depth prose was stored empty",
+      ),
+    ).toBe("Privilege depth prose was stored empty.");
+  });
+
   it("does not prefix Confidence band onto stored-band dimension prose", () => {
     expect(formatSecurityEvidencePathDimensionLine(
       "Confidence band",

@@ -38,6 +38,19 @@ export function isSecurityEvidenceStoredFieldOmission(value: string): boolean {
   return trimmed.endsWith(" was not stored.") || trimmed.endsWith(" was not stored");
 }
 
+function isSecurityEvidenceStoredFieldStoredEmpty(value: string): boolean {
+  const trimmed = value.trim();
+
+  return trimmed.endsWith(" was stored empty.") || trimmed.endsWith(" was stored empty");
+}
+
+function isSingleSentenceRankDimensionHonestyCopy(trimmed: string): boolean {
+  return (
+    (isSecurityEvidenceStoredFieldOmission(trimmed) || isSecurityEvidenceStoredFieldStoredEmpty(trimmed))
+    && !trimmed.includes(". ")
+  );
+}
+
 /** Reader-facing rank order — numeric when stored, otherwise one omission label. */
 export function formatSecurityEvidencePathRankOrderDisplay(rankOrder: number | null | undefined): string {
   if (
@@ -672,10 +685,7 @@ export function formatSecurityEvidencePathDimensionLine(label: string, value: st
     return `${label} was not stored.`;
   }
 
-  if (
-    isSecurityEvidenceStoredFieldOmission(trimmed)
-    && !trimmed.includes(". ")
-  ) {
+  if (isSingleSentenceRankDimensionHonestyCopy(trimmed)) {
     return finishStoredSentence(trimmed);
   }
 
