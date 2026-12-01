@@ -12,14 +12,14 @@ public static class SamlMetadataDiscoveryParser
     private static readonly XNamespace SamlMetadataNs = "urn:oasis:names:tc:SAML:2.0:metadata";
     private static readonly XNamespace DsNs = "http://www.w3.org/2000/09/xmldsig#";
 
-    private static readonly string[] DefaultClaimNames =
+    private static readonly IReadOnlyList<string> DefaultClaimNames = Array.AsReadOnly<string>(
     [
         "groups",
         "roles",
         "http://schemas.microsoft.com/ws/2008/06/identity/claims/role",
         "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/role",
         "memberOf"
-    ];
+    ]);
 
     public static SamlMetadataDiscoveryResult Parse(string xml, TimeProvider? timeProvider = null)
     {

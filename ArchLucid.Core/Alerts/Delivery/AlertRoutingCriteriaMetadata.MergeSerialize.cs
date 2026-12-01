@@ -4,7 +4,7 @@ namespace ArchLucid.Core.Alerts.Delivery;
 
 public static partial class AlertRoutingCriteriaMetadata
 {
-    private static Dictionary<string, JsonElement> ReadRootObject(string? metadataJson)
+    private static Dictionary<string, JsonElement> ReadNonCriteriaProperties(string? metadataJson)
     {
         if (string.IsNullOrWhiteSpace(metadataJson))
         {
@@ -20,7 +20,8 @@ public static partial class AlertRoutingCriteriaMetadata
             {
                 foreach (JsonProperty property in document.RootElement.EnumerateObject())
                 {
-                    root[property.Name] = property.Value.Clone();
+                    if (!string.Equals(property.Name, RoutingCriteriaPropertyName, StringComparison.OrdinalIgnoreCase))
+                        root[property.Name] = property.Value.Clone();
                 }
             }
 
