@@ -67,6 +67,33 @@ public sealed class InMemoryRecommendationLearningProfileRepositoryTests
         latest.CategoryWeights["Reliability"].Should().Be(1.25);
     }
 
+    [Fact]
+    public async Task Reads_restore_case_insensitive_weights_without_modifying_the_caller()
+    {
+        InMemoryRecommendationLearningProfileRepository repo = new();
+        RecommendationLearningProfile profile = BuildProfile(SampleUtc);
+        profile.CategoryWeights = new(StringComparer.Ordinal) { ["Reliability"] = 1.25 };
+        profile.UrgencyWeights = new(StringComparer.Ordinal) { ["High"] = 1.5 };
+        profile.SignalTypeWeights = new(StringComparer.Ordinal) { ["Inventory"] = 0.75 };
+
+        await repo.SaveAsync(profile, CancellationToken.None);
+        Assert.False(profile.CategoryWeights.ContainsKey("reliability"));
+
+        var recent = await repo.GetLatestAsync(TenantId, WorkspaceId, ProjectId, CancellationToken.None);
+        var history = await repo.ListHistoryAsync(TenantId, WorkspaceId, ProjectId, 1, CancellationToken.None);
+        var saved = Assert.Single(history);
+        var byId = await repo.GetByProfileIdAsync(TenantId, WorkspaceId, ProjectId, saved.ProfileId, CancellationToken.None);
+
+        Assert.NotNull(recent);
+        Assert.NotNull(byId);
+        foreach (RecommendationLearningProfile copy in new[] { recent, saved.Profile, byId.Profile })
+        {
+            Assert.Equal(1.25, copy.CategoryWeights["reliability"]);
+            Assert.Equal(1.5, copy.UrgencyWeights["HIGH"]);
+            Assert.Equal(0.75, copy.SignalTypeWeights["inventory"]);
+        }
+    }
+
     [SkippableFact]
     public async Task GetLatestAsync_returns_most_recent_GeneratedUtc_for_scope()
     {
