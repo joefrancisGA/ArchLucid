@@ -3,6 +3,17 @@ import { isSecurityEvidenceStoredFieldOmission, securityEvidencePathStoredText }
 
 const RANK_EXPLANATION_SUMMARY_OMISSION = "Rank explanation summary was not stored." as const;
 
+/** Reader-facing overall rank prose, or null when the API stored omission or stored-empty honesty. */
+export function formatSecurityEvidencePathRankOverallProse(overall: string): string | null {
+  const trimmed = overall.trim();
+
+  if (trimmed.length === 0 || isSecurityEvidenceStoredFieldOmission(trimmed)) {
+    return null;
+  }
+
+  return trimmed;
+}
+
 /** Lead with prose summary; composite sort key is advisory ordering only (UU-401). */
 export function formatSecurityEvidencePathRankLead(rank: SecurityEvidencePathRankDetail): string {
   const rawSummary = rank.explanationSummary.trim();
@@ -18,10 +29,10 @@ export function formatSecurityEvidencePathRankLead(rank: SecurityEvidencePathRan
     return summary;
   }
 
-  const overall = rank.dimensionProse.overall.trim();
+  const overallProse = formatSecurityEvidencePathRankOverallProse(rank.dimensionProse.overall);
 
-  if (overall.length > 0 && !isSecurityEvidenceStoredFieldOmission(overall)) {
-    return overall;
+  if (overallProse !== null) {
+    return overallProse;
   }
 
   return "Rank explanation was not stored.";

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { formatSecurityEvidencePathRankLead } from "@/lib/security-evidence-path-rank-display";
+import {
+  formatSecurityEvidencePathRankLead,
+  formatSecurityEvidencePathRankOverallProse,
+} from "@/lib/security-evidence-path-rank-display";
 import type { SecurityEvidencePathRankDetail } from "@/lib/security-evidence-path-types";
 
 function baseRank(overrides: Partial<SecurityEvidencePathRankDetail>): SecurityEvidencePathRankDetail {
@@ -32,6 +35,21 @@ function baseRank(overrides: Partial<SecurityEvidencePathRankDetail>): SecurityE
     ...overrides,
   };
 }
+
+describe("formatSecurityEvidencePathRankOverallProse", () => {
+  it("returns trimmed overall prose when it is stored rank copy", () => {
+    expect(formatSecurityEvidencePathRankOverallProse("  Overall prose from dimension store.  ")).toBe(
+      "Overall prose from dimension store.",
+    );
+  });
+
+  it("withholds not-stored and stored-empty overall dimension honesty", () => {
+    expect(formatSecurityEvidencePathRankOverallProse("Overall rank prose was not stored.")).toBeNull();
+    expect(formatSecurityEvidencePathRankOverallProse("Overall rank prose was not stored")).toBeNull();
+    expect(formatSecurityEvidencePathRankOverallProse("Overall rank prose was stored empty.")).toBeNull();
+    expect(formatSecurityEvidencePathRankOverallProse("   ")).toBeNull();
+  });
+});
 
 describe("formatSecurityEvidencePathRankLead", () => {
   it("falls back to overall dimension prose when summary is omission copy", () => {

@@ -119,6 +119,7 @@ import {
   securityEvidencePathStoredText,
   normalizeSecurityEvidenceStoredHonestyCopy,
 } from "@/lib/security-evidence-path-presentation";
+import { formatSecurityEvidencePathRankOverallProse } from "@/lib/security-evidence-path-rank-display";
 import {
   parseSecurityEvidencePathStoredUtc,
   securityEvidencePathNonBlankLines,
@@ -356,6 +357,7 @@ function PathConfidenceWhy(props: { readonly band: string }): React.JSX.Element 
 }
 
 function PathRankSection(props: { readonly rank: SecurityEvidencePathRankDetail }) {
+  const overallProse = formatSecurityEvidencePathRankOverallProse(props.rank.dimensionProse.overall);
   const dimensionEntries = [
     { key: "technicalExposure", label: "Technical exposure", value: props.rank.dimensionProse.technicalExposure },
     { key: "privilegeDepth", label: "Privilege depth", value: props.rank.dimensionProse.privilegeDepth },
@@ -393,8 +395,8 @@ function PathRankSection(props: { readonly rank: SecurityEvidencePathRankDetail 
       <div className="mt-2">
         <SecurityEvidencePathRankReaderDisclosures rank={props.rank} />
       </div>
-      {props.rank.dimensionProse.overall.trim().length > 0 ? (
-        <p className={cn("m-0 mt-2", OPERATOR_TYPOGRAPHY.helper)}>{props.rank.dimensionProse.overall}</p>
+      {overallProse !== null ? (
+        <p className={cn("m-0 mt-2", OPERATOR_TYPOGRAPHY.helper)}>{overallProse}</p>
       ) : null}
       {props.rank.nextStoredPathRankContext.trim().length > 0 ? (
         <p
