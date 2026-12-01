@@ -49,6 +49,33 @@ public sealed class ArchitectureRequestDeserializationTests
     }
 
     [Fact]
+    public void Deserialize_preserves_case_insensitive_lookup_for_intake_question_answers()
+    {
+        const string json = """
+            {"intakeQuestionAnswers":{"Business-Objective":"Improve reporting"}}
+            """;
+
+        ArchitectureRequest? result =
+            JsonSerializer.Deserialize<ArchitectureRequest>(json, ContractJson.CamelCaseCompact);
+
+        result.Should().NotBeNull();
+        result!.IntakeQuestionAnswers.Should().ContainKey("business-objective");
+        result.IntakeQuestionAnswers["BUSINESS-OBJECTIVE"].Should().Be("Improve reporting");
+    }
+
+    [Fact]
+    public void Deserialize_rejects_ambiguous_intake_question_answer_keys()
+    {
+        const string json = """
+            {"intakeQuestionAnswers":{"Objective":"Improve reporting","objective":"Reduce reporting delay"}}
+            """;
+
+        Action deserialize = () => JsonSerializer.Deserialize<ArchitectureRequest>(json, ContractJson.CamelCaseCompact);
+
+        deserialize.Should().Throw<JsonException>().WithMessage("*keys must be unique, ignoring case*");
+    }
+
+    [Fact]
     public void Deserialize_null_intake_question_answers_yields_empty_dictionary_not_null()
     {
         const string json = """
