@@ -27,6 +27,8 @@
 
 - **Closed FND-061 for delivered scope (2026-12-01):** The reviewed evidence-read and cache authorization paths are implemented, including [Explorer and Evidence Hub](https://github.com/joefrancisGA/ArchLucid/pull/8248) and [scoped SQL, HTTP, and cache hardening](https://github.com/joefrancisGA/ArchLucid/pull/8626). [PR #8748](https://github.com/joefrancisGA/ArchLucid/pull/8748) tracks the evidence refresh and warm-draft-cache regression. Closure does not certify all readers or workers. The remaining coverage audit and restoration of the disabled merge requirement move to High-priority **FND-177** below.
 
+- **Closed FND-062 for delivered scope (2026-12-01):** Shipped shared V1 normalization without changing legacy keys, plus the scoped V2 candidate and compatibility bridge ([#8263](https://github.com/joefrancisGA/ArchLucid/pull/8263), [#8268](https://github.com/joefrancisGA/ArchLucid/pull/8268)). Live comparison and snapshot merging remain on V1. The representative comparison and optional live rollout move to High-priority **FND-178** and do not block private beta, 1.0, or product 2.0 while V1 stays in charge.
+
 - **Reconciled FND-164:** Closed at the verified scoring, evidence validation, and PersistenceCoordination scope. The [target closeout](library/MUTATION_TESTING_STRYKER.md#fnd-164-persistencecoordination-closeout) records separate score and assertion-kill rates, the exact hosted artifact replay, and unchanged thresholds. FND-169 remains separate.
 
 - **Reconciled TB-883 (2026-11-30):** Closed engineering tracking for the shipped Graph-RAG ablation tooling. Reassessment on real pilot evidence is tracked under [G-REAL-06](go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution); the pilot status is unchanged.
@@ -58,8 +60,8 @@
 | Priority | QA & stabilization | Release readiness | 2.0 foundations | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Immediate | 3 | 0 | 0 | 3 |
-| Critical | 107 | 5 | 0 | 112 |
-| High | 266 | 136 | 0 | 402 |
+| Critical | 106 | 5 | 0 | 111 |
+| High | 267 | 136 | 0 | 403 |
 | Medium | 8 | 2 | 15 | 25 |
 | Low | 0 | 0 | 59 | 59 |
 
@@ -79,7 +81,7 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 
 ### Critical
 
-#### QA & stabilization (107)
+#### QA & stabilization (106)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
@@ -87,7 +89,6 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 | TB-1162 | ServiceNow page load — isolate failures (no Promise.all wipe) | TECH_BACKLOG_OPEN.md; Reliability P0 **V1** — with **TB-1161**; cf. **TB-1152** |
 | TB-1163 | ServiceNow — never show raw API/problem titles as connection status | TECH_BACKLOG_OPEN.md; Trustworthiness P0 **V1** — with **TB-1162**; cf. **TB-1153** |
 | TB-1175 | Teams draft vs saved honesty (prefilled recommended + example fields) | TECH_BACKLOG_OPEN.md; Trustworthiness P0 **V1** — with **TB-1174** |
-| FND-062 | Shared versioned finding identity normalization | Critical production integration slice of FND-006. Reconcile policy-rule casing in NormalizedFindingFingerprintNormalizer and FindingSnapshotMergeKey through shared versioned logic; preserve historical IDs, provenance and compatibility; test case variants, scope and collisions. |
 | FND-063 | SecureNow snapshot cache oversized-entry retention | Critical candidate from static review of SecureNowAnalysisRun; confirm completed oversized entries remain strongly referenced outside LRU accounting; correct retention without breaking single-flight, cancellation isolation or concurrency limits; add retention-pressure regression. |
 | FND-064 | Consumer-specific authorized evidence freshness policy | Critical extension of FND-005/FND-011/FND-024. Reuse canonical IE collector and snapshot cache; support live/no-cache, bounded-age and pinned historical reads; verify scope and capture timestamps, fail explicitly on unmet freshness, never silently refresh historical evidence. |
 | FND-065 | Outbound resilience policy hardening and adoption | Critical audit of OutboundExternalHttpResiliencePolicy and provider integrations; validate retry/breaker ordering, jitter, Retry-After, operation deadlines, retry budgets, idempotency and bulkhead isolation; measure adoption and test outage behavior; reuse existing policy rather than fork. See the [adoption and completion evidence](library/FND065_OUTBOUND_RESILIENCE_ADOPTION.md). |
@@ -203,11 +204,12 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 
 ### High
 
-#### QA & stabilization (266)
+#### QA & stabilization (267)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
 | FND-177 | Finish evidence-read authorization coverage and restore the merge gate | High follow-up to closed FND-061. Inventory protected HTTP, cache, and recurring/deferred worker paths outside the reviewed cohort. Check exact tenant/workspace/project and resource or actor authorization before hydration or cache access, using the existing gates. Record coverage, add focused denial and allowed-path regressions, and verify on the exact revision before restoring the named FND-061 merge requirement. Do not promote advisory analyzers without validation. Escalate any confirmed authorization bypass to Critical. |
+| FND-178 | Evaluate and optionally roll out V2 finding identity | High, non-release-blocking follow-up to closed FND-062. Before enabling V2 live matching or snapshot merging, reuse the [read-only comparison](adr/FND-006-finding-identity-deduplication.md#read-only-cohort-result) on an authorized representative cohort with verified stable asset identities. Measure missing bindings, disagreements and collisions, and review material differences. Keep V1 live unless evidence supports a narrow reversible opt-in that preserves historical IDs, provenance and dispositions. Reassess priority if a committed feature needs live V2 matching or current V1 materially misgroups findings. |
 | FND-099 | Event Grid evidence completeness and security posture | Advisory-driven validation slice of AX-DE-11/FND-077/FND-086; [MSRC CVE-2026-62841](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-62841). Revalidate current collector and downstream completeness first; reuse shared contracts. Test denied/failed enumeration, missing properties, local authentication, network exposure, publisher permissions, destinations and logging; incomplete evidence must never imply compliance. Defense in depth, not a substitute for provider fixes. |
 | FND-100 | Entra privileged identity evidence and phishing-resistant MFA coverage | Extend SA-19/SA-20 and shared evidence plane; [Microsoft admin MFA guidance](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-admin-phish-resistant-mfa). Verify existing coverage before extending sec-base-001; least-privilege read-only Graph collection, policy state, privileged roles and exclusions, explicit freshness/scope/permission uncertainty; test compliant, noncompliant and insufficient evidence. No enforcement. |
 | FND-101 | APIM credential handling and security posture coverage | Advisory-driven review of existing extraction, policy and remediation planning; [Microsoft APIM security policy reference](https://learn.microsoft.com/en-us/azure/api-management/policy-reference). Validate existing coverage, distinguish service tiers, management endpoint exposure, Key Vault references versus inline credentials without reading secret values, managed identity and subscription scope. Test applicability and incomplete evidence; generate issuer-level rotation recommendations only, never execute or expose credentials. |
