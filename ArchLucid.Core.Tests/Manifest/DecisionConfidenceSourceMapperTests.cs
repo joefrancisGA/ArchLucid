@@ -37,9 +37,15 @@ public sealed class DecisionConfidenceSourceMapperTests
         DecisionConfidenceSourceMapper.ToBuyerLabel("NotARealSource").Should().Be(BuyerDecisionConfidenceSource.Unrecognized);
     }
 
-    [Fact]
-    public void ToBuyerLabel_unknown_enum_maps_to_unknown_not_unrecognized()
+    [Theory]
+    [InlineData("Unknown", "Unknown")]
+    [InlineData("0.0", "Unknown")]
+    [InlineData("5.0", "Model-assisted")]
+    [InlineData("99.0", "Persisted confidence source was not recognized.")]
+    public void ToBuyerLabel_distinguishes_persisted_unknown_from_model_assisted_and_undefined_sources(
+        string persisted,
+        string expected)
     {
-        DecisionConfidenceSourceMapper.ToBuyerLabel("5.0").Should().Be(BuyerDecisionConfidenceSource.ModelAssisted);
+        DecisionConfidenceSourceMapper.ToBuyerLabel(persisted).Should().Be(expected);
     }
 }
