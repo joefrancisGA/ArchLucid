@@ -50,7 +50,7 @@ public sealed class FindingsOrchestratorPropertyTests
             engineObjects,
             validator.Object,
             Options.Create(new HumanReviewFindingOptions()),
-            DeterministicInsightDensityGate.CreateDefault());
+            Options.Create(new InsightDensityGateOptions()));
 
         FindingsSnapshot snapshot = sut.GenerateFindingsSnapshotAsync(
                 Guid.NewGuid(),

@@ -24,7 +24,7 @@ namespace ArchLucid.Decisioning.Tests;
 [Trait("Suite", "Core")]
 public sealed class FindingsOrchestratorPolicyExpectationStampTests
 {
-    private static readonly IInsightDensityGate InsightDensityGate = DeterministicInsightDensityGate.CreateDefault();
+    private static readonly IOptions<InsightDensityGateOptions> InsightDensityOptions = Options.Create(new InsightDensityGateOptions());
 
     [Fact]
     public async Task GenerateFindingsSnapshotAsync_stamps_topology_extra_from_effective_governance()
@@ -62,7 +62,7 @@ public sealed class FindingsOrchestratorPolicyExpectationStampTests
             [engine.Object],
             validator.Object,
             Options.Create(new HumanReviewFindingOptions()),
-            InsightDensityGate,
+            InsightDensityOptions,
             TimeProvider.System,
             null,
             scope.Object,
@@ -105,7 +105,7 @@ public sealed class FindingsOrchestratorPolicyExpectationStampTests
             [engine.Object],
             validator.Object,
             Options.Create(new HumanReviewFindingOptions()),
-            InsightDensityGate,
+            InsightDensityOptions,
             TimeProvider.System,
             null,
             scope.Object,

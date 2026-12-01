@@ -60,7 +60,7 @@ public sealed class FindingsOrchestratorDeclarationEngineEmissionTests
             [engine],
             validator.Object,
             Options.Create(new HumanReviewFindingOptions()),
-            DeterministicInsightDensityGate.CreateDefault());
+            Options.Create(new InsightDensityGateOptions()));
 
         FindingsSnapshot snapshot = await sut.GenerateFindingsSnapshotAsync(
             Guid.NewGuid(),

@@ -32,6 +32,8 @@ public sealed class FindingsMergeAndGateStage(
 
     private readonly TimeProvider _clock = timeProvider ?? TimeProvider.System;
 
+    internal IInsightDensityGate? ScoringGateOverride { get; init; }
+
     public Task ExecuteAsync(FindingsStageContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -107,15 +109,9 @@ public sealed class FindingsMergeAndGateStage(
 
         FindingProvenanceEmissionApplicator.EnrichDiagramEvidenceRefs(snapshot.Findings, context.GraphSnapshot);
 
-        DiagramPackageCitationIndex packageDiagramCitationIndex =
-            DiagramPackageCitationIndexBuilder.FromGraphSnapshot(context.GraphSnapshot);
-
-        InsightDensityGateOptions scoringOptions =
-            InsightDensityGateScoringFactory.CloneOptions(_insightDensityGateOptions.Value);
-        scoringOptions.PackageDiagramCitationIndex = packageDiagramCitationIndex;
-
-        IInsightDensityGate scoringGate = new DeterministicInsightDensityGate(
-            Microsoft.Extensions.Options.Options.Create(scoringOptions));
+        IInsightDensityGate scoringGate = ScoringGateOverride ?? InsightDensityGateScoringFactory.CreateScoringGate(
+            _insightDensityGateOptions.Value,
+            context.GraphSnapshot);
 
         FindingInsightDensityGateApplicator.ApplyToFindings(snapshot.Findings, scoringGate);
 
