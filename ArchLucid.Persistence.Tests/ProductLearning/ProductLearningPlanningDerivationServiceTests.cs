@@ -1,5 +1,6 @@
 using ArchLucid.Contracts.Abstractions.ProductLearning;
 using ArchLucid.Contracts.ProductLearning;
+using ArchLucid.Contracts.ProductLearning.Planning;
 using ArchLucid.Retrieval.ProductLearning;
 
 namespace ArchLucid.Persistence.Tests.ProductLearning;
@@ -108,15 +109,82 @@ public sealed class ProductLearningPlanningDerivationServiceTests
         retrieval.IndexCalls.Should().BeGreaterThan(0);
     }
 
+    [Fact]
+    public async Task Materialize_creates_the_plan_even_when_new_theme_is_outside_the_recent_list()
+    {
+        InMemoryProductLearningPilotSignalRepository pilot = new();
+        InMemoryProductLearningPlanningRepository planning = new();
+        ProductLearningScope scope = Scope();
+        DateTime newerUtc = DateTime.UtcNow.AddDays(1);
+
+        for (int i = 0; i < 50; i++)
+        {
+            await planning.InsertThemeAsync(new ProductLearningImprovementThemeRecord
+            {
+                TenantId = scope.TenantId,
+                WorkspaceId = scope.WorkspaceId,
+                ProjectId = scope.ProjectId,
+                ThemeKey = $"existing-{i}",
+                Title = "Existing theme",
+                Summary = "Already in the backlog.",
+                AffectedArtifactTypeOrWorkflowArea = "Review",
+                SeverityBand = "Low",
+                DerivationRuleVersion = "fixture",
+                CreatedUtc = newerUtc,
+            }, CancellationToken.None);
+        }
+
+        await pilot.InsertAsync(
+            Signal(ProductLearningDispositionValues.Rejected, "bad-pattern", "run-1", newerUtc.AddDays(-2)),
+            CancellationToken.None);
+        await pilot.InsertAsync(
+            Signal(ProductLearningDispositionValues.NeedsFollowUp, "bad-pattern", "run-2", newerUtc.AddDays(-2)),
+            CancellationToken.None);
+
+        ProductLearningPlanningDerivationService svc = CreateService(pilot, planningRepository: planning);
+        ProductLearningPlanningMaterializeResult result = await svc.MaterializeFromRankedOpportunitiesAsync(
+            scope, TriageOptions(), "actor-dev", 1, CancellationToken.None);
+
+        result.ThemesInserted.Should().Be(1);
+        result.PlansInserted.Should().Be(1);
+        result.SignalLinksInserted.Should().Be(2);
+        IReadOnlyList<ProductLearningImprovementPlanRecord> plans = await planning.ListPlansAsync(scope, 1, CancellationToken.None);
+        ProductLearningImprovementPlanRecord plan = plans.Should().ContainSingle().Which;
+        (await planning.GetThemeAsync(plan.ThemeId, scope, CancellationToken.None)).Should().NotBeNull();
+        (await planning.ListPlanSignalLinksAsync(plan.PlanId, scope, CancellationToken.None)).Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Materialize_does_not_split_a_supplementary_character_in_a_citation()
+    {
+        InMemoryProductLearningPilotSignalRepository pilot = new();
+        DateTime utc = new(2026, 4, 2, 0, 0, 0, DateTimeKind.Utc);
+        string prefix = new('x', 239);
+        await pilot.InsertAsync(
+            Signal(ProductLearningDispositionValues.Rejected, "bad-pattern", "run-1", utc)
+                with { CommentShort = prefix + "\U0001F642" + " suffix" },
+            CancellationToken.None);
+        await pilot.InsertAsync(
+            Signal(ProductLearningDispositionValues.NeedsFollowUp, "bad-pattern", "run-2", utc.AddMinutes(1)),
+            CancellationToken.None);
+
+        ProductLearningPlanningMaterializeResult result = await CreateService(pilot)
+            .MaterializeFromRankedOpportunitiesAsync(Scope(), TriageOptions(), "actor-dev", 1, CancellationToken.None);
+
+        result.Citations.Where(c => c.CommentSnippet is not null).Should().ContainSingle()
+            .Which.CommentSnippet.Should().Be(prefix);
+    }
+
     private static ProductLearningPlanningDerivationService CreateService(
         InMemoryProductLearningPilotSignalRepository pilot,
-        IProductLearningPlanningRetrievalContributor? retrievalContributor = null)
+        IProductLearningPlanningRetrievalContributor? retrievalContributor = null,
+        InMemoryProductLearningPlanningRepository? planningRepository = null)
     {
         ProductLearningFeedbackAggregationService aggregation = new(pilot);
 
         ProductLearningImprovementOpportunityService opportunityService = new();
 
-        InMemoryProductLearningPlanningRepository planning = new();
+        InMemoryProductLearningPlanningRepository planning = planningRepository ?? new();
 
 
         return new ProductLearningPlanningDerivationService(

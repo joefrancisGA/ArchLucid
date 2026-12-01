@@ -14,6 +14,7 @@ public sealed partial class ProductLearningPlanningDerivationService
     {
         return new ProductLearningImprovementThemeRecord
         {
+            ThemeId = Guid.NewGuid(),
             TenantId = scope.TenantId,
             WorkspaceId = scope.WorkspaceId,
             ProjectId = scope.ProjectId,
@@ -55,6 +56,7 @@ public sealed partial class ProductLearningPlanningDerivationService
 
         return new ProductLearningImprovementPlanRecord
         {
+            PlanId = Guid.NewGuid(),
             TenantId = scope.TenantId,
 
             WorkspaceId = scope.WorkspaceId,
