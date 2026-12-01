@@ -208,10 +208,24 @@ export function parseInfraDiagramsIncludeAvdAssetsFromSearch(raw: string | null 
   return parseTruthyDiagramSearchParam(raw);
 }
 
-export function parseInfraDiagramsEvidenceFamilyFromSearch(raw: string | null | undefined): string {
-  const trimmed = raw?.trim() ?? "";
+function resolveInfraDiagramsEvidenceFamily(raw: string): string {
+  if (raw.length === 0 || raw.toLowerCase() === "all") {
+    return "all";
+  }
 
-  return EVIDENCE_FAMILY_VALUES.has(trimmed) ? trimmed : "all";
+  if (EVIDENCE_FAMILY_VALUES.has(raw)) {
+    return raw;
+  }
+
+  const canonical = [...EVIDENCE_FAMILY_VALUES].find(
+    (value) => value.toLowerCase() === raw.toLowerCase(),
+  );
+
+  return canonical ?? "all";
+}
+
+export function parseInfraDiagramsEvidenceFamilyFromSearch(raw: string | null | undefined): string {
+  return resolveInfraDiagramsEvidenceFamily(raw?.trim() ?? "");
 }
 
 /** @deprecated Use {@link parseInfraDiagramsIncludeNeverShowFromSearch}. */
@@ -430,12 +444,12 @@ export function infraDiagramsFilterHrefFromSearch(
   }
 
   if (patch.evidenceFamily !== undefined) {
-    const trimmed = patch.evidenceFamily.trim();
+    const resolved = resolveInfraDiagramsEvidenceFamily(patch.evidenceFamily.trim());
 
-    if (trimmed.length === 0 || trimmed === "all" || !EVIDENCE_FAMILY_VALUES.has(trimmed)) {
+    if (resolved === "all") {
       params.delete(INFRA_DIAGRAMS_EVIDENCE_FAMILY_PARAM);
     } else {
-      params.set(INFRA_DIAGRAMS_EVIDENCE_FAMILY_PARAM, trimmed);
+      params.set(INFRA_DIAGRAMS_EVIDENCE_FAMILY_PARAM, resolved);
     }
   }
 
@@ -493,4 +507,8 @@ export function infraDiagramsFilterHrefFromSearch(
 
   return nextQuery.length === 0 ? pathname : `${pathname}?${nextQuery}`;
 }
+
+
+
+
 

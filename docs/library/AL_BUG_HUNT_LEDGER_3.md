@@ -1,3 +1,12 @@
+2026-12-01 seed hunt (seed→hit): no rotation (`shouldRotate: false`). **proven** `parseInfraDiagramsEvidenceFamilyFromSearch` required exact PascalCase tokens while diagram mermaid modes already resolve case-insensitively, so deep-linked `evidenceFamily` values such as `authorizedaccess` silently fell back to **All** and `infraDiagramsFilterHrefFromSearch` dropped invalid mixed-case patches; resolve families to canonical catalog values case-insensitively. Regression `accepts case-insensitive evidence family search params`. Scoped vitest infra-evidence-diagrams-hunt **20/20**. Reseeded five pass-3 `(candidate)` monitors below. Private beta: Invited operators who follow data-flow diagram links with lowercase or mixed-case evidence-family query params land on the intended family filter instead of silently resetting to All.
+
+- [x] (proven) `parseInfraDiagramsEvidenceFamilyFromSearch` mixed case — **hit 2026-12-01 seed hunt (infra-evidence-diagrams pass-3)** — locus: filter-url parser; input: `authorizedaccess`; wrong outcome: `all`; reachability: diagrams deep link (monitor).
+
+- [ ] (candidate) `parseInfraDiagramsResourceIdDisclosureOpenFromSearch` yes — locus: disclosure param; input: `yes`; wrong outcome: stays closed; reachability: resource id deep link (monitor).
+- [ ] (candidate) `infraDiagramsFilterHrefFromSearch` stale mermaidView — locus: mode switch patch; input: executive→network with RG view set; wrong outcome: orphan mermaidView; reachability: workbench mode picker (monitor).
+- [ ] (candidate) `handleModeChange` empty mode — locus: workbench client; input: clear mode without clearing view; wrong outcome: mismatched render; reachability: diagram type picker (monitor).
+- [ ] (candidate) `InfraEvidenceMermaidModeParser` UI drift — locus: Application parser; input: mode alias only accepted server-side; wrong outcome: 400 on render; reachability: diagrams API client (monitor).
+- [ ] (candidate) `parseInfraDiagramsHiddenExecutiveTierKeysFromSearch` spacing — locus: executive tiers; input: padded tier keys; wrong outcome: dropped tiers; reachability: executive hide URL (monitor).
 2026-12-01 seed hunt (seed→hit): no rotation (`shouldRotate: false`). **proven** `questionIdentity` left question-key segments at listed casing while disposition writes normalize keys with `ToLowerInvariant`, so a post-answer list refresh could change key casing and break focus, visit caps, and session skip tracking across the same logical row; normalize question-key identity segments like subscription and resource ids. Regression `builds case-insensitive identity for stored question keys`. Scoped vitest securenow-question-queue-hunt **224/224**. Reseeded five pass-3 `(candidate)` monitors below. Private beta: Invited operators who answer SecureNow queue questions keep stable row focus and skip/visit tracking when the API returns lowercased question keys after disposition writes.
 
 - [x] (proven) `questionIdentity` case-sensitive key segment — **hit 2026-12-01 seed hunt (securenow-question-queue)** — locus: queue provider; input: `Unknown-Evidence@v1` vs stored `unknown-evidence@v1`; wrong outcome: split identities; reachability: disposition POST + list refresh (monitor).
@@ -25675,6 +25684,7 @@ ABQ-09 churn hotspot.
 2026-10-11 thorough hunt (dry): `host-core-jobs` — repeated unchanged candidate review after the 45-hunt threshold; no reachable failing repro or hunt-ready promotion. The scoped host-core job suite passed 76/76. No production change.
 2026-10-11 thorough hunt (dry): `host-core-jobs` — repeated unchanged candidate review after the 45-hunt threshold; no reachable failing repro or hunt-ready promotion. The scoped host-core job suite passed 76/76. No production change.
 2026-10-11 seed hunt (seed→hit): `ui-infra-resource-hub` — `ResourceHubClient` supplied `shortcutsTestId` to `InfraEvidenceWorkbenchHeaderActions`, but the shared header action wrapper dropped it, making the shortcut region unqueryable and breaking the focused ResourceHubClient test. The wrapper now applies the supplied test id; the focused ResourceHubClient, working-mode, and buyer-polished suites passed 52/52.
+
 
 
 

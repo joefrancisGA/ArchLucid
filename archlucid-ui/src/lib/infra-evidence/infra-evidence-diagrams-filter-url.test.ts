@@ -230,4 +230,17 @@ describe("infra-evidence-diagrams-filter-url", () => {
     ).toContain("securityEvidencePathId=22222222-2222-2222-2222-222222222222");
   });
 
+
+  it("accepts case-insensitive evidence family search params", () => {
+    expect(parseInfraDiagramsEvidenceFamilyFromSearch("authorizedaccess")).toBe("AuthorizedAccess");
+    expect(parseInfraDiagramsEvidenceFamilyFromSearch("  DECLAREDMOVEMENT  ")).toBe("DeclaredMovement");
+
+    expect(
+      infraDiagramsFilterHrefFromSearch("snapshotId=snap-1&mermaidMode=dataFlow", {
+        evidenceFamily: "authorizedaccess",
+      }),
+    ).toBe(
+      "/governance/infrastructure/diagrams?snapshotId=snap-1&mermaidMode=dataFlow&evidenceFamily=AuthorizedAccess",
+    );
+  });
 });
