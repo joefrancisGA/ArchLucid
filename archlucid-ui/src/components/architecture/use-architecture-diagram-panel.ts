@@ -57,6 +57,16 @@ export type ArchitectureDiagramPanelProps = {
 
 export type PanelPhase = "idle" | "loading" | "ready" | "insufficient" | "invalid" | "error";
 
+
+function diagramUrlEditorOpenAllowed(runId: string, canEdit: boolean): boolean {
+  if (!canEdit) {
+    return false;
+  }
+
+  const activeVersion = getActiveArchitectureDiagramVersion(readArchitectureDiagramCache(runId));
+
+  return activeVersion?.source !== "user-edit";
+}
 function resolvePanelDiagramSelectionSearch(routerSearchKey: string): string {
   return resolveArchitectureDiagramCommittedSearch(routerSearchKey, readWindowLocationSearch());
 }
@@ -163,7 +173,8 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
     (search: string): void => {
       const url = parseArchitectureDiagramSelectionFromSearch(search);
       const resolvedFromUrl = resolveArchitectureDiagramSelectionFromUrl(url, diagramModel);
-      const resolved = props.canEdit
+      const editorAllowed = diagramUrlEditorOpenAllowed(props.runId, props.canEdit);
+      const resolved = editorAllowed
         ? resolvedFromUrl
         : { ...resolvedFromUrl, editorOpen: false };
 
@@ -174,11 +185,13 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
       setSelectedElementId(resolved.elementId);
       setEditorOpen(resolved.editorOpen);
 
-      if (architectureDiagramSelectionUrlNeedsCleanup(url)) {
+      if (!editorAllowed && url.editorOpen) {
+        syncDiagramSelectionToUrl(resolved.elementKind, resolved.elementId, false);
+      } else if (architectureDiagramSelectionUrlNeedsCleanup(url)) {
         syncDiagramSelectionToUrl(resolved.elementKind, resolved.elementId, resolved.editorOpen);
       }
     },
-    [diagramModel, syncDiagramSelectionToUrl],
+    [diagramModel, props.canEdit, props.runId, syncDiagramSelectionToUrl],
   );
 
   const applyDiagramSelectionFromRouter = useCallback((): void => {
