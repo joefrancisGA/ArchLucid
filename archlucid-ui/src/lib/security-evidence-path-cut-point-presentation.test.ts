@@ -74,6 +74,7 @@ describe("formatSecurityEvidencePathCutEndpointSuffix", () => {
 });
 
 describe("formatCutPointHeadline", () => {
+
   it("normalizes generic endpoint omission on cut headlines", () => {
     const cutPoint: SecurityEvidencePathCutPoint = {
       cutPointId: "cp-1",
@@ -276,6 +277,30 @@ describe("formatCutPointExplanationSummary", () => {
       }),
     ).toBe("collapses ranked path(s) with operational cost a network security group (leverage 1.0).");
   });
+
+
+  it("humanizes Identity Federation operational cost tokens stored in the summary", () => {
+    expect(
+      formatCutPointExplanationSummary({
+        explanationSummary:
+          "SA10-cut-v1: collapses 1 ranked path(s) with operational cost Identity Federation (leverage 1.1).",
+        operationalCostClass: "IdentityFederation",
+      }),
+    ).toBe(
+      "SA10-cut-v1: collapses 1 ranked path(s) with operational cost identity federation (leverage 1.1).",
+    );
+  });
+  it("humanizes Unknown operational cost tokens stored in the summary", () => {
+    expect(
+      formatCutPointExplanationSummary({
+        explanationSummary:
+          "SA10-cut-v1: collapses 2 ranked path(s) with operational cost Unknown (leverage 0.5).",
+        operationalCostClass: "Unknown",
+      }),
+    ).toBe(
+      "SA10-cut-v1: collapses 2 ranked path(s) with operational cost not classified (leverage 0.5).",
+    );
+  });
   it("humanizes spaced PascalCase operational cost tokens stored in the summary", () => {
     expect(
       formatCutPointExplanationSummary({
@@ -323,6 +348,18 @@ describe("formatCutPointExplanationSummary", () => {
     );
   });
 
+
+  it("humanizes hop destination omission copy embedded in node-cut explanation summaries", () => {
+    expect(
+      formatCutPointExplanationSummary({
+        explanationSummary:
+          "SA10-cut-v1: removing node Hop destination was not stored. collapses 1 ranked path(s) with operational cost RoleAssignment (leverage 0.8).",
+        operationalCostClass: "RoleAssignment",
+      }),
+    ).toBe(
+      "SA10-cut-v1: removing node Destination endpoint was not stored. collapses 1 ranked path(s) with operational cost a role assignment (leverage 0.8).",
+    );
+  });
   it("humanizes hop source omission copy embedded in node-cut explanation summaries", () => {
     expect(
       formatCutPointExplanationSummary({
