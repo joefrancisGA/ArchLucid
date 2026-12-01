@@ -354,7 +354,7 @@ describe("RemediationFactoryAttackPathReportSection", () => {
     );
   });
 
-  it("does not call an empty attack path report an inventory diagram", () => {
+  it.each(["unknown", "failed", "complete"] as const)("explains %s coverage on an empty report", (state) => {
     render(
       <RemediationFactoryAttackPathReportSection
         snapshotId={snapshotId}
@@ -370,6 +370,9 @@ describe("RemediationFactoryAttackPathReportSection", () => {
           refetch: vi.fn(),
           data: {
             snapshotId,
+            analysisCoverage: state === "unknown" ? undefined : {
+              state, freshness: "historical", canAssertAbsence: state === "complete",
+            },
             vulnerableAttackPaths: [],
             unevaluatedGroups: [],
           },
@@ -379,7 +382,9 @@ describe("RemediationFactoryAttackPathReportSection", () => {
 
     const empty = screen.getByTestId("attack-path-report-diagram-filter-empty");
     expect(empty).toHaveTextContent(
-      "This attack path report stored no vulnerable paths and no unevaluated groups.",
+      state === "complete"
+        ? "This attack path report stored no vulnerable paths and no unevaluated groups."
+        : "Analysis coverage does not establish that no vulnerable paths exist.",
     );
     expect(empty).not.toHaveTextContent("Inventory diagram");
     expect(empty).not.toHaveTextContent("diagram filter");

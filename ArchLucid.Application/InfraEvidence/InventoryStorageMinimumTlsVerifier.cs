@@ -1,7 +1,6 @@
 using ArchLucid.Application.Analysis;
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Core.Findings;
-using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
 
@@ -22,46 +21,20 @@ internal static class InventoryStorageMinimumTlsVerifier
         TimeProvider clock, CancellationToken cancellationToken)
     {
         StorageMinimumTlsVerification unverified = new(resourceId, StorageMinimumTlsOutcome.Unverified);
-        if (scope.TenantId == Guid.Empty || scope.WorkspaceId == Guid.Empty || scope.ProjectId == Guid.Empty ||
-            snapshotId == Guid.Empty || resourceId == Guid.Empty)
-            return unverified;
-
-        AzureInventorySnapshotRecord? header = await snapshots.TryGetBySnapshotIdAsync(scope, snapshotId, cancellationToken);
-        DateTime now = clock.GetUtcNow().UtcDateTime;
-        if (header is not { CaptureStatus: AzureInventoryCaptureStatus.Succeeded, CapturedUtc: DateTime captured } ||
-            header.SnapshotId != snapshotId || header.TenantId != scope.TenantId ||
-            header.WorkspaceId != scope.WorkspaceId || header.ProjectId != scope.ProjectId ||
-            captured > now || now - captured > TimeSpan.FromHours(24))
-            return unverified;
-
-        var (resources, properties) = await snapshots.ListResourcesAndPropertiesByCloudResourceIdsAsync(
-            scope, snapshotId, [resourceId], cancellationToken);
-        if (resources.Count != 1)
-            return unverified;
-
-        AzureInventoryResourceRecord resource = resources[0];
-        if (resource.SnapshotId != snapshotId || resource.TenantId != scope.TenantId ||
-            resource.CloudResourceId != resourceId || resource.ResourceRowId == Guid.Empty ||
-            !string.Equals(resource.ResourceType, "Microsoft.Storage/storageAccounts", StringComparison.OrdinalIgnoreCase))
-            return unverified;
-
-        AzureInventoryResourcePropertyReadModel[] values = properties.Where(p =>
-            p.ResourceRowId == resource.ResourceRowId &&
-            (string.Equals(p.PropertyKey, "minimumTlsVersion", StringComparison.OrdinalIgnoreCase) ||
-             string.Equals(p.PropertyKey, "properties.minimumTlsVersion", StringComparison.OrdinalIgnoreCase)))
-            .Take(2).ToArray();
-        if (values.Length != 1 || values[0].IsRedacted || values[0].PropertyValue is not string rawValue)
+        var observed = await ScopedInventoryStorageSetting.TryReadAsync(
+            snapshots, scope, snapshotId, resourceId, "minimumTlsVersion", clock, cancellationToken);
+        if (observed is not { } evidence)
             return unverified;
 
         string version = DeclarationInventorySecurityPropertyValueComparer.ComparableToken(
-            DeclarationSecurityPropertyLogicalNames.MinimumTlsVersion, rawValue);
+            DeclarationSecurityPropertyLogicalNames.MinimumTlsVersion, evidence.Value);
         if (version is not ("1.0" or "1.1" or "1.2" or "1.3"))
             return unverified;
 
         StorageMinimumTlsOutcome outcome = version == StorageMinimumTlsVerification.ExpectedVersion
             ? StorageMinimumTlsOutcome.Verified : StorageMinimumTlsOutcome.Contradicted;
-        return new(resourceId, outcome, snapshotId, DateTime.SpecifyKind(captured, DateTimeKind.Utc),
-            resource.ResourceRowId, version)
+        return new(resourceId, outcome, snapshotId, evidence.CapturedUtc,
+            evidence.RowId, version)
         {
             TenantId = scope.TenantId,
             WorkspaceId = scope.WorkspaceId,

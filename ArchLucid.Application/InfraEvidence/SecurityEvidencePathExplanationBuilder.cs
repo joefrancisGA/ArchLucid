@@ -214,6 +214,7 @@ public static class SecurityEvidencePathExplanationBuilder
                 ExecutiveSummary = executiveSummary,
                 PublicNetworkAccessDisabledHopOrdinal = parsed.PublicNetworkAccessDisabledHopOrdinal,
                 StorageMinimumTls12HopOrdinal = parsed.StorageMinimumTls12HopOrdinal,
+                StorageSharedKeyAccessDisabledHopOrdinal = parsed.StorageSharedKeyAccessDisabledHopOrdinal,
                 BusinessImpactHypotheses = hypotheses,
                 ProposedRemediation = proposedRemediation,
                 CitedEvidenceRefs = citedEvidenceRefs,
@@ -313,6 +314,7 @@ public static class SecurityEvidencePathExplanationBuilder
         public int? PublicNetworkAccessDisabledHopOrdinal { get; set; }
 
         public int? StorageMinimumTls12HopOrdinal { get; set; }
+        public int? StorageSharedKeyAccessDisabledHopOrdinal { get; set; }
 
         public string ExecutiveSummary
         {
@@ -345,6 +347,7 @@ public sealed class SecurityEvidencePathExplanationContent
     internal int? PublicNetworkAccessDisabledHopOrdinal { get; init; }
 
     internal int? StorageMinimumTls12HopOrdinal { get; init; }
+    internal int? StorageSharedKeyAccessDisabledHopOrdinal { get; init; }
 
     public string ExecutiveSummary
     {

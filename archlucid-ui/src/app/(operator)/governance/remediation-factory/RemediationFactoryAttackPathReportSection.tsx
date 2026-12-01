@@ -211,7 +211,11 @@ export function RemediationFactoryAttackPathReportSection(props: {
           {props.reportQuery.data.vulnerableAttackPaths.length === 0
           && props.reportQuery.data.unevaluatedGroups.length === 0 ? (
             <div className="space-y-1" data-testid="attack-path-report-diagram-filter-empty">
-              <p className={OPERATOR_TYPOGRAPHY.helper}>{ATTACK_PATH_REPORT_DIAGRAM_FILTER_EMPTY}</p>
+              <p className={OPERATOR_TYPOGRAPHY.helper}>
+                {props.partialCapture !== true && canAssertScopedAbsence(props.reportQuery.data.analysisCoverage)
+                  ? ATTACK_PATH_REPORT_DIAGRAM_FILTER_EMPTY
+                  : "The report has no paths or unevaluated groups to display. Analysis coverage does not establish that no vulnerable paths exist."}
+              </p>
               <p
                 className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}
                 data-testid="attack-path-report-diagram-filter-empty-not-load-failure"

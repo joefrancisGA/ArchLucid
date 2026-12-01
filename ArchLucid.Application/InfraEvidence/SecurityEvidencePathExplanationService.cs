@@ -37,11 +37,12 @@ public sealed class SecurityEvidencePathExplanationService(
     private const string ExplanationSystemPrompt =
         "You are an enterprise cloud security architect summarizing a cited SecureNow architect path. "
         + "Return ONLY JSON with keys executiveSummary, businessImpactHypotheses, proposedRemediation, citedEvidenceRefs, "
-        + "and optional publicNetworkAccessDisabledHopOrdinal or storageMinimumTls12HopOrdinal. "
+        + "and optional publicNetworkAccessDisabledHopOrdinal, storageMinimumTls12HopOrdinal, or storageSharedKeyAccessDisabledHopOrdinal. "
         + "Use ONLY allowedEvidenceRefs for citedEvidenceRefs. "
         + "If proposing that an Azure resource has public network access disabled, put its hop ordinal in "
         + "publicNetworkAccessDisabledHopOrdinal. Use a hop marked hasInventoryResource with a cited evidence reference. "
         + "To propose that an Azure Storage account has configured minimum TLS exactly 1.2, use storageMinimumTls12HopOrdinal with a cited inventory hop instead. "
+        + "For an explicit Azure Storage allowSharedKeyAccess=false claim, use storageSharedKeyAccessDisabledHopOrdinal with a cited inventory hop. "
         + "Use at most one structured setting per explanation. Keep setting claims out of free text and never infer live TLS enforcement. "
         + "Do not invent Azure ARM resource ids, hops, snapshot rows, ExactMatch patterns, or ObservedFact claims. "
         + "Business impact lines must be explicit hypotheses (AiInference), not observed traffic or exfiltration.";
@@ -224,6 +225,39 @@ public sealed class SecurityEvidencePathExplanationService(
             string? configurationFact = null;
             InventoryFalsificationProbe? inventoryFalsification = null;
             if (provenanceKind == ProvenanceKind.AiInference &&
+                (content.StorageSharedKeyAccessDisabledHopOrdinal.HasValue || MentionsSetting(content, MentionsSharedKeyAccess)))
+            {
+                Guid? resourceId = content.PublicNetworkAccessDisabledHopOrdinal.HasValue || MentionsPublicNetworkAccess(content)
+                    || content.StorageMinimumTls12HopOrdinal.HasValue
+                    || MentionsSetting(content, InventoryStorageMinimumTlsVerifier.MentionsMinimumTls)
+                    ? null : ResolveCitedResource(scope, path, hops, content, content.StorageSharedKeyAccessDisabledHopOrdinal);
+                const string key = AzureInventoryStorageSharedKeyAccessResolver.AllowSharedKeyAccessPropertyKey;
+                var observation = snapshotRepository is not null && resourceId is Guid id
+                    ? await ScopedInventoryStorageSetting.TryReadAsync(
+                        snapshotRepository, scope, path.SnapshotId, id, key, timeProvider ?? TimeProvider.System, cancellationToken)
+                    : null;
+                var state = observation is { } recorded
+                    ? AzureInventoryStorageSharedKeyAccessResolver.Resolve(new Dictionary<string, string> { [key] = recorded.Value })
+                    : AzureInventoryStorageSharedKeyAccessState.AllowedPlatformDefault;
+
+                content = SecurityEvidencePathExplanationBuilder.BuildSimulatorExplanation(
+                    path, hops, cutPoints, allowedEvidenceRefs, rankContext);
+                provenanceKind = ProvenanceKind.DeterministicInference;
+                simulatorLabel = SecurityEvidencePathExplanationBuilder.SimulatorLabel;
+                if (state == AzureInventoryStorageSharedKeyAccessState.Disabled && observation is { } verified)
+                {
+                    configurationFact = $" Azure Storage {resourceId:D} records allowSharedKeyAccess=false in "
+                        + $"snapshot {path.SnapshotId:D}, resource row {verified.RowId:D}, captured {verified.CapturedUtc:O} "
+                        + "(azure-inventory-storage-shared-key-access/1). Live authentication was not tested.";
+                }
+                else
+                {
+                    modelOutputRejection = state == AzureInventoryStorageSharedKeyAccessState.Enabled
+                        ? "Refuted by the scoped Azure inventory. Shared Key access is explicitly enabled."
+                        : "Untestable. An explicit, fresh, cited Azure Storage setting is required to verify Shared Key access.";
+                }
+            }
+            else if (provenanceKind == ProvenanceKind.AiInference &&
                 (content.StorageMinimumTls12HopOrdinal.HasValue ||
                  MentionsSetting(content, InventoryStorageMinimumTlsVerifier.MentionsMinimumTls)))
             {
@@ -391,6 +425,13 @@ public sealed class SecurityEvidencePathExplanationService(
 
         return resourceId;
     }
+
+    private static bool MentionsSharedKeyAccess(string? text) => text is not null &&
+        (text.Contains("allowSharedKeyAccess", StringComparison.OrdinalIgnoreCase)
+         || text.Contains("allow_shared_key_access", StringComparison.OrdinalIgnoreCase)
+         || text.Contains("shared key access", StringComparison.OrdinalIgnoreCase)
+         || text.Contains("shared-key access", StringComparison.OrdinalIgnoreCase)
+         || text.Contains("shared key authentication", StringComparison.OrdinalIgnoreCase));
 
     private static bool MentionsPublicNetworkAccess(SecurityEvidencePathExplanationContent content) =>
         MentionsSetting(content, text =>

@@ -18,3 +18,14 @@ a successful inventory capture no older than 24 hours can support the claim.
 Unrecognized, stale, missing or ambiguous evidence is unverified. A known version
 other than 1.2 contradicts the exact claim. This slice does not change provider
 quarantine signals or certify any other decision-grade claims. FND-069 remains partial.
+
+## Separate SecureNow Shared Key check
+
+The same scoped Storage observation reader also supports the explicit
+`allowSharedKeyAccess=false` claim in SecureNow path explanations. Only a typed
+claim on a cited inventory hop, bound to one fresh Storage row, can produce the
+deterministic configuration sentence. An explicitly enabled setting refutes the
+claim. Missing, ambiguous, stale, or uncited data is untestable. In both negative
+cases the model text is replaced with the stored-path summary. No live
+authentication is tested, no provider quality decision is changed, and this
+slice does not authorize ArchLucid decision-grade publication of the claim.
