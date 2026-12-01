@@ -8,8 +8,9 @@ import { ApiRequestError } from "@/lib/api-request-error";
 import { PublicIpAssessmentClient } from "./PublicIpAssessmentClient";
 import type { PublicIpAssessment, PublicIpAssessmentItem } from "./public-ip-assessment-api";
 
-const { fetchAssessment, downloadDiagram, context } = vi.hoisted(() => ({
+const { fetchAssessment, fetchDiagram, downloadDiagram, context } = vi.hoisted(() => ({
   fetchAssessment: vi.fn(),
+  fetchDiagram: vi.fn(),
   downloadDiagram: vi.fn(),
   context: { productLine: "security", projectId: "pilot-a" },
 }));
@@ -20,6 +21,7 @@ vi.mock("@/lib/api/downloads-blob-trigger-scoped-proxy", () => ({
 vi.mock("./public-ip-assessment-api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./public-ip-assessment-api")>()),
   fetchPublicIpAssessment: fetchAssessment,
+  fetchFreeArchitectureDiagram: fetchDiagram,
 }));
 vi.mock("@/components/product-line/ProductLineProvider", () => ({
   useProductLine: () => ({ productLine: context.productLine }),
@@ -76,6 +78,7 @@ function preview(initialSnapshotId = SNAPSHOT) {
 
 beforeEach(() => {
   fetchAssessment.mockReset();
+  fetchDiagram.mockReset();
   downloadDiagram.mockReset();
   context.productLine = "security";
   context.projectId = "pilot-a";
@@ -239,4 +242,20 @@ it("labels zero rows as inventory absence and still shows capture uncertainty", 
   expect(screen.getByText(/This does not establish that the environment has none/)).toBeInTheDocument();
   expect(screen.getByText(/This assessment may omit addresses/)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
+});
+
+
+it("aborts the diagram and closes its view when the participant changes project", async () => {
+  fetchAssessment.mockResolvedValue(response());
+  fetchDiagram.mockReturnValue(new Promise(() => {}));
+  const { rerender } = render(<PublicIpAssessmentClient initialSnapshotId={SNAPSHOT} diagramEnabled />);
+  fireEvent.click(await screen.findByRole("button", { name: "View full architecture diagram" }));
+  await waitFor(() => expect(fetchDiagram).toHaveBeenCalledTimes(1));
+  const signal = fetchDiagram.mock.calls[0]![1] as AbortSignal;
+  context.projectId = "pilot-b";
+  rerender(<PublicIpAssessmentClient initialSnapshotId={SNAPSHOT} diagramEnabled />);
+  await screen.findByRole("button", { name: "View full architecture diagram" });
+  expect(signal.aborted).toBe(true);
+  expect(screen.queryByRole("button", { name: "Hide full architecture diagram" })).not.toBeInTheDocument();
+  expect(fetchDiagram).toHaveBeenCalledTimes(1);
 });
