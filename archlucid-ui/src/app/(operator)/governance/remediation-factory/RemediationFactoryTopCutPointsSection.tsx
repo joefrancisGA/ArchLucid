@@ -25,6 +25,10 @@ import {
   shouldShowPathInspectLongPathIdHonesty,
 } from "@/lib/product-line/path-inspect-long-path-id-honesty-copy";
 import { formatAttackPathReportPathChipLabel } from "@/lib/remediation-factory/attack-path-report-path-chip-label";
+import {
+  remediationFactoryTopCutAdditionalPathIds,
+  resolveRemediationFactoryTopCutHighlightPathId,
+} from "@/lib/remediation-factory/remediation-factory-top-cut-path-highlight";
 
 import { RemediationFactoryBorderedSection } from "./RemediationFactoryBorderedSection";
 import {
@@ -36,27 +40,6 @@ import {
   REMEDIATION_FACTORY_TOP_CUT_POINTS_TITLE,
   REMEDIATION_FACTORY_TOP_CUT_POINTS_VIEW_PATH,
 } from "./remediation-factory-top-cut-points-copy";
-
-function collapsedPathIdsExceptHighlight(
-  pathIds: ReadonlyArray<string>,
-  highlightPathId: string | null,
-): readonly string[] {
-  if (highlightPathId == null) {
-    return pathIds;
-  }
-
-  return pathIds.filter((pathId) => pathId.trim() !== highlightPathId);
-}
-
-function firstCollapsedPathId(cutPoint: SecurityEvidencePathCutPoint): string | null {
-  const first = cutPoint.collapsedPathIds[0]?.trim();
-
-  if (first == null || first.length === 0) {
-    return null;
-  }
-
-  return first;
-}
 
 export function RemediationFactoryTopCutPointsSection(props: {
   readonly cutPoints: ReadonlyArray<SecurityEvidencePathCutPoint>;
