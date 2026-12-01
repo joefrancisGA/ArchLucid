@@ -29,6 +29,8 @@ export default defineConfig({
       "src/components/architecture/use-architecture-diagram-panel.orphan-diag-url.test.tsx",
       "src/components/architecture/use-architecture-diagram-panel.router-search-fallback.test.tsx",
       "src/components/architecture/use-architecture-diagram-panel.stale-router-committed-window.test.tsx",
+      "src/components/architecture/use-architecture-diagram-panel.diag-edit-deep-link.test.tsx",
+      "src/components/architecture/use-architecture-diagram-panel.diag-edit-readonly.test.tsx",
     ],
     pool: "forks",
     maxWorkers: 1,

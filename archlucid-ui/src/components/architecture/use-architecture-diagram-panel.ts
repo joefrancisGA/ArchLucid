@@ -162,7 +162,10 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
   const applyDiagramSelectionFromSearch = useCallback(
     (search: string): void => {
       const url = parseArchitectureDiagramSelectionFromSearch(search);
-      const resolved = resolveArchitectureDiagramSelectionFromUrl(url, diagramModel);
+      const resolvedFromUrl = resolveArchitectureDiagramSelectionFromUrl(url, diagramModel);
+      const resolved = props.canEdit
+        ? resolvedFromUrl
+        : { ...resolvedFromUrl, editorOpen: false };
 
       selectedElementKindRef.current = resolved.elementKind;
       selectedElementIdRef.current = resolved.elementId;
