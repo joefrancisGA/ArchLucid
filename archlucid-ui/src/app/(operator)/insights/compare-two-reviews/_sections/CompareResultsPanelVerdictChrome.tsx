@@ -153,6 +153,10 @@ export function CompareResultsPanelVerdictChrome({
           golden={golden}
           baselinePickedSummary={leftPickedSummary}
           updatedPickedSummary={rightPickedSummary}
+          compareIncludesUnsealedReview={
+            (viewModel.leftSummaryBlockedReason ?? null) !== null
+            || (viewModel.rightSummaryBlockedReason ?? null) !== null
+          }
         />
       ) : null}
 

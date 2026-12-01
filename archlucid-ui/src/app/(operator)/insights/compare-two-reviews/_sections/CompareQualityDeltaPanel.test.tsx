@@ -1,7 +1,27 @@
 import { describe, expect, it } from "vitest";
 
+import { COMPARE_VERDICT_PIPELINE_INCOMPLETE_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-verdict-pipeline-incomplete-not-load-failure-copy";
 import { CompareQualityDeltaPanel } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareQualityDeltaPanel";
+import type { RunSummary } from "@/types/authority";
 import { render, screen } from "@testing-library/react";
+
+const zeroCounts = {
+  unsupportedAssumptionsBefore: 0,
+  unsupportedAssumptionsAfter: 0,
+  highSeverityBefore: 0,
+  highSeverityAfter: 0,
+  uncoveredMandatoryBefore: 0,
+  uncoveredMandatoryAfter: 0,
+  evidenceBackedDecisionsBefore: 0,
+  evidenceBackedDecisionsAfter: 0,
+};
+
+const incompleteRun = {
+  runId: "run-1",
+  projectId: "proj",
+  createdUtc: "2026-01-01T00:00:00Z",
+  authorityLifecyclePhase: "InProgress",
+} satisfies RunSummary;
 
 describe("CompareQualityDeltaPanel", () => {
   it("renders stratified delta rows", () => {
@@ -45,6 +65,22 @@ describe("CompareQualityDeltaPanel", () => {
     expect(screen.getByTestId("compare-quality-delta-trust-lanes")).toBeTruthy();
     expect(screen.getByText("Policy / compliance engine")).toBeTruthy();
     expect(screen.getByText("2")).toBeTruthy();
+  });
+
+  it("mounts pipeline incomplete inside zero-counts unsealed block", () => {
+    render(
+      <CompareQualityDeltaPanel
+        compareIncludesUnsealedReview
+        counts={zeroCounts}
+        baselinePickedSummary={incompleteRun}
+        updatedPickedSummary={null}
+      />,
+    );
+
+    expect(screen.getByTestId("compare-quality-delta-zero-counts-one-unsealed")).toBeTruthy();
+    expect(screen.getByTestId("compare-verdict-pipeline-incomplete-not-load-failure")).toHaveTextContent(
+      COMPARE_VERDICT_PIPELINE_INCOMPLETE_NOT_LOAD_FAILURE_LINE,
+    );
   });
 
   it("mounts non-zero unsealed honesty when compare includes unsealed review", () => {
