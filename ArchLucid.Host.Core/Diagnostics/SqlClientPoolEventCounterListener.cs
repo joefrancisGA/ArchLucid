@@ -12,13 +12,25 @@ internal sealed class SqlClientPoolEventCounterListener : EventListener
     {
     }
 
+    internal SqlClientPoolEventCounterListener(EventSource counterSource)
+    {
+        EnablePoolCounters(counterSource);
+    }
+
     internal static void EnsureStarted() => _ = Instance.Value;
 
     protected override void OnEventSourceCreated(EventSource eventSource)
     {
         if (string.Equals(eventSource.Name, "Microsoft.Data.SqlClient.EventSource", StringComparison.Ordinal))
-            EnableEvents(eventSource, EventLevel.Informational, EventKeywords.All);
+            EnablePoolCounters(eventSource);
     }
+
+    private void EnablePoolCounters(EventSource eventSource) =>
+        EnableEvents(
+            eventSource,
+            EventLevel.Informational,
+            EventKeywords.None,
+            new Dictionary<string, string?> { ["EventCounterIntervalSec"] = "1" });
 
     protected override void OnEventWritten(EventWrittenEventArgs eventData)
     {
@@ -31,6 +43,11 @@ internal sealed class SqlClientPoolEventCounterListener : EventListener
         if (eventData.Payload[0] is not IDictionary<string, object> payload)
             return;
 
+        RecordCounterPayload(payload);
+    }
+
+    internal static void RecordCounterPayload(IDictionary<string, object> payload)
+    {
         if (!payload.TryGetValue("Name", out object? nameObj) || nameObj is not string name)
             return;
 
@@ -41,13 +58,11 @@ internal sealed class SqlClientPoolEventCounterListener : EventListener
 
         switch (name)
         {
-            case "active-hard-connections":
-            case "active-soft-connections":
+            case "number-of-active-connections":
                 SqlClientMetrics.UpdateActiveConnections(mean);
                 break;
 
-            case "free-soft-connections":
-            case "soft-connects":
+            case "number-of-free-connections":
                 SqlClientMetrics.UpdateIdleConnections(mean);
                 break;
 
