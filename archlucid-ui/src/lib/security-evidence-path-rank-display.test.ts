@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatSecurityEvidencePathRankLead,
   formatSecurityEvidencePathRankOverallProse,
+  formatSecurityEvidencePathRankNextStoredContext,
 } from "@/lib/security-evidence-path-rank-display";
 import type { SecurityEvidencePathRankDetail } from "@/lib/security-evidence-path-types";
 
@@ -48,6 +49,19 @@ describe("formatSecurityEvidencePathRankOverallProse", () => {
     expect(formatSecurityEvidencePathRankOverallProse("Overall rank prose was not stored")).toBeNull();
     expect(formatSecurityEvidencePathRankOverallProse("Overall rank prose was stored empty.")).toBeNull();
     expect(formatSecurityEvidencePathRankOverallProse("   ")).toBeNull();
+  });
+});
+
+describe("formatSecurityEvidencePathRankNextStoredContext", () => {
+  it("returns trimmed next-stored rank context copy", () => {
+    expect(formatSecurityEvidencePathRankNextStoredContext("  Context line.  ")).toBe("Context line.");
+  });
+
+  it("withholds not-stored and stored-empty next-stored rank context honesty", () => {
+    expect(formatSecurityEvidencePathRankNextStoredContext("Next stored path rank context was not stored.")).toBeNull();
+    expect(formatSecurityEvidencePathRankNextStoredContext("Next stored path rank context was not stored")).toBeNull();
+    expect(formatSecurityEvidencePathRankNextStoredContext("Next stored path rank context was stored empty.")).toBeNull();
+    expect(formatSecurityEvidencePathRankNextStoredContext("   ")).toBeNull();
   });
 });
 

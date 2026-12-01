@@ -119,7 +119,10 @@ import {
   securityEvidencePathStoredText,
   normalizeSecurityEvidenceStoredHonestyCopy,
 } from "@/lib/security-evidence-path-presentation";
-import { formatSecurityEvidencePathRankOverallProse } from "@/lib/security-evidence-path-rank-display";
+import {
+  formatSecurityEvidencePathRankNextStoredContext,
+  formatSecurityEvidencePathRankOverallProse,
+} from "@/lib/security-evidence-path-rank-display";
 import {
   parseSecurityEvidencePathStoredUtc,
   securityEvidencePathNonBlankLines,
@@ -358,6 +361,7 @@ function PathConfidenceWhy(props: { readonly band: string }): React.JSX.Element 
 
 function PathRankSection(props: { readonly rank: SecurityEvidencePathRankDetail }) {
   const overallProse = formatSecurityEvidencePathRankOverallProse(props.rank.dimensionProse.overall);
+  const nextStoredContext = formatSecurityEvidencePathRankNextStoredContext(props.rank.nextStoredPathRankContext);
   const dimensionEntries = [
     { key: "technicalExposure", label: "Technical exposure", value: props.rank.dimensionProse.technicalExposure },
     { key: "privilegeDepth", label: "Privilege depth", value: props.rank.dimensionProse.privilegeDepth },
@@ -398,12 +402,12 @@ function PathRankSection(props: { readonly rank: SecurityEvidencePathRankDetail 
       {overallProse !== null ? (
         <p className={cn("m-0 mt-2", OPERATOR_TYPOGRAPHY.helper)}>{overallProse}</p>
       ) : null}
-      {props.rank.nextStoredPathRankContext.trim().length > 0 ? (
+      {nextStoredContext !== null ? (
         <p
           className={cn("m-0 mt-2", OPERATOR_TYPOGRAPHY.helper)}
           data-testid="security-evidence-path-rank-next-stored-context"
         >
-          {props.rank.nextStoredPathRankContext}
+          {nextStoredContext}
         </p>
       ) : null}
       {dimensionEntries.length > 0 ? (
@@ -448,7 +452,7 @@ function PathExplanationSection(props: {
   const explanationLead = props.useSimulator
     ? SECURENOW_PATH_INSPECT_EXPLANATION_SIMULATOR_LEAD
     : SECURENOW_PATH_INSPECT_EXPLANATION_MODEL_LEAD;
-  const rankContext = props.nextStoredPathRankContext?.trim() ?? "";
+  const rankContext = formatSecurityEvidencePathRankNextStoredContext(props.nextStoredPathRankContext ?? "") ?? "";
   const executiveSummary = props.explanation?.executiveSummary.trim() ?? "";
   const showRankContextInExplanation =
     rankContext.length > 0

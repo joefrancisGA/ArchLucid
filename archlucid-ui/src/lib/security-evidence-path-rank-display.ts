@@ -2,6 +2,7 @@ import type { SecurityEvidencePathRankDetail } from "@/lib/security-evidence-pat
 import { isSecurityEvidenceStoredFieldOmission, securityEvidencePathStoredText } from "@/lib/security-evidence-path-presentation";
 
 const RANK_EXPLANATION_SUMMARY_OMISSION = "Rank explanation summary was not stored." as const;
+const NEXT_STORED_PATH_RANK_CONTEXT_OMISSION = "Next stored path rank context was not stored." as const;
 
 /** Reader-facing overall rank prose, or null when the API stored omission or stored-empty honesty. */
 export function formatSecurityEvidencePathRankOverallProse(overall: string): string | null {
@@ -14,6 +15,26 @@ export function formatSecurityEvidencePathRankOverallProse(overall: string): str
   return trimmed;
 }
 
+
+/** Reader-facing next-stored path rank context, or null when the API stored omission or stored-empty honesty. */
+export function formatSecurityEvidencePathRankNextStoredContext(value: string): string | null {
+  const raw = value.trim();
+
+  if (raw.length === 0) {
+    return null;
+  }
+
+  const normalized = securityEvidencePathStoredText(raw, NEXT_STORED_PATH_RANK_CONTEXT_OMISSION);
+
+  if (
+    normalized === NEXT_STORED_PATH_RANK_CONTEXT_OMISSION
+    || isSecurityEvidenceStoredFieldOmission(normalized)
+  ) {
+    return null;
+  }
+
+  return normalized;
+}
 /** Lead with prose summary; composite sort key is advisory ordering only (UU-401). */
 export function formatSecurityEvidencePathRankLead(rank: SecurityEvidencePathRankDetail): string {
   const rawSummary = rank.explanationSummary.trim();
