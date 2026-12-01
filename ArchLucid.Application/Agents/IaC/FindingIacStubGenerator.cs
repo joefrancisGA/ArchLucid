@@ -120,6 +120,7 @@ public sealed class FindingIacStubGenerator(
 
                 if (finding is null
                     || finding.IsMuted
+                    || finding.InventoryVerification is not null
                     || !HasEvidenceReferences(finding)
                     || !AgentArchitectureFindingEmissionGate.HasTypedEmission(finding))
                     continue;

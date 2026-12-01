@@ -15,8 +15,13 @@ namespace ArchLucid.Decisioning.Tests;
 [Trait("Suite", "Core")]
 public sealed class EffectiveGovernanceResolverTests
 {
-    [Fact]
-    public async Task Project_scope_wins_over_tenant_for_same_metadata_key_and_records_value_conflict()
+    [Theory]
+    [InlineData("project", true)]
+    [InlineData("Tenant", true)]
+    [InlineData("tenant", false)]
+    public async Task Project_scope_wins_over_tenant_for_same_metadata_key_and_records_distinct_values(
+        string projectValue,
+        bool expectsConflict)
     {
         Guid tenantId = Guid.NewGuid();
         Guid workspaceId = Guid.NewGuid();
@@ -77,7 +82,7 @@ public sealed class EffectiveGovernanceResolverTests
                 PolicyPackVersionId = Guid.NewGuid(),
                 PolicyPackId = projectPackId,
                 Version = "1.0.0",
-                ContentJson = """{"metadata":{"tier":"project"},"complianceRuleIds":[],"complianceRuleKeys":[],"alertRuleIds":[],"compositeAlertRuleIds":[],"advisoryDefaults":{}}""",
+                ContentJson = $$$"""{"metadata":{"tier":"{{{projectValue}}}"},"complianceRuleIds":[],"complianceRuleKeys":[],"alertRuleIds":[],"compositeAlertRuleIds":[],"advisoryDefaults":{}}""",
                 CreatedUtc = TimeProvider.System.UtcNowDateTime(),
                 IsPublished = true,
             },
@@ -113,8 +118,11 @@ public sealed class EffectiveGovernanceResolverTests
 
         EffectiveGovernanceResolutionResult result = await resolver.ResolveAsync(tenantId, workspaceId, projectId, CancellationToken.None);
 
-        result.EffectiveContent.Metadata["tier"].Should().Be("project");
-        result.Conflicts.Should().ContainSingle(c => c.ConflictType == "ValueConflict" && c.ItemKey == "tier");
+        result.EffectiveContent.Metadata["tier"].Should().Be(projectValue);
+        if (expectsConflict)
+            result.Conflicts.Should().ContainSingle(c => c.ConflictType == "ValueConflict" && c.ItemKey == "tier");
+        else
+            result.Conflicts.Should().NotContain(c => c.ConflictType == "ValueConflict" && c.ItemKey == "tier");
         result.Decisions.Should().Contain(d => d.ItemType == "Metadata" && d.ItemKey == "tier" && d.WinningPolicyPackId == projectPackId);
     }
 

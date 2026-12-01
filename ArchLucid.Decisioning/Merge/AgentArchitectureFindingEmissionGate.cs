@@ -1,5 +1,6 @@
 using ArchLucid.Contracts.Agents;
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Core.Findings;
 using ArchLucid.Decisioning.Findings;
 
 namespace ArchLucid.Decisioning.Merge;
@@ -17,14 +18,37 @@ public static class AgentArchitectureFindingEmissionGate
                AgentArchitectureFindingProvenanceValidator.HasKindBProvenance(finding);
     }
 
+    public static bool CanRequestIndependentVerification(ArchitectureFinding finding) =>
+        finding.InventoryClaim is { IsSupported: true } &&
+        finding.Classification != FindingClassification.ChecklistCoverage &&
+        finding.Treatment != FindingTreatment.DemoteToChecklist &&
+        GenericArchitectureAdvicePatterns.HasConcreteEvidenceCitation(finding.EvidenceRefs);
+
+    public static bool HasIndependentAuthority(ArchitectureFinding finding, string? runId = null) =>
+        finding.Classification == FindingClassification.DecisionGradeFinding &&
+        finding.InventoryVerification is { } receipt &&
+        receipt.Matches(finding.InventoryClaim, finding.Message) &&
+        CanRequestIndependentVerification(finding) &&
+        (runId is null || (Guid.TryParse(runId, out Guid run) && receipt.RunId == run));
+
+    // Structural gate retained for legacy callers and citation coverage. It does not confer authority.
     public static void ApplyToResults(IReadOnlyList<AgentResult> results) =>
-        ApplyToResults(results, onlyInventoryAssertions: false);
+        ApplyCore(results, verifiedRunId: null, contradictions: null, onlyInventoryAssertions: false);
 
     /// <summary>Protects direct AgentResult submission without changing its other emission rules.</summary>
     public static void HoldUnverifiedInventoryAssertions(AgentResult result) =>
-        ApplyToResults([result], onlyInventoryAssertions: true);
+        ApplyCore([result], verifiedRunId: null, contradictions: null, onlyInventoryAssertions: true);
 
-    private static void ApplyToResults(IReadOnlyList<AgentResult> results, bool onlyInventoryAssertions)
+    public static void ApplyVerifiedToResults(
+        IReadOnlyList<AgentResult> results, string runId, IReadOnlyDictionary<ArchitectureFinding, string> contradictions)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(runId);
+        ApplyCore(results, runId, contradictions, onlyInventoryAssertions: false);
+    }
+
+    private static void ApplyCore(
+        IReadOnlyList<AgentResult> results, string? verifiedRunId,
+        IReadOnlyDictionary<ArchitectureFinding, string>? contradictions, bool onlyInventoryAssertions)
     {
         ArgumentNullException.ThrowIfNull(results);
 
@@ -47,7 +71,8 @@ public static class AgentArchitectureFindingEmissionGate
 
                 bool canRetain = onlyInventoryAssertions
                     ? !AgentStorageSharedKeyAssertion.IsClaim(finding.Message)
-                    : HasTypedEmission(finding);
+                    : verifiedRunId is null ? HasTypedEmission(finding) :
+                        HasIndependentAuthority(finding, verifiedRunId) && HasIndependentAuthority(finding, result.RunId);
 
                 if (canRetain)
                 {
@@ -55,8 +80,16 @@ public static class AgentArchitectureFindingEmissionGate
                     continue;
                 }
 
-                string withheldReason = ResolveWithheldReason(finding);
-                result.WithheldFindings.Add(WithheldFindingSummaryMapper.FromHeldAgentFinding(finding, result, withheldReason));
+                string? contradiction = null;
+                bool contradicted = contradictions is not null && contradictions.TryGetValue(finding, out contradiction);
+                string withheldReason = verifiedRunId is null ? ResolveWithheldReason(finding) :
+                    contradicted ? WithheldFindingReasons.IndependentFactContradicted :
+                    HasTypedEmission(finding) ? WithheldFindingReasons.IndependentFactUnverified : ResolveWithheldReason(finding);
+                var summary = WithheldFindingSummaryMapper.FromHeldAgentFinding(finding, result, withheldReason);
+                if (contradiction is not null)
+                    summary.Title = $"{contradiction} {summary.Title}".Trim();
+                if (!result.WithheldFindings.Any(prior => prior.WithheldFindingId == summary.WithheldFindingId))
+                    result.WithheldFindings.Add(summary);
             }
 
             result.Findings = retained;

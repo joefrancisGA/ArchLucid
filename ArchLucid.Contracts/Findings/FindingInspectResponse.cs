@@ -31,6 +31,10 @@ public sealed class FindingInspectResponse
         init;
     } = string.Empty;
 
+    /// <summary>Source type from the trusted read model for internal authority checks.</summary>
+    [JsonIgnore]
+    public string? FindingType { get; init; }
+
     /// <summary>Structured finding payload when relational <c>PayloadJson</c> was persisted; otherwise JSON null.</summary>
     public JsonElement? TypedPayload
     {

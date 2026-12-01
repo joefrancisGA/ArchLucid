@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Serialization;
 
@@ -102,6 +104,13 @@ public sealed class ArchitectureFinding
         get => evidenceRefs;
         set => evidenceRefs = ContractCollectionDefaults.Coalesce(value);
     }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AgentInventoryFindingClaim? InventoryClaim { get; set; }
+
+    /// <summary>Issued by the scoped verifier. Intentionally ignored by the model JSON converter.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AgentInventoryFindingReceipt? InventoryVerification { get; set; }
 
     /// <summary>Optional minimal IaC remediation snippet (for example, Azure Bicep) generated for this finding.</summary>
     public string? IacStub

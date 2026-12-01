@@ -43,6 +43,10 @@ public static partial class DecisionGradeFindingProvenanceValidator
                 ? $"Finding '{finding.FindingId}' ({finding.FindingType}) lacks a scoped independent verification receipt."
                 : null;
 
+        if (AuthorityFindingAuthorityGate.IsAgentResultFinding(finding) &&
+            AuthorityFindingAuthorityGate.ReadAgentInventoryReceipt(finding) is null)
+            return $"Finding '{finding.FindingId}' ({finding.FindingType}) lacks a scoped independent inventory receipt.";
+
         if (InsightDensityFindingSourceClassifier.IsAgentArchitectureFinding(finding.FindingType))
         {
             // A legacy persisted citation is no substitute for the independently verified, typed specialist lane.

@@ -3,6 +3,8 @@ import type { RunDetail } from "@/types/authority";
 
 export type WithheldFindingReason =
   | "prose-only-emission"
+  | "independent-fact-unverified"
+  | "independent-fact-contradicted"
   | "merge-conflict-dropped"
   | "engine-failure-advisory"
   | "compliance-tag-from-prose";
@@ -41,6 +43,8 @@ function parseWithheldReason(value: unknown): WithheldFindingReason | null {
 
   if (
     raw === "prose-only-emission" ||
+    raw === "independent-fact-unverified" ||
+    raw === "independent-fact-contradicted" ||
     raw === "merge-conflict-dropped" ||
     raw === "engine-failure-advisory" ||
     raw === "compliance-tag-from-prose"
@@ -139,6 +143,14 @@ export function formatWithheldFindingReasonLabel(reason: WithheldFindingReason):
 
   if (reason === "engine-failure-advisory") {
     return "Engine did not run (advisory failure)";
+  }
+
+  if (reason === "independent-fact-unverified") {
+    return "Claim not independently verified";
+  }
+
+  if (reason === "independent-fact-contradicted") {
+    return "Claim contradicted by inventory";
   }
 
   if (reason === "compliance-tag-from-prose") {

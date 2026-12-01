@@ -12,6 +12,12 @@
 
 
 
+## 2026-12-01 - Score lift round 193 (manifest detail bundle blocked prerequisite)
+
+**Outcome.** Manifest detail bundle export names capture, seal, or finalize when unsealed — not a failed download — PathRankingEngine weights unchanged.
+
+**Surfaces.** ManifestDetailBundleExportButton, drift guard and mounted-contract tests.
+
 ## 2026-12-01 - Score lift round 192 (audit click prerequisite gate)
 
 **Outcome.** Run-scoped audit export names capture, seal, or finalize only for unsealed and finalize blocks. Role, permission, and career-posture blocks keep their own copy. PathRankingEngine weights unchanged.

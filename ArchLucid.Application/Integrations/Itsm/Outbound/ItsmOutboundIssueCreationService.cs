@@ -94,6 +94,15 @@ public sealed class ItsmOutboundIssueCreationService(
             };
         }
 
+        if (!ItsmFindingAuthorityPayloadMapper.AllowsAgentInventoryExport(inspect, scope))
+        {
+            return new ItsmOutboundIssueCreationResult
+            {
+                Kind = ItsmOutboundCreateTerminalKind.NotDecisionGrade,
+                UserMessage = "Agent findings without scoped independent verification cannot be exported.",
+            };
+        }
+
         ItsmFindingCorrelationRecord? existingCorrelation = await _correlations
             .TryGetByFindingAndProviderAsync(scope.TenantId, findingId.Trim(), connector.ProviderLabel, ct)
             .ConfigureAwait(false);

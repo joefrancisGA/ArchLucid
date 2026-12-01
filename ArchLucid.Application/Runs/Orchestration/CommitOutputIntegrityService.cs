@@ -1,4 +1,5 @@
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.Agents.Evidence;
 using ArchLucid.Application.Architecture;
 using ArchLucid.Application.ArchitectureIntelligence;
 using ArchLucid.Application.Findings;
@@ -37,7 +38,8 @@ public sealed class CommitOutputIntegrityService(
     IArchitectureVersionRepository architectureVersionRepository,
     IFinalizeQualityGate finalizeQualityGate,
     IRunAssumptionAcknowledgementService runAssumptionAcknowledgementService,
-    IFindingSemanticSupportBandFinalizeJudge semanticSupportBandFinalizeJudge) : ICommitOutputIntegrityService
+    IFindingSemanticSupportBandFinalizeJudge semanticSupportBandFinalizeJudge,
+    AgentInventoryFindingVerifier? agentInventoryFindingVerifier = null) : ICommitOutputIntegrityService
 {
     private readonly IScopeContextProvider _scopeContextProvider =
         scopeContextProvider ?? throw new ArgumentNullException(nameof(scopeContextProvider));
@@ -174,6 +176,11 @@ public sealed class CommitOutputIntegrityService(
                 "Commit blocked: one or more findings lack decision-grade provenance. "
                 + string.Join(" ", provenanceViolations));
         }
+
+        IReadOnlyList<string> agentInventoryReasons = await AgentInventoryCommitVerification.GetBlockingReasonsAsync(
+            findings.Findings, runId, scope, agentInventoryFindingVerifier, cancellationToken).ConfigureAwait(false);
+        if (agentInventoryReasons.Count > 0)
+            throw new ConflictException("Commit blocked: " + string.Join(" ", agentInventoryReasons));
 
         HashSet<string> acknowledgedIds =
             await LoadAcknowledgedAssumptionIdsAsync(scope, runId, acknowledgedAssumptionIds, cancellationToken)
