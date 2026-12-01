@@ -47,6 +47,19 @@ export function computeRemediationFactoryRankedPathViewCounts(
   };
 }
 
+export function remediationFactoryRankedPathMatchesSelectedPathId(
+  rowPathId: string,
+  selectedPathId: string | null,
+): boolean {
+  const selected = selectedPathId?.trim() ?? "";
+
+  if (selected.length === 0) {
+    return false;
+  }
+
+  return rowPathId.trim() === selected;
+}
+
 export function remediationFactoryRankedPathViewFilteredCount(
   view: RemediationFactoryRankedPathViewValue,
   counts: RemediationFactoryRankedPathViewCounts,

@@ -139,6 +139,7 @@ import {
   remediationFactoryRankedPathMatchesView,
   remediationFactoryRankedPathViewFilteredCount,
 } from "./remediation-factory-ranked-path-view-counts";
+// trimmed path id equality for URL selection and ranked rows
 import {
   resolveAttackPathReportSnapshotId,
   shouldShowAttackPathReportRankedSnapshotHint,
@@ -586,7 +587,7 @@ export function RemediationFactoryClient() {
   }, [metricsQuery, outcomeQueryState, rankedPathsQuery, rankedQuery]);
 
   const selectedFinding = ranked.find((row) => row.findingId === selectedFindingId) ?? null;
-  const selectedPath = rankedPaths.find((row) => row.pathId === selectedPathId) ?? null;
+  const selectedPath = rankedPaths.find((row) => remediationFactoryRankedPathMatchesSelectedPathId(row.pathId, selectedPathId)) ?? null;
 
   const selectionLabel = useMemo(() => {
     if (selectedFinding != null) {
@@ -632,7 +633,7 @@ export function RemediationFactoryClient() {
       return;
     }
 
-    const stillPresent = rankedPaths.some((row) => row.pathId === selectedPathId);
+    const stillPresent = rankedPaths.some((row) => remediationFactoryRankedPathMatchesSelectedPathId(row.pathId, selectedPathId));
 
     if (!stillPresent) {
       syncSelection({ pathId: null });
@@ -644,7 +645,7 @@ export function RemediationFactoryClient() {
       return;
     }
 
-    const stillVisible = visibleRankedPaths.some((row) => row.pathId === selectedPathId);
+    const stillVisible = visibleRankedPaths.some((row) => remediationFactoryRankedPathMatchesSelectedPathId(row.pathId, selectedPathId));
 
     if (!stillVisible) {
       syncSelection({ pathId: null });
@@ -1104,7 +1105,7 @@ export function RemediationFactoryClient() {
               className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}
               data-testid="remediation-ranked-path-view-selected-only"
             >
-              {remediationFactorySelectedPathViewLine(remediationFactoryPathViewLabel(pathView as RemediationFactoryPathView), visibleRankedPaths.some((row) => row.pathId === selectedPathId))}
+              {remediationFactorySelectedPathViewLine(remediationFactoryPathViewLabel(pathView as RemediationFactoryPathView), visibleRankedPaths.some((row) => remediationFactoryRankedPathMatchesSelectedPathId(row.pathId, selectedPathId)))}
             </p>
             <Button
               type="button"
