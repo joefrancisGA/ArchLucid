@@ -136,4 +136,35 @@ describe("architecture diagram storage", () => {
     expect(shouldRegenerateArchitectureDiagram(result.record, "fp-1", false)).toBe(false);
     expect(shouldRegenerateArchitectureDiagram(result.record, "  fp-1", false)).toBe(false);
   });
+
+  it("does not spuriously regenerate when legacy cache used whitespace-only fingerprints", () => {
+    const record = {
+      runId: "run-empty-fp",
+      contentFingerprint: "   ",
+      activeVersionId: "v1",
+      versions: [
+        {
+          versionId: "v1",
+          savedAtUtc: "2026-01-01T00:00:00.000Z",
+          source: "generated",
+          mermaidSource: "flowchart TB\n  a[\"A\"]",
+          contentFingerprint: "   ",
+          label: "Generated diagram",
+        },
+      ],
+      nodeOverrides: [],
+      edgeOverrides: [],
+    };
+
+    window.localStorage.setItem(
+      "archlucid_architecture_diagram_v1_run-empty-fp",
+      JSON.stringify(record),
+    );
+
+    const cache = readArchitectureDiagramCache("run-empty-fp");
+
+    expect(cache?.contentFingerprint).toBe("");
+    expect(shouldRegenerateArchitectureDiagram(cache, "", false)).toBe(false);
+    expect(shouldRegenerateArchitectureDiagram(cache, "   ", false)).toBe(false);
+  });
 });

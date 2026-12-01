@@ -38,9 +38,12 @@ export default defineConfig({
       "src/components/architecture/use-architecture-diagram-panel.insufficient-cached.test.tsx",
       "src/components/architecture/use-architecture-diagram-panel.copy-display-parity.test.tsx",
       "src/components/architecture/use-architecture-diagram-panel.pass-30-monitors.test.tsx",
+      "src/components/architecture/use-architecture-diagram-panel.pass-31-monitors.test.tsx",
     ],
     pool: "forks",
     maxWorkers: 1,
     testTimeout: 30_000,
   },
 });
+
+
