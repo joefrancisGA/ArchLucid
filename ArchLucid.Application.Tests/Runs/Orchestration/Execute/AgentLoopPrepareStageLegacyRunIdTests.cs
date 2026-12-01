@@ -97,6 +97,5 @@ public sealed class AgentLoopPrepareStageLegacyRunIdTests
         AgentLoopPreparedBatch batch = await sut.PrepareAsync(run, runIdN, "actor", CancellationToken.None);
 
         batch.Tasks.Should().ContainSingle(task => task.TaskId == "legacy-prepare-task");
-        batch.GovernanceScope.Dispose();
     }
 }

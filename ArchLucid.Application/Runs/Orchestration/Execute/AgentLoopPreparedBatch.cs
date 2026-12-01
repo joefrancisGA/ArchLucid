@@ -10,5 +10,6 @@ public sealed class AgentLoopPreparedBatch {
   public required IReadOnlyList<AgentTask> Tasks { get; init; }
   public required AgentEvidencePackage Evidence { get; init; }
   public required string ScheduledTaskIds { get; init; }
-  public required IDisposable GovernanceScope { get; init; }
+  // Open the scope in the async flow that will use it.
+  public required Func<IDisposable> BeginGovernanceScope { get; init; }
 }
