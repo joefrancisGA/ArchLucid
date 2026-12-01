@@ -10,7 +10,8 @@ import unittest
 
 path = Path(__file__).resolve().parents[2] / "assurance/verify_december_golden_cohort_attribution.py"
 spec = importlib.util.spec_from_file_location("december_attribution", path)
-assert spec is not None and spec.loader is not None
+if spec is None or spec.loader is None:
+    raise RuntimeError(f"Unable to load module spec/loader for december attribution from {path}")
 probe = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(probe)
 
