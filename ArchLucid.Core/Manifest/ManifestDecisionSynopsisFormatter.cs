@@ -30,7 +30,7 @@ public static class ManifestDecisionSynopsisFormatter
             if (!HasMeaningfulContent(decision))
                 continue;
 
-            string synopsis = FormatSynopsis(decision);
+            string synopsis = FormatSynopsis(decision, forOperatorSummary: true);
 
             if (string.IsNullOrWhiteSpace(synopsis))
                 continue;
@@ -41,14 +41,19 @@ public static class ManifestDecisionSynopsisFormatter
         return synopses;
     }
 
-    /// <summary>Single-line synopsis from title/option, else rationale, else category.</summary>
-    public static string FormatSynopsis(ResolvedArchitectureDecision decision)
+    /// <summary>
+    ///     Legacy synopsis used for sealed commit projection and byte-for-byte artifact recovery.
+    /// </summary>
+    public static string FormatSynopsis(ResolvedArchitectureDecision decision) =>
+        FormatSynopsis(decision, forOperatorSummary: false);
+
+    private static string FormatSynopsis(ResolvedArchitectureDecision decision, bool forOperatorSummary)
     {
         if (decision is null)
             throw new ArgumentNullException(nameof(decision));
 
-        string title = decision.Title?.Trim() ?? string.Empty;
-        string option = decision.SelectedOption?.Trim() ?? string.Empty;
+        string title = NormalizePart(decision.Title, forOperatorSummary);
+        string option = NormalizePart(decision.SelectedOption, forOperatorSummary);
 
         if (title.Length > 0 && option.Length > 0)
             return Truncate($"{title}: {option}");
@@ -56,18 +61,24 @@ public static class ManifestDecisionSynopsisFormatter
         if (title.Length > 0)
             return Truncate(title);
 
-        string rationale = decision.Rationale?.Trim() ?? string.Empty;
+        if (forOperatorSummary && option.Length > 0)
+            return Truncate(option);
+
+        string rationale = NormalizePart(decision.Rationale, forOperatorSummary);
 
         if (rationale.Length > 0)
             return Truncate(rationale);
 
-        string category = decision.Category?.Trim() ?? string.Empty;
+        string category = NormalizePart(decision.Category, forOperatorSummary);
 
         if (category.Length > 0)
             return Truncate(category);
 
         return "Architecture decision";
     }
+
+    private static string NormalizePart(string? value, bool forOperatorSummary) =>
+        (forOperatorSummary ? value?.ReplaceLineEndings(" ") : value)?.Trim() ?? string.Empty;
 
     private static bool HasMeaningfulContent(ResolvedArchitectureDecision decision)
     {
