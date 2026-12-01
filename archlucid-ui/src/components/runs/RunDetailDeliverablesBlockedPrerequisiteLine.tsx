@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 
 export type RunDetailDeliverablesBlockedPrerequisiteLineProps = {
   readonly packageSealed: boolean;
-  /** Distinguishes secondary blocked export placements in RTL contracts. */
+  /** Optional suffix appended to the `data-testid` to disambiguate multiple placements in tests. */
   readonly testIdSuffix?: string;
 };
 
