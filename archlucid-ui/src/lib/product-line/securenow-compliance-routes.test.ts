@@ -129,6 +129,15 @@ describe("securenow-compliance-routes", () => {
     );
   });
 
+  it("remaps findings queue pathnames with hash fragments for SecureNow", () => {
+    expect(findingsQueuePathFromPathname(`${GOVERNANCE_FINDINGS_PATH}#queue`, "security")).toBe(
+      `${SECURENOW_FINDINGS_PATH}#queue`,
+    );
+    expect(findingsQueuePathFromPathname(`${GOVERNANCE_FINDINGS_PATH}?filter=open#queue`, "security")).toBe(
+      `${SECURENOW_FINDINGS_PATH}?filter=open#queue`,
+    );
+  });
+
   it("remaps governance findings hrefs with hash fragments for SecureNow", () => {
     expect(remapGovernanceOperatorHref(`${GOVERNANCE_FINDINGS_PATH}#queue`, "security")).toBe(
       `${SECURENOW_FINDINGS_PATH}#queue`,

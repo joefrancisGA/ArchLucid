@@ -71,6 +71,18 @@ export function remapEvidenceSourceFindingsQueueHref<T extends EvidenceSourceLin
   });
 }
 
+function splitPathQueryAndHashSuffix(pathname: string): { readonly bare: string; readonly suffix: string } {
+  const hashIndex = pathname.indexOf("#");
+  const beforeHash = hashIndex >= 0 ? pathname.slice(0, hashIndex) : pathname;
+  const hashSuffix = hashIndex >= 0 ? pathname.slice(hashIndex) : "";
+
+  const queryIndex = beforeHash.indexOf("?");
+  const bare = queryIndex >= 0 ? beforeHash.slice(0, queryIndex) : beforeHash;
+  const querySuffix = queryIndex >= 0 ? beforeHash.slice(queryIndex) : "";
+
+  return { bare, suffix: `${querySuffix}${hashSuffix}` };
+}
+
 function barePathname(pathname: string | null | undefined): string | null {
   if (pathname === null || pathname === undefined) {
     return null;
@@ -268,9 +280,7 @@ export function findingsQueuePathFromPathname(
     return findingsPathForProductLine(productLine);
   }
 
-  const queryIndex = pathname.indexOf("?");
-  const bare = queryIndex >= 0 ? pathname.slice(0, queryIndex) : pathname;
-  const querySuffix = queryIndex >= 0 ? pathname.slice(queryIndex) : "";
+  const { bare, suffix: querySuffix } = splitPathQueryAndHashSuffix(pathname);
   const assignedToMeSuffix = assignedToMeFindingsSuffix(bare);
 
   if (assignedToMeSuffix !== null) {
