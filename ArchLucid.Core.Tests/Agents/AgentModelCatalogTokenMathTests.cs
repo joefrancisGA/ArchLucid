@@ -26,6 +26,13 @@ public sealed class AgentModelCatalogTokenMathTests
     }
 
     [Fact]
+    public void EstimateTokensFromCharCount_uses_the_four_character_fallback_without_a_catalog_entry()
+    {
+        // Nine characters require three tokens at four characters per token, rounded up.
+        AgentModelCatalogTokenMath.EstimateTokensFromCharCount(9, entry: null).Should().Be(3);
+    }
+
+    [Fact]
     public void ResolveUsdRatesForTier_matches_gpt56_list_prices()
     {
         (decimal input, decimal output, decimal reasoning) =

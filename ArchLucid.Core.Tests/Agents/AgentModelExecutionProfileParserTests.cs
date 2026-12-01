@@ -47,6 +47,17 @@ public sealed class AgentModelExecutionProfileParserTests
         ok.Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData(AgentModelExecutionProfile.Economy, "Economy")]
+    [InlineData(AgentModelExecutionProfile.Balanced, "Balanced")]
+    [InlineData(AgentModelExecutionProfile.HighAssurance, "HighAssurance")]
+    public void Format_preserves_the_canonical_profile_label(
+        AgentModelExecutionProfile profile,
+        string expected)
+    {
+        AgentModelExecutionProfileParser.Format(profile).Should().Be(expected);
+    }
+
     [Fact]
     public void TryParse_rejects_on_synonym_balanced_ordinal()
     {
