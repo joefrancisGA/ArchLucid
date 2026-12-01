@@ -121,6 +121,7 @@ import {
 } from "@/lib/security-evidence-path-presentation";
 import {
   formatSecurityEvidencePathRankDimensionLine,
+  listSecurityEvidencePathRankDimensionLines,
   formatSecurityEvidencePathRankNextStoredContext,
   formatSecurityEvidencePathRankOverallProse,
 } from "@/lib/security-evidence-path-rank-display";
@@ -371,6 +372,8 @@ function PathRankSection(props: { readonly rank: SecurityEvidencePathRankDetail 
     { key: "confidenceBand", label: "Confidence band", value: props.rank.dimensionProse.confidenceBand },
   ];
 
+  const visibleDimensionLines = listSecurityEvidencePathRankDimensionLines(dimensionEntries);
+
   return (
     <div className="rounded border border-border bg-muted/30 p-3" data-testid="security-evidence-path-rank">
       <div className="flex flex-wrap items-center gap-2">
@@ -411,28 +414,20 @@ function PathRankSection(props: { readonly rank: SecurityEvidencePathRankDetail 
           {nextStoredContext}
         </p>
       ) : null}
-      {dimensionEntries.length > 0 ? (
+      {visibleDimensionLines.length > 0 ? (
         <ul
           className="m-0 mt-2 list-disc space-y-1 pl-5"
           data-testid="security-evidence-path-rank-dimensions"
         >
-          {dimensionEntries.map((entry) => {
-            const dimensionLine = formatSecurityEvidencePathRankDimensionLine(entry.label, entry.value);
-
-            if (dimensionLine === null) {
-              return null;
-            }
-
-            return (
+          {visibleDimensionLines.map((entry) => (
             <li
               key={entry.key}
               className={OPERATOR_TYPOGRAPHY.helper}
               data-testid={`security-evidence-path-rank-dimension-${entry.key}`}
             >
-              {dimensionLine}
+              {entry.line}
             </li>
-            );
-          })}
+          ))}
         </ul>
       ) : null}
     </div>

@@ -5,6 +5,7 @@ import {
   formatSecurityEvidencePathRankOverallProse,
   formatSecurityEvidencePathRankNextStoredContext,
   formatSecurityEvidencePathRankDimensionLine,
+  listSecurityEvidencePathRankDimensionLines,
   formatSecurityEvidencePathRankRuleLine,
 } from "@/lib/security-evidence-path-rank-display";
 import type { SecurityEvidencePathRankDetail } from "@/lib/security-evidence-path-types";
@@ -77,6 +78,28 @@ describe("formatSecurityEvidencePathRankDimensionLine", () => {
     expect(formatSecurityEvidencePathRankDimensionLine("Technical exposure", "Technical exposure prose was not stored.")).toBeNull();
     expect(formatSecurityEvidencePathRankDimensionLine("Blast radius", "Blast radius prose was stored empty.")).toBeNull();
     expect(formatSecurityEvidencePathRankDimensionLine("Business consequence", "   ")).toBeNull();
+  });
+});
+
+
+describe("listSecurityEvidencePathRankDimensionLines", () => {
+  it("returns no rows when every dimension prose value was withheld", () => {
+    expect(
+      listSecurityEvidencePathRankDimensionLines([
+        { key: "technicalExposure", label: "Technical exposure", value: "Technical exposure prose was not stored." },
+        { key: "privilegeDepth", label: "Privilege depth", value: "   " },
+        { key: "blastRadius", label: "Blast radius", value: "Blast radius prose was stored empty." },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("keeps only dimensions with stored prose", () => {
+    expect(
+      listSecurityEvidencePathRankDimensionLines([
+        { key: "blastRadius", label: "Blast radius", value: "Wide." },
+        { key: "privilegeDepth", label: "Privilege depth", value: "Privilege depth prose was not stored." },
+      ]),
+    ).toEqual([{ key: "blastRadius", line: "Blast radius: Wide." }]);
   });
 });
 

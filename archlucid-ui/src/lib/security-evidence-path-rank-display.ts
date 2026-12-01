@@ -12,7 +12,7 @@ const NEXT_STORED_PATH_RANK_CONTEXT_OMISSION = "Next stored path rank context wa
 export function formatSecurityEvidencePathRankOverallProse(overall: string): string | null {
   const trimmed = overall.trim();
 
-  if (trimmed.length === 0 || isSecurityEvidenceStoredFieldOmission(trimmed)) {
+  if (isWithheldRankHonestyProse(trimmed)) {
     return null;
   }
 
@@ -32,7 +32,7 @@ export function formatSecurityEvidencePathRankNextStoredContext(value: string): 
 
   if (
     normalized === NEXT_STORED_PATH_RANK_CONTEXT_OMISSION
-    || isSecurityEvidenceStoredFieldOmission(normalized)
+    || isWithheldRankHonestyProse(normalized)
   ) {
     return null;
   }
@@ -50,7 +50,7 @@ export function formatSecurityEvidencePathRankRuleLine(explanationSummary: strin
   if (
     summary.length > 0
     && summary !== RANK_EXPLANATION_SUMMARY_OMISSION
-    && !isSecurityEvidenceStoredFieldOmission(summary)
+    && !isWithheldRankHonestyProse(summary)
   ) {
     return summary;
   }
@@ -76,7 +76,7 @@ export function formatSecurityEvidencePathRankLead(rank: SecurityEvidencePathRan
 }
 
 
-function isWithheldRankDimensionProse(value: string): boolean {
+function isWithheldRankHonestyProse(value: string): boolean {
   const trimmed = value.trim();
 
   if (trimmed.length === 0) {
@@ -96,11 +96,35 @@ function isWithheldRankDimensionProse(value: string): boolean {
 
 /** Reader-facing per-dimension rank prose, or null when the API stored omission or stored-empty honesty. */
 export function formatSecurityEvidencePathRankDimensionLine(label: string, value: string): string | null {
-  if (isWithheldRankDimensionProse(value)) {
+  if (isWithheldRankHonestyProse(value)) {
     return null;
   }
 
   return formatSecurityEvidencePathDimensionLine(label, value);
+}
+
+
+export type SecurityEvidencePathRankDimensionEntry = {
+  readonly key: string;
+  readonly label: string;
+  readonly value: string;
+};
+
+/** Dimension list lines with withheld honesty entries removed entirely. */
+export function listSecurityEvidencePathRankDimensionLines(
+  entries: ReadonlyArray<SecurityEvidencePathRankDimensionEntry>,
+): ReadonlyArray<{ readonly key: string; readonly line: string }> {
+  const lines: Array<{ key: string; line: string }> = [];
+
+  for (const entry of entries) {
+    const line = formatSecurityEvidencePathRankDimensionLine(entry.label, entry.value);
+
+    if (line !== null) {
+      lines.push({ key: entry.key, line });
+    }
+  }
+
+  return lines;
 }
 
 export function formatSecurityEvidencePathCompositeSortKeyLine(compositeSortScore: number | null): string {
