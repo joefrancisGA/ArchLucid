@@ -10,6 +10,17 @@ namespace ArchLucid.Core.Tests.AzureExtractor;
 public sealed class AzureInventoryEffectiveNetworkControlParserTests
 {
     [Fact]
+    public void TryParse_reports_an_uninitialized_row_without_throwing()
+    {
+        bool parsed = AzureInventoryEffectiveNetworkControlParser.TryParse(
+            default, out AzureInventoryEffectiveNetworkControlRow? row, out string? error);
+
+        parsed.Should().BeFalse();
+        row.Should().BeNull();
+        error.Should().Contain("JSON object");
+    }
+
+    [Fact]
     public void TryParse_valid_succeeded_row_maps_fields()
     {
         using JsonDocument document = JsonDocument.Parse("""
