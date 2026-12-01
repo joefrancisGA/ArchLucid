@@ -78,26 +78,28 @@ public sealed class DraftRequestProjectorTests
         request.CloudProvider.Should().Be(CloudProvider.None);
     }
 
-    [Fact]
-    public void Project_ExcludesUnknownSentinelFromArchitectureRequestLists()
+    [Theory]
+    [InlineData(ArchitectureDraftStructuredBrief.UnknownConfirmBeforeReview)]
+    [InlineData("Skipped — not a stored constraint.")]
+    public void Project_ExcludesUnknownSentinelFromArchitectureRequestLists(string placeholder)
     {
         DraftRequestDocument document = CreateDocument();
         document.WorkflowIntent = ArchitectureWorkflowIntent.CreateArchitecture;
         document.StructuredBrief = new ArchitectureDraftStructuredBrief
         {
-            ConfirmedConstraints = [ArchitectureDraftStructuredBrief.UnknownConfirmBeforeReview],
-            ConfirmedAssumptions = [ArchitectureDraftStructuredBrief.UnknownConfirmBeforeReview],
-            ConfirmedRequiredCapabilities = [ArchitectureDraftStructuredBrief.UnknownConfirmBeforeReview],
-            QualityAttribute = ArchitectureDraftStructuredBrief.UnknownConfirmBeforeReview,
-            FailureModeNote = ArchitectureDraftStructuredBrief.UnknownConfirmBeforeReview,
-            OperationalOwner = ArchitectureDraftStructuredBrief.UnknownConfirmBeforeReview,
+            ConfirmedConstraints = [placeholder],
+            ConfirmedAssumptions = [placeholder],
+            ConfirmedRequiredCapabilities = [placeholder],
+            QualityAttribute = placeholder,
+            FailureModeNote = placeholder,
+            OperationalOwner = placeholder,
         };
 
         Contracts.Requests.ArchitectureRequest request = _projector.Project(document, Guid.NewGuid());
 
         request.Constraints.Should().BeEmpty();
         request.RequiredCapabilities.Should().BeEmpty();
-        request.Assumptions.Should().NotContain(a => a.Contains(ArchitectureDraftStructuredBrief.UnknownConfirmBeforeReview, StringComparison.Ordinal));
+        request.Assumptions.Should().NotContain(a => a.Contains(placeholder, StringComparison.Ordinal));
         request.InlineRequirements.Should().BeEmpty();
     }
 

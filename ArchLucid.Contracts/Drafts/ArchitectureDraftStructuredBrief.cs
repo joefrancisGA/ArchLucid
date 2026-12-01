@@ -13,13 +13,19 @@ public sealed class ArchitectureDraftStructuredBrief
     /// <summary>Explicit unknown sentinel — silence is not treated as “none.”</summary>
     public const string UnknownConfirmBeforeReview = "Unknown — confirm before review";
 
+    // The current intake UI label; keep recognizing the legacy stored marker above.
+    private const string SkippedNotStoredConstraint = "Skipped — not a stored constraint.";
+
     /// <summary>TB-2343: unknown placeholders are not confirmed facts for readiness or graph projection.</summary>
-    public static bool IsUnknownConfirmSentinel(string? value) =>
-        !string.IsNullOrWhiteSpace(value)
-        && string.Equals(
-            NormalizeUnknownSentinelKey(value),
-            NormalizeUnknownSentinelKey(UnknownConfirmBeforeReview),
-            StringComparison.Ordinal);
+    public static bool IsUnknownConfirmSentinel(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return false;
+
+        string key = NormalizeUnknownSentinelKey(value);
+        return string.Equals(key, NormalizeUnknownSentinelKey(UnknownConfirmBeforeReview), StringComparison.Ordinal)
+            || string.Equals(key, NormalizeUnknownSentinelKey(SkippedNotStoredConstraint), StringComparison.Ordinal);
+    }
 
     private static string NormalizeUnknownSentinelKey(string value) =>
         value.Trim()
