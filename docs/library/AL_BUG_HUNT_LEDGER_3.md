@@ -22448,7 +22448,6 @@ ABQ-09 churn hotspot.
 2026-10-03 thorough hunt (dry): `securenow-question-queue` — cheap-disproved the empty-`AzureResourceId` candidate because inventory resource identifiers are non-nullable at the model and database boundary; the scoped test project could not compile because of unrelated pre-existing ARCH006/ARCH006a analyzer errors across Persistence.
 
 ## Zone: securenow-question-queue
-## Zone: securenow-question-queue
 2026-12-01 thorough hunt (dry): pass-48 cheap-disproof closed; pass-49 candidates below.
 
 - [ ] (candidate) `secureNowQuestionListedSnapshotMatchesContext` — snapshot id GUID case drift — monitor list filter.
