@@ -469,7 +469,9 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
 
     setCopyError(null);
 
-    const exportBody = `%% ${GRAPH_VIEW_MODEL_EXPORT_OPEN_REVIEW_DISCLAIMER}\n${mermaidSource}`;
+    const exportMermaidSource = displayMermaidSource ?? mermaidSource;
+
+    const exportBody = `%% ${GRAPH_VIEW_MODEL_EXPORT_OPEN_REVIEW_DISCLAIMER}\n${exportMermaidSource}`;
 
     try {
       await navigator.clipboard.writeText(exportBody);
@@ -479,7 +481,7 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
       setCopied(false);
       setCopyError("Clipboard unavailable — select the Mermaid source and copy manually.");
     }
-  }, [mermaidSource, props.manifestVersion, props.runId]);
+  }, [displayMermaidSource, mermaidSource, props.manifestVersion, props.runId]);
 
   const downloadMermaid = useCallback(() => {
     if (mermaidSource === null) {
@@ -500,10 +502,10 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
 
     downloadBrowserTextFile(
       `${safeGraphExportFilenameSegment(props.runId)}-architecture-diagram.mmd`,
-      `%% ${GRAPH_VIEW_MODEL_EXPORT_OPEN_REVIEW_DISCLAIMER}\n${mermaidSource}`,
+      `%% ${GRAPH_VIEW_MODEL_EXPORT_OPEN_REVIEW_DISCLAIMER}\n${displayMermaidSource ?? mermaidSource}`,
       "text/plain;charset=utf-8",
     );
-  }, [mermaidSource, props.manifestVersion, props.runId]);
+  }, [displayMermaidSource, mermaidSource, props.manifestVersion, props.runId]);
 
   const handleNodeOverride = useCallback(
     (nodes: readonly ArchitectureDiagramNode[]) => {
