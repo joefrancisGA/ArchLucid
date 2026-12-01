@@ -105,15 +105,54 @@ public static class AzureInventoryRestorePointCollectionSourceParser
             return TryReadArmIdFromJson(working);
         }
 
-        if (!working.StartsWith("/", StringComparison.Ordinal)
-            || !working.Contains("/subscriptions/", StringComparison.OrdinalIgnoreCase))
+        return NormalizeProtectedComputeResourceId(working);
+    }
+
+    private static string? NormalizeProtectedComputeResourceId(string? armId)
+    {
+        if (string.IsNullOrWhiteSpace(armId) || armId.Contains('%', StringComparison.Ordinal))
         {
             return null;
         }
 
-        return ArmResourceIdNormalizer.Normalize(working);
+        string normalized = ArmResourceIdNormalizer.Normalize(armId);
+
+        return IsProtectedComputeResourceId(normalized) ? normalized : null;
     }
 
-    private static string? TryReadArmIdFromJson(string json) =>
-        AzureInventoryArmJsonBlobIdReader.TryReadArmIdFromJson(json, TryResolveArmReferenceValue);
+    private static bool IsProtectedComputeResourceId(string armId)
+    {
+        // Restore point sources are resource-group scoped. Each resource type has a name,
+        // including the instance name when the source is a VM within a scale set.
+        string[] segments = armId.Split('/');
+
+        if (segments.Length is not (9 or 11)
+            || segments[0].Length != 0
+            || segments[1] != "subscriptions"
+            || segments[3] != "resourcegroups"
+            || segments[5] != "providers"
+            || string.IsNullOrWhiteSpace(segments[2])
+            || string.IsNullOrWhiteSpace(segments[4])
+            || string.IsNullOrWhiteSpace(segments[8])
+            || (segments.Length == 11 && string.IsNullOrWhiteSpace(segments[10])))
+        {
+            return false;
+        }
+
+        string armType = segments.Length == 9
+            ? string.Concat(segments[6], "/", segments[7])
+            : string.Concat(segments[6], "/", segments[7], "/", segments[9]);
+
+        return InventoryDiagramParentAttachmentClassifier.IsValidParentArmType(
+            InventoryDiagramParentAttachmentCategory.RestorePointCollection, armType);
+    }
+
+    private static string? TryReadArmIdFromJson(string json)
+    {
+        // The general blob reader can fall back to the original scalar if its callback rejects it.
+        // Recheck that result here before using it as protected-resource evidence.
+        string? armId = AzureInventoryArmJsonBlobIdReader.TryReadArmIdFromJson(json, TryResolveArmReferenceValue);
+
+        return NormalizeProtectedComputeResourceId(armId);
+    }
 }

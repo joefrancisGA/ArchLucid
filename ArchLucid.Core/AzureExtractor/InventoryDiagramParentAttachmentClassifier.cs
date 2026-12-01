@@ -73,12 +73,18 @@ public static class InventoryDiagramParentAttachmentClassifier
             InventoryDiagramParentAttachmentCategory.Component => IsComponentOwnerArmType(parentArmType),
             InventoryDiagramParentAttachmentCategory.Service => IsServiceOwnerArmType(parentArmType),
             InventoryDiagramParentAttachmentCategory.RestorePointCollection =>
-                parentArmType.Contains("virtualMachines", StringComparison.OrdinalIgnoreCase)
-                || parentArmType.Contains("virtualMachineScaleSets", StringComparison.OrdinalIgnoreCase),
+                IsRestorePointSourceArmType(parentArmType),
             InventoryDiagramParentAttachmentCategory.AccessConnector => IsAccessConnectorOwnerArmType(parentArmType),
             InventoryDiagramParentAttachmentCategory.ImageTemplate => false,
             _ => false,
         };
+    }
+
+    private static bool IsRestorePointSourceArmType(string armResourceType)
+    {
+        return armResourceType.Equals("Microsoft.Compute/virtualMachines", StringComparison.OrdinalIgnoreCase)
+            || armResourceType.Equals("Microsoft.Compute/virtualMachineScaleSets", StringComparison.OrdinalIgnoreCase)
+            || armResourceType.Equals("Microsoft.Compute/virtualMachineScaleSets/virtualMachines", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool IsNamespaceChildArmType(string armResourceType)
