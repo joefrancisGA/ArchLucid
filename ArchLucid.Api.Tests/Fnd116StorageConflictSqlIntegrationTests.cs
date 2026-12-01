@@ -71,13 +71,17 @@ public sealed class Fnd116StorageConflictSqlIntegrationTests(ITestOutputHelper o
         string mergeRoute = $"/v1/governance/runs/{held}/finding-merge-conflicts/not-a-merge-finding/resolve";
         using (HttpResponseMessage rejected = await client.PostAsJsonAsync(
                    mergeRoute, new { action = "AcceptPrimary" }, ct))
-            Assert.Equal(HttpStatusCode.NotFound, rejected.StatusCode);
+            Assert.True(rejected.StatusCode == HttpStatusCode.Conflict, await rejected.Content.ReadAsStringAsync(ct));
         using (HttpResponseMessage deniedFinalize = await client.PostAsync(
                    IntegrationTestRunLifecycleSupport.FinalizeReviewRelativeUrl(held), null, ct))
-            Assert.Equal(HttpStatusCode.Conflict, deniedFinalize.StatusCode);
+            Assert.True(deniedFinalize.StatusCode == HttpStatusCode.Conflict, await deniedFinalize.Content.ReadAsStringAsync(ct));
         Assert.Equal(held, await ReadUnsealedRunIdAsync(factory, conflictRequestId, ct));
         using (HttpResponseMessage deniedExport = await client.PostAsync(ExportUrl(held), null, ct))
-            Assert.Equal(HttpStatusCode.NotFound, deniedExport.StatusCode);
+        {
+            string detail = await deniedExport.Content.ReadAsStringAsync(ct);
+            Assert.True(deniedExport.StatusCode == HttpStatusCode.Conflict, detail);
+            Assert.Contains("committed golden manifest is missing", detail, StringComparison.OrdinalIgnoreCase);
+        }
 
         output.WriteLine("FND116: admit a separately pinned, consistent capture as the positive control");
         Capture consistent = await UploadAsync(client, capturedAt.AddMinutes(1), secondValue: true, ct);
