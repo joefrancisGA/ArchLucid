@@ -30,6 +30,37 @@ describe("architecture diagram storage", () => {
     expect(cache?.versions).toHaveLength(1);
   });
 
+  it("normalizes legacy padded content fingerprints when reading device-local cache", () => {
+    const record = {
+      runId: "run-legacy",
+      contentFingerprint: "  fp-legacy  ",
+      activeVersionId: "v1",
+      versions: [
+        {
+          versionId: "v1",
+          savedAtUtc: "2026-01-01T00:00:00.000Z",
+          source: "generated",
+          mermaidSource: "flowchart TB\n  a[\"A\"]",
+          contentFingerprint: "  fp-legacy  ",
+          label: "Generated diagram",
+        },
+      ],
+      nodeOverrides: [],
+      edgeOverrides: [],
+    };
+
+    window.localStorage.setItem(
+      "archlucid_architecture_diagram_v1_run-legacy",
+      JSON.stringify(record),
+    );
+
+    const cache = readArchitectureDiagramCache("run-legacy");
+
+    expect(cache?.contentFingerprint).toBe("fp-legacy");
+    expect(cache?.versions[0]?.contentFingerprint).toBe("fp-legacy");
+    expect(shouldRegenerateArchitectureDiagram(cache, "fp-legacy", false)).toBe(false);
+  });
+
   it("skips regeneration when the stored content fingerprint differs only by padding", () => {
     const result = appendArchitectureDiagramVersion({
       runId: "run-fp",

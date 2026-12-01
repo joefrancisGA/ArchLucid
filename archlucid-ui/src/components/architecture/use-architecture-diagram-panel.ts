@@ -432,7 +432,8 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
       const version = activated?.versions.find((entry) => entry.versionId === versionId);
 
       if (version !== undefined) {
-        setMermaidSource(version.mermaidSource);
+        setContentFingerprint(activated?.contentFingerprint ?? version.contentFingerprint);
+                setMermaidSource(version.mermaidSource);
         setLiveModelSynced(false);
         setPhase(isValidMermaidArchitectureDiagram(version.mermaidSource) ? "ready" : "invalid");
       }
