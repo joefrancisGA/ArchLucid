@@ -257,21 +257,7 @@ public sealed class GoldenCohortSimulatorDriftTests(ArchLucidApiFactory factory)
         string? reportRoot = Environment.GetEnvironmentVariable("ARCHLUCID_GOLDEN_COHORT_DRIFT_REPORT_ROOT");
 
         if (!string.IsNullOrWhiteSpace(reportRoot))
-        {
-            Directory.CreateDirectory(reportRoot);
-            string latestPath = Path.Combine(reportRoot, "golden-cohort-drift-latest.md");
-            await File.WriteAllTextAsync(latestPath, markdown);
-
-            // The unchanged lock path requires legacy evidence. Keep incomplete measurements out of re-lock inputs.
-            if (canWriteRelockActuals)
-            {
-                string actualsPath = Path.Combine(reportRoot, "golden-cohort-drift-actuals.json");
-                string actualsJson = JsonSerializer.Serialize(
-                    rows.Select(static r => new { id = r.ItemId, committedManifestSha256 = r.ActualSha.ToLowerInvariant() }),
-                    JsonOptions);
-                await File.WriteAllTextAsync(actualsPath, actualsJson);
-            }
-        }
+            await WriteDriftReportFilesAsync(reportRoot, markdown, rows, canWriteRelockActuals);
 
         string? summaryPath = Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY");
 
@@ -281,5 +267,29 @@ public sealed class GoldenCohortSimulatorDriftTests(ArchLucidApiFactory factory)
         await File.AppendAllTextAsync(
             summaryPath,
             markdown + Environment.NewLine + compact + Environment.NewLine);
+    }
+
+    internal static async Task WriteDriftReportFilesAsync(
+        string reportRoot,
+        string markdown,
+        IReadOnlyList<GoldenCohortDriftRow> rows,
+        bool canWriteRelockActuals)
+    {
+        Directory.CreateDirectory(reportRoot);
+        string actualsPath = Path.Combine(reportRoot, "golden-cohort-drift-actuals.json");
+
+        // Incomplete measurements cannot be used to re-lock, including on a repeated report root.
+        if (!canWriteRelockActuals)
+            File.Delete(actualsPath);
+
+        await File.WriteAllTextAsync(Path.Combine(reportRoot, "golden-cohort-drift-latest.md"), markdown);
+
+        if (canWriteRelockActuals)
+        {
+            string actualsJson = JsonSerializer.Serialize(
+                rows.Select(static r => new { id = r.ItemId, committedManifestSha256 = r.ActualSha.ToLowerInvariant() }),
+                CreateApiJsonOptions());
+            await File.WriteAllTextAsync(actualsPath, actualsJson);
+        }
     }
 }
