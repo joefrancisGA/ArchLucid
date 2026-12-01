@@ -659,6 +659,11 @@ export function formatSecurityEvidencePathDimensionLine(label: string, value: st
     return trimmed;
   }
 
+  // Stored confidence bands may persist the hop-band label sentence instead of the dimension name.
+  if (trimmed.startsWith("Stored band:")) {
+    return trimmed;
+  }
+
   return `${label}: ${trimmed}`;
 }
 
