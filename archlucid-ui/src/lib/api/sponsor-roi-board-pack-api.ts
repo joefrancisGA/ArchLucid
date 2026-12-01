@@ -4,6 +4,7 @@ import { sponsorRoiBoardPackMutationBlockedReason } from "@/lib/pilots/sponsor-r
 import { toApiLoadFailure } from "@/lib/api-load-failure";
 import { buildApiRequestErrorFromParts } from "@/lib/api-error";
 import { applyCorrelationHeaders } from "@/lib/api/http";
+import { assertBinaryDownloadContentType } from "./downloads-blob-trigger-guard";
 import { triggerBrowserBlobDownload } from "./downloads-blob-trigger-browser";
 import { mergeRegistrationScopeForProxy } from "@/lib/proxy-fetch-registration-scope";
 
@@ -36,6 +37,10 @@ export async function downloadSponsorRoiBoardPack(options: {
     throw new Error(blockedReason ?? formatExportSealedManifestAwareApiError(failure));
   }
 
+  assertBinaryDownloadContentType(
+    response,
+    options.format === "pdf" ? ["application/pdf"] : ["text/markdown"],
+  );
   const blob = await response.blob();
   const fileName = options.format === "pdf" ? "sponsor-roi-board-pack.pdf" : "sponsor-roi-board-pack.md";
 
