@@ -16,4 +16,12 @@ describe("remediation-factory-top-cut-path-highlight", () => {
       "path-first",
     ]);
   });
+
+  it("matches a selected path id when the stored selection includes padding", () => {
+    const collapsedPathIds = ["path-first", "path-selected"];
+
+    expect(
+      resolveRemediationFactoryTopCutHighlightPathId(collapsedPathIds, "  path-selected  "),
+    ).toBe("path-selected");
+  });
 });
