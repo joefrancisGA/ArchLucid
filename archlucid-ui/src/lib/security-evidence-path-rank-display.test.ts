@@ -4,6 +4,7 @@ import {
   formatSecurityEvidencePathRankLead,
   formatSecurityEvidencePathRankOverallProse,
   formatSecurityEvidencePathRankNextStoredContext,
+  formatSecurityEvidencePathRankDimensionLine,
   formatSecurityEvidencePathRankRuleLine,
 } from "@/lib/security-evidence-path-rank-display";
 import type { SecurityEvidencePathRankDetail } from "@/lib/security-evidence-path-types";
@@ -63,6 +64,19 @@ describe("formatSecurityEvidencePathRankNextStoredContext", () => {
     expect(formatSecurityEvidencePathRankNextStoredContext("Next stored path rank context was not stored")).toBeNull();
     expect(formatSecurityEvidencePathRankNextStoredContext("Next stored path rank context was stored empty.")).toBeNull();
     expect(formatSecurityEvidencePathRankNextStoredContext("   ")).toBeNull();
+  });
+});
+
+
+describe("formatSecurityEvidencePathRankDimensionLine", () => {
+  it("returns formatted dimension prose when stored copy is present", () => {
+    expect(formatSecurityEvidencePathRankDimensionLine("Blast radius", "Wide.")).toBe("Blast radius: Wide.");
+  });
+
+  it("withholds not-stored and stored-empty dimension prose honesty", () => {
+    expect(formatSecurityEvidencePathRankDimensionLine("Technical exposure", "Technical exposure prose was not stored.")).toBeNull();
+    expect(formatSecurityEvidencePathRankDimensionLine("Blast radius", "Blast radius prose was stored empty.")).toBeNull();
+    expect(formatSecurityEvidencePathRankDimensionLine("Business consequence", "   ")).toBeNull();
   });
 });
 

@@ -1,5 +1,9 @@
 import type { SecurityEvidencePathRankDetail } from "@/lib/security-evidence-path-types";
-import { isSecurityEvidenceStoredFieldOmission, securityEvidencePathStoredText } from "@/lib/security-evidence-path-presentation";
+import {
+  formatSecurityEvidencePathDimensionLine,
+  isSecurityEvidenceStoredFieldOmission,
+  securityEvidencePathStoredText,
+} from "@/lib/security-evidence-path-presentation";
 
 const RANK_EXPLANATION_SUMMARY_OMISSION = "Rank explanation summary was not stored." as const;
 const NEXT_STORED_PATH_RANK_CONTEXT_OMISSION = "Next stored path rank context was not stored." as const;
@@ -69,6 +73,34 @@ export function formatSecurityEvidencePathRankLead(rank: SecurityEvidencePathRan
   }
 
   return "Rank explanation was not stored.";
+}
+
+
+function isWithheldRankDimensionProse(value: string): boolean {
+  const trimmed = value.trim();
+
+  if (trimmed.length === 0) {
+    return true;
+  }
+
+  if (isSecurityEvidenceStoredFieldOmission(trimmed)) {
+    return true;
+  }
+
+  if (trimmed.endsWith(" was stored empty.") || trimmed.endsWith(" was stored empty")) {
+    return true;
+  }
+
+  return false;
+}
+
+/** Reader-facing per-dimension rank prose, or null when the API stored omission or stored-empty honesty. */
+export function formatSecurityEvidencePathRankDimensionLine(label: string, value: string): string | null {
+  if (isWithheldRankDimensionProse(value)) {
+    return null;
+  }
+
+  return formatSecurityEvidencePathDimensionLine(label, value);
 }
 
 export function formatSecurityEvidencePathCompositeSortKeyLine(compositeSortScore: number | null): string {

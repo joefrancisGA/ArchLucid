@@ -120,6 +120,7 @@ import {
   normalizeSecurityEvidenceStoredHonestyCopy,
 } from "@/lib/security-evidence-path-presentation";
 import {
+  formatSecurityEvidencePathRankDimensionLine,
   formatSecurityEvidencePathRankNextStoredContext,
   formatSecurityEvidencePathRankOverallProse,
 } from "@/lib/security-evidence-path-rank-display";
@@ -415,15 +416,23 @@ function PathRankSection(props: { readonly rank: SecurityEvidencePathRankDetail 
           className="m-0 mt-2 list-disc space-y-1 pl-5"
           data-testid="security-evidence-path-rank-dimensions"
         >
-          {dimensionEntries.map((entry) => (
+          {dimensionEntries.map((entry) => {
+            const dimensionLine = formatSecurityEvidencePathRankDimensionLine(entry.label, entry.value);
+
+            if (dimensionLine === null) {
+              return null;
+            }
+
+            return (
             <li
               key={entry.key}
               className={OPERATOR_TYPOGRAPHY.helper}
               data-testid={`security-evidence-path-rank-dimension-${entry.key}`}
             >
-              {formatSecurityEvidencePathDimensionLine(entry.label, entry.value)}
+              {dimensionLine}
             </li>
-          ))}
+            );
+          })}
         </ul>
       ) : null}
     </div>
