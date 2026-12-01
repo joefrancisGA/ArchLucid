@@ -1,5 +1,6 @@
 using ArchLucid.Core.Billing;
 using ArchLucid.Core.Budgeting;
+using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Tenancy;
 
 using FluentAssertions;
@@ -20,6 +21,35 @@ public sealed class LlmMonthlySpendPlanIdTests
             subscription);
 
         planId.Should().Be(LlmMonthlySpendPlanId.Architect);
+    }
+
+    [Theory]
+    [InlineData(BillingProviderNames.AzureMarketplace, "team", 75)]
+    [InlineData(BillingProviderNames.Noop, "team", 75)]
+    [InlineData("sTrIpE", "architect", 35)]
+    public void FromCommercialPackaging_one_seat_team_only_uses_architect_cap_for_stripe(
+        string billingProvider,
+        string expectedPlanId,
+        int expectedHardCutoff)
+    {
+        BillingSubscriptionSnapshot subscription = new(
+            billingProvider, nameof(TenantTier.Standard), 1, 1, "Active");
+        LlmMonthlyTenantDollarBudgetOptions options = new()
+        {
+            HardCutoffUsdPerUtcMonth = 100m,
+            ByPlan =
+            {
+                ["architect"] = new LlmMonthlyTenantPlanBudgetOptions { HardCutoffUsdPerUtcMonth = 35m },
+                ["team"] = new LlmMonthlyTenantPlanBudgetOptions { HardCutoffUsdPerUtcMonth = 75m },
+            },
+        };
+
+        string? planId = LlmMonthlySpendPlanId.FromCommercialPackaging(
+            CommercialPackagingTierLabels.Team,
+            subscription);
+
+        Assert.Equal(expectedPlanId, planId);
+        Assert.Equal((decimal)expectedHardCutoff, options.ResolveHardCutoffUsdPerUtcMonth(planId));
     }
 
     [Fact]

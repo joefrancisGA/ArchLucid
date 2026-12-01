@@ -175,7 +175,8 @@ class FocusedApiSqlResultTests(TestCase):
                 )
             return RUNNER.read_result(trx, CASE, exit_code, timed_out)
 
-    def inventory_report(self, output, outcome="Failed", name=RUNNER.INVENTORY_CASE, timed_out=False):
+    def inventory_report(self, output, outcome="Failed", name=RUNNER.INVENTORY_CASE, timed_out=False,
+                         recovery_progress=None):
         with TemporaryDirectory() as directory:
             trx = Path(directory) / "case.trx"
             trx.write_text(
@@ -185,7 +186,8 @@ class FocusedApiSqlResultTests(TestCase):
                 f'<StdOut>{escape(output)}</StdOut></Output></UnitTestResult></Results></TestRun>',
                 encoding="utf-8",
             )
-            return RUNNER.read_result(trx, name, 1 if outcome == "Failed" else 0, timed_out)
+            return RUNNER.read_result(trx, name, 1 if outcome == "Failed" else 0, timed_out,
+                                      recovery_progress=recovery_progress)
 
     def test_failure_reports_last_valid_stage_and_typed_values(self):
         marker = RUNNER.INVENTORY_STAGE_MARKER
@@ -236,6 +238,40 @@ class FocusedApiSqlResultTests(TestCase):
             ("failed", {"stage": "replacement-worker-recovery"}, None),
         )
 
+    def test_full_worker_progress_reports_only_observed_milestones_independent_of_verdict(self):
+        marker = RUNNER.FULL_WORKER_PROGRESS_MARKER
+        boundary = RUNNER.BOUNDARY_MARKER
+        partial = (f"{boundary}replacement-worker-recovery\n{marker}job-reclaimed\n"
+                   f"{marker}host-lease-acquired\n{marker}host-lease-acquired\n"
+                   f"{marker}checkpoint-reused private-worker-output\n{marker}unknown-private-value\n")
+        progress = []
+        self.assertEqual(
+            self.inventory_report(partial, name=RUNNER.FULL_WORKER_CASE, recovery_progress=progress),
+            ("failed", {"stage": "replacement-worker-recovery"}, None),
+        )
+        self.assertEqual(progress, ["host-lease-acquired", "job-reclaimed"])
+
+        complete = partial + f"{marker}checkpoint-reused\n{boundary}durability-and-fencing\n"
+        progress = []
+        self.assertEqual(
+            self.inventory_report(complete, outcome="Passed", name=RUNNER.FULL_WORKER_CASE, recovery_progress=progress),
+            ("passed", None, None),
+        )
+        self.assertEqual(progress, ["host-lease-acquired", "job-reclaimed", "checkpoint-reused"])
+
+    def test_worker_progress_ignores_other_cases_skips_and_watchdog_timeouts(self):
+        output = f"{RUNNER.FULL_WORKER_PROGRESS_MARKER}checkpoint-reused"
+        for name, outcome, timed_out in [
+            (CASE, "Passed", False),
+            (RUNNER.FULL_WORKER_CASE, "Skipped", False),
+            (RUNNER.FULL_WORKER_CASE, "Failed", True),
+        ]:
+            with self.subTest(name=name, outcome=outcome, timed_out=timed_out):
+                progress = []
+                self.inventory_report(output, outcome=outcome, name=name, timed_out=timed_out,
+                                      recovery_progress=progress)
+                self.assertEqual(progress, [])
+
     def test_failed_download_boundary_never_publishes_an_assertion_message_or_payload(self):
         name = ("ArchLucid.Api.Tests.Security.AuditExportTenantIsolationIntegrationTests."
                 "Copying_sealed_review_download_links_cannot_cross_tenant_scope")
@@ -245,6 +281,18 @@ class FocusedApiSqlResultTests(TestCase):
         self.assertEqual(self.inventory_report(output, name=name),
                          ("failed", {"stage": "docx-foreign", "expected": 404, "actual": 200}, None))
         self.assertEqual(self.inventory_report(f"{marker}docx-owner ignored-value", name=name),
+                         ("failed", {"stage": "not-reported"}, None))
+
+    def test_same_tenant_cache_failure_keeps_only_the_known_stage_and_status(self):
+        marker = RUNNER.BOUNDARY_MARKER
+        output = (
+            f"{marker}scope-owner-warm-cache\n"
+            f"{marker}scope-other-replay-denied 200\n"
+            f"{marker}scope-other-export-denied 200 extra-private-output\n"
+        )
+        self.assertEqual(self.inventory_report(output, name=RUNNER.SAME_TENANT_CACHE_CASE),
+                         ("failed", {"stage": "scope-other-replay-denied", "expected": 404, "actual": 200}, None))
+        self.assertEqual(self.inventory_report(output, name=RUNNER.TENANT_DOWNLOAD_CASE),
                          ("failed", {"stage": "not-reported"}, None))
 
     def test_distinguishes_pass_fail_and_skip(self):

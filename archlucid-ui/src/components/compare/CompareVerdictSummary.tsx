@@ -9,6 +9,8 @@ import { buildCompareVerdictSummary } from "@/lib/build-compare-verdict-summary"
 import { COMPARE_VERDICT_ZERO_CHANGES_TEACHING } from "@/lib/compare-empty-diff-teaching";
 import { ARCHITECTURE_COMPARE_DELTA_COUNTS_TWO_SEALED_FOOTNOTE } from "@/lib/architecture/compare-delta-counts-two-sealed-footnote-copy";
 import { COMPARE_VERDICT_ADD_REMOVE_TWO_SEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-verdict-add-remove-two-sealed-not-load-failure-copy";
+import { COMPARE_VERDICT_SUMMARY_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-verdict-summary-one-unsealed-not-load-failure-copy";
+import { COMPARE_VERDICT_ZERO_CHANGES_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-verdict-zero-changes-one-unsealed-not-load-failure-copy";
 import { CompareVerdictAddRemoveTwoSealedPartialHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareVerdictAddRemoveTwoSealedPartialHonesty";
 import { CompareVerdictPipelineIncompleteHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareVerdictPipelineIncompleteHonesty";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
@@ -70,6 +72,14 @@ export function CompareVerdictSummary(props: CompareVerdictSummaryProps): ReactE
         ) : null}
       </div>
 
+      {verdict.totalChanges > 0 && props.compareIncludesUnsealedReview === true ? (
+        <p
+          className={cn("m-0 mt-3 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+          data-testid="compare-verdict-summary-one-unsealed-not-load-failure"
+        >
+          {COMPARE_VERDICT_SUMMARY_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE}
+        </p>
+      ) : null}
       {verdict.totalChanges > 0 ? (
         <>
           <p
@@ -96,6 +106,14 @@ export function CompareVerdictSummary(props: CompareVerdictSummaryProps): ReactE
           data-testid="compare-verdict-zero-changes-teaching"
         >
           {COMPARE_VERDICT_ZERO_CHANGES_TEACHING}
+        </p>
+      ) : null}
+      {verdict.totalChanges === 0 && props.compareIncludesUnsealedReview === true ? (
+        <p
+          className={cn("m-0 mt-2 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+          data-testid="compare-verdict-zero-changes-one-unsealed-not-load-failure"
+        >
+          {COMPARE_VERDICT_ZERO_CHANGES_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE}
         </p>
       ) : null}
 

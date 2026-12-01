@@ -16,6 +16,7 @@ import { COMPARE_RUN_PICKERS_CORRELATION_EMPTY_AND_SEAL_LINE } from "@/lib/archi
 import { CompareInsufficientFinalizedOneFinalizedSecondEmptyPartialHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareInsufficientFinalizedOneFinalizedSecondEmptyPartialHonesty";
 import { CompareInsufficientFinalizedZeroFinalizedPartialHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareInsufficientFinalizedZeroFinalizedPartialHonesty";
 import { COMPARE_INSUFFICIENT_FINALIZED_ZERO_FINALIZED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-insufficient-finalized-zero-finalized-not-load-failure-copy";
+import { COMPARE_INSUFFICIENT_FINALIZED_PIPELINE_INCOMPLETE_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-insufficient-finalized-pipeline-incomplete-not-load-failure-copy";
 import { CompareRunPickersPartialInventoryFootnote } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareRunPickersPartialInventoryFootnote";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
@@ -77,6 +78,12 @@ export function CompareInsufficientFinalizedEmptyState(props: CompareInsufficien
               <CompareInsufficientFinalizedOneFinalizedSecondEmptyPartialHonesty />
             </div>
           ) : null}
+          <p
+            className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+            data-testid="compare-insufficient-finalized-pipeline-incomplete-not-load-failure"
+          >
+            {COMPARE_INSUFFICIENT_FINALIZED_PIPELINE_INCOMPLETE_NOT_LOAD_FAILURE_LINE}
+          </p>
           <CompareRunPickersPartialInventoryFootnote />
           <CompareInsufficientFinalizedPartialCaptureHonesty />
           <ArchLucidSealedReviewBuyerPathAuto testId="compare-insufficient-finalized-sealed-review-buyer-path" />

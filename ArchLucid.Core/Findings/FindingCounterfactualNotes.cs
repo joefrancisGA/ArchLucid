@@ -23,7 +23,10 @@ public static class FindingCounterfactualNotes
             {
                 string sentence = note[NotePrefix.Length..].Trim();
 
-                return sentence.Length > 0 ? sentence : null;
+                if (sentence.Length > 0)
+                {
+                    return sentence;
+                }
             }
         }
 

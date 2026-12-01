@@ -50,10 +50,13 @@ public static class AzureOpenAiEndpointNormalizer
         if (value.Contains("://", StringComparison.Ordinal))
             return value;
 
-        if (!TryGetEndpointHost(value, out string? host) || string.IsNullOrEmpty(host) || !IsAzureOpenAiHost(host))
+        // Parse the candidate as HTTPS so a colon before a port is not treated as an opaque URI scheme.
+        string candidate = "https://" + value;
+
+        if (!Uri.TryCreate(candidate, UriKind.Absolute, out Uri? uri) || !IsAzureOpenAiHost(uri.Host))
             return value;
 
-        return "https://" + value;
+        return candidate;
     }
 
     private static bool TryGetEndpointHost(string value, out string? host)

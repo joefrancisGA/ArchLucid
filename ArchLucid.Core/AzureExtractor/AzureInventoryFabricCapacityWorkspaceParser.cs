@@ -22,34 +22,36 @@ public static class AzureInventoryFabricCapacityWorkspaceParser
             return false;
         }
 
-        workspaceDisplayName = TryReadString(workspaceElement, "name")
-                               ?? TryReadString(workspaceElement, "displayName");
+        workspaceDisplayName = TryReadNonblankString(workspaceElement, "name")
+                               ?? TryReadNonblankString(workspaceElement, "displayName");
 
-        string? id = TryReadString(workspaceElement, "id");
+        string? id = TryReadNonblankString(workspaceElement, "id");
 
         if (!string.IsNullOrWhiteSpace(id)
             && id.StartsWith("/subscriptions/", StringComparison.OrdinalIgnoreCase))
         {
-            workspaceResourceId = ArmResourceIdNormalizer.Normalize(id.Trim());
+            workspaceResourceId = ArmResourceIdNormalizer.Normalize(id);
 
             return true;
         }
 
         if (!string.IsNullOrWhiteSpace(id))
         {
-            workspaceDisplayName = string.IsNullOrWhiteSpace(workspaceDisplayName) ? id.Trim() : workspaceDisplayName;
+            workspaceDisplayName ??= id;
         }
 
         return false;
     }
 
-    private static string? TryReadString(JsonElement element, string propertyName)
+    private static string? TryReadNonblankString(JsonElement element, string propertyName)
     {
         if (!element.TryGetProperty(propertyName, out JsonElement value))
         {
             return null;
         }
 
-        return value.ValueKind is JsonValueKind.String ? value.GetString() : null;
+        string? text = value.ValueKind is JsonValueKind.String ? value.GetString()?.Trim() : null;
+
+        return string.IsNullOrEmpty(text) ? null : text;
     }
 }

@@ -13,6 +13,15 @@ public sealed partial class QuickScanSafetyOptionsValidator
     {
         AppendPositive(failures, limits.ScansBeforeCaptchaRequired, $"{Prefix}.ProgressiveFriction.ScansBeforeCaptchaRequired");
         AppendPositive(failures, limits.ScansBeforeSignInRequired, $"{Prefix}.ProgressiveFriction.ScansBeforeSignInRequired");
+
+        if (limits.CaptchaEnabled && limits.SignInFrictionEnabled
+            && limits.ScansBeforeSignInRequired > 0
+            && limits.ScansBeforeSignInRequired <= limits.ScansBeforeCaptchaRequired)
+        {
+            failures.Add(
+                $"{Prefix}.ProgressiveFriction.ScansBeforeSignInRequired must be greater than "
+                + "ScansBeforeCaptchaRequired when both CAPTCHA and sign-in friction are enabled.");
+        }
     }
 
     private static void ValidateModels(

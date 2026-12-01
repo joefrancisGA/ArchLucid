@@ -44,6 +44,37 @@ public sealed class AzureInventoryParentAttachmentParentResolverTests
         result.ExternalTargetArmId.Should().BeEquivalentTo(externalTargetArmId);
     }
 
+    [Theory]
+    [InlineData("virtualMachines/vm-app", "virtualMachines", true)]
+    [InlineData("virtualMachineScaleSets/pool", "virtualMachineScaleSets", true)]
+    [InlineData("virtualMachines/vm-app/extensions/agent", "virtualMachines/extensions", false)]
+    public void Resolve_restore_point_collection_requires_a_protected_vm_or_scale_set(
+        string sourceResourcePath,
+        string sourceResourceType,
+        bool hasProvenParent)
+    {
+        const string prefix = "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Compute/";
+        string sourceArmId = prefix + sourceResourcePath;
+        GraphNode restore = CreateNode("restore", prefix + "restorePointCollections/backup",
+            "Microsoft.Compute/restorePointCollections");
+        restore.Properties["source.id"] = sourceArmId;
+        GraphNode candidate = CreateNode("source", sourceArmId, "Microsoft.Compute/" + sourceResourceType);
+        GraphSnapshot graph = new() { Nodes = [restore, candidate] };
+
+        AzureInventoryParentAttachmentResolveResult result = AzureInventoryParentAttachmentParentResolver.Resolve(
+            restore, graph, AzureInventoryParentAttachmentParentResolver.BuildPublicIpReferencingParentArmIdMap(graph.Nodes));
+
+        Assert.Equal(hasProvenParent, result.HasProvenParent);
+        if (hasProvenParent)
+        {
+            Assert.Equal(sourceArmId, Assert.Single(result.ParentArmIds), ignoreCase: true);
+        }
+        else
+        {
+            Assert.Empty(result.ParentArmIds);
+        }
+    }
+
     private static GraphNode CreateNode(string nodeId, string armId, string armType)
     {
         return new GraphNode

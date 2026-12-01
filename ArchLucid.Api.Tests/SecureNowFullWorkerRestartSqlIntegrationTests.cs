@@ -131,7 +131,16 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
                 """, ct);
 
             FocusedBoundaryTestEvidence.Stage(output, "replacement-worker-recovery");
-            using Process replacement = StartWorker(workerDll, cs);
+            int hostLeaseAcquired = 0;
+            int checkpointReused = 0;
+            string reuseMessage = $"Reused SecureNow analysis checkpoint. SnapshotId={snapshot:D} Stage=securenow.prior_snapshot";
+            using Process replacement = StartWorker(workerDll, cs, line =>
+            {
+                if (line.Contains("Acquired host leader lease hosted:securenow-analysis-recovery for instance ", StringComparison.Ordinal))
+                    Interlocked.Exchange(ref hostLeaseAcquired, 1);
+                if (line.Contains(reuseMessage, StringComparison.Ordinal))
+                    Interlocked.Exchange(ref checkpointReused, 1);
+            });
             try
             {
                 Assert.NotEqual(firstPid, replacement.Id);
@@ -168,11 +177,35 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
             finally
             {
                 await StopAsync(replacement);
+                if (Volatile.Read(ref hostLeaseAcquired) != 0)
+                    output.WriteLine("ARCHLUCID_SQL_WORKER_PROGRESS host-lease-acquired");
+                if (await ObservedJobReclaimAsync(stages, jobKey, interrupted))
+                    output.WriteLine("ARCHLUCID_SQL_WORKER_PROGRESS job-reclaimed");
+                if (Volatile.Read(ref checkpointReused) != 0)
+                    output.WriteLine("ARCHLUCID_SQL_WORKER_PROGRESS checkpoint-reused");
             }
         }
         finally
         {
             await StopAsync(original);
+        }
+    }
+
+    private static async Task<bool> ObservedJobReclaimAsync(SqlAnalysisRecoveryRepository stages,
+        AnalysisRecoveryStageKey key, AnalysisRecoveryClaim interrupted)
+    {
+        // The counters survive terminal completion. Sample after stopping the replacement,
+        // including on failure, without polling SQL while it competes for the leases.
+        using CancellationTokenSource diagnostic = new(TimeSpan.FromSeconds(2));
+        try
+        {
+            var observed = await stages.ReadAsync(key, diagnostic.Token);
+            return observed is not null && observed.Fence > interrupted.Fence && observed.Attempts > interrupted.Attempts;
+        }
+        catch (Exception ex) when (ex is SqlException or OperationCanceledException or NotSupportedException)
+        {
+            // Unavailable diagnostic evidence does not replace the actual test result.
+            return false;
         }
     }
 
@@ -290,11 +323,12 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
         return await command.ExecuteScalarAsync(ct);
     }
 
-    private static Process StartWorker(string workerDll, string cs)
+    private static Process StartWorker(string workerDll, string cs, Action<string>? observe = null)
     {
         ProcessStartInfo start = new("dotnet")
         {
             UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(workerDll)!,
+            RedirectStandardOutput = observe is not null,
         };
         start.ArgumentList.Add(workerDll);
         // Do not inherit any credentials, cloud endpoints, or host switches.
@@ -322,7 +356,20 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
         start.Environment["AnalysisExecution__EnableAnalyticalDependencyGraph"] = "false";
         start.Environment["HostLeaderElection__LeaseDurationSeconds"] = "15";
         start.Environment["HostLeaderElection__RenewIntervalSeconds"] = "5";
-        return Process.Start(start) ?? throw new InvalidOperationException("Could not start ArchLucid.Worker.");
+        Process worker = Process.Start(start) ?? throw new InvalidOperationException("Could not start ArchLucid.Worker.");
+        if (observe is not null)
+        {
+            worker.OutputDataReceived += (_, args) =>
+            {
+                if (args.Data is { } line)
+                {
+                    observe(line);
+                    Console.WriteLine(line);
+                }
+            };
+            worker.BeginOutputReadLine();
+        }
+        return worker;
     }
 
     private static async Task WaitForAsync(Process? worker, Func<Task<bool>> probe, string failure, CancellationToken ct)
@@ -346,10 +393,12 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
 
     private static async Task StopAsync(Process worker)
     {
-        if (worker.HasExited)
+        if (!worker.HasExited)
+            worker.Kill(entireProcessTree: true);
+        else if (!worker.StartInfo.RedirectStandardOutput)
             return;
-        worker.Kill(entireProcessTree: true);
         using CancellationTokenSource stop = new(TimeSpan.FromSeconds(5));
+        // Also drain any redirected events from a replacement that already exited.
         await worker.WaitForExitAsync(stop.Token);
     }
 

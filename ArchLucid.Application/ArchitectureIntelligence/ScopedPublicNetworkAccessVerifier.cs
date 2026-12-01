@@ -21,9 +21,11 @@ public sealed class ScopedPublicNetworkAccessVerifier(
 {
     internal const string ResourceProperty = "architectureIntelligence.publicNetworkAccessResourceId";
     internal const string SnapshotProperty = "architectureIntelligence.publicNetworkAccessSnapshotId";
+    internal const string CapturedUtcProperty = "architectureIntelligence.publicNetworkAccessCapturedUtc";
     internal const string Rationale = "The scoped Azure inventory records the publicNetworkAccess setting for this resource.";
+    internal const string TitlePrefix = "Public network access is disabled for Azure resource ";
 
-    internal static string Title(Guid id) => $"Public network access is disabled for Azure resource {id:D}";
+    internal static string Title(Guid id) => $"{TitlePrefix}{id:D}";
 
     internal const string StorageTlsResourceProperty = "architectureIntelligence.storageMinimumTls12ResourceId";
     internal const string StorageTlsSnapshotProperty = "architectureIntelligence.storageMinimumTlsSnapshotId";

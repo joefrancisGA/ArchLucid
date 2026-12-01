@@ -33,6 +33,22 @@ public sealed class InventoryDiagramParentAttachmentClassifierTests
             .BeFalse();
     }
 
+    [Theory]
+    [InlineData("Microsoft.Compute/virtualMachines", true)]
+    [InlineData("microsoft.compute/virtualmachinescalesets", true)]
+    [InlineData("Microsoft.Compute/virtualMachineScaleSets/virtualMachines", true)]
+    [InlineData("Microsoft.Compute/virtualMachines/extensions", false)]
+    [InlineData("Microsoft.Compute/virtualMachineScaleSets/extensions", false)]
+    [InlineData("Microsoft.Compute/virtualMachineScaleSets/virtualMachines/extensions", false)]
+    public void IsValidParentArmType_requires_a_protected_compute_resource(
+        string parentArmType,
+        bool expected)
+    {
+        Assert.Equal(expected, InventoryDiagramParentAttachmentClassifier.IsValidParentArmType(
+            InventoryDiagramParentAttachmentCategory.RestorePointCollection,
+            parentArmType));
+    }
+
     [Fact]
     public void IsValidParentArmType_rejects_resource_group_collocation_without_cited_parent_type()
     {

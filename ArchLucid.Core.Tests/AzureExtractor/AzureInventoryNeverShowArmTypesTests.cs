@@ -9,6 +9,46 @@ namespace ArchLucid.Core.Tests.AzureExtractor;
 [Trait("Category", "Unit")]
 public sealed class AzureInventoryNeverShowArmTypesTests
 {
+    [Fact]
+    public void Arm_type_catalog_cannot_be_mutated()
+    {
+        IList<string> names = (IList<string>)AzureInventoryNeverShowArmTypes.CatalogArmTypes;
+        Assert.IsNotType<string[]>(names);
+        string original = names[0];
+
+        try
+        {
+            Action replace = () => names[0] = "DifferentName";
+            replace.Should().Throw<NotSupportedException>();
+            names[0].Should().Be(original);
+        }
+        finally
+        {
+            if (!string.Equals(names[0], original, StringComparison.Ordinal))
+                names[0] = original;
+        }
+    }
+
+    [Fact]
+    public void Type_suffix_catalog_cannot_be_mutated()
+    {
+        IList<string> names = (IList<string>)AzureInventoryNeverShowArmTypes.ResourceTypeLastSegmentSuffixes;
+        Assert.IsNotType<string[]>(names);
+        string original = names[0];
+
+        try
+        {
+            Action replace = () => names[0] = "DifferentName";
+            replace.Should().Throw<NotSupportedException>();
+            names[0].Should().Be(original);
+        }
+        finally
+        {
+            if (!string.Equals(names[0], original, StringComparison.Ordinal))
+                names[0] = original;
+        }
+    }
+
     [Theory]
     [InlineData("Microsoft.Network/privateDnsZones/virtualNetworkLinks")]
     [InlineData("Microsoft.Network/dnsForwardingRulesets/virtualNetworkLinks")]

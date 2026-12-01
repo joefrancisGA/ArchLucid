@@ -1,4 +1,5 @@
 using ArchLucid.Core.Billing;
+using ArchLucid.Core.Configuration;
 
 namespace ArchLucid.Core.Budgeting;
 
@@ -15,7 +16,8 @@ public static class LlmMonthlySpendPlanId
     public const string Professional = "professional";
 
     /// <summary>
-    ///     Team Stripe always bills the 5-seat bundle, so a 1-seat / 1-workspace subscription is the Architect SKU.
+    ///     Stripe Team bills the 5-seat bundle, so a 1-seat / 1-workspace Stripe subscription is the Architect SKU.
+    ///     Marketplace Team can also have one seat and must keep its Team budget.
     /// </summary>
     public static string? FromCommercialPackaging(
         string? commercialTierLabel,
@@ -28,6 +30,7 @@ public static class LlmMonthlySpendPlanId
 
         if (string.Equals(commercialTierLabel, CommercialPackagingTierLabels.Team, StringComparison.Ordinal)
             && subscription is not null
+            && string.Equals(subscription.Provider, BillingProviderNames.Stripe, StringComparison.OrdinalIgnoreCase)
             && subscription.SeatsPurchased == 1
             && subscription.WorkspacesPurchased <= CommercialPackagingLimits.TeamWorkspacesIncluded)
         {

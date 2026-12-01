@@ -23,6 +23,96 @@ namespace ArchLucid.Application.Tests.ArchitectureIntelligence;
 [Trait("Category", "Unit")]
 public sealed class ArchitectureIntelligenceProductPublishServiceTests
 {
+    [Theory]
+    [InlineData("public-network-tag")]
+    [InlineData("public-network-title")]
+    [InlineData("public-network-rationale")]
+    [InlineData("storage-tls-tag")]
+    [InlineData("storage-tls-title")]
+    [InlineData("storage-tls-rationale")]
+    public void Unlinked_authority_omits_inventory_claims_even_with_carried_over_proof(string shape)
+    {
+        Guid resourceId = Guid.NewGuid();
+        Finding finding = new() { Title = "Batch workers share a capacity pool", Rationale = "The design shows one pool." };
+        switch (shape)
+        {
+            case "public-network-tag":
+                finding.Properties[ScopedPublicNetworkAccessVerifier.ResourceProperty] = resourceId.ToString("D");
+                break;
+            case "public-network-title":
+                finding.Title = ScopedPublicNetworkAccessVerifier.Title(resourceId);
+                break;
+            case "public-network-rationale":
+                finding.Rationale = ScopedPublicNetworkAccessVerifier.Rationale;
+                break;
+            case "storage-tls-tag":
+                finding.Properties[ScopedPublicNetworkAccessVerifier.StorageTlsResourceProperty] = resourceId.ToString("D");
+                break;
+            case "storage-tls-title":
+                finding.Title = ScopedPublicNetworkAccessVerifier.StorageTlsTitle(resourceId);
+                break;
+            case "storage-tls-rationale":
+                finding.Rationale = ScopedPublicNetworkAccessVerifier.StorageTlsRationale;
+                break;
+        }
+
+        AddStaleVerificationMarkers(finding);
+        Assert.Empty(ArchitectureIntelligenceProductPublishService.FilterForUnlinkedAuthorityRun([finding]));
+    }
+
+    [Fact]
+    public void Unlinked_authority_keeps_ordinary_findings_without_carried_over_inventory_proof()
+    {
+        Finding ordinary = new() { Title = "Batch workers share a capacity pool", Rationale = "The design shows one pool." };
+        ordinary.Properties["ordinary-evidence"] = "design source";
+        AddStaleVerificationMarkers(ordinary);
+
+        Finding retained = Assert.Single(ArchitectureIntelligenceProductPublishService.FilterForUnlinkedAuthorityRun([ordinary]));
+
+        Assert.Same(ordinary, retained);
+        Assert.Equal("design source", Assert.Single(retained.Properties).Value);
+    }
+
+    private static void AddStaleVerificationMarkers(Finding finding)
+    {
+        finding.Properties[ArchitectureIntelligenceProductPublishService.InventoryVerificationProperty] = "prior verification";
+        finding.Properties[ArchitectureIntelligenceProductPublishService.StorageTlsVerificationProperty] = "prior verification";
+        finding.Properties[ScopedPublicNetworkAccessVerifier.CapturedUtcProperty] = "2026-01-01T00:00:00Z";
+        finding.Properties[ScopedPublicNetworkAccessVerifier.SnapshotProperty] = Guid.NewGuid().ToString("D");
+        finding.Properties[ScopedPublicNetworkAccessVerifier.StorageTlsSnapshotProperty] = Guid.NewGuid().ToString("D");
+    }
+
+    [Fact]
+    public void Unlinked_authority_publication_drops_inventory_claims_and_clears_unearned_verification()
+    {
+        Finding ordinary = new() { Title = "Check application restart policy" };
+        Finding publicAccess = new()
+        {
+            Title = "Public network access is disabled",
+            Properties = new() { [ScopedPublicNetworkAccessVerifier.ResourceProperty] = Guid.NewGuid().ToString("D") },
+        };
+        Finding taggedTls = new()
+        {
+            Title = "Storage transport configuration",
+            Properties = new() { [ScopedPublicNetworkAccessVerifier.StorageTlsResourceProperty] = Guid.NewGuid().ToString("D") },
+        };
+        Finding titleTls = new() { Title = "Storage is configured with minimum TLS 1.2" };
+        Finding rationaleTls = new() { Title = "Storage analysis", Rationale = "The minimum TLS version is 1.2." };
+        Finding[] inputs = [ordinary, publicAccess, taggedTls, titleTls, rationaleTls];
+        foreach (Finding input in inputs)
+        {
+            input.Properties[ArchitectureIntelligenceProductPublishService.InventoryVerificationProperty] = "stale";
+            input.Properties[ArchitectureIntelligenceProductPublishService.StorageTlsVerificationProperty] = "stale";
+        }
+
+        Assert.Same(ordinary, Assert.Single(ArchitectureIntelligenceProductPublishService.FilterForUnlinkedAuthorityRun(inputs)));
+        foreach (Finding input in inputs)
+        {
+            Assert.DoesNotContain(ArchitectureIntelligenceProductPublishService.InventoryVerificationProperty, input.Properties.Keys);
+            Assert.DoesNotContain(ArchitectureIntelligenceProductPublishService.StorageTlsVerificationProperty, input.Properties.Keys);
+        }
+    }
+
     [Fact]
     public async Task PublishAsync_upserts_recommendations_and_saves_findings_snapshot()
     {

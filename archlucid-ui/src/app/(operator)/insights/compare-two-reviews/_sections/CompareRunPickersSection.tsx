@@ -332,6 +332,22 @@ export function CompareRunPickersSection(props: CompareRunPickersSectionProps) {
               {COMPARE_RUN_PICKERS_CORRELATION_EMPTY_AND_SEAL_LINE}
             </p>
             <CompareRunPickersCorrelationEmptyAndSealPartialHonesty />
+            {props.leftPickedSummary !== null && props.leftPickedSummary !== undefined ? (
+              <CompareRunPickerSealStatusBadge
+                runId={leftRunId}
+                pickedSummary={props.leftPickedSummary}
+                summaryBlockedReason={leftSummaryBlockedReason}
+                testId="compare-run-picker-seal-status-badge-correlation-left"
+              />
+            ) : null}
+            {props.rightPickedSummary !== null && props.rightPickedSummary !== undefined ? (
+              <CompareRunPickerSealStatusBadge
+                runId={rightRunId}
+                pickedSummary={props.rightPickedSummary}
+                summaryBlockedReason={rightSummaryBlockedReason}
+                testId="compare-run-picker-seal-status-badge-correlation-right"
+              />
+            ) : null}
           </div>
         ) : null}
         <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)} data-testid="compare-run-pickers-second-seal-footnote">
