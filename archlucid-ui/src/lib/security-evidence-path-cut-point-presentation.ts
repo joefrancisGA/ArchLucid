@@ -331,6 +331,10 @@ function humanizeEmbeddedGenericCutEndpointHonesty(summary: string): string {
       replacement: `to ${SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_NOT_STORED}`,
     },
     {
+      pattern: /\bnode Hop source was not stored\.?(?=\s)/gi,
+      replacement: `node ${SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED}`,
+    },
+    {
       pattern: /\bnode Endpoint was not stored\.?(?=\s)/gi,
       replacement: `node ${SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED}`,
     },

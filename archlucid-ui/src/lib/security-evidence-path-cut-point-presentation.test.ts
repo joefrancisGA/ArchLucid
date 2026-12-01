@@ -310,7 +310,31 @@ describe("formatCutPointExplanationSummary", () => {
     ).toBe(
       "SA10-cut-v1: removing edge RoleAssignment from Source endpoint was not stored. to storage-account collapses 1 ranked path(s) with operational cost a role assignment (leverage 0.9).",
     );
-  });  it("humanizes generic endpoint honesty embedded in edge-cut explanation summaries", () => {
+  });
+  it("humanizes hop destination omission copy embedded in edge-cut explanation summaries", () => {
+    expect(
+      formatCutPointExplanationSummary({
+        explanationSummary:
+          "SA10-cut-v1: removing edge RoleAssignment from vm-a to Hop destination was not stored collapses 1 ranked path(s) with operational cost NetworkNsG (leverage 0.9).",
+        operationalCostClass: "NetworkNsG",
+      }),
+    ).toBe(
+      "SA10-cut-v1: removing edge RoleAssignment from vm-a to Destination endpoint was not stored. collapses 1 ranked path(s) with operational cost a network security group (leverage 0.9).",
+    );
+  });
+
+  it("humanizes hop source omission copy embedded in node-cut explanation summaries", () => {
+    expect(
+      formatCutPointExplanationSummary({
+        explanationSummary:
+          "SA10-cut-v1: removing node Hop source was not stored. collapses 2 ranked path(s) with operational cost PublicAccessProperty (leverage 1.0).",
+        operationalCostClass: "PublicAccessProperty",
+      }),
+    ).toBe(
+      "SA10-cut-v1: removing node Source endpoint was not stored. collapses 2 ranked path(s) with operational cost a public access setting (leverage 1.0).",
+    );
+  });
+  it("humanizes generic endpoint honesty embedded in edge-cut explanation summaries", () => {
     expect(
       formatCutPointExplanationSummary({
         explanationSummary:
