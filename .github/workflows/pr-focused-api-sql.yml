@@ -111,6 +111,7 @@ jobs:
           --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Pinned_typed_inventory_produces_a_scoped_cited_finding_and_verified_seal
           --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Missing_optional_inventory_holds_the_named_check_without_inventing_a_finding
           --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Missing_policy_required_inventory_fails_before_a_manifest_can_be_sealed
+          --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.New_inventory_without_public_ip_does_not_rewrite_sealed_review_artifacts
 
       - name: Verify exact same-tenant warm-cache isolation case
         if: steps.finding_checks.outputs.same_tenant_cache == 'true'
