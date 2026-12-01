@@ -65,6 +65,9 @@ public class SpecialistReviewFinding
 
     public Guid? StorageMinimumTls12ResourceId { get; set; }
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? StorageSharedKeyAccessDisabledResourceId { get; set; }
+
     public double Confidence
     {
         get;

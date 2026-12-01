@@ -140,6 +140,9 @@ public static class ArchitectureIntelligenceProductBridge
             ["architectureIntelligence.provenancePresentation"] = presentationBucket.ToString(),
         };
 
+        if (finding.StorageSharedKeyAccessDisabledResourceId is Guid sharedKeyResourceId)
+            properties[ScopedPublicNetworkAccessVerifier.StorageSharedKeyResourceProperty] = sharedKeyResourceId.ToString("D");
+
         if (finding.StorageMinimumTls12ResourceId is Guid tlsResourceId)
             properties[ScopedPublicNetworkAccessVerifier.StorageTlsResourceProperty] = tlsResourceId.ToString("D");
 
@@ -179,6 +182,9 @@ public static class ArchitectureIntelligenceProductBridge
             && validationByFindingId.TryGetValue(finding.FindingId, out EvidenceValidationResult? validation)
             && validation is not null)
         {
+            if (validation.StorageSharedKeyAccess?.SnapshotId is Guid sharedKeySnapshotId)
+                properties[ScopedPublicNetworkAccessVerifier.StorageSharedKeySnapshotProperty] = sharedKeySnapshotId.ToString("D");
+
             if (validation.StorageMinimumTls?.SnapshotId is Guid tlsSnapshotId)
                 properties[ScopedPublicNetworkAccessVerifier.StorageTlsSnapshotProperty] = tlsSnapshotId.ToString("D");
 
@@ -222,9 +228,13 @@ public static class ArchitectureIntelligenceProductBridge
                 ArchitecturePillarRollup.FromSpecialistDimension(finding.Dimension)),
             EngineType = EngineType,
             Severity = severity,
-            Title = finding.StorageMinimumTls12ResourceId is Guid tlsId ? ScopedPublicNetworkAccessVerifier.StorageTlsTitle(tlsId)
+            Title = finding.StorageSharedKeyAccessDisabledResourceId is Guid sharedId
+                ? ScopedPublicNetworkAccessVerifier.StorageSharedKeyTitle(sharedId)
+                : finding.StorageMinimumTls12ResourceId is Guid tlsId ? ScopedPublicNetworkAccessVerifier.StorageTlsTitle(tlsId)
                 : finding.PublicNetworkAccessDisabledResourceId is Guid id ? ScopedPublicNetworkAccessVerifier.Title(id) : finding.Title,
-            Rationale = finding.StorageMinimumTls12ResourceId.HasValue ? ScopedPublicNetworkAccessVerifier.StorageTlsRationale
+            Rationale = finding.StorageSharedKeyAccessDisabledResourceId.HasValue
+                ? ScopedPublicNetworkAccessVerifier.StorageSharedKeyRationale
+                : finding.StorageMinimumTls12ResourceId.HasValue ? ScopedPublicNetworkAccessVerifier.StorageTlsRationale
                 : finding.PublicNetworkAccessDisabledResourceId.HasValue ? ScopedPublicNetworkAccessVerifier.Rationale : finding.Rationale,
             ConfidenceScore = finding.Confidence,
             HumanReviewStatus = humanReviewStatus,

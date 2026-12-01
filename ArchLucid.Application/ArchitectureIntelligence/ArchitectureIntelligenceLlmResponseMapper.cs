@@ -69,7 +69,10 @@ internal static class ArchitectureIntelligenceLlmResponseMapper
         Guid? tlsResourceId = item.StorageMinimumTls12ResourceId is string tlsCandidate
             ? (Guid.TryParse(tlsCandidate, out Guid parsedTls) ? parsedTls : Guid.Empty)
             : null;
-        ReviewConclusion conclusion = resourceId.HasValue || tlsResourceId.HasValue
+        Guid? sharedKeyResourceId = item.StorageSharedKeyAccessDisabledResourceId is string sharedKey
+            ? (Guid.TryParse(sharedKey, out Guid parsedSharedKey) ? parsedSharedKey : Guid.Empty)
+            : null;
+        ReviewConclusion conclusion = resourceId.HasValue || tlsResourceId.HasValue || sharedKeyResourceId.HasValue
             ? ReviewConclusion.Pass
             : ParseReviewConclusion(item.Conclusion);
 
@@ -77,12 +80,15 @@ internal static class ArchitectureIntelligenceLlmResponseMapper
         {
             FindingId = Guid.NewGuid().ToString("N"),
             Dimension = dimension,
-            Title = tlsResourceId is Guid tlsId ? ScopedPublicNetworkAccessVerifier.StorageTlsTitle(tlsId)
+            Title = sharedKeyResourceId is Guid sharedId ? ScopedPublicNetworkAccessVerifier.StorageSharedKeyTitle(sharedId)
+                : tlsResourceId is Guid tlsId ? ScopedPublicNetworkAccessVerifier.StorageTlsTitle(tlsId)
                 : resourceId is Guid id ? ScopedPublicNetworkAccessVerifier.Title(id) : item.Title?.Trim() ?? string.Empty,
-            Rationale = tlsResourceId.HasValue ? ScopedPublicNetworkAccessVerifier.StorageTlsRationale
+            Rationale = sharedKeyResourceId.HasValue ? ScopedPublicNetworkAccessVerifier.StorageSharedKeyRationale
+                : tlsResourceId.HasValue ? ScopedPublicNetworkAccessVerifier.StorageTlsRationale
                 : resourceId.HasValue ? ScopedPublicNetworkAccessVerifier.Rationale : item.Rationale?.Trim() ?? string.Empty,
             PublicNetworkAccessDisabledResourceId = resourceId,
             StorageMinimumTls12ResourceId = tlsResourceId,
+            StorageSharedKeyAccessDisabledResourceId = sharedKeyResourceId,
             Conclusion = conclusion,
             EvidenceCondition = EvidenceCondition.Unverified,
             GovernanceDisposition = GovernanceDisposition.Open,

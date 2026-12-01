@@ -103,8 +103,13 @@ public sealed class SecurityEvidencePathReportQueryService(
             executionOptions?.CurrentValue.SecureNowReuseMaxAgeHours ?? 24, resourceAnalysisGap, resourceCoverage);
     }
 
-    private static bool BelongsToSnapshot(SecurityEvidencePathVerificationRecord row, ScopeContext scope, Guid snapshotId) =>
-        row.Verification.Verification is not { } observation ||
-        (observation.SnapshotId == snapshotId && observation.Evidence is { } evidence &&
-         evidence.TenantId == scope.TenantId && evidence.WorkspaceId == scope.WorkspaceId && evidence.ProjectId == scope.ProjectId);
+    private static bool BelongsToSnapshot(SecurityEvidencePathVerificationRecord row, ScopeContext scope, Guid snapshotId)
+    {
+        if (row.Verification.StorageSharedKeyAccess is not null)
+            return row.Verification.HasBoundSharedKeyProof(scope.TenantId, scope.WorkspaceId, scope.ProjectId, snapshotId);
+
+        return row.Verification.Verification is not { } observation ||
+            (observation.SnapshotId == snapshotId && observation.Evidence is { } evidence &&
+             evidence.TenantId == scope.TenantId && evidence.WorkspaceId == scope.WorkspaceId && evidence.ProjectId == scope.ProjectId);
+    }
 }

@@ -90,6 +90,8 @@ internal static class ArchitectureIntelligenceLlmResponseShapes
 
         public string? StorageMinimumTls12ResourceId { get; init; }
 
+        public string? StorageSharedKeyAccessDisabledResourceId { get; init; }
+
         [JsonPropertyName("title")]
         public string? Title
         {
