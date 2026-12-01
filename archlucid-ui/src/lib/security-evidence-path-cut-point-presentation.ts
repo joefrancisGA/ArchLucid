@@ -21,6 +21,9 @@ export const SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_STORED_EMPTY =
 const GENERIC_CUT_ENDPOINT_NOT_STORED = "Endpoint was not stored." as const;
 const GENERIC_CUT_ENDPOINT_STORED_EMPTY = "Endpoint was stored empty." as const;
 
+const HOP_CUT_SOURCE_ENDPOINT_NOT_STORED = "Hop source was not stored." as const;
+const HOP_CUT_DESTINATION_ENDPOINT_NOT_STORED = "Hop destination was not stored." as const;
+
 function formatSecurityEvidenceCutEndpointLabel(
   label: string | null | undefined,
   endpointNotStored: string,
@@ -60,6 +63,20 @@ function formatSecurityEvidenceCutEndpointLabel(
 
   if (genericStoredEmpty !== trimmed) {
     return endpointStoredEmpty;
+  }
+
+  if (
+    endpointNotStored === SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED
+    && normalizeSecurityEvidenceCutEndpointHonesty(trimmed, HOP_CUT_SOURCE_ENDPOINT_NOT_STORED) === HOP_CUT_SOURCE_ENDPOINT_NOT_STORED
+  ) {
+    return endpointNotStored;
+  }
+
+  if (
+    endpointNotStored === SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_NOT_STORED
+    && normalizeSecurityEvidenceCutEndpointHonesty(trimmed, HOP_CUT_DESTINATION_ENDPOINT_NOT_STORED) === HOP_CUT_DESTINATION_ENDPOINT_NOT_STORED
+  ) {
+    return endpointNotStored;
   }
 
   return securityEvidencePathHopNodeName(trimmed);

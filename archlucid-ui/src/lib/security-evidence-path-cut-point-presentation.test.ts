@@ -57,7 +57,16 @@ describe("formatSecurityEvidencePathCutEndpointSuffix", () => {
     ).toBe(" · storage → Destination endpoint was stored empty.");
   });
 
-  it("degrades missing endpoints", () => {
+
+  it("normalizes hop omission copy on cut endpoint labels", () => {
+    expect(
+      formatSecurityEvidencePathCutEndpointSuffix("Hop source was not stored", "storage-account"),
+    ).toBe(` · ${SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED} → storage-account`);
+
+    expect(
+      formatSecurityEvidencePathCutEndpointSuffix("vm-a", "Hop destination was not stored."),
+    ).toBe(` · vm-a → Destination endpoint was not stored.`);
+  });  it("degrades missing endpoints", () => {
     expect(formatSecurityEvidencePathCutEndpointSuffix(" ", " ")).toBe(
       ` · ${SECURITY_EVIDENCE_PATH_CUT_ENDPOINT_PAIR_NOT_STORED}`,
     );
