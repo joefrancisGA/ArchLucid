@@ -17,6 +17,20 @@ describe("remediation-factory-top-cut-path-highlight", () => {
     ]);
   });
 
+  it("uses the first non-empty collapsed path when leading ids are blank", () => {
+    expect(resolveRemediationFactoryTopCutHighlightPathId(["", "  path-a  "], null)).toBe("path-a");
+  });
+
+  it("omits blank collapsed path ids from additional chips", () => {
+    expect(
+      remediationFactoryTopCutAdditionalPathIds(["", "  path-a  ", "path-b"], "path-a"),
+    ).toEqual(["path-b"]);
+    expect(remediationFactoryTopCutAdditionalPathIds(["", "path-b", "  path-a  "], null)).toEqual([
+      "path-b",
+      "path-a",
+    ]);
+  });
+
   it("matches a selected path id when the stored selection includes padding", () => {
     const collapsedPathIds = ["path-first", "path-selected"];
 
