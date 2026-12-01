@@ -23,6 +23,9 @@ import type { DiffItem, RunSummary } from "@/types/authority";
 import { cn } from "@/lib/utils";
 import { COMPARE_PROVENANCE_DELTA_PARTIAL_INVENTORY_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-provenance-delta-partial-inventory-not-load-failure-copy";
 import { CompareProvenanceDeltaPartialInventoryPartialHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareProvenanceDeltaPartialInventoryPartialHonesty";
+import { CompareVerdictPipelineIncompleteHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareVerdictPipelineIncompleteHonesty";
+import { COMPARE_PROVENANCE_DELTA_NONZERO_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-provenance-delta-nonzero-one-unsealed-not-load-failure-copy";
+import { compareRunPickerIsSealedForCompare } from "@/lib/compare/compare-run-picker-seal-status";
 
 export type CompareProvenanceDeltaBandProps = {
   readonly baselineRunId: string;
@@ -126,6 +129,26 @@ export function CompareProvenanceDeltaBand(props: CompareProvenanceDeltaBandProp
     return null;
   }
 
+  const baselineSealed = compareRunPickerIsSealedForCompare(props.baselinePickedSummary, null);
+  const targetSealed = compareRunPickerIsSealedForCompare(props.targetPickedSummary, null);
+  const showProvenanceUnsealedHonesty = !baselineSealed || !targetSealed;
+
+  const provenanceUnsealedStrip = showProvenanceUnsealedHonesty ? (
+    <p
+      className={cn("m-0 mt-3 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+      data-testid="compare-provenance-delta-nonzero-one-unsealed-not-load-failure"
+    >
+      {COMPARE_PROVENANCE_DELTA_NONZERO_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE}
+    </p>
+  ) : null;
+
+  const provenancePipelineHonesty = (
+    <CompareVerdictPipelineIncompleteHonesty
+      baselinePickedSummary={props.baselinePickedSummary}
+      updatedPickedSummary={props.targetPickedSummary}
+    />
+  );
+
   if (!isWorkingMode) {
     return (
       <section
@@ -157,6 +180,8 @@ export function CompareProvenanceDeltaBand(props: CompareProvenanceDeltaBandProp
             : ""}{" "}
           Open Technical details for the full trail.
         </p>
+        {provenanceUnsealedStrip}
+        {provenancePipelineHonesty}
       </section>
     );
   }
@@ -248,6 +273,8 @@ export function CompareProvenanceDeltaBand(props: CompareProvenanceDeltaBandProp
           Updated review
         </Link>
       </p>
+      {provenanceUnsealedStrip}
+      {provenancePipelineHonesty}
     </section>
   );
 }

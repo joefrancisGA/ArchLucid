@@ -52,6 +52,10 @@ export function ComparePackAssignmentDeltaPanel(
         <div className="mt-2">
           <ComparePackAssignmentEmptyPartialHonesty />
         </div>
+        <CompareVerdictPipelineIncompleteHonesty
+          baselinePickedSummary={props.baselinePickedSummary}
+          updatedPickedSummary={props.updatedPickedSummary}
+        />
       </section>
     );
   }
