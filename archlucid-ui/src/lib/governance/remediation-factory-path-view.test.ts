@@ -26,6 +26,12 @@ describe("remediation-factory-path-view", () => {
         pathConfidenceBand: "InsufficientEvidence",
       }),
     ).toBe("insufficient-evidence");
+    expect(
+      resolveRemediationFactoryPathViewForRankedPath({
+        pathKind: "IntendedReachability",
+        pathConfidenceBand: "Insufficient evidence",
+      }),
+    ).toBe("insufficient-evidence");
   });
 
   it("does not bucket ranked paths when the API stored a path-kind display label instead of the enum", () => {

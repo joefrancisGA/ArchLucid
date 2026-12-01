@@ -235,10 +235,23 @@ export function isInsufficientEvidencePathConfidenceBand(band: string): boolean 
     return false;
   }
 
-  return parsed.trimmed.toLowerCase() === "insufficientevidence";
+  const normalized = parsed.trimmed.toLowerCase().replace(/\s+/g, "");
+
+  if (normalized === "insufficientevidence") {
+    return true;
+  }
+
+  return (
+    resolveCatalogMappedLabel(PATH_CONFIDENCE_BAND_LABELS, parsed.trimmed)
+    === PATH_CONFIDENCE_BAND_LABELS.InsufficientEvidence
+  );
 }
 
 export function isSecurityEvidencePathConfidenceBandAbsent(band: string | null | undefined): boolean {
+  if (band !== null && band !== undefined && isInsufficientEvidencePathConfidenceBand(band)) {
+    return false;
+  }
+
   const parsed = parseSecurityEvidencePathConfidenceBand(band);
 
   if (parsed.isMissing || parsed.isStoredEmpty) {
@@ -252,10 +265,7 @@ export function isSecurityEvidencePathConfidenceBandAbsent(band: string | null |
     return true;
   }
 
-  return (
-    resolveCatalogMappedLabel(PATH_CONFIDENCE_BAND_LABELS, parsed.trimmed) === undefined
-    && parsed.trimmed.toLowerCase() !== "insufficientevidence"
-  );
+  return resolveCatalogMappedLabel(PATH_CONFIDENCE_BAND_LABELS, parsed.trimmed) === undefined;
 }
 
 export function formatSecurityEvidencePathConfidenceBandLabel(band: string | null | undefined): string {
