@@ -12,6 +12,12 @@
 
 
 
+## 2026-12-01 - Score lift round 188 (consulting and advisory blocked prerequisite)
+
+**Outcome.** Blocked consulting DOCX, firm-branded consulting export, and Terraform advisory name capture, seal, or finalize — not a failed download — PathRankingEngine weights unchanged.
+
+**Surfaces.** Consulting DOCX button, review-board whitelabel export, Terraform advisory export, drift guard and mounted-contract tests.
+
 ## 2026-12-01 - Score lift round 187 (deliverables secondary blocked prerequisite)
 
 **Outcome.** Blocked secondary export controls name capture, seal, or finalize — not a failed download — PathRankingEngine weights unchanged.
