@@ -350,13 +350,13 @@ export function formatSecurityEvidencePathConfidenceWhyMessage(
     return null;
   }
 
-  const bandLower = parsed.trimmed.toLowerCase();
+  const bandKey = resolveSecurityEvidencePathConfidenceBandStatusKey(parsed.trimmed);
 
-  if (bandLower === "insufficientevidence") {
+  if (bandKey === "insufficientevidence") {
     return "This result stays open because the cited evidence does not support a stronger band.";
   }
 
-  if (bandLower === "possible") {
+  if (bandKey === "possible") {
     return `Stored confidence band is ${formatSecurityEvidencePathConfidenceBandLabel(band)}. An observed flow was not stored.`;
   }
 

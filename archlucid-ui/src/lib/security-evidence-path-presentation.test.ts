@@ -417,6 +417,10 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathConfidenceWhyMessage("possible")).toContain("Possible");
     expect(formatSecurityEvidencePathConfidenceWhyMessage("Confirmed")).toBeNull();
     expect(formatSecurityEvidencePathConfidenceWhyMessage("highlylikely")).toBeNull();
+    expect(formatSecurityEvidencePathConfidenceWhyMessage("Insufficient evidence")).toBe(
+      "This result stays open because the cited evidence does not support a stronger band.",
+    );
+    expect(formatSecurityEvidencePathConfidenceWhyMessage("Possible")).toContain("Possible");
   });
 
   it("does not append observed-flow copy when hop band was not recognized", () => {
