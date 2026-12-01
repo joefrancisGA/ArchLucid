@@ -38,6 +38,16 @@ import { buildOperatorHrefFromSearch } from "@/lib/operator/operator-url-href-fr
 
 export const REVIEW_FINDINGS_CLASSIFICATION_BAND_PARAM = "findingsBand";
 
+/** Query keys that may appear alone while last-visit toolbar restore still runs (tab/selection chrome only). */
+const REVIEW_FINDINGS_LAST_VISIT_BARE_QUERY_PARAM_IDS = new Set<string>([
+  "reviewTab",
+  "findingId",
+  "diagramFindingId",
+  "workbenchFocus",
+  "presenter",
+  "archTab",
+]);
+
 export function parseReviewFindingsClassificationBandFromSearch(
   raw: string | null | undefined,
 ): ReviewFindingsClassificationBandId {
@@ -162,6 +172,12 @@ export function reviewFindingsLastVisitHasUrlParams(searchParams: URLSearchParam
     ) !== null
   ) {
     return true;
+  }
+
+  for (const key of searchParams.keys()) {
+    if (!REVIEW_FINDINGS_LAST_VISIT_BARE_QUERY_PARAM_IDS.has(key)) {
+      return true;
+    }
   }
 
   return false;
