@@ -217,6 +217,8 @@ export function CompareResultsPanelVerdictChrome({
             && ((viewModel.leftSummaryBlockedReason ?? null) !== null
               || (viewModel.rightSummaryBlockedReason ?? null) !== null)
           }
+          baselinePickedSummary={leftPickedSummary}
+          updatedPickedSummary={rightPickedSummary}
         />
       ) : null}
 
@@ -232,6 +234,8 @@ export function CompareResultsPanelVerdictChrome({
             !semanticSupportBandDeltaState.treatmentBandAllZero && ((viewModel.leftSummaryBlockedReason ?? null) !== null
               || (viewModel.rightSummaryBlockedReason ?? null) !== null)
           }
+          baselinePickedSummary={leftPickedSummary}
+          updatedPickedSummary={rightPickedSummary}
         />
       ) : null}
 
@@ -258,6 +262,12 @@ export function CompareResultsPanelVerdictChrome({
             !gateOutcomeDeltaState.loading
             && !gateOutcomeDeltaState.gateOutcomeLoadFailed
             && gateOutcomeDeltaState.gateOutcomeBothMissing
+          }
+          showNonZeroUnsealedHonesty={
+            gateOutcomeDeltaState.view !== null
+            && !gateOutcomeDeltaState.gateOutcomeBothMissing
+            && ((viewModel.leftSummaryBlockedReason ?? null) !== null
+              || (viewModel.rightSummaryBlockedReason ?? null) !== null)
           }
         />
       ) : null}

@@ -5,12 +5,14 @@ import { cn } from "@/lib/utils";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import type { CompareGateOutcomeDeltaView } from "@/lib/review-quality/compare-gate-outcome-delta";
 import { COMPARE_GATE_OUTCOME_EMPTY_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-gate-outcome-empty-not-load-failure-copy";
+import { COMPARE_GATE_OUTCOME_NONZERO_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-gate-outcome-nonzero-one-unsealed-not-load-failure-copy";
 import { CompareGateOutcomeEmptyPartialHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareGateOutcomeEmptyPartialHonesty";
 
 export type CompareGateOutcomeDeltaPanelProps = {
   readonly view: CompareGateOutcomeDeltaView | null;
   readonly loading?: boolean;
   readonly showEmptyNotLoadFailureHonesty?: boolean;
+  readonly showNonZeroUnsealedHonesty?: boolean;
 };
 
 /** Compare-two-reviews pre-commit gate outcome — not a quality score. */
@@ -82,6 +84,14 @@ export function CompareGateOutcomeDeltaPanel(
           </div>
         ))}
       </dl>
+      {props.showNonZeroUnsealedHonesty ? (
+        <p
+          className={cn("m-0 mt-3 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+          data-testid="compare-gate-outcome-nonzero-one-unsealed-not-load-failure"
+        >
+          {COMPARE_GATE_OUTCOME_NONZERO_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE}
+        </p>
+      ) : null}
     </section>
   );
 }

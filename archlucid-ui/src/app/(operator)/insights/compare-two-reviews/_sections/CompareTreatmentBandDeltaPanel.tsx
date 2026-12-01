@@ -6,6 +6,8 @@ import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import type { CompareTreatmentBandDeltaView } from "@/lib/review-quality/compare-treatment-band-delta";
 import { COMPARE_TREATMENT_BAND_ZERO_COUNTS_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-treatment-band-zero-counts-one-unsealed-not-load-failure-copy";
 import { COMPARE_TREATMENT_BAND_NONZERO_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-treatment-band-nonzero-one-unsealed-not-load-failure-copy";
+import { CompareVerdictPipelineIncompleteHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareVerdictPipelineIncompleteHonesty";
+import type { RunSummary } from "@/types/authority";
 import { CompareTreatmentBandZeroCountsOneUnsealedPartialHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareTreatmentBandZeroCountsOneUnsealedPartialHonesty";
 
 export type CompareTreatmentBandDeltaPanelProps = {
@@ -13,6 +15,8 @@ export type CompareTreatmentBandDeltaPanelProps = {
   readonly loading?: boolean;
   readonly showZeroCountsUnsealedHonesty?: boolean;
   readonly showNonZeroCountsUnsealedHonesty?: boolean;
+  readonly baselinePickedSummary?: RunSummary | null;
+  readonly updatedPickedSummary?: RunSummary | null;
 };
 
 /** Compare-two-reviews insight-density treatment mix — demotion vs promote, not a quality score. */
@@ -91,6 +95,10 @@ export function CompareTreatmentBandDeltaPanel(
           {COMPARE_TREATMENT_BAND_NONZERO_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE}
         </p>
       ) : null}
+      <CompareVerdictPipelineIncompleteHonesty
+        baselinePickedSummary={props.baselinePickedSummary}
+        updatedPickedSummary={props.updatedPickedSummary}
+      />
     </section>
   );
 }
