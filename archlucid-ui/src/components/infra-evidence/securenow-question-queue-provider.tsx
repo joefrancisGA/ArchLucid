@@ -136,7 +136,7 @@ function questionIdentity(question: SecureNowQuestion): string {
     secureNowQuestionDispositionMutationQuestionKey(question.questionKey);
   let keySegment: string;
   if (mutationQuestionKey !== null) {
-    keySegment = mutationQuestionKey;
+    keySegment = normalize(mutationQuestionKey);
   } else {
     const dispositionId = question.dispositionId?.trim() ?? "";
     if (dispositionId.length > 0) {
@@ -815,3 +815,4 @@ export function useSecureNowQuestionSubjectNodeId(): string | null {
 }
 
 export { questionIdentity, VISIT_CAP };
+

@@ -38,4 +38,17 @@ describe("questionIdentity", () => {
       }),
     ).toBe("sub-1|/subscriptions/sub/resource|missing-key:");
   });
+
+  it("builds case-insensitive identity for stored question keys", () => {
+    const upper = questionIdentity({
+      ...baseQuestion,
+      questionKey: "Unknown-Evidence@v1",
+    });
+    const lower = questionIdentity({
+      ...baseQuestion,
+      questionKey: "unknown-evidence@v1",
+    });
+
+    expect(upper).toBe(lower);
+  });
 });
