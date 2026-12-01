@@ -160,7 +160,7 @@ public sealed class DataConsistencyOrphanProbeExecutorSqlIntegrationTests(SqlSer
 
             var dbConnectionFactory = new Mock<IDbConnectionFactory>();
             dbConnectionFactory
-                .Setup(f => f.CreateOpenConnectionAsync(It.IsAny<CancellationToken>()))
+                .Setup(f => f.CreateOpenTenantConnectionAsync(It.IsAny<CancellationToken>()))
                 .Returns(async (CancellationToken ct) =>
                 {
                     SqlConnection c = new(fixture.ConnectionString);
@@ -182,9 +182,13 @@ public sealed class DataConsistencyOrphanProbeExecutorSqlIntegrationTests(SqlSer
 
             var logger = new NullLogger<DataConsistencyOrphanProbeExecutor>();
 
+            var topologyOptions = new Mock<IOptionsMonitor<SqlTopologyOptions>>();
+            topologyOptions.SetupGet(o => o.CurrentValue).Returns(new SqlTopologyOptions { Mode = SqlTopologyMode.SingleCatalog });
+
             var sut = new DataConsistencyOrphanProbeExecutor(
                 probeOptions.Object,
                 enforcementOptions.Object,
+                topologyOptions.Object,
                 dbConnectionFactory.Object,
                 archLucidOptions.Object,
                 scopeFactory.Object,

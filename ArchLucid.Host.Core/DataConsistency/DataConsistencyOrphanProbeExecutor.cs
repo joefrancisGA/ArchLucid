@@ -1,6 +1,9 @@
 using System.Data.Common;
 
+using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Persistence;
+using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Tenancy;
 using ArchLucid.Host.Core.Configuration;
 using ArchLucid.Persistence.Data.Infrastructure;
 
@@ -14,6 +17,7 @@ namespace ArchLucid.Host.Core.DataConsistency;
 public sealed partial class DataConsistencyOrphanProbeExecutor(
     IOptionsMonitor<DataConsistencyProbeOptions> optionsMonitor,
     IOptionsMonitor<DataConsistencyEnforcementOptions> enforcementOptionsMonitor,
+    IOptionsMonitor<SqlTopologyOptions> topologyOptions,
     IDbConnectionFactory connectionFactory,
     IOptions<ArchLucidOptions> archLucidOptions,
     IServiceScopeFactory scopeFactory,
@@ -26,6 +30,9 @@ public sealed partial class DataConsistencyOrphanProbeExecutor(
 
     private readonly IOptionsMonitor<DataConsistencyEnforcementOptions> _enforcementOptionsMonitor =
         enforcementOptionsMonitor ?? throw new ArgumentNullException(nameof(enforcementOptionsMonitor));
+
+    private readonly IOptionsMonitor<SqlTopologyOptions> _topologyOptions =
+        topologyOptions ?? throw new ArgumentNullException(nameof(topologyOptions));
 
     private readonly IDbConnectionFactory _connectionFactory =
         connectionFactory ?? throw new ArgumentNullException(nameof(connectionFactory));
@@ -55,8 +62,17 @@ public sealed partial class DataConsistencyOrphanProbeExecutor(
 
         int sampleCap = Math.Clamp(snapshot.OrphanProbeRemediationDryRunLogMaxRows, 0, 500);
 
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // This probe scans a tenant product catalog. Without explicit ambient scope, a background
+        // caller can resolve a nonempty development default even though no tenant was selected.
+        Guid tenantId = AmbientScopeContext.CurrentOverride?.TenantId ?? Guid.Empty;
+        if (_topologyOptions.CurrentValue.Mode == SqlTopologyMode.SystemWithPerTenantCatalogs &&
+            (tenantId == Guid.Empty || tenantId == ScopeIds.DefaultTenant))
+            throw new TenantIsolationException("The orphan probe requires an explicit tenant job scope in per-tenant SQL topology.");
+
         await using DbConnection connection =
-            (DbConnection)await _connectionFactory.CreateOpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            (DbConnection)await _connectionFactory.CreateOpenTenantConnectionAsync(cancellationToken).ConfigureAwait(false);
 
         Dictionary<string, long> orphanCounts = new(StringComparer.OrdinalIgnoreCase);
 
