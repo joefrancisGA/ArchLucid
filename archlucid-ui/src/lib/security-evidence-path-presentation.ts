@@ -374,8 +374,15 @@ function formatSecurityEvidencePathConfidenceBandCapNoun(band: string | null | u
     return "stored empty";
   }
 
-  // Confirmed and Highly likely are full sentences in the status label. This line needs the short name.
-  return resolveCatalogMappedLabel(PATH_CONFIDENCE_BAND_LABELS, parsed.trimmed) ?? "not recognized";
+  const bandKey = resolveSecurityEvidencePathConfidenceBandStatusKey(parsed.trimmed);
+
+  for (const [key, label] of Object.entries(PATH_CONFIDENCE_BAND_LABELS)) {
+    if (key.toLowerCase() === bandKey) {
+      return label;
+    }
+  }
+
+  return "not recognized";
 }
 
 export function formatSecurityEvidencePathWeakestHopCapLine(

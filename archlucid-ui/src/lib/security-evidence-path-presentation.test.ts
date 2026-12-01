@@ -445,6 +445,15 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathHopBandMeaning(null)).toBeNull();
   });
 
+  it("names bands inside the weakest-hop cap line when bands are reader-facing labels", () => {
+    expect(formatSecurityEvidencePathWeakestHopCapLine("Highly likely", 2, "Possible")).toBe(
+      "Path band Highly likely is capped by weakest hop 2 (Possible). Stronger path bands are not claimed.",
+    );
+    expect(formatSecurityEvidencePathWeakestHopCapLine("Highly likely", 2, "Possible")).not.toContain(
+      "not recognized",
+    );
+  });
+
   it("names a confirmed path band inside the weakest-hop cap line", () => {
     expect(formatSecurityEvidencePathWeakestHopCapLine("Confirmed", 2, "HighlyLikely")).toBe(
       "Path band Confirmed is capped by weakest hop 2 (Highly likely). Stronger path bands are not claimed.",
