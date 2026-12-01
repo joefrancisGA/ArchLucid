@@ -23,6 +23,8 @@ const GENERIC_CUT_ENDPOINT_STORED_EMPTY = "Endpoint was stored empty." as const;
 
 const HOP_CUT_SOURCE_ENDPOINT_NOT_STORED = "Hop source was not stored." as const;
 const HOP_CUT_DESTINATION_ENDPOINT_NOT_STORED = "Hop destination was not stored." as const;
+const HOP_CUT_SOURCE_ENDPOINT_STORED_EMPTY = "Hop source was stored empty." as const;
+const HOP_CUT_DESTINATION_ENDPOINT_STORED_EMPTY = "Hop destination was stored empty." as const;
 
 function formatSecurityEvidenceCutEndpointLabel(
   label: string | null | undefined,
@@ -77,6 +79,20 @@ function formatSecurityEvidenceCutEndpointLabel(
     && normalizeSecurityEvidenceCutEndpointHonesty(trimmed, HOP_CUT_DESTINATION_ENDPOINT_NOT_STORED) === HOP_CUT_DESTINATION_ENDPOINT_NOT_STORED
   ) {
     return endpointNotStored;
+  }
+
+  if (
+    endpointStoredEmpty === SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_STORED_EMPTY
+    && normalizeSecurityEvidenceCutEndpointHonesty(trimmed, HOP_CUT_SOURCE_ENDPOINT_STORED_EMPTY) === HOP_CUT_SOURCE_ENDPOINT_STORED_EMPTY
+  ) {
+    return endpointStoredEmpty;
+  }
+
+  if (
+    endpointStoredEmpty === SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_STORED_EMPTY
+    && normalizeSecurityEvidenceCutEndpointHonesty(trimmed, HOP_CUT_DESTINATION_ENDPOINT_STORED_EMPTY) === HOP_CUT_DESTINATION_ENDPOINT_STORED_EMPTY
+  ) {
+    return endpointStoredEmpty;
   }
 
   return securityEvidencePathHopNodeName(trimmed);
@@ -343,6 +359,22 @@ function humanizeEmbeddedGenericCutEndpointHonesty(summary: string): string {
       replacement: `node ${SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED}`,
     },
     {
+      pattern: /\bfrom Hop source was stored empty\.?(?=\s|to\b)/gi,
+      replacement: `from ${SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_STORED_EMPTY}`,
+    },
+    {
+      pattern: /\bto Hop destination was stored empty\.?(?=\s|$)/gi,
+      replacement: `to ${SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_STORED_EMPTY}`,
+    },
+    {
+      pattern: /\bnode Hop source was stored empty\.?(?=\s)/gi,
+      replacement: `node ${SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_STORED_EMPTY}`,
+    },
+    {
+      pattern: /\bnode Hop destination was stored empty\.?(?=\s)/gi,
+      replacement: `node ${SECURITY_EVIDENCE_PATH_CUT_DESTINATION_ENDPOINT_STORED_EMPTY}`,
+    },
+        {
       pattern: /\bfrom Endpoint was stored empty\.?(?=\s)/gi,
       replacement: `from ${SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_STORED_EMPTY}`,
     },

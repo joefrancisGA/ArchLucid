@@ -66,7 +66,13 @@ describe("formatSecurityEvidencePathCutEndpointSuffix", () => {
     expect(
       formatSecurityEvidencePathCutEndpointSuffix("vm-a", "Hop destination was not stored."),
     ).toBe(` · vm-a → Destination endpoint was not stored.`);
-  });  it("degrades missing endpoints", () => {
+  });
+  it("normalizes hop stored-empty copy on cut endpoint labels", () => {
+    expect(
+      formatSecurityEvidencePathCutEndpointSuffix("Hop source was stored empty", "storage"),
+    ).toBe(" · Source endpoint was stored empty. → storage");
+  });
+  it("degrades missing endpoints", () => {
     expect(formatSecurityEvidencePathCutEndpointSuffix(" ", " ")).toBe(
       ` · ${SECURITY_EVIDENCE_PATH_CUT_ENDPOINT_PAIR_NOT_STORED}`,
     );
@@ -371,6 +377,19 @@ describe("formatCutPointExplanationSummary", () => {
       "SA10-cut-v1: removing node Source endpoint was not stored. collapses 2 ranked path(s) with operational cost a public access setting (leverage 1.0).",
     );
   });
+
+  it("humanizes hop source stored-empty copy embedded in edge-cut explanation summaries", () => {
+    expect(
+      formatCutPointExplanationSummary({
+        explanationSummary:
+          "SA10-cut-v1: removing edge RoleAssignment from Hop source was stored empty to storage-account collapses 1 ranked path(s) with operational cost RoleAssignment (leverage 0.9).",
+        operationalCostClass: "RoleAssignment",
+      }),
+    ).toBe(
+      "SA10-cut-v1: removing edge RoleAssignment from Source endpoint was stored empty. to storage-account collapses 1 ranked path(s) with operational cost a role assignment (leverage 0.9).",
+    );
+  });
+
   it("humanizes generic endpoint honesty embedded in edge-cut explanation summaries", () => {
     expect(
       formatCutPointExplanationSummary({
