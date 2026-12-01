@@ -28,6 +28,7 @@ export default defineConfig({
       "src/components/architecture/use-architecture-diagram-panel.highlighted-node-router-lag.test.tsx",
       "src/components/architecture/use-architecture-diagram-panel.orphan-diag-url.test.tsx",
       "src/components/architecture/use-architecture-diagram-panel.router-search-fallback.test.tsx",
+      "src/components/architecture/use-architecture-diagram-panel.stale-router-committed-window.test.tsx",
     ],
     pool: "forks",
     maxWorkers: 1,

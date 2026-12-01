@@ -22,6 +22,7 @@ import {
   architectureDiagramSelectionHrefFromSearch,
   architectureDiagramSelectionUrlNeedsCleanup,
   parseArchitectureDiagramSelectionFromSearch,
+  resolveArchitectureDiagramCommittedSearch,
 } from "@/lib/architecture/architecture-diagram-selection-url";
 import { resolveArchitectureDiagramSelectionFromUrl } from "@/lib/architecture/architecture-diagram-selection-url-sync";
 import { commitHrefIfChanged, readWindowLocationSearch } from "@/lib/navigation/replace-if-href-changed";
@@ -57,13 +58,7 @@ export type ArchitectureDiagramPanelProps = {
 export type PanelPhase = "idle" | "loading" | "ready" | "insufficient" | "invalid" | "error";
 
 function resolvePanelDiagramSelectionSearch(routerSearchKey: string): string {
-  const trimmed = routerSearchKey.trim();
-
-  if (trimmed.length > 0) {
-    return trimmed;
-  }
-
-  return readWindowLocationSearch();
+  return resolveArchitectureDiagramCommittedSearch(routerSearchKey, readWindowLocationSearch());
 }
 
 export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps) {

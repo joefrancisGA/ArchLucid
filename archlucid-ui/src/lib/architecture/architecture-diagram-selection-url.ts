@@ -105,3 +105,44 @@ export function architectureDiagramSelectionHrefFromSearch(
     },
   });
 }
+
+function architectureDiagramSelectionPairFingerprint(
+  state: ArchitectureDiagramSelectionUrlState,
+): string | null {
+  const elementId = (state.elementId ?? "").trim();
+
+  if (state.elementKind === null || elementId.length === 0) {
+    return null;
+  }
+
+  return `${state.elementKind}\0${elementId}\0${state.editorOpen}`;
+}
+
+/** Prefer committed-window diagram params when replaceState advanced ahead of useSearchParams. */
+export function resolveArchitectureDiagramCommittedSearch(
+  routerSearchKey: string,
+  committedSearchKey: string,
+): string {
+  const routerTrimmed = routerSearchKey.trim();
+  const committedTrimmed = committedSearchKey.trim();
+
+  if (routerTrimmed.length === 0) {
+    return committedTrimmed;
+  }
+
+  const routerParsed = parseArchitectureDiagramSelectionFromSearch(
+    routerTrimmed.startsWith("?") ? routerTrimmed : `?${routerTrimmed}`,
+  );
+  const committedParsed = parseArchitectureDiagramSelectionFromSearch(
+    committedTrimmed.startsWith("?") ? committedTrimmed : `?${committedTrimmed}`,
+  );
+
+  const committedFingerprint = architectureDiagramSelectionPairFingerprint(committedParsed);
+  const routerFingerprint = architectureDiagramSelectionPairFingerprint(routerParsed);
+
+  if (committedFingerprint !== null && committedFingerprint !== routerFingerprint) {
+    return committedTrimmed;
+  }
+
+  return routerTrimmed;
+}
