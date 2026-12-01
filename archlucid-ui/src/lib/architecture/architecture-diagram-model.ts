@@ -85,8 +85,16 @@ function formatEntitySectionHonestyLine(
 
 
 function buildArchitectureDiagramNodeEntityFingerprint(entity: ArchitectureStructuredEntity): string {
-  const label = entity.label.trim().toLowerCase();
   const detail = entity.detail?.trim().toLowerCase() ?? "";
+  const trimmedLabel = entity.label.trim();
+
+  if (trimmedLabel.length === 0) {
+    const displayLabel = resolveArchitectureDiagramNodeDisplayLabel(entity.label).trim().toLowerCase();
+
+    return `${displayLabel}\u001f${detail}`;
+  }
+
+  const label = trimmedLabel.toLowerCase();
 
   return `${label}\u001f${detail}`;
 }
