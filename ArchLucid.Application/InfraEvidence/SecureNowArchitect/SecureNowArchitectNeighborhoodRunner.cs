@@ -70,6 +70,39 @@ public sealed class SecureNowArchitectNeighborhoodRunner(
         IReadOnlyDictionary<string, Guid> cloudResourceIdByArmId =
             analysisSnapshot!.CloudResourceIdsByArmId;
 
+        var publicIpRemovals = changes.Where(SecureNowArchitectNeighborhoodExpander.IsPublicIpRemoval).ToArray();
+        if (publicIpRemovals.Length > 0)
+        {
+            // The new inventory is the fresh evidence, not a refresh of the sealed prior review.
+            var prior = await budget.ExecuteAsync("securenow.neighborhood.prior_inventory",
+                token => SecureNowAnalysisRun.LoadAsync(snapshotRepository, scope, summary.SnapshotAId, token),
+                cancellationToken);
+            var removedSeeds = new HashSet<Guid>(seeds);
+            var carryForwardArmIds = new Dictionary<string, Guid>(cloudResourceIdByArmId, StringComparer.OrdinalIgnoreCase);
+
+            if (prior is null || !CaptureSupportsRemoval(prior.Snapshot.Header, summary.SnapshotAId, scope)
+                || !CaptureSupportsRemoval(snapshot.Header, summary.SnapshotBId, scope)
+                || string.IsNullOrWhiteSpace(snapshot.Header.SubscriptionId)
+                || !string.Equals(prior.Snapshot.Header.SubscriptionId, snapshot.Header.SubscriptionId, StringComparison.OrdinalIgnoreCase)
+                || prior.Snapshot.Header.CapturedUtc >= snapshot.Header.CapturedUtc
+                || !SecureNowArchitectNeighborhoodExpander.TrySeedRemovedPublicIps(
+                    prior.Snapshot, snapshot, publicIpRemovals, removedSeeds, carryForwardArmIds))
+            {
+                return new SecureNowArchitectNeighborhoodRecomputeResult
+                {
+                    Succeeded = false,
+                    ChangeCount = changes.Count,
+                    ErrorMessage = "Insufficient scoped capture evidence to confirm public IP removal.",
+                };
+            }
+
+            InventorySnapshotFreshness.EnsureCurrent(snapshot.Header.CapturedUtc,
+                (timeProvider ?? TimeProvider.System).GetUtcNow(),
+                TimeSpan.FromHours(options.SecureNowReuseMaxAgeHours));
+            seeds = removedSeeds;
+            cloudResourceIdByArmId = carryForwardArmIds;
+        }
+
         if (seeds.Count == 0)
         {
             return new SecureNowArchitectNeighborhoodRecomputeResult
@@ -153,6 +186,12 @@ public sealed class SecureNowArchitectNeighborhoodRunner(
             PathsPersisted = pathsPersisted,
         };
     }
+
+    private static bool CaptureSupportsRemoval(AzureInventorySnapshotRecord capture, Guid snapshotId, ScopeContext scope) =>
+        capture.SnapshotId == snapshotId && capture.TenantId == scope.TenantId
+        && capture.WorkspaceId == scope.WorkspaceId && capture.ProjectId == scope.ProjectId
+        && capture.CaptureStatus == AzureInventoryCaptureStatus.Succeeded
+        && capture.CapturedUtc.HasValue && capture.ErrorCount == 0 && capture.WarningCount == 0;
 
     public Task<int> CarryForwardAllAsync(
         ScopeContext scope,
