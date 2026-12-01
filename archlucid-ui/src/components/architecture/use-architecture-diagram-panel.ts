@@ -56,6 +56,16 @@ export type ArchitectureDiagramPanelProps = {
 
 export type PanelPhase = "idle" | "loading" | "ready" | "insufficient" | "invalid" | "error";
 
+function resolvePanelDiagramSelectionSearch(routerSearchKey: string): string {
+  const trimmed = routerSearchKey.trim();
+
+  if (trimmed.length > 0) {
+    return trimmed;
+  }
+
+  return readWindowLocationSearch();
+}
+
 export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps) {
   const variant = props.variant ?? "full";
   const pathname = usePathname() ?? `/architecture/reviews/${props.runId}`;
@@ -174,15 +184,9 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
   );
 
   const applyDiagramSelectionFromRouter = useCallback((): void => {
-    const routerSearch = diagramSelectionUrlKey.trim();
-
-    if (routerSearch.length > 0) {
-      const normalized = routerSearch.startsWith("?") ? routerSearch : "?" + routerSearch;
-      applyDiagramSelectionFromSearch(normalized);
-      return;
-    }
-
-    applyDiagramSelectionFromSearch(readWindowLocationSearch());
+    const selectionSearch = resolvePanelDiagramSelectionSearch(diagramSelectionUrlKey);
+    const normalized = selectionSearch.startsWith("?") ? selectionSearch : "?" + selectionSearch;
+    applyDiagramSelectionFromSearch(normalized);
   }, [applyDiagramSelectionFromSearch, diagramSelectionUrlKey]);
 
   const applyDiagramSelectionFromCommittedWindow = useCallback((): void => {
@@ -219,7 +223,9 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
       return;
     }
 
-    const urlDiagramSelection = parseArchitectureDiagramSelectionFromSearch(diagramSelectionUrlKey);
+    const urlDiagramSelection = parseArchitectureDiagramSelectionFromSearch(
+      resolvePanelDiagramSelectionSearch(diagramSelectionUrlKey),
+    );
     const committedDiagramId = (urlDiagramSelection.elementId ?? "").trim();
 
     if (urlDiagramSelection.elementKind !== null && committedDiagramId.length > 0) {

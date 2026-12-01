@@ -25,6 +25,7 @@ export default defineConfig({
       "src/components/architecture/use-architecture-diagram-panel.on-save-mermaid.test.tsx",
       "src/components/architecture/use-architecture-diagram-panel.diagram-model-url-sync.test.tsx",
       "src/components/architecture/use-architecture-diagram-panel.highlighted-node-url.test.tsx",
+      "src/components/architecture/use-architecture-diagram-panel.highlighted-node-router-lag.test.tsx",
       "src/components/architecture/use-architecture-diagram-panel.orphan-diag-url.test.tsx",
       "src/components/architecture/use-architecture-diagram-panel.router-search-fallback.test.tsx",
     ],
