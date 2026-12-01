@@ -179,6 +179,10 @@ const CUT_OPERATIONAL_COST_LABELS: Readonly<Record<string, string>> = {
   Unknown: "not classified",
 };
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 function resolveCutOperationalCostLabel(costClass: string): string | undefined {
   const trimmed = costClass.trim();
 
@@ -200,27 +204,54 @@ function resolveCutOperationalCostLabel(costClass: string): string | undefined {
     }
   }
 
+  for (const label of Object.values(CUT_OPERATIONAL_COST_LABELS)) {
+    if (label.toLowerCase() === lower) {
+      return label;
+    }
+
+    const withoutArticle = label.startsWith("a ") ? label.slice(2).trim() : label;
+
+    if (withoutArticle.toLowerCase() === lower) {
+      return label;
+    }
+  }
+
   return undefined;
+}
+
+function cutOperationalCostReplacementPhrases(): ReadonlyArray<{ readonly phrase: string; readonly label: string }> {
+  const entries: Array<{ phrase: string; label: string }> = [];
+
+  for (const [key, label] of Object.entries(CUT_OPERATIONAL_COST_LABELS)) {
+    entries.push({ phrase: key, label });
+
+    const withoutArticle = label.startsWith("a ") ? label.slice(2).trim() : label;
+
+    entries.push({ phrase: withoutArticle, label });
+    entries.push({ phrase: label, label });
+  }
+
+  return entries.sort((left, right) => right.phrase.length - left.phrase.length);
 }
 
 /** The explanation embeds the cost enum. Name that class in the sentence the operator reads. */
 export function formatCutPointExplanationSummary(
   cutPoint: Pick<SecurityEvidencePathCutPoint, "explanationSummary" | "operationalCostClass">,
 ): string {
-  const summary = cutPoint.explanationSummary;
   const costClass = cutPoint.operationalCostClass.trim();
 
   if (costClass.length === 0) {
-    return summary;
+    return cutPoint.explanationSummary;
   }
 
-  return summary.replace(/operational cost\s+(\S+)/gi, (match, token) => {
-    const label = resolveCutOperationalCostLabel(token);
+  let summary = cutPoint.explanationSummary;
 
-    if (label === undefined) {
-      return match;
-    }
+  for (const { phrase, label } of cutOperationalCostReplacementPhrases()) {
+    const pattern = new RegExp("operational cost\\s+" + escapeRegExp(phrase) + "(?=\\s|[.,;)]|$)", "gi");
 
-    return `operational cost ${label}`;
-  });
+    summary = summary.replace(pattern, "operational cost " + label);
+  }
+
+  return summary;
 }
+

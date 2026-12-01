@@ -157,4 +157,20 @@ describe("formatCutPointExplanationSummary", () => {
     expect(summary).toBe("Lower operational cost a role assignment on this hop.");
     expect(summary).not.toMatch(/RoleAssignment/);
   });
+
+  it("humanizes reader-facing operational cost phrases stored in the summary", () => {
+    expect(
+      formatCutPointExplanationSummary({
+        explanationSummary: "Lower operational cost network security group on this hop.",
+        operationalCostClass: "NetworkNsG",
+      }),
+    ).toBe("Lower operational cost a network security group on this hop.");
+
+    expect(
+      formatCutPointExplanationSummary({
+        explanationSummary: "Lower operational cost a role assignment on this hop.",
+        operationalCostClass: "RoleAssignment",
+      }),
+    ).toBe("Lower operational cost a role assignment on this hop.");
+  });
 });
