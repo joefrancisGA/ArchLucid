@@ -152,13 +152,15 @@ public static class ArchitectureRunFindingsCsvFormatter
     /// <returns>CSV text including header; empty findings yield header only.</returns>
     public static string BuildCsvContent(
         ArchitectureRunDetail detail,
-        IReadOnlyDictionary<string, RunFindingExternalTrackingProjection>? trackingByFindingId = null)
+        IReadOnlyDictionary<string, RunFindingExternalTrackingProjection>? trackingByFindingId = null,
+        IReadOnlyList<Finding>? authorityFindings = null)
     {
         ArgumentNullException.ThrowIfNull(detail);
+        authorityFindings ??= [];
 
         StringBuilder sb = new();
 
-        if (detail.Results is null)
+        if (detail.Results is null && authorityFindings.Count == 0)
         {
             sb.Append(FindingsNotStoredReviewerLine).Append('\n');
             sb.Append(HeaderLine).Append('\n');
@@ -173,14 +175,32 @@ public static class ArchitectureRunFindingsCsvFormatter
         sb.Append(HeaderLine).Append('\n');
         int lengthAfterHeader = sb.Length;
 
-        foreach (AgentResult result in detail.Results)
+        foreach (AgentResult result in detail.Results ?? [])
         {
             AppendFindingsFromResult(sb, result, trackingByFindingId);
         }
 
+        foreach (Finding finding in authorityFindings)
+        {
+            if (!DecisionGradeFindingExportFilter.IsDecisionGradeForExport(finding))
+                continue;
+
+            AppendFindingRow(sb, null, new ArchitectureFinding
+            {
+                FindingId = finding.FindingId,
+                SourceAgentStored = false,
+                Severity = finding.Severity,
+                Category = finding.Category,
+                PolicyRuleId = finding.PolicyRuleId,
+                Message = finding.Title,
+                EvidenceRefs = finding.EvidenceRefs,
+                Classification = finding.Classification,
+            }, trackingByFindingId);
+        }
+
         if (sb.Length == lengthAfterHeader)
         {
-            int nullFindingsListCount = detail.Results.Count(result => result?.Findings is null);
+            int nullFindingsListCount = detail.Results?.Count(result => result?.Findings is null) ?? 0;
             string emptyExportLine = nullFindingsListCount > 0
                 ? FormatAgentResultFindingsListNotStoredReviewerLine(nullFindingsListCount)
                 : NoDecisionGradeFindingsReviewerLine;
@@ -218,6 +238,14 @@ public static class ArchitectureRunFindingsCsvFormatter
         }
 
         return ids.ToArray();
+    }
+
+    internal static IReadOnlyList<Finding> SelectAdditionalAuthorityFindings(
+        ArchitectureRunDetail detail, IReadOnlyList<Finding> snapshotFindings)
+    {
+        HashSet<string> seen = new(CollectFindingIds(detail), StringComparer.Ordinal);
+        return snapshotFindings.Where(finding => DecisionGradeFindingExportFilter.IsDecisionGradeForExport(finding)
+            && !string.IsNullOrWhiteSpace(finding.FindingId) && seen.Add(finding.FindingId.Trim())).ToArray();
     }
 
     /// <summary>Count of findings under <paramref name="detail" /> (<c>null</c>-safe).</summary>
@@ -369,7 +397,7 @@ public static class ArchitectureRunFindingsCsvFormatter
 
     private static void AppendFindingRow(
         StringBuilder sb,
-        AgentResult result,
+        AgentResult? result,
         ArchitectureFinding finding,
         IReadOnlyDictionary<string, RunFindingExternalTrackingProjection>? trackingByFindingId)
     {
@@ -389,9 +417,9 @@ public static class ArchitectureRunFindingsCsvFormatter
         sb.AppendJoin(
                 ',',
                 ExportFormatterService.EscapeCsvField(FormatFindingId(finding.FindingId)),
-                ExportFormatterService.EscapeCsvField(FormatResultId(result.ResultId)),
-                ExportFormatterService.EscapeCsvField(FormatTaskId(result.TaskId)),
-                ExportFormatterService.EscapeCsvField(FormatSourceAgent(result, finding)),
+                ExportFormatterService.EscapeCsvField(FormatResultId(result?.ResultId)),
+                ExportFormatterService.EscapeCsvField(FormatTaskId(result?.TaskId)),
+                ExportFormatterService.EscapeCsvField(result is null ? SourceAgentNotStoredLabel : FormatSourceAgent(result, finding)),
                 ExportFormatterService.EscapeCsvField(FormatSeverityForExport(finding)),
                 ExportFormatterService.EscapeCsvField(FormatCategory(finding.Category)),
                 ExportFormatterService.EscapeCsvField(FormatPolicyRuleId(finding.PolicyRuleId)),

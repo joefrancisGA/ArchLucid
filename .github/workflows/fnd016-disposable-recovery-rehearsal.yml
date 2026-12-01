@@ -5,13 +5,54 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  pull-requests: read
 jobs:
   disposable-rehearsal:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Keep the check but skip recovery execution for verified docs-only PRs
+        id: recovery_scope
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          EXPECTED_FILES: ${{ github.event.pull_request.changed_files }}
+        run: |
+          set -euo pipefail
+          # Unknown, incomplete or malformed path evidence runs the existing tests.
+          if gh api "repos/$GITHUB_REPOSITORY/compare/$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/recovery-paths.json"; then
+            python3 - "$RUNNER_TEMP/recovery-paths.json" <<'PYTHON'
+          import json
+          import os
+          import re
+          import sys
+
+          try:
+              with open(sys.argv[1], encoding="utf-8") as data:
+                  changed = json.load(data)["files"]
+              expected = int(os.environ.get("EXPECTED_FILES", ""))
+              paths = [row["filename"] for row in changed]
+              paths.extend(row["previous_filename"] for row in changed if "previous_filename" in row)
+              docs_only = 0 < expected < 300 and len(changed) == expected and all(
+                  re.fullmatch(r"docs/(?:[\w./-]+/)?[\w.-]+\.md", path) for path in paths
+              )
+          except (OSError, TypeError, ValueError, KeyError):
+              docs_only = False
+          if docs_only:
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                  output.write("docs_only=true\n")
+              print("Recovery payload not executed. All verified paths are documentation Markdown.")
+          PYTHON
+          fi
       - uses: actions/checkout@v7
+        if: steps.recovery_scope.outputs.docs_only != 'true'
+      - name: Verify the recovery path selector
+        if: steps.recovery_scope.outputs.docs_only != 'true'
+        run: python3 -m unittest discover -s scripts/ci/tests -p test_fnd016_recovery_rehearsal_scope.py
       - name: Execute rehearsal in disposable network-isolated container
+        if: steps.recovery_scope.outputs.docs_only != 'true'
         run: |
           docker run --rm --network none --read-only --cap-drop ALL \
             --security-opt no-new-privileges --pids-limit 64 \
@@ -21,6 +62,7 @@ jobs:
             python -m unittest discover -s scripts/tests \
               -p 'test_fnd016_isolated_recovery_rehearsal.py' -v
       - name: Verify independent evidence-bound signing
+        if: steps.recovery_scope.outputs.docs_only != 'true'
         run: |
           python3 -m pip install 'cryptography>=44,<47'
           python3 -m unittest discover -s scripts/tests \
