@@ -314,7 +314,16 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
 
         if (!result.readiness.sufficient || result.mermaidSource === null) {
           setMissingExplanation(formatArchitectureDiagramMissingExplanation(result.readiness.missingCategories));
-          setMermaidSource(null);
+          const cachedOnInsufficient = getActiveArchitectureDiagramVersion(latestCache);
+
+          if (cachedOnInsufficient !== null) {
+            setMermaidSource(cachedOnInsufficient.mermaidSource);
+            setContentFingerprint(cachedOnInsufficient.contentFingerprint);
+            setLiveModelSynced(cachedOnInsufficient.source !== "user-edit");
+          } else {
+            setMermaidSource(null);
+          }
+
           setDiagramModel(null);
           setPhase("insufficient");
           return;
@@ -395,7 +404,9 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
 
         if (!result.readiness.sufficient || result.mermaidSource === null) {
           setMissingExplanation(formatArchitectureDiagramMissingExplanation(result.readiness.missingCategories));
-          setMermaidSource(null);
+          setMermaidSource(cachedActive.mermaidSource);
+          setContentFingerprint(cachedActive.contentFingerprint);
+          setLiveModelSynced(cachedActive.source !== "user-edit");
           setDiagramModel(null);
           setPhase("insufficient");
           return;
