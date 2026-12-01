@@ -1,8 +1,8 @@
 namespace ArchLucid.Core.AzureExtractor;
 
 /// <summary>
-///     Validates customer Azure extractor ZIP layout (<c>manifest.json</c> schema version 1 and required companion files)
-///     without loading uncompressed entry payloads into memory (pass-17 partial split).
+///     Validates customer Azure extractor ZIP layout and supported manifest schemas.
+///     Reads relevant JSON entries in place without extracting files from the archive.
 /// </summary>
 public static partial class AzureExtractorPackageZipValidator
 {

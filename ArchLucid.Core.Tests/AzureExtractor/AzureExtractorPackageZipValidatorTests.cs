@@ -235,7 +235,8 @@ public sealed class AzureExtractorPackageZipValidatorTests
 
         result.IsValid.Should().BeFalse();
         result.IsSchemaRejection.Should().BeTrue();
-        result.ErrorDetail.Should().Contain("below the required V1 GA minimum");
+        result.ErrorDetail.Should().Contain(
+            $"below the required V1 GA minimum ({AzureExtractorZipSchema.MinimumSupportedVersion})");
     }
 
     [Fact]
