@@ -133,8 +133,11 @@ public sealed class AzureInventoryVnetCustomDnsIndex
             if (root.ValueKind is JsonValueKind.Array)
             {
                 AppendDnsServersFromJsonArray(root, dnsServers);
+
+                return root.GetArrayLength() == 0 || dnsServers.Count > 0;
             }
-            else if (root.ValueKind is JsonValueKind.Object
+
+            if (root.ValueKind is JsonValueKind.Object
                      && TryGetPropertyIgnoreCase(root, "dnsServers", out JsonElement serversElement))
             {
                 if (serversElement.ValueKind is JsonValueKind.String)
@@ -144,6 +147,8 @@ public sealed class AzureInventoryVnetCustomDnsIndex
                 else if (serversElement.ValueKind is JsonValueKind.Array)
                 {
                     AppendDnsServersFromJsonArray(serversElement, dnsServers);
+
+                    return serversElement.GetArrayLength() == 0 || dnsServers.Count > 0;
                 }
                 else
                 {
