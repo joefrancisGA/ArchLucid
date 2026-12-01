@@ -135,8 +135,9 @@ public sealed class GoldenCohortSqlPublicationTests
         ArchitectureKnowledgeModel pinned = Assert.IsType<ArchitectureKnowledgeModel>(await services.ServiceProvider
             .GetRequiredService<IArchitectureKnowledgeModelAccess>().GetForLoadedRunAsync(Scope, header, ct));
         Assert.Equal(pinned.ModelId, header.KnowledgeModelId);
-        Assert.Equal(KnowledgeModelContentFingerprint.TryComputeContentHashSha256(pinned),
-            Assert.IsType<byte[]>(header.PinnedKnowledgeModelContentHashSha256));
+        byte[]? computedHash = KnowledgeModelContentFingerprint.TryComputeContentHashSha256(pinned);
+        Assert.NotNull(computedHash);
+        Assert.Equal(computedHash, Assert.IsType<byte[]>(header.PinnedKnowledgeModelContentHashSha256));
         string failedDraftId = Assert.IsType<string>(factory.Input.FailedDraftModelId);
         Assert.NotEqual(pinned.ModelId, failedDraftId);
         Assert.Null(await services.ServiceProvider.GetRequiredService<IArchitectureIntelligencePersistence>()
