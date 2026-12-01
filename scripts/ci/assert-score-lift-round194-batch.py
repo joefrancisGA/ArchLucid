@@ -31,6 +31,16 @@ def main() -> int:
         completed = subprocess.run([sys.executable, str(prior)], cwd=REPO_ROOT)
         if completed.returncode != 0:
             return completed.returncode
+
+    if not STACK.is_file():
+        stack_display = str(STACK.relative_to(REPO_ROOT)) if STACK.is_absolute() else str(STACK)
+        print(
+            "Score lift round 194 drift — missing CompareResultsPanelDiffStack TSX file:",
+            file=sys.stderr,
+        )
+        print(f"  - {stack_display}", file=sys.stderr)
+        return 1
+
     text = STACK.read_text(encoding="utf-8")
     for suffix in SUFFIXES:
         if f'testIdSuffix="{suffix}"' not in text:
