@@ -94,9 +94,16 @@ function buildArchitectureDiagramNodeEntityFingerprint(entity: ArchitectureStruc
     return `${displayLabel}\u001f${detail}`;
   }
 
-  const label = trimmedLabel.toLowerCase();
+  const labelLower = trimmedLabel.toLowerCase();
 
-  return `${label}\u001f${detail}`;
+  if (
+    labelLower === ARCHITECTURE_DIAGRAM_NODE_LABEL_NOT_STORED.toLowerCase()
+    || labelLower === ARCHITECTURE_DIAGRAM_NODE_LABEL_STORED_EMPTY.toLowerCase()
+  ) {
+    return `literal\u001f${labelLower}\u001f${detail}`;
+  }
+
+  return `${labelLower}\u001f${detail}`;
 }
 
 function architectureDiagramNodeOverrideKey(
