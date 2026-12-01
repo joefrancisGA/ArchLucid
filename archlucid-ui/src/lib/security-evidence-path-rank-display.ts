@@ -7,6 +7,7 @@ import {
 
 const RANK_EXPLANATION_SUMMARY_OMISSION = "Rank explanation summary was not stored." as const;
 const NEXT_STORED_PATH_RANK_CONTEXT_OMISSION = "Next stored path rank context was not stored." as const;
+const EXECUTIVE_SUMMARY_OMISSION = "Executive summary was not stored." as const;
 
 /** Reader-facing overall rank prose, or null when the API stored omission or stored-empty honesty. */
 export function formatSecurityEvidencePathRankOverallProse(overall: string): string | null {
@@ -59,6 +60,24 @@ export function formatSecurityEvidencePathRankRuleLine(explanationSummary: strin
 }
 
 /** Lead with prose summary; composite sort key is advisory ordering only (UU-401). */
+
+/** Reader-facing explanation executive summary, or null when the API stored omission or stored-empty honesty. */
+export function formatSecurityEvidencePathExplanationExecutiveSummary(value: string): string | null {
+  const raw = value.trim();
+
+  if (raw.length === 0) {
+    return null;
+  }
+
+  const normalized = securityEvidencePathStoredText(raw, EXECUTIVE_SUMMARY_OMISSION);
+
+  if (normalized === EXECUTIVE_SUMMARY_OMISSION || isWithheldRankHonestyProse(normalized)) {
+    return null;
+  }
+
+  return normalized;
+}
+
 export function formatSecurityEvidencePathRankLead(rank: SecurityEvidencePathRankDetail): string {
   const ruleLine = formatSecurityEvidencePathRankRuleLine(rank.explanationSummary);
 

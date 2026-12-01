@@ -122,6 +122,7 @@ import {
 import {
   formatSecurityEvidencePathRankDimensionLine,
   listSecurityEvidencePathRankDimensionLines,
+  formatSecurityEvidencePathExplanationExecutiveSummary,
   formatSecurityEvidencePathRankNextStoredContext,
   formatSecurityEvidencePathRankOverallProse,
 } from "@/lib/security-evidence-path-rank-display";

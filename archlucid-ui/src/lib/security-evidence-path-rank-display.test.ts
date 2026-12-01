@@ -5,6 +5,7 @@ import {
   formatSecurityEvidencePathRankOverallProse,
   formatSecurityEvidencePathRankNextStoredContext,
   formatSecurityEvidencePathRankDimensionLine,
+  formatSecurityEvidencePathExplanationExecutiveSummary,
   listSecurityEvidencePathRankDimensionLines,
   formatSecurityEvidencePathRankRuleLine,
 } from "@/lib/security-evidence-path-rank-display";
@@ -81,6 +82,21 @@ describe("formatSecurityEvidencePathRankDimensionLine", () => {
   });
 });
 
+
+
+describe("formatSecurityEvidencePathExplanationExecutiveSummary", () => {
+  it("returns trimmed explanation executive summary copy", () => {
+    expect(formatSecurityEvidencePathExplanationExecutiveSummary("  Summary for the cited path.  ")).toBe(
+      "Summary for the cited path.",
+    );
+  });
+
+  it("withholds not-stored and stored-empty executive summary honesty", () => {
+    expect(formatSecurityEvidencePathExplanationExecutiveSummary("Executive summary was not stored.")).toBeNull();
+    expect(formatSecurityEvidencePathExplanationExecutiveSummary("Executive summary was stored empty.")).toBeNull();
+    expect(formatSecurityEvidencePathExplanationExecutiveSummary("   ")).toBeNull();
+  });
+});
 
 describe("listSecurityEvidencePathRankDimensionLines", () => {
   it("returns no rows when every dimension prose value was withheld", () => {
