@@ -415,8 +415,9 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
       setMermaidSource(nextSource);
       setLiveModelSynced(false);
       setPhase(isValidMermaidArchitectureDiagram(nextSource) ? "ready" : "invalid");
+      void runGeneration(false);
     },
-    [contentFingerprint, props.runId],
+    [contentFingerprint, props.runId, runGeneration],
   );
 
   const onActivateVersion = useCallback(

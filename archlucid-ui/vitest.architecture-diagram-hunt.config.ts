@@ -1,10 +1,12 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
 const huntRoot = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
+  plugins: [react()],
   resolve: {
     alias: { "@": path.resolve(huntRoot, "src") },
     tsconfigPaths: true,
@@ -12,12 +14,14 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: false,
+    setupFiles: ["./testing/vitest-setup-rtl-mock.tsx", "./vitest.setup.ts"],
     include: [
       "src/lib/architecture/architecture-diagram-override-edge.test.ts",
       "src/lib/architecture/architecture-diagram-click-focus.test.ts",
       "src/lib/architecture/architecture-diagram-model.test.ts",
       "src/lib/architecture/architecture-diagram-storage.test.ts",
       "src/lib/architecture/architecture-diagram-selection-url-sync.test.ts",
+      "src/components/architecture/use-architecture-diagram-panel.on-save-mermaid.test.tsx",
     ],
     pool: "forks",
     maxWorkers: 1,
