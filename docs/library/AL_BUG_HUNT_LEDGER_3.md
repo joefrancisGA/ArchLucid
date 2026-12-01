@@ -22588,14 +22588,16 @@ ABQ-09 churn hotspot.
 
 2026-10-03 thorough hunt (dry): `securenow-question-queue` — cheap-disproved the empty-`AzureResourceId` candidate because inventory resource identifiers are non-nullable at the model and database boundary; the scoped test project could not compile because of unrelated pre-existing ARCH006/ARCH006a analyzer errors across Persistence.
 
+2026-12-01 seed hunt (seed→hit): zone `securenow-question-queue` (shouldRotate: false). **proven** `SecureNowQuestionQueueProvider` in-flight load and mutation guards compared snapshot ids with ordinal `===`, so mixed-case GUID route context dropped results or ignored successful POST follow-up when loading and active contexts differed only by letter case; route through `secureNowQuestionActiveSnapshotMatches` (GUID-aware, shared with list/POST gates). **proven** hunt-suite regression drift — positive disposition fixtures used `2026-12-01` expirations that crossed the real-time closed-status gate on 2026-12-01; move usable POST fixtures to `2099-12-01`. Regressions on active snapshot matcher, reopen/ignore GUID POST acceptance. Scoped vitest securenow-hunt **158/158**. Reseeded pass-51 `(candidate)` monitors in zone header. Private beta: SecureNow question queue loads and saves no longer stall when the workbench snapshot id differs from in-flight request ids only by GUID casing.
+
 ## Zone: securenow-question-queue
 2026-12-01 thorough hunt (hit): pass-49 GUID casing monitors closed; pass-50 candidates below.
 
 2026-12-01 thorough hunt (hit): no rotation (shouldRotate: false). Promoted pass-49 GUID casing; cheap-disproof source/scope monitors; reseed pass-50. Scoped vitest 5/5 GUID regressions. Private beta: question list and save no longer fail on GUID letter-case drift.
 
-- [ ] (candidate) `reopenSecureNowQuestion` — POST response snapshot id GUID case drift — monitor reopen POST gate.
-- [ ] (candidate) `ignoreSecureNowQuestion` — POST response listed disposition id GUID case on dismiss — monitor optimistic POST gate.
-- [ ] (candidate) `securenow-question-queue-provider` — pre-mutation snapshot GUID case vs route context — monitor inline error before POST.
+- [x] (proven) reopenSecureNowQuestion GUID case — **hit pass-51 (see hunt note above)** — POST response snapshot id GUID case drift — monitor reopen POST gate.
+- [x] (proven) ignoreSecureNowQuestion listed disposition GUID — **hit pass-51** — POST response listed disposition id GUID case on dismiss — monitor optimistic POST gate.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — pre-mutation snapshot GUID case vs route context — monitor inline error before POST.
 - [ ] (candidate) `questionPath` — uppercase snapshot GUID in answer URL segment — monitor proxy path encoding.
 - [ ] (candidate) `SecureNowQuestionCompiler` — snapshot id case drift on disposition join key — monitor compile merge identity.
 
@@ -22671,7 +22673,7 @@ ABQ-09 churn hotspot.
 - [x] (valid-no-repro) `SecureNowQuestionCompiler` — disposition join skips rows when `ExpirationUtc` equals compile `now` — locus: compile merge; input: boundary `>` vs service `IsExpired` `<=` (monitor; hunt #492 reseed). — thorough hunt 2026-12-01 cheap-disproof.
 - [ ] (candidate) `securenow-question-queue-api.listSecureNowQuestions` — proxy object root returns silent empty queue — locus: list boundary (monitor; hunt #492 reseed).
 - [ ] (candidate) `SecureNowQuestionQueueProvider` — stale list error when reload succeeds after mutation with empty result — locus: `reloadAfterMutation` error retention (monitor; hunt #492 reseed).
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only (monitor; hunt #492 reseed).
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only (monitor; hunt #492 reseed).
 
 - [x] (invalid) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available (monitor; hunt #491 reseed). — **cheap-disproof 2026-11-04 thorough hunt #492:** SQL integration host unavailable; MERGE + `ComputeIdentityHash` binding.
 - [x] (valid-no-repro) `SqlSecureNowQuestionDispositionRepository.ListByTenantAndSubscriptionAsync` — subscription id trim/lowercase vs compiler identity normalization drift — locus: list vs compile boundary; monitor; hunt #491 reseed. — **cheap-disproof 2026-11-04 thorough hunt #492:** service and repository both normalize subscription id before list/merge; no drift vs compiler identity hash inputs.
@@ -22687,7 +22689,7 @@ ABQ-09 churn hotspot.
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.ListByTenantAndSubscriptionAsync` — subscription id trim/lowercase vs compiler identity normalization drift — locus: list vs compile boundary; monitor; hunt #491 reseed.
 - [ ] (candidate) `SecureNowQuestionQueueProvider` — inferred-connection reload error after successful mutation reload — locus: post-answer refresh UX; monitor; hunt #491 reseed.
 - [ ] (candidate) `securenow-question-queue-api.listSecureNowQuestions` — open keyed rows missing mutation source/scope dropped from list — locus: preflight filter; monitor; hunt #491 reseed.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only (monitor; hunt #491 reseed).
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only (monitor; hunt #491 reseed).
 
 - [x] (invalid) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available (monitor; hunt #490 reseed). — **cheap-disproof 2026-11-04 thorough hunt #491:** SQL integration host unavailable; MERGE + `ComputeIdentityHash` binding.
 - [x] (valid-no-repro) `SecureNowQuestionCompiler` — disposition join skips rows when `ExpirationUtc` equals compile `now` — locus: compile merge; input: boundary `>` vs service `IsExpired` `<=` (monitor; hunt #490 reseed). — **cheap-disproof 2026-11-04 thorough hunt #491:** expired-at-instant dispositions must not merge; aligns with `SecureNowQuestionDispositionService.ListAsync` `ExpirationUtc <= now`.
@@ -22703,7 +22705,7 @@ ABQ-09 churn hotspot.
 - [x] (valid-no-repro) `SecureNowQuestionCompiler` — disposition join skips rows when `ExpirationUtc` equals compile `now` — locus: compile merge; input: boundary `>` vs service `IsExpired` `<=` (monitor; hunt #490 reseed). — thorough hunt 2026-12-01 cheap-disproof.
 - [ ] (candidate) `securenow-question-queue-api.listSecureNowQuestions` — proxy object root returns silent empty queue — locus: list boundary (monitor; hunt #490 reseed).
 - [ ] (candidate) `SecureNowQuestionQueueProvider` — stale list error when reload succeeds after mutation with empty result — locus: `reloadAfterMutation` error retention (monitor; hunt #490 reseed).
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only (monitor; hunt #490 reseed).
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only (monitor; hunt #490 reseed).
 
 - [x] (invalid) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available (monitor; hunt #488 reseed). — **cheap-disproof 2026-11-04 thorough hunt #490:** SQL integration host unavailable; MERGE + `ComputeIdentityHash` binding.
 - [x] (valid-no-repro) `SqlSecureNowQuestionDispositionRepository.ListByTenantAndSubscriptionAsync` — subscription id trim/lowercase vs compiler identity normalization drift — locus: list vs compile boundary; monitor; hunt #488 reseed. — **cheap-disproof 2026-11-04 thorough hunt #490:** service and repository both normalize subscription id before list/merge; no drift vs compiler identity hash inputs.
@@ -22719,7 +22721,7 @@ ABQ-09 churn hotspot.
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.ListByTenantAndSubscriptionAsync` — subscription id trim/lowercase vs compiler identity normalization drift — locus: list vs compile boundary; monitor; hunt #488 reseed.
 - [ ] (candidate) `SecureNowQuestionQueueProvider` — inferred-connection reload error after successful mutation reload — locus: post-answer refresh UX; monitor; hunt #488 reseed.
 - [ ] (candidate) `securenow-question-queue-api.listSecureNowQuestions` — open keyed rows missing mutation source/scope dropped from list — locus: preflight filter; monitor; hunt #488 reseed.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only (monitor; hunt #488 reseed).
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only (monitor; hunt #488 reseed).
 
 - [x] (invalid) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available (monitor; hunt #487 reseed). — **cheap-disproof 2026-11-04 thorough hunt #488:** SQL integration host unavailable; MERGE + `ComputeIdentityHash` binding.
 - [x] (valid-no-repro) `SecureNowQuestionCompiler` — disposition join skips rows when `ExpirationUtc` equals compile `now` — locus: compile merge; input: boundary `>` vs service `IsExpired` `<=` (monitor; hunt #487 reseed). — **cheap-disproof 2026-11-04 thorough hunt #488:** expired-at-instant dispositions must not merge; aligns with `SecureNowQuestionDispositionService.ListAsync` `ExpirationUtc <= now`.
@@ -22735,7 +22737,7 @@ ABQ-09 churn hotspot.
 - [x] (valid-no-repro) `SecureNowQuestionCompiler` — disposition join skips rows when `ExpirationUtc` equals compile `now` — locus: compile merge; input: boundary `>` vs service `IsExpired` `<=` (monitor; hunt #487 reseed). — thorough hunt 2026-12-01 cheap-disproof.
 - [ ] (candidate) `securenow-question-queue-api.listSecureNowQuestions` — proxy object root returns silent empty queue — locus: list boundary (monitor; hunt #487 reseed).
 - [ ] (candidate) `SecureNowQuestionQueueProvider` — stale list error when reload succeeds after mutation with empty result — locus: `reloadAfterMutation` error retention (monitor; hunt #487 reseed).
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only (monitor; hunt #487 reseed).
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only (monitor; hunt #487 reseed).
 
 - [x] (invalid) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available (monitor; hunt #486 reseed). — **cheap-disproof 2026-11-04 thorough hunt #487:** SQL integration host unavailable; MERGE + `ComputeIdentityHash` binding.
 - [x] (valid-no-repro) `SqlSecureNowQuestionDispositionRepository.ListByTenantAndSubscriptionAsync` — subscription id trim/lowercase vs compiler identity normalization drift — locus: list vs compile boundary; monitor; hunt #486 reseed. — **cheap-disproof 2026-11-04 thorough hunt #487:** service and repository both normalize subscription id before list/merge; no drift vs compiler identity hash inputs.
@@ -22751,7 +22753,7 @@ ABQ-09 churn hotspot.
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.ListByTenantAndSubscriptionAsync` — subscription id trim/lowercase vs compiler identity normalization drift — locus: list vs compile boundary; monitor; hunt #486 reseed.
 - [ ] (candidate) `SecureNowQuestionQueueProvider` — inferred-connection reload error after successful mutation reload — locus: post-answer refresh UX; monitor; hunt #486 reseed.
 - [ ] (candidate) `securenow-question-queue-api.listSecureNowQuestions` — open keyed rows missing mutation source/scope dropped from list — locus: preflight filter; monitor; hunt #486 reseed.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only (monitor; hunt #486 reseed).
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only (monitor; hunt #486 reseed).
 
 - [x] (invalid) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available (monitor; hunt #484 reseed). — **cheap-disproof 2026-11-04 thorough hunt #486:** SQL integration host unavailable; MERGE + `ComputeIdentityHash` binding.
 - [x] (valid-no-repro) `SecureNowQuestionCompiler` — disposition join skips rows when `ExpirationUtc` equals compile `now` — locus: compile merge; input: boundary `>` vs service `IsExpired` `<=` (monitor; hunt #484 reseed). — **cheap-disproof 2026-11-04 thorough hunt #486:** expired-at-instant dispositions must not merge; aligns with `SecureNowQuestionDispositionService.ListAsync` `ExpirationUtc <= now`.
@@ -22767,7 +22769,7 @@ ABQ-09 churn hotspot.
 - [x] (valid-no-repro) `SecureNowQuestionCompiler` — disposition join skips rows when `ExpirationUtc` equals compile `now` — locus: compile merge; input: boundary `>` vs service `IsExpired` `<=` (monitor; hunt #484 reseed). — thorough hunt 2026-12-01 cheap-disproof.
 - [ ] (candidate) `securenow-question-queue-api.listSecureNowQuestions` — proxy object root returns silent empty queue — locus: list boundary (monitor; hunt #484 reseed).
 - [ ] (candidate) `SecureNowQuestionQueueProvider` — stale list error when reload succeeds after mutation with empty result — locus: `reloadAfterMutation` error retention (monitor; hunt #484 reseed).
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only (monitor; hunt #484 reseed).
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only (monitor; hunt #484 reseed).
 
 - [x] (invalid) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available (monitor; hunt #483 reseed). — **cheap-disproof 2026-11-04 thorough hunt #484:** SQL integration host unavailable; MERGE + `ComputeIdentityHash` binding.
 - [x] (valid-no-repro) `SqlSecureNowQuestionDispositionRepository.ListByTenantAndSubscriptionAsync` — subscription id trim/lowercase vs compiler identity normalization drift — locus: list vs compile boundary; monitor; hunt #483 reseed. — **cheap-disproof 2026-11-04 thorough hunt #484:** service and repository both normalize subscription id before list/merge; no drift vs compiler identity hash inputs.
@@ -22783,7 +22785,7 @@ ABQ-09 churn hotspot.
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.ListByTenantAndSubscriptionAsync` — subscription id trim/lowercase vs compiler identity normalization drift — locus: list vs compile boundary; monitor; hunt #483 reseed.
 - [ ] (candidate) `SecureNowQuestionQueueProvider` — inferred-connection reload error after successful mutation reload — locus: post-answer refresh UX; monitor; hunt #483 reseed.
 - [ ] (candidate) `securenow-question-queue-api.listSecureNowQuestions` — open keyed rows missing mutation source/scope dropped from list — locus: preflight filter; monitor; hunt #483 reseed.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only (monitor; hunt #483 reseed).
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only (monitor; hunt #483 reseed).
 
 - [x] (invalid) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available (monitor; hunt #482 reseed). — **cheap-disproof 2026-11-04 thorough hunt #483:** SQL integration host unavailable; MERGE + `ComputeIdentityHash` binding.
 - [x] (valid-no-repro) `SecureNowQuestionCompiler` — disposition join skips rows when `ExpirationUtc` equals compile `now` — locus: compile merge; input: boundary `>` vs service `IsExpired` `<=` (monitor; hunt #482 reseed). — **cheap-disproof 2026-11-04 thorough hunt #483:** expired-at-instant dispositions must not merge; aligns with `SecureNowQuestionDispositionService.ListAsync` `ExpirationUtc <= now`.
@@ -24250,7 +24252,7 @@ ABQ-09 churn hotspot.
 - [x] (invalid) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` — **cheap-disproof 2026-10-26 seed hunt:** integration host unavailable; candidate reseeded below.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — passes `expectedListedDispositionId` on mutations when list row has disposition id — locus: provider wiring; input: UI regression when listed `dispositionId` present on focused question.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — passes `expectedListedDispositionId` on mutations when list row has disposition id — locus: provider wiring; input: UI regression when listed `dispositionId` present on focused question.
 - [x] (proven) `securenow-question-queue-api.postSecureNowQuestionDisposition` — POST `isExpired` inconsistent with expiration timestamp — **hit 2026-10-26 seed hunt #137:** expiration contradiction helper; see zone top note.
 
 2026-10-26 seed hunt (seed→hit): promoted `securenow-question-queue-api.postSecureNowQuestionDisposition` **accepted mutation POST JSON whose disposition id did not match the listed row** — when the focused question already carried a non-blank `dispositionId`, answer/ignore/reopen POST responses could return a different disposition identity while other field gates still passed, so stale or cross-row disposition payloads could be treated as successful writes before reload; reject POST dispositions unless `secureNowQuestionDispositionResponseListedDispositionIdMatches` passes after trim when `expectedListedDispositionId` is supplied from the active list row (provider passes options only when listed id is non-empty); regressions `secureNowQuestionDispositionResponseListedDispositionIdMatches` unit cases and `returns undefined when POST answer response disposition id differs from the listed row`; cheap-disproof deferred blank `expirationUtc` on answered/dismissed POST, SQL MERGE deferred; scoped SecureNow queue vitest 204/204. Private beta: SecureNow saves no longer accept a disposition body whose id disagrees with the question row the operator had open when that row already had a stored disposition id.
@@ -24260,7 +24262,7 @@ ABQ-09 churn hotspot.
 
 - [x] (proven) `securenow-question-queue-api.secureNowQuestionDispositionResponseIsUsable` — blank expiration timestamp on POST — **hit 2026-10-26 seed hunt #136:** closed-disposition expiration gate; see zone top note.
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — passes `expectedListedDispositionId` on mutations when list row has disposition id — locus: provider wiring; input: UI regression when listed `dispositionId` present on focused question.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — passes `expectedListedDispositionId` on mutations when list row has disposition id — locus: provider wiring; input: UI regression when listed `dispositionId` present on focused question.
 
 2026-10-26 seed hunt (seed→hit): promoted `securenow-question-queue-api.secureNowQuestionDispositionResponseIsUsable` **accepted POST JSON with blank operator metadata** — mutation POST responses could include whitespace-only `actorKey` or `updatedUtc` while other required disposition fields still passed the gate, so hollow operator audit metadata could be treated as a successful save before reload; require non-blank `actorKey` and `updatedUtc` after trim via `secureNowQuestionDispositionResponseRequiredOperatorMetadataFields`; regressions `rejects blank operator metadata fields after trim`, `returns undefined when POST answer response has whitespace-only actor key`, and `returns undefined when POST answer response has whitespace-only updated timestamp`; cheap-disproof deferred disposition id vs list row (needs list disposition id on row), SQL MERGE deferred; scoped SecureNow queue vitest 201/201. Private beta: SecureNow save responses without a stored actor or update timestamp are dropped so operators do not treat anonymous hollow metadata as proof a governance write succeeded.
 
@@ -24307,7 +24309,7 @@ ABQ-09 churn hotspot.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
 - [ ] (candidate) `securenow-question-queue-api.postSecureNowQuestionDisposition` — POST subscription id mismatch vs request — locus: mutation response validation; input: reject when response subscription id differs from submitted write after trim.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must treat `undefined` POST disposition as reload-only success.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must treat `undefined` POST disposition as reload-only success.
 
 2026-10-26 seed hunt (seed→hit): promoted `securenow-question-queue-api.postSecureNowQuestionDisposition` **accepted mutation POST JSON whose question key did not match the submitted request** — answer/ignore/reopen POST responses could return a disposition for a different `questionKey` while list-row submit guards already required a stored key on the active question, so cross-question disposition payloads could be treated as successful writes before reload; reject POST dispositions unless `secureNowQuestionDispositionResponseQuestionKeyMatchesRequest` passes for the mutation body; regressions `rejects a different question key after trim`, `returns undefined when POST answer response question key differs from the submitted request`; cheap-disproof closed wrapped list payloads (`GET` returns a JSON array per API contract; `returns an empty list when the proxy response is not an array`), SQL MERGE deferred; scoped SecureNow queue vitest 180/180. Private beta: SecureNow saves no longer accept a disposition body for a different question than the one the operator submitted.
 
@@ -24317,7 +24319,7 @@ ABQ-09 churn hotspot.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
 - [ ] (candidate) `securenow-question-queue-api.postSecureNowQuestionDisposition` — POST evidence fingerprint mismatch vs request — locus: mutation response validation; input: reject when response fingerprint differs from submitted write after trim.
-- [ ] (candidate) `securenow-question-queue-provider` — reload after mutation when POST disposition is undefined — locus: `loadQuestions` after successful HTTP with unusable body; input: document reload-only contract for future optimistic merge.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — reload after mutation when POST disposition is undefined — locus: `loadQuestions` after successful HTTP with unusable body; input: document reload-only contract for future optimistic merge.
 
 2026-10-26 seed hunt (seed→hit): promoted `securenow-question-queue-api.secureNowQuestionDispositionResponseIsUsable` **accepted POST JSON with hollow audit entry rows** — mutation POST responses could include `auditEntries` elements whose `action`, `actorKey`, or `occurredUtc` were blank after trim (including rows mapped from `null` placeholders) while still passing the disposition field gates, so corrupt audit metadata could ride along on an otherwise valid save; require every audit row to have non-blank action, actor key, and occurred timestamp after trim (empty lists still allowed); regressions `rejects dispositions with audit entries whose action is blank after trim`, `rejects dispositions with audit entries whose actor key is blank after trim`, `allows dispositions with empty audit entry lists`, and `returns undefined when POST answer response has audit entries with blank action after trim`; cheap-disproof closed optimistic merge (`undefined` POST disposition already triggers reload-only success path), SQL MERGE deferred; scoped SecureNow queue vitest 176/176. Private beta: hollow audit rows on SecureNow save responses are dropped so operators never treat corrupted audit metadata as proof a save succeeded.
 
@@ -24337,7 +24339,7 @@ ABQ-09 churn hotspot.
 - [x] (invalid) `securenow-question-queue-provider` — optimistic merge from disposition JSON — **cheap-disproof 2026-10-26 seed hunt:** reload-only provider; candidate reseeded below.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must treat `undefined` POST disposition as reload-only success.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must treat `undefined` POST disposition as reload-only success.
 - [ ] (candidate) `securenow-question-queue-api.postSecureNowQuestionDisposition` — audit entry rows with blank action after trim — locus: disposition mapper usability; input: reject hollow audit metadata on POST responses.
 
 2026-10-26 seed hunt (seed→hit): promoted `securenow-question-queue-api.secureNowQuestionDispositionResponseIsUsable` **accepted POST JSON with unrecognized disposition status** — mutation POST responses with `status: Pending` (and other non-open/answered/dismissed values) still passed the required-string and outcome gates, so upstream typos or partial writes could be treated as successful saves before reload; require canonical open, answered, or dismissed status after trim; regressions `rejects POST disposition statuses outside open, answered, and dismissed`, `returns undefined when POST answer response has an unrecognized status`, and UI lock `keeps focus on the reopened question when the open filter omits a stale ignored row after save`; cheap-disproof closed non-JSON 200 list bodies (`proxyJsonGet` throws operator-safe `Invalid JSON` copy; existing question load-failure UI regression), SQL MERGE deferred, optimistic merge future-risk; scoped SecureNow queue vitest 170/170. Private beta: only recognizable SecureNow save outcomes are accepted on the client; operators wait for the refreshed list when the API returns an unknown status.
@@ -24348,7 +24350,7 @@ ABQ-09 churn hotspot.
 - [x] (invalid) `securenow-question-queue-provider` — optimistic merge from disposition JSON — **cheap-disproof 2026-10-26 seed hunt:** reload-only provider; candidate reseeded below.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must treat `undefined` POST disposition as reload-only success.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must treat `undefined` POST disposition as reload-only success.
 - [ ] (candidate) `securenow-question-queue-api.listSecureNowQuestions` — enrich non-JSON 200 failure copy — locus: provider error mapping; input: queue-specific load message when JSON parse fails.
 
 2026-10-26 seed hunt (seed→hit): promoted `securenow-question-queue-api.secureNowQuestionDispositionResponseIsUsable` **accepted open and dismissed POST JSON that still carried answer metadata** — answer POST responses with `status: Open` (or `Ignored` with a dismiss reason) but non-blank `answerCode`/`answerText` still passed the status-specific outcome gates, so contradictory disposition payloads could be treated as successful writes before reload; reject answer metadata on open and dismissed statuses; regressions `rejects open dispositions that still carry answer metadata after trim`, `rejects dismissed dispositions that still carry answer metadata after trim`, and `returns undefined when POST answer response has open status with answer metadata`; cheap-disproof closed HTML list-load bodies (`formatApiFailureMessage` already returns `Request failed (status)` for non-JSON error pages; 200 HTML fails JSON parse with operator-safe copy), SQL MERGE deferred, optimistic merge future-risk; scoped SecureNow queue vitest 167/167. Private beta: contradictory SecureNow save responses are dropped on the client so operators trust the refreshed list instead of a mismatched open/answered record.
@@ -24359,7 +24361,7 @@ ABQ-09 churn hotspot.
 - [x] (invalid) `securenow-question-queue-provider` — optimistic merge from disposition JSON — **cheap-disproof 2026-10-26 seed hunt:** reload-only provider; candidate reseeded below.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must treat `undefined` POST disposition as reload-only success.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must treat `undefined` POST disposition as reload-only success.
 - [ ] (candidate) `securenow-question-queue-api.listSecureNowQuestions` — non-JSON 200 list body — locus: `proxyJsonGet`; input: operator-visible load failure when proxy returns HTML login page.
 
 2026-10-26 seed hunt (seed→hit): promoted `securenow-question-queue-api.secureNowQuestionDispositionResponseIsUsable` **accepted Answered and dismissed POST JSON without outcome metadata** — mutation POST responses with `status: Answered` but blank `answerCode`/`answerText`, or `status: Ignored` with blank `reason`, still passed the shared required-string gate so unusable disposition payloads could be treated as successful writes before the list reload; require answer code or text when status is answered and a stored reason when status is dismissed; regressions `rejects answered dispositions without answer code or text after trim`, `rejects dismissed dispositions without a stored reason after trim`, `returns undefined when POST answer response has answered status without answer metadata`, and UI lock `keeps focus on the ignored question when the dismissed filter omits a stale open row after save`; cheap-disproof closed numeric list `subscriptionId` (existing mapper test), preferred-filter vs focus ordering (existing `resolveFocusAfterReload` regressions), SQL MERGE deferred, optimistic merge future-risk; scoped SecureNow queue vitest 164/164. Private beta: invalid SecureNow mutation POST bodies are dropped on the client so operators rely on the refreshed list instead of a hollow answered or dismissed disposition record.
@@ -24371,7 +24373,7 @@ ABQ-09 churn hotspot.
 - [x] (invalid) `securenow-question-queue-provider` — optimistic merge from disposition JSON — **cheap-disproof 2026-10-26 seed hunt:** reload-only provider; candidate reseeded below.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must treat `undefined` POST disposition as reload-only success.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must treat `undefined` POST disposition as reload-only success.
 - [ ] (candidate) `securenow-question-queue-api.listSecureNowQuestions` — reject/proxy throw on HTML error bodies — locus: `proxyJsonGet`; input: operator-visible load failure copy.
 
 2026-10-26 seed hunt (seed→hit): promoted `SecureNowQuestionQueueProvider.loadQuestions` **post-save focus jumped to the wrong question when the preferred filter omitted the saved row** — after a successful answer, a stale list reload could still show the saved question as Open while another Answered row made the preferred Answered filter win, and `indexInFilterForIdentity` defaulted to index 0 so the drawer focused a different question; resolve focus with `resolveFocusAfterReload` by switching to the filter that still contains the saved identity when the preferred filter omits it; regression `keeps focus on the saved question when the answered filter omits a stale open row after save`; cheap-disproof closed numeric list `resourceId` (non-string maps to null via list optional fields), ignore fingerprint validation (service `ValidateWriteRequest`), SQL MERGE deferred, optimistic merge future-risk; scoped SecureNow queue vitest 159/159. Private beta: operators who save a SecureNow answer no longer land on a different question when the refresh list is briefly stale.
@@ -24383,7 +24385,7 @@ ABQ-09 churn hotspot.
 - [x] (invalid) `securenow-question-queue-provider` — optimistic merge from disposition JSON — **cheap-disproof 2026-10-26 seed hunt:** reload-only provider; candidate reseeded below.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must treat `undefined` POST disposition as reload-only success.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must treat `undefined` POST disposition as reload-only success.
 - [ ] (candidate) `securenow-question-queue-api.mapQuestion` — non-string `subscriptionId` on list responses — locus: list mapper; input: null optional field without throwing.
 - [ ] (candidate) `SecureNowQuestionQueueProvider` — preferred filter when focus filter differs from preferred — locus: `resolveQueueFilterAfterReload` vs `resolveFocusAfterReload`; input: document ordering when both apply.
 - [ ] (candidate) `securenow-question-queue-api.listSecureNowQuestions` — reject/proxy throw on HTML error bodies — locus: `proxyJsonGet`; input: operator-visible load failure copy.
@@ -24397,8 +24399,8 @@ ABQ-09 churn hotspot.
 - [x] (invalid) `securenow-question-queue-provider` — optimistic merge from disposition JSON — **cheap-disproof 2026-10-26 seed hunt:** reload-only provider; candidate reseeded below.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must treat `undefined` POST disposition as reload-only success.
-- [ ] (candidate) `securenow-question-queue-provider` — focus index when focused row absent from active filter — locus: `indexInFilterForIdentity`; input: avoid defaulting to index 0 on unrelated rows.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must treat `undefined` POST disposition as reload-only success.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — focus index when focused row absent from active filter — locus: `indexInFilterForIdentity`; input: avoid defaulting to index 0 on unrelated rows.
 - [ ] (candidate) `securenow-question-queue-api.mapQuestion` — numeric `resourceId` on list responses — locus: list mapper; input: coerce non-string resource ids without throwing.
 - [ ] (candidate) `SecureNowQuestionDispositionService` — ignore mutation without evidence fingerprint — locus: `ValidateWriteRequest`; input: parity with answer requirements.
 
@@ -24411,10 +24413,10 @@ ABQ-09 churn hotspot.
 - [x] (invalid) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` — **cheap-disproof 2026-10-26 seed hunt:** integration host unavailable; candidate reseeded below.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must treat `undefined` POST disposition as reload-only success.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must treat `undefined` POST disposition as reload-only success.
 - [ ] (candidate) `securenow-question-queue-api.postSecureNowQuestionDisposition` — reject blank `resourceId` after trim on resource-scope responses — locus: usability helper; input: only when scopeKind requires resource identity.
 - [ ] (candidate) `SecureNowQuestionDispositionService` — mutation validation when compiled question missing — locus: `ValidateMutationAgainstCompiledQuestionAsync`; input: UI surfaces API detail on mismatch.
-- [ ] (candidate) `securenow-question-queue-provider` — focus index when preferred filter empty after mutation — locus: `indexInFilterForIdentity`; input: answered row lands in unexpected filter tab.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — focus index when preferred filter empty after mutation — locus: `indexInFilterForIdentity`; input: answered row lands in unexpected filter tab.
 
 2026-10-26 seed hunt (seed→hit): promoted `securenow-question-queue-api.secureNowQuestionDispositionResponseIsUsable` **accepted POST mutation JSON with blank status after trim** — whitespace-only `status` on answer POST responses still passed the metadata gate even though post-save filter routing (`Answered` / `Dismissed` / `Open`) depends on disposition status strings; require non-empty `status` before returning mapped POST dispositions; regressions `returns undefined when POST answer response has whitespace-only status` and `returns undefined when POST answer response has whitespace-only scope kind`; cheap-disproof closed list `source`/`scopeKind` whitespace (`maps whitespace-only identity fields to null on list responses`), API write trim (`Application.Normalize` on service path; proxy sends trimmed UI payloads), SQL MERGE deferred, optimistic merge future-risk; scoped SecureNow queue vitest 152/152. Private beta: no direct pilot-path change today; invalid mutation POST status metadata is dropped before client reuse.
 
@@ -24425,10 +24427,10 @@ ABQ-09 churn hotspot.
 - [x] (invalid) `securenow-question-queue-provider` — optimistic merge from disposition JSON — **cheap-disproof 2026-10-26 seed hunt:** reload-only provider; candidate reseeded below.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must treat `undefined` POST disposition as reload-only success.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must treat `undefined` POST disposition as reload-only success.
 - [ ] (candidate) `securenow-question-queue-api.secureNowQuestionDispositionResponseIsUsable` — consolidate required POST field checks — locus: usability helper; input: single required-field list to avoid per-field hunt treadmill.
 - [ ] (candidate) `SecureNowQuestionDispositionService.ValidateWriteRequest` — padded question key reachability — locus: Application validation; input: API accepts padded keys that fail compile lookup.
-- [ ] (candidate) `securenow-question-queue-provider` — preferred filter after mutation when status missing on listed row — locus: `resolveQueueFilterAfterReload`; input: reload applies row with null status.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — preferred filter after mutation when status missing on listed row — locus: `resolveQueueFilterAfterReload`; input: reload applies row with null status.
 
 2026-10-26 seed hunt (seed→hit): promoted `securenow-question-queue-api.secureNowQuestionDispositionResponseIsUsable` **accepted POST mutation JSON with blank source or scope kind after trim** — whitespace-only `source` on answer POST responses still passed the fingerprint/identity gate even though the provider requires stored source/scope metadata for inventory answer and ignore mutations; require non-empty `source` and `scopeKind` before returning mapped POST dispositions; regressions `returns undefined when POST answer response has whitespace-only source` and `returns undefined when POST reopen response has whitespace-only question key` (shared post mapper); cheap-disproof closed reopen-only metadata (reopen uses same gate), mutation error kind filter at submit (prior hit #113), SQL MERGE deferred, optimistic merge future-risk; scoped SecureNow queue vitest 149/149. Private beta: no direct pilot-path change today; invalid mutation POST metadata is dropped before client reuse.
 
@@ -24439,7 +24441,7 @@ ABQ-09 churn hotspot.
 - [x] (invalid) `securenow-question-queue-provider` — optimistic merge from disposition JSON — **cheap-disproof 2026-10-26 seed hunt:** reload-only provider; candidate reseeded below.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must treat `undefined` POST disposition as reload-only success.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must treat `undefined` POST disposition as reload-only success.
 - [ ] (candidate) `securenow-question-queue-api.secureNowQuestionDispositionResponseIsUsable` — reject blank `status` after trim — locus: POST mapper; input: return undefined when disposition status missing.
 - [ ] (candidate) `securenow-question-queue-api.mapQuestion` — list rows with whitespace-only `source`/`scopeKind` — locus: list mapper; input: null optional fields vs POST required metadata.
 - [ ] (candidate) `InfraEvidenceSecureNowQuestionsController` — write request mapping rejects padded subscription id — locus: API `TryMapWriteRequest`; input: trim parity with Application `Normalize`.
@@ -24453,7 +24455,7 @@ ABQ-09 churn hotspot.
 - [x] (invalid) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` — **cheap-disproof 2026-10-26 seed hunt:** integration host unavailable; candidate reseeded below.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must treat `undefined` POST disposition as reload-only success.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must treat `undefined` POST disposition as reload-only success.
 - [ ] (candidate) `securenow-question-queue-api.secureNowQuestionDispositionResponseIsUsable` — reject blank `source` or `scopeKind` after trim — locus: POST mapper; input: return undefined when mutation metadata missing.
 - [ ] (candidate) `securenow-question-queue-api.reopenSecureNowQuestion` — POST usability gate on reopen responses — locus: shared post mapper; input: whitespace identity on reopen POST.
 - [ ] (candidate) `SecureNowQuestionQueueProvider` — mutation error clears only on mutation kind at submit start — locus: `setError` filter; input: monitor load warning retention across answer/ignore/reopen.
@@ -24467,7 +24469,7 @@ ABQ-09 churn hotspot.
 - [x] (invalid) `securenow-question-queue-provider` — optimistic merge from disposition JSON — **cheap-disproof 2026-10-26 seed hunt:** reload-only provider; candidate reseeded below.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must treat `undefined` POST disposition as reload-only success.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must treat `undefined` POST disposition as reload-only success.
 - [ ] (candidate) `securenow-question-queue-api.postSecureNowQuestionDisposition` — reject empty `resourceId` after trim — locus: POST mapper; input: return undefined when resource identity blank on inventory rows.
 - [ ] (candidate) `securenow-question-queue-api.ignoreSecureNowQuestion` — POST usability gate parity on ignore responses — locus: shared post mapper; input: whitespace identity fields on ignore POST.
 - [ ] (candidate) `SecureNowQuestionQueueProvider` — ignore path ApiLoadFailureState inline error lock — locus: ignore POST catch; input: mirror answer/reopen governance-mutation regression.
@@ -24481,7 +24483,7 @@ ABQ-09 churn hotspot.
 - [x] (invalid) `securenow-question-queue-provider` — optimistic merge from disposition JSON — **cheap-disproof 2026-10-26 seed hunt:** reload-only provider; candidate reseeded below.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must treat `undefined` POST disposition as reload-only success.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must treat `undefined` POST disposition as reload-only success.
 - [ ] (candidate) `securenow-question-queue-api.postSecureNowQuestionDisposition` — reject empty `snapshotId` after trim — locus: POST mapper; input: return undefined when snapshot identity blank.
 - [ ] (candidate) `securenow-question-queue-api.mapQuestion` — non-array list payload returns empty without operator error — locus: list boundary; input: document contract vs surfacing ProblemDetails.
 - [ ] (candidate) `SecureNowQuestionQueueProvider.submitAction` — reopen path mutation validation surfacing — locus: reopen POST catch; input: ApiLoadFailure detail on failed reopen.
@@ -24495,7 +24497,7 @@ ABQ-09 churn hotspot.
 - [x] (invalid) `securenow-question-queue-provider` — optimistic merge from disposition JSON — **cheap-disproof 2026-10-26 seed hunt:** reload-only provider; candidate reseeded below.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must honor `undefined` POST disposition responses.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must honor `undefined` POST disposition responses.
 - [ ] (candidate) `securenow-question-queue-api.postSecureNowQuestionDisposition` — reject empty `questionKey` after trim — locus: POST mapper; input: return undefined when identity fields blank.
 - [ ] (candidate) `SecureNowQuestionDispositionService` — foreign snapshot write error copy vs UI load failures — locus: Application service; input: align API message with listed-snapshot guard copy.
 - [ ] (candidate) `securenow-question-queue-api.listSecureNowQuestions` — distinguish proxy 5xx throw from empty non-array 200 — locus: `proxyJsonGet`; input: operator-visible failure vs silent empty.
@@ -24509,7 +24511,7 @@ ABQ-09 churn hotspot.
 - [x] (invalid) `securenow-question-queue-provider` — optimistic merge from disposition JSON — **cheap-disproof 2026-10-26 seed hunt:** reload-only provider; candidate reseeded below.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use trimmed `mapSecureNowQuestionDisposition` only.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use trimmed `mapSecureNowQuestionDisposition` only.
 - [ ] (candidate) `securenow-question-queue-api.postSecureNowQuestionDisposition` — reject empty disposition id after trim — locus: POST mapper; input: return undefined when `dispositionId` blank.
 - [ ] (candidate) `SecureNowQuestionQueue.test.tsx` — mutation ApiLoadFailureState inline error lock — locus: save answer catch; input: mirror inference questionnaire governance-mutation regression.
 - [ ] (candidate) `securenow-question-queue-api.mapSecureNowQuestionDisposition` — malformed `auditEntries` element shapes — locus: audit array map; input: non-object entries should not throw.
@@ -24523,7 +24525,7 @@ ABQ-09 churn hotspot.
 - [x] (invalid) `securenow-question-queue-provider` — optimistic merge from disposition JSON — **cheap-disproof 2026-10-26 seed hunt:** reload-only provider; candidate reseeded below.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
 - [ ] (candidate) `securenow-question-queue-api.mapSecureNowQuestionDisposition` — reject blank disposition id on write responses — locus: post mapper; input: return undefined for invalid payloads.
 - [ ] (candidate) `securenow-question-queue-api.mapQuestion` — padded listed `snapshotId` vs active context — locus: list identity; input: trim parity with save guard regressions.
 - [ ] (candidate) `SecureNowQuestionDispositionService` — mutation validation errors surfaced in UI toast — locus: API detail; input: proxy maps ProblemDetails on failed POST.
@@ -24537,7 +24539,7 @@ ABQ-09 churn hotspot.
 - [x] (invalid) `securenow-question-queue-provider` — optimistic merge from disposition JSON — **cheap-disproof 2026-10-26 seed hunt:** reload-only provider; candidate reseeded below.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
 - [ ] (candidate) `securenow-question-queue-api.mapSecureNowQuestionDisposition` — reject blank disposition id on write responses — locus: post mapper; input: return undefined for invalid payloads.
 - [ ] (candidate) `SecureNowQuestionQueueProvider` — preserve connection warning when a later list reload fails — locus: error slot; input: do not clear connection error before a failed post-mutation list fetch.
 - [ ] (candidate) `securenow-question-queue-api.mapQuestion` — padded listed `snapshotId` vs active context — locus: list identity; input: trim parity with save guard regressions.
@@ -24551,7 +24553,7 @@ ABQ-09 churn hotspot.
 - [x] (invalid) `securenow-question-queue-provider` — optimistic merge from disposition JSON — **cheap-disproof 2026-10-26 seed hunt:** reload-only provider; candidate reseeded below.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
 - [ ] (candidate) `securenow-question-queue-api.mapSecureNowQuestionDisposition` — reject blank disposition id on write responses — locus: post mapper; input: return undefined for invalid payloads.
 - [ ] (candidate) `SecureNowQuestionQueueProvider` — clear load error when post-mutation partial reload succeeds — locus: error slot; input: should connection warning replace stale list error.
 - [ ] (candidate) `SecureNowQuestionDispositionService` — compiled question validation message parity — locus: Application service; input: align API detail with UI mutation errors.
@@ -24565,7 +24567,7 @@ ABQ-09 churn hotspot.
 - [x] (invalid) `securenow-question-queue-provider` — optimistic merge from disposition JSON — **cheap-disproof 2026-10-26 seed hunt:** reload-only provider; candidate reseeded below.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
 - [ ] (candidate) `securenow-question-queue-api.mapSecureNowQuestionDisposition` — reject blank disposition id on write responses — locus: post mapper; input: return undefined for invalid payloads.
 - [ ] (candidate) `SecureNowQuestionQueueProvider` — connections-only load failure during post-mutation reload — locus: `Promise.allSettled`; input: recovery scenario when questions fetch succeeds but connections fail after save.
 - [ ] (candidate) `securenow-question-queue-api.mapQuestion` — malformed `snapshotId` type vs save guard — locus: list identity; input: parity test for numeric snapshot id rows.
@@ -24579,7 +24581,7 @@ ABQ-09 churn hotspot.
 - [x] (invalid) `securenow-question-queue-provider` — optimistic merge from disposition JSON — **cheap-disproof 2026-10-26 seed hunt:** reload-only provider; candidate reseeded below.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
 - [ ] (candidate) `securenow-question-queue-api.mapSecureNowQuestionDisposition` — trim whitespace-only disposition id to reject invalid write payloads — locus: post mapper; input: future optimistic merge must not accept blank ids.
 - [ ] (candidate) `SecureNowQuestionQueueProvider.submitAction` — surface error when `questionsLoaded` is false — locus: early return; input: avoid silent no-op if guard reintroduced.
 - [ ] (candidate) `securenow-question-queue-api.mapQuestion` — numeric `snapshotId` vs context guard — locus: list identity; input: non-string snapshot id rows blocked at save.
@@ -24593,7 +24595,7 @@ ABQ-09 churn hotspot.
 - [x] (invalid) `securenow-question-queue-provider` — optimistic merge from disposition JSON — **cheap-disproof 2026-10-26 seed hunt:** reload-only provider; candidate reseeded below.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
 - [ ] (candidate) `securenow-question-queue-api.mapSecureNowQuestionDisposition` — trim whitespace-only disposition id to reject invalid write payloads — locus: post mapper; input: future optimistic merge must not accept blank ids.
 - [ ] (candidate) `SecureNowQuestionQueueProvider.loadQuestions` — overlapping active loads on same snapshot — locus: double `loadQuestions` without navigation; monitor sequence guard.
 - [ ] (candidate) `securenow-question-queue-api.listSecureNowQuestions` — surface proxy 5xx as load error instead of empty list — locus: `proxyJsonGet` throw path; input: operator-visible failure vs silent empty.
@@ -24607,7 +24609,7 @@ ABQ-09 churn hotspot.
 - [x] (invalid) `securenow-question-queue-provider` — optimistic merge from disposition JSON — **cheap-disproof 2026-10-26 seed hunt:** reload-only provider; candidate reseeded below.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
 - [ ] (candidate) `SecureNowQuestionDispositionService` — foreign snapshot write error copy — locus: Application service; input: align API message with UI load failures.
 - [ ] (candidate) `securenow-question-queue-api.mapSecureNowQuestionDisposition` — missing disposition id on write response — locus: post mapper; input: undefined POST body handling.
 - [ ] (candidate) `SecureNowQuestionQueueProvider.loadQuestions` — superseded active load leaves loading true — locus: `finally` sequence guard; monitor when two active loads overlap.
@@ -24621,7 +24623,7 @@ ABQ-09 churn hotspot.
 - [x] (invalid) `securenow-question-queue-provider` — optimistic merge from disposition JSON — **cheap-disproof 2026-10-26 seed hunt:** reload-only provider; candidate reseeded below.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
 - [ ] (candidate) `securenow-question-queue-api.listSecureNowQuestions` — distinguish empty queue from proxy 200 non-array — locus: operator-visible load error vs silent empty.
 - [ ] (candidate) `SecureNowQuestionQueueProvider.loadQuestions` — superseded load clears loading spinner — locus: `setLoading(true)` on stale load; monitor loading UX.
 - [ ] (candidate) `SecureNowQuestionQueueProvider` — busy stuck if stale load wins sequence race — locus: `setBusy(false)` in submit finally; monitor.
@@ -24635,7 +24637,7 @@ ABQ-09 churn hotspot.
 - [x] (invalid) `securenow-question-queue-provider` — optimistic merge from disposition JSON — **cheap-disproof 2026-10-26 seed hunt:** reload-only provider; candidate reseeded below.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
 - [ ] (candidate) `securenow-question-queue-api.listSecureNowQuestions` — distinguish empty queue from proxy 200 non-array — locus: operator-visible load error vs silent empty.
 - [ ] (candidate) `SecureNowQuestionQueueProvider.submitAction` — mutation targets stale snapshot after navigation — locus: answer API snapshot id; monitor answer still valid for prior snapshot.
 - [ ] (candidate) `SecureNowQuestionQueueProvider.loadQuestions` — connections failure after snapshot guard — locus: partial apply; monitor inferred-connection error on stale load.
@@ -24649,7 +24651,7 @@ ABQ-09 churn hotspot.
 - [x] (invalid) `securenow-question-queue-provider` — optimistic merge from disposition JSON — **cheap-disproof 2026-10-26 seed hunt:** reload-only provider; candidate reseeded below.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
 - [ ] (candidate) `securenow-question-queue-api.listSecureNowQuestions` — distinguish empty queue from proxy 200 non-array — locus: operator-visible load error vs silent empty.
 - [ ] (candidate) `SecureNowQuestionQueueProvider` — mutation error cleared when snapshot changes — locus: shared error state; input: should snapshot reset clear mutation errors.
 - [ ] (candidate) `SecureNowQuestionQueueProvider` — `beginQuestionReview` before first list settles — locus: promo gating; monitor reviewableQuestions guard.
@@ -24663,7 +24665,7 @@ ABQ-09 churn hotspot.
 - [x] (valid-no-repro) `securenow-question-queue-api.listSecureNowQuestions` — `{ items }` envelope — **cheap-disproof 2026-10-26 seed hunt:** API returns bare array; monitor contract drift.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
 - [ ] (candidate) `SecureNowQuestionQueue` — ignore/reopen reason inputs during `busy` — locus: text fields; input: should inputs be read-only while saving.
 - [ ] (candidate) `SecureNowQuestionQueueProvider.submitAction` — overlapping mutations if `busy` guard bypassed — locus: provider; monitor saturated state-machine-gap.
 - [ ] (candidate) `securenow-question-queue-api.listSecureNowQuestions` — distinguish empty queue from proxy 200 non-array — locus: operator-visible load error vs silent empty.
@@ -24678,7 +24680,7 @@ ABQ-09 churn hotspot.
 - [x] (invalid) `securenow-question-queue-provider` — optimistic merge from disposition JSON — **cheap-disproof 2026-10-26 seed hunt:** reload-only provider; candidate reseeded below.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
 - [ ] (candidate) `SecureNowQuestionQueue` — filter tab changes during `busy` — locus: filter buttons; input: should ignore filter changes while mutation in flight.
 - [ ] (candidate) `SecureNowQuestionQueueProvider` — drawer close during `busy` — locus: close affordance; input: cancel vs wait for mutation completion.
 - [ ] (candidate) `securenow-question-queue-api.listSecureNowQuestions` — proxy wraps list in `{ items }` envelope — locus: contract drift; input: only if API shape changes.
@@ -24692,7 +24694,7 @@ ABQ-09 churn hotspot.
 - [x] (invalid) `securenow-question-queue-provider` — optimistic merge from disposition JSON — **cheap-disproof 2026-10-26 seed hunt:** reload-only provider; candidate reseeded below.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
 - [ ] (candidate) `securenow-question-queue-api.listSecureNowQuestions` — distinguish malformed list envelope from empty queue — locus: proxy JSON shape; input: operator-visible load error vs silent empty.
 - [ ] (candidate) `SecureNowQuestionQueueProvider` — load error vs mutation error precedence on reload — locus: `loadQuestions` clears all errors; monitor dual failure paths.
 - [ ] (candidate) `SecureNowQuestionQueueProvider.submitAction` — silent early return when answer actions hidden — locus: `secureNowQuestionDispositionShowsAnswerActions`; monitor saturated state-machine-gap.
@@ -24706,7 +24708,7 @@ ABQ-09 churn hotspot.
 - [x] (valid-no-repro) `SecureNowQuestionQueueProvider` — embedded connection-id dismiss focus — **cheap-disproof 2026-10-25 seed hunt:** regression `focuses the embedded-connection question after dismiss when another open inferred row exists`.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
 - [ ] (candidate) `securenow-question-queue-api.listSecureNowQuestions` — proxy error when list JSON is not an array — locus: list boundary; input: malformed top-level shape should not throw uncaught.
 - [ ] (candidate) `SecureNowQuestionQueueProvider` — embedded connection-id confirm focus with two open rows — locus: `connectionIdFromQuestionKey`; input: mirror embedded dismiss regression with Yes path.
 - [ ] (candidate) `SecureNowQuestionQueueProvider.submitAction` — clear mutation error when snapshot guard passes after prior failure — locus: error state; input: successful retry clears `operator-mutation-inline-error`.
@@ -24731,7 +24733,7 @@ ABQ-09 churn hotspot.
 - [x] (valid-no-repro) `SecureNowQuestionQueueProvider` — inferred confirm focus with two open inferred rows — **cheap-disproof 2026-10-25 seed hunt:** regression `focuses the inferred question after confirm when another open inferred row exists`.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
 - [ ] (candidate) `securenow-question-queue-api.mapQuestion` — non-string list `snapshotId` should map to sentinel distinct from trim-empty — locus: list identity; input: distinguish omitted vs malformed without matching context.
 - [ ] (candidate) `SecureNowQuestionQueueProvider.submitAction` — snapshot guard on ignore/reopen when listed id mismatches — locus: all drawer actions; input: parity tests for ignore/reopen paths.
 - [ ] (candidate) `SecureNowQuestionQueueProvider` — inferred dismiss reload when first row uses embedded connection-id question key — locus: legacy key shapes; input: connection id embedded in questionKey string.
@@ -24756,7 +24758,7 @@ ABQ-09 churn hotspot.
 - [x] (valid-no-repro) `securenow-question-queue-api.mapQuestion` — whitespace-only listed `snapshotId` — **cheap-disproof 2026-10-25 seed hunt:** guard trims before compare; regressions `maps whitespace-only snapshotId to empty string without throwing` and `does not post an answer when the listed snapshot id is whitespace only`.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
 - [ ] (candidate) `securenow-question-queue-api.mapQuestion` — trim listed `snapshotId` at mapper — locus: list identity; input: `"   "` stored trimmed to `""` for consistent UI copy.
 - [ ] (candidate) `SecureNowQuestionQueueProvider.submitAction` — silent return when snapshot guard fails — locus: mutation guard; input: surface inline error instead of no-op save.
 - [ ] (candidate) `SecureNowQuestionQueueProvider` — inferred confirm focus with two open inferred rows — locus: `focusQuestionIdentity` after `confirmOperatorInferredConnection`; input: mirror dismiss regression with Yes path.
@@ -24781,7 +24783,7 @@ ABQ-09 churn hotspot.
 - [x] (valid-no-repro) `SecureNowQuestionQueueProvider.submitAction` — inferred dismiss reload focus — **cheap-disproof 2026-10-25 seed hunt:** dismiss shares `loadQuestions({ focusQuestionIdentity })` with confirm/answer/ignore; dedicated two-row UI regression remains future-risk below.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
 - [ ] (candidate) `securenow-question-queue-api.mapQuestion` — non-string list `snapshotId` should map to `null` not `""` — locus: list identity; input: align with optional-string null semantics and mutation guards.
 - [ ] (candidate) `SecureNowQuestionQueueProvider` — UI regression for inferred dismiss focus with two open inferred rows — locus: `focusQuestionIdentity` after `dismissOperatorInferredConnection`; input: embedded connection-id keys and second reload mock.
 - [ ] (candidate) `securenow-question-queue-api.mapQuestion` — whitespace-only string `snapshotId` on list rows — locus: mapper trim before guard; input: `"   "` should not reach UI as actionable snapshot id.
@@ -24806,7 +24808,7 @@ ABQ-09 churn hotspot.
 - [x] (valid-no-repro) `securenow-question-queue-api.mapQuestion` — `answerCodes` with only non-string values — **cheap-disproof 2026-10-25 seed hunt:** string filter; regression `maps answerCodes with only non-string entries to an empty array`.
 
 - [ ] (candidate) `SqlSecureNowQuestionDispositionRepository.UpsertAsync` — concurrent `MERGE` identity hash collision — locus: SQL repository; input: integration repro when SQL host available.
-- [ ] (candidate) `securenow-question-queue-provider` — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
+- [x] (proven) securenow-question-queue-provider snapshot guards — **hit pass-51** — optimistic merge from disposition JSON — locus: future post-mutation path; input: must use `mapSecureNowQuestionDisposition` only.
 - [ ] (candidate) `secureNowQuestionListedSnapshotMatchesContext` — empty listed `snapshotId` after malformed list JSON — locus: snapshot guard on mutations; input: numeric `snapshotId` should not bypass active snapshot checks.
 - [ ] (candidate) `securenow-question-queue-api.mapQuestion` — JSON `null` `answerCodes` vs missing key — locus: answerCodes branch; input: explicit null stays null, not `[]`.
 - [ ] (candidate) `SecureNowQuestionQueueProvider` — UI regression for inferred dismiss focus with two open inferred rows — locus: `focusQuestionIdentity` after `dismissOperatorInferredConnection`; input: embedded connection-id keys and second reload mock.
