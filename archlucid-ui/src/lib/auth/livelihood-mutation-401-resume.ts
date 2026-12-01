@@ -60,6 +60,14 @@ function normalizeReturnPath(returnPath: string): string | null {
   return trimmed;
 }
 
+function restoreUnparseableLivelihoodPendingMutationRaw(raw: string): void {
+  try {
+    window.localStorage.setItem(LIVELIHOOD_PENDING_MUTATION_STORAGE_KEY, raw);
+  } catch {
+    // Best effort — storage may be unavailable after the claim remove.
+  }
+}
+
 function parseLivelihoodPendingMutationRaw(raw: string): LivelihoodPendingMutation | null {
   try {
     const parsed = JSON.parse(raw) as Partial<LivelihoodPendingMutation>;
@@ -262,14 +270,14 @@ export function consumeLivelihoodPendingMutationForReturnPath(
   const pending = parseLivelihoodPendingMutationRaw(raw);
   const normalizedPendingPath = pending === null ? null : normalizeReturnPath(pending.returnPath);
 
-  if (
-    pending === null
-    || normalizedPendingPath === null
-    || normalizedReturnPath !== normalizedPendingPath
-  ) {
-    if (pending !== null) {
-      writeLivelihoodPendingMutation(pending);
-    }
+  if (pending === null) {
+    restoreUnparseableLivelihoodPendingMutationRaw(raw);
+
+    return null;
+  }
+
+  if (normalizedPendingPath === null || normalizedReturnPath !== normalizedPendingPath) {
+    writeLivelihoodPendingMutation(pending);
 
     return null;
   }

@@ -24,6 +24,7 @@ import {
   formatSecurityEvidencePathKindLabel,
   formatSecurityEvidencePathRankOrderDisplay,
 } from "@/lib/security-evidence-path-presentation";
+import { buildRemediationSimulatorScoreBreakdownCopy } from "@/lib/remediation-priority-reader-sentence";
 import { resolveRemediationPriorityQueueRankOrder } from "@/lib/remediation-priority-when-band";
 import { useLatestSnapshotCaptureIsPartial } from "@/hooks/use-latest-snapshot-capture-partial";
 import { useLatestPartialCaptureSnapshotId } from "@/hooks/use-latest-partial-capture-snapshot-id";
@@ -136,8 +137,12 @@ import { remediationFactoryPageShortcutsDisclosureEntries } from "./remediation-
 import {
   computeRemediationFactoryRankedPathViewCounts,
   isRemediationFactoryRankedPathViewFiltered,
+  normalizeRemediationFactoryPathViewQuery,
+  remediationFactoryRankedFindingMatchesSelectedFindingId,
+  remediationFactoryRankedPathMatchesSelectedPathId,
   remediationFactoryRankedPathMatchesView,
   remediationFactoryRankedPathViewFilteredCount,
+  shouldSkipRemediationFactoryPathViewNavigation,
 } from "./remediation-factory-ranked-path-view-counts";
 import {
   resolveAttackPathReportSnapshotId,
@@ -257,12 +262,13 @@ function RemediationSimulatorOutput(props: {
 }) {
   const { productLine } = useProductLine();
   const partialCapture = useLatestSnapshotCaptureIsPartial(isSecureNowProductLine(productLine));
-  const copyPayload = [
-    `Finding ID: ${props.explanation.findingId}`,
-    `Generated: ${props.generatedAt.toISOString()}`,
-    `Rule version: ${props.explanation.ruleVersion}`,
-    props.explanation.explanationSummary,
-  ].join("\n");
+  const generatedAtIso = props.generatedAt.toISOString();
+  const { ruleLine, copyPayload } = buildRemediationSimulatorScoreBreakdownCopy({
+    findingId: props.explanation.findingId,
+    generatedAtIso,
+    ruleVersion: props.explanation.ruleVersion,
+    explanationSummary: props.explanation.explanationSummary,
+  });
 
   return (
     <div
@@ -298,7 +304,9 @@ function RemediationSimulatorOutput(props: {
       <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}>
         Rule version: {props.explanation.ruleVersion}
       </p>
-      <p className={cn("m-0", OPERATOR_TYPOGRAPHY.body)}>{props.explanation.explanationSummary}</p>
+      {ruleLine !== null ? (
+        <p className={cn("m-0", OPERATOR_TYPOGRAPHY.body)}>{ruleLine}</p>
+      ) : null}
       <div className="flex items-center gap-2">
         <CopyIdButton value={copyPayload} aria-label="Copy score breakdown" />
         <span className={OPERATOR_TYPOGRAPHY.helper}>Copy citable breakdown</span>
@@ -452,7 +460,7 @@ export function RemediationFactoryClient() {
   selectedPathIdRef.current = selectedPathId;
   rankedRef.current = ranked;
   rankedPathsRef.current = rankedPaths;
-  const pathView = searchParams.get("pathView") ?? "all";
+  const pathView = normalizeRemediationFactoryPathViewQuery(searchParams.get("pathView"));
   const pathInspectFocusMode =
     productLine === "security" && selectedPathId !== null && selectedPathId.trim().length > 0;
   const pathViewCounts = useMemo(
@@ -517,7 +525,9 @@ export function RemediationFactoryClient() {
   }, [visibleRankedPaths]);
 
   const setPathView = useCallback((value: string) => {
-    if (value === pathView) {
+    const nextView = normalizeRemediationFactoryPathViewQuery(value);
+
+    if (shouldSkipRemediationFactoryPathViewNavigation(nextView, pathView, searchParams.get("pathView"))) {
       return;
     }
 
@@ -534,7 +544,7 @@ export function RemediationFactoryClient() {
 
   const selectPath = useCallback(
     (nextPathId: string) => {
-      const row = rankedPathsRef.current.find((entry) => entry.pathId === nextPathId);
+      const row = rankedPathsRef.current.find((entry) => remediationFactoryRankedPathMatchesSelectedPathId(entry.pathId, nextPathId));
 
       if (row === undefined) {
         selectPathFromUrlState(nextPathId);
@@ -585,8 +595,8 @@ export function RemediationFactoryClient() {
     outcomeQueryState?.refetchAll();
   }, [metricsQuery, outcomeQueryState, rankedPathsQuery, rankedQuery]);
 
-  const selectedFinding = ranked.find((row) => row.findingId === selectedFindingId) ?? null;
-  const selectedPath = rankedPaths.find((row) => row.pathId === selectedPathId) ?? null;
+  const selectedFinding = ranked.find((row) => remediationFactoryRankedFindingMatchesSelectedFindingId(row.findingId, selectedFindingId)) ?? null;
+  const selectedPath = rankedPaths.find((row) => remediationFactoryRankedPathMatchesSelectedPathId(row.pathId, selectedPathId)) ?? null;
 
   const selectionLabel = useMemo(() => {
     if (selectedFinding != null) {
@@ -620,7 +630,7 @@ export function RemediationFactoryClient() {
       return;
     }
 
-    const stillPresent = ranked.some((row) => row.findingId === selectedFindingId);
+    const stillPresent = ranked.some((row) => remediationFactoryRankedFindingMatchesSelectedFindingId(row.findingId, selectedFindingId));
 
     if (!stillPresent) {
       syncSelection({ findingId: null });
@@ -632,7 +642,7 @@ export function RemediationFactoryClient() {
       return;
     }
 
-    const stillPresent = rankedPaths.some((row) => row.pathId === selectedPathId);
+    const stillPresent = rankedPaths.some((row) => remediationFactoryRankedPathMatchesSelectedPathId(row.pathId, selectedPathId));
 
     if (!stillPresent) {
       syncSelection({ pathId: null });
@@ -644,7 +654,7 @@ export function RemediationFactoryClient() {
       return;
     }
 
-    const stillVisible = visibleRankedPaths.some((row) => row.pathId === selectedPathId);
+    const stillVisible = visibleRankedPaths.some((row) => remediationFactoryRankedPathMatchesSelectedPathId(row.pathId, selectedPathId));
 
     if (!stillVisible) {
       syncSelection({ pathId: null });
@@ -681,13 +691,13 @@ export function RemediationFactoryClient() {
 
   const onSelectRowId = useCallback(
     (rowId: string) => {
-      if (rankedRef.current.some((row) => row.findingId === rowId)) {
+      if (rankedRef.current.some((row) => remediationFactoryRankedFindingMatchesSelectedFindingId(row.findingId, rowId))) {
         selectFinding(rowId);
 
         return;
       }
 
-      if (rankedPathsRef.current.some((row) => row.pathId === rowId)) {
+      if (rankedPathsRef.current.some((row) => remediationFactoryRankedPathMatchesSelectedPathId(row.pathId, rowId))) {
         selectPath(rowId);
       }
     },
@@ -1104,7 +1114,7 @@ export function RemediationFactoryClient() {
               className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}
               data-testid="remediation-ranked-path-view-selected-only"
             >
-              {remediationFactorySelectedPathViewLine(remediationFactoryPathViewLabel(pathView as RemediationFactoryPathView), visibleRankedPaths.some((row) => row.pathId === selectedPathId))}
+              {remediationFactorySelectedPathViewLine(remediationFactoryPathViewLabel(pathView as RemediationFactoryPathView), visibleRankedPaths.some((row) => remediationFactoryRankedPathMatchesSelectedPathId(row.pathId, selectedPathId)))}
             </p>
             <Button
               type="button"

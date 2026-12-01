@@ -1,3 +1,5 @@
+import { isSecurityEvidenceStoredFieldOmission } from "@/lib/security-evidence-path-presentation";
+
 /**
  * Reader sentence for a remediation priority row.
  * The stored explanation stays `Rule=IE15-priority-v1; ...`. This reads breakdownJson only.
@@ -8,6 +10,61 @@ export const REMEDIATION_PRIORITY_NO_LEADING_FACTOR = "This row does not name a 
 export const REMEDIATION_PRIORITY_BREAKDOWN_NOT_STORED = "Priority breakdown was not stored." as const;
 
 export const REMEDIATION_PRIORITY_EXCEPTION_CLAUSE = "An exception is already in force." as const;
+
+
+function isWithheldRemediationPriorityExplanationSummary(value: string): boolean {
+  const trimmed = value.trim();
+
+  if (trimmed.length === 0) {
+    return true;
+  }
+
+  if (isSecurityEvidenceStoredFieldOmission(trimmed)) {
+    return true;
+  }
+
+  if (trimmed.endsWith(" was stored empty.") || trimmed.endsWith(" was stored empty")) {
+    return true;
+  }
+
+  return false;
+}
+
+/** Stored priority rule line for Show rule line, or null when omitted or stored-empty honesty. */
+export function formatRemediationPriorityExplanationSummaryLine(explanationSummary: string): string | null {
+  const trimmed = explanationSummary.trim();
+
+  if (isWithheldRemediationPriorityExplanationSummary(trimmed)) {
+    return null;
+  }
+
+  return trimmed;
+}
+
+export type RemediationSimulatorScoreBreakdownCopyInput = {
+  readonly findingId: string;
+  readonly generatedAtIso: string;
+  readonly ruleVersion: string;
+  readonly explanationSummary: string;
+};
+
+/** Copy payload for the remediation score simulator; omits withheld priority rule honesty. */
+export function buildRemediationSimulatorScoreBreakdownCopy(
+  input: RemediationSimulatorScoreBreakdownCopyInput,
+): { readonly ruleLine: string | null; readonly copyPayload: string } {
+  const ruleLine = formatRemediationPriorityExplanationSummaryLine(input.explanationSummary);
+  const lines = [
+    `Finding ID: ${input.findingId}`,
+    `Generated: ${input.generatedAtIso}`,
+    `Rule version: ${input.ruleVersion}`,
+  ];
+
+  if (ruleLine !== null) {
+    lines.push(ruleLine);
+  }
+
+  return { ruleLine, copyPayload: lines.join("\n") };
+}
 
 const FACTOR_CLAUSE = {
   Severity: "High severity",

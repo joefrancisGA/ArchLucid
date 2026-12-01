@@ -27,6 +27,7 @@ import {
 import { formatAttackPathReportPathChipLabel } from "@/lib/remediation-factory/attack-path-report-path-chip-label";
 import {
   remediationFactoryTopCutAdditionalPathIds,
+  remediationFactoryTopCutPathHighlightPressed,
   resolveRemediationFactoryTopCutHighlightPathId,
 } from "@/lib/remediation-factory/remediation-factory-top-cut-path-highlight";
 
@@ -114,10 +115,17 @@ export function RemediationFactoryTopCutPointsSection(props: {
       ) : (
         <ol className="m-0 list-none space-y-3 p-0">
           {props.cutPoints.map((cutPoint) => {
-            const highlightPathId = firstCollapsedPathId(cutPoint);
-            const additionalPathIds = collapsedPathIdsExceptHighlight(cutPoint.collapsedPathIds, highlightPathId);
+            const highlightPathId = resolveRemediationFactoryTopCutHighlightPathId(
+              cutPoint.collapsedPathIds,
+              props.selectedPathId,
+            );
+            const additionalPathIds = remediationFactoryTopCutAdditionalPathIds(
+              cutPoint.collapsedPathIds,
+              highlightPathId,
+            );
             const patternKey = cutPoint.suggestedPatternKey?.trim() ?? "";
             const resourceName = formatSecurityEvidenceCutPointResourceNameLabel(cutPoint);
+            const cutSummaryLine = formatSecurityEvidencePathCutPointExplanationSummaryDisplay(cutPoint);
 
             return (
               <li
@@ -132,7 +140,9 @@ export function RemediationFactoryTopCutPointsSection(props: {
                   {" "}
                   {formatCutPointHeadline(cutPoint)}
                 </p>
-                <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>{formatCutPointExplanationSummary(cutPoint)}</p>
+                {cutSummaryLine !== null ? (
+                  <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>{cutSummaryLine}</p>
+                ) : null}
                 <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>
                   {patternKey.length > 0 ? (
                     <>
@@ -161,7 +171,7 @@ export function RemediationFactoryTopCutPointsSection(props: {
                       type="button"
                       variant="secondary"
                       size="sm"
-                      aria-pressed={props.selectedPathId === highlightPathId}
+                      aria-pressed={remediationFactoryTopCutPathHighlightPressed(highlightPathId, props.selectedPathId)}
                       onClick={() => props.onSelectPath(highlightPathId)}
                     >
                       {REMEDIATION_FACTORY_TOP_CUT_POINTS_VIEW_PATH}

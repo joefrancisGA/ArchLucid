@@ -4,7 +4,10 @@ import { useState } from "react";
 
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens-shell-typography";
 import { formatSecurityEvidencePathRankReaderSentence } from "@/lib/security-evidence-path-rank-reader-sentence";
-import { formatSecurityEvidencePathCompositeSortKeyLine } from "@/lib/security-evidence-path-rank-display";
+import {
+  formatSecurityEvidencePathCompositeSortKeyLine,
+  formatSecurityEvidencePathRankRuleLine,
+} from "@/lib/security-evidence-path-rank-display";
 import type { SecurityEvidencePathRankSummary } from "@/lib/security-evidence-path-types";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +23,7 @@ export function SecurityEvidencePathRankReaderDisclosures(props: {
     | "compositeSortScore"
   >;
 }) {
+  const ruleLine = formatSecurityEvidencePathRankRuleLine(props.rank.explanationSummary);
   const [ruleOpen, setRuleOpen] = useState(false);
   const [sortKeyOpen, setSortKeyOpen] = useState(false);
   const sentence = formatSecurityEvidencePathRankReaderSentence(props.rank);
@@ -29,16 +33,20 @@ export function SecurityEvidencePathRankReaderDisclosures(props: {
       <p className={cn("m-0", OPERATOR_TYPOGRAPHY.body)} data-testid={`security-evidence-path-rank-reader-${props.rank.pathId}`}>
         {sentence}
       </p>
-      <button
-        type="button"
-        aria-expanded={ruleOpen}
-        className={cn("border border-border px-2", OPERATOR_LINK.inline, OPERATOR_TYPOGRAPHY.helper)}
-        data-testid={`security-evidence-path-rank-rule-${props.rank.pathId}`}
-        onClick={() => setRuleOpen((current) => !current)}
-      >
-        {ruleOpen ? "Hide rule line" : "Show rule line"}
-      </button>
-      {ruleOpen ? <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}>{props.rank.explanationSummary}</p> : null}
+      {ruleLine !== null ? (
+        <>
+          <button
+            type="button"
+            aria-expanded={ruleOpen}
+            className={cn("border border-border px-2", OPERATOR_LINK.inline, OPERATOR_TYPOGRAPHY.helper)}
+            data-testid={`security-evidence-path-rank-rule-${props.rank.pathId}`}
+            onClick={() => setRuleOpen((current) => !current)}
+          >
+            {ruleOpen ? "Hide rule line" : "Show rule line"}
+          </button>
+          {ruleOpen ? <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}>{ruleLine}</p> : null}
+        </>
+      ) : null}
       <button
         type="button"
         aria-expanded={sortKeyOpen}

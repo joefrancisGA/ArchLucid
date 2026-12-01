@@ -17,10 +17,12 @@ export type RemediationFactoryRankedPathViewValue =
 export function isRemediationFactoryRankedPathViewFiltered(
   pathView: string,
 ): pathView is Exclude<RemediationFactoryRankedPathViewValue, "all"> {
+  const normalized = normalizeRemediationFactoryPathViewQuery(pathView);
+
   return (
-    pathView === "public-exposure"
-    || pathView === "privilege"
-    || pathView === "insufficient-evidence"
+    normalized === "public-exposure"
+    || normalized === "privilege"
+    || normalized === "insufficient-evidence"
   );
 }
 
@@ -45,6 +47,61 @@ export function computeRemediationFactoryRankedPathViewCounts(
     privilege: rows.filter((row) => remediationFactoryRankedPathMatchesView("privilege", row)).length,
     insufficientEvidence: rows.filter((row) => remediationFactoryRankedPathMatchesView("insufficient-evidence", row)).length,
   };
+}
+
+export function normalizeRemediationFactoryPathViewQuery(
+  value: string | null,
+): RemediationFactoryRankedPathViewValue {
+  const trimmed = value?.trim().toLowerCase() ?? "";
+
+  if (
+    trimmed === "public-exposure"
+    || trimmed === "privilege"
+    || trimmed === "insufficient-evidence"
+  ) {
+    return trimmed;
+  }
+
+  return "all";
+}
+/** True when the query string already matches the canonical pathView param for the chosen view. */
+export function remediationFactoryPathViewQueryIsCanonical(
+  rawQuery: string | null,
+  catalogValue: RemediationFactoryRankedPathViewValue,
+): boolean {
+  if (catalogValue === "all") {
+    return rawQuery == null || rawQuery.length === 0;
+  }
+  return rawQuery === catalogValue;
+}
+export function shouldSkipRemediationFactoryPathViewNavigation(
+  nextValue: RemediationFactoryRankedPathViewValue,
+  normalizedCurrent: RemediationFactoryRankedPathViewValue,
+  rawQuery: string | null,
+): boolean {
+  if (nextValue !== normalizedCurrent) { return false; }
+  return remediationFactoryPathViewQueryIsCanonical(rawQuery, nextValue);
+}
+
+
+export function remediationFactoryRankedPathMatchesSelectedPathId(
+  rowPathId: string,
+  selectedPathId: string | null,
+): boolean {
+  const selected = selectedPathId?.trim() ?? "";
+
+  if (selected.length === 0) {
+    return false;
+  }
+
+  return rowPathId.trim() === selected;
+}
+
+export function remediationFactoryRankedFindingMatchesSelectedFindingId(
+  rowFindingId: string,
+  selectedFindingId: string | null,
+): boolean {
+  return remediationFactoryRankedPathMatchesSelectedPathId(rowFindingId, selectedFindingId);
 }
 
 export function remediationFactoryRankedPathViewFilteredCount(

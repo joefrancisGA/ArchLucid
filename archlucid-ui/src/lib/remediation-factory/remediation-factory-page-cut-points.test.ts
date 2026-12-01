@@ -122,6 +122,30 @@ describe("remediationFactoryCutsForRankedPage", () => {
     expect(listed[0]?.collapsedPathIds).toEqual(["path-a"]);
   });
 
+  it("merges cut points that share the same trimmed cut point id", () => {
+    const padded = { ...cut(" cut-shared "), leverageScore: 1, explanationSummary: "stale" };
+    const plain = { ...cut("cut-shared"), leverageScore: 9, explanationSummary: "current" };
+    const listed = remediationFactoryCutsForRankedPage({
+      items: [item([padded]), item([plain])],
+      topCutPoints: [],
+    });
+
+    expect(listed).toHaveLength(1);
+    expect(listed[0]?.leverageScore).toBe(9);
+    expect(listed[0]?.explanationSummary).toBe("current");
+    expect(listed[0]?.cutPointId).toBe("cut-shared");
+  });
+
+  it("trims cut point ids on first-seen ranked-page cuts", () => {
+    const padded = cut(" cut-one ");
+    const listed = remediationFactoryCutsForRankedPage({
+      items: [item([padded])],
+      topCutPoints: [],
+    });
+
+    expect(listed[0]?.cutPointId).toBe("cut-one");
+  });
+
   it("normalizes collapsed path ids on snapshot top cut points fallback", () => {
     const snapshotCut = { ...cut("cut-snapshot"), collapsedPathIds: ["  path-a  ", "path-a", ""] };
     const listed = remediationFactoryCutsForRankedPage({
@@ -130,5 +154,19 @@ describe("remediationFactoryCutsForRankedPage", () => {
     });
 
     expect(listed[0]?.collapsedPathIds).toEqual(["path-a"]);
+  });
+
+  it("dedupes snapshot top cuts that share the same trimmed cut point id", () => {
+    const low = { ...cut(" cut-a "), leverageScore: 1, explanationSummary: "stale" };
+    const high = { ...cut("cut-a"), leverageScore: 9, explanationSummary: "current" };
+    const listed = remediationFactoryCutsForRankedPage({
+      items: [],
+      topCutPoints: [low, high],
+    });
+
+    expect(listed).toHaveLength(1);
+    expect(listed[0]?.leverageScore).toBe(9);
+    expect(listed[0]?.explanationSummary).toBe("current");
+    expect(listed[0]?.cutPointId).toBe("cut-a");
   });
 });

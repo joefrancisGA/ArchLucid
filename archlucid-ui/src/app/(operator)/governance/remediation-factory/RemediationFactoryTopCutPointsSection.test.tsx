@@ -186,6 +186,34 @@ describe("RemediationFactoryTopCutPointsSection", () => {
     expect(card).not.toHaveTextContent("NetworkNsG");
   });
 
+  it("highlights the selected path on the primary button when it is not first", () => {
+    const first = "path-first";
+    const selected = "path-selected";
+
+    render(
+      <RemediationFactoryTopCutPointsSection
+        cutPoints={[baseCutPoint({ collapsedPathIds: [first, selected] })]}
+        isLoading={false}
+        isError={false}
+        isFetching={false}
+        isSuccess={true}
+        refetch={vi.fn()}
+        selectedPathId={selected}
+        onSelectPath={vi.fn()}
+        productLine="architecture"
+      />,
+    );
+
+    const primaryButton = screen.getByRole("button", { name: "Highlight path" });
+    expect(primaryButton).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Copy path id for this cut point" })).toBeInTheDocument();
+    expect(screen.getByText(selected)).toBeInTheDocument();
+
+    const chips = screen.getByTestId("remediation-factory-cut-point-collapsed-chips-cut-1");
+    expect(chips).toHaveTextContent(first);
+    expect(chips).not.toHaveTextContent(selected);
+  });
+
   it("does not repeat the highlighted path in the other path chips", () => {
     const highlighted = "path-highlighted";
     const other = "path-other";

@@ -5,6 +5,7 @@ const bootstrapDedicatedWorkspaceScope = vi.hoisted(() => vi.fn(async () => fals
 const setUserFirstSessionPurpose = vi.hoisted(() => vi.fn(async () => undefined));
 const setUserWorkspaceMode = vi.hoisted(() => vi.fn(async () => undefined));
 const setUserWorkingCareerRehearsalDoor = vi.hoisted(() => vi.fn(async () => undefined));
+const visitSampleWorkspaceScope = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/operator/operator-scope-bootstrap", () => ({
   returnToDedicatedWorkspaceFromSample,

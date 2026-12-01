@@ -73,6 +73,34 @@ describe("downloadScopedProxyFileGet", () => {
     createObjectUrl.mockRestore();
   });
 
+  it("uses defaultFileName when Content-Disposition carries an empty quoted filename", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response("{}", {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json",
+            "Content-Disposition": 'attachment; filename=""',
+          },
+        }),
+      ),
+    );
+    const createObjectUrl = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test");
+    const clickDownload = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(clickDownload);
+
+    await downloadScopedProxyFileGet("/api/proxy/v1/authority/reviews/run-1/decision-receipt", {
+      accept: "application/json",
+      defaultFileName: "decision-receipt-run-1.json",
+    });
+
+    expect(clickDownload).toHaveBeenCalledOnce();
+    expect(clickDownload.mock.contexts[0].download).toBe("decision-receipt-run-1.json");
+    vi.unstubAllGlobals();
+    createObjectUrl.mockRestore();
+  });
+
   it("still saves HTML when the caller declared a text/html prefix", async () => {
     vi.stubGlobal(
       "fetch",

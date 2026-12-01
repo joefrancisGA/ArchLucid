@@ -1,8 +1,56 @@
-import { isSecurityEvidenceStoredFieldOmission } from "@/lib/security-evidence-path-presentation";
+import {
+  isSecurityEvidenceStoredFieldOmission,
+  securityEvidencePathStoredText,
+} from "@/lib/security-evidence-path-presentation";
 import type { SecurityEvidencePathCutPoint } from "@/lib/security-evidence-path-types";
 import { securityEvidencePathHopNodeName } from "@/lib/security-evidence-path-types";
 
 export const SECURITY_EVIDENCE_PATH_CUT_KIND_NOT_STORED = "Cut kind was not stored." as const;
+
+const CUT_POINT_SUMMARY_OMISSION = "Cut point summary was not stored." as const;
+
+function isWithheldCutPointSummaryProse(value: string): boolean {
+  const trimmed = value.trim();
+
+  if (trimmed.length === 0) {
+    return true;
+  }
+
+  if (isSecurityEvidenceStoredFieldOmission(trimmed)) {
+    return true;
+  }
+
+  if (trimmed.endsWith(" was stored empty.") || trimmed.endsWith(" was stored empty")) {
+    return true;
+  }
+
+  return false;
+}
+
+/** Reader-facing cut-point explanation summary, or null when the API stored omission or stored-empty honesty. */
+export function formatSecurityEvidencePathCutPointExplanationSummaryDisplay(
+  cutPoint: Pick<SecurityEvidencePathCutPoint, "explanationSummary" | "operationalCostClass">,
+): string | null {
+  const raw = cutPoint.explanationSummary.trim();
+
+  if (raw.length === 0) {
+    return null;
+  }
+
+  const normalized = securityEvidencePathStoredText(raw, CUT_POINT_SUMMARY_OMISSION);
+
+  if (normalized === CUT_POINT_SUMMARY_OMISSION || isWithheldCutPointSummaryProse(normalized)) {
+    return null;
+  }
+
+  const formatted = formatCutPointExplanationSummary(cutPoint).trim();
+
+  if (formatted.length === 0 || isWithheldCutPointSummaryProse(formatted)) {
+    return null;
+  }
+
+  return formatted;
+}
 
 export const SECURITY_EVIDENCE_PATH_CUT_ORDER_NOT_STORED = "Cut order was not stored." as const;
 

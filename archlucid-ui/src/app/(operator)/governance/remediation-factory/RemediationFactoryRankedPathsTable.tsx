@@ -18,6 +18,7 @@ import {
   securityEvidencePathConfidenceBandStatusKind,
 } from "@/lib/security-evidence-path-presentation";
 import type { SecurityEvidencePathRankSummary } from "@/lib/security-evidence-path-types";
+import { remediationFactoryRankedPathMatchesSelectedPathId } from "./remediation-factory-ranked-path-view-counts";
 import { SecurityEvidencePathRankReasonCell } from "@/components/security/SecurityEvidencePathRankReasonCell";
 import { SecurityEvidencePathRankSortKeyDisclosure } from "@/components/security/SecurityEvidencePathRankSortKeyDisclosure";
 import { SECURENOW_PATH_RANKED_PATHS_TITLE } from "@/lib/product-line/securenow-path-inspect-copy";
@@ -118,7 +119,7 @@ export function RemediationFactoryRankedPathsTable(props: {
         </EnterpriseTableHead>
         <EnterpriseTableBody>
           {props.rows.map((row) => {
-            const selected = props.selectedPathId === row.pathId;
+            const selected = remediationFactoryRankedPathMatchesSelectedPathId(row.pathId, props.selectedPathId);
 
             return (
               <EnterpriseTableInteractiveRow

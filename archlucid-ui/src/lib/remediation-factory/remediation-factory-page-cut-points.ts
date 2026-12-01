@@ -29,7 +29,9 @@ export function remediationFactoryCutsForRankedPage(
     return [];
   }
 
-  return page.topCutPoints.map(normalizeCutPointCollapsedPathIds);
+  return cutsCitedByRankedPage(
+    page.topCutPoints.map((cut) => ({ relatedCutPoints: [cut] })),
+  );
 }
 
 function cutsCitedByRankedPage(
@@ -40,18 +42,27 @@ function cutsCitedByRankedPage(
   for (const item of items) {
 
     for (const cut of item.relatedCutPoints) {
+      const cutPointKey = cutPointAggregationKey(cut.cutPointId);
 
-      const prior = byId.get(cut.cutPointId);
+      if (cutPointKey.length === 0) {
+        continue;
+      }
+
+      const prior = byId.get(cutPointKey);
 
       if (prior === undefined) {
-        byId.set(cut.cutPointId, normalizeCutPointCollapsedPathIds(cut));
+        byId.set(cutPointKey, normalizeCutPointCollapsedPathIds(cut));
       } else {
-        byId.set(cut.cutPointId, retainRicherCutPoint(prior, cut));
+        byId.set(cutPointKey, retainRicherCutPoint(prior, cut));
       }
     }
   }
 
   return [...byId.values()].sort(comparePageCuts).slice(0, PAGE_CUT_LIMIT);
+}
+
+function cutPointAggregationKey(cutPointId: string): string {
+  return cutPointId.trim();
 }
 
 function normalizeCutPointCollapsedPathIds(
@@ -127,8 +138,11 @@ function combineCutPointCollapsedPaths(
         ? mergedPathIds.length
         : null;
 
+  const normalizedCutPointId = cutPointAggregationKey(primary.cutPointId);
+
   return {
     ...primary,
+    cutPointId: normalizedCutPointId.length > 0 ? normalizedCutPointId : primary.cutPointId,
     collapsedPathIds: mergedPathIds,
     pathsCollapsedCount,
   };
