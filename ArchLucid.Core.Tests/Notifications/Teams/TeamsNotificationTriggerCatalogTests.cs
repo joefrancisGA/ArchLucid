@@ -49,7 +49,7 @@ public sealed class TeamsNotificationTriggerCatalogTests
     }
 
     [Fact]
-    public void ParseOrDefault_returns_full_catalog_for_null_or_empty_or_invalid_json()
+    public void ParseOrDefault_returns_full_catalog_for_missing_blank_or_invalid_json()
     {
         TeamsNotificationTriggerCatalog.ParseOrDefault(null).Should()
             .BeEquivalentTo(TeamsNotificationTriggerCatalog.All);
@@ -96,6 +96,26 @@ public sealed class TeamsNotificationTriggerCatalogTests
         parsed.Should().Equal(
             IntegrationEventTypes.AuthorityRunCompletedV1,
             IntegrationEventTypes.AlertFiredV1);
+    }
+
+    [Fact]
+    public void Serialize_preserves_an_explicit_empty_selection()
+    {
+        TeamsNotificationTriggerCatalog.Serialize([]).Should().Be("[]");
+    }
+
+    [Theory]
+    [InlineData("[]")]
+    [InlineData(" [ ] ")]
+    public void ParseOrDefault_preserves_a_stored_empty_selection(string json)
+    {
+        TeamsNotificationTriggerCatalog.ParseOrDefault(json).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ParseOrDefault_keeps_the_legacy_default_for_json_null()
+    {
+        TeamsNotificationTriggerCatalog.ParseOrDefault("null").Should().Equal(TeamsNotificationTriggerCatalog.All);
     }
 
     [Fact]
