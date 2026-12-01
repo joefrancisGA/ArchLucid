@@ -1,5 +1,5 @@
 import type { SecurityEvidencePathRankDetail } from "@/lib/security-evidence-path-types";
-import { securityEvidencePathStoredText } from "@/lib/security-evidence-path-presentation";
+import { isSecurityEvidenceStoredFieldOmission, securityEvidencePathStoredText } from "@/lib/security-evidence-path-presentation";
 
 const RANK_EXPLANATION_SUMMARY_OMISSION = "Rank explanation summary was not stored." as const;
 
@@ -10,7 +10,11 @@ export function formatSecurityEvidencePathRankLead(rank: SecurityEvidencePathRan
     ? securityEvidencePathStoredText(rawSummary, RANK_EXPLANATION_SUMMARY_OMISSION)
     : "";
 
-  if (summary.length > 0 && summary !== RANK_EXPLANATION_SUMMARY_OMISSION) {
+  if (
+    summary.length > 0
+    && summary !== RANK_EXPLANATION_SUMMARY_OMISSION
+    && !isSecurityEvidenceStoredFieldOmission(summary)
+  ) {
     return summary;
   }
 
