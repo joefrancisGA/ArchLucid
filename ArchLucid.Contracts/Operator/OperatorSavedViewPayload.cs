@@ -7,7 +7,7 @@ namespace ArchLucid.Contracts.Operator;
 /// </summary>
 public sealed class OperatorSavedViewPayload
 {
-    /// <summary>Surface-specific filter object (audit search fields or graph mode/scope fields).</summary>
+    /// <summary>Required surface-specific JSON filter object (audit search fields or graph mode/scope fields).</summary>
     public JsonElement Filters
     {
         get;

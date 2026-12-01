@@ -114,6 +114,11 @@ public sealed partial class OperatorSavedViewsController(
             return this.BadRequestProblem("payload.filters is required.", ProblemTypes.ValidationFailed);
         }
 
+        if (body.Payload.Filters.ValueKind != JsonValueKind.Object)
+        {
+            return this.BadRequestProblem("payload.filters must be a JSON object.", ProblemTypes.ValidationFailed);
+        }
+
         string payloadJson = JsonSerializer.Serialize(body.Payload, ContractJson.CamelCaseIgnoreNullCompact);
         ScopeContext scope = _scopeProvider.GetCurrentScope();
         string userId = _actorContext.GetActorId();

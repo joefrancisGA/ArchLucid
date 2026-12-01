@@ -104,6 +104,30 @@ public sealed class OperatorSavedViewsControllerTests
             Times.Once);
     }
 
+    [Theory]
+    [InlineData("[]")]
+    [InlineData("42")]
+    [InlineData("\"graph\"")]
+    [InlineData("true")]
+    public async Task CreateSavedView_RejectsNonObjectFilters(string filtersJson)
+    {
+        using JsonDocument document = JsonDocument.Parse(filtersJson);
+        Mock<IOperatorSavedViewRepository> repository = new(MockBehavior.Strict);
+        OperatorSavedViewsController sut = CreateController(repository.Object);
+        CreateOperatorSavedViewRequest request = new()
+        {
+            Surface = OperatorSavedViewSurfaces.Graph,
+            Name = "Graph view",
+            Payload = new OperatorSavedViewPayload { Filters = document.RootElement },
+        };
+
+        IActionResult result = await sut.CreateSavedView(request, CancellationToken.None);
+
+        ObjectResult problem = result.Should().BeAssignableTo<ObjectResult>().Subject;
+        problem.StatusCode.Should().Be(400);
+        repository.VerifyNoOtherCalls();
+    }
+
     [SkippableFact]
     public async Task DeleteSavedView_ReturnsNoContentWhenDeleted_and_emits_audit()
     {
