@@ -419,6 +419,10 @@ export function RunDetailArtifactsExportsSection(
                 >
                   {collateralExportBlockedReason}
                 </p>
+                <RunDetailDeliverablesBlockedPrerequisiteLine
+                  packageSealed={packageSealedForDeliverables}
+                  testIdSuffix="docx"
+                />
                 <p
                   className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
                   data-testid="run-detail-deliverables-export-finalize-discipline"
@@ -456,6 +460,10 @@ export function RunDetailArtifactsExportsSection(
                 <Button type="button" variant="secondary" disabled data-testid="run-detail-architecture-request-json-export-blocked">
                   Download Request JSON
                 </Button>
+                <RunDetailDeliverablesBlockedPrerequisiteLine
+                  packageSealed={packageSealedForDeliverables}
+                  testIdSuffix="request-json"
+                />
                 <p
                   className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
                   data-testid="run-detail-architecture-request-json-finalize-not-load-failure"
@@ -628,6 +636,10 @@ export function RunDetailArtifactsExportsSection(
             />
             {collateralExportBlockedReason !== null ? (
               <>
+                <RunDetailDeliverablesBlockedPrerequisiteLine
+                  packageSealed={packageSealedForDeliverables}
+                  testIdSuffix="secondary-exports"
+                />
                 <p
                   className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
                   data-testid="run-detail-deliverables-blocked-export-finalize-and-partial-capture"
@@ -658,6 +670,10 @@ export function RunDetailArtifactsExportsSection(
                       >
                         {collateralExportBlockedReason}
                       </p>
+                      <RunDetailDeliverablesBlockedPrerequisiteLine
+                        packageSealed={packageSealedForDeliverables}
+                        testIdSuffix="evidence-bundle"
+                      />
                       <p
                         className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
                         data-testid="run-detail-evidence-bundle-export-blocked-finalize-partial"
@@ -730,6 +746,10 @@ export function RunDetailArtifactsExportsSection(
                       >
                         {collateralExportBlockedReason}
                       </p>
+                      <RunDetailDeliverablesBlockedPrerequisiteLine
+                        packageSealed={packageSealedForDeliverables}
+                        testIdSuffix="bundle-zip"
+                      />
                       <p
                         className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
                         data-testid="run-detail-bundle-export-blocked-finalize-partial"
@@ -776,6 +796,10 @@ export function RunDetailArtifactsExportsSection(
                       >
                         {collateralExportBlockedReason}
                       </p>
+                      <RunDetailDeliverablesBlockedPrerequisiteLine
+                        packageSealed={packageSealedForDeliverables}
+                        testIdSuffix="review-export-zip"
+                      />
                       <p
                         className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
                         data-testid="run-detail-review-export-blocked-finalize-partial"

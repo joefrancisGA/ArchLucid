@@ -12,6 +12,12 @@
 
 
 
+## 2026-12-01 - Score lift round 187 (deliverables secondary blocked prerequisite)
+
+**Outcome.** Blocked secondary export controls name capture, seal, or finalize — not a failed download — PathRankingEngine weights unchanged.
+
+**Surfaces.** Run detail DOCX, request JSON, evidence bundle, manifest bundle, review ZIP, secondary export footer, drift guard and mounted-contract tests.
+
 ## 2026-12-01 - Score lift round 186 (deliverables blocked prerequisite)
 
 **Outcome.** Review deliverables name whether a blocked export is waiting on capture, seal, or finalize — PathRankingEngine weights unchanged.
