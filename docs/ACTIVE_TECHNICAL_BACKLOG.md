@@ -81,7 +81,7 @@ Each section is ordered **QA → release readiness → 2.0 foundations**. Within
 
 ### Critical
 
-#### QA & stabilization (103)
+#### QA & stabilization (106)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
