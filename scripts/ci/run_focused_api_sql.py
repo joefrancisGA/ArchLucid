@@ -23,6 +23,28 @@ INVENTORY_STAGES = {
     "prepare-fixture", "repeat-finalize", "cleanup",
 }
 INVENTORY_HTTP_STATUS_EXPECTED = {"initial-status": "2xx", "control-repeat-status": "2xx", "repeat-status": 409}
+FREE_PREVIEW_CASE = ("ArchLucid.Api.Tests.OperationalSecurity.SecureNowPublicIpAssessmentHttpTests."
+                     "Explicit_free_grant_allows_only_the_SecureNow_read_and_does_not_unlock_premium_paths")
+TENANT_DOWNLOAD_CASE = ("ArchLucid.Api.Tests.Security.AuditExportTenantIsolationIntegrationTests."
+                        "Copying_sealed_review_download_links_cannot_cross_tenant_scope")
+BOUNDARY_MARKER = "ARCHLUCID_SQL_BOUNDARY "
+FREE_PREVIEW_NOT_FOUND = {
+    f"{endpoint}-{reason}"
+    for endpoint in ("assessment", "diagram")
+    for reason in ("wrong-product", "foreign-tenant", "foreign-workspace", "foreign-project", "missing")
+} | {"assessment-ungranted-invalid-page"}
+BOUNDARY_STATUS = {
+    FREE_PREVIEW_CASE: {
+        "assessment-granted": 200, "diagram-granted": 200, "diagram-invalid-mode": 400,
+        "assessment-granted-invalid-page": 400, "premium-report": 403, "premium-remediation": 403,
+    } | dict.fromkeys(FREE_PREVIEW_NOT_FOUND, 404),
+    TENANT_DOWNLOAD_CASE: {"docx-owner": 200, "packet-owner": 200, "docx-foreign": 404, "packet-foreign": 404},
+}
+BOUNDARY_CHECKS = {
+    FREE_PREVIEW_CASE: {"host-start", "assessment-payload", "diagram-download", "no-extra-evidence-reads"}
+    | {f"{stage}-problem" for stage in FREE_PREVIEW_NOT_FOUND},
+    TENANT_DOWNLOAD_CASE: {"seed-sealed-review", "docx-payload", "packet-payload", "docx-foreign-problem", "packet-foreign-problem"},
+}
 FINAL_OUTCOMES = ("passed", "failed", "skipped", "interrupted")
 LINUX_PROCESS_GROUPS = sys.platform == "linux"
 PROCESS_DRAIN_SECONDS = 2
@@ -50,24 +72,38 @@ class Cancellation:
         return None if self.signum is None else 128 + self.signum
 
 
-def inventory_failure(result):
-    # VSTest captures ITestOutputHelper in StdOut. Copy only known stages and bounded
-    # numbers or enums, never assertion messages, response bodies, or general stdout.
-    report = {"stage": "not-reported"}
+def stdout_markers(result, marker):
+    # VSTest captures ITestOutputHelper in StdOut. Never read raw assertion messages.
     for stdout in result.findall("./{*}Output/{*}StdOut"):
         for line in (stdout.text or "").splitlines():
             line = line.strip()
-            if not line.startswith(INVENTORY_STAGE_MARKER):
-                continue
-            fields = line[len(INVENTORY_STAGE_MARKER):].split()
-            if len(fields) == 1 and fields[0] in INVENTORY_STAGES:
-                report = {"stage": fields[0]}
-            elif len(fields) == 2:
-                stage, value = fields
-                if stage in INVENTORY_HTTP_STATUS_EXPECTED and re.fullmatch(r"[1-5][0-9]{2}", value):
-                    report = {"stage": stage, "expected": INVENTORY_HTTP_STATUS_EXPECTED[stage], "actual": int(value)}
-                elif stage == "fixture-row-count" and re.fullmatch(r"-1|[0-9]{1,6}", value):
-                    report = {"stage": stage, "expected": 1, "actual": int(value)}
+            if line.startswith(marker):
+                yield line[len(marker):].split()
+
+
+def inventory_failure(result):
+    report = {"stage": "not-reported"}
+    for fields in stdout_markers(result, INVENTORY_STAGE_MARKER):
+        if len(fields) == 1 and fields[0] in INVENTORY_STAGES:
+            report = {"stage": fields[0]}
+        elif len(fields) == 2:
+            stage, value = fields
+            if stage in INVENTORY_HTTP_STATUS_EXPECTED and re.fullmatch(r"[1-5][0-9]{2}", value):
+                report = {"stage": stage, "expected": INVENTORY_HTTP_STATUS_EXPECTED[stage], "actual": int(value)}
+            elif stage == "fixture-row-count" and re.fullmatch(r"-1|[0-9]{1,6}", value):
+                report = {"stage": stage, "expected": 1, "actual": int(value)}
+    return report
+
+
+def boundary_failure(result, name):
+    report = {"stage": "not-reported"}
+    for fields in stdout_markers(result, BOUNDARY_MARKER):
+        if len(fields) == 1 and (fields[0] in BOUNDARY_CHECKS[name] or fields[0] in BOUNDARY_STATUS[name]):
+            report = {"stage": fields[0]}
+        elif len(fields) == 2:
+            stage, value = fields
+            if stage in BOUNDARY_STATUS[name] and re.fullmatch(r"[1-5][0-9]{2}", value):
+                report = {"stage": stage, "expected": BOUNDARY_STATUS[name][stage], "actual": int(value)}
     return report
 
 
@@ -88,7 +124,12 @@ def read_result(trx, name, code, timed_out):
     if recorded in ("NotExecuted", "Skipped"):
         return "skipped", None, None
     if recorded == "Failed":
-        return "failed", inventory_failure(results[0]) if name == INVENTORY_CASE else None, None
+        failure = None
+        if name == INVENTORY_CASE:
+            failure = inventory_failure(results[0])
+        elif name in BOUNDARY_STATUS:
+            failure = boundary_failure(results[0], name)
+        return "failed", failure, None
     return "interrupted", None, "invalid-result"
 
 

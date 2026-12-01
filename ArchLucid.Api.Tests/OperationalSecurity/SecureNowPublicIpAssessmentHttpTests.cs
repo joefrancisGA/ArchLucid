@@ -16,14 +16,19 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Moq;
 
+using Xunit.Abstractions;
+
 namespace ArchLucid.Api.Tests.OperationalSecurity;
 
 [Collection("ArchLucidEnvMutation")]
 [Trait("Suite", "Core")]
 [Trait("Category", "Integration")]
-public sealed class SecureNowPublicIpAssessmentHttpTests(JwtLocalSigningWebAppFactory factory)
+public sealed class SecureNowPublicIpAssessmentHttpTests(JwtLocalSigningWebAppFactory factory, ITestOutputHelper output)
     : IClassFixture<JwtLocalSigningWebAppFactory>
 {
+    private const string AssessmentNotFoundDetail = "The public IP assessment was not found.";
+    private const string DiagramNotFoundDetail = "The architecture diagram was not found.";
+
     [Fact]
     public async Task Explicit_free_grant_allows_only_the_SecureNow_read_and_does_not_unlock_premium_paths()
     {
@@ -67,6 +72,10 @@ public sealed class SecureNowPublicIpAssessmentHttpTests(JwtLocalSigningWebAppFa
                     SnapshotId = snapshotId, Mode = "full", Mermaid = "flowchart LR\nweb --> storage",
                 },
             });
+        diagrams.Setup(r => r.TryGetMermaidAsync(It.Is<ScopeContext>(s =>
+                s.TenantId == scope.TenantId && s.WorkspaceId == scope.WorkspaceId && s.ProjectId == scope.ProjectId),
+            missingSnapshotId, "full", null, null, false, null, It.IsAny<CancellationToken>(), false, false, false, false, false))
+            .ReturnsAsync(new InfraEvidenceMermaidServiceResult<InfraEvidenceMermaidRenderResponse> { IsNotFound = true });
         Mock<IPublicIpAssessmentQueryService> assessments = new(MockBehavior.Strict);
         assessments.Setup(r => r.TryGetAsync(It.Is<ScopeContext>(s =>
                 s.TenantId == scope.TenantId && s.WorkspaceId == scope.WorkspaceId && s.ProjectId == scope.ProjectId),
@@ -95,10 +104,13 @@ public sealed class SecureNowPublicIpAssessmentHttpTests(JwtLocalSigningWebAppFa
                 o.AllowedScopes = [scope];
             });
         }));
+        FocusedBoundaryTestEvidence.Stage(output, "host-start");
         using HttpClient client = host.CreateClient();
 
-        async Task<HttpResponseMessage> ReadAsync(string path, string product, ScopeContext requestScope, HttpMethod? method = null)
+        async Task<HttpResponseMessage> ReadAsync(string stage, string path, string product, ScopeContext requestScope,
+            HttpStatusCode expected, HttpMethod? method = null)
         {
+            FocusedBoundaryTestEvidence.Stage(output, stage);
             string token = JwtLocalSigningIntegrationTestTokens.MintBearerJwt(factory.PrivatePemForTests,
                 JwtLocalSigningWebAppFactory.JwtLocalTestIssuer, JwtLocalSigningWebAppFactory.JwtLocalTestAudience,
                 "SecureNow free reader", [ArchLucidRoles.Reader], requestScope.TenantId, requestScope.WorkspaceId, requestScope.ProjectId);
@@ -108,73 +120,87 @@ public sealed class SecureNowPublicIpAssessmentHttpTests(JwtLocalSigningWebAppFa
             request.Headers.Add("x-tenant-id", requestScope.TenantId.ToString("D"));
             request.Headers.Add("x-workspace-id", requestScope.WorkspaceId.ToString("D"));
             request.Headers.Add("x-project-id", requestScope.ProjectId.ToString("D"));
-            return await client.SendAsync(request);
+            HttpResponseMessage response = await client.SendAsync(request);
+            try
+            {
+                FocusedBoundaryTestEvidence.ExpectStatus(output, stage, expected, response);
+                return response;
+            }
+            catch
+            {
+                response.Dispose();
+                throw;
+            }
         }
 
-        using HttpResponseMessage granted = await ReadAsync(url, "security", scope);
-        Assert.Equal(HttpStatusCode.OK, granted.StatusCode);
+        using HttpResponseMessage granted = await ReadAsync("assessment-granted", url, "security", scope, HttpStatusCode.OK);
+        FocusedBoundaryTestEvidence.Stage(output, "assessment-payload");
         Assert.True(granted.Headers.CacheControl?.NoStore);
         PublicIpAssessmentResponse? result = await granted.Content.ReadFromJsonAsync<PublicIpAssessmentResponse>();
         Assert.NotNull(result);
         Assert.Equal(snapshotId, result.SnapshotId);
         Assert.Equal("notAssessed", result.ObservedReachability);
 
-        using HttpResponseMessage diagram = await ReadAsync(diagramUrl, "security", scope);
-        Assert.Equal(HttpStatusCode.OK, diagram.StatusCode);
+        using HttpResponseMessage diagram = await ReadAsync("diagram-granted", diagramUrl, "security", scope, HttpStatusCode.OK);
+        FocusedBoundaryTestEvidence.Stage(output, "diagram-download");
         Assert.True(diagram.Headers.CacheControl?.NoStore);
         Assert.Equal("text/x-mermaid", diagram.Content.Headers.ContentType?.MediaType);
         Assert.Contains("flowchart LR\nweb --> storage", await diagram.Content.ReadAsStringAsync());
         Assert.Contains("absence of risk", await diagram.Content.ReadAsStringAsync());
-        using HttpResponseMessage otherMode = await ReadAsync(diagramUrl + "?mode=network", "security", scope);
-        Assert.Equal(HttpStatusCode.BadRequest, otherMode.StatusCode);
+        using HttpResponseMessage otherMode = await ReadAsync(
+            "diagram-invalid-mode", diagramUrl + "?mode=network", "security", scope, HttpStatusCode.BadRequest);
 
-        using HttpResponseMessage architecture = await ReadAsync(url, "architecture", scope);
-        await AssertGenericNotFoundAsync(architecture);
-        using HttpResponseMessage architectureDiagram = await ReadAsync(diagramUrl, "architecture", scope);
-        await AssertGenericNotFoundAsync(architectureDiagram);
+        await AssertNotFoundAsync("assessment-wrong-product", url, "architecture", scope, AssessmentNotFoundDetail);
+        await AssertNotFoundAsync("diagram-wrong-product", diagramUrl, "architecture", scope, DiagramNotFoundDetail);
 
-        foreach (ScopeContext deniedScope in new[] { otherTenant, otherWorkspace, otherProject })
+        foreach ((string boundary, ScopeContext deniedScope) in new[]
+                 {
+                     ("foreign-tenant", otherTenant), ("foreign-workspace", otherWorkspace), ("foreign-project", otherProject),
+                 })
         {
-            using HttpResponseMessage denied = await ReadAsync(url, "security", deniedScope);
-            await AssertGenericNotFoundAsync(denied);
-            using HttpResponseMessage deniedDiagram = await ReadAsync(diagramUrl, "security", deniedScope);
-            await AssertGenericNotFoundAsync(deniedDiagram);
+            await AssertNotFoundAsync($"assessment-{boundary}", url, "security", deniedScope, AssessmentNotFoundDetail);
+            await AssertNotFoundAsync($"diagram-{boundary}", diagramUrl, "security", deniedScope, DiagramNotFoundDetail);
         }
 
-        using HttpResponseMessage ungrantedInvalidPage = await ReadAsync($"{url}?page=0", "security", otherProject);
-        await AssertGenericNotFoundAsync(ungrantedInvalidPage);
-        using HttpResponseMessage grantedInvalidPage = await ReadAsync($"{url}?page=0", "security", scope);
-        Assert.Equal(HttpStatusCode.BadRequest, grantedInvalidPage.StatusCode);
-        using HttpResponseMessage missing = await ReadAsync($"/v1/securenow/free/public-ip-assessment/{missingSnapshotId:D}",
-            "security", scope);
-        await AssertGenericNotFoundAsync(missing);
-        using HttpResponseMessage premium = await ReadAsync(
-            $"/v1/operational-security/paths/report?snapshotId={snapshotId:D}", "security", scope);
-        Assert.Equal(HttpStatusCode.Forbidden, premium.StatusCode);
-        using HttpResponseMessage remediation = await ReadAsync(
-            $"/v1/infra-evidence/remediation-instances/{snapshotId:D}/execute", "security", scope, HttpMethod.Post);
-        Assert.Equal(HttpStatusCode.Forbidden, remediation.StatusCode);
+        await AssertNotFoundAsync("assessment-ungranted-invalid-page", $"{url}?page=0", "security", otherProject,
+            AssessmentNotFoundDetail);
+        using HttpResponseMessage grantedInvalidPage = await ReadAsync(
+            "assessment-granted-invalid-page", $"{url}?page=0", "security", scope, HttpStatusCode.BadRequest);
+        // A scoped missing snapshot must receive the same generic problem as a denied one on each route.
+        await AssertNotFoundAsync("assessment-missing", $"/v1/securenow/free/public-ip-assessment/{missingSnapshotId:D}",
+            "security", scope, AssessmentNotFoundDetail);
+        await AssertNotFoundAsync("diagram-missing", $"/v1/securenow/free/architecture-diagram/{missingSnapshotId:D}",
+            "security", scope, DiagramNotFoundDetail);
+        using HttpResponseMessage premium = await ReadAsync("premium-report",
+            $"/v1/operational-security/paths/report?snapshotId={snapshotId:D}", "security", scope, HttpStatusCode.Forbidden);
+        using HttpResponseMessage remediation = await ReadAsync("premium-remediation",
+            $"/v1/infra-evidence/remediation-instances/{snapshotId:D}/execute", "security", scope, HttpStatusCode.Forbidden,
+            HttpMethod.Post);
 
+        FocusedBoundaryTestEvidence.Stage(output, "no-extra-evidence-reads");
         assessments.Verify(r => r.TryGetAsync(It.IsAny<ScopeContext>(), snapshotId, 1, 50, It.IsAny<CancellationToken>()), Times.Once);
         assessments.Verify(r => r.TryGetAsync(It.IsAny<ScopeContext>(), missingSnapshotId, 1, 50, It.IsAny<CancellationToken>()), Times.Once);
         assessments.VerifyNoOtherCalls();
         diagrams.Verify(r => r.TryGetMermaidAsync(It.IsAny<ScopeContext>(), snapshotId, "full", null, null, false,
             null, It.IsAny<CancellationToken>(), false, false, false, false, false), Times.Once);
+        diagrams.Verify(r => r.TryGetMermaidAsync(It.IsAny<ScopeContext>(), missingSnapshotId, "full", null, null, false,
+            null, It.IsAny<CancellationToken>(), false, false, false, false, false), Times.Once);
         diagrams.VerifyNoOtherCalls();
-    }
 
-    private static async Task AssertGenericNotFoundAsync(HttpResponseMessage response)
-    {
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.True(response.Headers.CacheControl?.NoStore);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
-        Microsoft.AspNetCore.Mvc.ProblemDetails? problem =
-            await response.Content.ReadFromJsonAsync<Microsoft.AspNetCore.Mvc.ProblemDetails>();
-        Assert.NotNull(problem);
-        Assert.Equal((int)HttpStatusCode.NotFound, problem.Status);
-        Assert.Equal(ProblemTypes.ResourceNotFound, problem.Type);
-        Assert.Equal("Not Found", problem.Title);
-        Assert.Equal("The public IP assessment was not found.", problem.Detail);
+        async Task AssertNotFoundAsync(string stage, string path, string product, ScopeContext requestScope, string expectedDetail)
+        {
+            using HttpResponseMessage response = await ReadAsync(stage, path, product, requestScope, HttpStatusCode.NotFound);
+            FocusedBoundaryTestEvidence.Stage(output, $"{stage}-problem");
+            Assert.True(response.Headers.CacheControl?.NoStore);
+            Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+            Microsoft.AspNetCore.Mvc.ProblemDetails? problem =
+                await response.Content.ReadFromJsonAsync<Microsoft.AspNetCore.Mvc.ProblemDetails>();
+            Assert.NotNull(problem);
+            Assert.Equal((int)HttpStatusCode.NotFound, problem.Status);
+            Assert.Equal(ProblemTypes.ResourceNotFound, problem.Type);
+            Assert.Equal("Not Found", problem.Title);
+            Assert.Equal(expectedDetail, problem.Detail);
+        }
     }
 
     [Fact]
