@@ -2,9 +2,8 @@ using System.Data.Common;
 
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Persistence;
-using ArchLucid.Core.Scoping;
-using ArchLucid.Core.Tenancy;
 using ArchLucid.Host.Core.Configuration;
+using ArchLucid.Host.Core.DataAccess;
 using ArchLucid.Persistence.Data.Infrastructure;
 
 using Microsoft.Extensions.Options;
@@ -64,12 +63,7 @@ public sealed partial class DataConsistencyOrphanProbeExecutor(
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        // This probe scans a tenant product catalog. Without explicit ambient scope, a background
-        // caller can resolve a nonempty development default even though no tenant was selected.
-        Guid tenantId = AmbientScopeContext.CurrentOverride?.TenantId ?? Guid.Empty;
-        if (_topologyOptions.CurrentValue.Mode == SqlTopologyMode.SystemWithPerTenantCatalogs &&
-            (tenantId == Guid.Empty || tenantId == ScopeIds.DefaultTenant))
-            throw new TenantIsolationException("The orphan probe requires an explicit tenant job scope in per-tenant SQL topology.");
+        TenantProductProbeScope.RequireExplicitTenant(_topologyOptions.CurrentValue.Mode);
 
         await using DbConnection connection =
             (DbConnection)await _connectionFactory.CreateOpenTenantConnectionAsync(cancellationToken).ConfigureAwait(false);

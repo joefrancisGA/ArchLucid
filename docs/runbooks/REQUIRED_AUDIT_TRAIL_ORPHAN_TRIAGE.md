@@ -20,6 +20,8 @@ Prometheus alerts: `ArchLucidRequiredAuditWriteAbandon`, `ArchLucidRequiredAudit
 
 Hosted probe / job: `required-audit-trail-orphan-probe` (`RequiredAuditTrail:*` options).
 
+In per-tenant SQL topology, the probe reads only the explicitly selected tenant's product catalog. The invoking job must provide a trusted ambient tenant scope. A missing, empty or development-default tenant stops the probe before SQL opens. An offloaded invocation then reports failure, and a hosted invocation logs a failure. Neither is a successful scan with zero orphans. The probe does not enumerate tenant catalogs. Single-catalog behavior is unchanged.
+
 ---
 
 ## Domains probed

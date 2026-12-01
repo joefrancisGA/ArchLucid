@@ -1,7 +1,9 @@
 using System.Data.Common;
 
+using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Diagnostics;
 using ArchLucid.Host.Core.Configuration;
+using ArchLucid.Host.Core.DataAccess;
 using ArchLucid.Persistence.Data.Infrastructure;
 
 using Microsoft.Extensions.Logging;
@@ -14,12 +16,16 @@ namespace ArchLucid.Host.Core.Audit;
 /// </summary>
 public sealed class RequiredAuditTrailOrphanProbeExecutor(
     IOptionsMonitor<RequiredAuditTrailProbeOptions> optionsMonitor,
+    IOptionsMonitor<SqlTopologyOptions> topologyOptions,
     IDbConnectionFactory connectionFactory,
     IOptions<ArchLucidOptions> archLucidOptions,
     ILogger<RequiredAuditTrailOrphanProbeExecutor> logger) : IRequiredAuditTrailOrphanProbeExecutor
 {
     private readonly IOptionsMonitor<RequiredAuditTrailProbeOptions> _optionsMonitor =
         optionsMonitor ?? throw new ArgumentNullException(nameof(optionsMonitor));
+
+    private readonly IOptionsMonitor<SqlTopologyOptions> _topologyOptions =
+        topologyOptions ?? throw new ArgumentNullException(nameof(topologyOptions));
 
     private readonly IDbConnectionFactory _connectionFactory =
         connectionFactory ?? throw new ArgumentNullException(nameof(connectionFactory));
@@ -43,8 +49,11 @@ public sealed class RequiredAuditTrailOrphanProbeExecutor(
         int graceMinutes = Math.Clamp(snapshot.OrphanProbeGraceMinutes, 1, 24 * 60);
         int lookbackDays = Math.Clamp(snapshot.OrphanProbeLookbackDays, 1, 90);
 
+        cancellationToken.ThrowIfCancellationRequested();
+        TenantProductProbeScope.RequireExplicitTenant(_topologyOptions.CurrentValue.Mode);
+
         await using DbConnection connection =
-            (DbConnection)await _connectionFactory.CreateOpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            (DbConnection)await _connectionFactory.CreateOpenTenantConnectionAsync(cancellationToken).ConfigureAwait(false);
 
         long approvedOrphans = await CountAsync(
                 connection,
