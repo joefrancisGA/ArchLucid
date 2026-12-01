@@ -226,6 +226,23 @@ function resolveCutOperationalCostLabel(costClass: string): string | undefined {
 }
 
 
+
+const CUT_OPERATIONAL_COST_ENUM_SPACED_EXTRA: Readonly<Record<string, ReadonlyArray<string>>> = {
+  NetworkNsG: ["Network NsG"],
+};
+
+function operationalCostEnumSpacedPhrases(enumKey: string): ReadonlyArray<string> {
+  const phrases = [operationalCostEnumSpacedPhrase(enumKey)];
+  const extra = CUT_OPERATIONAL_COST_ENUM_SPACED_EXTRA[enumKey];
+
+  if (extra !== undefined) {
+    for (const phrase of extra) {
+      phrases.push(phrase);
+    }
+  }
+
+  return phrases;
+}
 function operationalCostEnumSpacedPhrase(enumKey: string): string {
   return enumKey
     .replace(/([a-z])([A-Z])/g, "$1 $2")
@@ -235,7 +252,11 @@ function cutOperationalCostReplacementPhrases(): ReadonlyArray<{ readonly phrase
   const entries: Array<{ phrase: string; label: string }> = [];
 
   for (const [key, label] of Object.entries(CUT_OPERATIONAL_COST_LABELS)) {
-    entries.push({ phrase: key, label });    entries.push({ phrase: operationalCostEnumSpacedPhrase(key), label });
+    entries.push({ phrase: key, label });
+
+    for (const spacedPhrase of operationalCostEnumSpacedPhrases(key)) {
+      entries.push({ phrase: spacedPhrase, label });
+    }
 
 
     const withoutArticle = label.startsWith("a ") ? label.slice(2).trim() : label;

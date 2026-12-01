@@ -199,6 +199,15 @@ describe("formatCutPointExplanationSummary", () => {
     ).toBe("Lower operational cost a role assignment on this hop.");
   });
 
+  it("humanizes spaced Network NsG operational cost tokens stored in the summary", () => {
+    expect(
+      formatCutPointExplanationSummary({
+        explanationSummary:
+          "collapses ranked path(s) with operational cost Network NsG (leverage 1.0).",
+        operationalCostClass: "NetworkNsG",
+      }),
+    ).toBe("collapses ranked path(s) with operational cost a network security group (leverage 1.0).");
+  });
   it("humanizes spaced PascalCase operational cost tokens stored in the summary", () => {
     expect(
       formatCutPointExplanationSummary({
