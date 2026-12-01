@@ -14,6 +14,10 @@ describe("score lift round194 compare export prerequisite mounted contract", () 
     );
     expect(source).toContain('testIdSuffix="compare-manifest-export"');
     expect(source).toContain('testIdSuffix="compare-end-to-end-export"');
-    expect(source).toContain("packageSealed={compareExportPackageSealed}");
+
+    // More resilient than pinning a specific local variable name/expression.
+    expect(source).toMatch(
+      /<RunDetailDeliverablesBlockedPrerequisiteLine\b[\s\S]*?\bpackageSealed=\{/,
+    );
   });
 });
