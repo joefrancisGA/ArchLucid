@@ -31,6 +31,30 @@ public sealed class StageTimelineSummaryTests
     }
 
     [Fact]
+    public void FromRow_serializes_offset_free_storage_timestamps_as_utc()
+    {
+        DateTime started = new(2026, 6, 1, 12, 0, 0, DateTimeKind.Unspecified);
+        DateTime completed = started.AddSeconds(2);
+        StageTimelineSummary summary = StageTimelineSummary.FromRow("findings", started, completed, "succeeded");
+
+        string json = System.Text.Json.JsonSerializer.Serialize(summary);
+        json.Should().Contain("\"StartedUtc\":\"2026-06-01T12:00:00Z\"");
+        json.Should().Contain("\"CompletedUtc\":\"2026-06-01T12:00:02Z\"");
+        summary.DurationMs.Should().Be(2000);
+    }
+
+    [Fact]
+    public void FromRow_keeps_an_unfinished_stage_open_with_a_utc_start()
+    {
+        DateTime started = new(2026, 6, 1, 12, 0, 0, DateTimeKind.Unspecified);
+        StageTimelineSummary summary = StageTimelineSummary.FromRow("findings", started, null, "running");
+
+        summary.StartedUtc.Kind.Should().Be(DateTimeKind.Utc);
+        summary.CompletedUtc.Should().BeNull();
+        summary.DurationMs.Should().BeNull();
+    }
+
+    [Fact]
     public void FromRow_populates_duration_from_timestamps()
     {
         DateTime started = new(2026, 6, 1, 12, 0, 0, DateTimeKind.Utc);

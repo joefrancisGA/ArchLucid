@@ -78,6 +78,10 @@ public static class CommittedRunHeaderAnchorGuard
 
         if (!RunHeaderAnchorJsonComparer.AreEquivalent(persisted.GovernanceScopeJson, proposed.GovernanceScopeJson))
             return true;
+        if (!string.Equals(persisted.WorkingCareerRehearsalDoor, proposed.WorkingCareerRehearsalDoor, StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (persisted.ExecutePostureCapturedUtc != proposed.ExecutePostureCapturedUtc)
+            return true;
 
         return false;
     }

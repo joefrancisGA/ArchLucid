@@ -22,7 +22,13 @@ public static class AuthorityPipelineWorkErrorSummary
 
     private static string Truncate(string value)
     {
-        const int ellipsis = MaxLength - 3;
-        return value.Length <= MaxLength ? value : $"{value[..ellipsis]}...";
+        if (value.Length <= MaxLength)
+            return value;
+
+        int prefixLength = MaxLength - 3;
+        if (char.IsSurrogatePair(value, prefixLength - 1))
+            prefixLength--;
+
+        return $"{value[..prefixLength]}...";
     }
 }

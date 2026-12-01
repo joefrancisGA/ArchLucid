@@ -1,3 +1,5 @@
+using ArchLucid.Contracts.Common;
+
 namespace ArchLucid.Core.Persistence.ApplicationPorts.Runs;
 
 /// <summary>One authority pipeline stage row for operator run detail timeline (TB-250).</summary>
@@ -29,11 +31,16 @@ public sealed record StageTimelineSummary(
         DateTime? completedUtc,
         string outcomeStatus)
     {
+        DateTime normalizedStartUtc = StoredUtcTimestamp.Normalize(startedUtc);
+        DateTime? normalizedCompletionUtc = completedUtc is { } completed
+            ? StoredUtcTimestamp.Normalize(completed)
+            : null;
+
         return new StageTimelineSummary(
             stageName,
-            startedUtc,
-            completedUtc,
+            normalizedStartUtc,
+            normalizedCompletionUtc,
             outcomeStatus,
-            ComputeDurationMs(startedUtc, completedUtc));
+            ComputeDurationMs(normalizedStartUtc, normalizedCompletionUtc));
     }
 }
