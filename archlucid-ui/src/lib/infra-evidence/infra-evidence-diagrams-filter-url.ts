@@ -83,9 +83,7 @@ function resolveInfraDiagramsMermaidMode(raw: string): string {
 }
 
 export function isInfraDiagramsMermaidModeSelected(mode: string | null | undefined): boolean {
-  const trimmed = mode?.trim() ?? "";
-
-  return trimmed.length > 0 && ALLOWED_MODES.has(trimmed);
+  return parseInfraDiagramsMermaidModeFromSearch(mode).length > 0;
 }
 
 export function parseInfraDiagramsSnapshotIdFromSearch(raw: string | null | undefined): string {
@@ -495,3 +493,4 @@ export function infraDiagramsFilterHrefFromSearch(
 
   return nextQuery.length === 0 ? pathname : `${pathname}?${nextQuery}`;
 }
+
