@@ -22463,7 +22463,15 @@ ABQ-09 churn hotspot.
 2026-10-03 thorough hunt (dry): `securenow-question-queue` — cheap-disproved the empty-`AzureResourceId` candidate because inventory resource identifiers are non-nullable at the model and database boundary; the scoped test project could not compile because of unrelated pre-existing ARCH006/ARCH006a analyzer errors across Persistence.
 
 ## Zone: securenow-question-queue
--12-01 thorough hunt (hit): pass-49 GUID casing monitors closed; pass-50 candidates below.
+2026-12-01 thorough hunt (hit): pass-49 GUID casing monitors closed; pass-50 candidates below.
+
+2026-12-01 thorough hunt (hit): no rotation (shouldRotate: false). Promoted pass-49 GUID casing; cheap-disproof source/scope monitors; reseed pass-50. Scoped vitest 5/5 GUID regressions. Private beta: question list and save no longer fail on GUID letter-case drift.
+
+- [ ] (candidate) `reopenSecureNowQuestion` — POST response snapshot id GUID case drift — monitor reopen POST gate.
+- [ ] (candidate) `ignoreSecureNowQuestion` — POST response listed disposition id GUID case on dismiss — monitor optimistic POST gate.
+- [ ] (candidate) `securenow-question-queue-provider` — pre-mutation snapshot GUID case vs route context — monitor inline error before POST.
+- [ ] (candidate) `questionPath` — uppercase snapshot GUID in answer URL segment — monitor proxy path encoding.
+- [ ] (candidate) `SecureNowQuestionCompiler` — snapshot id case drift on disposition join key — monitor compile merge identity.
 
 - [x] (proven) `secureNowQuestionListedSnapshotMatchesContext` / `listSecureNowQuestions` — snapshot id GUID case drift — **hit 2026-12-01 thorough hunt:** case-insensitive GUID match via `secureNowQuestionStoredGuidOrLiteralMatches`; regressions on matcher, list filter, POST snapshot gate.
 - [x] (proven) `secureNowQuestionDispositionResponseListedDispositionIdMatches` — disposition id GUID case drift — **hit 2026-12-01 thorough hunt:** same helper on listed disposition POST gate; regression `accepts POST answer when response disposition id differs only by GUID case from the listed row`.
