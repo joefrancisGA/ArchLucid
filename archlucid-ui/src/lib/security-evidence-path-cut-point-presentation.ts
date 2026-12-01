@@ -1,3 +1,4 @@
+import { isSecurityEvidenceStoredFieldOmission } from "@/lib/security-evidence-path-presentation";
 import type { SecurityEvidencePathCutPoint } from "@/lib/security-evidence-path-types";
 import { securityEvidencePathHopNodeName } from "@/lib/security-evidence-path-types";
 
@@ -153,24 +154,32 @@ export function formatSecurityEvidenceCutPointResourceNameLabel(
       SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_STORED_EMPTY,
     );
 
-    if (fromLabel.length > 0) {
+    if (!shouldWithholdCutPointResourceNameLabel(fromLabel)) {
       return fromLabel;
     }
 
-    return formatSecurityEvidenceCutPointToNodeResourceLabel(cutPoint.toNodeLabel);
+    const toFallback = formatSecurityEvidenceCutPointToNodeResourceLabel(cutPoint.toNodeLabel);
+
+    return shouldWithholdCutPointResourceNameLabel(toFallback) ? "" : toFallback;
   }
 
   const toLabel = formatSecurityEvidenceCutPointToNodeResourceLabel(cutPoint.toNodeLabel);
 
-  if (toLabel.length > 0) {
+  if (!shouldWithholdCutPointResourceNameLabel(toLabel)) {
     return toLabel;
   }
 
-  return formatSecurityEvidenceCutEndpointLabel(
+  const fromFallback = formatSecurityEvidenceCutEndpointLabel(
     cutPoint.fromNodeLabel,
     SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_NOT_STORED,
     SECURITY_EVIDENCE_PATH_CUT_SOURCE_ENDPOINT_STORED_EMPTY,
   );
+
+  return shouldWithholdCutPointResourceNameLabel(fromFallback) ? "" : fromFallback;
+}
+
+function shouldWithholdCutPointResourceNameLabel(label: string): boolean {
+  return label.length === 0 || isSecurityEvidenceStoredFieldOmission(label);
 }
 
 const CUT_KIND_LABELS: Readonly<Record<string, string>> = {

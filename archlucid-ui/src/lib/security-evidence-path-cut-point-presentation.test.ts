@@ -27,7 +27,28 @@ describe("formatSecurityEvidenceCutPointResourceNameLabel", () => {
         fromNodeLabel: "Hop source was not stored",
         toNodeLabel: null,
       }),
-    ).toBe("Source endpoint was not stored.");
+    ).toBe("");
+
+  });
+
+  it("falls back to the source short name on relationship cuts when the destination is omission copy", () => {
+    expect(
+      formatSecurityEvidenceCutPointResourceNameLabel({
+        cutKind: "Edge",
+        fromNodeLabel: "vm-a",
+        toNodeLabel: "Hop destination was not stored",
+      }),
+    ).toBe("vm-a");
+  });
+
+  it("withholds resource name rows when only stored-field omission copy resolves", () => {
+    expect(
+      formatSecurityEvidenceCutPointResourceNameLabel({
+        cutKind: "Node",
+        fromNodeLabel: "Source endpoint was not stored",
+        toNodeLabel: null,
+      }),
+    ).toBe("");
   });
 
   it("keeps destination naming on relationship cuts", () => {
