@@ -50,6 +50,14 @@ describe("isSameOriginBffRequest", () => {
     vi.unstubAllEnvs();
   });
 
+  it("allows an explicitly configured origin when the allow list entry has a trailing slash", () => {
+    vi.stubEnv("ARCHLUCID_BFF_ALLOWED_ORIGINS", "http://localhost:3000/");
+
+    expect(isSameOriginBffRequest(mockRequest({ origin: "http://localhost:3000" }))).toBe(true);
+
+    vi.unstubAllEnvs();
+  });
+
   it("rejects malformed configured origins", () => {
     vi.stubEnv("ARCHLUCID_BFF_ALLOWED_ORIGINS", "localhost:3000,https://evil.example/path");
 

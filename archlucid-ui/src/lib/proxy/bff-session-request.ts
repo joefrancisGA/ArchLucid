@@ -2,6 +2,26 @@ import type { NextRequest } from "next/server";
 
 import { normalizeOidcOAuthFormString } from "@/lib/oidc/oauth-callback-messages";
 
+function parseConfiguredBffAllowedOrigin(candidate: string): string | null {
+  try {
+    const parsed = new URL(candidate);
+
+    if (parsed.search.length > 0 || parsed.hash.length > 0) {
+      return null;
+    }
+
+    const pathname = parsed.pathname;
+
+    if (pathname !== "/" && pathname !== "") {
+      return null;
+    }
+
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
 function resolveConfiguredBffOrigins(): readonly string[] {
   const configuredOrigins = process.env.ARCHLUCID_BFF_ALLOWED_ORIGINS ?? "";
 
@@ -10,13 +30,9 @@ function resolveConfiguredBffOrigins(): readonly string[] {
     .map((candidate) => candidate.trim())
     .filter((candidate) => candidate.length > 0)
     .flatMap((candidate) => {
-      try {
-        const parsed = new URL(candidate);
+      const origin = parseConfiguredBffAllowedOrigin(candidate);
 
-        return parsed.origin === candidate ? [parsed.origin] : [];
-      } catch {
-        return [];
-      }
+      return origin === null ? [] : [origin];
     });
 }
 
