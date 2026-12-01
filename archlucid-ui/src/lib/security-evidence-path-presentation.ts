@@ -559,7 +559,7 @@ export function formatSecurityEvidencePathRoutingRoleLabel(role: string | null |
   }
 
   // The routing row stores the enum name. The role column needs the words.
-  return resolveCatalogMappedLabel(ROUTING_ROLE_LABELS, trimmed) ?? "Routing role was not recognized.";
+  return resolveCatalogStoredDisplayLabel(ROUTING_ROLE_LABELS, trimmed) ?? "Routing role was not recognized.";
 }
 const ROUTING_PROVENANCE_KIND_LABELS: Readonly<Record<string, string>> = {
   ObservedFact: "Observed fact",
@@ -657,21 +657,7 @@ function resolveCatalogMappedLabel(
 }
 
 function resolvePathRelationshipMappedLabel(trimmed: string): string | undefined {
-  const direct = PATH_RELATIONSHIP_LABELS[trimmed];
-
-  if (direct !== undefined) {
-    return direct;
-  }
-
-  const lower = trimmed.toLowerCase();
-
-  for (const key of Object.keys(PATH_RELATIONSHIP_LABELS)) {
-    if (key.toLowerCase() === lower) {
-      return PATH_RELATIONSHIP_LABELS[key];
-    }
-  }
-
-  return undefined;
+  return resolveCatalogStoredDisplayLabel(PATH_RELATIONSHIP_LABELS, trimmed);
 }
 
 export function formatSecurityEvidencePathOmissionSummary(labels: readonly string[]): string {

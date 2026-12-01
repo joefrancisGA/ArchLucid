@@ -608,6 +608,20 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathRoutingProvenanceKindLabel("DerivedFact")).toBe("Derived fact");
     expect(formatSecurityEvidencePathRoutingProvenanceKindLabel(null)).toBe("Provenance kind was not stored.");
   });
+  it("formats reader-facing routing role labels stored as the routing role field", () => {
+    expect(formatSecurityEvidencePathRoutingRoleLabel("Business owner")).toBe("Business owner");
+    expect(formatSecurityEvidencePathRoutingRoleLabel("Required approval")).toBe("Required approval");
+  });
+
+  it("formats reader-facing relationship labels stored as the edge type field", () => {
+    expect(formatSecurityEvidencePathRelationshipLabel(
+      "Role is assigned. Observed use was not stored.",
+    )).toBe("Role is assigned. Observed use was not stored.");
+    expect(formatSecurityEvidencePathRelationshipLabel(
+      "Public network hop. Observed traffic was not stored.",
+    )).toBe("Public network hop. Observed traffic was not stored.");
+  });
+
   it("names routing roles and routing provenance regardless of stored casing", () => {
     expect(formatSecurityEvidencePathRoutingRoleLabel("remediator")).toBe("Remediator");
     expect(formatSecurityEvidencePathRoutingRoleLabel("businessowner")).toBe("Business owner");
