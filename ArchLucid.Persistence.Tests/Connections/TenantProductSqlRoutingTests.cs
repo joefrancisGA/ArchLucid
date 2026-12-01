@@ -33,7 +33,7 @@ public sealed class TenantProductSqlRoutingTests
         resolver.Setup(r => r.TryResolveReadOnlyConnectionStringAsync(tenant, cancellation.Token)).ReturnsAsync(candidate);
         var subject = new ReadOnlyDbConnectionFactory(primary.Object, systemFactory.Object, resolver.Object,
             Scope(tenant), Monitor(new ArchLucidPersistenceOptions { ReadOnlyConnectionStringTemplate = "configured" }),
-            Topology(SqlTopologyMode.SystemWithPerTenantCatalogs), Options.Create(new SqlOpenResilienceOptions()),
+            Topology(SqlTopologyMode.SystemWithPerTenantCatalogs), Microsoft.Extensions.Options.Options.Create(new SqlOpenResilienceOptions()),
             NullLogger<ReadOnlyDbConnectionFactory>.Instance);
 
         await Assert.ThrowsAsync<TenantIsolationException>(() => subject.CreateOpenConnectionAsync(cancellation.Token));
