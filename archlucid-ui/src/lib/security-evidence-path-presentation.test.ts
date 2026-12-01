@@ -433,6 +433,16 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathHopBandMeaning("   ")).toBeNull();
   });
 
+  it("formats reader-facing confidence labels stored as the hop band field", () => {
+    expect(formatSecurityEvidencePathConfidenceBandLabel("Highly likely")).toBe(
+      "Stored band: Highly likely. Not a probability and not observed traffic.",
+    );
+    expect(formatSecurityEvidencePathHopBandMeaning("Highly likely")).toBe(
+      "Stored band: Highly likely. Not a probability and not observed traffic. An observed flow was not stored.",
+    );
+    expect(formatSecurityEvidencePathConfidenceBandLabel("Probable")).toBe("Probable");
+  });
+
   it("separates a short hop band from the observed-flow note", () => {
     expect(formatSecurityEvidencePathHopBandMeaning("Probable")).toBe(
       "Probable. An observed flow was not stored.",

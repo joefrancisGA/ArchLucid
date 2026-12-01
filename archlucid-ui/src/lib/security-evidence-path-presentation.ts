@@ -313,15 +313,30 @@ export function formatSecurityEvidencePathConfidenceBandLabel(band: string | nul
 
   const trimmed = parsed.trimmed;
 
-  if (trimmed.toLowerCase() === "confirmed") {
+  if (
+    trimmed === "Stored band: Confirmed. Not observed traffic."
+    || trimmed === "Stored band: Highly likely. Not a probability and not observed traffic."
+  ) {
+    return trimmed;
+  }
+
+  const bandKey = resolveSecurityEvidencePathConfidenceBandStatusKey(trimmed);
+
+  if (bandKey === "confirmed") {
     return "Stored band: Confirmed. Not observed traffic.";
   }
 
-  if (trimmed.toLowerCase() === "highlylikely") {
+  if (bandKey === "highlylikely") {
     return "Stored band: Highly likely. Not a probability and not observed traffic.";
   }
 
-  return resolveCatalogMappedLabel(PATH_CONFIDENCE_BAND_LABELS, trimmed) ?? "Confidence band was not recognized.";
+  for (const [key, label] of Object.entries(PATH_CONFIDENCE_BAND_LABELS)) {
+    if (key.toLowerCase() === bandKey) {
+      return label;
+    }
+  }
+
+  return "Confidence band was not recognized.";
 }
 
 export function formatSecurityEvidencePathHopBandMeaning(band: string | null | undefined): string | null {
