@@ -652,6 +652,23 @@ describe("security-evidence-path-presentation", () => {
     )).not.toMatch(/Confidence band: Stored band:/);
   });
 
+  it("does not prefix Confidence band onto hop-band dimension prose", () => {
+    expect(formatSecurityEvidencePathDimensionLine(
+      "Confidence band",
+      "Highly likely. An observed flow was not stored.",
+    )).toBe(
+      "Stored band: Highly likely. Not a probability and not observed traffic.",
+    );
+    expect(formatSecurityEvidencePathDimensionLine(
+      "Confidence band",
+      "Probable. An observed flow was not stored.",
+    )).toBe("Probable");
+    expect(formatSecurityEvidencePathDimensionLine(
+      "Confidence band",
+      "Possible band caps rank.",
+    )).toBe("Confidence band: Possible band caps rank.");
+  });
+
 
   it("formats reader-facing provenance labels stored as the hop or routing field", () => {
     expect(formatSecurityEvidenceProvenanceKindLabel("Derived fact")).toBe("Derived fact");

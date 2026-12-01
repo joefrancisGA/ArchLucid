@@ -664,6 +664,18 @@ export function formatSecurityEvidencePathDimensionLine(label: string, value: st
     return trimmed;
   }
 
+  if (label === "Confidence band") {
+    const bandLabel = formatSecurityEvidencePathConfidenceBandLabel(trimmed);
+
+    if (
+      bandLabel !== "Confidence band was not recognized."
+      && bandLabel !== "Confidence band was not stored."
+      && bandLabel !== "Confidence band was stored empty."
+    ) {
+      return bandLabel;
+    }
+  }
+
   return `${label}: ${trimmed}`;
 }
 
