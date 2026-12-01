@@ -11,6 +11,7 @@ internal static class TenantIsolationNegativeTestAggregator
             or (int)HttpStatusCode.ResetContent
             or (int)HttpStatusCode.NonAuthoritativeInformation
             or (int)HttpStatusCode.PartialContent
+            or (int)HttpStatusCode.Accepted
             or (int)HttpStatusCode.NotModified;
     }
 
