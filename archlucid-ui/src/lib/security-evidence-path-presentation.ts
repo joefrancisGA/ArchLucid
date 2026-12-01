@@ -657,6 +657,14 @@ function resolveCatalogStoredDisplayLabel(
     }
   }
 
+  for (const label of Object.values(labels)) {
+    const firstSentence = label.split(".")[0]?.trim() ?? label;
+
+    if (firstSentence.toLowerCase() === lower) {
+      return label;
+    }
+  }
+
   return undefined;
 }
 
@@ -737,11 +745,13 @@ export function explainSecurityEvidenceProvenanceKind(kind: string | null | unde
     return null;
   }
 
-  const lower = trimmed.toLowerCase();
+  const displayLabel = resolveCatalogStoredDisplayLabel(PROVENANCE_KIND_LABELS, trimmed);
 
-  for (const [key, label] of Object.entries(PROVENANCE_KIND_LABELS)) {
-    if (label.toLowerCase() === lower) {
-      return PROVENANCE_KIND_MEANINGS[key] ?? null;
+  if (displayLabel !== undefined) {
+    for (const [key, label] of Object.entries(PROVENANCE_KIND_LABELS)) {
+      if (label === displayLabel) {
+        return PROVENANCE_KIND_MEANINGS[key] ?? null;
+      }
     }
   }
 

@@ -116,6 +116,16 @@ describe("security-evidence-path-presentation", () => {
     )).toBe("May access. Observed use was not stored.");
   });
 
+  it("formats partial reader-facing provenance labels stored as the hop provenance field", () => {
+    expect(formatSecurityEvidenceProvenanceKindLabel("Read from collected evidence")).toBe(
+      "Read from collected evidence. Not observed traffic by itself.",
+    );
+    expect(formatSecurityEvidenceProvenanceKindLabel("Read from collected evidence")).not.toMatch(/not recognized/i);
+    expect(explainSecurityEvidenceProvenanceKind("Read from collected evidence")).toBe(
+      "This hop was read from collected evidence.",
+    );
+  });
+
   it("names the stored blast-radius, toxic-combination, and four-reality path kinds", () => {
     expect(formatSecurityEvidencePathKindLabel("SharedControlBlastRadius")).toBe("Shared control blast radius");
     expect(formatSecurityEvidencePathKindLabel("ToxicCombination")).toBe("Toxic combination");
