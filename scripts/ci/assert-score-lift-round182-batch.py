@@ -36,6 +36,9 @@ def main() -> int:
             REPO_ROOT
             / f"archlucid-ui/src/app/(operator)/insights/compare-two-reviews/_sections/{name}"
         )
+        if not path.is_file():
+            errors.append(f"Score lift round 182 drift — missing panel file: {path}")
+            continue
         if pipeline_mount_count(path.read_text(encoding="utf-8")) < 2:
             errors.append(f"{name} must mount pipeline incomplete on empty and non-empty paths")
     if errors:
