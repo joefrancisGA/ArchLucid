@@ -52,7 +52,12 @@ product/mode executed exactly once. The three fixture receipts each reported
 | SecureNow recorded typed direct exposure | 2 | Not exercised by this positive control |
 
 The eight inspected replay, Worker, Dockerfile, test, and workflow files
-match the later integration checkout on `master` at `52b14ca58dc1a50c0cf05b20a8f8f9586599d62f`.
+match (1) the exact commit used by the later integration workflow run
+(`3ae4e997c9d36e55059a101d9b35db8df27e6baa`) and (2) the `master` revision
+used for the subsequent file-by-file inspection
+(`52b14ca58dc1a50c0cf05b20a8f8f9586599d62f`). These can differ because
+`master` may advance after a workflow run while still containing the same
+integrated changes.
 These fixtures prove the recorded projections only, not production
 availability, independent claim correctness, or approval of a historical
 production image.
