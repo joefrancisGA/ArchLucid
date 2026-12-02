@@ -22,7 +22,21 @@ export type DiagramReconcileRecentSealedRecordsComboboxProps = {
 export function DiagramReconcileRecentSealedRecordsCombobox(
   props: DiagramReconcileRecentSealedRecordsComboboxProps,
 ): React.JSX.Element | null {
-  const scope = useEffectiveOperatorScopeRecord();
+  const { tenantId, workspaceId, projectId } = useEffectiveOperatorScopeRecord();
+
+  return (
+    <ScopedRecentSealedRecordsCombobox
+      key={JSON.stringify([tenantId, workspaceId, projectId])}
+      projectId={projectId}
+      {...props}
+    />
+  );
+}
+
+function ScopedRecentSealedRecordsCombobox(
+  props: DiagramReconcileRecentSealedRecordsComboboxProps & { readonly projectId: string },
+): React.JSX.Element | null {
+  const { projectId } = props;
   const [records, setRecords] = useState<RunSummary[]>([]);
   const [loadError, setLoadError] = useState(false);
 
@@ -30,10 +44,8 @@ export function DiagramReconcileRecentSealedRecordsCombobox(
     let cancelled = false;
 
     async function loadRecentSealedRecords() {
-      setLoadError(false);
-
       try {
-        const result = await loadProjectRunsMergedWithDemoFallback(scope.projectId, {
+        const result = await loadProjectRunsMergedWithDemoFallback(projectId, {
           committedOnly: true,
           mergeDemoOnEmpty: true,
         });
@@ -54,7 +66,7 @@ export function DiagramReconcileRecentSealedRecordsCombobox(
     return () => {
       cancelled = true;
     };
-  }, [scope.projectId]);
+  }, [projectId]);
 
   if (records.length === 0 && !loadError) {
     return null;

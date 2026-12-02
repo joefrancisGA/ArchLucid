@@ -43,6 +43,8 @@ export function useAuditPageSearchQuery(options: UseAuditPageSearchQueryOptions)
   const workspaceRun = useWorkspaceActiveRun();
   const urlCursor = parseAuditTrailCursorFromSearch(searchParams.get("cursor"));
   const pendingUrlCursorRef = useRef(urlCursor);
+  // A cursor belongs to the result set that produced it, not the editable filter form.
+  const appliedSearchFiltersRef = useRef<AuditFilterFields | null>(null);
 
   const [events, setEvents] = useState<AuditEvent[]>([]);
   const [hasMoreResults, setHasMoreResults] = useState(false);
@@ -105,6 +107,8 @@ export function useAuditPageSearchQuery(options: UseAuditPageSearchQueryOptions)
           return merged;
         });
       } else {
+        appliedSearchFiltersRef.current = { ...filters };
+        setLoadingMore(false);
         setEvents(slice.events);
         clearCursorFromUrl();
       }
@@ -117,6 +121,8 @@ export function useAuditPageSearchQuery(options: UseAuditPageSearchQueryOptions)
   );
 
   const applyDemoAuditFallback = useCallback(() => {
+    appliedSearchFiltersRef.current = null;
+    setLoadingMore(false);
     setEvents(getDemoSampleAuditTrailEvents());
     setHasMoreResults(false);
     setAuditNextCursor(null);
@@ -128,15 +134,14 @@ export function useAuditPageSearchQuery(options: UseAuditPageSearchQueryOptions)
     setSearching(true);
     pendingUrlCursorRef.current = "";
 
+    const filters = currentFilters();
+
     try {
-      const filters = currentFilters();
       const page = await executeSearch(filters);
 
       applySearchPageToState(page, filters);
     } catch (e) {
-      const emptyFilters = currentFilters();
-
-      if (shouldInjectAuditDemoOnSearchError(emptyFilters)) {
+      if (shouldInjectAuditDemoOnSearchError(filters)) {
         applyDemoAuditFallback();
       } else {
         setFailure(toApiLoadFailure(e));
@@ -172,21 +177,21 @@ export function useAuditPageSearchQuery(options: UseAuditPageSearchQueryOptions)
   }, [pathname, runId, runSearch, searchParams, workspaceRun?.activeRunId]);
 
   const loadMore = useCallback(async () => {
-    if (events.length === 0) {
-      return;
-    }
+    const filters = appliedSearchFiltersRef.current;
 
-    if (!auditNextCursor) {
+    if (events.length === 0 || !auditNextCursor || !filters) {
       return;
     }
 
     setLoadingMore(true);
     setFailure(null);
 
-    const consumedCursor = auditNextCursor;
-
     try {
-      const page = await executeSearch(currentFilters(), consumedCursor);
+      const page = await executeSearch(filters, auditNextCursor);
+
+      if (appliedSearchFiltersRef.current !== filters) {
+        return;
+      }
 
       setHasMoreResults(page.hasMore);
       setAuditNextCursor(page.nextCursor);
@@ -205,16 +210,21 @@ export function useAuditPageSearchQuery(options: UseAuditPageSearchQueryOptions)
         return merged;
       });
     } catch (e) {
-      setFailure(toApiLoadFailure(e));
+      if (appliedSearchFiltersRef.current === filters) {
+        setFailure(toApiLoadFailure(e));
+      }
     } finally {
-      setLoadingMore(false);
+      if (appliedSearchFiltersRef.current === filters) {
+        setLoadingMore(false);
+      }
     }
-  }, [auditNextCursor, currentFilters, events.length, executeSearch, setFailure, syncCursorToUrl]);
+  }, [auditNextCursor, events.length, executeSearch, setFailure, syncCursorToUrl]);
 
   const restoreUrlCursorPage = useCallback(async () => {
     const cursor = pendingUrlCursorRef.current.trim();
+    const filters = appliedSearchFiltersRef.current;
 
-    if (cursor.length === 0) {
+    if (cursor.length === 0 || !filters) {
       return;
     }
 
@@ -222,15 +232,22 @@ export function useAuditPageSearchQuery(options: UseAuditPageSearchQueryOptions)
     setFailure(null);
 
     try {
-      const page = await executeSearch(currentFilters(), cursor);
-      applySearchPageToState(page, currentFilters(), { append: true });
-      pendingUrlCursorRef.current = "";
+      const page = await executeSearch(filters, cursor);
+
+      if (appliedSearchFiltersRef.current === filters) {
+        applySearchPageToState(page, filters, { append: true });
+        pendingUrlCursorRef.current = "";
+      }
     } catch (e) {
-      setFailure(toApiLoadFailure(e));
+      if (appliedSearchFiltersRef.current === filters) {
+        setFailure(toApiLoadFailure(e));
+      }
     } finally {
-      setLoadingMore(false);
+      if (appliedSearchFiltersRef.current === filters) {
+        setLoadingMore(false);
+      }
     }
-  }, [applySearchPageToState, currentFilters, executeSearch, setFailure]);
+  }, [applySearchPageToState, executeSearch, setFailure]);
 
   useEffect(() => {
     pendingUrlCursorRef.current = parseAuditTrailCursorFromSearch(searchParams.get("cursor"));
