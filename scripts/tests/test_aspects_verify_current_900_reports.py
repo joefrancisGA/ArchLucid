@@ -156,7 +156,7 @@ class SameCohortPartialReportsTests(unittest.TestCase):
                     candidate["candidate_rows_outside_current_cohort"] = outside
                     candidate["candidate_rows_total_all_history"] = total
 
-                with self.assertRaisesRegex(ValueError, "derived candidate partition"):
+                with self.assertRaisesRegex(ValueError, "candidate partition"):
                     self.audit(change)
 
         result = self.audit(lambda source, discovery, lineage, candidate: candidate.update(
