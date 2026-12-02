@@ -114,6 +114,13 @@ class OriginalPinProvenanceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"original CI evidence source changed"):
             sut.attest(rows,report,comp,expected_rows=3)
 
+    def test_wrong_source_run_fails_even_with_original_artifact_id(self):
+        rows, report, comparator = evidence()
+        comparator["source_run_id"] += 1
+
+        with self.assertRaisesRegex(ValueError, "original CI evidence source changed"):
+            sut.attest(rows, report, comparator, expected_rows=3)
+
     def test_missing_prior_audit_original_pins_fail_closed(self):
         rows,report,comp=evidence()
         with self.assertRaisesRegex(ValueError,"original source-pin audit incomplete"):

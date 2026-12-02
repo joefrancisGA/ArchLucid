@@ -158,7 +158,10 @@ def summarize(jobs):
         if not start or not end or job.get("status") != "completed" or job.get("conclusion") == "skipped":
             row["unknown_duration"] += 1
             continue
-        seconds = max(0, (timestamp(end) - timestamp(start)).total_seconds())
+        seconds = (timestamp(end) - timestamp(start)).total_seconds()
+        if seconds < 0:
+            row["unknown_duration"] += 1
+            continue
         row["elapsed_minutes"] += seconds / 60
         row["rounded_minutes"] += math.ceil(seconds / 60)
     return dict(totals)

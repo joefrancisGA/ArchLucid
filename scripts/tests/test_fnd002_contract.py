@@ -41,5 +41,15 @@ class ContractFixtures(unittest.TestCase):
         payload["payload"]["contentDigest"] = "sha256:invalid"
         self.assertTrue(list(self.validator.iter_errors(payload)))
 
+    def test_duplicate_evidence_references_are_rejected_at_the_evidence_field(self):
+        payload = self.load("valid.json")
+        payload["evidenceRefs"] = ["record-1", "record-2"]
+        self.assertEqual(list(self.validator.iter_errors(payload)), [])
+
+        payload["evidenceRefs"].append("record-1")
+        error, = self.validator.iter_errors(payload)
+        self.assertEqual(list(error.absolute_path), ["evidenceRefs"])
+        self.assertEqual(error.validator, "uniqueItems")
+
 if __name__ == "__main__":
     unittest.main()

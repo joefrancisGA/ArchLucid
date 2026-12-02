@@ -41,6 +41,18 @@ class CheckAsyncHazardsTests(unittest.TestCase):
             (test_dir / "ServiceTests.cs").write_text("task.Wait();\n", encoding="utf-8")
             self.assertEqual(sut.find_async_hazards(root), [])
 
+    def test_reports_repository_relative_path_and_one_based_line(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "Product" / "Service.cs"
+            source.parent.mkdir()
+            source.write_text("class Service {\n    void Run() {\n        task.Wait();\n    }\n}\n",
+                              encoding="utf-8")
+
+            self.assertEqual(sut.find_async_hazards(root), [
+                ("Product/Service.cs", 3, "task.Wait();", "blocking Task.Wait call"),
+            ])
+
 
 if __name__ == "__main__":
     unittest.main()
