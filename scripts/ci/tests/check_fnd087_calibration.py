@@ -1,0 +1,191 @@
+"""Exercise the built FND-087 CLI against the independent worked-ordering fixture."""
+from copy import deepcopy
+from decimal import Decimal
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[3]
+FIXTURE = ROOT / "ArchLucid.Application.Tests/InfraEvidence/Fixtures/RemediationRiskRanking.v1.json"
+FIXTURE_SHA256 = "c00c7e4a6012709d86e88063ae43aaf62ec09f93cc7d4b63d74e943ef422a21e"
+RUNNER = Path(sys.argv.pop(1)).resolve() if __name__ == "__main__" and len(sys.argv) > 1 else None
+
+
+def make_input(worked):
+    shared = worked["sharedEvidence"]
+    evidence = {key: shared[key] for key in ("exploitability", "businessCriticality", "blastRadius", "automation",
+                                             "verifiedCompensatingControls")}
+    metadata = [{"key": key, "value": shared[source]} for key, source in (
+        ("knownExploitation", "knownExploitation"), ("identityControlPlaneImpact", "identityImpact"),
+        ("dataSensitivity", "dataSensitivity"))]
+    return {
+        "schemaVersion": 1, "cohortId": "worked-ranking", "evidenceClass": "synthetic",
+        "profiles": [
+            {"id": profile["id"], "weightOverrides": profile["weightOverrides"] or {}, "findings": [
+                {**finding, **evidence, "metadata": metadata, "hasActiveException": False,
+                 "legacyCompensatingControlsPresent": False} for finding in worked["findings"]]}
+            for profile in worked["profiles"]
+        ],
+    }
+
+
+class CalibrationCliTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if RUNNER is None or not RUNNER.is_file():
+            raise RuntimeError("Provide the compiled RemediationRankingCalibration.dll as the first argument.")
+        raw = FIXTURE.read_bytes().replace(b"\r\n", b"\n")
+        if hashlib.sha256(raw).hexdigest() != FIXTURE_SHA256:
+            raise RuntimeError("The independent worked cohort does not match its pin.")
+        cls.worked = json.loads(raw, parse_float=Decimal)
+
+    def setUp(self):
+        self.cohort = make_input(json.loads(FIXTURE.read_bytes()))
+
+    def run_cli(self, cohort=None, *, pin=None, raw=None):
+        if raw is None:
+            raw = json.dumps(self.cohort if cohort is None else cohort, indent=2).encode("utf-8")
+        actual_pin = hashlib.sha256(raw).hexdigest()
+        with tempfile.TemporaryDirectory() as scratch:
+            path = Path(scratch) / "input.json"
+            path.write_bytes(raw)
+            result = subprocess.run(["dotnet", str(RUNNER), str(path), "--sha256", pin or actual_pin],
+                                    capture_output=True, text=True, timeout=10, check=False)
+            self.assertEqual(raw, path.read_bytes())
+            self.assertEqual(["input.json"], [file.name for file in Path(scratch).iterdir()])
+        return result, actual_pin
+
+    def report(self, cohort=None):
+        proc, digest = self.run_cli(cohort)
+        self.assertEqual(0, proc.returncode, proc.stderr)
+        self.assertEqual("", proc.stderr)
+        report = json.loads(proc.stdout, parse_float=Decimal)
+        self.assertEqual(digest, report["cohortSha256"])
+        self.assertIs(report["activationAuthorized"], False)
+        return report
+
+    def test_worked_score_tiers_bounds_and_order_reversals(self):
+        report = self.report()
+        self.assertEqual("IE15-priority-v1", report["legacyRule"])
+        self.assertEqual("IE15-priority-v2-shadow", report["advisoryRule"])
+        observed = {profile["id"]: profile for profile in report["profiles"]}
+        for expected in self.worked["profiles"]:
+            profile = observed[expected["id"]]
+            self.assertEqual("compared", profile["status"])
+            self.assertEqual(expected["legacyOrder"], profile["legacyTiers"])
+            self.assertEqual(expected["urgencyOrder"], profile["urgencyTiers"])
+            self.assertEqual(expected["executionOrder"], profile["executionRiskTiers"])
+            rows = {finding["id"]: finding for finding in profile["findings"]}
+            for key, values in expected["expected"].items():
+                self.assertEqual(values["legacy"], rows[key]["legacyScore"])
+                self.assert_axis(rows[key]["urgency"], values, "urgencyPoints", expected["urgencyWeightTotal"])
+                self.assert_axis(rows[key]["executionRisk"], values, "executionRisk", 1)
+
+        default = observed["default"]
+        self.assertEqual({"comparableFindings": 4, "strictReversals": 2,
+                          "legacyTiesResolved": 0, "urgencyTiesIntroduced": 2}, default["comparison"])
+        rows = {row["id"]: row for row in default["findings"]}
+        self.assertEqual(2, rows["elevated-exposure"]["urgencyRankChange"])
+        self.assertIsNone(rows["unverified-exposure"]["comparableLegacyRank"])
+        self.assertIsNone(rows["unverified-exposure"]["urgencyRankChange"])
+        self.assertEqual("Missing", rows["unverified-rollback"]["executionRisk"]["unresolved"][0]["evidence"])
+        self.assertNotIn("tenantId", json.dumps(report, default=str))
+
+    def assert_axis(self, observed, expected, score_key, denominator):
+        point = expected.get(score_key)
+        bounds = expected.get(score_key + "Range", [point, point])
+        if point is None:
+            self.assertIsNone(observed["score"])
+        else:
+            self.assertAlmostEqual(Decimal(point) / denominator, observed["score"], places=26)
+        self.assertAlmostEqual(Decimal(bounds[0]) / denominator, observed["lowerBound"], places=26)
+        self.assertAlmostEqual(Decimal(bounds[1]) / denominator, observed["upperBound"], places=26)
+
+    def test_input_order_does_not_change_profiles_or_comparisons(self):
+        first = self.report()
+        changed = deepcopy(self.cohort)
+        changed["profiles"].reverse()
+        for profile in changed["profiles"]:
+            profile["findings"].reverse()
+            for finding in profile["findings"]:
+                finding["metadata"].reverse()
+        second = self.report(changed)
+        self.assertNotEqual(first["cohortSha256"], second["cohortSha256"])
+        self.assertEqual(first["profiles"], second["profiles"])
+
+    def test_profiles_keep_separate_finding_populations(self):
+        self.cohort["profiles"][1]["findings"] = self.cohort["profiles"][1]["findings"][:1]
+        profiles = {item["id"]: item for item in self.report()["profiles"]}
+        self.assertEqual(5, profiles["default"]["findingCount"])
+        self.assertEqual(1, profiles["severity-emphasis"]["findingCount"])
+        self.assertEqual(0, profiles["severity-emphasis"]["comparison"]["strictReversals"])
+
+    def test_incompatible_profiles_are_identified_without_defaulting_weights(self):
+        self.cohort["profiles"][0]["weightOverrides"] = {"Severity": 1.25}
+        self.cohort["profiles"][1]["weightOverrides"] = {"NotAWeight": 0.1}
+        self.cohort["profiles"][2]["weightOverrides"] = {"RemediationRisk": 0.1, "remediationrisk": 0.2}
+        expected = {"default": "weight_out_of_range", "severity-emphasis": "unknown_weight_factor",
+                    "rollback-emphasis": "duplicate_weight_factor"}
+        for profile in self.report()["profiles"]:
+            self.assertEqual("unsupported_weight_profile", profile["status"])
+            self.assertEqual([expected[profile["id"]]], profile["blockers"])
+            self.assertNotIn("findings", profile)
+
+    def test_missing_control_conflicting_metadata_and_unknown_automation_are_not_ranked_as_zero(self):
+        profile = self.cohort["profiles"][0]
+        finding = profile["findings"][0]
+        finding["metadata"] = [*finding["metadata"], {"key": "known_exploitation", "value": "true"}]
+        finding.update(hasActiveException=True, legacyCompensatingControlsPresent=True,
+                       verifiedCompensatingControls=None, automation="unknown-automation-fixture")
+        result = self.report()["profiles"][0]
+        row = next(row for row in result["findings"] if row["id"] == finding["id"])
+        self.assertEqual(Decimal("0.13"), row["legacyScore"])
+        self.assertIsNone(row["urgency"]["score"])
+        self.assertIsNone(row["executionRiskRank"])
+        self.assertEqual({"KnownExploitation": "Conflicting", "CompensatingControls": "Missing"},
+                         {item["factor"]: item["evidence"] for item in row["urgency"]["unresolved"]})
+        self.assertEqual("Unrecognized", row["executionRisk"]["unresolved"][0]["evidence"])
+        self.assertNotIn("unknown-automation-fixture", json.dumps(result, default=str))
+
+    def test_axis_without_weights_has_no_point_or_interval(self):
+        self.cohort["profiles"][0]["weightOverrides"] = {"RemediationComplexity": 0, "RemediationRisk": 0}
+        profile = self.report()["profiles"][0]
+        self.assertFalse(profile["executionRiskTiers"])
+        for row in profile["findings"]:
+            self.assertEqual("unweighted_axis", row["executionRisk"]["status"])
+            self.assertIsNone(row["executionRisk"]["lowerBound"])
+            self.assertIsNone(row["executionRisk"]["upperBound"])
+
+    def test_wrong_pin_fails_before_any_scoring(self):
+        proc, _ = self.run_cli(pin="0" * 64)
+        self.assertEqual(2, proc.returncode)
+        self.assertEqual("", proc.stdout)
+        self.assertIn("digest", proc.stderr)
+
+    def test_missing_profile_weights_duplicate_json_and_unexpected_fields_fail_closed(self):
+        bad = deepcopy(self.cohort)
+        del bad["profiles"][0]["weightOverrides"]
+        variants = [json.dumps(bad).encode(), b'{"schemaVersion":1,"schemaVersion":1}',
+                    json.dumps({**self.cohort, "private_field_fixture": "hidden-value"}).encode()]
+        for payload in variants:
+            with self.subTest(size=len(payload)):
+                proc, _ = self.run_cli(raw=payload)
+                self.assertEqual(2, proc.returncode)
+                self.assertEqual("", proc.stdout)
+                self.assertNotIn("private_field_fixture", proc.stderr)
+                self.assertNotIn("hidden-value", proc.stderr)
+
+    def test_duplicate_finding_tokens_within_one_profile_reject_the_export(self):
+        self.cohort["profiles"][0]["findings"].append(self.cohort["profiles"][0]["findings"][0])
+        proc, _ = self.run_cli()
+        self.assertEqual(2, proc.returncode)
+        self.assertEqual("", proc.stdout)
+        self.assertIn("duplicate finding", proc.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

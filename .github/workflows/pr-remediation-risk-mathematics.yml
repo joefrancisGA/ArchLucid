@@ -13,6 +13,8 @@ on:
       - 'ArchLucid.Application.Tests/InfraEvidence/RemediationPrioritization*Tests.cs'
       - 'ArchLucid.Core/InfraEvidence/RemediationRiskFactor.cs'
       - 'ArchLucid.Core/InfraEvidence/RemediationPrioritizationConstants.cs'
+      - 'scripts/assurance/fnd087-calibration/**'
+      - 'scripts/ci/tests/check_fnd087_calibration.py'
       - 'docs/assurance/FND087_RISK_RANKING_MATHEMATICS.md'
 
 permissions:
@@ -23,6 +25,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  read-only-calibration:
+    name: Verify the read-only calibration CLI against the worked cohort
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build and check the bounded calibration runner
+        run: |
+          dotnet build scripts/assurance/fnd087-calibration/RemediationRankingCalibration.csproj -c Release \
+            --output "$RUNNER_TEMP/fnd087-calibration" -p:TreatWarningsAsErrors=true
+          python3 scripts/ci/tests/check_fnd087_calibration.py "$RUNNER_TEMP/fnd087-calibration/RemediationRankingCalibration.dll" -v
+
   deterministic-risk-factors:
     name: Verify historical and shadow IE-15 scoring
     runs-on: ubuntu-latest
