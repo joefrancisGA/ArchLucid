@@ -27,6 +27,9 @@ public sealed class HistoricalReverseDependencyIndexTests
         var assessment = Record("assessment", [], [new("finding", true), new("negative", true)], RecordKind.Assessment);
         var results = Assess(assessment, negative, stage, finding);
 
+        Assert.Equal(
+            new[] { "assessment", "finding", "negative", "stage" },
+            results.Select(impact => impact.RecordId).OrderBy(id => id, StringComparer.Ordinal));
         Assert.All(results, impact =>
         {
             Assert.Equal(ImpactState.ConfirmedExposure, impact.State);

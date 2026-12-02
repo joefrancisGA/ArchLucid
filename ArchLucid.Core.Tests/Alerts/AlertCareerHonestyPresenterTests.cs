@@ -33,8 +33,10 @@ public sealed class AlertCareerHonestyPresenterTests
 
         AlertCareerHonestyPresenter.ApplyToAlert(alert, run);
 
-        alert.Title.Should().Be($"{AlertCareerHonestyPresenter.RehearsalTitlePrefix}Cost spike");
-        alert.Description.Should().StartWith(AlertCareerHonestyPresenter.RehearsalBodyDisclaimer);
+        alert.Title.Should().Be("Rehearsal — Cost spike");
+        alert.Description.Should().Be(
+            "This alert fired from a rehearsal run — not production customer evidence.\n\n"
+            + "Monthly spend exceeded threshold.");
     }
 
     [Fact]
