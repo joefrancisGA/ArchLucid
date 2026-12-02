@@ -52,6 +52,33 @@ public sealed class RunFindingCoverageSummaryDeserializationTests
         summary!.GenerationStatus.Should().Be(FindingsSnapshotGenerationStatus.Generating);
     }
 
+    [Fact]
+    public void Deserialize_partial_coverage_preserves_incomplete_status_and_failure_details()
+    {
+        string json = $"""
+            {{
+              "enginesAttempted": 3,
+              "enginesSucceeded": 2,
+              "enginesFailed": 1,
+              "isDegraded": false,
+              "hasCommitBlockingFailures": true,
+              "failedEngineLabels": ["requirements:policy"],
+              "generationStatus": {(int)FindingsSnapshotGenerationStatus.PartiallyComplete}
+            }}
+            """;
+
+        RunFindingCoverageSummary summary =
+            JsonSerializer.Deserialize<RunFindingCoverageSummary>(json, ContractJson.CamelCaseCompact)!;
+
+        summary.GenerationStatus.Should().Be(FindingsSnapshotGenerationStatus.PartiallyComplete);
+        summary.HasCommitBlockingFailures.Should().BeTrue();
+        summary.IsDegraded.Should().BeFalse();
+        summary.EnginesAttempted.Should().Be(3);
+        summary.EnginesSucceeded.Should().Be(2);
+        summary.EnginesFailed.Should().Be(1);
+        summary.FailedEngineLabels.Should().Equal("requirements:policy");
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(2147483647)]
