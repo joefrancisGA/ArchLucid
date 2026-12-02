@@ -1989,6 +1989,21 @@
 
 ## Zone: sql-run-repository
 
+2026-12-02 seed hunt (seed-only sql-run dry #78): no rotation (shouldRotate: false); low-yield streak reaches 3/3 on sql-run-repository — expect rotation next /2).
+Cheap-disproof closed five open dry #77 (candidate) monitors via dry #74/#76 regressions.
+Scoped 174/175 Persistence zone filter (RunAnalyzers=false, --no-build; 1 SQL integration skipped without ARCHLUCID_SQL_TEST). Reseeded five (candidate) rows (monitor dry #78). Private beta: n/a.
+
+- [x] (valid-no-repro) SqlRunRepository.ListRecentInScopeKeysetAsync — ValidateRunKeysetCursor before RequireScopedTenant — cheap-disproof 2026-12-02 seed hunt dry #78; ListByProjectKeysetAsync_throws_keyset_validation_before_scoped_tenant; dry #72.
+- [x] (valid-no-repro) SqlRunRepository.ListByProjectKeysetAsync — RecordNamedQueryLatencyMilliseconds in finally on cancel — cheap-disproof 2026-12-02 seed hunt dry #78; observability-only; dry #68 diary.
+- [x] (valid-no-repro) RunListQueryParameters.ForRecentInScope — unset take 200 ceiling vs project list 20 — cheap-disproof 2026-12-02 seed hunt dry #78; ForProjectList_and_ForRecentInScope_use_different_unset_take_defaults_by_design; seed #64.
+- [x] (valid-no-repro) SqlRunRepository.ListRecentInScopeOffsetAsync — HasMore after negative offset normalization — cheap-disproof 2026-12-02 seed hunt dry #78; ForRecentInScopeOffsetPage_negative_offset_normalization_does_not_change_probe_trim_semantics; dry #68.
+- [x] (valid-no-repro) CachingRunRepository.ListByProjectKeysetAsync — cursor bypasses first-page cache — cheap-disproof 2026-12-02 seed hunt dry #78; ListByProjectKeysetAsync_bypasses_cache_when_cursor_supplied; dry #70.
+
+- (candidate) RunListQueryParameters.ForRecentInScopeKeysetPage — take=0 uses keyset ClampTake Fetch default vs unpaged 200 ceiling — locus: ForRecentInScopeKeysetPage; input: take=0 on keyset recent list (monitor dry #78 / dry #77 / seed #64).
+- (candidate) CachingRunRepository.ListRecentInScopeOffsetAsync — safeOffset > 0 bypasses cache while offset zero shares first-page key — locus: Lists.cs ~120–121; input: offset continuation (monitor dry #78 / dry #77 / seed #65).
+- (candidate) RunListPageAssembler.FromProbedRows — project keyset ClampTake vs offset ClampLimit probe trim — locus: assembler trim; input: mismatched list shape take/limit (monitor dry #78 / dry #77 / seed #67).
+- (candidate) SqlRunRepository.ListByProjectAsync — RequireScopedTenant before connection while keyset paths validate cursor first — locus: unpaged vs keyset guard ordering; input: empty tenant on project list (monitor dry #78 / dry #77 / dry #69).
+- (candidate) CachingRunRepository.ListByProjectAsync — local take <= 0 ? 20 mirrors DefaultProjectListTake at cache boundary — locus: cache clamp; input: take=0 on cached project list (monitor dry #78 / dry #77).
 2026-12-02 seed hunt (seed-only sql-run dry #77): no rotation (shouldRotate: false; low-yield streak 2/3 on sql-run-repository after this record).
 Cheap-disproof closed five open dry #76 (candidate) monitors via dry #75 thorough-hunt regressions and diary classes.
 Scoped 174/175 Persistence zone filter (RunAnalyzers=false, --no-build; 1 SQL integration skipped without ARCHLUCID_SQL_TEST). Reseeded five (candidate) rows (monitor dry #77). Private beta: n/a.
