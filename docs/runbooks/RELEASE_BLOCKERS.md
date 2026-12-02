@@ -29,3 +29,25 @@ The [Arc release evidence workflow](../../.github/workflows/pr-arc-release-evide
 - **Golden:** The exact current cohort JSON contract passed locally, as did the 11 fresh-trace verifier tests. The fresh SQL pair, the hosted JSON contract, and the simulator drift verdict are separate results. The focused workflow leaves the historical lock untouched and only runs simulator drift when the existing lock variable is enabled.
 - **FND-084 and Authority lease cutoff:** The retained [FND-084 lineage TRX](https://github.com/joefrancisGA/ArchLucid/actions/runs/46901474082/artifacts/15617589905) contains exactly one passing adjacent-lineage result. The runtime shadow suite stopped at compilation in that run. The focused lane requires the 11 runtime shadow and three recovery variants, and one exact passing SQL lease case from [#8933](https://github.com/joefrancisGA/ArchLucid/pull/8933). A skipped SQL case is not a pass.
 - **FND-180:** Additional report/export tests show that a self-check or an unbound human-review label cannot masquerade as an inventory verifier. This is a boundary test, not a new provenance producer. The FND-080 ledger has a reviewed-synthetic custody boundary and does not authenticate production reviewer identities or supply a scoped sealed product record. For a human-review producer, establish that trusted scoped record and persist the typed receipt before sealing. Do not infer adjudication from a report trace or rewrite archived exports.
+
+## Arc hosted run follow-up
+
+The GitHub PR Checks page registered [Arc release evidence run 46945825266](https://github.com/joefrancisGA/ArchLucid/actions/runs/46945825266) for [PR #8943](https://github.com/joefrancisGA/ArchLucid/pull/8943), PR head `6790acbd423eca8e82bfa55e4f52160a4bdebe1e`. The per-commit run listing initially omitted the check. Use the exact run and job IDs when checking status. Do not dispatch a duplicate while these jobs are queued or in progress.
+
+| Evidence | Verified so far | Hosted verdict source |
+| --- | --- | --- |
+| Disposable SQL timeout | The old repository-only job finished compiling, then the shell step exited 124 after roughly 58 seconds. No executed phase marker identifies the failed command. Nearby passes do not establish the phase of this failure. | [Phase-marked SQL rehearsal](https://github.com/joefrancisGA/ArchLucid/actions/runs/46945825266/job/143693708394) |
+| Fresh Golden exports | The verifier passed local fixture tests. The earlier create-and-seal pass is not proof of a fresh SQL-backed export pair. | [API and Golden job](https://github.com/joefrancisGA/ArchLucid/actions/runs/46945825266/job/143693708403), exact SQL case summary and both raw exports |
+| Golden JSON contract | The exact source-linked local Release case passed once without a skip. | Same job, `golden-contract.trx` |
+| Locked simulator drift | The old nightly did not execute the simulator. A pass requires both named TRX results and actual manifest hashes for all 20 unchanged locked items. | Same job, `simulator-drift.trx` and `drift/golden-cohort-drift-actuals.json` |
+
+When that run finishes, record the exact checkout SHA from its job log. Download `arc-api-release-evidence` from the pinned run, verify the archive against its published digest, unpack it, and retain the disposable SQL job log from the same run. Use the `cohort.json` from that checkout, not the current branch tip. The [read-only verifier](../../scripts/assurance/verify_arc_hosted_evidence.py) reports the four results independently and returns nonzero unless all four pass:
+
+```bash
+python3 scripts/assurance/verify_arc_hosted_evidence.py <unpacked-arc-api-release-evidence> \
+  --checkout <exact-job-checkout-sha> \
+  --locked-cohort <pinned-cohort.json> \
+  --restart-log <disposable-sql-job.log>
+```
+
+An absent or skipped result is not a pass. An unmarked exit 124 remains unattributed. This replay does not dispatch CI, change time limits, alter the lock, or establish historical equivalence.
