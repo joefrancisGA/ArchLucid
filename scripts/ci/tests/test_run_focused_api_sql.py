@@ -301,6 +301,27 @@ class FocusedApiSqlResultTests(TestCase):
                 self.inventory_report(output, name=name, recovery_progress=progress)
                 self.assertEqual(progress, expected)
 
+    def test_basic_restart_preserves_unavailable_evidence_separately_from_not_listed(self):
+        marker = RUNNER.FULL_WORKER_PROGRESS_MARKER
+        boundary = RUNNER.BOUNDARY_MARKER
+        output = (f"{boundary}replacement-worker-recovery\n"
+                  f"{marker}natural-lease-unavailable-before-start\n"
+                  f"{marker}natural-lease-expired-after-stop\n"
+                  f"{marker}natural-job-unavailable-after-stop\n"
+                  f"{marker}natural-job-not-listed-after-stop private-error-message\n")
+        for name, expected in [
+            (RUNNER.FULL_WORKER_CASE, ["natural-lease-unavailable-before-start",
+                                      "natural-lease-expired-after-stop", "natural-job-unavailable-after-stop"]),
+            (RUNNER.DEPENDENCY_WORKER_CASE, []),
+        ]:
+            with self.subTest(name=name):
+                progress = []
+                self.assertEqual(
+                    self.inventory_report(output, name=name, recovery_progress=progress),
+                    ("failed", {"stage": "replacement-worker-recovery"}, None),
+                )
+                self.assertEqual(progress, expected)
+
     def test_dependency_restart_rejects_private_values_and_reports_pending_discovery(self):
         boundary = RUNNER.BOUNDARY_MARKER
         output = (f"{boundary}dependency-dead-owner-lease\n"
