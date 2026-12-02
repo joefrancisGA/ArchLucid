@@ -28,3 +28,4 @@
 {"at":"2026-12-02T11:50:00.000Z","set":2,"outcome":"seed-only","zoneId":"api-key-auth","note":"seed-only dry #260; rotation from api-authority-admin-controllers"}
 {"at":"2026-12-02T11:55:00.000Z","set":2,"outcome":"seed-only","zoneId":"api-key-auth","note":"seed-only dry #261; pass-260 queue"}
 {"at":"2026-12-02T12:00:00.000Z","set":2,"outcome":"seed-only","zoneId":"api-key-auth","note":"seed-only dry #262; 3rd streak parks zone"}
+{"at":"2026-12-02T12:05:00.000Z","set":2,"outcome":"seed-only","zoneId":"tenant-erasure","note":"seed-only dry #263; rotation from api-key-auth"}
