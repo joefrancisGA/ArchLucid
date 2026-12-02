@@ -13,6 +13,8 @@ using Xunit;
 
 namespace ArchLucid.Application.Tests.Runs.Orchestration.Execute;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Core")]
 public sealed class ArchitectureRunExecutePersistenceStageTests
 {
     [Theory]

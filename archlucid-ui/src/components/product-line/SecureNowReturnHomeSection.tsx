@@ -112,7 +112,9 @@ export function SecureNowReturnHomeSection(): React.JSX.Element {
     },
     enabled: latestSnapshotForQuestions.length > 0,
     retry: false,
-  });  useEffect(() => {
+  });
+
+  useEffect(() => {
     setBrowserMemoryReady(true);
   }, []);
 
@@ -199,7 +201,7 @@ export function SecureNowReturnHomeSection(): React.JSX.Element {
         ) : (
           <div className="mt-2 space-y-4" data-testid="securenow-return-home-canonical-fallback">
             <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}>{SECURENOW_RETURN_HOME_SECTION_LEAD}</p>
-            <p className={cn("m-0", OPERATOR_TYPOGRAPHY.body)} data-testid="securenow-return-home-empty-live-work">
+            <p className={cn("m-0", OPERATOR_TYPOGRAPHY.body)} data-testid="securenow-return-home-empty">
               {SECURENOW_RETURN_HOME_EMPTY_LIVE_WORK_LINE} {SECURENOW_RETURN_HOME_EMPTY}
             </p>
             <SecureNowHomeDestinationSection

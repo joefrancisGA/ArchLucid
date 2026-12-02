@@ -5,6 +5,8 @@ using ArchLucid.Core.InfraEvidence;
 
 namespace ArchLucid.Application.Tests.OperationalDependencies;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Core")]
 public sealed class OperationalPrivateDnsLinkSimulationTests
 {
     private const string Prefix = "/subscriptions/sub/resourcegroups/rg/providers/";

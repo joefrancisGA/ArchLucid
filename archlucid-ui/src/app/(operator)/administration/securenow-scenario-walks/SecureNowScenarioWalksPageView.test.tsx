@@ -1,7 +1,40 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { SecureNowScenarioWalksPageView } from "./SecureNowScenarioWalksPageView";
+
+vi.mock("@/hooks/use-securenow-collection-setup-input", () => ({
+  useSecureNowCollectionSetupInput: () => ({
+    collectionInput: {
+      hasConfiguredProvider: true,
+      azureSubscriptionIdsPresent: true,
+      hasSuccessfulPull: true,
+    },
+    isPending: false,
+    isError: false,
+  }),
+  resolveSecureNowHomeCollectionSetupFallbackInput: () => ({
+    hasConfiguredProvider: true,
+    azureSubscriptionIdsPresent: true,
+    hasSuccessfulPull: true,
+  }),
+}));
+
+vi.mock("@/hooks/use-securenow-successful-capture-count", () => ({
+  useSecureNowSuccessfulCaptureCount: () => 1,
+}));
+
+vi.mock("@/hooks/use-latest-snapshot-capture-partial", () => ({
+  useLatestSnapshotCaptureIsPartial: () => false,
+}));
+
+vi.mock("@/hooks/use-latest-partial-capture-snapshot-id", () => ({
+  useLatestPartialCaptureSnapshotId: () => null,
+}));
+
+vi.mock("@/hooks/use-securenow-partial-capture-return-path", () => ({
+  useSecureNowPartialCaptureReturnPath: () => "/administration/securenow-scenario-walks",
+}));
 
 describe("SecureNowScenarioWalksPageView", () => {
   it("lists eight scenarios and links fixture paths to the public sample", () => {

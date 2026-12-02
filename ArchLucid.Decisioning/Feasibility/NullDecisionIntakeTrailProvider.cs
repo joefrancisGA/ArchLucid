@@ -1,6 +1,6 @@
 using ArchLucid.Contracts.Architecture;
+using ArchLucid.Core.Decisioning;
 using ArchLucid.Core.Scoping;
-using ArchLucid.Persistence.Models;
 
 namespace ArchLucid.Decisioning.Feasibility;
 
@@ -9,12 +9,10 @@ public sealed class NullDecisionIntakeTrailProvider : IDecisionIntakeTrailProvid
 {
     public static NullDecisionIntakeTrailProvider Instance { get; } = new();
 
-    /// <inheritdoc />
     public Task<TransparencyTrail?> TryGetTransparencyTrailAsync(Guid runId, CancellationToken cancellationToken) =>
         Task.FromResult<TransparencyTrail?>(null);
 
-    /// <inheritdoc />
     public Task<TransparencyTrail?> TryGetTransparencyTrailForLoadedRunAsync(
-        ScopeContext scope, RunRecord run, CancellationToken cancellationToken) =>
+        ScopeContext scope, DecisionIntakeRunHeader run, CancellationToken cancellationToken) =>
         Task.FromResult<TransparencyTrail?>(null);
 }

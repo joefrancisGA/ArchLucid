@@ -84,9 +84,18 @@ public sealed class ExistentialAssumptionBlockedReasonUiCopyParityTests
 
         noun.Success.Should().BeTrue("existential assumption block must declare noun");
 
+        Match needsOrNeed = Regex.Match(
+            block.Groups["body"].Value,
+            @"const needsOrNeed =\s*input\.unacknowledgedExistentialAssumptionCount === 1 \? ""(?<singular>[^""]+)"" : ""(?<plural>[^""]+)"";",
+            RegexOptions.CultureInvariant,
+            TimeSpan.FromSeconds(1));
+
+        needsOrNeed.Success.Should().BeTrue("existential assumption block must declare needsOrNeed");
+
         string rendered = template.Groups["template"].Value
             .Replace("${input.unacknowledgedExistentialAssumptionCount}", count.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)
-            .Replace("${noun}", count == 1 ? noun.Groups["singular"].Value : noun.Groups["plural"].Value, StringComparison.Ordinal);
+            .Replace("${noun}", count == 1 ? noun.Groups["singular"].Value : noun.Groups["plural"].Value, StringComparison.Ordinal)
+            .Replace("${needsOrNeed}", count == 1 ? needsOrNeed.Groups["singular"].Value : needsOrNeed.Groups["plural"].Value, StringComparison.Ordinal);
 
         rendered.Should().NotContain("${");
 

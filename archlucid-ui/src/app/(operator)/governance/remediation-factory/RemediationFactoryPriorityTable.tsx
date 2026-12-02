@@ -22,6 +22,8 @@ import {
   resolveRemediationPriorityQueueRankOrder,
 } from "@/lib/remediation-priority-when-band";
 
+import { remediationFactoryRankedFindingMatchesSelectedFindingId } from "./remediation-factory-ranked-path-view-counts";
+
 export const REMEDIATION_CONTROL_ID_NOT_STORED = "Control id was not stored.";
 
 function formatRemediationPriorityControlId(controlId: string | null | undefined): string {
@@ -37,7 +39,6 @@ import { RemediationFactoryPatternKeyCell } from "./RemediationFactoryPatternKey
 import { RemediationPriorityReasonCell } from "./RemediationPriorityReasonCell";
 import { RemediationPriorityResourceCell } from "./RemediationPriorityResourceCell";
 import { RemediationPrioritySortKeyDisclosure } from "./RemediationPrioritySortKeyDisclosure";
-import { remediationFactoryRankedFindingMatchesSelectedFindingId } from "./remediation-factory-ranked-path-view-counts";
 
 export function RemediationFactoryPriorityTable(props: {
   readonly rows: ReadonlyArray<RemediationPrioritizedFinding>;

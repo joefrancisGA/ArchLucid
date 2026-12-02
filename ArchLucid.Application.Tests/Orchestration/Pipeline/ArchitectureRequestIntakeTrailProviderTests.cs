@@ -36,13 +36,13 @@ public sealed class ArchitectureRequestIntakeTrailProviderTests
         ArchitectureRequestIntakeTrailProvider provider = new(
             Mock.Of<IScopeContextProvider>(), runs.Object, requests.Object);
 
-        TransparencyTrail? result = await provider.TryGetTransparencyTrailForLoadedRunAsync(scope, run, CancellationToken.None);
+        TransparencyTrail? result = await provider.TryGetTransparencyTrailForLoadedRunAsync(scope, ArchitectureRequestIntakeTrailProvider.ToHeader(run), CancellationToken.None);
 
         Assert.Same(returnsTrail ? trail : null, result);
         requests.Verify(r => r.GetByIdAsync("scoped-intake", CancellationToken.None), Times.Once);
 
         run.ScopeProjectId = Guid.NewGuid();
-        Assert.Null(await provider.TryGetTransparencyTrailForLoadedRunAsync(scope, run, CancellationToken.None));
+        Assert.Null(await provider.TryGetTransparencyTrailForLoadedRunAsync(scope, ArchitectureRequestIntakeTrailProvider.ToHeader(run), CancellationToken.None));
         requests.VerifyNoOtherCalls();
         runs.VerifyNoOtherCalls();
     }

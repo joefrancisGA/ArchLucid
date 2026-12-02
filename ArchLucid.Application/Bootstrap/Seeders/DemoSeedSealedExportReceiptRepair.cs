@@ -3,6 +3,7 @@ using ArchLucid.Application.Runs.Finalization;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Core.Manifest;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Decisioning;
 using ArchLucid.Decisioning.Feasibility;
 using ArchLucid.Decisioning.Models;
 using ArchLucid.Persistence.Models;

@@ -1,8 +1,9 @@
 using ArchLucid.Application.ArchitectureIntelligence;
 using ArchLucid.Application.Governance;
+using ArchLucid.Application.Runs.Feasibility;
 using ArchLucid.Contracts.Advisory.Workflow;
 using ArchLucid.Contracts.Architecture;
-using ArchLucid.Decisioning.Feasibility;
+using ArchLucid.Core.Decisioning;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Core.Analysis;
 using ArchLucid.Contracts.Persistence.DecisionTraces;
@@ -16,7 +17,6 @@ using ArchLucid.Decisioning.Services;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-
 namespace ArchLucid.Application.Runs.Orchestration.Pipeline.Stages;
 
 /// <inheritdoc cref="IAuthorityPipelineDecisioningStage" />
@@ -65,10 +65,12 @@ public sealed class AuthorityPipelineDecisioningStage(
         EnforceFindingsReadyForDecisioning(context.FindingsSnapshot!, run.RunId);
 
         AuthorityClosedLoopPublication? publication = null;
+
         if (context.DeferSnapshotsForInlinePublication)
         {
             publication = await _closedLoopStrengtheningPass.PrepareInlinePublicationAsync(
                 scope, run, context.Request, context.UnitOfWork, cancellationToken);
+
             if (publication is not null)
             {
                 FindingsSnapshotAuthorityMerger.MergeAdditionalFindings(
@@ -78,7 +80,7 @@ public sealed class AuthorityPipelineDecisioningStage(
         }
 
         TransparencyTrail? intakeTrail = await intakeTrailProvider
-            .TryGetTransparencyTrailForLoadedRunAsync(scope, run, cancellationToken);
+            .TryGetTransparencyTrailForLoadedRunAsync(scope, ArchitectureRequestIntakeTrailProvider.ToHeader(run), cancellationToken);
         (ManifestDocument manifest, DecisionTraceDto trace) = await _decisionEngine.DecideWithIntakeTrailAsync(
             run.RunId,
             context.ContextSnapshot!.SnapshotId,
@@ -148,6 +150,7 @@ public sealed class AuthorityPipelineDecisioningStage(
 
             FindingsSnapshot snapshot = context.FindingsSnapshot!;
             EnforceFindingsReadyForDecisioning(snapshot, run.RunId);
+
             if (publication is not null && !string.IsNullOrWhiteSpace(run.GovernanceScopeJson))
                 run.GovernanceScopeJson = PolicyPackAssignmentOutcomeRecorder.ApplyOutcomes(
                     run.GovernanceScopeJson, snapshot.Findings, snapshot);
@@ -156,6 +159,7 @@ public sealed class AuthorityPipelineDecisioningStage(
             run.GraphSnapshotId = context.GraphSnapshot!.GraphSnapshotId;
             await findingsStage.PersistPreparedFindingsAsync(context, cancellationToken);
             await _stagePersistence.SaveTraceAsync(trace, context.UnitOfWork, cancellationToken);
+
             if (publication is not null)
                 await PersistRecommendationsAsync(context, publication.Result.ProductRecommendations, cancellationToken);
         }
@@ -182,6 +186,7 @@ public sealed class AuthorityPipelineDecisioningStage(
         foreach (RecommendationRecord record in records)
         {
             ScopeContext scope = context.Scope;
+
             if (record.RunId != context.Run.RunId || record.TenantId != scope.TenantId ||
                 record.WorkspaceId != scope.WorkspaceId || record.ProjectId != scope.ProjectId)
                 throw new InvalidOperationException("Authority publication cannot write a recommendation outside its run scope.");

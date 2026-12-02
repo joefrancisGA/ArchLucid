@@ -14,6 +14,8 @@ using Moq;
 
 namespace ArchLucid.Api.Tests;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Core")]
 public sealed class FindingFeedbackControllerTests
 {
     [Theory]

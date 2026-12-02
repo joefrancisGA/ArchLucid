@@ -1,5 +1,6 @@
 import { render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import React from "react";
 
 const visitSampleWorkspaceScope = vi.hoisted(() => vi.fn());
 const bootstrapDedicatedWorkspaceScope = vi.hoisted(() => vi.fn(async () => true));
@@ -67,8 +68,6 @@ vi.mock("@/components/WorkspaceModeProvider", () => ({
 }));
 
 vi.mock("@/components/auth/FirstSessionPurposeChooser", () => {
-  const React = require("react");
-
   return {
     FirstSessionPurposeChooser: ({ open, onChooseTraining }) => {
       React.useEffect(() => {

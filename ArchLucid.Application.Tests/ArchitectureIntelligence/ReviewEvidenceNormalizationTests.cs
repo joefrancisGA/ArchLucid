@@ -5,6 +5,8 @@ using ArchLucid.Contracts.ArchitectureIntelligence;
 
 namespace ArchLucid.Application.Tests.ArchitectureIntelligence;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Core")]
 public sealed class ReviewEvidenceNormalizationTests
 {
     [Theory]

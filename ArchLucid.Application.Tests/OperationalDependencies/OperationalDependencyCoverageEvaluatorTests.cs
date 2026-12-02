@@ -4,6 +4,8 @@ using ArchLucid.Core.InfraEvidence;
 
 namespace ArchLucid.Application.Tests.OperationalDependencies;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Core")]
 public sealed class OperationalDependencyCoverageEvaluatorTests
 {
     private static readonly DateTimeOffset Start = new(2026, 11, 24, 0, 0, 0, TimeSpan.Zero);

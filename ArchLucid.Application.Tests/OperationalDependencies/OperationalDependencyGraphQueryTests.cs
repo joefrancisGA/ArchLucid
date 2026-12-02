@@ -12,6 +12,8 @@ using Moq;
 
 namespace ArchLucid.Application.Tests.OperationalDependencies;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Core")]
 public sealed class OperationalDependencyGraphQueryTests
 {
     private const string ArmPrefix = "/subscriptions/sub/resourceGroups/shared/providers/";
@@ -292,8 +294,10 @@ public sealed class OperationalDependencyGraphQueryTests
     private static GraphNode Node(string id, string? arm = null, string? type = null)
     {
         GraphNode node = new() { NodeId = id, NodeType = GraphNodeTypes.TopologyResource, Label = id };
+
         if (arm is not null)
             node.Properties["arm.id"] = arm;
+
         if (type is not null)
             node.Properties["arm.type"] = type;
         return node;

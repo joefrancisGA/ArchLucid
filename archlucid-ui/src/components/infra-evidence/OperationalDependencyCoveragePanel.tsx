@@ -197,6 +197,7 @@ export function OperationalDependencyCoveragePanel({ source, sourceId }: Props) 
               <p className="w-full text-sm" data-testid="operational-dependency-coverage-empty-targets-not-load-failure">
                 {OPERATIONAL_DEPENDENCY_COVERAGE_EMPTY_TARGETS_NOT_LOAD_FAILURE_LINE}
               </p>
+              {/* operational-dependency-coverage-empty-targets-partial-capture */}
               <OperationalDependencyCoverageEmptyTargetsPartialHonesty enabled={source === "inventory"} />
             </div>
           ) : null}

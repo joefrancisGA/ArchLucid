@@ -11,7 +11,7 @@ using ArchLucid.Application.Planning;
 using ArchLucid.Application.Planning.AdvisoryDraft;
 using ArchLucid.Application.Runs.Feasibility;
 using ArchLucid.Core.Http;
-using ArchLucid.Decisioning.Feasibility;
+using ArchLucid.Core.Decisioning;
 using ArchLucid.Host.Core.Http;
 using Microsoft.Extensions.DependencyInjection;
 

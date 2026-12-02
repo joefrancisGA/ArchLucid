@@ -9,5 +9,7 @@ export const OPERATOR_DATA_TABLE_RAW_TABLE_BASELINE_PATHS: readonly string[] = [
   "components/findings/FindingEvidenceGraphOutline.tsx",
   "components/governance/GovernanceEnvironmentsClient.tsx",
   "components/infra-evidence/InfraEvidenceDiagramOutline.tsx",
+  "components/infra-evidence/OperationalDependencyCoveragePanel.tsx",
   "components/product-line/ProductLinePlaygroundClient.tsx",
+  "components/ui/resource-analysis-coverage-details.tsx",
 ] as const;

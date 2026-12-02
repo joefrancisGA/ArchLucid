@@ -316,6 +316,7 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
             await WaitForWorkerPauseAsync(host, runId, ct);
             int attempts = await ScalarAsync<int>(host, runId,
                 "SELECT AttemptCount FROM dbo.AuthorityPipelineWorkOutbox WHERE RunId=@run", ct);
+
             if (admissionRetries.HasValue)
                 Assert.Equal(admissionRetries.Value, attempts);
             string pendingStatus = await ReadStatusAsync(host, runId, ct);
@@ -360,6 +361,7 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
             Assert.Equal(1, await CountReceiptsAsync(host, runId, ct));
             output.WriteLine("Concurrent delegated approvals produced one durable receipt.");
             await AssertUnpublishedPauseAsync(host, runId, attempts, ct);
+
             if (verifyRedelivery)
             {
                 await RedeliverWithFreshWorkerAsync(host, runId, ct);
@@ -387,6 +389,7 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
 
             string body;
             HttpStatusCode resumeStatus;
+
             if (verifyRedelivery)
             {
                 HttpResponseMessage[] concurrent = await Task.WhenAll(
@@ -506,6 +509,7 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
                         ELSE 0
                     END
                     """, observed);
+
                 if (state == 0)
                     await Task.Delay(TimeSpan.FromMilliseconds(200), observed);
             } while (state == 0);
@@ -541,6 +545,7 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
                 FROM dbo.AuthorityPipelineWorkOutbox AS o JOIN dbo.Runs AS r ON o.RunId = r.RunId
                 WHERE o.RunId = @run
                 """, observed);
+
             if (disposition == 0)
                 await Task.Delay(TimeSpan.FromMilliseconds(200), observed);
         } while (disposition == 0);
@@ -654,9 +659,11 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
         for (int attempt = 0; attempt < 90; attempt++)
         {
             using HttpResponseMessage response = await client.GetAsync(url, ct);
+
             if (response.StatusCode == HttpStatusCode.OK)
             {
-                JsonElement list = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+                string body = await response.Content.ReadAsStringAsync(ct); JsonElement list = JsonSerializer.Deserialize<JsonElement>(body)!;
+
                 if (list.GetArrayLength() != 0)
                     return list[0];
             }
@@ -705,6 +712,7 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
                 new("project_id", (project ?? ScopeIds.DefaultProject).ToString("D")),
                 new("roles", role)
             ];
+
             if (delegated)
                 claims.Add(new Claim("scp", "user_impersonation"));
 
@@ -728,6 +736,7 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
                 ["ArchLucidAuth:JwtLocalAudience"] = Audience,
                 ["Authentication:ApiKey:DevelopmentBypassAll"] = "false",
             };
+
             if (_recoveryParity)
                 settings["AnalysisExecution:EnableDependencyAwareAnalysisReuse"] = "true";
             return settings;
@@ -760,6 +769,7 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
                 });
                 services.RemoveAll<IFindingsOrchestrator>();
                 services.AddSingleton<IFindingsOrchestrator>(Fixture);
+
                 if (_recoveryParity)
                 {
                     services.RemoveAll<IAuthorityPipelineArtifactsStage>();
@@ -782,6 +792,7 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
         protected override void Dispose(bool disposing)
         {
             base.Dispose(disposing);
+
             if (disposing)
             {
                 _rsa.Dispose();
@@ -886,9 +897,11 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
                     : FindingsSnapshotGenerationStatus.Complete,
                 Findings = [CreateFinding("primary", "engine-a", "Retain the fixture rule")],
             };
+
             if (IncludeConflict)
                 FindingsSnapshotAuthorityMerger.MergeAdditionalFindings(snapshot,
                     [CreateFinding("alternate", "engine-b", "Change the fixture rule")], TimeProvider.System);
+
             if (IncludeUnrelatedFailure)
                 snapshot.EngineFailures.Add(new FindingEngineFailure
                 {

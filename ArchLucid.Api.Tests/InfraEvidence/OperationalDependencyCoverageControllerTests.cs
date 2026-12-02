@@ -25,6 +25,8 @@ using Moq;
 
 namespace ArchLucid.Api.Tests.InfraEvidence;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Core")]
 public sealed class OperationalDependencyCoverageControllerTests
 {
     [Fact]
@@ -234,6 +236,7 @@ public sealed class OperationalDependencyCoverageControllerTests
         byte[] payload = JsonSerializer.SerializeToUtf8Bytes(proof);
         byte[] signature = (variant == "wrong-key" ? otherSigner : signer).SignData(payload, HashAlgorithmName.SHA256,
             DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+
         if (variant == "tampered")
             signature[0] ^= 1;
         byte[] published = JsonSerializer.SerializeToUtf8Bytes(new OperationalRouteEvidenceEnvelope(keyId, payload, signature));
@@ -252,6 +255,7 @@ public sealed class OperationalDependencyCoverageControllerTests
         var route = Assert.Single(impact.Clients);
         Assert.Equal("unknown", route.DnsChange);
         Assert.Equal("unknown", route.CombinedChange);
+
         if (variant == "fresh")
         {
             Assert.Equal("verified-route-retained-in-model", route.PublicAccessChange);
@@ -331,10 +335,12 @@ public sealed class OperationalDependencyCoverageControllerTests
             Guid storageRowId = Guid.NewGuid();
             List<AzureInventoryResourceRecord> resources = [Resource(armId, "Microsoft.Web/sites")];
             List<AzureInventoryResourceRelationshipReadModel> relationships = [];
+
             if (storage is not null)
             {
                 resources.Add(Resource(storage, "Microsoft.Storage/storageAccounts", storageRowId));
                 relationships.Add(Edge(armId, storage, "observedDependency"));
+
                 if (includeDns)
                 {
                     const string zone = network + "privatednszones/private.blob";
