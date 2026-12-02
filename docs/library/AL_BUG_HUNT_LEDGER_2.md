@@ -16817,6 +16817,8 @@ Scoped zone filter 59/59 — 12 Application ArchitectureReviewExport, 23 Api Exp
 
 ## Zone: api-authority-admin-controllers
 
+2026-12-02 seed hunt (seed-only dry #98): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Cheap-disproof closed five `(candidate)` rows from dry **#97** reseed — **valid-no-repro** context key at inclusive `MaxContextKeyLength` (`PostClientError_context_key_at_max_length_returns_204`); **valid-no-repro** unpaired surrogate in `Message` accepted for telemetry ingest (`PostClientError_unpaired_surrogate_in_message_returns_204`); **valid-no-repro** empty `items` on rephrase (`RephraseClarificationAnswers_returns_bad_request_when_items_collection_is_empty`); **valid-no-repro** omitted retry body defaults `MaxRows` (`RetryIntegrationOutboxDeadLetters_uses_default_max_rows_when_body_is_null`); **invalid** `DraftRequest` 99-char boundary — API `MinimumIntakeTextLength` is 20 not `DraftIntakeValidation.MinimumFreeTextIntentLength` 100. Reseeded five follow-on `(candidate)` rows. Scoped ClientError + Rephrase regressions added. Private beta: n/a.
+
 2026-12-02 seed hunt (seed-only dry #97): no rotation (`shouldRotate: false`). Picker `seedHunt` with zero listed open rows (stale local ledger); hunted five `(candidate)` rows from dry **#96** reseed on origin. Closed five **valid-no-repro** — client-error whitespace `Message` (`PostClientError_empty_message_returns_400`), context over max entries (`PostClientError_context_too_many_entries_returns_400`), assumption whitespace ids dropped at `NormalizeIds`, coverage `entries: null` coalesces to empty document by design, outbox bulk retry uses `scope.TenantId` only (**invalid** body `TenantId` is unused contract field). No hunt-ready promotion. Reseeded five follow-on `(candidate)` rows below. Scoped filter **not run locally** (`RunDetailDto` compile gap). Private beta: n/a.
 
 2026-12-02 seed hunt (seed-only dry #96): rotation at pick time (shouldRotate: true; AvoidZoneId identity-provider-config; hunted api-authority-admin-controllers). Closed five ClientError-era candidates all valid-no-repro. Reseeded five follow-on rows. Tests not run locally (RunDetailDto gap). Private beta: n/a.
@@ -19627,11 +19629,17 @@ Scoped zone filter 59/59 — 12 Application ArchitectureReviewExport, 23 Api Exp
 - [x] (valid-no-repro) `RunsController.PutAssumptionAcknowledgement` — whitespace-only ids — **cheap-disproof 2026-12-02 seed hunt #97:** `RunAssumptionAcknowledgementJson.NormalizeIds` drops blanks by design.
 - [x] (invalid) `AdminIntegrationsController.RetryIntegrationOutboxDeadLetters` — body `TenantId` vs scope — **cheap-disproof 2026-12-02 seed hunt #97:** service passes `scope.TenantId` only; request `TenantId` not read.
 - [x] (valid-no-repro) `RunCoverageController.PutAcknowledgedCoverage` — `entries: null` vs omitted — **cheap-disproof 2026-12-02 seed hunt #97:** `request.Entries?.Select(...) ?? []` intentional empty PUT.
-- [ ] (candidate) `ClientErrorTelemetryController.PostClientError` — `Context` key at `MaxContextKeyLength` boundary — locus: length guard uses `>` not `>=`; input: key length exactly at cap.
-- [ ] (candidate) `ClientErrorTelemetryController.PostClientError` — lone unpaired surrogate in `Message` — locus: no Unicode validation on message; input: `\uD800` only in message.
-- [ ] (candidate) `RunsController.RephraseClarificationAnswers` — empty `items` array after null guard — locus: count zero after non-null collection; input: `items: []`.
-- [ ] (candidate) `AdminIntegrationsController.RetryIntegrationOutboxDeadLetters` — `MaxRows` default 100 when body omitted — locus: `body ?? new()`; input: omitted POST body semantics vs explicit default.
-- [ ] (candidate) `RunsController.DraftRequest` — description exactly at `MinimumFreeTextIntentLength` minus one after trim — locus: minimum length guard; input: 99-char trimmed description.
+- [x] (valid-no-repro) `ClientErrorTelemetryController.PostClientError` — `Context` key at `MaxContextKeyLength` boundary — **cheap-disproof 2026-12-02 seed hunt #98:** inclusive `>` cap; regression `PostClientError_context_key_at_max_length_returns_204`.
+- [x] (valid-no-repro) `ClientErrorTelemetryController.PostClientError` — lone unpaired surrogate in `Message` — **cheap-disproof 2026-12-02 seed hunt #98:** ingest accepts without Unicode guard by design; regression `PostClientError_unpaired_surrogate_in_message_returns_204`.
+- [x] (valid-no-repro) `RunsController.RephraseClarificationAnswers` — empty `items` array — **cheap-disproof 2026-12-02 seed hunt #98:** `input.Items.Count == 0` guard; regression `RephraseClarificationAnswers_returns_bad_request_when_items_collection_is_empty`.
+- [x] (valid-no-repro) `AdminIntegrationsController.RetryIntegrationOutboxDeadLetters` — `MaxRows` default when body omitted — **cheap-disproof 2026-12-02 seed hunt #98:** existing `RetryIntegrationOutboxDeadLetters_uses_default_max_rows_when_body_is_null`.
+- [x] (invalid) `RunsController.DraftRequest` — 99-char description vs `MinimumFreeTextIntentLength` — **cheap-disproof 2026-12-02 seed hunt #98:** controller `MinimumIntakeTextLength = 20`, not contracts-layer 100-char floor.
+- [ ] (candidate) `ClientErrorTelemetryController.PostClientError` — `Context` value at `MaxContextValueLength` boundary — locus: value length uses `>` not `>=`; input: value length exactly at cap.
+- [ ] (candidate) `ClientErrorTelemetryController.PostClientError` — `Message` at `MaxMessageLength` boundary after trim — locus: `message.Length > MaxMessageLength`; input: message exactly at cap.
+- [ ] (candidate) `ClientErrorTelemetryController.PostClientError` — null key in `Context` dictionary — locus: null key guard before length; input: dictionary with null key via test double.
+- [ ] (candidate) `RunsController.RephraseClarificationAnswers` — whitespace-only `QuestionKey` on otherwise valid item — locus: `IsNullOrWhiteSpace(item.QuestionKey)`; input: `QuestionKey` `"   "`.
+- [ ] (candidate) `RunsController.DraftRequest` — description exactly 19 characters after trim — locus: `MinimumIntakeTextLength = 20`; input: 19-char intent string.
+
 
 
 
