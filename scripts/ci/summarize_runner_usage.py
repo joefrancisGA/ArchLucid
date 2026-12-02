@@ -1,9 +1,17 @@
 #!/usr/bin/env python3
-"""Aggregate per-workflow runner usage reports without treating them as bills."""
+"""Aggregate verified per-workflow runner utilization reports, not bills."""
 import argparse
 import collections
+from html import escape
 import json
+import math
 from pathlib import Path
+import re
+import sys
+
+RUN_ID = re.compile(r"[1-9][0-9]*")
+METRICS = {"jobs", "elapsed_minutes", "rounded_minutes", "canceled", "unknown_duration"}
+
 
 def aggregate(reports):
     totals = collections.defaultdict(lambda: collections.Counter())
@@ -17,22 +25,87 @@ def aggregate(reports):
             totals[runner].update(values)
     return len(seen), dict(totals)
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("directory", type=Path)
-    args = parser.parse_args()
-    reports = [json.loads(path.read_text(encoding="utf-8")) for path in sorted(args.directory.glob("*.json"))]
-    count, totals = aggregate(reports)
-    print("## Runner usage — completed workflow runs created in the last 24 hours")
+
+def expected_runs(directory):
+    ids = (directory / "run-ids.txt").read_text(encoding="utf-8").splitlines()
+    if any(not RUN_ID.fullmatch(run_id) for run_id in ids) or len(set(ids)) != len(ids):
+        raise ValueError("invalid run manifest")
+    return set(ids)
+
+
+def verified_report(path, run_id):
+    report = json.loads(path.read_text(encoding="utf-8"))
+    expected = report["jobs_expected"]
+    collected = report["jobs_collected"]
+    rows = report["runner_minutes_by_label"]
+    for row in rows.values():
+        if row.keys() != METRICS or any(
+            type(value) not in (int, float) or not math.isfinite(value) or value < 0
+            for value in row.values()
+        ):
+            raise ValueError("invalid utilization metrics")
+    if (str(report["run_id"]) != run_id or type(expected) is not int or expected < 0
+            or type(collected) is not int or expected != collected
+            or any(type(row["jobs"]) is not int for row in rows.values())
+            or sum(row["jobs"] for row in rows.values()) != collected):
+        raise ValueError("unverified run report")
+    return report
+
+
+def summarize_directory(directory):
+    try:
+        expected = expected_runs(directory)
+    except (OSError, ValueError):
+        print("## Runner utilization — incomplete\n")
+        print("Expected workflow runs unavailable because the run manifest is missing or invalid.")
+        return 1
+
+    paths = {path.stem: path for path in directory.glob("*.json")}
+    missing = expected - paths.keys()
+    unexpected = paths.keys() - expected
+    invalid = set()
+    reports = []
+    for run_id in sorted(expected & paths.keys()):
+        try:
+            reports.append(verified_report(paths[run_id], run_id))
+        except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError):
+            invalid.add(run_id)
+    count = len(reports)
+    if missing or unexpected or invalid:
+        print("## Runner utilization — incomplete\n")
+        print(f"Workflow runs expected: {len(expected)}. Collected and verified: {count}. Totals withheld.")
+        if missing:
+            print(f"\nMissing run reports ({len(missing)}): {', '.join(sorted(missing)[:10])}.")
+        if invalid:
+            print(f"\nInvalid run reports ({len(invalid)}): {', '.join(sorted(invalid)[:10])}.")
+        if unexpected:
+            print(f"\nUnexpected report files: {len(unexpected)}.")
+        return 1
+
+    _, totals = aggregate(reports)
+    print("## Runner utilization — completed workflow runs created in the last 24 hours")
     print()
-    print(f"Workflow runs: {count}. Includes reported attempts for each run; not a billing-period calculation.")
+    print(f"Workflow runs expected: {len(expected)}. Collected and verified: {count}.")
+    expected_jobs = sum(report["jobs_expected"] for report in reports)
+    collected_jobs = sum(report["jobs_collected"] for report in reports)
+    print(f"Jobs expected: {expected_jobs}. Collected and verified: {collected_jobs}. Includes all reported attempts.")
     print()
     print("| Runner label | Jobs | Elapsed minutes | Rounded job minutes | Canceled jobs | Unknown duration |")
     print("|---|---:|---:|---:|---:|---:|")
     for label, row in sorted(totals.items()):
+        label = escape(" ".join(label.splitlines())).replace("|", "&#124;")
         print(f"| {label} | {row['jobs']} | {row['elapsed_minutes']:.2f} | {row['rounded_minutes']} | {row['canceled']} | {row['unknown_duration']} |")
     print()
     print("Estimates exclude unfinished jobs and jobs without usable timestamps. Not billed usage or a dollar estimate.")
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path)
+    args = parser.parse_args()
+    return summarize_directory(args.directory)
+
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
