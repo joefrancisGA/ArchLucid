@@ -46,6 +46,7 @@ public class DefaultGraphBuilder(
         {
             Nodes = nodes,
             Edges = edges,
+            Warnings = materializationContext.Warnings,
         };
 
         return result;
