@@ -47,6 +47,17 @@ public sealed class SupportBundleLogDiagnosticsAnalyzerTests
     }
 
     [Fact]
+    public void Analyze_counts_all_matches_in_one_diagnostic_category()
+    {
+        const string log = "Request timed out.\nAnother request reported timeout.\nCompleted normally.";
+
+        var finding = Assert.Single(SupportBundleLogDiagnosticsAnalyzer.Analyze(log));
+
+        Assert.Equal("Timeouts or deadline exceeded", finding.Title);
+        Assert.Equal(2, finding.OccurrenceCount);
+    }
+
+    [Fact]
     public void BuildSummary_with_no_log_text_lists_none_detected()
     {
         string summary = SupportBundleLogDiagnosticsAnalyzer.BuildSummary(null, DateTimeOffset.Parse("2026-05-21T12:00:00Z"));
