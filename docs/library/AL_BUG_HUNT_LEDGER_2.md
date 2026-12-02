@@ -33,6 +33,14 @@
 - **code-changed-since:** yes
 ## Zone: tenant-settings-sql
 
+2026-12-02 seed hunt (seed-only dry #281): **Zone rotation** — `shouldRotate: true`; `avoidZoneId: llm-wallet` (3× seed-only). **tenant-settings-sql** continuation. Cheap-disproof closed five open `(candidate)` rows — **invalid** cross-instance generation vs shared HybridCache (process-local decorator contract); **invalid** static generation map growth without eviction (bounded keys; monitor only); **valid-no-repro** upsert invalidation cancel (`InvalidateCurrentGenerationCacheAsync` uses `CancellationToken.None` after committed write); **valid-no-repro** delete invalidation cancel (same path); **valid-no-repro** concurrent MERGE races (`MERGE ... WITH (HOLDLOCK)` plus composite PK). Reseeded five pass-281 `(candidate)` monitors below. Scoped **FullyQualifiedName~SqlTenantSettingsRepository** filter (Persistence). Private beta: n/a.
+
+- [ ] (candidate) `SqlTenantSettingsRepository.UpsertCoreAsync` — Unicode whitespace trim vs interior — locus: `settingValue.Trim()` ~109; input: leading/trailing NBSP; monitor pass-281.
+- [ ] (candidate) `CachingTenantSettingsRepository.UpsertAsync` — nested concurrent writers on `WritesInFlight` ref-count — locus: `AddOrUpdate`/`CompleteWrite` ~62–108; input: overlapping upserts on one slot; monitor pass-281.
+- [ ] (candidate) `SqlTenantSettingsRepository.TryGetCoreAsync` — duplicate tenant/key rows — locus: `QuerySingleOrDefaultAsync` ~74; input: legacy duplication before unique-key repair; monitor pass-281.
+- [ ] (candidate) `CachingTenantSettingsRepository.TryGetAsync` — `AllowCreatorDeleteOwnedWork` always inner-read — locus: bypass branch ~31; input: stale cache while other keys hot; monitor pass-281.
+- [ ] (candidate) `TenantSettingsWriteGuard.EnsureSettingValueLength` — NBSP at NVARCHAR limit — locus: trim before length check; input: `U+00A0` padding; monitor pass-281.
+
 2026-10-21 seed hunt (seed-only, lane C): cheap-disproof five open cache/SQL candidates; one new regression; seeded five follow-on rows; 44 scoped tests passed.
 
 **Hunts:** 54 · **Bugs found:** 7 · **Consecutive dry hunts:** 13
@@ -57,11 +65,12 @@
 
 2026-10-08 seed hunt (seed-only): no hunt-ready hypotheses were available after reading the selected SQL and caching repositories; seeded five reachable follow-on `(candidate)` rows; no production code changed and no regression was added.
 
-- [ ] (candidate) `CachingTenantSettingsRepository.CacheGenerations` — process-local generation keys may not invalidate a shared cache after another application instance writes the same setting — locus: static generation dictionary ~13 and generation-stamped cache key ~103; input: read on node A, upsert on node B, then read on node A.
-- [ ] (candidate) `CachingTenantSettingsRepository.CacheGenerations` — generation entries grow without eviction for every tenant/key ever written — locus: static `ConcurrentDictionary` ~13 and unconditional `BumpCacheGeneration`; input: many ephemeral tenant setting keys over the process lifetime.
-- [ ] (candidate) `CachingTenantSettingsRepository.UpsertAsync` — cancellation during cache invalidation after a successful inner write leaves a generation gap and repeated cold reads — locus: `InvalidateCurrentGenerationCacheAsync` ~64; input: SQL upsert succeeds, cache removal observes cancellation, then a read starts.
-- [ ] (candidate) `CachingTenantSettingsRepository.DeleteAsync` — cancellation during invalidation after a successful delete leaves the new generation without a negative cache entry — locus: delete path ~83–88; input: delete succeeds, cache removal is canceled, then repeated reads request the deleted key.
-- [ ] (candidate) `SqlTenantSettingsRepository.UpsertCoreAsync` — concurrent `MERGE` operations for one tenant/key may race without an explicit serializing hint — locus: `MERGE dbo.TenantSettings` ~88–97; input: parallel upserts for the same normalized tenant/key under a unique constraint.
+- [x] (invalid) `CachingTenantSettingsRepository.CacheGenerations` — cross-instance shared cache — **cheap-disproof 2026-12-02 seed hunt #281:** single-process generation stamp; HybridCache TTL contract.
+- [x] (invalid) `CachingTenantSettingsRepository.CacheGenerations` — unbounded generation entries — **cheap-disproof 2026-12-02 seed hunt #281:** static dictionary growth is intentional process lifetime trade-off (monitor).
+- [x] (valid-no-repro) `CachingTenantSettingsRepository.UpsertAsync` — cancel during invalidation — **cheap-disproof 2026-12-02 seed hunt #281:** `CancellationToken.None` on post-commit eviction (~112).
+- [x] (valid-no-repro) `CachingTenantSettingsRepository.DeleteAsync` — cancel during invalidation — **cheap-disproof 2026-12-02 seed hunt #281:** same eviction contract.
+- [x] (valid-no-repro) `SqlTenantSettingsRepository.UpsertCoreAsync` — concurrent MERGE — **cheap-disproof 2026-12-02 seed hunt #281:** `MERGE ... WITH (HOLDLOCK)` (~31).
+
 
 2026-10-08 seed hunt (seed-only): cheap-disproof closed five open `(candidate)` rows below; seeded five follow-on `(candidate)` rows; reaffirmed `UpsertAsync_round_trips_trimmed_key_and_value`, `TenantSettings_TryGetAsync_refreshes_after_upsert_when_setting_key_casing_differs`, `TryGetAsync_throws_when_tenant_id_empty`, `EnsureSettingValueLength_accepts_exact_limit_after_surrounding_whitespace_trim`, and `TenantSettings_TryGetAsync_reflects_upsert_after_cached_miss_before_generation_bump`; 17 scoped `SqlTenantSettingsRepository` tests passed.
 
