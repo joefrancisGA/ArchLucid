@@ -456,6 +456,32 @@ public sealed class ScimUsersControllerCancellationTests
     }
 
     [SkippableFact]
+    public async Task ListAsync_start_index_negative_clamped_to_first_page_without_error()
+    {
+        Guid tenantId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+
+        Mock<IScopeContextProvider> scopeProvider = new();
+        scopeProvider.Setup(static p => p.GetCurrentScope()).Returns(new ScopeContext { TenantId = tenantId });
+
+        Mock<IScimUserService> users = new();
+        users
+            .Setup(s => s.ListAsync(tenantId, null, 1, 100, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Array.Empty<ScimUserRecord>(), 0));
+
+        ScimUsersController sut = new(users.Object, scopeProvider.Object);
+
+        IActionResult result = await sut.ListAsync(null, -3, 100, CancellationToken.None);
+
+        ContentResult content = result.Should().BeOfType<ContentResult>().Subject;
+        content.StatusCode.Should().Be(StatusCodes.Status200OK);
+        content.Content.Should().Contain("\"startIndex\":1");
+
+        users.Verify(
+            s => s.ListAsync(tenantId, null, 1, 100, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [SkippableFact]
     public async Task ReplaceAsync_propagates_operation_canceled_during_json_deserialize()
     {
         Guid tenantId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");

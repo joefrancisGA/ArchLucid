@@ -4159,6 +4159,25 @@
 
 ## Zone: scim-users
 
+2026-12-02 seed hunt (seed-only #68): seed hunt after picker unseeded queue; no rotation (shouldRotate: false). Cheap-disproof closed five #67 controller monitors and five #66 JSON-shape monitors; one Api regression ListAsync_start_index_negative_clamped_to_first_page_without_error; scoped 76/76 (30 Api + 46 Application FullyQualifiedName~ScimUsers, RunAnalyzers=false). Private beta: n/a.
+
+- [x] (valid-no-repro) ScimUsersController.CreateAsync ScimConflictException maps to HTTP 409 uniqueness — cheap-disproof 2026-12-02 seed hunt #68; seed #67.
+- [x] (valid-no-repro) ScimUsersController.CreateAsync ScimSeatLimitExceededException maps to HTTP 403 mutability — cheap-disproof 2026-12-02 seed hunt #68; seed #67.
+- [x] (valid-no-repro) ScimUsersController.ReplaceAsync ScimConflictException maps to HTTP 409 — cheap-disproof 2026-12-02 seed hunt #68; seed #67.
+- [x] (valid-no-repro) ScimUsersController.GetAsync unhandled non-SCIM fault propagates as host 500 — cheap-disproof 2026-12-02 seed hunt #68; seed #67.
+- [x] (valid-no-repro) ScimUsersController.ListAsync sub-1 startIndex clamped and echoed — cheap-disproof 2026-12-02 seed hunt #68; regression ListAsync_start_index_negative_clamped_to_first_page_without_error; seed #67.
+- [x] (valid-no-repro) ScimUsersController.ReplaceAsync JSON primitive PUT invalidSyntax — cheap-disproof 2026-12-02 seed hunt #68; seed #66.
+- [x] (valid-no-repro) ScimUsersController.PatchAsync JSON number PATCH invalidSyntax — cheap-disproof 2026-12-02 seed hunt #68; seed #66.
+- [x] (valid-no-repro) ScimUsersController.CreateAsync JSON number POST invalidSyntax — cheap-disproof 2026-12-02 seed hunt #68; seed #66.
+- [x] (valid-no-repro) ScimUsersController.ListAsync negative startIndex clamped — cheap-disproof 2026-12-02 seed hunt #68; seed #66.
+- [x] (valid-no-repro) ScimUsersController.ReplaceAsync JSON number PUT invalidSyntax — cheap-disproof 2026-12-02 seed hunt #68; seed #66.
+
+- (candidate) ScimUsersController.DeleteAsync cancel during DeactivateAsync propagates without SCIM envelope — locus ~218-222; Entra deprovision under host shutdown.
+- (candidate) ScimUsersController.PatchAsync ScimConflictException maps to HTTP 409 after deserialize — locus ~206-208; PATCH userName collision.
+- (candidate) ScimUsersController.ReplaceAsync post-replace GetAsync 404 when row missing after successful replace — locus ~141-144.
+- (candidate) ScimUsersController.CreateAsync ParseUser failure maps via FromParseException — locus ~110-112; POST {}.
+- (candidate) ScimUsersController.ListAsync malformed filter maps to invalidFilter — locus ~51-54; filter=(.
+
 2026-11-18 seed hunt (seed-only #67): picker `unseeded` after ledger YAML drift; re-read `ScimUsersController` after dry **#66** / cooperative-cancel JSON guards; promoted `CreateAsync` `ScimConflictException` → HTTP 409 Api envelope — **valid-no-repro** (catch ~102–105; Application duplicate-create conflict regressions); no other row met hunt-ready bar for a failing repro in zone paths; seeded five controller-locus `(candidate)` rows; scoped **75/75** (29 Api + 46 Application `FullyQualifiedName~ScimUsers`, `RunAnalyzers=false`). Private beta: n/a.
 
 - (candidate) `ScimUsersController.CreateAsync` — service `ScimConflictException` maps to HTTP 409 `uniqueness` SCIM envelope — locus: catch ~102–105; input: Entra POST with duplicate live `externalId`; reachability: SCIM provisioning connector retry after partial success.
