@@ -102,3 +102,33 @@ representative deployment observation have both been recorded.
    separately. Do not infer a zero rate from unreviewed decisions or extrapolate
    a selected review cohort to all traffic. Preserve restricted references outside
    the report and export only aggregate counts and the uncertainty.
+
+### Summarize the approved aggregate export
+
+Run the offline summarizer after collecting the above window. Export cumulative
+buckets grouped by `backend`, `operation` and `le`, along with the separate
+histogram count and outcome counts. The input is a normalized aggregate JSON
+object, not raw series, traces, audit records or labels containing customer data.
+Use an approved deployment alias and keep source queries and their approval
+references with the restricted observation record.
+
+| Input field | Shape |
+| --- | --- |
+| `schema_version`, `revision`, `deployment` | Version `1`, exact 40-character Git SHA and approved deployment alias |
+| `start_utc`, `end_utc`, `scrapes_complete`, `quarantine_enforced` | Ordered UTC timestamps such as `2026-01-01T00:00:00Z` and two booleans from the observation |
+| `backends` | Enabled metric backends, `process` and/or `durable` |
+| `latency` | One row for each included backend and each of `admit` and `adjudicate` |
+| Latency row | `backend`, `operation`, histogram `count`, ordered cumulative `buckets` pairs such as `[[100,80],[250,96],["+Inf",100]]`, and `outcomes` mapping the bounded instrument outcomes to counts |
+| `quarantine_review` | Integer `distinct` decisions, `reviewed` distinct decisions assessed independently, `confirmed_false`, and `unresolved` among the reviewed decisions |
+
+```sh
+python3 scripts/assurance/summarize_fnd073_observation.py approved-aggregate.json
+```
+
+The report gives p50 and p95 estimates and their bucket bounds, separately for
+each operation and backend. An estimate below 250 ms does not resolve a bucket
+that straddles 250 ms. Empty or incomplete windows and count disagreements are
+not latency passes. The false-quarantine range covers only the reviewed
+decisions and treats unresolved reviews as uncertainty. With no reviewed
+decisions, it reports no fraction. The tool does not fetch telemetry, validate
+independence, attest representativeness or authorize a rollout.
