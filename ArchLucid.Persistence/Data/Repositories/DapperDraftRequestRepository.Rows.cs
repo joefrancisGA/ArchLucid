@@ -1,3 +1,4 @@
+using System.Data;
 using System.Text.Json;
 
 using ArchLucid.Contracts.Drafts;
@@ -11,23 +12,30 @@ namespace ArchLucid.Persistence.Data.Repositories;
 
 public sealed partial class DapperDraftRequestRepository
 {
-    private static bool TryDeserializeReadModel(DraftRequestRow row, out DraftRequestResponse? response)
+    private static bool TryDeserializeReadModel(DraftRequestRow row, out DraftRequestResponse? response) =>
+        TryDeserializeReadModel(row.ReadModelJson, row.ReadModelSchemaVersion, row.UpdatedUtc, out response);
+
+    internal static bool TryDeserializeReadModel(
+        string? readModelJson, int schemaVersion, DateTime revisionUtc, out DraftRequestResponse? response)
     {
         response = null;
 
-        if (string.IsNullOrWhiteSpace(row.ReadModelJson))
+        if (string.IsNullOrWhiteSpace(readModelJson))
             return false;
 
-        if (row.ReadModelSchemaVersion != DraftRequestReadModelSchema.CurrentVersion)
+        if (schemaVersion != DraftRequestReadModelSchema.CurrentVersion)
             return false;
 
         try
         {
-            response = DraftRequestSnapshotSerializer.Deserialize(row.ReadModelJson);
+            DraftRequestResponse snapshot = DraftRequestSnapshotSerializer.Deserialize(readModelJson);
+            if (snapshot.UpdatedUtc != revisionUtc)
+                return false;
 
+            response = snapshot;
             return true;
         }
-        catch (JsonException)
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
         {
             return false;
         }
@@ -35,6 +43,16 @@ public sealed partial class DapperDraftRequestRepository
 
     private static async Task TryHealReadModelAsync(
         SqlConnection connection,
+        Guid draftId,
+        Guid tenantId,
+        Guid workspaceId,
+        Guid projectId,
+        DraftRequestResponse mapped,
+        CancellationToken cancellationToken) =>
+        await connection.ExecuteAsync(BuildReadModelHealCommand(
+            draftId, tenantId, workspaceId, projectId, mapped, cancellationToken));
+
+    internal static CommandDefinition BuildReadModelHealCommand(
         Guid draftId,
         Guid tenantId,
         Guid workspaceId,
@@ -52,23 +70,26 @@ public sealed partial class DapperDraftRequestRepository
                            WHERE DraftId = @DraftId
                              AND TenantId = @TenantId
                              AND WorkspaceId = @WorkspaceId
-                             AND ProjectId = @ProjectId;
+                             AND ProjectId = @ProjectId
+                             AND UpdatedUtc = @ExpectedUpdatedUtc;
                            """;
 
-        await connection.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new
-                {
-                    DraftId = draftId,
-                    TenantId = tenantId,
-                    WorkspaceId = workspaceId,
-                    ProjectId = projectId,
-                    ReadModelJson = readModelJson,
-                    ReadModelSchemaVersion = DraftRequestReadModelSchema.CurrentVersion,
-                },
-                cancellationToken: cancellationToken,
-                commandTimeout: InteractiveDraftCommandTimeoutSeconds));
+        DynamicParameters parameters = new(new
+        {
+            DraftId = draftId,
+            TenantId = tenantId,
+            WorkspaceId = workspaceId,
+            ProjectId = projectId,
+            ReadModelJson = readModelJson,
+            ReadModelSchemaVersion = DraftRequestReadModelSchema.CurrentVersion,
+        });
+        parameters.Add("ExpectedUpdatedUtc", mapped.UpdatedUtc, DbType.DateTime2);
+
+        return new CommandDefinition(
+            sql,
+            parameters,
+            cancellationToken: cancellationToken,
+            commandTimeout: InteractiveDraftCommandTimeoutSeconds);
     }
 
     private static DraftRequestResponse MapRow(DraftRequestRow row)

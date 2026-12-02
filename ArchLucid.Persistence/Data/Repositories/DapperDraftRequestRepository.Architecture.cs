@@ -148,19 +148,8 @@ public sealed partial class DapperDraftRequestRepository
         if (affected == 0)
             return false;
 
-        DraftRequestResponse? mapped = await GetAsync(tenantId, workspaceId, projectId, draftId, cancellationToken);
-
-        if (mapped is not null)
-        {
-            await TryHealReadModelAsync(
-                connection,
-                draftId,
-                tenantId,
-                workspaceId,
-                projectId,
-                mapped,
-                cancellationToken);
-        }
+        // GetAsync already warms the read model when the authoritative revision has no usable snapshot.
+        await GetAsync(tenantId, workspaceId, projectId, draftId, cancellationToken);
 
         return true;
     }
