@@ -31,6 +31,9 @@ SAME_TENANT_CACHE_CASE = ("ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTest
                           "Same_tenant_other_project_cannot_read_replay_or_export_a_warm_snapshot")
 FULL_WORKER_CASE = ("ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests."
                     "Actual_worker_restarts_from_a_durable_secure_now_checkpoint")
+DEPENDENCY_WORKER_CASE = ("ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests."
+                          "Actual_worker_restarts_and_reuses_verified_secure_now_paths")
+SECURENOW_WORKER_CASES = {FULL_WORKER_CASE, DEPENDENCY_WORKER_CASE}
 AUTHORITY_WORKER_CASE = ("ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests."
                          "Actual_worker_keeps_required_failure_unsealed_and_publishes_complete_control_once")
 FULL_WORKER_PROGRESS_MARKER = "ARCHLUCID_SQL_WORKER_PROGRESS "
@@ -48,6 +51,7 @@ BOUNDARY_STATUS = {
         "premium-report": 403, "premium-remediation": 403,
     } | dict.fromkeys(FREE_PREVIEW_NOT_FOUND, 404),
     FULL_WORKER_CASE: {},
+    DEPENDENCY_WORKER_CASE: {},
     AUTHORITY_WORKER_CASE: {"authority-required-admission": 202, "authority-control-admission": 202},
     TENANT_DOWNLOAD_CASE: {"docx-owner": 200, "packet-owner": 200, "docx-foreign": 404, "packet-foreign": 404},
     SAME_TENANT_CACHE_CASE: {
@@ -58,6 +62,10 @@ BOUNDARY_STATUS = {
         "scope-other-career-zip-denied": 404,
     },
 }
+SECURENOW_RESTART_STAGES = {
+    "fixture-bootstrap", "fixture-materialization", "job-admission", "first-worker-checkpoint",
+    "hard-stop", "replacement-worker-recovery", "durability-and-fencing",
+}
 BOUNDARY_CHECKS = {
     AUTHORITY_WORKER_CASE: {
         "authority-fixture-bootstrap", "authority-install-publish-barrier", "authority-first-worker-checkpoint",
@@ -66,9 +74,9 @@ BOUNDARY_CHECKS = {
         "authority-control-publication", "authority-control-seal", "authority-control-redelivery",
         "authority-control-redelivery-fence",
     },
-    FULL_WORKER_CASE: {
-        "fixture-bootstrap", "fixture-materialization", "job-admission", "first-worker-checkpoint",
-        "hard-stop", "replacement-worker-recovery", "durability-and-fencing",
+    FULL_WORKER_CASE: SECURENOW_RESTART_STAGES,
+    DEPENDENCY_WORKER_CASE: SECURENOW_RESTART_STAGES | {
+        "versioned-source-receipt", "identical-capture-reuse", "verified-path-lineage",
     },
     FREE_PREVIEW_CASE: {"host-start", "assessment-payload", "diagram-download", "no-extra-evidence-reads"}
     | {f"{stage}-problem" for stage in FREE_PREVIEW_NOT_FOUND},
@@ -155,7 +163,7 @@ def read_result(trx, name, code, timed_out, *, recovery_progress=None):
     if len(results) != 1 or results[0].get("testName") != name:
         return "interrupted", None, "invalid-result"
     recorded = results[0].get("outcome")
-    if (recovery_progress is not None and name == FULL_WORKER_CASE
+    if (recovery_progress is not None and name in SECURENOW_WORKER_CASES
             and (recorded == "Failed" or (recorded == "Passed" and code == 0))):
         observed = {fields[0] for fields in stdout_markers(results[0], FULL_WORKER_PROGRESS_MARKER) if len(fields) == 1}
         recovery_progress.extend(milestone for milestone in FULL_WORKER_MILESTONES if milestone in observed)
@@ -283,7 +291,7 @@ def run_case(name, output, timeout, cancellation):
         result["interruption"] = interruption
     if failure is not None:
         result["failure"] = failure
-    if name == FULL_WORKER_CASE and outcome in ("passed", "failed"):
+    if name in SECURENOW_WORKER_CASES and outcome in ("passed", "failed"):
         result["worker_recovery_progress"] = recovery_progress
     return result
 
