@@ -114,4 +114,36 @@ describe("ReviewPackageLoadFailureView", () => {
       expect(refreshMock).toHaveBeenCalled();
     });
   });
+
+  it("keeps Retry disabled while the request is outstanding and re-enables it on failure", async () => {
+    let rejectRetry!: (reason: Error) => void;
+    getRunDetailMock.mockReturnValueOnce(new Promise((_resolve, reject) => {
+      rejectRetry = reject;
+    }));
+
+    render(
+      <ReviewPackageLoadFailureView
+        runId={RUN_ID}
+        fromGeneration={false}
+        notFoundReason="missing"
+        attemptedRoute={`/architecture/reviews/${RUN_ID}`}
+      />,
+    );
+
+    const retry = screen.getByRole("button", { name: "Retry loading review" });
+    fireEvent.click(retry);
+
+    expect(retry).toBeDisabled();
+    expect(retry).toHaveAccessibleName("Retrying…");
+    fireEvent.click(retry);
+    expect(getRunDetailMock).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      rejectRetry(new Error("Still unavailable"));
+    });
+
+    expect(retry).toBeEnabled();
+    expect(retry).toHaveAccessibleName("Retry loading review");
+    expect(screen.getByText(/did not load the review/i)).toBeInTheDocument();
+  });
 });

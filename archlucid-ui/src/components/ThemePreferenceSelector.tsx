@@ -58,6 +58,7 @@ export function ThemePreferenceSelector(props: Props) {
           {THEME_OPTIONS.map((option) => {
             const selected = preference === option.value;
             const inputId = `theme-preference-${option.value}`;
+            const labelId = `theme-preference-${option.value}-label`;
             const descriptionId = `theme-preference-${option.value}-description`;
 
             return (
@@ -81,6 +82,7 @@ export function ThemePreferenceSelector(props: Props) {
                   className="peer sr-only"
                   value={option.value}
                   checked={selected}
+                  aria-labelledby={labelId}
                   aria-describedby={descriptionId}
                   onChange={() => setAndPersist(option.value)}
                 />
@@ -97,7 +99,7 @@ export function ThemePreferenceSelector(props: Props) {
                   className={cn("mb-3 h-10 w-full rounded-md", option.previewClassName)}
                   aria-hidden="true"
                 />
-                <p className={cn("m-0 font-medium text-al-text-primary", OPERATOR_TYPOGRAPHY.body)}>{option.label}</p>
+                <p id={labelId} className={cn("m-0 font-medium text-al-text-primary", OPERATOR_TYPOGRAPHY.body)}>{option.label}</p>
                 <p
                   id={descriptionId}
                   className={cn("m-0 mt-1 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
