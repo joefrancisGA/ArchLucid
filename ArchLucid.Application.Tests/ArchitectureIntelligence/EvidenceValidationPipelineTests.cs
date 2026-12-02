@@ -342,8 +342,8 @@ public sealed class EvidenceValidationPipelineTests
         result.SemanticVerificationDeferredReason.Should().Contain("deadline");
         AssertDeferred(result);
         adjudication.SubstantiatedFindings.Should().BeEmpty();
-        reviewer.Verify(service => service.ReviewAsync(It.Is<IReadOnlyList<SpecialistReviewFinding>>(rows => rows.Count == 0),
-            It.Is<IReadOnlySet<string>>(ids => ids.Count == 0), It.IsAny<CancellationToken>()), Times.Once);
+        reviewer.Verify(service => service.ReviewAsync(It.IsAny<IReadOnlyList<SpecialistReviewFinding>>(),
+            It.IsAny<IReadOnlySet<string>>(), It.IsAny<CancellationToken>()), Times.Never);
         var handoff = adjudication.Challenges.Should().ContainSingle().Which;
         handoff.SourceFindingId.Should().Be(finding.FindingId);
         handoff.Lane.Should().Be(AdversarialLane.AdversarialChallenge);
