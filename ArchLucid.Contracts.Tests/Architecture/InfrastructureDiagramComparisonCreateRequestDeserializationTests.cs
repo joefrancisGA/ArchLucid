@@ -28,4 +28,28 @@ public sealed class InfrastructureDiagramComparisonCreateRequestDeserializationT
         request!.Sources.Should().NotBeNull();
         request.Sources.Should().BeEmpty();
     }
+
+    [Fact]
+    public void Deserialize_populated_comparison_preserves_each_diagram_input()
+    {
+        const string json = """
+            {
+              "snapshotId": "11111111-1111-1111-1111-111111111111",
+              "sources": [
+                {"name": "Current", "format": "mermaid", "content": "flowchart LR; App-->DB"},
+                {"name": "Proposed", "format": "mermaid", "content": "flowchart LR; App-->Queue"}
+              ]
+            }
+            """;
+
+        InfrastructureDiagramComparisonCreateRequest request =
+            JsonSerializer.Deserialize<InfrastructureDiagramComparisonCreateRequest>(json, ContractJson.CamelCaseCompact)!;
+
+        request.SnapshotId.Should().Be(Guid.Parse("11111111-1111-1111-1111-111111111111"));
+        request.Sources.Should().BeEquivalentTo(new[]
+        {
+            new DiagramSourceReference { Name = "Current", Format = "mermaid", Content = "flowchart LR; App-->DB" },
+            new DiagramSourceReference { Name = "Proposed", Format = "mermaid", Content = "flowchart LR; App-->Queue" }
+        });
+    }
 }
