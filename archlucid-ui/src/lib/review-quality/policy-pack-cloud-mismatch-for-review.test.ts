@@ -53,4 +53,17 @@ describe("policy-pack-cloud-mismatch-for-review (TB-2322)", () => {
     expect(mismatch).toContain("Azure-focused policy packs");
     expect(mismatch).toContain("AWS");
   });
+
+  it("flags a Google Cloud pack attached at commit to an AWS review", () => {
+    expect(evaluatePolicyPackCloudMismatchForReview(
+      "Aws", "", null, ["soc2-tsc-architecture"],
+      [{ policyPackId: "cis-gcp-foundations", policyPackVersion: "1", scopeLevel: "tenant" }],
+    )).toBe("Google Cloud-focused policy packs are selected while the cloud target is AWS.");
+  });
+
+  it("preserves the matching-provider exception for mixed pack references", () => {
+    expect(evaluatePolicyPackCloudMismatchForReview(
+      "Aws", "cis-aws-foundations", "1", ["cis-gcp-foundations"], [],
+    )).toBeNull();
+  });
 });
