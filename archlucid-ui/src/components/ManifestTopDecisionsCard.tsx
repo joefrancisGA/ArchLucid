@@ -158,9 +158,9 @@ export function ManifestTopDecisionsCard(props: ManifestTopDecisionsCardProps) {
         <CardContent className="space-y-3">
           {hasExcerpts ? (
             <ul className="m-0 list-none space-y-2 p-0" data-testid="manifest-top-decision-excerpts">
-              {excerpts.map((line) => (
+              {excerpts.map((line, index) => (
                 <li
-                  key={line}
+                  key={`decision-excerpt-${index}`}
                   className={cn("rounded-md border border-neutral-200 bg-neutral-50/80 px-3 py-2 text-neutral-800 dark:border-neutral-700 dark:bg-neutral-900/40 dark:text-neutral-200", OPERATOR_TYPOGRAPHY.body)}
                 >
                   {line}
