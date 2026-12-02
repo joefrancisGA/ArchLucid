@@ -34,7 +34,12 @@ public static class IntegrationEventServiceBusCorrelationId
 
         string trimmed = correlationId.Trim();
 
-        return trimmed.Length <= MaxLength ? trimmed : trimmed[..MaxLength];
+        if (trimmed.Length <= MaxLength)
+            return trimmed;
+
+        // Keep a supplementary character intact when it straddles the length limit.
+        int length = char.IsSurrogatePair(trimmed, MaxLength - 1) ? MaxLength - 1 : MaxLength;
+        return trimmed[..length];
     }
 
     private static string? TryResolveFromPayload(ReadOnlyMemory<byte> payloadUtf8)

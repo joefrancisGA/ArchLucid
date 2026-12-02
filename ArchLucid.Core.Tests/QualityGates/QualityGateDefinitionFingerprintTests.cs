@@ -58,6 +58,28 @@ public sealed class QualityGateDefinitionFingerprintTests
     }
 
     [Fact]
+    public void ComputeFromOptions_changes_when_only_a_per_agent_floor_changes()
+    {
+        AgentOutputQualityGateOptions baseline = new()
+        {
+            PerAgentTypeFloors =
+            {
+                ["Topology"] = new AgentTypeQualityFloors { SemanticRejectBelow = 0.42 },
+            },
+        };
+        AgentOutputQualityGateOptions changed = new()
+        {
+            PerAgentTypeFloors =
+            {
+                ["Topology"] = new AgentTypeQualityFloors { SemanticRejectBelow = 0.46 },
+            },
+        };
+
+        QualityGateDefinitionFingerprint.ComputeFromOptions(changed)
+            .Should().NotBe(QualityGateDefinitionFingerprint.ComputeFromOptions(baseline));
+    }
+
+    [Fact]
     public void ComputeFromOptions_ignores_enforcement_orchestration_fields()
     {
         AgentOutputQualityGateOptions baseline = new();

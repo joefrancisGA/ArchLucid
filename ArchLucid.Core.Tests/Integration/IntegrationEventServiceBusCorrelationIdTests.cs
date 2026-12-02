@@ -118,6 +118,21 @@ public sealed class IntegrationEventServiceBusCorrelationIdTests
         IntegrationEventServiceBusCorrelationId.TryResolveForPublish(utf8).Should().BeNull();
     }
 
+    [Theory]
+    [InlineData(126, true)]
+    [InlineData(127, false)]
+    public void TryResolveForPublish_keeps_supplementary_characters_whole_at_the_limit(
+        int prefixLength, bool characterFits)
+    {
+        string prefix = new('x', prefixLength);
+        const string supplementary = "\U0001F680";
+        byte[] payload = JsonSerializer.SerializeToUtf8Bytes(new { correlationId = prefix + supplementary + "tail" });
+
+        string? resolved = IntegrationEventServiceBusCorrelationId.TryResolveForPublish(payload);
+
+        resolved.Should().Be(characterFits ? prefix + supplementary : prefix);
+    }
+
     [Fact]
     public void Trim_truncates_to_service_bus_max_length()
     {
