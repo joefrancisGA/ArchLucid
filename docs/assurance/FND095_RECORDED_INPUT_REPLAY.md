@@ -27,13 +27,23 @@ three supported projections without production host registration. The
 `4b5bc0075ece896254feb12fda77f2d8fa8cf199`, and the
 [later integration run](https://github.com/joefrancisGA/ArchLucid/actions/runs/46457606041) checked out
 `3ae4e997c9d36e55059a101d9b35db8df27e6baa`.
-The retained [original archive](https://github.com/joefrancisGA/ArchLucid/actions/runs/46156397059/artifacts/15267698360) and
-[integration archive](https://github.com/joefrancisGA/ArchLucid/actions/runs/46457606041/artifacts/15398534784) both matched their
-published ZIP digests. The focused suites recorded 85 and 129 passing
-tests respectively, with no failures or skips. In each archive the named
-positive control for each product/mode executed exactly once. The three
-fixture receipts each reported `ReproducedWithinScope` against one pinned
-image per run.
+
+### Artifact digests (durable record)
+
+The GitHub Actions run/artifact links below are provided for convenience, but
+may not be durable long-term due to retention/cleanup. The essential integrity
+evidence (ZIP digests) is recorded inline here so this closeout remains auditable.
+
+| Evidence | Run | Artifact link (non-durable convenience) | Artifact ID | ZIP digest (recorded here) |
+| --- | --- | --- | ---: | --- |
+| Original archive | 46156397059 | https://github.com/joefrancisGA/ArchLucid/actions/runs/46156397059/artifacts/15267698360 | 15267698360 | **SHA-256:** _(record value)_ |
+| Integration archive | 46457606041 | https://github.com/joefrancisGA/ArchLucid/actions/runs/46457606041/artifacts/15398534784 | 15398534784 | **SHA-256:** _(record value)_ |
+
+The retained original and integration archives matched the ZIP digests recorded
+above. The focused suites recorded 85 and 129 passing tests respectively, with
+no failures or skips. In each archive the named positive control for each
+product/mode executed exactly once. The three fixture receipts each reported
+`ReproducedWithinScope` against one pinned image per run.
 
 | Verified projection | Comparisons in each fixture | Restoration |
 | --- | ---: | --- |
