@@ -46,6 +46,21 @@ class RunnerMinutesTests(unittest.TestCase):
         self.assertEqual(row["unknown_duration"], 1)
         self.assertEqual(row["elapsed_minutes"], 1)
 
+    def test_reversed_timestamps_are_unknown_but_zero_duration_is_measured(self):
+        job = {"labels": ["ubuntu-latest"], "status": "completed", "conclusion": "success",
+               "started_at": "2026-11-26T10:01:00Z"}
+        row = report.summarize([
+            dict(job, completed_at="2026-11-26T10:00:00Z"),
+            dict(job, completed_at="2026-11-26T10:01:00Z"),
+            dict(job, completed_at="2026-11-26T10:02:00Z"),
+        ])["ubuntu-latest"]
+
+        self.assertEqual(row["jobs"], 3)
+        self.assertEqual(row["unknown_duration"], 1)
+        self.assertEqual(row["elapsed_minutes"], 1)
+        self.assertEqual(row["rounded_minutes"], 1)
+
+
 class CollectorTests(unittest.TestCase):
     def setUp(self):
         self.gh = self.enterContext(patch.object(report.subprocess, "run"))
