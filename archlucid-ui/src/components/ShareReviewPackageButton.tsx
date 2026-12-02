@@ -3,12 +3,17 @@
 import { useCallback, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { RunDetailDeliverablesBlockedPrerequisiteLine } from "@/components/runs/RunDetailDeliverablesBlockedPrerequisiteLine";
 import { WhyDisabledCtaHint } from "@/components/usability/WhyDisabledCtaHint";
 import { getFirstValueReportMarkdown } from "@/lib/api";
 import { triggerBrowserBlobDownload } from "@/lib/api/downloads-blob-trigger-browser";
 import { toApiLoadFailure } from "@/lib/api-load-failure";
 import { firstValueReportMutationBlockedReason } from "@/lib/pilots/first-value-report-mutation-blocked-reason";
-import { runCollateralSealedManifestCopyBlockedReason } from "@/lib/runs/run-collateral-sealed-manifest-guard";
+import {
+  runCollateralExportBlockedBecauseUnsealed,
+  runCollateralSealedManifestCopyBlockedReason,
+} from "@/lib/runs/run-collateral-sealed-manifest-guard";
+import { SHARE_REVIEW_PACKAGE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/reviews/share-review-package-unsealed-not-load-failure-copy";
 import { whyDisabledNeedsPrerequisite, whyDisabledPolicy } from "@/lib/why-disabled-cta";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { REVIEW_SHARE_PACKAGE_COMMIT_DISABLED_LINE } from "@/lib/reviews/review-commit-evidence-before-seal-copy";
@@ -38,6 +43,7 @@ export function ShareReviewPackageButton(props: ShareReviewPackageButtonProps): 
     ? whyDisabledPolicy(sealedManifestBlockedReason)
     : (committed ? null : whyDisabledNeedsPrerequisite("a finalized review"));
   const shareDisabledHintId = "share-review-package-disabled-hint";
+  const shareReviewPackageUnsealed = runCollateralExportBlockedBecauseUnsealed({ runId, manifestVersion });
 
   const onShare = useCallback(async () => {
     setBusy(true);
@@ -86,7 +92,18 @@ export function ShareReviewPackageButton(props: ShareReviewPackageButtonProps): 
         reason={shareDisabledReason}
         testId={shareDisabledHintId}
       />
-      {shareDisabledReason !== null && !committed ? (
+      {shareDisabledReason !== null && shareReviewPackageUnsealed ? (
+        <>
+          <RunDetailDeliverablesBlockedPrerequisiteLine packageSealed={false} testIdSuffix="share-review-package" />
+          <p
+            className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+            data-testid="share-review-package-unsealed-not-load-failure"
+          >
+            {SHARE_REVIEW_PACKAGE_UNSEALED_NOT_LOAD_FAILURE_LINE}
+          </p>
+        </>
+      ) : null}
+      {shareDisabledReason !== null && !committed && !shareReviewPackageUnsealed ? (
         <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)} data-testid="share-review-package-commit-disabled-line">
           {REVIEW_SHARE_PACKAGE_COMMIT_DISABLED_LINE}
         </p>
