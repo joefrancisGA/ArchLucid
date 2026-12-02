@@ -10,6 +10,23 @@ namespace ArchLucid.Contracts.Tests.Findings;
 [Trait("Category", "Unit")]
 public sealed class ArchitectureFindingJsonConverterTests
 {
+    [Fact]
+    public void Deserialize_prefers_canonical_message_over_conflicting_legacy_aliases()
+    {
+        const string json = """
+            {
+              "description": "Legacy description",
+              "title": "Legacy title",
+              "message": "  Restore verification is missing from the evidence.  ",
+              "recommendation": "Verify a restore"
+            }
+            """;
+
+        ArchitectureFinding finding = JsonSerializer.Deserialize<ArchitectureFinding>(json, CreateOptions())!;
+
+        finding.Message.Should().Be("Restore verification is missing from the evidence.");
+    }
+
     [Theory]
     [InlineData("""{"severityStored":true,"sourceAgentStored":true,"enforcementTierStored":true}""")]
     [InlineData("""{"severity":" ","severityStored":true,"sourceAgent":"0","sourceAgentStored":true,"enforcementTierStored":true}""")]

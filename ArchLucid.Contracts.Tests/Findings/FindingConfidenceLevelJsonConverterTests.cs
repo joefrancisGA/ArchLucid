@@ -32,4 +32,13 @@ public sealed class FindingConfidenceLevelJsonConverterTests
         act.Should().Throw<JsonException>()
             .WithMessage("*Unknown finding confidence level value*");
     }
+
+    [Fact]
+    public void Deserialize_blank_confidence_does_not_invent_a_confidence_level()
+    {
+        Action read = () => JsonSerializer.Deserialize<FindingConfidenceLevel>("\"   \"", Options);
+
+        read.Should().Throw<JsonException>()
+            .WithMessage("*confidence level value is required*");
+    }
 }

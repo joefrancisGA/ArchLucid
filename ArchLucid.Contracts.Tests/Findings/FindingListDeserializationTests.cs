@@ -176,4 +176,32 @@ public sealed class FindingListDeserializationTests
         finding.Should().NotBeNull();
         finding!.Trace.Should().NotBeNull();
     }
+
+    [Fact]
+    public void Deserialize_populated_trace_retains_correlation_rules_and_citations()
+    {
+        const string json = """
+            {
+              "findingId": "finding-restore",
+              "findingType": "backup",
+              "title": "Restore verification",
+              "evidenceRefs": ["package-restore-log"],
+              "trace": {
+                "sourceAgentExecutionTraceId": "f9f7605ca3b84769bf5af1b68b5e6590",
+                "graphNodeIdsExamined": ["db-orders"],
+                "rulesApplied": ["restore-verification"],
+                "citations": ["restore-test-record"]
+              }
+            }
+            """;
+
+        Finding finding = JsonSerializer.Deserialize<Finding>(json, ContractJson.CamelCaseCompact)!;
+
+        finding.FindingId.Should().Be("finding-restore");
+        finding.EvidenceRefs.Should().Equal("package-restore-log");
+        finding.Trace.SourceAgentExecutionTraceId.Should().Be("f9f7605ca3b84769bf5af1b68b5e6590");
+        finding.Trace.GraphNodeIdsExamined.Should().Equal("db-orders");
+        finding.Trace.RulesApplied.Should().Equal("restore-verification");
+        finding.Trace.Citations.Should().Equal("restore-test-record");
+    }
 }
