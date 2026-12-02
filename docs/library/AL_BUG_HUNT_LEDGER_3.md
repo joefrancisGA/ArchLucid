@@ -19035,7 +19035,11 @@ pass-35 reseed.
 - **impact:** high
 - **aliases:** review intake; new review wizard
 - **paths:** archlucid-ui/src/app/(operator)/architecture/reviews/new/
+- **test-filter:** FullyQualifiedName~reviews/new
+- **hunts:** 12
+- **bugs-found:** 9
 - **consecutive-dry-hunts:** 2
+- **last-hunt:** 2026-12-02
 - **last-bug:** 2026-11-24
 - **related-pd-tb:** none
 - **code-changed-since:** yes
