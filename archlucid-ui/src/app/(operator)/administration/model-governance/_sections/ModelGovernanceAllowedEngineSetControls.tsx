@@ -70,9 +70,15 @@ export function AllowedEngineSetControls(props: {
   }, [searchParams]);
 
   useEffect(() => {
+    const nextAllowedIds = allowedEngineSet?.allowedAliasIds ?? [];
+    const incomingDefault = allowedEngineSet?.defaultAliasId ?? "";
+    const nextDefaultAliasId = nextAllowedIds.includes(incomingDefault)
+      ? incomingDefault
+      : nextAllowedIds[0] ?? "";
+
     setSelection({
-      allowedIds: allowedEngineSet?.allowedAliasIds ?? [],
-      defaultAliasId: allowedEngineSet?.defaultAliasId ?? "",
+      allowedIds: nextAllowedIds,
+      defaultAliasId: nextDefaultAliasId,
     });
   }, [allowedEngineSet]);
 
