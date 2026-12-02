@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.Unicode;
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Persistence.InfraEvidence;
 using Dapper;
@@ -30,7 +31,11 @@ public sealed partial class DapperArchitectureIntelligencePersistence
         string? blobUri = null;
         byte[]? inlineContent = content;
 
-        if (content.Length > InlineContentThresholdBytes && _blobStore is not null)
+        // The text store cannot preserve invalid UTF-8 or a BOM consumed by text readers.
+        if (_blobStore is { CanWrite: true }
+            && content.Length > InlineContentThresholdBytes
+            && Utf8.IsValid(content)
+            && !content.AsSpan().StartsWith(Encoding.UTF8.Preamble))
         {
             string blobName = $"{artifact.ArtifactId}/{contentSha256}";
             string textContent = Encoding.UTF8.GetString(content);
