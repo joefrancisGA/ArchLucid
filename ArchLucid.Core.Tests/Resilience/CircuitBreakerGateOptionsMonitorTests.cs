@@ -51,9 +51,12 @@ public sealed class CircuitBreakerGateOptionsMonitorTests
         gate.RecordFailure();
         gate.CurrentState.Should().Be("Closed");
 
-        live.FailureThreshold = 3;
+        monitor.Replace(new CircuitBreakerOptions { FailureThreshold = 3, DurationOfBreakSeconds = 60 });
         gate.RecordFailure();
+
         gate.CurrentState.Should().Be("Open");
+        live.FailureThreshold.Should().Be(5);
+        monitor.LastRequestedName.Should().Be("reload-gate");
     }
 
     private sealed class MutableUtcClock(DateTimeOffset start)
@@ -71,14 +74,22 @@ public sealed class CircuitBreakerGateOptionsMonitorTests
         }
     }
 
-    /// <summary>Stub monitor: <see cref="Get" /> returns the same options instance (mutable for reload simulation).</summary>
+    /// <summary>Simulates config reload by replacing the active options snapshot.</summary>
     private sealed class TestOptionsMonitor(CircuitBreakerOptions instance) : IOptionsMonitor<CircuitBreakerOptions>
     {
-        public CircuitBreakerOptions CurrentValue => instance;
+        public CircuitBreakerOptions CurrentValue { get; private set; } = instance;
+
+        public string? LastRequestedName { get; private set; }
 
         public CircuitBreakerOptions Get(string? name)
         {
-            return instance;
+            LastRequestedName = name;
+            return CurrentValue;
+        }
+
+        public void Replace(CircuitBreakerOptions options)
+        {
+            CurrentValue = options;
         }
 
         public IDisposable OnChange(Action<CircuitBreakerOptions, string> listener)
