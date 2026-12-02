@@ -87,6 +87,56 @@ describe("Tabs primitive (TB-665)", () => {
     expect(screen.getByRole("tabpanel")).toHaveTextContent("Panel B");
   });
 
+  it.each([
+    ["ArrowRight", "a", "c"],
+    ["ArrowLeft", "c", "a"],
+    ["Home", "c", "a"],
+    ["End", "a", "c"],
+    ["ArrowRight", "c", "a"],
+  ])("skips disabled tabs on %s from %s", (key, start, expected) => {
+    const onValueChange = vi.fn();
+
+    render(
+      <Tabs defaultValue={start} onValueChange={onValueChange}>
+        <TabsList aria-label="Example sections">
+          <TabsTrigger value="lead" disabled>Leading disabled</TabsTrigger>
+          <TabsTrigger value="a">Tab A</TabsTrigger>
+          <TabsTrigger value="b" disabled>Tab B</TabsTrigger>
+          <TabsTrigger value="c">Tab C</TabsTrigger>
+          <TabsTrigger value="tail" disabled>Trailing disabled</TabsTrigger>
+        </TabsList>
+        <TabsContent value="a">Panel A</TabsContent>
+        <TabsContent value="c">Panel C</TabsContent>
+      </Tabs>,
+    );
+
+    const startTab = screen.getByRole("tab", { name: "Tab " + start.toUpperCase() });
+    const nextTab = screen.getByRole("tab", { name: "Tab " + expected.toUpperCase() });
+    startTab.focus();
+    fireEvent.keyDown(startTab, { key });
+
+    expect(nextTab).toHaveFocus();
+    expect(nextTab).toHaveAttribute("aria-selected", "true");
+    expect(onValueChange).toHaveBeenCalledWith(expected);
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not select a tab when all triggers are disabled", () => {
+    const onValueChange = vi.fn();
+    render(
+      <Tabs onValueChange={onValueChange}>
+        <TabsList aria-label="Unavailable sections">
+          <TabsTrigger value="a" disabled>Tab A</TabsTrigger>
+        </TabsList>
+      </Tabs>,
+    );
+
+    fireEvent.keyDown(screen.getByRole("tablist"), { key: "Home" });
+
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("tab", { name: "Tab A" })).toHaveAttribute("aria-selected", "false");
+  });
+
   it("hides inactive tabpanels from layout", () => {
     renderThreeTabFixture();
 

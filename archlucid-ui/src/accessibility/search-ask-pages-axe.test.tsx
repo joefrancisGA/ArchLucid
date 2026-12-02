@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { axe, toHaveNoViolations } from "jest-axe";
 import { describe, expect, it, vi } from "vitest";
 
@@ -48,7 +48,9 @@ describe("search + ask operator pages — axe (Vitest)", () => {
   it(
     "AskPage has no serious axe violations",
     async () => {
-      const { container } = render(<AskPage />);
+      const page = await AskPage();
+      const { container } = render(page);
+      expect(screen.getByRole("heading", { name: "Ask review questions" })).toBeInTheDocument();
 
       expect(await axe(container)).toHaveNoViolations();
     },
