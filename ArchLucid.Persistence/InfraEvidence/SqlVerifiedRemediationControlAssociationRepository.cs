@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Connections;
 
@@ -153,6 +155,20 @@ public sealed class SqlVerifiedRemediationControlAssociationRepository(ISqlConne
             return [];
         }
 
+        using System.Data.IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        IEnumerable<VerifiedRemediationControlAssociationRecord> rows =
+            await connection.QueryAsync<VerifiedRemediationControlAssociationRecord>(
+                BuildListBySnapshotsCommand(scope, controlId, linkedSnapshotIds, cancellationToken));
+
+        return rows.ToArray();
+    }
+
+    internal static CommandDefinition BuildListBySnapshotsCommand(
+        ProjectScopeKey scope,
+        Guid controlId,
+        IReadOnlyList<Guid> linkedSnapshotIds,
+        CancellationToken cancellationToken)
+    {
         const string sql = """
             SELECT AssociationId, TenantId, WorkspaceId, ProjectId, InstanceId,
                    VerificationSnapshotId, ControlId, AssessmentId, CreatedUtc, UpdatedUtc
@@ -161,25 +177,21 @@ public sealed class SqlVerifiedRemediationControlAssociationRepository(ISqlConne
               AND WorkspaceId = @WorkspaceId
               AND ProjectId = @ProjectId
               AND ControlId = @ControlId
-              AND VerificationSnapshotId IN @VerificationSnapshotIds
+              AND VerificationSnapshotId IN (
+                  SELECT Id FROM OPENJSON(@VerificationSnapshotIdsJson) WITH (Id uniqueidentifier '$'))
             ORDER BY UpdatedUtc DESC, AssociationId;
             """;
 
-        using System.Data.IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
-        IEnumerable<VerifiedRemediationControlAssociationRecord> rows =
-            await connection.QueryAsync<VerifiedRemediationControlAssociationRecord>(
-                new CommandDefinition(
-                    sql,
-                    new
-                    {
-                        scope.TenantId,
-                        scope.WorkspaceId,
-                        scope.ProjectId,
-                        ControlId = controlId,
-                        VerificationSnapshotIds = linkedSnapshotIds,
-                    },
-                    cancellationToken: cancellationToken));
-
-        return rows.ToArray();
+        return new CommandDefinition(
+            sql,
+            new
+            {
+                scope.TenantId,
+                scope.WorkspaceId,
+                scope.ProjectId,
+                ControlId = controlId,
+                VerificationSnapshotIdsJson = JsonSerializer.Serialize(linkedSnapshotIds),
+            },
+            cancellationToken: cancellationToken);
     }
 }
