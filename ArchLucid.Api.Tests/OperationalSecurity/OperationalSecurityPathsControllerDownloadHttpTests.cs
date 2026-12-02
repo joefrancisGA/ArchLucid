@@ -28,6 +28,85 @@ public sealed class OperationalSecurityPathsControllerDownloadHttpTests(JwtLocal
     : IClassFixture<JwtLocalSigningWebAppFactory>
 {
     [Theory]
+    [InlineData(AzureInventoryCaptureStatus.Succeeded, "unknown", "path_engines")]
+    [InlineData(AzureInventoryCaptureStatus.Partial, "incomplete", "inventory_capture")]
+    public async Task Empty_report_and_download_do_not_assert_absence_without_complete_coverage(
+        AzureInventoryCaptureStatus captureStatus, string expectedState, string missingSource)
+    {
+        ScopeContext scope = new()
+        {
+            TenantId = ScopeIds.DefaultTenant,
+            WorkspaceId = ScopeIds.DefaultWorkspace,
+            ProjectId = ScopeIds.DefaultProject,
+        };
+        Guid snapshotId = Guid.NewGuid();
+        var key = ProjectSnapshotScopeKey.Create(scope.ToProjectScopeKey(), snapshotId);
+        Mock<ITenantRepository> tenants = new();
+        tenants.Setup(r => r.GetByIdAsync(scope.TenantId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TenantRecord { Id = scope.TenantId, Tier = TenantTier.Standard });
+        Mock<IAzureInventorySnapshotRepository> snapshots = new(MockBehavior.Strict);
+        snapshots.Setup(r => r.TryGetBySnapshotIdAsync(
+                It.Is<ScopeContext>(s => s.TenantId == scope.TenantId && s.WorkspaceId == scope.WorkspaceId && s.ProjectId == scope.ProjectId),
+                snapshotId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AzureInventorySnapshotRecord
+            {
+                SnapshotId = snapshotId, TenantId = scope.TenantId, WorkspaceId = scope.WorkspaceId,
+                ProjectId = scope.ProjectId, CapturedUtc = DateTime.UtcNow.AddMinutes(-5),
+                CaptureStatus = captureStatus,
+                CompletenessScore = captureStatus == AzureInventoryCaptureStatus.Partial ? 0.5m : 1m,
+                ContentHashSha256 = new byte[32],
+            });
+        Mock<ISecurityEvidencePathRepository> paths = new(MockBehavior.Strict);
+        paths.Setup(r => r.ListBySnapshotAsync(key, It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        paths.Setup(r => r.ListHopEdgeTypesBySnapshotAsync(key, It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        Mock<ISecurityEvidencePathRankRepository> ranks = new(MockBehavior.Strict);
+        ranks.Setup(r => r.ListBySnapshotAsync(key, It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        Mock<ISecurityEvidencePathSearchCoverageRepository> coverage = new(MockBehavior.Strict);
+        coverage.Setup(r => r.ListBySnapshotAsync(
+                It.Is<ScopeContext>(s => s.TenantId == scope.TenantId && s.WorkspaceId == scope.WorkspaceId && s.ProjectId == scope.ProjectId),
+                snapshotId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        using var host = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton(tenants.Object);
+            services.AddSingleton(snapshots.Object);
+            services.AddSingleton(paths.Object);
+            services.AddSingleton(ranks.Object);
+            services.AddSingleton(coverage.Object);
+            services.AddSingleton(Mock.Of<ISecurityEvidencePathExplanationRepository>(MockBehavior.Strict));
+            services.AddSingleton(new SecureNowCoverageReceiptReader()); // No job or verified receipt.
+        }));
+        using HttpClient client = host.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            JwtLocalSigningIntegrationTestTokens.MintBearerJwt(factory.PrivatePemForTests,
+                JwtLocalSigningWebAppFactory.JwtLocalTestIssuer, JwtLocalSigningWebAppFactory.JwtLocalTestAudience,
+                "SecureNow report reader", [ArchLucidRoles.Reader], scope.TenantId, scope.WorkspaceId, scope.ProjectId));
+        client.DefaultRequestHeaders.Add(ProductLineHttpHeaderNames.Header, "security");
+        client.DefaultRequestHeaders.Add("x-tenant-id", scope.TenantId.ToString("D"));
+        client.DefaultRequestHeaders.Add("x-workspace-id", scope.WorkspaceId.ToString("D"));
+        client.DefaultRequestHeaders.Add("x-project-id", scope.ProjectId.ToString("D"));
+
+        string url = $"/v1/operational-security/paths/report?snapshotId={snapshotId:D}";
+        using HttpResponseMessage inline = await client.GetAsync(url);
+        using HttpResponseMessage download = await client.GetAsync(url + "&download=true");
+        inline.StatusCode.Should().Be(HttpStatusCode.OK);
+        download.StatusCode.Should().Be(HttpStatusCode.OK);
+        download.Content.Headers.ContentDisposition?.DispositionType.Should().Be("attachment");
+        using JsonDocument inlineJson = JsonDocument.Parse(await inline.Content.ReadAsStringAsync());
+        using JsonDocument downloadJson = JsonDocument.Parse(await download.Content.ReadAsStringAsync());
+        JsonElement evidence = downloadJson.RootElement;
+        JsonElement.DeepEquals(inlineJson.RootElement, evidence).Should().BeTrue();
+        evidence.GetProperty("vulnerableAttackPaths").GetArrayLength().Should().Be(0);
+        evidence.GetProperty("unevaluatedGroups").GetArrayLength().Should().Be(0);
+        JsonElement analysisCoverage = evidence.GetProperty("analysisCoverage");
+        analysisCoverage.GetProperty("state").GetString().Should().Be(expectedState);
+        analysisCoverage.GetProperty("canAssertAbsence").GetBoolean().Should().BeFalse();
+        analysisCoverage.GetProperty("missingSources").EnumerateArray().Select(value => value.GetString())
+            .Should().Contain(missingSource);
+    }
+
+    [Theory]
     [InlineData("network")]
     [InlineData("shared-key")]
     [InlineData("tls")]
