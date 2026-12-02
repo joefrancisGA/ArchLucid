@@ -64,7 +64,7 @@ function ShortcutTable({
   entries,
   caption,
 }: {
-  entries: ReadonlyArray<{ key: string; description: string }>;
+  entries: ReadonlyArray<{ key: string; description: string; rowId?: string }>;
   caption: string;
 }) {
   if (entries.length === 0) {
@@ -81,7 +81,7 @@ function ShortcutTable({
       >
         {entries.map((entry) => (
           <div
-            key={entry.key}
+            key={entry.rowId ?? entry.key}
             className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-start gap-3 border-b border-neutral-200/60 pb-2 last:border-b-0 last:pb-0 dark:border-neutral-600/60"
             role="row"
           >
@@ -236,7 +236,11 @@ export function KeyboardShortcutsTabContent(): React.ReactElement {
   }, [applySectionState]);
 
   const workingDeskWorkShortcuts = useMemo(
-    () => [...ARCHITECTURE_DESK_PAGE_SHORTCUTS, ...REVIEW_DETAIL_PAGE_SHORTCUTS, ...FINDINGS_PAGE_SHORTCUTS],
+    () => [
+      ...ARCHITECTURE_DESK_PAGE_SHORTCUTS.map((entry) => ({ ...entry, rowId: "desk:" + entry.key })),
+      ...REVIEW_DETAIL_PAGE_SHORTCUTS.map((entry) => ({ ...entry, rowId: "review:" + entry.key })),
+      ...FINDINGS_PAGE_SHORTCUTS.map((entry) => ({ ...entry, rowId: "findings:" + entry.key })),
+    ],
     [],
   );
 
