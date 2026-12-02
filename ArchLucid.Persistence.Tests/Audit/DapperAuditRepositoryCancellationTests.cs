@@ -18,7 +18,7 @@ public sealed class DapperAuditRepositoryCancellationTests
         CancellationToken ct = cancellation.Token;
         IAsyncPolicy policy = Policy.Handle<InvalidOperationException>().WaitAndRetryAsync(
             retryCount: 1,
-            sleepDurationProvider: _ => TimeSpan.FromMilliseconds(100),
+            sleepDurationProvider: _ => TimeSpan.FromMilliseconds(1),
             onRetry: (_, _) => cancellation.Cancel());
         Mock<IAuditSqlRetryPolicyProvider> provider = new();
         provider.Setup(value => value.GetRetryPolicy()).Returns(policy);
