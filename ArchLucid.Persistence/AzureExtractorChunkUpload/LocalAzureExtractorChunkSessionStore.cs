@@ -72,7 +72,9 @@ public sealed class LocalAzureExtractorChunkSessionStore(
         string partPath = GetChunkPartPath(sessionId, chunkIndex);
 
         // Publish only a complete chunk, leaving any previous upload intact until then.
-        string temporaryPath = Path.Combine(Path.GetDirectoryName(partPath)!, $".{Guid.NewGuid():N}.tmp");
+        string partDirectory = Path.GetDirectoryName(partPath)
+            ?? throw new InvalidOperationException($"Chunk part path must include a directory component: '{partPath}'.");
+        string temporaryPath = Path.Combine(partDirectory, $".{Guid.NewGuid():N}.tmp");
 
         try
         {
