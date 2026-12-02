@@ -402,6 +402,12 @@ export function ProjectsRecycleBinPage() {
 
       setRestoreFeedback({ kind: "error", message: await readApiFailureMessage(res) });
       setPendingRestore(null);
+    } catch {
+      setRestoreFeedback({
+        kind: "error",
+        message: "Could not confirm the project was restored. Refresh the recycle bin before trying again.",
+      });
+      setPendingRestore(null);
     } finally {
       setRestoreBusyRow(null);
     }

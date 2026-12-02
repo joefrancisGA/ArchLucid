@@ -72,6 +72,7 @@ export function TenantFindingEngineControlsCard() {
       await queryClient.invalidateQueries({ queryKey: operatorQueryKeys.findingEngineControls });
     },
     onError: (error: unknown) => {
+      setDraft(controlsQuery.data ?? null);
       setMutationError(error instanceof Error ? error.message : String(error));
     },
   });
@@ -139,7 +140,7 @@ export function TenantFindingEngineControlsCard() {
           </p>
         ) : null}
 
-        {draft !== null && loadError === null ? (
+        {draft !== null && !controlsQuery.isError ? (
           <div className="space-y-2" data-testid="finding-engine-controls">
             <ToggleRow
               label="Insight-density LLM judge"
