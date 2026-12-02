@@ -5,6 +5,7 @@ using System.Text.Json;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Requests;
 using ArchLucid.Persistence.Data.Infrastructure;
+using ArchLucid.Persistence.Sql;
 
 using Dapper;
 
@@ -17,6 +18,9 @@ namespace ArchLucid.Persistence.Data.Repositories;
 public sealed class ArchitectureRequestRepository(IDbConnectionFactory connectionFactory)
     : IArchitectureRequestRepository
 {
+    // Keep the number of scalar parameters safely below SQL Server's per-command limit.
+    private const int RequestLookupBatchSize = 1_000;
+
     public async Task CreateAsync(
         ArchitectureRequest request,
         CancellationToken cancellationToken = default,
@@ -128,44 +132,48 @@ public sealed class ArchitectureRequestRepository(IDbConnectionFactory connectio
         if (normalized.Count == 0)
             return new Dictionary<string, ArchitectureRequest>(StringComparer.Ordinal);
 
-        const string sql = """
-                           SELECT RequestId, RequestJson
-                           FROM ArchitectureRequests
-                           WHERE RequestId IN @RequestIds;
-                           """;
-
         using IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
-
-        IEnumerable<ArchitectureRequestIdRow> rows = await connection.QueryAsync<ArchitectureRequestIdRow>(
-            new CommandDefinition(sql, new { RequestIds = normalized }, cancellationToken: cancellationToken));
-
         Dictionary<string, ArchitectureRequest> map = new(StringComparer.Ordinal);
 
-        foreach (ArchitectureRequestIdRow row in rows)
+        foreach (string[] chunk in normalized.Chunk(RequestLookupBatchSize))
         {
-            if (string.IsNullOrWhiteSpace(row.RequestJson))
-                continue;
+            DynamicParameters parameters = new();
+            string inClause = SqlDapperInClause.AppendStringList(parameters, "RequestId", chunk);
+            string sql = $"""
+                          SELECT RequestId, RequestJson
+                          FROM ArchitectureRequests
+                          WHERE RequestId IN {inClause};
+                          """;
 
-            ArchitectureRequest? request;
+            IEnumerable<ArchitectureRequestIdRow> rows = await connection.QueryAsync<ArchitectureRequestIdRow>(
+                new CommandDefinition(sql, parameters, cancellationToken: cancellationToken));
 
-            try
+            foreach (ArchitectureRequestIdRow row in rows)
             {
-                request = JsonSerializer.Deserialize<ArchitectureRequest>(row.RequestJson, ContractJson.Default);
-            }
-            catch (JsonException ex)
-            {
-                throw new InvalidOperationException(
-                    $"Request JSON for '{row.RequestId}' could not be deserialized. " +
-                    "The stored JSON may be corrupt or written by an incompatible schema version.",
-                    ex);
-            }
+                if (string.IsNullOrWhiteSpace(row.RequestJson))
+                    continue;
 
-            if (request is null)
-                throw new InvalidOperationException(
-                    $"Request JSON for '{row.RequestId}' deserialized to null. " +
-                    "The stored JSON may be empty or corrupt.");
+                ArchitectureRequest? request;
 
-            map[row.RequestId] = request;
+                try
+                {
+                    request = JsonSerializer.Deserialize<ArchitectureRequest>(row.RequestJson, ContractJson.Default);
+                }
+                catch (JsonException ex)
+                {
+                    throw new InvalidOperationException(
+                        $"Request JSON for '{row.RequestId}' could not be deserialized. " +
+                        "The stored JSON may be corrupt or written by an incompatible schema version.",
+                        ex);
+                }
+
+                if (request is null)
+                    throw new InvalidOperationException(
+                        $"Request JSON for '{row.RequestId}' deserialized to null. " +
+                        "The stored JSON may be empty or corrupt.");
+
+                map[row.RequestId] = request;
+            }
         }
 
         return map;

@@ -50,6 +50,7 @@ public sealed partial class AgentExecutionTraceRepository(
         object attemptKey = AgentExecutionTraceInsertParameters.AttemptKey(trace);
 
         using IDbConnection connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        using IDbTransaction transaction = connection.BeginTransaction(IsolationLevel.ReadCommitted);
 
         // Re-executing attempt 0 invalidates every retry that followed it (TB-035).
         if (trace.AttemptIndex == 0)
@@ -57,18 +58,23 @@ public sealed partial class AgentExecutionTraceRepository(
             await connection.ExecuteAsync(new CommandDefinition(
                 AgentExecutionTraceSql.DeleteLaterAttempts,
                 attemptKey,
+                transaction,
                 cancellationToken: cancellationToken));
         }
 
         await connection.ExecuteAsync(new CommandDefinition(
             AgentExecutionTraceSql.DeleteSameAttempt,
             attemptKey,
+            transaction,
             cancellationToken: cancellationToken));
 
         await connection.ExecuteAsync(new CommandDefinition(
             AgentExecutionTraceSql.Insert,
             AgentExecutionTraceInsertParameters.Create(trace, json),
+            transaction,
             cancellationToken: cancellationToken));
+
+        transaction.Commit();
     }
 
     /// <inheritdoc />

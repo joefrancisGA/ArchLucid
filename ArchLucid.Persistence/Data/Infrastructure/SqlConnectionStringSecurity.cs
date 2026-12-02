@@ -9,8 +9,10 @@ namespace ArchLucid.Persistence.Data.Infrastructure;
 /// <remarks>
 ///     <see cref="SqlConnectionStringBuilder" /> with <see cref="SqlConnectionEncryptOption.Mandatory" /> matches
 ///     <c>Encrypt=True</c> / mandatory TLS in modern <see cref="Microsoft.Data.SqlClient" /> and satisfies static analysis
-///     that looks for an explicit client-side encryption setting. When <paramref name="enforceServerCertificateTrust" /> is
-///     false, <c>TrustServerCertificate</c> (e.g. local dev) is unchanged when already present.
+///     that looks for an explicit client-side encryption setting. An explicitly configured
+///     <see cref="SqlConnectionEncryptOption.Strict" /> mode is preserved. When
+///     <paramref name="enforceServerCertificateTrust" /> is false, <c>TrustServerCertificate</c>
+///     (e.g. local dev) is unchanged when already present.
 /// </remarks>
 public static class SqlConnectionStringSecurity
 {
@@ -28,10 +30,10 @@ public static class SqlConnectionStringSecurity
         if (string.IsNullOrWhiteSpace(connectionString))
             throw new ArgumentException("Connection string is required.", nameof(connectionString));
 
-        SqlConnectionStringBuilder builder = new(connectionString.Trim())
-        {
-            Encrypt = SqlConnectionEncryptOption.Mandatory
-        };
+        SqlConnectionStringBuilder builder = new(connectionString.Trim());
+
+        if (!SqlConnectionEncryptOption.Strict.Equals(builder.Encrypt))
+            builder.Encrypt = SqlConnectionEncryptOption.Mandatory;
 
         if (enforceServerCertificateTrust)
         {
