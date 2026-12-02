@@ -92,7 +92,11 @@ def comparable(projection):
     if not isinstance(projection, dict) or any(not isinstance(projection.get(key), list)
             for key in (*DECISION_BUCKETS, "warnings", "applied")):
         raise ValueError("the recorded decision projection is incomplete")
-    return {**projection, **{key: ordered(projection[key]) for key in (*DECISION_BUCKETS, "warnings")}}
+    return {
+        **projection,
+        **{key: ordered(projection[key]) for key in (*DECISION_BUCKETS, "warnings")},
+        "applied": texts(projection.get("applied")),
+    }
 
 
 def verify(folder):
