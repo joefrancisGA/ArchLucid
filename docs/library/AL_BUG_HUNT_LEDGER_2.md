@@ -22005,6 +22005,20 @@ Scoped filter 159/174 (RunAnalyzers=false; 15 SQL skipped without ARCHLUCID_SQL_
 2026-09-01 thorough hunt #416 (dry): twelve stale hunt-ready rows closed as valid-no-repro on master after combined PR #1046; eight regression tests passed; cheap-disproved workspace list and resolution optional-projectId candidates; ledger pushed to master to clear picker backlog.
 
 ## Zone: api-policy-packs
+2026-12-02 seed hunt (seed-only #944): no rotation (`shouldRotate: false`; `persistence-identity` low-yield streak **1/3** — picker chose unseeded `api-policy-packs`). Re-read PolicyPacks controller partials (CRUD, assignment, catalog mutate/read, simulate/validate); cheap-disproof closed five recycled pass-397 `(candidate)` monitors; no hunt-ready promotion; reseeded five pass-944 `(candidate)` monitors below. Scoped **104/104** `PolicyPacksController` filter (`RunAnalyzers=false`). Private beta: n/a.
+
+- [ ] (candidate) `PolicyPacksController.DuplicatePack` — HTTP 400 when route `policyPackId` is `Guid.Empty` — locus: `Crud.cs` `BadRequestWhenRouteIdEmpty`; input: zero guid (monitor pass-944; parity with `ListVersions_returns_bad_request_when_route_id_empty`; no dedicated DuplicatePack regression).
+- [ ] (candidate) `PolicyPacksController.DeletePack` — HTTP 400 when route `policyPackId` is `Guid.Empty` — locus: soft-delete DELETE; input: zero guid (monitor pass-944; same guard as duplicate).
+- [ ] (candidate) `PolicyPacksController.ArchiveAssignment` — HTTP 400 when route `assignmentId` is `Guid.Empty` — locus: `Assignment.cs` ~87; input: zero guid (monitor pass-944; parity with pack route guards).
+- [ ] (candidate) `PolicyPacksController.Simulate` — optional `ProposedPolicyPackId` out-of-scope pack rejected before dry-run — locus: `Simulate.cs` forwards id to facade; input: foreign-workspace pack id in OpenAPI simulate body (monitor pass-944).
+- [ ] (candidate) `PolicyPacksController.SimulateBulk` — padded duplicate run ids deduped before sealed-manifest preflight — locus: normalization loop ~129-151; input: same run id with distinct padding (monitor pass-944; bulk dedupe regressions).
+
+- [x] (valid-no-repro) `PolicyPacksController.SimulateBulk` — all-whitespace run id list — **cheap-disproof 2026-12-02 seed hunt #944 (pass-397):** regression `SimulateBulk_returns_bad_request_when_all_run_ids_are_whitespace` (`Simulate.cs` ~122-127).
+- [x] (valid-no-repro) `PolicyPacksController.Assign` — ghost tenant preflight — **cheap-disproof 2026-12-02 seed hunt #944 (pass-397):** regression `Assign_returns_not_found_when_tenant_missing`.
+- [x] (valid-no-repro) `PolicyPacksController.ArchiveAssignment` — sealed-manifest before archive — **cheap-disproof 2026-12-02 seed hunt #944 (pass-397):** `EnsurePolicyPackMutationSealedManifestAllowedAsync` before facade (dry **#381** class).
+- [x] (valid-no-repro) `PolicyPacksController.ListVersions` — zero route pack id — **cheap-disproof 2026-12-02 seed hunt #944 (pass-397):** regression `ListVersions_returns_bad_request_when_route_id_empty`.
+- [x] (invalid) `PolicyPacksController.Publish` — trimmed version forward — **cheap-disproof 2026-12-02 seed hunt #944 (pass-397):** proven seed hit; regression `Publish_forwards_trimmed_version_to_facade`.
+
 
 2026-10-27 thorough hunt (dry #397): cheap-disproof closed five recycled candidates (DuplicatePack sealed-manifest guard, SetAssignmentEnabled ghost tenant, SimulateBulk empty runIds, GetVersion trimmed semver forward, ExplainPack scope mapping); thirteenth consecutive dry while zone remains `cooling`; seeded five follow-on candidates; 104 scoped `PolicyPacksController` tests + 1 facade GetVersion scope test passed (`RunAnalyzers=false`).
 
@@ -22047,10 +22061,10 @@ Scoped filter 159/174 (RunAnalyzers=false; 15 SQL skipped without ARCHLUCID_SQL_
 - **aliases:** policy packs controller; split from api-governance-tenancy-controllers
 - **paths:** ArchLucid.Api/Controllers/Governance/PolicyPacksController.cs; ArchLucid.Api/Controllers/Governance/PolicyPacksController.Assignment.cs; ArchLucid.Api/Controllers/Governance/PolicyPacksController.Catalog.Mutate.cs; ArchLucid.Api/Controllers/Governance/PolicyPacksController.Catalog.Read.cs; ArchLucid.Api/Controllers/Governance/PolicyPacksController.Catalog.Read.Effective.cs; ArchLucid.Api/Controllers/Governance/PolicyPacksController.Catalog.Read.Hub.cs; ArchLucid.Api/Controllers/Governance/PolicyPacksController.Catalog.Read.Versions.cs; ArchLucid.Api/Controllers/Governance/PolicyPacksController.Crud.cs; ArchLucid.Api/Controllers/Governance/PolicyPacksController.Simulate.cs
 - **test-filter:** FullyQualifiedName~PolicyPacksController
-- **hunts:** 0
+- **hunts:** 1
 - **bugs-found:** 0
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** never
+- **last-hunt:** 2026-12-02
 - **last-bug:** never
 - **last-bug:** never
 - **related-pd-tb:** none
@@ -22239,11 +22253,6 @@ Split from retired `api-governance-tenancy-controllers` (ABQ-08).
 - [x] (invalid) `PolicyPacksController.GetVersion` — forwards trimmed normalized semver to facade after `TryParsePackVersion` — **cheap-disproof 2026-10-27 thorough hunt #397:** duplicate of proven #13756/#385; regression `GetVersion_forwards_trimmed_pack_version_to_facade`.
 - [x] (valid-no-repro) `PolicyPacksController.ExplainPack` — `MapScopeOrNull` before markdown facade read — **cheap-disproof 2026-10-27 thorough hunt #397:** duplicate of hunt #389/#366; `MapScopeOrNull` after facade maps invalid scope to tenant/workspace problem detail; regression `ExplainPack_returns_not_found_when_tenant_missing`.
 
-- [ ] (candidate) `PolicyPacksController.SimulateBulk` — rejects all-whitespace `runIds` slots before workflow — locus: `Simulate.cs` ~122-125; input: `["   "]` only list.
-- [ ] (candidate) `PolicyPacksController.Assign` — ghost tenant returns HTTP 404 before assign workflow — locus: assignment POST; input: missing tenant row (#12552).
-- [ ] (candidate) `PolicyPacksController.ArchiveAssignment` — sealed-manifest guard before archive — locus: `Assignment.cs` ~92-101; input: unsealed manifest (#381).
-- [ ] (candidate) `PolicyPacksController.ListVersions` — returns HTTP 400 when route pack id is `Guid.Empty` — locus: `BadRequestWhenRouteIdEmpty`; input: zero guid (#677).
-- [ ] (candidate) `PolicyPacksController.Publish` — forwards trimmed version to facade — locus: publish POST; input: padded semver (proven seed hit).
 
 2026-09-09 thorough hunt #1433 (hit): closed stale enable-inactive duplicate candidate; proved org-required inactive-pack bypass + 404/409 parity gap; 27 scoped workflow/workspace selection tests passed.
 
