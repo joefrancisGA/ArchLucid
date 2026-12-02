@@ -763,4 +763,72 @@ public sealed class ScimUsersControllerCancellationTests
         content.StatusCode.Should().Be(StatusCodes.Status404NotFound);
         content.Content.Should().Contain("notFound");
     }
+
+    [SkippableFact]
+    public async Task DeleteAsync_returns_not_found_when_user_missing()
+    {
+        Guid tenantId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        Guid userId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+        Mock<IScopeContextProvider> scopeProvider = new();
+        scopeProvider.Setup(static p => p.GetCurrentScope()).Returns(new ScopeContext { TenantId = tenantId });
+        Mock<IScimUserService> users = new();
+        users.Setup(s => s.DeactivateAsync(tenantId, userId, It.IsAny<CancellationToken>())).ThrowsAsync(new ScimNotFoundException());
+        ScimUsersController sut = new(users.Object, scopeProvider.Object);
+        IActionResult result = await sut.DeleteAsync(userId, CancellationToken.None);
+        ContentResult content = result.Should().BeOfType<ContentResult>().Subject;
+        content.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+        content.Content.Should().Contain("notFound");
+    }
+
+    [SkippableFact]
+    public async Task GetAsync_returns_not_found_when_user_is_null()
+    {
+        Guid tenantId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        Guid userId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+        Mock<IScopeContextProvider> scopeProvider = new();
+        scopeProvider.Setup(static p => p.GetCurrentScope()).Returns(new ScopeContext { TenantId = tenantId });
+        Mock<IScimUserService> users = new();
+        users.Setup(s => s.GetAsync(tenantId, userId, It.IsAny<CancellationToken>())).ReturnsAsync((ScimUserRecord?)null);
+        ScimUsersController sut = new(users.Object, scopeProvider.Object);
+        IActionResult result = await sut.GetAsync(userId, CancellationToken.None);
+        ContentResult content = result.Should().BeOfType<ContentResult>().Subject;
+        content.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+        content.Content.Should().Contain("notFound");
+    }
+
+    [SkippableFact]
+    public async Task ReplaceAsync_returns_mutability_when_seat_limit_exceeded()
+    {
+        Guid tenantId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        Guid userId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+        Mock<IScopeContextProvider> scopeProvider = new();
+        scopeProvider.Setup(static p => p.GetCurrentScope()).Returns(new ScopeContext { TenantId = tenantId });
+        Mock<IScimUserService> users = new();
+        users.Setup(s => s.ReplaceAsync(tenantId, userId, It.IsAny<JsonElement>(), It.IsAny<CancellationToken>())).ThrowsAsync(new ScimSeatLimitExceededException());
+        DefaultHttpContext httpContext = new();
+        httpContext.Request.Body = new MemoryStream("{"userName":"scim@example.com"}"u8.ToArray());
+        ScimUsersController sut = new(users.Object, scopeProvider.Object) { ControllerContext = new ControllerContext { HttpContext = httpContext } };
+        IActionResult result = await sut.ReplaceAsync(userId, CancellationToken.None);
+        ContentResult content = result.Should().BeOfType<ContentResult>().Subject;
+        content.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+        content.Content.Should().Contain("mutability");
+    }
+
+    [SkippableFact]
+    public async Task PatchAsync_returns_not_found_when_user_missing()
+    {
+        Guid tenantId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        Guid userId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+        Mock<IScopeContextProvider> scopeProvider = new();
+        scopeProvider.Setup(static p => p.GetCurrentScope()).Returns(new ScopeContext { TenantId = tenantId });
+        Mock<IScimUserService> users = new();
+        users.Setup(s => s.PatchAsync(tenantId, userId, It.IsAny<JsonElement>(), It.IsAny<CancellationToken>())).ThrowsAsync(new ScimNotFoundException());
+        DefaultHttpContext httpContext = new();
+        httpContext.Request.Body = new MemoryStream("{"Operations":[]}"u8.ToArray());
+        ScimUsersController sut = new(users.Object, scopeProvider.Object) { ControllerContext = new ControllerContext { HttpContext = httpContext } };
+        IActionResult result = await sut.PatchAsync(userId, CancellationToken.None);
+        ContentResult content = result.Should().BeOfType<ContentResult>().Subject;
+        content.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+        content.Content.Should().Contain("notFound");
+    }
 }
