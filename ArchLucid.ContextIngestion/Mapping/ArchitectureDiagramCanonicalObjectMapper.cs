@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.ContextIngestion.Parsing;
 using ArchLucid.KnowledgeGraph;
@@ -80,7 +82,7 @@ public static class ArchitectureDiagramCanonicalObjectMapper
             ["diagramNodeId"] = node.Id.Trim(),
             ["diagramNodeKind"] = node.Kind,
             ["extractionMethod"] = model.ExtractionMethod,
-            ["inferenceConfidence"] = confidence.ToString("0.###"),
+            ["inferenceConfidence"] = confidence.ToString("0.###", CultureInfo.InvariantCulture),
             ["diagramNodeLabelStored"] = labelStored ? "true" : "false",
         };
 
@@ -93,7 +95,7 @@ public static class ArchitectureDiagramCanonicalObjectMapper
                      ArchitectureDiagramProvenanceKinds.Asserted,
                      StringComparison.Ordinal))
         {
-            properties["labelOnlyInferenceConfidence"] = labelOnlyInferenceConfidence.ToString("0.###");
+            properties["labelOnlyInferenceConfidence"] = labelOnlyInferenceConfidence.ToString("0.###", CultureInfo.InvariantCulture);
         }
 
         if (!string.IsNullOrWhiteSpace(node.SubgraphId))

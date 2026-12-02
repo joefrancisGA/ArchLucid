@@ -37,30 +37,56 @@ public static class HostedAzureInventoryStaticSiteAndFabricAssociationCollector
                 continue;
             }
 
-            if (resource.ResourceType.Equals("Microsoft.Web/staticSites", StringComparison.OrdinalIgnoreCase))
+            bool staticSite = resource.ResourceType.Equals("Microsoft.Web/staticSites", StringComparison.OrdinalIgnoreCase);
+            bool fabricCapacity = resource.ResourceType.Equals("Microsoft.Fabric/capacities", StringComparison.OrdinalIgnoreCase);
+            if (!staticSite && !fabricCapacity)
             {
-                await CollectStaticSiteBackendsAsync(
-                    armReadClient,
-                    accessToken,
-                    resource,
-                    associations,
-                    warnings,
-                    keys,
-                    cancellationToken).ConfigureAwait(false);
-
                 continue;
             }
 
-            if (resource.ResourceType.Equals("Microsoft.Fabric/capacities", StringComparison.OrdinalIgnoreCase))
+            try
             {
-                await CollectFabricWorkspacesAsync(
-                    armReadClient,
-                    accessToken,
-                    resource,
-                    associations,
-                    warnings,
-                    keys,
-                    cancellationToken).ConfigureAwait(false);
+                if (staticSite)
+                {
+                    await CollectStaticSiteBackendsAsync(
+                        armReadClient,
+                        accessToken,
+                        resource,
+                        associations,
+                        warnings,
+                        keys,
+                        cancellationToken).ConfigureAwait(false);
+                }
+                else
+                {
+                    await CollectFabricWorkspacesAsync(
+                        armReadClient,
+                        accessToken,
+                        resource,
+                        associations,
+                        warnings,
+                        keys,
+                        cancellationToken).ConfigureAwait(false);
+                }
+            }
+            catch (Exception ex) when (ex is HttpRequestException or IOException or JsonException)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                warnings.Add(staticSite
+                    ? AzureInventoryStaticSiteCollectionWarnings.Format(
+                        AzureInventoryStaticSiteCollectionWarnings.ReasonError,
+                        resource.ResourceId)
+                    : AzureInventoryFabricCapacityCollectionWarnings.FormatAssignmentsNotCollected(
+                        AzureInventoryFabricCapacityCollectionWarnings.ReasonError,
+                        resource.ResourceId));
+
+                if (logger.IsEnabled(LogLevel.Debug))
+                {
+                    logger.LogDebug(
+                        ex,
+                        "Hosted Azure extractor could not collect optional associations for {ResourceId}.",
+                        resource.ResourceId);
+                }
             }
         }
 
