@@ -386,7 +386,8 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
                 await using SqlCommand expire = observer.CreateCommand();
                 expire.CommandTimeout = 10;
                 expire.CommandText = """
-                    UPDATE dbo.AnalysisStageRecovery SET LeaseUntilUtc = SYSUTCDATETIME()
+                    UPDATE dbo.AnalysisStageRecovery
+                    SET LeaseUntilUtc = DATEADD(second, -1, SYSUTCDATETIME())
                     WHERE TenantId = @tenant AND WorkspaceId = @workspace AND ProjectId = @project
                       AND Pipeline = N'securenow' AND RunId = @snapshot AND Stage = N'job'
                       AND State = N'running' AND Owner = @owner AND Fence = @fence;
