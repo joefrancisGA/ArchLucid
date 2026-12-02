@@ -46,18 +46,29 @@ describe("AdvancedOptionsAccordion", () => {
 
     fireEvent.click(trigger);
 
-    const openPanelId = trigger.getAttribute("aria-controls") ?? "";
-    expect(document.getElementById(openPanelId)).toContainElement(
-      screen.getByText("Diagnostics panel"),
-    );
+    const openPanelId = trigger.getAttribute("aria-controls");
+    expect(openPanelId).not.toBeNull();
+    expect(openPanelId).not.toBe("");
+
+    const openPanel = document.getElementById(openPanelId as string);
+    expect(openPanel).not.toBeNull();
+    if (openPanel === null) {
+      throw new Error(`aria-controls referenced missing element id: ${openPanelId}`);
+    }
+
+    expect(openPanel).toContainElement(screen.getByText("Diagnostics panel"));
     expect(trigger).toHaveAttribute("aria-expanded", "true");
 
     fireEvent.click(trigger);
 
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     const closedPanelId = trigger.getAttribute("aria-controls");
-    if (closedPanelId !== null) {
-      expect(document.getElementById(closedPanelId)).toBeInTheDocument();
+    if (closedPanelId !== null && closedPanelId !== "") {
+      const closedPanel = document.getElementById(closedPanelId);
+      expect(closedPanel).not.toBeNull();
+      if (closedPanel !== null) {
+        expect(closedPanel).toBeInTheDocument();
+      }
     }
   });
 });
