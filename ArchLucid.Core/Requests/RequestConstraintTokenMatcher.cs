@@ -174,10 +174,12 @@ internal static class RequestConstraintTokenMatcher
         if (IsNonPrefixedNegation(haystack, tokenIndex))
             return true;
 
-        if (IsNoPrefixedNegation(haystack, tokenIndex))
+        ReadOnlySpan<char> before = haystack.AsSpan(0, tokenIndex).TrimEnd();
+
+        if (EndsWithWholeNegationPrefix(before, "no"))
             return true;
 
-        if (IsNotPrefixedNegation(haystack, tokenIndex))
+        if (EndsWithWholeNegationPrefix(before, "not"))
             return true;
 
         if (IsWithoutPrefixedNegation(haystack, tokenIndex))
@@ -186,45 +188,19 @@ internal static class RequestConstraintTokenMatcher
         if (IsAdviceStyleNegation(haystack, tokenIndex))
             return true;
 
-        ReadOnlySpan<char> before = haystack.AsSpan(0, tokenIndex).TrimEnd();
+        return EndsWithWholeNegationPrefix(before, "un");
+    }
 
+    private static bool EndsWithWholeNegationPrefix(ReadOnlySpan<char> before, string prefix)
+    {
         if (!before.IsEmpty && before[^1] is '-' or '_' or '.')
             before = before[..^1];
 
-        const string prefix = "un";
         int prefixStart = before.Length - prefix.Length;
 
         return prefixStart >= 0
             && before.EndsWith(prefix, StringComparison.OrdinalIgnoreCase)
             && (prefixStart == 0 || !char.IsLetterOrDigit(before[prefixStart - 1]));
-    }
-
-    private static bool IsNoPrefixedNegation(string haystack, int tokenIndex)
-    {
-        ReadOnlySpan<char> before = haystack.AsSpan(0, tokenIndex).TrimEnd();
-
-        if (before.Length < 2)
-            return false;
-
-        return before.EndsWith("no", StringComparison.OrdinalIgnoreCase)
-            || before.EndsWith("no-", StringComparison.OrdinalIgnoreCase)
-            || before.EndsWith("no_", StringComparison.OrdinalIgnoreCase)
-            || before.EndsWith("no.", StringComparison.OrdinalIgnoreCase)
-            || before.EndsWith("no ", StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static bool IsNotPrefixedNegation(string haystack, int tokenIndex)
-    {
-        ReadOnlySpan<char> before = haystack.AsSpan(0, tokenIndex).TrimEnd();
-
-        if (before.Length < 3)
-            return false;
-
-        return before.EndsWith("not", StringComparison.OrdinalIgnoreCase)
-            || before.EndsWith("not-", StringComparison.OrdinalIgnoreCase)
-            || before.EndsWith("not_", StringComparison.OrdinalIgnoreCase)
-            || before.EndsWith("not.", StringComparison.OrdinalIgnoreCase)
-            || before.EndsWith("not ", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool IsAdviceStyleNegation(string haystack, int tokenIndex)
