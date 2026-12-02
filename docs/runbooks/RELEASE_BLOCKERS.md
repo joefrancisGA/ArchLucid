@@ -51,3 +51,7 @@ python3 scripts/assurance/verify_arc_hosted_evidence.py <unpacked-arc-api-releas
 ```
 
 An absent or skipped result is not a pass. An unmarked exit 124 remains unattributed. This replay does not dispatch CI, change time limits, alter the lock, or establish historical equivalence.
+
+### Runner queue observation
+
+On December 2, the three jobs in [Arc release evidence](https://github.com/joefrancisGA/ArchLucid/actions/runs/46945825266) were still queued with no artifacts. The unrelated [Quick Scan PR CI](https://github.com/joefrancisGA/ArchLucid/actions/runs/46944283085) and [AI usage PR CI](https://github.com/joefrancisGA/ArchLucid/actions/runs/46943390257) also had queued path-classification and secret-scan jobs on the same `ubuntu-latest` label. This shows the delay was not isolated to the Arc workflow. The exact runner or quota cause was not established. Keep the existing Arc run and use its artifacts once available.

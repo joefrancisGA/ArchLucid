@@ -571,6 +571,89 @@ describe("useQuickScanClient", () => {
     expect(result.current.result).toBeNull();
   });
 
+  it.each(["late body", "late abort"] as const)(
+    "keeps a replacement analysis active after a cancelled request settles with %s",
+    async (outcome) => {
+      let settleOld: (() => void) | undefined;
+      const oldBody = new Promise<string>((resolve, reject) => {
+        settleOld = () => {
+          if (outcome === "late abort") {
+            reject(new DOMException("Aborted", "AbortError"));
+          } else {
+            resolve(JSON.stringify({ ...REAL_ANALYSIS, summary: "Cancelled analysis" }));
+          }
+        };
+      });
+      let resolveReplacement: ((response: Response) => void) | undefined;
+      const replacement = new Promise<Response>((resolve) => {
+        resolveReplacement = resolve;
+      });
+      const fetchMock = vi.fn()
+        .mockResolvedValueOnce({ ok: true, text: () => oldBody })
+        .mockImplementationOnce(() => replacement);
+
+      vi.stubGlobal("fetch", fetchMock);
+      const { result } = renderHook(() => useQuickScanClient());
+      const submitEvent = { preventDefault: vi.fn() } as unknown as FormEvent<HTMLFormElement>;
+
+      act(() => result.current.loadExample());
+      await act(async () => {
+        result.current.handleFormSubmit(submitEvent);
+      });
+      act(() => {
+        result.current.cancelSubmit();
+        result.current.handleFormSubmit(submitEvent);
+      });
+
+      await act(async () => {
+        settleOld?.();
+      });
+
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(result.current.submitting).toBe(true);
+      expect(result.current.result).toBeNull();
+      expect(result.current.error).toBeNull();
+
+      await act(async () => {
+        resolveReplacement?.({
+          ok: true,
+          text: async () => JSON.stringify(REAL_ANALYSIS),
+        } as Response);
+      });
+
+      expect(result.current.result).toEqual(REAL_ANALYSIS);
+      expect(result.current.submitting).toBe(false);
+    },
+  );
+
+  it("does not start a second analysis for duplicate submits before the next render", async () => {
+    let finish: ((response: Response) => void) | undefined;
+    const response = new Promise<Response>((resolve) => {
+      finish = resolve;
+    });
+    const fetchMock = vi.fn().mockImplementation(() => response);
+    vi.stubGlobal("fetch", fetchMock);
+    const { result } = renderHook(() => useQuickScanClient());
+    const submitEvent = { preventDefault: vi.fn() } as unknown as FormEvent<HTMLFormElement>;
+
+    act(() => result.current.loadExample());
+    act(() => {
+      result.current.handleFormSubmit(submitEvent);
+      result.current.handleFormSubmit(submitEvent);
+    });
+    const requestCount = fetchMock.mock.calls.length;
+
+    await act(async () => {
+      finish?.({
+        ok: true,
+        text: async () => JSON.stringify(REAL_ANALYSIS),
+      } as Response);
+    });
+
+    expect(requestCount).toBe(1);
+    expect(result.current.result).toEqual(REAL_ANALYSIS);
+  });
+
   it("invalidates an in-flight sample when analysis POST starts even if the POST is later cancelled", async () => {
     let resolveSample: ((value: Response) => void) | undefined;
     let rejectPost: ((reason: unknown) => void) | undefined;
