@@ -1,5 +1,8 @@
+using System.Diagnostics.Metrics;
+
 using ArchLucid.AgentRuntime.Quality;
 using ArchLucid.Core.Agents;
+using ArchLucid.Core.Diagnostics;
 using ArchLucid.Core.Resilience;
 
 using FluentAssertions;
@@ -302,6 +305,95 @@ public sealed class ProviderQualityMonitorTests
         observed.Snapshot.Quarantined.Should().BeTrue();
         observed.Snapshot.KnownSampleCount.Should().Be(5);
         (await second.AdmitAsync("azure-openai", "primary", ct)).RecoveryProbe.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(false, "process")]
+    [InlineData(true, "durable")]
+    public async Task Quality_monitor_emits_bounded_operation_metrics_once_per_call(bool durable, string backend)
+    {
+        var scope = new AsyncLocal<bool>();
+        List<(long Count, KeyValuePair<string, object?>[] Tags)> counters = [];
+        List<(double Duration, KeyValuePair<string, object?>[] Tags)> durations = [];
+        using var listener = new MeterListener();
+        listener.InstrumentPublished = (instrument, current) =>
+        {
+            if (instrument.Meter.Name == ArchLucidMeterNames.Meter &&
+                instrument.Name is "archlucid_provider_quality_operations_total" or "archlucid_provider_quality_operation_duration_ms")
+            {
+                current.EnableMeasurementEvents(instrument);
+            }
+        };
+        listener.SetMeasurementEventCallback<long>((_, count, tags, _) =>
+        {
+            if (scope.Value)
+                counters.Add((count, tags.ToArray()));
+        });
+        listener.SetMeasurementEventCallback<double>((_, duration, tags, _) =>
+        {
+            if (scope.Value)
+                durations.Add((duration, tags.ToArray()));
+        });
+        listener.Start();
+
+        ManualTimeProvider clock = new();
+        IProviderQualityMonitor monitor = durable
+            ? CreateDurableMonitor(new SharedTestStore(), clock)
+            : CreateMonitor(minimumSamples: 5, clock);
+        CancellationToken ct = CancellationToken.None;
+        scope.Value = true;
+        try
+        {
+            (await monitor.AdmitAsync("azure-openai", "primary", ct)).Allowed.Should().BeTrue();
+            await monitor.RecordAsync(Sample("not-independently-verified", ProviderQualityLabel.Supported, false), ct);
+            for (int i = 0; i < 5; i++)
+                await monitor.RecordAsync(Sample($"metric-fixture-{i}", ProviderQualityLabel.Contradicted, true), ct);
+
+            (await monitor.AdmitAsync("azure-openai", "primary", ct)).Allowed.Should().BeFalse();
+            clock.Advance(TimeSpan.FromSeconds(31));
+            ProviderQualityAdmission admission = await monitor.AdmitAsync("azure-openai", "primary", ct);
+            admission.RecoveryProbe.Should().BeTrue();
+            await monitor.BindRecoveryTraceAsync(PrimaryKey, admission.RecoveryLeaseId!.Value, "trace-must-not-export", ct);
+            (await monitor.RecordAsync(
+                Sample("recovery", ProviderQualityLabel.Supported, true) with { TraceId = "trace-must-not-export" }, ct))
+                .Transition.Should().Be("recovered");
+
+            using var canceled = new CancellationTokenSource();
+            canceled.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                monitor.AdmitAsync("azure-openai", "primary", canceled.Token));
+
+            var disabled = Options.Create(new ProviderQualityOptions { EnforceQuarantine = false });
+            IProviderQualityMonitor unenforced = durable
+                ? new DurableProviderQualityMonitor(disabled, new SharedTestStore(), clock)
+                : new ProviderQualityMonitor(disabled, clock);
+            (await unenforced.AdmitAsync("azure-openai", "primary", ct)).Allowed.Should().BeTrue();
+        }
+        finally
+        {
+            scope.Value = false;
+        }
+
+        counters.Should().OnlyContain(measurement => measurement.Count == 1);
+        durations.Should().OnlyContain(measurement => double.IsFinite(measurement.Duration) && measurement.Duration >= 0);
+        foreach (var tags in counters.Select(measurement => measurement.Tags).Concat(durations.Select(measurement => measurement.Tags)))
+        {
+            tags.Select(tag => tag.Key).Should().BeEquivalentTo(new[] { "backend", "operation", "outcome" });
+            tags.Single(tag => tag.Key == "backend").Value.Should().Be(backend);
+        }
+
+        string[] expected =
+        [
+            "admit/allowed", "adjudicate/processed", "adjudicate/processed", "adjudicate/processed",
+            "adjudicate/processed", "adjudicate/processed", "adjudicate/quarantined",
+            "admit/blocked", "admit/recovery_probe", "adjudicate/recovered", "admit/canceled",
+            "admit/not_enforcing",
+        ];
+        counters.Select(measurement => OperationAndOutcome(measurement.Tags)).Should().Equal(expected);
+        durations.Select(measurement => OperationAndOutcome(measurement.Tags)).Should().Equal(expected);
+
+        static string OperationAndOutcome(KeyValuePair<string, object?>[] tags) =>
+            $"{tags.Single(tag => tag.Key == "operation").Value}/{tags.Single(tag => tag.Key == "outcome").Value}";
     }
 
     private static DurableProviderQualityMonitor CreateDurableMonitor(SharedTestStore store, TimeProvider clock) =>
