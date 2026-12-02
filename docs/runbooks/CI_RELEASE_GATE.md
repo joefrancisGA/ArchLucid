@@ -35,7 +35,6 @@ These run on `pull_request` and are deterministic correctness/security/build. Co
 
 | Required check (job name) | Why it blocks |
 |---------------------------|---------------|
-| `Security: gitleaks (secret scan)` | Secret exposure is irreversible. |
 | `.NET: OpenAPI v1 contract snapshot (fail-fast)` | API contract drift breaks consumers. |
 | `CI: prompt-injection regression (strict + block layer)` | Security regression (deterministic, offline). |
 | `CI: agent offline regression (eval corpus + prompt JSON baseline)` | Correctness regression (deterministic, offline). |
@@ -44,6 +43,8 @@ These run on `pull_request` and are deterministic correctness/security/build. Co
 | `.NET: fast core — build` | Cannot deploy an artifact that does not build. |
 | `.NET: fast core — test (<shard>)` | Core unit tests (PR-trimmed; matrix legs). |
 | `.NET: fast core (corset)` | Aggregator of build + test. |
+
+**Secret scanning is a build gate, not an ordinary PR check.** Retain `Security: gitleaks (secret scan)` on the push corset and in manual CI and `merge_group` builds. A skipped PR check is not evidence. Require the actual scan result for the exact candidate SHA before using it as release evidence.
 
 ## Hard gate — additional push-to-`master` jobs (gate auto-staging / CD)
 

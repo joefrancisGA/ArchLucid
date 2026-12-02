@@ -20,7 +20,6 @@ Use **exact** names as they appear on a completed run (Settings shows autocomple
 
 | Check name |
 |------------|
-| `Security: gitleaks (secret scan)` |
 | `CI: prompt-injection regression (strict + block layer)` |
 | `CI: agent offline regression (eval corpus + prompt JSON baseline)` |
 | `Go-to-market: demo workspace pins (manifest vs docs + seeds)` |
@@ -43,12 +42,14 @@ Use **exact** names as they appear on a completed run (Settings shows autocomple
 
 Checks from **`.NET: full regression (SQL)`** through **`Containers: Docker build smoke`** (and **`PR: coverage comment`**) run only on **full CI** (`workflow_dispatch`), not on trimmed **pull_request** runs.
 
+**GitLeaks is build-only.** Do not require its context for ordinary PRs or treat a skipped PR job as a passing scan. GitLeaks still blocks its dependent jobs on the push corset, manual CI builds and `merge_group` builds. A merge-queue ruleset may require it on the combined SHA, where the scan actually runs.
+
 ### Live ruleset (do not guess from JSON alone)
 
-GitHub cannot apply rulesets from files in the repo. The intended list in [`.github/rulesets/golden-cohort-gate-required-check.json`](rulesets/golden-cohort-gate-required-check.json) is five contexts. As of 2026-10-07, live ruleset **`Golden cohort real-LLM gate`** (id `21654724`) is active on `master`/`main` and already contains all five contexts:
+GitHub cannot apply rulesets from files in the repo. The list below is historical. As of 2026-12-02, active ruleset **`Core merge checks`** (id `21654724`) targets `master`/`main` with no required check contexts. The legacy JSON templates include GitLeaks. Do not apply them unchanged as ordinary PR gates.
 
 - `cohort-real-llm-gate`
-- `Security: gitleaks (secret scan)`
+- `Security: gitleaks (secret scan)` — build-only now, not an ordinary PR gate
 - `.NET: fast core (corset)` — PR/full CI corset job name in `ci.yml` (use this exact string in the live ruleset; do not substitute the push-only sibling below)
 - `.NET: push corset (build + fast core Core/Decisioning)` — sibling job on `ui-typecheck-on-push.yml` for `master`/`main` push only
 - `Operator UI: typecheck (blocking)`
@@ -65,7 +66,7 @@ Owner apply: `.\scripts\ci\apply-golden-cohort-gate-ruleset.ps1` after one green
 
 **RC34 witness (2026-10-07):** completed run `37642959507` on SHA `5396261f3d` produced green gitleaks, typecheck, OpenAPI, beta-readiness, and push-corset jobs; private-beta JwtBearer run `37642959086` was also green. The live ruleset still targets `master`/`main`, so the private-beta addon remains an owner decision after a green `master` JwtBearer run. **Do not** apply [`.github/rulesets/golden-cohort-gate-private-beta-addon.json`](rulesets/golden-cohort-gate-private-beta-addon.json) until that condition is met.
 
-Dry-run (does not mutate GitHub): inspect the JSON, then run the script only as an owner with `gh` admin. Confirm the payload still lists exactly the five contexts in `golden-cohort-gate-required-check.json` before PATCHing.
+Dry-run (does not mutate GitHub): inspect the JSON, then run the script only as an owner with `gh` admin. Confirm that every required context actually runs on the event where the ruleset will enforce it.
 
 ### Full `ci.yml` matrix triage (QR-13)
 
@@ -84,7 +85,7 @@ GitHub **merge queue** validates the **combined merge-result SHA** (`merge_group
 
 1. Settings → Rules → Rulesets → edit **`Golden cohort real-LLM gate`** (or create from the draft JSON).
 2. Add rule type **Merge queue** with parameters from the draft JSON (`HEADGREEN` grouping recommended so only the combined head must pass).
-3. Keep the existing five required status checks unchanged (see live ruleset section above).
+3. Verify the configured checks actually run on `merge_group`, including GitLeaks if it is required.
 4. Enable merge queue on the default branch. Confirm `.github/workflows/ci.yml` shows a green **`merge_group`** run before relying on the queue.
 
 Optional script apply (review diff first): `.\scripts\ci\apply-golden-cohort-gate-ruleset.ps1 -PayloadPath .github/rulesets/golden-cohort-gate-merge-queue.json`
@@ -95,7 +96,7 @@ Optional script apply (review diff first): `.\scripts\ci\apply-golden-cohort-gat
 
 Create a ruleset targeting your default branch, enable **Require status checks**, and add the same check names. Rulesets can target multiple branches in one place.
 
-**PR vs full CI:** On **pull_request** (into `main`/`master`), `.github/workflows/ci.yml` runs jobs **before** `.NET: fast core (corset)` plus a **trimmed** corset (same check name; skips CycloneDX SBOM, coverlet/ReportGenerator, and the finding-engine template test). Terraform validate (all matrix legs including `infra/terraform/prod`), hosted-prod sync parity, gitleaks, and guard jobs run on PR. Everything **after** corset—including `.NET: full regression`, UI/Docker/k6/ZAP/Schemathesis—runs only on **Actions → CI → Run workflow** (`workflow_dispatch`).
+**PR vs full CI:** On **pull_request** (into `main`/`master`), `.github/workflows/ci.yml` runs pre-corset jobs except GitLeaks, plus a **trimmed** corset (same check name; skips CycloneDX SBOM, coverlet/ReportGenerator, and the finding-engine template test). Terraform validate, hosted-prod sync parity, and guard jobs retain their PR scopes. The full post-corset matrix remains available under **Actions → CI → Run workflow** (`workflow_dispatch`).
 
 ## Staging CD automation: temporary hold (2026-11-02)
 
@@ -116,7 +117,7 @@ Keep required status checks enabled in branch protection so merges to main are b
 
 ## Why this matters
 
-Without required checks, a green CI on the PR is informative only; merge can still proceed with failing jobs. Tying merge to `dotnet-full-regression` and `gitleaks` matches the tiered safety model described in `docs/TEST_EXECUTION_MODEL.md`.
+Without required checks, PR CI is informative only and GitHub can permit a merge with failing jobs. Check the exact build SHA for build-only evidence. See [Test execution model](../docs/library/TEST_EXECUTION_MODEL.md).
 
 ### Issue #5390 — security PR merge discipline
 
