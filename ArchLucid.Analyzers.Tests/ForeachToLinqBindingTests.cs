@@ -57,4 +57,30 @@ public sealed class ForeachToLinqBindingTests
         Assert.Equal(expectedDiagnostics, diagnostics.Length);
         Assert.All(diagnostics, diagnostic => Assert.Equal("AL0002", diagnostic.Id));
     }
+
+    [Fact]
+    public async Task Does_not_suggest_rewriting_a_projection_that_mutates_a_running_total()
+    {
+        const string source = """
+            using System.Collections.Generic;
+            static class Accumulator
+            {
+                public static int StoreTotals(int[] inputs, List<int> target)
+                {
+                    int total = 0;
+                    foreach (int value in inputs)
+                        target.Add(total += value);
+                    return total;
+                }
+            }
+            """;
+        CSharpCompilation compilation = CSharpCompilation.Create(
+            "ArchLucid.Application",
+            [CSharpSyntaxTree.ParseText(source)],
+            [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)],
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+
+        Assert.DoesNotContain(compilation.GetDiagnostics(), diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        Assert.Empty(await compilation.WithAnalyzers([new ForeachToLinqAnalyzer()]).GetAnalyzerDiagnosticsAsync());
+    }
 }

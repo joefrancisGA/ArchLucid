@@ -96,6 +96,28 @@ public sealed class EnumBoundaryReviewAnalyzerTests
     }
 
     [Fact]
+    public async Task Reports_user_defined_conversion_to_an_enum()
+    {
+        const string source = """
+            enum Choice { Ready = 1 }
+            readonly struct Wrapper
+            {
+                public static explicit operator Choice(Wrapper value) => Choice.Ready;
+            }
+            class Probe
+            {
+                Choice Read(Wrapper value) => (Choice)value;
+            }
+            """;
+
+        Diagnostic diagnostic = Assert.Single(await AnalyzeAsync(source));
+
+        Assert.Equal("ENUM001", diagnostic.Id);
+        Assert.Equal("(Choice)value", source.Substring(
+            diagnostic.Location.SourceSpan.Start, diagnostic.Location.SourceSpan.Length));
+    }
+
+    [Fact]
     public async Task Only_actual_contract_parser_is_exempt_from_raw_parsing()
     {
         const string source = """
