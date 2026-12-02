@@ -7,6 +7,15 @@ vi.mock("@/hooks/useProductionDeskChrome", () => ({
   useProductionDeskChrome: vi.fn(() => false),
 }));
 
+vi.mock("@/components/product-line/ProductLineProvider", () => ({
+  useProductLine: () => ({ productLine: "archlucid" }),
+}));
+
+vi.mock("@/hooks/use-latest-snapshot-capture-partial", () => ({
+  useLatestSnapshotCaptureIsPartial: () => false,
+}));
+
+
 vi.mock("@/lib/manifest-json-fetch", () => ({
   fetchManifestJsonText: vi.fn(),
   manifestJsonDownloadFileName: vi.fn((runId: string) => `${runId}-manifest.json`),
@@ -54,6 +63,14 @@ describe("DownloadManifestButton", () => {
     createElement.mockRestore();
     createObjectUrl.mockRestore();
     revokeObjectUrl.mockRestore();
+  });
+
+  it("names seal when the review record is unsealed", () => {
+    render(<DownloadManifestButton runId="run-abc-123" />);
+
+    expect(screen.getByTestId("download-manifest-json-button")).toBeDisabled();
+    expect(screen.getByTestId("run-detail-deliverables-blocked-prerequisite-download-manifest-json")).toBeInTheDocument();
+    expect(screen.getByTestId("download-manifest-json-unsealed-not-load-failure")).toBeInTheDocument();
   });
 
   it("surfaces API failures", async () => {

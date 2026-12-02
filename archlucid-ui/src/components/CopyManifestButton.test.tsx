@@ -7,6 +7,15 @@ vi.mock("@/hooks/useProductionDeskChrome", () => ({
   useProductionDeskChrome: vi.fn(() => false),
 }));
 
+vi.mock("@/components/product-line/ProductLineProvider", () => ({
+  useProductLine: () => ({ productLine: "archlucid" }),
+}));
+
+vi.mock("@/hooks/use-latest-snapshot-capture-partial", () => ({
+  useLatestSnapshotCaptureIsPartial: () => false,
+}));
+
+
 vi.mock("@/lib/manifest-json-fetch", () => ({
   fetchManifestJsonText: vi.fn(),
 }));
@@ -56,5 +65,7 @@ describe("CopyManifestButton", () => {
     expect(await screen.findByTestId("copy-manifest-json-blocked-reason")).toHaveTextContent(
       "committed sealed manifest version",
     );
+    expect(screen.getByTestId("run-detail-deliverables-blocked-prerequisite-copy-manifest-json")).toBeInTheDocument();
+    expect(screen.getByTestId("copy-manifest-json-unsealed-not-load-failure")).toBeInTheDocument();
   });
 });

@@ -5,6 +5,7 @@ import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { useState, type ReactElement } from "react";
 
 import { Button } from "@/components/ui/button";
+import { RunDetailDeliverablesBlockedPrerequisiteLine } from "@/components/runs/RunDetailDeliverablesBlockedPrerequisiteLine";
 import { BUYER_DOWNLOAD_REVIEW_RECORD_JSON } from "@/lib/buyer/buyer-polish-copy";
 import { useProductionDeskChrome } from "@/hooks/useProductionDeskChrome";
 import type { CareerArtifactHonestyInput } from "@/lib/career-artifact/career-artifact-honesty";
@@ -13,7 +14,11 @@ import { signedReviewRecordBlockedReason } from "@/lib/manifest/signed-review-re
 import { toApiLoadFailure } from "@/lib/api-load-failure";
 import { buildSealedManifestExportJson } from "@/lib/sealed-manifest-json-export";
 
-import { runCollateralSealedManifestCopyBlockedReason } from "@/lib/runs/run-collateral-sealed-manifest-guard";
+import { MANIFEST_JSON_ACTIONS_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/exports/manifest-json-actions-unsealed-not-load-failure-copy";
+import {
+  runCollateralExportBlockedBecauseUnsealed,
+  runCollateralSealedManifestCopyBlockedReason,
+} from "@/lib/runs/run-collateral-sealed-manifest-guard";
 
 type DownloadManifestButtonProps = {
   readonly runId: string;
@@ -33,6 +38,7 @@ export function DownloadManifestButton(props: DownloadManifestButtonProps): Reac
     runId,
     manifestVersion,
   });
+  const manifestJsonUnsealed = runCollateralExportBlockedBecauseUnsealed({ runId, manifestVersion });
 
   const onDownload = async (): Promise<void> => {
     if (sealedManifestBlockedReason !== null) {
@@ -92,13 +98,29 @@ export function DownloadManifestButton(props: DownloadManifestButtonProps): Reac
         {downloading ? "Preparing JSON…" : buyerPolishedLayout === true ? BUYER_DOWNLOAD_REVIEW_RECORD_JSON : "Download review record (JSON)"}
       </Button>
       {sealedManifestBlockedReason !== null ? (
-        <p
-          role="alert"
-          className={cn("m-0 text-rose-700 dark:text-rose-300", OPERATOR_TYPOGRAPHY.helper)}
-          data-testid="download-manifest-json-blocked-reason"
-        >
-          {sealedManifestBlockedReason}
-        </p>
+        <>
+          <p
+            role="alert"
+            className={cn("m-0 text-rose-700 dark:text-rose-300", OPERATOR_TYPOGRAPHY.helper)}
+            data-testid="download-manifest-json-blocked-reason"
+          >
+            {sealedManifestBlockedReason}
+          </p>
+          {manifestJsonUnsealed ? (
+            <>
+              <RunDetailDeliverablesBlockedPrerequisiteLine
+                packageSealed={false}
+                testIdSuffix="download-manifest-json"
+              />
+              <p
+                className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+                data-testid="download-manifest-json-unsealed-not-load-failure"
+              >
+                {MANIFEST_JSON_ACTIONS_UNSEALED_NOT_LOAD_FAILURE_LINE}
+              </p>
+            </>
+          ) : null}
+        </>
       ) : null}
       {error !== null ? (
         <p

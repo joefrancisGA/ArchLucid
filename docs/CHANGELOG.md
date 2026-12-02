@@ -12,6 +12,12 @@
 
 
 
+## 2026-12-02 - Score lift round 200 (manifest JSON download and copy prerequisite)
+
+**Outcome.** Blocked review-record JSON download and copy name capture, seal, or finalize when unsealed — not a failed download or copy. PathRankingEngine weights unchanged.
+
+**Surfaces.** DownloadManifestButton, CopyManifestButton, drift guard and mounted-contract tests.
+
 ## 2026-12-02 - Score lift round 199 (decision receipt export unsealed prerequisite)
 
 **Outcome.** Committed-run decision receipt export names capture, seal, or finalize when unsealed — not a failed JSON download. PathRankingEngine weights unchanged.
