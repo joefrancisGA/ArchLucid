@@ -73,6 +73,8 @@
 
 - **Closed FND-068 for the audited persistence scope (2026-12-02):** The tenant SQL routing, scoped writes, scheduled-job and repository audit changes shipped in [#8779](https://github.com/joefrancisGA/ArchLucid/pull/8779) and [#8789](https://github.com/joefrancisGA/ArchLucid/pull/8789). The [focused disposable-SQL run](https://github.com/joefrancisGA/ArchLucid/actions/runs/46777356107) executed and passed all ten required cases. The [scope audit](library/FND068_PERSISTENCE_SCOPE_AUDIT.md#verification-and-remaining-coverage) records the tested revision and verified TRX. Live binding attestation and [G-ASSURANCE-03](go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution) remain separate.
 
+- **Closed FND-070 for the delivered inventory falsification scope (2026-12-02):** The read-only inventory counterexample checks shipped in [#8049](https://github.com/joefrancisGA/ArchLucid/pull/8049) and [#8810](https://github.com/joefrancisGA/ArchLucid/pull/8810). The [focused hosted run](https://github.com/joefrancisGA/ArchLucid/actions/runs/46857317894) and both retained TRX reports confirm one passing result for each of public network access, minimum TLS, and Shared Key access in both the disposable-SQL and authenticated report/download lanes. The [verification record](architecture/FND070_EXECUTABLE_FALSIFICATION.md#verified-closeout) pins the evidence. This does not close FND-069 or FND-071 and does not attest live configuration or access.
+
 - **Reconciled FND-164:** Closed at the verified scoring, evidence validation, and PersistenceCoordination scope. The [target closeout](library/MUTATION_TESTING_STRYKER.md#fnd-164-persistencecoordination-closeout) records separate score and assertion-kill rates, the exact hosted artifact replay, and unchanged thresholds. FND-169 remains separate.
 
 - **Reconciled TB-883 (2026-11-30):** Closed engineering tracking for the shipped Graph-RAG ablation tooling. Reassessment on real pilot evidence is tracked under [G-REAL-06](go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution); the pilot status is unchanged.
@@ -104,7 +106,7 @@
 | Priority | QA & stabilization | Release readiness | 2.0 foundations | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Immediate | 0 | 0 | 0 | 0 |
-| Critical | 84 | 5 | 0 | 89 |
+| Critical | 83 | 5 | 0 | 88 |
 | High | 267 | 136 | 0 | 403 |
 | Medium | 8 | 2 | 15 | 25 |
 | Low | 0 | 0 | 59 | 59 |
@@ -121,12 +123,11 @@ No reproducible Immediate blockers are listed. This is not a full release-gate r
 
 ### Critical
 
-#### QA & stabilization (84)
+#### QA & stabilization (83)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
 | FND-069 | Mandatory independent factual verification of decision-grade AI findings | Critical hardening of TB-1981/TB-1221/TB-1230/TB-2034 and FND-005/FND-008; reuse existing grounding, authority and commit gates across both products. Resolve scoped evidence, verify claim semantics deterministically where feasible, distinguish unsupported or contradicted claims from confirmed facts; never grant decision-grade authority solely on model confidence, citation presence or model agreement. Test plausible false claims, missing evidence and bypass paths; revalidate current runtime coverage before enforcement. **[Scoped enforcement and remaining coverage](architecture/FND069_DECISION_GRADE_VERIFICATION.md):** three typed inventory claims, specialist publication and alternate routes, and SecureNow advisory receipts. AgentResult now uses the same three typed checks before publication and rechecks proof at commit. The local review cohort passed with 3 verified agent observations, 11 withheld cases and 2 unchanged deterministic controls. Revision-specific hosted evidence remains pending. |
-| FND-070 | Executable adversarial falsification tests | Critical implementation slice of TB-1983/FND-026/TB-2409. Extend existing adversarial review to execute safe read-only deterministic counterexample probes where feasible; record refuted, survived within tested scope, untestable or human review required. Keep hypotheses outside authoritative findings; verify negative controls and incomplete coverage; no customer mutation. |
 | FND-071 | Per-finding verification independence, evidence scope and provenance classification | Critical extension of FND-005/FND-008/TB-1981 and existing provenance/verification reports. Record verifier kind, independence from generator, version, evidence references, tenant/asset scope, freshness, coverage and limitations; distinguish self-check, independent model, deterministic evidence and human adjudication. Surface in package, exports and audit without treating model agreement as proof; preserve historical compatibility. |
 | FND-072 | Risk-adjusted verification budgets and selective escalation | Critical extension of shared hallucination defense and FND-043; use deterministic checks first, bounded semantic or independent-model challenge for material uncertainty, human adjudication when necessary. Enforce time/token/cost limits, scope- and version-bound cache reuse, severity-aware policies and explicit unverified outcomes on budget exhaustion; benchmark latency and cost without weakening authority requirements. |
 | FND-073 | AI provider quality monitoring and quarantine circuit breaker | Critical extension of FND-065/FND-050 and existing provider health/resilience controls. Track independently adjudicated, severity-weighted unsupported/contradicted claim rates by provider/model/version with sample-size and uncertainty safeguards; distinguish unknown labels from successes, avoid self-graded quality signals. Quarantine or escalate suspect outputs with bounded recovery probes, audit and human override; validate false alarms, fallback and safe failure. |
