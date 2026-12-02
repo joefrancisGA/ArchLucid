@@ -24,7 +24,15 @@ internal static class FindingsSnapshotChildRelationalSlices
         List<Guid> recordIds,
         CancellationToken ct)
     {
-        ChildRelationalSlices slices = new([], [], [], [], [], [], [], []);
+        ChildRelationalSlices slices = new(
+            new Dictionary<Guid, List<string>>(),
+            new Dictionary<Guid, List<string>>(),
+            new Dictionary<Guid, Dictionary<string, string>>(),
+            new Dictionary<Guid, List<string>>(),
+            new Dictionary<Guid, List<string>>(),
+            new Dictionary<Guid, List<string>>(),
+            new Dictionary<Guid, List<string>>(),
+            new Dictionary<Guid, List<string>>());
 
         const string sql = """
                            SELECT SliceKind, FindingRecordId, SortOrder, Item, PropertyKey, PropertyValue
