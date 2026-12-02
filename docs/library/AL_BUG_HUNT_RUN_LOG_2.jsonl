@@ -90,3 +90,4 @@
 {"at":"2026-12-02T19:08:32.751Z","set":2,"outcome":"dry","zoneId":"application-governance-policy","note":"thorough dry #66 governance-policy","paths":["docs/library/AL_BUG_HUNT_LEDGER_2.md","docs/library/AL_BUG_HUNT_RUN_LOG_2.jsonl"]}
 {"at":"2026-12-02T19:12:47.931Z","set":2,"outcome":"dry","zoneId":"application-governance-policy","note":"thorough dry #67 governance-policy; low-yield streak 2/3","paths":["docs/library/AL_BUG_HUNT_LEDGER_2.md","docs/library/AL_BUG_HUNT_RUN_LOG_2.jsonl"]}
 {"at":"2026-12-02T19:17:17.173Z","set":2,"outcome":"dry","zoneId":"persistence-migrations","note":"thorough dry #3 persistence-migrations pass-2 closed","paths":["docs/library/AL_BUG_HUNT_LEDGER_2.md","docs/library/AL_BUG_HUNT_RUN_LOG_2.jsonl"]}
+{"at":"2026-12-02T19:19:14.697Z","set":2,"outcome":"dry","zoneId":"finding-disposition","note":"thorough dry #60 finding-disposition","paths":["docs/library/AL_BUG_HUNT_LEDGER_2.md","docs/library/AL_BUG_HUNT_RUN_LOG_2.jsonl"]}
