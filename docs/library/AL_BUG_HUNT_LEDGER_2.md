@@ -22113,6 +22113,14 @@ Split from retired `api-governance-tenancy-controllers` (ABQ-08).
 ---
 
 ## Zone: api-governance-stickiness
+2026-12-02 seed hunt (seed-only dry #275, rotation): **Zone rotation** — `shouldRotate: true`; `avoidZoneId: billing-webhooks` (3× seed-only parked zone). **api-governance-stickiness** reseed queue from picker. Cheap-disproof closed five open `(candidate)` rows — **invalid** digest markdown `.Take(10)` vs FYI waiver totals (dry **#364**/**#365**/**#367**; exec email preview not nav attestation); **invalid** duplicate `GetPendingAsync(50)` TOCTOU on summary GET (dry **#364**/**#366**/**#367**; seal then `BuildSummaryAsync` same request); **valid-no-repro** risk-register 100-row budget (dry **#365**/**#210**; #358 hit sealed first page); **valid-no-repro** facade `TryResolve` early return (dry **#364**); **valid-no-repro** blank pending `RunId` fail-closed (dry **#364**; intentional post-#363). Reseeded five pass-275 `(candidate)` monitors below. Scoped governance filter not run locally (Api.Tests compile blocked by unrelated SCIM syntax). Private beta: n/a.
+
+- [ ] (candidate) `GovernanceStickinessController.GetReviewsAwaitingAction` — recurrence items return before all `SourceRunId` rows sealed — locus: attestation.cs recurrence list; input: mixed sealed/unsealed sources (monitor pass-275; #363 family).
+- [ ] (candidate) `GovernanceStickinessController.GetDecisionsNeededSummary` — conditional ETag returns 304 when workspace totals change — locus: `OkWithConditionalEtag`; input: same body ETag across workspace switch (regression `GetDecisionsNeededSummary_returns_ok_when_workspace_changes_despite_matching_empty_body_etag`; monitor pass-275).
+- [ ] (candidate) `GovernanceStickinessFacade.RecordBulkDispositionAsync` — partial inspect map before bulk CAS — locus: bulk disposition facade; input: first ids sealed second missing (monitor pass-275; dry **#362** family).
+- [ ] (candidate) `PreFinalizeChecklistService.BuildAsync` — `Deferred` disposition rows still counted as open-critical — locus: active finding counter; input: deferred latest disposition (monitor pass-275; intentional parity dry **#365**).
+- [ ] (candidate) `GovernanceStickinessController.GetAssignedToMeFindingsCount` — count above 500 returns fail-closed without full seal pass — locus: assigned count cap; input: 501 assigned rows (monitor pass-275; #356 cap).
+
 
 2026-10-28 thorough hunt (dry #367): cheap-disproof closed five open candidates (waiver bucket ten-row cap, waiver seal TOCTOU, pending count before register row guard, risk register pagination vs count attestation, simulation pending seal); fourth consecutive dry; set zone `cooling`; seeded five follow-on candidates; 223 scoped Api governance stickiness/posture/checklist tests and 12 composer/calculator tests passed (`RunAnalyzers=false`).
 
@@ -22245,11 +22253,12 @@ Split from retired `api-governance-tenancy-controllers` (ABQ-08).
 - [x] (invalid) `GovernanceStickinessController.GetRiskRegister` — list endpoint returns up to client `maxRows` without attesting full assigned count — **cheap-disproof 2026-10-28 thorough hunt #367:** duplicate of #360; list pagination vs count attestation (#356 hit); not a manifest leak.
 - [x] (invalid) `GovernancePreCommitSimulationController.GetChecklistAsync` — read-only GET does not run decisions-needed pending seal preflight — **cheap-disproof 2026-10-28 thorough hunt #367:** duplicate of #364/#356/#362; simulation is checklist projection, not stickiness summary attestation.
 
-- [ ] (candidate) `GovernanceDigestDecisionNeededComposer.BuildDecisionNeededMarkdownAsync` — pending approvals list `.Take(10)` while FYI reports full active waiver count — locus: composer ~97-99 vs ~177-180; input: exec email mistaken for nav summary.
-- [ ] (candidate) `GovernanceStickinessController.GetDecisionsNeededSummary` — duplicate `GetPendingAsync(50)` across seal and summary — locus: pending seal + `BuildSummaryAsync`; input: queue churn mid-request (TOCTOU; #364 class).
-- [ ] (candidate) `GovernanceDigestDecisionNeededComposer` — register fan-in capped at `DecisionsNeededRiskRegisterPageSize` 100 — locus: summary + markdown; input: stale row on page two (#358 class).
-- [ ] (candidate) `GovernanceStickinessFacade.EnsureDecisionsNeededPendingApprovalsSealedAsync` — early return when project scope unresolved — locus: `TryResolve`; input: tenant-wide pending visible without seal (valid-no-repro #364 class).
-- [ ] (candidate) `GovernanceDigestDecisionNeededComposer.EnsurePendingApprovalRunsSealedForSummaryAsync` — fail-closed on blank pending `RunId` — locus: SealedManifestGuard ~36-39; input: legacy row (intentional post-#363).
+- [x] (invalid) `GovernanceDigestDecisionNeededComposer.BuildDecisionNeededMarkdownAsync` — pending `.Take(10)` vs FYI waiver totals — **cheap-disproof 2026-12-02 seed hunt #275:** dry **#364**/**#365**/**#367**; digest preview contract.
+- [x] (invalid) `GovernanceStickinessController.GetDecisionsNeededSummary` — duplicate `GetPendingAsync(50)` — **cheap-disproof 2026-12-02 seed hunt #275:** dry **#364**/**#366**/**#367**; same-request seal path.
+- [x] (valid-no-repro) `GovernanceDigestDecisionNeededComposer` — register fan-in 100 — **cheap-disproof 2026-12-02 seed hunt #275:** dry **#365**/**#210**; #358 row seal on counted page.
+- [x] (valid-no-repro) `GovernanceStickinessFacade.EnsureDecisionsNeededPendingApprovalsSealedAsync` — unresolved project scope — **cheap-disproof 2026-12-02 seed hunt #275:** dry **#364** empty summary.
+- [x] (valid-no-repro) `GovernanceDigestDecisionNeededComposer.EnsurePendingApprovalRunsSealedForSummaryAsync` — blank pending `RunId` — **cheap-disproof 2026-12-02 seed hunt #275:** dry **#364**; post-#363 intentional fail-closed.
+
 
 - **id:** api-governance-stickiness
 - **split-from:** api-governance-tenancy-controllers
