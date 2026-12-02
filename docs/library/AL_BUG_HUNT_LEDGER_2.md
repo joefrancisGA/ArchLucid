@@ -19707,6 +19707,21 @@
 
 ## Zone: api-governance-tenancy-controllers
 
+2026-12-02 seed hunt (seed-only #355): no rotation (low-yield streak 2/3 on api-governance-tenancy-controllers.
+Cheap-disproof closed five #354 (candidate) monitors; mapper regression ValidateRecordMutationCorrection_rejects_unsupported_mutation_kind (bd17598274).
+Scoped filter 160/174 cited (RunAnalyzers=false; 15 SQL skipped); local Api build blocked RunDetailDto — verification deferred to bugsmash-2 CI line. Private beta: n/a.
+
+- [x] (valid-no-repro) GovernanceController.Promote optional approval id invisible prefix — cheap-disproof 2026-12-02 seed hunt #355; ValidateOptionalApprovalRequestId_accepts_zero_width_prefix_when_normalized_id_within_max_length; hit #340.
+- [x] (valid-no-repro) GovernanceController.GetPromotions out-of-scope 404 — cheap-disproof 2026-12-02 seed hunt #355; GetPromotions_returns_not_found_when_run_is_out_of_scope.
+- [x] (valid-no-repro) TenantWorkspacesController.DeleteProjectAsync AlreadyDeleted 204 — cheap-disproof 2026-12-02 seed hunt #355; DeleteProjectAsync_returns_no_content_without_duplicate_audit_when_already_deleted_retry.
+- [x] (valid-no-repro) GovernanceController.GetComplianceDriftTrend bucket overflow 400 — cheap-disproof 2026-12-02 seed hunt #355; GetComplianceDriftTrend_returns_bad_request_when_bucket_count_exceeds_five_hundred.
+- [x] (valid-no-repro) RecordGovernanceMutationCorrection unsupported mutation kind — cheap-disproof 2026-12-02 seed hunt #355; ValidateRecordMutationCorrection_rejects_unsupported_mutation_kind; controller parity RecordGovernanceMutationCorrection_returns_bad_request_when_mutation_kind_is_unsupported_and_tenant_missing.
+
+- (candidate) GovernanceController.Reject zero-width-prefix route id parity with approve — locus: NormalizeApprovalRequestId ~144; dry #349.
+- (candidate) GovernanceController.BatchReviewApprovalRequests per-item conflict on mixed sealed drift batch — regression family dry #337.
+- (candidate) TenantWorkspacesController.RestoreProjectAsync sibling project id returns 404 — dry #344 regression.
+- (candidate) GovernanceController.GetDashboard reaches facade under scope-posture drift — dry #344 exempt read.
+- (candidate) GovernanceStickinessController.RecordBulkDisposition partial finding list guard ordering — dry #343 monitor.
 2026-12-02 seed hunt (seed-only #354): rotation after four consecutive scim-users seed-only hunts (shouldRotate: true; avoid scim-users).
 Cheap-disproof closed five recycled dry #353 monitors with existing dry #352 regressions.
 Scoped filter 159/174 (RunAnalyzers=false; 15 SQL skipped without ARCHLUCID_SQL_TEST). Private beta: n/a.
