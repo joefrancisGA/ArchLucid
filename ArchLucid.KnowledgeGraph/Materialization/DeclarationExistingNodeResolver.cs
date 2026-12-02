@@ -4,7 +4,7 @@ namespace ArchLucid.KnowledgeGraph.Materialization;
 
 /// <summary>
 ///     Resolves already-materialized declaration nodes by NodeId, label, or cloud identity keys (DX-69, DX-74).
-///     Does not invent hops — returns null when the declared id is not on the snapshot.
+///     Does not invent hops — returns null when no unique identity or label resolves on the snapshot.
 /// </summary>
 public static class DeclarationExistingNodeResolver
 {
@@ -37,16 +37,36 @@ public static class DeclarationExistingNodeResolver
 
         string needle = declaredId.Trim();
 
+        GraphNode? resourceMatch = null;
+        bool ambiguousResource = false;
+        GraphNode? labelMatch = null;
+        bool ambiguousLabel = false;
+
         foreach (GraphNode node in nodes)
         {
             if (node is null || !IsResolvableNodeType(node.NodeType))
                 continue;
 
-            if (NodeMatchesDeclaredId(node, needle))
+            if (IdsEqual(node.NodeId, needle))
                 return node;
+
+            if (MatchesResourceIdentity(node, needle))
+            {
+                ambiguousResource |= resourceMatch is not null;
+                resourceMatch ??= node;
+            }
+
+            if (IdsEqual(node.Label, needle))
+            {
+                ambiguousLabel |= labelMatch is not null;
+                labelMatch ??= node;
+            }
         }
 
-        return null;
+        if (resourceMatch is not null)
+            return ambiguousResource ? null : resourceMatch;
+
+        return ambiguousLabel ? null : labelMatch;
     }
 
     public static bool NodeMatchesDeclaredId(GraphNode node, string? declaredId)
@@ -58,21 +78,20 @@ public static class DeclarationExistingNodeResolver
 
         string needle = declaredId.Trim();
 
-        if (IdsEqual(node.NodeId, needle) || IdsEqual(node.Label, needle))
-            return true;
+        return IdsEqual(node.NodeId, needle)
+               || IdsEqual(node.Label, needle)
+               || MatchesResourceIdentity(node, needle);
+    }
 
+    private static bool MatchesResourceIdentity(GraphNode node, string needle)
+    {
         foreach (string key in IdentityKeys)
         {
             if (TryReadProperty(node.Properties, key, out string value) && IdsEqual(value, needle))
                 return true;
         }
 
-        if (TerraformResourceAddressMatcher.NodeMatchesTerraformResourceAddress(node, needle))
-        {
-            return true;
-        }
-
-        return false;
+        return TerraformResourceAddressMatcher.NodeMatchesTerraformResourceAddress(node, needle);
     }
 
     public static bool TryReadProperty(

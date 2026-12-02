@@ -18,7 +18,8 @@ internal sealed class ExplicitParentChildContainmentEdgeInferenceRule : IGraphEd
 
             parentId = parentId.Trim();
 
-            if (!context.NodeById.TryGetValue(parentId, out GraphNode? parentNode))
+            if (string.Equals(parentId, node.NodeId.Trim(), StringComparison.OrdinalIgnoreCase)
+                || !context.NodeById.TryGetValue(parentId, out GraphNode? parentNode))
                 continue;
 
             edges.Add(GraphEdgeInferenceHelpers.CreateEdge(

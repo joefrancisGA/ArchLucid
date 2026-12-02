@@ -13,7 +13,7 @@ internal sealed class SecurityProtectionEdgeInferenceRule : IGraphEdgeInferenceR
         {
             HashSet<string>? targeted =
                 GraphEdgeInferenceHelpers.ParseTargetNodeIds(security.Properties, CanonicalGraphPropertyKeys.ProtectedTopologyNodeIds);
-            if (targeted is not null && targeted.Count > 0)
+            if (targeted is not null)
             {
                 foreach (GraphNode resource in context.TopologyNodes)
                 {
