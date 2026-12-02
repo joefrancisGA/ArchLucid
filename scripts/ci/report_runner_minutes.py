@@ -20,6 +20,15 @@ REQUEST_TIMEOUT_SECONDS = 30
 RUN_SEARCH_LIMIT = 1000  # GitHub caps filtered workflow-run searches.
 MAX_RETRY_DELAY_SECONDS = 60
 TRANSIENT_STATUSES = {408, 500, 502, 503, 504}
+PUSH_CORSET_PATH = ".github/workflows/ui-typecheck-on-push.yml"
+PUSH_CORSET_METRICS = {
+    "run_to_scan_created_seconds": "Run creation to gitleaks job creation",
+    "scan_queue_seconds": "Gitleaks job creation to runner start",
+    "scan_execution_seconds": "Gitleaks execution",
+    "scan_to_build_start_seconds": "Gitleaks completion to production-build start",
+    "build_queue_seconds": "Production-build job creation to runner start",
+    "build_execution_seconds": "Production-build execution",
+}
 TRANSIENT_NETWORK_ERROR = re.compile(
     r"unexpected EOF|: EOF\s*$|connection reset|connection refused|broken pipe|"
     r"i/o timeout|TLS handshake timeout|temporary failure in name resolution|server misbehaving",
@@ -166,7 +175,52 @@ def summarize(jobs):
         row["rounded_minutes"] += math.ceil(seconds / 60)
     return dict(totals)
 
-def run_report(repo, run_id):
+
+def elapsed_seconds(start, end):
+    if not start or not end:
+        return None
+    try:
+        seconds = (timestamp(end) - timestamp(start)).total_seconds()
+    except (AttributeError, ValueError, TypeError):
+        return None
+    return int(seconds) if seconds >= 0 else None
+
+
+def push_corset_scheduling(run, jobs):
+    """Use only the latest attempt; a partial rerun may not include the scan."""
+    if run.get("path") != PUSH_CORSET_PATH or run.get("event") != "push":
+        return None
+    attempt = run.get("run_attempt")
+    if type(attempt) is not int or attempt < 1:
+        return None
+    jobs = [job for job in jobs if job.get("run_attempt") == attempt]
+
+    def job_with_runner(name):
+        matches = [job for job in jobs if job.get("name") == name]
+        if len(matches) == 1 and matches[0].get("runner_id") and matches[0].get("conclusion") != "skipped":
+            return matches[0]
+        return {}
+
+    scan = job_with_runner("Security: gitleaks (secret scan)")
+    build = job_with_runner("Operator UI: jwt-bearer production build (blocking)")
+    return {
+        "head_sha": run.get("head_sha"),
+        "branch": run.get("head_branch"),
+        "attempt": attempt,
+        "conclusion": run.get("conclusion"),
+        "latest_attempt_job_records": len(jobs),
+        "run_to_scan_created_seconds": elapsed_seconds(
+            run.get("created_at") if attempt == 1 else None, scan.get("created_at")
+        ),
+        "scan_queue_seconds": elapsed_seconds(scan.get("created_at"), scan.get("started_at")),
+        "scan_execution_seconds": elapsed_seconds(scan.get("started_at"), scan.get("completed_at")),
+        "scan_to_build_start_seconds": elapsed_seconds(scan.get("completed_at"), build.get("started_at")),
+        "build_queue_seconds": elapsed_seconds(build.get("created_at"), build.get("started_at")),
+        "build_execution_seconds": elapsed_seconds(build.get("started_at"), build.get("completed_at")),
+    }
+
+
+def run_report(repo, run_id, *, run=None):
     expected, jobs = collect_pages(
         f"repos/{repo}/actions/runs/{run_id}/jobs?filter=all", "jobs", f"jobs for run {run_id}"
     )
@@ -174,9 +228,14 @@ def run_report(repo, run_id):
         totals = summarize(jobs.values())
     except (AttributeError, ValueError, TypeError):
         raise CollectionError(f"jobs for run {run_id}: invalid job metadata") from None
-    return {"run_id": str(run_id), "jobs_expected": expected, "jobs_collected": len(jobs),
-            "runner_minutes_by_label": totals,
-            "note": "Runner utilization only, not billed usage. Unfinished jobs excluded from duration."}
+    report = {"run_id": str(run_id), "jobs_expected": expected, "jobs_collected": len(jobs),
+              "runner_minutes_by_label": totals,
+              "note": "Runner utilization only, not billed usage. Unfinished jobs excluded from duration."}
+    if run is not None:
+        scheduling = push_corset_scheduling(run, jobs.values())
+        if scheduling is not None:
+            report["push_corset_scheduling"] = scheduling
+    return report
 
 
 def write_atomic(path, text):
@@ -185,7 +244,7 @@ def write_atomic(path, text):
     temporary.replace(path)
 
 
-def collect_run_ids(repo, since, until):
+def collect_runs(repo, since, until):
     """Enumerate disjoint UTC-second windows so no filtered search exceeds the API cap."""
     def collect(start, end):
         created = f"{start:%Y-%m-%dT%H:%M:%SZ}..{end:%Y-%m-%dT%H:%M:%SZ}"
@@ -202,16 +261,16 @@ def collect_run_ids(repo, since, until):
             collect(start, split)
             collect(split + dt.timedelta(seconds=1), end)
             return
-        overlap = seen.intersection(runs)
+        overlap = seen.keys() & runs.keys()
         if overlap:
             raise CollectionError(f"completed runs {created}: duplicate ID across windows: {min(overlap)}")
         seen.update(runs)
 
     if since > until:
         raise CollectionError("report start is later than report end")
-    seen = set()
+    seen = {}
     collect(since, until)
-    return sorted(seen)
+    return seen
 
 
 def require_job_request_budget(run_count):
@@ -241,12 +300,13 @@ def collect_window(repo, since, directory, *, until=None):
         until = dt.datetime.now(dt.timezone.utc)
     since = since.astimezone(dt.timezone.utc) if since.tzinfo else since.replace(tzinfo=dt.timezone.utc)
     until = until.astimezone(dt.timezone.utc) if until.tzinfo else until.replace(tzinfo=dt.timezone.utc)
-    run_ids = collect_run_ids(repo, since.replace(microsecond=0), until.replace(microsecond=0))
+    runs = collect_runs(repo, since.replace(microsecond=0), until.replace(microsecond=0))
+    run_ids = sorted(runs)
     # A missing manifest means enumeration did not complete, not that there were zero runs.
     write_atomic(directory / "run-ids.txt", "".join(f"{run_id}\n" for run_id in run_ids))
     require_job_request_budget(len(run_ids))
     for run_id in run_ids:
-        rendered = json.dumps(run_report(repo, run_id), indent=2)
+        rendered = json.dumps(run_report(repo, run_id, run=runs[run_id]), indent=2)
         write_atomic(directory / f"{run_id}.json", rendered + "\n")
 
 

@@ -10,7 +10,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  # Keep the current push corset witness running to completion; later pushes queue behind it.
+  # Keep the active witness. The default queue retains one pending run per ref:
+  # a newer push can replace the pending run. A canceled SHA has no passing witness.
   group: ui-typecheck-push-${{ github.ref }}
   cancel-in-progress: false
 

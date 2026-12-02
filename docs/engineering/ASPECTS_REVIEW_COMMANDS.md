@@ -98,6 +98,36 @@ cumulative rates is not the latest batch's raw finding rate.
 Review corrections are PRs against master; full builds remain RC49-only
 unless separately authorized.
 
+## Merge cadence for Aspects and Test Aspects
+
+Prepare and review PRs in parallel. Keep each PR, its reviewer disposition,
+ledger and evidence links separate. Record the current PR head SHA, reviewed
+base, scoped checks and their result, and material test-integrity findings.
+Do not equate a bot comment, absent status, or newer trunk run with approval.
+
+When trunk is healthy, pilot waves of two to four independently reviewed,
+low-risk PRs with nonoverlapping behavior. Recheck current checks (including
+the applicable security checks) and the combined diff against the actual
+trunk tip. Land each through its own PR. Do not start the next wave until the
+last merge SHA has a passing push corset and any other checks required for
+that change. Keep preparing the next wave while waiting. Isolate shared
+runtime contracts, security, dependencies, CI, release and overlapping changes.
+Stop on a failed or missing checkpoint and diagnose before resuming.
+
+The push corset has one active and one replaceable pending run per ref.
+Record all merge SHAs, but treat canceled, missing and superseded runs as
+unverified for those SHAs. A wave-tip pass is cumulative trunk evidence,
+not a pass for intermediate SHAs. For release, use the existing release
+gates for the exact candidate and retain the SHA, run/attempt, verdict and
+artifact links. Do not move or supersede the candidate while certifying it.
+Never substitute a PR pass or a different SHA's push pass.
+
+Use the existing runner usage report to track master push wait and execution
+separately. Compare queue medians/P90 and no-job cancellations by completed
+run, plus reviewed PRs per wave and time to a green wave tip. Compare
+the first ten executed wave tips to a comparable baseline to decide whether
+runner fan-out or concurrency needs tuning. Keep utilization separate from billing.
+
 ## Advisory test integrity and oracle provenance
 
 The [FND-165 review workflow](../../.github/workflows/pr-test-integrity-report.yml) points reviewers to changes that could affect what tests prove or what runs. Apply the [FND-163 review procedure](AI_ASSISTED_DEVELOPMENT_GOVERNANCE.md#23-mandatory-test-integrity-and-regression-preservation) before accepting a material change. A signal is a review lead, not proof of lost coverage or approval of a change.
