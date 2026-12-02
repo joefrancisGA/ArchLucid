@@ -45,7 +45,7 @@
 | **P2** | 14 | **~18–31 h** (+ demo/outreach calendar; incl. **M-137** fictional-org trademark screen; **M-111** Done 2026-07-25) |
 | **P3** | 4 | **~6–10 h** (+ paid-engagement calendar) |
 | **V1.1 / V2** | 20 | **~44–76 h** kickoff/execution slices (+ multi-week/month external calendars; incl. book **M-306**/**M-307**) |
-| **Total unique open** | ~210 | **~243–406 h** active; calendar for cohorts/assurance/commerce dominates wall-clock |
+| **Total unique open** | 236 | **~243–406 h** active; calendar for cohorts/assurance/commerce dominates wall-clock |
 
 The effort estimates exclude unsized **G-ASSURANCE-03**, **G-ASSURANCE-04**, **G-ASSURANCE-05**, **G-ASSURANCE-06**, **G-ASSURANCE-07**, **G-ASSURANCE-08**, **G-ASSURANCE-09**, **G-ASSURANCE-10**, **G-ASSURANCE-11**, **G-ASSURANCE-12**, **G-ASSURANCE-13**, **G-ASSURANCE-14**, **G-ASSURANCE-15**, **G-OPS-02**, **G-OPS-03**, **G-OPS-04**, and **G-OPS-10**.
 
