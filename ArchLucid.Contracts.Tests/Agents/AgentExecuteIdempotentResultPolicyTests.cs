@@ -1,5 +1,6 @@
 using ArchLucid.Contracts.Agents;
 using ArchLucid.Contracts.Common;
+using ArchLucid.Contracts.Findings;
 
 using FluentAssertions;
 
@@ -50,5 +51,20 @@ public sealed class AgentExecuteIdempotentResultPolicyTests
         };
 
         AgentExecuteIdempotentResultPolicy.ShouldSkipRetry(result, out _).Should().BeFalse();
+    }
+
+    [Fact]
+    public void ShouldSkipRetry_reuses_a_persisted_result_with_findings_but_no_claims()
+    {
+        AgentResult result = new()
+        {
+            TaskId = "task-1",
+            RunId = "run-1",
+            AgentType = AgentType.Cost,
+            Findings = [new ArchitectureFinding { SourceAgent = AgentType.Cost, Message = "Cost allocation tags are missing." }],
+        };
+
+        AgentExecuteIdempotentResultPolicy.ShouldSkipRetry(result, out string? reason).Should().BeTrue();
+        reason.Should().Be(AgentExecuteIdempotentSkipReasonCodes.PersistedSuccessfulResult);
     }
 }
