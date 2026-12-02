@@ -69,5 +69,28 @@ class AssertQueryPerformanceTests(unittest.TestCase):
             tmp_path.unlink(missing_ok=True)
 
 
+    def test_invalid_latency_or_ceiling_is_rejected(self):
+        for field, value in (
+            ("p95Ms", "NaN"), ("p95Ms", "-inf"), ("p95Ms", -1), ("p95Ms", True),
+            ("p95ThresholdMs", "Infinity"), ("p95ThresholdMs", 0),
+        ):
+            with self.subTest(field=field, value=value), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                allowlist = root / "allowlist.json"
+                measurements = root / "measurements.json"
+                row = {"name": "NamedQuery", "p95ThresholdMs": 100, "p95Ms": 12}
+                row[field] = value
+                allowlist.write_text(json.dumps([{"name": row["name"], "p95ThresholdMs": row["p95ThresholdMs"]}]), encoding="utf-8")
+                measurements.write_text(json.dumps({"queries": [{"name": row["name"], "p95Ms": row["p95Ms"]}]}), encoding="utf-8")
+                result = subprocess.run(
+                    [PYTHON, str(SCRIPT), "--allowlist", str(allowlist),
+                     "--measurements-json", str(measurements)],
+                    capture_output=True, text=True, check=False,
+                )
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertIn(field, result.stderr)
+                self.assertNotIn("allowlist: OK", result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
