@@ -74,13 +74,28 @@ public sealed partial class SqlLlmTenantBudgetRepository(IDbConnectionFactory co
         byte[] expectedRowVersion,
         string? authoritativePeriodKey = null)
     {
+        // Backwards-compatible wrapper: historically, any non-null authoritativePeriodKey
+        // implied "there was a period key mismatch".
+        return CreateNoOpSettlementResult(
+            current,
+            expectedRowVersion,
+            periodKeyMismatch: authoritativePeriodKey is not null,
+            authoritativePeriodKey: authoritativePeriodKey);
+    }
+
+    private static LlmTenantBudgetSettleResult CreateNoOpSettlementResult(
+        LlmTenantBudgetStateReadModel? current,
+        byte[] expectedRowVersion,
+        bool periodKeyMismatch,
+        string? authoritativePeriodKey = null)
+    {
         if (current is null || !LlmTenantBudgetPeriodCore.RowVersionsMatch(current.RowVersion, expectedRowVersion))
             return new LlmTenantBudgetSettleResult { ConcurrencyConflict = true };
 
         return new LlmTenantBudgetSettleResult
         {
             NewState = current,
-            PeriodKeyMismatch = authoritativePeriodKey is not null,
+            PeriodKeyMismatch = periodKeyMismatch,
             AuthoritativePeriodKey = authoritativePeriodKey
         };
     }
