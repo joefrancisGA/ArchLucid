@@ -85,6 +85,36 @@ describe("isAiUsageQuietEmptyPeriod (TB-1217)", () => {
     expect(isAiUsageQuietEmptyPeriod(derived, false)).toBe(false);
   });
 
+  it.each(["activity", "budget"] as const)("does not hide a failed %s slice behind the quiet empty cockpit", (slice) => {
+    const derived = buildAiUsageDashboardDerived({
+      costReporting: {
+        daily: [],
+        byWorkspaceProject: [],
+        topRuns: [],
+        currency: "USD",
+        isMocked: false,
+      },
+      costReportingLoading: false,
+      costReportingError: false,
+      costReportingDelayed: false,
+      budgetStatus: null,
+      budgetLoading: false,
+      budgetError: slice === "budget",
+      budgetForbidden: false,
+      adminDashboard: null,
+      adminLoading: false,
+      adminError: slice === "activity",
+      adminForbidden: false,
+      filters: DEFAULT_AI_USAGE_DASHBOARD_FILTERS,
+      canViewBudgetDetails: true,
+      canManageBudget: true,
+    });
+
+    expect(derived.costReportingState).toBe("empty");
+    expect(slice === "activity" ? derived.activityState : derived.budgetState).toBe("error");
+    expect(isAiUsageQuietEmptyPeriod(derived, false)).toBe(false);
+  });
+
   it("is true for a settled empty period", () => {
     const derived = buildAiUsageDashboardDerived({
       costReporting: {
