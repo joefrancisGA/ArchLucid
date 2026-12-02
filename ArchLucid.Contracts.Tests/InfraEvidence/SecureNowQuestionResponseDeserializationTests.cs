@@ -41,4 +41,28 @@ public sealed class SecureNowQuestionResponseDeserializationTests
         response!.AnswerCodes.Should().NotBeNull();
         response.AnswerCodes.Should().BeEmpty();
     }
+
+    [Fact]
+    public void Deserialize_expired_answer_preserves_choice_codes_and_evidence_fingerprint()
+    {
+        const string json = """
+            {
+              "status": "Answered",
+              "answerCodes": ["NamePeer", "StandsAlone", "NotSure"],
+              "answerCode": "StandsAlone",
+              "evidenceFingerprint": "fixture-fingerprint",
+              "expirationUtc": "2026-12-01T12:00:00Z",
+              "isExpired": true
+            }
+            """;
+
+        SecureNowQuestionResponse response =
+            JsonSerializer.Deserialize<SecureNowQuestionResponse>(json, ContractJson.CamelCaseCompact)!;
+
+        response.AnswerCodes.Should().Equal("NamePeer", "StandsAlone", "NotSure");
+        response.AnswerCode.Should().Be("StandsAlone");
+        response.EvidenceFingerprint.Should().Be("fixture-fingerprint");
+        response.ExpirationUtc.Should().Be(new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc));
+        response.IsExpired.Should().BeTrue();
+    }
 }

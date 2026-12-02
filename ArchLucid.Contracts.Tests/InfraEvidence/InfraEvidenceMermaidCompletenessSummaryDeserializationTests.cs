@@ -32,4 +32,27 @@ public sealed class InfraEvidenceMermaidCompletenessSummaryDeserializationTests
         summary.MissingClasses.Should().NotBeNull().And.BeEmpty();
         summary.CollectedClasses.Should().NotBeNull().And.BeEmpty();
     }
+
+    [Fact]
+    public void Deserialize_keeps_collection_gaps_separate_from_collected_classes_and_hidden_hops()
+    {
+        const string json = """
+            {
+              "mode": "network",
+              "visibleEdgeCount": 5,
+              "hiddenHopsUsedCount": 2,
+              "missingClasses": ["nicToSubnet"],
+              "collectedClasses": ["inventory-nic-subnet"]
+            }
+            """;
+
+        InfraEvidenceMermaidCompletenessSummary summary =
+            JsonSerializer.Deserialize<InfraEvidenceMermaidCompletenessSummary>(json, ContractJson.CamelCaseCompact)!;
+
+        summary.Mode.Should().Be("network");
+        summary.VisibleEdgeCount.Should().Be(5);
+        summary.HiddenHopsUsedCount.Should().Be(2);
+        summary.MissingClasses.Should().Equal("nicToSubnet");
+        summary.CollectedClasses.Should().Equal("inventory-nic-subnet");
+    }
 }

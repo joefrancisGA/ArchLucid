@@ -25,4 +25,30 @@ public sealed class InfraEvidenceAskResponseDeserializationTests
         response.Should().NotBeNull();
         response!.Citations.Should().NotBeNull().And.BeEmpty();
     }
+
+    [Fact]
+    public void Deserialize_partial_answer_retains_citations_without_claiming_sufficient_evidence()
+    {
+        const string json = """
+            {
+              "topicKind": "ResourceOverview",
+              "answer": "Only part of the inventory was collected.",
+              "insufficientEvidence": true,
+              "citations": [
+                { "kind": "CloudResourceId", "id": "11111111-1111-1111-1111-111111111111", "label": "Collected storage account" }
+              ]
+            }
+            """;
+
+        InfraEvidenceAskResponse response =
+            JsonSerializer.Deserialize<InfraEvidenceAskResponse>(json, ContractJson.CamelCaseCompact)!;
+
+        response.InsufficientEvidence.Should().BeTrue();
+        response.Citations.Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        {
+            Kind = "CloudResourceId",
+            Id = "11111111-1111-1111-1111-111111111111",
+            Label = "Collected storage account"
+        });
+    }
 }
