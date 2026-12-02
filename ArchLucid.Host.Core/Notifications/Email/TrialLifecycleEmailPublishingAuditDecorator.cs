@@ -152,7 +152,8 @@ public sealed class TrialLifecycleEmailPublishingAuditDecorator(
         {
             using JsonDocument doc = JsonDocument.Parse(dataJson);
 
-            if (doc.RootElement.TryGetProperty("targetTier", out JsonElement tier))
+            if (doc.RootElement.ValueKind == JsonValueKind.Object
+                && doc.RootElement.TryGetProperty("targetTier", out JsonElement tier))
                 return tier.ValueKind == JsonValueKind.String ? tier.GetString() : null;
         }
         catch (JsonException)

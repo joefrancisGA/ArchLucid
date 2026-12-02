@@ -69,14 +69,6 @@ public sealed class DurableBackgroundJobQueue(
                 throw;
             }
 
-            current = await repository.GetAsync(jobId, cancellationToken);
-
-            if (current is not null
-                && string.Equals(current.State, nameof(BackgroundJobState.Canceled), StringComparison.OrdinalIgnoreCase))
-            {
-                throw;
-            }
-
             await repository.MarkFailedTerminalFromQueuedStateAsync(
                 jobId,
                 $"Queue notification failed: {ex.Message}",
