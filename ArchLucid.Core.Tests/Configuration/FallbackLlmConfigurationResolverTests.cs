@@ -108,6 +108,28 @@ public sealed class FallbackLlmConfigurationResolverTests
     }
 
     [Fact]
+    public void ResolveOrderedEndpoints_preserves_valid_rows_across_an_incomplete_row()
+    {
+        FallbackLlmOptions options = new()
+        {
+            Enabled = true,
+            Endpoint = "https://legacy.example/",
+            ApiKey = "test-legacy",
+            DeploymentName = "legacy",
+            Endpoints =
+            [
+                new() { Endpoint = "https://z.example/", DeploymentName = "first", UseManagedIdentity = true },
+                new() { Endpoint = "https://incomplete.example/", UseManagedIdentity = true },
+                new() { Endpoint = "https://a.example/", DeploymentName = "last", UseManagedIdentity = true },
+            ],
+        };
+
+        FallbackLlmConfigurationResolver.ResolveOrderedEndpoints(options)
+            .Select(row => row.DeploymentName)
+            .Should().Equal("first", "last");
+    }
+
+    [Fact]
     public void ResolveOrderedEndpoints_throws_when_enabled_and_nothing_complete()
     {
         FallbackLlmOptions o = new() { Enabled = true, Endpoints = [] };
