@@ -397,6 +397,14 @@ public sealed class AuthSignInReturnPathGuardTests
         AuthSignInReturnPathGuard.TryNormalize(path).Should().BeNull();
     }
 
+    [Theory]
+    [InlineData("/reviews%2e%2e/admin")]
+    [InlineData("/reviews%2E%2E/admin")]
+    public void TryNormalize_rejects_percent_encoded_dot_dot_fused_into_path_segment_without_leading_slash(string path)
+    {
+        AuthSignInReturnPathGuard.TryNormalize(path).Should().BeNull();
+    }
+
     [Fact]
     public void TryNormalize_completes_for_large_multi_pass_percent_encoded_safe_path()
     {

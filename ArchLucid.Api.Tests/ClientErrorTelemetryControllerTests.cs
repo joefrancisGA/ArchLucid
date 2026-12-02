@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 
 using ArchLucid.Api.Controllers.Admin;
 using ArchLucid.Api.Models;
@@ -185,6 +185,44 @@ public sealed class ClientErrorTelemetryControllerTests
             new ClientErrorReport { Message = "overflow", Context = ctx });
 
         result.Should().BeAssignableTo<ObjectResult>();
+    }
+
+    [SkippableFact]
+        [SkippableFact]
+    public void PostClientError_context_key_at_max_length_returns_204()
+    {
+        ClientErrorTelemetryController controller = CreateController();
+        string key = new('k', ClientErrorTelemetryIngestLimits.MaxContextKeyLength);
+
+        IActionResult result = controller.PostClientError(
+            new ClientErrorReport { Message = "boundary", Context = new Dictionary<string, string> { [key] = "v" } });
+
+        result.Should().BeOfType<NoContentResult>();
+    }
+
+    [SkippableFact]
+    public void PostClientError_context_key_over_max_length_returns_400()
+    {
+        ClientErrorTelemetryController controller = CreateController();
+        string key = new('k', ClientErrorTelemetryIngestLimits.MaxContextKeyLength + 1);
+
+        IActionResult result = controller.PostClientError(
+            new ClientErrorReport { Message = "boundary", Context = new Dictionary<string, string> { [key] = "v" } });
+
+        result.Should().BeAssignableTo<ObjectResult>();
+        ObjectResult problem = (ObjectResult)result;
+        problem.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+    }
+
+    [SkippableFact]
+    public void PostClientError_unpaired_surrogate_in_message_returns_204()
+    {
+        ClientErrorTelemetryController controller = CreateController();
+
+        IActionResult result = controller.PostClientError(
+            new ClientErrorReport { Message = "err\uD800", });
+
+        result.Should().BeOfType<NoContentResult>();
     }
 
     [SkippableFact]

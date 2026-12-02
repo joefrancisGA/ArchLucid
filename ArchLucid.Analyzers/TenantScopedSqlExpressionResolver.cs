@@ -278,15 +278,11 @@ internal static class TenantScopedSqlExpressionResolver
         return new ResolutionResult(branchSqlTexts[0], true, hasScopeHelper, branchSqlTexts);
     }
 
-    private static ResolutionResult ResolveBinaryAdd(BinaryExpressionSyntax add, SemanticModel semanticModel)
+    private static ResolutionResult MergeAdjacentStringParts(
+        ResolutionResult left,
+        ResolutionResult right,
+        bool hasScopeHelper)
     {
-        ResolutionResult left = ResolveCore(add.Left, semanticModel, visitingInterpolatedHole: false);
-        ResolutionResult right = ResolveCore(add.Right, semanticModel, visitingInterpolatedHole: false);
-
-        bool hasScopeHelper = left.HasScopeHelperInvocation || right.HasScopeHelperInvocation ||
-            IsScopeHelperExpression(add.Left, semanticModel) ||
-            IsScopeHelperExpression(add.Right, semanticModel);
-
         if (left.IsStaticallyResolved && right.IsStaticallyResolved)
         {
             string rightText = right.SqlText ?? string.Empty;
@@ -318,7 +314,6 @@ internal static class TenantScopedSqlExpressionResolver
                 hasScopeHelper);
         }
 
-        // A runtime operand must not drop a static SQL literal that names a scoped table.
         if (left.IsStaticallyResolved && left.SqlText is not null)
             return new ResolutionResult(left.SqlText, true, hasScopeHelper);
 
@@ -334,6 +329,16 @@ internal static class TenantScopedSqlExpressionResolver
             return new ResolutionResult(branchSqlTexts[0], true, hasScopeHelper, branchSqlTexts);
 
         return new ResolutionResult(null, false, hasScopeHelper);
+    }
+
+    private static ResolutionResult ResolveBinaryAdd(BinaryExpressionSyntax add, SemanticModel semanticModel)
+    {
+        ResolutionResult left = ResolveCore(add.Left, semanticModel, visitingInterpolatedHole: false);
+        ResolutionResult right = ResolveCore(add.Right, semanticModel, visitingInterpolatedHole: false);
+        bool hasScopeHelper = left.HasScopeHelperInvocation || right.HasScopeHelperInvocation ||
+            IsScopeHelperExpression(add.Left, semanticModel) ||
+            IsScopeHelperExpression(add.Right, semanticModel);
+        return MergeAdjacentStringParts(left, right, hasScopeHelper);
     }
 
     private static ResolutionResult ResolveInterpolatedString(
@@ -382,9 +387,8 @@ internal static class TenantScopedSqlExpressionResolver
 
     private static ResolutionResult ResolveStringConcat(InvocationExpressionSyntax invocation, SemanticModel semanticModel)
     {
+        ResolutionResult? merged = null;
         bool hasScopeHelper = false;
-        bool allStatic = true;
-        System.Text.StringBuilder builder = new();
 
         foreach (ExpressionSyntax argument in invocation.ArgumentList.Arguments.Select(a => a.Expression))
         {
@@ -393,22 +397,15 @@ internal static class TenantScopedSqlExpressionResolver
             if (part.HasScopeHelperInvocation)
                 hasScopeHelper = true;
 
-            if (part.IsStaticallyResolved && part.SqlText is not null)
-                builder.Append(part.SqlText);
-            else if (IsScopeHelperExpression(argument, semanticModel))
+            if (IsScopeHelperExpression(argument, semanticModel))
                 hasScopeHelper = true;
-            else
-                allStatic = false;
+
+            merged = merged is null
+                ? part
+                : MergeAdjacentStringParts(merged, part, hasScopeHelper);
         }
 
-        if (allStatic)
-            return new ResolutionResult(builder.ToString(), true, hasScopeHelper);
-
-        // A runtime Concat argument must not drop static literal fragments (see ResolveBinaryAdd).
-        if (builder.Length > 0)
-            return new ResolutionResult(builder.ToString(), true, hasScopeHelper);
-
-        return new ResolutionResult(null, false, hasScopeHelper);
+        return merged ?? new ResolutionResult(null, false, hasScopeHelper);
     }
 
     private static ResolutionResult ResolveFromSymbol(ExpressionSyntax expression, SemanticModel semanticModel)

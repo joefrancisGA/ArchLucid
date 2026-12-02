@@ -1,2 +1,52 @@
 {"outcome":"reset","set":2,"zoneId":"_picker_reset","at":"2026-11-22T21:31:31.7580226Z","note":"option A picker metadata reset; archive stamp 2026-11-22"}
 {"at":"2026-11-22T21:50:07.2773382Z","set":2,"outcome":"dry","note":"thorough hunt: five template hunt-ready rows invalid","zoneId":"persistence-migrations"}
+{"at":"2026-12-02T00:34:59.545Z","set":2,"outcome":"seed-only","zoneId":"scim-users","note":"seed hunt #68 scim-users"}
+{"at":"2026-12-02T00:40:01.768Z","set":2,"outcome":"seed-only","zoneId":"scim-users","note":"seed hunt #69 scim-users"}
+{"at":"2026-12-02T00:43:35.984Z","set":2,"outcome":"seed-only","zoneId":"scim-users","note":"seed hunt #70 scim-users"}
+{"at":"2026-12-02T00:44:38.719Z","set":2,"outcome":"seed-only","zoneId":"scim-users","note":"seed hunt #70"}
+{"at":"2026-12-02T00:48:13.227Z","set":2,"outcome":"seed-only","zoneId":"api-governance-tenancy-controllers","note":"seed #354 rotation from scim-users"}
+{"at":"2026-12-02T00:48:25.643Z","set":2,"outcome":"seed-only","zoneId":"api-governance-tenancy-controllers","note":"seed #354 rotation"}
+{"at":"2026-12-02T00:50:50.805Z","set":2,"outcome":"seed-only","zoneId":"api-governance-tenancy-controllers","note":"seed #355"}
+{"at":"2026-12-02T00:55:44.641Z","set":2,"outcome":"seed-only","zoneId":"application-tenancy-lifecycle","note":"seed tenancy #264; rotation from api-governance"}
+{"at":"2026-12-02T00:57:38.153Z","set":2,"outcome":"seed-only","zoneId":"application-tenancy-lifecycle","note":"seed tenancy #265"}
+{"at":"2026-12-02T00:59:11.429Z","set":2,"outcome":"seed-only","zoneId":"application-tenancy-lifecycle","note":"seed tenancy #266; streak 3/3"}
+{"at":"2026-12-02T01:02:49.556Z","set":2,"outcome":"seed-only","zoneId":"sql-run-repository","note":"seed sql-run dry #76; rotation from application-tenancy-lifecycle"}
+{"at":"2026-12-02T01:04:57.877Z","set":2,"outcome":"seed-only","zoneId":"sql-run-repository","note":"seed sql-run dry #77"}
+{"at":"2026-12-02T01:07:04.416Z","set":2,"outcome":"seed-only","zoneId":"sql-run-repository","note":"seed sql-run dry #78; streak 3/3"}
+{"at":"2026-12-02T01:20:19.155Z","set":2,"outcome":"seed-only","zoneId":"tenant-data-export","note":"seed export dry #992; rotation from sql-run"}
+{"at":"2026-12-02T01:29:26.686Z","set":2,"outcome":"seed-only","zoneId":"tenant-data-export","note":"seed export dry #993"}
+{"at":"2026-12-02T01:32:41.728Z","set":2,"outcome":"seed-only","zoneId":"tenant-data-export","note":"seed export dry #994; streak 3/3 rotation next"}
+{"at":"2026-12-02T01:45:00.000Z","set":2,"outcome":"hit","zoneId":"tenant-scoped-analyzer","note":"seed->hit #239 MergeAdjacentStringParts; rotation from tenant-data-export"}
+{"at":"2026-12-02T01:48:00.000Z","set":2,"outcome":"seed-only","zoneId":"auth-return-path","note":"seed-only dry #62; stale #61 queue"}
+{"at":"2026-12-02T01:53:00.000Z","set":2,"outcome":"hit","zoneId":"auth-return-path","note":"seed->hit #63 fused %2e%2e dot-dot"}
+{"at":"2026-12-02T01:58:00.000Z","set":2,"outcome":"seed-only","zoneId":"identity-provider-config","note":"seed-only dry #93; stale #92 queue"}
+{"at":"2026-12-02T02:05:00.000Z","set":2,"outcome":"seed-only","zoneId":"identity-provider-config","note":"seed-only dry #94; #93 queue"}
+{"at":"2026-12-02T02:12:00.000Z","set":2,"outcome":"seed-only","zoneId":"identity-provider-config","note":"seed-only dry #95; #94 queue"}
+{"at":"2026-12-02T02:18:00.000Z","set":2,"outcome":"seed-only","zoneId":"api-authority-admin-controllers","note":"seed-only dry #96; rotation"}
+{"at":"2026-12-02T02:25:00.000Z","set":2,"outcome":"seed-only","zoneId":"api-authority-admin-controllers","note":"seed-only dry #97; #96 queue"}
+{"at":"2026-12-02T11:45:00.000Z","set":2,"outcome":"seed-only","zoneId":"api-authority-admin-controllers","note":"seed-only dry #98; pass-97 queue; 3rd low-yield streak"}
+{"at":"2026-12-02T11:50:00.000Z","set":2,"outcome":"seed-only","zoneId":"api-key-auth","note":"seed-only dry #260; rotation from api-authority-admin-controllers"}
+{"at":"2026-12-02T11:55:00.000Z","set":2,"outcome":"seed-only","zoneId":"api-key-auth","note":"seed-only dry #261; pass-260 queue"}
+{"at":"2026-12-02T12:00:00.000Z","set":2,"outcome":"seed-only","zoneId":"api-key-auth","note":"seed-only dry #262; 3rd streak parks zone"}
+{"at":"2026-12-02T12:05:00.000Z","set":2,"outcome":"seed-only","zoneId":"tenant-erasure","note":"seed-only dry #263; rotation from api-key-auth"}
+{"at":"2026-12-02T12:10:00.000Z","set":2,"outcome":"seed-only","zoneId":"tenant-erasure","note":"seed-only dry #264; closed pass-263 queue"}
+{"at":"2026-12-02T12:15:00.000Z","set":2,"outcome":"seed-only","zoneId":"tenant-erasure","note":"seed-only dry #265; closed pass-264 queue"}
+{"at":"2026-12-02T12:20:00.000Z","set":2,"outcome":"seed-only","zoneId":"email-otp-auth","note":"seed-only dry #266; rotation from parked tenant-erasure"}
+{"at":"2026-12-02T12:25:00.000Z","set":2,"outcome":"seed-only","zoneId":"email-otp-auth","note":"seed-only dry #267; closed pass-266 queue"}
+{"at":"2026-12-02T12:30:00.000Z","set":2,"outcome":"seed-only","zoneId":"email-otp-auth","note":"seed-only dry #268; closed pass-267 queue"}
+{"at":"2026-12-02T12:35:00.000Z","set":2,"outcome":"seed-only","zoneId":"api-tenancy-workspaces","note":"seed-only dry #269; rotation from parked email-otp-auth"}
+{"at":"2026-12-02T12:40:00.000Z","set":2,"outcome":"seed-only","zoneId":"api-tenancy-workspaces","note":"seed-only dry #270; closed pass-269 queue"}
+{"at":"2026-12-02T12:45:00.000Z","set":2,"outcome":"seed-only","zoneId":"api-tenancy-workspaces","note":"seed-only dry #271; closed pass-270 queue"}
+{"at":"2026-12-02T12:50:00.000Z","set":2,"outcome":"seed-only","zoneId":"billing-webhooks","note":"seed-only dry #272; rotation from parked api-tenancy-workspaces"}
+{"at":"2026-12-02T12:55:00.000Z","set":2,"outcome":"seed-only","zoneId":"billing-webhooks","note":"seed-only dry #273; closed pass-272 queue"}
+{"at":"2026-12-02T13:00:00.000Z","set":2,"outcome":"seed-only","zoneId":"billing-webhooks","note":"seed-only dry #274; closed pass-273 queue"}
+{"at":"2026-12-02T13:45:00.000Z","set":2,"outcome":"seed-only","zoneId":"api-governance-stickiness","note":"seed-only dry #275; rotation off billing-webhooks; closed dry #364-367 queue"}
+{"at":"2026-12-02T14:00:00.000Z","set":2,"outcome":"seed-only","zoneId":"api-governance-stickiness","note":"seed-only dry #276; closed pass-275 queue"}
+{"at":"2026-12-02T14:15:00.000Z","set":2,"outcome":"seed-only","zoneId":"api-governance-stickiness","note":"seed-only dry #277; closed pass-276; streak 2→3 next"}
+{"at":"2026-12-02T14:30:00.000Z","set":2,"outcome":"seed-only","zoneId":"llm-wallet","note":"seed-only dry #278; rotation off api-governance-stickiness; 56/56 wallet tests"}
+{"at":"2026-12-02T14:45:00.000Z","set":2,"outcome":"seed-only","zoneId":"llm-wallet","note":"seed-only dry #279; closed pass-278; 56/56 wallet tests"}
+{"at":"2026-12-02T15:00:00.000Z","set":2,"outcome":"seed-only","zoneId":"llm-wallet","note":"seed-only dry #280; streak 3/3 parks llm-wallet next"}
+{"at":"2026-12-02T12:50:00.000Z","set":2,"outcome":"seed-only","zoneId":"tenant-settings-sql","note":"seed-only dry #281 rotation off llm-wallet; reseed pass-281"}
+{"at":"2026-12-02T12:55:00.000Z","set":2,"outcome":"seed-only","zoneId":"tenant-settings-sql","note":"seed-only dry #282 pass-281 cheap-disproof; streak 2/3"}
+{"at":"2026-12-02T12:58:00.000Z","set":2,"outcome":"seed-only","zoneId":"tenant-settings-sql","note":"seed-only dry #283; streak 3/3 parks tenant-settings-sql next"}
+{"at":"2026-12-02T13:00:00.000Z","set":2,"outcome":"seed-only","zoneId":"scope-binding-middleware","note":"seed-only dry #284 rotation; Api.Tests compile blocked SCIM"}

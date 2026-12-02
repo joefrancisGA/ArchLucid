@@ -47,6 +47,25 @@ public sealed class AdminApiKeySettingsControllerAuditTests
     }
 
     [Fact]
+    public async Task RotateAsync_returns_bad_request_when_body_is_null()
+    {
+        Mock<IAdminApiKeySettingsService> settings = new();
+        Mock<IScopeContextProvider> scopeProvider = new();
+        Mock<IAuditRepository> repository = new();
+        Mock<IHttpContextAccessor> httpAccessor = new();
+
+        AdminApiKeySettingsController controller = new(
+            settings.Object,
+            scopeProvider.Object,
+            new AuditService(repository.Object, httpAccessor.Object, scopeProvider.Object));
+
+        Microsoft.AspNetCore.Mvc.IActionResult result = await controller.RotateAsync(null!, CancellationToken.None);
+
+        result.Should().BeAssignableTo<Microsoft.AspNetCore.Mvc.ObjectResult>();
+        ((Microsoft.AspNetCore.Mvc.ObjectResult)result).StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+    }
+
+    [Fact]
     public async Task RotateKeyIdAsync_persisted_audit_uses_canonical_slot_for_padded_route_value()
     {
         AuditEvent? captured = await RotateAndCaptureAuditAsync(
