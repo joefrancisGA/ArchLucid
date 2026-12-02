@@ -260,8 +260,12 @@ def main() -> int:
         if requests is None or requests < args.min_http_requests:
             errors.append(f"completed HTTP requests {requests or 0:g} below minimum {args.min_http_requests}")
     if args.max_dropped_iterations is not None:
-        dropped = _float(_metric_values(payload, "dropped_iterations"), "count") or 0
-        if dropped > args.max_dropped_iterations:
+        dropped_metric = "dropped_iterations"
+        dropped = _float(_metric_values(payload, dropped_metric), "count")
+        metrics = payload.get("metrics")
+        if dropped is None and isinstance(metrics, dict) and dropped_metric in metrics:
+            errors.append("dropped_iterations count missing from present k6 metric")
+        elif dropped is not None and dropped > args.max_dropped_iterations:
             errors.append(f"dropped iterations {dropped:g} exceeds cap {args.max_dropped_iterations}")
     if args.min_check_rate is not None:
         checks = _rate(payload, "checks")
