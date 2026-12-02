@@ -48,5 +48,24 @@ class TestWriteSqlBackupVerificationArtifact(unittest.TestCase):
             self.assertTrue(body["verified"])
 
 
+    def test_incomplete_plan_evidence_is_not_verified(self) -> None:
+        for missing in ("all-databases", "declared-region", "one-redundancy"):
+            with self.subTest(missing=missing):
+                plan = json.loads(_FIXTURE.read_text(encoding="utf-8"))
+                resources = plan["planned_values"]["root_module"]["resources"]
+                if missing == "all-databases":
+                    resources.clear()
+                elif missing == "declared-region":
+                    del plan["variables"]["location"]
+                else:
+                    resources[0]["values"].clear()
+                artifact = build_verification_artifact(
+                    plan, allowed=frozenset({"Geo", "Zone"}), require_explicit_redundancy=False
+                )
+                self.assertFalse(artifact["verified"])
+                if missing == "one-redundancy":
+                    self.assertEqual(artifact["missingExplicitRedundancy"], [resources[0]["address"]])
+
+
 if __name__ == "__main__":
     unittest.main()
