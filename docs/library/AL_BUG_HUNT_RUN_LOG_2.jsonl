@@ -94,3 +94,4 @@
 {"at":"2026-12-02T19:21:10.856Z","set":2,"outcome":"dry","zoneId":"review-recurrence","note":"thorough dry #58 review-recurrence","paths":["docs/library/AL_BUG_HUNT_LEDGER_2.md","docs/library/AL_BUG_HUNT_RUN_LOG_2.jsonl"]}
 {"at":"2026-12-02T19:23:06.722Z","set":2,"outcome":"dry","zoneId":"finding-disposition","note":"thorough dry #61 finding-disposition; streak 2/3","paths":["docs/library/AL_BUG_HUNT_LEDGER_2.md","docs/library/AL_BUG_HUNT_RUN_LOG_2.jsonl"]}
 {"at":"2026-12-02T19:30:32.207Z","set":2,"outcome":"dry","zoneId":"review-recurrence","note":"thorough dry #59 review-recurrence","paths":["docs/library/AL_BUG_HUNT_LEDGER_2.md","docs/library/AL_BUG_HUNT_RUN_LOG_2.jsonl"]}
+{"at":"2026-12-02T19:32:33.285Z","set":2,"outcome":"dry","zoneId":"application-billing-logic","note":"thorough dry #664 application-billing-logic","paths":["docs/library/AL_BUG_HUNT_LEDGER_2.md","docs/library/AL_BUG_HUNT_RUN_LOG_2.jsonl"]}
