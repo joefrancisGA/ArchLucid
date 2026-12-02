@@ -18,3 +18,41 @@ The descriptor must name the complete supported stage graph and the exact recipe
 Approve a preloaded immutable local OCI image ID for the exact product, mode and execution versions. The retained image and runtime artifacts must independently match that ID. The ID pins image configuration and referenced filesystem content, including parser, runtime and dependencies. Do not approve a build tag or use Docker on a production host as a substitute for a dedicated, controlled replay daemon. There is no pull or in-process fallback. Only the selected parser/graph computation runs in the per-operation container. The container has no network route, host filesystem volume, daemon socket or credentials, runs nonroot with read-only filesystem and no capabilities, and is limited to 256 MiB, one CPU, 64 processes and 30 seconds. A bounded controller checks output size and cleans up the container independently of request cancellation. Operational rollout must arrange daemon supervision/reaping if the daemon or controller fails during cleanup.
 
 The focused PR lane builds a disposable fixture image, checks actual container network/resource restrictions, runs both products and the raw/typed and failure controls, and publishes TRX, request timings and FND-096 encrypted restoration evidence. These are test-environment observations, not production availability, historical image approval, or production storage/cost measurements.
+
+## Verified engineering closeout
+
+[#8409](https://github.com/joefrancisGA/ArchLucid/pull/8409) delivered the
+three supported projections without production host registration. The
+[original Docker-backed run](https://github.com/joefrancisGA/ArchLucid/actions/runs/46156397059) checked out
+`4b5bc0075ece896254feb12fda77f2d8fa8cf199`, and the
+[later integration run](https://github.com/joefrancisGA/ArchLucid/actions/runs/46457606041) checked out
+`3ae4e997c9d36e55059a101d9b35db8df27e6baa`.
+The retained [original archive](https://github.com/joefrancisGA/ArchLucid/actions/runs/46156397059/artifacts/15267698360) and
+[integration archive](https://github.com/joefrancisGA/ArchLucid/actions/runs/46457606041/artifacts/15398534784) both matched their
+published ZIP digests. The focused suites recorded 85 and 129 passing
+tests respectively, with no failures or skips. In each archive the named
+positive control for each product/mode executed exactly once. The three
+fixture receipts each reported `ReproducedWithinScope` against one pinned
+image per run.
+
+| Verified projection | Comparisons in each fixture | Restoration |
+| --- | ---: | --- |
+| ArchLucid recorded raw | 4 | Not exercised by this positive control |
+| ArchLucid recorded typed | 3 | Used governed archive restoration |
+| SecureNow recorded typed direct exposure | 2 | Not exercised by this positive control |
+
+The eight inspected replay, Worker, Dockerfile, test, and workflow files
+match the later integration checkout on `master` at `52b14ca58dc1a50c0cf05b20a8f8f9586599d62f`.
+These fixtures prove the recorded projections only, not production
+availability, independent claim correctness, or approval of a historical
+production image.
+
+## Pilot handoff
+
+[G-OPS-15](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution)
+owns the image decision and first authorized isolated pilot. Use an
+approved sealed input, current execution permission and the exact compatible
+image. Keep production access disabled. If the approved pilot needs
+production host registration, grant or custody wiring, that is separate
+engineering work. FND-096 retention and FND-097 independent historical
+revalidation remain separate.
