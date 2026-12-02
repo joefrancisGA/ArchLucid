@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Data.SqlTypes;
 
 using ArchLucid.Contracts.Evolution;
 using ArchLucid.Contracts.ProductLearning;
@@ -54,7 +55,7 @@ public sealed class InMemoryEvolutionCandidateChangeSetRepository : IEvolutionCa
                 r.WorkspaceId == scope.WorkspaceId &&
                 r.ProjectId == scope.ProjectId)
             .OrderByDescending(static r => r.CreatedUtc)
-            .ThenBy(static r => r.CandidateChangeSetId)
+            .ThenBy(static r => new SqlGuid(r.CandidateChangeSetId))
             .Take(n)
             .ToList();
 

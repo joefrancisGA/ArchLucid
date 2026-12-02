@@ -8,6 +8,28 @@ namespace ArchLucid.Persistence.Tests;
 public sealed class SqlRelationalBackfillStageRunnerTests
 {
     [Fact]
+    public async Task RunTrackedStageAsync_does_not_start_a_pre_canceled_stage()
+    {
+        SqlRelationalBackfillReport report = new();
+        CancellationToken canceled = new(canceled: true);
+        bool invoked = false;
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => SqlRelationalBackfillStageRunner.RunTrackedStageAsync(
+                "CanceledStage",
+                report,
+                () =>
+                {
+                    invoked = true;
+                    return Task.CompletedTask;
+                },
+                canceled));
+
+        Assert.False(invoked);
+        Assert.Empty(report.StageTimings);
+    }
+
+    [Fact]
     public async Task RunTrackedStageAsync_records_elapsed_and_delta_counts()
     {
         SqlRelationalBackfillReport report = new();

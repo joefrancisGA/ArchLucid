@@ -59,6 +59,39 @@ public sealed class InMemoryEvolutionRepositoryCoverageTests
     }
 
     [Fact]
+    public async Task Candidate_list_uses_SQL_guid_order_to_break_timestamp_ties_before_taking()
+    {
+        InMemoryEvolutionCandidateChangeSetRepository repository = new();
+        ProductLearningScope scope = new()
+        {
+            TenantId = Guid.NewGuid(),
+            WorkspaceId = Guid.NewGuid(),
+            ProjectId = Guid.NewGuid(),
+        };
+        DateTime created = new(2026, 1, 2, 0, 0, 0, DateTimeKind.Utc);
+        Guid firstInSql = Guid.Parse("10000000-0000-0000-0000-000000000000");
+        Guid secondInSql = Guid.Parse("00000000-0000-0000-0000-000000000001");
+        Guid older = Guid.Empty;
+
+        foreach ((Guid id, DateTime timestamp) in new[] { (secondInSql, created), (older, created.AddDays(-1)), (firstInSql, created) })
+        {
+            await repository.InsertAsync(new EvolutionCandidateChangeSetRecord
+            {
+                CandidateChangeSetId = id,
+                TenantId = scope.TenantId,
+                WorkspaceId = scope.WorkspaceId,
+                ProjectId = scope.ProjectId,
+                SourcePlanId = Guid.NewGuid(),
+                CreatedUtc = timestamp,
+            }, CancellationToken.None);
+        }
+
+        IReadOnlyList<EvolutionCandidateChangeSetRecord> listed = await repository.ListAsync(scope, 2, CancellationToken.None);
+
+        Assert.Equal(new[] { firstInSql, secondInSql }, listed.Select(candidate => candidate.CandidateChangeSetId));
+    }
+
+    [Fact]
     public async Task Candidate_change_set_repository_returns_null_for_scope_mismatch()
     {
         InMemoryEvolutionCandidateChangeSetRepository sut = new();
