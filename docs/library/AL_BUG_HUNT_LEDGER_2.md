@@ -7678,13 +7678,21 @@ Scoped 174/175 Persistence zone filter (RunAnalyzers=false; 1 SQL integration sk
 ---
 
 ## Zone: saml-jwt-bearer
+2026-12-02 seed hunt (seed→hit #951): no rotation (`shouldRotate: false`; `api-policy-packs` low-yield streak **1/3**). Failing repro on pass-295 SCIM monitors — pinwheel star (`U+272F`) and shadowed white circle (`U+274D`) glued after `Bearer` misclassified comma-fold placeholders; extended `BearerGluedGeometricShapeLookalikes`; regressions `HandleAuthenticateAsync_succeeds_when_u272F_pinwheel_star_only_bearer_segment_precedes_valid_comma_folded_credential` and `HandleAuthenticateAsync_succeeds_when_u274D_shadowed_white_circle_only_bearer_segment_precedes_valid_comma_folded_credential`. Cheap-disproof closed three remaining pass-295 monitors — **valid-no-repro** later parseable `iat` among garbage without `auth_time` (`HasRecentAuthentication_returns_true_when_a_later_parseable_iat_claim_is_used_even_if_first_is_garbage_without_auth_time`); **invalid** uppercase brace auth-version rejection (`Guid.TryParse` case-insensitive; dry **#950** class); **invalid** conflicting roles from two SAML sources union by design (`PromoteIncomingRoleValues` on each configured source). Reseeded five pass-296 `(candidate)` monitors below. Scoped **226/226** `FullyQualifiedName~ScimBearerAuthenticationHandler` (352/354 broader SAML filter — 2 SQL fixture skips). Private beta: comma-folded SCIM bearer tokens using Dingbats placeholder runes authenticate on the JwtBearer/SCIM path instead of failing when enterprise proxies fold `Authorization` headers.
+
+- [ ] (candidate) `ScimBearerAuthenticationHandler` — shadowed white Latin cross (`U+2721`) glued after `Bearer` — locus: Dingbats; reachability: proxy comma-fold monitor (monitor pass-296).
+- [ ] (candidate) `ScimBearerAuthenticationHandler` — eight spoked asterisk (`U+2733`) glued after `Bearer` — locus: Dingbats; reachability: proxy comma-fold monitor (monitor pass-296).
+- [ ] (candidate) `ScimBearerAuthenticationHandler` — eight pointed black star (`U+2748`) glued after `Bearer` — locus: Dingbats; reachability: proxy comma-fold monitor (monitor pass-296).
+- [ ] (candidate) `RecentAuthenticationEvaluator` — stale `iat` ignored when fresh `auth_time` present — locus: auth_time precedence; input: stale iat plus fresh auth_time (monitor pass-296).
+- [ ] (candidate) `ArchLucidSamlInboundClaimsNormalizer` — duplicate role value from same source added twice — locus: `HasClaim` dedupe; input: repeated role attribute lines (monitor pass-296).
+
 2026-12-02 seed hunt (seed→hit #950): **Zone rotation** — `shouldRotate: true`; avoided `tenant-scoped-analyzer` (3× seed-only parked after #949). Failing repro on pass-294 monitor seeds — comma-folded `Authorization` with heavy eight pointed star (`U+2734`) or stress outlined white star (`U+2749`) after `Bearer` misclassified glued segment and tripped mix guard; extended `BearerGluedGeometricShapeLookalikes` with `U+2734` and `U+2749`; regressions `HandleAuthenticateAsync_succeeds_when_u2734_heavy_eight_pointed_star_only_bearer_segment_precedes_valid_comma_folded_credential` and `HandleAuthenticateAsync_succeeds_when_u2749_stress_outlined_white_star_only_bearer_segment_precedes_valid_comma_folded_credential`. Cheap-disproof closed three remaining pass-294 `(candidate)` monitors — **valid-no-repro** later parseable `auth_time` wins among garbage earlier (`HasRecentAuthentication_returns_true_when_a_later_auth_time_claim_is_parseable_even_if_first_is_garbage`); **invalid** braceful uppercase auth-version rejected (`Guid.TryParse` accepts; `ValidateAsync_accepts_current_auth_version`); **valid-no-repro** duplicate role on two inbound configured sources deduped once (`Apply_does_not_duplicate_role_surface_claims_when_inbound_source_emits_identical_role_twice` covers single-source; cross-source uses same `HasClaim` guard). Reseeded five pass-295 `(candidate)` monitors below. Scoped **224/224** `ScimBearerAuthenticationHandlerTests` Release; zone SAML filter **351/353** (2 SQL fixture env flakes unrelated). Private beta: SCIM Bearer provisioning succeeds when a gateway comma-folds credentials and the first segment is U+2734 or U+2749 before a valid token.
 
-- [ ] (candidate) `ScimBearerAuthenticationHandler` — shadowed white circle (`U+274D`) glued after `Bearer` — locus: Dingbats; reachability: proxy comma-fold monitor (monitor pass-295).
-- [ ] (candidate) `ScimBearerAuthenticationHandler` — pinwheel star (`U+272F`) glued after `Bearer` — locus: Dingbats; reachability: proxy comma-fold monitor (monitor pass-295).
-- [ ] (candidate) `RecentAuthenticationEvaluator` — later parseable `iat` among garbage without `auth_time` — locus: max instant; input: garbage iat then fresh iat (monitor pass-295).
-- [ ] (candidate) `PlatformUserAuthVersionValidator` — auth-version with uppercase braces rejected — locus: `Guid.TryParse`; input: mixed-case brace delimiters only (monitor pass-295).
-- [ ] (candidate) `ArchLucidSamlInboundClaimsNormalizer` — conflicting roles from two configured sources promote both — locus: union; input: Operator on source A and Admin on source B (monitor pass-295).
+- [x] (proven) `ScimBearerAuthenticationHandler` — shadowed white circle (`U+274D`) glued after `Bearer` — **hit 2026-12-02 seed hunt #951 (pass-295):** regression named in diary.
+- [x] (proven) `ScimBearerAuthenticationHandler` — pinwheel star (`U+272F`) glued after `Bearer` — **hit 2026-12-02 seed hunt #951 (pass-295):** regression named in diary.
+- [x] (valid-no-repro) `RecentAuthenticationEvaluator` — later parseable `iat` among garbage without `auth_time` — **cheap-disproof 2026-12-02 seed hunt #951 (pass-295):** regression named in diary.
+- [x] (invalid) `PlatformUserAuthVersionValidator` — auth-version with uppercase braces rejected — **cheap-disproof 2026-12-02 seed hunt #951 (pass-295):** `Guid.TryParse` case-insensitive; dry **#950** class.
+- [x] (invalid) `ArchLucidSamlInboundClaimsNormalizer` — conflicting roles from two configured sources promote both — **cheap-disproof 2026-12-02 seed hunt #951 (pass-295):** multi-source role union by design.
 
 2026-12-02 seed hunt (seed→hit #293): **Zone rotation** — `shouldRotate: true`; avoided `persistence-billing-stripe` (3× seed-only parked). Failing repro on pass-248 monitor seeds — comma-folded `Authorization` with black star (`U+2605`) or shadowed white star (`U+2730`) after `Bearer` misclassified glued segment and tripped mix guard; extended `BearerGluedGeometricShapeLookalikes` with `U+2605` and `U+2730`; regressions `HandleAuthenticateAsync_succeeds_when_u2605_black_star_only_bearer_segment_precedes_valid_comma_folded_credential` and `HandleAuthenticateAsync_succeeds_when_u2730_shadowed_white_star_only_bearer_segment_precedes_valid_comma_folded_credential`. Cheap-disproof closed three remaining pass-248 `(candidate)` monitors — **invalid** garbage `auth_time` with fresh `iat` does not fall back when auth_time claims exist (`HasRecentAuthentication_returns_false_when_every_auth_time_claim_is_unparseable_even_with_fresh_iat`); **invalid** braceless 32-hex auth-version accepted by `Guid.TryParse` (hypothesis inverted); **valid-no-repro** duplicate configured role sources deduped via `HasClaim` (`Apply_does_not_duplicate_role_surface_claims_when_inbound_source_emits_identical_role_twice`). Reseeded five pass-294 `(candidate)` monitors below. Scoped **84/84** focused SAML/JWT/SCIM auth filter (`RunAnalyzers=false`). Private beta: SCIM Bearer provisioning succeeds when a gateway comma-folds credentials and the first segment is a U+2605 or U+2730 placeholder before a valid token.
 
@@ -9352,11 +9360,11 @@ Scoped 174/175 Persistence zone filter (RunAnalyzers=false; 1 SQL integration sk
 - **aliases:** SAML; trial JWT; SCIM bearer; OIDC auth stack
 - **paths:** ArchLucid.Api/Auth/; ArchLucid.Core/Auth/Saml/
 - **test-filter:** FullyQualifiedName~Saml|FullyQualifiedName~LocalTrialJwt|FullyQualifiedName~ScimBearer
-- **hunts:** 0
-- **bugs-found:** 0
-- **consecutive-dry-hunts:** 0
-- **last-hunt:** never
-- **last-bug:** never
+- **hunts:** 1
+- **bugs-found:**0
+- **consecutive-dry-hunts:**1
+- **last-hunt:**2
+- **last-bug:**2 2026-12-02$62 2026-12-02
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 ### Hypotheses
