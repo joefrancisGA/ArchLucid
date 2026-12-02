@@ -102,6 +102,8 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
                     secondSha256 = Convert.ToHexString(SHA256.HashData(secondExport)),
                     firstDecisions,
                     secondDecisions,
+                    firstScope = new { firstTrace.RunId, firstTrace.FindingsSnapshotId, findingReferences = ExportFindingReferences(firstSnapshot) },
+                    secondScope = new { secondTrace.RunId, secondTrace.FindingsSnapshotId, findingReferences = ExportFindingReferences(secondSnapshot) },
                 }, Json), ct);
         }
         Assert.False(string.IsNullOrWhiteSpace(firstTrace.RuleSetHash));
@@ -129,7 +131,7 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
     private static JsonElement ProjectDecisions(RuleAuditTracePayload trace, FindingsSnapshot snapshot)
     {
         // Compare the published finding dimensions, not the generated run-specific IDs.
-        var byId = snapshot.Findings.ToDictionary(finding => finding.FindingId, StringComparer.Ordinal);
+        var byId = ProjectFindingReferences(snapshot);
         return JsonSerializer.SerializeToElement(new
         {
             trace.RuleSetId,
@@ -147,16 +149,20 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
             }, Json)).OrderBy(warning => warning.GetRawText(), StringComparer.Ordinal),
         }, Json);
 
-        IEnumerable<JsonElement> Project(IEnumerable<string> ids) => ids.Select(id =>
-        {
-            Finding finding = byId[id]; // A decision cannot reference a finding outside its own snapshot.
-            return JsonSerializer.SerializeToElement(new
-            {
-                finding.FindingType, finding.EngineType, finding.Category, finding.Severity,
-                finding.EnforcementTier, finding.Classification, finding.PolicyRuleId,
-            }, Json);
-        }).OrderBy(decision => decision.GetRawText(), StringComparer.Ordinal);
+        IEnumerable<JsonElement> Project(IEnumerable<string> ids) => ids.Select(id => byId[id])
+            .OrderBy(decision => decision.GetRawText(), StringComparer.Ordinal);
     }
+
+    private static JsonElement ExportFindingReferences(FindingsSnapshot snapshot) =>
+        JsonSerializer.SerializeToElement(ProjectFindingReferences(snapshot).OrderBy(pair => pair.Key, StringComparer.Ordinal)
+            .Select(pair => new { findingId = pair.Key, dimensions = pair.Value }), Json);
+
+    private static Dictionary<string, JsonElement> ProjectFindingReferences(FindingsSnapshot snapshot) =>
+        snapshot.Findings.ToDictionary(finding => finding.FindingId, finding => JsonSerializer.SerializeToElement(new
+        {
+            finding.FindingType, finding.EngineType, finding.Category, finding.Severity,
+            finding.EnforcementTier, finding.Classification, finding.PolicyRuleId,
+        }, Json), StringComparer.Ordinal);
 
     [SkippableFact]
     public async Task Changed_policy_rejects_old_pin_at_committed_replay_and_new_admission_seals()

@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Application.Runs;
 using ArchLucid.Application.Runs.Orchestration.Pipeline;
 using ArchLucid.Application.Runs.Orchestration.Pipeline.Stages;
@@ -151,6 +152,112 @@ public sealed class Fnd083ShadowProtocolRehearsalTests
             return writes;
         }
     }
+
+    [Fact]
+    public async Task SecureNow_shadow_observes_ranking_only_drift_without_changing_the_pinned_plan()
+    {
+        var job = FixtureJob();
+        Assert.Equal(await Run(false), await Run(true));
+
+        async Task<List<(string Stage, string Version, string Output)>> Run(bool observe)
+        {
+            const string ranking = "securenow.ranking";
+            var (store, writes) = Checkpoints(authority: false);
+            var baselineLog = new DecisionLogger<SecureNowRecoverySession>();
+            var replayLog = new DecisionLogger<SecureNowRecoverySession>();
+            var clock = new FakeTimeProvider();
+            var config = new SecureNowDependencyVersions("paths-v1", "rank-v1", "cut-v1", "drift-v1");
+
+            SecureNowRecoverySession NewSession(DecisionLogger<SecureNowRecoverySession> log) =>
+                new(store.Object, job, 3, clock, log, CancellationToken.None, versioned: true,
+                    useGraph: false, observeGraph: observe);
+
+            var original = NewSession(baselineLog);
+            original.BindSnapshot("exact-snapshot", config);
+            await original.PinPlanAsync("test-plan", "full_recompute", CancellationToken.None);
+            string[] stages = AnalysisDependencyGraphs.SecureFull.Order
+                .Where(stage => stage != AnalysisDependencyGraphs.Plan && stage != AnalysisDependencyGraphs.Job).ToArray();
+
+            foreach (string stage in stages)
+                await original.ExecuteAsync(stage, _ => Task.FromResult(stage), null, CancellationToken.None);
+
+            var replacement = NewSession(replayLog);
+            replacement.BindSnapshot("exact-snapshot", config with { Ranking = "rank-v2" });
+            await replacement.PinPlanAsync("test-plan", "full_recompute", CancellationToken.None);
+            int originalWriteCount = writes.Count;
+
+            // All prerequisites are replayed against the same synthetic evidence and path settings.
+            foreach (string stage in stages.TakeWhile(stage => stage != ranking))
+            {
+                Assert.Equal(stage, await replacement.ExecuteAsync<string>(stage,
+                    _ => throw new InvalidOperationException("An unchanged stage was recomputed."),
+                    null, CancellationToken.None));
+            }
+
+            var rejected = await Assert.ThrowsAsync<AnalysisDependencyRejectionException>(
+                () => replacement.ExecuteAsync<string>(ranking,
+                    _ => throw new InvalidOperationException("A pinned admission was changed in place."),
+                    null, CancellationToken.None));
+            Assert.Equal("stale_snapshot_plan", rejected.Reason);
+            Assert.Equal(originalWriteCount, writes.Count);
+            if (observe)
+            {
+                Assert.Contains(replayLog.Decisions, row =>
+                    row.Stage == "securenow.privilege" && row.Mode == "shadow" && row.Decision == "reuse" && row.LegacyReuse);
+                Assert.Contains(replayLog.Decisions, row =>
+                    row.Stage == ranking && row.Mode == "shadow" && row.Decision == "recompute" && !row.LegacyReuse);
+            }
+            else
+            {
+                Assert.Empty(replayLog.Decisions);
+            }
+            return writes;
+        }
+    }
+
+    [Fact]
+    public async Task SecureNow_shadow_does_not_complete_a_stage_with_partial_identity_evidence()
+    {
+        var job = FixtureJob();
+        Assert.Equal(await Run(false), await Run(true));
+
+        async Task<List<(string Stage, string Version, string Output)>> Run(bool observe)
+        {
+            const string stage = "securenow.privilege";
+            var (store, writes) = Checkpoints(authority: false);
+            var log = new DecisionLogger<SecureNowRecoverySession>();
+            var key = new AnalysisRecoveryStageKey(
+                ProjectScopeKey.Create(job.TenantId, job.WorkspaceId, job.ProjectId), "securenow", job.SnapshotId, stage);
+            store.Setup(repo => repo.ReleaseWithCoverageReasonAsync(key, It.IsAny<Guid>(), 1, "incomplete_engine_coverage",
+                It.IsAny<CancellationToken>())).ReturnsAsync(true);
+            var session = new SecureNowRecoverySession(store.Object, job, 3, new FakeTimeProvider(), log, CancellationToken.None,
+                versioned: true, useGraph: false, observeGraph: observe);
+            session.BindSnapshot("partial-identity-snapshot", new("paths", "rank", "cut", "drift"));
+            await session.PinPlanAsync("test-plan", "full_recompute", CancellationToken.None);
+
+            var rejected = await Assert.ThrowsAsync<AnalysisDependencyRejectionException>(
+                () => session.ExecuteAsync(stage, _ => Task.FromResult(new PrivilegePathEngineResult
+                {
+                    Succeeded = true,
+                    IdentityEvidenceIncomplete = true,
+                }), result => result.Succeeded, CancellationToken.None));
+            Assert.Equal("incomplete_engine_coverage", rejected.Reason);
+            Assert.Equal(AnalysisDependencyGraphs.Plan, Assert.Single(writes).Stage);
+            store.Verify(repo => repo.ReleaseWithCoverageReasonAsync(key, It.IsAny<Guid>(), 1,
+                "incomplete_engine_coverage", It.IsAny<CancellationToken>()), Times.Once);
+            if (observe)
+                Assert.Contains(log.Decisions, row => row.Stage == stage && row.Mode == "shadow" && !row.LegacyReuse);
+            else
+                Assert.Empty(log.Decisions);
+            return writes;
+        }
+    }
+
+    private static SecureNowAnalysisRecoveryJob FixtureJob() => new()
+    {
+        TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid(),
+        SnapshotId = Guid.NewGuid(), InputVersion = new string('A', 64),
+    };
 
     private static (Mock<IAnalysisRecoveryRepository>, List<(string Stage, string Version, string Output)>) Checkpoints(bool authority)
     {
