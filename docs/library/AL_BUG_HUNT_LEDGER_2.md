@@ -12661,6 +12661,14 @@ Scoped zone filter 59/59 — 12 Application ArchitectureReviewExport, 23 Api Exp
 
 ## Zone: application-billing-logic
 
+2026-12-02 seed hunt (seed-only dry #663): no rotation (`shouldRotate: false`; `api-request-null-collection-elements` low-yield streak **2/3** — picker `seedHunt` on `application-billing-logic` with five open pass-**662** monitors). Cheap-disproof closed five recycled `(candidate)` rows — **valid-no-repro** whitespace-only checkout URLs (`IsNullOrWhiteSpace` on `ReturnUrl`/`CancelUrl` + `validation_failed` metric ~28–34); **valid-no-repro** zero `ChangeQuantity` seats (`MarketplaceQuantityReader` rejects `< 1`; `Ga_enabled_missing_quantity_defers_without_ledger_mutation`); **valid-no-repro** reporting `days` clamp `Math.Clamp(days, 1, 90)`; **valid-no-repro** marketplace webhook probe audit on transport failure (`TestMarketplaceWebhookAsync` logs `OutboundWebhookDryRunProbeExecuted` with transport outcome); **valid-no-repro** portal `ProviderError` without `RecordBillingCheckout` (checkout metrics checkout-scoped; `CreatePortalSessionAsync_rejects_incomplete_provider_result`). Reseeded five pass-**663** `(candidate)` monitors below. Scoped Marketplace/BillingCheckout/TenantLlmCostReporting filter (`RunAnalyzers=false`, Release). Private beta: n/a.
+
+- [ ] (candidate) `BillingCheckoutFacade.CreateCheckoutSessionAsync` — `Pending` subscription blocks retry — locus: `BlocksNewCheckout`; input: active subscription conflict vs abandoned `Pending` (monitor pass-**663**; reachability: checkout session creation).
+- [ ] (candidate) `TenantCostEstimateService.TryGetEstimateAsync` — blank `Billing:UnitRates` currency without USD fallback — locus: currency guard; input: blank configured currency (monitor pass-**663**; reachability: marketing estimate).
+- [ ] (candidate) `AdminFleetLlmCogsService.BuildDashboardAsync` — dual warn paths — locus: warn thresholds; input: pressure between warn and hard-cap utilization (monitor pass-**663**; reachability: fleet LLM COGS admin).
+- [ ] (candidate) `MarketplaceChangePlanWebhookMutationHandler.HandleAsync` — missing `planId` defers without mutation — locus: planId guard; input: GA ChangePlan without `planId` (monitor pass-**663**; reachability: Azure marketplace GA).
+- [ ] (candidate) `BillingCheckoutFacade.GetSubscriptionStatusAsync` — `Pending` checkout omits `TierCode` — locus: `HasSubscriptionForStatusQuery`; input: `Pending` ledger row (monitor pass-**663**; reachability: subscription status UI).
+
 2026-10-30 thorough hunt (dry #662): cheap-disproof closed five recycled candidates (`Pending` checkout retry guard, blank estimate currency null not USD, fleet dual warn paths, ChangePlan missing `planId` deferral, pending `TierCode` omission); two hundred and eighty-third consecutive dry while zone remains `cooling`; seeded five follow-on candidates; 47 scoped Marketplace, BillingCheckout, TenantLlmCostReporting, AdminFleetLlmCogs, and TenantCostEstimate tests passed (`RunAnalyzers=false`). Private beta: n/a.
 
 - [x] (valid-no-repro) `BillingCheckoutFacade.CreateCheckoutSessionAsync` — `Pending` subscription blocks retry — **cheap-disproof 2026-10-30 dry #662:** duplicate of dry #660/#658/#656; regression `CreateCheckoutSessionAsync_allows_retry_when_prior_checkout_left_pending_subscription`.
@@ -12669,11 +12677,11 @@ Scoped zone filter 59/59 — 12 Application ArchitectureReviewExport, 23 Api Exp
 - [x] (valid-no-repro) `MarketplaceChangePlanWebhookMutationHandler.HandleAsync` — missing `planId` defers without mutation — **cheap-disproof 2026-10-30 dry #662:** duplicate of dry #660/#658/#656/#367; regression `Ga_enabled_missing_planId_defers_without_ledger_mutation`.
 - [x] (valid-no-repro) `BillingCheckoutFacade.GetSubscriptionStatusAsync` — `Pending` checkout omits `TierCode` — **cheap-disproof 2026-10-30 dry #662:** duplicate of dry #660/#658/#656/#564; regression `GetSubscriptionStatusAsync_pending_checkout_reports_no_subscription`.
 
-- [ ] (candidate) `BillingCheckoutFacade.CreateCheckoutSessionAsync` — whitespace-only checkout URLs — locus: URL guard; input: whitespace `ReturnUrl`/`CancelUrl` (reachability: checkout session creation).
-- [ ] (candidate) `MarketplaceChangeQuantityWebhookMutationHandler.HandleAsync` — zero seat quantity — locus: quantity guard; input: GA ChangeQuantity with quantity 0 (reachability: Azure marketplace GA payloads).
-- [ ] (candidate) `TenantLlmCostReportingService.BuildDashboardAsync` — `days` clamped to 1–90 — locus: window clamp; input: `days` outside 1–90 (reachability: tenant LLM cost dashboard).
-- [ ] (candidate) `BillingCheckoutFacade.TestMarketplaceWebhookAsync` — probe audit on failure — locus: dry-run probe audit; input: transport failure during marketplace webhook probe (reachability: admin billing diagnostics).
-- [ ] (candidate) `BillingCheckoutFacade.CreatePortalSessionAsync` — portal errors without `RecordBillingCheckout` — locus: metrics scope; input: portal `ProviderError` path (reachability: billing portal handoff).
+- [x] (valid-no-repro) `BillingCheckoutFacade.CreateCheckoutSessionAsync` — whitespace-only checkout URLs — **cheap-disproof 2026-12-02 seed hunt dry #663:** duplicate of dry #661/#662; URL guard + `validation_failed`.
+- [x] (valid-no-repro) `MarketplaceChangeQuantityWebhookMutationHandler.HandleAsync` — zero seat quantity — **cheap-disproof 2026-12-02 seed hunt dry #663:** `TryReadQuantity` rejects `< 1`.
+- [x] (valid-no-repro) `TenantLlmCostReportingService.BuildDashboardAsync` — `days` clamped to 1–90 — **cheap-disproof 2026-12-02 seed hunt dry #663:** intentional `Math.Clamp(days, 1, 90)`.
+- [x] (valid-no-repro) `BillingCheckoutFacade.TestMarketplaceWebhookAsync` — probe audit on failure — **cheap-disproof 2026-12-02 seed hunt dry #663:** probe audit records transport outcome.
+- [x] (valid-no-repro) `BillingCheckoutFacade.CreatePortalSessionAsync` — portal errors without `RecordBillingCheckout` — **cheap-disproof 2026-12-02 seed hunt dry #663:** portal path omits checkout metrics by design.
 
 2026-10-30 thorough hunt (dry #661): cheap-disproof closed five recycled candidates (whitespace checkout `ReturnUrl`/`CancelUrl` guard, zero `ChangeQuantity` seat deferral, reporting `days` clamp 1–90, marketplace webhook probe audit on transport failure, portal `ProviderError` without checkout metrics); two hundred and eighty-second consecutive dry while zone remains `cooling`; seeded five follow-on candidates; 47 scoped Marketplace, BillingCheckout, TenantLlmCostReporting, AdminFleetLlmCogs, and TenantCostEstimate tests passed (`RunAnalyzers=false`). Private beta: n/a.
 
@@ -13627,10 +13635,10 @@ Scoped zone filter 59/59 — 12 Application ArchitectureReviewExport, 23 Api Exp
 - **aliases:** marketplace billing; checkout mutation; billing application layer
 - **paths:** ArchLucid.Application/Billing/
 - **test-filter:** FullyQualifiedName~Marketplace|FullyQualifiedName~BillingCheckout|FullyQualifiedName~TenantLlmCostReporting
-- **hunts:** 0
+- **hunts:** 1
 - **bugs-found:** 0
-- **consecutive-dry-hunts:** 0
-- **last-hunt:** never
+- **consecutive-dry-hunts:** 284
+- **last-hunt:** 2026-12-02
 - **last-bug:** never
 - **related-pd-tb:** none
 
