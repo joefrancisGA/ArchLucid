@@ -2,13 +2,21 @@
 
 ## Zone: persistence-migrations
 
+2026-12-02 thorough hunt (dry #3): no rotation (`shouldRotate: false`; `application-governance-policy` parked after low-yield **3/3** — picker chose `persistence-migrations`). Cheap-disproof closed five pass-**2** `(candidate)` monitor rows — **invalid** `424` no-op when tenant-scoped PK already exists (DbUp `SchemaVersions` journal; manual re-run outside journal is operator-only); **valid-no-repro** `verify_sentemails_bootstrap_parity.py` drift (node parity check: exact migration **424** block embedded in `ArchLucid.sql`); **valid-no-repro** `076` create guard vs `424` alter (greenfield baseline + ordered tenant-plane script sequence); **valid-no-repro** `SplitGoBatches` on `GO` in **424** (`SplitGoBatches_splits_on_go_lines`; DbUp applies embedded scripts); **invalid** `Migrations/Rollback/` on forward migrate (`ArchLucid.Persistence.csproj` embeds `Migrations\\*.sql` only — `Rollback/` not embedded). Reseeded five pass-**3** `(candidate)` monitors below. Scoped **10/10** DbUp + `SplitGoBatches` unit tests; migration/schema filter **62/82** (`RunAnalyzers=false`, Release; **17** skipped integration, **3** pre-existing Docker integration failures). Private beta: n/a.
+
+- [ ] (candidate) `424_SentEmails_TenantScopedIdempotency.sql` — drops the current PK then adds composite PK without idempotent guard — locus: drop-then-add; input: DbUp replay outside journal (monitor pass-**3** / dry **#2**).
+- [ ] (candidate) `400_FirstTenantFunnelEvents_LiveSeatScope.sql` and `400_OperationalSecurityFindingsScopedNaturalKey.sql` — shared `400_` prefix — locus: filename order; input: lexicographic embed names (monitor pass-**3** / dry **#2**).
+- [ ] (candidate) `Rollback/R424_SentEmails_TenantScopedIdempotency.sql` — `THROW` on duplicate `IdempotencyKey` — locus: pre-drop duplicate check; input: cross-tenant duplicate keys (monitor pass-**3** / dry **#2**).
+- [ ] (candidate) `076_SentEmails.sql` — global PK until `424` — locus: `076` create vs `424` alter; input: catalog before **424** (monitor pass-**3** / dry **#2**).
+- [ ] (candidate) `Rollback/R424_SentEmails_TenantScopedIdempotency.sql` — repeated `ADD CONSTRAINT PK_SentEmails` — locus: operator rollback replay; input: second rollback (monitor pass-**3** / dry **#2**).
+
 2026-12-02 thorough hunt (dry #2): no rotation (`shouldRotate: false`; `api-request-null-collection-elements` parked at low-yield **3/3**). Cheap-disproof closed five open `(candidate)` rows from 2026-11-22 reseed — **invalid** `424` drop-then-add replay hazard (DbUp journals full script names; forward migrator does not re-execute journaled scripts); **invalid** duplicate `400_` prefix confusion (lexicographic order runs `400_FirstTenantFunnelEvents…` then `400_OperationalSecurityFindings…`; journal stores distinct embed names); **valid-no-repro** `R424` `THROW` on cross-tenant duplicate `IdempotencyKey` (intentional rollback safety before restoring global PK); **valid-no-repro** `076` global PK until `424` (ordered migration path for tenant-scoped idempotency); **invalid** repeated `R424` add `PK_SentEmails` without skip (rollback scripts are operator-only; forward DbUp never invokes `Migrations/Rollback/`). Reseeded five pass-**2** `(candidate)` monitors below. Scoped **10/10** `SqlSchemaBootstrapper` + `DbUpMigration` tests; `verify_sentemails_bootstrap_parity.py` OK. Private beta: n/a.
 
-- [ ] (candidate) `424_SentEmails_TenantScopedIdempotency.sql` — should no-op when `PK_SentEmails_TenantId_IdempotencyKey` already exists — locus: missing target-PK guard before drop; input: manual re-run outside DbUp journal (monitor pass-**2**).
-- [ ] (candidate) `scripts/ci/verify_sentemails_bootstrap_parity.py` — consolidated `ArchLucid.sql` drifts from migration `424` block — locus: bootstrap parity; input: edited drop/add SQL in bootstrap only (monitor pass-**2**).
-- [ ] (candidate) `076_SentEmails.sql` — `IF OBJECT_ID IS NULL` create guard vs `424` alter on existing table — locus: greenfield vs upgrade; input: fresh DB vs upgraded DB (monitor pass-**2**).
-- [ ] (candidate) `SqlSchemaBootstrapper.SplitGoBatches` — `GO` boundaries inside migration scripts — locus: batch splitter; input: multi-batch `424` script (monitor pass-**2**; `SplitGoBatches_splits_on_go_lines`).
-- [ ] (candidate) `Migrations/Rollback/` — orphan rollback SQL invoked by forward migrator — locus: DbUp includes filter; input: `R424` on startup migrate (monitor pass-**2**; prior dry #1).
+- [x] (invalid) `424_SentEmails_TenantScopedIdempotency.sql` — should no-op when `PK_SentEmails_TenantId_IdempotencyKey` already exists — **cheap-disproof 2026-12-02 thorough hunt dry #3:** pass-**2** monitor queue; DbUp journal contract.
+- [x] (valid-no-repro) `scripts/ci/verify_sentemails_bootstrap_parity.py` — consolidated `ArchLucid.sql` drifts from migration `424` block — **cheap-disproof 2026-12-02 thorough hunt dry #3:** pass-**2** monitor queue; parity OK.
+- [x] (valid-no-repro) `076_SentEmails.sql` — `IF OBJECT_ID IS NULL` create guard vs `424` alter — **cheap-disproof 2026-12-02 thorough hunt dry #3:** pass-**2** monitor queue; dry **#2**.
+- [x] (valid-no-repro) `SqlSchemaBootstrapper.SplitGoBatches` — `GO` boundaries inside migration scripts — **cheap-disproof 2026-12-02 thorough hunt dry #3:** pass-**2** monitor queue; regression above.
+- [x] (invalid) `Migrations/Rollback/` — orphan rollback SQL invoked by forward migrator — **cheap-disproof 2026-12-02 thorough hunt dry #3:** pass-**2** monitor queue; csproj embed scope; dry **#1**.
 
 2026-11-22 thorough hunt (dry): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Cheap-disproof closed five template `(hunt-ready)` rows: no schema-history re-apply, rollback pairing guard, tenant seed upsert, filtered-index collation, or online-DDL locus exists inside `ArchLucid.Persistence/Migrations`. No failing repro. Reseeded five `(candidate)` rows from scripts read (`076`, both `400_` files, `424`, `R424`). Private beta: n/a.
 
@@ -32,9 +40,9 @@
 - **aliases:** SQL migrations; schema bootstrap
 - **paths:** ArchLucid.Persistence/Migrations/
 - **test-filter:** FullyQualifiedName~Migration|FullyQualifiedName~SchemaBootstrap
-- **hunts:** 2
+- **hunts:** 3
 - **bugs-found:** 0
-- **consecutive-dry-hunts:** 2
+- **consecutive-dry-hunts:** 3
 - **last-hunt:** 2026-12-02
 - **last-bug:** never
 - **related-pd-tb:** none
