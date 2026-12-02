@@ -281,6 +281,26 @@ class FocusedApiSqlResultTests(TestCase):
         )
         self.assertEqual(progress, ["host-lease-acquired", "job-reclaimed", "checkpoint-reused"])
 
+    def test_natural_lease_progress_is_allowlisted_for_basic_restart_only(self):
+        marker = RUNNER.FULL_WORKER_PROGRESS_MARKER
+        output = (f"{marker}natural-lease-active-before-start\n"
+                  f"{marker}natural-job-not-listed-before-start\n"
+                  f"{marker}host-lease-acquired\n"
+                  f"{marker}natural-lease-expired-after-stop\n"
+                  f"{marker}natural-job-listed-after-stop\n"
+                  f"{marker}natural-job-not-listed-after-stop private-value\n"
+                  f"{marker}natural-lease-raw-value-after-stop\n")
+        for name, expected in [
+            (RUNNER.FULL_WORKER_CASE, ["host-lease-acquired", "natural-lease-active-before-start",
+                                      "natural-job-not-listed-before-start", "natural-lease-expired-after-stop",
+                                      "natural-job-listed-after-stop"]),
+            (RUNNER.DEPENDENCY_WORKER_CASE, ["host-lease-acquired"]),
+        ]:
+            with self.subTest(name=name):
+                progress = []
+                self.inventory_report(output, name=name, recovery_progress=progress)
+                self.assertEqual(progress, expected)
+
     def test_dependency_restart_rejects_private_values_and_reports_pending_discovery(self):
         boundary = RUNNER.BOUNDARY_MARKER
         output = (f"{boundary}dependency-dead-owner-lease\n"

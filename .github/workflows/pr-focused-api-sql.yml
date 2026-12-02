@@ -42,6 +42,7 @@ on:
       - 'ArchLucid.Application/Runs/Query/Stages/RunFindingsCsvExportStage.cs'
       - 'ArchLucid.Application/Reporting/ArchitectureRunFindingsCsvFormatter.cs'
       - 'ArchLucid.Application.Tests/Reporting/ArchitectureRunFindingsCsvFormatterTests.cs'
+      - 'ArchLucid.Application.Tests/Analysis/Fnd083DurableLineageSqlRehearsalTests.cs'
       - 'scripts/assurance/verify_december_golden_cohort_attribution.py'
       - 'scripts/assurance/verify_fresh_golden_trace_pair.py'
       - 'scripts/ci/tests/test_verify_fresh_golden_trace_pair.py'
@@ -98,7 +99,8 @@ jobs:
           if grep -Eq '(^|/)(AuthorityGoldenCohortEvidenceTests\.cs|pr-focused-api-sql\.yml|run_focused_api_sql\.py|focused-api-sql-cases\.txt|verify_december_golden_cohort_attribution\.py)$' <<<"$paths"; then
             echo "authority_evidence=true" >> "$GITHUB_OUTPUT"
           fi
-          if grep -Eq '(^|/)(AuthorityGoldenCohortEvidenceTests|AuditEvidenceSnapshotCollectionService|RunPolicyPackPinService)\.cs$|(^|/)(verify_fresh_golden_trace_pair|test_verify_fresh_golden_trace_pair)\.py$' <<<"$paths"; then
+          if grep -Fxq 'ArchLucid.Application.Tests/Analysis/Fnd083DurableLineageSqlRehearsalTests.cs' <<<"$paths" ||
+             grep -Eq '(^|/)(AuthorityGoldenCohortEvidenceTests|AuditEvidenceSnapshotCollectionService|RunPolicyPackPinService)\.cs$|(^|/)(verify_fresh_golden_trace_pair|test_verify_fresh_golden_trace_pair)\.py$' <<<"$paths"; then
             echo "release_rehearsal=true" >> "$GITHUB_OUTPUT"
           fi
 

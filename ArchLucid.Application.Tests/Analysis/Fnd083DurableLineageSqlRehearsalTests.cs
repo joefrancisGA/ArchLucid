@@ -100,7 +100,7 @@ public sealed class Fnd083DurableLineageSqlRehearsalTests
                 };
                 string[] stages = graph.Order.Where(s => s != AnalysisDependencyGraphs.Plan && s != AnalysisDependencyGraphs.Job).ToArray();
                 string[] replayed = [AnalysisDependencyGraphs.Plan, .. stages];
-                var log = Mock.Of<IDecisionLogger<SecureNowRecoverySession>>();
+                var log = new Fnd083ShadowProtocolRehearsalTests.DecisionLogger<SecureNowRecoverySession>();
                 int executions = 0;
 
                 AnalysisRecoveryStageKey Key(string stage) => new(project, "securenow", job.SnapshotId, stage);
