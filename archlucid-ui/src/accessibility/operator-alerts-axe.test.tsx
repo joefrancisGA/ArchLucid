@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { axe, toHaveNoViolations } from "jest-axe";
 import { describe, expect, it, vi } from "vitest";
 
@@ -12,24 +12,9 @@ vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
 }));
 
-vi.mock("@/components/alerts/AlertsInboxContent", () => ({
-  AlertsInboxContent: () => <div data-testid="stub-inbox">Inbox</div>,
-}));
-
-vi.mock("@/components/alerts/AlertRulesContent", () => ({
-  AlertRulesContent: () => <div data-testid="stub-rules">Rules</div>,
-}));
-
-vi.mock("@/components/alerts/AlertRoutingContent", () => ({
-  AlertRoutingContent: () => <div data-testid="stub-routing">Routing</div>,
-}));
-
-vi.mock("@/components/alerts/CompositeAlertRulesContent", () => ({
-  CompositeAlertRulesContent: () => <div data-testid="stub-composite">Composite</div>,
-}));
-
-vi.mock("@/components/alerts/AlertSimulationTuningSection", () => ({
-  AlertSimulationTuningSection: () => <div data-testid="stub-simulation">Simulation</div>,
+// Resolve the outer Server Component explicitly and supply deterministic streamed inbox content.
+vi.mock("@/app/(operator)/governance/alerts/_sections/AlertsInboxStreamingBody", () => ({
+  AlertsInboxStreamingBody: () => <div data-testid="stub-inbox">Inbox</div>,
 }));
 
 import AlertsPage from "@/app/(operator)/governance/alerts/page";
@@ -40,8 +25,11 @@ describe("operator alerts pages — axe (Vitest)", () => {
   it(
     "AlertsPage has no serious axe violations",
     async () => {
-      const { container } = render(<AlertsPage />);
+      const page = await AlertsPage({ searchParams: Promise.resolve({}) });
+      const { container } = render(page);
 
+      expect(screen.getByRole("heading", { name: "Alerts" })).toBeInTheDocument();
+      expect(screen.getByTestId("stub-inbox")).toBeInTheDocument();
       expect(await axe(container)).toHaveNoViolations();
     },
     20_000,
