@@ -4,17 +4,22 @@ internal static class ObservabilityRules
 {
     public static void CollectOtlp(IConfiguration configuration, List<string> errors)
     {
-        bool enabled = configuration.GetValue("Observability:Otlp:Enabled", false);
-
-        if (!enabled)
-            return;
-
+        bool? enabled = configuration.GetValue<bool?>("Observability:Otlp:Enabled");
         string? endpoint = configuration["Observability:Otlp:Endpoint"]?.Trim();
+
+        if (enabled == false || (enabled is null && string.IsNullOrWhiteSpace(endpoint)))
+            return;
 
         if (string.IsNullOrWhiteSpace(endpoint))
 
             errors.Add(
                 "Observability:Otlp:Enabled is true but Observability:Otlp:Endpoint is missing. Set a full OTLP base URL (gRPC or HTTP/protobuf per Observability:Otlp:Protocol).");
+        else if (!Uri.TryCreate(endpoint, UriKind.Absolute, out Uri? endpointUri) ||
+                 (endpointUri.Scheme != Uri.UriSchemeHttp && endpointUri.Scheme != Uri.UriSchemeHttps) ||
+                 string.IsNullOrWhiteSpace(endpointUri.Host))
+        {
+            errors.Add("Observability:Otlp:Endpoint must be an absolute HTTP(S) URL when OTLP is active.");
+        }
 
         string? protocol = configuration["Observability:Otlp:Protocol"]?.Trim();
 
