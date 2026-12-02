@@ -43,6 +43,8 @@ public static class AskRetrievalHitRanker
                     Title = hit.Title,
                     Text = hit.Text,
                     Score = hit.Score * PriorManifestBoostFactor,
+                    DecisionId = hit.DecisionId,
+                    FindingId = hit.FindingId,
                 };
             })
             .OrderByDescending(static h => h.Score)

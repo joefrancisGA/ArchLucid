@@ -35,6 +35,8 @@ public sealed class AskRetrievalHitRankerTests
                 Title = "Prior",
                 Text = "prior",
                 Score = 0.70,
+                DecisionId = "decision-1",
+                FindingId = "finding-1",
             },
         ];
 
@@ -42,5 +44,8 @@ public sealed class AskRetrievalHitRankerTests
 
         ranked[0].ChunkId.Should().Be("prior");
         ranked[0].Score.Should().BeApproximately(0.875, 0.001);
+        ranked[0].DecisionId.Should().Be("decision-1");
+        ranked[0].FindingId.Should().Be("finding-1");
+        hits[1].Score.Should().Be(0.70);
     }
 }
