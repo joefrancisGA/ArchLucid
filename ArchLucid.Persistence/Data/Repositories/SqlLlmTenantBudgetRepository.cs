@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 
 using ArchLucid.Core.Budgeting;
+using ArchLucid.Persistence.Budgeting;
 using ArchLucid.Persistence.Data.Infrastructure;
 
 namespace ArchLucid.Persistence.Data.Repositories;
@@ -65,6 +66,22 @@ public sealed partial class SqlLlmTenantBudgetRepository(IDbConnectionFactory co
             LlmBudgetPeriod.JudgeDaily => SettleJudgeDailyAsync(request, cancellationToken),
             LlmBudgetPeriod.Monthly => SettleMonthlyAsync(request, cancellationToken),
             _ => throw new ArgumentOutOfRangeException(nameof(request), request.Period, null)
+        };
+    }
+
+    private static LlmTenantBudgetSettleResult CreateNoOpSettlementResult(
+        LlmTenantBudgetStateReadModel? current,
+        byte[] expectedRowVersion,
+        string? authoritativePeriodKey = null)
+    {
+        if (current is null || !LlmTenantBudgetPeriodCore.RowVersionsMatch(current.RowVersion, expectedRowVersion))
+            return new LlmTenantBudgetSettleResult { ConcurrencyConflict = true };
+
+        return new LlmTenantBudgetSettleResult
+        {
+            NewState = current,
+            PeriodKeyMismatch = authoritativePeriodKey is not null,
+            AuthoritativePeriodKey = authoritativePeriodKey
         };
     }
 }

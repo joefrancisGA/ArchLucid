@@ -137,9 +137,7 @@ public sealed partial class SqlLlmTenantBudgetRepository
             LlmTenantBudgetStateReadModel? cur =
                 await SelectDailyAsync(c, request.TenantId, utcDay, cancellationToken).ConfigureAwait(false);
 
-            return cur is null
-                ? new LlmTenantBudgetSettleResult { ConcurrencyConflict = true }
-                : new LlmTenantBudgetSettleResult { NewState = cur };
+            return CreateNoOpSettlementResult(cur, request.ExpectedRowVersion);
         }
 
         using IDbConnection connection =

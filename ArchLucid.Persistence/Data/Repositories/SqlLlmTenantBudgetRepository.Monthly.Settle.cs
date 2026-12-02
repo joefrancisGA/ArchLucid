@@ -29,14 +29,8 @@ public sealed partial class SqlLlmTenantBudgetRepository
                 await SelectMonthlyAsync(connection, request.TenantId, mintedYear, mintedMonth, cancellationToken)
                     .ConfigureAwait(false);
 
-            return cur is null
-                ? new LlmTenantBudgetSettleResult { ConcurrencyConflict = true }
-                : new LlmTenantBudgetSettleResult
-                {
-                    NewState = cur,
-                    PeriodKeyMismatch = periodKeyMismatch,
-                    AuthoritativePeriodKey = periodKeyMismatch ? authoritativePeriodKey : null
-                };
+            return CreateNoOpSettlementResult(
+                cur, request.ExpectedRowVersion, periodKeyMismatch ? authoritativePeriodKey : null);
         }
 
         MonthlySettleOutput? output = await connection

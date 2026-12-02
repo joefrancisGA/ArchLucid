@@ -1,6 +1,6 @@
-using Dapper;
+using System.Data;
 
-using Microsoft.Data.SqlClient;
+using Dapper;
 
 namespace ArchLucid.Persistence.Findings;
 
@@ -10,22 +10,22 @@ namespace ArchLucid.Persistence.Findings;
 /// </summary>
 internal static class FindingRecordsSchemaCapabilities
 {
-    private static int _insightDensityColumnsPresent = -1;
-
-    internal static async Task<bool> HasInsightDensityColumnsAsync(SqlConnection connection, CancellationToken ct)
+    internal static async Task<bool> HasInsightDensityColumnsAsync(IDbConnection connection, CancellationToken ct)
     {
-        if (_insightDensityColumnsPresent >= 0)
-            return _insightDensityColumnsPresent == 1;
-
+        // Catalogs can be on different migration levels, and a live catalog can migrate between reads.
         const string sql = """
                            SELECT CASE
-                               WHEN COL_LENGTH(N'dbo.FindingRecords', N'InsightDensityScore') IS NOT NULL THEN 1
+                               WHEN COL_LENGTH(N'dbo.FindingRecords', N'InsightDensityScore') IS NOT NULL
+                                AND COL_LENGTH(N'dbo.FindingRecords', N'Treatment') IS NOT NULL
+                                AND COL_LENGTH(N'dbo.FindingRecords', N'Classification') IS NOT NULL
+                                AND COL_LENGTH(N'dbo.FindingRecords', N'WhyThisIsNotGeneric') IS NOT NULL
+                                AND COL_LENGTH(N'dbo.FindingRecords', N'PrincipalArchitectValue') IS NOT NULL
+                                AND COL_LENGTH(N'dbo.FindingRecords', N'DecisionConsequence') IS NOT NULL THEN 1
                                ELSE 0
                            END;
                            """;
 
         int flag = await connection.ExecuteScalarAsync<int>(new CommandDefinition(sql, cancellationToken: ct));
-        _insightDensityColumnsPresent = flag;
 
         return flag == 1;
     }

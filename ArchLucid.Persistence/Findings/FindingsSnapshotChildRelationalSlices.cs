@@ -1,11 +1,14 @@
-using Dapper;
+using System.Data;
 
-using Microsoft.Data.SqlClient;
+using Dapper;
 
 namespace ArchLucid.Persistence.Findings;
 
 internal static class FindingsSnapshotChildRelationalSlices
 {
+    // Dapper expands each GUID into a scalar SQL parameter.
+    private const int RecordIdBatchSize = 500;
+
     internal sealed record ChildRelationalSlices(
         Dictionary<Guid, List<string>> RelatedNodes,
         Dictionary<Guid, List<string>> RecommendedActions,
@@ -17,20 +20,11 @@ internal static class FindingsSnapshotChildRelationalSlices
         Dictionary<Guid, List<string>> TraceNotes);
 
     internal static async Task<ChildRelationalSlices> LoadChildRelationalSlicesAsync(
-        SqlConnection connection,
+        IDbConnection connection,
         List<Guid> recordIds,
         CancellationToken ct)
     {
-        if (recordIds.Count == 0)
-            return new ChildRelationalSlices(
-                new Dictionary<Guid, List<string>>(),
-                new Dictionary<Guid, List<string>>(),
-                new Dictionary<Guid, Dictionary<string, string>>(),
-                new Dictionary<Guid, List<string>>(),
-                new Dictionary<Guid, List<string>>(),
-                new Dictionary<Guid, List<string>>(),
-                new Dictionary<Guid, List<string>>(),
-                new Dictionary<Guid, List<string>>());
+        ChildRelationalSlices slices = new([], [], [], [], [], [], [], []);
 
         const string sql = """
                            SELECT SliceKind, FindingRecordId, SortOrder, Item, PropertyKey, PropertyValue
@@ -102,60 +96,43 @@ internal static class FindingsSnapshotChildRelationalSlices
                            ORDER BY SliceKind, FindingRecordId, SortOrder;
                            """;
 
-        // Unbuffered: fold rows as they arrive so fat child pages do not materialize a second List.
-        IEnumerable<FindingChildSliceRow> rows = await connection.QueryAsync<FindingChildSliceRow>(
-            new CommandDefinition(
-                sql,
-                new { Ids = recordIds },
-                flags: CommandFlags.None,
-                cancellationToken: ct));
+        foreach (Guid[] batch in recordIds.Distinct().Chunk(RecordIdBatchSize))
+        {
+            ct.ThrowIfCancellationRequested();
 
-        return FoldChildRelationalSlices(rows);
+            // Fold each unbuffered batch before starting the next query on this connection.
+            IEnumerable<FindingChildSliceRow> rows = await connection.QueryAsync<FindingChildSliceRow>(
+                new CommandDefinition(sql, new { Ids = batch }, flags: CommandFlags.None, cancellationToken: ct));
+            FoldChildRelationalSlices(rows, slices);
+        }
+
+        return slices;
     }
 
-    private static ChildRelationalSlices FoldChildRelationalSlices(IEnumerable<FindingChildSliceRow> rows)
+    private static void FoldChildRelationalSlices(IEnumerable<FindingChildSliceRow> rows, ChildRelationalSlices slices)
     {
-        Dictionary<Guid, List<string>> related = new();
-        Dictionary<Guid, List<string>> actions = new();
-        Dictionary<Guid, Dictionary<string, string>> props = new();
-        Dictionary<Guid, List<string>> traceNodes = new();
-        Dictionary<Guid, List<string>> traceRules = new();
-        Dictionary<Guid, List<string>> traceDecisions = new();
-        Dictionary<Guid, List<string>> tracePaths = new();
-        Dictionary<Guid, List<string>> traceNotes = new();
-
         foreach (FindingChildSliceRow row in rows)
         {
             if (string.Equals(row.SliceKind, FindingChildSliceKind.RelatedNodes, StringComparison.Ordinal))
-                AppendChildString(related, row.FindingRecordId, row.Item);
+                AppendChildString(slices.RelatedNodes, row.FindingRecordId, row.Item);
             else if (string.Equals(row.SliceKind, FindingChildSliceKind.RecommendedActions, StringComparison.Ordinal))
-                AppendChildString(actions, row.FindingRecordId, row.Item);
+                AppendChildString(slices.RecommendedActions, row.FindingRecordId, row.Item);
             else if (string.Equals(row.SliceKind, FindingChildSliceKind.Properties, StringComparison.Ordinal))
-                AppendChildProperty(props, row.FindingRecordId, row.PropertyKey, row.PropertyValue);
+                AppendChildProperty(slices.Properties, row.FindingRecordId, row.PropertyKey, row.PropertyValue);
             else if (string.Equals(row.SliceKind, FindingChildSliceKind.TraceGraphNodes, StringComparison.Ordinal))
-                AppendChildString(traceNodes, row.FindingRecordId, row.Item);
+                AppendChildString(slices.TraceGraphNodesExamined, row.FindingRecordId, row.Item);
             else if (string.Equals(row.SliceKind, FindingChildSliceKind.TraceRules, StringComparison.Ordinal))
-                AppendChildString(traceRules, row.FindingRecordId, row.Item);
+                AppendChildString(slices.TraceRulesApplied, row.FindingRecordId, row.Item);
             else if (string.Equals(row.SliceKind, FindingChildSliceKind.TraceDecisions, StringComparison.Ordinal))
-                AppendChildString(traceDecisions, row.FindingRecordId, row.Item);
+                AppendChildString(slices.TraceDecisionsTaken, row.FindingRecordId, row.Item);
             else if (string.Equals(row.SliceKind, FindingChildSliceKind.TracePaths, StringComparison.Ordinal))
-                AppendChildString(tracePaths, row.FindingRecordId, row.Item);
+                AppendChildString(slices.TraceAlternativePaths, row.FindingRecordId, row.Item);
             else if (string.Equals(row.SliceKind, FindingChildSliceKind.TraceNotes, StringComparison.Ordinal))
-                AppendChildString(traceNotes, row.FindingRecordId, row.Item);
+                AppendChildString(slices.TraceNotes, row.FindingRecordId, row.Item);
             else
                 throw new InvalidOperationException(
                     "Unknown Finding child slice kind '" + row.SliceKind + "' from relational read.");
         }
-
-        return new ChildRelationalSlices(
-            related,
-            actions,
-            props,
-            traceNodes,
-            traceRules,
-            traceDecisions,
-            tracePaths,
-            traceNotes);
     }
 
     private static void AppendChildString(Dictionary<Guid, List<string>> target, Guid recordId, string? item)
