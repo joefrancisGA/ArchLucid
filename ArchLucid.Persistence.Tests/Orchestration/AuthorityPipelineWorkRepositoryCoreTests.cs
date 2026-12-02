@@ -49,5 +49,25 @@ public sealed class AuthorityPipelineWorkRepositoryCoreTests
         batch[1].TenantId.Should().Be(tenantB);
     }
 
+    [Fact]
+    public void TenantRoundRobinEligibleBatch_matches_sql_guid_tie_breaks()
+    {
+        Guid sqlFirst = Guid.Parse("f0000000-0000-0000-0000-000000000001");
+        Guid sqlSecond = Guid.Parse("10000000-0000-0000-0000-000000000002");
+        DateTime created = DateTime.UnixEpoch;
+        TestRow aFirst = new(sqlFirst, created, sqlFirst);
+        TestRow aSecond = new(sqlFirst, created, sqlSecond);
+        TestRow bFirst = new(sqlSecond, created, Guid.NewGuid());
+
+        List<TestRow> batch = AuthorityPipelineWorkRepositoryCore.TenantRoundRobinEligibleBatch(
+            [bFirst, aSecond, aFirst],
+            2,
+            static row => row.TenantId,
+            static row => row.CreatedUtc,
+            static row => row.OutboxId);
+
+        Assert.Equal(new[] { aFirst, bFirst }, batch);
+    }
+
     private sealed record TestRow(Guid TenantId, DateTime CreatedUtc, Guid OutboxId);
 }

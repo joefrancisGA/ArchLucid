@@ -30,7 +30,18 @@ public static class MigrateVerifyConnectionStringReader
             return false;
         }
 
-        SqlConnectionStringBuilder builder = new(raw.Trim());
+        string trimmed = raw.Trim();
+        SqlConnectionStringBuilder builder;
+        try
+        {
+            builder = new SqlConnectionStringBuilder(trimmed);
+        }
+        catch (ArgumentException)
+        {
+            connectionString = string.Empty;
+            usageError = "The SQL connection string is invalid.";
+            return false;
+        }
 
         // Treat empty/null catalog as programmer error early (DatabaseMigrator would target master otherwise).
         if (string.IsNullOrWhiteSpace(builder.InitialCatalog))
@@ -42,7 +53,7 @@ public static class MigrateVerifyConnectionStringReader
             return false;
         }
 
-        connectionString = raw.Trim();
+        connectionString = trimmed;
         usageError = string.Empty;
 
         return true;

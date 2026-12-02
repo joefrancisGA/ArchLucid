@@ -50,6 +50,6 @@ the hosted revision. No new SQL, full build, or deployment was performed.
 The Worker startup awaits its configured migration/bootstrap path before hosted
 services start. This does not prove that each deployed catalog has migrated,
 particularly in per-tenant topology. Release Operations tracks actual ordering
-evidence for migration 438 under **G-OPS-11** in the
+evidence for migration 438 under **G-OPS-12** in the
 [GTM backlog](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution).
 It is a rollout verification, not another code change or approval to deploy.

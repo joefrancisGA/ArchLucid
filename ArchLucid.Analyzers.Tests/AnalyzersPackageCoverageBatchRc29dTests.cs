@@ -64,6 +64,21 @@ public sealed class AnalyzersPackageCoverageBatchRc29dTests
         Arch005Descriptor.Create(location, "dbo.Runs").Id.Should().Be("ARCH005");
     }
 
+    [Fact]
+    public void Arch005_diagnostic_points_to_the_mutable_symbol()
+    {
+        SyntaxTree tree = CSharpSyntaxTree.ParseText("class Probe { static int Count; }", path: "probe.cs");
+        VariableDeclaratorSyntax variable = tree.GetRoot().DescendantNodes().OfType<VariableDeclaratorSyntax>().Single();
+        Location location = variable.Identifier.GetLocation();
+
+        Diagnostic diagnostic = Arch005Descriptor.Create(location, "Probe.Count");
+
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
+        diagnostic.Location.SourceTree.Should().BeSameAs(tree);
+        diagnostic.Location.SourceSpan.Should().Be(variable.Identifier.Span);
+        diagnostic.GetMessage().Should().Contain("Probe.Count");
+    }
+
     private static TenantScopedSqlExpressionResolver.ResolutionResult ResolveRightHandSide(string expression)
     {
         string source = "class Probe { void M() { string sql; sql = " + expression + "; } }";
