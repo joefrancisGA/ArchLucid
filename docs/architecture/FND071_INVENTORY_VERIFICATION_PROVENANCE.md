@@ -50,3 +50,40 @@ snapshot, capture time, resource row, tenant/workspace/project scope, property,
 and freshness limit. Receipt types are exclusive. A scope or outcome mismatch
 is omitted. An untestable result carries no observation and is not promoted to
 a verified fact. The existing public-network receipt remains unchanged.
+
+## Common versioned record and additional production surfaces
+
+The shared `FindingVerificationProvenance` schema identifies the subject (source
+finding, SecureNow path, or assessment evidence row), source and inventory snapshot,
+scope, outcome, collection window, exact property/value, verifier version and
+limitations. Method and independence are separate classifications. The current
+production projection emits independent deterministic observations and explicit
+untestable or human-review-required path states. The taxonomy accommodates self
+checks, independent model assessments and human adjudication, but missing producer
+identity or provenance is not inferred from text, agreement, disposition or score.
+No new adjudication workflow is introduced.
+
+- ArchLucid report creation, lookup, Markdown and DOCX use the same projection of the
+  exact sealed source finding. The independent source observation is separate from the
+  later report verdict. Public network access, minimum TLS and Shared Key receipts are
+  supported. Evidence from a different finding, seal, tenant or bound inventory snapshot
+  is not substituted. A capture window is validated relative to its historical source
+  timestamp when available, never relative to export time.
+- SecureNow inline and downloaded path reports expose the same optional normalized record.
+  When a scoped path decision is persisted, a separate informational audit event records
+  that decision and its explanation ID even without a provider-quality transition. The
+  existing bounded durable audit retry is used. Neither provider-quarantine decisions
+  nor path or finding authority are affected. Raw model text is not included.
+- New assessment snapshots seal the three supported inventory receipt types when
+  attributable, within the budget of eight distinct candidate resources per assessment
+  (no more than 24 scoped setting reads). A ZIP embeds only those pinned, item-hash-checked
+  receipts in `Verification-Provenance.json`, which is itself included in
+  `Evidence-Hashes.json`. Export never rereads inventory. The new optional column changes
+  neither historical item hashes nor packages without receipts. The rollback refuses to
+  delete receipts once they are part of any stored evidence seal.
+
+The existing focused workflow verifies API/download and finding report projection,
+the ZIP/hash and historical compatibility cases, and requires four named disposable
+SQL cases to execute and pass without skips. HTTP contract refresh regenerates the
+optional wire fields in the OpenAPI baseline and clients. No live deployment or
+customer contact is required for these checks.

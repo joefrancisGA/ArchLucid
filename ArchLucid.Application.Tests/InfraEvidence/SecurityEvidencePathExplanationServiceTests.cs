@@ -1,7 +1,11 @@
+using System.Text.Json;
+
 using ArchLucid.Application.ArchitectureIntelligence;
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Contracts.ArchitectureIntelligence;
+using ArchLucid.Contracts.Findings;
 using ArchLucid.Core;
+using ArchLucid.Core.Audit;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Llm;
@@ -297,8 +301,17 @@ public sealed class SecurityEvidencePathExplanationServiceTests
                 It.IsAny<Func<CancellationToken, Task<string>>>(), It.IsAny<CancellationToken>()))
             .Returns(async (Func<CancellationToken, Task<string>> complete, CancellationToken token) =>
                 (await complete(token), (IIndependentProviderQualitySample?)sample.Object));
+        Mock<IAuditService> audit = new(MockBehavior.Strict);
+        AuditEvent? recordedAudit = null;
+        audit.Setup(x => x.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
+            .Callback<AuditEvent, CancellationToken>((entry, _) =>
+            {
+                persisted.LastInserted.Should().NotBeNull();
+                recordedAudit = entry;
+            })
+            .Returns(Task.CompletedTask);
         var sut = CreateSut(paths, persisted, llm.Object, CreatePassthroughRedactor(),
-            snapshots: snapshots.Object, qualityObserver: observer.Object);
+            snapshots: snapshots.Object, qualityObserver: observer.Object, verificationAudit: audit.Object);
         var result = await sut.TryBuildExplanationAsync(scope, pathId, useSimulator: false, allowInsufficientEvidence: false);
 
         result.Succeeded.Should().BeTrue();
@@ -351,6 +364,19 @@ public sealed class SecurityEvidencePathExplanationServiceTests
             It.IsAny<CancellationToken>()), Times.Once);
         sample.VerifyGet(x => x.IsSyntheticRecovery, Times.Once);
         sample.VerifyNoOtherCalls();
+        audit.Verify(x => x.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()), Times.Once);
+        var entry = Assert.IsType<AuditEvent>(recordedAudit);
+        entry.EventType.Should().Be(AuditEventTypes.SecurityEvidencePathVerificationRecorded);
+        entry.ArtifactId.Should().Be(explanation.ExplanationId);
+        entry.ProjectId.Should().Be(scope.ProjectId);
+        using var auditJson = System.Text.Json.JsonDocument.Parse(entry.DataJson);
+        auditJson.RootElement.GetProperty("explanationId").GetGuid().Should().Be(explanation.ExplanationId);
+        var auditableProof = auditJson.RootElement.GetProperty("verificationProvenance")
+            .Deserialize<FindingVerificationProvenance>(InventoryVerificationProvenanceProjection.JsonOptions);
+        auditableProof.Should().Be(InventoryVerificationProvenanceProjection.FromProbe(scope,
+            VerificationSubjectKind.SecurityEvidencePath, pathId.ToString("D"), path.SnapshotId, path.SnapshotId,
+            probe, explanation.CreatedUtc));
+        entry.DataJson.Should().NotContain("the asset is unreachable");
 
         if (stale || wrongProject || !typedClaim || !citesHop)
             snapshots.Verify(repo => repo.ListResourcesAndPropertiesByCloudResourceIdsAsync(
@@ -834,7 +860,8 @@ public sealed class SecurityEvidencePathExplanationServiceTests
         IAzureInventorySnapshotRepository? snapshots = null,
         ArchitectureIntelligencePipelineOptions? verificationOptions = null,
         TimeProvider? timeProvider = null,
-        IIndependentProviderQualityObserver? qualityObserver = null) =>
+        IIndependentProviderQualityObserver? qualityObserver = null,
+        IAuditService? verificationAudit = null) =>
         new(
             pathRepository,
             cutPointRepository ?? new NoOpCutPointRepository(),
@@ -847,7 +874,8 @@ public sealed class SecurityEvidencePathExplanationServiceTests
             verificationOptions: Options.Create(verificationOptions ?? new()),
             costEstimator: Mock.Of<ILlmCostEstimator>(value =>
                 value.EstimateUsd(It.IsAny<int>(), It.IsAny<int>(), 0, null, null) == 0.01m),
-            qualityObserver: qualityObserver);
+            qualityObserver: qualityObserver,
+            verificationAudit: verificationAudit);
 
     private static string BuildPathExplanationLlmJson(
         Guid pathId,

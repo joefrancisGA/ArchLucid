@@ -1,11 +1,19 @@
-name: FND-071 SecureNow structured verification provenance
+name: FND-071 structured verification provenance
 
 on:
   pull_request:
     branches: [master]
     paths:
       - 'ArchLucid.Persistence/**/431_SecureNowInventoryFalsificationProvenance.sql'
+      - 'ArchLucid.Persistence/**/446_AuditEvidenceVerificationProvenance.sql'
       - 'ArchLucid.Persistence/Scripts/ArchLucid*.sql'
+      - '**/*FindingVerification*Provenance*.cs'
+      - '**/FindingVerificationReport*Service*.cs'
+      - '**/InventoryVerificationProvenanceProjection.cs'
+      - '**/SqlAuditEvidenceSnapshotRepository.cs'
+      - '**/SqlAuditEvidenceProjectIsolationTests.cs'
+      - '**/AuditEvidencePackageProjectionBuilder.cs'
+      - '**/AuditEvidenceSnapshotHasher.cs'
       - '**/InventoryFalsificationProbe.cs'
       - '**/StorageMinimumTlsVerification.cs'
       - '**/StorageInventoryCounterexample.cs'
@@ -64,10 +72,10 @@ jobs:
         run: |
           dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj \
             --configuration Release \
-            --filter 'FullyQualifiedName~Explanation_inventory_provenance_round_trips_only_in_the_authorized_path_scope' \
+            --filter 'FullyQualifiedName~Explanation_inventory_provenance_round_trips_only_in_the_authorized_path_scope|FullyQualifiedName~Architecture_links_are_visible_only_to_owning_project_and_foreign_writes_fail' \
             --logger 'trx;LogFileName=inventory-provenance.trx' \
             --results-directory TestResults/inventory-provenance
-      - name: Require all three provenance SQL cases to execute and pass
+      - name: Require the three path cases and the sealed assessment SQL case to pass
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -75,8 +83,13 @@ jobs:
 
           root = ET.parse(Path("TestResults/inventory-provenance/inventory-provenance.trx")).getroot()
           rows = root.findall(".//{*}UnitTestResult")
-          if len(rows) != 3 or any(row.get("outcome") != "Passed" for row in rows):
-              raise SystemExit("Expected all three disposable SQL round-trips to execute and pass.")
+          names = [row.get("testName", "") for row in rows]
+          path = "Explanation_inventory_provenance_round_trips_only_in_the_authorized_path_scope"
+          assessment = "Architecture_links_are_visible_only_to_owning_project_and_foreign_writes_fail"
+          if (len(rows) != 4 or sum(path in name for name in names) != 3
+                  or sum(assessment in name for name in names) != 1
+                  or any(row.get("outcome") != "Passed" for row in rows)):
+              raise SystemExit("Expected all four named disposable SQL cases to execute and pass.")
           PY
       - name: Verify newly collected receipts and unchanged historical evidence
         run: >-
@@ -103,7 +116,7 @@ jobs:
           global-json-file: global.json
       - run: >-
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
-          --filter 'FullyQualifiedName~SecurityEvidencePathReportQueryServiceTests|FullyQualifiedName~SecurityEvidencePathReportAssemblerTests|FullyQualifiedName~SecurityEvidencePathExplanationServiceTests'
+          --filter 'FullyQualifiedName~SecurityEvidencePathReportQueryServiceTests|FullyQualifiedName~SecurityEvidencePathReportAssemblerTests|FullyQualifiedName~SecurityEvidencePathExplanationServiceTests|FullyQualifiedName~FindingVerificationReportExportApplicationServiceTests|FullyQualifiedName~FindingVerificationServiceTests'
           --logger 'console;verbosity=normal'
 
   focused-report-download:

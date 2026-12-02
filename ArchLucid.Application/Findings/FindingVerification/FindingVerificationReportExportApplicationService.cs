@@ -1,8 +1,3 @@
-using System.Text.Json;
-
-using ArchLucid.Application.ArchitectureIntelligence;
-using ArchLucid.Application.InfraEvidence;
-using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.ArtifactSynthesis.FindingVerification;
 using ArchLucid.ArtifactSynthesis.FindingVerification.Models;
 using ArchLucid.Contracts.Findings;
@@ -71,8 +66,8 @@ public sealed class FindingVerificationReportExportApplicationService(
             throw new FindingVerificationReportNotFoundException(runId, reportId);
         }
 
-        Dictionary<string, Finding> findingsById =
-            await LoadFindingMetadataAsync(scope, runId, record.SourceFindingsSnapshotId, cancellationToken);
+        RunDetailDto? detail = await _authorityQueryService.GetRunDetailAsync(scope, runId, cancellationToken);
+        Dictionary<string, Finding> findingsById = FindingVerificationReportProvenance.SourceFindings(scope, record, detail);
 
         FindingVerificationReportConfirmedRateSummary summary =
             FindingVerificationReportConfirmedRateCalculator.Compute(record.Results);
@@ -89,7 +84,9 @@ public sealed class FindingVerificationReportExportApplicationService(
                     Severity = finding?.Severity.ToString(),
                     Status = result.Status.ToString(),
                     TraceText = result.TraceText,
-                    IndependentVerification = FormatIndependentVerification(scope, finding),
+                    IndependentVerification = FindingVerificationReportProvenance.Format(
+                        FindingVerificationReportProvenance.ForFinding(scope, record, finding,
+                            detail?.FindingsSnapshot?.CreatedUtc ?? default)),
                 };
             })
             .ToList();
@@ -105,66 +102,5 @@ public sealed class FindingVerificationReportExportApplicationService(
             Summary = summary,
             Findings = rows,
         };
-    }
-
-    private static string? FormatIndependentVerification(ScopeContext scope, Finding? finding)
-    {
-        if (finding?.Properties is null || !finding.Properties.TryGetValue(
-                ArchitectureIntelligenceProductPublishService.InventoryVerificationProperty, out string? json) ||
-            string.IsNullOrWhiteSpace(json))
-            return null;
-
-        PublicNetworkAccessVerification? verification;
-        try
-        {
-            verification = JsonSerializer.Deserialize<PublicNetworkAccessVerification>(json);
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
-
-        if (verification is not { Outcome: PublicNetworkAccessVerificationOutcome.Verified } ||
-            !string.Equals(finding.Title, ScopedPublicNetworkAccessVerifier.Title(verification.CloudResourceId), StringComparison.Ordinal))
-            return null;
-
-        return InventoryPublicNetworkAccessProvenance.Format(scope, verification);
-    }
-
-    private async Task<Dictionary<string, Finding>> LoadFindingMetadataAsync(
-        ScopeContext scope,
-        Guid runId,
-        Guid sourceFindingsSnapshotId,
-        CancellationToken cancellationToken)
-    {
-        RunDetailDto? detail = await _authorityQueryService.GetRunDetailAsync(scope, runId, cancellationToken);
-
-        if (detail?.FindingsSnapshot is null
-            || detail.FindingsSnapshot.FindingsSnapshotId != sourceFindingsSnapshotId)
-        {
-            return new Dictionary<string, Finding>(StringComparer.OrdinalIgnoreCase);
-        }
-
-        Dictionary<string, Finding> findingsById = new(StringComparer.OrdinalIgnoreCase);
-
-        foreach (Finding finding in detail.FindingsSnapshot.Findings)
-        {
-            if (!string.IsNullOrWhiteSpace(finding.FindingId))
-            {
-                findingsById[finding.FindingId] = finding;
-            }
-        }
-
-        foreach (Finding finding in detail.FindingsSnapshot.ChecklistCoverage)
-        {
-            if (string.IsNullOrWhiteSpace(finding.FindingId))
-            {
-                continue;
-            }
-
-            findingsById.TryAdd(finding.FindingId, finding);
-        }
-
-        return findingsById;
     }
 }

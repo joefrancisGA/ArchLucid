@@ -12262,6 +12262,12 @@ BEGIN
 END;
 GO
 
+IF COL_LENGTH(N'dbo.AuditEvidenceSnapshotItems', N'VerificationProvenanceJson') IS NULL
+BEGIN
+    ALTER TABLE dbo.AuditEvidenceSnapshotItems ADD VerificationProvenanceJson NVARCHAR(4000) NULL;
+END;
+GO
+
 IF OBJECT_ID(N'dbo.AuditEvidenceBaselines', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.AuditEvidenceBaselines

@@ -112,7 +112,7 @@ public sealed class SqlAuditEvidenceSnapshotRepository(ISqlConnectionFactory con
                                               CloudResourceId, AzureResourceId, EvidenceType, CollectedUtc,
                                               CollectorVersion, NormalizedPointer, RawPointer, EvidenceHashSha256,
                                               CollectionStatus, FreshnessStatus, Confidence, Summary, ProvenanceKind,
-                                              SelectorVersion, AzureScope, ApiQueryId
+                                              SelectorVersion, AzureScope, ApiQueryId, VerificationProvenanceJson
                                           )
                                           VALUES
                                           (
@@ -120,7 +120,7 @@ public sealed class SqlAuditEvidenceSnapshotRepository(ISqlConnectionFactory con
                                               @CloudResourceId, @AzureResourceId, @EvidenceType, @CollectedUtc,
                                               @CollectorVersion, @NormalizedPointer, @RawPointer, @EvidenceHashSha256,
                                               @CollectionStatus, @FreshnessStatus, @Confidence, @Summary, @ProvenanceKind,
-                                              @SelectorVersion, @AzureScope, @ApiQueryId
+                                              @SelectorVersion, @AzureScope, @ApiQueryId, @VerificationProvenanceJson
                                           );
                                           """;
 
@@ -151,6 +151,7 @@ public sealed class SqlAuditEvidenceSnapshotRepository(ISqlConnectionFactory con
                                 item.SelectorVersion,
                                 item.AzureScope,
                                 item.ApiQueryId,
+                                item.VerificationProvenanceJson,
                             },
                             transaction: tx,
                             commandTimeout: DapperCommandTimeoutSeconds.Report,
@@ -275,7 +276,7 @@ public sealed class SqlAuditEvidenceSnapshotRepository(ISqlConnectionFactory con
                            SELECT EvidenceRowId, AuditEvidenceSnapshotId, RequirementId, TenantId, CloudResourceId,
                                   AzureResourceId, EvidenceType, CollectedUtc, CollectorVersion, NormalizedPointer,
                                   RawPointer, EvidenceHashSha256, CollectionStatus, FreshnessStatus, Confidence,
-                                  Summary, ProvenanceKind, SelectorVersion, AzureScope, ApiQueryId
+                                  Summary, ProvenanceKind, SelectorVersion, AzureScope, ApiQueryId, VerificationProvenanceJson
                            FROM dbo.AuditEvidenceSnapshotItems
                            WHERE TenantId = @TenantId AND AuditEvidenceSnapshotId = @AuditEvidenceSnapshotId;
                            """;
@@ -300,7 +301,7 @@ public sealed class SqlAuditEvidenceSnapshotRepository(ISqlConnectionFactory con
                            SELECT i.EvidenceRowId, i.AuditEvidenceSnapshotId, i.RequirementId, i.TenantId, i.CloudResourceId,
                                   i.AzureResourceId, i.EvidenceType, i.CollectedUtc, i.CollectorVersion, i.NormalizedPointer,
                                   i.RawPointer, i.EvidenceHashSha256, i.CollectionStatus, i.FreshnessStatus, i.Confidence,
-                                  i.Summary, i.ProvenanceKind, i.SelectorVersion, i.AzureScope, i.ApiQueryId
+                                  i.Summary, i.ProvenanceKind, i.SelectorVersion, i.AzureScope, i.ApiQueryId, i.VerificationProvenanceJson
                            FROM dbo.AuditEvidenceSnapshotItems i
                            INNER JOIN dbo.AuditEvidenceSnapshots s
                                ON s.TenantId = i.TenantId AND s.AuditEvidenceSnapshotId = i.AuditEvidenceSnapshotId
@@ -725,6 +726,7 @@ public sealed class SqlAuditEvidenceSnapshotRepository(ISqlConnectionFactory con
             SelectorVersion = row.SelectorVersion,
             AzureScope = row.AzureScope,
             ApiQueryId = row.ApiQueryId,
+            VerificationProvenanceJson = row.VerificationProvenanceJson,
         };
 
     private sealed class HeaderRow
@@ -816,6 +818,8 @@ public sealed class SqlAuditEvidenceSnapshotRepository(ISqlConnectionFactory con
 
     internal sealed class ItemRow
     {
+        public string? VerificationProvenanceJson { get; init; }
+
         public Guid EvidenceRowId
         {
             get;

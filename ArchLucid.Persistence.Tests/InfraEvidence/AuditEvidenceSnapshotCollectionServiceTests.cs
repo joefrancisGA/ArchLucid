@@ -1,4 +1,6 @@
 using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text.Json;
 
 using ArchLucid.Application.InfraEvidence.AuditEvidence;
 using ArchLucid.Core.InfraEvidence;
@@ -16,12 +18,13 @@ namespace ArchLucid.Persistence.Tests.InfraEvidence;
 public sealed class AuditEvidenceSnapshotCollectionServiceTests
 {
     [Theory]
-    [InlineData("Disabled", false, true)]
-    [InlineData("Enabled", false, true)]
-    [InlineData("Disabled", true, false)]
-    [InlineData("Unrecognized", false, false)]
+    [InlineData("Disabled", false, true, false)]
+    [InlineData("Enabled", false, true, false)]
+    [InlineData("Disabled", true, false, false)]
+    [InlineData("Unrecognized", false, false, false)]
+    [InlineData("Disabled", false, true, true)]
     public async Task TryCollectSnapshotAsync_second_collection_seals_only_an_attributable_receipt(
-        string setting, bool redacted, bool hasReceipt)
+        string setting, bool redacted, bool hasReceipt, bool includeStorageReceipts)
     {
         ScopeContext scope = new()
         {
@@ -80,6 +83,8 @@ public sealed class AuditEvidenceSnapshotCollectionServiceTests
         string historicalHash = Convert.ToHexString(first.EvidenceHashSha256!);
         inventoryRepository.PublicNetworkSetting = setting;
         inventoryRepository.RedactPublicNetworkSetting = redacted;
+        inventoryRepository.MinimumTlsSetting = includeStorageReceipts ? "TLS1_1" : null;
+        inventoryRepository.SharedKeySetting = includeStorageReceipts ? "false" : null;
         AuditEvidenceSnapshotCollectionResult second = await service.TryCollectSnapshotAsync(
             scope,
             assessmentId,
@@ -103,7 +108,49 @@ public sealed class AuditEvidenceSnapshotCollectionServiceTests
         ReadAutomatedEvidence(await BuildZipAsync(oldId)).Should().Be(archivedText);
         archivedText.Should().NotContain("Independent deterministic verification");
 
-        string currentText = ReadAutomatedEvidence(await BuildZipAsync(second.AuditEvidenceSnapshotId.Value));
+        using var archivedZip = new ZipArchive(new MemoryStream(archived));
+        Assert.DoesNotContain(archivedZip.Entries,
+            entry => entry.FullName.EndsWith("/Verification-Provenance.json", StringComparison.Ordinal));
+        byte[] currentZip = await BuildZipAsync(second.AuditEvidenceSnapshotId.Value);
+        string currentText = ReadAutomatedEvidence(currentZip);
+        using var archive = new ZipArchive(new MemoryStream(currentZip));
+        var provenance = archive.Entries.SingleOrDefault(entry => entry.FullName.EndsWith("/Verification-Provenance.json", StringComparison.Ordinal));
+        if (hasReceipt)
+        {
+            Assert.NotNull(provenance);
+            using var receiptStream = new MemoryStream();
+            using (Stream entryStream = provenance.Open())
+                entryStream.CopyTo(receiptStream);
+            byte[] receiptBytes = receiptStream.ToArray();
+            using var document = JsonDocument.Parse(receiptBytes);
+            document.RootElement.GetProperty("schemaVersion").GetInt32().Should().Be(1);
+            var receipts = document.RootElement.GetProperty("verificationRecords").EnumerateArray().ToArray();
+            receipts.Should().HaveCount(includeStorageReceipts ? 3 : 1);
+            var values = receipts.ToDictionary(item => item.GetProperty("propertyKey").GetString()!,
+                item => item.GetProperty("observedValue").GetString());
+            values["publicNetworkAccess"].Should().Be(setting);
+            if (includeStorageReceipts)
+            {
+                values["minimumTlsVersion"].Should().Be("1.1");
+                values["allowSharedKeyAccess"].Should().Be("false");
+            }
+            foreach (var item in receipts)
+            {
+                item.GetProperty("subjectId").GetGuid().Should().Be(currentItems[0].EvidenceRowId);
+                item.GetProperty("evidenceSnapshotId").GetGuid().Should().Be(inventorySnapshotId);
+                item.GetProperty("projectId").GetGuid().Should().Be(scope.ProjectId);
+            }
+            using var hashesStream = archive.Entries.Single(entry => entry.FullName.EndsWith("/Evidence-Hashes.json", StringComparison.Ordinal)).Open();
+            using var hashes = JsonDocument.Parse(hashesStream);
+            var hashedEntry = hashes.RootElement.GetProperty("files").EnumerateArray()
+                .Single(item => item.GetProperty("path").GetString() == provenance.FullName);
+            hashedEntry.GetProperty("sha256").GetString().Should().Be(Convert.ToHexString(SHA256.HashData(receiptBytes)));
+        }
+        else
+        {
+            provenance.Should().BeNull();
+            currentItems[0].VerificationProvenanceJson.Should().BeNull();
+        }
         if (hasReceipt)
         {
             currentText.Should().Contain("Independent deterministic verification (azure-inventory-public-network-access/1)")
@@ -348,6 +395,8 @@ public sealed class AuditEvidenceSnapshotCollectionServiceTests
         public DateTime CapturedUtc { get; } = DateTime.UtcNow.AddMinutes(-1);
         public string? PublicNetworkSetting { get; set; }
         public bool RedactPublicNetworkSetting { get; set; }
+        public string? MinimumTlsSetting { get; set; }
+        public string? SharedKeySetting { get; set; }
 
         public InMemoryInventorySnapshotRepository(Guid snapshotId) => _snapshotId = snapshotId;
 
@@ -425,13 +474,18 @@ public sealed class AuditEvidenceSnapshotCollectionServiceTests
         {
             cancellationToken.ThrowIfCancellationRequested();
             IReadOnlyList<AzureInventoryResourceRecord> resources = snapshotId == _snapshotId && cloudResourceIds.Contains(_resourceId)
-                ? [new() { ResourceRowId = ResourceRowId, CloudResourceId = _resourceId, SnapshotId = snapshotId, TenantId = scope.TenantId }]
+                ? [new() { ResourceRowId = ResourceRowId, CloudResourceId = _resourceId, SnapshotId = snapshotId,
+                    TenantId = scope.TenantId, ResourceType = "Microsoft.Storage/storageAccounts" }]
                 : [];
-            IReadOnlyList<AzureInventoryResourcePropertyReadModel> properties = PublicNetworkSetting is { } setting
-                ? [new() { ResourceRowId = ResourceRowId, PropertyKey = "publicNetworkAccess", PropertyValue = setting,
-                    IsRedacted = RedactPublicNetworkSetting }]
-                : [];
-            return Task.FromResult((resources, properties));
+            List<AzureInventoryResourcePropertyReadModel> properties = [];
+            if (PublicNetworkSetting is { } setting)
+                properties.Add(new() { ResourceRowId = ResourceRowId, PropertyKey = "publicNetworkAccess",
+                    PropertyValue = setting, IsRedacted = RedactPublicNetworkSetting });
+            if (MinimumTlsSetting is { } tls)
+                properties.Add(new() { ResourceRowId = ResourceRowId, PropertyKey = "minimumTlsVersion", PropertyValue = tls });
+            if (SharedKeySetting is { } key)
+                properties.Add(new() { ResourceRowId = ResourceRowId, PropertyKey = "allowSharedKeyAccess", PropertyValue = key });
+            return Task.FromResult((resources, (IReadOnlyList<AzureInventoryResourcePropertyReadModel>)properties));
         }
 
         public Task InsertHeaderAsync(AzureInventorySnapshotRecord header, CancellationToken cancellationToken = default)
