@@ -9,6 +9,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExter
 import { commitHrefIfChanged, readWindowLocationSearch } from "@/lib/navigation/replace-if-href-changed";
 
 import { Button } from "@/components/ui/button";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 import {
   ONBOARDING_TOUR_DONE_LINK_HREF,
   ONBOARDING_TOUR_DONE_LINK_LABEL,
@@ -60,6 +61,9 @@ export function OnboardingTour() {
   stepIndexRef.current = stepIndex;
   const [highlight, setHighlight] = useState<Rect | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
+  const tourVisible = open && !welcomeModalVisible;
+  useFocusTrap(cardRef, tourVisible);
+
   const step = steps[Math.min(stepIndex, steps.length - 1)];
 
   const stepCount = steps.length;
@@ -179,14 +183,14 @@ export function OnboardingTour() {
   }, [open, updateHighlight]);
 
   useEffect(() => {
-    if (!open) {
+    if (!tourVisible) {
       return;
     }
 
     const node = cardRef.current?.querySelector<HTMLElement>("button");
 
     node?.focus();
-  }, [open, stepIndex]);
+  }, [tourVisible, stepIndex]);
 
   useEffect(() => {
     function onStart() {
@@ -259,7 +263,7 @@ export function OnboardingTour() {
     };
   }, [open, closeAndPersist]);
 
-  if (!open || welcomeModalVisible) {
+  if (!tourVisible) {
     return null;
   }
 
@@ -267,6 +271,7 @@ export function OnboardingTour() {
     <div className="pointer-events-none fixed inset-0 z-[10000]" aria-hidden={false}>
       <button
         type="button"
+        tabIndex={-1}
         className="pointer-events-auto fixed inset-0 border-0 bg-black/45 p-0 dark:bg-black/55"
         onClick={() => {
           closeAndPersist();
