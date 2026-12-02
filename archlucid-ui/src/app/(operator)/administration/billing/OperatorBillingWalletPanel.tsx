@@ -200,6 +200,8 @@ export function OperatorBillingWalletPanel() {
       setAutoReplenish(data.autoReplenishEnabled);
       setConfirmSaveOpen(false);
       showInfo("AI credit settings saved.");
+    } catch {
+      showError("Could not confirm the AI credit settings were saved. Refresh and check before trying again.");
     } finally {
       setSaveBusy(false);
     }
