@@ -27,4 +27,30 @@ public sealed class ExecDigestSponsorDeepLinkViewResponseDeserializationTests
 
         response.TopRuns.Should().NotBeNull().And.BeEmpty();
     }
+
+    [Fact]
+    public void Deserialize_sponsor_digest_preserves_rehearsal_disclosure_at_both_levels()
+    {
+        const string json = """
+            {
+              "target": "sponsor",
+              "weekLabel": "2026-W42",
+              "rehearsalBodyDisclaimer": "Includes rehearsal evidence.",
+              "topRuns": [
+                {"runIdHex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "rehearsalRowLabel": "Rehearsal"},
+                {"runIdHex": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
+              ]
+            }
+            """;
+
+        ExecDigestSponsorDeepLinkViewResponse response =
+            JsonSerializer.Deserialize<ExecDigestSponsorDeepLinkViewResponse>(json, ContractJson.CamelCaseCompact)!;
+
+        response.RehearsalBodyDisclaimer.Should().Be("Includes rehearsal evidence.");
+        response.TopRuns.Should().HaveCount(2);
+        response.TopRuns.Should().ContainSingle(r => r.RunIdHex == "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+            .Which.RehearsalRowLabel.Should().Be("Rehearsal");
+        response.TopRuns.Should().ContainSingle(r => r.RunIdHex == "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")
+            .Which.RehearsalRowLabel.Should().BeNull();
+    }
 }
