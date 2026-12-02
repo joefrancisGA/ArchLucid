@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "product": "SecureNow",
+  "caseId": "shared-remediation-cut",
+  "cohortVersion": "offline-product-pilot-v2",
+  "partitions": [
+    {
+      "family": "securenow-cut-points",
+      "scopeKey": "ranked-fixture-paths",
+      "identityScheme": "authoritative-source-v1"
+    }
+  ],
+  "policy": {
+    "contract": "cut-points-v1"
+  },
+  "scope": {
+    "mode": "synthetic",
+    "keys": [
+      "ranked-fixture-paths"
+    ]
+  },
+  "configuration": {
+    "input": "materialized-ranked-paths"
+  },
+  "evidence": {
+    "ranked-fixture-paths": [
+      {
+        "id": "00000000-0000-0000-0000-000000000001",
+        "hops": [
+          {
+            "from": "identity:synthetic-worker",
+            "to": "/fixture/publicIPAddresses/ip-1",
+            "kind": "USES_IDENTITY",
+            "evidence": "fixture:identity-1"
+          },
+          {
+            "from": "/fixture/publicIPAddresses/ip-1",
+            "to": "internet://fixture",
+            "kind": "EXPOSES",
+            "evidence": "fixture:public-1"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000002",
+        "hops": [
+          {
+            "from": "identity:synthetic-worker",
+            "to": "/fixture/publicIPAddresses/ip-2",
+            "kind": "USES_IDENTITY",
+            "evidence": "fixture:identity-2"
+          },
+          {
+            "from": "/fixture/publicIPAddresses/ip-2",
+            "to": "internet://fixture",
+            "kind": "EXPOSES",
+            "evidence": "fixture:public-2"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000003",
+        "hops": [
+          {
+            "from": "identity:synthetic-worker",
+            "to": "/fixture/publicIPAddresses/ip-3",
+            "kind": "USES_IDENTITY",
+            "evidence": "fixture:identity-3"
+          },
+          {
+            "from": "/fixture/publicIPAddresses/ip-3",
+            "to": "internet://fixture",
+            "kind": "EXPOSES",
+            "evidence": "fixture:public-3"
+          }
+        ]
+      }
+    ]
+  }
+}

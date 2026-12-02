@@ -37,7 +37,7 @@ jobs:
   pinned-products:
     name: Reproduce pinned product engine receipts
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v7
         with:
@@ -48,13 +48,13 @@ jobs:
           dotnet-version: '10.0.100'
       - name: Fetch bounded historical snapshots
         run: |
-          mapfile -t pins < <(PYTHONPATH=scripts/assurance python3 -c 'from run_paired_product_engines import REVISIONS; print(*REVISIONS.values(), sep="\n")')
-          test "${#pins[@]}" -eq 2
+          mapfile -t pins < <(PYTHONPATH=scripts/assurance python3 -c 'from run_paired_product_engines import pinned_revisions; print(*pinned_revisions(), sep="\n")')
+          test "${#pins[@]}" -eq 4
           timeout 120 git fetch --no-tags --depth=1 --no-write-fetch-head origin "${pins[@]}"
       - name: Run both offline products and compare retained evidence
         run: |
           python3 scripts/assurance/run_paired_product_engines.py --output "$RUNNER_TEMP/fnd078-product-evidence" \
-            --verify-against scripts/assurance/product-pairs/evidence
+            --include-followups --verify-against scripts/assurance/product-pairs/evidence
       - uses: actions/upload-artifact@v7
         with:
           name: fnd078-product-evidence

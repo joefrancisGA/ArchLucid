@@ -1,0 +1,13 @@
+ArchLucid.Application/InfraEvidence/SecureNowArchitect/SecurityEvidenceCutPointAnalyzer.cs
+ArchLucid.Application/InfraEvidence/SecureNowArchitect/SecurityEvidenceCutPointCostClassifier.cs
+ArchLucid.Core/InfraEvidence/PathConfidenceBand.cs
+ArchLucid.Core/InfraEvidence/PathKind.cs
+ArchLucid.Core/InfraEvidence/ProvenanceKind.cs
+ArchLucid.Core/InfraEvidence/SecureNowArchitectConstants.cs
+ArchLucid.Core/InfraEvidence/SecurityEvidenceCutPointConstants.cs
+ArchLucid.Core/InfraEvidence/SecurityEvidenceCutPointKind.cs
+ArchLucid.Core/InfraEvidence/SecurityEvidenceCutPointOperationalCostClass.cs
+ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/SecurityEvidenceCutPointRecord.cs
+ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/SecurityEvidencePathHopRecord.cs
+ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/SecurityEvidencePathRecord.cs
+ArchLucid.KnowledgeGraph/WellKnownGraph.cs
