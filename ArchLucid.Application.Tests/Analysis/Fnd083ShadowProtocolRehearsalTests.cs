@@ -206,9 +206,9 @@ public sealed class Fnd083ShadowProtocolRehearsalTests
         return stage.Object;
     }
 
-    private sealed class DecisionLogger<T> : ILogger<T>
+    internal sealed class DecisionLogger<T> : ILogger<T>
     {
-        public List<(string Mode, bool LegacyReuse)> Decisions { get; } = [];
+        public List<(string Stage, string Graph, string Mode, string Decision, bool LegacyReuse)> Decisions { get; } = [];
         public bool IsEnabled(LogLevel logLevel) => true;
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
         public void Log<TState>(LogLevel level, EventId id, TState state, Exception? ex, Func<TState, Exception?, string> formatter)
@@ -218,7 +218,8 @@ public sealed class Fnd083ShadowProtocolRehearsalTests
                 var fields = values.ToDictionary();
 
                 if (fields.TryGetValue("Mode", out object? mode) && fields.TryGetValue("LegacyReuse", out object? reuse))
-                    Decisions.Add(((string)mode!, (bool)reuse!));
+                    Decisions.Add(((string)fields["Stage"]!, (string)fields["Graph"]!, (string)mode!,
+                        (string)fields["Decision"]!, (bool)reuse!));
             }
         }
     }
