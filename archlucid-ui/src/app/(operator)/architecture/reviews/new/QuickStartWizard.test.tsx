@@ -125,6 +125,22 @@ describe("QuickStartWizard", () => {
     expect(body.description).toContain("brownfield .NET monolith");
   });
 
+  it("keeps the system name editable after switching presets with the identity step mounted", async () => {
+    render(<Harness />);
+
+    const name = screen.getByLabelText(GUIDED_INTAKE_CREATION_SYSTEM_NAME_LABEL);
+    expect(name).toHaveValue("CustomerWebApp");
+
+    fireEvent.click(screen.getByRole("combobox", { name: "Environment preset" }));
+    fireEvent.click(screen.getByRole("option", { name: "Modernize legacy system" }));
+    await waitFor(() => expect(name).toHaveValue("LegacyModernization"));
+
+    const editedName = "CustomLegacyBillingService";
+    fireEvent.input(name, { target: { value: editedName } });
+    expect(name).toHaveValue(editedName);
+    expect(screen.getByText(`${editedName.length} characters (minimum 2)`)).toBeVisible();
+  });
+
   it("shows OperatorApiProblem on submit when API returns structured failure", async () => {
     createRun.mockRejectedValue(
       new ApiRequestError("Not permitted", {
