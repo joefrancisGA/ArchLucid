@@ -78,7 +78,6 @@ export function useSettingsRolesPage(loaded: SettingsRolesPageServerLoad): Setti
       const keysRes = includeApiKeys
         ? await fetch(SETTINGS_ROLES_API_KEYS_PATH, proxyInit)
         : null;
-      const scimRes = await fetch(SETTINGS_ROLES_SCIM_TOKENS_PATH, proxyInit);
 
       let userRows = parseAdminUsersDirectoryPayload({});
       let keyRows = parseAdminApiKeysDirectoryPayload({});
@@ -136,19 +135,24 @@ export function useSettingsRolesPage(loaded: SettingsRolesPageServerLoad): Setti
       setUsersNote(nextUsersNote);
       setKeysNote(nextKeysNote);
 
-      let scimActive = false;
-
-      if (scimRes.ok) {
-        const scimJson: unknown = await scimRes.json();
-        scimActive = scimProvisioningActiveFromTokensPayload(scimJson);
+      // Provisioning source is supplementary; failure to read it must not
+      // discard a successfully loaded directory or imply manual management.
+      try {
+        const scimRes = await fetch(SETTINGS_ROLES_SCIM_TOKENS_PATH, proxyInit);
+        if (scimRes.ok) {
+          const scimJson: unknown = await scimRes.json();
+          setUsersDirectorySource(
+            resolveUsersMembersDirectorySource(scimProvisioningActiveFromTokensPayload(scimJson)),
+          );
+        }
+      } catch {
+        setUsersDirectorySource(null);
       }
-
-      setUsersDirectorySource(resolveUsersMembersDirectorySource(scimActive));
     } catch {
       setRows([]);
       setUsersNote("load_failed");
       setKeysNote("load_failed");
-      setUsersDirectorySource(resolveUsersMembersDirectorySource(false));
+      setUsersDirectorySource(null);
     } finally {
       setLoading(false);
     }

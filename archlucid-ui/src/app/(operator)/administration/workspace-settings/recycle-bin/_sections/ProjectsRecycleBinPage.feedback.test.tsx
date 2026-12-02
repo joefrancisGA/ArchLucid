@@ -191,5 +191,26 @@ describe("ProjectsRecycleBinPage feedback (TB-1182)", () => {
     expect(feedback).not.toHaveTextContent("NullReferenceException");
     expect(feedback).not.toHaveTextContent("<html>");
   });
+
+  it("reports an uncertain restore outcome when the response is lost", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith("/restore") && init?.method === "POST") {
+        throw new TypeError("Network request failed (fixture)");
+      }
+
+      return Response.json(recycleBinPayload);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<ProjectsRecycleBinPage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Restore project Contoso Core" }));
+    fireEvent.click(screen.getByRole("button", { name: PROJECTS_RECYCLE_BIN_RESTORE_CONFIRM_ACTION_LABEL }));
+    const feedback = await screen.findByTestId("projects-recycle-bin-restore-message");
+    expect(feedback).toHaveAttribute("data-feedback-kind", "error");
+    expect(feedback).toHaveTextContent(/could not confirm.*refresh/i);
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(feedback).not.toHaveTextContent(PROJECTS_RECYCLE_BIN_RESTORE_SUCCESS_STATUS_LABEL);
+  });
+
 });
 

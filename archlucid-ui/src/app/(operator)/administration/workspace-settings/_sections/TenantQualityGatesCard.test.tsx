@@ -60,4 +60,32 @@ describe("TenantQualityGatesCard", () => {
       expect.objectContaining({ method: "PUT" }),
     );
   });
+
+  it("keeps the effective quality gate and retry controls after a rejected save", async () => {
+    let writes = 0;
+    let effectiveMode = "WarnOnly";
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === "PUT" && ++writes === 1) {
+        return new Response(null, { status: 503 });
+      }
+      if (init?.method === "PUT") {
+        effectiveMode = "PilotStrict";
+      }
+      return Response.json({ effectiveMode, source: "TenantOverride", hostDefaultMode: "WarnOnly" });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    renderWithOperatorQuery(<TenantQualityGatesCard />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Strict quality" }));
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(screen.getByTestId("quality-gate-mode-controls")).not.toHaveTextContent("Effective mode: Strict quality");
+
+    fireEvent.click(screen.getByRole("button", { name: "Strict quality" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("quality-gate-mode-controls")).toHaveTextContent("Effective mode: Strict quality");
+    });
+    expect(writes).toBe(2);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
 });

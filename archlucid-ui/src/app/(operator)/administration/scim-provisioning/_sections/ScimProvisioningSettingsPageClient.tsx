@@ -301,6 +301,8 @@ export function ScimProvisioningSettingsPageClient() {
       setStatusAnnouncement(SCIM_TOKEN_CREATED_SUCCESS_MESSAGE);
       setMutationSuccessMessage(SCIM_TOKEN_CREATED_SUCCESS_MESSAGE);
       await load();
+    } catch {
+      setMutationErrorMessage("Could not confirm the SCIM token was created. Refresh the token list before trying again.");
     } finally {
       setIssuing(false);
       setPendingCreate(false);
@@ -377,6 +379,8 @@ export function ScimProvisioningSettingsPageClient() {
         setStatusAnnouncement(SCIM_TOKEN_REVOKED_SUCCESS_MESSAGE);
         setMutationSuccessMessage(SCIM_TOKEN_REVOKED_SUCCESS_MESSAGE);
         await load();
+      } catch {
+        setMutationErrorMessage("Could not confirm the SCIM token was revoked. Refresh the token list before trying again.");
       } finally {
         setRevokingId(null);
         setPendingRevoke(null);

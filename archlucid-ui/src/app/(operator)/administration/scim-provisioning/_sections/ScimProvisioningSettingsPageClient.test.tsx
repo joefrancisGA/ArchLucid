@@ -475,6 +475,35 @@ describe("ScimProvisioningSettingsPageClient", () => {
     expect(screen.queryByText(/internal ServiceProviderConfig failure/i)).not.toBeInTheDocument();
     expect(screen.getByText("View technical details")).toBeInTheDocument();
   });
+
+  it.each(["POST", "DELETE"] as const)("reports an unknown SCIM mutation outcome for a dropped %s", async (method) => {
+    window.history.replaceState(null, "", "/administration/scim-provisioning");
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === method) {
+        throw new TypeError("Network request failed (fixture)");
+      }
+
+      if (String(input).endsWith("/api/proxy/v1/admin/scim/tokens")) {
+        return Response.json({ tokens: [{ id: "token-1", createdUtc: "2026-01-01T00:00:00Z", publicLookupKey: "lookup-key" }] });
+      }
+
+      return new Response(null, { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    stubLocationOrigin("http://localhost:3000");
+
+    render(<ScimProvisioningSettingsPageClient />);
+    const revoke = await screen.findByTestId("scim-revoke-token-token-1");
+    const open = method === "POST" ? screen.getByRole("button", { name: "Create SCIM token" }) : revoke;
+    fireEvent.click(open);
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: method === "POST" ? SCIM_CREATE_DIALOG_CONFIRM : "Revoke token" }));
+
+    expect(await screen.findByTestId("scim-mutation-inline-error")).toHaveTextContent(/could not confirm.*refresh/i);
+    expect(screen.queryByTestId("scim-mutation-success-callout")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+  });
+
 });
 
 function plaintextTokenPattern(): RegExp {

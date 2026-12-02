@@ -143,7 +143,7 @@ export function TenantQualityGatesCard() {
             {loadError}
           </p>
         ) : null}
-        {modeQuery.data !== undefined && loadError === null ? (
+        {modeQuery.data !== undefined && !modeQuery.isError ? (
           <QualityGateModeControls
             mode={modeQuery.data}
             saving={saving}

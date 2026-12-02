@@ -108,4 +108,43 @@ describe("TenantFindingEngineControlsCard", () => {
     );
     expect(screen.getByTestId("tenant-finding-engine-controls-card")).toHaveTextContent("Practice skips");
   });
+
+  it("restores the saved setting and lets the operator retry after a rejected toggle", async () => {
+    let writes = 0;
+    let portfolioEnabled = true;
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === "PUT" && ++writes === 1) {
+        return new Response(null, { status: 503 });
+      }
+      if (init?.method === "PUT") {
+        portfolioEnabled = false;
+      }
+      return Response.json({
+        effectiveEnableLlmJudge: false,
+        effectiveEnableLlmJudgeForEngineFindings: false,
+        effectivePortfolioRecurrenceEnabled: portfolioEnabled,
+        hostDefaultEnableLlmJudge: false,
+        hostDefaultEnableLlmJudgeForEngineFindings: false,
+        hostDefaultPortfolioRecurrenceEnabled: true,
+        enableLlmJudgeOverridden: false,
+        enableLlmJudgeForEngineFindingsOverridden: false,
+        portfolioRecurrenceEnabledOverridden: !portfolioEnabled,
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    renderWithOperatorQuery(<TenantFindingEngineControlsCard />);
+
+    const toggleId = "finding-engine-toggle-Portfolio recurrence scan";
+    fireEvent.click(await screen.findByTestId(toggleId));
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(screen.getByTestId(toggleId)).toBeChecked();
+
+    fireEvent.click(screen.getByTestId(toggleId));
+    await waitFor(() => {
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(screen.getByTestId(toggleId)).not.toBeChecked();
+    });
+    expect(writes).toBe(2);
+  });
+
 });
