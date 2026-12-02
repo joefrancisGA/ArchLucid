@@ -34,6 +34,8 @@ import {
   reviewMeetingPacketPanelsHrefFromSearch,
 } from "@/lib/reviews/review-meeting-packet-panels-url";
 import { REVIEW_MEETING_PACKET_EXPORT_FINALIZE_NOT_LOAD_FAILURE_LINE } from "@/lib/reviews/review-meeting-packet-export-finalize-not-load-failure-copy";
+import { REVIEW_MEETING_PACKET_WORKING_VIEW_NOT_PACKET_ARTIFACT_LINE } from "@/lib/reviews/review-meeting-packet-working-view-not-packet-artifact-copy";
+import { reviewMeetingPacketStepRequiresWorkingViewHonesty } from "@/lib/reviews/review-meeting-packet-working-view-step-ids";
 import { RunDetailDeliverablesBlockedPrerequisiteLine } from "@/components/runs/RunDetailDeliverablesBlockedPrerequisiteLine";
 import {
   runCollateralExportBlockedBecauseUnsealed,
@@ -289,6 +291,27 @@ export function ReviewMeetingPacketButton(props: ReviewMeetingPacketButtonProps)
                           data-testid="review-meeting-packet-print-finalize-not-load-failure"
                         >
                           {REVIEW_MEETING_PACKET_EXPORT_FINALIZE_NOT_LOAD_FAILURE_LINE}
+                        </p>
+                      </div>
+                    ) : collateralExportBlockedReason !== null &&
+                      runCollateralExportBlockedBecauseUnsealed({
+                        runId: props.runId,
+                        manifestVersion: props.manifestVersion,
+                      }) &&
+                      reviewMeetingPacketStepRequiresWorkingViewHonesty(step.id) ? (
+                      <div className="space-y-1">
+                        <a
+                          className={cn("font-medium underline underline-offset-2", OPERATOR_TYPOGRAPHY.helper)}
+                          href={step.href}
+                          data-testid={`review-meeting-packet-working-view-${step.id}`}
+                        >
+                          Open working view →
+                        </a>
+                        <p
+                          className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+                          data-testid={`review-meeting-packet-working-view-${step.id}-honesty`}
+                        >
+                          {REVIEW_MEETING_PACKET_WORKING_VIEW_NOT_PACKET_ARTIFACT_LINE}
                         </p>
                       </div>
                     ) : (
