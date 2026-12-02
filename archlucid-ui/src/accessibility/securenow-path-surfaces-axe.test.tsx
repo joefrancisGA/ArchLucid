@@ -262,7 +262,9 @@ describe("SecureNow path surfaces — axe", () => {
       </QueryClientProvider>,
     );
 
-    expect(screen.getByTestId("security-evidence-path-cut-point-cut-1")).toBeInTheDocument();
+    expect(
+      await screen.findByTestId("security-evidence-path-cut-point-cut-1"),
+    ).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 
