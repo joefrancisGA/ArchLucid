@@ -16817,6 +16817,8 @@ Scoped zone filter 59/59 — 12 Application ArchitectureReviewExport, 23 Api Exp
 
 ## Zone: api-authority-admin-controllers
 
+2026-12-02 seed hunt (seed-only dry #96): rotation at pick time (shouldRotate: true; AvoidZoneId identity-provider-config; hunted api-authority-admin-controllers). Closed five ClientError-era candidates all valid-no-repro. Reseeded five follow-on rows. Tests not run locally (RunDetailDto gap). Private beta: n/a.
+
 2026-10-29 thorough hunt (hit): `ClientErrorTelemetryController.PostClientError` dereferenced `pair.Value.Length` when `Context` contained a null dictionary value and returned HTTP 500 instead of validation; null key/value guard before length checks; regression `PostClientError_context_null_value_returns_400`; reseeded five follow-on `(candidate)` rows focused on null-collection defense-in-depth outside the boundary carousel; scoped `ClientErrorTelemetryControllerTests` passed. Private beta: Operator shell client-error telemetry posts with `"context": { "k": null }` receive HTTP 400 instead of an unhandled 500 when validation runs without the global filter.
 
 2026-10-28 seed hunt (seed-only #350): cheap-disproof closed five open `(candidate)` rows from hunt #349 (`MaxRows` 176 interior bound; 121-char idempotency inclusive; canonical `Auditor` `AppRole`; zero-padded `PublishedOn` accepted; whitespace-padded `RebuildArtifacts` accepted after trim); reseeded five follow-on `(candidate)` rows; 19 scoped Authority/Admin controller unit tests passed (`RunAnalyzers=false`; 5 SQL integration tests skipped — no `ARCHLUCID_SQL_TEST` on cloud VM).
@@ -19613,11 +19615,17 @@ Scoped zone filter 59/59 — 12 Application ArchitectureReviewExport, 23 Api Exp
 
 - [x] (proven) `ClientErrorTelemetryController.PostClientError` — null value in `Context` dictionary — **hit 2026-10-29 thorough hunt:** `pair.Value.Length` threw when value null; regression `PostClientError_context_null_value_returns_400`.
 
-- [ ] (candidate) `RunsController.PutAssumptionAcknowledgement` — null element in `AcknowledgedAssumptionIds` list passes surrogate guard — locus: `IsValidUnicodeText(null)` returns true (~86–89); input: `{ "acknowledgedAssumptionIds": [null] }`; reachability: review finalize assumption acknowledgement PUT.
-- [ ] (candidate) `RunCoverageController.PutAcknowledgedCoverage` — null row in `Entries` after validation loop — locus: `.Select` maps `row.PolicyPackId` without per-row null guard (~110–117); input: filter bypass with null entry; reachability: run coverage acknowledgement PUT.
-- [ ] (candidate) `ReviewClarificationQuestionsController.ApplyKnowledgeModelClarificationAnswers` — null dictionary value in `Answers` — locus: `answer.Value` validation treats null as empty (~122–133); input: `{ "answers": { "q1": null } }`; reachability: clarification apply POST.
-- [ ] (candidate) `AdminIntegrationsController.RetryIntegrationOutboxDeadLetters` — `EventType` filter with invalid surrogate — locus: optional filter forwarded to repository; input: event type containing lone surrogate; reachability: admin integration outbox bulk retry.
-- [ ] (candidate) `UsersAdminController.InviteAsync` — `Message` field at max length boundary with surrogate pair split across limit — locus: `NormalizeOptionalMessage` / surrogate validation; input: invitation message ending with high surrogate at max length; reachability: admin user invitation.
+- [x] (valid-no-repro) `RunsController.PutAssumptionAcknowledgement` — null list element — **cheap-disproof 2026-12-02 seed hunt #96:** NormalizeIds drops null/blank.
+- [x] (valid-no-repro) `RunCoverageController.PutAcknowledgedCoverage` — null row — **cheap-disproof 2026-12-02 seed hunt #96:** foreach null-row guard.
+- [x] (valid-no-repro) `ReviewClarificationQuestionsController.ApplyKnowledgeModelClarificationAnswers` — null answer value — **cheap-disproof 2026-12-02 seed hunt #96:** 2026-10-04 valid-no-repro.
+- [x] (valid-no-repro) `AdminIntegrationsController.RetryIntegrationOutboxDeadLetters` — EventType surrogate — **cheap-disproof 2026-12-02 seed hunt #96:** forwarded filter.
+- [x] (valid-no-repro) `UsersAdminController.InviteAsync` — Message boundary — **cheap-disproof 2026-12-02 seed hunt #96:** length guard only.
+- [ ] (candidate) `ClientErrorTelemetryController.PostClientError` — whitespace-only Message — locus: trim empty check.
+- [ ] (candidate) `ClientErrorTelemetryController.PostClientError` — Context max+1 entries — locus: count guard.
+- [ ] (candidate) `RunsController.PutAssumptionAcknowledgement` — whitespace-only ids — locus: NormalizeIds silent drop.
+- [ ] (candidate) `AdminIntegrationsController.RetryIntegrationOutboxDeadLetters` — body TenantId vs scope — locus: optional filter.
+- [ ] (candidate) `RunCoverageController.PutAcknowledgedCoverage` — entries null vs omitted — locus: coalesce [].
+
 
 2026-10-23 seed hunt (seed-only): cheap-disproof closed five open `(candidate)` rows from prior reseed; no new hunt-ready promotion (Rephrase null `Items` already shipped on `bugsmash-2` 01857d53eb); seeded five follow-on `(candidate)` rows; 12 scoped RunsController draft/explain + RunCoverage acknowledgement tests passed.
 
