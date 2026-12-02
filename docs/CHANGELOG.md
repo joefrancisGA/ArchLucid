@@ -12,6 +12,12 @@
 
 
 
+## 2026-12-02 - Score lift round 198 (shareable review link blocked prerequisite)
+
+**Outcome.** The read-only share link names capture, seal, or finalize when the run is unsealed — not a failed link request. PathRankingEngine weights unchanged.
+
+**Surfaces.** ShareableReviewLinkButton, drift guard and mounted-contract tests.
+
 ## 2026-12-02 - Score lift round 197 (meeting packet working views + share prerequisite)
 
 **Outcome.** Blocked meeting packet deep links name working review views versus sealed CAB artifacts; Share review mounts capture, seal, or finalize when unsealed — not a failed sponsor download. PathRankingEngine weights unchanged.
