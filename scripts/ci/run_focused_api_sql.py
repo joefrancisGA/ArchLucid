@@ -43,7 +43,8 @@ FULL_WORKER_MILESTONES = ("host-lease-acquired", "job-reclaimed", "checkpoint-re
 NATURAL_LEASE_MILESTONES = tuple(
     f"natural-{signal}-{phase}"
     for phase in ("before-start", "after-stop")
-    for signal in ("lease-active", "lease-expired", "job-listed", "job-not-listed")
+    for signal in ("lease-active", "lease-expired", "lease-unavailable",
+                   "job-listed", "job-not-listed", "job-unavailable")
 )
 BOUNDARY_MARKER = "ARCHLUCID_SQL_BOUNDARY "
 FREE_PREVIEW_NOT_FOUND = {
