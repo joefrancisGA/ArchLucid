@@ -29,10 +29,10 @@ reachability nor establishes current configuration.
   preserves recorded/unknown outcomes, and is not a sealed assessment evidence ZIP.
 - No historical rows are rewritten and no external probes are introduced.
 
-FND-071 remains partial. Provider-quality transition audit and attack-path report
-JSON export are in this slice. Other exports and broader durable audit propagation
-still need production integration. Other verification modes and claim families
-remain outside this slice.
+This first adoption slice included provider-quality transition audit and attack-path
+JSON export. The later additions below extend the supported deterministic receipts
+to more reports, sealed evidence and audit. Other verification methods remain outside
+this verified slice.
 
 New audit evidence snapshots can store one deterministic public-network
 observation in the existing hash-bound inventory evidence summary. The collection
@@ -87,3 +87,28 @@ the ZIP/hash and historical compatibility cases, and requires four named disposa
 SQL cases to execute and pass without skips. HTTP contract refresh regenerates the
 optional wire fields in the OpenAPI baseline and clients. No live deployment or
 customer contact is required for these checks.
+
+## Verified closeout and open scope
+
+The delivered deterministic Azure inventory provenance scope is closed. The
+[focused hosted run 46857317894](https://github.com/joefrancisGA/ArchLucid/actions/runs/46857317894) tested checkout
+`282a454e27cadd447a5f9af1ea6ea64f54a17258`. Its report projection, authenticated
+report/download and disposable-SQL jobs all passed. The report job ran 78 tests.
+The [SQL TRX receipt](https://github.com/joefrancisGA/ArchLucid/actions/runs/46857317894/artifacts/15591562371) records all four required
+passing cases, including sealed-assessment project isolation. The
+[authenticated report/download TRX receipt](https://github.com/joefrancisGA/ArchLucid/actions/runs/46857317894/artifacts/15592816990)
+records 19 passes. Both ZIP digests and exact passing case sets were checked
+against the hosted evidence and case selector. The two artifacts and digests
+are also pinned in the [FND-070 verification record](FND070_EXECUTABLE_FALSIFICATION.md#verified-closeout).
+
+The scoped implementation and verification rules were unchanged at closeout.
+The authenticated download test file only added a separate empty-report coverage
+test. The three named receipt cases were unchanged. OpenAPI and generated client
+snapshots carry the optional provenance field.
+
+**FND-180** tracks remaining producer and output integration for self-checks,
+independent models, and human adjudications. A representable method is not evidence
+that it ran. The [FND-080 review workflow](../assurance/FND080_FINDING_ADJUDICATION.md)
+and [G-ASSURANCE-06](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution)
+remain separate from this closeout. This does not attest live Azure or historical
+records without receipts.
