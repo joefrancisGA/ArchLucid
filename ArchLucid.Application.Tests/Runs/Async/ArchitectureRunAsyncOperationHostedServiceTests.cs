@@ -453,6 +453,91 @@ public sealed class ArchitectureRunAsyncOperationHostedServiceTests
         registrar.IsRegistered(DefaultScope, item.RunId, item.Kind).Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Queued_replay_requires_the_returned_source_header_to_match_the_project(bool matchingProject)
+    {
+        Guid sourceRunId = Guid.NewGuid();
+        Guid preparedRunId = Guid.NewGuid();
+        string preparedRunKey = preparedRunId.ToString("N");
+        ArchitectureRunAsyncOperationWorkItem item = ExecuteItem(sourceRunId) with
+        {
+            Kind = ArchitectureRunAsyncOperationKind.Replay,
+            PreparedReplayRunId = preparedRunKey,
+        };
+
+        RunRecord source = new()
+        {
+            RunId = sourceRunId,
+            TenantId = DefaultScope.TenantId,
+            WorkspaceId = DefaultScope.WorkspaceId,
+            ScopeProjectId = matchingProject ? DefaultScope.ProjectId : Guid.NewGuid(),
+        };
+        RunRecord prepared = new()
+        {
+            RunId = preparedRunId,
+            TenantId = DefaultScope.TenantId,
+            WorkspaceId = DefaultScope.WorkspaceId,
+            ScopeProjectId = DefaultScope.ProjectId,
+        };
+        Mock<IRunRepository> runs = new(MockBehavior.Strict);
+        runs.Setup(r => r.GetByIdAsync(DefaultScope, sourceRunId, It.IsAny<CancellationToken>()))
+            .Callback(() => AmbientScopeContext.CurrentOverride.Should().BeSameAs(DefaultScope))
+            .ReturnsAsync(source);
+        if (!matchingProject)
+        {
+            runs.Setup(r => r.GetByIdAsync(DefaultScope, preparedRunId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(prepared);
+            runs.Setup(r => r.UpdateAsync(prepared, It.IsAny<CancellationToken>(), null, null))
+                .Returns(Task.CompletedTask);
+        }
+
+        Mock<IReplayRunService> replay = new(MockBehavior.Strict);
+        if (matchingProject)
+        {
+            replay.Setup(r => r.ExecutePreparedReplayAsync(preparedRunKey, item.RunId, ExecutionModes.Current,
+                    false, null, It.IsAny<CancellationToken>()))
+                .Callback(() => AmbientScopeContext.CurrentOverride.Should().BeSameAs(DefaultScope))
+                .ReturnsAsync(new ReplayRunResult());
+        }
+
+        Mock<IArchitectureRunAsyncOperationQueueDrainWorker> drain = new(MockBehavior.Strict);
+        drain.Setup(d => d.DrainAsync(
+                It.IsAny<Func<ArchitectureRunAsyncOperationWorkItem, CancellationToken, Task>>(),
+                It.IsAny<CancellationToken>()))
+            .Returns((Func<ArchitectureRunAsyncOperationWorkItem, CancellationToken, Task> dispatch, CancellationToken ct) =>
+                dispatch(item, ct));
+
+        ArchitectureRunAsyncOperationRegistrar registrar = new();
+        registrar.TryRegister(DefaultScope, item.RunId, item.Kind).Should().BeTrue();
+        using ArchitectureRunAsyncOperationHostedService sut = CreateSut(
+            new ArchitectureRunAsyncOperationQueue(), registrar,
+            Mock.Of<IArchitectureRunCreateOrchestrator>(), Mock.Of<IArchitectureRunExecuteOrchestrator>(),
+            runs.Object, drain.Object, replay.Object);
+
+        await sut.StartAsync(CancellationToken.None);
+        await sut.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(5));
+
+        runs.Verify(r => r.GetByIdAsync(DefaultScope, sourceRunId, It.IsAny<CancellationToken>()), Times.Once);
+        if (matchingProject)
+        {
+            replay.Verify(r => r.ExecutePreparedReplayAsync(preparedRunKey, item.RunId, ExecutionModes.Current,
+                false, null, It.IsAny<CancellationToken>()), Times.Once);
+        }
+        else
+        {
+            prepared.LegacyRunStatus.Should().Be(nameof(ArchLucid.Contracts.Common.ArchitectureRunStatus.Failed));
+            prepared.CompletedUtc.Should().NotBeNull();
+            runs.Verify(r => r.GetByIdAsync(DefaultScope, preparedRunId, It.IsAny<CancellationToken>()), Times.Once);
+            runs.Verify(r => r.UpdateAsync(prepared, It.IsAny<CancellationToken>(), null, null), Times.Once);
+        }
+
+        runs.VerifyNoOtherCalls();
+        replay.VerifyNoOtherCalls();
+        registrar.IsRegistered(DefaultScope, item.RunId, item.Kind).Should().BeFalse();
+    }
+
     [Fact]
     public async Task Replay_canceled_before_worker_slot_records_terminal_state_and_releases_registration()
     {
@@ -505,12 +590,13 @@ public sealed class ArchitectureRunAsyncOperationHostedServiceTests
         IArchitectureRunCreateOrchestrator create,
         IArchitectureRunExecuteOrchestrator execute,
         IRunRepository? runs = null,
-        IArchitectureRunAsyncOperationQueueDrainWorker? drainWorker = null)
+        IArchitectureRunAsyncOperationQueueDrainWorker? drainWorker = null,
+        IReplayRunService? replay = null)
     {
         ServiceCollection services = new();
         services.AddSingleton(create);
         services.AddSingleton(execute);
-        services.AddSingleton(Mock.Of<IReplayRunService>());
+        services.AddSingleton(replay ?? Mock.Of<IReplayRunService>());
         services.AddSingleton<IOperationCancellationRegistry>(new OperationCancellationRegistry());
 
         if (runs is null)
