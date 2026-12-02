@@ -62,7 +62,11 @@ def main(argv: list[str] | None = None) -> int:
         limit=args.limit,
         fixture_json=args.fixture_json,
     )
-    rows = rows_from_records(parse_log_analytics_response(payload_raw))
+    try:
+        rows = rows_from_records(parse_log_analytics_response(payload_raw))
+    except ValueError as ex:
+        print(f"Invalid SQL dependency latency evidence: {ex}", file=sys.stderr)
+        return 2
     report = build_report_payload(
         rows=rows,
         window_hours=args.window_hours,

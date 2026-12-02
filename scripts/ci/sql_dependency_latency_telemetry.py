@@ -3,8 +3,10 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 SCHEMA_REPORT = "archlucid.sql-dependency-latency-report.v1"
@@ -46,25 +48,29 @@ def format_kql(template: str, *, hours: int, limit: int) -> str:
     return template.format(hours=hours, limit=limit)
 
 
-def parse_number(value: Any) -> float:
+def _sample_count(value: Any) -> int:
+    message = "Count must be a positive whole-number sample count"
+    try:
+        count = Decimal(str(value))
+    except InvalidOperation as ex:
+        raise ValueError(message) from ex
+
+    if not count.is_finite() or not 0 < count <= 2**63 - 1 or count != count.to_integral_value():
+        raise ValueError(message)
+    return int(count)
+
+
+def _latency_ms(value: Any, field: str) -> float:
+    message = f"{field} must be a finite nonnegative latency"
     if isinstance(value, bool):
-        return float(int(value))
-
-    if isinstance(value, (int, float)):
-        return float(value)
-
-    if isinstance(value, str):
-        text = value.strip()
-
-        if not text:
-            return 0.0
-
-        try:
-            return float(text)
-        except ValueError:
-            return 0.0
-
-    return 0.0
+        raise ValueError(message)
+    try:
+        latency = float(value)
+    except (TypeError, ValueError, OverflowError) as ex:
+        raise ValueError(message) from ex
+    if not math.isfinite(latency) or latency < 0:
+        raise ValueError(message)
+    return latency
 
 
 def truncate(value: str, *, max_len: int = 180) -> str:
@@ -79,16 +85,23 @@ def truncate(value: str, *, max_len: int = 180) -> str:
 def rows_from_records(records: list[dict[str, Any]]) -> list[SqlLatencyRow]:
     rows: list[SqlLatencyRow] = []
 
-    for record in records:
+    for index, record in enumerate(records, start=1):
+        try:
+            count = _sample_count(record.get("Count"))
+            p50, p95, p99 = (_latency_ms(record.get(field), field) for field in ("p50", "p95", "p99"))
+            if not p50 <= p95 <= p99:
+                raise ValueError("latency percentiles must be nondecreasing")
+        except ValueError as ex:
+            raise ValueError(f"row {index}: {ex}") from ex
         rows.append(
             SqlLatencyRow(
                 name=str(record.get("Name") or "unknown"),
                 target=str(record.get("Target") or ""),
                 dependency_type=str(record.get("DependencyType") or ""),
-                count=int(parse_number(record.get("Count", 0))),
-                p50_ms=parse_number(record.get("p50")),
-                p95_ms=parse_number(record.get("p95")),
-                p99_ms=parse_number(record.get("p99")),
+                count=count,
+                p50_ms=p50,
+                p95_ms=p95,
+                p99_ms=p99,
             )
         )
 

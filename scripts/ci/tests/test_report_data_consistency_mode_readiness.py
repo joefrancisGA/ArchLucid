@@ -41,3 +41,17 @@ def test_quarantine_mode_is_quarantine_capable() -> None:
 
     assert summary["configuredMode"] == "QUARANTINE"
     assert summary["quarantineCapable"] is True
+
+
+def test_unconfirmed_mode_never_advertises_quarantine_capability() -> None:
+    with tempfile.TemporaryDirectory() as directory:
+        appsettings = Path(directory) / "appsettings.Production.json"
+        for mode in ("Off", "Warn", "Unrecognized", None):
+            appsettings.write_text(
+                json.dumps({"DataConsistency": {"Enforcement": {"Mode": mode}}}), encoding="utf-8"
+            )
+            summary = build_summary(production_appsettings=appsettings, probe_fixture=None)
+            assert summary["disposition"] == "WARN"
+            assert summary["quarantineCapable"] is False
+            assert summary["orphanProbePosture"] == "not-confirmed"
+            assert summary["headerRepointProbePosture"] == "not-confirmed"
