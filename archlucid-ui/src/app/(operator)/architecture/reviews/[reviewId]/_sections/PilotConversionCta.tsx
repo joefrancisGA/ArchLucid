@@ -2,11 +2,9 @@
 
 import { cn } from "@/lib/utils";
 import Link from "next/link";
-import { useCallback } from "react";
 
 import { Button } from "@/components/ui/button";
-import { mergeRegistrationScopeForProxy } from "@/lib/proxy-fetch-registration-scope";
-import { showError, showSuccess } from "@/lib/toast";
+import { SETTINGS_BILLING_PATH } from "@/lib/billing-and-plans-help-route";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 
 type PilotConversionCtaProps = {
@@ -19,34 +17,6 @@ type PilotConversionCtaProps = {
  */
 export function PilotConversionCta(props: PilotConversionCtaProps) {
   const { trialActive, blocksAdditionalLlmExecution } = props;
-
-  const onConvert = useCallback(async () => {
-    try {
-      const res = await fetch(
-        "/api/proxy/v1/tenant/billing/checkout",
-        mergeRegistrationScopeForProxy({ method: "POST", headers: { Accept: "application/json" } }),
-      );
-
-      const json = (await res.json().catch(() => null)) as { status?: string } | null;
-
-      if (!res.ok) {
-        showError("Billing", `Checkout request failed (${res.status}).`);
-
-        return;
-      }
-
-      if (json?.status === "not_configured") {
-        showSuccess("Billing: checkout will open here once billing is connected for your tenant.");
-
-        return;
-      }
-
-      showSuccess("Billing: request accepted.");
-    } catch (e: unknown) {
-      const message = e instanceof Error ? e.message : "Request failed.";
-      showError("Billing", message);
-    }
-  }, []);
 
   if (!trialActive || !blocksAdditionalLlmExecution) {
     return null;
@@ -70,8 +40,8 @@ export function PilotConversionCta(props: PilotConversionCtaProps) {
         <Button asChild type="button" size="sm" variant="destructive">
           <Link href="/pricing#pricing-quote-request">Request quote</Link>
         </Button>
-        <Button type="button" size="sm" variant="outline" onClick={() => void onConvert()}>
-          Convert to paid
+        <Button asChild type="button" size="sm" variant="outline">
+          <Link href={`${SETTINGS_BILLING_PATH}#billing-plans`}>See paid plans</Link>
         </Button>
       </div>
     </div>

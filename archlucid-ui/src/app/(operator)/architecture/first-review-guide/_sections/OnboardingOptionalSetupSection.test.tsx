@@ -8,12 +8,19 @@ import {
   formatOptionalWorkspaceSetupCollapsedSummary,
   ONBOARDING_WORKSPACE_SETUP_ADMIN_DELEGATION,
 } from "@/lib/buyer/buyer-polish-copy";
+import { OPERATOR_HOME_DISCLOSURE_EXPANDED_VALUE } from "@/lib/operator/operator-home-disclosure-storage";
 import { ONBOARDING_OPTIONAL_SETUP_HEADING_ID } from "@/lib/first-review-guide-route";
 import * as scrollDeepLink from "@/lib/scroll-deep-link-target-into-view";
 
 import { OnboardingOptionalSetupSection } from "./OnboardingOptionalSetupSection";
 
 const useFinishSetupReadinessContext = vi.fn();
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn() }),
+  usePathname: () => "/architecture/first-review-guide",
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
 
 vi.mock("@/lib/scroll-deep-link-target-into-view", () => ({
   scrollDeepLinkTargetIntoView: vi.fn(() => false),
@@ -44,14 +51,16 @@ vi.mock("@/components/operator-home/OperatorHomeDisclosureSection", () => ({
     sectionTestId,
     collapsedSummary,
     headerAside,
+    expanded,
   }: {
     title: string;
     children: ReactNode;
     sectionTestId?: string;
     collapsedSummary?: string;
     headerAside?: ReactNode;
+    expanded?: boolean;
   }) => (
-    <section data-testid={sectionTestId ?? title}>
+    <section data-testid={sectionTestId ?? title} data-expanded={String(expanded)}>
       <h2>{title}</h2>
       {headerAside}
       {collapsedSummary ? <p data-testid="optional-setup-collapsed-summary">{collapsedSummary}</p> : null}
@@ -63,7 +72,7 @@ vi.mock("@/components/operator-home/OperatorHomeDisclosureSection", () => ({
 describe("OnboardingOptionalSetupSection", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.location.hash = "";
+    window.history.replaceState(null, "", "/architecture/first-review-guide");
     vi.mocked(scrollDeepLink.scheduleScrollDeepLinkTargetIntoView).mockClear();
     useFinishSetupReadinessContext.mockReturnValue({
       phase: "ready",
@@ -159,6 +168,38 @@ describe("OnboardingOptionalSetupSection", () => {
       ONBOARDING_OPTIONAL_SETUP_HEADING_ID,
     );
     expect(screen.queryByTestId("onboarding-optional-setup")).not.toBeInTheDocument();
+  });
+
+  it("restores the saved expansion without a disclosure query", () => {
+    window.history.replaceState(null, "", "/architecture/first-review-guide");
+    window.localStorage.setItem(
+      "archlucid_onboarding_disclosure_optional_setup_v1",
+      OPERATOR_HOME_DISCLOSURE_EXPANDED_VALUE,
+    );
+
+    render(<OnboardingOptionalSetupSection />);
+
+    expect(screen.getByTestId("onboarding-optional-setup")).toHaveAttribute("data-expanded", "true");
+  });
+
+  it("opens the disclosure on a cold finish-setup deep link", () => {
+    window.history.replaceState(null, "", `/architecture/first-review-guide#${ONBOARDING_OPTIONAL_SETUP_HEADING_ID}`);
+
+    render(<OnboardingOptionalSetupSection />);
+
+    expect(screen.getByTestId("onboarding-optional-setup")).toHaveAttribute("data-expanded", "true");
+  });
+
+  it("honors an explicit collapsed query instead of the saved expansion", () => {
+    window.history.replaceState(null, "", "/architecture/first-review-guide?onboardingOptionalSetupOpen=0");
+    window.localStorage.setItem(
+      "archlucid_onboarding_disclosure_optional_setup_v1",
+      OPERATOR_HOME_DISCLOSURE_EXPANDED_VALUE,
+    );
+
+    render(<OnboardingOptionalSetupSection />);
+
+    expect(screen.getByTestId("onboarding-optional-setup")).toHaveAttribute("data-expanded", "false");
   });
 
   it("stays hidden while loading when no finish-setup deep link is active", () => {
