@@ -26,3 +26,4 @@
 {"at":"2026-12-02T02:25:00.000Z","set":2,"outcome":"seed-only","zoneId":"api-authority-admin-controllers","note":"seed-only dry #97; #96 queue"}
 {"at":"2026-12-02T11:45:00.000Z","set":2,"outcome":"seed-only","zoneId":"api-authority-admin-controllers","note":"seed-only dry #98; pass-97 queue; 3rd low-yield streak"}
 {"at":"2026-12-02T11:50:00.000Z","set":2,"outcome":"seed-only","zoneId":"api-key-auth","note":"seed-only dry #260; rotation from api-authority-admin-controllers"}
+{"at":"2026-12-02T11:55:00.000Z","set":2,"outcome":"seed-only","zoneId":"api-key-auth","note":"seed-only dry #261; pass-260 queue"}

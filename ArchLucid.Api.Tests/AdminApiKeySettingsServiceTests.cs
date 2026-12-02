@@ -217,6 +217,23 @@ public sealed class AdminApiKeySettingsServiceTests
         snapshot.Admin.MaskedSegments![1].Should().StartWith("****");
     }
 
+
+    [Fact]
+    public void Rotate_with_invalidate_previous_returns_replace_when_admin_slot_is_comma_separated()
+    {
+        AdminApiKeySettingsService sut = CreateService(
+            new ApiKeyAuthenticationOptions
+            {
+                Enabled = true,
+                AdminKey = $"{AdminKey},{ReaderKey}"
+            });
+
+        AdminApiKeyRotateResponse response = sut.Rotate(
+            new AdminApiKeyRotateRequest { Slot = "Admin", InvalidatePrevious = true });
+
+        response.DeploymentAction.Should().Be("Replace");
+        response.ReplaceConfigValue.Should().NotBeNullOrEmpty();
+    }
     [Fact]
     public void Rotate_without_invalidate_previous_returns_replace_when_admin_slot_has_only_comma_segments()
     {

@@ -1057,6 +1057,29 @@ public sealed class ApiKeyAuthenticationHandlerTests
     }
 
     [SkippableFact]
+    public async Task When_admin_slot_unconfigured_reader_key_authenticates_as_reader()
+    {
+        DefaultHttpContext http = new();
+        const string readerKey = "api-key-bdr-reader-bC4xL0nO3pR8sT6uV2wW5xX7yY9zZ1aA";`r`n        http.Request.Headers.Append("X-Api-Key", readerKey);
+        IHostEnvironment env = Mock.Of<IHostEnvironment>(e => e.EnvironmentName == Environments.Development);
+        ApiKeyAuthHandlerTestDouble handler = CreateHandler(
+            new Dictionary<string, string?>
+            {
+                ["Authentication:ApiKey:Enabled"] = "true",
+                ["Authentication:ApiKey:AdminKey"] = "   ",
+                ["Authentication:ApiKey:ReadOnlyKey"] = readerKey
+            },
+            http,
+            env);
+
+        AuthenticateResult result = await handler.InvokeHandleAuthenticateAsync();
+
+        result.Succeeded.Should().BeTrue();
+        result.Principal?.IsInRole(ArchLucidRoles.Reader).Should().BeTrue();
+        result.Principal?.IsInRole(ArchLucidRoles.Admin).Should().BeFalse();
+    }
+
+    [SkippableFact]
     public async Task When_shared_key_admin_expired_but_reader_slot_still_valid_authenticates_as_reader()
     {
         DefaultHttpContext http = new();
