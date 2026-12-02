@@ -70,8 +70,14 @@ def api_page(endpoint, context):
         except OSError:
             raise CollectionError(f"{context}: could not start GitHub CLI") from None
         else:
-            raw_headers, _, body = result.stdout.partition("\n\n")
-            status_line, _, header_lines = raw_headers.partition("\n")
+            parts = re.split(r"\r?\n\r?\n", result.stdout, maxsplit=1)
+            raw_headers = parts[0]
+            body = parts[1] if len(parts) == 2 else ""
+
+            header_lines_list = raw_headers.splitlines()
+            status_line = header_lines_list[0] if header_lines_list else ""
+            header_lines = "\n".join(header_lines_list[1:]) if len(header_lines_list) > 1 else ""
+
             status_match = re.match(r"HTTP/\S+ ([0-9]{3})(?:\s|$)", status_line)
             headers = HeaderParser().parsestr(header_lines if status_match else "")
             status = int(status_match[1]) if status_match else None
