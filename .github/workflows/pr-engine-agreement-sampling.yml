@@ -12,12 +12,15 @@ on:
       - 'scripts/assurance/paired_engine_evaluation.py'
       - 'scripts/assurance/verify_divergent_findings.py'
       - 'scripts/assurance/run_product_agreement_pilot.py'
+      - 'scripts/assurance/run_archlucid_agreement_pilot.py'
       - 'scripts/assurance/run_paired_product_engines.py'
       - 'scripts/assurance/agreement-pilots/**'
       - 'scripts/assurance/product-pairs/ProductPair.csproj'
       - 'scripts/assurance/product-pairs/Receipt.cs'
       - 'scripts/assurance/product-pairs/SecureNow.cs'
+      - 'scripts/assurance/product-pairs/ArchLucid.cs'
       - 'scripts/assurance/product-pairs/securenow-sources.txt'
+      - 'scripts/assurance/product-pairs/archlucid-sources.txt'
       - 'scripts/ci/tests/test_sample_engine_agreements.py'
       - 'scripts/ci/tests/test_fnd082_agreement_completion.py'
       - 'scripts/ci/tests/test_review_divergent_findings.py'
@@ -53,7 +56,7 @@ jobs:
   pinned-product-agreement:
     name: Run pinned product engines for shared-miss control
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v7
         with:
@@ -70,9 +73,17 @@ jobs:
           timeout 120 git fetch --no-tags --depth=1 --no-write-fetch-head origin "${pins[@]}"
       - name: Verify actual receipts against the frozen synthetic reference
         run: python3 scripts/assurance/run_product_agreement_pilot.py --output "$RUNNER_TEMP/fnd082-product-agreement"
+      - name: Verify actual ArchLucid receipts against the frozen independent inspection
+        run: python3 scripts/assurance/run_archlucid_agreement_pilot.py --output "$RUNNER_TEMP/fnd082-archlucid-agreement"
       - uses: actions/upload-artifact@v7
         with:
           name: fnd082-product-agreement
           path: ${{ runner.temp }}/fnd082-product-agreement
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        with:
+          name: fnd082-archlucid-agreement
+          path: ${{ runner.temp }}/fnd082-archlucid-agreement
           if-no-files-found: error
           retention-days: 7

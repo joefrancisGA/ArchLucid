@@ -79,7 +79,7 @@ Provide the original `--comparison` to `export-agreement` if used to produce the
 
 For [FND-081 advisory evaluation](https://github.com/joefrancisGA/ArchLucid/pull/8371), the cohort custodian reviews the regression and fresh handoff, adds the scoped `label` to the matching case, attaches any `adjudications` to the matching run, and issues new trusted pins. Asserted findings use FND-081's accepted-adjudication contract. The current FND-081 schema represents a proved absence as an independent corpus label, so the custodian must recheck `sourceLedgerHeadSha256` and retire or repin that label if disputed. The original sampler's `fnd081LabelCandidates` remain unadjudicated proposals. A gate with a critical recall floor must block an approved shared miss even if neither engine regressed relative to the other.
 
-## Actual product-binary control
+## Actual product-binary controls
 
 The offline pilot builds two pinned historical SecureNow revisions and one corrected control using the unmodified FND-078 adapter and source-closure builder. All binaries receive the same synthetic archive fixture. The historical revisions share the affected enumerator, deliberately reproducing a common-mode error rather than claiming to be independent implementations.
 
@@ -91,4 +91,10 @@ With .NET SDK 10.0.100 and the pinned Git snapshots available locally, run:
 python3 scripts/assurance/run_product_agreement_pilot.py --output /tmp/fnd082-product-agreement
 ```
 
-The path-filtered PR job fetches exactly those snapshots. It retains the frozen inputs, build fingerprints, raw receipts, paired comparisons and sampling reports. Both comparisons are repeated in reverse execution order. Treat this deliberate, three-scope historical control as test evidence, not an estimate of a present-day product error rate or independent approval of a release cohort. No Azure access, customer data, live reviewer activity, promotion, or release enforcement is involved.
+The ArchLucid pilot uses the same two FND-078 revisions and the unchanged ArchLucid adapter. An authored control inspection independently registers an applicable missing encryption control. The graph supplied to both binaries omits its control node, so both finish processing the graph without emitting the finding. The Boolean oracle confirms a shared miss for that exact identity, confirms correct silence where the control is inapplicable, and leaves a partial inspection unknown. Both binaries emit the exact native missing-control finding in a separate scope where the control node is present. This demonstrates an upstream graph-coverage blind spot the sampler can catch. It is not a claim that the engine should infer unmaterialized controls from graph data alone.
+
+```bash
+python3 scripts/assurance/run_archlucid_agreement_pilot.py --output /tmp/fnd082-archlucid-agreement
+```
+
+The path-filtered PR job fetches exactly the three SecureNow snapshots, which include the two ArchLucid pins. It retains separate artifacts with the frozen inputs, build fingerprints, raw receipts, paired comparisons and sampling reports. Both pilots repeat comparisons in reverse execution order. The controls do not estimate a present-day error rate or approve a release cohort. No Azure access, customer data, live reviewer activity, promotion, or release enforcement is involved.
