@@ -64,6 +64,25 @@ public sealed class TryReadConnectionStringTests : IDisposable
         err.Should().Be("Initial Catalog is required.");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void When_input_is_malformed_returns_sanitized_usage_error(bool useEnvironment)
+    {
+        const string malformed = "Server=localhost;Initial Catalog=LocalTest;UnrecognizedTestOption=placeholder";
+
+        if (useEnvironment)
+            Environment.SetEnvironmentVariable(
+                MigrateVerifyConnectionStringReader.ConnectionStringEnvironmentVariableName, malformed);
+
+        bool ok = MigrateVerifyConnectionStringReader.TryReadConnectionString(
+            [useEnvironment ? "Server=localhost;Initial Catalog=Fallback" : malformed], out string cs, out string err);
+
+        Assert.False(ok);
+        Assert.Empty(cs);
+        Assert.Equal("The SQL connection string is invalid.", err);
+    }
+
     [Fact]
     public void When_environment_provides_initial_catalog_even_if_arguments_empty_returns_true()
     {
