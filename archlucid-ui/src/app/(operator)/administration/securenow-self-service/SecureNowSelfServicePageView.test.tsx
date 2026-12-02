@@ -10,10 +10,41 @@ const mockUseSecureNowCollectionSetupInput = vi.fn(() => ({
     hasSuccessfulPull: false,
   },
   isPending: false,
+  isError: false,
 }));
 
 vi.mock("@/hooks/use-securenow-collection-setup-input", () => ({
-  useSecureNowCollectionSetupInput: () => mockUseSecureNowCollectionSetupInput(),
+  useSecureNowCollectionSetupInput: (options?: unknown) => mockUseSecureNowCollectionSetupInput(options),
+  resolveSecureNowHomeCollectionSetupFallbackInput: () => ({
+    hasConfiguredProvider: true,
+    azureSubscriptionIdsPresent: false,
+    hasSuccessfulPull: false,
+  }),
+}));
+
+vi.mock("@/hooks/use-securenow-successful-capture-count", () => ({
+  useSecureNowSuccessfulCaptureCount: () => 1,
+}));
+
+vi.mock("@/hooks/use-latest-snapshot-capture-partial", () => ({
+  useLatestSnapshotCaptureIsPartial: () => false,
+}));
+
+vi.mock("@/hooks/use-latest-partial-capture-snapshot-id", () => ({
+  useLatestPartialCaptureSnapshotId: () => null,
+}));
+
+vi.mock("@/hooks/use-securenow-partial-capture-return-path", () => ({
+  useSecureNowPartialCaptureReturnPath: () => "/administration/securenow-self-service",
+}));
+
+vi.mock("@/hooks/use-securenow-latest-succeeded-snapshot-id", () => ({
+  useSecureNowLatestSucceededSnapshotId: () => ({
+    latestSnapshotId: "11111111-1111-1111-1111-111111111111",
+    succeededSnapshotCountOnFirstPage: 1,
+    isPending: false,
+    isError: false,
+  }),
 }));
 
 describe("SecureNowSelfServicePageView", () => {
@@ -48,14 +79,15 @@ describe("SecureNowSelfServicePageView", () => {
   });
 
   it("links to cloud connections when collection setup is complete", () => {
-    mockUseSecureNowCollectionSetupInput.mockReturnValueOnce({
+    mockUseSecureNowCollectionSetupInput.mockImplementation(() => ({
       collectionInput: {
         hasConfiguredProvider: true,
         azureSubscriptionIdsPresent: true,
         hasSuccessfulPull: true,
       },
       isPending: false,
-    });
+      isError: false,
+    }));
 
     render(<SecureNowSelfServicePageView />);
 

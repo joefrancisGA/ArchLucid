@@ -111,6 +111,7 @@ public sealed class OperationalPublicAccessSimulationTests
         Assert.Equal("insufficient-baseline-evidence", missing.Status);
         Assert.Equal("insufficient-baseline-evidence", stale.Status);
         Assert.Equal("already-disabled", disabled.Status);
+
         foreach (var item in new[] { missing, stale, disabled })
         {
             Assert.Null(item.MinimumModeledCriticalClientOutages);
@@ -157,6 +158,7 @@ public sealed class OperationalPublicAccessSimulationTests
         Guid rowId = Guid.NewGuid();
         List<AzureInventoryResourcePropertyReadModel> raw =
             [new() { ResourceRowId = rowId, PropertyKey = "publicNetworkAccess", PropertyValue = "Enabled", IsRedacted = redacted }];
+
         if (conflict)
             raw.Add(new() { ResourceRowId = rowId, PropertyKey = "properties.publicNetworkAccess", PropertyValue = "Disabled" });
 

@@ -17,6 +17,7 @@ public sealed class CoverageEngineeringRecorder(ICoverageEngineeringRepository r
             return;
 
         // Engineering notifications must not change a finalized assessment or its remaining execution budget.
+
         foreach (var signal in CoverageEngineeringSignalPolicy.Create(product, assessmentId, observedUtc, coverage))
         {
             try

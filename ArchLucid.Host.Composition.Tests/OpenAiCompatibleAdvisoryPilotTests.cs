@@ -43,6 +43,7 @@ public sealed class OpenAiCompatibleAdvisoryPilotTests
         var secrets = new SecretProvider();
         var pilot = new OpenAiCompatibleAdvisoryPilot(http, secrets);
         ScopeContext scope = Scope();
+
         if (otherTenant)
             scope.TenantId = Guid.NewGuid();
         else
@@ -163,11 +164,14 @@ public sealed class OpenAiCompatibleAdvisoryPilotTests
             Calls.Add(name);
 
             bool isProbe = name == "structured_probe";
+
             if (!isProbe)
             {
                 Assert.Contains("fictional", input.RootElement.GetProperty("messages")[0].GetProperty("content").GetString());
+
                 if (Behavior == "advisory-error")
                     return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+
                 if (Behavior == "advisory-redirect")
                     return new HttpResponseMessage(HttpStatusCode.TemporaryRedirect);
             }
@@ -181,8 +185,10 @@ public sealed class OpenAiCompatibleAdvisoryPilotTests
             string reply = isProbe
                 ? JsonSerializer.Serialize(new { challenge = Behavior == "ignore-schema" ? "wrong" : challenge })
                 : """{"summary":"Review backup coverage."}""";
+
             if (Behavior == "extra-field")
                 reply = JsonSerializer.Serialize(new { challenge, extra = true });
+
             if (Behavior == "duplicate-field")
                 reply = """{"challenge":"one","challenge":"two"}""";
             var envelope = new
