@@ -44,3 +44,11 @@ dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Re
 ```
 
 This probe uses in-memory I/O doubles and substitutes neutral results for the unrelated privilege and toxic-combination engines. It exercises the neighborhood entry point and the versioned reuse guard separately, not the full hosted scheduler, SQL repositories, other path families, or a release cohort. It does not enable neighborhood mode or authorize rollout.
+
+## Real Worker and disposable SQL rehearsal
+
+The [focused restart workflow](../../.github/workflows/pr-securenow-restart-rehearsal.yml) also selects the named FND-086 equivalence case. It builds the actual Worker and API test from one pinned PR revision, uses the existing synthetic extractor upload and fresh loopback SQL catalog, and admits each job separately. Graph enforcement stays off. The fixture has one synthetic storage resource and uses the recorded public-network setting to define the independently expected one-hop intended path. That path is an architecture observation, not proof of working network access.
+
+The case compares a changed capture that requests reuse with a fresh, explicitly full admission over an independently uploaded equivalent capture. It checks exact hop order and observed provenance, no search-limit records, and no copied receipt lineage. Turning the setting off must recompute and match the independently run private control's empty result. Adding a synthetic Reader assignment must also recompute without inventing a network path. Finally, an otherwise identical, unadmitted capture with a known completeness gap must record a failed job with `incomplete_or_stale_inventory`, no successful receipt or reuse checkpoint, and no path rows. The earlier successful path result must remain intact.
+
+This is a hosted test of the conservative versioned fallback, not proof of neighborhood reuse for changed inventories, every identity or network rule, or a representative release cohort. Record the actual hosted outcome before treating any of the cases as executed evidence.

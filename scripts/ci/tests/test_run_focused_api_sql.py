@@ -308,6 +308,21 @@ class FocusedApiSqlResultTests(TestCase):
                                       recovery_progress=progress)
                 self.assertEqual(progress, [])
 
+    def test_equivalence_worker_reports_only_the_named_synthetic_boundary(self):
+        boundary = RUNNER.BOUNDARY_MARKER
+        output = (f"{boundary}equivalence-exposure-removed\n"
+                  f"{boundary}equivalence-incomplete-matching-hash\n"
+                  f"{boundary}equivalence-incomplete-matching-hash fixture-private-value\n"
+                  f"{boundary}unknown-stage\n")
+        self.assertEqual(
+            self.inventory_report(output, name=RUNNER.EQUIVALENCE_WORKER_CASE),
+            ("failed", {"stage": "equivalence-incomplete-matching-hash"}, None),
+        )
+        self.assertEqual(
+            self.inventory_report(output, name=RUNNER.DEPENDENCY_WORKER_CASE),
+            ("failed", {"stage": "not-reported"}, None),
+        )
+
     def test_failed_download_boundary_never_publishes_an_assertion_message_or_payload(self):
         name = ("ArchLucid.Api.Tests.Security.AuditExportTenantIsolationIntegrationTests."
                 "Copying_sealed_review_download_links_cannot_cross_tenant_scope")

@@ -13,6 +13,7 @@ using System.Text.Json.Nodes;
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Host.Core.Hosted;
 using ArchLucid.Persistence.Interfaces;
@@ -20,6 +21,7 @@ using ArchLucid.Persistence.Models;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Connections;
+using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 using ArchLucid.TestSupport;
 
@@ -44,6 +46,10 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
     private const string PauseName = "ArchLucid.FullWorkerRestart.AfterPriorSnapshot";
     private const string CatalogPrefix = "ArchLucidTest_";
     private const string Subscription = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+    private const string FixtureStorageId = "/subscriptions/" + Subscription +
+        "/resourceGroups/rehearsal/providers/Microsoft.Storage/storageAccounts/rehearsal";
+    private const string FixtureReaderId = "acdd72a7-3385-48ef-bd42-f606fba81ae7";
+    private const string FixturePrincipalId = "11111111-1111-4111-8111-111111111111";
 
     [SkippableFact]
     public async Task Actual_worker_keeps_required_failure_unsealed_and_publishes_complete_control_once()
@@ -287,6 +293,194 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
     public Task Actual_worker_restarts_and_reuses_verified_secure_now_paths() =>
         VerifySecureNowRestartAsync(dependencyAware: true);
 
+    [SkippableFact]
+    public async Task Actual_worker_checks_negative_reuse_against_independent_full_captures()
+    {
+        string? workerSetting = Environment.GetEnvironmentVariable(WorkerPathVariable);
+        Skip.If(string.IsNullOrWhiteSpace(workerSetting), "Only the opt-in SQL rehearsal builds and supplies the Worker.");
+        string workerDll = Path.GetFullPath(workerSetting!);
+        Assert.Equal("ArchLucid.Worker.dll", Path.GetFileName(workerDll));
+        Assert.True(File.Exists(workerDll), "Build the actual Worker before the rehearsal.");
+
+        FocusedBoundaryTestEvidence.Stage(output, "equivalence-fixture-bootstrap");
+        var endpoint = RequireLoopback(Environment.GetEnvironmentVariable(TestDatabaseEnvironment.ApiIntegrationSqlEnvironmentVariable)
+            ?? Environment.GetEnvironmentVariable(TestDatabaseEnvironment.PersistenceSqlEnvironmentVariable));
+        using CancellationTokenSource budget = new(TimeSpan.FromSeconds(150));
+        CancellationToken ct = budget.Token;
+        await using CaptureOnlyFactory factory = new();
+        var catalog = RequireLoopback(factory.SqlConnectionString);
+        Assert.Equal(endpoint.DataSource, catalog.DataSource);
+        Assert.True(catalog.InitialCatalog.StartsWith(CatalogPrefix, StringComparison.Ordinal)
+            && Guid.TryParseExact(catalog.InitialCatalog[CatalogPrefix.Length..], "N", out _));
+        catalog.Pooling = false;
+        catalog.ApplicationName = WorkerSqlName;
+        string cs = catalog.ConnectionString;
+        using HttpClient client = await IntegrationTestSqlClientBootstrap.CreateSqlIntegrationClientAsync(factory, ct);
+        Assert.False(factory.Services.GetRequiredService<IOptionsMonitor<AnalysisStageExecutionOptions>>()
+            .CurrentValue.EnableDurableSecureNowRecovery);
+        using IServiceScope readers = factory.Services.CreateScope();
+        var inventory = readers.ServiceProvider.GetRequiredService<IAzureInventorySnapshotRepository>();
+        ScopeContext scope = new()
+        {
+            TenantId = ScopeIds.DefaultTenant, WorkspaceId = ScopeIds.DefaultWorkspace, ProjectId = ScopeIds.DefaultProject,
+        };
+        var project = ProjectScopeKey.From(scope);
+        var connections = new SqlConnectionFactory(cs);
+        var scopeProvider = new FixtureScopeProvider(scope);
+        var jobs = new SqlSecureNowAnalysisRecoveryJobs(connections, scopeProvider);
+        var checkpoints = new SqlAnalysisRecoveryRepository(connections, scopeProvider);
+        ISecurityEvidencePathRepository paths = new SqlSecurityEvidencePathRepository(connections);
+        ISecurityEvidencePathSearchCoverageRepository coverage = new SqlSecurityEvidencePathSearchCoverageRepository(connections);
+        string pin = WorkerSecureNowRecoveryPin(workerDll, dependencyAware: true);
+        using Process worker = StartWorker(workerDll, cs, dependencyAware: true);
+        try
+        {
+            FocusedBoundaryTestEvidence.Stage(output, "equivalence-private-full");
+            var original = await NewCompleteCaptureAsync(publicNetwork: false);
+            var originalReceipt = await RunCompleteAsync(original.SnapshotId, forceFull: true, expectedPrior: null);
+            Assert.Empty(await ReadReachabilityAsync(original.SnapshotId));
+
+            FocusedBoundaryTestEvidence.Stage(output, "equivalence-exposure-added");
+            var exposed = await NewCompleteCaptureAsync(publicNetwork: true);
+            var exposedReceipt = await RunCompleteAsync(exposed.SnapshotId, forceFull: false, original.SnapshotId);
+            var observed = Assert.Single(await ReadReachabilityAsync(exposed.SnapshotId));
+            Assert.Equal("internet://public-exposure", observed.From);
+            Assert.Equal("public-network-access", observed.Edge);
+            Assert.True(string.Equals(FixtureStorageId, observed.To, StringComparison.OrdinalIgnoreCase));
+            Assert.Equal(ProvenanceKind.ObservedFact, observed.Provenance);
+
+            FocusedBoundaryTestEvidence.Stage(output, "equivalence-exposure-full-control");
+            var exposedControl = await NewCompleteCaptureAsync(publicNetwork: true);
+            var exposedControlReceipt = await RunCompleteAsync(exposedControl.SnapshotId, forceFull: true, exposed.SnapshotId);
+            Assert.Equal(exposedReceipt.Evidence, exposedControlReceipt.Evidence);
+            Assert.Equal(exposedReceipt.Configuration, exposedControlReceipt.Configuration);
+            Assert.Equal(observed, Assert.Single(await ReadReachabilityAsync(exposedControl.SnapshotId)));
+
+            FocusedBoundaryTestEvidence.Stage(output, "equivalence-exposure-removed");
+            var closed = await NewCompleteCaptureAsync(publicNetwork: false);
+            var closedReceipt = await RunCompleteAsync(closed.SnapshotId, forceFull: false, exposedControl.SnapshotId);
+            Assert.Equal(originalReceipt.Evidence, closedReceipt.Evidence);
+            Assert.Equal(originalReceipt.Configuration, closedReceipt.Configuration);
+            Assert.Empty(await ReadReachabilityAsync(closed.SnapshotId));
+
+            FocusedBoundaryTestEvidence.Stage(output, "equivalence-identity-changed");
+            var identity = await NewCompleteCaptureAsync(publicNetwork: false, grantReader: true);
+            var identityDetail = await inventory.TryGetSnapshotDetailAsync(scope, identity.SnapshotId, ct);
+            Assert.NotNull(identityDetail);
+            var assignment = Assert.Single(identityDetail.RoleAssignments);
+            Assert.Equal(FixturePrincipalId, assignment.PrincipalId);
+            Assert.Equal(FixtureReaderId, assignment.RoleDefinitionId);
+            var identityReceipt = await RunCompleteAsync(identity.SnapshotId, forceFull: false, closed.SnapshotId);
+            Assert.Equal(originalReceipt.Configuration, identityReceipt.Configuration);
+            Assert.Empty(await ReadReachabilityAsync(identity.SnapshotId));
+
+            FocusedBoundaryTestEvidence.Stage(output, "equivalence-incomplete-matching-hash");
+            var partial = await NewCompleteCaptureAsync(publicNetwork: false, grantReader: true);
+            Assert.Equal(identity.ContentHashSha256, partial.ContentHashSha256);
+            await using (SqlConnection sql = new(cs))
+            {
+                await sql.OpenAsync(ct);
+                // Change only the completeness metadata of this new, unadmitted capture in the owned test catalog.
+                await using SqlCommand markIncomplete = new("""
+                    UPDATE dbo.AzureInventorySnapshots SET CompletenessScore = 0
+                    WHERE TenantId=@tenant AND WorkspaceId=@workspace AND ProjectId=@project
+                      AND SnapshotId=@snapshot AND CompletenessScore=1;
+                    """, sql) { CommandTimeout = 10 };
+                markIncomplete.Parameters.AddWithValue("@tenant", scope.TenantId);
+                markIncomplete.Parameters.AddWithValue("@workspace", scope.WorkspaceId);
+                markIncomplete.Parameters.AddWithValue("@project", scope.ProjectId);
+                markIncomplete.Parameters.AddWithValue("@snapshot", partial.SnapshotId);
+                Assert.Equal(1, await markIncomplete.ExecuteNonQueryAsync(ct));
+            }
+            var marked = await inventory.TryGetBySnapshotIdAsync(scope, partial.SnapshotId, ct);
+            Assert.NotNull(marked);
+            Assert.Equal(0m, marked.CompletenessScore);
+            Assert.Equal(identity.ContentHashSha256, marked.ContentHashSha256);
+            await RunJobAsync(partial.SnapshotId, forceFull: false, expectedOutcome: "failed");
+            await RequirePriorAsync(partial.SnapshotId, identity.SnapshotId);
+            var rejected = Assert.IsType<AnalysisRecoveryClaim>(await checkpoints.ReadAsync(Key(partial.SnapshotId, "job"), ct));
+            Assert.Equal("failed", rejected.State);
+            Assert.Equal("incomplete_or_stale_inventory", rejected.CoverageReason);
+            Assert.Null(rejected.ResultReference);
+            Assert.Null(await checkpoints.ReadAsync(Key(partial.SnapshotId, "securenow.carry_forward"), ct));
+            Assert.Null(await checkpoints.ReadAsync(Key(partial.SnapshotId, "securenow.reachability"), ct));
+            Assert.Empty(await paths.ListBySnapshotAsync(ProjectSnapshotScopeKey.Create(project, partial.SnapshotId), ct));
+            Assert.Equal(observed, Assert.Single(await ReadReachabilityAsync(exposed.SnapshotId)));
+        }
+        finally
+        {
+            await StopAsync(worker);
+        }
+
+        AnalysisRecoveryStageKey Key(Guid snapshot, string stage) => new(project, "securenow", snapshot, stage);
+
+        async Task<AzureInventorySnapshotRecord> NewCompleteCaptureAsync(bool publicNetwork, bool grantReader = false)
+        {
+            Guid snapshot = await UploadFixtureAsync(client, ct, publicNetwork, grantReader);
+            AzureInventorySnapshotRecord? captured = null;
+            await WaitForAsync(worker, async () =>
+            {
+                captured = await inventory.TryGetBySnapshotIdAsync(scope, snapshot, ct);
+                return captured is { CaptureStatus: AzureInventoryCaptureStatus.Succeeded,
+                    ResourceCount: 1, CompletenessScore: 1m, WarningCount: 0, ErrorCount: 0, ContentHashSha256.Length: 32 };
+            }, "the synthetic capture did not materialize completely", ct);
+            return Assert.IsType<AzureInventorySnapshotRecord>(captured);
+        }
+
+        async Task RunJobAsync(Guid snapshot, bool forceFull, string expectedOutcome)
+        {
+            Assert.Null(await jobs.TryGetAsync(project, snapshot, ct));
+            Assert.Empty(await paths.ListBySnapshotAsync(ProjectSnapshotScopeKey.Create(project, snapshot), ct));
+            var now = DateTime.UtcNow;
+            await jobs.AdmitAsync(project, snapshot, Subscription, forceFull, pin, now, now.AddMinutes(4), ct);
+            await WaitForAsync(worker, async () =>
+            {
+                string? outcome = (await jobs.TryGetAsync(project, snapshot, ct))?.Outcome;
+                if (outcome is null)
+                    return false;
+                Assert.Equal(expectedOutcome, outcome);
+                return true;
+            }, "the Worker did not finish the selected equivalence job", ct);
+        }
+
+        async Task RequirePriorAsync(Guid snapshot, Guid? expectedPrior)
+        {
+            var prior = Assert.IsType<AnalysisRecoveryClaim>(await checkpoints.ReadAsync(Key(snapshot, "securenow.prior_snapshot"), ct));
+            Assert.Equal("succeeded", prior.State);
+            Assert.Equal(expectedPrior, JsonSerializer.Deserialize<Guid?>(Assert.IsType<string>(prior.ResultReference)));
+        }
+
+        async Task<SecureNowDependencyReceipt> RunCompleteAsync(Guid snapshot, bool forceFull, Guid? expectedPrior)
+        {
+            await RunJobAsync(snapshot, forceFull, expectedOutcome: "succeeded");
+            await RequirePriorAsync(snapshot, expectedPrior);
+            var plan = Assert.IsType<AnalysisRecoveryClaim>(await checkpoints.ReadAsync(Key(snapshot, "securenow.reuse_plan"), ct));
+            Assert.Equal("succeeded", plan.State);
+            Assert.Equal("full_recompute", JsonSerializer.Deserialize<string>(Assert.IsType<string>(plan.ResultReference)));
+            Assert.Null(await checkpoints.ReadAsync(Key(snapshot, "securenow.carry_forward"), ct));
+            Assert.Equal("succeeded", (await checkpoints.ReadAsync(Key(snapshot, "securenow.reachability"), ct))?.State);
+            var receipt = RequireDependencyReceipt(
+                Assert.IsType<AnalysisRecoveryClaim>(await checkpoints.ReadAsync(Key(snapshot, "job"), ct)), snapshot);
+            Assert.Null(receipt.PriorSnapshotId);
+            Assert.Null(receipt.PriorPathReceiptSha256);
+            Assert.Empty(await coverage.ListBySnapshotAsync(scope, snapshot, ct));
+            return receipt;
+        }
+
+        async Task<List<(string From, string Edge, string To, ProvenanceKind Provenance)>> ReadReachabilityAsync(Guid snapshot)
+        {
+            var rows = await paths.ListWithHopsBySnapshotAsync(ProjectSnapshotScopeKey.Create(project, snapshot), ct);
+            return rows.Where(row => row.Path.PathKind == PathKind.IntendedReachability).Select(row =>
+            {
+                Assert.Equal(snapshot, row.Path.SnapshotId);
+                var hop = Assert.Single(row.Hops);
+                Assert.Equal(1, hop.HopOrdinal);
+                Assert.StartsWith($"snapshot:{snapshot:D}:", hop.EvidenceReference, StringComparison.Ordinal);
+                return (hop.FromNodeId, hop.EdgeType, hop.ToNodeId, hop.ProvenanceKind);
+            }).ToList();
+        }
+    }
+
     private async Task VerifySecureNowRestartAsync(bool dependencyAware)
     {
         string? workerSetting = Environment.GetEnvironmentVariable(WorkerPathVariable);
@@ -529,7 +723,8 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
         }
     }
 
-    private static async Task<Guid> UploadFixtureAsync(HttpClient client, CancellationToken ct)
+    private static async Task<Guid> UploadFixtureAsync(HttpClient client, CancellationToken ct,
+        bool? publicNetwork = null, bool grantReader = false)
     {
         using MemoryStream stream = new();
         stream.Write(AzureExtractorTestZipBuilder.BuildValidZip(includeManifest: true));
@@ -546,11 +741,18 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
                 new
                 {
                     resourceType = "Microsoft.Storage/storageAccounts",
-                    resourceId = $"/subscriptions/{Subscription}/resourceGroups/rehearsal/providers/Microsoft.Storage/storageAccounts/rehearsal",
+                    resourceId = FixtureStorageId,
                     name = "rehearsal", location = "eastus", resourceGroup = "rehearsal",
-                    properties = new { allowBlobPublicAccess = false },
+                    properties = publicNetwork is { } enabled
+                        ? new JsonObject { ["allowBlobPublicAccess"] = false, ["publicNetworkAccess"] = enabled ? "Enabled" : "Disabled" }
+                        : new JsonObject { ["allowBlobPublicAccess"] = false },
                 },
             }));
+            if (grantReader)
+                Replace("role-assignments.json", JsonSerializer.Serialize(new[]
+                {
+                    new { scope = FixtureStorageId, principalId = FixturePrincipalId, roleDefinitionId = FixtureReaderId },
+                }));
 
             foreach (string companion in new[]
             {

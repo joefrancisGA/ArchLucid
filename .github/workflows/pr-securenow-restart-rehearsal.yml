@@ -8,6 +8,10 @@ on:
       - 'scripts/assurance/regression-evidence/worker-restart/**'
       - 'ArchLucid.Api.Tests/SecureNowFullWorkerRestartSqlIntegrationTests.cs'
       - 'ArchLucid.Application/InfraEvidence/SecureNowAnalysisDurableRecovery.cs'
+      - 'ArchLucid.Application/InfraEvidence/AzureInventorySnapshotPostMaterializeCoordinator.cs'
+      - 'ArchLucid.Application/InfraEvidence/SecureNowDependencyInputs.cs'
+      - 'ArchLucid.Application/InfraEvidence/SecureNowArchitect/IntendedReachabilityEngine.cs'
+      - 'scripts/ci/focused-api-sql-cases.txt'
       - 'scripts/ci/run_focused_api_sql.py'
 
 permissions:
@@ -103,7 +107,7 @@ jobs:
           dotnet build ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release -p:TreatWarningsAsErrors=true
           dotnet build ArchLucid.Worker/ArchLucid.Worker.csproj -c Release -p:TreatWarningsAsErrors=true \
             --output "$RUNNER_TEMP/full-worker-rehearsal-build"
-      - name: Verify SecureNow and Authority recovery through an actual Worker restart
+      - name: Verify recovery and changed capture equivalence through the actual Worker
         env:
           ARCHLUCID_FULL_WORKER_REHEARSAL_DLL: ${{ runner.temp }}/full-worker-rehearsal-build/ArchLucid.Worker.dll
         run: >-
@@ -111,6 +115,7 @@ jobs:
           --case ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests.Actual_worker_keeps_required_failure_unsealed_and_publishes_complete_control_once
           --case ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests.Actual_worker_restarts_from_a_durable_secure_now_checkpoint
           --case ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests.Actual_worker_restarts_and_reuses_verified_secure_now_paths
+          --case ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests.Actual_worker_checks_negative_reuse_against_independent_full_captures
       - uses: actions/upload-artifact@v7
         if: always()
         with:
