@@ -84,7 +84,7 @@ describe("OnboardingTour", () => {
       fireEvent.keyDown(next, { key: "Tab" });
       expect(skip).toHaveFocus();
 
-      fireEvent.keyDown(skip, { key: "Escape" });
+      fireEvent.keyDown(window, { key: "Escape" });
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(launcher).toHaveFocus();
     } finally {
