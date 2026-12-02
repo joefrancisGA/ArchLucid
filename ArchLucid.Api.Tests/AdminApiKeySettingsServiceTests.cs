@@ -622,6 +622,16 @@ public sealed class AdminApiKeySettingsServiceTests
         sut.GetSnapshot().ReadOnly.MaskedSegments.Should().BeEmpty();
     }
 
+    [Fact]
+    public void Rotate_throws_argument_exception_when_slot_is_writer()
+    {
+        AdminApiKeySettingsService sut = CreateService(new ApiKeyAuthenticationOptions { Enabled = true });
+
+        Action act = () => sut.Rotate(new AdminApiKeyRotateRequest { Slot = "writer" });
+
+        act.Should().Throw<ArgumentException>().WithMessage("*Admin or ReadOnly*");
+    }
+
     private static AdminApiKeySettingsService CreateService(ApiKeyAuthenticationOptions options)
     {
         Mock<IOptionsMonitor<ApiKeyAuthenticationOptions>> monitor = new();
