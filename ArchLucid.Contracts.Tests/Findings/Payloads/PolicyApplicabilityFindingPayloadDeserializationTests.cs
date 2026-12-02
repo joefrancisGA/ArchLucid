@@ -27,4 +27,25 @@ public sealed class PolicyApplicabilityFindingPayloadDeserializationTests
         payload.Should().NotBeNull();
         payload!.ApplicableTopologyNodeIds.Should().NotBeNull().And.BeEmpty();
     }
+
+    [Fact]
+    public void Deserialize_populated_applicability_preserves_policy_and_topology_bindings()
+    {
+        const string json = """
+            {
+              "policyName": "Backup retention",
+              "policyReference": "policy:backup-retention",
+              "applicableTopologyResourceCount": 2,
+              "applicableTopologyNodeIds": ["db-orders", "db-billing"]
+            }
+            """;
+
+        PolicyApplicabilityFindingPayload payload =
+            JsonSerializer.Deserialize<PolicyApplicabilityFindingPayload>(json, ContractJson.CamelCaseCompact)!;
+
+        payload.PolicyName.Should().Be("Backup retention");
+        payload.PolicyReference.Should().Be("policy:backup-retention");
+        payload.ApplicableTopologyResourceCount.Should().Be(2);
+        payload.ApplicableTopologyNodeIds.Should().BeEquivalentTo(new[] { "db-orders", "db-billing" });
+    }
 }

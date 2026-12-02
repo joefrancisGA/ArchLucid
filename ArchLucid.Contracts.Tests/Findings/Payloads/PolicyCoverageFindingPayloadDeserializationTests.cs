@@ -27,4 +27,23 @@ public sealed class PolicyCoverageFindingPayloadDeserializationTests
         payload.Should().NotBeNull();
         payload!.UncoveredResources.Should().NotBeNull().And.BeEmpty();
     }
+
+    [Fact]
+    public void Deserialize_populated_coverage_preserves_uncovered_resource_identities()
+    {
+        const string json = """
+            {
+              "policyNodeCount": 3,
+              "policyApplicabilityEdgeCount": 2,
+              "uncoveredResources": ["db-audit", "queue-replay"]
+            }
+            """;
+
+        PolicyCoverageFindingPayload payload =
+            JsonSerializer.Deserialize<PolicyCoverageFindingPayload>(json, ContractJson.CamelCaseCompact)!;
+
+        payload.PolicyNodeCount.Should().Be(3);
+        payload.PolicyApplicabilityEdgeCount.Should().Be(2);
+        payload.UncoveredResources.Should().BeEquivalentTo(new[] { "db-audit", "queue-replay" });
+    }
 }
