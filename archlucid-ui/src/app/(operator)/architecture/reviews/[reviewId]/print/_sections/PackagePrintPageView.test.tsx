@@ -34,6 +34,14 @@ vi.mock("@/components/findings/ActorDependentFindingsQuietEnginesHint", () => ({
   ),
 }));
 
+vi.mock("@/components/product-line/ProductLineProvider", () => ({
+  useProductLine: () => ({ productLine: "archlucid" }),
+}));
+
+vi.mock("@/hooks/use-latest-snapshot-capture-partial", () => ({
+  useLatestSnapshotCaptureIsPartial: () => false,
+}));
+
 describe("PackagePrintPageView (TB-2205)", () => {
   it("renders title, status, findings, and sponsor synopsis", () => {
     render(
@@ -289,5 +297,26 @@ describe("PackagePrintPageView (TB-2205)", () => {
       PACKAGE_PRINT_REHEARSAL_STRIP_TITLE,
     );
     expect(screen.getByTestId("package-print-rehearsal-honesty-title")).toHaveTextContent(/Practice/i);
+  });
+
+  it("mounts unsealed package body honesty when manifest version is missing", () => {
+    render(
+      <PackagePrintPageView
+        presentation={{
+          title: "Draft review",
+          statusLabel: "In progress",
+          statusKind: "pending",
+          findingsSummary: "No findings yet.",
+          sponsorSynopsis: null,
+          createdUtc: "2026-08-01T12:00:00Z",
+          runId: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+          manifestVersionForGuard: null,
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId("package-print-body-unsealed-honesty")).toBeInTheDocument();
+    expect(screen.getByTestId("run-detail-deliverables-blocked-prerequisite-package-print-body")).toBeInTheDocument();
+    expect(screen.getByTestId("package-print-pdf-blocked")).toBeInTheDocument();
   });
 });

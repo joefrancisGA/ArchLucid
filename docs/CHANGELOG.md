@@ -12,6 +12,12 @@
 
 
 
+## 2026-12-02 - Score lift round 196 (package print body unsealed prerequisite)
+
+**Outcome.** The package print page body and meeting-capture section name capture, seal, or finalize when the run is unsealed — including on the printable summary — not only the screen-only print button. PathRankingEngine weights unchanged.
+
+**Surfaces.** PackagePrintPageView, drift guard and mounted-contract tests.
+
 ## 2026-12-01 - Score lift round 195 (meeting packet / print blocked prerequisite)
 
 **Outcome.** Blocked review meeting packet exports, the meeting-capture print deep link, and package-print flows when the prerequisite (name capture → seal → finalize) has not been completed. The UI presents this as a prerequisite/seal requirement rather than a failed download. PathRankingEngine weights unchanged.

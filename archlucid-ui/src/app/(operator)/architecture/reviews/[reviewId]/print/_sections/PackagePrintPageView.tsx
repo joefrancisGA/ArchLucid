@@ -10,6 +10,7 @@ import { DocumentLayout } from "@/components/DocumentLayout";
 import { IntegrationConnectChecklist } from "@/components/integrations/IntegrationConnectChecklist";
 import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
 import { PackagePrintButton } from "@/components/reviews/PackagePrintButton";
+import { RunDetailDeliverablesBlockedPrerequisiteLine } from "@/components/runs/RunDetailDeliverablesBlockedPrerequisiteLine";
 import { StatusTag } from "@/components/ui/status-tag";
 import { useProductionEvalChrome } from "@/hooks/useProductionDeskChrome";
 import { useWorkingBackLocator } from "@/hooks/use-working-back-locator";
@@ -52,6 +53,11 @@ import {
   buildPackagePrintPath,
   type PackagePrintPresentation,
 } from "@/lib/package-print-view";
+import { PACKAGE_PRINT_BODY_UNSEALED_NOT_SEALED_RECORD_LINE } from "@/lib/exports/package-print-body-unsealed-not-sealed-record-copy";
+import { PACKAGE_PRINT_EXPORT_FINALIZE_NOT_LOAD_FAILURE_LINE } from "@/lib/exports/package-print-export-finalize-not-load-failure-copy";
+import {
+  runCollateralExportBlockedBecauseUnsealed,
+} from "@/lib/runs/run-collateral-sealed-manifest-guard";
 import { cn } from "@/lib/utils";
 
 import { PackagePrintBreadcrumb } from "./PackagePrintBreadcrumb";
@@ -105,6 +111,29 @@ export function PackagePrintPageView(props: PackagePrintPageViewProps): React.JS
   const packagePrintClearScopeHref = buildPackagePrintPath(presentation.runId);
   const meetingCaptureEntries = presentation.meetingCaptureEntries ?? [];
   const showMeetingCapture = hasReviewMeetingCapture(meetingCaptureEntries);
+  const packagePrintUnsealed = runCollateralExportBlockedBecauseUnsealed({
+    runId: presentation.runId,
+    manifestVersion: presentation.manifestVersionForGuard,
+  });
+
+  const packagePrintBodyUnsealedHonesty =
+    packagePrintUnsealed ? (
+      <section className="space-y-1" data-testid="package-print-body-unsealed-honesty">
+        <RunDetailDeliverablesBlockedPrerequisiteLine packageSealed={false} testIdSuffix="package-print-body" />
+        <p
+          className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+          data-testid="package-print-body-finalize-not-load-failure"
+        >
+          {PACKAGE_PRINT_EXPORT_FINALIZE_NOT_LOAD_FAILURE_LINE}
+        </p>
+        <p
+          className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+          data-testid="package-print-body-not-sealed-record"
+        >
+          {PACKAGE_PRINT_BODY_UNSEALED_NOT_SEALED_RECORD_LINE}
+        </p>
+      </section>
+    ) : null;
 
   const packagePrintMeetingCaptureBlockedSection =
     !showMeetingCapture && meetingCaptureBlockedReason !== null ? (
@@ -154,6 +183,8 @@ export function PackagePrintPageView(props: PackagePrintPageViewProps): React.JS
       {presentation.rehearsalHonestyStrip !== null && presentation.rehearsalHonestyStrip !== undefined ? (
         <PackagePrintRehearsalHonestyStripView strip={presentation.rehearsalHonestyStrip} />
       ) : null}
+
+      {packagePrintBodyUnsealedHonesty}
 
       <section className="space-y-2" aria-labelledby="package-print-status-heading">
         <h2 id="package-print-status-heading" className={cn("m-0", OPERATOR_TYPOGRAPHY.cardTitle)}>
@@ -221,6 +252,12 @@ export function PackagePrintPageView(props: PackagePrintPageViewProps): React.JS
           <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
             {REVIEW_MEETING_CAPTURE_DISCLAIMER}
           </p>
+          {packagePrintUnsealed ? (
+            <RunDetailDeliverablesBlockedPrerequisiteLine
+              packageSealed={false}
+              testIdSuffix="package-print-meeting-capture"
+            />
+          ) : null}
           <ol className="m-0 list-decimal space-y-3 pl-5">
             {meetingCaptureEntries.map((entry) => {
               const meetingCaptureMeta = buildReviewMeetingCaptureMetaParts(entry);
