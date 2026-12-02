@@ -98,8 +98,18 @@ public sealed class DapperPolicyPackAssignmentRepository(
         Guid projectId,
         CancellationToken ct)
     {
+        CommandDefinition command = BuildListByScopeCommand(tenantId, workspaceId, projectId, ct);
+        await using SqlConnection connection =
+            await governanceResolutionReadConnectionFactory.CreateOpenConnectionAsync(ct);
+        IEnumerable<PolicyPackAssignment> rows = await connection.QueryAsync<PolicyPackAssignment>(command);
+        return rows.ToList();
+    }
+
+    internal static CommandDefinition BuildListByScopeCommand(
+        Guid tenantId, Guid workspaceId, Guid projectId, CancellationToken ct)
+    {
         const string sql = """
-                           SELECT TOP 200
+                           SELECT
                                AssignmentId, TenantId, WorkspaceId, ProjectId,
                                PolicyPackId, PolicyPackVersion, IsEnabled, ScopeLevel, IsPinned, IsOrganizationRequired,
                                AssignedUtc, ArchivedUtc,
@@ -112,17 +122,13 @@ public sealed class DapperPolicyPackAssignmentRepository(
                                 OR (ScopeLevel = N'Workspace' AND WorkspaceId = @WorkspaceId)
                                 OR (ScopeLevel = N'Project' AND WorkspaceId = @WorkspaceId AND ProjectId = @ProjectId)
                              )
-                           ORDER BY AssignedUtc DESC;
+                           ORDER BY AssignedUtc DESC, AssignmentId DESC;
                            """;
 
-        await using SqlConnection connection =
-            await governanceResolutionReadConnectionFactory.CreateOpenConnectionAsync(ct);
-        IEnumerable<PolicyPackAssignment> rows = await connection.QueryAsync<PolicyPackAssignment>(
-            new CommandDefinition(
-                sql,
-                new { TenantId = tenantId, WorkspaceId = workspaceId, ProjectId = projectId },
-                cancellationToken: ct));
-        return rows.ToList();
+        return new CommandDefinition(
+            sql,
+            new { TenantId = tenantId, WorkspaceId = workspaceId, ProjectId = projectId },
+            cancellationToken: ct);
     }
 
     /// <inheritdoc />

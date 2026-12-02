@@ -37,6 +37,7 @@ public sealed partial class ArchitectureRiskRegisterReader
                         FROM dbo.RiskExceptions AS re
                         WHERE re.TenantId = fr.TenantId
                           AND re.WorkspaceId = fr.WorkspaceId
+                          AND re.ProjectId = fr.ProjectId
                           AND re.FindingId = fr.FindingId
                           AND re.Status = N'Active') AS WaiverExpiresAtUtc,
                        itsmAgg.LinkedTickets AS ItsmLinkedTicketsSummary,
