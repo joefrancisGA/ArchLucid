@@ -743,6 +743,20 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 - **code-changed-since:** yes
 
 ## Zone: ui-lib-api
+2026-12-02 thorough hunt (dry #59 pass-38): no rotation (`shouldRotate: false`; `ui-lib-api` low-yield streak **1→2/3** before park). Cheap-disproof closed five pass-38 `(candidate)` monitors — **valid-no-repro** `downloadRunPackageExport` format-specific `expectedContentTypePrefixes` reject HTML before blob (`assertBinaryDownloadContentType`; same guard family as `downloadValueReportDocx` HTML rejection in `downloads-export-jobs.test.ts`); **valid-no-repro** `downloadComparisonDriftReport` scoped GET uses format prefixes and `assertBinaryDownloadContentType` rejects `application/json` before save; **valid-no-repro** `downloadDraftDecisionReceiptJson` omitted-prefix path blocks HTML login (`downloadScopedProxyFileGet` does not save a 200 HTML page when the caller omitted content-type prefixes`); **valid-no-repro** `downloadAuditEvidencePackageZip` zip guard (`does not save a 200 HTML page as the audit evidence package zip`); **valid-no-repro** plain-text proxy 200 (`does not save a 200 text/plain error body when the caller omitted content-type prefixes`; hit **2026-11-23** octet-stream family). Reseeded five pass-39 `(candidate)` monitors below. Scoped vitest on named regressions **blocked** (`vitest-setup-rtl-mock.tsx` cannot resolve `@/components/operator/OperatorQueryProvider`); cheap-disproof via code + on-branch test sources. Private beta: n/a.
+
+- [ ] (candidate) `downloadSponsorRoiBoardPackMarkdown` — board pack markdown prefix blocks PDF/HTML masquerade — locus: `expectedContentTypePrefixes`; input: 200 `application/pdf`; monitor pass-39 / `sponsor-roi-board-pack-api.test.ts`.
+- [ ] (candidate) `fetchBrowserDownload` — non-ok response surfaced before blob when proxy returns 401 JSON — locus: `downloadScopedProxyFileGet` !ok branch; input: problem+json 401; monitor pass-39.
+- [ ] (candidate) `downloadScopedProxyFileGet` — `application/octet-stream` on markdown export still blocked when prefix declared — locus: `assertBinaryDownloadContentType`; input: octet-stream with `text/markdown` prefix; monitor pass-39 / hit **2026-11-24`.
+- [ ] (candidate) `openScopedProxyFileGetInNewTab` — same content-type guards as download path before `window.open` — locus: shared `fetchScopedProxyFileGet`; input: HTML 200; monitor pass-39.
+- [ ] (candidate) `architecture-runs-create-guard` — blocked create reason returned before mutating POST when sealed manifest conflict — locus: guard helper; input: 409 manifest; monitor pass-39.
+
+- [x] (valid-no-repro) `downloadRunPackageExport` — HTML masquerading as docx/pdf — **cheap-disproof 2026-12-02 thorough hunt #59 (pass-38):** `assertBinaryDownloadContentType`; `downloads-export-jobs.test.ts` family.
+- [x] (valid-no-repro) `downloadComparisonDriftReport` — JSON 200 as drift binary — **cheap-disproof 2026-12-02 thorough hunt #59 (pass-38):** JSON rejected by shared guard before prefix check.
+- [x] (valid-no-repro) `downloadDraftDecisionReceiptJson` — HTML login as JSON — **cheap-disproof 2026-12-02 thorough hunt #59 (pass-38):** `downloads-blob-trigger-scoped-proxy.test.ts` HTML case.
+- [x] (valid-no-repro) `downloadAuditEvidencePackageZip` — HTML as zip — **cheap-disproof 2026-12-02 thorough hunt #59 (pass-38):** `audit-evidence-package-api.test.ts`.
+- [x] (valid-no-repro) `rejectUnguardedHtmlOrProblemDownload` — text/plain as JSON — **cheap-disproof 2026-12-02 thorough hunt #59 (pass-38):** scoped-proxy plain-text regression.
+
 2026-12-02 thorough hunt (dry #58 pass-37): no rotation (`shouldRotate: false`; reason: No low-yield streak; keep default picker choice.). Attempted failing repro on five pass-37 `(candidate)` monitors — **valid-no-repro** `downloadTraceabilityBundleWithWorkingGate` (`assertBinaryDownloadContentType` `application/zip` before blob; regression `does not save a 200 HTML page as the traceability zip`); **valid-no-repro** `fetchRunStoredEvidenceFileBlob` (`assertStoredEvidenceDownloadContentType` blocks JSON/HTML; regression `does not save a 200 HTML page as stored evidence`); **valid-no-repro** `downloadHelpTopicPdf` (`assertBinaryDownloadContentType` `application/pdf`; regression `does not save a 200 HTML page as the help topic PDF`); **valid-no-repro** `useSupportBundleDownload` (POST zip uses `assertBinaryDownloadContentType`; regression HTML blocked); **valid-no-repro** `downloadManifestMarkdownExport` (`startsWith` prefix guard accepts `text/markdown; charset=utf-8`; `downloads-blob-trigger-guard.test.ts`). Scoped vitest download regressions **blocked** locally — `vitest-setup-rtl-mock.tsx` import resolution; cheap-disproof via production guards + named test files on branch. Reseeded five pass-38 `(candidate)` monitors below. Private beta: n/a.
 
 2026-12-01 thorough hunt (hit): automatic set-3 picker ui-lib-api (shouldRotate: false). **proven** downloadAuditEvidencePackageZip 200 HTML saved as audit evidence zip — assertBinaryDownloadContentType application/zip; regression audit-evidence-package-api.test.ts. Pass-37 candidates below.
@@ -757,11 +771,6 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 
 - [x] (superseded) pass-37 `(candidate)` queue — **superseded 2026-12-02 thorough hunt (dry #58):** pass-38 reseed.
 
-- [ ] (candidate) `downloadRunPackageExport` — format-specific scoped-proxy prefixes reject HTML masquerading as docx/pdf — locus: `expectedContentTypePrefixes`; input: 200 `text/html`; monitor pass-38.
-- [ ] (candidate) `downloadComparisonDriftReport` — drift export MIME guard on scoped GET — locus: scoped proxy; input: `application/json` 200 saved as report binary; monitor pass-38.
-- [ ] (candidate) `downloadDraftDecisionReceipt` — decision receipt JSON download guard — locus: scoped proxy JSON prefixes; input: HTML login 200; monitor pass-38.
-- [ ] (candidate) `downloadAuditEvidencePackageZip` — audit evidence zip guard regression family — locus: `assertBinaryDownloadContentType`; input: HTML 200; monitor pass-38 / hit 2026-12-01.
-- [ ] (candidate) `rejectUnguardedHtmlOrProblemDownload` — `text/plain` proxy error saved as JSON — locus: omitted-prefix path; input: 200 plain text; monitor pass-38 / hit 2026-11-23.
 
 
 
