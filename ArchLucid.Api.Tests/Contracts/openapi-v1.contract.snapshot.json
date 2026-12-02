@@ -14691,6 +14691,16 @@
               }
             ]
           },
+          "storageSharedKeyAccess": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StorageSharedKeyVerification"
+              }
+            ]
+          },
           "supportTier": {
             "$ref": "#/components/schemas/EvidenceSupportTier"
           }
@@ -17238,6 +17248,122 @@
         },
         "type": "object"
       },
+      "FindingVerificationProvenance": {
+        "properties": {
+          "capturedUtc": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cloudResourceId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "evidenceRowId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "evidenceSnapshotId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "independence": {
+            "$ref": "#/components/schemas/VerificationIndependenceKind"
+          },
+          "limitations": {
+            "type": "string"
+          },
+          "maximumCaptureAgeHours": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "method": {
+            "$ref": "#/components/schemas/VerificationMethodKind"
+          },
+          "observedValue": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/VerificationEvidenceOutcome"
+          },
+          "projectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "propertyKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "schemaVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sourceSnapshotId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "subjectId": {
+            "type": "string"
+          },
+          "subjectKind": {
+            "$ref": "#/components/schemas/VerificationSubjectKind"
+          },
+          "tenantId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "verifierVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "workspaceId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "capturedUtc",
+          "cloudResourceId",
+          "evidenceRowId",
+          "evidenceSnapshotId",
+          "independence",
+          "limitations",
+          "maximumCaptureAgeHours",
+          "method",
+          "observedValue",
+          "outcome",
+          "projectId",
+          "propertyKey",
+          "sourceSnapshotId",
+          "subjectId",
+          "subjectKind",
+          "tenantId",
+          "verifierVersion",
+          "workspaceId"
+        ],
+        "type": "object"
+      },
       "FindingVerificationReportResponse": {
         "properties": {
           "createdUtc": {
@@ -17343,6 +17469,16 @@
           },
           "traceText": {
             "type": "string"
+          },
+          "verificationProvenance": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FindingVerificationProvenance"
+              }
+            ]
           }
         },
         "required": [
@@ -20513,6 +20649,26 @@
           },
           "outcome": {
             "$ref": "#/components/schemas/InventoryFalsificationOutcome"
+          },
+          "storageMinimumTls": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StorageMinimumTlsVerification"
+              }
+            ]
+          },
+          "storageSharedKeyAccess": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StorageSharedKeyVerification"
+              }
+            ]
           },
           "verification": {
             "anyOf": [
@@ -37383,6 +37539,16 @@
           },
           "verification": {
             "$ref": "#/components/schemas/InventoryFalsificationProbe"
+          },
+          "verificationProvenance": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FindingVerificationProvenance"
+              }
+            ]
           }
         },
         "required": [
@@ -38017,6 +38183,13 @@
             "type": "string"
           },
           "storageMinimumTls12ResourceId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "storageSharedKeyAccessDisabledResourceId": {
             "format": "uuid",
             "type": [
               "null",
@@ -38963,6 +39136,88 @@
           "outcome"
         ],
         "type": "object"
+      },
+      "StorageSharedKeyVerification": {
+        "properties": {
+          "capturedUtc": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cloudResourceId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maximumCaptureAgeHours": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "observedEnabled": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/StorageSharedKeyVerificationOutcome"
+          },
+          "projectId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "propertyKey": {
+            "type": "string"
+          },
+          "resourceRowId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "snapshotId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tenantId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "verifierVersion": {
+            "type": "string"
+          },
+          "workspaceId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "cloudResourceId",
+          "outcome"
+        ],
+        "type": "object"
+      },
+      "StorageSharedKeyVerificationOutcome": {
+        "enum": [
+          "Unverified",
+          "Verified",
+          "Contradicted"
+        ],
+        "type": "string"
       },
       "StringSegment": {
         "properties": {
@@ -43267,6 +43522,43 @@
           }
         },
         "type": "object"
+      },
+      "VerificationEvidenceOutcome": {
+        "enum": [
+          "Unknown",
+          "Supported",
+          "Contradicted",
+          "Untestable",
+          "HumanReviewRequired"
+        ],
+        "type": "string"
+      },
+      "VerificationIndependenceKind": {
+        "enum": [
+          "Unknown",
+          "SameGenerator",
+          "Independent"
+        ],
+        "type": "string"
+      },
+      "VerificationMethodKind": {
+        "enum": [
+          "Unknown",
+          "SelfCheck",
+          "IndependentModel",
+          "DeterministicEvidence",
+          "HumanAdjudication"
+        ],
+        "type": "string"
+      },
+      "VerificationSubjectKind": {
+        "enum": [
+          "Unknown",
+          "Finding",
+          "SecurityEvidencePath",
+          "AuditEvidenceItem"
+        ],
+        "type": "string"
       },
       "VerifiedRemediationAssociationIdentifier": {
         "properties": {
