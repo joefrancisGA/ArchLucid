@@ -25125,6 +25125,20 @@ Scoped 517/517 Application tenancy filter (RunAnalyzers=false). Reseeded five (c
 - [x] (invalid) `NoOpTenantMigrationRetrievalOutboxDrainer.DrainAsync` — outbox drain without quarantine check — **cheap-disproof 2026-10-29 seed hunt:** no-op drainer is intentional host stub; orchestrator re-reads tenant before projection refresh/outbox work in production path.
 
 ## Zone: api-request-null-collection-elements
+2026-12-02 seed hunt (seed-only #945): no rotation (`shouldRotate: false`; `api-policy-packs` low-yield streak **1/3** — picker chose `api-request-null-collection-elements` with five pass-**258** `(candidate)` rows). Cheap-disproof closed pass-**258** monitors — **invalid** `JsonNode`/`JsonArray` body property (no cataloged `JsonNode` `[FromBody]` DTO); **invalid** `SkipNullCollectionElementValidationAttribute` on cataloged properties (attribute defined but unused; dry **#258** / **#343** class); **valid-no-repro** null root before filter null-body skip (`ContainsNullCollectionElement_returns_false_for_null_root`; filter ~36–37); **invalid** public collection fields (catalog DTOs use properties; dry **#258** / hit **#343** class); **invalid** `ReadOnlyMemory<T>` body property (`ReadOnlyMemory<>` is not `IEnumerable`; no cataloged property). Reseeded five pass-**945** `(candidate)` monitors below. Scoped **49/50** filter+guard+architecture (`All_from_body_request_collection_properties_are_rejected_when_probe_contains_null_element` — 26 skipped probes vs `<25` cap, +1 drift); `RunAnalyzers=false`. Private beta: n/a.
+
+- [ ] (candidate) `RecordBulkFindingDispositionRequest.ExpectedCurrentDispositionRowVersionBase64ByFindingId` — nullable dictionary values in bulk disposition `[FromBody]` — locus: `TryVisitDictionaryEntryValue`; input: map with null value when value type allows (monitor pass-**945**; architecture probe skip).
+- [ ] (candidate) `ApiRequestNullCollectionProbeFactory` — architecture skipped-probe cap at 25 vs current catalog — locus: `ApiRequestNullCollectionElementsArchitectureTests` ~76; input: 26th unconstructable collection path (monitor pass-**945**; scoped test failure 49/50).
+- [ ] (candidate) `ClosedLoopReasoningRequest.FramingAnswers` — collection property probe not constructable — locus: probe factory; input: null element in framing answers when reachable (monitor pass-**945**; skip list).
+- [ ] (candidate) `PolicyPackSimulateRequest.Content` — nested rule-id collections under simulate body — locus: `EnumerateCollectionPropertyPaths` nested walk; input: null slot in nested list on ad-hoc simulate (monitor pass-**945**; skip list).
+- [ ] (candidate) `ApiRequestNullCollectionElementsGuard.IsLeafType` — `DateOnly` / `TimeOnly` not treated as leaves — locus: `IsLeafType`; input: future cataloged body property using `DateOnly` wrapper with nested collections (monitor pass-**945**).
+
+- [x] (invalid) `ApiRequestNullCollectionElementsGuard.IsLeafType` — `JsonNode` / `JsonArray` enumerated — **cheap-disproof 2026-12-02 seed hunt #945 (pass-258):** no cataloged `JsonNode` `[FromBody]` property in `ArchLucid.Api`.
+- [x] (invalid) `ApiRequestNullCollectionElementsGuard.VisitObject` — `SkipNullCollectionElementValidationAttribute` skip — **cheap-disproof 2026-12-02 seed hunt #945 (pass-258):** attribute not applied to any cataloged request property.
+- [x] (valid-no-repro) `ApiRequestNullCollectionElementsGuard.ContainsNullCollectionElement` — null root — **cheap-disproof 2026-12-02 seed hunt #945 (pass-258):** `ContainsNullCollectionElement_returns_false_for_null_root`; filter skips null bound body.
+- [x] (invalid) `ApiRequestNullCollectionElementsGuard.VisitObject` — public fields not walked — **cheap-disproof 2026-12-02 seed hunt #945 (pass-258):** no cataloged collection public fields; dry **#258** class.
+- [x] (invalid) `ApiRequestNullCollectionElementsGuard.IsEnumerableCollection` — `ReadOnlyMemory<T>` — **cheap-disproof 2026-12-02 seed hunt #945 (pass-258):** not `IEnumerable`; no cataloged body property.
+
 
 **Hunts:** 23 · **Bugs found:** 12 · **Consecutive dry hunts:** 2
 
@@ -25155,11 +25169,6 @@ Scoped 517/517 Application tenancy filter (RunAnalyzers=false). Reseeded five (c
 - [x] (invalid) `ApiRequestNullCollectionElementsGuard.TryVisitDictionaryEntryValue` — dictionary value whose runtime type is a collection is passed to `VisitObject` — **cheap-disproof 2026-11-19 thorough hunt #258:** no cataloged dictionary-of-collection property.
 - [x] (invalid) `ApiRequestNullCollectionElementsGuard.AllowsNullElements` — any nullable generic argument allows null elements — **cheap-disproof 2026-11-19 thorough hunt #258:** no cataloged `List<KeyValuePair<string, string?>>` property.
 
-- [ ] (candidate) `ApiRequestNullCollectionElementsGuard.IsLeafType` — `JsonNode` / `JsonArray` is not a leaf, so a `JsonArray` runtime value is enumerated — locus: `IsLeafType` and `IsEnumerableCollection`; input: `[FromBody]` property typed `JsonNode` whose JSON value is an array (monitor **#258**).
-- [ ] (candidate) `ApiRequestNullCollectionElementsGuard.VisitObject` — `SkipNullCollectionElementValidationAttribute` skips a collection property — locus: attribute check before `GetValue`; input: a cataloged body property that carries the attribute (monitor **#258**).
-- [ ] (candidate) `ApiRequestNullCollectionElementsGuard.ContainsNullCollectionElement` — null root returns false before the filter's null-body skip — locus: `if (root is null) return false`; input: `[FromBody]` parameter bound as null (monitor **#258**).
-- [ ] (candidate) `ApiRequestNullCollectionElementsGuard.VisitObject` — public fields are not walked — locus: `GetProperties` only; input: a `[FromBody]` type with a public collection field (monitor **#258**).
-- [ ] (candidate) `ApiRequestNullCollectionElementsGuard.IsEnumerableCollection` — `ReadOnlyMemory<T>` and `Memory<T>` are not treated as collections — locus: `IEnumerable` assignability; input: a body property of type `ReadOnlyMemory<byte>` (monitor **#258**).
 2026-11-19 seed hunt (seed-only #256): no rotation (`shouldRotate: false`). The picker `seedHunt` flag was true because the pass-**255** candidate rows sat in a `## Zone:` block that does not contain `- **id:**`, so they were not loaded. Reread the filter, guard, and catalog. No row met the hunt-ready bar. `OperationalSecurityFindingIngestRequestItem` still has only `Metadata` as a collection. No `[FromBody]` action takes two body parameters. No cataloged dictionary-of-collection, `ImmutableArray<T>`, non-generic `IEnumerable`, or `List<KeyValuePair<string, string?>>` property. `JsonElement` saved-view filters are reflected (not a leaf) and only expose `ValueKind`. Seeded five `(candidate)` rows in this id-bearing section. Scoped filter **41/41** on this tree in hunt **#255** (`RunAnalyzers=false`, Release); no production change. Private beta: n/a.
 
 - [x] (superseded) `ApiRequestNullCollectionElementsGuard.IsLeafType` — `JsonElement` saved-view `Filters` is reflected instead of treated as a leaf — locus: `IsLeafType`; input: create saved view whose `filters` document is a JSON object (monitor **#256**).
@@ -25381,10 +25390,10 @@ Scoped 517/517 Application tenancy filter (RunAnalyzers=false). Reseeded five (c
 - **aliases:** null collection elements; request body validation
 - **paths:** ArchLucid.Api/Filters/ApiRequestNullCollectionElementsFilter.cs; ArchLucid.Api/Validation/ApiRequestNullCollectionElementsGuard.cs; ArchLucid.Api/Http/ApiRequestBodyTypeCatalog.cs; ArchLucid.Api/Startup/MvcExtensions.cs
 - **test-filter:** FullyQualifiedName~ApiRequestNullCollectionElements|FullyQualifiedName~RunCoverageControllerTests
-- **hunts:** 0
+- **hunts:** 1
 - **bugs-found:** 0
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** never
+- **last-hunt:** 2026-12-02
 - **last-bug:** never
 - **related-pd-tb:** none
 - **code-changed-since:** yes
