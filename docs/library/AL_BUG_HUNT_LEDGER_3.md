@@ -18572,6 +18572,14 @@ ABQ-09 churn hotspot; review detail route tree.
 
 ## Zone: ui-review-intake-wizards
 
+2026-12-02 thorough hunt (dry pass-36): automatic set-3 picker `ui-review-intake-wizards` (`shouldRotate: false`; reason: No low-yield streak; keep default picker choice.). Attempted failing repro on five pass-35 `(candidate)` monitors — **valid-no-repro** `useGuidedIntakePriorRunPrefill` enabled flip clears attachment names then reloads on re-enable (`loads prior-package prefill again when enabled becomes true after source-architecture suppression`; hit 2026-11-04 pass 2; cheap-disproof 2026-11-23 attachment clear intentional); **valid-no-repro** `useNewRunWizardMode` transient `mode=full` blocking committed-manifest probe (`re-applies committed-manifest probe after transient mode=full URL is cleared`; proven 2026-11-24); **valid-no-repro** `ReviewsNewPathSwitcher` stale `step=` on guided return (`reviewsNewPathHrefFromSearch` deletes `step` when `path !== detailed`; path-switcher regression clears stale detailed wizard query params); **valid-no-repro** `useGuidedIntakeBriefForm` example latch blocking preset after example drops (`applies the starter preset after the example template leaves the guided intake URL`; proven 2026-11-23); **valid-no-repro** `useNewRunWizardQueryPrefill` deferred preset after accelerator clear (`does not apply preset when accelerator is cleared after accelerator prefill on the same mount`; proven 2026-11-24). Reseeded five pass-36 `(candidate)` rows below. Scoped vitest pass-35 monitor files **66 not executed** — local vitest blocked (`@/components/ui/tooltip` alias resolution in setup). Private beta: n/a.
+
+- [ ] (candidate) `useGuidedIntakeDraftCreate` — `creationInitStartedRef` may block create-architecture init after toggling create flow off without remount — locus: create flow effect; input: leave and return create path on same mount; wrong outcome: init never reruns; reachability: working architecture creation intake; pass-36 reseed.
+- [ ] (candidate) `useNewRunWizardPendingEvidence` — inventory platform detection may resume against a stale `runId` after quick-start path switch — locus: detection generation vs `runId`; input: path switch mid ZIP parse; wrong outcome: wrong platform or stuck uploading; reachability: quick start evidence auto-upload; pass-36 reseed.
+- [ ] (candidate) `useGuidedIntakeWizard` — `intakeStep=2` confirm bookmark may show confirm slide while actor set empty — locus: confirm-step guard; input: bookmarked confirm URL without actors; wrong outcome: submit enabled falsely; reachability: guided intake confirm deeplinks; pass-36 reseed.
+- [ ] (candidate) `NewRunWizardTemplateRestore` — session restore accept may run before accelerator pack prefill on same mount — locus: restore vs query-prefill ordering; input: saved session + accelerator= on URL; wrong outcome: pack fields missing; reachability: detailed wizard resume + pack links; pass-36 reseed.
+- [ ] (candidate) `useNewRunWizardTrackStream` — run summary polling may stay enabled after embedded detailed wizard unmounts — locus: track stream effect cleanup; input: spawn run on path=detailed then switch to quick-review; wrong outcome: background EventSource leak; reachability: path switcher embedded full wizard; pass-36 reseed.
+
 2026-12-01 thorough hunt (hit): automatic set-3 picker ui-review-intake-wizards (shouldRotate: false; reason: No low-yield streak; keep default picker choice). **proven** `useGuidedIntakeDraftCreate` create-init boolean stayed true after leaving create flow; reset when `isCreateArchitectureFlow` is false; regression above. **valid-no-repro** pass-34 queue closed on branch (see diary). Reseeded five pass-35 `(candidate)` rows below. Scoped vitest use-guided-intake-draft-create **6/6**. Private beta: Invited operators who switch away from create-architecture guided intake and back on the same mount get creation initialization again.
 
 - [x] (proven) `useGuidedIntakeDraftCreate` — `creationInitStartedRef` blocks re-entry into create-architecture init — **hit 2026-12-01 thorough hunt:** reset latch when create flow is off; regression above.
@@ -18581,11 +18589,13 @@ ABQ-09 churn hotspot; review detail route tree.
 - [x] (valid-no-repro) `useNewRunWizardQueryPrefill` — `zeroConfigAppliedRef` second demo platform — **cheap-disproof 2026-12-01 thorough hunt:** documented at-most-once demo contract (prior thorough classification).
 - [x] (valid-no-repro) `useFirstPilotIntakeWizard` — session restore vs template= — **cheap-disproof 2026-12-01 thorough hunt:** id latch + `__session_restored__` guard on branch; regression `second example template arrives without remounting`.
 
-- [ ] (candidate) `useGuidedIntakePriorRunPrefill` — `enabled` flip may drop prior attachment chips while `priorRunId` unchanged — locus: suppression effect; input: source architecture query disables prefill after rerun copy; wrong outcome: filename chips clear; reachability: guided intake rerun= with source architecture; pass-35 reseed.
-- [ ] (candidate) `useNewRunWizardMode` — transient `mode=full` may block committed-manifest probe after URL clears — locus: modeChosenRef; input: mode=full then strip param; wrong outcome: first-run mode stuck; reachability: soft navigation on reviews/new; pass-35 reseed.
-- [ ] (candidate) `ReviewsNewPathSwitcher` — embedded guided return may leave stale detailed wizard query params — locus: selectPath guided-intake branch; input: path=detailed&step=3 then switch; wrong outcome: step= persists; reachability: more-ways path links; pass-35 reseed.
-- [ ] (candidate) `useGuidedIntakeBriefForm` — example module id set may block same preset after example drops — locus: example prefill once module; input: example then preset without remount; wrong outcome: preset blocked permanently; reachability: guided intake example + starter; pass-35 reseed.
-- [ ] (candidate) `useNewRunWizardQueryPrefill` — accelerator cleared after preset may still wipe pack fields — locus: preset vs accelerator race; input: accelerator then clear; wrong outcome: deferred preset overwrites pack; reachability: pack then preset deeplinks; pass-35 reseed.
+- [x] (valid-no-repro) `useGuidedIntakePriorRunPrefill` — `enabled` flip may drop prior attachment chips while `priorRunId` unchanged — **cheap-disproof 2026-12-02 thorough hunt dry pass-36:** intentional clear + reload; regressions above; pass-35 reseed recycled.
+- [x] (valid-no-repro) `useNewRunWizardMode` — transient `mode=full` may block committed-manifest probe after URL clears — **cheap-disproof 2026-12-02 thorough hunt dry pass-36:** proven 2026-11-24; regression above.
+- [x] (valid-no-repro) `ReviewsNewPathSwitcher` — embedded guided return may leave stale detailed wizard query params — **cheap-disproof 2026-12-02 thorough hunt dry pass-36:** `reviewsNewPathHrefFromSearch`; path-switcher regression.
+- [x] (valid-no-repro) `useGuidedIntakeBriefForm` — example module id set may block same preset after example drops — **cheap-disproof 2026-12-02 thorough hunt dry pass-36:** proven 2026-11-23; regression above.
+- [x] (valid-no-repro) `useNewRunWizardQueryPrefill` — accelerator cleared after preset may still wipe pack fields — **cheap-disproof 2026-12-02 thorough hunt dry pass-36:** proven 2026-11-24; regression above.
+
+pass-35 reseed.
 2026-12-01 seed hunt (hit): automatic set-3 picker ui-review-intake-wizards (shouldRotate: false; reason: No low-yield streak; keep default picker choice). **proven** `useGuidedIntakeDraftCreate` `sourceArchitectureLoadedRef` boolean blocked a second `sourceArchitectureId` without remount; `sourceArchitecturePrefillAppliedIdRef`; regression `reloads guided intake when sourceArchitectureId changes without remounting`. **valid-no-repro** pass-33 monitors: duplicate sealed callout; starter gallery path=; pilot toggle stale keys; brief starter latch superseded by 2026-12-01 preset hit. Reseeded five pass-34 `(candidate)` rows below. Scoped vitest use-guided-intake-draft-create **5/5** (temp alias config). Private beta: Invited operators who switch `sourceArchitectureId` on guided intake without remount see the second architecture brief and system name.
 
 - [x] (proven) `useGuidedIntakeDraftCreate` — second `sourceArchitectureId` ignored without remount — **hit 2026-12-01 seed hunt:** `sourceArchitecturePrefillAppliedIdRef`; regression above.
@@ -18879,7 +18889,7 @@ ABQ-09 churn hotspot; review detail route tree.
 - **impact:** high
 - **paths:** archlucid-ui/src/app/(operator)/architecture/reviews/new/
 - **test-filter:** FullyQualifiedName~reviews/new
-- **consecutive-dry-hunts:** 0
+- **consecutive-dry-hunts:** 1
 - **last-bug:** 2026-11-24
 - **code-changed-since:** yes
 
@@ -19018,10 +19028,10 @@ ABQ-09 churn hotspot; review detail route tree.
 - **aliases:** review intake; new review wizard
 - **paths:** archlucid-ui/src/app/(operator)/architecture/reviews/new/
 - **test-filter:** FullyQualifiedName~reviews/new
-- **hunts:** 10
+- **hunts:** 11
 - **bugs-found:** 9
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** 2026-11-24
+- **last-hunt:** 2026-12-02
 - **last-bug:** 2026-11-24
 - **related-pd-tb:** none
 - **code-changed-since:** yes

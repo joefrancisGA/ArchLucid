@@ -1078,3 +1078,4 @@
 {"at":"2026-12-02T15:14:56.728Z","set":3,"outcome":"dry","zoneId":"ui-lib-api","note":"dry #59 pass-38 closed; vitest blocked; streak 2/3","paths":["docs/library/AL_BUG_HUNT_LEDGER_3.md","docs/library/AL_BUG_HUNT_RUN_LOG_3.jsonl"]}
 {"at":"2026-12-02T15:38:43.548Z","set":3,"outcome":"dry","zoneId":"ui-lib-api","note":"dry #60 pass-39 closed; vitest blocked; streak 3/3","paths":["docs/library/AL_BUG_HUNT_LEDGER_3.md","docs/library/AL_BUG_HUNT_RUN_LOG_3.jsonl"]}
 {"at":"2026-12-02T15:41:18.916Z","set":3,"outcome":"dry","zoneId":"ui-auth-proxy","note":"dry #61 pass-40 closed; rotation from ui-lib-api park; vitest blocked","paths":["docs/library/AL_BUG_HUNT_LEDGER_3.md","docs/library/AL_BUG_HUNT_RUN_LOG_3.jsonl"]}
+{"at":"2026-12-02T19:28:04.315Z","set":3,"outcome":"dry","zoneId":"ui-review-intake-wizards","note":"thorough dry pass-36 ui-review-intake-wizards","paths":["docs/library/AL_BUG_HUNT_LEDGER_3.md","docs/library/AL_BUG_HUNT_RUN_LOG_3.jsonl"]}
