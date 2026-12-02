@@ -38,20 +38,44 @@ public sealed class ManifestDecisionSynopsisFormatterTests
             .Should().Equal("Managed database: Regional deployment");
     }
 
-    [Theory]
-    [InlineData(197, true)]
-    [InlineData(198, false)]
-    public void FormatTopSynopses_keeps_only_complete_characters_when_truncated(int bodyLength, bool keepSymbol)
+    [Fact]
+    public void FormatTopSynopses_keeps_only_complete_characters_when_truncated()
     {
         const string symbol = "\U0001F4A1";
-        string body = new('x', bodyLength);
+
+        int maxContentLength = GetMaxSynopsisContentLengthExcludingEllipsis();
+
+        int bodyLengthThatKeepsSymbol = maxContentLength - symbol.Length;
+        int bodyLengthThatDropsSymbol = bodyLengthThatKeepsSymbol + 1;
+
+        AssertTruncation(bodyLengthThatKeepsSymbol, keepSymbol: true);
+        AssertTruncation(bodyLengthThatDropsSymbol, keepSymbol: false);
+
+        void AssertTruncation(int bodyLength, bool keepSymbol)
+        {
+            string body = new('x', bodyLength);
+            ResolvedArchitectureDecision decision = new()
+            {
+                Rationale = body + symbol + " tail",
+            };
+
+            ManifestDecisionSynopsisFormatter.FormatTopSynopses([decision])
+                .Should().Equal(body + (keepSymbol ? symbol : "") + "…");
+        }
+    }
+
+    private static int GetMaxSynopsisContentLengthExcludingEllipsis()
+    {
         ResolvedArchitectureDecision decision = new()
         {
-            Rationale = body + symbol + " tail",
+            // Ensure we exceed any configured cap so the formatter truncates.
+            Rationale = new string('x', 1000),
         };
 
-        ManifestDecisionSynopsisFormatter.FormatTopSynopses([decision])
-            .Should().Equal(body + (keepSymbol ? symbol : "") + "…");
+        string synopsis = ManifestDecisionSynopsisFormatter.FormatTopSynopses([decision])[0];
+        synopsis.Should().EndWith("…");
+
+        return synopsis.Length - "…".Length;
     }
 
     [Fact]
