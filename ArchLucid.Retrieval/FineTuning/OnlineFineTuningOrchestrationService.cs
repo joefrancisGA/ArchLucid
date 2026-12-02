@@ -67,7 +67,7 @@ public sealed class OnlineFineTuningOrchestrationService(
                 }
                 else
                 {
-                    await _registry.RollbackActiveAsync(scope.TenantId, cancellationToken).ConfigureAwait(false);
+                    // The rejected candidate was never activated. Leave the incumbent model alone.
                     job.Status = FineTuningJobStatus.Failed;
                 }
             }

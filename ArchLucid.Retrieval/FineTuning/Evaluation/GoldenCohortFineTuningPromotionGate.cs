@@ -18,6 +18,18 @@ public sealed class GoldenCohortFineTuningPromotionGate(IOptionsMonitor<FineTuni
     {
         double required = _options.CurrentValue.MinEvalSupportRatio;
 
+        if (!IsSupportRatio(baseSupportRatio) || !IsSupportRatio(fineTunedSupportRatio) || !IsSupportRatio(required))
+        {
+            return new FineTuningEvalGateResult
+            {
+                Promoted = false,
+                BaseSupportRatio = baseSupportRatio,
+                FineTunedSupportRatio = fineTunedSupportRatio,
+                RequiredSupportRatio = required,
+                Reason = "Support ratios and the configured floor must be finite and between zero and one.",
+            };
+        }
+
         if (fineTunedSupportRatio < required)
         {
             return new FineTuningEvalGateResult
@@ -51,4 +63,6 @@ public sealed class GoldenCohortFineTuningPromotionGate(IOptionsMonitor<FineTuni
             Reason = "Fine-tuned model meets golden-cohort promotion criteria.",
         };
     }
+
+    private static bool IsSupportRatio(double value) => double.IsFinite(value) && value is >= 0 and <= 1;
 }

@@ -28,7 +28,7 @@ public sealed class CachingEmbeddingServiceTests
         float[] second = await sut.EmbedAsync("hello\nworld", CancellationToken.None);
 
         first.Should().BeSameAs(vector);
-        second.Should().BeSameAs(vector);
+        second.Should().Equal(vector).And.NotBeSameAs(vector);
         inner.Verify(s => s.EmbedAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -52,7 +52,7 @@ public sealed class CachingEmbeddingServiceTests
         IReadOnlyList<float[]> results = await sut.EmbedManyAsync(["hit", "miss"], CancellationToken.None);
 
         results.Should().HaveCount(2);
-        results[0].Should().BeSameAs(cachedVector);
+        results[0].Should().Equal(cachedVector).And.NotBeSameAs(cachedVector);
         results[1].Should().BeSameAs(missVector);
         inner.Verify(
             s => s.EmbedManyAsync(

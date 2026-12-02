@@ -16,6 +16,8 @@ public sealed class PolicyPackChunker : ITextChunker
         if (string.IsNullOrWhiteSpace(text))
             return [];
 
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxChars);
+
         string trimmed = text.Trim();
 
         if (trimmed.Length <= maxChars)
@@ -34,10 +36,11 @@ public sealed class PolicyPackChunker : ITextChunker
         string header = trimmed[..(headerEnd + 1)].Trim();
         string body = trimmed[(headerEnd + 1)..].Trim();
 
-        if (string.IsNullOrWhiteSpace(body))
-            return [header];
+        int bodyBudget = maxChars - header.Length - 1;
+        if (bodyBudget <= 0 || string.IsNullOrWhiteSpace(body))
+            return _fallback.Chunk(trimmed, maxChars, overlap);
 
-        List<string> bodyChunks = SplitSentences(body, maxChars - header.Length - 1, overlap);
+        List<string> bodyChunks = SplitSentences(body, bodyBudget, overlap);
         List<string> chunks = [];
 
         foreach (string bodyChunk in bodyChunks)
@@ -48,7 +51,7 @@ public sealed class PolicyPackChunker : ITextChunker
                 chunks.Add(combined);
         }
 
-        return chunks.Count > 0 ? chunks : [trimmed];
+        return chunks.Count > 0 ? chunks : _fallback.Chunk(trimmed, maxChars, overlap);
     }
 
     private static List<string> SplitSentences(string body, int maxChars, int overlap)
@@ -57,55 +60,31 @@ public sealed class PolicyPackChunker : ITextChunker
             return [body];
 
         List<string> sentences = [];
+        int retained = Math.Clamp(overlap, 0, maxChars - 1);
         int start = 0;
 
         while (start < body.Length)
         {
-            int end = start;
-
-            while (end < body.Length && end - start < maxChars)
+            int length = Math.Min(maxChars, body.Length - start);
+            int end = start + length;
+            if (end < body.Length)
             {
-                int nextBreak = FindSentenceBreak(body, end);
-
-                if (nextBreak < 0)
-                {
-                    end = body.Length;
-                    break;
-                }
-
-                if (nextBreak - start > maxChars)
-                    break;
-
-                end = nextBreak;
+                int boundary = body.AsSpan(start, length).LastIndexOfAny('.', '!', '?') + 1;
+                // A boundary inside the retained overlap would barely advance the next chunk.
+                if (boundary > retained)
+                    end = start + boundary;
             }
 
-            if (end <= start)
-                end = Math.Min(body.Length, start + maxChars);
-
             string slice = body[start..end].Trim();
-
-            if (!string.IsNullOrWhiteSpace(slice))
+            if (slice.Length > 0)
                 sentences.Add(slice);
 
-            if (end >= body.Length)
+            if (end == body.Length)
                 break;
 
-            start = Math.Max(start + 1, end - overlap);
+            start = end - retained;
         }
 
         return sentences;
-    }
-
-    private static int FindSentenceBreak(string text, int fromIndex)
-    {
-        for (int i = fromIndex; i < text.Length; i++)
-        {
-            char c = text[i];
-
-            if (c is '.' or '!' or '?')
-                return i + 1;
-        }
-
-        return -1;
     }
 }

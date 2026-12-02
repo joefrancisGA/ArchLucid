@@ -15,7 +15,7 @@ public static class ChunkingStrategyFingerprint
     {
         string strategyLabel = corpusKind switch
         {
-            CorpusKind.PolicyPack => "PolicyPackChunker:900:120",
+            CorpusKind.PolicyPack => "PolicyPackChunker:900:120:v2",
             CorpusKind.PriorManifest => "PriorManifestChunker:800:100",
             _ when strategy == RetrievalChunkingStrategy.Semantic => "StructureAwareTextChunker:1200:150",
             _ => "SimpleTextChunker:1200:150",
