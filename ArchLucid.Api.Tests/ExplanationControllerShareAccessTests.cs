@@ -1,22 +1,32 @@
 using System.Security.Claims;
 
+using ArchLucid.AgentRuntime.Explanation;
 using ArchLucid.Api.Controllers.Planning;
 using ArchLucid.Api.Support;
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.Architecture;
+using ArchLucid.Application.Common;
 using ArchLucid.Application.Explanation;
 using ArchLucid.Application.Explanation.Models;
 using ArchLucid.Contracts.Explanation;
 using ArchLucid.Core.Explanation;
 using ArchLucid.Core.Manifest;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.Caching;
+using ArchLucid.Persistence.Coordination.Caching;
+using ArchLucid.Persistence.Models;
 using ArchLucid.Persistence.Provenance;
 using ArchLucid.Persistence.Queries;
+using ArchLucid.Persistence.Repositories;
 
 using FluentAssertions;
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Hybrid;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 
 using Moq;
 
@@ -147,6 +157,123 @@ public sealed class ExplanationControllerShareAccessTests
         h.Summary.Verify(s => s.GetSummaryAsync(Scope, A, CancellationToken.None), Times.Once);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Warm_aggregate_cache_rechecks_scope_and_share_before_reading_evidence(bool wrongProject)
+    {
+        const string actorId = "jwt:test:reader";
+        InMemoryRunRepository runs = new();
+        RunRecord run = new()
+        {
+            RunId = A,
+            TenantId = Scope.TenantId,
+            WorkspaceId = Scope.WorkspaceId,
+            ScopeProjectId = Scope.ProjectId,
+            ArchitectureId = B,
+        };
+        await runs.SaveAsync(run, CancellationToken.None);
+
+        List<string> boundaryCalls = [];
+        bool canRead = true;
+        Mock<IArchitectureShareAccessService> shares = new(MockBehavior.Strict);
+        shares.Setup(s => s.EvaluateAsync(Scope, B, actorId, true, false, false, CancellationToken.None))
+            .ReturnsAsync(() =>
+            {
+                boundaryCalls.Add("share");
+                return new ArchitectureShareAccessEvaluation { ArchitectureFound = true, CanRead = canRead };
+            });
+        Mock<IActorContext> actor = new(MockBehavior.Strict);
+        actor.Setup(a => a.GetActorId()).Returns(actorId);
+        ArchitectureShareAccessGate gate = new(shares.Object, actor.Object, runs);
+
+        ServiceCollection services = new();
+        services.AddLogging();
+        services.AddHybridCache();
+        await using ServiceProvider provider = services.BuildServiceProvider();
+        HybridHotPathReadCache hotCache = new(provider.GetRequiredService<HybridCache>(),
+            provider.GetRequiredService<IOptionsMonitor<HotPathCacheOptions>>(),
+            NullLogger<HybridHotPathReadCache>.Instance);
+        Mock<IHotPathReadCache> cache = new(MockBehavior.Strict);
+        cache.Setup(c => c.GetOrCreateAsync(It.IsAny<string>(),
+                It.IsAny<Func<CancellationToken, Task<RunExplanationSummary?>>>(), CancellationToken.None, null))
+            .Returns((string key, Func<CancellationToken, Task<RunExplanationSummary?>> factory,
+                CancellationToken ct, int? ttl) =>
+            {
+                boundaryCalls.Add("cache");
+                return hotCache.GetOrCreateAsync(key, factory, ct, ttl);
+            });
+
+        Mock<IRunExplanationSummaryService> inner = new(MockBehavior.Strict);
+        const string assessment = "synthetic scoped assessment";
+        inner.Setup(s => s.GetSummaryAsync(Scope, A, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RunExplanationSummary
+            {
+                Explanation = new ExplanationResult(), ThemeSummaries = [],
+                OverallAssessment = assessment, RiskPosture = "Low", FindingCount = 0,
+            });
+        IRunExplanationSummaryService WrapSummary(IAuthorityQueryService query) =>
+            new CachingRunExplanationSummaryService(inner.Object, cache.Object, query,
+                NullLogger<CachingRunExplanationSummaryService>.Instance);
+
+        ClaimsPrincipal reader = new(new ClaimsIdentity([new Claim(ClaimTypes.Role, "Reader")], "test"));
+        Harness allowed = new(wrapSummary: WrapSummary, accessGate: gate);
+        allowed.Controller.HttpContext.User = reader;
+        allowed.Query.Setup(q => q.GetRunDetailAsync(Scope, A, CancellationToken.None))
+            .Callback(() => boundaryCalls.Add("detail"))
+            .ReturnsAsync(new RunDetailDto
+            {
+                Run = run,
+                GoldenManifest = new ManifestDocument { ManifestHash = "sealed", RunId = A },
+            });
+        allowed.Hash.Setup(h => h.ComputeHash(It.IsAny<ManifestDocument>())).Returns("sealed");
+
+        for (int request = 0; request < 2; request++)
+        {
+            boundaryCalls.Clear();
+            IActionResult response = await allowed.Controller.AggregateRunExplanation(A, CancellationToken.None);
+            response.Should().BeOfType<OkObjectResult>().Which.Value.Should()
+                .BeOfType<RunExplanationSummary>().Which.OverallAssessment.Should().Be(assessment);
+            boundaryCalls.Should().NotBeEmpty();
+            boundaryCalls[0].Should().Be("share");
+            boundaryCalls[^1].Should().Be("cache");
+        }
+
+        // Two authorized lookups used the same cache, so only the cold request materialized evidence.
+        inner.Verify(s => s.GetSummaryAsync(Scope, A, It.IsAny<CancellationToken>()), Times.Once);
+
+        ScopeContext otherProject = new()
+        {
+            TenantId = Scope.TenantId,
+            WorkspaceId = Scope.WorkspaceId,
+            ProjectId = Guid.Parse("44444444-4444-4444-4444-444444444444"),
+        };
+        Harness denied = wrongProject ? new(otherProject, WrapSummary, gate) : allowed;
+        denied.Controller.HttpContext.User = reader;
+        if (!wrongProject)
+            canRead = false;
+
+        boundaryCalls.Clear();
+        IActionResult denial = await denied.Controller.AggregateRunExplanation(A, CancellationToken.None);
+        denial.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+        if (wrongProject)
+        {
+            boundaryCalls.Should().BeEmpty();
+            denied.VerifyNoPayloadCalls();
+        }
+        else
+        {
+            boundaryCalls.Should().Equal("share");
+        }
+
+        shares.Verify(s => s.EvaluateAsync(Scope, B, actorId, true, false, false, CancellationToken.None),
+            Times.Exactly(wrongProject ? 2 : 3));
+        cache.Verify(c => c.GetOrCreateAsync(It.IsAny<string>(),
+            It.IsAny<Func<CancellationToken, Task<RunExplanationSummary?>>>(), CancellationToken.None, null),
+            Times.Exactly(2));
+        inner.VerifyNoOtherCalls();
+    }
+
     private static Task<IActionResult> Invoke(ExplanationController controller, string route, Guid runId) =>
         route switch
         {
@@ -172,13 +299,15 @@ public sealed class ExplanationControllerShareAccessTests
         public Mock<IManifestHashService> Hash { get; } = new(MockBehavior.Strict);
         public ExplanationController Controller { get; }
 
-        public Harness()
+        public Harness(ScopeContext? activeScope = null,
+            Func<IAuthorityQueryService, IRunExplanationSummaryService>? wrapSummary = null,
+            IArchitectureShareAccessGate? accessGate = null)
         {
             Mock<IScopeContextProvider> scope = new(MockBehavior.Strict);
-            scope.Setup(p => p.GetCurrentScope()).Returns(Scope);
+            scope.Setup(p => p.GetCurrentScope()).Returns(activeScope ?? Scope);
             Controller = new ExplanationController(Query.Object, Compare.Object, Explain.Object,
-                Summary.Object, Findings.Object, Audit.Object, Provenance.Object, scope.Object,
-                Critic.Object, Hash.Object, NullLogger<ExplanationController>.Instance, Gate.Object)
+                wrapSummary?.Invoke(Query.Object) ?? Summary.Object, Findings.Object, Audit.Object, Provenance.Object,
+                scope.Object, Critic.Object, Hash.Object, NullLogger<ExplanationController>.Instance, accessGate ?? Gate.Object)
             {
                 ControllerContext = new ControllerContext
                 {

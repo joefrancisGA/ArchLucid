@@ -20,6 +20,11 @@ export function isAiUsageQuietEmptyPeriod(
     return false;
   }
 
+  // An unreadable slice is unknown, not evidence that the period is quiet.
+  if (derived.budgetState === "error" || derived.activityState === "error") {
+    return false;
+  }
+
   // costReportingState "empty" already requires zero USD and zero tokens in daily buckets.
   if (derived.costReportingState !== "empty") {
     return false;

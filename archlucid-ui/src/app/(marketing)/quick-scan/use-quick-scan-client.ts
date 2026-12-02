@@ -190,6 +190,10 @@ export function useQuickScanClient() {
   }, []);
 
   const onSubmit = useCallback(async () => {
+    if (abortControllerRef.current !== null) {
+      return;
+    }
+
     const errors = validateQuickScanForm(formValues);
     setAttemptedSubmit(true);
 
@@ -232,6 +236,12 @@ export function useQuickScanClient() {
       });
 
       const text = await response.text();
+
+      // A cancelled request no longer owns the UI, even if its response already arrived.
+      if (abortControllerRef.current !== abortController) {
+        return;
+      }
+
       const problemDetail = tryReadProblemDetail(text);
       const errorCode = tryReadErrorCode(text);
 
@@ -262,7 +272,10 @@ export function useQuickScanClient() {
       setCaptchaChallengeRequired(false);
       setBotChallengeToken(null);
     } catch (submitError: unknown) {
-      if (submitError instanceof Error && submitError.name === "AbortError") {
+      if (
+        abortControllerRef.current !== abortController ||
+        (submitError instanceof Error && submitError.name === "AbortError")
+      ) {
         return;
       }
 
@@ -274,8 +287,10 @@ export function useQuickScanClient() {
       setError(message);
       setStatusMessage(null);
     } finally {
-      abortControllerRef.current = null;
-      setSubmitting(false);
+      if (abortControllerRef.current === abortController) {
+        abortControllerRef.current = null;
+        setSubmitting(false);
+      }
     }
   }, [botChallengeToken, formValues, status]);
 
