@@ -27,6 +27,7 @@ using ArchLucid.Persistence.Models;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
@@ -138,8 +139,11 @@ public sealed class AuthorityRecoveryPipelineTests
                     new AnalysisRecoveryClaim { State = "succeeded", InputVersion = version, ResultReference = output.ToString("D") });
     }
 
-    [Fact]
-    public async Task Changed_policy_reuses_intake_and_publishes_the_same_findings_as_a_clean_run()
+    [Theory]
+    [InlineData("off")]
+    [InlineData("observe")]
+    [InlineData("near_deadline")]
+    public async Task Changed_policy_reuses_intake_and_publishes_the_same_findings_as_a_clean_run(string shadowMode)
     {
         ScopeContext scope = CreateScope();
         FakeTimeProvider clock = new();
@@ -150,6 +154,7 @@ public sealed class AuthorityRecoveryPipelineTests
         Dictionary<Guid, byte[]> seals = [];
         Dictionary<Guid, ContextSnapshot> intakeOutputs = [];
         List<(Guid Run, string Stage)> executed = [];
+        int commits = 0;
         var storage = new Mock<IAnalysisRecoveryRepository>(MockBehavior.Strict);
         storage.Setup(r => r.ReadAsync(It.IsAny<AnalysisRecoveryStageKey>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((AnalysisRecoveryStageKey key, CancellationToken _) => journal.GetValueOrDefault(key));
@@ -193,7 +198,9 @@ public sealed class AuthorityRecoveryPipelineTests
         contexts.Setup(r => r.GetByIdAsync(scope.ToReadScope(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((ReadScopeTriple _, Guid id, CancellationToken _) => intakeOutputs[id]);
         var transactions = new Mock<IArchLucidUnitOfWorkFactory>();
-        transactions.Setup(f => f.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(Mock.Of<IArchLucidUnitOfWork>());
+        var transaction = new Mock<IArchLucidUnitOfWork>();
+        transaction.Setup(t => t.CommitAsync(It.IsAny<CancellationToken>())).Callback(() => commits++).Returns(Task.CompletedTask);
+        transactions.Setup(f => f.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(transaction.Object);
         var intake = new Mock<IAuthorityPipelineContextIngestionStage>();
         var graph = new Mock<IAuthorityPipelineGraphStage>();
         var findings = new Mock<IAuthorityPipelineFindingsStage>();
@@ -231,6 +238,12 @@ public sealed class AuthorityRecoveryPipelineTests
             {
                 executed.Add((ctx.Run.RunId, "findings"));
                 ctx.Run.FindingsSnapshotId = Guid.NewGuid();
+                if (ctx.CaptureTopologyShadowInput)
+                    ctx.TopologyShadowAnalysisContext = new()
+                    {
+                        RunId = ctx.Run.RunId,
+                        ContextSnapshotId = ctx.Run.ContextSnapshotId!.Value,
+                    };
                 ctx.FindingsSnapshot = new FindingsSnapshot
                 {
                     GenerationStatus = FindingsSnapshotGenerationStatus.Complete,
@@ -259,7 +272,26 @@ public sealed class AuthorityRecoveryPipelineTests
         Guid oldFindingsId = resumed.FindingsSnapshotId!.Value;
         resumed.PinnedPolicyPackIdsHashSha256 = nextPolicy;
         stopBeforePublish = false;
-        await RunAsync(resumed);
+        int shadowObservations = 0;
+        int beforeRestart = commits;
+        var shadowLogger = new ShadowEventLogger(() =>
+        {
+            Assert.Equal(beforeRestart + 2, commits);
+            Assert.Equal("succeeded", journal[AuthorityRecoveryPipeline.Key(scope, resumed.RunId, "findings")].State);
+            Assert.DoesNotContain(resumed.RunId, seals.Keys);
+            shadowObservations++;
+        });
+        var shadowSettings = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            [AuthorityTopologyRuntimeShadow.RunIdKey] = shadowMode == "off" ? null : resumed.RunId.ToString("D"),
+        }).Build();
+        var scopeProvider = new Mock<IScopeContextProvider>(MockBehavior.Strict);
+        scopeProvider.Setup(x => x.GetCurrentScope()).Returns(scope);
+        var observer = new AuthorityTopologyRuntimeShadow(shadowSettings, new Mock<IEffectiveGovernanceLoader>(MockBehavior.Strict).Object,
+            Options.Create(new RoiCostEvidenceFreshnessOptions()), clock, shadowLogger, scopeProvider.Object,
+            new Mock<ArchLucid.Persistence.Interfaces.IRunRepository>(MockBehavior.Strict).Object, Mock.Of<IGraphSnapshotRepository>(), storage.Object);
+        await RunAsync(resumed, observer);
+        Assert.Equal(shadowMode == "observe" ? 1 : 0, shadowObservations);
 
         RunRecord clean = NewRun(nextPolicy);
         await RunAsync(clean);
@@ -276,13 +308,13 @@ public sealed class AuthorityRecoveryPipelineTests
             RunId = Guid.NewGuid(), PinnedPolicyPackIdsHashSha256 = policy, PinnedEvidencePackagePinsHashSha256 = fixedEvidence,
         };
 
-        async Task RunAsync(RunRecord run)
+        async Task RunAsync(RunRecord run, AuthorityTopologyRuntimeShadow? topologyShadow = null)
         {
             AuthorityRecoveryPipeline pipeline = CreatePipeline(storage.Object, transactions.Object, clock, contexts.Object,
                 dependencies: new AnalysisDependencyConfiguration(new ConfigurationBuilder().Build()),
-                stageOverrides: (intake.Object, graph.Object, findings.Object, artifacts.Object));
-            using AnalysisExecutionBudget budget = new(new AnalysisStageExecutionOptions(), clock, TimeSpan.FromMinutes(5),
-                CancellationToken.None);
+                stageOverrides: (intake.Object, graph.Object, findings.Object, artifacts.Object), topologyShadow: topologyShadow);
+            using AnalysisExecutionBudget budget = new(new AnalysisStageExecutionOptions(), clock,
+                topologyShadow is not null && shadowMode == "near_deadline" ? TimeSpan.FromSeconds(5) : TimeSpan.FromMinutes(5), CancellationToken.None);
             AuthorityPipelineContext ctx = new()
             {
                 Run = run, Scope = scope, Request = new ContextIngestionRequest(), ExecutionBudget = budget,
@@ -294,6 +326,20 @@ public sealed class AuthorityRecoveryPipelineTests
                     .Select(finding => new { finding.FindingType, finding.Title, finding.RelatedNodeIds })));
                 return Task.FromResult(run);
             }, CancellationToken.None);
+        }
+    }
+
+    private sealed class ShadowEventLogger(Action onObservation) : ILogger<AuthorityTopologyRuntimeShadow>
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            var fields = Assert.IsAssignableFrom<IEnumerable<KeyValuePair<string, object?>>>(state).ToDictionary();
+            Assert.Equal("Inconclusive", fields["Outcome"]);
+            Assert.Equal("runtime_prerequisites_unverified", fields["Reason"]);
+            onObservation();
         }
     }
 
@@ -352,7 +398,8 @@ public sealed class AuthorityRecoveryPipelineTests
         IGraphSnapshotRepository? graphs = null, IFindingsSnapshotRepository? findings = null,
         AnalysisDependencyConfiguration? dependencies = null,
         (IAuthorityPipelineContextIngestionStage Intake, IAuthorityPipelineGraphStage Graph,
-            IAuthorityPipelineFindingsStage Findings, IAuthorityPipelineArtifactsStage Artifacts)? stageOverrides = null)
+            IAuthorityPipelineFindingsStage Findings, IAuthorityPipelineArtifactsStage Artifacts)? stageOverrides = null,
+        AuthorityTopologyRuntimeShadow? topologyShadow = null)
     {
         AuthorityPipelineStageContextHydrator hydrator = new(
             contexts ?? Mock.Of<IContextSnapshotRepository>(), graphs ?? Mock.Of<IGraphSnapshotRepository>(),
@@ -374,6 +421,6 @@ public sealed class AuthorityRecoveryPipelineTests
         integration.SetupGet(o => o.CurrentValue).Returns(new IntegrationEventsOptions());
 
         return new AuthorityRecoveryPipeline(storage, factory, executor, options.Object, clock,
-            NullLogger<AuthorityRecoveryPipeline>.Instance, integration.Object, dependencies);
+            NullLogger<AuthorityRecoveryPipeline>.Instance, integration.Object, dependencies, topologyShadow: topologyShadow);
     }
 }

@@ -130,6 +130,9 @@ public sealed class AuthorityPipelineFindingsStage(
             cancellationToken,
             analysisContext);
 
+        if (context.CaptureTopologyShadowInput)
+            context.TopologyShadowAnalysisContext = analysisContext;
+
         if (_authorityFindingsContributor is not null)
         {
             IReadOnlyList<Finding> contributedFindings = await _authorityFindingsContributor

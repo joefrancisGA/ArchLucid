@@ -3,6 +3,7 @@ using System.Diagnostics;
 using ArchLucid.Application.Analysis;
 using ArchLucid.Core.Persistence.ApplicationPorts.Runs;
 
+using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Persistence.Context;
 using ArchLucid.Contracts.Persistence.DecisionTraces;
 using ArchLucid.Core.Scoping;
@@ -39,6 +40,10 @@ public sealed class AuthorityPipelineContext
     internal IArchLucidUnitOfWork? RecoveryUnitOfWork { get; set; }
 
     internal bool RebuildGraphForDependencyChange { get; set; }
+
+    internal bool CaptureTopologyShadowInput { get; set; }
+
+    internal FindingAnalysisContext? TopologyShadowAnalysisContext { get; set; }
 
     internal bool UsesDurableRecovery { get; init; }
 

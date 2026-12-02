@@ -18,7 +18,7 @@ using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 
 namespace ArchLucid.Application.Analysis;
 
-/// <summary>Unregistered rehearsal adapter. Observes the active Authority checkpoint, never leases or publishes it.</summary>
+/// <summary>Read-only rehearsal adapter. Observes the active Authority checkpoint, never leases or publishes it.</summary>
 internal sealed class AuthorityTopologyShadowAdapter(
     IScopeContextProvider scopeProvider, IRunRepository runs, IGraphSnapshotRepository graphs,
     IAnalysisRecoveryRepository checkpoints, TimeProvider clock)
@@ -31,8 +31,13 @@ internal sealed class AuthorityTopologyShadowAdapter(
         AuthorityTopologyShadowPreparation baseline, AuthorityTopologyShadowPreparation candidate, CancellationToken ct) =>
         ObserveCoreAsync(project, runId, baseline, candidate, usePredecessor: true, ct);
 
+    internal Task<AuthorityTopologyComparison> ObserveRuntimePredecessorAsync(ProjectScopeKey project, Guid runId,
+        AuthorityTopologyShadowPreparation preparation, string orderedEffectiveGraph, CancellationToken ct) =>
+        ObserveCoreAsync(project, runId, preparation, preparation, usePredecessor: true, ct, orderedEffectiveGraph);
+
     private async Task<AuthorityTopologyComparison> ObserveCoreAsync(ProjectScopeKey project, Guid runId,
-        AuthorityTopologyShadowPreparation baseline, AuthorityTopologyShadowPreparation candidate, bool usePredecessor, CancellationToken ct)
+        AuthorityTopologyShadowPreparation baseline, AuthorityTopologyShadowPreparation candidate, bool usePredecessor,
+        CancellationToken ct, string? orderedEffectiveGraph = null)
     {
         ct.ThrowIfCancellationRequested();
 
@@ -77,6 +82,11 @@ internal sealed class AuthorityTopologyShadowAdapter(
         if (right is null)
             return Inconclusive("effective_input_unverified");
 
+        if (orderedEffectiveGraph is not null &&
+            (left.Graph.Warnings.Count != 0 || right.Graph.Warnings.Count != 0 ||
+             AuthorityTopologyGraphProjection.Capture(right.Graph)?.OrderedDigest != orderedEffectiveGraph))
+            return Inconclusive("runtime_effective_graph_unverified");
+
         AuthorityTopologyComparison observation = await AuthorityTopologyOfflineComparison.CompareAsync(left, right, clock, ct);
 
         if (!IsActive(project) || binding != await ReadBindingAsync(project, scope, runId, ct))
@@ -102,7 +112,7 @@ internal sealed class AuthorityTopologyShadowAdapter(
             && string.Equals(predecessor.ResultReference, graphId.ToString("D"), StringComparison.Ordinal);
     }
 
-    private bool IsActive(ProjectScopeKey project)
+    internal bool IsActive(ProjectScopeKey project)
     {
         ScopeContext active = scopeProvider.GetCurrentScope();
 
