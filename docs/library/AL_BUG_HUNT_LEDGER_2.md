@@ -4159,6 +4159,16 @@
 
 ## Zone: scim-users
 
+2026-12-02 seed hunt (seed-only #69): ledger backfill for a09dc0e3e1. Closed #68 monitors (filter parse, patch 409, replace post-get 404, create parse, delete cancel). Private beta: n/a.
+
+2026-12-02 seed hunt (seed-only #70): third consecutive scim-users seed; low-yield streak 3 after this record. Closed #69 monitors: DeleteAsync_returns_not_found_when_user_missing, GetAsync_returns_not_found_when_user_is_null, ReplaceAsync_returns_mutability_when_seat_limit_exceeded, PatchAsync_returns_not_found_when_user_missing, PatchAsync_propagates_operation_canceled_from_post_patch_get (1faf014a08). Reseeded five candidates. Scoped FullyQualifiedName~ScimUsers on bugsmash-2. Private beta: n/a.
+
+- (candidate) Patch post-get null 404.
+- (candidate) Replace ScimNotFound 404.
+- (candidate) Delete 204 NoContent success.
+- (candidate) List ScimFilterSqlException invalidFilter.
+- (candidate) Create cancel during service create.
+
 2026-12-02 seed hunt (seed-only #68): seed hunt after picker unseeded queue; no rotation (shouldRotate: false). Cheap-disproof closed five #67 controller monitors and five #66 JSON-shape monitors; one Api regression ListAsync_start_index_negative_clamped_to_first_page_without_error; scoped 76/76 (30 Api + 46 Application FullyQualifiedName~ScimUsers, RunAnalyzers=false). Private beta: n/a.
 
 - [x] (valid-no-repro) ScimUsersController.CreateAsync ScimConflictException maps to HTTP 409 uniqueness — cheap-disproof 2026-12-02 seed hunt #68; seed #67.
