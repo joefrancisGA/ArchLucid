@@ -1,6 +1,11 @@
 /** Returns true when a row click/keyboard event originated from nested controls, not the row shell. */
 export function shouldIgnoreRunsListRowActivation(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
+  // `Element` is a DOM global and may be undefined in non-DOM runtimes (e.g. SSR/Node/tests).
+  if (typeof Element === "undefined") {
+    return false;
+  }
+
+  if (!(target instanceof Element)) {
     return false;
   }
 

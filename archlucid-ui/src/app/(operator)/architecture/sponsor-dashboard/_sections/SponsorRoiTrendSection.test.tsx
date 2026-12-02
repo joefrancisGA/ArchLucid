@@ -12,9 +12,11 @@ vi.mock("@/lib/demo-ui-env", async (importOriginal) =>
   extendBuyerPolishedShellVitestMock(importOriginal),
 );
 
+const navigation = vi.hoisted(() => ({ query: "" }));
+
 vi.mock("next/navigation", () => ({
   usePathname: () => "/architecture/sponsor-dashboard",
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(navigation.query),
   useRouter: () => ({
     push: vi.fn(),
     replace: vi.fn(),
@@ -72,6 +74,7 @@ function renderWithQueryClient(ui: React.ReactElement) {
 
 describe("SponsorRoiTrendSection", () => {
   beforeEach(() => {
+    navigation.query = "";
     buyerPolishedShellVitestOverride.value = false;
     sponsorRoiHistoryQueryMock.isPending = false;
     sponsorRoiHistoryQueryMock.isError = false;
@@ -154,4 +157,15 @@ describe("SponsorRoiTrendSection", () => {
     expect(screen.getByTestId("exec-roi-trend-simulator-only")).toHaveTextContent("Rule-based analysis only");
     expect(screen.queryByTestId("exec-roi-trend-mixed-mode-footnote")).not.toBeInTheDocument();
   });
+  it("returns to the default range when navigation drops the range parameter", () => {
+    navigation.query = "range=year";
+    const view = render(<SponsorRoiTrendSection defaultTimeRange="quarter" showTimeRangeSelector />);
+    expect(screen.getByTestId("exec-roi-trend-range-year")).toHaveAttribute("aria-current", "page");
+
+    navigation.query = "";
+    view.rerender(<SponsorRoiTrendSection defaultTimeRange="quarter" showTimeRangeSelector />);
+    expect(screen.getByTestId("exec-roi-trend-range-quarter")).toHaveAttribute("aria-current", "page");
+    expect(screen.getByTestId("exec-roi-trend-range-year")).not.toHaveAttribute("aria-current");
+  });
+
 });

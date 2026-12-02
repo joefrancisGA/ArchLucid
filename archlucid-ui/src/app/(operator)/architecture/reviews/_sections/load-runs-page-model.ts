@@ -18,6 +18,10 @@ import {
 
 import type { RunsPageModel, RunsPageSearchParams } from "./runs-page-model";
 
+function firstQueryValue(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
 /** Operator-facing project label on the reviews list header metadata row. */
 export function formatRunsPageProjectTitle(projectId: string): string {
   return `Project: ${projectId}`;
@@ -55,16 +59,17 @@ export async function fetchReviewsHubPagedInventory(params: {
  * as the run project slug). Explicit non-default `projectId` still filters to that slug.
  */
 export async function loadRunsPageModel(resolved: RunsPageSearchParams): Promise<RunsPageModel> {
-  const projectId = resolved.projectId ?? "default";
-  const page = Math.max(1, Number.parseInt(resolved.page ?? "1", 10) || 1);
-  const sizeRaw = resolved.pageSize ?? resolved.take ?? String(REVIEWS_HUB_DEFAULT_PAGE_SIZE);
+  const requestedProjectId = firstQueryValue(resolved.projectId);
+  const projectId = requestedProjectId ?? "default";
+  const page = Math.max(1, Number.parseInt(firstQueryValue(resolved.page) ?? "1", 10) || 1);
+  const sizeRaw = firstQueryValue(resolved.pageSize) ?? firstQueryValue(resolved.take) ?? String(REVIEWS_HUB_DEFAULT_PAGE_SIZE);
   const pageSize = Math.min(
     REVIEWS_HUB_MAX_PAGE_SIZE,
     Math.max(1, Number.parseInt(sizeRaw, 10) || REVIEWS_HUB_DEFAULT_PAGE_SIZE),
   );
-  const listAcrossProjectSlugs = shouldListReviewsAcrossProjectSlugs(resolved.projectId);
+  const listAcrossProjectSlugs = shouldListReviewsAcrossProjectSlugs(requestedProjectId);
 
-  const cursorParam = resolved.cursor?.trim();
+  const cursorParam = firstQueryValue(resolved.cursor)?.trim();
 
   let cursor: string | undefined;
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { getRunDetail } from "@/lib/api";
 import { resolveNextFindingInReviewForRunDetail } from "@/lib/findings/resolve-next-finding-in-review";
@@ -20,38 +20,43 @@ export type FindingInspectNextFindingEvidenceFooterClientProps = {
 export function FindingInspectNextFindingEvidenceFooterClient(
   props: FindingInspectNextFindingEvidenceFooterClientProps,
 ): React.JSX.Element | null {
-  const [runDetail, setRunDetail] = useState<RunDetail | null>(null);
-
-  const loadDetail = useCallback(async () => {
-    const scopeHeaders = getEffectiveBrowserProxyScopeHeaders();
-
-    try {
-      const envelope = await getRunDetail(props.runId, { scopeHeaders });
-      const coerced = coerceRunDetail(envelope.data);
-
-      if (coerced.ok) {
-        setRunDetail(coerced.value);
-
-        return;
-      }
-    } catch {
-      /* Live detail is optional; static demo covers showcase reviews. */
-    }
-
-    setRunDetail(tryStaticDemoRunDetail(props.runId));
-  }, [props.runId]);
+  const [loaded, setLoaded] = useState<{ runId: string; detail: RunDetail | null } | null>(null);
 
   useEffect(() => {
+    const { runId } = props;
+    let active = true;
+
+    async function loadDetail(): Promise<void> {
+      const scopeHeaders = getEffectiveBrowserProxyScopeHeaders();
+      let detail: RunDetail | null = null;
+
+      try {
+        const envelope = await getRunDetail(runId, { scopeHeaders });
+        const coerced = coerceRunDetail(envelope.data);
+        detail = coerced.ok ? coerced.value : null;
+      } catch {
+        /* Live detail is optional; static demo covers showcase reviews. */
+      }
+
+      if (active) {
+        setLoaded({ runId, detail: detail ?? tryStaticDemoRunDetail(runId) });
+      }
+    }
+
     void loadDetail();
-  }, [loadDetail]);
+
+    return () => {
+      active = false;
+    };
+  }, [props.runId]);
 
   const nextFinding = useMemo(() => {
-    if (runDetail === null) {
+    if (loaded === null || loaded.runId !== props.runId || loaded.detail === null) {
       return null;
     }
 
-    return resolveNextFindingInReviewForRunDetail(runDetail, props.findingId);
-  }, [props.findingId, runDetail]);
+    return resolveNextFindingInReviewForRunDetail(loaded.detail, props.findingId);
+  }, [props.findingId, props.runId, loaded]);
 
   if (nextFinding === null) {
     return null;
