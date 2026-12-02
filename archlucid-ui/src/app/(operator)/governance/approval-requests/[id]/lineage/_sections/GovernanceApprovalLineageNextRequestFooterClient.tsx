@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { listApprovalRequests } from "@/lib/api";
 import { resolveNextApprovalRequest } from "@/lib/resolve-next-approval-request";
@@ -17,31 +17,45 @@ export type GovernanceApprovalLineageNextRequestFooterClientProps = {
 export function GovernanceApprovalLineageNextRequestFooterClient(
   props: GovernanceApprovalLineageNextRequestFooterClientProps,
 ): React.JSX.Element | null {
-  const [approvals, setApprovals] = useState<readonly GovernanceApprovalRequest[]>([]);
+  const runId = props.runId.trim();
+  const [loaded, setLoaded] = useState<{
+    readonly runId: string;
+    readonly approvals: readonly GovernanceApprovalRequest[];
+  } | null>(null);
 
-  const loadApprovals = useCallback(async () => {
-    const runId = props.runId.trim();
-
+  useEffect(() => {
     if (runId.length === 0) {
-      setApprovals([]);
-
       return;
     }
 
-    try {
-      setApprovals(await listApprovalRequests(runId));
-    } catch {
-      setApprovals([]);
-    }
-  }, [props.runId]);
+    let current = true;
 
-  useEffect(() => {
+    async function loadApprovals(): Promise<void> {
+      let approvals: readonly GovernanceApprovalRequest[];
+
+      try {
+        approvals = await listApprovalRequests(runId);
+      } catch {
+        approvals = [];
+      }
+
+      if (current) {
+        setLoaded({ runId, approvals });
+      }
+    }
+
     void loadApprovals();
-  }, [loadApprovals]);
+
+    return () => {
+      current = false;
+    };
+  }, [runId]);
 
   const nextRequest = useMemo(
-    () => resolveNextApprovalRequest(approvals, props.currentApprovalRequestId),
-    [approvals, props.currentApprovalRequestId],
+    () => loaded?.runId === runId
+      ? resolveNextApprovalRequest(loaded.approvals, props.currentApprovalRequestId)
+      : null,
+    [loaded, props.currentApprovalRequestId, runId],
   );
 
   if (nextRequest === null) {

@@ -27,38 +27,24 @@ export async function loadAlertsInboxPageModel(
   let loadFailure: ApiLoadFailureState | null = null;
   let usedDemoSample = false;
 
+  const statusFilter = status === ALERTS_INBOX_ALL_STATUSES_VALUE ? null : status;
+
   try {
-    const statusFilter = status === ALERTS_INBOX_ALL_STATUSES_VALUE ? null : status;
     const data = await listAlertsCursor(statusFilter, pageSize, cursor);
 
     items = data.items;
     nextCursor = data.nextCursor;
     hasMore = data.hasMore;
-
-    if (shouldMergeOperatorDemoAlertSample() && items.length === 0) {
-      const demoRow = tryStaticDemoAlertInboxRow();
-
-      if (statusFilter === null || statusFilter === "Open") {
-        items = [demoRow];
-        nextCursor = null;
-        hasMore = false;
-        usedDemoSample = true;
-      }
-    }
   } catch (error: unknown) {
-    if (shouldMergeOperatorDemoAlertSample()) {
-      const statusFilter = status === ALERTS_INBOX_ALL_STATUSES_VALUE ? null : status;
-      const demoRow = tryStaticDemoAlertInboxRow();
+    loadFailure = toApiLoadFailure(error);
+  }
 
-      if (statusFilter === null || statusFilter === "Open") {
-        items = [demoRow];
-        nextCursor = null;
-        hasMore = false;
-        usedDemoSample = true;
-      }
-    } else {
-      loadFailure = toApiLoadFailure(error);
-    }
+  if (items.length === 0 && (statusFilter === null || statusFilter === "Open") && shouldMergeOperatorDemoAlertSample()) {
+    items = [tryStaticDemoAlertInboxRow()];
+    nextCursor = null;
+    hasMore = false;
+    usedDemoSample = true;
+    loadFailure = null;
   }
 
   return {

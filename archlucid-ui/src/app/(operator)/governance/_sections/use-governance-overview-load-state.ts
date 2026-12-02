@@ -90,11 +90,12 @@ export function useGovernanceOverviewLoadState(): UseGovernanceOverviewLoadState
     return new Date(Math.max(...timestamps));
   }, [dashboardQuery.dataUpdatedAt, decisionsQuery.dataUpdatedAt, attestationQuery.dataUpdatedAt]);
 
-  const summaryRefreshing = dashboardQuery.isFetching || decisionsQuery.isFetching;
+  const summaryRefreshing = dashboardQuery.isFetching || decisionsQuery.isFetching || attestationQuery.isFetching;
 
   const retryOverview = (): void => {
     void dashboardQuery.refetch();
     void decisionsQuery.refetch();
+    void attestationQuery.refetch();
   };
 
   const workspaceIsIdle =

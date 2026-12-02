@@ -76,6 +76,33 @@ export function GovernanceOverviewSummaryMetricCard(
     props.caution && props.value > 0 ? "text-amber-800 dark:text-amber-200" : null,
   );
 
+  const breakdown = props.breakdown !== undefined ? (
+    <details
+      className="mt-2"
+      open={breakdownOpen}
+      onToggle={(event) => {
+        setBreakdownOpen((event.currentTarget as HTMLDetailsElement).open);
+      }}
+    >
+      <summary className={cn("cursor-pointer text-al-text-secondary", OPERATOR_TYPOGRAPHY.micro)}>
+        {GOVERNANCE_OVERVIEW_BLOCKING_FINDINGS_BREAKDOWN_HEADING}
+      </summary>
+      <ul className={cn("m-0 mt-1 list-none space-y-0.5 p-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.micro)}>
+        <li>
+          {GOVERNANCE_OVERVIEW_BLOCKING_UNOWNED_LABEL}:{" "}
+          {finiteIntegerCountDisplay(props.breakdown.unownedHighSeverityFindings)}
+        </li>
+        <li>
+          {GOVERNANCE_OVERVIEW_BLOCKING_STALE_LABEL}: {finiteIntegerCountDisplay(props.breakdown.staleFindings)}
+        </li>
+        <li>
+          {GOVERNANCE_OVERVIEW_BLOCKING_AWAITING_EVIDENCE_LABEL}:{" "}
+          {finiteIntegerCountDisplay(props.breakdown.findingsAwaitingEvidence)}
+        </li>
+      </ul>
+    </details>
+  ) : null;
+
   const body = (
     <>
       <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>{props.label}</p>
@@ -83,43 +110,16 @@ export function GovernanceOverviewSummaryMetricCard(
       <p className={cn("m-0 mt-1 text-al-text-secondary", OPERATOR_TYPOGRAPHY.micro)}>
         {GOVERNANCE_OVERVIEW_METRIC_WINDOW_LABEL} · {props.definition}
       </p>
-      {props.breakdown !== undefined ? (
-        <details
-          className="mt-2"
-          open={breakdownOpen}
-          onToggle={(event) => {
-            setBreakdownOpen((event.currentTarget as HTMLDetailsElement).open);
-          }}
-        >
-          <summary className={cn("cursor-pointer text-al-text-secondary", OPERATOR_TYPOGRAPHY.micro)}>
-            {GOVERNANCE_OVERVIEW_BLOCKING_FINDINGS_BREAKDOWN_HEADING}
-          </summary>
-          <ul className={cn("m-0 mt-1 list-none space-y-0.5 p-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.micro)}>
-            <li>
-              {GOVERNANCE_OVERVIEW_BLOCKING_UNOWNED_LABEL}:{" "}
-              {finiteIntegerCountDisplay(props.breakdown.unownedHighSeverityFindings)}
-            </li>
-            <li>
-              {GOVERNANCE_OVERVIEW_BLOCKING_STALE_LABEL}: {finiteIntegerCountDisplay(props.breakdown.staleFindings)}
-            </li>
-            <li>
-              {GOVERNANCE_OVERVIEW_BLOCKING_AWAITING_EVIDENCE_LABEL}:{" "}
-              {finiteIntegerCountDisplay(props.breakdown.findingsAwaitingEvidence)}
-            </li>
-          </ul>
-        </details>
-      ) : null}
     </>
   );
 
   if (props.href !== undefined && props.destinationLabel !== undefined) {
-    return (
+    const link = (
       <Link
         className={cn(
-          "group rounded-md border border-neutral-200 bg-white px-3 py-3 transition",
-          "hover:border-[var(--al-accent-interactive)] hover:bg-al-surface-raised",
+          "group block rounded-md px-3 py-3 transition hover:bg-al-surface-raised",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--al-accent-interactive)] focus-visible:ring-offset-2",
-          "dark:border-neutral-800 dark:bg-neutral-950/40 dark:hover:border-neutral-700",
+          breakdown === null && "border border-neutral-200 bg-white hover:border-[var(--al-accent-interactive)] dark:border-neutral-800 dark:bg-neutral-950/40 dark:hover:border-neutral-700",
         )}
         href={props.href}
         aria-label={summaryMetricAccessibleName(props.label, props.value, props.destinationLabel)}
@@ -134,6 +134,13 @@ export function GovernanceOverviewSummaryMetricCard(
         </div>
       </Link>
     );
+
+    return breakdown === null ? link : (
+      <div className="rounded-md border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-950/40">
+        {link}
+        <div className="px-3 pb-3">{breakdown}</div>
+      </div>
+    );
   }
 
   return (
@@ -143,6 +150,7 @@ export function GovernanceOverviewSummaryMetricCard(
       aria-label={`${props.label}: ${finiteIntegerCountDisplay(props.value)}. Read-only summary count.`}
     >
       {body}
+      {breakdown}
     </div>
   );
 }
