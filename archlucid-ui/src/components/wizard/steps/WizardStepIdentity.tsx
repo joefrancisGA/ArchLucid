@@ -84,8 +84,12 @@ export function WizardStepIdentity() {
   const { errors } = formState;
   // Presets can reset the form while this step is mounted. A controlled field stays
   // bound even when React Compiler reuses the previous render's registration props.
-  const { field: systemNameField } = useController({ control, name: "systemName" });
-  const systemNameValue = systemNameField.value ?? "";
+  const { field: systemNameField } = useController({
+    control,
+    name: "systemName",
+    defaultValue: "",
+  });
+  const systemNameValue = systemNameField.value;
   const environmentValue = watch("environment") ?? "";
   const cloudProviderValue = watch("cloudProvider") ?? "";
   const systemNameAvailability = useWorkspaceSystemNameAvailability({
