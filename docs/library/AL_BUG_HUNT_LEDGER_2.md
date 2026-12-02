@@ -2,6 +2,14 @@
 
 ## Zone: persistence-migrations
 
+2026-12-02 thorough hunt (dry #2): no rotation (`shouldRotate: false`; `api-request-null-collection-elements` parked at low-yield **3/3**). Cheap-disproof closed five open `(candidate)` rows from 2026-11-22 reseed — **invalid** `424` drop-then-add replay hazard (DbUp journals full script names; forward migrator does not re-execute journaled scripts); **invalid** duplicate `400_` prefix confusion (lexicographic order runs `400_FirstTenantFunnelEvents…` then `400_OperationalSecurityFindings…`; journal stores distinct embed names); **valid-no-repro** `R424` `THROW` on cross-tenant duplicate `IdempotencyKey` (intentional rollback safety before restoring global PK); **valid-no-repro** `076` global PK until `424` (ordered migration path for tenant-scoped idempotency); **invalid** repeated `R424` add `PK_SentEmails` without skip (rollback scripts are operator-only; forward DbUp never invokes `Migrations/Rollback/`). Reseeded five pass-**2** `(candidate)` monitors below. Scoped **10/10** `SqlSchemaBootstrapper` + `DbUpMigration` tests; `verify_sentemails_bootstrap_parity.py` OK. Private beta: n/a.
+
+- [ ] (candidate) `424_SentEmails_TenantScopedIdempotency.sql` — should no-op when `PK_SentEmails_TenantId_IdempotencyKey` already exists — locus: missing target-PK guard before drop; input: manual re-run outside DbUp journal (monitor pass-**2**).
+- [ ] (candidate) `scripts/ci/verify_sentemails_bootstrap_parity.py` — consolidated `ArchLucid.sql` drifts from migration `424` block — locus: bootstrap parity; input: edited drop/add SQL in bootstrap only (monitor pass-**2**).
+- [ ] (candidate) `076_SentEmails.sql` — `IF OBJECT_ID IS NULL` create guard vs `424` alter on existing table — locus: greenfield vs upgrade; input: fresh DB vs upgraded DB (monitor pass-**2**).
+- [ ] (candidate) `SqlSchemaBootstrapper.SplitGoBatches` — `GO` boundaries inside migration scripts — locus: batch splitter; input: multi-batch `424` script (monitor pass-**2**; `SplitGoBatches_splits_on_go_lines`).
+- [ ] (candidate) `Migrations/Rollback/` — orphan rollback SQL invoked by forward migrator — locus: DbUp includes filter; input: `R424` on startup migrate (monitor pass-**2**; prior dry #1).
+
 2026-11-22 thorough hunt (dry): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Cheap-disproof closed five template `(hunt-ready)` rows: no schema-history re-apply, rollback pairing guard, tenant seed upsert, filtered-index collation, or online-DDL locus exists inside `ArchLucid.Persistence/Migrations`. No failing repro. Reseeded five `(candidate)` rows from scripts read (`076`, both `400_` files, `424`, `R424`). Private beta: n/a.
 
 ### Hypotheses
@@ -12,11 +20,11 @@
 - [x] (invalid) filtered index wrong collation — **cheap-disproof 2026-11-22:** no cited filtered-index predicate in a numbered script.
 - [x] (invalid) extended property / add-column default locks table — **cheap-disproof 2026-11-22:** no named table DDL with a missing `ONLINE` hint was specified.
 
-- [ ] (candidate) `424_SentEmails_TenantScopedIdempotency.sql` — drops the current PK then adds `PK_SentEmails_TenantId_IdempotencyKey` without skipping when that constraint is already present — locus: drop-then-add; input: replay after the new PK exists; wrong outcome: table briefly has no PK if the add fails; reachability: DbUp replay of `dbo.SentEmails`.
-- [ ] (candidate) `400_FirstTenantFunnelEvents_LiveSeatScope.sql` and `400_OperationalSecurityFindingsScopedNaturalKey.sql` — two forward scripts share prefix `400_` — locus: filename order; input: lexicographic embed names; wrong outcome: operators treat a single `400` as complete; reachability: tenant-plane migrator resource list.
-- [ ] (candidate) `Rollback/R424_SentEmails_TenantScopedIdempotency.sql` — `THROW` when duplicate `IdempotencyKey` rows exist aborts before PK restore — locus: pre-drop duplicate check; input: two tenants share a key; wrong outcome: rollback stops with the tenant-scoped PK still in place; reachability: operator rollback of 424.
-- [ ] (candidate) `076_SentEmails.sql` — PK is `IdempotencyKey` only until `424` replaces it — locus: `076` create vs `424` alter; input: catalog that applied 076 and not 424; wrong outcome: global uniqueness across tenants; reachability: mail idempotency ledger before 424.
-- [ ] (candidate) `Rollback/R424_SentEmails_TenantScopedIdempotency.sql` — `ADD CONSTRAINT PK_SentEmails` after drop does not skip when that name already exists — locus: add after drop; input: second rollback when `PK_SentEmails` remains; wrong outcome: rollback fails after dropping the current PK; reachability: repeated rollback of 424.
+- [x] (invalid) `424_SentEmails_TenantScopedIdempotency.sql` — drops the current PK then adds composite PK without idempotent guard — **cheap-disproof 2026-12-02 thorough hunt dry #2:** DbUp journal contract.
+- [x] (invalid) `400_FirstTenantFunnelEvents_LiveSeatScope.sql` and `400_OperationalSecurityFindingsScopedNaturalKey.sql` — shared `400_` prefix — **cheap-disproof 2026-12-02 thorough hunt dry #2:** distinct journaled script names.
+- [x] (valid-no-repro) `Rollback/R424_SentEmails_TenantScopedIdempotency.sql` — `THROW` on duplicate idempotency keys — **cheap-disproof 2026-12-02 thorough hunt dry #2:** fail-safe rollback guard.
+- [x] (valid-no-repro) `076_SentEmails.sql` — global PK until `424` — **cheap-disproof 2026-12-02 thorough hunt dry #2:** intentional migration sequence.
+- [x] (invalid) `Rollback/R424_SentEmails_TenantScopedIdempotency.sql` — repeated `ADD CONSTRAINT PK_SentEmails` — **cheap-disproof 2026-12-02 thorough hunt dry #2:** operator-only rollback path.
 
 - **id:** persistence-migrations
 - **status:** open
@@ -24,10 +32,10 @@
 - **aliases:** SQL migrations; schema bootstrap
 - **paths:** ArchLucid.Persistence/Migrations/
 - **test-filter:** FullyQualifiedName~Migration|FullyQualifiedName~SchemaBootstrap
-- **hunts:** 1
+- **hunts:** 2
 - **bugs-found:** 0
-- **consecutive-dry-hunts:** 1
-- **last-hunt:** 2026-11-22
+- **consecutive-dry-hunts:** 2
+- **last-hunt:** 2026-12-02
 - **last-bug:** never
 - **related-pd-tb:** none
 - **code-changed-since:** yes
