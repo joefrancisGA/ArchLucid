@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 
 using ArchLucid.Core.Budgeting;
+using ArchLucid.Persistence.Budgeting;
 using ArchLucid.Persistence.Data.Infrastructure;
 
 namespace ArchLucid.Persistence.Data.Repositories;
@@ -65,6 +66,37 @@ public sealed partial class SqlLlmTenantBudgetRepository(IDbConnectionFactory co
             LlmBudgetPeriod.JudgeDaily => SettleJudgeDailyAsync(request, cancellationToken),
             LlmBudgetPeriod.Monthly => SettleMonthlyAsync(request, cancellationToken),
             _ => throw new ArgumentOutOfRangeException(nameof(request), request.Period, null)
+        };
+    }
+
+    private static LlmTenantBudgetSettleResult CreateNoOpSettlementResult(
+        LlmTenantBudgetStateReadModel? current,
+        byte[] expectedRowVersion,
+        string? authoritativePeriodKey = null)
+    {
+        // Backwards-compatible wrapper: historically, any non-null authoritativePeriodKey
+        // implied "there was a period key mismatch".
+        return CreateNoOpSettlementResult(
+            current,
+            expectedRowVersion,
+            periodKeyMismatch: authoritativePeriodKey is not null,
+            authoritativePeriodKey: authoritativePeriodKey);
+    }
+
+    private static LlmTenantBudgetSettleResult CreateNoOpSettlementResult(
+        LlmTenantBudgetStateReadModel? current,
+        byte[] expectedRowVersion,
+        bool periodKeyMismatch,
+        string? authoritativePeriodKey = null)
+    {
+        if (current is null || !LlmTenantBudgetPeriodCore.RowVersionsMatch(current.RowVersion, expectedRowVersion))
+            return new LlmTenantBudgetSettleResult { ConcurrencyConflict = true };
+
+        return new LlmTenantBudgetSettleResult
+        {
+            NewState = current,
+            PeriodKeyMismatch = periodKeyMismatch,
+            AuthoritativePeriodKey = authoritativePeriodKey
         };
     }
 }
