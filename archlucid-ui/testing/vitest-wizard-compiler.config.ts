@@ -18,16 +18,23 @@ export default defineConfig({
       name: "wizard-identity-react-compiler",
       enforce: "pre",
       transform(source, id) {
-        if (!id.endsWith("/components/wizard/steps/WizardStepIdentity.tsx")) return;
+        // Vite plugin `id` can include query params (e.g. `...?v=...`), so strip them before matching.
+        const cleanId = id.split("?", 1)[0];
+        if (!cleanId.endsWith("/components/wizard/steps/WizardStepIdentity.tsx")) return;
 
         const compiled = babel.transformSync(source, {
-          filename: id,
+          filename: cleanId,
           plugins: [reactCompiler],
           parserOpts: { plugins: ["typescript", "jsx"] },
           configFile: false,
           babelrc: false,
           sourceMaps: true,
         });
+
+        if (!compiled?.code) {
+          throw new Error(`Failed to compile ${cleanId} with babel-plugin-react-compiler`);
+        }
+
         return { code: compiled.code, map: compiled.map };
       },
     },
