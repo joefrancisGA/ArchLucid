@@ -77,6 +77,8 @@
 
 - **Closed FND-071 for the delivered deterministic Azure inventory provenance scope (2026-12-02):** [#8823](https://github.com/joefrancisGA/ArchLucid/pull/8823) carries the three supported inventory receipt types through scoped reports, exports, audit, and sealed evidence. The [focused hosted run](https://github.com/joefrancisGA/ArchLucid/actions/runs/46857317894) passed report projection, authenticated downloads and all four required disposable-SQL cases. The [verification record](architecture/FND071_INVENTORY_VERIFICATION_PROVENANCE.md#verified-closeout-and-open-scope) pins that evidence. Provenance for additional verification producers is tracked separately as **FND-180**.
 
+- **Transferred FND-073 operational provider-quality validation (2026-12-02):** The provider-quality circuit breaker, durable state, recovery and telemetry are implemented. The [offline policy replay](https://github.com/joefrancisGA/ArchLucid/actions/runs/46857317880) detected all eight degraded cases and observed no false quarantines in 16 healthy cases. Representative deployment observation and focused verification for the exact observed revision move to [G-ASSURANCE-16](go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution). Synthetic results are not live false-quarantine rates or rollout approval.
+
 - **Reconciled FND-164:** Closed at the verified scoring, evidence validation, and PersistenceCoordination scope. The [target closeout](library/MUTATION_TESTING_STRYKER.md#fnd-164-persistencecoordination-closeout) records separate score and assertion-kill rates, the exact hosted artifact replay, and unchanged thresholds. FND-169 remains separate.
 
 - **Reconciled TB-883 (2026-11-30):** Closed engineering tracking for the shipped Graph-RAG ablation tooling. Reassessment on real pilot evidence is tracked under [G-REAL-06](go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution); the pilot status is unchanged.
@@ -108,7 +110,7 @@
 | Priority | QA & stabilization | Release readiness | 2.0 foundations | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Immediate | 0 | 0 | 0 | 0 |
-| Critical | 83 | 5 | 0 | 88 |
+| Critical | 82 | 5 | 0 | 87 |
 | High | 267 | 136 | 0 | 403 |
 | Medium | 8 | 2 | 15 | 25 |
 | Low | 0 | 0 | 59 | 59 |
@@ -125,13 +127,12 @@ No reproducible Immediate blockers are listed. This is not a full release-gate r
 
 ### Critical
 
-#### QA & stabilization (83)
+#### QA & stabilization (82)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
 | FND-069 | Mandatory independent factual verification of decision-grade AI findings | Critical hardening of TB-1981/TB-1221/TB-1230/TB-2034 and FND-005/FND-008; reuse existing grounding, authority and commit gates across both products. Resolve scoped evidence, verify claim semantics deterministically where feasible, distinguish unsupported or contradicted claims from confirmed facts; never grant decision-grade authority solely on model confidence, citation presence or model agreement. Test plausible false claims, missing evidence and bypass paths; revalidate current runtime coverage before enforcement. **[Scoped enforcement and remaining coverage](architecture/FND069_DECISION_GRADE_VERIFICATION.md):** three typed inventory claims, specialist publication and alternate routes, and SecureNow advisory receipts. AgentResult now uses the same three typed checks before publication and rechecks proof at commit. The local review cohort passed with 3 verified agent observations, 11 withheld cases and 2 unchanged deterministic controls. Revision-specific hosted evidence remains pending. |
 | FND-072 | Risk-adjusted verification budgets and selective escalation | Critical extension of shared hallucination defense and FND-043; use deterministic checks first, bounded semantic or independent-model challenge for material uncertainty, human adjudication when necessary. Enforce time/token/cost limits, scope- and version-bound cache reuse, severity-aware policies and explicit unverified outcomes on budget exhaustion; benchmark latency and cost without weakening authority requirements. |
-| FND-073 | AI provider quality monitoring and quarantine circuit breaker | Critical extension of FND-065/FND-050 and existing provider health/resilience controls. Track independently adjudicated, severity-weighted unsupported/contradicted claim rates by provider/model/version with sample-size and uncertainty safeguards; distinguish unknown labels from successes, avoid self-graded quality signals. Quarantine or escalate suspect outputs with bounded recovery probes, audit and human override; validate false alarms, fallback and safe failure. |
 | FND-074 | [Shared bounded analysis execution and retry policy](library/FND074_BOUNDED_ANALYSIS_EXECUTION.md) | Critical extension of FND-065/FND-049. Audit and reuse existing resilience mechanisms across ArchLucid and SecureNow analysis stages; enforce configurable per-stage and overall deadlines, cancellation, transient-error classification, exponential backoff with jitter and Retry-After, attempt budgets, and explicit terminal outcomes. Preserve successful independent stages; test throttling, permanent failures, deadline exhaustion and cancellation. |
 | FND-075 | [Durable per-stage analysis checkpoints and selective recovery](library/FND075_DURABLE_ANALYSIS_RECOVERY.md) | Critical extension of FND-049 and existing selective agent retry/run persistence. Persist tenant/workspace/project-scoped run and stage identities, lifecycle state, attempts, lease/fencing, result references and input versions; atomically publish successful checkpoints with outputs where feasible. Automatically resume only eligible unfinished stages after interruption or restart, using idempotent execution and bounded retries; verify crash recovery, concurrent workers, stale leases, scope isolation and no duplicated successful work. |
 | FND-076 | [Dependency-aware analysis reuse and invalidation](library/FND076_DEPENDENCY_AWARE_ANALYSIS_REUSE.md) | Critical extension of FND-064/FND-075 and SecureNow SA-13 incremental invalidation. Record versioned evidence, policies, engine/configuration and dependency fingerprints per analysis stage; reuse successful results only when inputs and upstream results remain valid; propagate incomplete/stale states and recompute affected dependents without repeating valid independent work. Preserve immutable historical snapshots; test changed evidence/policy, upstream failures and mixed-version prevention. |
