@@ -13,10 +13,10 @@ using System.Text.Json.Nodes;
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Contracts.Findings;
-using ArchLucid.Core.GoldenCorpus;
 using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Host.Core.Hosted;
 using ArchLucid.Persistence.Interfaces;
+using ArchLucid.Persistence.Models;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Connections;
@@ -82,6 +82,8 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
         await using SqlConnection barrier = new(cs);
         await sql.OpenAsync(ct);
         await barrier.OpenAsync(ct);
+        FocusedBoundaryTestEvidence.Stage(output, "authority-seed-typed-inventory");
+        Assert.NotEqual(Guid.Empty, await AuthorityGoldenCohortEvidenceTests.UploadInventoryAsync(client, ct));
         FocusedBoundaryTestEvidence.Stage(output, "authority-required-admission");
         Guid failedRun = await AdmitAsync("authority-restart-required");
         var findingsKey = new AnalysisRecoveryStageKey(ProjectScopeKey.From(scope), "authority", failedRun, "findings");
@@ -114,6 +116,7 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
         FocusedBoundaryTestEvidence.Stage(output, "authority-first-worker-checkpoint");
         using Process original = StartWorker(workerDll, cs, authority: true);
         int originalPid = original.Id;
+        string[] retained;
         try
         {
             await WaitForAsync(original, async () => (int)(await ScalarAsync(sql, $"""
@@ -122,6 +125,16 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
                 WHERE request.blocking_session_id = {blocker:D} AND request.database_id = DB_ID()
                   AND session.program_name = N'{workerApplication}';
                 """, ct) ?? 0) > 0, "the first Authority Worker did not pause immediately before publication", ct);
+            FocusedBoundaryTestEvidence.Stage(output, "authority-before-stop-known-finding");
+            var originalRun = Assert.IsType<RunRecord>(await runs.GetByIdAsync(scope, failedRun, ct));
+            var originalSnapshotId = Assert.IsType<Guid>(originalRun.FindingsSnapshotId);
+            var originalSnapshot = await findings.GetByIdAsync(scope, originalSnapshotId, ct);
+            Assert.NotNull(originalSnapshot);
+            Assert.Empty(originalSnapshot.EngineFailures);
+            Assert.Single(originalSnapshot.Findings, finding =>
+                finding.EngineType == AuthorityGoldenCohortEvidenceTests.Engine &&
+                finding.FindingType == AuthorityGoldenCohortEvidenceTests.FindingType);
+            retained = originalSnapshot.Findings.Select(finding => finding.FindingId).Order(StringComparer.Ordinal).ToArray();
             FocusedBoundaryTestEvidence.Stage(output, "authority-hard-stop");
             original.Kill(entireProcessTree: true);
             await original.WaitForExitAsync(ct);
@@ -162,8 +175,7 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
         FocusedBoundaryTestEvidence.Stage(output, "authority-checkpoint-engine-baseline");
         Assert.Empty(before.EngineFailures);
         FocusedBoundaryTestEvidence.Stage(output, "authority-checkpoint-findings-baseline");
-        string[] retained = before.Findings.Select(finding => finding.FindingId).Order(StringComparer.Ordinal).ToArray();
-        Assert.NotEmpty(retained);
+        Assert.Equal(retained, before.Findings.Select(finding => finding.FindingId).Order(StringComparer.Ordinal).ToArray());
         FocusedBoundaryTestEvidence.Stage(output, "authority-install-partial-fixture");
         // The process is gone and the publish claim rolled back. Only this disposable catalog
         // receives the synthetic partial result before the replacement takes the delivery.
@@ -245,9 +257,8 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
 
         async Task<Guid> AdmitAsync(string id)
         {
-            GoldenCohortItem item = new() { Id = id, Title = "Baseline Azure web workload (single region)" };
             using var response = await client.PostAsJsonAsync("/v1/architecture/request/async",
-                GoldenCohortArchitectureRequestFactory.FromCohortItem(item), ct);
+                AuthorityGoldenCohortEvidenceTests.CreateRequest(id), ct);
             string stage = id == "authority-restart-required" ? "authority-required-admission" : "authority-control-admission";
             FocusedBoundaryTestEvidence.ExpectStatus(output, stage, HttpStatusCode.Accepted, response);
             string operation = response.Headers.Location?.OriginalString.Split('/').Last() ?? string.Empty;
@@ -366,6 +377,35 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
                 EXEC sys.sp_releaseapplock @Resource = N'{PauseName}', @LockOwner = N'Session';
                 DROP TRIGGER dbo.ArchLucidFullWorkerRehearsalPause;
                 """, ct);
+
+            if (dependencyAware)
+            {
+                FocusedBoundaryTestEvidence.Stage(output, "dependency-dead-owner-lease");
+                // The original process has exited. Move only that fenced lease's clock in this
+                // disposable catalog, leaving deadline, owner, attempts and checkpoint bytes intact.
+                await using SqlCommand expire = observer.CreateCommand();
+                expire.CommandTimeout = 10;
+                expire.CommandText = """
+                    UPDATE dbo.AnalysisStageRecovery
+                    SET LeaseUntilUtc = DATEADD(second, -1, SYSUTCDATETIME())
+                    WHERE TenantId = @tenant AND WorkspaceId = @workspace AND ProjectId = @project
+                      AND Pipeline = N'securenow' AND RunId = @snapshot AND Stage = N'job'
+                      AND State = N'running' AND Owner = @owner AND Fence = @fence;
+                    SELECT @@ROWCOUNT;
+                    """;
+                expire.Parameters.Add("@tenant", System.Data.SqlDbType.UniqueIdentifier).Value = scope.TenantId;
+                expire.Parameters.Add("@workspace", System.Data.SqlDbType.UniqueIdentifier).Value = scope.WorkspaceId;
+                expire.Parameters.Add("@project", System.Data.SqlDbType.UniqueIdentifier).Value = scope.ProjectId;
+                expire.Parameters.Add("@snapshot", System.Data.SqlDbType.UniqueIdentifier).Value = snapshot;
+                expire.Parameters.Add("@owner", System.Data.SqlDbType.UniqueIdentifier).Value = interrupted.Owner!.Value;
+                expire.Parameters.Add("@fence", System.Data.SqlDbType.BigInt).Value = interrupted.Fence;
+                Assert.Equal(1, Assert.IsType<int>(await expire.ExecuteScalarAsync(ct)));
+                FocusedBoundaryTestEvidence.Stage(output, "dependency-pending-discovery");
+                var eligible = Assert.Single(await jobs.ListPendingAsync(scope.TenantId, ct),
+                    job => job.SnapshotId == snapshot);
+                Assert.Equal(admitted.InputVersion, eligible.InputVersion);
+                Assert.Equal(admitted.DeadlineUtc, eligible.DeadlineUtc);
+            }
 
             FocusedBoundaryTestEvidence.Stage(output, "replacement-worker-recovery");
             int hostLeaseAcquired = 0;

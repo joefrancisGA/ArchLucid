@@ -71,9 +71,34 @@ public sealed class LocalAzureExtractorChunkSessionStore(
 
         string partPath = GetChunkPartPath(sessionId, chunkIndex);
 
-        await using FileStream file = new(partPath, FileMode.Create, FileAccess.Write, FileShare.None);
+        // Publish only a complete chunk, leaving any previous upload intact until then.
+        string partDirectory = Path.GetDirectoryName(partPath)
+            ?? throw new InvalidOperationException($"Chunk part path must include a directory component: '{partPath}'.");
+        string temporaryPath = Path.Combine(partDirectory, $".{Guid.NewGuid():N}.tmp");
 
-        await CopyStreamWithCapAsync(chunkBody, file, _options.MaxChunkUploadBytes, ct);
+        try
+        {
+            await using (FileStream file = new(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                await CopyStreamWithCapAsync(chunkBody, file, _options.MaxChunkUploadBytes, ct);
+            }
+
+            ct.ThrowIfCancellationRequested();
+            File.Move(temporaryPath, partPath, overwrite: true);
+        }
+        catch
+        {
+            try
+            {
+                File.Delete(temporaryPath);
+            }
+            catch (Exception cleanupError) when (cleanupError is IOException or UnauthorizedAccessException)
+            {
+                // Preserve the original upload error.
+            }
+
+            throw;
+        }
     }
 
     public async Task<(AzureExtractorChunkSessionMetadata Meta, byte[] Zip)> FinalizeAndReadAssemblyAsync(

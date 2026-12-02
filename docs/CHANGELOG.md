@@ -12,6 +12,12 @@
 
 
 
+## 2026-12-02 - Score lift round 197 (meeting packet working views + share prerequisite)
+
+**Outcome.** Blocked meeting packet deep links name working review views versus sealed CAB artifacts; Share review mounts capture, seal, or finalize when unsealed — not a failed sponsor download. PathRankingEngine weights unchanged.
+
+**Surfaces.** ReviewMeetingPacketButton, ShareReviewPackageButton, drift guard and mounted-contract tests.
+
 ## 2026-12-02 - Score lift round 196 (package print body unsealed prerequisite)
 
 **Outcome.** The package print page body and meeting-capture section name capture, seal, or finalize when the run is unsealed — including on the printable summary — not only the screen-only print button. PathRankingEngine weights unchanged.

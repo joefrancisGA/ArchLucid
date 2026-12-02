@@ -78,6 +78,7 @@ function Harness() {
 
 describe("SimplifiedPilotWizard", () => {
   beforeEach(() => {
+    createRun.mockReset();
     saveTenantReviewCycleBaselineMock.mockReset();
     saveTenantReviewCycleBaselineMock.mockResolvedValue({ ok: true });
 
@@ -166,6 +167,68 @@ describe("SimplifiedPilotWizard", () => {
     render(<Harness />);
 
     expect(screen.getByRole("button", { name: "Advanced configuration" })).toBeInTheDocument();
+  });
+
+  it("submits the operator's edited name after the default name conflicts", async () => {
+    const editedName = "Invitee-Edited-System";
+    createRun.mockResolvedValue({ run: { runId: "pilot-edited-name" } });
+
+    const fetchMock = vi.mocked(fetch);
+    const previousFetchImplementation = fetchMock.getMockImplementation();
+
+    try {
+      fetchMock.mockImplementation(async (input) => {
+        const href = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+        const url = new URL(href, window.location.origin);
+        if (url.pathname.endsWith("/workspace-system-name-availability")) {
+          const isAvailable = url.searchParams.get("systemName") !== "CustomerWebApp";
+          return new Response(JSON.stringify({
+            isAvailable,
+            conflictMessage: isAvailable ? null : "The wizard's default review name is already taken.",
+          }), { headers: { "Content-Type": "application/json" } });
+        }
+        if (url.pathname.endsWith("/v1/tenant/baseline")) {
+          return new Response(JSON.stringify({ baselineReviewCycleHours: null }), {
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        return new Response(null, { status: 404 });
+      });
+
+      render(<Harness />);
+      const name = screen.getByLabelText(NEW_RUN_WIZARD_SYSTEM_NAME_LABEL);
+      await waitFor(() => expect(name).toHaveAttribute("aria-invalid", "true"));
+
+      fireEvent.input(name, { target: { value: editedName } });
+
+      await waitFor(() => {
+        expect(screen.getByText(`${editedName.length} characters (minimum 2)`)).toBeVisible();
+        expect(name).toHaveAttribute("aria-invalid", "false");
+      });
+
+      for (const nextStep of [2, 3, 4]) {
+        if (nextStep === 4) {
+          fireEvent.change(screen.getByTestId("wizard-baseline-review-cycle-hours"), {
+            target: { value: "40" },
+          });
+        }
+        fireEvent.click(screen.getByRole("button", { name: "Next" }));
+        await waitFor(() => {
+          expect(screen.getByTestId("simplified-pilot-progress")).toHaveTextContent(`step ${nextStep} of 4`);
+        });
+      }
+
+      expect(screen.getByText(editedName, { exact: true })).toBeVisible();
+      fireEvent.click(screen.getByRole("button", { name: BUYER_START_ARCHITECTURE_REVIEW_CTA }));
+      await waitFor(() => expect(createRun.mock.calls[0]?.[0]).toMatchObject({ systemName: editedName }));
+    } finally {
+      // Prevent this test's fetch behavior (notably the 404 default) from leaking into later tests.
+      if (previousFetchImplementation) {
+        fetchMock.mockImplementation(previousFetchImplementation);
+      } else {
+        fetchMock.mockReset();
+      }
+    }
   });
 
   it("surfaces step validation inline without toast (TB-2113)", async () => {

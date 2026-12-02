@@ -20,11 +20,8 @@ public sealed class RegionalArtifactBlobClientFactory(
 
     private readonly TokenCredential _credential = credential ?? throw new ArgumentNullException(nameof(credential));
 
-    private readonly ConcurrentDictionary<string, BlobServiceClient> _regionalMemo = new(StringComparer.OrdinalIgnoreCase);
-
-    private string? _defaultMemoUriText;
-
-    private BlobServiceClient? _defaultMemoClient;
+    private readonly ConcurrentDictionary<string, (string Endpoint, BlobServiceClient Client)> _clientsByRegion =
+        new(StringComparer.OrdinalIgnoreCase);
 
     public BlobServiceClient Resolve(string normalizedTenantDataRegion)
     {
@@ -43,7 +40,7 @@ public sealed class RegionalArtifactBlobClientFactory(
         string region = TenantDataRegions.NormalizeOptional(normalizedTenantDataRegion);
 
         if (region == TenantDataRegions.Default)
-            return MemoDefault(trimmedDefault);
+            return MemoClient(region, new Uri(trimmedDefault, UriKind.Absolute));
 
         if (snapshot.AzureBlobServiceUriByRegion is null || snapshot.AzureBlobServiceUriByRegion.Count == 0)
             throw new InvalidOperationException(
@@ -56,26 +53,26 @@ public sealed class RegionalArtifactBlobClientFactory(
             throw new InvalidOperationException(
                 $"Tenant DataRegion '{region}' requires ArtifactLargePayload:AzureBlobServiceUriByRegion:{region}.");
 
-        string memoUri = mapped.AbsoluteUri.Trim();
-
-        return _regionalMemo.GetOrAdd(region, CreateClient(memoUri));
+        return MemoClient(region, mapped);
     }
 
-    private BlobServiceClient MemoDefault(string trimmedDefaultUri)
+    private BlobServiceClient MemoClient(string region, Uri endpoint)
     {
-        if (_defaultMemoClient is not null && string.Equals(_defaultMemoUriText, trimmedDefaultUri, StringComparison.Ordinal))
-            return _defaultMemoClient;
+        string address = endpoint.AbsoluteUri;
+        if (_clientsByRegion.TryGetValue(region, out var cached)
+            && string.Equals(cached.Endpoint, address, StringComparison.Ordinal))
+        {
+            return cached.Client;
+        }
 
-        BlobServiceClient created = CreateClient(trimmedDefaultUri);
-        _defaultMemoUriText = trimmedDefaultUri;
-        _defaultMemoClient = created;
-
-        return created;
+        return _clientsByRegion.AddOrUpdate(
+            region,
+            static (_, state) => (state.Address, new BlobServiceClient(state.Endpoint, state.Credential)),
+            static (_, current, state) => string.Equals(current.Endpoint, state.Address, StringComparison.Ordinal)
+                ? current
+                : (state.Address, new BlobServiceClient(state.Endpoint, state.Credential)),
+            (Address: address, Endpoint: endpoint, Credential: _credential)).Client;
     }
-
-    private BlobServiceClient CreateClient(string absoluteUriTrimmed)
-
-        => new(new Uri(absoluteUriTrimmed, UriKind.Absolute), _credential);
 
     private static Uri? FindRegionalUri(IReadOnlyDictionary<string, string> configured, string normalizedRegionLower)
     {

@@ -64,3 +64,41 @@ Keep rollout flags and thresholds unchanged when collecting evidence. An empty
 window, disabled enforcement, or only offline fixtures cannot certify live
 quarantine behavior. FND-073 should stay open until focused CI on master and a
 representative deployment observation have both been recorded.
+
+### Collect a reproducible observation
+
+1. Record the authorized deployment and immutable application SHA, the included
+   scrape targets, and explicit UTC start and end times. Split the observation
+   if a rollout changes the executable revision, enabled backends, or enforcement
+   posture. Keep the existing rollout flags and thresholds unchanged.
+2. Evaluate the histogram over the full window, at its UTC end. For the classic
+   Prometheus export, substitute the same window duration for `WINDOW` and the
+   approved deployment selector for `SCOPE` in each expression. Verify actual
+   instrument names, labels and units at the approved scrape surface first.
+
+   ```promql
+   histogram_quantile(0.95, sum by (backend, operation, le) (
+     increase(archlucid_provider_quality_operation_duration_ms_bucket{SCOPE}[WINDOW])
+   ))
+   sum by (backend, operation) (
+     increase(archlucid_provider_quality_operation_duration_ms_count{SCOPE}[WINDOW])
+   )
+   sum by (backend, operation, outcome) (
+     increase(archlucid_provider_quality_operations_total{SCOPE}[WINDOW])
+   )
+   ```
+
+   Repeat the quantile expression with `0.50` for the median. Report
+   `admit` and `adjudicate` separately for each backend. Include count and p95
+   together. Prometheus extrapolates counter increases to the window edges.
+   Do not treat a zero/missing count, a scrape gap, or an unresolved
+   bucket near the 250 ms budget as a pass. Keep errors, cancellations,
+   quarantines, blocked admissions, reopening and recovery separate.
+3. Reconcile the scoped audit with independent adjudications from the same
+   deployment and window. Record the number of distinct quarantine decisions,
+   how many were independently reviewed, confirmed false quarantines and unresolved
+   reviews. If estimating the false-quarantine fraction for the reviewed cohort,
+   use reviewed distinct decisions as the denominator and report coverage
+   separately. Do not infer a zero rate from unreviewed decisions or extrapolate
+   a selected review cohort to all traffic. Preserve restricted references outside
+   the report and export only aggregate counts and the uncertainty.

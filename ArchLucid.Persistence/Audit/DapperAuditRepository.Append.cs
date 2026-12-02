@@ -55,17 +55,17 @@ public sealed partial class DapperAuditRepository
                 return;
             }
 
-            await _retryPolicy.ExecuteAsync(async () =>
+            await _retryPolicy.ExecuteAsync(async retryToken =>
             {
                 await using SqlConnection autonomousConnection =
-                    await _writeConnectionFactory.CreateOpenConnectionAsync(ct);
+                    await _writeConnectionFactory.CreateOpenConnectionAsync(retryToken);
 
                 // Explicit short timeout so a blocked audit INSERT never consumes the caller's full
                 // pipeline budget (global DefaultSqlCommandTimeoutSeconds is intentionally long for
                 // sp_getapplock and migration queries; audit writes must fail fast under SQL pressure).
                 await autonomousConnection.ExecuteAsync(
-                    new CommandDefinition(sql, auditEvent, commandTimeout: 30, cancellationToken: ct));
-            });
+                    new CommandDefinition(sql, auditEvent, commandTimeout: 30, cancellationToken: retryToken));
+            }, ct);
         }
         finally
         {

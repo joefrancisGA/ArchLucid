@@ -12,6 +12,7 @@ from unittest.mock import patch
 from test_paired_engine_evaluation import ROOT, coverage, finding, fixture, plan_for, receipt
 
 import paired_engine_evaluation as paired
+import run_archlucid_agreement_pilot as archlucid_pilot
 import run_product_agreement_pilot as pilot
 import sample_engine_agreements as sampler
 
@@ -63,6 +64,18 @@ def stratum(report, severity, frame):
 
 
 class AgreementSamplingTests(unittest.TestCase):
+    def test_archlucid_pilot_rejects_changed_independent_evidence_before_build(self):
+        world, _, _, _ = archlucid_pilot.registered_inputs()
+        world["evidence"]["verificationFacts"][0]["value"] = False
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "evidence"
+            with patch.object(archlucid_pilot.pair, "read", return_value=world), \
+                 patch.object(archlucid_pilot.product, "build") as build:
+                with self.assertRaisesRegex(ValueError, "registered manifest pin"):
+                    archlucid_pilot.run(ROOT, output)
+            build.assert_not_called()
+            self.assertFalse(output.exists())
+
     def test_product_pilot_rejects_input_drift_before_any_engine_runs(self):
         world, checks, manifest, pin = pilot.registered_inputs()
         self.assertEqual(manifest["checkBundleSha256"], sampler.digest(checks))

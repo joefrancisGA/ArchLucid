@@ -23,7 +23,7 @@ using Moq;
 
 namespace ArchLucid.Application.Tests.Analysis;
 
-/// <summary>Exercises the real checkpoint and audit transaction, not deployment or engine output equivalence.</summary>
+/// <summary>Exercises real checkpoint and audit storage with synthetic stage work, not a deployment.</summary>
 [Trait("Category", "Integration")]
 [Trait("Category", "SqlServerContainer")]
 [Trait("Suite", "Application")]
@@ -88,6 +88,87 @@ public sealed class Fnd083DurableLineageSqlRehearsalTests
             await VerifyAsync(AnalysisDependencyGraphs.Authority, "authority", AuthorityPipelineStageNames.ContextIngestion);
             await VerifyAsync(AnalysisDependencyGraphs.SecureFull, "securenow", AnalysisDependencyGraphs.Plan);
             await VerifyAsync(AnalysisDependencyGraphs.SecureCarry, "securenow", AnalysisDependencyGraphs.Plan);
+            await VerifySecureNowShadowAsync("full_recompute", AnalysisDependencyGraphs.SecureFull);
+            await VerifySecureNowShadowAsync("carry_forward", AnalysisDependencyGraphs.SecureCarry);
+
+            async Task VerifySecureNowShadowAsync(string route, AnalysisDependencyGraph graph)
+            {
+                SecureNowAnalysisRecoveryJob job = new()
+                {
+                    TenantId = scope.TenantId, WorkspaceId = scope.WorkspaceId, ProjectId = scope.ProjectId,
+                    SnapshotId = Guid.NewGuid(), InputVersion = new string('A', 64), AdmittedUtc = clock.GetUtcNow().UtcDateTime,
+                };
+                string[] stages = graph.Order.Where(s => s != AnalysisDependencyGraphs.Plan && s != AnalysisDependencyGraphs.Job).ToArray();
+                string[] replayed = [AnalysisDependencyGraphs.Plan, .. stages];
+                var log = Mock.Of<IDecisionLogger<SecureNowRecoverySession>>();
+                int executions = 0;
+
+                AnalysisRecoveryStageKey Key(string stage) => new(project, "securenow", job.SnapshotId, stage);
+
+                async Task DeliverAsync(bool observe)
+                {
+                    SecureNowRecoverySession session = new(checkpoints, job, 3, clock, log, ct,
+                        versioned: true, useGraph: false, observeGraph: observe, audit: audit, transactions: transactions);
+                    Assert.Equal(route, await session.PinPlanAsync("pinned-synthetic-plan", route, ct));
+
+                    foreach (string stage in stages)
+                    {
+                        Assert.Equal(stage, await session.ExecuteAsync(stage, _ =>
+                        {
+                            executions++;
+                            return Task.FromResult(stage);
+                        }, null, ct));
+                    }
+
+                    if (observe)
+                    {
+                        // Resume after the durable stages have succeeded but before a final receipt was committed.
+                        AnalysisRecoveryStageKey final = Key(AnalysisDependencyGraphs.Job);
+                        await using AnalysisRecoveryLease lease = await AnalysisRecoveryLease.AcquireAsync(
+                            checkpoints, final, job.InputVersion, 3, clock, ct);
+                        Assert.False(lease.IsComplete);
+                        await session.CompleteJobAsync(lease, final, "synthetic-final-receipt");
+                    }
+                }
+
+                async Task<(string Version, string Reference, int Attempts, long Fence)> ReadCompletedAsync(string stage)
+                {
+                    AnalysisRecoveryClaim? claim = await checkpoints.ReadAsync(Key(stage), ct);
+                    Assert.NotNull(claim);
+                    Assert.Equal("succeeded", claim.State);
+                    Assert.False(string.IsNullOrWhiteSpace(claim.ResultReference));
+                    Assert.Empty(await ReadAuditAsync(connections, Key(stage), ct));
+                    return (claim.InputVersion, claim.ResultReference!, claim.Attempts, claim.Fence);
+                }
+
+                await DeliverAsync(observe: false);
+                Assert.Empty(log.Decisions);
+                var before = new List<(string Version, string Reference, int Attempts, long Fence)>();
+                foreach (string stage in replayed)
+                    before.Add(await ReadCompletedAsync(stage));
+                Assert.Null(await checkpoints.ReadAsync(Key(AnalysisDependencyGraphs.Job), ct));
+
+                await DeliverAsync(observe: true);
+                Assert.Equal(stages.Length, executions);
+                for (int index = 0; index < replayed.Length; index++)
+                    Assert.Equal(before[index], await ReadCompletedAsync(replayed[index]));
+                Assert.Equal((job.InputVersion, "synthetic-final-receipt", 1, 1L),
+                    await ReadCompletedAsync(AnalysisDependencyGraphs.Job));
+
+                Assert.Equal(replayed.Append(AnalysisDependencyGraphs.Job), log.Decisions.Select(d => d.Stage));
+                Assert.All(log.Decisions, d =>
+                {
+                    Assert.Equal("shadow", d.Mode);
+                    Assert.Equal(graph.Version, d.Graph);
+                });
+                Assert.All(log.Decisions.SkipLast(1), d =>
+                {
+                    Assert.True(d.LegacyReuse);
+                    Assert.Equal("reuse", d.Decision);
+                });
+                Assert.False(log.Decisions[^1].LegacyReuse);
+                Assert.Equal("recompute", log.Decisions[^1].Decision);
+            }
 
             async Task VerifyAsync(AnalysisDependencyGraph graph, string pipeline, string stage)
             {

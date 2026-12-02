@@ -83,7 +83,7 @@ public sealed class SqlInfrastructureDiagramDocumentationDecisionRepository(
     {
         const string sql = """
             SELECT TOP (1) DecisionId, TenantId, ScopeId, SnapshotId, SubjectKind,
-                   SubjectKey, Decision, EvidenceFingerprint, SavedByUserOid, CreatedUtc, UpdatedUtc
+                   SubjectKey, Decision, DiagramFingerprint, EvidenceFingerprint, SavedByUserOid, CreatedUtc, UpdatedUtc
             FROM dbo.InfrastructureDiagramDocumentationDecisions
             WHERE TenantId = @TenantId
               AND SubjectKind = @SubjectKind

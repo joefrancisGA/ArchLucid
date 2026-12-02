@@ -6,9 +6,12 @@ on:
     paths:
       - '.github/workflows/fnd083-audited-lineage-rehearsal.yml'
       - 'ArchLucid.Application.Tests/Analysis/Fnd083DurableLineageSqlRehearsalTests.cs'
+      - 'ArchLucid.Application.Tests/Analysis/Fnd083ShadowProtocolRehearsalTests.cs'
       - 'ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj'
       - 'ArchLucid.Application/Analysis/Dependencies/**'
       - 'ArchLucid.Application/Analysis/AnalysisRecoveryLease.cs'
+      - 'ArchLucid.Application/Analysis/SecureNowRecoverySession.cs'
+      - 'ArchLucid.Application/Runs/Orchestration/Pipeline/AuthorityRecoveryPipeline.cs'
       - 'ArchLucid.Persistence/Orchestration/AnalysisRecovery/SqlAnalysisRecoveryRepository*.cs'
       - 'ArchLucid.Persistence.Tests/Scripts/PersistenceContractSupplement.sql'
       - 'scripts/ci/wait-for-sqlserver.sh'
@@ -27,6 +30,8 @@ jobs:
     timeout-minutes: 30
     env:
       SQL_TEST: ArchLucid.Application.Tests.Analysis.Fnd083DurableLineageSqlRehearsalTests.Authority_and_SecureNow_lineage_commits_and_rolls_back_with_the_checkpoint
+      AUTHORITY_SHADOW_TEST: ArchLucid.Application.Tests.Analysis.Fnd083ShadowProtocolRehearsalTests.Authority_shadow_emits_decisions_without_changing_versioned_checkpoints_or_publish_order
+      SECURENOW_SHADOW_TEST: ArchLucid.Application.Tests.Analysis.Fnd083ShadowProtocolRehearsalTests.SecureNow_shadow_keeps_legacy_checkpoint_versions_and_redelivery
       SQL_RESULTS: TestResults/fnd083-audited-lineage
     steps:
       - uses: actions/checkout@v7
@@ -53,25 +58,30 @@ jobs:
         run: |
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj \
             -c Release -p:TreatWarningsAsErrors=true \
-            --filter "FullyQualifiedName=$SQL_TEST" \
+            --filter "FullyQualifiedName=$SQL_TEST|FullyQualifiedName=$AUTHORITY_SHADOW_TEST|FullyQualifiedName=$SECURENOW_SHADOW_TEST" \
             --logger 'trx;LogFileName=fnd083-audited-lineage.trx' \
             --results-directory "$SQL_RESULTS"
-      - name: Require the named SQL case to execute and pass
+      - name: Require the named SQL and shadow cases to execute and pass
         shell: bash
         run: |
           python3 - <<'PY'
           import os
+          from collections import Counter
           from pathlib import Path
           import xml.etree.ElementTree as ET
 
           report = Path(os.environ["SQL_RESULTS"]) / "fnd083-audited-lineage.trx"
           ns = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
           rows = ET.parse(report).findall(".//t:UnitTestResult", ns)
-          actual = [(row.get("testName"), row.get("outcome")) for row in rows]
-          expected = [(os.environ["SQL_TEST"], "Passed")]
+          actual = Counter((row.attrib["testName"].split("(", 1)[0], row.get("outcome")) for row in rows)
+          expected = Counter({
+              (os.environ["SQL_TEST"], "Passed"): 1,
+              (os.environ["AUTHORITY_SHADOW_TEST"], "Passed"): 1,
+              (os.environ["SECURENOW_SHADOW_TEST"], "Passed"): 2,
+          })
           if actual != expected:
-              raise SystemExit(f"Expected exactly one executed SQL case: {expected}. Got {actual}.")
-          print("Verified the Authority and SecureNow audit/checkpoint transaction rehearsal passed.")
+              raise SystemExit(f"Expected four named cases to execute without skips: {expected}. Got {actual}.")
+          print("Verified the SQL lineage and redelivery rehearsal and all three shadow protocol cases.")
           PY
       - name: Preserve rehearsal evidence
         if: always()
