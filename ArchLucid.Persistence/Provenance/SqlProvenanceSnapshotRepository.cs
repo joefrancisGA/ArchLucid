@@ -1,4 +1,5 @@
 using System.Data;
+using System.Data.Common;
 using System.Diagnostics.CodeAnalysis;
 
 using ArchLucid.Core.Scoping;
@@ -20,6 +21,21 @@ namespace ArchLucid.Persistence.Provenance;
 public sealed class SqlProvenanceSnapshotRepository(ISqlConnectionFactory connectionFactory)
     : IProvenanceSnapshotRepository
 {
+    private const string ReplaceSnapshotSql = """
+                       DELETE FROM dbo.ProvenanceSnapshots
+                       WHERE TenantId = @TenantId
+                         AND WorkspaceId = @WorkspaceId
+                         AND ProjectId = @ProjectId
+                         AND RunId = @RunId;
+
+                       INSERT INTO dbo.ProvenanceSnapshots (
+                           Id, TenantId, WorkspaceId, ProjectId, RunId, GraphJson, CreatedUtc, SourceRevisionHash
+                       )
+                       VALUES (
+                           @Id, @TenantId, @WorkspaceId, @ProjectId, @RunId, @GraphJson, @CreatedUtc, @SourceRevisionHash
+                       );
+                       """;
+
     public async Task SaveAsync(
         DecisionProvenanceSnapshot snapshot,
         CancellationToken ct,
@@ -28,30 +44,48 @@ public sealed class SqlProvenanceSnapshotRepository(ISqlConnectionFactory connec
     {
         ArgumentNullException.ThrowIfNull(snapshot);
 
-        const string sql = """
-                           DELETE FROM dbo.ProvenanceSnapshots
-                           WHERE TenantId = @TenantId
-                             AND WorkspaceId = @WorkspaceId
-                             AND ProjectId = @ProjectId
-                             AND RunId = @RunId;
-
-                           INSERT INTO dbo.ProvenanceSnapshots (
-                               Id, TenantId, WorkspaceId, ProjectId, RunId, GraphJson, CreatedUtc, SourceRevisionHash
-                           )
-                           VALUES (
-                               @Id, @TenantId, @WorkspaceId, @ProjectId, @RunId, @GraphJson, @CreatedUtc, @SourceRevisionHash
-                           );
-                           """;
-
         if (connection is not null)
         {
-            await connection.ExecuteAsync(new CommandDefinition(sql, snapshot, transaction, cancellationToken: ct));
+            if (transaction is not null)
+                await ExecuteReplacementAsync(connection, transaction, snapshot, ct);
+            else
+                await ReplaceInLocalTransactionAsync(connection, snapshot, ct);
+
             return;
         }
 
         await using SqlConnection owned = await connectionFactory.CreateOpenConnectionAsync(ct);
-        await owned.ExecuteAsync(new CommandDefinition(sql, snapshot, cancellationToken: ct));
+        await ReplaceInLocalTransactionAsync(owned, snapshot, ct);
     }
+
+    private static async Task ReplaceInLocalTransactionAsync(
+        IDbConnection connection,
+        DecisionProvenanceSnapshot snapshot,
+        CancellationToken ct)
+    {
+        // Keep the delete and insert atomic and protect the run's key range even if no row exists yet.
+        if (connection is DbConnection dbConnection)
+        {
+            await using DbTransaction transaction =
+                await dbConnection.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+            await ExecuteReplacementAsync(connection, transaction, snapshot, ct);
+            await transaction.CommitAsync(ct);
+            return;
+        }
+
+        ct.ThrowIfCancellationRequested();
+        using IDbTransaction fallbackTransaction = connection.BeginTransaction(IsolationLevel.Serializable);
+        await ExecuteReplacementAsync(connection, fallbackTransaction, snapshot, ct);
+        ct.ThrowIfCancellationRequested();
+        fallbackTransaction.Commit();
+    }
+
+    private static Task ExecuteReplacementAsync(
+        IDbConnection connection,
+        IDbTransaction transaction,
+        DecisionProvenanceSnapshot snapshot,
+        CancellationToken ct) =>
+        connection.ExecuteAsync(new CommandDefinition(ReplaceSnapshotSql, snapshot, transaction, cancellationToken: ct));
 
     public async Task<DecisionProvenanceSnapshot?> GetByRunIdAsync(ScopeContext scope, Guid runId, CancellationToken ct)
     {

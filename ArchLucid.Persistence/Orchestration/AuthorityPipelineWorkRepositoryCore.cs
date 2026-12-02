@@ -1,3 +1,5 @@
+using System.Data.SqlTypes;
+
 namespace ArchLucid.Persistence.Orchestration;
 
 /// <summary>
@@ -42,12 +44,12 @@ public static class AuthorityPipelineWorkRepositoryCore
             .SelectMany(
                 grp => grp
                     .OrderBy(createdUtcSelector)
-                    .ThenBy(outboxIdSelector)
+                    .ThenBy(row => new SqlGuid(outboxIdSelector(row)))
                     .Select((row, index) => (Row: row, TenantSeq: index + 1)))
             .OrderBy(x => x.TenantSeq)
-            .ThenBy(x => tenantIdSelector(x.Row))
+            .ThenBy(x => new SqlGuid(tenantIdSelector(x.Row)))
             .ThenBy(x => createdUtcSelector(x.Row))
-            .ThenBy(x => outboxIdSelector(x.Row))
+            .ThenBy(x => new SqlGuid(outboxIdSelector(x.Row)))
             .Take(take)
             .Select(x => x.Row)
             .ToList();

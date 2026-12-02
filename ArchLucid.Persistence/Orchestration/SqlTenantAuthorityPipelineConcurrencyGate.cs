@@ -38,8 +38,6 @@ public sealed class SqlTenantAuthorityPipelineConcurrencyGate(
             return NoTenantAuthorityPipelineConcurrencyGate.DisabledLease;
 
 
-        DateTime staleBeforeUtc = _timeProvider.GetUtcNow().UtcDateTime - concurrency.LeaseRecognitionHorizon;
-
         int pollMs = concurrency.WaitPollMilliseconds;
 
         if (pollMs < 10)
@@ -52,26 +50,40 @@ public sealed class SqlTenantAuthorityPipelineConcurrencyGate(
             pollMs = 5_000;
 
 
+        await WaitForLeaseAsync(
+            _timeProvider,
+            concurrency.LeaseRecognitionHorizon,
+            TimeSpan.FromMilliseconds(pollMs),
+            failFastWhenUnavailable,
+            (staleBeforeUtc, ct) => _leaseRepository.TryAcquireLeaseAsync(
+                tenantId, runId, maxConcurrent, staleBeforeUtc, ct),
+            cancellationToken);
+
+        return new ReleaseLeaseDisposable(_leaseRepository, runId);
+    }
+
+    internal static async Task WaitForLeaseAsync(
+        TimeProvider timeProvider,
+        TimeSpan leaseRecognitionHorizon,
+        TimeSpan pollDelay,
+        bool failFastWhenUnavailable,
+        Func<DateTime, CancellationToken, Task<bool>> tryAcquire,
+        CancellationToken cancellationToken)
+    {
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            bool acquired =
-                await _leaseRepository.TryAcquireLeaseAsync(tenantId, runId, maxConcurrent, staleBeforeUtc,
-                    cancellationToken);
-
-            if (acquired)
-
-                return new ReleaseLeaseDisposable(_leaseRepository, runId);
-
+            // A lease can become stale while this worker is already waiting.
+            DateTime staleBeforeUtc = timeProvider.GetUtcNow().UtcDateTime - leaseRecognitionHorizon;
+            if (await tryAcquire(staleBeforeUtc, cancellationToken))
+                return;
 
             if (failFastWhenUnavailable)
-
                 throw new AuthorityTenantConcurrencyLimitExceededException(
                     "The tenant reached the configured maximum concurrent architecture authority executions; retry later.");
 
-
-            await Task.Delay(pollMs, cancellationToken);
+            await Task.Delay(pollDelay, cancellationToken);
         }
     }
 
