@@ -104,6 +104,22 @@ public sealed class ValueReportReviewCycleMissingValuesTests
         AssertLines(snapshot, [Heading, baseline, measured, expectedDelta], [$"## {Heading}", baseline, measured, expectedDelta]);
     }
 
+    [Fact]
+    public void Markdown_hold_marks_positive_delta_as_internal_only()
+    {
+        ValueReportSnapshot snapshot = CreateSnapshot(12.5m, 8.25m, 4.25m, 34m);
+        StringBuilder markdown = new();
+
+        ValueReportReviewCycleSectionFormatter.AppendMarkdownSection(markdown, snapshot, SponsorRoiClaimDisposition.Hold);
+
+        string[] lines = markdown.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        lines.Should().ContainInOrder(
+            Measured,
+            "Observed cycle-time delta (internal planning only): 4.25 h (34% vs baseline) — **HOLD: not sponsor-quotable**",
+            "_**HOLD:** Do not quote cycle-time savings percentages or projected dollar ROI externally until buyer baselines are collected._");
+        lines.Should().NotContain("Delta: 4.25 h saved per run (34% improvement)");
+    }
+
     private static void AssertLines(ValueReportSnapshot snapshot, string[] expectedParagraphs, string[] expectedMarkdown)
     {
         IReadOnlyList<ValueReportReviewCycleParagraph> paragraphs =
