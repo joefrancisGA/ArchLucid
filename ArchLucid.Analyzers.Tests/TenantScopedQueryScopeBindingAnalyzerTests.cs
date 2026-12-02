@@ -1335,6 +1335,94 @@ public sealed class ConditionalScopeHelperConcatSuffixRunsRepository
         await RunPersistenceAnalyzerTestAsync(testCode, expected);
     }
 
+
+    [Fact]
+    public async Task ARCH006_reports_unscoped_sql_for_switch_expression_when_other_arm_uses_scope_helper_and_sql_is_concatenated_with_static_suffix()
+    {
+        const string testCode = SharedStubs +
+            """
+
+namespace ArchLucid.Persistence.Sql
+{
+    public static class RunChildRunScopeSql
+    {
+        public static string AndTripleWhere(string sql) => sql;
+    }
+}
+
+namespace ArchLucid.Persistence.Repositories
+{
+using System.Data;
+using ArchLucid.Persistence.Sql;
+using Dapper;
+
+public sealed class SwitchScopeHelperConcatSuffixRunsRepository
+{
+    public void Load(IDbConnection connection, bool useScopeHelper)
+    {
+        string sql = (useScopeHelper switch
+            {
+                true => RunChildRunScopeSql.AndTripleWhere("SELECT 1"),
+                false => "SELECT RunId FROM dbo.Runs WHERE ArchivedUtc IS NULL",
+            })
+            + " ORDER BY CreatedUtc DESC";
+        _ = SqlMapper.Query<int>(connection, sql);
+    }
+}
+}
+""";
+
+        DiagnosticResult expected = CSharpAnalyzerVerifier<TenantScopedQueryScopeBindingAnalyzer, DefaultVerifier>
+            .Diagnostic(Arch006Descriptor.UnscopedTableRule)
+            .WithSpan(100, 13, 100, 50)
+            .WithArguments("dbo.Runs");
+
+        await RunPersistenceAnalyzerTestAsync(testCode, expected);
+    }
+
+    [Fact]
+    public async Task ARCH006_reports_unscoped_sql_for_string_concat_conditional_literal_arm_when_other_arm_uses_scope_helper_and_sql_includes_static_suffix()
+    {
+        const string testCode = SharedStubs +
+            """
+
+namespace ArchLucid.Persistence.Sql
+{
+    public static class RunChildRunScopeSql
+    {
+        public static string AndTripleWhere(string sql) => sql;
+    }
+}
+
+namespace ArchLucid.Persistence.Repositories
+{
+using System;
+using System.Data;
+using ArchLucid.Persistence.Sql;
+using Dapper;
+
+public sealed class StringConcatConditionalScopeHelperSuffixRunsRepository
+{
+    public void Load(IDbConnection connection, bool useScopeHelper)
+    {
+        string sql = string.Concat(
+            useScopeHelper
+                ? RunChildRunScopeSql.AndTripleWhere("SELECT 1")
+                : "SELECT RunId FROM dbo.Runs WHERE ArchivedUtc IS NULL",
+            " ORDER BY CreatedUtc DESC");
+        _ = SqlMapper.Query<int>(connection, sql);
+    }
+}
+}
+""";
+
+        DiagnosticResult expected = CSharpAnalyzerVerifier<TenantScopedQueryScopeBindingAnalyzer, DefaultVerifier>
+            .Diagnostic(Arch006Descriptor.UnscopedTableRule)
+            .WithSpan(100, 13, 100, 50)
+            .WithArguments("dbo.Runs");
+
+        await RunPersistenceAnalyzerTestAsync(testCode, expected);
+    }
     [Fact]
     public async Task ARCH006_reports_unscoped_sql_for_property_assigned_before_command_definition()
     {
