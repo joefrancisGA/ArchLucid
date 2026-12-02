@@ -44,4 +44,27 @@ public sealed class ItsmIntegrationHealthStatusResponseDeserializationTests
         response.Should().NotBeNull();
         response!.Status.Should().BeEmpty();
     }
+
+    [Fact]
+    public void Deserialize_populated_health_preserves_unreachable_and_unknown_separately()
+    {
+        const string json = """
+            {
+              "nativeEnabled": true,
+              "jira": {"locallyConfigured": true, "reachable": false, "summary": "Probe did not reach Jira"},
+              "serviceNow": {"locallyConfigured": false, "reachable": null, "summary": "Not configured"}
+            }
+            """;
+
+        ItsmIntegrationHealthStatusResponse response =
+            JsonSerializer.Deserialize<ItsmIntegrationHealthStatusResponse>(json, ContractJson.CamelCaseCompact)!;
+
+        response.NativeEnabled.Should().BeTrue();
+        response.Jira.LocallyConfigured.Should().BeTrue();
+        response.Jira.Reachable.Should().BeFalse();
+        response.Jira.Summary.Should().Be("Probe did not reach Jira");
+        response.ServiceNow.LocallyConfigured.Should().BeFalse();
+        response.ServiceNow.Reachable.Should().BeNull();
+        response.ServiceNow.Summary.Should().Be("Not configured");
+    }
 }

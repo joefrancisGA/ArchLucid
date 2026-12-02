@@ -28,4 +28,25 @@ public sealed class BuyerRunDetailRunDtoDeserializationTests
         run.Should().NotBeNull();
         run!.DegradedExecutionAgents.Should().NotBeNull().And.BeEmpty();
     }
+
+    [Fact]
+    public void Deserialize_degraded_run_preserves_lifecycle_and_agent_labels()
+    {
+        const string json = """
+            {
+              "legacyRunStatus": "PartiallyCompleted",
+              "hasFindingsSnapshot": true,
+              "runDegradedExecution": true,
+              "degradedExecutionAgents": ["requirements", "risk"]
+            }
+            """;
+
+        BuyerRunDetailRunDto run =
+            JsonSerializer.Deserialize<BuyerRunDetailRunDto>(json, ContractJson.CamelCaseCompact)!;
+
+        run.LegacyRunStatus.Should().Be("PartiallyCompleted");
+        run.HasFindingsSnapshot.Should().BeTrue();
+        run.RunDegradedExecution.Should().BeTrue();
+        run.DegradedExecutionAgents.Should().BeEquivalentTo(new[] { "requirements", "risk" });
+    }
 }
