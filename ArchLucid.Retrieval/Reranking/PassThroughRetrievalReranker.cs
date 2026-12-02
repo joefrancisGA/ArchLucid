@@ -15,10 +15,10 @@ public sealed class PassThroughRetrievalReranker : IRetrievalReranker
         ArgumentException.ThrowIfNullOrWhiteSpace(queryText);
         ArgumentNullException.ThrowIfNull(candidates);
 
-        int take = Math.Clamp(finalTopK, 1, candidates.Count);
-
-        if (take == 0 || candidates.Count == 0)
+        if (candidates.Count == 0 || finalTopK <= 0)
             return Task.FromResult<IReadOnlyList<RetrievalHit>>([]);
+
+        int take = Math.Min(finalTopK, candidates.Count);
 
         IReadOnlyList<RetrievalHit> result = candidates
             .OrderByDescending(static hit => hit.Score)

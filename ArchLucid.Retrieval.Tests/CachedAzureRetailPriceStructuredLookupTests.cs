@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using ArchLucid.Retrieval.Pricing;
 
 using FluentAssertions;
@@ -76,6 +78,33 @@ public sealed class CachedAzureRetailPriceStructuredLookupTests
 
         keyA.Should().NotBe(keyB);
     }
+
+    [Fact]
+    public void BuildCacheKey_uses_the_same_key_across_request_cultures()
+    {
+        CultureInfo original = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+            string english = CacheKey(0.9125m);
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+            CacheKey(0.9125m).Should().Be(english);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
+    }
+
+    [Fact]
+    public void BuildCacheKey_preserves_the_tenant_context_discount_precision()
+    {
+        CacheKey(0.91251m).Should().NotBe(CacheKey(0.91253m));
+        CacheKey(0.912510m).Should().Be(CacheKey(0.91251m));
+    }
+
+    private static string CacheKey(decimal multiplier) =>
+        CachedAzureRetailPriceStructuredLookup.BuildCacheKey(TenantId, multiplier, "Storage", "eastus", "P10");
 
     private sealed class CountingAzureRetailPriceStructuredLookup : IAzureRetailPriceStructuredLookup
     {

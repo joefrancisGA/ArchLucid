@@ -88,8 +88,9 @@ public sealed class PlatformDocCorpusIndexer(IOptionsMonitor<PlatformDocCorpusIn
 
             string content = File.ReadAllText(path);
             string title = Path.GetFileNameWithoutExtension(path);
-            string hashInput = $"{title}|{content.Length}|{File.GetLastWriteTimeUtc(path):O}";
-            string contentHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(hashInput)));
+
+            using FileStream stream = File.OpenRead(path);
+            string contentHash = Convert.ToHexString(SHA256.HashData(stream));
 
             documents.Add(new RetrievalDocument
             {

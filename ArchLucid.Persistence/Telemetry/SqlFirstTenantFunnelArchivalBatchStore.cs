@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Text.Json;
 
 using ArchLucid.Persistence.Connections;
 
@@ -75,15 +76,17 @@ public sealed class SqlFirstTenantFunnelArchivalBatchStore(
 
             return;
 
+        await using SqlConnection connection = await _connectionFactory.CreateOpenConnectionAsync(ct);
+        await connection.ExecuteAsync(BuildDeleteByEventIdsCommand(eventIds, ct)).ConfigureAwait(false);
+    }
+
+    internal static CommandDefinition BuildDeleteByEventIdsCommand(IReadOnlyList<long> eventIds, CancellationToken ct)
+    {
         const string sql = """
                            DELETE FROM dbo.FirstTenantFunnelEvents
-                           WHERE EventId IN @Ids;
+                           WHERE EventId IN (SELECT Id FROM OPENJSON(@EventIdsJson) WITH (Id bigint '$'));
                            """;
 
-        await using SqlConnection connection = await _connectionFactory.CreateOpenConnectionAsync(ct);
-
-        CommandDefinition cmd = new(sql, new { Ids = eventIds }, cancellationToken: ct);
-
-        await connection.ExecuteAsync(cmd).ConfigureAwait(false);
+        return new CommandDefinition(sql, new { EventIdsJson = JsonSerializer.Serialize(eventIds) }, cancellationToken: ct);
     }
 }

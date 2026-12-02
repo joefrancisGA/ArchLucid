@@ -21,9 +21,9 @@ internal static class DemoRunSqlPredicates
         r.IsDemoWelcomeRun = 0
         AND r.IsPublicShowcase = 0
         AND r.IsSample = 0
-        AND r.ArchitectureRequestId <> N'request-contoso-demo'
-        AND r.ArchitectureRequestId NOT LIKE N'req-contoso-demo-%'
-        AND r.ArchitectureRequestId NOT LIKE N'req-trial-welcome-%'
+        AND COALESCE(r.ArchitectureRequestId, N'') <> N'request-contoso-demo'
+        AND COALESCE(r.ArchitectureRequestId, N'') NOT LIKE N'req-contoso-demo-%'
+        AND COALESCE(r.ArchitectureRequestId, N'') NOT LIKE N'req-trial-welcome-%'
         AND r.RunId NOT IN (@CanonicalShowcaseRunBaselineId, @CanonicalShowcaseRunHardenedId)
         """;
 
@@ -34,9 +34,9 @@ internal static class DemoRunSqlPredicates
         rInner.IsDemoWelcomeRun = 0
         AND rInner.IsPublicShowcase = 0
         AND rInner.IsSample = 0
-        AND rInner.ArchitectureRequestId <> N'request-contoso-demo'
-        AND rInner.ArchitectureRequestId NOT LIKE N'req-contoso-demo-%'
-        AND rInner.ArchitectureRequestId NOT LIKE N'req-trial-welcome-%'
+        AND COALESCE(rInner.ArchitectureRequestId, N'') <> N'request-contoso-demo'
+        AND COALESCE(rInner.ArchitectureRequestId, N'') NOT LIKE N'req-contoso-demo-%'
+        AND COALESCE(rInner.ArchitectureRequestId, N'') NOT LIKE N'req-trial-welcome-%'
         AND rInner.RunId NOT IN (@CanonicalShowcaseRunBaselineId, @CanonicalShowcaseRunHardenedId)
         """;
 
@@ -57,9 +57,9 @@ internal static class DemoRunSqlPredicates
             $"{runsAlias}.IsDemoWelcomeRun = 0" +
             $" AND {runsAlias}.IsPublicShowcase = 0" +
             $" AND {runsAlias}.IsSample = 0" +
-            $" AND {runsAlias}.ArchitectureRequestId <> N'request-contoso-demo'" +
-            $" AND {runsAlias}.ArchitectureRequestId NOT LIKE N'req-contoso-demo-%'" +
-            $" AND {runsAlias}.ArchitectureRequestId NOT LIKE N'req-trial-welcome-%'" +
+            $" AND COALESCE({runsAlias}.ArchitectureRequestId, N'') <> N'request-contoso-demo'" +
+            $" AND COALESCE({runsAlias}.ArchitectureRequestId, N'') NOT LIKE N'req-contoso-demo-%'" +
+            $" AND COALESCE({runsAlias}.ArchitectureRequestId, N'') NOT LIKE N'req-trial-welcome-%'" +
             $" AND {runsAlias}.RunId NOT IN (@CanonicalShowcaseRunBaselineId, @CanonicalShowcaseRunHardenedId)";
     }
 }

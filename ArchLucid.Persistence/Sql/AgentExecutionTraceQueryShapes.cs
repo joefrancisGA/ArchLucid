@@ -60,7 +60,7 @@ internal static class AgentExecutionTraceQueryShapes
                                                               COUNT(*) OVER () AS TotalCount
                                                        {ScopedJoin}
                                                        {ScopedRunIdWhere}
-                                                       ORDER BY {TraceAlias}.CreatedUtc
+                                                       ORDER BY {TraceAlias}.CreatedUtc ASC, {TraceAlias}.TraceId ASC
                                                        OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY;
                                                        """;
 
@@ -69,7 +69,7 @@ internal static class AgentExecutionTraceQueryShapes
                                                                 COUNT(*) OVER () AS TotalCount
                                                          {ScopedJoin}
                                                          {ScopedRunIdWhere}
-                                                         ORDER BY {TraceAlias}.CreatedUtc
+                                                         ORDER BY {TraceAlias}.CreatedUtc ASC, {TraceAlias}.TraceId ASC
                                                          OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY;
                                                          """;
 

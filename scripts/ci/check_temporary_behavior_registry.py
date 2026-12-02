@@ -30,7 +30,10 @@ def check_registry(path: Path, today: date | None = None) -> list[str]:
             errors.append(f"{prefix}: must be an object")
             continue
 
-        missing = [field for field in REQUIRED_FIELDS if not str(entry.get(field, "")).strip()]
+        missing = [
+            field for field in REQUIRED_FIELDS
+            if not isinstance(value := entry.get(field), str) or not value.strip()
+        ]
         if missing:
             errors.append(f"{prefix}: missing required field(s): {', '.join(missing)}")
 

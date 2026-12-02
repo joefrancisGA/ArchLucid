@@ -26,7 +26,10 @@ public static class ProvenanceGraphViewMapper
             Edges = edges
                 .Select(e => new GraphEdgeVm
                 {
-                    Source = e.FromNodeId.ToString("D"), Target = e.ToNodeId.ToString("D"), Type = e.Type.ToString()
+                    Id = e.Id == Guid.Empty ? null : e.Id.ToString("D"),
+                    Source = e.FromNodeId.ToString("D"),
+                    Target = e.ToNodeId.ToString("D"),
+                    Type = e.Type.ToString(),
                 })
                 .ToList()
         };

@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using Microsoft.Extensions.Caching.Memory;
 
 namespace ArchLucid.Retrieval.Pricing;
@@ -62,7 +64,8 @@ public sealed class CachedAzureRetailPriceStructuredLookup(
         string serviceName,
         string region,
         string? sku) =>
-        $"retail:{tenantId:D}:{eaDiscountMultiplier:0.####}:{serviceName}:{region}:{sku}".ToLowerInvariant();
+        $"retail:{tenantId:D}:{eaDiscountMultiplier.ToString("G29", CultureInfo.InvariantCulture)}:{serviceName}:{region}:{sku}"
+            .ToLowerInvariant();
 
     private sealed record CachedPrice(AzureRetailPriceRow Row, DateTimeOffset ExpiresAt);
 

@@ -52,11 +52,15 @@ public static class TokenAwareContextBudget
             "\n\n[Context truncated: payload exceeded the configured token budget for Ask. " +
             "Rephrase with a narrower question or compare fewer runs.]";
 
-        if (maxChars <= suffix.Length)
-            return suffix.TrimStart();
+        const string compactSuffix = "[truncated]";
+        string marker = maxChars >= suffix.Length
+            ? suffix
+            : maxChars >= compactSuffix.Length ? compactSuffix : "…";
 
-        string body = text[..Math.Max(0, maxChars - suffix.Length)];
+        int bodyEnd = maxChars - marker.Length;
+        if (bodyEnd > 0 && char.IsHighSurrogate(text[bodyEnd - 1]) && char.IsLowSurrogate(text[bodyEnd]))
+            bodyEnd--;
 
-        return body + suffix;
+        return text[..bodyEnd] + marker;
     }
 }

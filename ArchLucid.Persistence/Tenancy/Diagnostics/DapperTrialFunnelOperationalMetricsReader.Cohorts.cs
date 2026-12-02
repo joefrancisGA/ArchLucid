@@ -1,16 +1,16 @@
+using System.Data;
+
 using ArchLucid.Contracts.Operations;
 using ArchLucid.Core.Tenancy;
 
 using Dapper;
 
-using Microsoft.Data.SqlClient;
-
 namespace ArchLucid.Persistence.Tenancy.Diagnostics;
 
 public sealed partial class DapperTrialFunnelOperationalMetricsReader
 {
-    private static async Task<IReadOnlyList<TrialFunnelCohortRowResponse>> LoadCohortRowsAsync(
-        SqlConnection connection,
+    internal static async Task<IReadOnlyList<TrialFunnelCohortRowResponse>> LoadCohortRowsAsync(
+        IDbConnection connection,
         DateTimeOffset sinceUtc,
         string[] demoSlugs,
         DateTimeOffset utcNow,
@@ -23,12 +23,12 @@ public sealed partial class DapperTrialFunnelOperationalMetricsReader
                            SELECT
                                t.Id AS TenantId,
                                t.Name AS OrganizationName,
-                               t.TrialStartUtc,
+                               t.TrialStartUtc AS TrialStartedUtc,
                                t.TrialExpiresUtc,
                                t.TrialStatus,
                                t.TrialFirstManifestCommittedUtc,
                                t.TrialRunsUsed,
-                               activity.LastActivityUtc,
+                               TODATETIMEOFFSET(activity.LastActivityUtc, '+00:00') AS LastActivityUtc,
                                cost.EstimatedFirstReviewCostUsd
                            FROM dbo.Tenants t
                            OUTER APPLY (

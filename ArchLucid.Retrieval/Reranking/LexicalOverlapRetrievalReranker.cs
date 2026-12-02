@@ -21,11 +21,11 @@ public sealed class LexicalOverlapRetrievalReranker : IRetrievalReranker
         ArgumentException.ThrowIfNullOrWhiteSpace(queryText);
         ArgumentNullException.ThrowIfNull(candidates);
 
-        if (candidates.Count == 0)
+        if (candidates.Count == 0 || finalTopK <= 0)
             return Task.FromResult<IReadOnlyList<RetrievalHit>>([]);
 
         HashSet<string> queryTokens = Tokenize(queryText);
-        int take = Math.Clamp(finalTopK, 1, candidates.Count);
+        int take = Math.Min(finalTopK, candidates.Count);
 
         List<RetrievalHit> ranked = candidates
             .Select(hit => (Hit: hit, Overlap: ScoreOverlap(queryTokens, hit)))

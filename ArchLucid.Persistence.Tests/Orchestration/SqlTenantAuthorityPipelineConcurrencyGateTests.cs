@@ -1,6 +1,10 @@
 using ArchLucid.Core;
 using ArchLucid.Core.Authority;
+using ArchLucid.Persistence.Connections;
+using ArchLucid.Persistence.Options;
 using ArchLucid.Persistence.Orchestration;
+
+using Moq;
 
 namespace ArchLucid.Persistence.Tests.Orchestration;
 
@@ -24,14 +28,13 @@ public sealed class SqlTenantAuthorityPipelineConcurrencyGateTests
             {
                 Assert.Equal(cancellation.Token, ct);
                 cutoffs.Add(cutoff);
-                if (cutoffs.Count == 1)
-                    clock.Now += TimeSpan.FromSeconds(2);
-                Assert.InRange(cutoffs.Count, 1, 2);
+                Assert.InRange(cutoffs.Count, 1, 3);
+                clock.Now += TimeSpan.FromSeconds(1);
                 return Task.FromResult(acquired < cutoff);
             },
             cancellation.Token);
 
-        Assert.Equal(new[] { start.UtcDateTime - horizon, clock.Now.UtcDateTime - horizon }, cutoffs);
+        Assert.Equal(new[] { acquired.AddSeconds(-1), acquired, acquired.AddSeconds(1) }, cutoffs);
     }
 
     [Fact]
@@ -68,6 +71,25 @@ public sealed class SqlTenantAuthorityPipelineConcurrencyGateTests
                 cancellation.Token));
 
         Assert.Equal(1, attempts);
+    }
+
+    [Fact]
+    public async Task Already_canceled_public_admission_does_not_open_a_connection()
+    {
+        Mock<ISqlConnectionFactory> connections = new(MockBehavior.Strict);
+        AuthorityPipelineOptions options = new() { Concurrency = { MaxConcurrentExecutionsPerTenant = 2 } };
+        SqlTenantAuthorityPipelineConcurrencyGate gate = new(
+            new SqlAuthorityPipelineTenantExecutionLeaseRepository(connections.Object),
+            new FixedOptionsMonitor<AuthorityPipelineOptions>(options),
+            TimeProvider.System);
+        using CancellationTokenSource cancellation = new();
+        cancellation.Cancel();
+
+        OperationCanceledException exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => gate.AcquireExecutionSlotAsync(Guid.NewGuid(), Guid.NewGuid(), false, cancellation.Token));
+
+        Assert.Equal(cancellation.Token, exception.CancellationToken);
+        connections.VerifyNoOtherCalls();
     }
 
     private sealed class TestClock(DateTimeOffset now) : TimeProvider

@@ -37,7 +37,7 @@ public sealed class CachingEmbeddingService(
         string cacheKey = BuildCacheKey(text, _modelIdentity);
 
         if (_memoryCache.TryGetValue(cacheKey, out float[]? cached) && cached is not null)
-            return cached;
+            return cached.ToArray();
 
         float[] vector = await _inner.EmbedAsync(text, ct).ConfigureAwait(false);
 
@@ -67,7 +67,7 @@ public sealed class CachingEmbeddingService(
 
             if (_memoryCache.TryGetValue(cacheKey, out float[]? cached) && cached is not null)
             {
-                results[i] = cached;
+                results[i] = cached.ToArray();
                 continue;
             }
 
@@ -115,6 +115,6 @@ public sealed class CachingEmbeddingService(
             Size = 1,
         };
 
-        _memoryCache.Set(cacheKey, vector, entryOptions);
+        _memoryCache.Set(cacheKey, vector.ToArray(), entryOptions);
     }
 }
