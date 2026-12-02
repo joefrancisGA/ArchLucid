@@ -16817,6 +16817,8 @@ Scoped zone filter 59/59 — 12 Application ArchitectureReviewExport, 23 Api Exp
 
 ## Zone: api-authority-admin-controllers
 
+2026-12-02 seed hunt (seed-only dry #97): no rotation (`shouldRotate: false`). Picker `seedHunt` with zero listed open rows (stale local ledger); hunted five `(candidate)` rows from dry **#96** reseed on origin. Closed five **valid-no-repro** — client-error whitespace `Message` (`PostClientError_empty_message_returns_400`), context over max entries (`PostClientError_context_too_many_entries_returns_400`), assumption whitespace ids dropped at `NormalizeIds`, coverage `entries: null` coalesces to empty document by design, outbox bulk retry uses `scope.TenantId` only (**invalid** body `TenantId` is unused contract field). No hunt-ready promotion. Reseeded five follow-on `(candidate)` rows below. Scoped filter **not run locally** (`RunDetailDto` compile gap). Private beta: n/a.
+
 2026-12-02 seed hunt (seed-only dry #96): rotation at pick time (shouldRotate: true; AvoidZoneId identity-provider-config; hunted api-authority-admin-controllers). Closed five ClientError-era candidates all valid-no-repro. Reseeded five follow-on rows. Tests not run locally (RunDetailDto gap). Private beta: n/a.
 
 2026-10-29 thorough hunt (hit): `ClientErrorTelemetryController.PostClientError` dereferenced `pair.Value.Length` when `Context` contained a null dictionary value and returned HTTP 500 instead of validation; null key/value guard before length checks; regression `PostClientError_context_null_value_returns_400`; reseeded five follow-on `(candidate)` rows focused on null-collection defense-in-depth outside the boundary carousel; scoped `ClientErrorTelemetryControllerTests` passed. Private beta: Operator shell client-error telemetry posts with `"context": { "k": null }` receive HTTP 400 instead of an unhandled 500 when validation runs without the global filter.
@@ -19620,11 +19622,17 @@ Scoped zone filter 59/59 — 12 Application ArchitectureReviewExport, 23 Api Exp
 - [x] (valid-no-repro) `ReviewClarificationQuestionsController.ApplyKnowledgeModelClarificationAnswers` — null answer value — **cheap-disproof 2026-12-02 seed hunt #96:** 2026-10-04 valid-no-repro.
 - [x] (valid-no-repro) `AdminIntegrationsController.RetryIntegrationOutboxDeadLetters` — EventType surrogate — **cheap-disproof 2026-12-02 seed hunt #96:** forwarded filter.
 - [x] (valid-no-repro) `UsersAdminController.InviteAsync` — Message boundary — **cheap-disproof 2026-12-02 seed hunt #96:** length guard only.
-- [ ] (candidate) `ClientErrorTelemetryController.PostClientError` — whitespace-only Message — locus: trim empty check.
-- [ ] (candidate) `ClientErrorTelemetryController.PostClientError` — Context max+1 entries — locus: count guard.
-- [ ] (candidate) `RunsController.PutAssumptionAcknowledgement` — whitespace-only ids — locus: NormalizeIds silent drop.
-- [ ] (candidate) `AdminIntegrationsController.RetryIntegrationOutboxDeadLetters` — body TenantId vs scope — locus: optional filter.
-- [ ] (candidate) `RunCoverageController.PutAcknowledgedCoverage` — entries null vs omitted — locus: coalesce [].
+- [x] (valid-no-repro) `ClientErrorTelemetryController.PostClientError` — whitespace-only Message — **cheap-disproof 2026-12-02 seed hunt #97:** regression `PostClientError_empty_message_returns_400`.
+- [x] (valid-no-repro) `ClientErrorTelemetryController.PostClientError` — Context max+1 entries — **cheap-disproof 2026-12-02 seed hunt #97:** regression `PostClientError_context_too_many_entries_returns_400`.
+- [x] (valid-no-repro) `RunsController.PutAssumptionAcknowledgement` — whitespace-only ids — **cheap-disproof 2026-12-02 seed hunt #97:** `RunAssumptionAcknowledgementJson.NormalizeIds` drops blanks by design.
+- [x] (invalid) `AdminIntegrationsController.RetryIntegrationOutboxDeadLetters` — body `TenantId` vs scope — **cheap-disproof 2026-12-02 seed hunt #97:** service passes `scope.TenantId` only; request `TenantId` not read.
+- [x] (valid-no-repro) `RunCoverageController.PutAcknowledgedCoverage` — `entries: null` vs omitted — **cheap-disproof 2026-12-02 seed hunt #97:** `request.Entries?.Select(...) ?? []` intentional empty PUT.
+- [ ] (candidate) `ClientErrorTelemetryController.PostClientError` — `Context` key at `MaxContextKeyLength` boundary — locus: length guard uses `>` not `>=`; input: key length exactly at cap.
+- [ ] (candidate) `ClientErrorTelemetryController.PostClientError` — lone unpaired surrogate in `Message` — locus: no Unicode validation on message; input: `\uD800` only in message.
+- [ ] (candidate) `RunsController.RephraseClarificationAnswers` — empty `items` array after null guard — locus: count zero after non-null collection; input: `items: []`.
+- [ ] (candidate) `AdminIntegrationsController.RetryIntegrationOutboxDeadLetters` — `MaxRows` default 100 when body omitted — locus: `body ?? new()`; input: omitted POST body semantics vs explicit default.
+- [ ] (candidate) `RunsController.DraftRequest` — description exactly at `MinimumFreeTextIntentLength` minus one after trim — locus: minimum length guard; input: 99-char trimmed description.
+
 
 
 2026-10-23 seed hunt (seed-only): cheap-disproof closed five open `(candidate)` rows from prior reseed; no new hunt-ready promotion (Rephrase null `Items` already shipped on `bugsmash-2` 01857d53eb); seeded five follow-on `(candidate)` rows; 12 scoped RunsController draft/explain + RunCoverage acknowledgement tests passed.
