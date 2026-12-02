@@ -15,13 +15,23 @@ public sealed partial class SqlAzureInventorySnapshotRepository(ISqlConnectionFa
     {
         ArgumentNullException.ThrowIfNull(record);
 
+        using System.Data.IDbConnection conn =
+            await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+
+        await conn.ExecuteAsync(BuildInsertHeaderCommand(record, cancellationToken));
+    }
+
+    internal static CommandDefinition BuildInsertHeaderCommand(
+        AzureInventorySnapshotRecord record,
+        CancellationToken cancellationToken)
+    {
         const string sql = """
                            INSERT INTO dbo.AzureInventorySnapshots
                            (
                                SnapshotId, TenantId, WorkspaceId, ProjectId, PackageId,
                                SubscriptionId, SubscriptionName, CapturedUtc, CaptureStatus, CaptureVersion,
                                ResourceCount, RelationshipCount, CaptureMethod, CollectorVersion,
-                               RequestedBy, DurationMs, CompletenessScore, WarningCount, ErrorCount,
+                               RequestedBy, DurationMs, CompletenessScore, WarningCount, CompletenessWarningsJson, ErrorCount,
                                ContentHashSha256, CreatedUtc, UpdatedUtc
                            )
                            VALUES
@@ -29,44 +39,41 @@ public sealed partial class SqlAzureInventorySnapshotRepository(ISqlConnectionFa
                                @SnapshotId, @TenantId, @WorkspaceId, @ProjectId, @PackageId,
                                @SubscriptionId, @SubscriptionName, @CapturedUtc, @CaptureStatus, @CaptureVersion,
                                @ResourceCount, @RelationshipCount, @CaptureMethod, @CollectorVersion,
-                               @RequestedBy, @DurationMs, @CompletenessScore, @WarningCount, @ErrorCount,
+                               @RequestedBy, @DurationMs, @CompletenessScore, @WarningCount, @CompletenessWarningsJson, @ErrorCount,
                                @ContentHashSha256, @CreatedUtc, @UpdatedUtc
                            );
                            """;
 
-        using System.Data.IDbConnection conn =
-            await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
-
-        await conn.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new
-                {
-                    record.SnapshotId,
-                    record.TenantId,
-                    record.WorkspaceId,
-                    record.ProjectId,
-                    record.PackageId,
-                    record.SubscriptionId,
-                    record.SubscriptionName,
-                    record.CapturedUtc,
-                    CaptureStatus = (int)record.CaptureStatus,
-                    record.CaptureVersion,
-                    record.ResourceCount,
-                    record.RelationshipCount,
-                    CaptureMethod = (int)record.CaptureMethod,
-                    record.CollectorVersion,
-                    record.RequestedBy,
-                    record.DurationMs,
-                    record.CompletenessScore,
-                    record.WarningCount,
-                    record.ErrorCount,
-                    record.ContentHashSha256,
-                    record.CreatedUtc,
-                    record.UpdatedUtc,
-                },
-                commandTimeout: DapperCommandTimeoutSeconds.Report,
-                cancellationToken: cancellationToken));
+        return new CommandDefinition(
+            sql,
+            new
+            {
+                record.SnapshotId,
+                record.TenantId,
+                record.WorkspaceId,
+                record.ProjectId,
+                record.PackageId,
+                record.SubscriptionId,
+                record.SubscriptionName,
+                record.CapturedUtc,
+                CaptureStatus = (int)record.CaptureStatus,
+                record.CaptureVersion,
+                record.ResourceCount,
+                record.RelationshipCount,
+                CaptureMethod = (int)record.CaptureMethod,
+                record.CollectorVersion,
+                record.RequestedBy,
+                record.DurationMs,
+                record.CompletenessScore,
+                record.WarningCount,
+                record.CompletenessWarningsJson,
+                record.ErrorCount,
+                record.ContentHashSha256,
+                record.CreatedUtc,
+                record.UpdatedUtc,
+            },
+            commandTimeout: DapperCommandTimeoutSeconds.Report,
+            cancellationToken: cancellationToken);
     }
 
     public async Task<AzureInventorySnapshotRecord?> TryGetByPackageIdAsync(

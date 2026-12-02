@@ -47,6 +47,16 @@ public sealed class AzureServiceBusIntegrationEventPublisher : IIntegrationEvent
         _sender = _client.CreateSender(queueOrTopicName);
     }
 
+    internal AzureServiceBusIntegrationEventPublisher(
+        ServiceBusClient client,
+        ServiceBusSender sender,
+        ILogger<AzureServiceBusIntegrationEventPublisher> logger)
+    {
+        _client = client;
+        _sender = sender;
+        _logger = logger;
+    }
+
     private static TokenCredential CreateCredential(string? managedIdentityClientId)
     {
         DefaultAzureCredentialOptions options = new();
@@ -135,7 +145,13 @@ public sealed class AzureServiceBusIntegrationEventPublisher : IIntegrationEvent
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
-        await _sender.DisposeAsync();
-        await _client.DisposeAsync();
+        try
+        {
+            await _sender.DisposeAsync();
+        }
+        finally
+        {
+            await _client.DisposeAsync();
+        }
     }
 }
