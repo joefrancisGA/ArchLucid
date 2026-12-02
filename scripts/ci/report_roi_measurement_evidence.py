@@ -27,6 +27,10 @@ def _load(path: Path | None) -> dict:
     return payload
 
 
+def _source_label(value: object) -> str:
+    return value.strip() if isinstance(value, str) else ""
+
+
 def evaluate(baseline: dict, outcome: dict, *, run_id: str | None = None) -> dict:
     if outcome and outcome.get("schema") != "archlucid.roi-measured-outcomes.v1":
         raise ValueError("outcome schema must be archlucid.roi-measured-outcomes.v1")
@@ -34,8 +38,8 @@ def evaluate(baseline: dict, outcome: dict, *, run_id: str | None = None) -> dic
         raise ValueError("outcome runId does not match proof run")
     if run_id and baseline.get("runId") and baseline["runId"] != run_id:
         raise ValueError("baseline runId does not match proof run")
-    source = str(baseline.get("baselineReviewCycleSource") or "").strip()
-    measured_source = str(outcome.get("sourceArtifact") or "").strip()
+    source = _source_label(baseline.get("baselineReviewCycleSource"))
+    measured_source = _source_label(outcome.get("sourceArtifact"))
     rows = []
     for label, baseline_field, measured_field in (
         ("Review cycle hours", "baselineReviewCycleHours", "reviewCycleHours"),

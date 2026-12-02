@@ -183,11 +183,16 @@ def resolve_week_window(
     week_end: datetime | None,
     as_of_utc: datetime | None = None,
 ) -> tuple[datetime, datetime]:
-    anchor = as_of_utc or datetime.now(timezone.utc)
+    anchor = parse_datetime(as_of_utc) or datetime.now(timezone.utc)
+
+    if (week_start is None) != (week_end is None):
+        raise ValueError("provide both --week-start and --week-end, or neither")
 
     if week_start is not None and week_end is not None:
-        start = week_start.astimezone(timezone.utc)
-        end = week_end.astimezone(timezone.utc)
+        start = parse_datetime(week_start)
+        end = parse_datetime(week_end)
+        if start is None or end is None or start >= end:
+            raise ValueError("--week-end must be later than --week-start")
         return start, end
 
     # Previous calendar week: Monday 00:00 UTC through next Monday 00:00 UTC (exclusive end).

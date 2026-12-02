@@ -82,14 +82,20 @@ def load_records(args: argparse.Namespace, *, week_start: datetime, week_end: da
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    week_start = parse_datetime(args.week_start) if args.week_start else None
-    week_end = parse_datetime(args.week_end) if args.week_end else None
-    as_of_utc = parse_datetime(args.as_of) if args.as_of else datetime.now(timezone.utc)
-    resolved_start, resolved_end = resolve_week_window(
-        week_start=week_start,
-        week_end=week_end,
-        as_of_utc=as_of_utc,
-    )
+    try:
+        week_start = parse_datetime(args.week_start)
+        week_end = parse_datetime(args.week_end)
+        if (args.week_start is not None and week_start is None) or (args.week_end is not None and week_end is None):
+            raise ValueError("explicit week boundaries cannot be blank")
+        as_of_utc = parse_datetime(args.as_of) or datetime.now(timezone.utc)
+        resolved_start, resolved_end = resolve_week_window(
+            week_start=week_start,
+            week_end=week_end,
+            as_of_utc=as_of_utc,
+        )
+    except ValueError as ex:
+        print(f"Invalid pricing quote report window: {ex}", file=sys.stderr)
+        return 2
     records, source = load_records(args, week_start=resolved_start, week_end=resolved_end)
     payload = build_weekly_payload(
         records,

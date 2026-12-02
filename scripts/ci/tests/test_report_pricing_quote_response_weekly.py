@@ -110,5 +110,25 @@ class PricingQuoteResponseTelemetryTests(unittest.TestCase):
             self.assertIn("## Close / follow-up", markdown)
 
 
+    def test_explicit_invalid_windows_fail_before_publishing_artifacts(self) -> None:
+        for options in (
+            ["--week-start", "2026-06-16"],
+            ["--week-end", "2026-06-16"],
+            ["--week-start", "2026-06-16", "--week-end", "2026-06-16"],
+            ["--week-start", "2026-06-16", "--week-end", "2026-06-09"],
+        ):
+            with self.subTest(options=options), tempfile.TemporaryDirectory() as directory:
+                report_path = Path(directory) / "weekly-summary.json"
+                markdown_path = Path(directory) / "weekly-summary.md"
+                exit_code = REPORT.main([
+                    "--input-json", str(_FIXTURE), "--as-of", "2026-06-16",
+                    "--json-out", str(report_path), "--markdown-out", str(markdown_path),
+                    *options,
+                ])
+                self.assertEqual(exit_code, 2)
+                self.assertFalse(report_path.exists())
+                self.assertFalse(markdown_path.exists())
+
+
 if __name__ == "__main__":
     unittest.main()
