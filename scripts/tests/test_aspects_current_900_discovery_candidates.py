@@ -119,6 +119,18 @@ class CurrentDefectCandidatesTests(unittest.TestCase):
         self.assertEqual(r["fix_pr_references_missing_status_sample"], [703])
         self.assertIsNone(r["current_verified_distinct_defect_ids"])
 
+    def test_shared_fix_pr_is_one_reference_even_when_two_review_rows_record_it(self):
+        def share(events, recent, cohort, state):
+            events[3]["source_reference"] = events[2]["source_reference"]
+
+        result = self.calculate(share)
+
+        self.assertEqual(result["original_positive_review_rows_in_current_900"], 3)
+        self.assertEqual(result["fix_pr_references_distinct_not_discoveries"], 2)
+        self.assertEqual(result["fix_pr_lifecycle_rows_as_of_checkpoint"],
+                         {"closed_unmerged": 2, "merged": 1})
+        self.assertIsNone(result["current_verified_distinct_defect_ids"])
+
     def test_fix_metadata_is_historical_as_of_not_current(self):
         r = self.calculate()
         self.assertEqual(r["fix_pr_state_checkpoint_as_of_utc"], CHECKED)

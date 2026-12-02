@@ -88,6 +88,26 @@ class CandidateOverlapTests(unittest.TestCase):
         self.assertIsNone(report["historical_900_density_recomputed"])
         self.assertIsNone(report["combined_verified_and_candidate_denominator"])
 
+    def test_multifile_original_pin_contributes_each_source_to_overlap(self):
+        pinned, candidates = self.fixture()
+        row = pinned[0]
+        row["pinned_sources"] = [
+            {"path": row.pop("path"), "blob": row.pop("blob"), "spans": row.pop("spans")},
+            {"path": "src/b.cs", "blob": OTHER_BLOB, "spans": [[5, 6]]},
+        ]
+        candidates[1]["sources"][0].update(
+            path="src/b.cs",
+            blob_derived_at_reviewed_commit=OTHER_BLOB,
+            nonblank_intervals_at_reviewed_commit=[[5, 6]],
+        )
+
+        report = self.run_case(pinned, candidates)
+
+        self.assertEqual(report["original_pinned_verified_rows_in_window"], 1)
+        self.assertEqual(report["original_pinned_unique_exact_path_blob_loc"], 4)
+        self.assertEqual(report["candidate_exact_line_overlap_with_original_pins"], 3)
+        self.assertFalse(report["candidate_lines_added_to_verified_denominator"])
+
     def test_cross_revision_blob_is_not_silently_deduplicated(self):
         pinned, candidates = self.fixture()
         for row in candidates:
