@@ -36,4 +36,26 @@ public sealed class ClosedLoopFramingAnswersNormalizerTests
         normalized.Should().ContainKey("scope");
         normalized["scope"].Should().Be("security");
     }
+
+    [Fact]
+    public void Normalize_resolves_colliding_canonical_keys_independently_of_input_order()
+    {
+        Dictionary<string, string> first = new(StringComparer.Ordinal)
+        {
+            ["scope"] = "Security",
+            [" scope "] = "Cost",
+        };
+        Dictionary<string, string> reversed = new(StringComparer.Ordinal)
+        {
+            [" scope "] = "Cost",
+            ["scope"] = "Security",
+        };
+
+        Dictionary<string, string> left = ClosedLoopFramingAnswersNormalizer.Normalize(first);
+        Dictionary<string, string> right = ClosedLoopFramingAnswersNormalizer.Normalize(reversed);
+
+        left.Should().ContainSingle();
+        right.Should().ContainSingle();
+        left["scope"].Should().Be(right["scope"]);
+    }
 }

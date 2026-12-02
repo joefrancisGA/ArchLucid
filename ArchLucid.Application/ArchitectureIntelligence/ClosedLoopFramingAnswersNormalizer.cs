@@ -33,6 +33,8 @@ internal static class ClosedLoopFramingAnswersNormalizer
             KeyValuePair<string, string> canonical = group
                 .Where(pair => !string.IsNullOrEmpty(pair.Value))
                 .OrderBy(pair => pair.Key, StringComparer.Ordinal)
+                // Distinct input keys can normalize to the exact same key.
+                .ThenBy(pair => pair.Value, StringComparer.Ordinal)
                 .DefaultIfEmpty()
                 .First();
 

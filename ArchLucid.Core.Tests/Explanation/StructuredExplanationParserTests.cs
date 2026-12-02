@@ -1752,4 +1752,13 @@ public sealed class StructuredExplanationParserTests
         s!.Confidence.Should().Be(0m);
     }
 
+
+    [Fact]
+    public void TryNormalizeStructuredJson_keeps_explicit_small_percentages_distinct_from_fractions()
+    {
+        StructuredExplanationParser.Parse("""{"reasoning":"x","confidence":"1%"}""").Confidence.Should().Be(0.01m);
+        StructuredExplanationParser.Parse("""{"reasoning":"x","confidence":"0.5%"}""").Confidence.Should().Be(0.005m);
+        StructuredExplanationParser.Parse("""{"reasoning":"x","confidence":1}""").Confidence.Should().Be(1m);
+        StructuredExplanationParser.Parse("""{"reasoning":"x","confidence":"75%"}""").Confidence.Should().Be(0.75m);
+    }
 }

@@ -29,17 +29,29 @@ internal static class ComparisonExportMarkdownSectionRemover
         return (markdown[..start] + markdown[nextSection..]).Trim();
     }
 
-    private static int IndexOfHeadingLine(string markdown, string heading)
+    private static int IndexOfHeadingLine(string markdown, string heading) =>
+        IndexOfHeadingOutsideFences(markdown, 0, heading, findBoundary: false);
+
+    private static int IndexOfNextSectionBoundaryHeadingLine(string markdown, int searchFrom, string removedHeading) =>
+        IndexOfHeadingOutsideFences(markdown, searchFrom, removedHeading, findBoundary: true);
+
+    private static int IndexOfHeadingOutsideFences(string markdown, int lineStart, string heading, bool findBoundary)
     {
-        int lineStart = 0;
+        MarkdownFence fence = default;
 
         while (lineStart < markdown.Length)
         {
             int lineEnd = FindLineEnd(markdown, lineStart);
-            ReadOnlySpan<char> line = TrimHeadingLine(markdown.AsSpan(lineStart, lineEnd - lineStart));
+            ReadOnlySpan<char> line = markdown.AsSpan(lineStart, lineEnd - lineStart);
 
-            if (LineMatchesHeading(line, heading))
-                return lineStart;
+            if (!fence.Consumes(line))
+            {
+                ReadOnlySpan<char> trimmed = TrimHeadingLine(line);
+                if (findBoundary
+                    ? IsSectionBoundaryHeadingLine(trimmed) && !LineMatchesHeading(trimmed, heading)
+                    : LineMatchesHeading(trimmed, heading))
+                    return lineStart;
+            }
 
             lineStart = AdvancePastLineBreak(markdown, lineEnd);
         }
@@ -47,22 +59,43 @@ internal static class ComparisonExportMarkdownSectionRemover
         return -1;
     }
 
-    private static int IndexOfNextSectionBoundaryHeadingLine(string markdown, int searchFrom, string removedHeading)
+    private struct MarkdownFence
     {
-        int lineStart = searchFrom;
+        private char _marker;
+        private int _width;
 
-        while (lineStart < markdown.Length)
+        public bool Consumes(ReadOnlySpan<char> line)
         {
-            int lineEnd = FindLineEnd(markdown, lineStart);
-            ReadOnlySpan<char> line = TrimHeadingLine(markdown.AsSpan(lineStart, lineEnd - lineStart));
+            int indent = 0;
+            while (indent < line.Length && line[indent] == ' ')
+                indent++;
 
-            if (IsSectionBoundaryHeadingLine(line) && !LineMatchesHeading(line, removedHeading))
-                return lineStart;
+            if (indent > 3 || indent == line.Length || line[indent] is not ('`' or '~'))
+                return _width > 0;
 
-            lineStart = AdvancePastLineBreak(markdown, lineEnd);
+            char marker = line[indent];
+            int end = indent;
+            while (end < line.Length && line[end] == marker)
+                end++;
+
+            int width = end - indent;
+            ReadOnlySpan<char> rest = line[end..];
+
+            if (_width > 0)
+            {
+                if (marker == _marker && width >= _width && rest.Trim().IsEmpty)
+                    _width = 0;
+
+                return true;
+            }
+
+            if (width < 3 || (marker == '`' && rest.Contains('`')))
+                return false;
+
+            _marker = marker;
+            _width = width;
+            return true;
         }
-
-        return -1;
     }
 
     private static bool IsSectionBoundaryHeadingLine(ReadOnlySpan<char> trimmedLine) =>
