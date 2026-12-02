@@ -311,17 +311,19 @@ export function ReviewMeetingPacketButton(props: ReviewMeetingPacketButtonProps)
               runId: props.runId,
               manifestVersion: props.manifestVersion,
             }) ? (
-              <RunDetailDeliverablesBlockedPrerequisiteLine
-                packageSealed={false}
-                testIdSuffix="meeting-packet-export"
-              />
+              <>
+                <RunDetailDeliverablesBlockedPrerequisiteLine
+                  packageSealed={false}
+                  testIdSuffix="meeting-packet-export"
+                />
+                <p
+                  className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+                  data-testid="review-meeting-packet-export-finalize-not-load-failure"
+                >
+                  {REVIEW_MEETING_PACKET_EXPORT_FINALIZE_NOT_LOAD_FAILURE_LINE}
+                </p>
+              </>
             ) : null}
-            <p
-              className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
-              data-testid="review-meeting-packet-export-finalize-not-load-failure"
-            >
-              {REVIEW_MEETING_PACKET_EXPORT_FINALIZE_NOT_LOAD_FAILURE_LINE}
-            </p>
           </div>
         ) : null}
         <SponsorExportSendHonestyStrip className="w-full max-w-xl" testIdPrefix="review-meeting-packet-export" />
