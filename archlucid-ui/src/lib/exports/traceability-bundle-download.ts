@@ -10,6 +10,7 @@ import {
   verifyRunExportLineage,
   type RunExportLineageVerificationResult,
 } from "@/lib/exports/run-export-lineage-verify";
+import { assertBinaryDownloadContentType } from "@/lib/api/downloads-blob-trigger-guard";
 import { mergeRegistrationScopeForProxy } from "@/lib/proxy-fetch-registration-scope";
 
 export type TraceabilityBundleDownloadResult =

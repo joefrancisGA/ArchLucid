@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 
+import { assertBinaryDownloadContentType } from "@/lib/api/downloads-blob-trigger-guard";
 import { defaultSupportBundleFilename } from "@/app/(operator)/administration/support/_sections/default-support-bundle-filename";
 import { parseFilenameFromContentDisposition } from "@/app/(operator)/administration/support/_sections/parse-filename-from-content-disposition";
 import {
@@ -49,6 +50,8 @@ export function useSupportBundleDownload(): UseSupportBundleDownloadModel {
 
         return;
       }
+
+      assertBinaryDownloadContentType(response, ["application/zip"]);
 
       const disposition = response.headers.get("content-disposition") ?? "";
       const filename =

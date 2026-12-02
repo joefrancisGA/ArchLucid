@@ -1,5 +1,6 @@
 import type { components } from "@/lib/api-types";
 
+import { assertBinaryDownloadContentType } from "@/lib/api/downloads-blob-trigger-guard";
 import { apiGet, ensureOidcBearerReady, resolveBinaryGetRequest, throwApiRequestError, withCorrelationHeaders } from "@/lib/api/http";
 import type { RunStoredEvidenceCatalogEntry } from "@/lib/runs/run-detail-evidence-inventory";
 

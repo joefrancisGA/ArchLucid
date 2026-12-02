@@ -1,4 +1,11 @@
-2026-12-02 thorough hunt (dry): no rotation (`shouldRotate: false`; hint override `ui-architecture-intelligence`). Attempted failing repro on five pass-61 reseed `(candidate)` monitors — **valid-no-repro** `continueWithAnswers` passes `publishToProduct` from toggle state, **invalid-by-design** `analyzeThisReview` always publishes gated output for hydrated review analyze, **valid-no-repro** `runGoldenTest` whitespace-only textarea selects golden fixture path, **valid-no-repro** invalid tier URL strips to Standard via `parseArchitectureIntelligenceTierFromSearch` + strip effect (existing page-client regression), **valid-no-repro** `publishRun` golden `runState` blocked by `hasActionableArchitectureIntelligenceResult` UI gate (+ checklist characterization). Pass-62 characterization in `use-architecture-intelligence-actions.test.ts` + `architecture-intelligence-analysis-checklist.test.ts`. Scoped vitest architecture-intelligence-hunt **27/27**. Pass-63 reseed below. Private beta: n/a.
+22026-12-02 thorough hunt (hit) pass-38: automatic set-3 picker ui-lib-api (shouldRotate: false). Cheap-disproof closed downloadManifestMarkdownExport charset monitor (startsWith). Promoted four download paths missing assertBinaryDownloadContentType parity with run package zip and pass-37 audit evidence hit. Private beta: traceability ZIP, help PDF, support bundle, and stored evidence downloads fail fast instead of saving HTML or problem JSON when the proxy misbehaves.
+
+- [x] (proven) downloadTraceabilityBundleWithWorkingGate — no zip guard after 200 — hit 2026-12-02 pass-38: traceability-bundle-download.test.ts.
+- [x] (proven) downloadHelpTopicPdf — PDF 200 HTML save — hit 2026-12-02 pass-38: help-topic-pdf-download.test.ts.
+- [x] (proven) useSupportBundleDownload — POST support-bundle zip without content-type guard — hit 2026-12-02 pass-38: use-support-bundle-download.test.ts.
+- [x] (proven) fetchRunStoredEvidenceFileBlob — blob without assertBinaryDownloadContentType — hit 2026-12-02 pass-38: run-stored-evidence-file-api.test.ts.
+- [x] (valid-no-repro) downloadManifestMarkdownExport — charset suffix on text/markdown guard — cheap-disproof 2026-12-02 pass-38: startsWith in assertBinaryDownloadContentType; downloads-blob-trigger-guard.test.ts.
+026-12-02 thorough hunt (dry): no rotation (`shouldRotate: false`; hint override `ui-architecture-intelligence`). Attempted failing repro on five pass-61 reseed `(candidate)` monitors — **valid-no-repro** `continueWithAnswers` passes `publishToProduct` from toggle state, **invalid-by-design** `analyzeThisReview` always publishes gated output for hydrated review analyze, **valid-no-repro** `runGoldenTest` whitespace-only textarea selects golden fixture path, **valid-no-repro** invalid tier URL strips to Standard via `parseArchitectureIntelligenceTierFromSearch` + strip effect (existing page-client regression), **valid-no-repro** `publishRun` golden `runState` blocked by `hasActionableArchitectureIntelligenceResult` UI gate (+ checklist characterization). Pass-62 characterization in `use-architecture-intelligence-actions.test.ts` + `architecture-intelligence-analysis-checklist.test.ts`. Scoped vitest architecture-intelligence-hunt **27/27**. Pass-63 reseed below. Private beta: n/a.
 
 - [x] (valid-no-repro) `continueWithAnswers` — publish toggle on continue body — **cheap-disproof pass-62** — locus: continue POST; input: toggle off; wrong outcome: forced publish; reachability: interview resubmit (monitor).
 - [x] (invalid-by-design) `analyzeThisReview` — analyze always publishes — **cheap-disproof pass-62** — locus: analyze path; input: toggle off; wrong outcome: no publish; reachability: hydrated analyze CTA (monitor).
@@ -835,11 +842,11 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 2026-12-01 thorough hunt (hit): automatic set-3 picker ui-lib-api (shouldRotate: false). **proven** downloadAuditEvidencePackageZip 200 HTML saved as audit evidence zip — assertBinaryDownloadContentType application/zip; regression audit-evidence-package-api.test.ts. Pass-37 candidates below.
 
 - [x] (proven) downloadAuditEvidencePackageZip — 200 HTML saved as audit evidence zip — hit 2026-12-01.
-- [ ] (candidate) downloadTraceabilityBundleWithWorkingGate — no content-type guard after HTTP 200 — monitor parity with run package zip.
-- [ ] (candidate) fetchRunStoredEvidenceFileBlob — blob without assertBinaryDownloadContentType — monitor.
-- [ ] (candidate) downloadHelpTopicPdf — PDF 200 HTML save — monitor.
-- [ ] (candidate) useSupportBundleDownload — POST support-bundle zip without content-type guard — monitor.
-- [ ] (candidate) downloadManifestMarkdownExport — charset suffix on text/markdown guard — monitor startsWith.
+- [x] (proven) downloadTraceabilityBundleWithWorkingGate — pass-38 (see note above).
+- [x] (proven) fetchRunStoredEvidenceFileBlob — pass-38 (see note above).
+- [x] (proven) downloadHelpTopicPdf — pass-38 (see note above).
+- [x] (proven) useSupportBundleDownload — pass-38 (see note above).
+- [x] (valid-no-repro) downloadManifestMarkdownExport — pass-38 (see note above).
 
 
 2026-11-24 seed hunt (hit): no rotation (`shouldRotate: false`). Empty hypothesis list after cooldown; promoted pilot collateral markdown exports missing `text/markdown` content-type enforcement: a 200 `application/pdf` body was saved as `.md` while the shared guard only blocked html/plain/octet-stream. Sponsor review packet and first-value report now pass `expectedContentTypePrefixes: ["text/markdown"]`. `pilots-collateral-download-api` vitest **2/2**. Private beta: pilot sponsor review packet and first-value report exports fail fast instead of saving a bogus `.md` when the proxy returns a non-markdown content type.
