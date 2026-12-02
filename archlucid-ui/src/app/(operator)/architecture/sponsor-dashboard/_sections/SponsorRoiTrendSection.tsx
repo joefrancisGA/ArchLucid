@@ -1,8 +1,8 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { useEffect, useMemo, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useMemo } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 
 import { FilterChip } from "@/components/ui/filter-chip";
 import { FilterChipGroup } from "@/components/ui/filter-chip-group";
@@ -98,26 +98,11 @@ export function SponsorRoiTrendSection({
   defaultTimeRange = "quarter",
   showTimeRangeSelector = false,
 }: SponsorRoiTrendSectionProps) {
-  const router = useRouter();
   const pathname = usePathname() ?? SPONSOR_DASHBOARD_HREF;
   const searchParams = useSearchParams();
-  const urlTimeRange = parseSponsorRoiTrendRangeFromSearch(searchParams.get("range"));
-  const [timeRange, setTimeRange] = useState<SponsorTimeRange>(
-    searchParams.has("range") ? urlTimeRange : defaultTimeRange,
-  );
-
-  useEffect(() => {
-    if (!showTimeRangeSelector || !searchParams.has("range")) {
-      return;
-    }
-
-    setTimeRange(urlTimeRange);
-  }, [showTimeRangeSelector, urlTimeRange, searchParams]);
-
-  const onTimeRangeChange = (next: SponsorTimeRange): void => {
-    setTimeRange(next);
-    router.replace(sponsorRoiTrendRangeHrefFromSearch(searchParams.toString(), next, pathname), { scroll: false });
-  };
+  const timeRange = searchParams.has("range")
+    ? parseSponsorRoiTrendRangeFromSearch(searchParams.get("range"))
+    : defaultTimeRange;
 
   const historyQuery = useSponsorRoiSummaryHistoryQuery();
   const allPoints: NormalizedHistoryPoint[] = useMemo(
@@ -157,9 +142,6 @@ export function SponsorRoiTrendSection({
                   className={buyerFilterChipClass(timeRange === option.value, false)}
                   aria-current={timeRange === option.value ? "page" : undefined}
                   data-testid={`exec-roi-trend-range-${option.value}`}
-                  onClick={() => {
-                    onTimeRangeChange(option.value);
-                  }}
                 >
                   {option.label}
                 </FilterChip>

@@ -1,6 +1,6 @@
 /** Returns true when a row click/keyboard event originated from nested controls, not the row shell. */
 export function shouldIgnoreRunsListRowActivation(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
+  if (!(target instanceof Element)) {
     return false;
   }
 

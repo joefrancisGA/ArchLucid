@@ -11,11 +11,15 @@ vi.mock("@/lib/api/reviews-paged-inventory", async (importOriginal) => {
   };
 });
 
+vi.mock("@/lib/server-run-scope", () => ({
+  resolveServerScopeHeadersForProject: vi.fn(async () => ({})),
+}));
+
 import { fetchPagedReviewsInventory } from "@/lib/api/reviews-paged-inventory";
 
 import { REVIEWS_HUB_DEFAULT_PAGE_SIZE } from "@/lib/inventory-showing-count";
 
-import { fetchReviewsHubPagedInventory, formatRunsPageProjectTitle } from "./load-runs-page-model";
+import { fetchReviewsHubPagedInventory, formatRunsPageProjectTitle, loadRunsPageModel } from "./load-runs-page-model";
 
 describe("formatRunsPageProjectTitle", () => {
   it("labels the active project with a clear prefix", () => {
@@ -85,6 +89,29 @@ describe("fetchReviewsHubPagedInventory", () => {
       pageSize: 50,
       cursor: undefined,
       scopeHeaders: { "x-tenant-id": "t1" },
+    });
+  });
+});
+
+describe("loadRunsPageModel", () => {
+  it("reads the first value of repeated navigation parameters", async () => {
+    vi.mocked(fetchPagedReviewsInventory).mockResolvedValue({ items: [], totalCount: 0 });
+    const frameworkQuery = {
+      projectId: ["claims-intake", "default"],
+      page: ["1", "2"],
+      pageSize: ["20", "30"],
+      cursor: ["cursor-current", "cursor-previous"],
+    };
+
+    const model = await loadRunsPageModel(frameworkQuery);
+
+    expect(model).toMatchObject({ projectId: "claims-intake", page: 1, pageSize: 20 });
+    expect(fetchPagedReviewsInventory).toHaveBeenLastCalledWith({
+      projectId: "claims-intake",
+      page: 1,
+      pageSize: 20,
+      cursor: "cursor-current",
+      scopeHeaders: {},
     });
   });
 });

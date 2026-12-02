@@ -19,9 +19,9 @@ export type RunsPageModel = {
 };
 
 export type RunsPageSearchParams = {
-  projectId?: string;
-  page?: string;
-  pageSize?: string;
-  take?: string;
-  cursor?: string;
+  projectId?: string | string[];
+  page?: string | string[];
+  pageSize?: string | string[];
+  take?: string | string[];
+  cursor?: string | string[];
 };
