@@ -63,5 +63,20 @@ class CapacityPerformanceEvidenceTests(unittest.TestCase):
             self.assertEqual("PASS", summary["overallDisposition"])
 
 
+    def test_reference_only_scenarios_do_not_count_as_measured(self) -> None:
+        scenarios = _module.load_scenarios(_REPO / "scripts/ci/fixtures/capacity_performance_evidence.json")
+        summary = _module.build_summary(_REPO, scenarios)
+        rows = {row["name"]: row for row in summary["scenarios"]}
+
+        self.assertEqual(summary["overallDisposition"], "INCONCLUSIVE")
+        self.assertFalse(summary["buyerSafeEvidence"])
+        self.assertEqual(summary["measuredScenarioCount"], 1)
+        self.assertEqual(rows["core-pilot-in-process"]["disposition"], "PASS")
+        for name in ("k6-smoke", "live-ui-e2e"):
+            self.assertEqual(rows[name]["disposition"], "INCONCLUSIVE")
+            self.assertIsNone(rows[name]["p95LatencyMs"])
+            self.assertTrue(rows[name]["artifactPath"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -26,9 +27,26 @@ def repo_root() -> Path:
     return Path(__file__).resolve().parents[2]
 
 
+def _latency(raw: object, field: str, name: str, *, allow_zero: bool) -> float:
+    requirement = "nonnegative" if allow_zero else "positive"
+    message = f"{field} for query {name!r} must be a finite {requirement} number"
+    if isinstance(raw, bool):
+        raise ValueError(message)
+    try:
+        value = float(raw)
+    except (TypeError, ValueError, OverflowError) as ex:
+        raise ValueError(message) from ex
+    if not math.isfinite(value) or value < 0 or (value == 0 and not allow_zero):
+        raise ValueError(message)
+    return value
+
+
 def load_allowlist(path: Path) -> dict[str, float]:
     rows = json.loads(path.read_text(encoding="utf-8"))
-    return {r["name"]: float(r["p95ThresholdMs"]) for r in rows}
+    return {
+        row["name"]: _latency(row["p95ThresholdMs"], "p95ThresholdMs", row["name"], allow_zero=False)
+        for row in rows
+    }
 
 
 def load_measurements(path: Path) -> dict[str, float]:
@@ -37,7 +55,7 @@ def load_measurements(path: Path) -> dict[str, float]:
     if queries is None:
         raise ValueError("measurements JSON missing top-level 'queries' array")
 
-    return {q["name"]: float(q["p95Ms"]) for q in queries}
+    return {q["name"]: _latency(q["p95Ms"], "p95Ms", q["name"], allow_zero=True) for q in queries}
 
 
 def synth_measurements_under(allowlist: dict[str, float]) -> dict[str, float]:
@@ -65,7 +83,11 @@ def main(argv: list[str]) -> int:
     )
     ns = p.parse_args(argv)
 
-    allow = load_allowlist(ns.allowlist.resolve())
+    try:
+        allow = load_allowlist(ns.allowlist.resolve())
+    except (OSError, ValueError, KeyError, TypeError) as ex:
+        print(f"invalid query performance allowlist: {ex}", file=sys.stderr)
+        return 2
 
     if ns.dry_run:
         obs = synth_measurements_under(allow)
@@ -74,7 +96,11 @@ def main(argv: list[str]) -> int:
         if ns.measurements_json is None:
             print("error: --measurements-json is required unless --dry-run", file=sys.stderr)
             return 2
-        obs = load_measurements(ns.measurements_json.resolve())
+        try:
+            obs = load_measurements(ns.measurements_json.resolve())
+        except (OSError, ValueError, KeyError, TypeError) as ex:
+            print(f"invalid query performance measurements: {ex}", file=sys.stderr)
+            return 2
 
     failures: list[str] = []
     for name, threshold in sorted(allow.items(), key=lambda kv: kv[0]):

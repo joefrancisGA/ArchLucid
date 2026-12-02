@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import math
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -22,6 +23,12 @@ def load_scenarios(path: Path) -> list[dict[str, object]]:
     return scenarios
 
 
+def _measured_number(value: object) -> bool:
+    return (type(value) is int and value >= 0) or (
+        type(value) is float and math.isfinite(value) and value >= 0
+    )
+
+
 def build_summary(root: Path, scenarios: list[dict[str, object]]) -> dict[str, object]:
     rows: list[dict[str, object]] = []
     measured = 0
@@ -31,9 +38,14 @@ def build_summary(root: Path, scenarios: list[dict[str, object]]) -> dict[str, o
         artifact_path = root / artifact_rel if artifact_rel else None
         has_artifact = artifact_path is not None and artifact_path.is_file()
         environment_class = str(scenario.get("environmentClass", "unknown"))
-        disposition = "PASS" if has_artifact else "INCONCLUSIVE"
+        latency = scenario.get("p95LatencyMs")
+        failure_rate = scenario.get("failureRatePercent")
+        has_latency = has_artifact and _measured_number(latency)
+        has_failure_rate = has_artifact and _measured_number(failure_rate) and failure_rate <= 100
+        has_measurements = has_latency and has_failure_rate
+        disposition = "PASS" if has_measurements else "INCONCLUSIVE"
 
-        if has_artifact:
+        if has_measurements:
             measured += 1
 
         rows.append(
@@ -42,8 +54,8 @@ def build_summary(root: Path, scenarios: list[dict[str, object]]) -> dict[str, o
                 "scenario": scenario.get("scenario"),
                 "environmentClass": environment_class,
                 "requestMix": scenario.get("requestMix"),
-                "p95LatencyMs": scenario.get("p95LatencyMs") if has_artifact else None,
-                "failureRatePercent": scenario.get("failureRatePercent") if has_artifact else None,
+                "p95LatencyMs": latency if has_latency else None,
+                "failureRatePercent": failure_rate if has_failure_rate else None,
                 "disposition": disposition,
                 "artifactPath": artifact_rel if has_artifact else None,
                 "exclusions": scenario.get("exclusions"),

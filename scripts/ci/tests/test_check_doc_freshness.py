@@ -2,6 +2,7 @@ import contextlib
 import io
 import tempfile
 import unittest
+from datetime import date, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -36,6 +37,27 @@ class CheckDocFreshnessTests(unittest.TestCase):
                 result = sut.main()
             self.assertEqual(result, 0)
             self.assertIn("bad.md", output.getvalue())
+
+
+    def test_stale_warning_starts_after_the_documented_day_limit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            runbooks = root / "docs" / "runbooks"
+            runbooks.mkdir(parents=True)
+            today = date(2026, 12, 2)
+            for filename, age in (("exact-limit.md", sut.STALE_DAYS), ("over-limit.md", sut.STALE_DAYS + 1)):
+                reviewed = today - timedelta(days=age)
+                (runbooks / filename).write_text(f"**Last reviewed:** {reviewed:%Y-%m-%d}\n", encoding="utf-8")
+            output = io.StringIO()
+            with (
+                patch.object(sut, "repo_root", return_value=root),
+                patch.object(sut, "date") as date_mock,
+                contextlib.redirect_stdout(output),
+            ):
+                date_mock.today.return_value = today
+                self.assertEqual(sut.main(), 0)
+            self.assertIn("over-limit.md", output.getvalue())
+            self.assertNotIn("exact-limit.md", output.getvalue())
 
 
 if __name__ == "__main__":
