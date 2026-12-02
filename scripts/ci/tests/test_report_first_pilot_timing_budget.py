@@ -12,7 +12,11 @@ _CI_DIR = Path(__file__).resolve().parents[1]
 if str(_CI_DIR) not in sys.path:
     sys.path.insert(0, str(_CI_DIR))
 
-from report_first_pilot_timing_budget import build_timing_budget, format_markdown
+from report_first_pilot_timing_budget import (
+    build_timing_budget,
+    classify_first_value_commit_budget,
+    format_markdown,
+)
 
 
 class TestReportFirstPilotTimingBudget(unittest.TestCase):
@@ -77,6 +81,19 @@ class TestReportFirstPilotTimingBudget(unittest.TestCase):
             )
 
         self.assertEqual(summary["firstValueCommitBudget"]["disposition"], "HOLD")
+
+
+    def test_first_value_thresholds_are_inclusive_at_10_and_20_minutes(self) -> None:
+        for elapsed_ms, expected in (
+            (600_000, "PASS"),
+            (600_001, "WARN"),
+            (1_200_000, "WARN"),
+            (1_200_001, "HOLD"),
+        ):
+            with self.subTest(elapsed_ms=elapsed_ms):
+                result = classify_first_value_commit_budget(elapsed_ms)
+                self.assertEqual(result["disposition"], expected)
+                self.assertEqual(result["totalElapsedMs"], elapsed_ms)
 
 
 if __name__ == "__main__":

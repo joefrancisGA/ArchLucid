@@ -128,5 +128,20 @@ class ReportPrivateBetaPlaywrightFailureTriageTests(unittest.TestCase):
             self.assertEqual(payload["lane"], "trunk")
 
 
+    def test_missing_playwright_log_does_not_mask_recorded_api_exit(self) -> None:
+        module = _load_module()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            api_log = root / "api.log"
+            api_log.write_text("API process exited\n", encoding="utf-8")
+            summary = module.build_summary(
+                REPO_ROOT, api_log_path=api_log, playwright_log_path=root / "missing.log"
+            )
+
+        self.assertEqual(summary["overallDisposition"], "REVIEW_REQUIRED")
+        self.assertIn("API process exit", summary["apiLogIssue"])
+        self.assertIn("not found", summary["playwrightLogIssue"])
+
+
 if __name__ == "__main__":
     unittest.main()

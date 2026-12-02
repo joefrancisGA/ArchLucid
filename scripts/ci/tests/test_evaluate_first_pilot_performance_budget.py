@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import importlib.util
+import json
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -55,3 +58,32 @@ def test_real_mode_soft_budget_warn() -> None:
     )
 
     assert summary["overallDisposition"] == "WARN"
+
+
+def test_no_timing_observations_cannot_pass_smoke_budget() -> None:
+    module = _load_module()
+    summary = module.evaluate_performance_budget(timings_ms={}, execution_mode="Simulator")
+
+    assert summary["overallDisposition"] == "HOLD"
+    assert summary["observedP95Seconds"] is None
+    assert summary["observedMaxStepSeconds"] is None
+    assert summary["steps"] == []
+    assert "No timing observations" in module.format_markdown(summary)
+
+
+def test_empty_timings_cli_exits_nonzero_and_writes_hold_evidence() -> None:
+    module = _load_module()
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        timings = root / "input.json"
+        output = root / "budget.json"
+        timings.write_text('{"timingsMs": {}}', encoding="utf-8")
+        completed = subprocess.run(
+            [
+                sys.executable, module.__file__, "--timings-json", str(timings),
+                "--markdown-out", str(root / "budget.md"), "--json-out", str(output),
+            ],
+            capture_output=True, text=True, check=False,
+        )
+        assert completed.returncode == 2, completed.stderr or completed.stdout
+        assert json.loads(output.read_text(encoding="utf-8"))["overallDisposition"] == "HOLD"

@@ -106,15 +106,19 @@ def evaluate_performance_budget(
 
     step_rows = _step_rows(timings_ms)
     elapsed_seconds = [row["elapsedSeconds"] for row in step_rows]
-    p95_seconds = round(_percentile(elapsed_seconds, 0.95), 2) if elapsed_seconds else 0.0
-    max_seconds = round(max(elapsed_seconds), 2) if elapsed_seconds else 0.0
+    p95_seconds = round(_percentile(elapsed_seconds, 0.95), 2) if elapsed_seconds else None
+    max_seconds = round(max(elapsed_seconds), 2) if elapsed_seconds else None
 
     soft_p95_seconds = budgets["softP95Seconds"]
     hard_p95_seconds = budgets["hardP95Seconds"]
-    overall_disposition = _disposition_for_p95(
-        p95_seconds,
-        soft_p95_seconds=soft_p95_seconds,
-        hard_p95_seconds=hard_p95_seconds,
+    overall_disposition = (
+        "HOLD"
+        if p95_seconds is None
+        else _disposition_for_p95(
+            p95_seconds,
+            soft_p95_seconds=soft_p95_seconds,
+            hard_p95_seconds=hard_p95_seconds,
+        )
     )
 
     for row in step_rows:
@@ -142,6 +146,8 @@ def evaluate_performance_budget(
 
 
 def format_markdown(summary: dict[str, Any]) -> str:
+    p95 = summary["observedP95Seconds"]
+    max_step = summary["observedMaxStepSeconds"]
     lines = [
         "# First-pilot performance budget smoke",
         "",
@@ -152,8 +158,8 @@ def format_markdown(summary: dict[str, Any]) -> str:
         f"| Execution mode | {summary['executionMode']} |",
         f"| Soft p95 budget (s) | {summary['softBudgetP95Seconds']} |",
         f"| Hard p95 budget (s) | {summary['hardBudgetP95Seconds']} |",
-        f"| Observed p95 (s) | {summary['observedP95Seconds']} |",
-        f"| Observed max step (s) | {summary['observedMaxStepSeconds']} |",
+        f"| Observed p95 (s) | {p95 if p95 is not None else 'Not measured'} |",
+        f"| Observed max step (s) | {max_step if max_step is not None else 'Not measured'} |",
         f"| Overall disposition | **{summary['overallDisposition']}** |",
         "",
         "## Steps",
@@ -163,7 +169,7 @@ def format_markdown(summary: dict[str, Any]) -> str:
     steps = summary.get("steps") or []
 
     if not steps:
-        lines.append("- No step timings supplied.")
+        lines.append("- No timing observations were supplied.")
     else:
         for row in steps:
             lines.append(

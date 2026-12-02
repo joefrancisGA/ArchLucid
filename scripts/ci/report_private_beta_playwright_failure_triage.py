@@ -187,7 +187,8 @@ def build_summary(
 
     if playwright_log_path is not None:
         if not playwright_log_path.is_file():
-            summary["overallDisposition"] = "INCONCLUSIVE"
+            if summary["overallDisposition"] != "REVIEW_REQUIRED":
+                summary["overallDisposition"] = "INCONCLUSIVE"
             summary["playwrightLogIssue"] = "Requested Playwright log was not found"
         else:
             summary["retryReliability"] = classify_retry_reliability(
