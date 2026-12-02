@@ -64,3 +64,11 @@ the expected outcomes, unchanged-file result and tested image ID. It retains
 the six persisted receipts across both products. The fixture proves the
 recorded public-network setting only, not end-to-end reachability, production
 custody, or pilot readiness.
+
+## Hosted verification and closeout
+
+The delivered FND-097 scope is closed. The [focused hosted Docker job](https://github.com/joefrancisGA/ArchLucid/actions/runs/46974715973/job/143798846833) tested `e221ba3cd557b2283db8409ca0ba2d977cb9eb72`, the head of [#8967](https://github.com/joefrancisGA/ArchLucid/pull/8967), merged as `9ac7d930f5263cb28c233579acad671267be8e5f`. The focused workflow, persisted fixture, and assurance guide matched the tested revision on master at closeout.
+
+The [retained evidence archive](https://github.com/joefrancisGA/ArchLucid/actions/runs/46974715973/artifacts/15663288182) contains the TRX with 132 of 132 cases passed, no failures or skips, including all six named persisted cases. The six receipts match the tested image and report unchanged sealed-file fingerprints. Both intact cases reproduce the recorded projection while independently refuting the sealed claim. Missing inputs block worker execution without accepting a foreign-project substitute. Tampering yields an indeterminate claim verdict. SecureNow also blocks reproduction when its canonical inventory is tampered with, while ArchLucid can reproduce without its separate independent observation.
+
+This closes assurance for the tested synthetic projections and governed read paths. It does not qualify production custody, representative customer replay, historical claims outside the fixture, or end-to-end reachability. Existing pilot gates are unchanged.
