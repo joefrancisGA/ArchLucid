@@ -45,4 +45,19 @@ public sealed class AzureRetailPricesSkuMatchersSlashMinuteWordTests
         ok.Should().BeTrue();
         monthly.Should().BeApproximately(2m * (decimal)AzureRetailPricesCatalogClient.MinutesPerMonthAssumption, 0.0001m);
     }
+
+    [Fact]
+    public void Slash_minute_alias_does_not_match_an_unrelated_compound_unit()
+    {
+        AzureRetailPricesCatalogClient.RetailPriceDto dto = new()
+        {
+            CurrencyCode = "USD",
+            Type = "Consumption",
+            UnitOfMeasure = "1/minutebook",
+            UnitPrice = 2m,
+        };
+
+        AzureRetailPricesCatalogClient.LooksLikeConsumptionUsd(dto).Should().BeFalse();
+        AzureRetailPricesCatalogClient.TryMonthlyUsdFromRow(dto, 1, out _).Should().BeFalse();
+    }
 }

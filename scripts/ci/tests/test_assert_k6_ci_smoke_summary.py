@@ -40,6 +40,29 @@ class AssertK6CiSmokeSummaryTests(unittest.TestCase):
         finally:
             tmp_path.unlink(missing_ok=True)
 
+    def test_configured_drop_cap_distinguishes_absent_and_unmeasured_counter(self):
+        with tempfile.TemporaryDirectory() as directory:
+            summary = Path(directory) / "summary.json"
+            data = _payload(http_req_duration=120)
+            for metric, expected_exit in (
+                (None, 0),
+                ({"count": 0}, 0),
+                ({"values": {}}, 1),
+                ({"values": {"count": None}}, 1),
+            ):
+                with self.subTest(metric=metric):
+                    data["metrics"].pop("dropped_iterations", None)
+                    if metric is not None:
+                        data["metrics"]["dropped_iterations"] = metric
+                    summary.write_text(json.dumps(data), encoding="utf-8")
+                    proc = subprocess.run(
+                        [PYTHON, str(SCRIPT), str(summary), "--max-dropped-iterations", "0"],
+                        capture_output=True, text=True,
+                    )
+                    self.assertEqual(proc.returncode, expected_exit, proc.stdout + proc.stderr)
+                    if expected_exit:
+                        self.assertIn("dropped_iterations count missing", proc.stderr)
+
     def test_present_tag_without_p95_cannot_pass(self):
         data = _payload(**{"http_req_duration{k6ci:list_runs}": 100})
         data["metrics"]["http_req_duration{k6ci:version}"] = {"values": {}}
