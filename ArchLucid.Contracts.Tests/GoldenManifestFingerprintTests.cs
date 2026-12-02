@@ -231,6 +231,21 @@ public sealed class GoldenManifestFingerprintTests
     }
 
     [Fact]
+    public void ComputeContentSha256Hex_changes_when_artifact_producer_changes()
+    {
+        GoldenManifest manifest = BaseContentManifest("Sys");
+        CommittedArtifactInventoryFingerprintRow original = CreateInventoryRow(
+            artifactName: "findings-snapshot",
+            contentHashSha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            capturedUtc: new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc));
+        CommittedArtifactInventoryFingerprintRow alternate = original with { Producer = "EvidenceSnapshotService" };
+
+        GoldenManifestFingerprint.ComputeContentSha256Hex(manifest, createTimePins: null, [original])
+            .Should()
+            .NotBe(GoldenManifestFingerprint.ComputeContentSha256Hex(manifest, createTimePins: null, [alternate]));
+    }
+
+    [Fact]
     public void ComputeContentSha256Hex_throws_when_manifest_null()
     {
         Action act = () => GoldenManifestFingerprint.ComputeContentSha256Hex(null!);

@@ -23,6 +23,7 @@ public sealed class GoldenManifestFingerprintSensitivityTests
         DatastoreName,
         DatastoreType,
         DatastorePurpose,
+        DatastoreEncryptionAtRest,
         RelationshipId,
         RelationshipSource,
         RelationshipTarget,
@@ -43,6 +44,7 @@ public sealed class GoldenManifestFingerprintSensitivityTests
     [InlineData(StructuralField.DatastoreName)]
     [InlineData(StructuralField.DatastoreType)]
     [InlineData(StructuralField.DatastorePurpose)]
+    [InlineData(StructuralField.DatastoreEncryptionAtRest)]
     [InlineData(StructuralField.RelationshipId)]
     [InlineData(StructuralField.RelationshipSource)]
     [InlineData(StructuralField.RelationshipTarget)]
@@ -94,6 +96,9 @@ public sealed class GoldenManifestFingerprintSensitivityTests
                 break;
             case StructuralField.DatastorePurpose:
                 datastore.Purpose = "Record completed returns";
+                break;
+            case StructuralField.DatastoreEncryptionAtRest:
+                datastore.EncryptionAtRestRequired = !datastore.EncryptionAtRestRequired;
                 break;
             case StructuralField.RelationshipId:
                 relationship.RelationshipId = "orders-v2";

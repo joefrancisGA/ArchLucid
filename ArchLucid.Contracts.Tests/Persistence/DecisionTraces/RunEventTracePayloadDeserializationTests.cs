@@ -28,4 +28,27 @@ public sealed class RunEventTracePayloadDeserializationTests
 
         payload.Metadata.Should().NotBeNull().And.BeEmpty();
     }
+
+    [Fact]
+    public void Deserialize_populated_metadata_preserves_trace_context()
+    {
+        const string json = """
+            {
+              "traceId": "trace-1",
+              "runId": "run-1",
+              "eventType": "optionsEvaluated",
+              "metadata": { "phase": "synthesis", "correlationId": "correlation-1" }
+            }
+            """;
+
+        RunEventTracePayload payload =
+            JsonSerializer.Deserialize<RunEventTracePayload>(json, ContractJson.Default)!;
+
+        payload.TraceId.Should().Be("trace-1");
+        payload.RunId.Should().Be("run-1");
+        payload.EventType.Should().Be("optionsEvaluated");
+        payload.Metadata.Should().HaveCount(2)
+            .And.Contain("phase", "synthesis")
+            .And.Contain("correlationId", "correlation-1");
+    }
 }
