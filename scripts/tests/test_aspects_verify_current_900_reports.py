@@ -149,6 +149,20 @@ class SameCohortPartialReportsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "candidate partition"):
             self.audit(overcount)
 
+    def test_candidate_history_totals_require_nonnegative_integer_counts(self):
+        for outside, total in [(-1, 2), (True, 4), (1, 4.0), (None, 4)]:
+            with self.subTest(outside=outside, total=total):
+                def change(source, discovery, lineage, candidate):
+                    candidate["candidate_rows_outside_current_cohort"] = outside
+                    candidate["candidate_rows_total_all_history"] = total
+
+                with self.assertRaisesRegex(ValueError, "derived candidate partition"):
+                    self.audit(change)
+
+        result = self.audit(lambda source, discovery, lineage, candidate: candidate.update(
+            candidate_rows_outside_current_cohort=0, candidate_rows_total_all_history=3))
+        self.assertEqual(result["candidate_source_rows_in_window"], 3)
+
     def test_derived_candidate_cannot_exceed_original_reviews(self):
         with self.assertRaisesRegex(ValueError, "candidate partition"):
             self.audit(lambda a, b, c, d:

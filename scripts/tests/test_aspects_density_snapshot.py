@@ -338,6 +338,19 @@ class DensitySnapshotTests(unittest.TestCase):
         self.assertEqual(current["review"]["new_unique_path_blob_lines_since_prior"], 10)
         self.assertEqual(current["review"]["new_files_since_prior"], 0)
 
+    def test_same_path_new_blob_is_new_exact_evidence_not_a_repeat(self):
+        first = observation("D1", spans=[[1, 10]])
+        revised = dict(observation(None, spans=[[1, 10]], baseline=HEAD), blob="f" * 40)
+        prior = mod.build_snapshot([first], PREVIOUS_COHORT, PREV, 900)
+
+        current = mod.build_snapshot([first, revised], CURRENT_COHORT, HEAD, 900, prior)
+
+        self.assertEqual(current["density"]["unique_path_blob_reviewed_lines"], 20)
+        self.assertEqual(current["review"]["new_unique_path_blob_lines_since_prior"], 10)
+        self.assertEqual(current["review"]["repeated_line_occurrences_since_prior"], 0)
+        self.assertEqual(current["review"]["new_files_since_prior"], 0)
+        self.assertEqual(current["review"]["new_defects_since_prior"], 0)
+
     def test_duplicate_source_evidence_never_claims_new_reviewed_lines(self):
         item = observation("D1", spans=[[1, 100]])
         prior = mod.build_snapshot([item], PREVIOUS_COHORT, PREV, 900)

@@ -77,17 +77,19 @@ def verify_reports(source: dict, discovery: dict, lineage: dict,
                != source.get("combined_exact_path_blob_line_union_only")):
         raise ValueError("source and proven-lineage subset counts disagree")
     candidate_current = candidate.get("candidate_rows_in_current_cohort")
+    candidate_outside = candidate.get("candidate_rows_outside_current_cohort")
+    candidate_total = candidate.get("candidate_rows_total_all_history")
     candidate_verified = candidate.get("candidate_source_rows_reverified_git_in_current_cohort")
     candidate_unresolved = candidate.get("candidate_rows_unresolved_in_current_cohort")
     candidate_clean = candidate.get("candidate_clean_review_rows_in_current_cohort")
     candidate_positive = candidate.get("candidate_positive_review_rows_in_current_cohort")
     if (any(type(v) is not int or v < 0 for v in
-            (candidate_current, candidate_verified, candidate_unresolved,
+            (candidate_current, candidate_outside, candidate_total,
+             candidate_verified, candidate_unresolved,
              candidate_clean, candidate_positive))
             or candidate_verified + candidate_unresolved != candidate_current
             or candidate_clean + candidate_positive != candidate_verified
-            or candidate_current + candidate.get("candidate_rows_outside_current_cohort", -1)
-               != candidate.get("candidate_rows_total_all_history")
+            or candidate_current + candidate_outside != candidate_total
             or candidate_clean > original_clean
             or candidate_positive > original_positive
             # Some original-pin-verified multi-file workbook rows also appear
