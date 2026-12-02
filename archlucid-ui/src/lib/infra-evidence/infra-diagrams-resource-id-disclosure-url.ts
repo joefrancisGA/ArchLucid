@@ -8,7 +8,7 @@ export function parseInfraDiagramsResourceIdDisclosureOpenFromSearch(raw: string
 
   const trimmed = raw.trim().toLowerCase();
 
-  return trimmed === "1" || trimmed === "true" || trimmed === "yes";
+  return trimmed === "1" || trimmed === "true" || trimmed === "yes" || trimmed === "on";
 }
 
 export function infraDiagramsResourceIdDisclosureHrefFromSearch(

@@ -206,7 +206,7 @@ function parseTruthyDiagramSearchParam(raw: string | null | undefined): boolean 
 
   const normalized = raw.trim().toLowerCase();
 
-  return normalized === "1" || normalized === "true" || normalized === "yes";
+  return normalized === "1" || normalized === "true" || normalized === "yes" || normalized === "on";
 }
 
 export function parseInfraDiagramsHiddenExecutiveTierKeysFromSearchParam(
