@@ -73,7 +73,7 @@ def _load_json(path: Path) -> dict[str, Any] | None:
 
     try:
         payload = json.loads(path.read_text(encoding="utf-8-sig"))
-    except json.JSONDecodeError:
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
         return None
 
     return payload if isinstance(payload, dict) else None
@@ -145,7 +145,7 @@ def _evaluate_row(
             "name": name,
             "artifact": artifact,
             "sponsorCritical": sponsor_critical,
-            "verdict": "WARN",
+            "verdict": "HOLD" if sponsor_critical else "WARN",
             "detail": "artifact present but unreadable",
         }
 

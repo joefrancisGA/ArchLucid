@@ -19,10 +19,17 @@ class TestGoldenCohortUsageLedger(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             ledger = Path(tmp) / "usage-mtd.json"
+            config = Path(tmp) / "budget.json"
+            config.write_text(
+                json.dumps({"monthlyTokenBudgetUsd": 50, "warnThresholdPercent": 80, "killSwitchThresholdPercent": 95}),
+                encoding="utf-8",
+            )
             proc = subprocess.run(
                 [
                     sys.executable,
                     str(repo / "scripts" / "golden_cohort_budget_probe.py"),
+                    "--config",
+                    str(config),
                     "--usage-ledger",
                     str(ledger),
                 ],
