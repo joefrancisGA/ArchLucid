@@ -1,5 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
-
 using ArchLucid.Core.Diagnostics;
 using ArchLucid.Core.Integration;
 
@@ -12,7 +10,6 @@ using Microsoft.Extensions.Options;
 namespace ArchLucid.Host.Core.Integration;
 
 /// <summary>Pulls JSON integration events from a Service Bus topic subscription and dispatches to <see cref="IIntegrationEventHandler"/>.</summary>
-[ExcludeFromCodeCoverage(Justification = "Requires live Service Bus; covered by configuration and handler unit tests.")]
 public sealed class AzureServiceBusIntegrationEventConsumer(
     IEnumerable<IIntegrationEventHandler> handlers,
     IOptionsMonitor<IntegrationEventsOptions> options,
@@ -23,36 +20,16 @@ public sealed class AzureServiceBusIntegrationEventConsumer(
     private readonly IOptionsMonitor<IntegrationEventsOptions> _options = options ?? throw new ArgumentNullException(nameof(options));
     private readonly ILogger<AzureServiceBusIntegrationEventConsumer> _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
-    private ServiceBusClient? _client;
-    private ServiceBusProcessor? _processor;
+    private readonly Func<string?, string?, string?, ServiceBusClient> _createClient = CreateClient;
 
-    /// <inheritdoc />
-    public override async Task StopAsync(CancellationToken cancellationToken)
+    internal AzureServiceBusIntegrationEventConsumer(
+        IEnumerable<IIntegrationEventHandler> handlers,
+        IOptionsMonitor<IntegrationEventsOptions> options,
+        ILogger<AzureServiceBusIntegrationEventConsumer> logger,
+        Func<string?, string?, string?, ServiceBusClient> createClient)
+        : this(handlers, options, logger)
     {
-        if (_processor is not null)
-        {
-            try
-            {
-                await _processor.StopProcessingAsync(cancellationToken);
-            }
-            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
-            {
-                if (_logger.IsEnabled(LogLevel.Warning))
-
-                    _logger.LogWarning(ex, "Service Bus integration event processor stop failed.");
-            }
-
-            await _processor.DisposeAsync();
-            _processor = null;
-        }
-
-        if (_client is not null)
-        {
-            await _client.DisposeAsync();
-            _client = null;
-        }
-
-        await base.StopAsync(cancellationToken);
+        _createClient = createClient ?? throw new ArgumentNullException(nameof(createClient));
     }
 
     /// <inheritdoc />
@@ -96,9 +73,11 @@ public sealed class AzureServiceBusIntegrationEventConsumer(
             return;
         }
 
+        ServiceBusClient client;
+
         try
         {
-            _client = CreateClient(fullyQualifiedNamespace, connectionString, managedIdentityClientId);
+            client = _createClient(fullyQualifiedNamespace, connectionString, managedIdentityClientId);
         }
         catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
         {
@@ -109,16 +88,20 @@ public sealed class AzureServiceBusIntegrationEventConsumer(
             return;
         }
 
+        // Own both resources in the execution task so cleanup runs even if the host's stop wait is canceled.
+        await using ServiceBusClient ownedClient = client;
+
         int concurrent = Math.Clamp(o.MaxConcurrentCalls, 1, 64);
         int prefetch = Math.Max(0, o.PrefetchCount);
 
         ServiceBusProcessorOptions processorOptions = new() { MaxConcurrentCalls = concurrent, PrefetchCount = prefetch, AutoCompleteMessages = false, };
 
-        _processor = _client.CreateProcessor(topic, subscription, processorOptions);
-        _processor.ProcessMessageAsync += OnProcessMessageAsync;
-        _processor.ProcessErrorAsync += OnProcessErrorAsync;
+        // Processor disposal stops receiving and drains in-flight handlers before the client closes.
+        await using ServiceBusProcessor processor = ownedClient.CreateProcessor(topic, subscription, processorOptions);
+        processor.ProcessMessageAsync += OnProcessMessageAsync;
+        processor.ProcessErrorAsync += OnProcessErrorAsync;
 
-        await _processor.StartProcessingAsync(stoppingToken);
+        await processor.StartProcessingAsync(stoppingToken);
 
         if (_logger.IsEnabled(LogLevel.Information))
 

@@ -4268,6 +4268,7 @@ export interface components {
             semanticVerificationDeferredReason?: null | string;
             stageResults?: components["schemas"]["EvidenceValidationStageOutcome"][];
             storageMinimumTls?: null | components["schemas"]["StorageMinimumTlsVerification"];
+            storageSharedKeyAccess?: null | components["schemas"]["StorageSharedKeyVerification"];
             supportTier?: components["schemas"]["EvidenceSupportTier"];
         };
         /** @enum {string} */
@@ -4914,6 +4915,37 @@ export interface components {
             /** Format: uuid */
             runId?: string;
         };
+        FindingVerificationProvenance: {
+            /** Format: date-time */
+            capturedUtc: null | string;
+            /** Format: uuid */
+            cloudResourceId: null | string;
+            /** Format: uuid */
+            evidenceRowId: null | string;
+            /** Format: uuid */
+            evidenceSnapshotId: null | string;
+            independence: components["schemas"]["VerificationIndependenceKind"];
+            limitations: string;
+            /** Format: int32 */
+            maximumCaptureAgeHours: null | number;
+            method: components["schemas"]["VerificationMethodKind"];
+            observedValue: null | string;
+            outcome: components["schemas"]["VerificationEvidenceOutcome"];
+            /** Format: uuid */
+            projectId: string;
+            propertyKey: null | string;
+            /** Format: int32 */
+            schemaVersion?: number;
+            /** Format: uuid */
+            sourceSnapshotId: string;
+            subjectId: string;
+            subjectKind: components["schemas"]["VerificationSubjectKind"];
+            /** Format: uuid */
+            tenantId: string;
+            verifierVersion: null | string;
+            /** Format: uuid */
+            workspaceId: string;
+        };
         FindingVerificationReportResponse: {
             /** Format: date-time */
             createdUtc: string;
@@ -4947,6 +4979,7 @@ export interface components {
             findingId: string;
             status: components["schemas"]["FindingVerificationStatus"];
             traceText: string;
+            verificationProvenance?: null | components["schemas"]["FindingVerificationProvenance"];
         };
         /** @enum {string} */
         FindingVerificationStatus: "Materialized" | "Mitigated" | "NotObserved" | "NotVerifiable";
@@ -5925,6 +5958,8 @@ export interface components {
         InventoryFalsificationProbe: {
             coverage: string;
             outcome: components["schemas"]["InventoryFalsificationOutcome"];
+            storageMinimumTls?: null | components["schemas"]["StorageMinimumTlsVerification"];
+            storageSharedKeyAccess?: null | components["schemas"]["StorageSharedKeyVerification"];
             verification: null | components["schemas"]["PublicNetworkAccessVerification"];
         };
         InvitationValidationResponse: {
@@ -10837,6 +10872,7 @@ export interface components {
             /** Format: date-time */
             recordedUtc: string;
             verification: components["schemas"]["InventoryFalsificationProbe"];
+            verificationProvenance?: null | components["schemas"]["FindingVerificationProvenance"];
         };
         SecurityEvidencePathRoutingResponse: {
             displayName?: null | string;
@@ -11036,6 +11072,8 @@ export interface components {
             severity?: string;
             /** Format: uuid */
             storageMinimumTls12ResourceId?: null | string;
+            /** Format: uuid */
+            storageSharedKeyAccessDisabledResourceId?: null | string;
             title?: string;
         };
         SpecialistReviewResult: {
@@ -11319,6 +11357,30 @@ export interface components {
             /** Format: uuid */
             workspaceId?: null | string;
         };
+        StorageSharedKeyVerification: {
+            /** Format: date-time */
+            capturedUtc?: null | string;
+            /** Format: uuid */
+            cloudResourceId: string;
+            /** Format: int32 */
+            maximumCaptureAgeHours?: number;
+            observedEnabled?: null | boolean;
+            outcome: components["schemas"]["StorageSharedKeyVerificationOutcome"];
+            /** Format: uuid */
+            projectId?: null | string;
+            propertyKey?: string;
+            /** Format: uuid */
+            resourceRowId?: null | string;
+            /** Format: uuid */
+            snapshotId?: null | string;
+            /** Format: uuid */
+            tenantId?: null | string;
+            verifierVersion?: string;
+            /** Format: uuid */
+            workspaceId?: null | string;
+        };
+        /** @enum {string} */
+        StorageSharedKeyVerificationOutcome: "Unverified" | "Verified" | "Contradicted";
         StringSegment: {
             buffer?: null | string;
             hasValue?: boolean;
@@ -12535,6 +12597,14 @@ export interface components {
             workspaceModeGraduationOfferIsExplicit?: boolean;
             workspaceModeIsExplicit?: boolean;
         };
+        /** @enum {string} */
+        VerificationEvidenceOutcome: "Unknown" | "Supported" | "Contradicted" | "Untestable" | "HumanReviewRequired";
+        /** @enum {string} */
+        VerificationIndependenceKind: "Unknown" | "SameGenerator" | "Independent";
+        /** @enum {string} */
+        VerificationMethodKind: "Unknown" | "SelfCheck" | "IndependentModel" | "DeterministicEvidence" | "HumanAdjudication";
+        /** @enum {string} */
+        VerificationSubjectKind: "Unknown" | "Finding" | "SecurityEvidencePath" | "AuditEvidenceItem";
         VerifiedRemediationAssociationIdentifier: {
             /** Format: uuid */
             assessmentId?: null | string;
