@@ -39,4 +39,33 @@ public sealed class RunAuthorityRuleAuditExplainabilitySectionDeserializationTes
         section.Notes.Should().NotBeNull().And.BeEmpty();
         section.PromptRefs.Should().NotBeNull().And.BeEmpty();
     }
+
+    [Fact]
+    public void Deserialize_audit_retains_trace_and_distinct_finding_dispositions()
+    {
+        const string json = """
+            {
+              "decisionTraceId": "10000000-0000-4000-8000-000000000001",
+              "ruleSetId": "restore-rules",
+              "ruleSetVersion": "v2",
+              "appliedRuleIds": ["verify-restore"],
+              "acceptedFindingIds": ["f-required", "f-optional"],
+              "requiredFindingIds": ["f-required"],
+              "allowedFindingIds": ["f-optional"],
+              "rejectedFindingIds": ["f-unsupported"]
+            }
+            """;
+
+        RunAuthorityRuleAuditExplainabilitySection section =
+            JsonSerializer.Deserialize<RunAuthorityRuleAuditExplainabilitySection>(json, ContractJson.CamelCaseCompact)!;
+
+        section.DecisionTraceId.Should().Be(Guid.Parse("10000000-0000-4000-8000-000000000001"));
+        section.RuleSetId.Should().Be("restore-rules");
+        section.RuleSetVersion.Should().Be("v2");
+        section.AppliedRuleIds.Should().Equal("verify-restore");
+        section.AcceptedFindingIds.Should().BeEquivalentTo(new[] { "f-required", "f-optional" });
+        section.RequiredFindingIds.Should().Equal("f-required");
+        section.AllowedFindingIds.Should().Equal("f-optional");
+        section.RejectedFindingIds.Should().Equal("f-unsupported");
+    }
 }

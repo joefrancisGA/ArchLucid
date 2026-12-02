@@ -33,4 +33,33 @@ public sealed class SecurityBaselineCompletenessFindingPayloadDeserializationTes
         payload.MissingControlFamilies.Should().NotBeNull().And.BeEmpty();
         payload.CompletenessMatrix.Should().NotBeNull().And.BeEmpty();
     }
+
+    [Fact]
+    public void Deserialize_matrix_distinguishes_expected_controls_from_present_controls()
+    {
+        const string json = """
+            {
+              "expectedControlFamilies": ["backup", "monitoring"],
+              "presentControlFamilies": ["monitoring"],
+              "missingControlFamilies": ["backup"],
+              "completenessMatrix": [
+                {"controlFamily": "backup", "expected": true, "present": false},
+                {"controlFamily": "monitoring", "expected": true, "present": true}
+              ]
+            }
+            """;
+
+        SecurityBaselineCompletenessFindingPayload payload =
+            JsonSerializer.Deserialize<SecurityBaselineCompletenessFindingPayload>(json, ContractJson.CamelCaseCompact)!;
+
+        payload.MissingControlFamilies.Should().Equal("backup");
+        payload.PresentControlFamilies.Should().Equal("monitoring");
+        payload.CompletenessMatrix.Should().HaveCount(2);
+        SecurityBaselineCompletenessMatrixRowPayload backup =
+            payload.CompletenessMatrix.Should().ContainSingle(r => r.ControlFamily == "backup").Which;
+        backup.Expected.Should().BeTrue();
+        backup.Present.Should().BeFalse();
+        payload.CompletenessMatrix.Should().ContainSingle(r => r.ControlFamily == "monitoring")
+            .Which.Present.Should().BeTrue();
+    }
 }

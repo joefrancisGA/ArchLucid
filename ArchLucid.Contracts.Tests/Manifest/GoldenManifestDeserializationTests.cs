@@ -57,6 +57,40 @@ public sealed class GoldenManifestDeserializationTests
     }
 
     [Fact]
+    public void Deserialize_manifest_preserves_parent_and_contributing_decision_traces()
+    {
+        const string json = """
+            {
+              "runId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "systemName": "Orders",
+              "metadata": {
+                "manifestVersion": "v2",
+                "parentManifestVersion": "v1",
+                "changeDescription": "Add restore evidence",
+                "decisionTraceIds": [
+                  "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "cccccccccccccccccccccccccccccccc"
+                ],
+                "createdUtc": "2026-10-15T12:30:00Z"
+              }
+            }
+            """;
+
+        GoldenManifest manifest = JsonSerializer.Deserialize<GoldenManifest>(json, ContractJson.Default)!;
+
+        manifest.RunId.Should().Be("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+        manifest.Metadata.ManifestVersion.Should().Be("v2");
+        manifest.Metadata.ParentManifestVersion.Should().Be("v1");
+        manifest.Metadata.ChangeDescription.Should().Be("Add restore evidence");
+        manifest.Metadata.DecisionTraceIds.Should().BeEquivalentTo(new[]
+        {
+            "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "cccccccccccccccccccccccccccccccc"
+        });
+        manifest.Metadata.CreatedUtc.Should().Be(new DateTime(2026, 10, 15, 12, 30, 0, DateTimeKind.Utc));
+    }
+
+    [Fact]
     public void Snapshot_fields_expose_required_annotations_to_OpenApi()
     {
         JsonSerializerOptions options = new(JsonSerializerDefaults.Web);
