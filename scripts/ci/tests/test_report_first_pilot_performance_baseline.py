@@ -43,3 +43,13 @@ def test_render_markdown_includes_not_load_test_wording() -> None:
     body = module.render_markdown({"disposition": "NOT_COLLECTED", "steps": [], "totalElapsedMs": None, "sourcePath": None, "baseUrl": None, "runId": None, "evidenceClass": "x"})
 
     assert "Not a load test" in body
+
+
+def test_unknown_only_steps_are_not_collected_baseline_evidence() -> None:
+    module = _load_module()
+    summary = module.build_summary(timings={"extra_probe": 120}, meta={"runId": "sample"})
+
+    assert summary["disposition"] == "NOT_COLLECTED"
+    assert summary["totalElapsedMs"] is None
+    assert summary["runId"] == "sample"
+    assert all(row["status"] == "NOT_RUN" for row in summary["steps"])
