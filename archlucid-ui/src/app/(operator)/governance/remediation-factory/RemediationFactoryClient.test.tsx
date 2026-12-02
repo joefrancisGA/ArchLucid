@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { REMEDIATION_FACTORY_FINDINGS_AUDIENCE_LINE } from "@/lib/remediation-factory/remediation-factory-priority-queue-audience";
+
 const selectFinding = vi.fn();
 const selectPath = vi.fn();
 const setSnapshotPair = vi.fn();
@@ -264,7 +266,7 @@ describe("RemediationFactoryClient", () => {
 
     const audienceLine = screen.getByTestId("remediation-factory-findings-audience-line");
 
-    expect(audienceLine).toHaveTextContent("These are SecureNow findings for the current inventory snapshot.");
+    expect(audienceLine).toHaveTextContent(REMEDIATION_FACTORY_FINDINGS_AUDIENCE_LINE);
     expect(audienceLine).not.toHaveTextContent(/not architecture review findings/i);
     expect(audienceLine).not.toHaveTextContent(/not architecture findings/i);
   });
@@ -317,7 +319,7 @@ describe("RemediationFactoryClient", () => {
     expect(priorityRow).toHaveTextContent("Show sort key");
     expect(priorityRow).not.toHaveTextContent("0.4200");
     expect(priorityRow).not.toHaveTextContent("Rule=IE15-priority-v1");
-    expect(screen.getByText("SecureNow findings that are still open.")).toBeInTheDocument();
+    expect(screen.getByText("SecureNow findings that are still open, including findings that are still recurred.")).toBeInTheDocument();
     expect(screen.queryByText(/IE15-priority-v1/)).not.toBeInTheDocument();
     expect(screen.getByText("Evidence strength for the whole path.")).toBeInTheDocument();
     expect(screen.getByTestId("remediation-ranked-path-filters-scope")).toHaveTextContent(
@@ -398,7 +400,7 @@ describe("RemediationFactoryClient", () => {
     expect(priorityRow).toHaveTextContent(resourceId);
 
     const measurementToggle = screen.getByTestId("remediation-metrics-measurement-help-link");
-    expect(measurementToggle).toHaveTextContent("How these counts are measured");
+    expect(measurementToggle).toHaveTextContent("How these figures are measured");
     expect(measurementToggle).toHaveAttribute("aria-expanded", "false");
 
     fireEvent.click(measurementToggle);
@@ -724,7 +726,7 @@ describe("RemediationFactoryClient", () => {
 
     render(<RemediationFactoryClient />);
 
-    expect(screen.getByText("Showing page 2 (1 rows) of 1 ranked paths.")).toBeInTheDocument();
+    expect(screen.getByText("Showing page 2 (1 row) of 1 ranked path.")).toBeInTheDocument();
     expect(setRankedPage).not.toHaveBeenCalled();
   });
 
@@ -759,5 +761,158 @@ describe("RemediationFactoryClient", () => {
     await waitFor(() => {
       expect(syncSelection).toHaveBeenCalledWith({ pathId: null });
     });
+  });
+
+  it("counts only ranked paths still in the selected view", () => {
+    searchParams = new URLSearchParams("pathView=public-exposure");
+    mockRankedPathsQuery();
+
+    render(<RemediationFactoryClient />);
+
+    expect(screen.getByTestId("remediation-ranked-paths-pagination")).toHaveTextContent(
+      "Showing page 1 (0 rows) of 1 ranked path.",
+    );
+  });
+
+  it("names the selected path kind and omits a missing rank", () => {
+    mockedPathId = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
+    mockRankedPathsQuery({
+      data: {
+        items: [
+          {
+            pathId: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+            snapshotId: "cccccccc-cccc-cccc-cccc-cccccccccccc",
+            rankOrder: null,
+            ruleVersion: "SA-09-v1",
+            technicalExposureScore: 0.9,
+            privilegeDepthScore: 0.8,
+            blastRadiusScore: 0.7,
+            businessConsequenceScore: null,
+            confidenceBandScore: 0.6,
+            compositeSortScore: 0.8123,
+            explanationSummary: "SA09-rank-v1",
+            pathKind: "FourRealityDrift",
+            pathConfidenceBand: "HighlyLikely",
+            computedUtc: "2026-01-01T00:00:00Z",
+            relatedCutPoints: [],
+          },
+        ],
+        totalCount: 1,
+        page: 1,
+        pageSize: 25,
+        topCutPoints: [],
+      },
+    });
+
+    render(<RemediationFactoryClient />);
+
+    const selection = screen.getByTestId("remediation-factory-context-selection");
+
+    expect(selection).toHaveTextContent("Path Four-reality drift · Rank was not stored.");
+    expect(selection).not.toHaveTextContent("FourRealityDrift");
+    expect(selection).not.toHaveTextContent("rank null");
+  });
+
+  it("shows the stored queue rank in the context strip", () => {
+    mockedFindingId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+    mockRankedFindingsQuery({
+      data: [
+        {
+          findingId: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+          rankOrder: 26,
+          totalScore: 0.42,
+          explanationSummary: "first",
+          breakdownJson: "[]",
+          controlId: "AC-2",
+          patternKey: null,
+        },
+      ],
+    });
+
+    render(<RemediationFactoryClient />);
+
+    const selection = screen.getByTestId("remediation-factory-context-selection");
+
+    expect(selection).toHaveTextContent("rank 26");
+    expect(selection).not.toHaveTextContent("rank 1");
+  });
+
+  it("describes the computed time of paths still in the selected view", () => {
+    searchParams = new URLSearchParams("pathView=public-exposure");
+    mockRankedPathsQuery({
+      data: {
+        items: [
+          {
+            pathId: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+            snapshotId: "cccccccc-cccc-cccc-cccc-cccccccccccc",
+            rankOrder: 1,
+            ruleVersion: "SA-09-v1",
+            technicalExposureScore: 0.9,
+            privilegeDepthScore: 0.8,
+            blastRadiusScore: 0.7,
+            businessConsequenceScore: null,
+            confidenceBandScore: 0.6,
+            compositeSortScore: 0.8,
+            explanationSummary: "reachability",
+            pathKind: "IntendedReachability",
+            pathConfidenceBand: "HighlyLikely",
+            computedUtc: "2026-01-01T00:00:00Z",
+            relatedCutPoints: [],
+          },
+          {
+            pathId: "dddddddd-dddd-dddd-dddd-dddddddddddd",
+            snapshotId: "cccccccc-cccc-cccc-cccc-cccccccccccc",
+            rankOrder: 2,
+            ruleVersion: "SA-09-v1",
+            technicalExposureScore: 0.4,
+            privilegeDepthScore: 0.3,
+            blastRadiusScore: 0.2,
+            businessConsequenceScore: null,
+            confidenceBandScore: 0.5,
+            compositeSortScore: 0.3,
+            explanationSummary: "privilege",
+            pathKind: "Privilege",
+            pathConfidenceBand: "HighlyLikely",
+            computedUtc: "2026-06-01T00:00:00Z",
+            relatedCutPoints: [],
+          },
+        ],
+        totalCount: 2,
+        page: 1,
+        pageSize: 25,
+        topCutPoints: [],
+      },
+    });
+
+    render(<RemediationFactoryClient />);
+
+    const computed = screen.getByTestId("remediation-ranked-paths-computed");
+
+    expect(computed).toHaveTextContent(/Computed .+ UTC/);
+    expect(computed).not.toHaveTextContent("differ");
+  });
+
+  it("names a missing control id in the context strip", () => {
+    mockedFindingId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+    mockRankedFindingsQuery({
+      data: [
+        {
+          findingId: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+          rankOrder: 4,
+          totalScore: 0.42,
+          explanationSummary: "first",
+          breakdownJson: "[]",
+          controlId: null,
+          patternKey: null,
+        },
+      ],
+    });
+
+    render(<RemediationFactoryClient />);
+
+    const selection = screen.getByTestId("remediation-factory-context-selection");
+
+    expect(selection).toHaveTextContent("Control id was not stored. \u00b7 rank 4");
+    expect(selection).not.toHaveTextContent("Finding \u2014");
   });
 });

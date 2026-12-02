@@ -119,7 +119,7 @@ public sealed class TradeoffDetectionEngine : ITradeoffDetectionEngine
             ConflictingRequirementId = isConflicting ? conflictingRequirementId : null,
             Status = status,
             Consequence = consequence,
-            Reversibility = TradeoffReversibilityCalculator.Compute(scanContext, catalogEntry, evidenceNodeIds),
+            Reversibility = TradeoffReversibilityCalculator.Compute(scanContext, catalogEntry),
             CounterfactualRef = catalogEntry.CounterfactualKey,
         };
 

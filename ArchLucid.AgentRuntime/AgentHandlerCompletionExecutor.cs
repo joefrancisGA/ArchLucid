@@ -1,3 +1,4 @@
+using ArchLucid.AgentRuntime.AgentModelAliases;
 using ArchLucid.Contracts.Abstractions.Agents;
 using ArchLucid.Contracts.Agents;
 using ArchLucid.Contracts.Common;
@@ -38,6 +39,7 @@ public static class AgentHandlerCompletionExecutor
         CancellationToken cancellationToken = default)
     {
         string lastCompletionJson = string.Empty;
+        string? customerConnectionId = null;
 
         try
         {
@@ -47,6 +49,8 @@ public static class AgentHandlerCompletionExecutor
                     schemaRemediationClient,
                     agentType,
                     task);
+
+            customerConnectionId = (completionClient as TenantAzureOpenAiCompletionRoute)?.ProviderConnectionId;
 
             (string rawJson, AgentResult parsed) = await LlmAgentSchemaCompletion.CompleteAsync(
                 completionClient,
@@ -102,6 +106,7 @@ public static class AgentHandlerCompletionExecutor
 
             if (!AgentSchemaRemediationTraceSupport.ShouldSkipHandlerFailureTrace(ex))
             {
+                TenantAzureOpenAiProviderConnectionAmbient.Set(customerConnectionId);
                 await traceRecorder.RecordAsync(
                     runId,
                     task.TaskId,

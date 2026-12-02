@@ -4,6 +4,7 @@ import { auditEvidencePackageBlockedReason } from "@/lib/governance/audit-eviden
 import { toApiLoadFailure } from "@/lib/api-load-failure";
 import { buildApiRequestErrorFromParts } from "@/lib/api-error";
 import { applyCorrelationHeaders } from "@/lib/api/http";
+import { assertBinaryDownloadContentType } from "@/lib/api/downloads-blob-trigger-guard";
 import { triggerBrowserBlobDownload } from "@/lib/api/downloads-blob-trigger-browser";
 
 /** Downloads audit evidence package ZIP for an assessment snapshot. */
@@ -31,6 +32,8 @@ export async function downloadAuditEvidencePackageZip(
 
     throw new Error(blockedReason ?? formatAuditEvidenceSealedManifestAwareApiError(failure));
   }
+
+  assertBinaryDownloadContentType(response, ["application/zip"]);
 
   const blob = await response.blob();
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail-closed FND-081 preflight for an explicitly enrolled release environment."""
+"""Verify a pinned FND-081 bundle as a required preflight or as a non-authorizing shadow."""
 
 import argparse
 from datetime import datetime, timedelta, timezone
@@ -23,7 +23,7 @@ def timestamp(value):
     return datetime.fromisoformat(value[:-1] + "+00:00")
 
 
-def verify(bundle, approval, target, now):
+def verify(bundle, approval, target, now, *, shadow=False):
     gate.schema(approval, APPROVAL_FIELDS, "protected release approval pins")
     gate.require(target == gate.hex_pin(approval["targetReleaseSha"], paired.REVISION, "approved release"),
                  "release approval does not select this candidate")
@@ -36,8 +36,15 @@ def verify(bundle, approval, target, now):
     policy_pin, cohort_pin, run_pin = [approval[key] for key in ("policySha256", "cohortSha256", "runSha256")]
     report = gate.evaluate(policy, policy_pin, cohort, cohort_pin, run, run_pin, target)
     gate.require(set(report["candidateEnginePins"]) == paired.PRODUCTS, "release requires both products")
+    shadow_identity = {}
+    if shadow:
+        rollback = gate.hex_pin(approval["baselineReleaseSha"], paired.REVISION, "approved rollback release")
+        gate.require(report["baselineReleaseSha"] == rollback, "approval does not select the observed rollback release")
+        shadow_identity = {"candidateReleaseSha": target, "rollbackReleaseSha": rollback,
+                           "rollbackIdentityVerified": False}
     if report["decision"] != "pass":
         return report["decision"], {
+            **shadow_identity,
             "advisorySha256": gate.digest(report),
             "reasonCodes": sorted({reason["code"] for reason in report["reasons"]}),
         }
@@ -54,25 +61,30 @@ def main():
     parser.add_argument("--candidate", required=True)
     parser.add_argument("--bundle", required=True, type=Path)
     parser.add_argument("--receipt", required=True, type=Path)
+    parser.add_argument("--shadow", action="store_true", help="write a separate advisory receipt without authorizing promotion")
     args = parser.parse_args()
     decision = "invalid"
     evidence = {}
     candidate = args.candidate if paired.REVISION.fullmatch(args.candidate) else None
     try:
         approval = paired.decode(os.environ.get("FND081_APPROVAL_PINS", "").encode("utf-8"), "approval pins")
-        decision, evidence = verify(args.bundle, approval, candidate, datetime.now(timezone.utc))
+        decision, evidence = verify(args.bundle, approval, candidate, datetime.now(timezone.utc), shadow=args.shadow)
     except (OSError, ValueError, TypeError, AttributeError, RecursionError, OverflowError):
         # Do not include errors which might echo private release evidence or pins.
         pass
     try:
         with args.receipt.open("x", encoding="utf-8") as handle:
-            json.dump({"schemaVersion": 1, "kind": "fnd081-release-preflight", "targetReleaseSha": candidate,
-                       "decision": decision, "evidence": evidence}, handle, indent=2, sort_keys=True)
+            receipt = {"schemaVersion": 1, "kind": "fnd081-release-preflight", "targetReleaseSha": candidate,
+                       "decision": decision, "evidence": evidence}
+            if args.shadow:
+                receipt.update(kind="fnd081-release-shadow", promotionAuthorized=False)
+            json.dump(receipt, handle, indent=2, sort_keys=True)
             handle.write("\n")
     except OSError:
         print("FND-081 could not write its release preflight receipt.", file=sys.stderr)
         return 2
-    print(f"FND-081 engine promotion preflight: {decision}")
+    mode = "shadow" if args.shadow else "preflight"
+    print(f"FND-081 engine promotion {mode}: {decision}")
     return 0 if decision == "pass" else 1 if decision in {"block", "insufficient"} else 2
 
 

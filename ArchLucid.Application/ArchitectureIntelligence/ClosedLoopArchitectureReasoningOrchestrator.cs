@@ -1,6 +1,9 @@
 using ArchLucid.Application.ArchitectureIntelligence.Stages;
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Contracts.Persistence.TechnologyLedger;
+using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
+using ArchLucid.Persistence.Models;
 
 namespace ArchLucid.Application.ArchitectureIntelligence;
 
@@ -36,6 +39,48 @@ public sealed partial class ClosedLoopArchitectureReasoningOrchestrator : IClose
         _persistenceHelper = persistenceHelper ?? throw new ArgumentNullException(nameof(persistenceHelper));
         _continueRunSingleFlight = continueRunSingleFlight ?? new ClosedLoopContinueRunSingleFlight();
         _tierBudgetGuard = tierBudgetGuard ?? throw new ArgumentNullException(nameof(tierBudgetGuard));
+    }
+
+    public Task<ClosedLoopReasoningResult> RunForNewAuthorityRunAsync(
+        ClosedLoopReasoningRequest request,
+        ScopeContext scope,
+        RunRecord run,
+        IArchLucidUnitOfWork unitOfWork,
+        CancellationToken cancellationToken) =>
+        ReviewForNewAuthorityRunAsync(request, new AuthorityClosedLoopModelTarget(scope, run, unitOfWork), cancellationToken);
+
+    public async Task<AuthorityClosedLoopPreparation> PrepareForNewAuthorityRunAsync(
+        ClosedLoopReasoningRequest request, ScopeContext scope, RunRecord run,
+        IArchLucidUnitOfWork unitOfWork, CancellationToken cancellationToken)
+    {
+        AuthorityClosedLoopModelTarget target = new(scope, run, unitOfWork, ReturnPublicationToCaller: true);
+        ClosedLoopReasoningResult review = await ReviewForNewAuthorityRunAsync(request, target, cancellationToken);
+        return new AuthorityClosedLoopPreparation(review, target.PreparedModel);
+    }
+
+    private async Task<ClosedLoopReasoningResult> ReviewForNewAuthorityRunAsync(
+        ClosedLoopReasoningRequest request, AuthorityClosedLoopModelTarget target, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(target.Scope);
+        ArgumentNullException.ThrowIfNull(target.Run);
+        ArgumentNullException.ThrowIfNull(target.UnitOfWork);
+
+        ClosedLoopReasoningRequest effectiveRequest = ClosedLoopReasoningRequestSnapshot.Capture(request);
+        string tenantId = RequireTenantId(effectiveRequest);
+        string runId = ClosedLoopRunIdNormalizer.NormalizeRequired(effectiveRequest.RunId ?? string.Empty);
+        if (effectiveRequest.ContinueFromExistingRun || !Guid.TryParse(runId, out Guid requestedRun) || requestedRun != target.Run.RunId ||
+            !Guid.TryParse(tenantId, out Guid requestedTenant) || requestedTenant != target.Scope.TenantId)
+            throw new ArgumentException("Review must target the supplied new Authority run.", nameof(request));
+
+        cancellationToken.ThrowIfCancellationRequested();
+        ArchitectureIntelligenceBudgetDecision budget = await _tierBudgetGuard.EvaluateAsync(effectiveRequest, cancellationToken);
+        if (!budget.Permitted)
+            return ArchitectureIntelligenceBudgetResultApplier.CreateRejected(runId, budget);
+
+        // Do not share or cache work tied to an open Authority transaction.
+        return await ExecuteLiveReviewAsync(
+            effectiveRequest, tenantId, runId, budget, null, null, cancellationToken, target);
     }
 
     public async Task<ClosedLoopReasoningResult> RunAsync(

@@ -262,6 +262,9 @@ public sealed class HostedAzureExtractorClient(
         IReadOnlyList<JsonElement> policyAssignmentDocuments = await _armReadClient
             .ListSubscriptionPolicyAssignmentDocumentsAsync(accessToken.Token, subscriptionId, cancellationToken)
             .ConfigureAwait(false);
+        HostedAzurePolicyLinkCapture policyLinks = await _armReadClient
+            .ListSubscriptionPolicyLinksAsync(accessToken.Token, subscriptionId, cancellationToken)
+            .ConfigureAwait(false);
 
         if (policyDefinitionDocuments is HostedAzureArmPolicyCollection<JsonElement> { PartialCollection: true }
             || policyAssignmentDocuments is HostedAzureArmPolicyCollection<JsonElement> { PartialCollection: true })
@@ -344,7 +347,8 @@ public sealed class HostedAzureExtractorClient(
             defenderAlerts: defenderFollowOn.Alerts,
             defenderAttackPaths: defenderFollowOn.AttackPaths,
             defenderVulnerabilityCounts: defenderFollowOn.VulnerabilityCounts,
-            defenderVulnerabilityFindings: defenderFollowOn.VulnerabilityFindings);
+            defenderVulnerabilityFindings: defenderFollowOn.VulnerabilityFindings,
+            policyLinks: policyLinks);
 
         string fileName =
             $"archlucid-hosted-azure-{subscriptionId.ToLowerInvariant()}-{collectionTimestampUtc:yyyyMMddHHmmss}.zip";

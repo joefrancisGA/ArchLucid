@@ -6,6 +6,7 @@ using ArchLucid.Contracts.Alerts.Delivery;
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Core.Alerts;
 using ArchLucid.Core.Audit;
+using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Integration;
 using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Persistence.Advisory;
@@ -331,7 +332,10 @@ public sealed class PersistencePackageCoverageBatch2Tests
             SqlConnectionStringSecurity.EnsureSqlClientEncryptMandatory(
                 "Server=(localdb)\\mssqllocaldb;Database=master;Trusted_Connection=True;"));
         inner.Setup(i => i.CreateOpenConnectionAsync(It.IsAny<CancellationToken>())).ReturnsAsync(connection);
-        DelegatingTenantSqlConnectionFactory sut = new(inner.Object);
+        var topology = new Mock<IOptionsMonitor<SqlTopologyOptions>>();
+        topology.SetupGet(o => o.CurrentValue).Returns(new SqlTopologyOptions { Mode = SqlTopologyMode.SingleCatalog });
+        DelegatingTenantSqlConnectionFactory sut = new(
+            inner.Object, Mock.Of<IScopeContextProvider>(MockBehavior.Strict), topology.Object);
 
         SqlConnection opened = await sut.CreateOpenConnectionAsync(CancellationToken.None);
 
@@ -339,11 +343,19 @@ public sealed class PersistencePackageCoverageBatch2Tests
     }
 
     [Fact]
-    public void DelegatingTenantSqlConnectionFactory_rejects_null_inner()
+    public async Task DelegatingTenantSqlConnectionFactory_honors_cancellation_before_routing_or_opening()
     {
-        Action act = () => _ = new DelegatingTenantSqlConnectionFactory(null!);
+        using CancellationTokenSource cancellation = new();
+        cancellation.Cancel();
+        Mock<ISqlConnectionFactory> inner = new(MockBehavior.Strict);
+        Mock<IScopeContextProvider> scope = new(MockBehavior.Strict);
+        Mock<IOptionsMonitor<SqlTopologyOptions>> topology = new(MockBehavior.Strict);
+        DelegatingTenantSqlConnectionFactory sut = new(inner.Object, scope.Object, topology.Object);
 
-        act.Should().Throw<ArgumentNullException>();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => sut.CreateOpenConnectionAsync(cancellation.Token));
+        inner.VerifyNoOtherCalls();
+        scope.VerifyNoOtherCalls();
+        topology.VerifyNoOtherCalls();
     }
 
     private static AlertService BuildAlertService(

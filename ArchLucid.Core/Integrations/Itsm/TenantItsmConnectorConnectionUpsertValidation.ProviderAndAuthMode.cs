@@ -16,21 +16,24 @@ public static partial class TenantItsmConnectorConnectionUpsertValidation
             return false;
         }
 
-        if (raw.Trim().Equals("Jira", StringComparison.OrdinalIgnoreCase))
+        string trimmed = raw.Trim();
+
+        if (trimmed.Equals("Jira", StringComparison.OrdinalIgnoreCase))
         {
             provider = TenantItsmConnectorProvider.Jira;
 
             return true;
         }
 
-        if (raw.Trim().Equals("ServiceNow", StringComparison.OrdinalIgnoreCase))
+        if (trimmed.Equals("ServiceNow", StringComparison.OrdinalIgnoreCase))
         {
             provider = TenantItsmConnectorProvider.ServiceNow;
 
             return true;
         }
 
-        if (raw.Trim().Equals("AzureBoards", StringComparison.OrdinalIgnoreCase))
+        if (trimmed.Equals(ToProviderPersistenceLabel(TenantItsmConnectorProvider.AzureBoards), StringComparison.OrdinalIgnoreCase)
+            || trimmed.Equals(ToProviderLabel(TenantItsmConnectorProvider.AzureBoards), StringComparison.OrdinalIgnoreCase))
         {
             provider = TenantItsmConnectorProvider.AzureBoards;
 

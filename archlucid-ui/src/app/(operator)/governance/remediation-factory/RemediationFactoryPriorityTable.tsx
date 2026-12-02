@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/enterprise-table";
 import { StatusTag } from "@/components/ui/status-tag";
 import type { RemediationPrioritizedFinding } from "@/lib/remediation-factory-types";
+import type { ProductLineId } from "@/lib/product-line/product-line-id";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens-shell-typography";
 import { buildRemediationWorkbenchHref } from "@/lib/infra-evidence/infra-evidence-workbench-url";
 import {
@@ -21,7 +22,7 @@ import {
   resolveRemediationPriorityQueueRankOrder,
 } from "@/lib/remediation-priority-when-band";
 
-const REMEDIATION_CONTROL_ID_NOT_STORED = "Control id was not stored.";
+export const REMEDIATION_CONTROL_ID_NOT_STORED = "Control id was not stored.";
 
 function formatRemediationPriorityControlId(controlId: string | null | undefined): string {
   if (controlId === null || controlId === undefined || controlId.trim().length === 0) {
@@ -44,6 +45,7 @@ export function RemediationFactoryPriorityTable(props: {
   readonly scopeLabel: string;
   readonly totalCount: number;
   readonly workbenchSnapshotId: string | null;
+  readonly productLine: ProductLineId;
 }) {
   const showing = props.rows.length;
 
@@ -98,7 +100,7 @@ export function RemediationFactoryPriorityTable(props: {
             const storedRankOrder = row.rankOrder;
             const oneBasedRowIndex = rowIndex + 1;
             const queueRankOrder = resolveRemediationPriorityQueueRankOrder(storedRankOrder, oneBasedRowIndex);
-            const selected = props.selectedFindingId === row.findingId;
+            const selected = remediationFactoryRankedFindingMatchesSelectedFindingId(row.findingId, props.selectedFindingId);
 
             return (
               <EnterpriseTableInteractiveRow
@@ -126,6 +128,7 @@ export function RemediationFactoryPriorityTable(props: {
                   <RemediationFactoryPatternKeyCell
                     findingId={row.findingId}
                     patternKey={row.patternKey}
+                    productLine={props.productLine}
                     emptyLabel="Name not recorded"
                   />
                 </EnterpriseTableCell>

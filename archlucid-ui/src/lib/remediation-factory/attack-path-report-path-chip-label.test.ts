@@ -83,7 +83,28 @@ describe("attack-path-report-path-chip-label", () => {
 
   it("returns null overflow line for a single short path id in the list", () => {
     expect(attackPathReportPathChipOverflowLine(["short-path"])).toBeNull();
-  });  it("returns null overflow line for an empty path id list", () => {
+  });  it("keeps a supplementary character whole when ellipsizing a long path id", () => {
+    const prefixSplit = `${"a".repeat(9)}\u{1F600}${"b".repeat(20)}`;
+    const suffixSplit = `${"a".repeat(20)}\u{1F600}${"b".repeat(9)}`;
+
+    expect(formatAttackPathReportPathChipLabel(prefixSplit)).toContain("\u{1F600}");
+    expect(formatAttackPathReportPathChipLabel(suffixSplit)).toContain("\u{1F600}");
+    expect(formatAttackPathReportPathChipLabel(prefixSplit)).toContain("\u2026");
+    expect(formatAttackPathReportPathChipLabel(suffixSplit)).toContain("\u2026");
+  });
+
+  it("returns null overflow line for an empty path id list", () => {
     expect(attackPathReportPathChipOverflowLine([])).toBeNull();
   });
+
+  it("does not call a 25-character supplementary path id a long path", () => {
+    const supplementary = "\u{1F600}".repeat(25);
+    const atCodePointBoundary = "\u{1F600}".repeat(48);
+
+    expect(formatAttackPathReportPathChipLabel(supplementary)).toBe(supplementary);
+    expect(attackPathReportPathChipOverflowLine([supplementary])).toBeNull();
+    expect(attackPathReportPathChipOverflowLine([atCodePointBoundary])).toBeNull();
+    expect(attackPathReportPathChipOverflowLine(["\u{1F600}".repeat(49)])).toContain("Long path ids");
+  });
+
 });

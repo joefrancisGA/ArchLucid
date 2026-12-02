@@ -58,92 +58,25 @@ public static partial class SponsorPacketBuyerDecisionBriefBuilder
 
         List<string> holdReasons = [];
         List<string> warnReasons = [];
+        List<string>? currentSection = null;
 
         foreach (string line in markdown.Split('\n'))
         {
             string trimmed = line.Trim();
 
-            if (string.IsNullOrWhiteSpace(trimmed))
-                continue;
-
-            if (trimmed.StartsWith("- ", StringComparison.Ordinal))
+            if (trimmed.StartsWith('#'))
             {
-                string content = trimmed[2..].Trim();
-
-                if (markdown.Contains("Hold", StringComparison.OrdinalIgnoreCase)
-                    && IsUnderSection(markdown, trimmed, "Hold"))
-                {
-                    holdReasons.Add(content);
-                }
-                else if (IsUnderSection(markdown, trimmed, "Warn") || IsUnderSection(markdown, trimmed, "Warning"))
-                {
-                    warnReasons.Add(content);
-                }
+                currentSection = trimmed.Contains("Hold", StringComparison.OrdinalIgnoreCase)
+                    ? holdReasons
+                    : trimmed.Contains("Warn", StringComparison.OrdinalIgnoreCase) ? warnReasons : null;
+                continue;
             }
-        }
 
-        if (holdReasons.Count == 0 && warnReasons.Count == 0)
-        {
-            holdReasons.AddRange(ExtractBulletItems(markdown, "Hold"));
-            warnReasons.AddRange(ExtractBulletItems(markdown, "Warn"));
+            if (currentSection is not null && trimmed.StartsWith("- ", StringComparison.Ordinal))
+                currentSection.Add(trimmed[2..].Trim());
         }
 
         return new SponsorPacketBuyerDecisionBriefSections.LimitationsSummary(holdReasons, warnReasons);
-    }
-
-    private static List<string> ExtractBulletItems(string markdown, string sectionKeyword)
-    {
-        List<string> items = [];
-        bool inSection = false;
-
-        foreach (string line in markdown.Split('\n'))
-        {
-            string trimmed = line.Trim();
-
-            if (trimmed.StartsWith('#') && trimmed.Contains(sectionKeyword, StringComparison.OrdinalIgnoreCase))
-            {
-                inSection = true;
-                continue;
-            }
-
-            if (inSection && trimmed.StartsWith('#'))
-            {
-                inSection = false;
-                continue;
-            }
-
-            if (inSection && trimmed.StartsWith("- ", StringComparison.Ordinal))
-                items.Add(trimmed[2..].Trim());
-        }
-
-        return items;
-    }
-
-    private static bool IsUnderSection(string markdown, string targetLine, string sectionKeyword)
-    {
-        bool inSection = false;
-
-        foreach (string line in markdown.Split('\n'))
-        {
-            string trimmed = line.Trim();
-
-            if (trimmed.StartsWith('#') && trimmed.Contains(sectionKeyword, StringComparison.OrdinalIgnoreCase))
-            {
-                inSection = true;
-                continue;
-            }
-
-            if (inSection && trimmed.StartsWith('#'))
-            {
-                inSection = false;
-                continue;
-            }
-
-            if (inSection && string.Equals(trimmed, targetLine, StringComparison.Ordinal))
-                return true;
-        }
-
-        return false;
     }
 
     private static string? ExtractFirstValueParagraph(string? markdown)

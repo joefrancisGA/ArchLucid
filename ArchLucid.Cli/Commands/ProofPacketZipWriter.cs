@@ -2,7 +2,7 @@ using System.IO.Compression;
 
 namespace ArchLucid.Cli.Commands;
 
-/// <summary>ZIP helper for <c>archlucid proof-packet</c>.</summary>
+/// <summary>Creates proof ZIPs and stages packet ZIPs before replacing their destinations.</summary>
 internal static class ProofPacketZipWriter
 {
     public static async Task WriteDirectoryToZipAsync(
@@ -28,10 +28,22 @@ internal static class ProofPacketZipWriter
             throw new ArgumentException("The output ZIP must be outside the proof packet source directory.", nameof(zipPath));
         }
 
+        await WriteArchiveSafelyAsync(fullZipPath, (archive, token) =>
+            ZipFile.CreateFromDirectoryAsync(sourcePath, archive, CompressionLevel.Optimal,
+                includeBaseDirectory: false, token), cancellationToken);
+    }
+
+    internal static async Task WriteArchiveSafelyAsync(
+        string zipPath,
+        Func<Stream, CancellationToken, Task> writeArchiveAsync,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        string fullZipPath = Path.GetFullPath(zipPath);
         string zipDirectory = Path.GetDirectoryName(fullZipPath)
             ?? throw new ArgumentException("An output ZIP filename is required.", nameof(zipPath));
         Directory.CreateDirectory(zipDirectory);
-        string temporaryZip = Path.Combine(zipDirectory, $".archlucid-proof-{Guid.NewGuid():N}.tmp");
+        string temporaryZip = Path.Combine(zipDirectory, $".archlucid-packet-{Guid.NewGuid():N}.tmp");
         bool ownsTemporaryZip = false;
 
         try
@@ -39,8 +51,7 @@ internal static class ProofPacketZipWriter
             await using (FileStream archive = new(temporaryZip, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, useAsync: true))
             {
                 ownsTemporaryZip = true;
-                await ZipFile.CreateFromDirectoryAsync(sourcePath, archive, CompressionLevel.Optimal,
-                    includeBaseDirectory: false, cancellationToken);
+                await writeArchiveAsync(archive, cancellationToken);
             }
 
             cancellationToken.ThrowIfCancellationRequested();

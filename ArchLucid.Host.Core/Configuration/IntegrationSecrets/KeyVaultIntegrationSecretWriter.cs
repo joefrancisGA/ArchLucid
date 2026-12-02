@@ -29,10 +29,17 @@ public sealed class KeyVaultIntegrationSecretWriter : IIntegrationSecretWriter
         _cache = cache;
     }
 
+    internal KeyVaultIntegrationSecretWriter(SecretClient client, IMemoryCache cache)
+    {
+        _client = client ?? throw new ArgumentNullException(nameof(client));
+        _cache = cache ?? throw new ArgumentNullException(nameof(cache));
+    }
+
     public async Task<bool> TryUpsertSecretAsync(string secretName, string secretValue, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(secretName);
         ArgumentException.ThrowIfNullOrWhiteSpace(secretValue);
+        cancellationToken.ThrowIfCancellationRequested();
 
         try
         {
@@ -40,6 +47,10 @@ public sealed class KeyVaultIntegrationSecretWriter : IIntegrationSecretWriter
             _cache.Remove("kv:" + secretName.Trim());
 
             return true;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch
         {

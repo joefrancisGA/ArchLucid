@@ -7,7 +7,7 @@ public static class TenantAzureOpenAiDeploymentsCatalog
 {
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {
-        PropertyNameCaseInsensitive = true,
+        AllowDuplicateProperties = false,
     };
 
     public static string Serialize(IReadOnlyDictionary<string, string> deployments)
@@ -41,6 +41,7 @@ public static class TenantAzureOpenAiDeploymentsCatalog
                 return false;
             }
 
+            Dictionary<string, string> normalized = new(parsed.Count, StringComparer.OrdinalIgnoreCase);
             foreach ((string tier, string deployment) in parsed)
             {
                 if (string.IsNullOrWhiteSpace(tier) || string.IsNullOrWhiteSpace(deployment))
@@ -49,12 +50,16 @@ public static class TenantAzureOpenAiDeploymentsCatalog
 
                     return false;
                 }
+
+                if (!normalized.TryAdd(tier, deployment))
+                {
+                    error = "Deployment tier keys must be unique, ignoring case.";
+
+                    return false;
+                }
             }
 
-            deployments = parsed.ToDictionary(
-                static pair => pair.Key,
-                static pair => pair.Value,
-                StringComparer.OrdinalIgnoreCase);
+            deployments = normalized;
 
             return true;
         }
@@ -66,12 +71,19 @@ public static class TenantAzureOpenAiDeploymentsCatalog
         }
     }
 
-    public static string ResolveDeploymentName(string? deploymentsJson, string tierDeploymentName)
+    public static string ResolveDeploymentName(string? deploymentsJson, string tierDeploymentName) =>
+        ResolveDeploymentName(deploymentsJson, tierDeploymentName, tierName: null);
+
+    public static string ResolveDeploymentName(
+        string? deploymentsJson, string tierDeploymentName, string? tierName)
     {
         if (!TryParse(deploymentsJson, out IReadOnlyDictionary<string, string> map, out _))
         {
             return tierDeploymentName;
         }
+
+        if (tierName is not null && map.TryGetValue(tierName, out string? byTier))
+            return byTier.Trim();
 
         if (map.TryGetValue("default", out string? defaultDeployment) && !string.IsNullOrWhiteSpace(defaultDeployment))
         {

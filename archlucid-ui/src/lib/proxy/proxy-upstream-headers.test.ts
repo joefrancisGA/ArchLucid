@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   BFF_SESSION_COOKIE_NAME,
@@ -255,5 +255,72 @@ describe("buildProxyUpstreamHeaders BFF session (LK-05 P1 / LK-06 P2)", () => {
     );
 
     expect(headers.get("Authorization")).toBe("Bearer visitor-jwt");
+  });
+});
+
+
+describe("SecureNow free participant credentials", () => {
+  beforeEach(() => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ARCHLUCID_PROXY_ALLOW_CLIENT_SCOPE_HEADERS", "false");
+    vi.stubEnv("ARCHLUCID_PROXY_BEARER_TOKEN", "host-token");
+    vi.stubEnv("ARCHLUCID_API_KEY", "host-api-key");
+    vi.stubEnv("ARCHLUCID_BFF_SESSION_SIGNING_SECRET", "free-preview-test-secret");
+    vi.stubEnv("ARCHLUCID_PROXY_TENANT_ID", "host-tenant");
+    vi.stubEnv("ARCHLUCID_PROXY_WORKSPACE_ID", "host-workspace");
+    vi.stubEnv("ARCHLUCID_PROXY_PROJECT_ID", "host-project");
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each(["public-ip-assessment", "architecture-diagram"])(
+    "does not supply host credentials or scope for %s", (resource) => {
+      const headers = buildProxyUpstreamHeaders(mockNextRequest(), `v1/securenow/free/${resource}/snapshot`);
+      expect(headers.has("authorization")).toBe(false);
+      expect(headers.has("x-api-key")).toBe(false);
+      expect(headers.has("x-tenant-id")).toBe(false);
+      expect(headers.has("x-workspace-id")).toBe(false);
+      expect(headers.has("x-project-id")).toBe(false);
+      vi.stubEnv("ARCHLUCID_PROXY_BEARER_TOKEN", "");
+      expect(buildProxyUpstreamHeaders(mockNextRequest(), `v1/securenow/free/${resource}/snapshot`).has("x-api-key")).toBe(false);
+    },
+  );
+
+  it.each(["public-ip-assessment", "architecture-diagram"])(
+    "uses participant browser credentials and JWT scope for %s", (resource) => {
+      const jwt = buildScopeJwt("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "cccccccc-cccc-4ccc-8ccc-cccccccccccc");
+      const headers = buildProxyUpstreamHeaders(mockNextRequest({ authorization: `Bearer ${jwt}` }), `v1/securenow/free/${resource}/snapshot`);
+      expect(headers.get("authorization")).toBe(`Bearer ${jwt}`);
+      expect(headers.get("x-tenant-id")).toBe("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
+      expect(headers.get("x-workspace-id")).toBe("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb");
+      expect(headers.get("x-project-id")).toBe("cccccccc-cccc-4ccc-8ccc-cccccccccccc");
+      expect(headers.has("x-api-key")).toBe(false);
+    },
+  );
+
+  it("prefers the participant HttpOnly session and does not supply host scope for unscoped tokens", () => {
+    const session = createBffSessionCookieValue({ accessToken: "cookie-token", expiresAtMs: Date.now() + 3_600_000, workingMode: true });
+    expect(session).not.toBeNull();
+    const headers = buildProxyUpstreamHeaders(mockNextRequest({
+      authorization: "Bearer browser-token", bffSessionCookie: session!.sessionCookieValue,
+    }), "v1/securenow/free/architecture-diagram/snapshot");
+    expect(headers.get("authorization")).toBe("Bearer cookie-token");
+    expect(headers.has("x-api-key")).toBe(false);
+    expect(headers.has("x-tenant-id")).toBe(false);
+  });
+
+  it.each([
+    "v1/%73ecurenow/free/%61rchitecture-diagram/snapshot",
+    "/V1/SECURENOW/FREE/PUBLIC-IP-ASSESSMENT/snapshot",
+  ])("does not add host credentials for equivalent route spelling %s", (path) => {
+    const headers = buildProxyUpstreamHeaders(mockNextRequest(), path);
+    expect(headers.has("authorization")).toBe(false);
+    expect(headers.has("x-api-key")).toBe(false);
+    expect(headers.has("x-tenant-id")).toBe(false);
+  });
+
+  it("preserves host credential fallback for existing authenticated routes", () => {
+    expect(buildProxyUpstreamHeaders(mockNextRequest(), "v1/findings").get("authorization")).toBe("Bearer host-token");
+    vi.stubEnv("ARCHLUCID_PROXY_BEARER_TOKEN", "");
+    expect(buildProxyUpstreamHeaders(mockNextRequest(), "v1/findings").get("x-api-key")).toBe("host-api-key");
   });
 });

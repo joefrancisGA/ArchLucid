@@ -15,21 +15,28 @@ public static class ConnectorDeltaAsyncHelper
         IConnectorDeltaComputer deltaComputer,
         CancellationToken cancellationToken = default)
     {
-        _ = cancellationToken;
         ArgumentNullException.ThrowIfNull(current);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceType);
         ArgumentNullException.ThrowIfNull(stableKeySelector);
         ArgumentNullException.ThrowIfNull(deltaComputer);
 
+        if (cancellationToken.IsCancellationRequested)
+            return Task.FromCanceled<ContextDelta>(cancellationToken);
+
         IReadOnlyList<CanonicalObject> previousSlice = previous?.CanonicalObjects
             .Where(o => string.Equals(o.SourceType, sourceType, StringComparison.Ordinal))
             .ToList() ?? [];
+
+        if (cancellationToken.IsCancellationRequested)
+            return Task.FromCanceled<ContextDelta>(cancellationToken);
 
         ContextDelta delta = deltaComputer.Compute(
             current.CanonicalObjects,
             previousSlice,
             stableKeySelector);
 
-        return Task.FromResult(delta);
+        return cancellationToken.IsCancellationRequested
+            ? Task.FromCanceled<ContextDelta>(cancellationToken)
+            : Task.FromResult(delta);
     }
 }

@@ -43,4 +43,24 @@ public sealed class PolicyPackCatalogPromotionValidationTests
             .WithParameterName("description")
             .WithMessage($"*at most {PolicyPackCatalogEntryLimits.DescriptionMaxLength} characters*");
     }
+
+    [Fact]
+    public void ValidateSnapshotOrThrow_rejects_padded_name_when_stored_value_exceeds_catalog_column()
+    {
+        string displayName = " " + new string('n', PolicyPackCatalogEntryLimits.DisplayNameMaxLength);
+
+        Action act = () => PolicyPackCatalogPromotionValidation.ValidateSnapshotOrThrow(displayName, null);
+
+        act.Should().Throw<ArgumentException>().WithParameterName("displayName");
+    }
+
+    [Fact]
+    public void ValidateSnapshotOrThrow_rejects_padded_description_when_stored_value_exceeds_catalog_column()
+    {
+        string description = " " + new string('d', PolicyPackCatalogEntryLimits.DescriptionMaxLength);
+
+        Action act = () => PolicyPackCatalogPromotionValidation.ValidateSnapshotOrThrow("ok", description);
+
+        act.Should().Throw<ArgumentException>().WithParameterName("description");
+    }
 }

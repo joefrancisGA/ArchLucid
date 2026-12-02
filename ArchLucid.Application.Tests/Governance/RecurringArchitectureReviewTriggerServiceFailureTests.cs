@@ -25,6 +25,39 @@ namespace ArchLucid.Application.Tests.Governance;
 public sealed class RecurringArchitectureReviewTriggerServiceFailureTests
 {
     [Fact]
+    public async Task TriggerScheduleAsync_stops_before_evidence_when_source_scope_disagrees()
+    {
+        var schedule = new ArchitectureReviewRecurrenceSchedule
+        {
+            ScheduleId = Guid.NewGuid(), TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(),
+            ProjectId = Guid.NewGuid(), SourceRunId = Guid.NewGuid(), CronExpression = "0 8 * * 1",
+        };
+        Mock<IRunRepository> runs = new();
+        runs.Setup(repo => repo.GetByIdAsync(It.Is<ScopeContext>(scope =>
+                scope.TenantId == schedule.TenantId && scope.WorkspaceId == schedule.WorkspaceId
+                && scope.ProjectId == schedule.ProjectId), schedule.SourceRunId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RunRecord
+            {
+                RunId = schedule.SourceRunId, TenantId = schedule.TenantId, WorkspaceId = schedule.WorkspaceId,
+                ScopeProjectId = Guid.NewGuid(), ArchitectureRequestId = "untrusted-request",
+            });
+
+        Mock<IArchitectureRequestRepository> requests = new();
+        Mock<IArchitectureRunCreateOrchestrator> create = new();
+        Mock<IReRunExecuteSealedManifestPinGate> pins = new();
+        var sut = new RecurringArchitectureReviewTriggerService(Mock.Of<IArchitectureReviewRecurrenceScheduleRepository>(),
+            runs.Object, requests.Object, create.Object, Mock.Of<IArchitectureRunExecuteOrchestrator>(),
+            pins.Object, Mock.Of<IScanScheduleCalculator>(), Mock.Of<IRecurrenceCompletionNotificationService>(),
+            Mock.Of<IAuditService>(), NullLogger<RecurringArchitectureReviewTriggerService>.Instance);
+
+        Func<Task> act = () => sut.TriggerScheduleAsync(schedule);
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*was not found in scope*");
+        pins.VerifyNoOtherCalls();
+        requests.VerifyNoOtherCalls();
+        create.VerifyNoOtherCalls();
+    }
+
+    [Fact]
     public async Task TriggerScheduleAsync_on_execute_failure_increments_health_and_auto_disables_at_five()
     {
         Guid scheduleId = Guid.Parse("22222222-2222-2222-2222-222222222222");
@@ -51,7 +84,11 @@ public sealed class RecurringArchitectureReviewTriggerServiceFailureTests
         Mock<IRunRepository> runs = new();
         runs
             .Setup(repo => repo.GetByIdAsync(It.IsAny<ScopeContext>(), sourceRunId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new RunRecord { RunId = sourceRunId, ArchitectureRequestId = "req-1" });
+            .ReturnsAsync(new RunRecord
+            {
+                RunId = sourceRunId, ArchitectureRequestId = "req-1",
+                TenantId = schedule.TenantId, WorkspaceId = schedule.WorkspaceId, ScopeProjectId = schedule.ProjectId,
+            });
 
         Mock<IArchitectureRequestRepository> requests = new();
         requests

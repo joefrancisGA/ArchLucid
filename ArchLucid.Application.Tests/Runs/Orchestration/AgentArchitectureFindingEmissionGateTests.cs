@@ -3,6 +3,9 @@ using System.Text.Json;
 using ArchLucid.Contracts.Agents;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Core.InfraEvidence;
+using ArchLucid.Decisioning.Findings;
+using ArchLucid.Decisioning.Findings.Factories;
 using ArchLucid.Decisioning.Merge;
 
 using FluentAssertions;
@@ -12,6 +15,49 @@ namespace ArchLucid.Application.Tests.Runs.Orchestration;
 [Trait("Category", "Unit")]
 public sealed class AgentArchitectureFindingEmissionGateTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_real_citation_cannot_promote_a_contradicted_storage_setting(bool directSubmission)
+    {
+        const string citation = "doc:inventory.json#L12";
+        // The fixture's independently recorded setting disagrees with the agent's interpretation.
+        Assert.Equal(AzureInventoryStorageSharedKeyAccessState.Enabled,
+            AzureInventoryStorageSharedKeyAccessResolver.Resolve(new Dictionary<string, string>
+            {
+                [AzureInventoryStorageSharedKeyAccessResolver.AllowSharedKeyAccessPropertyKey] = "true",
+            }));
+        ArchitectureFinding contradicted = new()
+        {
+            Message = "properties.allowSharedKeyAccess = false",
+            EvidenceRefs = [citation],
+            Classification = FindingClassification.DecisionGradeFinding,
+        };
+        ArchitectureFinding unrelated = new()
+        {
+            Message = "The documented storage account is missing an owner tag.",
+            EvidenceRefs = [citation],
+            Classification = FindingClassification.DecisionGradeFinding,
+        };
+        AgentResult result = new() { ResultId = "synthetic-storage", Findings = [contradicted, unrelated] };
+        Assert.True(AgentArchitectureFindingProvenanceValidator.HasKindBProvenance(contradicted));
+        Assert.False(AgentArchitectureFindingEmissionGate.HasTypedEmission(contradicted));
+
+        Finding legacy = FindingFactory.CreateFromAgentArchitectureFinding(contradicted, result);
+        Assert.Contains(citation, legacy.Trace.Citations);
+        Assert.Equal(FindingClassification.ChecklistCoverage, legacy.Classification);
+        Assert.EndsWith("lacks a scoped independent inventory receipt.",
+            DecisionGradeFindingProvenanceValidator.GetViolation(legacy));
+
+        if (directSubmission)
+            AgentArchitectureFindingEmissionGate.HoldUnverifiedInventoryAssertions(result);
+        else
+            AgentArchitectureFindingEmissionGate.ApplyToResults([result]);
+
+        Assert.Same(unrelated, Assert.Single(result.Findings));
+        Assert.Equal(WithheldFindingReasons.ProvenanceHoldEmission, Assert.Single(result.WithheldFindings).Reason);
+    }
+
     [Fact]
     public void HasTypedEmission_allows_checklist_coverage_without_evidence_refs()
     {
@@ -36,14 +82,16 @@ public sealed class AgentArchitectureFindingEmissionGateTests
         AgentArchitectureFindingEmissionGate.HasTypedEmission(finding).Should().BeFalse();
     }
 
-    [Fact]
-    public void HasTypedEmission_rejects_non_resolvable_evidence_refs()
+    [Theory]
+    [InlineData("evidence:control-1")]
+    [InlineData("doc:manifest.json#services")]
+    public void HasTypedEmission_rejects_non_resolvable_evidence_refs(string reference)
     {
         ArchitectureFinding finding = new()
         {
             Classification = FindingClassification.DecisionGradeFinding,
             Message = "Opaque evidence ref",
-            EvidenceRefs = ["evidence:control-1"],
+            EvidenceRefs = [reference],
         };
 
         AgentArchitectureFindingEmissionGate.HasTypedEmission(finding).Should().BeFalse();
@@ -56,7 +104,7 @@ public sealed class AgentArchitectureFindingEmissionGateTests
         {
             Classification = FindingClassification.DecisionGradeFinding,
             Message = "Cited concern",
-            EvidenceRefs = ["doc:manifest.json#services"],
+            EvidenceRefs = ["doc:manifest.json#L12"],
         };
 
         AgentArchitectureFindingEmissionGate.HasTypedEmission(finding).Should().BeTrue();
@@ -79,7 +127,7 @@ public sealed class AgentArchitectureFindingEmissionGateTests
                 {
                     Classification = FindingClassification.DecisionGradeFinding,
                     Message = "Typed",
-                    EvidenceRefs = ["doc:manifest.json#services"],
+                    EvidenceRefs = ["doc:manifest.json#L12"],
                 },
             ],
         };

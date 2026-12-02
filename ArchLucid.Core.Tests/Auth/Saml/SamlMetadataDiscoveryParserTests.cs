@@ -50,6 +50,28 @@ public sealed class SamlMetadataDiscoveryParserTests
     }
 
     [Fact]
+    public void Parse_does_not_expose_mutable_default_claim_suggestions()
+    {
+        const string xml = """
+            <EntityDescriptor xmlns="urn:oasis:names:tc:SAML:2.0:metadata" entityID="https://idp.example/metadata" />
+            """;
+        IList<string> claims = (IList<string>)SamlMetadataDiscoveryParser.Parse(xml).AvailableClaimNames;
+        string original = claims[0];
+
+        try
+        {
+            Action update = () => claims[0] = "different-suggestion";
+            update.Should().Throw<NotSupportedException>();
+            SamlMetadataDiscoveryParser.Parse(xml).AvailableClaimNames[0].Should().Be(original);
+        }
+        finally
+        {
+            if (!string.Equals(claims[0], original, StringComparison.Ordinal))
+                claims[0] = original;
+        }
+    }
+
+    [Fact]
     public void Parse_missing_entity_id_throws()
     {
         const string xml = """

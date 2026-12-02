@@ -27,6 +27,7 @@ internal static class FindingInspectReadSql
     public const string MainInspectWithTypedPayload = """
                                                      SELECT TOP 1
                                                          fr.FindingId,
+                                                         fr.FindingType,
                                                          fr.Severity,
                                                          fr.PayloadJson,
                                                          fr.Title,
@@ -85,6 +86,7 @@ internal static class FindingInspectReadSql
     public const string MainInspectWithoutTypedPayload = """
                                                         SELECT TOP 1
                                                             fr.FindingId,
+                                                            fr.FindingType,
                                                             fr.Severity,
                                                             CAST(NULL AS nvarchar(max)) AS PayloadJson,
                                                             fr.Title,

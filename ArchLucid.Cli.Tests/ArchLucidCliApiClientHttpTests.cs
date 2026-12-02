@@ -135,6 +135,29 @@ public sealed class ArchLucidApiClientHttpTests
         result.Results.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData(null, "/v1/audit?take=2")]
+    [InlineData("run/1", "/v1/audit/search?take=2&runId=run%2F1")]
+    public async Task TryFetchRecentAuditEventIdsAsync_MixedRows_KeepsBoundedValidIds(string? runId, string expectedPath)
+    {
+        HttpResponseMessage response = new(HttpStatusCode.OK)
+        {
+            Content = new StringContent("""
+                {"items":[null,{"eventId":"audit-a","dataJson":"ignored"},{"eventId":" "},
+                {"eventId":"audit-b"},{"eventId":"audit-c"}]}
+                """, System.Text.Encoding.UTF8, "application/json")
+        };
+        CapturingHttpMessageHandler handler = new(response);
+        using HttpClient http = new(handler) { BaseAddress = new Uri("http://localhost") };
+        ArchLucidApiClient client = new(http);
+
+        IReadOnlyList<string> ids = await client.TryFetchRecentAuditEventIdsAsync(runId, take: 2);
+
+        ids.Should().Equal("audit-a", "audit-b");
+        handler.RequestMethod.Should().Be(HttpMethod.Get);
+        handler.RequestUri!.PathAndQuery.Should().Be(expectedPath);
+    }
+
     [Fact]
     public async Task GetRunAsync_On404_ReturnsNull()
     {

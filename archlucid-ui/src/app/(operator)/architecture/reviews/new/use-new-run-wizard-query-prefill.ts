@@ -81,16 +81,20 @@ export function useNewRunWizardQueryPrefill(options: QueryPrefillOptions): void 
 
   const zeroConfigAppliedRef = useRef(false);
   const exampleTemplateAppliedIdRef = useRef<string | null>(null);
-  const policyPackPrefillAppliedRef = useRef(false);
+  const policyPackPrefillAppliedIdRef = useRef<string | null>(null);
   const acceleratorPrefillAppliedIdRef = useRef<string | null>(null);
   const presetPrefillAppliedIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (deeplinkPolicyPackId === null || policyPackPrefillAppliedRef.current) {
+    if (deeplinkPolicyPackId === null) {
       return;
     }
 
-    policyPackPrefillAppliedRef.current = true;
+    if (policyPackPrefillAppliedIdRef.current === deeplinkPolicyPackId) {
+      return;
+    }
+
+    policyPackPrefillAppliedIdRef.current = deeplinkPolicyPackId;
     applyPolicyPackPrefill(deeplinkPolicyPackId, setValue);
   }, [deeplinkPolicyPackId, setValue]);
 

@@ -9,7 +9,7 @@ describe("RemediationFactoryMetricsMeasurementDisclosure", () => {
     render(<RemediationFactoryMetricsMeasurementDisclosure />);
 
     const toggle = screen.getByTestId("remediation-metrics-measurement-help-link");
-    expect(toggle).toHaveTextContent("How these counts are measured");
+    expect(toggle).toHaveTextContent("How these figures are measured");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByTestId("remediation-metrics-measurement-body")).not.toBeInTheDocument();
     expect(screen.queryByText(REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY)).not.toBeInTheDocument();

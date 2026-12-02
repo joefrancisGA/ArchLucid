@@ -263,7 +263,7 @@ public static class AzureInventoryRelationshipAssociationTypes
     private static readonly Dictionary<string, AzureInventoryRelationshipAssociationTypeDefinition> Lookup =
         Catalog.ToDictionary(definition => definition.AssociationType, StringComparer.OrdinalIgnoreCase);
 
-    public static IReadOnlyList<AzureInventoryRelationshipAssociationTypeDefinition> All => Catalog;
+    public static IReadOnlyList<AzureInventoryRelationshipAssociationTypeDefinition> All { get; } = Array.AsReadOnly(Catalog);
 
     public static bool IsKnown(string? associationType)
     {

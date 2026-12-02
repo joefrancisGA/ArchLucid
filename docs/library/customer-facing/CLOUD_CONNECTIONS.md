@@ -10,6 +10,8 @@ When you connect a cloud provider, ArchLucid uses **read-only** inventory and co
 
 **Tier 1 (default, no ArchLucid credentials in your cloud account):** schedule a customer-owned agent (Azure Automation runbook or Function timer) that runs the packaging script and uploads the ZIP, or run `Get-ArchLucidAzurePackage.ps1`, `Get-ArchLucidAwsPackage.ps1`, or `Get-ArchLucidGcpPackage.ps1` once from your ArchLucid clone and upload from the **New architecture review** wizard. Tier 1 is the default posture when you do not want long-lived vendor access in your cloud account. The scheduled agent is the preferred production cadence so operators do not pull inventory from a command line or UI.
 
+For customer-run AWS and GCP packages, use the cloud CLI identity authorized for the account or project you plan to package. AWS searches the resources visible through the requested regional Resource Explorer views. GCP searches the selected Cloud Asset Inventory project and rejects inventories above 1,000 resources rather than uploading a truncated ZIP. Collection errors do not generate new packages. These files describe visible inventory at collection time, not resources outside the selected views, permissions, or project. `-DryRun` generates sample evidence and does not contact your cloud.
+
 **Tier 2 (optional):** cloud-connected hosted pull through federated read-only roles in Azure, AWS, or GCP. Use this when you want ArchLucid to poll inventory on a schedule without storing access keys in tenant configuration.
 
 ArchLucid supports optional Tier 2 hosted polling for three cloud platforms:

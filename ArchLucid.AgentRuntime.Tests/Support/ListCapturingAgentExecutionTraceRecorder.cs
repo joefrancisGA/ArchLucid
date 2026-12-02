@@ -1,3 +1,4 @@
+using ArchLucid.AgentRuntime.AgentModelAliases;
 using ArchLucid.Contracts.Agents;
 using ArchLucid.Core.AgentEvaluation;
 using ArchLucid.Contracts.Common;
@@ -8,6 +9,8 @@ namespace ArchLucid.AgentRuntime.Tests.Support;
 public sealed class ListCapturingAgentExecutionTraceRecorder : IAgentExecutionTraceRecorder
 {
     public List<CapturingAgentExecutionTraceRecorder.CapturedTraceCall> Calls { get; } = [];
+
+    public List<string?> ProviderConnectionIds { get; } = [];
 
     public Task RecordAsync(
         string runId,
@@ -33,6 +36,7 @@ public sealed class ListCapturingAgentExecutionTraceRecorder : IAgentExecutionTr
         int attemptIndex = 0,
         CancellationToken cancellationToken = default)
     {
+        ProviderConnectionIds.Add(TenantAzureOpenAiProviderConnectionAmbient.TryConsume());
         Calls.Add(new CapturingAgentExecutionTraceRecorder.CapturedTraceCall(
             runId,
             taskId,

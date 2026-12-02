@@ -1,6 +1,7 @@
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Findings;
+using ArchLucid.Decisioning.Services;
 
 namespace ArchLucid.Decisioning.Findings;
 
@@ -37,10 +38,25 @@ public static partial class DecisionGradeFindingProvenanceValidator
         if (AuthorityAnalysisCoverage.IsMergeConflictTriageRow(finding))
             return null;
 
+        if (AuthorityFindingAuthorityGate.RequiresIndependentVerification(finding))
+            return AuthorityFindingAuthorityGate.IsExcludedFromAuthoritySnapshotMerge(finding)
+                ? $"Finding '{finding.FindingId}' ({finding.FindingType}) lacks a scoped independent verification receipt."
+                : null;
+
+        if (AuthorityFindingAuthorityGate.IsAgentResultFinding(finding) &&
+            AuthorityFindingAuthorityGate.ReadAgentInventoryReceipt(finding) is null)
+            return $"Finding '{finding.FindingId}' ({finding.FindingType}) lacks a scoped independent inventory receipt.";
+
         if (InsightDensityFindingSourceClassifier.IsAgentArchitectureFinding(finding.FindingType))
+        {
+            // A legacy persisted citation is no substitute for the independently verified, typed specialist lane.
+            if (AgentStorageSharedKeyAssertion.IsClaim(finding.Title) || AgentStorageSharedKeyAssertion.IsClaim(finding.Rationale))
+                return $"Finding '{finding.FindingId}' ({finding.FindingType}) lacks independent Azure Storage Shared Key verification.";
+
             return HasAgentCitationProvenance(finding)
                 ? null
                 : $"Finding '{finding.FindingId}' ({finding.FindingType}) lacks agent citation Evidence provenance.";
+        }
 
         return HasTypedEngineProvenance(finding)
             ? null

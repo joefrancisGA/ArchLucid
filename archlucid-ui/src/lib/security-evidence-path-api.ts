@@ -22,6 +22,7 @@ import type {
 } from "@/lib/security-evidence-path-types";
 import { readAnalysisCoverage } from "@/lib/analysis-coverage";
 import { SECURITY_EVIDENCE_PATH_CUT_KIND_NOT_STORED } from "@/lib/security-evidence-path-cut-point-presentation";
+import { securityEvidencePathStoredText } from "@/lib/security-evidence-path-presentation";
 import {
   SECURITY_EVIDENCE_PATH_BLAST_RADIUS_PROSE_NOT_STORED,
   SECURITY_EVIDENCE_PATH_HOP_EVIDENCE_NOT_STORED,
@@ -52,9 +53,7 @@ function mapStoredLabel(value: unknown, omissionLabel: string): string {
     return omissionLabel;
   }
 
-  const trimmed = value.trim();
-
-  return trimmed.length > 0 ? trimmed : omissionLabel;
+  return securityEvidencePathStoredText(value, omissionLabel);
 }
 
 function mapRawCodeField(value: unknown): string {

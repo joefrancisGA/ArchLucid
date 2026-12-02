@@ -1,7 +1,6 @@
 using System.Globalization;
 
 using ArchLucid.Core.Tenancy;
-using ArchLucid.Persistence.Connections;
 using ArchLucid.Persistence.Tenancy;
 
 using Microsoft.Data.SqlClient;
@@ -71,7 +70,7 @@ public sealed class TenantHardPurgeServiceSqlIntegrationTests(SqlServerPersisten
             await auditCmd.ExecuteNonQueryAsync();
         }
 
-        SqlConnectionFactory factory = new(fixture.ConnectionString);
+        TestSqlConnectionFactory factory = new(fixture.ConnectionString);
         SqlTenantHardPurgeService purge = new(factory);
 
         TenantHardPurgeResult result = await purge.PurgeTenantAsync(
@@ -130,7 +129,7 @@ public sealed class TenantHardPurgeServiceSqlIntegrationTests(SqlServerPersisten
             await wsCmd.ExecuteNonQueryAsync();
         }
 
-        SqlConnectionFactory factory = new(fixture.ConnectionString);
+        TestSqlConnectionFactory factory = new(fixture.ConnectionString);
         SqlTenantHardPurgeService purge = new(factory);
 
         TenantHardPurgeResult result = await purge.PurgeTenantAsync(
@@ -201,7 +200,7 @@ public sealed class TenantHardPurgeServiceSqlIntegrationTests(SqlServerPersisten
             }
         }
 
-        SqlConnectionFactory factory = new(fixture.ConnectionString);
+        TestSqlConnectionFactory factory = new(fixture.ConnectionString);
         SqlTenantHardPurgeService purge = new(factory);
 
         TenantHardPurgeResult result = await purge.PurgeTenantAsync(

@@ -15,6 +15,8 @@ import {
   parseInfraDiagramsIncludeAvdAssetsFromSearch,
   parseInfraDiagramsMermaidModeFromSearch,
   parseInfraDiagramsMermaidViewFromSearch,
+  resolveInfraDiagramsMermaidViewForMode,
+  resolveInfraDiagramsSeedNodeIdForMode,
   parseInfraDiagramsSeedNodeIdFromSearch,
   parseInfraDiagramsSnapshotIdFromSearch,
   parseInfraDiagramsSubscriptionFilterFromSearch,
@@ -230,4 +232,54 @@ describe("infra-evidence-diagrams-filter-url", () => {
     ).toContain("securityEvidencePathId=22222222-2222-2222-2222-222222222222");
   });
 
+
+  it("accepts case-insensitive evidence family search params", () => {
+    expect(parseInfraDiagramsEvidenceFamilyFromSearch("authorizedaccess")).toBe("AuthorizedAccess");
+    expect(parseInfraDiagramsEvidenceFamilyFromSearch("  DECLAREDMOVEMENT  ")).toBe("DeclaredMovement");
+
+    expect(
+      infraDiagramsFilterHrefFromSearch("snapshotId=snap-1&mermaidMode=dataFlow", {
+        evidenceFamily: "authorizedaccess",
+      }),
+    ).toBe(
+      "/governance/infrastructure/diagrams?snapshotId=snap-1&mermaidMode=dataFlow&evidenceFamily=AuthorizedAccess",
+    );
+  });
+
+  it("clears resource group mermaidView when mode changes without an explicit view patch", () => {
+    expect(
+      infraDiagramsFilterHrefFromSearch(
+        "snapshotId=snap-1&mermaidMode=resourceGroup&mermaidView=rg-prod",
+        { mermaidMode: "network" },
+      ),
+    ).toBe("/governance/infrastructure/diagrams?snapshotId=snap-1&mermaidMode=network");
+  });
+
+  it("reconciles orphaned URL view and seed params against the active mode", () => {
+    expect(
+      resolveInfraDiagramsMermaidViewForMode("network", "rg-prod"),
+    ).toBe("");
+    expect(
+      resolveInfraDiagramsMermaidViewForMode("resourceGroup", "rg-prod"),
+    ).toBe("rg-prod");
+    expect(
+      resolveInfraDiagramsMermaidViewForMode("full", "network"),
+    ).toBe("network");
+    expect(
+      resolveInfraDiagramsSeedNodeIdForMode("network", "/subscriptions/sub/resource"),
+    ).toBe("");
+    expect(
+      resolveInfraDiagramsSeedNodeIdForMode(
+        "dependencyNeighborhood",
+        "/subscriptions/sub/resource",
+      ),
+    ).toBe("/subscriptions/sub/resource");
+
+    expect(
+      infraDiagramsFilterHrefFromSearch(
+        "snapshotId=snap-1&mermaidMode=dependencyNeighborhood&seedNodeId=/subscriptions/sub/resource",
+        { mermaidMode: "network" },
+      ),
+    ).toBe("/governance/infrastructure/diagrams?snapshotId=snap-1&mermaidMode=network");
+  });
 });

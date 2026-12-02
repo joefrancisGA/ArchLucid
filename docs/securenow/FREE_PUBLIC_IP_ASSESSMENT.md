@@ -6,6 +6,13 @@ known Azure inventory snapshot in the current tenant, workspace and project.
 Optional `page` and `pageSize` parameters default to 1 and 50. Page size is
 limited to 200. This increment does not onboard tenants or collect snapshots.
 
+The same preview grant allows a download from
+`GET /v1/securenow/free/architecture-diagram/{snapshotId}`. It returns only the
+full-inventory Mermaid diagram using the standard diagram visibility rules.
+Other modes, fallback selectors and filter overrides are not accepted.
+Neither endpoint grants access to paid reports, broader diagram views or
+remediation. The diagram describes stored inventory, not live reachability.
+
 ## Access
 
 The route is off by default and is not part of the published OpenAPI
@@ -51,8 +58,22 @@ include `?snapshotId=<uuid>`. The page uses the ordinary authenticated UI proxy
 and requests up to 50 records at a time. A missing snapshot and an ungranted
 scope display the same unavailable state.
 
+To opt the preview into diagrams, also set
+`SecureNow:FreePublicIpAssessment:EnableFullArchitectureDiagram=true` on the API
+and `SECURENOW_FREE_ARCHITECTURE_DIAGRAM_UI_ENABLED=true` on the UI server.
+After loading the assessment, choose **View full architecture diagram** to
+open the recorded diagram on the page, or **Download full architecture diagram**
+to save the Mermaid source for that same snapshot. The viewer supports zoom,
+pan and fullscreen. Capture gaps remain visible alongside the diagram. Hiding
+the view or changing scope cancels an active view request. An IP-only preview
+is unchanged.
+
 Under **Evidence references**, compare the inventory row IDs with the
 enclosing **Snapshot reference**. A row can have more than one citation. The
 recorded restrictions are configuration evidence only and do not demonstrate
-effective allow or deny behavior. Do not configure a shared proxy credential
-that would let unauthenticated visitors inherit a preview participant's grant.
+effective allow or deny behavior. The browser proxy uses only the participant's bearer or HttpOnly session for
+these two free-preview routes. It does not attach a shared host API key or
+bearer. In production, scope comes from that bearer, without a host-scope
+fallback. Production participants need a session with tenant, workspace and
+project scope claims. Ordinary authenticated routes retain their existing
+behavior.

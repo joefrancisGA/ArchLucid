@@ -79,12 +79,8 @@ public sealed class ClosedLoopReviewStage(
             EvidenceSupportTierResolver.ApplyToFinding(finding, validation);
         }
 
-        HashSet<string> supportedIds = EvidenceSupportTierResolver.SupportedFindingIds(context.ValidationResults);
-
-        context.Adversarial = await _adversarialReviewService.ReviewAsync(
-            context.AllFindings,
-            supportedIds,
-            cancellationToken);
+        context.Adversarial = await AdversarialReviewService.ReviewWithinVerificationBudgetAsync(
+            _adversarialReviewService, context.AllFindings, context.ValidationByFindingId, cancellationToken);
 
         AdversarialReviewService.RecordInventoryCounterexamples(
             context.Adversarial, context.AllFindings, context.ValidationByFindingId);
@@ -153,10 +149,30 @@ public sealed class ClosedLoopReviewStage(
             EvidenceValidationMaxConcurrent,
             async (finding, ct) =>
             {
+                if (TrustPublishGate.RequiresStorageSharedKeyVerification(finding))
+                {
+                    Guid storageId = finding.StorageSharedKeyAccessDisabledResourceId.GetValueOrDefault();
+                    StorageSharedKeyVerification observation = publicNetworkAccessVerifier is null ||
+                        context.AuthorityModelTarget?.ReturnPublicationToCaller == true ||
+                        TrustPublishGate.RequiresStorageTlsVerification(finding) ||
+                        finding.PublicNetworkAccessDisabledResourceId.HasValue
+                        ? new(storageId, StorageSharedKeyVerificationOutcome.Unverified)
+                        : await publicNetworkAccessVerifier.VerifyStorageSharedKeyAsync(context.TenantId,
+                            context.EffectiveRequest.WorkspaceId, context.EffectiveRequest.ProjectId, context.RunId, storageId, ct);
+                    return new EvidenceValidationResult
+                    {
+                        FindingId = finding.FindingId,
+                        StorageSharedKeyAccess = observation,
+                        Escalated = observation.Outcome != StorageSharedKeyVerificationOutcome.Verified,
+                        SemanticMethod = SemanticAssessmentMethod.NotPerformed,
+                    };
+                }
+
                 if (TrustPublishGate.RequiresStorageTlsVerification(finding))
                 {
                     Guid storageId = finding.StorageMinimumTls12ResourceId.GetValueOrDefault();
                     StorageMinimumTlsVerification observation = publicNetworkAccessVerifier is null ||
+                        context.AuthorityModelTarget?.ReturnPublicationToCaller == true ||
                         finding.PublicNetworkAccessDisabledResourceId.HasValue
                         ? new(storageId, StorageMinimumTlsOutcome.Unverified)
                         : await publicNetworkAccessVerifier.VerifyStorageTlsAsync(context.TenantId, context.EffectiveRequest.WorkspaceId,
@@ -172,7 +188,8 @@ public sealed class ClosedLoopReviewStage(
 
                 if (finding.PublicNetworkAccessDisabledResourceId is Guid resourceId)
                 {
-                    PublicNetworkAccessVerification observation = publicNetworkAccessVerifier is null
+                    PublicNetworkAccessVerification observation = publicNetworkAccessVerifier is null ||
+                        context.AuthorityModelTarget?.ReturnPublicationToCaller == true
                         ? new(resourceId, PublicNetworkAccessVerificationOutcome.Unverified)
                         : await publicNetworkAccessVerifier.VerifyAsync(context.TenantId, context.EffectiveRequest.WorkspaceId,
                             context.EffectiveRequest.ProjectId, context.RunId, resourceId, ct);

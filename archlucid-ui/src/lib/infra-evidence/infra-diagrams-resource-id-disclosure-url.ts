@@ -8,7 +8,7 @@ export function parseInfraDiagramsResourceIdDisclosureOpenFromSearch(raw: string
 
   const trimmed = raw.trim().toLowerCase();
 
-  return trimmed === "1" || trimmed === "true";
+  return trimmed === "1" || trimmed === "true" || trimmed === "yes";
 }
 
 export function infraDiagramsResourceIdDisclosureHrefFromSearch(
@@ -18,3 +18,4 @@ export function infraDiagramsResourceIdDisclosureHrefFromSearch(
 ): string {
   return operatorBooleanDisclosureHrefFromSearch(currentSearch, open, pathname, INFRA_DIAGRAMS_RESOURCE_ID_DISCLOSURE_OPEN_PARAM);
 }
+

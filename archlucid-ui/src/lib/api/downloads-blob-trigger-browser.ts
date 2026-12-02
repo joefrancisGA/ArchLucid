@@ -12,6 +12,16 @@ export async function fetchBrowserDownload(
   return { response, correlationId };
 }
 
+function normalizeParsedDownloadFilename(value: string | null | undefined): string | null {
+  const trimmed = value?.trim();
+
+  if (trimmed === undefined || trimmed.length === 0) {
+    return null;
+  }
+
+  return trimmed;
+}
+
 export function parseFilenameFromContentDisposition(header: string | null): string | null {
   if (!header) {
     return null;
@@ -19,25 +29,29 @@ export function parseFilenameFromContentDisposition(header: string | null): stri
 
   const quotedFilename = /filename\s*=\s*"([^"]+)"/i.exec(header);
 
-  if (quotedFilename?.[1]) {
-    return quotedFilename[1].trim();
+  if (quotedFilename?.[1] !== undefined) {
+    const parsed = normalizeParsedDownloadFilename(quotedFilename[1]);
+
+    if (parsed !== null) {
+      return parsed;
+    }
   }
 
   const starFilename = /filename\*\s*=\s*[^']*''([^;]+)/i.exec(header);
 
   if (starFilename?.[1]) {
-  const encoded = starFilename[1].trim();
+    const encoded = starFilename[1].trim();
 
-  try {
-    return decodeURIComponent(encoded);
-  } catch {
-    return encoded;
-  }
+    try {
+      return normalizeParsedDownloadFilename(decodeURIComponent(encoded));
+    } catch {
+      return normalizeParsedDownloadFilename(encoded);
+    }
   }
 
   const legacyMatch = /filename\s*=\s*([^;]+)/i.exec(header);
 
-  return legacyMatch?.[1]?.replace(/"/g, "").trim() ?? null;
+  return normalizeParsedDownloadFilename(legacyMatch?.[1]?.replace(/"/g, ""));
 }
 
 export async function triggerBrowserBlobDownload(blob: Blob, fileName: string): Promise<void> {

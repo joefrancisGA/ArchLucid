@@ -1,4 +1,7 @@
 using ArchLucid.Contracts.ArchitectureIntelligence;
+using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
+using ArchLucid.Persistence.Models;
 
 namespace ArchLucid.Application.ArchitectureIntelligence.Stages;
 
@@ -16,6 +19,8 @@ public sealed class ClosedLoopStageContext
     public ReviewCacheDependencyManifest? CacheManifest { get; init; }
 
     public ReviewCacheStorageKind? StorageKind { get; init; }
+
+    internal AuthorityClosedLoopModelTarget? AuthorityModelTarget { get; init; }
 
     public ArchitectureKnowledgeModel Model { get; set; } = null!;
 
@@ -61,4 +66,10 @@ public sealed class ClosedLoopStageContext
     public List<SpecialistReviewFinding> GateFindings { get; set; } = [];
 
     public ClosedLoopReasoningResult? Result { get; set; }
+}
+
+internal sealed record AuthorityClosedLoopModelTarget(
+    ScopeContext Scope, RunRecord Run, IArchLucidUnitOfWork UnitOfWork, bool ReturnPublicationToCaller = false)
+{
+    internal ArchitectureKnowledgeModel? PreparedModel { get; set; }
 }

@@ -43,5 +43,5 @@ public sealed class EvalCorpusFindingSeverityJsonConverter : JsonConverter<Findi
     }
 
     public override void Write(Utf8JsonWriter writer, FindingSeverity value, JsonSerializerOptions options) =>
-        writer.WriteStringValue(value.ToString());
+        writer.WriteStringValue(ContractCollectionDefaults.RequireDefinedEnum(value).ToString());
 }

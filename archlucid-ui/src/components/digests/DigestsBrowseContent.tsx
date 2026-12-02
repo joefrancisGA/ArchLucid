@@ -150,8 +150,10 @@ export function DigestsBrowseContent(props: DigestsBrowseContentProps = {}): Rea
         </>
       ) : null}
 
-      <SecureNowCuttingEdgeSubstrateAuto testId="digests-browse-cutting-edge-substrate" />
-      <SecureNowAgentReadinessSubstrateAuto testId="digests-browse-agent-readiness-substrate" />
+      <>
+        <SecureNowCuttingEdgeSubstrateAuto testId="digests-browse-cutting-edge-substrate" />
+        <SecureNowAgentReadinessSubstrateAuto testId="digests-browse-agent-readiness-substrate" />
+      </>
 
       {!scopedRunFilterActive && props.onPickReview !== undefined ? (
         <DigestsBrowsePickReviewBeforeBrowsingStrip selectedReviewId="" onSelectReview={props.onPickReview} />

@@ -28,7 +28,10 @@ import {
   REMEDIATION_FACTORY_ATTACK_PATH_UNEVALUATED_TITLE,
   REMEDIATION_FACTORY_ATTACK_PATH_VULNERABLE_TITLE,
 } from "./remediation-factory-attack-path-report-copy";
-import { formatRemediationFactoryAttackPathOverflowLine } from "@/lib/remediation-factory/remediation-factory-attack-path-overflow-honesty-copy";
+import {
+  formatRemediationFactoryAttackPathOverflowLine,
+  remediationFactoryWholePathCount,
+} from "@/lib/remediation-factory/remediation-factory-attack-path-overflow-honesty-copy";
 import { INFRASTRUCTURE_ASK_EVIDENCE_ROW_CAP_LINE } from "@/lib/infra-evidence/infrastructure-ask-ranked-path-honesty-copy";
 import { SecureNowPartialCaptureRecoveryParagraph } from "@/components/product-line/SecureNowPartialCaptureRecoveryLinks";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
@@ -129,8 +132,10 @@ export function RemediationFactoryAttackPathReportSection(props: {
             extractUploadTestId="attack-path-report-partial-capture-extract-upload"
           />
         ) : null}
-        <SecureNowAgentReadinessSubstrateAuto testId="attack-path-agent-readiness-substrate" />
-        <SecureNowCuttingEdgeSubstrateAuto testId="attack-path-cutting-edge-substrate" />
+        <>
+          <SecureNowCuttingEdgeSubstrateAuto testId="attack-path-cutting-edge-substrate" />
+          <SecureNowAgentReadinessSubstrateAuto testId="attack-path-agent-readiness-substrate" />
+        </>
       </header>
 
       {props.reportQuery.isLoading ? (
@@ -206,7 +211,11 @@ export function RemediationFactoryAttackPathReportSection(props: {
           {props.reportQuery.data.vulnerableAttackPaths.length === 0
           && props.reportQuery.data.unevaluatedGroups.length === 0 ? (
             <div className="space-y-1" data-testid="attack-path-report-diagram-filter-empty">
-              <p className={OPERATOR_TYPOGRAPHY.helper}>{ATTACK_PATH_REPORT_DIAGRAM_FILTER_EMPTY}</p>
+              <p className={OPERATOR_TYPOGRAPHY.helper}>
+                {props.partialCapture !== true && canAssertScopedAbsence(props.reportQuery.data.analysisCoverage)
+                  ? ATTACK_PATH_REPORT_DIAGRAM_FILTER_EMPTY
+                  : "The report has no paths or unevaluated groups to display. Analysis coverage does not establish that no vulnerable paths exist."}
+              </p>
               <p
                 className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}
                 data-testid="attack-path-report-diagram-filter-empty-not-load-failure"
@@ -335,15 +344,15 @@ function UnevaluatedPathLinks(props: {
 }) {
   const visible = props.pathIds.slice(0, MAX_PATH_LINKS);
   const linkedCount = props.pathIds.length;
-  const storedPathCount = props.pathCount ?? linkedCount;
-  const displayCount = storedPathCount < linkedCount ? linkedCount : storedPathCount;
+  const displayCount = remediationFactoryWholePathCount(props.pathCount, linkedCount);
   const remaining = displayCount - visible.length;
+  const overflowLine = formatRemediationFactoryAttackPathOverflowLine(remaining);
   const pathChipOverflowLine = attackPathReportPathChipOverflowLine(props.pathIds);
 
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-2">
-        <span className={OPERATOR_TYPOGRAPHY.helper}>{displayCount}</span>
+        <span className={OPERATOR_TYPOGRAPHY.helper} data-testid="attack-path-report-stored-path-count">{displayCount}</span>
         {visible.map((pathId) => (
           <Link
             key={pathId}
@@ -359,9 +368,9 @@ function UnevaluatedPathLinks(props: {
             {formatAttackPathReportPathChipLabel(pathId)}
           </Link>
         ))}
-        {remaining > 0 ? (
+        {overflowLine.length > 0 ? (
           <span className={OPERATOR_TYPOGRAPHY.helper} data-testid="attack-path-report-overflow-honesty">
-            {formatRemediationFactoryAttackPathOverflowLine(remaining)}
+            {overflowLine}
           </span>
         ) : null}
       </div>

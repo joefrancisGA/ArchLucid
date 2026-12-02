@@ -12,6 +12,7 @@ import {
   SECURENOW_STANDARDS_AND_RULES_PATH,
 } from "@/lib/governance/governance-route-paths";
 import {
+  remapGovernanceOperatorHref,
   auditEvidencePathForProductLine,
   findingsPathForProductLine,
   findingsQueuePathFromPathname,
@@ -106,6 +107,12 @@ describe("securenow-compliance-routes", () => {
     );
   });
 
+  it("recognizes compliance route families with hash fragments", () => {
+    expect(isFindingsRoutePath(`${GOVERNANCE_FINDINGS_PATH}#queue`)).toBe(true);
+    expect(isPolicyPacksRoutePath(`${SECURENOW_POLICY_PACKS_PATH}#pack-1`)).toBe(true);
+    expect(isFindingsRoutePath(`${GOVERNANCE_FINDINGS_PATH}?filter=open#queue`)).toBe(true);
+  });
+
   it("remaps findings queue pathnames to the active product line namespace", () => {
     expect(findingsQueuePathFromPathname(`${GOVERNANCE_FINDINGS_PATH}?register=open`, "security")).toBe(
       `${SECURENOW_FINDINGS_PATH}?register=open`,
@@ -127,4 +134,23 @@ describe("securenow-compliance-routes", () => {
       SECURENOW_ASSIGNED_TO_ME_FINDINGS_PATH,
     );
   });
+
+  it("remaps findings queue pathnames with hash fragments for SecureNow", () => {
+    expect(findingsQueuePathFromPathname(`${GOVERNANCE_FINDINGS_PATH}#queue`, "security")).toBe(
+      `${SECURENOW_FINDINGS_PATH}#queue`,
+    );
+    expect(findingsQueuePathFromPathname(`${GOVERNANCE_FINDINGS_PATH}?filter=open#queue`, "security")).toBe(
+      `${SECURENOW_FINDINGS_PATH}?filter=open#queue`,
+    );
+  });
+
+  it("remaps governance findings hrefs with hash fragments for SecureNow", () => {
+    expect(remapGovernanceOperatorHref(`${GOVERNANCE_FINDINGS_PATH}#queue`, "security")).toBe(
+      `${SECURENOW_FINDINGS_PATH}#queue`,
+    );
+    expect(remapGovernanceOperatorHref(`${GOVERNANCE_FINDINGS_PATH}?filter=open#queue`, "security")).toBe(
+      `${SECURENOW_FINDINGS_PATH}?filter=open#queue`,
+    );
+  });
 });
+

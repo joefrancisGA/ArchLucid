@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { analysisCoverageDetails, canAssertScopedAbsence, presentAnalysisCoverage, readAnalysisCoverage } from "./analysis-coverage";
+import {
+  analysisCoverageDetails, canAssertScopedAbsence, PARTIAL_INVENTORY_EVIDENCE_NOTICE,
+  presentAnalysisCoverage, readAnalysisCoverage,
+} from "./analysis-coverage";
 
 describe("analysis coverage", () => {
   it("fails closed for older and contradictory responses", () => {
@@ -36,5 +39,12 @@ describe("analysis coverage", () => {
     expect(canAssertScopedAbsence(verified)).toBe(true);
     expect(presentAnalysisCoverage(verified).label).toBe("Historical coverage complete");
     expect(presentAnalysisCoverage({ state: "failed", recovery: "retry_exhausted" }).label).toBe("Retry budget exhausted");
+  });
+
+  it("uses the diagram export qualifier when inventory coverage is incomplete", () => {
+    expect(analysisCoverageDetails({ state: "incomplete", missingSources: ["inventory_capture"] }))
+      .toEqual(["Coverage gaps include inventory capture.", PARTIAL_INVENTORY_EVIDENCE_NOTICE]);
+    expect(analysisCoverageDetails({ state: "complete", freshness: "historical", canAssertAbsence: true }))
+      .not.toContain(PARTIAL_INVENTORY_EVIDENCE_NOTICE);
   });
 });

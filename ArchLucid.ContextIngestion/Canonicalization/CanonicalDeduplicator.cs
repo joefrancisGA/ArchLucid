@@ -5,13 +5,32 @@ namespace ArchLucid.ContextIngestion.Canonicalization;
 
 public class CanonicalDeduplicator : ICanonicalDeduplicator
 {
+    private static readonly StringComparer FieldComparer = StringComparer.OrdinalIgnoreCase;
+
+    private static readonly IEqualityComparer<DedupeKey> KeyComparer = EqualityComparer<DedupeKey>.Create(
+        static (a, b) => FieldComparer.Equals(a.ObjectType, b.ObjectType)
+                         && FieldComparer.Equals(a.Name, b.Name)
+                         && FieldComparer.Equals(a.Fingerprint, b.Fingerprint)
+                         && FieldComparer.Equals(a.Scope, b.Scope),
+        static key =>
+        {
+            HashCode hash = new();
+            hash.Add(key.ObjectType, FieldComparer);
+            hash.Add(key.Name, FieldComparer);
+            hash.Add(key.Fingerprint, FieldComparer);
+            hash.Add(key.Scope, FieldComparer);
+            return hash.ToHashCode();
+        });
+
+    private readonly record struct DedupeKey(string ObjectType, string Name, string Fingerprint, string Scope);
+
     public IReadOnlyList<CanonicalObject> Deduplicate(
         IEnumerable<CanonicalObject> items)
     {
         return items
             .GroupBy(
-                x => $"{x.ObjectType}|{x.Name}|{GetDedupeFingerprint(x)}|{GetDedupeScopeSuffix(x)}",
-                StringComparer.OrdinalIgnoreCase)
+                static x => new DedupeKey(x.ObjectType, x.Name, GetDedupeFingerprint(x), GetDedupeScopeSuffix(x)),
+                KeyComparer)
             .Select(g => g.First())
             .ToList();
     }

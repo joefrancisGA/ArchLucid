@@ -38,7 +38,7 @@ public sealed class DecisionRuleSet
             Version,
             Rules = Rules
                 .OrderByDescending(r => r.Priority)
-                .ThenBy(r => r.RuleId)
+                .ThenBy(r => r.RuleId, StringComparer.Ordinal)
                 .Select(r => new
                 {
                     r.RuleId,
@@ -47,7 +47,7 @@ public sealed class DecisionRuleSet
                     r.IsMandatory,
                     r.AppliesToFindingType,
                     r.Action,
-                    Criteria = r.Criteria.OrderBy(kv => kv.Key).ToArray()
+                    Criteria = r.Criteria.OrderBy(kv => kv.Key, StringComparer.Ordinal).ToArray()
                 })
                 .ToArray()
         });

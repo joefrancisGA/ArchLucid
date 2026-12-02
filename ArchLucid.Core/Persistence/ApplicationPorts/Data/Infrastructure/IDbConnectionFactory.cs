@@ -25,4 +25,8 @@ public interface IDbConnectionFactory
     ///     Creates and asynchronously opens a new database connection.
     /// </summary>
     Task<IDbConnection> CreateOpenConnectionAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Opens the selected tenant's product catalog, never falling back to the system catalog.</summary>
+    Task<IDbConnection> CreateOpenTenantConnectionAsync(CancellationToken cancellationToken = default) =>
+        throw new InvalidOperationException("This connection factory does not support tenant product SQL.");
 }

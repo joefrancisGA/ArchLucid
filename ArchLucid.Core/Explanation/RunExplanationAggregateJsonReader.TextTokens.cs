@@ -9,29 +9,8 @@ internal static partial class RunExplanationAggregateJsonReader
 {
     public static bool TryParseWholeNumberString(string? raw, out int value)
     {
-        if (string.IsNullOrWhiteSpace(raw))
-        {
-            value = default;
-
-            return false;
-        }
-
-        string trimmed = raw.Trim();
-
-        if (int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out value)
-            && value >= 0)
+        if (StrictSchemaVersionReader.TryParseWholeNumberString(raw, out value) && value >= 0)
             return true;
-
-        if (double.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out double numeric)
-            && double.IsFinite(numeric)
-            && numeric >= 0
-            && numeric <= int.MaxValue
-            && numeric == Math.Floor(numeric))
-        {
-            value = (int)numeric;
-
-            return true;
-        }
 
         value = default;
 
@@ -82,13 +61,9 @@ internal static partial class RunExplanationAggregateJsonReader
                 return !string.IsNullOrWhiteSpace(value);
             }
 
-            if (element.TryGetDouble(out double wholeNumber)
-                && double.IsFinite(wholeNumber)
-                && wholeNumber >= 0
-                && wholeNumber <= int.MaxValue
-                && wholeNumber == Math.Floor(wholeNumber))
+            if (TryReadWholeNumber(element, out int wholeNumber))
             {
-                value = ((long)wholeNumber).ToString(CultureInfo.InvariantCulture);
+                value = wholeNumber.ToString(CultureInfo.InvariantCulture);
 
                 return !string.IsNullOrWhiteSpace(value);
             }

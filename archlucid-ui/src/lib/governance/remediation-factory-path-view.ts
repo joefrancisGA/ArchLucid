@@ -1,4 +1,8 @@
-import { isInsufficientEvidencePathConfidenceBand } from "@/lib/security-evidence-path-presentation";
+import {
+  isInsufficientEvidencePathConfidenceBand,
+  isSecurityEvidencePathConfidenceBandAbsent,
+  securityEvidencePathKindCode,
+} from "@/lib/security-evidence-path-presentation";
 import type { SecurityEvidencePathRankSummary } from "@/lib/security-evidence-path-types";
 
 export const REMEDIATION_FACTORY_PATH_VIEW_VALUES = [
@@ -17,13 +21,17 @@ export function resolveRemediationFactoryPathViewForRankedPath(
     return "insufficient-evidence";
   }
 
-  const kind = row.pathKind.toLowerCase();
+  if (isSecurityEvidencePathConfidenceBandAbsent(row.pathConfidenceBand)) {
+    return "all";
+  }
 
-  if (kind.includes("reachability")) {
+  const pathKindCode = securityEvidencePathKindCode(row.pathKind).toLowerCase();
+
+  if (pathKindCode === "intendedreachability") {
     return "public-exposure";
   }
 
-  if (kind.includes("privilege")) {
+  if (pathKindCode === "privilege") {
     return "privilege";
   }
 
@@ -46,4 +54,16 @@ export function remediationFactoryPathViewLabel(view: RemediationFactoryPathView
       return _exhaustive;
     }
   }
+}
+
+export function remediationFactorySelectedPathViewLine(
+  viewLabel: string,
+  selectedPathIsListed: boolean,
+): string {
+  if (selectedPathIsListed) {
+    return `Path view: ${viewLabel} (matches selected path).`;
+  }
+
+  // The collapsed line is shown after a path is chosen. That path may be outside the list.
+  return `Path view: ${viewLabel}. The selected path is not in the list below.`;
 }

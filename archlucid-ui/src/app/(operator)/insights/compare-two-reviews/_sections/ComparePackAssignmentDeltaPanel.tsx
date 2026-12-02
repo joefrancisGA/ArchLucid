@@ -6,12 +6,18 @@ import { PolicyPackInfluenceHonestyChip } from "@/components/reviews/PolicyPackI
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import type { ComparePackAssignmentDeltaView } from "@/lib/review-quality/compare-pack-assignment-delta";
 import { COMPARE_PACK_ASSIGNMENT_EMPTY_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-pack-assignment-empty-not-load-failure-copy";
+import { COMPARE_PACK_ASSIGNMENT_NONZERO_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-pack-assignment-nonzero-one-unsealed-not-load-failure-copy";
 import { ComparePackAssignmentEmptyPartialHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/ComparePackAssignmentEmptyPartialHonesty";
+import { CompareVerdictPipelineIncompleteHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareVerdictPipelineIncompleteHonesty";
+import type { RunSummary } from "@/types/authority";
 
 export type ComparePackAssignmentDeltaPanelProps = {
   readonly view: ComparePackAssignmentDeltaView | null;
   readonly loading?: boolean;
   readonly showEmptyNotLoadFailureHonesty?: boolean;
+  readonly showNonZeroUnsealedHonesty?: boolean;
+  readonly baselinePickedSummary?: RunSummary | null;
+  readonly updatedPickedSummary?: RunSummary | null;
 };
 
 /** Compare-two-reviews pack assignment mix for buyer verdict chrome. */
@@ -46,6 +52,10 @@ export function ComparePackAssignmentDeltaPanel(
         <div className="mt-2">
           <ComparePackAssignmentEmptyPartialHonesty />
         </div>
+        <CompareVerdictPipelineIncompleteHonesty
+          baselinePickedSummary={props.baselinePickedSummary}
+          updatedPickedSummary={props.updatedPickedSummary}
+        />
       </section>
     );
   }
@@ -83,7 +93,19 @@ export function ComparePackAssignmentDeltaPanel(
           </div>
         ))}
       </dl>
+      {props.showNonZeroUnsealedHonesty ? (
+        <p
+          className={cn("m-0 mt-3 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+          data-testid="compare-pack-assignment-nonzero-one-unsealed-not-load-failure"
+        >
+          {COMPARE_PACK_ASSIGNMENT_NONZERO_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE}
+        </p>
+      ) : null}
       <PolicyPackInfluenceHonestyChip className="mt-3" />
+      <CompareVerdictPipelineIncompleteHonesty
+        baselinePickedSummary={props.baselinePickedSummary}
+        updatedPickedSummary={props.updatedPickedSummary}
+      />
     </section>
   );
 }

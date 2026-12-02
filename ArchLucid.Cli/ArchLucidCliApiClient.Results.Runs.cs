@@ -165,7 +165,7 @@ public sealed partial class ArchLucidApiClient
 
     private sealed class AuditEventIdPage
     {
-        public List<AuditEventIdItem>? Items { get; init; }
+        public List<AuditEventIdItem?>? Items { get; init; }
     }
 
     private sealed class AuditEventIdItem

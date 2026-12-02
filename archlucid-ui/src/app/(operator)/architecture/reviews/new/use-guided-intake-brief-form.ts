@@ -77,7 +77,7 @@ export function useGuidedIntakeBriefForm(options: GuidedIntakeBriefFormOptions) 
 
     return starterArchitectureTemplates.find((template) => template.id === presetId) ?? null;
   }, [searchParams]);
-  const starterTemplatePrefillApplied = useRef(false);
+  const starterTemplatePrefillAppliedIdRef = useRef<string | null>(null);
 
   const setScopeGateOpen = useCallback((next: boolean | ((open: boolean) => boolean)) => {
     setScopeGateOpenState((current) => {
@@ -149,7 +149,11 @@ export function useGuidedIntakeBriefForm(options: GuidedIntakeBriefFormOptions) 
   }, [exampleTemplate]);
 
   useEffect(() => {
-    if (starterTemplate === null || starterTemplatePrefillApplied.current) {
+    if (starterTemplate === null) {
+      return;
+    }
+
+    if (starterTemplatePrefillAppliedIdRef.current === starterTemplate.id) {
       return;
     }
 
@@ -159,7 +163,7 @@ export function useGuidedIntakeBriefForm(options: GuidedIntakeBriefFormOptions) 
       return;
     }
 
-    starterTemplatePrefillApplied.current = true;
+    starterTemplatePrefillAppliedIdRef.current = starterTemplate.id;
     setFreeTextIntent(starterTemplate.values.description ?? "");
     setBusinessOutcome(`A review-ready architecture package for ${starterTemplate.label}.`);
     setSystemName(starterTemplate.values.systemName ?? "");

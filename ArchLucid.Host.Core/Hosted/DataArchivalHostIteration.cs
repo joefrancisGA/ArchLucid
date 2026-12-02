@@ -1,7 +1,11 @@
 using System.Text.Json;
 
 using ArchLucid.Core.Audit;
+using ArchLucid.Core.Configuration;
+using ArchLucid.Host.Core.DataAccess;
 using ArchLucid.Persistence.Archival;
+
+using Microsoft.Extensions.Options;
 
 namespace ArchLucid.Host.Core.Hosted;
 
@@ -29,9 +33,14 @@ public static class DataArchivalHostIteration
         if (!options.Enabled)
             return true;
 
+        bool jobScopeValidated = false;
         try
         {
+            cancellationToken.ThrowIfCancellationRequested();
             using IServiceScope scope = scopeFactory.CreateScope();
+            var topology = scope.ServiceProvider.GetRequiredService<IOptionsMonitor<SqlTopologyOptions>>();
+            TenantProductJobScope.RequireExplicitTenant(topology.CurrentValue.Mode);
+            jobScopeValidated = true;
             IDataArchivalCoordinator coordinator =
                 scope.ServiceProvider.GetRequiredService<IDataArchivalCoordinator>();
 
@@ -48,6 +57,10 @@ public static class DataArchivalHostIteration
         {
             logger.LogError(ex, "Data archival host loop error.");
             healthState?.MarkLastIterationFailed(ex);
+
+            // The failure audit can also need product SQL. Do not open it when preflight did not establish scope.
+            if (!jobScopeValidated)
+                return false;
 
             try
             {

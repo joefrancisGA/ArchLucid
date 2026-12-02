@@ -47,6 +47,37 @@ export function parseArchitectureDiagramEditOpenFromSearch(raw: string | null | 
   return trimmed === "1" || trimmed === "true";
 }
 
+
+export function parseArchitectureDiagramSelectionFromSearch(search: string): ArchitectureDiagramSelectionUrlState {
+  const params = new URLSearchParams(search);
+
+  return {
+    elementKind: parseArchitectureDiagramKindFromSearch(params.get(ARCHITECTURE_DIAGRAM_KIND_PARAM)),
+    elementId: parseArchitectureDiagramIdFromSearch(params.get(ARCHITECTURE_DIAGRAM_ID_PARAM)),
+    editorOpen: parseArchitectureDiagramEditOpenFromSearch(params.get(ARCHITECTURE_DIAGRAM_EDIT_PARAM)),
+  };
+}
+
+export function architectureDiagramSelectionUrlNeedsCleanup(
+  parsed: ArchitectureDiagramSelectionUrlState,
+): boolean {
+  const elementId = (parsed.elementId ?? "").trim();
+
+  if (parsed.elementKind === null && elementId.length > 0) {
+    return true;
+  }
+
+  if (parsed.elementKind !== null && elementId.length === 0) {
+    return true;
+  }
+
+  if (parsed.editorOpen && (parsed.elementKind === null || elementId.length === 0)) {
+    return true;
+  }
+
+  return false;
+}
+
 export function architectureDiagramSelectionHrefFromSearch(
   currentSearch: string,
   state: ArchitectureDiagramSelectionUrlState,
@@ -73,4 +104,45 @@ export function architectureDiagramSelectionHrefFromSearch(
     }
     },
   });
+}
+
+function architectureDiagramSelectionPairFingerprint(
+  state: ArchitectureDiagramSelectionUrlState,
+): string | null {
+  const elementId = (state.elementId ?? "").trim();
+
+  if (state.elementKind === null || elementId.length === 0) {
+    return null;
+  }
+
+  return `${state.elementKind}\0${elementId}\0${state.editorOpen}`;
+}
+
+/** Prefer committed-window diagram params when replaceState advanced ahead of useSearchParams. */
+export function resolveArchitectureDiagramCommittedSearch(
+  routerSearchKey: string,
+  committedSearchKey: string,
+): string {
+  const routerTrimmed = routerSearchKey.trim();
+  const committedTrimmed = committedSearchKey.trim();
+
+  if (routerTrimmed.length === 0) {
+    return committedTrimmed;
+  }
+
+  const routerParsed = parseArchitectureDiagramSelectionFromSearch(
+    routerTrimmed.startsWith("?") ? routerTrimmed : `?${routerTrimmed}`,
+  );
+  const committedParsed = parseArchitectureDiagramSelectionFromSearch(
+    committedTrimmed.startsWith("?") ? committedTrimmed : `?${committedTrimmed}`,
+  );
+
+  const committedFingerprint = architectureDiagramSelectionPairFingerprint(committedParsed);
+  const routerFingerprint = architectureDiagramSelectionPairFingerprint(routerParsed);
+
+  if (committedFingerprint !== null && committedFingerprint !== routerFingerprint) {
+    return committedTrimmed;
+  }
+
+  return routerTrimmed;
 }

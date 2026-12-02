@@ -8,6 +8,8 @@ using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 
+using Moq;
+
 namespace ArchLucid.Persistence.Tests;
 
 [Trait("Suite", "Core")]
@@ -183,6 +185,71 @@ public sealed class TenantDatabaseResolverUnitTests
             ? (await resolver.TryResolveReadOnlyConnectionStringAsync(tenantId, CancellationToken.None))!
             : await resolver.ResolveTenantConnectionStringAsync(tenantId, CancellationToken.None);
     }
+
+    [Theory]
+    [InlineData("missing")]
+    [InlineData("pending")]
+    [InlineData("foreign")]
+    [InlineData("unnamed")]
+    public async Task Bad_binding_is_rejected_by_both_projection_paths(string condition)
+    {
+        Guid tenant = Guid.NewGuid();
+        using MemoryCache cache = new(new MemoryCacheOptions());
+        var bindings = new Mock<ITenantDatabaseBindingRepository>(MockBehavior.Strict);
+        bindings.Setup(b => b.GetByTenantIdAsync(tenant, CancellationToken.None))
+            .ReturnsAsync(condition == "missing" ? null : new TenantDatabaseBindingRecord
+            {
+                TenantId = condition == "foreign" ? Guid.NewGuid() : tenant,
+                ProvisioningState = condition == "pending" ? TenantDatabaseProvisioningState.Pending : TenantDatabaseProvisioningState.Active,
+                SqlLogicalDatabaseName = condition == "unnamed" ? " " : "TenantA",
+            });
+        TenantDatabaseResolver resolver = CreatePerTenantResolver(bindings.Object, cache);
+
+        await Assert.ThrowsAsync<TenantIsolationException>(() =>
+            resolver.ResolveTenantConnectionStringAsync(tenant, CancellationToken.None));
+        await Assert.ThrowsAsync<TenantIsolationException>(() =>
+            resolver.TryResolveReadOnlyConnectionStringAsync(tenant, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Invalidating_a_binding_discards_both_cached_routes_and_a_failed_binding_is_not_reused()
+    {
+        Guid tenant = Guid.NewGuid();
+        using MemoryCache cache = new(new MemoryCacheOptions());
+        var bindings = new Mock<ITenantDatabaseBindingRepository>(MockBehavior.Strict);
+        var row = new TenantDatabaseBindingRecord
+        {
+            TenantId = tenant, SqlLogicalDatabaseName = "TenantA", ProvisioningState = TenantDatabaseProvisioningState.Active,
+        };
+        bindings.Setup(b => b.GetByTenantIdAsync(tenant, CancellationToken.None)).ReturnsAsync(() => row);
+        TenantDatabaseResolver resolver = CreatePerTenantResolver(bindings.Object, cache);
+        await resolver.ResolveTenantConnectionStringAsync(tenant, CancellationToken.None);
+        await resolver.TryResolveReadOnlyConnectionStringAsync(tenant, CancellationToken.None);
+        row = new TenantDatabaseBindingRecord
+        {
+            TenantId = tenant, SqlLogicalDatabaseName = "TenantA", ProvisioningState = TenantDatabaseProvisioningState.Failed,
+        };
+
+        resolver.InvalidateCachedTenantConnectionString(tenant);
+
+        await Assert.ThrowsAsync<TenantIsolationException>(() =>
+            resolver.ResolveTenantConnectionStringAsync(tenant, CancellationToken.None));
+        await Assert.ThrowsAsync<TenantIsolationException>(() =>
+            resolver.TryResolveReadOnlyConnectionStringAsync(tenant, CancellationToken.None));
+    }
+
+    private static TenantDatabaseResolver CreatePerTenantResolver(ITenantDatabaseBindingRepository bindings, IMemoryCache cache) =>
+        new(bindings, cache,
+            new StubOptionsMonitor<SqlTopologyOptions>(new SqlTopologyOptions
+            {
+                Mode = SqlTopologyMode.SystemWithPerTenantCatalogs,
+                TenantCatalogConnectionStringTemplate = "Server=primary;Initial Catalog=Template",
+            }),
+            new StubOptionsMonitor<ArchLucidPersistenceOptions>(new ArchLucidPersistenceOptions
+            {
+                ReadOnlyConnectionStringTemplate = "Server=replica;Initial Catalog=Template",
+            }),
+            "Server=system;Initial Catalog=ControlPlane");
 
     private sealed class ThrowingTenantDatabaseBindingRepository : ITenantDatabaseBindingRepository
     {

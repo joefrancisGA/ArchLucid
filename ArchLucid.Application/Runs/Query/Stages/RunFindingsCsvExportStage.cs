@@ -7,8 +7,11 @@ using ArchLucid.Application.Http;
 using ArchLucid.Application.Reporting;
 using ArchLucid.Application.Runs;
 using ArchLucid.Contracts.Architecture;
+using ArchLucid.Contracts.Agents;
+using ArchLucid.Decisioning.Services;
 using ArchLucid.Contracts.Findings;
-using ArchLucid.Core.Runs;
+using ArchLucid.Core.Manifest;
+using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Decisioning.Interfaces;
 using ArchLucid.Persistence.Interfaces;
@@ -19,6 +22,7 @@ namespace ArchLucid.Application.Runs.Query.Stages;
 public sealed class RunFindingsCsvExportStage(
     IRunDetailQueryService runDetailQueryService,
     IRunRepository authorityRunRepository,
+    IFindingsSnapshotRepository findingsSnapshotRepository,
     RunFindingExternalTrackingEnrichmentService runFindingExternalTrackingEnrichmentService,
     IScopeContextProvider scopeContextProvider,
     IAuthorityQueryService authorityQueryService,
@@ -73,34 +77,54 @@ public sealed class RunFindingsCsvExportStage(
 
         ScopeContext scope = scopeContextProvider.GetCurrentScope();
 
+        if (!Guid.TryParse(runId, out Guid runGuidForSnapshot))
+            return FindingsConflict("The committed review has no valid run identifier.");
+
+        RunDetailDto? sealedRun = await authorityQueryService.GetRunDetailForManifestCompareAsync(
+            scope, runGuidForSnapshot, cancellationToken);
+        if (sealedRun?.GoldenManifest is not ManifestDocument sealedManifest)
+            return FindingsConflict("The committed golden manifest is missing.");
+
         try
         {
-            await RunExportSealedManifestHashGuard.EnsureRunSealedManifestHashOrThrowAsync(
-                runId,
-                scope,
-                authorityQueryService,
-                manifestHashService,
-                cancellationToken);
+            RunExportSealedManifestHashGuard.EnsureGoldenManifestSealedHashOrThrow(
+                sealedManifest, runGuidForSnapshot, manifestHashService);
         }
         catch (ConflictException ex)
         {
-            return new RunFindingsCsvExportQueryResult
-            {
-                Outcome = RunFindingsQueryOutcome.Conflict,
-                ProblemDetail = ex.Message
-            };
+            return FindingsConflict(ex.Message);
         }
-        Guid? findingsSnapshotId = null;
 
-        if (AuthorityRunIdentifier.TryParse(runId, out Guid runGuidForSnapshot))
+        detail = PrepareAuthorizedFindingRows(detail, runGuidForSnapshot, scope);
+
+        var runRecord = await authorityRunRepository.GetByIdAsync(scope, runGuidForSnapshot, cancellationToken);
+        Guid? findingsSnapshotId = runRecord?.FindingsSnapshotId;
+        IReadOnlyList<Finding> authorityFindings = [];
+        if (findingsSnapshotId is Guid snapshotId)
         {
-            Persistence.Models.RunRecord? runRecord =
-                await authorityRunRepository.GetByIdAsync(scope, runGuidForSnapshot, cancellationToken);
+            // Verify the sealed pointer and full scope before entering the findings cache.
+            if (snapshotId == Guid.Empty || sealedManifest.FindingsSnapshotId != snapshotId
+                || runRecord!.RunId != runGuidForSnapshot || runRecord.TenantId != scope.TenantId
+                || runRecord.WorkspaceId != scope.WorkspaceId || runRecord.ScopeProjectId != scope.ProjectId)
+                return FindingsConflict("The committed findings snapshot is unavailable for this review.");
 
-            findingsSnapshotId = runRecord?.FindingsSnapshotId;
+            FindingsSnapshot? snapshot = await findingsSnapshotRepository.GetByIdAsync(scope, snapshotId, cancellationToken);
+            if (snapshot is null || snapshot.RunId != runGuidForSnapshot || snapshot.FindingsSnapshotId != snapshotId)
+                return FindingsConflict("The committed findings snapshot is unavailable for this review.");
+
+            authorityFindings = ArchitectureRunFindingsCsvFormatter.SelectAdditionalAuthorityFindings(detail,
+                snapshot.Findings.Where(finding => !AuthorityFindingAuthorityGate.IsAgentResultFinding(finding) ||
+                    AuthorityFindingAuthorityGate.ReadAgentInventoryReceipt(finding) is { } receipt &&
+                    receipt.RunId == runGuidForSnapshot && receipt.TenantId == scope.TenantId &&
+                    receipt.WorkspaceId == scope.WorkspaceId && receipt.ProjectId == scope.ProjectId).ToArray());
+        }
+        else if (sealedManifest.FindingsSnapshotId != Guid.Empty)
+        {
+            return FindingsConflict("The committed findings snapshot is unavailable for this review.");
         }
 
-        IReadOnlyList<string> findingIds = ArchitectureRunFindingsCsvFormatter.CollectFindingIds(detail);
+        string[] findingIds = ArchitectureRunFindingsCsvFormatter.CollectFindingIds(detail)
+            .Concat(authorityFindings.Select(finding => finding.FindingId.Trim())).ToArray();
 
         IReadOnlyDictionary<string, RunFindingExternalTrackingProjection> trackingByFindingId =
             await runFindingExternalTrackingEnrichmentService.LoadForFindingsAsync(
@@ -109,8 +133,8 @@ public sealed class RunFindingsCsvExportStage(
                 findingIds,
                 cancellationToken);
 
-        string csv = ArchitectureRunFindingsCsvFormatter.BuildCsvContent(detail, trackingByFindingId);
-        int findingCount = ArchitectureRunFindingsCsvFormatter.CountFindingsInDetail(detail);
+        string csv = ArchitectureRunFindingsCsvFormatter.BuildCsvContent(detail, trackingByFindingId, authorityFindings);
+        int findingCount = ArchitectureRunFindingsCsvFormatter.CountFindingsInDetail(detail) + authorityFindings.Count;
 
         Guid? auditRunId = AuthorityRunIdentifier.TryParse(runId, out Guid runGuidForAudit) ? runGuidForAudit : null;
 
@@ -131,4 +155,28 @@ public sealed class RunFindingsCsvExportStage(
             AuditRunId = auditRunId
         };
     }
+
+    // The formatter deals only with row shape. Apply the authority and scope check at the export boundary.
+    internal static ArchitectureRunDetail PrepareAuthorizedFindingRows(
+        ArchitectureRunDetail detail, Guid runId, ScopeContext scope) =>
+        new()
+        {
+            Results = (detail.Results ?? []).Where(result => result is not null).Select(result => new AgentResult
+            {
+                ResultId = result.ResultId,
+                TaskId = result.TaskId,
+                RunId = result.RunId,
+                AgentType = result.AgentType,
+                Findings = (result.Findings ?? []).Where(finding => finding is not null &&
+                    (!DecisionGradeFindingExportFilter.IsDecisionGradeForExport(finding) ||
+                     Guid.TryParse(result.RunId, out Guid resultRun) && resultRun == runId &&
+                     DecisionGradeFindingExportFilter.IsVerifiedAgentFindingForExport(finding, runId, scope))).ToList(),
+            }).ToList(),
+        };
+
+    private static RunFindingsCsvExportQueryResult FindingsConflict(string detail) => new()
+    {
+        Outcome = RunFindingsQueryOutcome.Conflict,
+        ProblemDetail = detail,
+    };
 }

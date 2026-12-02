@@ -36,6 +36,9 @@ public sealed class InternalCrossTenantRollupHostedService(
 
         while (!leaderToken.IsCancellationRequested)
         {
+            if (!optionsMonitor.CurrentValue.RollupJobEnabled)
+                break;
+
             try
             {
                 using IServiceScope scope = serviceProvider.CreateScope();

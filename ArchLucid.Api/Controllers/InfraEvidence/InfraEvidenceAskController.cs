@@ -28,6 +28,7 @@ public sealed partial class InfraEvidenceAskController(
 {
     // idempotency-posture: operator-documented-safe-retry
     [HttpPost]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [MutatingAuditExcluded("Infra-evidence Ask grounding is read-only over structured evidence rows.")]
     [ProducesResponseType(typeof(InfraEvidenceAskResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

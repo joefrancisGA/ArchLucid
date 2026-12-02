@@ -67,6 +67,8 @@ describe("RemediationFactoryRankedPathsTable", () => {
 
     expect(screen.getByTestId("remediation-factory-ranked-paths-scope")).toHaveTextContent("Recorded rank");
     expect(screen.getByTestId("remediation-factory-ranked-paths-scope")).not.toHaveTextContent("composite sort");
+    expect(screen.getByTestId("remediation-factory-ranked-paths-scope")).toHaveTextContent("(1 row)");
+    expect(screen.getByTestId("remediation-factory-ranked-paths-scope")).not.toHaveTextContent("(1 rows)");
 
     const row = screen.getByTestId("security-evidence-ranked-path-row-bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
     expect(row).not.toHaveTextContent("Show sort key");

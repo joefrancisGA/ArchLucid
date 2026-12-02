@@ -8,12 +8,18 @@ import {
   type CompareRoiHeadlineDeltaView,
 } from "@/lib/review-quality/compare-roi-headline-delta";
 import { COMPARE_ROI_HEADLINE_ZERO_ESTIMATES_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-roi-headline-zero-estimates-one-unsealed-not-load-failure-copy";
+import { COMPARE_ROI_HEADLINE_NONZERO_ESTIMATES_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-roi-headline-nonzero-estimates-one-unsealed-not-load-failure-copy";
 import { CompareRoiHeadlineZeroEstimatesOneUnsealedPartialHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareRoiHeadlineZeroEstimatesOneUnsealedPartialHonesty";
+import { CompareVerdictPipelineIncompleteHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareVerdictPipelineIncompleteHonesty";
+import type { RunSummary } from "@/types/authority";
 
 export type CompareRoiHeadlineDeltaPanelProps = {
   readonly view: CompareRoiHeadlineDeltaView | null;
   readonly loading?: boolean;
   readonly showZeroEstimatesUnsealedHonesty?: boolean;
+  readonly showNonZeroEstimatesUnsealedHonesty?: boolean;
+  readonly baselinePickedSummary?: RunSummary | null;
+  readonly updatedPickedSummary?: RunSummary | null;
 };
 
 /** Compare-two-reviews run-level estimated USD with disposition-aware non-summing honesty. */
@@ -48,6 +54,10 @@ export function CompareRoiHeadlineDeltaPanel(
         <div className="mt-2">
           <CompareRoiHeadlineZeroEstimatesOneUnsealedPartialHonesty />
         </div>
+        <CompareVerdictPipelineIncompleteHonesty
+          baselinePickedSummary={props.baselinePickedSummary}
+          updatedPickedSummary={props.updatedPickedSummary}
+        />
       </section>
     );
   }
@@ -94,6 +104,18 @@ export function CompareRoiHeadlineDeltaPanel(
       >
         {nonSummingLine}
       </p>
+      {props.showNonZeroEstimatesUnsealedHonesty ? (
+        <p
+          className={cn("m-0 mt-3 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+          data-testid="compare-roi-headline-nonzero-estimates-one-unsealed-not-load-failure"
+        >
+          {COMPARE_ROI_HEADLINE_NONZERO_ESTIMATES_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE}
+        </p>
+      ) : null}
+      <CompareVerdictPipelineIncompleteHonesty
+        baselinePickedSummary={props.baselinePickedSummary}
+        updatedPickedSummary={props.updatedPickedSummary}
+      />
     </section>
   );
 }

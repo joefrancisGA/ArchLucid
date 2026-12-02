@@ -8,14 +8,20 @@ import { ApiRequestError } from "@/lib/api-request-error";
 import { PublicIpAssessmentClient } from "./PublicIpAssessmentClient";
 import type { PublicIpAssessment, PublicIpAssessmentItem } from "./public-ip-assessment-api";
 
-const { fetchAssessment, context } = vi.hoisted(() => ({
+const { fetchAssessment, fetchDiagram, downloadDiagram, context } = vi.hoisted(() => ({
   fetchAssessment: vi.fn(),
+  fetchDiagram: vi.fn(),
+  downloadDiagram: vi.fn(),
   context: { productLine: "security", projectId: "pilot-a" },
+}));
+vi.mock("@/lib/api/downloads-blob-trigger-scoped-proxy", () => ({
+  downloadScopedProxyFileGet: downloadDiagram,
 }));
 
 vi.mock("./public-ip-assessment-api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./public-ip-assessment-api")>()),
   fetchPublicIpAssessment: fetchAssessment,
+  fetchFreeArchitectureDiagram: fetchDiagram,
 }));
 vi.mock("@/components/product-line/ProductLineProvider", () => ({
   useProductLine: () => ({ productLine: context.productLine }),
@@ -72,8 +78,24 @@ function preview(initialSnapshotId = SNAPSHOT) {
 
 beforeEach(() => {
   fetchAssessment.mockReset();
+  fetchDiagram.mockReset();
+  downloadDiagram.mockReset();
   context.productLine = "security";
   context.projectId = "pilot-a";
+});
+
+it("downloads only the assessed snapshot's full diagram when that preview is enabled", async () => {
+  fetchAssessment.mockResolvedValue(response());
+  downloadDiagram.mockResolvedValue(undefined);
+  const { rerender } = render(preview());
+  await screen.findByRole("table");
+  expect(screen.queryByRole("button", { name: /download full architecture diagram/i })).not.toBeInTheDocument();
+  rerender(<PublicIpAssessmentClient initialSnapshotId={SNAPSHOT} diagramEnabled />);
+  fireEvent.click(await screen.findByRole("button", { name: /download full architecture diagram/i }));
+  await waitFor(() => expect(downloadDiagram).toHaveBeenCalledWith(
+    `/api/proxy/v1/securenow/free/architecture-diagram/${SNAPSHOT}`,
+    expect.objectContaining({ expectedContentTypePrefixes: ["text/x-mermaid"] }),
+  ));
 });
 
 it("shows IPv4, recorded restrictions, capture gaps, and row citations without a live connectivity claim", async () => {
@@ -220,4 +242,20 @@ it("labels zero rows as inventory absence and still shows capture uncertainty", 
   expect(screen.getByText(/This does not establish that the environment has none/)).toBeInTheDocument();
   expect(screen.getByText(/This assessment may omit addresses/)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
+});
+
+
+it("aborts the diagram and closes its view when the participant changes project", async () => {
+  fetchAssessment.mockResolvedValue(response());
+  fetchDiagram.mockReturnValue(new Promise(() => {}));
+  const { rerender } = render(<PublicIpAssessmentClient initialSnapshotId={SNAPSHOT} diagramEnabled />);
+  fireEvent.click(await screen.findByRole("button", { name: "View full architecture diagram" }));
+  await waitFor(() => expect(fetchDiagram).toHaveBeenCalledTimes(1));
+  const signal = fetchDiagram.mock.calls[0]![1] as AbortSignal;
+  context.projectId = "pilot-b";
+  rerender(<PublicIpAssessmentClient initialSnapshotId={SNAPSHOT} diagramEnabled />);
+  await screen.findByRole("button", { name: "View full architecture diagram" });
+  expect(signal.aborted).toBe(true);
+  expect(screen.queryByRole("button", { name: "Hide full architecture diagram" })).not.toBeInTheDocument();
+  expect(fetchDiagram).toHaveBeenCalledTimes(1);
 });

@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
+using System.Data;
+
 using ArchLucid.Contracts.ArchitectureIntelligence;
 
 namespace ArchLucid.Application.ArchitectureIntelligence;
@@ -67,6 +69,13 @@ public sealed class InMemoryArchitectureIntelligencePersistence : IArchitectureI
 
         return Task.FromResult<(ImmutableSourceArtifact, byte[])?>(CopySource(stored));
     }
+
+    public Task SaveModelInTransactionAsync(
+        ArchitectureKnowledgeModel model,
+        IDbConnection connection,
+        IDbTransaction transaction,
+        CancellationToken cancellationToken) =>
+        throw new NotSupportedException("In-memory knowledge model storage does not support SQL transactions.");
 
     public Task SaveModelAsync(ArchitectureKnowledgeModel model, CancellationToken cancellationToken = default)
     {

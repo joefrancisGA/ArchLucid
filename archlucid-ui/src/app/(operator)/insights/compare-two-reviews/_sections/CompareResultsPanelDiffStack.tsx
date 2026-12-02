@@ -32,6 +32,7 @@ import { resolveComparePairPrimaryFindingIds } from "@/lib/compare-pair-groundin
 import { readCachedLastOpenArchitectureId } from "@/lib/desk-continuity-preference";
 import { CompareExecutionModeHonestyStrip } from "@/components/compare/CompareExecutionModeHonestyStrip";
 import { SponsorExportSendHonestyStrip } from "@/components/exports/SponsorExportSendHonestyStrip";
+import { RunDetailDeliverablesBlockedPrerequisiteLine } from "@/components/runs/RunDetailDeliverablesBlockedPrerequisiteLine";
 import { downloadManifestCompareExport } from "@/lib/api/downloads-blob-trigger-manifest-compare-export";
 import { downloadEndToEndCompareExport } from "@/lib/api/downloads-blob-trigger-end-to-end-compare-export";
 import { toApiLoadFailure } from "@/lib/api-load-failure";
@@ -200,6 +201,15 @@ export function CompareResultsPanelDiffStack({
     }
   }, [exportLeftRunId, exportRightRunId]);
 
+  const leftCompareManifestVersion = (
+    leftPickedSummary?.currentManifestVersion ?? leftPickedSummary?.goldenManifestId ?? ""
+  ).trim();
+  const rightCompareManifestVersion = (
+    rightPickedSummary?.currentManifestVersion ?? rightPickedSummary?.goldenManifestId ?? ""
+  ).trim();
+  const compareExportPackageSealed =
+    leftCompareManifestVersion.length > 0 && rightCompareManifestVersion.length > 0;
+
   return (
     <>
       {hasResultsToNavigate ? (
@@ -308,9 +318,15 @@ export function CompareResultsPanelDiffStack({
               </div>
             ) : null}
             {manifestExportBlockedReason !== null ? (
-              <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)} data-testid="compare-manifest-export-blocked-not-load-failure">
-                {COMPARE_MANIFEST_EXPORT_BLOCKED_NOT_LOAD_FAILURE_LINE}
-              </p>
+              <>
+                <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)} data-testid="compare-manifest-export-blocked-not-load-failure">
+                  {COMPARE_MANIFEST_EXPORT_BLOCKED_NOT_LOAD_FAILURE_LINE}
+                </p>
+                <RunDetailDeliverablesBlockedPrerequisiteLine
+                  packageSealed={compareExportPackageSealed}
+                  testIdSuffix="compare-manifest-export"
+                />
+              </>
             ) : null}
             {showStaleInputsWarning && exportLeftRunId.trim().length > 0 && exportRightRunId.trim().length > 0 ? (
               <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)} data-testid="compare-end-to-end-export-stale-inputs-not-load-failure">
@@ -318,9 +334,15 @@ export function CompareResultsPanelDiffStack({
               </p>
             ) : null}
             {endToEndExportBlockedReason !== null ? (
-              <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)} data-testid="compare-end-to-end-export-blocked-not-load-failure">
-                {COMPARE_END_TO_END_EXPORT_BLOCKED_NOT_LOAD_FAILURE_LINE}
-              </p>
+              <>
+                <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)} data-testid="compare-end-to-end-export-blocked-not-load-failure">
+                  {COMPARE_END_TO_END_EXPORT_BLOCKED_NOT_LOAD_FAILURE_LINE}
+                </p>
+                <RunDetailDeliverablesBlockedPrerequisiteLine
+                  packageSealed={compareExportPackageSealed}
+                  testIdSuffix="compare-end-to-end-export"
+                />
+              </>
             ) : null}
             </div>
           </div>

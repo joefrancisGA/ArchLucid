@@ -19,7 +19,7 @@ public static class FirstTenantFunnelEventNames
     /// <summary>Operator clicked "Show me around" — opt-in tour launcher (Q9).</summary>
     public const string TourOptIn = "tour_opt_in";
 
-    /// <summary>First architecture run created via the new-run wizard (post <c>POST /v1/runs</c> 2xx).</summary>
+    /// <summary>First architecture run successfully started through the wizard or guided draft intake.</summary>
     public const string FirstRunStarted = "first_run_started";
 
     /// <summary>First architecture run committed to a golden manifest (post commit-run success).</summary>

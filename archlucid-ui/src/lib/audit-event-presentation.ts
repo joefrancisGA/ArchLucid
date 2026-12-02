@@ -11,6 +11,7 @@ export const ReviewAuditLifecycleStage = {
   ManifestFinalized: 4,
   ArtifactsBundled: 5,
   GovernanceHandoff: 6,
+  ManifestActivity: 7,
   Other: 99,
 } as const;
 
@@ -109,8 +110,10 @@ export function auditEventLifecycleStage(eventType: string): ReviewAuditLifecycl
       return ReviewAuditLifecycleStage.FindingsCaptured;
 
     case "ManifestGenerated":
-    case "ManifestFinalized":
     case "ManifestViewed":
+      return ReviewAuditLifecycleStage.ManifestActivity;
+
+    case "ManifestFinalized":
       return ReviewAuditLifecycleStage.ManifestFinalized;
 
     case "ArtifactsGenerated":

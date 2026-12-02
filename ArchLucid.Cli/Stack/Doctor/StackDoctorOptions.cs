@@ -136,26 +136,10 @@ internal sealed class StackDoctorOptions
         out string? value,
         out string? error)
     {
-        value = null;
-        error = null;
-
-        if (index + 1 >= args.Length)
-        {
-            error = $"Missing value after {args[index]}.";
-
+        if (!StackOptionValueReader.TryRead(args, ref index, out value, out error))
             return false;
-        }
 
-        index++;
-        value = args[index].Trim();
-
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            error = $"Empty value after {args[index - 1]}.";
-
-            return false;
-        }
-
+        value = value.Trim();
         return true;
     }
 }

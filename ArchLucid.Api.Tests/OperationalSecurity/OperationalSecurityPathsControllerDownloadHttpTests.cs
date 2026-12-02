@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 
+using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Core.Authorization;
 using ArchLucid.Core.InfraEvidence;
@@ -9,6 +10,7 @@ using ArchLucid.Core.ProductLine;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Tenancy;
 using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 
 using FluentAssertions;
 
@@ -25,8 +27,11 @@ namespace ArchLucid.Api.Tests.OperationalSecurity;
 public sealed class OperationalSecurityPathsControllerDownloadHttpTests(JwtLocalSigningWebAppFactory factory)
     : IClassFixture<JwtLocalSigningWebAppFactory>
 {
-    [Fact]
-    public async Task Download_reuses_scoped_report_json_and_denies_foreign_project_before_provenance_read()
+    [Theory]
+    [InlineData("network")]
+    [InlineData("shared-key")]
+    [InlineData("tls")]
+    public async Task Download_reuses_scoped_report_json_and_denies_foreign_project_before_provenance_read(string family)
     {
         ScopeContext scope = new()
         {
@@ -37,15 +42,43 @@ public sealed class OperationalSecurityPathsControllerDownloadHttpTests(JwtLocal
         Guid snapshotId = Guid.NewGuid(), pathId = Guid.NewGuid(), legacyPathId = Guid.NewGuid();
         Guid explanationId = Guid.NewGuid(), resourceId = Guid.NewGuid(), rowId = Guid.NewGuid();
         var key = ProjectSnapshotScopeKey.Create(scope.ToProjectScopeKey(), snapshotId);
-        DateTime captured = new(2026, 11, 25, 1, 0, 0, DateTimeKind.Utc);
-        const string version = "azure-inventory-public-network-access/1";
+        DateTime captured = DateTime.UtcNow.AddMinutes(-5);
+        const string publicNetworkVersion = "azure-inventory-public-network-access/1";
+        string version = family switch
+        {
+            "shared-key" => StorageSharedKeyVerification.CurrentVerifierVersion,
+            "tls" => StorageMinimumTlsVerification.VerifierVersion,
+            _ => publicNetworkVersion,
+        };
         const string coverageText = "The explicit Azure property only, for the cited resource and snapshot.";
         var observation = new PublicNetworkAccessVerification(
             resourceId, PublicNetworkAccessVerificationOutcome.Contradicted, snapshotId, captured)
         {
-            Evidence = new(version, scope.TenantId, scope.WorkspaceId, scope.ProjectId, rowId, "publicNetworkAccess", 24),
+            Evidence = new(publicNetworkVersion, scope.TenantId, scope.WorkspaceId, scope.ProjectId, rowId, "publicNetworkAccess", 24),
         };
-        var probe = new InventoryFalsificationProbe(InventoryFalsificationOutcome.Refuted, coverageText, observation);
+        var sharedObservation = new StorageSharedKeyVerification(resourceId,
+            StorageSharedKeyVerificationOutcome.Contradicted, snapshotId, captured, rowId)
+        {
+            TenantId = scope.TenantId, WorkspaceId = scope.WorkspaceId, ProjectId = scope.ProjectId, ObservedEnabled = true,
+        };
+        var tlsObservation = new StorageMinimumTlsVerification(resourceId,
+            StorageMinimumTlsOutcome.Contradicted, snapshotId, captured, rowId, "1.1")
+        {
+            TenantId = scope.TenantId, WorkspaceId = scope.WorkspaceId, ProjectId = scope.ProjectId,
+        };
+        var probe = new InventoryFalsificationProbe(InventoryFalsificationOutcome.Refuted, coverageText,
+            family == "network" ? observation : null)
+        {
+            StorageSharedKeyAccess = family == "shared-key" ? sharedObservation : null,
+            StorageMinimumTls = family == "tls" ? tlsObservation : null,
+        };
+        var foreignProbe = family switch
+        {
+            "shared-key" => probe with { StorageSharedKeyAccess = sharedObservation with { ProjectId = Guid.NewGuid() } },
+            "tls" => probe with { StorageMinimumTls = tlsObservation with { ProjectId = Guid.NewGuid() } },
+            _ => probe with { Verification = observation with
+                { Evidence = observation.Evidence! with { ProjectId = Guid.NewGuid() } } },
+        };
 
         Mock<ITenantRepository> tenants = new();
         tenants.Setup(r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
@@ -59,6 +92,8 @@ public sealed class OperationalSecurityPathsControllerDownloadHttpTests(JwtLocal
                     {
                         SnapshotId = snapshotId, TenantId = scope.TenantId, WorkspaceId = scope.WorkspaceId,
                         ProjectId = scope.ProjectId, CapturedUtc = captured,
+                        CaptureStatus = AzureInventoryCaptureStatus.Succeeded,
+                        CompletenessScore = 1m, ContentHashSha256 = new byte[32],
                     }
                     : null);
 
@@ -85,7 +120,18 @@ public sealed class OperationalSecurityPathsControllerDownloadHttpTests(JwtLocal
                 It.Is<ScopeContext>(s => s.TenantId == scope.TenantId && s.WorkspaceId == scope.WorkspaceId && s.ProjectId == scope.ProjectId),
                 snapshotId, It.Is<IReadOnlyList<Guid>>(ids => ids.SequenceEqual(new[] { pathId, legacyPathId })),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync([new(pathId, explanationId, captured.AddMinutes(1), probe)]);
+            .ReturnsAsync([
+                new(pathId, explanationId, captured.AddMinutes(1), probe),
+                new(legacyPathId, Guid.NewGuid(), captured.AddMinutes(2), foreignProbe),
+            ]);
+
+        var jobs = new Mock<ISecureNowAnalysisRecoveryJobs>(MockBehavior.Strict);
+        jobs.Setup(repo => repo.TryGetAsync(scope.ToProjectScopeKey(), snapshotId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SecureNowAnalysisRecoveryJob
+            {
+                TenantId = scope.TenantId, WorkspaceId = scope.WorkspaceId, ProjectId = scope.ProjectId,
+                SnapshotId = snapshotId, Outcome = "failed", SubscriptionId = "synthetic",
+            });
 
         using var host = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
@@ -95,6 +141,7 @@ public sealed class OperationalSecurityPathsControllerDownloadHttpTests(JwtLocal
             services.AddSingleton(ranks.Object);
             services.AddSingleton(coverage.Object);
             services.AddSingleton(explanations.Object);
+            services.AddSingleton(new SecureNowCoverageReceiptReader(jobs.Object));
         }));
         using HttpClient client = host.CreateClient();
 
@@ -142,11 +189,54 @@ public sealed class OperationalSecurityPathsControllerDownloadHttpTests(JwtLocal
             outcome.GetInt32().Should().Be((int)InventoryFalsificationOutcome.Refuted);
         else
             outcome.GetString().Should().BeEquivalentTo(nameof(InventoryFalsificationOutcome.Refuted));
-        JsonElement source = verification.GetProperty("verification");
+        JsonElement source = verification.GetProperty(family switch
+        {
+            "shared-key" => "storageSharedKeyAccess",
+            "tls" => "storageMinimumTls",
+            _ => "verification",
+        });
         source.GetProperty("snapshotId").GetGuid().Should().Be(snapshotId);
         source.GetProperty("capturedUtc").GetDateTime().Should().Be(captured);
-        source.GetProperty("evidence").GetProperty("verifierVersion").GetString().Should().Be(version);
-        source.GetProperty("evidence").GetProperty("resourceRowId").GetGuid().Should().Be(rowId);
+        source.GetProperty("cloudResourceId").GetGuid().Should().Be(resourceId);
+        JsonElement evidence = family == "network" ? source.GetProperty("evidence") : source;
+        evidence.GetProperty(family == "tls" ? "version" : "verifierVersion").GetString().Should().Be(version);
+        evidence.GetProperty("tenantId").GetGuid().Should().Be(scope.TenantId);
+        evidence.GetProperty("workspaceId").GetGuid().Should().Be(scope.WorkspaceId);
+        evidence.GetProperty("projectId").GetGuid().Should().Be(scope.ProjectId);
+        evidence.GetProperty("resourceRowId").GetGuid().Should().Be(rowId);
+        if (family == "tls")
+        {
+            source.GetProperty("observedVersion").GetString().Should().Be("1.1");
+        }
+        else
+        {
+            evidence.GetProperty("propertyKey").GetString().Should()
+                .Be(family == "shared-key" ? "allowSharedKeyAccess" : "publicNetworkAccess");
+            evidence.GetProperty("maximumCaptureAgeHours").GetInt32().Should().Be(24);
+            if (family == "shared-key")
+                source.GetProperty("observedEnabled").GetBoolean().Should().BeTrue();
+        }
+        row.GetProperty("recordedUtc").GetDateTime().Should().Be(captured.AddMinutes(1));
+        JsonElement provenance = row.GetProperty("verificationProvenance");
+        provenance.GetProperty("schemaVersion").GetInt32().Should().Be(1);
+        provenance.GetProperty("subjectId").GetGuid().Should().Be(pathId);
+        provenance.GetProperty("sourceSnapshotId").GetGuid().Should().Be(snapshotId);
+        provenance.GetProperty("evidenceRowId").GetGuid().Should().Be(rowId);
+        provenance.GetProperty("verifierVersion").GetString().Should().Be(version);
+        provenance.GetProperty("observedValue").GetString().Should().Be(family switch
+        {
+            "shared-key" => "true",
+            "tls" => "1.1",
+            _ => "Enabled",
+        });
+        JsonElement analysisCoverage = downloadJson.RootElement.GetProperty("analysisCoverage");
+        analysisCoverage.GetProperty("state").GetString().Should().Be("failed");
+        analysisCoverage.GetProperty("missingSources").EnumerateArray().Select(value => value.GetString())
+            .Should().Contain("path_engines");
+        downloadJson.RootElement.GetProperty("vulnerableAttackPaths").EnumerateArray()
+            .Select(value => value.GetProperty("pathId").GetGuid()).Should().BeEquivalentTo(new[] { pathId, legacyPathId });
+        analysisCoverage.GetProperty("canAssertAbsence").GetBoolean().Should().BeFalse(
+            "even a complete capture does not establish absence if path analysis failed");
 
         using HttpResponseMessage foreign = await ReadAsync(Guid.NewGuid(), download: true);
         foreign.StatusCode.Should().Be(HttpStatusCode.NotFound);

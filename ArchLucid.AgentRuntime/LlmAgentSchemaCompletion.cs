@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 
+using ArchLucid.AgentRuntime.AgentModelAliases;
 using ArchLucid.AgentRuntime.Caching;
 using ArchLucid.Contracts.Agents;
 using ArchLucid.Core.AgentEvaluation;
@@ -56,6 +57,7 @@ public static class LlmAgentSchemaCompletion
         if (maxAttempts > AgentSchemaRemediationOptions.MaxCompletionAttemptsCeiling)
             maxAttempts = AgentSchemaRemediationOptions.MaxCompletionAttemptsCeiling;
 
+        TenantAzureOpenAiCompletionRoute? customerRoute = completionClient as TenantAzureOpenAiCompletionRoute;
         RemediationState? lastRemediation = null;
         int schemaRetryCount = 0;
         string agentTypeLabel = agentType.ToString();
@@ -75,8 +77,9 @@ public static class LlmAgentSchemaCompletion
 
                     IAgentCompletionClient activeClient = lastRemediation is null
                         ? completionClient
-                        : remediationCompletionClient ?? completionClient;
+                        : customerRoute?.SchemaRemediationClient ?? remediationCompletionClient ?? completionClient;
 
+                    TenantAzureOpenAiProviderConnectionAmbient.Set(customerRoute?.ProviderConnectionId);
                     string rawJson = await activeClient
                         .CompleteJsonAsync(
                             systemPrompt,

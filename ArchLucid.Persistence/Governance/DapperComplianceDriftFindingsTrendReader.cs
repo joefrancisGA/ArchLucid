@@ -69,17 +69,17 @@ public sealed class DapperComplianceDriftFindingsTrendReader(IReadOnlyDbConnecti
                            GROUP BY bucket.BucketUtc;
                            """;
 
-        string[] allTypes = ComplianceDriftFindingsTrendAuditTypes.Opened
-            .Concat(ComplianceDriftFindingsTrendAuditTypes.Resolved)
-            .ToArray();
+        string[] openedTypes = ComplianceDriftFindingsTrendAuditTypes.Opened.ToArray();
+        string[] resolvedTypes = ComplianceDriftFindingsTrendAuditTypes.Resolved.ToArray();
+        string[] allTypes = openedTypes.Concat(resolvedTypes).ToArray();
         DynamicParameters parameters = new(new
         {
             TenantId = tenantId,
             WorkspaceId = workspaceId,
             ProjectId = projectId,
             BucketSeconds = bucketSeconds,
-            OpenedTypes = ComplianceDriftFindingsTrendAuditTypes.Opened,
-            ResolvedTypes = ComplianceDriftFindingsTrendAuditTypes.Resolved,
+            OpenedTypes = openedTypes,
+            ResolvedTypes = resolvedTypes,
             AllTypes = allTypes,
         });
         parameters.Add("FromUtc", fromUtc, DbType.DateTime2, scale: 7);

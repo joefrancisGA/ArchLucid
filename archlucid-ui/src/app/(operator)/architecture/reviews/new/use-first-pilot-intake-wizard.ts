@@ -83,7 +83,7 @@ export function useFirstPilotIntakeWizard(props: FirstPilotIntakeWizardProps) {
   const urlScopeGateOpen = parseScopeGateOpenFromSearch(searchParams.get("scopeGate"));
   const { status: llmBudgetStatus, blocksLlmExecution } = useLlmMonthlyBudgetExecutionGate();
   const { isSimulator } = useAgentExecutionMode();
-  const exampleTemplatePrefillAppliedRef = useRef(false);
+  const exampleTemplatePrefillAppliedIdRef = useRef<string | null>(null);
   const priorTitlePrefilledForRunIdRef = useRef<string | null>(null);
   const priorTitlePrefilledValueRef = useRef<string | null>(null);
   const priorRunIdFromSearch = useMemo(() => readPriorRunIdFromSearch(searchParams), [searchParams]);
@@ -215,7 +215,7 @@ export function useFirstPilotIntakeWizard(props: FirstPilotIntakeWizardProps) {
         wizardSessionHasTextContent(snapshot.state.runTitle) ||
         wizardSessionHasTextContent(snapshot.state.briefText)
       ) {
-        exampleTemplatePrefillAppliedRef.current = true;
+        exampleTemplatePrefillAppliedIdRef.current = exampleTemplate?.id ?? "__session_restored__";
       }
 
       setRunTitle(snapshot.state.runTitle);
@@ -226,7 +226,7 @@ export function useFirstPilotIntakeWizard(props: FirstPilotIntakeWizardProps) {
       setScopeBullets([...(snapshot.state.scopeBullets ?? [])]);
       setScopeGateOpen(snapshot.state.scopeGateOpen === true);
     },
-    [setScopeGateOpen],
+    [exampleTemplate?.id, setScopeGateOpen],
   );
   const wizardSession = useWizardSessionPersistence({
     wizardId: WIZARD_SESSION_IDS.reviewsNewQuickStart,
@@ -252,20 +252,30 @@ export function useFirstPilotIntakeWizard(props: FirstPilotIntakeWizardProps) {
   }, []);
 
   useEffect(() => {
-    if (exampleTemplate === null || exampleTemplatePrefillAppliedRef.current) {
+    if (exampleTemplate === null) {
       return;
     }
 
-    if (
+    if (exampleTemplatePrefillAppliedIdRef.current === exampleTemplate.id) {
+      return;
+    }
+
+    const hasContent =
       wizardSessionHasTextContent(runTitle) ||
-      wizardSessionHasTextContent(briefText)
-    ) {
-      exampleTemplatePrefillAppliedRef.current = true;
+      wizardSessionHasTextContent(briefText);
+    const appliedTemplateId = exampleTemplatePrefillAppliedIdRef.current;
+
+    if (hasContent && appliedTemplateId === null) {
+      exampleTemplatePrefillAppliedIdRef.current = exampleTemplate.id;
 
       return;
     }
 
-    exampleTemplatePrefillAppliedRef.current = true;
+    if (hasContent && appliedTemplateId === "__session_restored__") {
+      return;
+    }
+
+    exampleTemplatePrefillAppliedIdRef.current = exampleTemplate.id;
     setRunTitle(exampleTemplate.title);
     setBriefText(exampleTemplate.briefText);
   }, [briefText, exampleTemplate, runTitle]);

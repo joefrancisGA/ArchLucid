@@ -58,4 +58,54 @@ public sealed class SqlRunRepositoryScopeIsolationSqlIntegrationTests(SqlServerP
 
         owned.Should().NotBeNull();
     }
+
+    [SkippableFact]
+    public async Task Project_archive_preserves_runs_outside_the_exact_workspace_and_project()
+    {
+        Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
+
+        TestSqlConnectionFactory sqlFactory = new(fixture.ConnectionString);
+        SqlRunRepository repository = SqlRunRepositoryTestFactory.Create(
+            sqlFactory, new TestAuthorityRunListConnectionFactory(sqlFactory));
+        CancellationToken ct = CancellationToken.None;
+        ScopeContext otherWorkspace = new()
+        {
+            TenantId = ScopeA.TenantId, WorkspaceId = Guid.NewGuid(), ProjectId = ScopeA.ProjectId,
+        };
+        ScopeContext otherProject = new()
+        {
+            TenantId = ScopeA.TenantId, WorkspaceId = ScopeA.WorkspaceId, ProjectId = Guid.NewGuid(),
+        };
+        Guid owned = await SaveAsync(ScopeA);
+        Guid workspaceNeighbor = await SaveAsync(otherWorkspace);
+        Guid projectNeighbor = await SaveAsync(otherProject);
+
+        Assert.Null(await repository.GetByIdAsync(otherWorkspace, owned, ct));
+        Assert.Null(await repository.GetByIdAsync(otherProject, owned, ct));
+        var archived = await repository.ArchiveRunsByIdsForScopeAsync(
+            ScopeA, [workspaceNeighbor, owned, projectNeighbor], ct);
+
+        Assert.Equal(owned, Assert.Single(archived.SucceededRunIds));
+        RunRecord archivedOwned = Assert.IsType<RunRecord>(
+            await repository.GetByIdIncludingArchivedAsync(ScopeA, owned, ct));
+        Assert.NotNull(archivedOwned.ArchivedUtc);
+        RunRecord workspaceRun = Assert.IsType<RunRecord>(await repository.GetByIdAsync(otherWorkspace, workspaceNeighbor, ct));
+        RunRecord projectRun = Assert.IsType<RunRecord>(await repository.GetByIdAsync(otherProject, projectNeighbor, ct));
+        Assert.Null(workspaceRun.ArchivedUtc);
+        Assert.Null(projectRun.ArchivedUtc);
+        await Assert.ThrowsAsync<ArgumentException>(() => repository.ArchiveRunsByIdsForScopeAsync(
+            new ScopeContext { TenantId = ScopeA.TenantId, WorkspaceId = ScopeA.WorkspaceId }, [owned], ct));
+
+        async Task<Guid> SaveAsync(ScopeContext scope)
+        {
+            Guid id = Guid.NewGuid();
+            await repository.SaveAsync(new RunRecord
+            {
+                RunId = id, TenantId = scope.TenantId, WorkspaceId = scope.WorkspaceId,
+                ScopeProjectId = scope.ProjectId, ProjectId = "fnd068-scope",
+                Description = "FND-068 disposable SQL fixture", CreatedUtc = TimeProvider.System.UtcNowDateTime(),
+            }, ct);
+            return id;
+        }
+    }
 }

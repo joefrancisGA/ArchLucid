@@ -60,7 +60,7 @@ internal static class GovernanceFacetResolutionRecorder
 
         int distinctValues = candidates
             .Select(static candidate => candidate.ValueJson)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Distinct(StringComparer.Ordinal)
             .Count();
 
         if (distinctValues <= 1)

@@ -24,13 +24,15 @@ public sealed class ArchitectureDraftReviewReadinessValidatorTests
         Assert.Throws<InvalidOperationException>(() => ArchitectureDraftReviewReadinessValidator.EnsureReviewReady(draft));
     }
 
-    [Fact]
-    public void EvaluateBlockers_WhenOnlyUnknownQualityAttribute_ReturnsStructuredBriefPlaceholderBlocker()
+    [Theory]
+    [InlineData(ArchitectureDraftStructuredBrief.UnknownConfirmBeforeReview)]
+    [InlineData("Skipped — not a stored constraint.")]
+    public void EvaluateBlockers_WhenOnlyUnknownQualityAttribute_ReturnsStructuredBriefPlaceholderBlocker(string placeholder)
     {
         DraftRequestDocument document = CreateReadyDocument();
-        document.StructuredBrief.ConfirmedConstraints = [ArchitectureDraftStructuredBrief.UnknownConfirmBeforeReview];
-        document.StructuredBrief.ConfirmedAssumptions = [ArchitectureDraftStructuredBrief.UnknownConfirmBeforeReview];
-        document.StructuredBrief.QualityAttribute = ArchitectureDraftStructuredBrief.UnknownConfirmBeforeReview;
+        document.StructuredBrief.ConfirmedConstraints = [placeholder];
+        document.StructuredBrief.ConfirmedAssumptions = [placeholder];
+        document.StructuredBrief.QualityAttribute = placeholder;
 
         IReadOnlyList<string> blockers = ArchitectureDraftReviewReadinessValidator.EvaluateBlockers(document);
 

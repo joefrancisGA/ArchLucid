@@ -13,8 +13,8 @@ namespace ArchLucid.Host.Composition.Startup;
 public static partial class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Optional Cosmos polyglot overrides (graph snapshots, agent traces, audit) — runs after SQL/InMemory defaults
-    /// and coordinator agent trace registration so the last registration wins.
+    /// Optional Cosmos polyglot overrides (graph snapshots, agent traces, audit).
+    /// Platform storage defaults precede these overrides. The coordinator adds its trace default only when one is not registered.
     /// </summary>
     private static void RegisterCosmosPolyglotPersistence(
         IServiceCollection services,

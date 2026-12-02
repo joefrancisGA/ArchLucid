@@ -317,6 +317,58 @@ public sealed class ComparisonServiceTests
         result.SummaryHighlights.Should().Contain(s => s.Contains("cost", StringComparison.OrdinalIgnoreCase));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Compare_duplicate_decision_key_reports_conflict_without_inferring_a_delta(bool duplicateOnTarget)
+    {
+        ManifestDocument baseline = EmptyManifest(Guid.NewGuid());
+        ManifestDocument target = EmptyManifest(Guid.NewGuid());
+        baseline.Decisions.Add(Decision("shared", "baseline-choice"));
+        target.Decisions.Add(Decision("shared", "target-choice"));
+        (duplicateOnTarget ? target : baseline).Decisions.Add(Decision("shared", "ambiguous-choice"));
+        target.Decisions.Add(Decision("independent", "new-choice"));
+
+        ComparisonResult result = _sut.Compare(baseline, target);
+
+        result.DuplicateKeyConflicts.Should().ContainSingle()
+            .Which.Section.Should().Be(duplicateOnTarget ? "Decisions(target)" : "Decisions(base)");
+        result.DecisionChanges.Should().ContainSingle()
+            .Which.DecisionKey.Should().Be("independent");
+        result.TotalDeltaCount.Should().Be(2);
+
+        static ResolvedArchitectureDecision Decision(string key, string option) => new()
+        {
+            DecisionId = key, Category = "Architecture", Title = "Test decision", SelectedOption = option, Rationale = "Fixture"
+        };
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Compare_duplicate_control_key_reports_conflict_without_inferring_a_delta(bool duplicateOnTarget)
+    {
+        ManifestDocument baseline = EmptyManifest(Guid.NewGuid());
+        ManifestDocument target = EmptyManifest(Guid.NewGuid());
+        baseline.Security.Controls.Add(Control("Shared control", "Baseline status"));
+        target.Security.Controls.Add(Control("Shared control", "Target status"));
+        (duplicateOnTarget ? target : baseline).Security.Controls.Add(Control("Shared control", "Ambiguous status"));
+        baseline.Security.Controls.Add(Control("Independent control", "Baseline only"));
+
+        ComparisonResult result = _sut.Compare(baseline, target);
+
+        result.DuplicateKeyConflicts.Should().ContainSingle()
+            .Which.Section.Should().Be(duplicateOnTarget ? "Security(target)" : "Security(base)");
+        result.SecurityChanges.Should().ContainSingle()
+            .Which.ControlName.Should().Be("Independent control");
+        result.TotalDeltaCount.Should().Be(2);
+
+        static SecurityPostureItem Control(string name, string status) => new()
+        {
+            ControlName = name, Status = status,
+        };
+    }
+
     private static ManifestDocument EmptyManifest(Guid runId)
     {
         return new ManifestDocument

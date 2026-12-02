@@ -80,38 +80,17 @@ public sealed partial class ProductLearningPlanningDerivationService
 
             await planningRepository.InsertThemeAsync(themeRecord, cancellationToken).ConfigureAwait(false);
 
-            ProductLearningImprovementThemeRecord? storedTheme =
-                (await planningRepository.ListThemesAsync(scope, 50, cancellationToken).ConfigureAwait(false))
-                .FirstOrDefault(t =>
-                    string.Equals(t.ThemeKey, themeKey, StringComparison.Ordinal));
-
-            if (storedTheme is null)
-                continue;
-
+            // Both repositories preserve nonempty IDs supplied to the insert.
             ProductLearningImprovementPlanRecord planRecord =
-                BuildPlan(scope, storedTheme.ThemeId, opportunity, createdByUserId);
+                BuildPlan(scope, themeRecord.ThemeId, opportunity, createdByUserId);
 
             await planningRepository.InsertPlanAsync(planRecord, cancellationToken).ConfigureAwait(false);
-
-            ProductLearningImprovementPlanRecord? storedPlan =
-                (await planningRepository.ListPlansAsync(scope, 80, cancellationToken).ConfigureAwait(false))
-                    .Where(p =>
-                        p.ThemeId ==
-                        storedTheme.ThemeId)
-
-                    .OrderByDescending(static p => p.CreatedUtc)
-                    .ThenBy(static p => p.PlanId)
-                    .FirstOrDefault();
-
-
-            if (storedPlan is null)
-                continue;
 
             (int linked, IReadOnlyList<PlanningMaterializeCitation> planCitations) = await LinkSignalsAsync(
                 planningRepository,
                 scopedSignals,
                 opportunity,
-                storedPlan.PlanId,
+                planRecord.PlanId,
                 cancellationToken).ConfigureAwait(false);
 
             signalLinksInserted += linked;
@@ -214,8 +193,12 @@ public sealed partial class ProductLearningPlanningDerivationService
     {
         string? comment = row.CommentShort;
 
-        if (!string.IsNullOrWhiteSpace(comment) && comment.Length > 240)
-            comment = comment[..240];
+        const int maxSnippetLength = 240;
+        if (!string.IsNullOrWhiteSpace(comment) && comment.Length > maxSnippetLength)
+        {
+            int end = char.IsSurrogatePair(comment, maxSnippetLength - 1) ? maxSnippetLength - 1 : maxSnippetLength;
+            comment = comment[..end];
+        }
 
         return new PlanningMaterializeCitation
         {

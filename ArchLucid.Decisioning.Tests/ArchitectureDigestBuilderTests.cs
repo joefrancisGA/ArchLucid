@@ -46,6 +46,45 @@ public sealed class ArchitectureDigestBuilderTests
     }
 
     [Fact]
+    public void Build_WithoutRecommendations_SummaryReportsAlertsInsteadOfClaimingNoIssues()
+    {
+        AlertRecord alert = new()
+        {
+            Severity = AlertSeverity.Critical,
+            Title = "Example critical alert",
+        };
+        ArchitectureDigest digest = _sut.Build(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), null, null, EmptyPlan(), [alert]);
+
+        digest.Summary.Should().Contain("Alerts from the latest scan: 1 total, 1 high or critical.");
+        digest.Summary.Should().NotContain("No major architecture issues");
+        digest.ContentMarkdown.Should().Contain("[Critical] Example critical alert");
+    }
+
+    [Fact]
+    public void Build_WithoutRecommendations_SummaryMentionsPendingGovernanceDecisions()
+    {
+        const string decisionNeeded = "## Decision needed\n- Approve the proposed architecture.";
+        ArchitectureDigest digest = _sut.Build(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), null, null, EmptyPlan(), [],
+            decisionNeededMarkdown: decisionNeeded);
+
+        digest.Summary.Should().Contain("Governance decisions need review");
+        digest.Summary.Should().NotContain("No major architecture issues");
+        digest.ContentMarkdown.Should().Contain(decisionNeeded);
+    }
+
+    [Fact]
+    public void Build_WithoutRecommendationsAlertsOrDecisions_KeepsNoIssuesSummary()
+    {
+        ArchitectureDigest digest = _sut.Build(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), null, null, EmptyPlan(), [],
+            decisionNeededMarkdown: " ");
+
+        digest.Summary.Should().Be("No major architecture issues were identified in the latest scan.");
+    }
+
+    [Fact]
     public void Build_SevenRecommendations_TakesTopFiveByPriority()
     {
         ImprovementPlan plan = EmptyPlan();

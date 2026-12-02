@@ -22,8 +22,13 @@ public sealed class ReviewClarificationQuestionDeriver
 
     public ReviewClarificationDeriverResult Derive(IReadOnlyList<Finding> findings)
     {
-        ArgumentNullException.ThrowIfNull(findings);
+        IReadOnlyList<ReviewClarificationQuestion> ranked = DeriveAll(findings);
+        return new ReviewClarificationDeriverResult(ranked.Take(MaxSurfacedQuestions).ToList(), ranked.Count);
+    }
 
+    internal IReadOnlyList<ReviewClarificationQuestion> DeriveAll(IReadOnlyList<Finding> findings)
+    {
+        ArgumentNullException.ThrowIfNull(findings);
         List<ReviewClarificationQuestion> derived = [];
 
         foreach (Finding finding in findings)
@@ -37,16 +42,10 @@ public sealed class ReviewClarificationQuestionDeriver
             derived.AddRange(rule.Derive(finding));
         }
 
-        List<ReviewClarificationQuestion> deduped = DeduplicateByQuestionId(derived);
-        int totalDerivedCount = deduped.Count;
-
-        List<ReviewClarificationQuestion> surfaced = deduped
+        return DeduplicateByQuestionId(derived)
             .OrderByDescending(static question => question.Severity)
             .ThenBy(static question => question.QuestionId, StringComparer.Ordinal)
-            .Take(MaxSurfacedQuestions)
             .ToList();
-
-        return new ReviewClarificationDeriverResult(surfaced, totalDerivedCount);
     }
 
     private static List<ReviewClarificationQuestion> DeduplicateByQuestionId(

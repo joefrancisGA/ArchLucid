@@ -106,6 +106,44 @@ public sealed class IndependentProviderQualityObserverTests
             provenance.ValueKind.Should().Be(JsonValueKind.Null);
     }
 
+    [Fact]
+    public async Task Untestable_samples_do_not_turn_one_confirmed_contradiction_into_quarantine()
+    {
+        var key = ProviderQualityKey.Create("azure-openai", "primary", "v7");
+        var clock = new ManualClock();
+        var monitor = new ProviderQualityMonitor(Options.Create(new ProviderQualityOptions
+        {
+            MinimumIndependentKnownSamples = 5,
+            QuarantineSeconds = 30,
+        }), clock);
+        var audit = new Mock<IAuditService>(MockBehavior.Strict);
+        var observer = new IndependentProviderQualityObserver(monitor, audit.Object);
+        ScopeContext scope = new() { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() };
+
+        for (int i = 0; i < 7; i++)
+        {
+            string response = $"synthetic policy explanation {i}";
+            var observed = await observer.ObserveAsync(_ =>
+            {
+                IndependentProviderQualityObserver.ConfirmHostedTransport("primary", "v7", response);
+                return Task.FromResult(response);
+            }, CancellationToken.None);
+
+            var outcome = i == 6 ? IndependentProviderClaimOutcome.Contradicted : IndependentProviderClaimOutcome.Unknown;
+            var sample = Assert.IsAssignableFrom<IIndependentProviderQualitySample>(observed.Sample);
+            var explanationId = Guid.NewGuid();
+            await sample.RecordAsync(scope, explanationId, outcome, true, null, CancellationToken.None);
+            await sample.RecordAsync(scope, explanationId, outcome, true, null, CancellationToken.None);
+        }
+
+        ProviderQualitySnapshot state = monitor.GetSnapshot(key);
+        state.KnownSampleCount.Should().Be(1);
+        state.UnknownSampleCount.Should().Be(6);
+        state.WeightedBadRate.Should().Be(1.0);
+        state.Quarantined.Should().BeFalse();
+        audit.VerifyNoOtherCalls();
+    }
+
     [Theory]
     [InlineData(IndependentProviderClaimOutcome.Supported, 5, 1)]
     [InlineData(IndependentProviderClaimOutcome.Contradicted, 6, 0)]

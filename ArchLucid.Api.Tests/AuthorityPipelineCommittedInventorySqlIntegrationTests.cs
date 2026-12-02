@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 
 using ArchLucid.Api.Models;
+using ArchLucid.Core.Scoping;
 
 using FluentAssertions;
 
@@ -43,6 +44,14 @@ public sealed class AuthorityPipelineCommittedInventorySqlIntegrationTests(ITest
 
         repeated.Manifest.Should().BeEquivalentTo(first.Manifest);
         repeated.CommittedArtifactInventory.Should().BeEquivalentTo(first.CommittedArtifactInventory);
+
+        // Change a persisted snapshot field that is hashed even when there are zero findings.
+        await ChangeFindingsSnapshotTimestampAsync(factory, runId, CancellationToken.None);
+        using HttpResponseMessage changed = await client.PostAsync(
+            IntegrationTestRunLifecycleSupport.FinalizeReviewRelativeUrl(runId), null);
+        Assert.Equal(HttpStatusCode.Conflict, changed.StatusCode);
+        Assert.Contains("findings-snapshot", await changed.Content.ReadAsStringAsync(),
+            StringComparison.OrdinalIgnoreCase);
     }
 
     [SkippableFact]
@@ -94,6 +103,24 @@ public sealed class AuthorityPipelineCommittedInventorySqlIntegrationTests(ITest
         // isolates the inventory mismatch check without depending on response wording.
         replay.StatusCode.Should().Be(HttpStatusCode.Conflict);
         ReportStage("cleanup");
+    }
+
+    private static async Task ChangeFindingsSnapshotTimestampAsync(ArchLucidApiFactory factory, string runId, CancellationToken ct)
+    {
+        await using SqlConnection sql = new(factory.SqlConnectionString);
+        await sql.OpenAsync(ct);
+        await using SqlCommand update = sql.CreateCommand();
+        update.CommandText = """
+            UPDATE snapshot SET CreatedUtc = DATEADD(second, 1, snapshot.CreatedUtc)
+            FROM dbo.FindingsSnapshots snapshot
+            INNER JOIN dbo.Runs run ON run.FindingsSnapshotId = snapshot.FindingsSnapshotId
+                AND run.TenantId = snapshot.TenantId AND run.WorkspaceId = snapshot.WorkspaceId
+                AND run.ScopeProjectId = snapshot.ProjectId
+            WHERE run.RunId = @run AND run.TenantId = @tenant;
+            """;
+        update.Parameters.AddWithValue("@run", Guid.Parse(runId));
+        update.Parameters.AddWithValue("@tenant", ScopeIds.DefaultTenant);
+        Assert.Equal(1, await update.ExecuteNonQueryAsync(ct));
     }
 
     private void ReportStage(string stage) => output.WriteLine($"ARCHLUCID_SQL_INVENTORY_STAGE {stage}");

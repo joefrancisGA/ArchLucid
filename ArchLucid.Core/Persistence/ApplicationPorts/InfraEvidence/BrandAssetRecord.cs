@@ -4,6 +4,8 @@ namespace ArchLucid.Persistence.InfraEvidence;
 
 public sealed class BrandAssetRecord
 {
+    private readonly byte[] _checksumSha256 = [];
+
     public Guid AssetId
     {
         get;
@@ -54,9 +56,9 @@ public sealed class BrandAssetRecord
 
     public byte[] ChecksumSha256
     {
-        get;
-        init;
-    } = [];
+        get => _checksumSha256.ToArray();
+        init => _checksumSha256 = value.ToArray();
+    }
 
     public BrandAssetStatus Status
     {

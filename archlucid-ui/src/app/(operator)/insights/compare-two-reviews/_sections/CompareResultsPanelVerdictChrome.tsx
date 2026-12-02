@@ -145,6 +145,10 @@ export function CompareResultsPanelVerdictChrome({
           golden={golden}
           executionModeHonesty={trustExecutionModeHonesty}
           governanceDiff={viewModel.governanceDiffState.view}
+          compareIncludesUnsealedReview={
+            (viewModel.leftSummaryBlockedReason ?? null) !== null
+            || (viewModel.rightSummaryBlockedReason ?? null) !== null
+          }
         />
       ) : null}
 
@@ -153,6 +157,10 @@ export function CompareResultsPanelVerdictChrome({
           golden={golden}
           baselinePickedSummary={leftPickedSummary}
           updatedPickedSummary={rightPickedSummary}
+          compareIncludesUnsealedReview={
+            (viewModel.leftSummaryBlockedReason ?? null) !== null
+            || (viewModel.rightSummaryBlockedReason ?? null) !== null
+          }
         />
       ) : null}
 
@@ -181,6 +189,8 @@ export function CompareResultsPanelVerdictChrome({
             (viewModel.leftSummaryBlockedReason ?? null) !== null
             || (viewModel.rightSummaryBlockedReason ?? null) !== null
           }
+          baselinePickedSummary={leftPickedSummary}
+          updatedPickedSummary={rightPickedSummary}
         />
       ) : null}
 
@@ -192,6 +202,12 @@ export function CompareResultsPanelVerdictChrome({
             semanticSupportBandDeltaState.semanticBandAllZero && ((viewModel.leftSummaryBlockedReason ?? null) !== null
               || (viewModel.rightSummaryBlockedReason ?? null) !== null)
           }
+          showNonZeroCountsUnsealedHonesty={
+            !semanticSupportBandDeltaState.semanticBandAllZero && ((viewModel.leftSummaryBlockedReason ?? null) !== null
+              || (viewModel.rightSummaryBlockedReason ?? null) !== null)
+          }
+          baselinePickedSummary={leftPickedSummary}
+          updatedPickedSummary={rightPickedSummary}
         />
       ) : null}
 
@@ -204,6 +220,13 @@ export function CompareResultsPanelVerdictChrome({
             && ((viewModel.leftSummaryBlockedReason ?? null) !== null
               || (viewModel.rightSummaryBlockedReason ?? null) !== null)
           }
+          showNonZeroCountsUnsealedHonesty={
+            !semanticSupportBandDeltaState.classificationBandAllZero
+            && ((viewModel.leftSummaryBlockedReason ?? null) !== null
+              || (viewModel.rightSummaryBlockedReason ?? null) !== null)
+          }
+          baselinePickedSummary={leftPickedSummary}
+          updatedPickedSummary={rightPickedSummary}
         />
       ) : null}
 
@@ -215,6 +238,12 @@ export function CompareResultsPanelVerdictChrome({
             semanticSupportBandDeltaState.treatmentBandAllZero && ((viewModel.leftSummaryBlockedReason ?? null) !== null
               || (viewModel.rightSummaryBlockedReason ?? null) !== null)
           }
+          showNonZeroCountsUnsealedHonesty={
+            !semanticSupportBandDeltaState.treatmentBandAllZero && ((viewModel.leftSummaryBlockedReason ?? null) !== null
+              || (viewModel.rightSummaryBlockedReason ?? null) !== null)
+          }
+          baselinePickedSummary={leftPickedSummary}
+          updatedPickedSummary={rightPickedSummary}
         />
       ) : null}
 
@@ -226,6 +255,12 @@ export function CompareResultsPanelVerdictChrome({
             roiHeadlineDeltaState.roiHeadlineAllZero && ((viewModel.leftSummaryBlockedReason ?? null) !== null
               || (viewModel.rightSummaryBlockedReason ?? null) !== null)
           }
+          showNonZeroEstimatesUnsealedHonesty={
+            !roiHeadlineDeltaState.roiHeadlineAllZero && ((viewModel.leftSummaryBlockedReason ?? null) !== null
+              || (viewModel.rightSummaryBlockedReason ?? null) !== null)
+          }
+          baselinePickedSummary={leftPickedSummary}
+          updatedPickedSummary={rightPickedSummary}
         />
       ) : null}
 
@@ -238,6 +273,14 @@ export function CompareResultsPanelVerdictChrome({
             && !gateOutcomeDeltaState.gateOutcomeLoadFailed
             && gateOutcomeDeltaState.gateOutcomeBothMissing
           }
+          showNonZeroUnsealedHonesty={
+            gateOutcomeDeltaState.view !== null
+            && !gateOutcomeDeltaState.gateOutcomeBothMissing
+            && ((viewModel.leftSummaryBlockedReason ?? null) !== null
+              || (viewModel.rightSummaryBlockedReason ?? null) !== null)
+          }
+          baselinePickedSummary={leftPickedSummary}
+          updatedPickedSummary={rightPickedSummary}
         />
       ) : null}
 
@@ -250,6 +293,13 @@ export function CompareResultsPanelVerdictChrome({
             && packAssignmentDeltaView === null
             && viewModel.governanceDiffState.view !== null
           }
+          showNonZeroUnsealedHonesty={
+            packAssignmentDeltaView !== null
+            && ((viewModel.leftSummaryBlockedReason ?? null) !== null
+              || (viewModel.rightSummaryBlockedReason ?? null) !== null)
+          }
+          baselinePickedSummary={leftPickedSummary}
+          updatedPickedSummary={rightPickedSummary}
         />
       ) : null}
 
@@ -260,6 +310,13 @@ export function CompareResultsPanelVerdictChrome({
             executionModeDeltaView === null && ((viewModel.leftSummaryBlockedReason ?? null) !== null
               || (viewModel.rightSummaryBlockedReason ?? null) !== null)
           }
+          showNonZeroUnsealedHonesty={
+            executionModeDeltaView !== null
+            && ((viewModel.leftSummaryBlockedReason ?? null) !== null
+              || (viewModel.rightSummaryBlockedReason ?? null) !== null)
+          }
+          baselinePickedSummary={leftPickedSummary}
+          updatedPickedSummary={rightPickedSummary}
         />
       ) : null}
 

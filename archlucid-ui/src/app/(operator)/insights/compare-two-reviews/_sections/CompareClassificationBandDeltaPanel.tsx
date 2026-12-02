@@ -5,12 +5,18 @@ import { cn } from "@/lib/utils";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import type { CompareClassificationBandDeltaView } from "@/lib/review-quality/compare-classification-band-delta";
 import { COMPARE_CLASSIFICATION_BAND_ZERO_COUNTS_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-classification-band-zero-counts-one-unsealed-not-load-failure-copy";
+import { COMPARE_CLASSIFICATION_BAND_NONZERO_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-classification-band-nonzero-one-unsealed-not-load-failure-copy";
+import { CompareVerdictPipelineIncompleteHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareVerdictPipelineIncompleteHonesty";
+import type { RunSummary } from "@/types/authority";
 import { CompareClassificationBandZeroCountsOneUnsealedPartialHonesty } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareClassificationBandZeroCountsOneUnsealedPartialHonesty";
 
 export type CompareClassificationBandDeltaPanelProps = {
   readonly view: CompareClassificationBandDeltaView | null;
   readonly loading?: boolean;
   readonly showZeroCountsUnsealedHonesty?: boolean;
+  readonly showNonZeroCountsUnsealedHonesty?: boolean;
+  readonly baselinePickedSummary?: RunSummary | null;
+  readonly updatedPickedSummary?: RunSummary | null;
 };
 
 /** Compare-two-reviews decision-grade vs checklist counts — inspectable stratification, not a score. */
@@ -48,6 +54,10 @@ export function CompareClassificationBandDeltaPanel(
         <div className="mt-2">
           <CompareClassificationBandZeroCountsOneUnsealedPartialHonesty />
         </div>
+        <CompareVerdictPipelineIncompleteHonesty
+          baselinePickedSummary={props.baselinePickedSummary}
+          updatedPickedSummary={props.updatedPickedSummary}
+        />
       </section>
     );
   }
@@ -83,6 +93,18 @@ export function CompareClassificationBandDeltaPanel(
           </div>
         ))}
       </dl>
+      {props.showNonZeroCountsUnsealedHonesty ? (
+        <p
+          className={cn("m-0 mt-3 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+          data-testid="compare-classification-band-nonzero-one-unsealed-not-load-failure"
+        >
+          {COMPARE_CLASSIFICATION_BAND_NONZERO_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE}
+        </p>
+      ) : null}
+      <CompareVerdictPipelineIncompleteHonesty
+        baselinePickedSummary={props.baselinePickedSummary}
+        updatedPickedSummary={props.updatedPickedSummary}
+      />
     </section>
   );
 }

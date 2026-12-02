@@ -83,7 +83,7 @@ public sealed class PolicyPackAssignStage(
         await _policyPackResolverCacheInvalidator.InvalidateTenantAsync(tenantId, ct);
 
         string assignJson = JsonSerializer.Serialize(
-            new { scopeLevel = normalized, version, isPinned, isOrganizationRequired },
+            new { scopeLevel = normalized, version, isPinned, isOrganizationRequired, isEnabled },
             PolicyPackChangeLogAppender.ChangeLogJsonOptions);
 
         await _changeLogAppender.AppendAsync(

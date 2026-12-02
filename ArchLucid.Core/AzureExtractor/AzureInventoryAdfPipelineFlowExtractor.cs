@@ -593,7 +593,7 @@ public static class AzureInventoryAdfPipelineFlowExtractor
             return false;
         }
 
-        bool addedReference = false;
+        bool hasStaticReference = false;
 
         foreach (JsonElement reference in referencesElement.EnumerateArray())
         {
@@ -619,6 +619,8 @@ public static class AzureInventoryAdfPipelineFlowExtractor
                 continue;
             }
 
+            // The presence of a valid declared reference suppresses fallback even if its flow was already emitted.
+            hasStaticReference = true;
             string flowKey =
                 $"{factoryResourceId}|{pipelineResourceId}|{activityName}|{flowDirection}|{datasetName}";
 
@@ -627,7 +629,6 @@ public static class AzureInventoryAdfPipelineFlowExtractor
                 continue;
             }
 
-            addedReference = true;
             flows.Add(new AzureInventoryAdfPipelineFlowRow
             {
                 FactoryResourceId = factoryResourceId.Trim(),
@@ -641,7 +642,7 @@ public static class AzureInventoryAdfPipelineFlowExtractor
             });
         }
 
-        return addedReference;
+        return hasStaticReference;
     }
 
     private static void AddTypePropertyDatasetReference(

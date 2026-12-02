@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { EnterpriseTableCell } from "@/components/ui/enterprise-table";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens-shell-typography";
+import { formatSecurityEvidencePathRankRuleLine } from "@/lib/security-evidence-path-rank-display";
 import { formatSecurityEvidencePathRankReaderSentence } from "@/lib/security-evidence-path-rank-reader-sentence";
 import type { SecurityEvidencePathRankSummary } from "@/lib/security-evidence-path-types";
 import { cn } from "@/lib/utils";
@@ -19,6 +20,7 @@ export function SecurityEvidencePathRankReasonCell(props: {
     | "businessConsequenceScore"
   >;
 }) {
+  const ruleLine = formatSecurityEvidencePathRankRuleLine(props.rank.explanationSummary);
   const [open, setOpen] = useState(false);
   const sentence = formatSecurityEvidencePathRankReaderSentence(props.rank);
 
@@ -30,19 +32,23 @@ export function SecurityEvidencePathRankReasonCell(props: {
       >
         {sentence}
       </p>
-      <button
-        type="button"
-        aria-expanded={open}
-        className={cn("mt-1 border border-border px-2", OPERATOR_LINK.inline, OPERATOR_TYPOGRAPHY.helper)}
-        data-testid={`security-evidence-path-rank-rule-${props.rank.pathId}`}
-        onClick={(event) => {
-          event.stopPropagation();
-          setOpen((current) => !current);
-        }}
-      >
-        {open ? "Hide rule line" : "Show rule line"}
-      </button>
-      {open ? <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>{props.rank.explanationSummary}</p> : null}
+      {ruleLine !== null ? (
+        <>
+          <button
+            type="button"
+            aria-expanded={open}
+            className={cn("mt-1 border border-border px-2", OPERATOR_LINK.inline, OPERATOR_TYPOGRAPHY.helper)}
+            data-testid={`security-evidence-path-rank-rule-${props.rank.pathId}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              setOpen((current) => !current);
+            }}
+          >
+            {open ? "Hide rule line" : "Show rule line"}
+          </button>
+          {open ? <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>{ruleLine}</p> : null}
+        </>
+      ) : null}
     </EnterpriseTableCell>
   );
 }

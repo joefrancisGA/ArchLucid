@@ -27,5 +27,37 @@ internal static class FindingsSnapshotMetadataMerger
         snapshot.ResourceCoverage = header.ResourceCoverage;
         snapshot.WithheldFindings = header.WithheldFindings ?? [];
         snapshot.TotalEstimatedSavings = header.TotalEstimatedSavings;
+        RestoreFindingEnvelopeMetadata(snapshot.Findings, header.Findings);
+    }
+
+    private static void RestoreFindingEnvelopeMetadata(List<Finding> findings, List<Finding> storedEnvelope)
+    {
+        // Matching ordinals are also required to keep the JSON copy from substituting a
+        // different relational finding. All relational content remains authoritative.
+        for (int i = 0; i < findings.Count && i < storedEnvelope.Count; i++)
+        {
+            Finding current = findings[i];
+            Finding stored = storedEnvelope[i];
+            if (!string.Equals(current.FindingId, stored.FindingId, StringComparison.Ordinal))
+                continue;
+
+            // No relational column stores this value.
+            current.ProjectedImpactUsd = stored.ProjectedImpactUsd;
+
+            // The original inventory hashes serialized the original dictionary order. SQL
+            // records properties in ordinal key order. Restore the original order without
+            // replacing any value, masking a removal, or losing a newly added property.
+            Dictionary<string, string> ordered = new(StringComparer.Ordinal);
+            foreach (string key in stored.Properties.Keys)
+            {
+                if (current.Properties.TryGetValue(key, out string? value))
+                    ordered.Add(key, value);
+            }
+
+            foreach ((string key, string value) in current.Properties)
+                ordered.TryAdd(key, value);
+
+            current.Properties = ordered;
+        }
     }
 }

@@ -153,7 +153,7 @@ public static partial class SupportBundleLogDiagnosticsAnalyzer
         RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex UnauthorizedTextPattern();
 
-    [GeneratedRegex(@"\b(too\s+many\s+requests|rate\s+limit|throttl)\b",
+    [GeneratedRegex(@"\b(too\s+many\s+requests|rate(?:\s+|-)limit(?:s|ed|ing)?|throttl(?:e|ed|es|ing))\b",
         RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex RateLimitTextPattern();
 

@@ -1,7 +1,9 @@
 using System.Data.Common;
 
+using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Persistence;
 using ArchLucid.Host.Core.Configuration;
+using ArchLucid.Host.Core.DataAccess;
 using ArchLucid.Persistence.Data.Infrastructure;
 
 using Microsoft.Extensions.Options;
@@ -14,6 +16,7 @@ namespace ArchLucid.Host.Core.DataConsistency;
 public sealed partial class DataConsistencyOrphanProbeExecutor(
     IOptionsMonitor<DataConsistencyProbeOptions> optionsMonitor,
     IOptionsMonitor<DataConsistencyEnforcementOptions> enforcementOptionsMonitor,
+    IOptionsMonitor<SqlTopologyOptions> topologyOptions,
     IDbConnectionFactory connectionFactory,
     IOptions<ArchLucidOptions> archLucidOptions,
     IServiceScopeFactory scopeFactory,
@@ -26,6 +29,9 @@ public sealed partial class DataConsistencyOrphanProbeExecutor(
 
     private readonly IOptionsMonitor<DataConsistencyEnforcementOptions> _enforcementOptionsMonitor =
         enforcementOptionsMonitor ?? throw new ArgumentNullException(nameof(enforcementOptionsMonitor));
+
+    private readonly IOptionsMonitor<SqlTopologyOptions> _topologyOptions =
+        topologyOptions ?? throw new ArgumentNullException(nameof(topologyOptions));
 
     private readonly IDbConnectionFactory _connectionFactory =
         connectionFactory ?? throw new ArgumentNullException(nameof(connectionFactory));
@@ -55,8 +61,12 @@ public sealed partial class DataConsistencyOrphanProbeExecutor(
 
         int sampleCap = Math.Clamp(snapshot.OrphanProbeRemediationDryRunLogMaxRows, 0, 500);
 
+        cancellationToken.ThrowIfCancellationRequested();
+
+        TenantProductJobScope.RequireExplicitTenant(_topologyOptions.CurrentValue.Mode);
+
         await using DbConnection connection =
-            (DbConnection)await _connectionFactory.CreateOpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            (DbConnection)await _connectionFactory.CreateOpenTenantConnectionAsync(cancellationToken).ConfigureAwait(false);
 
         Dictionary<string, long> orphanCounts = new(StringComparer.OrdinalIgnoreCase);
 

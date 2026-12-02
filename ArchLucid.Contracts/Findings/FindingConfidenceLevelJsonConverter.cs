@@ -33,5 +33,5 @@ public sealed class FindingConfidenceLevelJsonConverter : JsonConverter<FindingC
     }
 
     public override void Write(Utf8JsonWriter writer, FindingConfidenceLevel value, JsonSerializerOptions options) =>
-        writer.WriteStringValue(value.ToString());
+        writer.WriteStringValue(ContractCollectionDefaults.RequireDefinedEnum(value).ToString());
 }

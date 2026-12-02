@@ -13,10 +13,8 @@ namespace ArchLucid.Decisioning.Repositories;
 ///     Stores snapshots as serialized JSON, capped at 500 entries (evicting the oldest by insertion order).
 /// </summary>
 /// <remarks>
-///     Uses <see cref="FindingsSerialization" /> (same as SQL <c>FindingsJson</c> writes) so <see cref="Finding" />
-///     payloads
-///     and <see cref="FindingJsonConverter" /> round-trip; generic Web JSON drops typed payload fidelity and can empty
-///     <c>findings</c>.
+///     Uses the repository storage projection in <see cref="FindingsSerialization" /> so typed payloads and finding
+///     evidence metadata survive save/read without changing the committed artifact projection.
 /// </remarks>
 public class InMemoryFindingsSnapshotRepository : IFindingsSnapshotRepository
 {
@@ -49,7 +47,7 @@ public class InMemoryFindingsSnapshotRepository : IFindingsSnapshotRepository
         _ = connection;
         _ = transaction;
         FindingsSnapshotRepositoryCore.PrepareSnapshotForSave(snapshot);
-        string json = FindingsSerialization.SerializeSnapshot(snapshot);
+        string json = FindingsSerialization.SerializeSnapshotForRepositoryStorage(snapshot);
         ScopeContext? savedScope = FindingsSnapshotRepositoryCore.CaptureScopeAtSave(_scopeContextProvider);
         lock (_lock)
         {

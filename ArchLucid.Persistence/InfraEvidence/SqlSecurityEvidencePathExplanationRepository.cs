@@ -203,30 +203,8 @@ public sealed class SqlSecurityEvidencePathExplanationRepository(ISqlConnectionF
             return null;
         }
 
-        if (probe is null || string.IsNullOrWhiteSpace(probe.Coverage) || !Enum.IsDefined(probe.Outcome))
-            return null;
-
-        if (probe.Verification is null)
-            return probe.Outcome is InventoryFalsificationOutcome.Untestable or InventoryFalsificationOutcome.HumanReviewRequired
-                ? probe : null;
-
-        var observation = probe.Verification;
-
-        if (observation.Evidence is not { } evidence ||
-            evidence.TenantId != scope.TenantId || evidence.WorkspaceId != scope.WorkspaceId ||
-            evidence.ProjectId != scope.ProjectId || observation.SnapshotId != row.PathSnapshotId ||
-            observation.CapturedUtc is null || observation.CloudResourceId == Guid.Empty ||
-            evidence.ResourceRowId == Guid.Empty || string.IsNullOrWhiteSpace(evidence.VerifierVersion) ||
-            string.IsNullOrWhiteSpace(evidence.PropertyKey) || evidence.MaximumCaptureAgeHours <= 0)
-            return null;
-
-        return (probe.Outcome, observation.Outcome) switch
-        {
-            (InventoryFalsificationOutcome.SurvivedWithinTestedScope, PublicNetworkAccessVerificationOutcome.Verified) => probe,
-            (InventoryFalsificationOutcome.Refuted, PublicNetworkAccessVerificationOutcome.Contradicted) => probe,
-            (InventoryFalsificationOutcome.Untestable, PublicNetworkAccessVerificationOutcome.Unverified) => probe,
-            _ => null,
-        };
+        return probe is not null && probe.IsValidForScope(
+            scope.TenantId, scope.WorkspaceId, scope.ProjectId, row.PathSnapshotId) ? probe : null;
     }
 
     private sealed class ExplanationRow

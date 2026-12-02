@@ -9,26 +9,26 @@ public sealed class PilotRoiBaselineInputsStatusResponse
     {
         get;
         init;
-    }
+    } = PilotRoiBaselineInputBasis.NotCollected;
 
     public PilotRoiBaselineInputBasis ArchitectPrepHoursPerReviewBasis
     {
         get;
         init;
-    }
+    } = PilotRoiBaselineInputBasis.NotCollected;
 
     /// <summary>Reviews-per-quarter cadence from the in-product scorecard (evidence-assembly effort proxy).</summary>
     public PilotRoiBaselineInputBasis EvidenceAssemblyEffortBasis
     {
         get;
         init;
-    }
+    } = PilotRoiBaselineInputBasis.NotCollected;
 
     public PilotRoiBaselineInputBasis ArchitectHourlyCostBasis
     {
         get;
         init;
-    }
+    } = PilotRoiBaselineInputBasis.NotCollected;
 
     /// <summary>
     ///     When <see langword="false" />, sponsor UI and copy must not lead with projected USD savings from findings rollups.

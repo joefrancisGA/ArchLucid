@@ -4,6 +4,7 @@ using System.Text.Json;
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.Findings;
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Integration;
 using ArchLucid.Core.Scoping;
@@ -232,6 +233,11 @@ public sealed class AuthorityRecoveryPipeline(
                 if (!hydrated)
                     throw new ConflictException($"The saved Authority output for stage '{stage}' is missing.");
 
+                if (stage == AuthorityPipelineStageNames.Findings && context.PreSealFindingsDraftId is null &&
+                    context.FindingsSnapshot is { } savedFindings &&
+                    AuthorityAnalysisCoverage.HasCommitBlockingFailures(savedFindings))
+                    throw new AnalysisDependencyRejectionException(stage, "incomplete_findings");
+
                 EnsureCoverage(stage);
                 inputs[stage] = (stageVersion, lease.Claim.ResultReference!);
                 planner?.Record(stage, stageVersion, lease.Claim.ResultReference!, lease.Claim.Fence);
@@ -312,16 +318,7 @@ public sealed class AuthorityRecoveryPipeline(
                 run.PinnedArchitectureVersionContentHashSha256, run.PinnedKnowledgeModelContentHashSha256,
                 run.EngineProvenanceJson,
             };
-            var binding = planner?.BindInputs(stage, new
-            {
-                RequestAndEngine = version,
-                Configuration = effective,
-                Policy = pins?.PinnedPolicyPackIdsHashSha256,
-                Evidence = pins?.PinnedEvidencePackagePinsHashSha256,
-                Architecture = pins?.PinnedArchitectureVersionContentHashSha256,
-                Knowledge = pins?.PinnedKnowledgeModelContentHashSha256,
-                EngineProvenance = pins?.EngineProvenanceJson,
-            });
+            var binding = planner is null ? null : BindStageInputs(planner, stage, version, effective, run);
 
             if (useGraph)
                 return (binding!.InputVersion, binding);
@@ -414,6 +411,23 @@ public sealed class AuthorityRecoveryPipeline(
 
             throw;
         }
+    }
+
+    internal static AnalysisDependencyBinding BindStageInputs(
+        AnalysisDependencyExecution execution, string stage, string version, string configuration, RunRecord run)
+    {
+        // Intake does not consume run pins. Graph and downstream outputs also stamp or attest those pins.
+        RunRecord? pinned = stage == AuthorityPipelineStageNames.ContextIngestion ? null : run;
+        return execution.BindInputs(stage, new
+        {
+            RequestAndEngine = version,
+            Configuration = configuration,
+            Policy = pinned?.PinnedPolicyPackIdsHashSha256,
+            Evidence = pinned?.PinnedEvidencePackagePinsHashSha256,
+            Architecture = pinned?.PinnedArchitectureVersionContentHashSha256,
+            Knowledge = pinned?.PinnedKnowledgeModelContentHashSha256,
+            EngineProvenance = pinned?.EngineProvenanceJson,
+        });
     }
 
     internal static AnalysisRecoveryStageKey Key(ScopeContext scope, Guid runId, string stage) =>

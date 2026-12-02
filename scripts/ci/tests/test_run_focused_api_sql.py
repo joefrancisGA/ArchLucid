@@ -175,7 +175,8 @@ class FocusedApiSqlResultTests(TestCase):
                 )
             return RUNNER.read_result(trx, CASE, exit_code, timed_out)
 
-    def inventory_report(self, output, outcome="Failed", name=RUNNER.INVENTORY_CASE, timed_out=False):
+    def inventory_report(self, output, outcome="Failed", name=RUNNER.INVENTORY_CASE, timed_out=False,
+                         recovery_progress=None):
         with TemporaryDirectory() as directory:
             trx = Path(directory) / "case.trx"
             trx.write_text(
@@ -185,7 +186,8 @@ class FocusedApiSqlResultTests(TestCase):
                 f'<StdOut>{escape(output)}</StdOut></Output></UnitTestResult></Results></TestRun>',
                 encoding="utf-8",
             )
-            return RUNNER.read_result(trx, name, 1 if outcome == "Failed" else 0, timed_out)
+            return RUNNER.read_result(trx, name, 1 if outcome == "Failed" else 0, timed_out,
+                                      recovery_progress=recovery_progress)
 
     def test_failure_reports_last_valid_stage_and_typed_values(self):
         marker = RUNNER.INVENTORY_STAGE_MARKER
@@ -213,6 +215,100 @@ class FocusedApiSqlResultTests(TestCase):
         self.assertEqual(self.inventory_report(output, outcome="Skipped"), ("skipped", None, None))
         self.assertEqual(self.inventory_report(output, name=CASE), ("failed", None, None))
         self.assertEqual(self.inventory_report(output, timed_out=True), ("interrupted", None, "watchdog-timeout"))
+
+    def test_failed_boundary_reports_only_known_stage_and_numeric_status(self):
+        name = ("ArchLucid.Api.Tests.OperationalSecurity.SecureNowPublicIpAssessmentHttpTests."
+                "Explicit_free_grant_allows_only_the_SecureNow_read_and_does_not_unlock_premium_paths")
+        marker = "ARCHLUCID_SQL_BOUNDARY "
+        output = f"{marker}diagram-wrong-product 403\n{marker}docx-owner 500\nprivate-response"
+        self.assertEqual(self.inventory_report(output, name=name),
+                         ("failed", {"stage": "diagram-wrong-product", "expected": 404, "actual": 403}, None))
+        self.assertEqual(self.inventory_report(output + f"\n{marker}diagram-wrong-product-problem", name=name),
+                         ("failed", {"stage": "diagram-wrong-product-problem"}, None))
+        self.assertEqual(self.inventory_report(output, outcome="Passed", name=name), ("passed", None, None))
+        self.assertEqual(self.inventory_report(output, name=CASE), ("failed", None, None))
+
+    def test_full_worker_failure_names_the_rehearsal_phase_without_process_output(self):
+        marker = RUNNER.BOUNDARY_MARKER
+        output = (f"{marker}first-worker-checkpoint\n"
+                  f"{marker}replacement-worker-recovery\n"
+                  f"{marker}durability-and-fencing synthetic-worker-output\n")
+        self.assertEqual(
+            self.inventory_report(output, name=RUNNER.FULL_WORKER_CASE),
+            ("failed", {"stage": "replacement-worker-recovery"}, None),
+        )
+
+    def test_authority_worker_failure_distinguishes_publication_and_redelivery_without_raw_output(self):
+        marker = RUNNER.BOUNDARY_MARKER
+        for phase in ("authority-required-unsealed", "authority-control-publication", "authority-control-redelivery"):
+            with self.subTest(phase=phase):
+                output = (f"{marker}authority-required-admission 202\n"
+                          f"{marker}{phase}\n"
+                          f"{marker}authority-control-seal private-payload\n"
+                          f"{marker}arbitrary-raw-value\n")
+                self.assertEqual(self.inventory_report(output, name=RUNNER.AUTHORITY_WORKER_CASE),
+                                 ("failed", {"stage": phase}, None))
+        self.assertEqual(
+            self.inventory_report(f"{marker}authority-control-admission 409", name=RUNNER.AUTHORITY_WORKER_CASE),
+            ("failed", {"stage": "authority-control-admission", "expected": 202, "actual": 409}, None),
+        )
+
+    def test_full_worker_progress_reports_only_observed_milestones_independent_of_verdict(self):
+        marker = RUNNER.FULL_WORKER_PROGRESS_MARKER
+        boundary = RUNNER.BOUNDARY_MARKER
+        partial = (f"{boundary}replacement-worker-recovery\n{marker}job-reclaimed\n"
+                   f"{marker}host-lease-acquired\n{marker}host-lease-acquired\n"
+                   f"{marker}checkpoint-reused private-worker-output\n{marker}unknown-private-value\n")
+        progress = []
+        self.assertEqual(
+            self.inventory_report(partial, name=RUNNER.FULL_WORKER_CASE, recovery_progress=progress),
+            ("failed", {"stage": "replacement-worker-recovery"}, None),
+        )
+        self.assertEqual(progress, ["host-lease-acquired", "job-reclaimed"])
+
+        complete = partial + f"{marker}checkpoint-reused\n{boundary}durability-and-fencing\n"
+        progress = []
+        self.assertEqual(
+            self.inventory_report(complete, outcome="Passed", name=RUNNER.FULL_WORKER_CASE, recovery_progress=progress),
+            ("passed", None, None),
+        )
+        self.assertEqual(progress, ["host-lease-acquired", "job-reclaimed", "checkpoint-reused"])
+
+    def test_worker_progress_ignores_other_cases_skips_and_watchdog_timeouts(self):
+        output = f"{RUNNER.FULL_WORKER_PROGRESS_MARKER}checkpoint-reused"
+        for name, outcome, timed_out in [
+            (CASE, "Passed", False),
+            (RUNNER.FULL_WORKER_CASE, "Skipped", False),
+            (RUNNER.FULL_WORKER_CASE, "Failed", True),
+        ]:
+            with self.subTest(name=name, outcome=outcome, timed_out=timed_out):
+                progress = []
+                self.inventory_report(output, outcome=outcome, name=name, timed_out=timed_out,
+                                      recovery_progress=progress)
+                self.assertEqual(progress, [])
+
+    def test_failed_download_boundary_never_publishes_an_assertion_message_or_payload(self):
+        name = ("ArchLucid.Api.Tests.Security.AuditExportTenantIsolationIntegrationTests."
+                "Copying_sealed_review_download_links_cannot_cross_tenant_scope")
+        marker = "ARCHLUCID_SQL_BOUNDARY "
+        output = (f"{marker}docx-foreign 200\n{marker}docx-owner 200 private-response\n"
+                  f"{marker}packet-foreign 799\n{marker}unrecognized private-token")
+        self.assertEqual(self.inventory_report(output, name=name),
+                         ("failed", {"stage": "docx-foreign", "expected": 404, "actual": 200}, None))
+        self.assertEqual(self.inventory_report(f"{marker}docx-owner ignored-value", name=name),
+                         ("failed", {"stage": "not-reported"}, None))
+
+    def test_same_tenant_cache_failure_keeps_only_the_known_stage_and_status(self):
+        marker = RUNNER.BOUNDARY_MARKER
+        output = (
+            f"{marker}scope-owner-warm-cache\n"
+            f"{marker}scope-other-replay-denied 200\n"
+            f"{marker}scope-other-export-denied 200 extra-private-output\n"
+        )
+        self.assertEqual(self.inventory_report(output, name=RUNNER.SAME_TENANT_CACHE_CASE),
+                         ("failed", {"stage": "scope-other-replay-denied", "expected": 404, "actual": 200}, None))
+        self.assertEqual(self.inventory_report(output, name=RUNNER.TENANT_DOWNLOAD_CASE),
+                         ("failed", {"stage": "not-reported"}, None))
 
     def test_distinguishes_pass_fail_and_skip(self):
         for status, code, expected in [("Passed", 0, "passed"), ("Failed", 1, "failed"), ("NotExecuted", 0, "skipped")]:
@@ -254,6 +350,16 @@ class FocusedApiSqlCheckpointTests(TestCase):
         self.assertEqual(result["selected"], 3)
         self.assertEqual([row["case"] for row in result["cases"]], self.names)
         return result
+
+    def test_failed_assertion_does_not_skip_a_later_named_case(self):
+        self.run_case.side_effect = [
+            {"case": name, "outcome": outcome, "exit_code": int(outcome == "failed"), "artifact_dir": f"{i:02d}"}
+            for i, (name, outcome) in enumerate(zip(self.names, ("failed", "passed", "passed")), 1)
+        ]
+        with patch.dict(os.environ, {"ARCHLUCID_API_TEST_SQL": "synthetic-fixture"}):
+            self.assertEqual(RUNNER.main(self.args), 1)
+        self.assertEqual([call.args[0] for call in self.run_case.call_args_list], self.names)
+        self.assertEqual([row["outcome"] for row in self.read_summary()["cases"]], ["failed", "passed", "passed"])
 
     def test_stopped_before_first_case_retains_the_selection_without_sql(self):
         self.assertEqual(RUNNER.main(self.args + ["--prepare-only"]), 0)

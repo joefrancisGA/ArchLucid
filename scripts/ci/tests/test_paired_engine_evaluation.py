@@ -78,6 +78,31 @@ class ComparisonTest(unittest.TestCase):
         self.assertCountEqual([r["sourceId"] for r in collision["baseline"]], ["original-collision", "legacy-copy"])
         self.assertFalse(report["truthAdjudicated"])
 
+    def test_synthetic_golden_decision_control_separates_hash_drift_from_a_changed_decision(self):
+        world = fixture(partitions=[partition("decision", "service-a")])
+        world["evidence"] = {"fixture": "synthetic-golden-decision/1", "policyRow": "reviewed-storage-access"}
+        plan = plan_for(world)
+        rows = [coverage(family="decision")]
+        old = finding("storage-access", family="decision", source="baseline-row", refs=["fixture:policy-row"])
+        old["semantics"] = {"decision": "hold_for_review", "control": "storage-access"}
+        baseline = receipt(plan, "baseline", [old], rows)
+
+        # The candidate receipt changes even when only its producer/source identifiers change.
+        metadata = {**old, "sourceId": "candidate-row"}
+        same = receipt(plan, "candidate", [metadata], rows)
+        self.assertNotEqual(pair.sha(pair.canonical(baseline)), pair.sha(pair.canonical(same)))
+        equal, = pair.compare(world, plan, baseline, same)["partitions"][0]["outcomes"]
+        self.assertEqual(equal["classification"], "agreed")
+
+        known_change = {**metadata, "semantics": {**metadata["semantics"], "decision": "allow"}}
+        candidate = receipt(plan, "candidate", [known_change], rows)
+        report = pair.compare(world, plan, baseline, candidate)
+        changed, = report["partitions"][0]["outcomes"]
+        self.assertEqual((changed["identity"], changed["classification"]), ("storage-access", "changed"))
+        self.assertEqual(changed["baseline"][0]["semantics"]["decision"], "hold_for_review")
+        self.assertEqual(changed["candidate"][0]["semantics"]["decision"], "allow")
+        self.assertFalse(report["truthAdjudicated"])
+
     def test_empty_reported_coverage_is_not_equivalent_to_empty_complete_analysis(self):
         for status in ("partial", "failed", "notEvaluated", "notApplicable", "stale", None):
             with self.subTest(status=status):

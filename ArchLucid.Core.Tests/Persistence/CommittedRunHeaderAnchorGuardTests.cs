@@ -538,6 +538,30 @@ public sealed class CommittedRunHeaderAnchorGuardTests
         act.Should().NotThrow();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Guard_honors_the_committed_posture_anchor_contract(bool changedDoor)
+    {
+        Guid manifestId = Guid.NewGuid();
+        RunRecord persisted = CreateRun(manifestId);
+        RunRecord proposed = CreateRun(manifestId);
+        DateTime stampedUtc = new(2026, 6, 6, 12, 30, 0, DateTimeKind.Utc);
+        persisted.WorkingCareerRehearsalDoor = proposed.WorkingCareerRehearsalDoor = "rehearsal";
+        persisted.ExecutePostureCapturedUtc = proposed.ExecutePostureCapturedUtc = stampedUtc;
+
+        CommittedRunHeaderAnchorGuard.HasAnchorMutation(persisted, proposed).Should().BeFalse();
+
+        if (changedDoor)
+            proposed.WorkingCareerRehearsalDoor = "career";
+        else
+            proposed.ExecutePostureCapturedUtc = stampedUtc.AddMinutes(1);
+
+        Action verify = () => CommittedRunHeaderAnchorGuard.EnsureAnchorsUnchangedIfCommitted(persisted, proposed);
+        verify.Should().Throw<RunEvidenceAnchorImmutableException>()
+            .Which.RunId.Should().Be(persisted.RunId);
+    }
+
     private static RunRecord CreateRun(Guid? goldenManifestId)
     {
         return new RunRecord

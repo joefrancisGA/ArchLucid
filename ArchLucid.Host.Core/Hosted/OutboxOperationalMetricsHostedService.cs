@@ -61,7 +61,7 @@ public sealed class OutboxOperationalMetricsHostedService(
         }
     }
 
-    private async Task CollectOnceAsync(CancellationToken ct)
+    internal async Task CollectOnceAsync(CancellationToken ct)
     {
         using IServiceScope scope = _scopeFactory.CreateScope();
         IOutboxOperationalMetricsReader? reader =
@@ -71,15 +71,6 @@ public sealed class OutboxOperationalMetricsHostedService(
             return;
 
         OutboxOperationalMetricsSnapshot snap = await reader.ReadSnapshotAsync(ct);
-
-        ITrialFunnelOperationalMetricsReader? trialReader =
-            scope.ServiceProvider.GetService<ITrialFunnelOperationalMetricsReader>();
-
-        if (trialReader is not null)
-        {
-            long activeTrials = await trialReader.CountActiveSelfServiceTrialsAsync(ct);
-            ArchLucidInstrumentation.PublishTrialActiveTenantCount(activeTrials);
-        }
 
         OutboxDepthGaugeValues values = new(
             snap.AuthorityPipelineWorkPending,
@@ -99,5 +90,14 @@ public sealed class OutboxOperationalMetricsHostedService(
             snap.PostCommitProjectionOutboxDeadLetter);
 
         ArchLucidInstrumentation.OutboxDepthGauges.Publish(in values);
+
+        ITrialFunnelOperationalMetricsReader? trialReader =
+            scope.ServiceProvider.GetService<ITrialFunnelOperationalMetricsReader>();
+
+        if (trialReader is not null)
+        {
+            long activeTrials = await trialReader.CountActiveSelfServiceTrialsAsync(ct);
+            ArchLucidInstrumentation.PublishTrialActiveTenantCount(activeTrials);
+        }
     }
 }

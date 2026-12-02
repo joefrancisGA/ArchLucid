@@ -8,26 +8,35 @@ internal static class EvidenceSupportTierResolver
     // Eligibility for further review. Semantic support alone is not independent factual verification.
     internal static HashSet<string> SupportedFindingIds(IReadOnlyList<EvidenceValidationResult> results) =>
         results.GroupBy(result => result.FindingId, StringComparer.Ordinal)
-            .Where(group => group.All(result => result.StorageMinimumTls is { } tls
+            .Where(group => group.All(IsSupported))
+            .Select(group => group.Key)
+            .ToHashSet(StringComparer.Ordinal);
+
+    private static bool IsSupported(EvidenceValidationResult result) =>
+        result.SemanticVerificationDeferredReason is null && (result.StorageSharedKeyAccess is { } sharedKey
+            ? sharedKey.Outcome == StorageSharedKeyVerificationOutcome.Verified
+            : result.StorageMinimumTls is { } tls
                 ? tls.Outcome == StorageMinimumTlsOutcome.Verified
                 : result.PublicNetworkAccess is { } observation
                     ? observation.Outcome == PublicNetworkAccessVerificationOutcome.Verified
-                    : result.OverallPassedIntegrity && result.SemanticAssessment == SemanticSupportAssessment.Supports))
-            .Select(group => group.Key)
-            .ToHashSet(StringComparer.Ordinal);
+                    : result.OverallPassedIntegrity && result.SemanticAssessment == SemanticSupportAssessment.Supports);
 
     internal static EvidenceSupportTier Resolve(EvidenceValidationResult validation)
     {
         ArgumentNullException.ThrowIfNull(validation);
+
+        if (validation.SemanticVerificationDeferredReason is not null)
+            return EvidenceSupportTier.Unverified;
+
+        if (validation.StorageSharedKeyAccess is { } sharedKey)
+            return sharedKey.Outcome == StorageSharedKeyVerificationOutcome.Verified
+                ? EvidenceSupportTier.IntegrityVerified : EvidenceSupportTier.Unverified;
 
         if (validation.StorageMinimumTls is { } tls)
             return tls.Outcome == StorageMinimumTlsOutcome.Verified
                 ? EvidenceSupportTier.IntegrityVerified : EvidenceSupportTier.Unverified;
 
         if (validation.PublicNetworkAccess?.Outcome == PublicNetworkAccessVerificationOutcome.Verified)
-            return EvidenceSupportTier.IntegrityVerified;
-
-        if (validation.OverallPassedIntegrity && validation.SemanticAssessment == SemanticSupportAssessment.Supports)
             return EvidenceSupportTier.IntegrityVerified;
 
         if (validation.SemanticAssessment is SemanticSupportAssessment.Supports or SemanticSupportAssessment.PartiallySupports)
@@ -44,7 +53,8 @@ internal static class EvidenceSupportTierResolver
         EvidenceSupportTier tier = Resolve(validation);
         finding.EvidenceSupportTier = tier;
 
-        if (validation.StorageMinimumTls?.Outcome == StorageMinimumTlsOutcome.Contradicted ||
+        if (validation.StorageSharedKeyAccess?.Outcome == StorageSharedKeyVerificationOutcome.Contradicted ||
+            validation.StorageMinimumTls?.Outcome == StorageMinimumTlsOutcome.Contradicted ||
             validation.PublicNetworkAccess?.Outcome == PublicNetworkAccessVerificationOutcome.Contradicted)
         {
             finding.EvidenceCondition = EvidenceCondition.Conflicting;

@@ -12,6 +12,7 @@ using ArchLucid.Contracts.Requests;
 using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Decisioning.Services;
+using ArchLucid.Decisioning.Findings.Factories;
 using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Configuration;
@@ -157,6 +158,25 @@ public sealed class AuthorityPipelineFindingsStage(
             findingsSnapshot,
             agentResults ?? Array.Empty<AgentResult>());
 
+        List<Finding> observedAgentFindings = [];
+        foreach (AgentResult result in agentResults ?? Array.Empty<AgentResult>())
+        {
+            if (!Guid.TryParse(result.RunId, out Guid resultRun) || resultRun != run.RunId)
+                continue;
+
+            foreach (ArchitectureFinding finding in result.Findings)
+            {
+                if (finding?.InventoryVerification is not { } receipt ||
+                    receipt.TenantId != scope.TenantId || receipt.WorkspaceId != scope.WorkspaceId ||
+                    receipt.ProjectId != scope.ProjectId || receipt.RunId != run.RunId)
+                    continue;
+
+                observedAgentFindings.Add(FindingFactory.CreateFromAgentArchitectureFinding(finding, result));
+            }
+        }
+
+        FindingsSnapshotAuthorityMerger.MergeAdditionalFindings(findingsSnapshot, observedAgentFindings, _timeProvider);
+
         try
         {
             await _findingsSnapshotEvaluationConfidenceEnricher.TryEnrichAsync(findingsSnapshot, cancellationToken);
@@ -191,6 +211,9 @@ public sealed class AuthorityPipelineFindingsStage(
         }
 
         context.FindingsSnapshot = findingsSnapshot;
+        if (context.DeferSnapshotsForInlinePublication)
+            return;
+
         if (context.UsesDurableRecovery && reviewOptions?.CurrentValue.EnablePreSealFindingConflictReview == true &&
             run.FindingsSnapshotId is null && PreSealFindingConflictReviewService.HasConflict(findingsSnapshot))
         {

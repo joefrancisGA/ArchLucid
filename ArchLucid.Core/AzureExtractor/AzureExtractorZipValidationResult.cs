@@ -17,7 +17,7 @@ public sealed class AzureExtractorZipValidationResult
         init;
     }
 
-    /// <summary>True when the archive bytes are not a readable ZIP.</summary>
+    /// <summary>True when the archive cannot be read or fails ZIP safety validation.</summary>
     public bool IsInvalidArchive
     {
         get;
@@ -25,7 +25,7 @@ public sealed class AzureExtractorZipValidationResult
         init;
     }
 
-    /// <summary>True when <c>manifest.json</c> is missing or has an unsupported <c>schemaVersion</c>.</summary>
+    /// <summary>True when a required manifest is missing or a checked JSON entry fails schema validation.</summary>
     public bool IsSchemaRejection
     {
         get;

@@ -16,10 +16,24 @@ public sealed class QuickScanModelPricingCatalogOptionsValidator : IValidateOpti
                 $"{QuickScanModelPricingCatalogOptions.SectionPath}: MaxPricingAgeDays must be greater than zero.");
         }
 
+        if (options.Entries is not { } entries)
+        {
+            return ValidateOptionsResult.Fail(
+                $"{QuickScanModelPricingCatalogOptions.SectionPath}: Entries must not be null.");
+        }
+
         List<string> failures = [];
 
-        foreach (QuickScanModelPricingCatalogEntry entry in options.Entries)
+        for (int index = 0; index < entries.Count; index++)
         {
+            QuickScanModelPricingCatalogEntry? entry = entries[index];
+
+            if (entry is null)
+            {
+                failures.Add($"{QuickScanModelPricingCatalogOptions.SectionPath}: Entries[{index}] must not be null.");
+                continue;
+            }
+
             if (string.IsNullOrWhiteSpace(entry.ModelId))
             {
                 failures.Add($"{QuickScanModelPricingCatalogOptions.SectionPath}: Entries require ModelId.");

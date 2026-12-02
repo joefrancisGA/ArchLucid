@@ -11,6 +11,36 @@ namespace ArchLucid.Core.Tests.Findings;
 public sealed class EngineInsightNoveltyRateAggregationTests
 {
     [Fact]
+    public void BuildRows_counts_each_finding_once_per_run_and_engine()
+    {
+        Guid firstRun = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        Guid secondRun = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+
+        IReadOnlyList<EngineInsightNoveltyRateRow> rows = EngineInsightNoveltyRateAggregation.BuildRows(
+            [
+                new(firstRun, "f-1", "baseline"),
+                new(firstRun, "f-1", "BASELINE"),
+                new(firstRun, "f-2", "baseline"),
+                new(secondRun, "f-1", "baseline"),
+                new(firstRun, "f-1", "requirements"),
+            ],
+            [
+                new(firstRun, "f-1"),
+                new(firstRun, "f-1"),
+            ]);
+
+        EngineInsightNoveltyRateRow baseline = Assert.Single(rows, row => row.EngineType == "baseline");
+        Assert.Equal(3, baseline.DecisionGradeCount);
+        Assert.Equal(1, baseline.DidNotThinkOfThatCount);
+        Assert.Equal(0.3333, baseline.Rate);
+
+        EngineInsightNoveltyRateRow requirements = Assert.Single(rows, row => row.EngineType == "requirements");
+        Assert.Equal(1, requirements.DecisionGradeCount);
+        Assert.Equal(1, requirements.DidNotThinkOfThatCount);
+        Assert.Equal(1.0, requirements.Rate);
+    }
+
+    [Fact]
     public void BuildRows_computes_rate_per_engine_type()
     {
         Guid runId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");

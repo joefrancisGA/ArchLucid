@@ -22,11 +22,13 @@ public sealed class ReadOnlyDbConnectionFactory : IReadOnlyDbConnectionFactory
     private readonly ITenantDatabaseResolver _tenantDatabaseResolver;
     private readonly IScopeContextProvider _scopeContextProvider;
     private readonly ISqlConnectionFactory _primaryFactory;
+    private readonly ISystemSqlConnectionFactory _systemFactory;
     private readonly ResiliencePipeline _openRetryPipeline;
     private readonly bool _enforceServerCertificateTrust;
 
     public ReadOnlyDbConnectionFactory(
         ISqlConnectionFactory primaryFactory,
+        ISystemSqlConnectionFactory systemFactory,
         ITenantDatabaseResolver tenantDatabaseResolver,
         IScopeContextProvider scopeContextProvider,
         IOptionsMonitor<ArchLucidPersistenceOptions> persistenceOptions,
@@ -36,6 +38,7 @@ public sealed class ReadOnlyDbConnectionFactory : IReadOnlyDbConnectionFactory
         bool enforceServerCertificateTrust = false)
     {
         _primaryFactory = primaryFactory ?? throw new ArgumentNullException(nameof(primaryFactory));
+        _systemFactory = systemFactory ?? throw new ArgumentNullException(nameof(systemFactory));
         _tenantDatabaseResolver =
             tenantDatabaseResolver ?? throw new ArgumentNullException(nameof(tenantDatabaseResolver));
         _scopeContextProvider = scopeContextProvider ?? throw new ArgumentNullException(nameof(scopeContextProvider));
@@ -87,6 +90,10 @@ public sealed class ReadOnlyDbConnectionFactory : IReadOnlyDbConnectionFactory
         if (tenantId == Guid.Empty)
             return null;
 
-        return await _tenantDatabaseResolver.TryResolveReadOnlyConnectionStringAsync(tenantId, cancellationToken);
+        string? candidate = await _tenantDatabaseResolver.TryResolveReadOnlyConnectionStringAsync(tenantId, cancellationToken);
+        if (candidate is not null)
+            SqlCatalogRoutingGuard.RequireTenantProductCatalog(candidate, _systemFactory.SystemConnectionString);
+
+        return candidate;
     }
 }

@@ -22,6 +22,16 @@ public sealed class DefenderSecureScoreOrdinalBandMapperTests
         DefenderSecureScoreOrdinalBandMapper.FromSecureScorePercent(secureScore).Should().Be(expectedBand);
     }
 
+    [Theory]
+    [InlineData(DefenderSecureScoreOrdinalBand.Low, "Low")]
+    [InlineData(DefenderSecureScoreOrdinalBand.High, "High")]
+    public void ToMetadataValue_preserves_the_remaining_ordinal_bands(
+        DefenderSecureScoreOrdinalBand band,
+        string label)
+    {
+        DefenderSecureScoreOrdinalBandMapper.ToMetadataValue(band).Should().Be(label);
+    }
+
     [Fact]
     public void ToMetadataValue_never_returns_numeric_percent()
     {

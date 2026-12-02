@@ -12,7 +12,10 @@ public sealed class GovernanceDiffItem
         set;
     } = string.Empty;
 
-    /// <summary>Type of change: <c>Added</c>, <c>Removed</c>, or <c>Modified</c>.</summary>
+    /// <summary>
+    ///     Type of change. Diff responses emit <see cref="GovernanceDiffChangeType.Added" />,
+    ///     <see cref="GovernanceDiffChangeType.Removed" />, or <see cref="GovernanceDiffChangeType.Changed" />.
+    /// </summary>
     public string ChangeType
     {
         get;

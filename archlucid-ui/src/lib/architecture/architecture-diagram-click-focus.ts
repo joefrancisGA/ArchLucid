@@ -156,6 +156,22 @@ export function resolveInventoryDiagramClickFocusId(
     return trimmedDomId;
   }
 
+  const normalizedDomSlug = normalizeDiagramFocusToken(domSlug);
+
+  if (normalizedDomSlug.length > 0) {
+    for (const node of outline.nodes) {
+      if (normalizeDiagramFocusToken(node.id) === normalizedDomSlug) {
+        return node.id;
+      }
+
+      const seedNodeId = node.seedNodeId ?? "";
+
+      if (seedNodeId.length > 0 && normalizeDiagramFocusToken(seedNodeId) === normalizedDomSlug) {
+        return node.id;
+      }
+    }
+  }
+
   for (const node of outline.nodes) {
     if (outlineNodeMatchesDomFocus(node, domSlug, titleTokens)) {
       return node.id;

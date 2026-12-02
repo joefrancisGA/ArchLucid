@@ -14,6 +14,14 @@ This route cannot promote a withheld alternate. If an alternate should win, a ru
 
 The two review routes are an opt-in operator preview and are not advertised in the public OpenAPI contract.
 
+## What the reviewer is comparing
+
+The private review uses the shared `FindingSeverity` scale (`Info`, `Warning`, `Error`, `Critical`). Severity describes impact, not which source has authority. New drafts preserve each candidate's original engine, type, category, severity, ordered recommendations, evidence references and related nodes, plus the declared evidence-package ID when one exists. The list response adds typed `differences` for disagreements with the retained candidate. It reports a difference in recommendation order, but not a difference from citation order alone. A reference or package difference is a cue to inspect the evidence, not a verdict about which evidence is correct.
+
+Each candidate needs nonblank source references. The retained finding must match the captured source fields, and each alternate must match one withheld source summary for the same conflict. Missing or conflicting source records cannot be accepted or published through this preview. An opaque citation or package pin does not by itself verify the underlying claim. Inspect the cited evidence before approving. If source evidence is missing, do not accept or rewrite the draft to unblock it.
+
+Older valid drafts keep their original evidence-revision hash and durable receipts. They do not gain source classification or package information retroactively. If no original classification fields can explain an existing merge conflict, the list may report `OtherLegacyPayload`. These review details are not part of the sealed finding payload. The merge key, deterministic retained candidate, specialized finding streams, and approval and resume requirements are unchanged.
+
 
 ## Operator verification and rollout
 

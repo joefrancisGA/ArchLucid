@@ -7,8 +7,8 @@ namespace ArchLucid.Contracts.Integrations;
 public sealed class TeamsIncomingWebhookConnectionUpsertRequest
 {
     /// <summary>
-    ///     Key Vault secret name (or fully qualified secret id without the secret *value*) used by Logic Apps / workers
-    ///     to resolve the Teams incoming webhook URL.
+    ///     Key Vault secret name used by Logic Apps / workers to resolve the Teams incoming webhook URL.
+    ///     URL-shaped identifiers and the webhook URL itself are not accepted.
     /// </summary>
     public required string KeyVaultSecretName
     {

@@ -10,7 +10,7 @@ namespace ArchLucid.Host.Core.DataAccess;
 
 /// <summary>
 /// Bridges <see cref="IDbConnectionFactory"/> (Data-layer Dapper repos, health checks) to scoped
-/// <see cref="ISqlConnectionFactory"/> (resilience + optional RLS session context) without making
+/// <see cref="ISqlConnectionFactory"/> (tenant routing and resilience) without making
 /// <see cref="IDbConnectionFactory"/> itself scoped (hosted health checks resolve from the root provider).
 /// </summary>
 /// <remarks>
@@ -19,8 +19,8 @@ namespace ArchLucid.Host.Core.DataAccess;
 /// Callers must dispose the connection — always wrap results in
 /// <c>await using SqlConnection connection = (SqlConnection)await factory.CreateOpenConnectionAsync(...)</c>
 /// or an equivalent <c>using IDbConnection</c> block. Omitting disposal leaks pooled connections.
-/// <see cref="CreateConnection"/> returns an unopened connection for callers that manage open timing themselves
-/// (e.g. synchronous admin diagnostics); prefer <see cref="CreateOpenConnectionAsync"/> when Polly-backed open retries apply.
+/// <see cref="CreateConnection"/> uses the configured catalog without tenant routing. It is reserved for explicit
+/// legacy operational callers. Product maintenance uses <see cref="CreateOpenTenantConnectionAsync"/>.
 /// When the scoped <see cref="ISqlConnectionFactory"/> is <see cref="ResilientSqlConnectionFactory"/>,
 /// transient failures during open are retried and logged at Warning by <see cref="SqlOpenResilienceDefaults.BuildSqlOpenRetryPipeline"/>
 /// (elapsed time and retry attempt count); connection strings are never written to logs.
@@ -54,6 +54,14 @@ public sealed class SqlScopedResolutionDbConnectionFactory(
         SqlConnection connection = await sql.CreateOpenConnectionAsync(cancellationToken);
 
         return connection;
+    }
+
+    /// <inheritdoc />
+    public async Task<IDbConnection> CreateOpenTenantConnectionAsync(CancellationToken cancellationToken = default)
+    {
+        await using AsyncServiceScope scope = _scopeFactory.CreateAsyncScope();
+        ITenantSqlConnectionFactory sql = scope.ServiceProvider.GetRequiredService<ITenantSqlConnectionFactory>();
+        return await sql.CreateOpenConnectionAsync(cancellationToken);
     }
 
     private string ResolveConnectionStringWithCommandTimeout()

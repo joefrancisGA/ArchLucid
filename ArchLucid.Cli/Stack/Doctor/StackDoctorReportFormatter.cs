@@ -30,7 +30,7 @@ internal static class StackDoctorReportFormatter
 
         foreach (StackDoctorStepResult step in report.Steps)
         {
-            string detail = step.Detail.Replace("|", "/");
+            string detail = step.Detail.ReplaceLineEndings(" ").Replace("|", "/", StringComparison.Ordinal);
             builder.AppendLine($"| {step.DisplayName} | {step.Verdict} | {detail} |");
         }
 

@@ -30,4 +30,42 @@ public sealed class CloudResourceCurrentConfigurationSectionDeserializationTests
         result!.Properties.Should().NotBeNull().And.BeEmpty();
         result.Tags.Should().NotBeNull().And.BeEmpty();
     }
+
+    [Fact]
+    public void Deserialize_preserves_case_insensitive_lookup_for_properties_and_tags()
+    {
+        const string json = """
+            {
+              "properties": { "ResourceKind": "storage" },
+              "tags": { "Owner": "platform" }
+            }
+            """;
+
+        CloudResourceCurrentConfigurationSection? result =
+            JsonSerializer.Deserialize<CloudResourceCurrentConfigurationSection>(json, ContractJson.CamelCaseCompact);
+
+        result.Should().NotBeNull();
+        result!.Properties["resourcekind"].Should().Be("storage");
+        result.Tags["owner"].Should().Be("platform");
+    }
+
+    [Fact]
+    public void Deserialize_retains_first_value_for_case_variant_keys()
+    {
+        const string json = """
+            {
+              "properties": { "ResourceKind": "storage", "resourcekind": "ignored" },
+              "tags": { "Owner": "platform", "owner": "ignored" }
+            }
+            """;
+
+        CloudResourceCurrentConfigurationSection? result =
+            JsonSerializer.Deserialize<CloudResourceCurrentConfigurationSection>(json, ContractJson.CamelCaseCompact);
+
+        result.Should().NotBeNull();
+        result!.Properties.Should().ContainSingle();
+        result.Properties["resourcekind"].Should().Be("storage");
+        result.Tags.Should().ContainSingle();
+        result.Tags["owner"].Should().Be("platform");
+    }
 }

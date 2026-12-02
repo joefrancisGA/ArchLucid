@@ -90,7 +90,9 @@ describe("auditEventLifecycleSortKey", () => {
 
 describe("audit lifecycle grouping", () => {
   it("maps PascalCase audit spine types into grouping headings via Contracts parity", () => {
-    expect(auditEventLifecycleStageLabel("ManifestGenerated")).toBe("Review finalized");
+    expect(auditEventLifecycleStageLabel("ManifestGenerated")).toBe("Review record activity");
+    expect(auditEventLifecycleStageLabel("ManifestViewed")).toBe("Review record activity");
+    expect(auditEventLifecycleStageLabel("ManifestFinalized")).toBe("Review finalized");
     expect(auditEventLifecycleStageLabel("GovernanceApprovalRequested")).toBe("Approval requested");
     expect(auditEventLifecycleStageLabel("RunSubmitted")).toBe("Review started");
   });
@@ -115,6 +117,19 @@ describe("audit lifecycle grouping", () => {
     expect(grouped.map((g) => g.stage)).toEqual(["Review started", "Source context captured", "Artifacts bundled"]);
     expect(grouped[0]?.events).toHaveLength(1);
     expect(grouped[0]?.events[0]?.eventType).toBe("RunStarted");
+  });
+
+  it("keeps pre-finalization activity groupable without implying a finalized review", () => {
+    const events = [{ eventType: "ManifestGenerated" }, { eventType: "ManifestViewed" }];
+
+    expect(auditEventsAreLifecycleOnlyForGrouping(events)).toBe(true);
+    expect(groupAuditEventsByLifecycleStage(events)).toEqual([
+      { stage: "Review record activity", events },
+    ]);
+    expect(groupAuditEventsByLifecycleStage([...events, { eventType: "finalize.run" }])).toEqual([
+      { stage: "Review record activity", events },
+      { stage: "Review finalized", events: [{ eventType: "finalize.run" }] },
+    ]);
   });
 
   it("maps approval recorded to approval grouping", () => {

@@ -24,17 +24,28 @@ public sealed class ProviderQualityMonitor : IProviderQualityMonitor
         _clock = clock ?? TimeProvider.System;
     }
 
-    public Task<ProviderQualityAdmission> AdmitAsync(string? providerId, string? modelId, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult(Admit(providerId, modelId));
-    }
+    public Task<ProviderQualityAdmission> AdmitAsync(string? providerId, string? modelId, CancellationToken cancellationToken) =>
+        Task.FromResult(ProviderQualityOperationTelemetry.Measure(
+            ProviderQualityOperationTelemetry.Admission,
+            () =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return Admit(providerId, modelId);
+            },
+            result => !_options.Enabled || !_options.EnforceQuarantine
+                ? "not_enforcing" : ProviderQualityOperationTelemetry.AdmissionOutcome(result),
+            cancellationToken));
 
-    public Task<ProviderQualityRecordResult> RecordAsync(ProviderQualityAdjudication sample, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult(Record(sample));
-    }
+    public Task<ProviderQualityRecordResult> RecordAsync(ProviderQualityAdjudication sample, CancellationToken cancellationToken) =>
+        Task.FromResult(ProviderQualityOperationTelemetry.Measure(
+            ProviderQualityOperationTelemetry.Adjudication,
+            () =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return Record(sample);
+            },
+            ProviderQualityOperationTelemetry.AdjudicationOutcome,
+            cancellationToken));
 
     // Platform overrides require shared state across replicas.
     public Task<bool> SetOperatorOverrideAsync(
@@ -48,8 +59,14 @@ public sealed class ProviderQualityMonitor : IProviderQualityMonitor
         return Task.CompletedTask;
     }
 
-    public ProviderQualityRecordResult Record(ProviderQualityAdjudication adjudication)
+    public ProviderQualityRecordResult Record(ProviderQualityAdjudication adjudication) =>
+        Record(adjudication, out _, out _);
+
+    internal ProviderQualityRecordResult Record(
+        ProviderQualityAdjudication adjudication, out ProviderQualityLabel? acceptedLabel, out double? recoveryProbeMilliseconds)
     {
+        acceptedLabel = null;
+        recoveryProbeMilliseconds = null;
         ArgumentNullException.ThrowIfNull(adjudication);
         ArgumentException.ThrowIfNullOrWhiteSpace(adjudication.SampleId);
         ArgumentException.ThrowIfNullOrWhiteSpace(adjudication.AdjudicatorKind);
@@ -74,6 +91,10 @@ public sealed class ProviderQualityMonitor : IProviderQualityMonitor
             ProviderQualityLabel effective = adjudication.Independent
                 ? adjudication.Label
                 : ProviderQualityLabel.Unknown;
+            if (newSample)
+                acceptedLabel = effective;
+            if (matchesProbe && entry.RecoveryProbeStartedUtc is { } started)
+                recoveryProbeMilliseconds = Math.Max(0, (_clock.GetUtcNow() - started).TotalMilliseconds);
 
             if (effective == ProviderQualityLabel.Unknown)
             {

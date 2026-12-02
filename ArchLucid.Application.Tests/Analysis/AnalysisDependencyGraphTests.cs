@@ -1,6 +1,16 @@
+using System.Security.Cryptography;
+using System.Text;
+
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.Runs.Orchestration.Pipeline;
+using ArchLucid.Contracts.Findings;
+using ArchLucid.Contracts.Findings.Payloads;
+using ArchLucid.Contracts.Persistence.Graph;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Decisioning.Analysis;
+using ArchLucid.Decisioning.Services;
+using ArchLucid.KnowledgeGraph;
+using ArchLucid.Persistence.Models;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -63,6 +73,142 @@ public sealed class AnalysisDependencyGraphTests
         }
 
         Assert.DoesNotContain("securenow.privilege", AnalysisDependencyGraphs.SecureCarry.Order);
+    }
+
+    [Fact]
+    public void Authority_policy_pin_change_keeps_context_witness_but_invalidates_graph_findings_and_publication()
+    {
+        var scope = Scope();
+        Guid run = Guid.NewGuid();
+        var previous = Bind("pinned-policy-v1");
+        var replay = Bind("pinned-policy-v1");
+        var updated = Bind("pinned-policy-v2");
+
+        Assert.Equal(previous.ToArray(), replay.ToArray());
+        Assert.Equal(previous[AuthorityPipelineStageNames.ContextIngestion], updated[AuthorityPipelineStageNames.ContextIngestion]);
+        foreach (string stage in new[]
+                 {
+                     AuthorityPipelineStageNames.Graph, AuthorityPipelineStageNames.Findings, AnalysisDependencyGraphs.AuthorityPublish,
+                 })
+        {
+            Assert.NotEqual(previous[stage], updated[stage]);
+        }
+
+        Dictionary<string, string> Bind(string policy)
+        {
+            var execution = new AnalysisDependencyExecution(AnalysisDependencyGraphs.Authority, scope, run);
+            Dictionary<string, string> versions = new(StringComparer.Ordinal);
+            RunRecord header = new()
+            {
+                RunId = run,
+                PinnedPolicyPackIdsHashSha256 = Digest(policy),
+                PinnedEvidencePackagePinsHashSha256 = Digest("fixed-evidence"),
+                PinnedArchitectureVersionContentHashSha256 = Digest("fixed-architecture"),
+                PinnedKnowledgeModelContentHashSha256 = Digest("fixed-knowledge"),
+                EngineProvenanceJson = "{}",
+            };
+            foreach (string stage in execution.Order)
+            {
+                var binding = AuthorityRecoveryPipeline.BindStageInputs(execution, stage, "fixed-request-and-engine",
+                    "fixed-effective-configuration", header);
+
+                Assert.Null(binding.MissingStage);
+                versions.Add(stage, binding.InputVersion);
+                execution.Record(stage, binding.InputVersion, $"same-output:{stage}", 1);
+            }
+
+            return versions;
+        }
+
+        static byte[] Digest(string value) => SHA256.HashData(Encoding.UTF8.GetBytes(value));
+    }
+
+    [Fact]
+    public async Task Policy_only_replay_matches_clean_policy_coverage_and_keeps_prior_output()
+    {
+        var scope = Scope();
+        Guid runId = Guid.NewGuid();
+        const string resourceA = "storage-primary";
+        const string resourceB = "storage-secondary";
+        const string policyNode = "storage-policy";
+        var witness = (Context: "fixed-intake", Evidence: SHA256.HashData("same-evidence"u8));
+        var checkpoints = new Dictionary<string, (string Version, string Output)>(StringComparer.Ordinal);
+        var first = await ExecuteAsync("v1", [resourceA, resourceB]);
+        var priorOutput = checkpoints[AnalysisDependencyGraphs.AuthorityPublish];
+        var incremental = await ExecuteAsync("v2", [resourceA]);
+        var clean = await ExecuteAsync("v2", [resourceA], allowReuse: false);
+
+        Assert.Equal("covered", first.Outcome);
+        Assert.Equal("uncovered:storage-secondary", incremental.Outcome);
+        Assert.Equal(clean.Outcome, incremental.Outcome);
+        Assert.Equal([AuthorityPipelineStageNames.ContextIngestion], incremental.Reused);
+        Assert.Empty(clean.Reused);
+        Assert.Equal(first.Outcome, priorOutput.Output);
+        Assert.NotEqual(priorOutput, checkpoints[AnalysisDependencyGraphs.AuthorityPublish]);
+
+        async Task<(string Outcome, string[] Reused)> ExecuteAsync(
+            string policyVersion, string[] covered, bool allowReuse = true)
+        {
+            var engine = new PolicyCoverageFindingEngine(new GraphCoverageAnalyzer());
+            var planner = new AnalysisDependencyExecution(AnalysisDependencyGraphs.Authority, scope, runId);
+            RunRecord header = new()
+            {
+                RunId = runId,
+                PinnedPolicyPackIdsHashSha256 = SHA256.HashData(Encoding.UTF8.GetBytes(policyVersion)),
+                PinnedEvidencePackagePinsHashSha256 = witness.Evidence,
+            };
+            List<string> reused = [];
+            string coverage = string.Empty;
+            foreach (string stage in planner.Order)
+            {
+                var binding = AuthorityRecoveryPipeline.BindStageInputs(planner, stage, "same-request", "same-configuration", header);
+                Assert.Null(binding.MissingStage);
+                bool found = checkpoints.TryGetValue(stage, out var previous);
+                bool reuse = allowReuse && found &&
+                    previous.Version == binding.InputVersion;
+                if (reuse)
+                    reused.Add(stage);
+
+                string output = reuse ? previous.Output! : stage switch
+                {
+                    AuthorityPipelineStageNames.ContextIngestion => witness.Context,
+                    AuthorityPipelineStageNames.Graph => string.Join(',', covered),
+                    AuthorityPipelineStageNames.Findings => coverage = await EvaluatePolicyAsync(engine, covered),
+                    AnalysisDependencyGraphs.AuthorityPublish => coverage,
+                    _ => throw new InvalidOperationException(stage),
+                };
+                if (stage == AuthorityPipelineStageNames.Findings)
+                    coverage = output;
+
+                if (allowReuse)
+                    checkpoints[stage] = (binding.InputVersion, output);
+                planner.Record(stage, binding.InputVersion, output, 1);
+            }
+
+            return (coverage, reused.ToArray());
+        }
+
+        static async Task<string> EvaluatePolicyAsync(PolicyCoverageFindingEngine engine, string[] covered)
+        {
+            GraphSnapshot graph = new()
+            {
+                Nodes =
+                [
+                    new() { NodeId = resourceA, Label = resourceA, NodeType = GraphNodeTypes.TopologyResource },
+                    new() { NodeId = resourceB, Label = resourceB, NodeType = GraphNodeTypes.TopologyResource },
+                    new() { NodeId = policyNode, Label = policyNode, NodeType = GraphNodeTypes.PolicyControl },
+                ],
+                Edges = covered.Select(resource => new GraphEdge
+                {
+                    FromNodeId = policyNode, ToNodeId = resource, EdgeType = GraphEdgeTypes.AppliesTo, Weight = 1,
+                }).ToList(),
+            };
+            IReadOnlyList<Finding> result = await engine.AnalyzeAsync(graph, null, CancellationToken.None);
+            if (result.Count == 0)
+                return "covered";
+            var payload = Assert.IsType<PolicyCoverageFindingPayload>(Assert.Single(result).Payload);
+            return "uncovered:" + string.Join(',', payload.UncoveredResources.Order(StringComparer.Ordinal));
+        }
     }
 
     [Fact]

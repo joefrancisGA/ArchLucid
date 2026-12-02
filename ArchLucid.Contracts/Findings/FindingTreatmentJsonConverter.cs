@@ -33,5 +33,5 @@ public sealed class FindingTreatmentJsonConverter : JsonConverter<FindingTreatme
     }
 
     public override void Write(Utf8JsonWriter writer, FindingTreatment value, JsonSerializerOptions options) =>
-        writer.WriteStringValue(value.ToString());
+        writer.WriteStringValue(ContractCollectionDefaults.RequireDefinedEnum(value).ToString());
 }

@@ -17830,7 +17830,12 @@
           }
         },
         "required": [
+          "datastores",
+          "governance",
+          "metadata",
+          "relationships",
           "runId",
+          "services",
           "systemName"
         ],
         "type": "object"
@@ -22512,6 +22517,10 @@
             ]
           }
         },
+        "required": [
+          "createdUtc",
+          "manifestVersion"
+        ],
         "type": "object"
       },
       "ManifestProvenance": {

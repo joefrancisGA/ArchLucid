@@ -29,6 +29,19 @@ public sealed class ProductLineConsumerNamesTests
     }
 
     [Fact]
+    public void DisplayName_trims_a_configured_name_and_uses_the_default_for_a_blank_override()
+    {
+        ProductLineDisplayNamesOptions options = new()
+        {
+            Architecture = "  Custom Arch  ",
+            Security = "   ",
+        };
+
+        ProductLineConsumerNames.DisplayName(ProductLineId.Architecture, options).Should().Be("Custom Arch");
+        ProductLineConsumerNames.DisplayName(ProductLineId.Security, options).Should().Be("SecureNow");
+    }
+
+    [Fact]
     public void GeneratedByLine_uses_security_display_name()
     {
         ProductLineConsumerNames.GeneratedByLine(ProductLineId.Security)

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace ArchLucid.Contracts.Requests;
 
@@ -17,6 +18,7 @@ public sealed class ExplainStructuredBriefSuggestionInput
     } = string.Empty;
 
     [Required]
+    [JsonRequired]
     public StructuredBriefSuggestionKind SuggestionKind
     {
         get;

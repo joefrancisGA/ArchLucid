@@ -1,3 +1,6 @@
+using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.Models;
+
 namespace ArchLucid.Application.ArchitectureIntelligence;
 
 public interface IArchitectureIntelligenceProductRunSourceContextLoader
@@ -9,4 +12,7 @@ public interface IArchitectureIntelligenceProductRunSourceContextLoader
     Task<ArchitectureIntelligenceProductRunSourceContextLoadResult> LoadAsync(
         string runId,
         CancellationToken cancellationToken = default);
+
+    Task<ArchitectureIntelligenceProductRunSourceContextLoadResult> LoadForAuthorityRunAsync(
+        ScopeContext scope, RunRecord run, CancellationToken cancellationToken);
 }

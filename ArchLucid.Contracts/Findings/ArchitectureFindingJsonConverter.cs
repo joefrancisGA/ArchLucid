@@ -85,6 +85,17 @@ public sealed class ArchitectureFindingJsonConverter : JsonConverter<Architectur
             }
         }
 
+        if (TryGetPropertyIgnoreCase(root, "inventoryClaim", out JsonElement claim) && claim.ValueKind == JsonValueKind.Object &&
+            TryGetPropertyIgnoreCase(claim, "kind", out JsonElement kind) && kind.ValueKind == JsonValueKind.String &&
+            kind.GetString() is string label && DefinedEnumStringReader.TryParse(label, out AgentInventoryClaimKind claimKind) &&
+            TryGetPropertyIgnoreCase(claim, "cloudResourceId", out JsonElement resource) &&
+            resource.ValueKind == JsonValueKind.String && resource.TryGetGuid(out Guid resourceId))
+        {
+            var proposal = new AgentInventoryFindingClaim(claimKind, resourceId);
+            if (proposal.IsSupported)
+                finding.InventoryClaim = proposal;
+        }
+
         ReadInsightDensityFields(root, finding);
         ApplyStoredFlagsFromJson(root, finding);
 
@@ -122,6 +133,15 @@ public sealed class ArchitectureFindingJsonConverter : JsonConverter<Architectur
             writer.WriteStringValue(evidenceRef);
 
         writer.WriteEndArray();
+        if (value.InventoryClaim is { IsSupported: true } claim)
+        {
+            writer.WritePropertyName("inventoryClaim");
+            writer.WriteStartObject();
+            writer.WriteString("kind", claim.Kind.ToString());
+            writer.WriteString("cloudResourceId", claim.CloudResourceId);
+            writer.WriteEndObject();
+        }
+
         WriteInsightDensityFields(writer, value);
         writer.WriteEndObject();
     }

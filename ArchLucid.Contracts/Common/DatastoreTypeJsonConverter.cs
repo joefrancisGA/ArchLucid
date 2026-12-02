@@ -45,5 +45,5 @@ public sealed class DatastoreTypeJsonConverter : JsonConverter<DatastoreType>
     }
 
     public override void Write(Utf8JsonWriter writer, DatastoreType value, JsonSerializerOptions options) =>
-        writer.WriteStringValue(value.ToString());
+        writer.WriteStringValue(ContractCollectionDefaults.RequireDefinedEnum(value).ToString());
 }

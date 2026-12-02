@@ -32,6 +32,62 @@ namespace ArchLucid.AgentRuntime.Tests;
 [Trait("Suite", "Core")]
 public sealed class LlmCompletionAccountingClientTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Customer_completion_keeps_usage_metering_without_managed_budget_pressure(bool stream)
+    {
+        Guid tenant = Guid.NewGuid();
+        Mock<IAgentCompletionClient> inner = new();
+        inner.SetupGet(c => c.Descriptor).Returns(LlmProviderDescriptor.ForOffline("stub", "stub"));
+        inner.Setup(c => c.CompleteJsonAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int?>(), It.IsAny<float?>(), It.IsAny<CancellationToken>()))
+            .Returns(() =>
+            {
+                AzureOpenAiCompletionClient.SeedLastCompletionTokenUsageForTests(10, 20);
+                return Task.FromResult("{}");
+            });
+        Mock<ILlmCostEstimator> cost = new();
+        cost.Setup(e => e.EstimateUsd(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<string?>()))
+            .Returns(1m);
+        Mock<IUsageMeteringService> metering = new();
+        InMemoryLlmTenantBudgetRepository daily = new();
+        InMemoryLlmTenantBudgetRepository monthly = new();
+        LlmCompletionAccountingClient sut = CreateClient(inner.Object, tenant, usageMetering: metering.Object,
+            dailyBudgetOptions: new LlmDailyTenantTokenWindowOptions
+            {
+                Enabled = true, HardCutoffTokensPerUtcDay = 1_000, AssumedMaxTotalTokensPerRequest = 100,
+            },
+            dailyBudgetRepository: daily,
+            monthlyBudgetOptions: new LlmMonthlyTenantDollarBudgetOptions
+            {
+                Enabled = true, IncludedUsdPerUtcMonth = 0.1m, HardCutoffUsdPerUtcMonth = 0.1m,
+            },
+            monthlyBudgetRepository: monthly, costEstimator: cost.Object, usesCustomerCredential: true);
+
+        if (stream)
+        {
+            await foreach (string _ in sut.StreamJsonAsync("sys", "user")) { }
+        }
+        else
+        {
+            (await sut.CompleteJsonAsync("sys", "user")).Should().Be("{}");
+        }
+
+        DateTime utc = DateTime.UtcNow;
+        LlmTenantBudgetStateReadModel dailyRow = await daily.GetOrCreateAsync(
+            tenant, LlmBudgetPeriod.Daily, utc.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+            CancellationToken.None);
+        LlmTenantBudgetStateReadModel monthlyRow = await monthly.GetOrCreateAsync(
+            tenant, LlmBudgetPeriod.Monthly, utc.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture),
+            CancellationToken.None);
+        dailyRow.TotalTokenPressure.Should().Be(0);
+        monthlyRow.TotalUsdPressure.Should().Be(0);
+        metering.Verify(m => m.RecordAsync(
+            It.Is<UsageEvent>(e => e.TenantId == tenant && e.Kind == UsageMeterKind.LlmPromptTokens && e.Quantity == 10),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     [Fact]
     public async Task CompleteJsonAsync_when_quota_exceeded_before_inner_does_not_invoke_inner()
     {
@@ -449,7 +505,8 @@ public sealed class LlmCompletionAccountingClientTests
         ILlmTenantBudgetRepository? dailyBudgetRepository = null,
         LlmMonthlyTenantDollarBudgetOptions? monthlyBudgetOptions = null,
         ILlmTenantBudgetRepository? monthlyBudgetRepository = null,
-        ILlmCostEstimator? costEstimator = null)
+        ILlmCostEstimator? costEstimator = null,
+        bool usesCustomerCredential = false)
     {
         LlmTokenQuotaOptions quotaOptsBinding =
             clientQuotaOptions ?? new LlmTokenQuotaOptions { Enabled = false };
@@ -536,7 +593,8 @@ public sealed class LlmCompletionAccountingClientTests
             new NoOpAiBudgetPreCallGuard(),
             new NoOpDemoAiPromptCache(),
             new FixedValueOptionsMonitor<AiUsageControlsOptions>(new AiUsageControlsOptions()),
-            audit.Object);
+            audit.Object,
+            usesCustomerCredential: usesCustomerCredential);
     }
 
     /// <summary>Maps inputs to fixed redacted outputs for deterministic assertions.</summary>

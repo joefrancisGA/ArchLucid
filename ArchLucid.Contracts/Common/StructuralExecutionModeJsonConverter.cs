@@ -33,5 +33,5 @@ public sealed class StructuralExecutionModeJsonConverter : JsonConverter<Structu
     }
 
     public override void Write(Utf8JsonWriter writer, StructuralExecutionMode value, JsonSerializerOptions options) =>
-        writer.WriteStringValue(value.ToString());
+        writer.WriteStringValue(ContractCollectionDefaults.RequireDefinedEnum(value).ToString());
 }

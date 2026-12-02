@@ -72,7 +72,8 @@ public sealed partial class ComparisonService : IComparisonService
     private static Dictionary<string, ResolvedArchitectureDecision> BuildUniqueDecisionMap(
         IEnumerable<ResolvedArchitectureDecision> decisions,
         ComparisonResult result,
-        string sectionLabel)
+        string sectionLabel,
+        HashSet<string> ambiguousKeys)
     {
         Dictionary<string, ResolvedArchitectureDecision> map = new(StringComparer.Ordinal);
 
@@ -82,6 +83,7 @@ public sealed partial class ComparisonService : IComparisonService
 
             if (values.Length > 1)
             {
+                ambiguousKeys.Add(group.Key);
                 result.DuplicateKeyConflicts.Add(new ComparisonDuplicateKeyConflict
                 {
                     Section = sectionLabel,
@@ -101,7 +103,8 @@ public sealed partial class ComparisonService : IComparisonService
     private static Dictionary<string, SecurityPostureItem> BuildUniqueSecurityMap(
         IEnumerable<SecurityPostureItem> controls,
         ComparisonResult result,
-        string sectionLabel)
+        string sectionLabel,
+        HashSet<string> ambiguousKeys)
     {
         Dictionary<string, SecurityPostureItem> map = new(StringComparer.Ordinal);
 
@@ -111,6 +114,7 @@ public sealed partial class ComparisonService : IComparisonService
 
             if (values.Length > 1)
             {
+                ambiguousKeys.Add(group.Key);
                 result.DuplicateKeyConflicts.Add(new ComparisonDuplicateKeyConflict
                 {
                     Section = sectionLabel,

@@ -34,6 +34,13 @@ public sealed class OrchestratorHealthCheckTests
         OperationalDetailedHealthChecks.IsIncluded(OrchestratorHealthCheck.RegistrationName).Should().BeTrue();
     }
 
+    [Fact]
+    public void Stall_query_excludes_dead_lettered_outbox_rows()
+    {
+        OrchestratorHealthCheck.CountSql.Should().Contain("o.DeadLetteredUtc IS NULL");
+        OrchestratorHealthCheck.CountSql.Should().Contain("o.ProcessedUtc IS NULL");
+    }
+
     private sealed class ThrowingDbConnectionFactory : ArchLucid.Persistence.Data.Infrastructure.IDbConnectionFactory
     {
         public System.Data.IDbConnection CreateConnection() =>

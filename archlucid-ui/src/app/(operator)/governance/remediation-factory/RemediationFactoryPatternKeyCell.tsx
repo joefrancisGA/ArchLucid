@@ -1,5 +1,8 @@
 import Link from "next/link";
 
+import type { ProductLineId } from "@/lib/product-line/product-line-id";
+import { remediationFactoryPatternKeyHref } from "@/lib/remediation-factory/remediation-factory-pattern-key-href";
+
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens-shell-typography";
 import { cn } from "@/lib/utils";
 
@@ -8,6 +11,7 @@ import { RemediationFactoryPatternKeyDisclosure } from "./RemediationFactoryPatt
 type Props = {
   readonly findingId: string;
   readonly patternKey: string | null | undefined;
+  readonly productLine: ProductLineId;
   readonly emptyLabel?: string;
 };
 
@@ -25,7 +29,7 @@ export function RemediationFactoryPatternKeyCell(props: Props) {
   return (
     <div data-testid={`remediation-priority-pattern-cell-${props.findingId}`}>
       <Link
-        href={`/insights/patterns/${encodeURIComponent(trimmed)}`}
+        href={remediationFactoryPatternKeyHref(props.productLine, trimmed)}
         className={cn(OPERATOR_LINK.inline, OPERATOR_TYPOGRAPHY.body)}
         onClick={(event) => {
           event.stopPropagation();

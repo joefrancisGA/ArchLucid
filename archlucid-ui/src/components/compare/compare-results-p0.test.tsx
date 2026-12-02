@@ -6,6 +6,9 @@ import { CompareComparisonTrustBanner } from "@/components/compare/CompareCompar
 import { CompareVerdictSummary } from "@/components/compare/CompareVerdictSummary";
 import { SponsorLensCompareSummaryPanel } from "@/components/compare/SponsorLensCompareSummaryPanel";
 import { COMPARE_VERDICT_ZERO_CHANGES_TEACHING } from "@/lib/compare-empty-diff-teaching";
+import { COMPARE_VERDICT_SUMMARY_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-verdict-summary-one-unsealed-not-load-failure-copy";
+import { COMPARE_VERDICT_ZERO_CHANGES_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-verdict-zero-changes-one-unsealed-not-load-failure-copy";
+import { COMPARE_SPONSOR_LENS_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-sponsor-lens-one-unsealed-not-load-failure-copy";
 import type { GoldenManifestComparison } from "@/types/comparison";
 
 vi.mock("@/app/(operator)/insights/compare-two-reviews/_sections/useCompareGovernanceDiff", () => ({
@@ -68,7 +71,16 @@ describe("Compare verdict and trust banner", () => {
     expect(screen.getByTestId("compare-verdict-category-counts")).toHaveTextContent("Decisions");
     expect(screen.getByTestId("compare-top-change-highlight")).toHaveTextContent("Region changed for residency");
     expect(screen.getByTestId("compare-top-change-highlight")).toHaveTextContent("from structured comparison summary");
+    expect(screen.getByTestId("compare-verdict-delta-counts-two-sealed")).toBeInTheDocument();
     expect(screen.queryByTestId("compare-verdict-zero-changes-teaching")).not.toBeInTheDocument();
+  });
+
+  it("CompareVerdictSummary mounts unsealed honesty when deltas exist and compare includes unsealed review", () => {
+    render(<CompareVerdictSummary golden={goldenWithDeltas} compareIncludesUnsealedReview />);
+
+    expect(screen.getByTestId("compare-verdict-summary-one-unsealed-not-load-failure")).toHaveTextContent(
+      COMPARE_VERDICT_SUMMARY_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE,
+    );
   });
 
   it("CompareVerdictSummary teaches next steps when total changes are zero", () => {
@@ -83,6 +95,36 @@ describe("Compare verdict and trust banner", () => {
 
     expect(screen.getByTestId("compare-verdict-zero-changes-teaching")).toHaveTextContent(
       COMPARE_VERDICT_ZERO_CHANGES_TEACHING,
+    );
+  });
+
+  it("CompareVerdictSummary mounts zero-changes unsealed honesty", () => {
+    const emptyGolden: GoldenManifestComparison = {
+      ...goldenWithDeltas,
+      decisionChanges: [],
+      summaryHighlights: [],
+      totalDeltaCount: 0,
+    };
+
+    render(<CompareVerdictSummary golden={emptyGolden} compareIncludesUnsealedReview />);
+
+    expect(screen.getByTestId("compare-verdict-zero-changes-one-unsealed-not-load-failure")).toHaveTextContent(
+      COMPARE_VERDICT_ZERO_CHANGES_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE,
+    );
+  });
+
+  it("SponsorLensCompareSummaryPanel mounts unsealed honesty", () => {
+    render(
+      <SponsorLensCompareSummaryPanel
+        golden={goldenWithDeltas}
+        executionModeHonesty={null}
+        governanceDiff={null}
+        compareIncludesUnsealedReview
+      />,
+    );
+
+    expect(screen.getByTestId("sponsor-lens-compare-one-unsealed-not-load-failure")).toHaveTextContent(
+      COMPARE_SPONSOR_LENS_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE,
     );
   });
 

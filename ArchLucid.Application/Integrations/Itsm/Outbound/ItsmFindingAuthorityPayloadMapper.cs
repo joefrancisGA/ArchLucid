@@ -1,13 +1,17 @@
 ﻿using System.Text.Json;
 
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Contracts.Common;
+using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Findings;
+using ArchLucid.Application.Findings;
 
 namespace ArchLucid.Application.Integrations.Itsm.Outbound;
 
 /// <summary>Maps persisted authority finding JSON to coarse ticket fields (no new projection schema).</summary>
 internal static class ItsmFindingAuthorityPayloadMapper
 {
-    private static readonly JsonSerializerOptions SerializerOptions = new() { PropertyNameCaseInsensitive = true };
+    private static readonly JsonSerializerOptions SerializerOptions = new(ContractJson.Default) { PropertyNameCaseInsensitive = true };
 
     public static FindingClassification? TryGetClassification(JsonElement? typedPayload)
     {
@@ -23,6 +27,27 @@ internal static class ItsmFindingAuthorityPayloadMapper
         catch (JsonException)
         {
             return null;
+        }
+    }
+
+    public static bool AllowsAgentInventoryExport(FindingInspectResponse inspect, ScopeContext scope)
+    {
+        bool isAgentResult = InsightDensityFindingSourceClassifier.IsAgentArchitectureFinding(inspect.FindingType) &&
+            !InsightDensityFindingSourceClassifier.IsInsightGeneratorFinding(inspect.FindingType);
+        if (!isAgentResult && inspect.DecisionRuleId?.StartsWith("agent-", StringComparison.OrdinalIgnoreCase) != true)
+            return true;
+
+        if (inspect.TypedPayload is not { ValueKind: JsonValueKind.Object } payload)
+            return false;
+
+        try
+        {
+            ArchitectureFinding? finding = payload.Deserialize<ArchitectureFinding>(SerializerOptions);
+            return DecisionGradeFindingExportFilter.IsVerifiedAgentFindingForExport(finding, inspect.RunId, scope);
+        }
+        catch (JsonException)
+        {
+            return false;
         }
     }
 

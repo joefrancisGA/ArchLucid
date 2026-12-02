@@ -51,8 +51,12 @@ import {
 import { resolveOperatorUnfinishedWorkRailItemResumeTarget } from "@/lib/operator/operator-unfinished-work-rail-resume-target";
 import { useWorkspaceMode } from "@/components/WorkspaceModeProvider";
 import { resolveOperatorHomeWorkspacePhase } from "@/lib/resolve-operator-home-workspace-phase";
-import { listHomeAttentionPreviewExcludedRunIds } from "@/lib/operator/home-attention-dedup";
+import {
+  listHomeAttentionPreviewExcludedRunIds,
+  resolveRunIdFromUnfinishedWorkRailItem,
+} from "@/lib/operator/home-attention-dedup";
 import { cn } from "@/lib/utils";
+import { ReviewClarificationOutcome } from "@/components/runs/ReviewClarificationOutcome";
 import type { RunSummary } from "@/types/authority";
 
 export type UnfinishedWorkRailProps = {
@@ -129,6 +133,7 @@ function resolveContinueCtaLabel(item: UnfinishedWorkRailItem, workingMode: bool
 
 function UnfinishedWorkRailTableRow(props: {
   readonly item: UnfinishedWorkRailItem;
+  readonly review: RunSummary | undefined;
   readonly suppressContinueAction: boolean;
   readonly workingMode: boolean;
 }): React.JSX.Element {
@@ -144,6 +149,7 @@ function UnfinishedWorkRailTableRow(props: {
           title={item.title}
           testId={`unfinished-work-rail-link-${item.id}`}
         />
+        {props.review === undefined ? null : <ReviewClarificationOutcome run={props.review} />}
       </EnterpriseTableCell>
       <EnterpriseTableCell className={cn("text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
         {item.workTypeLabel}
@@ -173,6 +179,7 @@ function UnfinishedWorkRailTableRow(props: {
 
 function UnfinishedWorkRailList(props: {
   readonly items: readonly UnfinishedWorkRailItem[];
+  readonly runs: readonly RunSummary[];
   readonly heroResumeTarget: ReturnType<typeof resolveOperatorHomeHeroResumeTarget>;
   readonly workingMode: boolean;
 }): React.JSX.Element {
@@ -204,6 +211,7 @@ function UnfinishedWorkRailList(props: {
             <UnfinishedWorkRailTableRow
               key={item.id}
               item={item}
+              review={props.runs.find((run) => run.runId === resolveRunIdFromUnfinishedWorkRailItem(item))}
               workingMode={props.workingMode}
               suppressContinueAction={matchesOperatorHomeHeroResumeTarget(
                 props.heroResumeTarget,
@@ -294,6 +302,7 @@ export function UnfinishedWorkRail(props: UnfinishedWorkRailProps): React.JSX.El
       </h2>
       <UnfinishedWorkRailList
         items={items}
+        runs={runs}
         heroResumeTarget={heroResumeTarget}
         workingMode={isWorkingMode}
       />

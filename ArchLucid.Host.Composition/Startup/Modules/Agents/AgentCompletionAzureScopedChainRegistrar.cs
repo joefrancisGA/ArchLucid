@@ -35,7 +35,32 @@ internal static class AgentCompletionAzureScopedChainRegistrar
     {
         IAgentCompletionClient completionPipeline =
             BuildAzureOpenAiScopedCompletionChainCore(sp, azureInner, cachingDeploymentLabel);
+        return WrapWithCircuitBreaker(sp, completionPipeline, gate);
+    }
 
+    internal static TenantAzureOpenAiCompletionRoute BuildCustomerCompletionRoute(
+        IServiceProvider sp, TenantAzureOpenAiClientSelection tenantClient, CircuitBreakerGate gate)
+    {
+        try
+        {
+            IAgentCompletionClient inner =
+                BuildAzureOpenAiScopedCompletionChainCore(sp, tenantClient.Client, tenantClient.CacheLabel, customerRoute: true);
+
+            CircuitBreakingAgentCompletionClient primary = WrapWithCircuitBreaker(sp, inner, gate);
+            CircuitBreakingAgentCompletionClient repair = new(
+                inner, gate, ResiliencePipeline.Empty, sp.GetRequiredService<ILogger<CircuitBreakingAgentCompletionClient>>());
+            return new TenantAzureOpenAiCompletionRoute(primary, repair, tenantClient.ProviderConnectionId, tenantClient.Client);
+        }
+        catch
+        {
+            tenantClient.Client.Dispose();
+            throw;
+        }
+    }
+
+    private static CircuitBreakingAgentCompletionClient WrapWithCircuitBreaker(
+        IServiceProvider sp, IAgentCompletionClient completionPipeline, CircuitBreakerGate gate)
+    {
         ILogger<CircuitBreakingAgentCompletionClient> logger =
             sp.GetRequiredService<ILogger<CircuitBreakingAgentCompletionClient>>();
         AgentExecutionResilienceOptions resOpts =
@@ -66,7 +91,8 @@ internal static class AgentCompletionAzureScopedChainRegistrar
     internal static IAgentCompletionClient BuildAzureOpenAiScopedCompletionChainCore(
         IServiceProvider sp,
         AzureOpenAiCompletionClient azureInner,
-        string cachingDeploymentLabel)
+        string cachingDeploymentLabel,
+        bool customerRoute = false)
     {
         LlmTokenQuotaWindowTracker quotaTracker = sp.GetRequiredService<LlmTokenQuotaWindowTracker>();
         IScopeContextProvider scopeProvider = sp.GetRequiredService<IScopeContextProvider>();
@@ -124,13 +150,15 @@ internal static class AgentCompletionAzureScopedChainRegistrar
             sp.GetRequiredService<IDemoAiPromptCache>(),
             sp.GetRequiredService<IOptionsMonitor<AiUsageControlsOptions>>(),
             auditService,
-            spendCapPolicy: sp.GetRequiredService<IAgentLogicalStepSpendCapPolicy>());
+            spendCapPolicy: sp.GetRequiredService<IAgentLogicalStepSpendCapPolicy>(),
+            usesCustomerCredential: customerRoute);
 
         IConfiguration config = sp.GetRequiredService<IConfiguration>();
         bool modernCompletionCacheEnabled = AgentCompletionCacheRegistrar.IsAgentRuntimeCompletionCacheEnabled(config);
 
         completionPipeline =
-            AgentCompletionCacheRegistrar.WrapWithAgentRuntimeCompletionCacheIfEnabled(sp, completionPipeline, simulatorMode: false);
+            AgentCompletionCacheRegistrar.WrapWithAgentRuntimeCompletionCacheIfEnabled(
+                sp, completionPipeline, simulatorMode: false, cacheModelLabel: customerRoute ? cachingDeploymentLabel : null);
 
         LlmCompletionResponseCacheOptions cacheOptions = config
                                                            .GetSection(LlmCompletionResponseCacheOptions.SectionName)

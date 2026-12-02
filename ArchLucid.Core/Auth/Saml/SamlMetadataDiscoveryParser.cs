@@ -1,8 +1,8 @@
-using System.Globalization;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
-using System.Text;
 using System.Xml.Linq;
+
+using ArchLucid.Core.Security;
 
 namespace ArchLucid.Core.Auth.Saml;
 
@@ -12,14 +12,14 @@ public static class SamlMetadataDiscoveryParser
     private static readonly XNamespace SamlMetadataNs = "urn:oasis:names:tc:SAML:2.0:metadata";
     private static readonly XNamespace DsNs = "http://www.w3.org/2000/09/xmldsig#";
 
-    private static readonly string[] DefaultClaimNames =
+    private static readonly IReadOnlyList<string> DefaultClaimNames = Array.AsReadOnly<string>(
     [
         "groups",
         "roles",
         "http://schemas.microsoft.com/ws/2008/06/identity/claims/role",
         "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/role",
         "memberOf"
-    ];
+    ]);
 
     public static SamlMetadataDiscoveryResult Parse(string xml, TimeProvider? timeProvider = null)
     {
@@ -103,10 +103,11 @@ public static class SamlMetadataDiscoveryParser
 
         try
         {
-            byte[] raw = Convert.FromBase64String(CompressBase64Whitespace(base64));
-            using X509Certificate2 certificate = X509CertificateLoader.LoadCertificate(raw);
+            using X509Certificate2 certificate = CertificateInspection.LoadBase64Certificate(base64);
 
-            if (!IsCurrentlyValid(certificate, timeProvider))
+            // Preserve the SAML binder's inclusive validity window without adding a trust check.
+            if (CertificateInspection.GetTimeValidity(certificate, timeProvider.GetUtcNow())
+                != CertificateTimeValidity.Current)
                 return null;
 
             string thumbprint = certificate.Thumbprint ?? string.Empty;
@@ -121,20 +122,6 @@ public static class SamlMetadataDiscoveryParser
         {
             return null;
         }
-    }
-
-    private static bool IsCurrentlyValid(X509Certificate2 certificate, TimeProvider timeProvider)
-    {
-        ArgumentNullException.ThrowIfNull(certificate);
-        ArgumentNullException.ThrowIfNull(timeProvider);
-
-        // Host SAML binding keeps a signing cert only when X509Certificate2.IsValidLocalTime is true.
-        // X509 NotBefore/NotAfter are local wall-clock; convert to UTC like SamlSpConfigurationDiagnostics so ARCH002 is satisfied without shifting the window.
-        DateTimeOffset nowUtc = timeProvider.GetUtcNow();
-        DateTimeOffset notBeforeUtc = new(certificate.NotBefore.ToUniversalTime(), TimeSpan.Zero);
-        DateTimeOffset notAfterUtc = new(certificate.NotAfter.ToUniversalTime(), TimeSpan.Zero);
-
-        return notBeforeUtc <= nowUtc && notAfterUtc >= nowUtc;
     }
 
     private static XElement ResolveSingleEntityDescriptor(XElement root)
@@ -157,9 +144,6 @@ public static class SamlMetadataDiscoveryParser
         throw new InvalidOperationException(
             "SAML metadata contains more than one EntityDescriptor; publish a single-entity metadata document.");
     }
-
-    private static string CompressBase64Whitespace(string value) =>
-        new string(value.Where(static c => !char.IsWhiteSpace(c)).ToArray());
 }
 
 /// <summary>Structured SAML metadata discovery output for the SSO wizard.</summary>

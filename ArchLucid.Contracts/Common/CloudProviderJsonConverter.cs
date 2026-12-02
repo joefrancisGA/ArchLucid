@@ -33,5 +33,5 @@ public sealed class CloudProviderJsonConverter : JsonConverter<CloudProvider>
     }
 
     public override void Write(Utf8JsonWriter writer, CloudProvider value, JsonSerializerOptions options) =>
-        writer.WriteStringValue(value.ToString());
+        writer.WriteStringValue(ContractCollectionDefaults.RequireDefinedEnum(value).ToString());
 }

@@ -1,0 +1,314 @@
+/** First product session over the existing JWT/BFF, browser, API, and disposable SQL stack. */
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+
+import { expect, test, type APIResponse, type Page } from "@playwright/test";
+import { strToU8, unzipSync, zipSync } from "fflate";
+
+import { PRODUCT_LINE_COOKIE } from "@/lib/product-line/product-line-storage";
+import { BFF_SESSION_COOKIE_NAME } from "@/lib/proxy/bff-session-cookie";
+import { BFF_CSRF_COOKIE_NAME, BFF_CSRF_HEADER } from "@/lib/proxy/bff-session-constants";
+
+import {
+  getRunDetailsWithTransientRetries, isArchitectureRunStatusCommitted, liveApiBase, toRunGuidPathSegment,
+  waitForAuthorityBuyerSummaryGoldenManifest, waitForReadyForCommit,
+} from "./helpers/live-api-client";
+import {
+  fetchAuthMeViaProxy, LIVE_E2E_DEFAULT_TENANT_ID, readClaimValue, writeJwtBrowserSession,
+} from "./helpers/live-private-beta-access";
+import { firstSessionHttp, hasFirstSessionProblem } from "./helpers/first-session-http-evidence";
+import { ensureFirstSessionPurposeChooserClosed } from "./helpers/live-seat-scope-assertions";
+import {
+  ensureBuyerDeliverablesSectionExpanded, expectFinalizedManifestLinkVisible, expectLiveRunDetailPageReady,
+  openReviewDetailWorkspaceTab,
+} from "./helpers/operator-journey";
+import {
+  submitPrivateBetaSimplifiedPilotWizard, type PilotEvidenceZip,
+} from "./helpers/private-beta-simplified-pilot-wizard";
+
+const enabled = process.env.LIVE_E2E_FIRST_SIGNED_IN_SESSION === "1";
+const partialWarning = "partial-child-enumeration";
+const appOrigin = process.env.PLAYWRIGHT_BASE_URL?.trim() || "http://127.0.0.1:3000";
+const emptyInventoryCompanions = [
+  "federated-credentials.json", "entra-group-memberships.json", "application-owners.json",
+  "directory-role-assignments.json", "graph-app-role-assignments.json", "adf-linked-services.json",
+  "adf-datasets.json", "adf-pipeline-flows.json",
+];
+
+type SessionProduct = "architecture" | "security";
+type Capture = { snapshotId: string; subscriptionId: string; resourceId: string; evidenceZip: PilotEvidenceZip };
+type PathReport = {
+  snapshotId?: string;
+  analysisCoverage?: {
+    resourceCoverage?: { evidenceArtifactId?: string; rows?: { resourceId?: string }[] };
+    reasonCodes?: string[];
+    canAssertAbsence?: boolean;
+    stages?: { stage?: string; state?: string }[];
+  };
+};
+
+function requireLoopback(value: string): void {
+  const url = new URL(value);
+  if (!["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)
+    || !["http:", "https:"].includes(url.protocol)
+    || url.username || url.password) {
+    throw new Error("First-session tests write test records and require the disposable loopback live harness.");
+  }
+}
+
+async function signIn(page: Page, product: SessionProduct): Promise<void> {
+  requireLoopback(liveApiBase);
+  requireLoopback(appOrigin);
+  const accessToken = process.env.LIVE_JWT_TOKEN?.trim();
+  if (!accessToken) {
+    throw new Error("First-session tests require a synthetic JWT from the local live harness.");
+  }
+  await page.context().addCookies([{ name: PRODUCT_LINE_COOKIE, value: product, url: appOrigin }]);
+  await firstSessionHttp("sign-in-session", () => writeJwtBrowserSession(page, accessToken));
+  const cookies = await page.context().cookies(appOrigin);
+  // Assert the actual BFF session exists. /me alone can succeed with the CI proxy fallback.
+  expect(cookies.some((cookie) => cookie.name === BFF_SESSION_COOKIE_NAME && cookie.httpOnly)).toBe(true);
+  const me = await firstSessionHttp("sign-in-session", () => fetchAuthMeViaProxy(page));
+  expect(readClaimValue(me.claims, "tenant_id")).toBe(LIVE_E2E_DEFAULT_TENANT_ID);
+}
+
+async function authenticatedMutationHeaders(page: Page, product: SessionProduct): Promise<Record<string, string>> {
+  // Playwright's request client shares browser cookies but does not use the app's fetch wrapper.
+  const csrf = (await page.context().cookies(appOrigin))
+    .find((cookie) => cookie.name === BFF_CSRF_COOKIE_NAME && !cookie.httpOnly);
+  if (!csrf?.value) {
+    throw new Error("The signed-in test session has no CSRF token.");
+  }
+  return { Origin: appOrigin, "X-ArchLucid-Product-Line": product, [BFF_CSRF_HEADER]: csrf.value };
+}
+
+async function captureAzureEvidence(page: Page, partial: boolean): Promise<Capture> {
+  const subscriptionId = randomUUID();
+  const scope = `/subscriptions/${subscriptionId}`;
+  const group = `${scope}/resourceGroups/first-session`;
+  const resourceId = `${group}/providers/Microsoft.Storage/storageAccounts/firstsessionstorage`;
+  const account = {
+    resourceType: "Microsoft.Storage/storageAccounts", resourceId, name: "firstsessionstorage",
+    location: "eastus", resourceGroup: "first-session", properties: { allowBlobPublicAccess: true },
+  };
+  // Same real storage conflict used by the FND-116 SQL integration test. No mocked coverage or finalization.
+  const resources = [
+    account,
+    {
+      resourceType: "Microsoft.Network/virtualNetworks",
+      resourceId: `${group}/providers/Microsoft.Network/virtualNetworks/firstsessionnetwork`,
+      name: "firstsessionnetwork", location: "eastus", resourceGroup: "first-session",
+      properties: { addressSpace: { addressPrefixes: ["10.43.0.0/16"] } },
+    },
+    ...(partial ? [{ ...account, properties: { allowBlobPublicAccess: false } }] : []),
+  ];
+  const zip = zipSync({
+    ...Object.fromEntries(emptyInventoryCompanions.map((name) => [name, strToU8("[]")])),
+    "manifest.json": strToU8(JSON.stringify({
+      schemaVersion: 1, scriptVersion: "first-session-test", collectionTimestamp: new Date().toISOString(),
+      subscriptionId, subscriptionName: "First-session synthetic subscription", scope, switchesUsed: [],
+      azModuleVersion: "test", warnings: partial ? [partialWarning] : [],
+    })),
+    "resources.json": strToU8(JSON.stringify(resources)),
+  });
+  const evidenceZip = { name: "first-session.zip", mimeType: "application/zip", buffer: Buffer.from(zip) };
+  const response = await firstSessionHttp("capture-upload", async () => page.request.post("/api/proxy/v1/azure-extractor/upload", {
+    headers: await authenticatedMutationHeaders(page, "security"),
+    multipart: { file: evidenceZip },
+    maxRedirects: 0,
+    timeout: 90_000,
+  }));
+  expect(response.status(), "capture-upload: unexpected HTTP status").toBe(202);
+  const accepted = (await response.json()) as { snapshotId?: string };
+  expect(accepted.snapshotId, "upload returns an exact snapshot ID").toMatch(/^[a-f0-9-]{36}$/i);
+  return { snapshotId: accepted.snapshotId!, subscriptionId, resourceId, evidenceZip };
+}
+
+function securityReportPath(snapshotId: string): string {
+  return `/api/proxy/v1/operational-security/paths/report?snapshotId=${encodeURIComponent(snapshotId)}`;
+}
+
+async function timed<T>(phase: string, work: () => Promise<T>): Promise<T> {
+  const started = performance.now();
+  let status: "passed" | "failed" = "failed";
+  try {
+    const result = await test.step(phase, work);
+    status = "passed";
+    return result;
+  } finally {
+    // Failed timings locate blockers but do not establish a successful baseline.
+    // Only timing and static scenario labels are logged, never session or capture identifiers.
+    console.info("[first-session timing]", JSON.stringify({
+      scenario: test.info().title, phase, status, elapsedMs: Math.round(performance.now() - started),
+    }));
+  }
+}
+
+async function readPathReport(page: Page, capture: Capture, partial: boolean): Promise<void> {
+  let report: PathReport = {};
+  await expect.poll(async () => {
+    const response = await firstSessionHttp("security-report", () => page.request.get(securityReportPath(capture.snapshotId), {
+      headers: { "X-ArchLucid-Product-Line": "security" }, timeout: 20_000,
+    }));
+    if (response.status() === 404) {
+      return undefined;
+    }
+    expect(response.ok(), `security-report: HTTP ${response.status()}`).toBe(true);
+    report = await response.json() as PathReport;
+    const coverage = report.analysisCoverage;
+    return partial
+      ? coverage?.stages?.find((stage) => stage.stage === "inventory_capture")?.state === "incomplete"
+      : coverage?.resourceCoverage?.evidenceArtifactId === capture.snapshotId;
+  }, { timeout: 90_000, message: "the report reflects the uploaded capture and its real coverage" }).toBe(true);
+  expect(report.snapshotId).toBe(capture.snapshotId);
+  const coverage = report.analysisCoverage;
+  if (partial) {
+    // A partial capture is not eligible for a complete analysis receipt. Do not wait for one
+    // or infer that missing paths mean no risk.
+    expect(coverage?.reasonCodes).toContain("inventory_coverage_unverified");
+    expect(coverage?.canAssertAbsence).toBe(false);
+  } else {
+    expect(coverage?.reasonCodes).not.toContain("inventory_coverage_unverified");
+    const rows = coverage?.resourceCoverage?.rows ?? [];
+    expect(rows.some((row) => row.resourceId?.toLowerCase() === capture.resourceId.toLowerCase()),
+      "the verified report covers the fixture's storage account").toBe(true);
+  }
+}
+
+async function finalizeArchReview(page: Page, runId: string): Promise<APIResponse> {
+  return firstSessionHttp("review-finalize", async () => page.request.post(`/api/proxy/v1/architecture/review/${encodeURIComponent(runId)}/finalize`, {
+    headers: await authenticatedMutationHeaders(page, "architecture"), timeout: 90_000,
+  }));
+}
+
+// The BFF handshake carries the ephemeral test JWT. Do not upload it in browser traces.
+test.use({ viewport: { width: 1440, height: 1050 }, trace: "off" });
+
+test.describe("first signed-in session on disposable SQL", { tag: ["@first-signed-in-session"] }, () => {
+  test.skip(!enabled, "Only the disposable JWT harness with LIVE_E2E_FIRST_SIGNED_IN_SESSION=1 may run this suite.");
+  test.describe.configure({ timeout: 360_000 });
+
+  for (const partial of [false, true]) {
+    const label = partial ? "partial evidence" : "complete evidence";
+    test(`SecureNow: signed in → findings → diagram → Mermaid export (${label})`, async ({ page }) => {
+      await timed("sign-in to authenticated session", () => signIn(page, "security"));
+      const capture = await timed("submit evidence to capture accepted", () => captureAzureEvidence(page, partial));
+      await timed("capture accepted to analysis evidence ready", () => readPathReport(page, capture, partial));
+      const panel = page.getByTestId("attack-path-report-section");
+      await timed("analysis evidence ready to findings visible", async () => {
+        await page.goto(`/governance/remediation-factory?toSnapshot=${capture.snapshotId}#attack-path-report`, {
+          waitUntil: "domcontentloaded",
+        });
+        await ensureFirstSessionPurposeChooserClosed(page);
+        await expect(panel).toBeVisible({ timeout: 60_000 });
+        await expect(panel.getByTestId("analysis-coverage")).toBeVisible({ timeout: 60_000 });
+      });
+      const coverageNotice = panel.getByTestId("analysis-coverage");
+      if (partial) {
+        await expect(coverageNotice).toContainText(/partial|incomplete|not assessed|not evaluated/i);
+      }
+      await expect(panel.getByTestId("attack-path-report-load-failure")).toHaveCount(0);
+
+      const query = new URLSearchParams({
+        snapshotId: capture.snapshotId, diagramSubscription: capture.subscriptionId, mermaidMode: "executive",
+      });
+      await timed("findings to rendered diagram", async () => {
+        await page.goto(`/governance/infrastructure/diagrams?${query}`, { waitUntil: "domcontentloaded" });
+        await expect(page.getByTestId("archlucid-wordmark-link")).toHaveText(/SecureNow/, { timeout: 60_000 });
+        await expect(page.locator('[data-testid="architecture-diagram-svg-host"] svg').first()).toBeVisible({ timeout: 90_000 });
+      });
+      await timed("rendered diagram to Mermaid download verified", async () => {
+        const downloadControl = page.getByTestId("infra-diagrams-export-mmd");
+        await expect(downloadControl).toBeEnabled();
+        const [download] = await Promise.all([page.waitForEvent("download"), downloadControl.click()]);
+        expect(download.suggestedFilename()).toMatch(/\.mmd$/i);
+        const data = await readFile(await download.path(), "utf8");
+        expect(data).toMatch(/\b(?:flowchart|graph)\s+(?:TD|TB|LR|RL|BT)\b/);
+        expect(data).toMatch(/firstsession(?:storage|network)/i);
+      });
+    });
+
+    test(`ArchLucid: signed in → review → findings and diagram → export decision (${label})`, async ({ page, request }) => {
+      await timed("sign-in to authenticated session", () => signIn(page, "security"));
+      const capture = await timed("submit evidence to capture accepted", () => captureAzureEvidence(page, partial));
+      await timed("capture accepted to analysis evidence ready", () => readPathReport(page, capture, partial));
+      const runId = await timed("analysis evidence ready to review findings visible", async () => {
+        await page.context().addCookies([{ name: PRODUCT_LINE_COOKIE, value: "architecture", url: appOrigin }]);
+        // The ZIP is attached after create. Supply asserted topology as part of the review
+        // request, so its evidence-backed export does not depend on a brief-only intake.
+        const marker = capture.snapshotId.slice(0, 8);
+        const diagram = {
+          name: "first-session-architecture.mmd",
+          contentType: "text/vnd.mermaid",
+          content: `flowchart LR\n  network["First Session Network ${marker}"] --> storage["First Session Storage ${marker}"]`,
+        };
+        const id = await submitPrivateBetaSimplifiedPilotWizard(page, capture.evidenceZip, diagram);
+        await page.goto(`/architecture/reviews/${encodeURIComponent(id)}`, { waitUntil: "domcontentloaded" });
+        await expectLiveRunDetailPageReady(page, 90_000);
+        await openReviewDetailWorkspaceTab(page, id, "findings");
+        await expect(page.getByTestId("run-detail-findings-workspace")
+          .or(page.getByTestId("review-workbench-column-findings")).first()).toBeVisible();
+        return id;
+      });
+      await timed("findings to review architecture graph", async () => {
+        await openReviewDetailWorkspaceTab(page, runId, "architecture");
+        await expect(page.getByTestId("review-detail-workspace-panel-architecture")
+          .or(page.getByTestId("review-workbench-column-architecture")).first()).toBeVisible();
+        await expect.poll(async () => {
+          const response = await firstSessionHttp("review-graph", () => page.request.get(`/api/proxy/v1/evidence-graph/reviews/${toRunGuidPathSegment(runId)}`, {
+            headers: { "X-ArchLucid-Product-Line": "architecture" }, timeout: 20_000,
+          }));
+          if (response.status() === 404) {
+            return "graph-not-materialized";
+          }
+          expect(response.ok(), `review-graph: HTTP ${response.status()}`).toBe(true);
+          const graph = await response.json() as { nodes?: unknown[] };
+          return (graph.nodes?.length ?? 0) > 0 ? "graph-has-nodes" : "graph-empty";
+        }, { timeout: 90_000, message: "the architecture tab has a graph generated for this review" }).toBe("graph-has-nodes");
+      });
+
+      const exportPhase = partial ? "review graph to export denial verified" : "review graph to Word download verified";
+      await timed(exportPhase, async () => {
+        if (partial) {
+          const finalization = await finalizeArchReview(page, runId);
+          expect(finalization.status(), "review-finalize: unexpected HTTP status").toBe(409);
+          expect(hasFirstSessionProblem(await finalization.text(), "evidence-conflict"), "evidence-conflict").toBe(true);
+          // Match the exact GET used by the UI download button. A generic route 404 would not
+          // prove that the downloadable review package was correctly gated.
+          const exportResponse = await firstSessionHttp("review-export", () => page.request.get(`/api/proxy/v1/runs/${encodeURIComponent(runId)}/export/docx`, {
+            headers: { "X-ArchLucid-Product-Line": "architecture" }, timeout: 90_000,
+          }));
+          expect(exportResponse.status(), "an unsealed review must not return a Word package").toBe(409);
+          expect(hasFirstSessionProblem(await exportResponse.text(), "unsealed-export"), "unsealed-export").toBe(true);
+        } else {
+          await firstSessionHttp("review-readiness", () => waitForReadyForCommit(request, runId, 90_000));
+          // The wizard may have already sealed the review. The first session must not repeat that mutation.
+          const { run } = await firstSessionHttp("review-readiness", () => getRunDetailsWithTransientRetries(request, runId));
+          if (!isArchitectureRunStatusCommitted(run?.status)) {
+            const finalized = await finalizeArchReview(page, runId);
+            expect(finalized.ok(), `review-finalize: HTTP ${finalized.status()}`).toBe(true);
+          }
+          // The run status alone is not the published seal that the review page reads.
+          await firstSessionHttp("review-readiness", () => waitForAuthorityBuyerSummaryGoldenManifest(request, runId, 90_000));
+          const exportsResponse = await firstSessionHttp("review-export-eligibility", () => page.request.get(
+            `/api/proxy/v1/architecture/review/${encodeURIComponent(runId)}/exports`,
+            { headers: { "X-ArchLucid-Product-Line": "architecture" }, timeout: 20_000 },
+          ));
+          expect(exportsResponse.ok(), `review-export-eligibility: HTTP ${exportsResponse.status()}`).toBe(true);
+
+          await page.goto(`/architecture/reviews/${encodeURIComponent(runId)}`, { waitUntil: "domcontentloaded" });
+          await expectFinalizedManifestLinkVisible(page, { runId, timeoutMs: 90_000 });
+          await ensureBuyerDeliverablesSectionExpanded(page, runId);
+          const exportButton = page.locator("#artifacts-exports").getByRole("button", {
+            name: "Download architecture review report (DOCX)",
+          });
+          await expect(exportButton).toBeEnabled({ timeout: 60_000 });
+          const [download] = await Promise.all([page.waitForEvent("download"), exportButton.click()]);
+          expect(download.suggestedFilename()).toMatch(/\.docx$/i);
+          const document = await readFile(await download.path());
+          expect(unzipSync(document)["word/document.xml"]?.length).toBeGreaterThan(0);
+        }
+      });
+    });
+  }
+});

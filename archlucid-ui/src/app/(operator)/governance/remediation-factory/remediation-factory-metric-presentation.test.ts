@@ -5,6 +5,12 @@ import {
   buildRemediationFactoryExecutiveMetricPresentations,
   formatArchitectOutcomeDeltaValue,
   REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY,
+  REMEDIATION_FACTORY_METRICS_MEASUREMENT_TITLE,
+  REMEDIATION_FACTORY_AVERAGE_AGE_HELPER,
+  REMEDIATION_FACTORY_NET_BURN_HELPER,
+  REMEDIATION_FACTORY_RISK_WEIGHTED_HELPER,
+  REMEDIATION_FACTORY_CRITICAL_EXPOSURE_HELPER,
+  REMEDIATION_FACTORY_EXECUTIVE_METRICS_SCOPE,
   remediationFactoryCountMetricPresentation,
   remediationFactoryPercentMetricPresentation,
 } from "@/app/(operator)/governance/remediation-factory/remediation-factory-metric-presentation";
@@ -537,7 +543,7 @@ describe("remediation-factory-metric-presentation", () => {
     const metrics = { criticalExposureCount: 0 } as RemediationFactoryMetrics;
     const tiles = buildRemediationFactoryExecutiveMetricTiles(metrics, true);
 
-    expect(tiles.find((tile) => tile.id === "critical-exposure")?.valueFootnote).toContain("No critical-or-error findings");
+    expect(tiles.find((tile) => tile.id === "critical-exposure")?.valueFootnote).toContain("high or critical exposure");
   });
   it("keeps pattern-exact windowLine when percent is zero", () => {
     const metrics = { patternCoverageExactMatchPercent: 0 } as RemediationFactoryMetrics;
@@ -564,7 +570,7 @@ describe("remediation-factory-metric-presentation", () => {
     const metrics = { criticalExposureCount: 0 } as RemediationFactoryMetrics;
     const table = buildRemediationFactoryExecutiveMetricPresentations({ metrics, openFindingsHref: "/security/findings" });
 
-    expect(table.find((tile) => tile.key === "critical-exposure")?.hint).toContain("No critical-or-error");
+    expect(table.find((tile) => tile.key === "critical-exposure")?.hint).toContain("high or critical exposure");
   });  it("omits open-findings-queue href when count is not returned", () => {
     const metrics = { automationPercent: 5 } as RemediationFactoryMetrics;
     const tiles = buildRemediationFactoryExecutiveMetricTiles(metrics, true);
@@ -660,7 +666,7 @@ describe("remediation-factory-metric-presentation", () => {
 
     expect(tiles.find((tile) => tile.id === "open-findings-factory")?.value).toBe("0");
     expect(tiles.find((tile) => tile.id === "open-findings-factory")?.valueFootnote).toContain(
-      "compare to queue",
+      "same count",
     );
   });
 
@@ -673,7 +679,7 @@ describe("remediation-factory-metric-presentation", () => {
 
     expect(tiles.find((tile) => tile.key === "critical-exposure")?.presentation.displayValue).toBe("0");
     expect(tiles.find((tile) => tile.key === "critical-exposure")?.hint).toContain(
-      "No critical-or-error findings",
+      "high or critical exposure",
     );
   });
 
@@ -714,12 +720,66 @@ describe("remediation-factory-metric-presentation", () => {
     expect(tiles.find((tile) => tile.id === "exceptions-active")?.valueFootnote).toBeNull();
   });
 
+  it("omits an expiring line when more exceptions expire than are active", () => {
+    const metrics = { exceptionsActive: 1, exceptionsExpiringSoon: 4 } as RemediationFactoryMetrics;
+    const tiles = buildRemediationFactoryExecutiveMetricTiles(metrics, true);
+
+    expect(tiles.find((tile) => tile.id === "exceptions-active")?.value).toBe("1");
+    expect(tiles.find((tile) => tile.id === "exceptions-active")?.valueFootnote).toBeNull();
+
+    const table = buildRemediationFactoryExecutiveMetricPresentations({
+      metrics,
+      openFindingsHref: "/security/findings",
+    });
+
+    expect(table.find((tile) => tile.key === "exceptions-active")?.hint).toBeUndefined();
+  });
+
+  it("labels expiring exceptions as the next 14 days", () => {
+    const metrics = { exceptionsActive: 2, exceptionsExpiringSoon: 1 } as RemediationFactoryMetrics;
+    const tiles = buildRemediationFactoryExecutiveMetricTiles(metrics, true);
+    const footnote = tiles.find((tile) => tile.id === "exceptions-active")?.valueFootnote ?? "";
+
+    expect(footnote).toContain("Next 14 days");
+    expect(footnote).not.toContain("7-day");
+
+    const table = buildRemediationFactoryExecutiveMetricPresentations({
+      metrics,
+      openFindingsHref: "/security/findings",
+    });
+    const hint = table.find((tile) => tile.key === "exceptions-active")?.hint ?? "";
+
+    expect(hint).toContain("Next 14 days");
+    expect(hint).not.toContain("7-day");
+  });
+
   it("keeps exceptions-active expiring footnote when active and expiring counts are zero", () => {
     const metrics = { exceptionsActive: 0, exceptionsExpiringSoon: 0 } as RemediationFactoryMetrics;
     const tiles = buildRemediationFactoryExecutiveMetricTiles(metrics, true);
 
     expect(tiles.find((tile) => tile.id === "exceptions-active")?.value).toBe("0");
     expect(tiles.find((tile) => tile.id === "exceptions-active")?.valueFootnote).toContain("0 expiring soon");
+  });
+
+  it("describes critical exposure as critical severity or high exposure", () => {
+    expect(REMEDIATION_FACTORY_CRITICAL_EXPOSURE_HELPER).toContain("high or critical exposure");
+    expect(REMEDIATION_FACTORY_CRITICAL_EXPOSURE_HELPER).not.toContain("marked critical");
+
+    const metrics = { criticalExposureCount: 0 } as RemediationFactoryMetrics;
+    const tiles = buildRemediationFactoryExecutiveMetricTiles(metrics, true);
+    const footnote = tiles.find((tile) => tile.id === "critical-exposure")?.valueFootnote ?? "";
+
+    expect(footnote).toContain("high or critical exposure");
+    expect(footnote).not.toContain("critical-or-error");
+
+    const table = buildRemediationFactoryExecutiveMetricPresentations({
+      metrics,
+      openFindingsHref: "/security/findings",
+    });
+    const hint = table.find((tile) => tile.key === "critical-exposure")?.hint ?? "";
+
+    expect(hint).toContain("high or critical exposure");
+    expect(hint).not.toContain("critical-or-error");
   });
 
   it("omits critical-exposure table hint when count is fractional", () => {
@@ -782,7 +842,7 @@ describe("remediation-factory-metric-presentation", () => {
     const tiles = buildRemediationFactoryExecutiveMetricTiles(metrics, true);
 
     expect(tiles.find((tile) => tile.id === "critical-exposure")?.value).toBe("0");
-    expect(tiles.find((tile) => tile.id === "critical-exposure")?.valueFootnote).toContain("No critical-or-error findings");
+    expect(tiles.find((tile) => tile.id === "critical-exposure")?.valueFootnote).toContain("high or critical exposure");
   });
 
   it("omits critical-exposure zero footnote when count is fractional", () => {
@@ -798,7 +858,7 @@ describe("remediation-factory-metric-presentation", () => {
 
     expect(tiles.find((tile) => tile.id === "critical-exposure")?.value).toBe("0");
     expect(tiles.find((tile) => tile.id === "critical-exposure")?.valueFootnote).toContain(
-      "No critical-or-error findings",
+      "high or critical exposure",
     );
   });
 
@@ -844,6 +904,16 @@ describe("remediation-factory-metric-presentation", () => {
     const tiles = buildRemediationFactoryExecutiveMetricTiles(metrics, true);
 
     expect(tiles.find((tile) => tile.id === "net-burn")?.valueFootnote).toBeNull();
+  });
+
+  it("does not call a disagreeing net burn opened minus remediated", () => {
+    const metrics = { createdThisWeek: 5, remediatedThisWeek: 3, netBurn: 0 } as RemediationFactoryMetrics;
+    const tiles = buildRemediationFactoryExecutiveMetricTiles(metrics, true);
+    const windowLine = tiles.find((tile) => tile.id === "net-burn")?.windowLine ?? "";
+
+    expect(windowLine).not.toContain("opened minus remediated");
+    expect(windowLine).not.toContain("remediation instances");
+    expect(tiles.find((tile) => tile.id === "net-burn")?.value).toBe("0");
   });
 
   it("omits net-burn footnote when weekly counts disagree with net burn", () => {
@@ -970,12 +1040,20 @@ describe("remediation-factory-metric-presentation", () => {
     const openFindings = tiles.filter((tile) => tile.label === "Open findings");
 
     expect(openFindings).toHaveLength(1);
-    expect(openFindings[0]?.presentation.scopeNote).toBe("SecureNow findings that are still open.");
+    expect(openFindings[0]?.presentation.scopeNote).toBe("SecureNow findings that are still open, including findings that are still recurred. This number is the factory metrics count. The link opens the findings queue, which can list a different set.");
     expect(tiles.map((tile) => tile.presentation.scopeNote).join(" ")).not.toContain("IE15-priority-v1");
     expect(tiles.map((tile) => tile.presentation.scopeNote).join(" ")).not.toContain("factory metrics API");
     expect(tiles.map((tile) => tile.presentation.scopeNote).join(" ")).not.toContain("may differ");
     expect(tiles.map((tile) => tile.hint ?? "").join(" ")).not.toContain("may differ");
     expect(REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY).toContain("IE15-priority-v1");
+  });
+
+  it("describes net burn as findings opened minus instances verified", () => {
+    expect(REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY).toContain("remediation instances verified");
+    expect(REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY).not.toContain("opened minus closed");
+    expect(REMEDIATION_FACTORY_NET_BURN_HELPER).toContain("instances verified");
+    expect(REMEDIATION_FACTORY_NET_BURN_HELPER).not.toContain("instances remediated");
+    expect(REMEDIATION_FACTORY_NET_BURN_HELPER).not.toContain("closed");
   });
 
 
@@ -1034,11 +1112,11 @@ describe("remediation-factory-metric-presentation", () => {
     expect(tiles.find((tile) => tile.key === "exceptions-active")?.hint).toBeUndefined();
   });
 
-  it("keeps ruleLine on open-findings-factory when open findings count is zero", () => {
+  it("omits the prioritization rule on open-findings-factory when the count is zero", () => {
     const metrics = { openFindings: 0 } as RemediationFactoryMetrics;
     const tiles = buildRemediationFactoryExecutiveMetricTiles(metrics, true);
 
-    expect(tiles.find((tile) => tile.id === "open-findings-factory")?.ruleLine).toContain("IE15-priority-v1");
+    expect(tiles.find((tile) => tile.id === "open-findings-factory")?.ruleLine).toBeUndefined();
   });
   it("omits exceptions-active table hint when expiring-soon count is not returned", () => {
     const metrics = { exceptionsActive: 3 } as RemediationFactoryMetrics;
@@ -1064,13 +1142,13 @@ describe("remediation-factory-metric-presentation", () => {
     ).toContain("1 resources");
   });
 
-  it("omits net-burn table hint when net burn is measuredZero", () => {
+  it("shows created and verified counts when net burn is measuredZero", () => {
     const table = buildRemediationFactoryExecutiveMetricPresentations({
       metrics: { netBurn: 0, createdThisWeek: 0, remediatedThisWeek: 0 } as RemediationFactoryMetrics,
       openFindingsHref: "/security/findings",
     });
 
-    expect(table.find((row) => row.key === "net-burn")?.hint).toBeUndefined();
+    expect(table.find((row) => row.key === "net-burn")?.hint).toBe("Created 0 findings · Verified 0 instances");
   });
 
   it("automation tile never carries a valueFootnote when percent is measuredZero", () => {
@@ -1102,11 +1180,331 @@ describe("remediation-factory-metric-presentation", () => {
   it("keeps open-findings-factory valueFootnote when count is measuredZero", () => {
     const tiles = buildRemediationFactoryExecutiveMetricTiles({ openFindings: 0 } as RemediationFactoryMetrics, true);
 
-    expect(tiles.find((tile) => tile.id === "open-findings-factory")?.valueFootnote).toContain("compare");
+    expect(tiles.find((tile) => tile.id === "open-findings-factory")?.valueFootnote).toContain("same count");
   });});
 
   it("keeps critical-exposure valueFootnote when count is measuredZero", () => {
     const tiles = buildRemediationFactoryExecutiveMetricTiles({ criticalExposureCount: 0 } as RemediationFactoryMetrics, true);
 
-    expect(tiles.find((tile) => tile.id === "critical-exposure")?.valueFootnote).toContain("No critical");
+    expect(tiles.find((tile) => tile.id === "critical-exposure")?.valueFootnote).toContain("high or critical exposure");
   });
+
+
+it("describes recurrence as the current recurred snapshot, not a rolling 7-day window", () => {
+  const tiles = buildRemediationFactoryExecutiveMetricTiles({
+    recurrenceCount: 4,
+  } as RemediationFactoryMetrics, true);
+  const tile = tiles.find((item) => item.id === "recurrence");
+
+  expect(tile?.label).toBe("Recurrence");
+  expect(tile?.windowLine).toBe(
+    "Current snapshot — findings that were closed and then reported open again and are still recurred",
+  );
+
+  const rows = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { recurrenceCount: 4 } as RemediationFactoryMetrics,
+    openFindingsHref: "/security/findings",
+  });
+  const row = rows.find((item) => item.key === "recurrence");
+
+  expect(row?.label).toBe("Recurrence");
+  expect(row?.presentation.scopeNote).toBe(
+    "Operational security · this workspace. Findings that were closed and then reported open again and are still recurred. They are included in the open findings count. Not a rolling 7-day window.",
+  );
+});
+it("describes automation as a share of remediation instances, not open findings", () => {
+  const tiles = buildRemediationFactoryExecutiveMetricTiles({
+    automationPercent: 40,
+    patternCoverageExactMatchPercent: 25,
+  } as RemediationFactoryMetrics, true);
+  const automation = tiles.find((tile) => tile.id === "automation");
+  const pattern = tiles.find((tile) => tile.id === "pattern-exact");
+
+  expect(automation?.windowLine).toBe(
+    "Share of remediation instances that are automated or semi-automated.",
+  );
+  expect(pattern?.windowLine).toBe("Share of open findings whose pattern matched exactly.");
+  expect(automation?.windowLine).not.toContain("IE15");
+  expect(pattern?.windowLine).not.toContain("IE15");
+
+  const rows = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: {
+      automationPercent: 40,
+      patternCoverageExactMatchPercent: 25,
+    } as RemediationFactoryMetrics,
+    openFindingsHref: "/security/findings",
+  });
+
+  expect(rows.find((row) => row.key === "automation")?.presentation.scopeNote).toBe(
+    "Share of remediation instances that are automated or semi-automated.",
+  );
+  expect(rows.find((row) => row.key === "pattern-exact-match")?.presentation.scopeNote).toBe(
+    "Share of open findings whose pattern matched exactly.",
+  );
+});
+it("does not describe every executive figure as a count of open findings", () => {
+  expect(REMEDIATION_FACTORY_EXECUTIVE_METRICS_SCOPE).toBe(
+    "Workspace figures. Not every figure is a count of open findings. Automation is a share of remediation instances. Exceptions are risk exceptions.",
+  );
+});
+it("does not label the factory open count as the governance queue count", () => {
+  const tiles = buildRemediationFactoryExecutiveMetricTiles({
+    openFindings: 12,
+  } as RemediationFactoryMetrics, true);
+  const linked = tiles.find((tile) => tile.id === "open-findings-queue");
+  const factory = tiles.find((tile) => tile.id === "open-findings-factory");
+
+  expect(linked?.value).toBe("12");
+  expect(factory?.value).toBe("12");
+  expect(linked?.label).toBe("Open findings (factory count)");
+  expect(linked?.windowLine).toBe(
+    "This number is the factory metrics count. The link opens the findings queue, which can list a different set.",
+  );
+  expect(factory?.valueFootnote).toBe("Factory metrics API count. The linked tile shows this same count.");
+});
+it("does not attach the prioritization rule to the open findings count", () => {
+  const tiles = buildRemediationFactoryExecutiveMetricTiles({
+    openFindings: 4,
+    riskWeightedOpen: 9,
+  } as RemediationFactoryMetrics, true);
+
+  expect(tiles.find((tile) => tile.id === "open-findings-factory")?.ruleLine).toBeUndefined();
+  expect(tiles.find((tile) => tile.id === "risk-weighted-open")?.ruleLine).toContain("IE15-priority-v1");
+  expect(tiles.find((tile) => tile.id === "risk-weighted-open")?.ruleLine).toContain("weighted sum");
+});
+it("says recurred findings are included in the open findings count", () => {
+  const rows = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { openFindings: 10, recurrenceCount: 4 } as RemediationFactoryMetrics,
+    openFindingsHref: "/security/findings",
+  });
+
+  expect(rows.find((row) => row.key === "open-findings")?.presentation.scopeNote).toBe(
+    "SecureNow findings that are still open, including findings that are still recurred. This number is the factory metrics count. The link opens the findings queue, which can list a different set.",
+  );
+  expect(rows.find((row) => row.key === "recurrence")?.presentation.scopeNote).toContain(
+    "included in the open findings count",
+  );
+});
+it("does not count informational findings as opened in net burn", () => {
+  const exclusion = "Informational findings are not counted as opened.";
+
+  expect(REMEDIATION_FACTORY_NET_BURN_HELPER).toContain(exclusion);
+  expect(REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY).toContain(exclusion);
+
+  const tiles = buildRemediationFactoryExecutiveMetricTiles({
+    netBurn: 2,
+    createdThisWeek: 5,
+    remediatedThisWeek: 3,
+  } as RemediationFactoryMetrics, true);
+
+  expect(tiles.find((tile) => tile.id === "net-burn")?.windowLine).toContain(exclusion);
+});
+it("counts net burn remediated as remediation instances, not findings", () => {
+  expect(REMEDIATION_FACTORY_NET_BURN_HELPER).toContain("remediation instances verified");
+  expect(REMEDIATION_FACTORY_NET_BURN_HELPER).not.toContain("findings remediated");
+  expect(REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY).toContain("remediation instances verified");
+
+  const tiles = buildRemediationFactoryExecutiveMetricTiles({
+    netBurn: 2,
+    createdThisWeek: 5,
+    remediatedThisWeek: 3,
+  } as RemediationFactoryMetrics, true);
+  const tile = tiles.find((item) => item.id === "net-burn");
+
+  expect(tile?.windowLine).toContain("remediation instances verified");
+  expect(tile?.valueFootnote).toBe("Created 5 findings · Verified 3 instances");
+});
+it("describes risk-weighted open as a sum of scores, not a finding count", () => {
+  expect(REMEDIATION_FACTORY_RISK_WEIGHTED_HELPER).toContain("Weighted sum");
+  expect(REMEDIATION_FACTORY_RISK_WEIGHTED_HELPER).not.toContain("weighted count");
+
+  const rows = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { riskWeightedOpen: 1.5 } as RemediationFactoryMetrics,
+    openFindingsHref: "/security/findings",
+  });
+
+  expect(rows.find((row) => row.key === "risk-weighted-open")?.presentation.scopeNote).toContain("Weighted sum");
+  expect(rows.find((row) => row.key === "risk-weighted-open")?.presentation.scopeNote).not.toContain("weighted count");
+});
+it("counts the net burn remediated side by verification time", () => {
+  expect(REMEDIATION_FACTORY_NET_BURN_HELPER).toContain("instances verified");
+  expect(REMEDIATION_FACTORY_NET_BURN_HELPER).not.toContain("instances remediated");
+  expect(REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY).toContain("instances verified");
+
+  const tiles = buildRemediationFactoryExecutiveMetricTiles({
+    netBurn: 2,
+    createdThisWeek: 5,
+    remediatedThisWeek: 3,
+  } as RemediationFactoryMetrics, true);
+  const tile = tiles.find((item) => item.id === "net-burn");
+
+  expect(tile?.windowLine).toContain("instances verified");
+  expect(tile?.windowLine).not.toContain("instances remediated");
+  expect(tile?.valueFootnote).toBe("Created 5 findings · Verified 3 instances");
+});
+it("does not call every measured figure a count in the disclosure title", () => {
+  expect(REMEDIATION_FACTORY_METRICS_MEASUREMENT_TITLE).toBe("How these figures are measured");
+  expect(REMEDIATION_FACTORY_METRICS_MEASUREMENT_TITLE).not.toContain("counts");
+});
+it("names pattern coverage in words on the executive table", () => {
+  const rows = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { patternCoverageExactMatchPercent: 25 } as RemediationFactoryMetrics,
+    openFindingsHref: "/security/findings",
+  });
+  const row = rows.find((item) => item.key === "pattern-exact-match");
+
+  expect(row?.label).toBe("Pattern exact match %");
+  expect(row?.label).not.toContain("ExactMatch");
+});
+it("measures average age from when the finding was first observed", () => {
+  expect(REMEDIATION_FACTORY_AVERAGE_AGE_HELPER).toContain("first observed");
+  expect(REMEDIATION_FACTORY_AVERAGE_AGE_HELPER).not.toBe("Average age of the open findings, in days.");
+
+  const rows = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { averageAgeDays: 12.4, openFindings: 2, recurrenceCount: 1 } as RemediationFactoryMetrics,
+    openFindingsHref: "/security/findings",
+  });
+
+  expect(rows.find((row) => row.key === "average-age")?.presentation.scopeNote).toContain("first observed");
+});
+it("names the critical exposure link as critical and error severity", () => {
+  const rows = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { criticalExposureCount: 2 } as RemediationFactoryMetrics,
+    openFindingsHref: "/security/findings",
+  });
+  const scopeNote = rows.find((row) => row.key === "critical-exposure")?.presentation.scopeNote ?? "";
+
+  expect(scopeNote).toContain("critical and error severity");
+  expect(scopeNote).toContain("high or critical exposure");
+  expect(scopeNote).not.toContain("may differ");
+
+  const tiles = buildRemediationFactoryExecutiveMetricTiles(
+    { criticalExposureCount: 2 } as RemediationFactoryMetrics,
+    true,
+  );
+  const windowLine = tiles.find((tile) => tile.id === "critical-exposure")?.windowLine ?? "";
+
+  expect(windowLine).toContain("critical and error severity");
+  expect(windowLine).not.toContain("may differ");
+});
+it("says the open findings link opens the findings queue", () => {
+  const rows = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { openFindings: 4 } as RemediationFactoryMetrics,
+    openFindingsHref: "/governance/findings",
+  });
+  const scopeNote = rows.find((row) => row.key === "open-findings")?.presentation.scopeNote ?? "";
+
+  expect(scopeNote).toContain("including findings that are still recurred");
+  expect(scopeNote).toContain("The link opens the findings queue, which can list a different set.");
+
+  const tiles = buildRemediationFactoryExecutiveMetricTiles(
+    { openFindings: 4 } as RemediationFactoryMetrics,
+    true,
+  );
+  const windowLine = tiles.find((tile) => tile.id === "open-findings-queue")?.windowLine ?? "";
+
+  expect(windowLine).toBe("This number is the factory metrics count. The link opens the findings queue, which can list a different set.");
+});
+it("counts recurrence when a closed finding is reported open again", () => {
+  const rows = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { recurrenceCount: 2, openFindings: 5 } as RemediationFactoryMetrics,
+    openFindingsHref: "/governance/findings?filter=open",
+  });
+  const scopeNote = rows.find((row) => row.key === "recurrence")?.presentation.scopeNote ?? "";
+
+  expect(scopeNote).toContain("reported open again");
+  expect(scopeNote).not.toContain("after remediation");
+  expect(scopeNote).toContain("included in the open findings count");
+
+  const tiles = buildRemediationFactoryExecutiveMetricTiles(
+    { recurrenceCount: 2 } as RemediationFactoryMetrics,
+    true,
+  );
+  const windowLine = tiles.find((tile) => tile.id === "recurrence")?.windowLine ?? "";
+
+  expect(windowLine).toContain("reported open again");
+  expect(windowLine).not.toContain("after remediation");
+});
+it("counts net burn over the past seven days", () => {
+  expect(REMEDIATION_FACTORY_NET_BURN_HELPER).toContain("past seven days");
+  expect(REMEDIATION_FACTORY_NET_BURN_HELPER).not.toContain("in seven days");
+  expect(REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY).toContain("past seven days");
+
+  const rows = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { netBurn: 1, createdThisWeek: 3, remediatedThisWeek: 2 } as RemediationFactoryMetrics,
+    openFindingsHref: "/governance/findings?filter=open",
+  });
+  const scopeNote = rows.find((row) => row.key === "net-burn")?.presentation.scopeNote ?? "";
+
+  expect(scopeNote).toContain("past seven days");
+  expect(scopeNote).toContain("instances verified");
+});
+it("shows the created and verified counts on the net burn row", () => {
+  const rows = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { netBurn: 2, createdThisWeek: 5, remediatedThisWeek: 3 } as RemediationFactoryMetrics,
+    openFindingsHref: "/governance/findings?filter=open",
+  });
+  const hint = rows.find((row) => row.key === "net-burn")?.hint ?? "";
+
+  expect(hint).toBe("Created 5 findings · Verified 3 instances");
+
+  const disagree = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { netBurn: 9, createdThisWeek: 5, remediatedThisWeek: 3 } as RemediationFactoryMetrics,
+    openFindingsHref: "/governance/findings?filter=open",
+  });
+
+  expect(disagree.find((row) => row.key === "net-burn")?.hint).toBeUndefined();
+});
+
+it("opens critical exposure on the product-line findings queue", () => {
+  const security = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { criticalExposureCount: 2 } as RemediationFactoryMetrics,
+    openFindingsHref: "/compliance/findings?filter=open",
+    productLine: "security",
+  });
+
+  expect(security.find((row) => row.key === "critical-exposure")?.presentation.href).toBe(
+    "/compliance/findings?filter=critical-error",
+  );
+
+  const architecture = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { criticalExposureCount: 2 } as RemediationFactoryMetrics,
+    openFindingsHref: "/governance/findings?filter=open",
+    productLine: "architecture",
+  });
+
+  expect(architecture.find((row) => row.key === "critical-exposure")?.presentation.href).toBe(
+    "/governance/findings?filter=critical-error",
+  );
+});
+it("does not call the security open-findings link the governance queue", () => {
+  const rows = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { openFindings: 4 } as RemediationFactoryMetrics,
+    openFindingsHref: "/compliance/findings?filter=open",
+    productLine: "security",
+  });
+  const scopeNote = rows.find((row) => row.key === "open-findings")?.presentation.scopeNote ?? "";
+
+  expect(rows.find((row) => row.key === "open-findings")?.presentation.href).toBe(
+    "/compliance/findings?filter=open",
+  );
+  expect(scopeNote).toContain("The link opens the findings queue, which can list a different set.");
+  expect(scopeNote).not.toMatch(/governance queue/i);
+  expect(REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY).not.toMatch(/governance queue/i);
+  expect(REMEDIATION_FACTORY_METRICS_MEASUREMENT_BODY).toContain(
+    "The findings queue can count open rows differently.",
+  );
+});
+it("does not call the pattern exact match row a tile", () => {
+  const rows = buildRemediationFactoryExecutiveMetricPresentations({
+    metrics: { patternCoverageExactMatchPercent: 25 } as RemediationFactoryMetrics,
+    openFindingsHref: "/compliance/findings?filter=open",
+    productLine: "security",
+  });
+  const hint = rows.find((row) => row.key === "pattern-exact-match")?.hint ?? "";
+
+  expect(hint).toBe(
+    "Pattern keys appear in the priority queue when recorded — not a drill-through from this row alone.",
+  );
+  expect(hint).not.toMatch(/\btile\b/i);
+});

@@ -49,6 +49,7 @@ public class InMemoryDecisionRuleProvider : IDecisionRuleProvider
             [
                 new DecisionRule
                 {
+                    RuleId = "in-memory/requirement-promotion",
                     Name = "Promote requirement findings",
                     Priority = 100,
                     IsMandatory = true,
@@ -58,6 +59,7 @@ public class InMemoryDecisionRuleProvider : IDecisionRuleProvider
 
                 new DecisionRule
                 {
+                    RuleId = "in-memory/topology-gap",
                     Name = "Warn on topology gaps",
                     Priority = 90,
                     IsMandatory = false,
@@ -67,6 +69,7 @@ public class InMemoryDecisionRuleProvider : IDecisionRuleProvider
 
                 new DecisionRule
                 {
+                    RuleId = "in-memory/topology-category-coverage",
                     Name = "Topology category coverage",
                     Priority = 89,
                     IsMandatory = false,
@@ -76,6 +79,7 @@ public class InMemoryDecisionRuleProvider : IDecisionRuleProvider
 
                 new DecisionRule
                 {
+                    RuleId = "in-memory/security-control-tracking",
                     Name = "Track security control findings",
                     Priority = 88,
                     IsMandatory = false,
@@ -85,6 +89,7 @@ public class InMemoryDecisionRuleProvider : IDecisionRuleProvider
 
                 new DecisionRule
                 {
+                    RuleId = "in-memory/policy-applicability",
                     Name = "Record policy applicability findings",
                     Priority = 87,
                     IsMandatory = false,
@@ -94,6 +99,7 @@ public class InMemoryDecisionRuleProvider : IDecisionRuleProvider
 
                 new DecisionRule
                 {
+                    RuleId = "in-memory/security-graph-coverage",
                     Name = "Security graph coverage",
                     Priority = 86,
                     IsMandatory = false,
@@ -103,6 +109,7 @@ public class InMemoryDecisionRuleProvider : IDecisionRuleProvider
 
                 new DecisionRule
                 {
+                    RuleId = "in-memory/policy-graph-coverage",
                     Name = "Policy graph coverage",
                     Priority = 85,
                     IsMandatory = false,
@@ -112,6 +119,7 @@ public class InMemoryDecisionRuleProvider : IDecisionRuleProvider
 
                 new DecisionRule
                 {
+                    RuleId = "in-memory/requirement-graph-coverage",
                     Name = "Requirement graph coverage",
                     Priority = 84,
                     IsMandatory = false,
@@ -121,6 +129,7 @@ public class InMemoryDecisionRuleProvider : IDecisionRuleProvider
 
                 new DecisionRule
                 {
+                    RuleId = "in-memory/compliance-rule-pack",
                     Name = "Record compliance rule pack findings",
                     Priority = 81,
                     IsMandatory = false,
@@ -130,6 +139,7 @@ public class InMemoryDecisionRuleProvider : IDecisionRuleProvider
 
                 new DecisionRule
                 {
+                    RuleId = "in-memory/cost-constraint-preference",
                     Name = "Prefer cost constraint findings",
                     Priority = 82,
                     IsMandatory = false,

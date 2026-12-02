@@ -6,10 +6,10 @@ namespace ArchLucid.Core.AzureExtractor;
 /// </summary>
 public static class AzureInventoryNeverShowSqlDatabaseNames
 {
-    public static readonly string[] NeverShowDatabaseNames =
+    public static readonly IReadOnlyList<string> NeverShowDatabaseNames = Array.AsReadOnly<string>(
     [
         "master",
-    ];
+    ]);
 
     private static readonly string[] SqlDatabaseArmTypePrefixes =
     [

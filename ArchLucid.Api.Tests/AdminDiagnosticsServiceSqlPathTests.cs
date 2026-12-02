@@ -3,9 +3,11 @@ using System.Globalization;
 
 using ArchLucid.Api.Services.Admin;
 using ArchLucid.Api.Tests.Support;
+using ArchLucid.Application;
 using ArchLucid.Application.Common;
 using ArchLucid.Application.DataConsistency;
 using ArchLucid.Core.Audit;
+using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Diagnostics;
 using ArchLucid.Core.Integration;
 using ArchLucid.Core.Scoping;
@@ -88,7 +90,7 @@ public sealed class AdminDiagnosticsServiceSqlPathTests
 
             SequencedCommandDbConnection connection = new(scripted);
 
-            factoryProxy.Setup(f => f.CreateConnection()).Returns(connection);
+            ConfigureTenantOpen(factoryProxy, connection);
 
             return connection;
         }
@@ -579,7 +581,7 @@ public sealed class AdminDiagnosticsServiceSqlPathTests
         queue.Enqueue(BuildReaderCommand(ReadResult.OnlyGuids(sampleId), null));
 
         SequencedCommandDbConnection connection = new(queue);
-        factoryOuter.Setup(f => f.CreateConnection()).Returns(connection);
+        ConfigureTenantOpen(factoryOuter, connection);
 
         AdminDiagnosticsService sut = CreateDiagnosticsService(factoryOuter.Object);
 
@@ -741,7 +743,7 @@ public sealed class AdminDiagnosticsServiceSqlPathTests
         queue.Enqueue(BuildReaderCommand(ReadResult.OnlyGuids(sampleId), null));
 
         SequencedCommandDbConnection connection = new(queue);
-        factoryOuter.Setup(f => f.CreateConnection()).Returns(connection);
+        ConfigureTenantOpen(factoryOuter, connection);
 
         AdminDiagnosticsService sut = CreateDiagnosticsService(factoryOuter.Object);
 
@@ -857,8 +859,16 @@ public sealed class AdminDiagnosticsServiceSqlPathTests
 
         SequencedCommandDbConnection connection = new(queue);
 
-        factoryProxy.Setup(f => f.CreateConnection()).Returns(connection);
+        ConfigureTenantOpen(factoryProxy, connection);
     }
+
+    private static void ConfigureTenantOpen(Mock<IDbConnectionFactory> factory, DbConnection connection) =>
+        factory.Setup(f => f.CreateOpenTenantConnectionAsync(It.IsAny<CancellationToken>()))
+            .Returns(async (CancellationToken ct) =>
+            {
+                await connection.OpenAsync(ct);
+                return connection;
+            });
 
     private static RecordingDbTransaction AttachTransaction(SequencedCommandDbConnection connection)
     {
@@ -944,10 +954,21 @@ public sealed class AdminDiagnosticsServiceSqlPathTests
         return true;
     }
 
+    [Fact]
+    public async Task Legacy_usage_summary_rejects_per_tenant_mode_before_opening_a_catalog()
+    {
+        var factory = new Mock<IDbConnectionFactory>(MockBehavior.Strict);
+        var subject = CreateDiagnosticsService(factory.Object, topologyMode: SqlTopologyMode.SystemWithPerTenantCatalogs);
+
+        await Assert.ThrowsAsync<ConflictException>(() => subject.GetCrossTenantUsageRollupAsync(CancellationToken.None));
+        factory.VerifyNoOtherCalls();
+    }
+
     private static AdminDiagnosticsService CreateDiagnosticsService(
         IDbConnectionFactory connectionFactory,
         IAuditService? audit = null,
-        Mock<IRunRepository>? runs = null)
+        Mock<IRunRepository>? runs = null,
+        SqlTopologyMode topologyMode = SqlTopologyMode.SingleCatalog)
     {
         Mock<IAdminOutboxSnapshotReader> outboxSnapshot = new();
         Mock<IIntegrationEventOutboxRepository> integration = new();
@@ -983,7 +1004,8 @@ public sealed class AdminDiagnosticsServiceSqlPathTests
             outboxSnapshot.Object,
             integration.Object,
             hostLeases.Object,
-            runRepository.Object);
+            runRepository.Object,
+            topologyMode);
     }
 
     private static IOptionsMonitor<MissingArchitectureRequestAutoRemediationOptions>

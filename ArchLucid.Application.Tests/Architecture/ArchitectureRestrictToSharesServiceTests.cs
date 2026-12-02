@@ -94,6 +94,34 @@ public sealed class ArchitectureRestrictToSharesServiceTests
     }
 
     [Fact]
+    public async Task SetAsync_enable_with_existing_shares_does_not_promise_new_admin_access()
+    {
+        Mock<IArchitectureIdentityRepository> identities = CreateIdentityMock();
+        Mock<IArchitectureShareRepository> shares = new();
+        shares
+            .Setup(repository => repository.CountByArchitectureIdAsync(Scope, ArchitectureId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(1);
+        identities
+            .Setup(repository => repository.TrySetRestrictToSharesAsync(
+                Scope, ArchitectureId, true, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        ArchitectureRestrictToSharesService sut = new(identities.Object, shares.Object);
+
+        ArchitectureRestrictToSharesSetResult result = await sut.SetAsync(
+            Scope, ArchitectureId, restrictToShares: true, confirmOptIn: true, ActorUserId, "jwt:actor");
+
+        result.Status.Should().Be(ArchitectureRestrictToSharesSetStatus.Success);
+        result.Response!.ActorAdminShareInserted.Should().BeFalse();
+        result.Response.ConfirmationCopy.Should().Contain("If the share list is empty");
+        result.Response.ConfirmationCopy.Should().Contain("check your existing share role");
+        shares.Verify(
+            repository => repository.UpsertAsync(
+                It.IsAny<ScopeContext>(), It.IsAny<ArchitectureShareRecord>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
     public async Task SetAsync_disable_returns_workspace_visible_without_share_bootstrap()
     {
         Mock<IArchitectureIdentityRepository> identities = CreateIdentityMock();

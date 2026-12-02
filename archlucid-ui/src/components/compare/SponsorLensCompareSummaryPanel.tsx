@@ -12,10 +12,13 @@ import type { CompareGovernanceDiffView } from "@/lib/compare-effective-governan
 import { OPERATOR_NAV_GROUP_LABEL, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import type { GoldenManifestComparison } from "@/types/comparison";
 
+import { COMPARE_SPONSOR_LENS_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-sponsor-lens-one-unsealed-not-load-failure-copy";
+
 export type SponsorLensCompareSummaryPanelProps = {
   readonly golden: GoldenManifestComparison | null;
   readonly executionModeHonesty: CompareExecutionModeHonesty | null;
   readonly governanceDiff: CompareGovernanceDiffView | null;
+  readonly compareIncludesUnsealedReview?: boolean;
 };
 
 /** TB-2178: sponsor-comprehensible compare notice above technical deltas. */
@@ -53,6 +56,14 @@ export function SponsorLensCompareSummaryPanel(props: SponsorLensCompareSummaryP
         {SPONSOR_LENS_COMPARE_HEADING}
       </p>
       <p className={cn("m-0 mt-1 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>{SPONSOR_LENS_COMPARE_DISCLAIMER}</p>
+      {props.compareIncludesUnsealedReview === true ? (
+        <p
+          className={cn("m-0 mt-2 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+          data-testid="sponsor-lens-compare-one-unsealed-not-load-failure"
+        >
+          {COMPARE_SPONSOR_LENS_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE}
+        </p>
+      ) : null}
       <ul
         className={cn("m-0 mt-3 list-disc space-y-1 pl-5 text-al-text-primary", OPERATOR_TYPOGRAPHY.body)}
         data-testid="sponsor-lens-compare-bullets"

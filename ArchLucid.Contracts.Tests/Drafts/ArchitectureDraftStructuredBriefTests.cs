@@ -9,6 +9,17 @@ namespace ArchLucid.Contracts.Tests.Drafts;
 [Trait("Category", "Unit")]
 public sealed class ArchitectureDraftStructuredBriefTests
 {
+    [Theory]
+    [InlineData("Skipped — not a stored constraint.")]
+    [InlineData(" skipped - not a stored constraint. ")]
+    [InlineData("SKIPPED – NOT A STORED CONSTRAINT.")]
+    public void Current_skipped_label_is_an_unknown_marker_not_a_confirmed_fact(string marker)
+    {
+        ArchitectureDraftStructuredBrief.IsUnknownConfirmSentinel(marker).Should().BeTrue();
+        ArchitectureDraftStructuredBrief.IsConfirmedBriefEntry(marker).Should().BeFalse();
+        ArchitectureDraftStructuredBrief.QualityAttributeMeetsMinimum(marker).Should().BeFalse();
+    }
+
     [Fact]
     public void QualityAttributeMeetsMinimum_accepts_qualitative_chip()
     {

@@ -7,15 +7,24 @@ namespace ArchLucid.Decisioning.Merge;
 
 public sealed partial class AgentProposalManifestMerger
 {
+    private static readonly IEqualityComparer<(string SourceId, string TargetId, RelationshipType Type)> RelationshipKeys =
+        EqualityComparer<(string SourceId, string TargetId, RelationshipType Type)>.Create(
+            static (left, right) => left.Type == right.Type
+                && StringComparer.OrdinalIgnoreCase.Equals(left.SourceId, right.SourceId)
+                && StringComparer.OrdinalIgnoreCase.Equals(left.TargetId, right.TargetId),
+            static key => HashCode.Combine(
+                StringComparer.OrdinalIgnoreCase.GetHashCode(key.SourceId),
+                StringComparer.OrdinalIgnoreCase.GetHashCode(key.TargetId),
+                key.Type));
+
     private static void MergeRelationships(
         GoldenManifest manifest,
         IReadOnlyCollection<ManifestRelationship> relationships,
         DecisionMergeResult output,
         AgentType agentType)
     {
-        // Compound key encodes source, target (OrdinalIgnoreCase via the HashSet comparer), and
-        // relationship type as an int so enum renames cannot produce silent mismatches.
-        HashSet<string> existingKeys = new(StringComparer.OrdinalIgnoreCase);
+        // Keep endpoint components separate because their ids can contain delimiter characters.
+        HashSet<(string SourceId, string TargetId, RelationshipType Type)> existingKeys = new(RelationshipKeys);
 
         // ReSharper disable once LoopCanBeConvertedToQuery — side effect (HashSet population) prevents safe LINQ conversion.
 
@@ -53,10 +62,6 @@ public sealed partial class AgentProposalManifestMerger
         }
     }
 
-    /// <summary>
-    ///     Produces a stable, case-insensitive compound key for a relationship used by the merge deduplication HashSet.
-    ///     The relationship type is encoded as its underlying integer so enum renames cannot silently change equality.
-    /// </summary>
-    private static string RelationshipKey(ManifestRelationship r) =>
-        $"{r.SourceId}|{r.TargetId}|{(int)r.RelationshipType}";
+    private static (string SourceId, string TargetId, RelationshipType Type) RelationshipKey(ManifestRelationship relationship) =>
+        (relationship.SourceId ?? string.Empty, relationship.TargetId ?? string.Empty, relationship.RelationshipType);
 }

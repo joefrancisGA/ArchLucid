@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 
+using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Tenancy;
 using ArchLucid.Persistence.Connections;
 
@@ -12,7 +13,7 @@ namespace ArchLucid.Persistence.Tenancy;
 ///     <see cref="TenantHardPurgeOptions.DeleteTenantScopedAuditEvents" /> is enabled (offboarding).
 /// </summary>
 [TenantScopeExempt(TenantScopeExemptReason.Operational, "Tenant hard purge uses platform lifecycle identity and dynamic delete SQL within the target catalog.")]
-public sealed partial class SqlTenantHardPurgeService(ISqlConnectionFactory connectionFactory) : ITenantHardPurgeService
+public sealed partial class SqlTenantHardPurgeService(ITenantSqlConnectionFactory connectionFactory) : ITenantHardPurgeService
 {
     /// <summary>
     ///     Qualified <c>dbo.*</c> names deleted in <see cref="DeleteTenantScopedTablesAsync" /> after dependency-ordered
@@ -31,7 +32,7 @@ public sealed partial class SqlTenantHardPurgeService(ISqlConnectionFactory conn
             "dbo.ProductLearningImprovementThemes"
         }.ToFrozenSet(StringComparer.Ordinal);
 
-    private readonly ISqlConnectionFactory _connectionFactory =
+    private readonly ITenantSqlConnectionFactory _connectionFactory =
         connectionFactory ?? throw new ArgumentNullException(nameof(connectionFactory));
 
     /// <summary>
@@ -53,6 +54,11 @@ public sealed partial class SqlTenantHardPurgeService(ISqlConnectionFactory conn
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(options);
+        if (tenantId == Guid.Empty)
+            throw new ArgumentException("A tenant must be selected before hard purge.", nameof(tenantId));
+
+        cancellationToken.ThrowIfCancellationRequested();
+        using IDisposable boundary = AmbientScopeContext.Push(new ScopeContext { TenantId = tenantId });
 
         Dictionary<string, int> counts = new(StringComparer.Ordinal);
         int totalDeleted = 0;

@@ -16,6 +16,9 @@ internal sealed class AzurePolicyBaselineEvidence
     private readonly ILookup<string, JsonElement> _statesByResource;
     private readonly ILookup<string, JsonElement> _exemptions;
     private readonly ILookup<string, JsonElement> _enrollments;
+    private readonly bool _declaredLinkCoverage;
+    private readonly string? _exemptionCoverageScope;
+    private readonly string? _enrollmentCoverageScope;
     private readonly DateTimeOffset _asOf;
 
     internal AzurePolicyBaselineEvidence(IReadOnlyList<JsonElement> normalized, JsonDocument? policy,
@@ -33,6 +36,12 @@ internal sealed class AzurePolicyBaselineEvidence
             .Where(a => a is not null)
             .ToDictionary(a => a!.Id, a => a!, StringComparer.Ordinal);
         _assignmentsByScope = _assignmentsById.Values.ToLookup(a => a.Scope, StringComparer.Ordinal);
+        JsonElement linkEvidence = Property(policyRoot, "policyLinkEvidence");
+        _declaredLinkCoverage = linkEvidence.ValueKind != JsonValueKind.Undefined;
+        _exemptionCoverageScope = ReadCompleteLinkScope(linkEvidence, "exemptions",
+            Property(policyRoot, "policyExemptions"), "/policyexemptions/", subscriptionScope, capture, asOf);
+        _enrollmentCoverageScope = ReadCompleteLinkScope(linkEvidence, "enrollments",
+            Property(policyRoot, "policyEnrollments"), "/policyenrollments/", subscriptionScope, capture, asOf);
         _exemptions = Links(policyRoot, "policyExemptions");
         _enrollments = Links(policyRoot, "policyEnrollments");
 
@@ -93,7 +102,7 @@ internal sealed class AzurePolicyBaselineEvidence
             results[group.Key] = new(group.Key.Item1, scope, EmptyAsNull(group.Key.Item2), resourceId != scope,
                 Effect(Text(state, "policyDefinitionAction")), AzurePolicyBaselineEnforcementMode.Unknown,
                 AzurePolicyBaselineEnrollment.Unknown,
-                reported == AzurePolicyReportedCompliance.Exempt
+                reported == AzurePolicyReportedCompliance.Exempt && HasLinkCoverage(_exemptionCoverageScope, resourceId)
                     ? AzurePolicyBaselineEnforcement.Exempt : AzurePolicyBaselineEnforcement.Unknown,
                 reported, null, Date(state, "timestamp"));
         }
@@ -137,7 +146,8 @@ internal sealed class AzurePolicyBaselineEvidence
         {
             AzurePolicyBaselineEnforcementMode.Default or AzurePolicyBaselineEnforcementMode.DoNotEnforce =>
                 AzurePolicyBaselineEnrollment.NotRequired,
-            AzurePolicyBaselineEnforcementMode.Enroll when _enrollments[assignment.Id].Any(row =>
+            AzurePolicyBaselineEnforcementMode.Enroll when HasLinkCoverage(_enrollmentCoverageScope, resourceId)
+                && _enrollments[assignment.Id].Any(row =>
                 LinkTargets(row, resourceId, reference, observedManagementGroup, "/policyenrollments/")
                 && AzurePolicyBaselineResourceSelectors.Match(Property(row, "properties"), resource) == true) =>
                 AzurePolicyBaselineEnrollment.Enrolled,
@@ -147,9 +157,10 @@ internal sealed class AzurePolicyBaselineEvidence
         bool excluded = Rows(assignment.Properties, "notScopes").Any(scope =>
             ScopeContains(ArmResourceIdNormalizer.Normalize(Scalar(scope)), resourceId, observedManagementGroup));
         bool? assignmentMatch = AzurePolicyBaselineResourceSelectors.Match(assignment.Properties, resource);
-        var exemptionMatches = _exemptions[assignment.Id]
-            .Where(row => LinkTargets(row, resourceId, reference, observedManagementGroup, "/policyexemptions/"))
-            .Select(row => ExemptionMatch(Property(row, "properties"), resource)).ToArray();
+        bool exemptionsCovered = HasLinkCoverage(_exemptionCoverageScope, resourceId);
+        bool?[] exemptionMatches = exemptionsCovered
+            ? AssessExemptions(assignment.Id, resourceId, reference, observedManagementGroup, resource)
+            : [];
 
         bool actionConflict = configured != AzurePolicyBaselineEffect.Unknown
             && reportedEffect != AzurePolicyBaselineEffect.Unknown && configured != reportedEffect;
@@ -158,11 +169,18 @@ internal sealed class AzurePolicyBaselineEvidence
             _ when excluded || assignmentMatch == false => AzurePolicyBaselineEnforcement.Excluded,
             _ when assignmentMatch is null => AzurePolicyBaselineEnforcement.Unknown,
             _ when exemptionMatches.Contains(true) => AzurePolicyBaselineEnforcement.Exempt,
-            AzurePolicyReportedCompliance.Exempt when exemptionMatches.Length == 0 => AzurePolicyBaselineEnforcement.Exempt,
+            AzurePolicyReportedCompliance.Exempt when exemptionsCovered && exemptionMatches.Length == 0 =>
+                AzurePolicyBaselineEnforcement.Exempt,
             AzurePolicyReportedCompliance.NotApplicable => AzurePolicyBaselineEnforcement.Excluded,
             _ when inherited is null || actionConflict || exemptionMatches.Contains(null) => AzurePolicyBaselineEnforcement.Unknown,
             _ when mode == AzurePolicyBaselineEnforcementMode.DoNotEnforce
                 || configured == AzurePolicyBaselineEffect.Disabled => AzurePolicyBaselineEnforcement.NotEnforced,
+            // A Policy Insights action does not prove that an unsupported
+            // initiative version enforces the same member parameter contract.
+            _ when !supportedVersion => AzurePolicyBaselineEnforcement.Unknown,
+            _ when !exemptionsCovered || (_declaredLinkCoverage
+                && mode == AzurePolicyBaselineEnforcementMode.Enroll && enrollment != AzurePolicyBaselineEnrollment.Enrolled) =>
+                AzurePolicyBaselineEnforcement.Unknown,
             _ when reported is not (AzurePolicyReportedCompliance.Compliant or AzurePolicyReportedCompliance.NonCompliant)
                 || (hasOverrides && reportedEffect == AzurePolicyBaselineEffect.Unknown) => AzurePolicyBaselineEnforcement.Unknown,
             _ when effectEvidence == AzurePolicyBaselineEffect.Audit => AzurePolicyBaselineEnforcement.AuditOnly,
@@ -174,6 +192,69 @@ internal sealed class AzurePolicyBaselineEvidence
         return new(assignment.Id, assignment.Scope, EmptyAsNull(reference), inherited, effectEvidence,
             mode, enrollment, effective, reported, matchingParameters, Date(state, "timestamp"));
     }
+
+    private bool?[] AssessExemptions(string assignmentId, string resourceId, string reference,
+        string? managementGroup, AzureExtractorExtendedResourceRow? resource)
+    {
+        List<bool?> results = [];
+        foreach (JsonElement row in _exemptions[assignmentId])
+        {
+            JsonElement props = Property(row, "properties");
+            string? scope = ExtensionScope(Id(row, "id"), "/policyexemptions/");
+            if (scope is null || !LinkReferenceMatches(props, reference))
+                continue;
+            if (ScopeContains(scope, resourceId, managementGroup))
+                results.Add(ExemptionMatch(props, resource));
+            else if (_declaredLinkCoverage && IsManagementGroup(scope)
+                && ExemptionMatch(props, resource) is not false)
+                results.Add(null); // ARM returned a possible ancestor, but its applicability is not established.
+        }
+        return results.ToArray();
+    }
+
+    private bool HasLinkCoverage(string? scope, string resourceId) =>
+        !_declaredLinkCoverage || (scope is not null && AzureScopeContains(scope, resourceId));
+
+    private static string? ReadCompleteLinkScope(JsonElement evidence, string kind, JsonElement rows,
+        string segment, string subscriptionScope, DateTimeOffset capture, DateTimeOffset asOf)
+    {
+        string scope = Id(evidence, "scope");
+        JsonElement metadata = Property(evidence, kind);
+        if (!IsNumber(Property(evidence, "schemaVersion"), 1)
+            || !AzureScopeContains(subscriptionScope, scope)
+            || Text(metadata, "status") != "complete"
+            || Date(metadata, "observedAtUtc") is not DateTimeOffset observed
+            || !IsFresh(observed, asOf) || (observed - capture).Duration() > MaximumEvidenceAge
+            || rows.ValueKind != JsonValueKind.Array || !IsNumber(Property(metadata, "recordCount"), rows.GetArrayLength()))
+            return null;
+
+        HashSet<string> ids = new(StringComparer.Ordinal);
+        foreach (JsonElement row in rows.EnumerateArray())
+        {
+            string id = Id(row, "id");
+            JsonElement properties = Property(row, "properties");
+            if (!ids.Add(id)
+                || !IsRelatedScope(ExtensionScope(id, segment), scope)
+                || !IsRelatedScope(AssignmentScope(Id(properties, "policyAssignmentId")), scope)
+                || !IsOptionalArray(properties, "policyDefinitionReferenceIds", JsonValueKind.String)
+                || !IsOptionalArray(properties, "resourceSelectors", JsonValueKind.Object))
+                return null;
+        }
+        return scope;
+    }
+
+    private static bool IsNumber(JsonElement value, int expected) =>
+        value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out int actual) && actual == expected;
+
+    private static bool IsOptionalArray(JsonElement structure, string member, JsonValueKind itemKind)
+    {
+        JsonElement values = Property(structure, member);
+        return IsMissing(values) || (values.ValueKind == JsonValueKind.Array && values.EnumerateArray().All(row =>
+            row.ValueKind == itemKind && (itemKind != JsonValueKind.String || !string.IsNullOrWhiteSpace(row.GetString()))));
+    }
+
+    private static bool IsRelatedScope(string? candidate, string scope) => candidate is not null
+        && (AzureScopeContains(scope, candidate) || AzureScopeContains(candidate, scope) || IsManagementGroup(candidate));
 
     private bool? ExemptionMatch(JsonElement properties, AzureExtractorExtendedResourceRow? resource)
     {
@@ -292,11 +373,15 @@ internal sealed class AzurePolicyBaselineEvidence
     {
         JsonElement props = Property(row, "properties");
         string? scope = ExtensionScope(Id(row, "id"), segment);
+        return scope is not null && ScopeContains(scope, resourceId, managementGroup) && LinkReferenceMatches(props, reference);
+    }
+
+    private static bool LinkReferenceMatches(JsonElement props, string reference)
+    {
         var references = Property(props, "policyDefinitionReferenceIds");
-        return scope is not null && ScopeContains(scope, resourceId, managementGroup)
-            && (IsMissing(references) || (references.ValueKind == JsonValueKind.Array
-                && (references.GetArrayLength() == 0 || (reference.Length > 0
-                    && references.EnumerateArray().Any(row => Scalar(row) == reference)))));
+        return IsMissing(references) || (references.ValueKind == JsonValueKind.Array
+            && (references.GetArrayLength() == 0 || (reference.Length > 0
+                && references.EnumerateArray().Any(row => Scalar(row) == reference))));
     }
 
     private static IEnumerable<string> ResourceScopes(string resourceId)

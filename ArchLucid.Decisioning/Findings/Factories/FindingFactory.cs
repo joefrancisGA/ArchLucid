@@ -1,6 +1,9 @@
+using System.Text.Json;
+
 using ArchLucid.Contracts.Agents;
 using ArchLucid.Core.AgentEvaluation;
 using ArchLucid.Decisioning.Models;
+using ArchLucid.Decisioning.Merge;
 using ArchLucid.KnowledgeGraph.Models;
 
 using ExplainabilityMarkers = ArchLucid.Decisioning.Findings.ExplainabilityTraceMarkers;
@@ -133,7 +136,8 @@ public static class FindingFactory
             .Where(static r => !string.IsNullOrWhiteSpace(r))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
-        (string? reasoningTrace, string? reasoningDigest) = ReasoningTraceBounds.Normalize(agentResult.ReasoningTrace);
+        bool verified = AgentArchitectureFindingEmissionGate.HasIndependentAuthority(finding, agentResult.RunId);
+        (string? reasoningTrace, string? reasoningDigest) = ReasoningTraceBounds.Normalize(verified ? null : agentResult.ReasoningTrace);
         string agentRuleId = $"agent-{agentResult.AgentType}";
         string decisionSummary = $"Recorded architecture finding from {agentResult.AgentType} agent.";
         string message = finding.Message?.Trim() ?? string.Empty;
@@ -143,21 +147,31 @@ public static class FindingFactory
                 ? message[..500]
                 : message;
 
+        Dictionary<string, string> properties = [];
+        if (verified)
+            properties[AgentInventoryFindingReceipt.PropertyKey] = JsonSerializer.Serialize(finding.InventoryVerification);
+
         return new Finding
         {
             FindingSchemaVersion = FindingsSchema.CurrentFindingVersion,
             FindingId = finding.FindingId,
+            Properties = properties,
+            Payload = verified ? finding : null,
+            PayloadType = verified ? nameof(ArchitectureFinding) : null,
+            Classification = verified ? FindingClassification.DecisionGradeFinding : FindingClassification.ChecklistCoverage,
+            Treatment = verified ? finding.Treatment : FindingTreatment.DemoteToChecklist,
             FindingType = $"AgentArchitectureFinding-{agentResult.AgentType}",
-            Category = string.IsNullOrWhiteSpace(finding.Category) ? "Category was not stored." : finding.Category.Trim(),
+            Category = verified ? "Inventory configuration" :
+                string.IsNullOrWhiteSpace(finding.Category) ? "Category was not stored." : finding.Category.Trim(),
             EngineType = agentResult.AgentType.ToString(),
-            Severity = finding.Severity,
+            Severity = verified ? FindingSeverity.Info : finding.Severity,
             Title = title,
             Rationale = message.Length == 0 ? "Finding message title was not stored." : message,
             RelatedNodeIds = [],
             ConfidenceScore = finding.ConfidenceScore,
             EvaluationConfidenceScore = finding.EvaluationConfidenceScore,
             ConfidenceLevel = finding.ConfidenceLevel,
-            EnforcementTier = finding.EnforcementTier,
+            EnforcementTier = FindingEnforcementTier.Advisory,
             AgentExecutionTraceId = agentExecutionTraceId,
             ModelDeploymentName = trace?.ModelDeploymentName,
             ModelAlias = trace?.ModelAlias,

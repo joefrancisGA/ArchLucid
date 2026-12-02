@@ -17,6 +17,8 @@ import { isSecureNowFindingsDeskRoutePath } from "@/lib/governance/is-securenow-
 import { isRemediationFactoryRoutePath } from "@/lib/product-line/securenow-remediation-factory-route";
 import {
   COMMAND_PALETTE_REMEDIATION_FACTORY_EXPLAIN_EVENT,
+  COMMAND_PALETTE_REMEDIATION_FACTORY_OPEN_EVIDENCE_EVENT,
+  COMMAND_PALETTE_REMEDIATION_FACTORY_RETURN_TO_QUEUE_EVENT,
   COMMAND_PALETTE_REMEDIATION_FACTORY_INSPECT_EVENT,
   COMMAND_PALETTE_REMEDIATION_FACTORY_NEXT_EVENT,
   COMMAND_PALETTE_REMEDIATION_FACTORY_PREV_EVENT,
@@ -69,6 +71,8 @@ export type CommandPaletteHandlerActionId =
   | "action-remediation-factory-prev"
   | "action-remediation-factory-inspect"
   | "action-remediation-factory-explain"
+  | "action-remediation-factory-open-evidence"
+  | "action-remediation-factory-return-to-queue"
   | "action-governance-findings-path-inspect";
 
 export type CommandPaletteHandlerAvailabilityContext = {
@@ -279,6 +283,18 @@ export const COMMAND_PALETTE_HANDLER_ACTIONS: readonly CommandPaletteHandlerActi
     searchValue: "action remediation factory explain alt+e simulator score",
     isAvailable: (pathname) => isRemediationFactoryRoutePath(pathname),
   },
+  {
+    id: "action-remediation-factory-open-evidence",
+    label: "Open evidence",
+    searchValue: "action remediation factory open evidence alt+o",
+    isAvailable: (pathname) => isRemediationFactoryRoutePath(pathname),
+  },
+  {
+    id: "action-remediation-factory-return-to-queue",
+    label: "Return to queue",
+    searchValue: "action remediation factory return queue alt+q",
+    isAvailable: (pathname) => isRemediationFactoryRoutePath(pathname),
+  },
 ];
 
 const HANDLER_ACTION_EVENTS: Record<CommandPaletteHandlerActionId, string> = {
@@ -305,6 +321,8 @@ const HANDLER_ACTION_EVENTS: Record<CommandPaletteHandlerActionId, string> = {
   "action-remediation-factory-prev": COMMAND_PALETTE_REMEDIATION_FACTORY_PREV_EVENT,
   "action-remediation-factory-inspect": COMMAND_PALETTE_REMEDIATION_FACTORY_INSPECT_EVENT,
   "action-remediation-factory-explain": COMMAND_PALETTE_REMEDIATION_FACTORY_EXPLAIN_EVENT,
+  "action-remediation-factory-open-evidence": COMMAND_PALETTE_REMEDIATION_FACTORY_OPEN_EVIDENCE_EVENT,
+  "action-remediation-factory-return-to-queue": COMMAND_PALETTE_REMEDIATION_FACTORY_RETURN_TO_QUEUE_EVENT,
   "action-governance-findings-path-inspect": COMMAND_PALETTE_GOVERNANCE_FINDINGS_PATH_INSPECT_EVENT,
 };
 

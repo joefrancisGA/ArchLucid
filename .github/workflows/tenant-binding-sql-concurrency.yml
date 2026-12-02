@@ -5,6 +5,16 @@ on:
     branches: [master]
     paths:
       - ArchLucid.Persistence.Tests/TenantDatabaseBindingConcurrencySqlIntegrationTests.cs
+      - ArchLucid.Persistence.Tests/SqlTopologyPlaneIsolationSqlIntegrationTests.cs
+      - ArchLucid.Persistence.Tests/SqlRunRepositoryScopeIsolationSqlIntegrationTests.cs
+      - ArchLucid.Persistence/Connections/ScopedRoutingSqlConnectionFactory.cs
+      - ArchLucid.Persistence/Connections/ReadOnlyDbConnectionFactory.cs
+      - ArchLucid.Persistence/Tenancy/TenantDatabaseResolver.cs
+      - ArchLucid.Persistence/Tenancy/CatalogGuardedTenantDatabaseResolver.cs
+      - ArchLucid.Persistence/Tenancy/SqlArchitectureProjectRetentionPurgeService.cs
+      - ArchLucid.Persistence/Tenancy/SqlTenantHardPurgeService.cs
+      - ArchLucid.Persistence.Tests/Tenancy/TenantHardPurgeServiceSqlIntegrationTests.cs
+      - ArchLucid.Persistence/Repositories/SqlRunRepository.Write.Archive.cs
       - ArchLucid.Persistence/Tenancy/DapperTenantDatabaseBindingRepository.cs
       - ArchLucid.Persistence.Tests/Data/Infrastructure/TenantSchemaBootstrapParityIntegrationTests.cs
       - ArchLucid.Persistence/Tenancy/TenantDirectorySql.cs
@@ -30,6 +40,10 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
+      - name: Compile the focused persistence fixture before starting SQL
+        run: >-
+          dotnet build ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj
+          --configuration Release -p:TreatWarningsAsErrors=true
       - name: Start disposable SQL Server
         shell: bash
         run: |
@@ -39,7 +53,7 @@ jobs:
           docker run -d --name tenant-binding-sql -e ACCEPT_EULA=Y \
             -e MSSQL_PID=Developer -e MSSQL_SA_PASSWORD="$password" \
             -p 127.0.0.1:1433:1433 mcr.microsoft.com/mssql/server:2022-latest
-          connection="Server=127.0.0.1,1433;Initial Catalog=master;User ID=sa;Password=$password;Encrypt=True;TrustServerCertificate=True;Connect Timeout=5"
+          connection="Server=127.0.0.1,1433;Initial Catalog=ArchLucidTenantBindingContract;User ID=sa;Password=$password;Encrypt=True;TrustServerCertificate=True;Connect Timeout=5"
           echo "::add-mask::$connection"
           echo "ARCHLUCID_SQL_TEST=$connection" >> "$GITHUB_ENV"
           for attempt in $(seq 1 60); do
@@ -54,8 +68,8 @@ jobs:
       - name: Run focused persistence integration tests
         run: |
           dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj \
-            --configuration Release \
-            --filter 'FullyQualifiedName~TenantDatabaseBindingConcurrencySqlIntegrationTests|FullyQualifiedName~System_migrations_alone_support_tenant_directory_lookup|FullyQualifiedName~TenantSchemaBootstrapParityIntegrationTests.Migration_006_' \
+            --configuration Release --no-build \
+            --filter 'FullyQualifiedName~TenantDatabaseBindingConcurrencySqlIntegrationTests|FullyQualifiedName~System_migrations_alone_support_tenant_directory_lookup|FullyQualifiedName~TenantSchemaBootstrapParityIntegrationTests.Migration_006_|FullyQualifiedName~Scoped_routing_opens_system_catalog_without_tenant_scope_and_bound_tenant_catalog_when_scoped|FullyQualifiedName~Tenant_scoped_connection_is_isolated_from_other_tenant_catalog_project_rows|FullyQualifiedName~Project_archive_preserves_runs_outside_the_exact_workspace_and_project|FullyQualifiedName~Per_tenant_project_retention_preserves_other_tenant_and_default_projects|FullyQualifiedName~PurgeTenantAsync_removes_tenant_scoped_rows_and_retains_audit_events' \
             --logger 'trx;LogFileName=tenant-binding-concurrency.trx' \
             --results-directory TestResults/tenant-binding
       - name: Require actual execution of all focused SQL tests
@@ -74,6 +88,11 @@ jobs:
               "System_migrations_alone_support_tenant_directory_lookup",
               "Migration_006_backfills_only_offboarded_tenants_when_request_column_is_missing",
               "Migration_006_preserves_recorded_erasure_request_and_legal_hold",
+              "Scoped_routing_opens_system_catalog_without_tenant_scope_and_bound_tenant_catalog_when_scoped",
+              "Tenant_scoped_connection_is_isolated_from_other_tenant_catalog_project_rows",
+              "Project_archive_preserves_runs_outside_the_exact_workspace_and_project",
+              "Per_tenant_project_retention_preserves_other_tenant_and_default_projects",
+              "PurgeTenantAsync_removes_tenant_scoped_rows_and_retains_audit_events",
           }
           actual = {r.attrib["testName"].rsplit(".", 1)[-1] for r in results}
           if len(results) != len(expected) or actual != expected or any(r.attrib.get("outcome") != "Passed" for r in results):

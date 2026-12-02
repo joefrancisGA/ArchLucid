@@ -16,9 +16,13 @@ namespace ArchLucid.Application.Tests.InfraEvidence;
 public sealed class SecurityEvidencePathReportQueryServiceTests
 {
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Only_authorized_reports_include_latest_inventory_provenance(bool foreignSnapshot)
+    [InlineData(false, "network")]
+    [InlineData(true, "network")]
+    [InlineData(false, "shared-key")]
+    [InlineData(true, "shared-key")]
+    [InlineData(false, "tls")]
+    [InlineData(true, "tls")]
+    public async Task Only_authorized_reports_include_latest_inventory_provenance(bool foreignSnapshot, string family)
     {
         ScopeContext scope = new() { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() };
         Guid snapshotId = Guid.NewGuid(), pathId = Guid.NewGuid(), legacyPathId = Guid.NewGuid(), unrankedPathId = Guid.NewGuid();
@@ -29,8 +33,22 @@ public sealed class SecurityEvidencePathReportQueryServiceTests
             Guid.NewGuid(), "publicNetworkAccess", 24);
         var observation = new PublicNetworkAccessVerification(
             Guid.NewGuid(), PublicNetworkAccessVerificationOutcome.Contradicted, snapshotId, captured) { Evidence = evidence };
-        var probe = new InventoryFalsificationProbe(
-            InventoryFalsificationOutcome.Refuted, "The explicit Azure property only.", observation);
+        var sharedObservation = new StorageSharedKeyVerification(Guid.NewGuid(),
+            StorageSharedKeyVerificationOutcome.Contradicted, snapshotId, captured, Guid.NewGuid())
+        {
+            TenantId = scope.TenantId, WorkspaceId = scope.WorkspaceId, ProjectId = scope.ProjectId, ObservedEnabled = true,
+        };
+        var tlsObservation = new StorageMinimumTlsVerification(observation.CloudResourceId,
+            StorageMinimumTlsOutcome.Contradicted, snapshotId, captured, Guid.NewGuid(), "1.1")
+        {
+            TenantId = scope.TenantId, WorkspaceId = scope.WorkspaceId, ProjectId = scope.ProjectId,
+        };
+        var probe = new InventoryFalsificationProbe(InventoryFalsificationOutcome.Refuted,
+            "The explicit Azure property only.", family == "network" ? observation : null)
+        {
+            StorageSharedKeyAccess = family == "shared-key" ? sharedObservation : null,
+            StorageMinimumTls = family == "tls" ? tlsObservation : null,
+        };
         var recorded = new SecurityEvidencePathVerificationRecord(pathId, Guid.NewGuid(), captured.AddMinutes(1), probe);
 
         Mock<IAzureInventorySnapshotRepository> snapshots = new(MockBehavior.Strict);
@@ -58,12 +76,35 @@ public sealed class SecurityEvidencePathReportQueryServiceTests
                 recorded with
                 {
                     PathId = legacyPathId,
-                    Verification = probe with { Verification = observation with { SnapshotId = Guid.NewGuid() } },
+                    Verification = family switch
+                    {
+                        "shared-key" => probe with { StorageSharedKeyAccess = sharedObservation with { SnapshotId = Guid.NewGuid() } },
+                        "tls" => probe with { StorageMinimumTls = tlsObservation with { SnapshotId = Guid.NewGuid() } },
+                        _ => probe with { Verification = observation with { SnapshotId = Guid.NewGuid() } },
+                    },
                 },
                 recorded with
                 {
                     PathId = legacyPathId,
-                    Verification = probe with { Verification = observation with { Evidence = evidence with { ProjectId = Guid.NewGuid() } } },
+                    Verification = family switch
+                    {
+                        "shared-key" => probe with { StorageSharedKeyAccess = sharedObservation with { ProjectId = Guid.NewGuid() } },
+                        "tls" => probe with { StorageMinimumTls = tlsObservation with { ProjectId = Guid.NewGuid() } },
+                        _ => probe with { Verification = observation with { Evidence = evidence with { ProjectId = Guid.NewGuid() } } },
+                    },
+                },
+                recorded with
+                {
+                    PathId = legacyPathId,
+                    Verification = probe with { Outcome = InventoryFalsificationOutcome.SurvivedWithinTestedScope },
+                },
+                recorded with
+                {
+                    PathId = legacyPathId,
+                    Verification = probe with
+                    {
+                        StorageMinimumTls = tlsObservation, StorageSharedKeyAccess = sharedObservation,
+                    },
                 },
             ]);
 

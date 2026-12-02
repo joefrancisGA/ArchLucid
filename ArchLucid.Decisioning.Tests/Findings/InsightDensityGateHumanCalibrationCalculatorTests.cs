@@ -60,6 +60,70 @@ public sealed class InsightDensityGateHumanCalibrationCalculatorTests
         identity.Residual.Should().BeGreaterThan(coverage.Residual!.Value);
     }
 
+    [Theory]
+    [InlineData(true, -0.25, 0.25)]
+    [InlineData(false, 0.25, -0.25)]
+    public void ApplyResiduals_uses_midrank_for_equal_values(
+        bool tieScores,
+        double expectedFirstResidual,
+        double expectedSecondResidual)
+    {
+        InsightDensityGateHumanCalibrationRow first = new()
+        {
+            EngineType = "engine-a", FindingCount = 5, MedianScore = 60, NoveltyRate = 0.2,
+        };
+        InsightDensityGateHumanCalibrationRow second = new()
+        {
+            EngineType = "engine-b",
+            FindingCount = 5,
+            MedianScore = tieScores ? 60 : 70,
+            NoveltyRate = tieScores ? 0.4 : 0.2,
+        };
+        InsightDensityGateHumanCalibrationRow third = new()
+        {
+            EngineType = "engine-c", FindingCount = 5, MedianScore = 80, NoveltyRate = 0.8,
+        };
+
+        InsightDensityGateHumanCalibrationCalculator.ApplyResiduals([first, second, third]);
+
+        first.Residual.Should().Be(expectedFirstResidual);
+        second.Residual.Should().Be(expectedSecondResidual);
+        third.Residual.Should().Be(0);
+
+        InsightDensityGateHumanCalibrationCalculator.ApplyResiduals([third, second, first]);
+
+        first.Residual.Should().Be(expectedFirstResidual);
+        second.Residual.Should().Be(expectedSecondResidual);
+        third.Residual.Should().Be(0);
+    }
+
+    [Fact]
+    public void TryBuildJudgeResidualMap_uses_shared_rank_for_equal_engine_medians()
+    {
+        List<Finding> candidates = new[] { "engine-a", "engine-b", "engine-c" }
+            .SelectMany(engine => Enumerable.Range(0, 5).Select(_ => new Finding
+            {
+                EngineType = engine,
+                Classification = FindingClassification.DecisionGradeFinding,
+                InsightDensityScore = engine == "engine-c" ? 80 : 60,
+            }))
+            .ToList();
+        List<EngineInsightNoveltyRateRow> noveltyRates =
+        [
+            new() { EngineType = "engine-a", DecisionGradeCount = 5, DidNotThinkOfThatCount = 3, Rate = 0.6 },
+            new() { EngineType = "engine-b", DecisionGradeCount = 5, DidNotThinkOfThatCount = 4, Rate = 0.8 },
+            new() { EngineType = "engine-c", DecisionGradeCount = 5, DidNotThinkOfThatCount = 1, Rate = 0.2 },
+        ];
+
+        IReadOnlyDictionary<string, double>? residuals =
+            InsightDensityGateHumanCalibrationCalculator.TryBuildJudgeResidualMap(candidates, noveltyRates);
+
+        residuals.Should().NotBeNull();
+        residuals!["engine-a"].Should().Be(0.25);
+        residuals["engine-b"].Should().Be(0.75);
+        residuals["engine-c"].Should().Be(-1);
+    }
+
     [Fact]
     public void TryBuildJudgeResidualMap_returns_engine_residuals_for_judge_candidates()
     {

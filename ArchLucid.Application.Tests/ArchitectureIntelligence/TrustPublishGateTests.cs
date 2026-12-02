@@ -10,7 +10,7 @@ public sealed class TrustPublishGateTests
     private readonly TrustPublishGate _gate = new();
 
     [Fact]
-    public void Decide_excludes_findings_that_failed_integrity()
+    public void Decide_keeps_intact_citations_visible_but_does_not_publish_without_independent_proof()
     {
         SpecialistReviewFinding passed = CreateFinding("ok", "Integrity ok");
         SpecialistReviewFinding failed = CreateFinding("bad", "Integrity bad");
@@ -33,7 +33,7 @@ public sealed class TrustPublishGateTests
             ],
             []);
 
-        decision.PublishableFindings.Should().ContainSingle(finding => finding.FindingId == "ok");
+        decision.PublishableFindings.Should().BeEmpty();
         decision.IntegrityPassedFindingIds.Should().Contain("ok");
         decision.IntegrityPassedFindingIds.Should().NotContain("bad");
     }
@@ -78,14 +78,7 @@ public sealed class TrustPublishGateTests
         TrustPublishDecision decision = _gate.Decide(
             [publishable],
             [],
-            [
-                new EvidenceValidationResult
-                {
-                    FindingId = "ok",
-                    OverallPassedIntegrity = true,
-                    SemanticAssessment = SemanticSupportAssessment.Supports,
-                },
-            ],
+            [AttachVerifiedNetworkClaim(publishable)],
             [
                 new MustNotFailViolation
                 {
@@ -107,14 +100,7 @@ public sealed class TrustPublishGateTests
         TrustPublishDecision decision = _gate.Decide(
             [finding],
             [],
-            [
-                new EvidenceValidationResult
-                {
-                    FindingId = "ok",
-                    OverallPassedIntegrity = true,
-                    SemanticAssessment = SemanticSupportAssessment.Supports,
-                },
-            ],
+            [AttachVerifiedNetworkClaim(finding)],
             [
                 new MustNotFailViolation
                 {
@@ -168,14 +154,7 @@ public sealed class TrustPublishGateTests
         TrustPublishDecision decision = _gate.Decide(
             [finding],
             [],
-            [
-                new EvidenceValidationResult
-                {
-                    FindingId = "blocked-finding",
-                    OverallPassedIntegrity = true,
-                    SemanticAssessment = SemanticSupportAssessment.Supports,
-                },
-            ],
+            [AttachVerifiedNetworkClaim(finding)],
             [
                 new MustNotFailViolation
                 {
@@ -206,6 +185,36 @@ public sealed class TrustPublishGateTests
 
         decision.IntegrityPassedFindingIds.Should().Contain("f");
         decision.PublishableFindings.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Proof_for_the_wrong_resource_or_mixed_claims_cannot_publish()
+    {
+        SpecialistReviewFinding finding = CreateFinding("typed", "Candidate inventory fact");
+        EvidenceValidationResult validation = AttachVerifiedNetworkClaim(finding);
+
+        _gate.Decide([finding], [], [validation], []).PublishableFindings.Should().ContainSingle();
+
+        Guid? matchingResource = finding.PublicNetworkAccessDisabledResourceId;
+        finding.PublicNetworkAccessDisabledResourceId = Guid.NewGuid();
+        _gate.Decide([finding], [], [validation], []).PublishableFindings.Should().BeEmpty();
+
+        finding.PublicNetworkAccessDisabledResourceId = matchingResource;
+        finding.StorageMinimumTls12ResourceId = Guid.Empty;
+        _gate.Decide([finding], [], [validation], []).PublishableFindings.Should().BeEmpty();
+    }
+
+    private static EvidenceValidationResult AttachVerifiedNetworkClaim(SpecialistReviewFinding finding)
+    {
+        Guid resourceId = Guid.NewGuid();
+        finding.PublicNetworkAccessDisabledResourceId = resourceId;
+        return new EvidenceValidationResult
+        {
+            FindingId = finding.FindingId,
+            OverallPassedIntegrity = true,
+            PublicNetworkAccess = new(resourceId, PublicNetworkAccessVerificationOutcome.Verified,
+                Guid.NewGuid(), DateTime.UtcNow),
+        };
     }
 
     private static SpecialistReviewFinding CreateFinding(string id, string title)

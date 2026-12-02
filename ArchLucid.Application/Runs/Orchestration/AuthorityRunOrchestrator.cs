@@ -43,6 +43,7 @@ public sealed partial class AuthorityRunOrchestrator(
     IRunStateTransitionService runStateTransitionService,
     IAgentModelAliasRegistry agentModelAliasRegistry,
     IRunCreatePinOrchestrator runCreatePinOrchestrator,
+    IExecuteTimeCareerPostureCaptureService careerPostureCaptureService,
     ILogger<AuthorityRunOrchestrator> logger,
     IOptionsMonitor<AnalysisStageExecutionOptions>? executionOptions = null,
     TimeProvider? timeProvider = null,
@@ -215,7 +216,7 @@ public sealed partial class AuthorityRunOrchestrator(
     }
 
     /// <summary>
-    ///     Persists OTEL trace id and engine provenance before pipeline stages write
+    ///     Persists OTEL trace id, engine provenance and career posture before pipeline stages write
     ///     <see cref="RunRecord.GoldenManifestId" /> (TB-310 committed-header seal).
     /// </summary>
     private async Task PersistRunHeaderEvidenceAnchorsBeforePipelineStagesAsync(
@@ -232,6 +233,8 @@ public sealed partial class AuthorityRunOrchestrator(
             request.EffectiveModelAliasId,
             _agentModelAliasRegistry);
 
+        // Inline create runs the pipeline to a seal without the explicit Execute tail hook.
+        await careerPostureCaptureService.TryCaptureOnHeaderAsync(run, cancellationToken).ConfigureAwait(false);
         await UpdateRunWithTransientRetryAsync(run, uow, cancellationToken);
     }
 

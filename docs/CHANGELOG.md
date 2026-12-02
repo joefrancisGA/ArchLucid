@@ -5,6 +5,164 @@
 
 # ArchLucid changelog
 
+
+
+
+
+
+
+
+## 2026-12-01 - Score lift round 195 (meeting packet / print blocked prerequisite)
+
+**Outcome.** Blocked review meeting packet exports, the meeting-capture print deep link, and package-print flows when the prerequisite (name capture → seal → finalize) has not been completed. The UI presents this as a prerequisite/seal requirement rather than a failed download. PathRankingEngine weights unchanged.
+
+**Surfaces.** `ReviewMeetingPacketButton`, `PackagePrintButton`, drift guard and mounted-contract tests.
+
+## 2026-12-01 - Score lift round 194 (compare export blocked prerequisite)
+
+**Outcome.** Blocked compare manifest and end-to-end exports name capture, seal, or finalize — not only that the block is not a failed download — PathRankingEngine weights unchanged.
+
+**Surfaces.** Compare results manifest export and end-to-end export, drift guard and mounted-contract tests.
+
+## 2026-12-01 - Score lift round 193 (manifest detail bundle blocked prerequisite)
+
+**Outcome.** Manifest detail bundle export names capture, seal, or finalize when unsealed — not a failed download — PathRankingEngine weights unchanged.
+
+**Surfaces.** ManifestDetailBundleExportButton, drift guard and mounted-contract tests.
+
+## 2026-12-01 - Score lift round 192 (audit click prerequisite gate)
+
+**Outcome.** Run-scoped audit export names capture, seal, or finalize only for unsealed and finalize blocks. Role, permission, and career-posture blocks keep their own copy. PathRankingEngine weights unchanged.
+
+**Surfaces.** RunScopedAuditExportButton click-time gate, drift guard and mounted-contract tests.
+
+## 2026-12-01 - Score lift round 191 (run-scoped audit blocked prerequisite)
+
+**Outcome.** Blocked run-scoped audit CSV export names capture, seal, or finalize — not a failed download — PathRankingEngine weights unchanged.
+
+**Surfaces.** RunScopedAuditExportButton disabled and click-time blocked paths, drift guard and mounted-contract tests.
+
+## 2026-12-01 - Score lift round 190 (golden manifest export error prerequisite)
+
+**Outcome.** Golden manifest export error alerts name capture, seal, or finalize when a click-time block is not an HTTP verify failure — PathRankingEngine weights unchanged.
+
+**Surfaces.** GoldenManifestExportMenu export error blocks (primary and more-formats), drift guard and mounted-contract tests.
+
+## 2026-12-01 - Score lift round 189 (golden manifest blocked prerequisite)
+
+**Outcome.** Blocked golden manifest markdown exports name capture, seal, or finalize — not a failed download — PathRankingEngine weights unchanged.
+
+**Surfaces.** GoldenManifestExportMenu primary and more-formats controls, drift guard and mounted-contract tests.
+
+## 2026-12-01 - Score lift round 188 (consulting and advisory blocked prerequisite)
+
+**Outcome.** When a run lacks a sealed manifest, the UI blocks the consulting DOCX, firm-branded consulting export, and Terraform advisory export and instead prompts the prerequisite (name capture → seal → finalize); this is not presented as a download failure. PathRankingEngine weights unchanged.
+
+**Surfaces.** Consulting DOCX button, review-board whitelabel export, Terraform advisory export, drift guard and mounted-contract tests.
+
+## 2026-12-01 - Score lift round 187 (deliverables secondary blocked prerequisite)
+
+**Outcome.** Blocked secondary export controls name capture, seal, or finalize — not a failed download — PathRankingEngine weights unchanged.
+
+**Surfaces.** Run detail DOCX, request JSON, evidence bundle, manifest bundle, review ZIP, secondary export footer, drift guard and mounted-contract tests.
+
+## 2026-12-01 - Score lift round 186 (deliverables blocked prerequisite)
+
+**Outcome.** Review deliverables name whether a blocked export is waiting on capture, seal, or finalize — PathRankingEngine weights unchanged.
+
+**Surfaces.** Run detail deliverables banner, prerequisite resolver, drift guard and mounted-contract tests.
+
+## 2026-12-01 - Score lift round 185 (compare sponsor insufficient and picker discipline)
+
+**Outcome.** Zero-delta unsealed verdict line, sponsor lens unsealed honesty, insufficient-finalized pipeline copy, and correlation-empty seal badges — PathRankingEngine weights unchanged.
+
+**Surfaces.** Compare verdict summary, sponsor lens, insufficient finalized empty, run pickers, drift guard and mounted-contract tests.
+
+## 2026-12-01 - Score lift round 184 (compare verdict chrome unsealed discipline)
+
+**Outcome.** Compare verdict summary shows unsealed not-load-failure when add/remove counts exist; quality delta mounts pipeline incomplete inside zero-counts unsealed block — PathRankingEngine weights unchanged.
+
+**Surfaces.** Compare verdict summary, compare quality delta, drift guard and mounted-contract tests.
+
+## 2026-12-01 - Score lift round 183 (compare empty path pipeline discipline)
+
+**Outcome.** Compare gate, ROI, semantic, classification, treatment, and execution mode empty-unsealed sections mount pipeline-incomplete honesty with picked summaries — PathRankingEngine weights unchanged.
+
+**Surfaces.** Compare verdict delta panels, drift guard and mounted-contract tests.
+
+## 2026-12-01 - Score lift round 182 (gate and ROI empty path pipeline discipline)
+
+**Outcome.** Compare gate outcome empty-not-load-failure and ROI zero-estimates unsealed paths mount pipeline-incomplete honesty with picked summaries — PathRankingEngine weights unchanged.
+
+**Surfaces.** Compare gate outcome, compare ROI headline, drift guard and mounted-contract tests.
+
+## 2026-12-01 - Score lift round 181 (picker seal badges and provenance unsealed discipline)
+
+**Outcome.** Compare run pickers show sealed vs not-sealed status badges after list selection; provenance delta band and pack assignment empty path mount unsealed and pipeline-incomplete honesty — PathRankingEngine weights unchanged.
+
+**Surfaces.** Compare run pickers, provenance delta band, pack assignment empty path, drift guard and mounted-contract tests.
+
+## 2026-12-01 - Score lift round 180 (gate and ROI pipeline incomplete discipline)
+
+**Outcome.** Compare gate outcome and ROI headline panels mount pipeline-incomplete honesty with picked summaries from verdict chrome, completing compare delta stack parity — PathRankingEngine weights unchanged.
+
+**Surfaces.** Compare gate outcome, compare ROI headline, drift guard and mounted-contract tests.
+
+## 2026-12-01 - Score lift round 179 (pack assignment and execution mode unsealed honesty)
+
+**Outcome.** Compare pack assignment and execution mode panels show non-zero unsealed not-load-failure when assignment or mode labels exist while a review is unsealed; both mount pipeline-incomplete honesty with picked summaries — PathRankingEngine weights unchanged.
+
+**Surfaces.** Compare pack assignment, compare execution mode, drift guard and mounted-contract tests.
+## 2026-12-01 - Score lift round 178 (gate unsealed honesty and band pipeline discipline)
+
+**Outcome.** Compare gate outcome panel shows non-zero unsealed not-load-failure when labels exist while a review is unsealed; classification and treatment band panels mount pipeline-incomplete honesty with picked summaries — PathRankingEngine weights unchanged.
+
+**Surfaces.** Compare gate outcome, classification band, treatment band, drift guard and mounted-contract tests.
+
+## 2026-12-01 - Score lift round 177 (ROI unsealed honesty and semantic pipeline discipline)
+
+**Outcome.** Compare ROI headline panel shows non-zero unsealed not-load-failure when estimates exist while a review is unsealed; semantic support band mounts pipeline-incomplete honesty with picked summaries from verdict chrome — PathRankingEngine weights unchanged.
+
+**Surfaces.** Compare ROI headline, compare semantic support band, drift guard and mounted-contract tests.
+
+## 2026-11-30 - Score lift round 176 (classification and treatment band unsealed honesty)
+
+**Outcome.** Compare classification and treatment band panels show non-zero unsealed honesty when a review is not sealed, matching the semantic support band — PathRankingEngine weights unchanged.
+
+**Surfaces.** Compare classification band, compare treatment band, drift guard and mounted-contract tests.
+
+## 2026-11-30 - Score lift round 175 (semantic band and secondary export honesty)
+
+**Outcome.** Compare semantic support band shows non-zero unsealed honesty when a review is not sealed; run detail deliverables repeat secondary-export finalize discipline while the package is unsealed — PathRankingEngine weights unchanged.
+
+**Surfaces.** Compare semantic support band, run detail deliverables, drift guard and mounted-contract tests.
+
+## 2026-11-30 - Score lift round 174 (deliverables and compare quality delta honesty)
+
+**Outcome.** Run detail deliverables repeat primary export finalize-not-load-failure when the package is unsealed; compare quality delta panel surfaces non-zero unsealed honesty and pipeline-incomplete discipline with picked summaries wired from verdict chrome — PathRankingEngine weights unchanged.
+
+**Surfaces.** Run detail deliverables, compare quality delta, drift guard and mounted-contract tests.
+
+## 2026-11-30 - Score lift round 173 (compare seal parity and pairing unit coverage)
+
+**Outcome.** Compare verdict summary mounts the two-sealed delta-count footnote beside non-zero change totals; CE+AR pairing guard exposes collect API and unittest coverage — PathRankingEngine weights unchanged.
+
+**Surfaces.** CompareVerdictSummary, assert_securenow_cutting_edge_agent_readiness_paired.py, drift guard and mounted-contract tests.
+
+## 2026-11-30 - Score lift round 172 (CE+AR pairing guard and fragment parity)
+
+**Outcome.** Repository-wide guard rejects cutting-edge substrate mounts without agent-readiness pairing; digests browse and findings queue header wrap CE+AR in fragments; remediation factory orders cutting-edge before agent readiness at factory scope — PathRankingEngine weights unchanged.
+
+**Surfaces.** assert_securenow_cutting_edge_agent_readiness_paired.py, digests browse, findings header, remediation factory, drift guard and mounted-contract tests.
+
+
+## 2026-11-30 - Score lift round 171 (open-gate and partial-capture substrate parity)
+
+**Outcome.** Operator home open-gate collection blocker, needs-attention all-clear partial-capture branch, attack path report header, path inspect panel, and cloud connections wrap cutting-edge and agent-readiness substrates in shared fragments — PathRankingEngine weights unchanged.
+
+**Surfaces.** Operator home collection blocker strip, needs-attention inbox, attack path report, path inspect, cloud connections, drift guard and mounted-contract tests.
+
+
 ## 2026-11-30 - Score lift round 170 (SecureNow administration AR parity)
 
 **Outcome.** SecureNow administration spine pages that already mounted cutting-edge substrate now mount agent-readiness substrate beside cutting-edge on the same view — PathRankingEngine weights unchanged.
@@ -3124,5 +3282,6 @@ Added aggregate run explanation endpoint (`/v1/explain/runs/{runId}/aggregate`) 
 1. Add a new `## <version> ï¿½ <title>` section **above** the previous one.
 2. Use the subsections: **Area**, **Key deliverables**, and (optionally) **Intentionally deferred**.
 3. Keep entries to a navigable summary; put fine-grained prompt records in a new `docs/archive/CHANGE_SET_<id>.md` file and link from here.
+
 
 

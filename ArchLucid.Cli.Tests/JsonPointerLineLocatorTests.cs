@@ -12,21 +12,31 @@ namespace ArchLucid.Cli.Tests;
 public sealed class JsonPointerLineLocatorTests
 {
     [Theory]
-    [InlineData("", "$")]
-    [InlineData("#", "$")]
-    [InlineData("(root)", "$")]
-    [InlineData("#/metadata/manifestVersion", "metadata.manifestVersion")]
-    [InlineData("/services/0/name", "services[0].name")]
-    [InlineData("#/services/1", "services[1]")]
-    public void InstancePointerToNewtonsoftSelectPath_maps_json_pointer_segments(string pointer, string expectedPath)
+    [InlineData("", 1)]
+    [InlineData("#", 1)]
+    [InlineData("(root)", 1)]
+    [InlineData("#/metadata/manifestVersion", 2)]
+    [InlineData("/services/0/name", 4)]
+    [InlineData("#/services/1", 5)]
+    [InlineData("#/a~1b~0c", 7)]
+    public void TryGetNewtonsoftSourceLine_resolves_root_children_array_indices_and_escapes(string pointer, int expectedLine)
     {
-        JsonPointerLineLocator.InstancePointerToNewtonsoftSelectPath(pointer).Should().Be(expectedPath);
-    }
+        const string json = """
+            {
+              "metadata": {"manifestVersion":"1"},
+              "services": [
+                {"name":"compute"},
+                {"name":"storage"}
+              ],
+              "a/b~c": "literal"
+            }
+            """;
+        JToken root = JToken.Parse(json, new JsonLoadSettings { LineInfoHandling = LineInfoHandling.Load });
 
-    [Fact]
-    public void InstancePointerToNewtonsoftSelectPath_unescapes_tilde_sequences()
-    {
-        JsonPointerLineLocator.InstancePointerToNewtonsoftSelectPath("#/a~1b~0c").Should().Be("a/b~c");
+        JsonPointerLineLocator.TryGetNewtonsoftSourceLine(root, pointer, out int line, out int column)
+            .Should().BeTrue();
+        line.Should().Be(expectedLine);
+        column.Should().BeGreaterThan(0);
     }
 
     [Fact]

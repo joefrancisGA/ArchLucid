@@ -50,6 +50,7 @@ public sealed partial class DapperFindingInspectReadRepository
         return new FindingInspectResponse
         {
             FindingId = FindingInspectReadRepositoryCore.NormalizeFindingId(row.FindingId),
+            FindingType = row.FindingType,
             Severity = recordSeverity,
             SeverityStored = severityStored,
             TypedPayload = typed,
@@ -92,6 +93,8 @@ public sealed partial class DapperFindingInspectReadRepository
 
     private sealed class MainRow
     {
+        public string? FindingType { get; init; }
+
         public string FindingId
         {
             get;

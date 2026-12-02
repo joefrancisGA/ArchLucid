@@ -127,10 +127,13 @@ internal static class StackDoctorCommand
 
         string? answersPath = ResolveAnswersPath(options, repositoryRoot);
 
-        if (answersPath is not null
-            && StackDoctorProfileResolver.TryResolveFromAnswersFile(answersPath, out profile, out _))
+        if (answersPath is not null)
         {
-            return true;
+            if (StackDoctorProfileResolver.TryResolveFromAnswersFile(answersPath, out profile, out error))
+                return true;
+
+            error = $"Could not resolve a stack doctor profile from '{answersPath}': {error}";
+            return false;
         }
 
         profile = StackDoctorProfile.FirstPilotMinimum;

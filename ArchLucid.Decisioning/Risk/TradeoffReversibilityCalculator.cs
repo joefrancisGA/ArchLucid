@@ -7,18 +7,20 @@ internal static class TradeoffReversibilityCalculator
 {
     public static ReversibilityClass Compute(
         ManifestTradeoffScanContext scanContext,
-        WafTradeoffCatalogEntry catalogEntry,
-        IReadOnlyList<string> evidenceNodeIds)
+        WafTradeoffCatalogEntry catalogEntry)
     {
         ArgumentNullException.ThrowIfNull(scanContext);
         ArgumentNullException.ThrowIfNull(catalogEntry);
 
         int maxFanIn = 0;
 
-        foreach (string nodeId in evidenceNodeIds)
+        foreach (ManifestTradeoffComponentDependencies component in scanContext.ComponentDependencies)
         {
-            if (scanContext.DependencyFanInByNodeId.TryGetValue(nodeId, out int fanIn))
-                maxFanIn = Math.Max(maxFanIn, fanIn);
+            if (catalogEntry.DetectionSignatures.Any(signature =>
+                    component.Text.Contains(signature, StringComparison.OrdinalIgnoreCase)))
+            {
+                maxFanIn = Math.Max(maxFanIn, component.FanIn);
+            }
         }
 
         ReversibilityClass computed = maxFanIn switch

@@ -24,11 +24,11 @@ public sealed class CdkSynthInfrastructureDeclarationParser(
         if (string.IsNullOrWhiteSpace(declaration.Content))
             return Task.FromResult<IReadOnlyList<CanonicalObject>>([]);
 
-        if (!ShouldParseDeclaration(declaration))
-            return Task.FromResult<IReadOnlyList<CanonicalObject>>([]);
-
         try
         {
+            if (!ShouldParseDeclaration(declaration))
+                return Task.FromResult<IReadOnlyList<CanonicalObject>>([]);
+
             IReadOnlyList<CanonicalObject> results = CloudFormationTemplateParser.ParseTemplateContent(
                 declaration,
                 declaration.Content,

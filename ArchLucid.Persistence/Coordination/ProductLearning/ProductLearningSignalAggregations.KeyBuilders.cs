@@ -25,7 +25,14 @@ public static partial class ProductLearningSignalAggregations
         if (trimmed.Length == 0)
             return null;
 
-        return trimmed.Length <= CommentThemePrefixLength ? trimmed : trimmed[..CommentThemePrefixLength];
+        if (trimmed.Length <= CommentThemePrefixLength)
+            return trimmed;
+
+        int length = CommentThemePrefixLength;
+        if (char.IsSurrogatePair(trimmed, length - 1))
+            length--;
+
+        return trimmed[..length];
     }
 
     /// <summary>Matches SQL trend key: subject + artifact facet.</summary>

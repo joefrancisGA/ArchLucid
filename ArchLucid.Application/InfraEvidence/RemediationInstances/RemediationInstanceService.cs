@@ -403,10 +403,15 @@ public sealed class RemediationInstanceService(
         if (string.IsNullOrWhiteSpace(correlationId))
             return Failed("CorrelationId is required.");
 
+        AzureInventorySnapshotRecord? snapshot = inventorySnapshotId == Guid.Empty ? null
+            : await snapshotRepository.TryGetBySnapshotIdAsync(scope, inventorySnapshotId, cancellationToken);
         RemediationInstanceOperationResult? evidenceFailure =
-            await ValidateExecutionEvidenceAsync(scope, instance.FindingId, inventorySnapshotId, cancellationToken);
+            await ValidateExecutionEvidenceAsync(scope, instance.FindingId, snapshot, cancellationToken);
         if (evidenceFailure is not null)
             return evidenceFailure;
+
+        if (!await MatchesApprovedExecutionInputAsync(scope, instance, snapshot!, cancellationToken))
+            return Failed("Execution requires the original approved preflight and its latest captured evidence. Run a new preflight and approval.");
 
         RemediationPatternVersionRecord? version = await LoadFrozenVersionAsync(scope.TenantId, instance, cancellationToken);
 
@@ -911,12 +916,11 @@ public sealed class RemediationInstanceService(
     private async Task<RemediationInstanceOperationResult?> ValidateExecutionEvidenceAsync(
         ScopeContext scope,
         Guid findingId,
-        Guid inventorySnapshotId,
+        AzureInventorySnapshotRecord? snapshot,
         CancellationToken cancellationToken)
     {
         const string unavailable = "Execution evidence is not available in the current scope.";
-        if (inventorySnapshotId == Guid.Empty || reconciliationRepository is null
-            || await snapshotRepository.TryGetBySnapshotIdAsync(scope, inventorySnapshotId, cancellationToken) is null)
+        if (snapshot is null || reconciliationRepository is null)
         {
             return Failed(unavailable);
         }
@@ -925,7 +929,7 @@ public sealed class RemediationInstanceService(
             await RemediationInstanceSealedManifestHashGuard.ListFindingLinkedRunIdsAsync(
                 findingId, scope, operationalFindingRepository, auditManualEvidenceRepository, cancellationToken);
         IReadOnlyList<Guid> snapshotRuns = await reconciliationRepository.ListRunIdsBySnapshotAsync(
-            scope.TenantId, inventorySnapshotId, cancellationToken);
+            scope.TenantId, snapshot.SnapshotId, cancellationToken);
         List<Guid> runIds = findingRuns.Concat(snapshotRuns).Where(id => id != Guid.Empty).Distinct().ToList();
 
         // Authorize the whole set before touching any of its manifests.
@@ -946,6 +950,53 @@ public sealed class RemediationInstanceService(
             return Failed(ex.Message);
         }
     }
+
+    private async Task<bool> MatchesApprovedExecutionInputAsync(
+        ScopeContext scope,
+        RemediationInstanceRecord instance,
+        AzureInventorySnapshotRecord snapshot,
+        CancellationToken ct)
+    {
+        if (instance.PreflightSnapshotId != snapshot.SnapshotId
+            || string.IsNullOrWhiteSpace(instance.PreflightResultJson)
+            || string.IsNullOrWhiteSpace(snapshot.SubscriptionId)
+            || string.IsNullOrWhiteSpace(instance.ApprovedByActorKey))
+            return false;
+
+        IReadOnlyList<RemediationEvidenceRecord> evidence =
+            await instanceRepository.ListEvidenceByInstanceInScopeAsync(scope.ToProjectScopeKey(), instance.InstanceId, ct);
+        RemediationEvidenceRecord[] approvals = evidence.Where(e => e.Phase == RemediationEvidencePhase.Approval).Take(2).ToArray();
+        if (approvals.Length != 1 || approvals[0].ActorKey != instance.ApprovedByActorKey)
+            return false;
+
+        ExecutionApprovalProof? proof;
+        try
+        {
+            proof = JsonSerializer.Deserialize<ExecutionApprovalProof>(approvals[0].PayloadJson, AuditJsonSerializationOptions.Instance);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+
+        string hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(instance.PreflightResultJson))).ToLowerInvariant();
+        if (proof is null || proof.Kind != "remediation-instance-approval-provenance" || proof.SchemaVersion != "1.0.0"
+            || proof.InstanceId != instance.InstanceId || proof.TenantId != scope.TenantId
+            || proof.WorkspaceId != scope.WorkspaceId || proof.ProjectId != scope.ProjectId
+            || proof.FindingId != instance.FindingId || proof.PatternId != instance.PatternId
+            || proof.PatternVersionId != instance.PatternVersionId || proof.FrozenPatternVersion != instance.FrozenPatternVersion
+            || proof.ApprovedByActorKey != instance.ApprovedByActorKey || proof.PreflightSnapshotId != snapshot.SnapshotId
+            || proof.PreflightResultSha256 != hash)
+            return false;
+
+        var (latest, _) = await snapshotRepository.ListSnapshotsAsync(scope, 1, 1, snapshot.SubscriptionId, ct);
+        return latest.Count == 1 && latest[0].SnapshotId == snapshot.SnapshotId;
+    }
+
+    private sealed record ExecutionApprovalProof(
+        string SchemaVersion, string Kind, Guid InstanceId, Guid TenantId, Guid WorkspaceId, Guid ProjectId,
+        Guid FindingId, Guid PatternId, Guid PatternVersionId, string FrozenPatternVersion, Guid PreflightSnapshotId,
+        string PreflightResultSha256, string ApprovedByActorKey);
 
     private async Task<RemediationInstanceOperationResult?> TryEnsureSealedManifestForFindingAsync(
         ScopeContext scope,

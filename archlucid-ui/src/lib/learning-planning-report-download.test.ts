@@ -37,4 +37,21 @@ describe("learning-planning-report-download", () => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
+
+  it("does not save application/pdf as the improvement planning markdown export", async () => {
+    const fetchMock = vi.fn(async () =>
+      new Response("%PDF", {
+        status: 200,
+        headers: { "Content-Type": "application/pdf" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const createObjectUrl = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:mock");
+
+    await expect(downloadLearningPlanningReportMarkdown()).rejects.toThrow(/unexpected content type/i);
+
+    expect(createObjectUrl).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 });

@@ -10,7 +10,8 @@ public sealed class InMemoryRecommendationLearningProfileRepository : IRecommend
     {
         ct.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(profile);
-        RecommendationLearningProfile snapshot = Copy(profile);
+        RecommendationLearningProfile snapshot =
+            RecommendationLearningProfileRepositoryCore.NormalizeDictionaryComparers(Copy(profile));
         lock (_gate)
         {
             _profiles.Add(new StoredProfile(Guid.NewGuid(), snapshot));

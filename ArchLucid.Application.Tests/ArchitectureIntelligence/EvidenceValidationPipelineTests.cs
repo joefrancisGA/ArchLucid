@@ -204,6 +204,60 @@ public sealed class EvidenceValidationPipelineTests
         AssertDeferred(result);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Exhausted_critical_review_cannot_publish_or_reuse_another_manifest(bool changeScope)
+    {
+        const string passage = "The inventory describes the endpoint, but its observed access is unknown.";
+        var source = StoreArtifact(passage);
+        var stub = new Mock<IAgentCompletionClient>(MockBehavior.Strict);
+        using var services = CreateServices(stub.Object, new ArchitectureIntelligencePipelineOptions
+        {
+            SemanticVerificationTokenAllowance = 0,
+        });
+        var finding = new SpecialistReviewFinding { FindingId = "endpoint", Severity = "Critical", Confidence = 1 };
+        var result = await new EvidenceValidationPipeline(new ArchitectureIntelligenceLlmGateway(services))
+            .ValidateAsync(finding.FindingId, [source.ArtifactId], [passage], _store, "Fail:Critical:Private endpoint");
+        AssertDeferred(result);
+        var cache = new ReviewResultCache();
+        var former = new ReviewCacheDependencyManifest
+        {
+            ContentHash = "same-cited-input", TenantConfigurationHash = "scope-a", ModelVersion = "v1",
+        };
+        var current = new ReviewCacheDependencyManifest
+        {
+            ContentHash = former.ContentHash,
+            TenantConfigurationHash = changeScope ? "scope-b" : former.TenantConfigurationHash,
+            ModelVersion = changeScope ? former.ModelVersion : "v2",
+        };
+        Guid resource = Guid.NewGuid();
+        finding.PublicNetworkAccessDisabledResourceId = resource;
+        PublicNetworkAccessVerification corroborated = new(resource, PublicNetworkAccessVerificationOutcome.Verified,
+            Guid.NewGuid(), DateTime.UtcNow);
+        var supportedElsewhere = new EvidenceValidationResult
+        {
+            FindingId = finding.FindingId, OverallPassedIntegrity = true, SemanticAssessment = SemanticSupportAssessment.Supports,
+            PublicNetworkAccess = corroborated,
+        };
+        cache.Set(former, new ClosedLoopReasoningResult { RunId = "prior", ValidationResults = [supportedElsewhere] });
+        cache.TryGet(former, out var warm).Should().BeTrue();
+        cache.TryGet(current, out _).Should().BeFalse();
+
+        var gate = new TrustPublishGate();
+        gate.Decide([finding], [], [supportedElsewhere], []).PublishableFindings.Should().ContainSingle();
+        gate.Decide([finding], [], [.. warm!.ValidationResults, result], []).PublishableFindings.Should().BeEmpty();
+
+        // A carried semantic status cannot override the explicit deferral if it is present on the same record.
+        result.SemanticAssessment = SemanticSupportAssessment.Supports;
+        EvidenceSupportTierResolver.ApplyToFinding(finding, result);
+        finding.EvidenceSupportTier.Should().Be(EvidenceSupportTier.Unverified);
+        gate.Decide([finding], [], [result], []).PublishableFindings.Should().BeEmpty();
+        cache.Set(current, new ClosedLoopReasoningResult { RunId = "current", ValidationResults = [result] });
+        cache.TryGet(current, out _).Should().BeFalse();
+        stub.VerifyNoOtherCalls();
+    }
+
     [Fact]
     public async Task Ordinary_findings_cannot_spend_capacity_reserved_for_high_severity()
     {
@@ -230,6 +284,88 @@ public sealed class EvidenceValidationPipelineTests
             It.IsAny<CancellationToken>()), Times.Once);
         provider.Verify(client => client.CompleteJsonAsync(It.IsAny<string>(), It.IsAny<string>(), 256, null,
             It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Admitted_critical_review_times_out_to_a_human_handoff_without_another_model_challenge()
+    {
+        const string passage = "The inventory names the endpoint but does not establish its exposure.";
+        var source = StoreArtifact(passage);
+        FakeTimeProvider clock = new();
+        var criticalEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var criticalReply = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Mock<IAgentCompletionClient> provider = new(MockBehavior.Strict);
+        provider.Setup(client => client.CompleteJsonAsync(It.IsAny<string>(), It.IsAny<string>(), 128, null,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync("""{"assessment":"DoesNotEstablish"}""");
+        provider.Setup(client => client.CompleteJsonAsync(It.IsAny<string>(), It.IsAny<string>(), 256, null,
+                It.IsAny<CancellationToken>()))
+            .Callback(() => criticalEntered.TrySetResult())
+            .Returns(criticalReply.Task);
+        using var services = CreateServices(provider.Object,
+            new ArchitectureIntelligencePipelineOptions { SemanticVerificationEstimatedUsdAllowance = 0.16m },
+            cost: 0.08m, clock: clock);
+        var pipeline = new EvidenceValidationPipeline(new ArchitectureIntelligenceLlmGateway(services));
+
+        var ordinary = await pipeline.ValidateAsync("ordinary", [source.ArtifactId], [passage], _store, "Fail:Medium:endpoint");
+        var denied = await pipeline.ValidateAsync("denied", [source.ArtifactId], [passage], _store, "Fail:Low:endpoint");
+        ordinary.SemanticMethod.Should().Be(SemanticAssessmentMethod.Model);
+        denied.SemanticVerificationDeferredReason.Should().Contain("cost budget");
+        SpecialistReviewFinding finding = new()
+        {
+            FindingId = "critical-endpoint",
+            Title = "Endpoint exposure is uncertain",
+            Severity = "Critical",
+            Conclusion = ReviewConclusion.Fail,
+            Confidence = 1,
+            EvidenceArtifactIds = [source.ArtifactId],
+            Provenance = new() { PassageLocator = new() { ArtifactId = source.ArtifactId, Quote = passage } },
+        };
+
+        var heuristic = new AdversarialReviewService();
+        Mock<IAsyncAdversarialReviewService> reviewer = new();
+        reviewer.Setup(service => service.ReviewAsync(It.IsAny<IReadOnlyList<SpecialistReviewFinding>>(),
+                It.IsAny<IReadOnlySet<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((IReadOnlyList<SpecialistReviewFinding> rows, IReadOnlySet<string> supported, CancellationToken _) =>
+                heuristic.Review(rows, supported));
+        var substantiation = new SpecialistFindingsSubstantiationService(pipeline, reviewer.Object, _store);
+
+        Task<SpecialistFindingsSubstantiationResult> pending = substantiation.SubstantiateAsync([finding]);
+        await criticalEntered.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        provider.Verify(client => client.CompleteJsonAsync(It.IsAny<string>(), It.IsAny<string>(), 256, null,
+            It.IsAny<CancellationToken>()), Times.Once);
+        clock.Advance(TimeSpan.FromSeconds(11));
+        var adjudication = await pending.WaitAsync(TimeSpan.FromSeconds(2));
+        criticalReply.SetResult("""{"assessment":"Supports"}""");
+
+        var result = adjudication.ValidationResults.Should().ContainSingle().Which;
+        result.SemanticVerificationDeferredReason.Should().Contain("deadline");
+        AssertDeferred(result);
+        adjudication.SubstantiatedFindings.Should().BeEmpty();
+        reviewer.Verify(service => service.ReviewAsync(It.Is<IReadOnlyList<SpecialistReviewFinding>>(rows => rows.Count == 0),
+            It.Is<IReadOnlySet<string>>(ids => ids.Count == 0), It.IsAny<CancellationToken>()), Times.Once);
+        var handoff = adjudication.Challenges.Should().ContainSingle().Which;
+        handoff.SourceFindingId.Should().Be(finding.FindingId);
+        handoff.Lane.Should().Be(AdversarialLane.AdversarialChallenge);
+        handoff.Suppressed.Should().BeFalse();
+        heuristic.ToOpenQuestions(new AdversarialReviewResult { Challenges = [handoff] })
+            .Should().ContainSingle().Which.Should().Contain("Human review required").And.Contain(finding.FindingId);
+
+        var manifest = new ReviewCacheDependencyManifest
+        {
+            ContentHash = "cited-input",
+            TenantConfigurationHash = "test-scope",
+            ModelVersion = "test-model",
+        };
+        var cache = new ReviewResultCache();
+        cache.Set(manifest, new ClosedLoopReasoningResult
+        {
+            RunId = "run", ValidationResults = [result], Adversarial = new() { Challenges = [handoff] },
+        });
+        cache.TryGet(manifest, out _).Should().BeFalse();
+        provider.Verify(client => client.CompleteJsonAsync(It.IsAny<string>(), It.IsAny<string>(), 128, null,
+            It.IsAny<CancellationToken>()), Times.Once);
+        provider.VerifyNoOtherCalls();
     }
 
     [Fact]

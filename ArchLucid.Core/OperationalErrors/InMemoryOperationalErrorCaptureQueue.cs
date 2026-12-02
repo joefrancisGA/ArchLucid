@@ -40,12 +40,14 @@ public sealed class InMemoryOperationalErrorCaptureQueue : IOperationalErrorCapt
 
         OperationalErrorRecord copy = CopyRecord(record);
 
-        if (!_channel.Writer.TryWrite(copy))
-            return false;
-
+        // Count the record before publishing it so a concurrent drain cannot finish it first.
         _ = Interlocked.Increment(ref _pending);
 
-        return true;
+        if (_channel.Writer.TryWrite(copy))
+            return true;
+
+        _ = Interlocked.Decrement(ref _pending);
+        return false;
     }
 
     public ValueTask<OperationalErrorRecord> DequeueAsync(CancellationToken cancellationToken) =>

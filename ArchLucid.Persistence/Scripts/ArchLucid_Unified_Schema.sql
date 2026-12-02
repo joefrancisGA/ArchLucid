@@ -10,7 +10,7 @@
   PURPOSE
     Consolidated declarative DDL (CREATE TABLE, CREATE INDEX, ALTER TABLE batches only) reflecting
     the final schema shape after sequential application of forward DbUp migrations
-    ArchLucid.Persistence/Migrations/001_*.sql … 444_*.sql (excluding Rollback/).
+    ArchLucid.Persistence/Migrations/001_*.sql … 446_*.sql (excluding Rollback/).
 
   HOW THIS ARTIFACT RELATES TO MIGRATIONS
     Forward migrations remain the authoritative upgrade path on existing databases.
@@ -10575,6 +10575,13 @@ END;
 
 GO
 
+IF COL_LENGTH(N'dbo.AuditEvidenceSnapshotItems', N'VerificationProvenanceJson') IS NULL
+BEGIN
+    ALTER TABLE dbo.AuditEvidenceSnapshotItems ADD VerificationProvenanceJson NVARCHAR(4000) NULL;
+END;
+
+GO
+
 IF OBJECT_ID(N'dbo.AuditEvidenceBaselines', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.AuditEvidenceBaselines
@@ -11931,6 +11938,8 @@ BEGIN
         ON dbo.HistoricalImpactComponents (TenantId, WorkspaceId, ProjectId, Product, SourceId);
 END;
 
+GO
+
 /* 442_CoverageEngineering.sql */
 IF OBJECT_ID(N'dbo.CoverageEngineeringCases', N'U') IS NULL
 BEGIN
@@ -11966,6 +11975,7 @@ BEGIN
         CONSTRAINT CK_CoverageEngineeringCases_Severity CHECK (Severity BETWEEN 0 AND 3)
     );
 END;
+
 GO
 
 IF OBJECT_ID(N'dbo.CoverageEngineeringImpacts', N'U') IS NULL
@@ -11985,6 +11995,7 @@ BEGIN
             REFERENCES dbo.CoverageEngineeringCases (TenantId, WorkspaceId, ProjectId, CaseId) ON DELETE CASCADE
     );
 END;
+
 GO
 
 IF OBJECT_ID(N'dbo.CoverageEngineeringReviews', N'U') IS NULL
@@ -12008,8 +12019,8 @@ BEGIN
             REFERENCES dbo.CoverageEngineeringCases (TenantId, WorkspaceId, ProjectId, CaseId) ON DELETE CASCADE
     );
 END;
-GO
 
+GO
 
 /* 443 AuthorityFindingsReviewDrafts */
 IF OBJECT_ID(N'dbo.AuthorityFindingsReviewDrafts', N'U') IS NULL
@@ -12028,6 +12039,7 @@ END;
 
 IF DATABASE_PRINCIPAL_ID(N'ArchLucidApp') IS NOT NULL
     DENY UPDATE, DELETE ON dbo.AuthorityFindingsReviewDrafts TO [ArchLucidApp];
+
 GO
 
 /* 444_HistoricalRevalidationCampaigns.sql */
@@ -12046,7 +12058,9 @@ BEGIN
         CONSTRAINT CK_HistoricalRevalidationCampaigns_Json CHECK (ISJSON(PlanJson) = 1 AND DATALENGTH(PlanJson) <= 1048576)
     );
 END;
+
 GO
+
 IF OBJECT_ID(N'dbo.HistoricalRevalidationResults', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.HistoricalRevalidationResults
@@ -12063,5 +12077,3 @@ BEGIN
         CONSTRAINT CK_HistoricalRevalidationResults_Json CHECK (ISJSON(ResultJson) = 1 AND DATALENGTH(ResultJson) <= 524288)
     );
 END;
-GO
-

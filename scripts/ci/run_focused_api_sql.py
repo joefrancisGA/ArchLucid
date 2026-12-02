@@ -23,6 +23,64 @@ INVENTORY_STAGES = {
     "prepare-fixture", "repeat-finalize", "cleanup",
 }
 INVENTORY_HTTP_STATUS_EXPECTED = {"initial-status": "2xx", "control-repeat-status": "2xx", "repeat-status": 409}
+FREE_PREVIEW_CASE = ("ArchLucid.Api.Tests.OperationalSecurity.SecureNowPublicIpAssessmentHttpTests."
+                     "Explicit_free_grant_allows_only_the_SecureNow_read_and_does_not_unlock_premium_paths")
+TENANT_DOWNLOAD_CASE = ("ArchLucid.Api.Tests.Security.AuditExportTenantIsolationIntegrationTests."
+                        "Copying_sealed_review_download_links_cannot_cross_tenant_scope")
+SAME_TENANT_CACHE_CASE = ("ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests."
+                          "Same_tenant_other_project_cannot_read_replay_or_export_a_warm_snapshot")
+FULL_WORKER_CASE = ("ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests."
+                    "Actual_worker_restarts_from_a_durable_secure_now_checkpoint")
+AUTHORITY_WORKER_CASE = ("ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests."
+                         "Actual_worker_keeps_required_failure_unsealed_and_publishes_complete_control_once")
+FULL_WORKER_PROGRESS_MARKER = "ARCHLUCID_SQL_WORKER_PROGRESS "
+FULL_WORKER_MILESTONES = ("host-lease-acquired", "job-reclaimed", "checkpoint-reused")
+BOUNDARY_MARKER = "ARCHLUCID_SQL_BOUNDARY "
+FREE_PREVIEW_NOT_FOUND = {
+    f"{endpoint}-{reason}"
+    for endpoint in ("assessment", "diagram")
+    for reason in ("wrong-product", "foreign-tenant", "foreign-workspace", "foreign-project", "missing", "revoked")
+} | {"assessment-ungranted-invalid-page"}
+BOUNDARY_STATUS = {
+    FREE_PREVIEW_CASE: {
+        "assessment-granted": 200, "diagram-granted": 200, "diagram-invalid-mode": 400,
+        "assessment-granted-invalid-page": 400, "premium-specialized-diagram": 403,
+        "premium-report": 403, "premium-remediation": 403,
+    } | dict.fromkeys(FREE_PREVIEW_NOT_FOUND, 404),
+    FULL_WORKER_CASE: {},
+    AUTHORITY_WORKER_CASE: {"authority-required-admission": 202, "authority-control-admission": 202},
+    TENANT_DOWNLOAD_CASE: {"docx-owner": 200, "packet-owner": 200, "docx-foreign": 404, "packet-foreign": 404},
+    SAME_TENANT_CACHE_CASE: {
+        "scope-owner-read": 200, "scope-owner-replay": 200, "scope-owner-export": 200,
+        "scope-owner-career-zip-held": 409,
+        "scope-other-create": 201, "scope-other-own-read": 200,
+        "scope-other-read-denied": 404, "scope-other-replay-denied": 404, "scope-other-export-denied": 404,
+        "scope-other-career-zip-denied": 404,
+    },
+}
+BOUNDARY_CHECKS = {
+    AUTHORITY_WORKER_CASE: {
+        "authority-fixture-bootstrap", "authority-install-publish-barrier", "authority-first-worker-checkpoint",
+        "authority-read-checkpoint", "authority-install-partial-fixture", "authority-killed-rollback",
+        "authority-replacement-worker", "authority-required-rejection-reason", "authority-required-unsealed",
+        "authority-control-publication", "authority-control-seal", "authority-control-redelivery",
+        "authority-control-redelivery-fence",
+    },
+    FULL_WORKER_CASE: {
+        "fixture-bootstrap", "fixture-materialization", "job-admission", "first-worker-checkpoint",
+        "hard-stop", "replacement-worker-recovery", "durability-and-fencing",
+    },
+    FREE_PREVIEW_CASE: {"host-start", "assessment-payload", "diagram-download", "no-extra-evidence-reads"}
+    | {f"{stage}-problem" for stage in FREE_PREVIEW_NOT_FOUND},
+    TENANT_DOWNLOAD_CASE: {"seed-sealed-review", "docx-payload", "packet-payload", "docx-foreign-problem", "packet-foreign-problem"},
+    SAME_TENANT_CACHE_CASE: {
+        "scope-host-start", "scope-seed-evidence", "scope-owner-read-payload", "scope-owner-replay-payload",
+        "scope-owner-export-payload", "scope-owner-career-zip-problem", "scope-seed-other-project",
+        "scope-other-run-ownership", "scope-owner-warm-cache",
+        "scope-other-read-denied-payload", "scope-other-replay-denied-payload", "scope-other-export-denied-payload",
+        "scope-other-career-zip-denied-payload",
+    },
+}
 FINAL_OUTCOMES = ("passed", "failed", "skipped", "interrupted")
 LINUX_PROCESS_GROUPS = sys.platform == "linux"
 PROCESS_DRAIN_SECONDS = 2
@@ -50,28 +108,42 @@ class Cancellation:
         return None if self.signum is None else 128 + self.signum
 
 
-def inventory_failure(result):
-    # VSTest captures ITestOutputHelper in StdOut. Copy only known stages and bounded
-    # numbers or enums, never assertion messages, response bodies, or general stdout.
-    report = {"stage": "not-reported"}
+def stdout_markers(result, marker):
+    # VSTest captures ITestOutputHelper in StdOut. Never read raw assertion messages.
     for stdout in result.findall("./{*}Output/{*}StdOut"):
         for line in (stdout.text or "").splitlines():
             line = line.strip()
-            if not line.startswith(INVENTORY_STAGE_MARKER):
-                continue
-            fields = line[len(INVENTORY_STAGE_MARKER):].split()
-            if len(fields) == 1 and fields[0] in INVENTORY_STAGES:
-                report = {"stage": fields[0]}
-            elif len(fields) == 2:
-                stage, value = fields
-                if stage in INVENTORY_HTTP_STATUS_EXPECTED and re.fullmatch(r"[1-5][0-9]{2}", value):
-                    report = {"stage": stage, "expected": INVENTORY_HTTP_STATUS_EXPECTED[stage], "actual": int(value)}
-                elif stage == "fixture-row-count" and re.fullmatch(r"-1|[0-9]{1,6}", value):
-                    report = {"stage": stage, "expected": 1, "actual": int(value)}
+            if line.startswith(marker):
+                yield line[len(marker):].split()
+
+
+def inventory_failure(result):
+    report = {"stage": "not-reported"}
+    for fields in stdout_markers(result, INVENTORY_STAGE_MARKER):
+        if len(fields) == 1 and fields[0] in INVENTORY_STAGES:
+            report = {"stage": fields[0]}
+        elif len(fields) == 2:
+            stage, value = fields
+            if stage in INVENTORY_HTTP_STATUS_EXPECTED and re.fullmatch(r"[1-5][0-9]{2}", value):
+                report = {"stage": stage, "expected": INVENTORY_HTTP_STATUS_EXPECTED[stage], "actual": int(value)}
+            elif stage == "fixture-row-count" and re.fullmatch(r"-1|[0-9]{1,6}", value):
+                report = {"stage": stage, "expected": 1, "actual": int(value)}
     return report
 
 
-def read_result(trx, name, code, timed_out):
+def boundary_failure(result, name):
+    report = {"stage": "not-reported"}
+    for fields in stdout_markers(result, BOUNDARY_MARKER):
+        if len(fields) == 1 and (fields[0] in BOUNDARY_CHECKS[name] or fields[0] in BOUNDARY_STATUS[name]):
+            report = {"stage": fields[0]}
+        elif len(fields) == 2:
+            stage, value = fields
+            if stage in BOUNDARY_STATUS[name] and re.fullmatch(r"[1-5][0-9]{2}", value):
+                report = {"stage": stage, "expected": BOUNDARY_STATUS[name][stage], "actual": int(value)}
+    return report
+
+
+def read_result(trx, name, code, timed_out, *, recovery_progress=None):
     if timed_out:
         return "interrupted", None, "watchdog-timeout"
     try:
@@ -83,12 +155,21 @@ def read_result(trx, name, code, timed_out):
     if len(results) != 1 or results[0].get("testName") != name:
         return "interrupted", None, "invalid-result"
     recorded = results[0].get("outcome")
+    if (recovery_progress is not None and name == FULL_WORKER_CASE
+            and (recorded == "Failed" or (recorded == "Passed" and code == 0))):
+        observed = {fields[0] for fields in stdout_markers(results[0], FULL_WORKER_PROGRESS_MARKER) if len(fields) == 1}
+        recovery_progress.extend(milestone for milestone in FULL_WORKER_MILESTONES if milestone in observed)
     if recorded == "Passed" and code == 0:
         return "passed", None, None
     if recorded in ("NotExecuted", "Skipped"):
         return "skipped", None, None
     if recorded == "Failed":
-        return "failed", inventory_failure(results[0]) if name == INVENTORY_CASE else None, None
+        failure = None
+        if name == INVENTORY_CASE:
+            failure = inventory_failure(results[0])
+        elif name in BOUNDARY_STATUS:
+            failure = boundary_failure(results[0], name)
+        return "failed", failure, None
     return "interrupted", None, "invalid-result"
 
 
@@ -163,6 +244,7 @@ def drain_exited_linux_group(group):
 
 def run_case(name, output, timeout, cancellation):
     result = {"case": name, "outcome": "interrupted", "exit_code": None, "artifact_dir": output.name}
+    recovery_progress = []
     if cancellation.signum is not None:
         result["interruption"] = "cancelled"
         return result
@@ -190,7 +272,7 @@ def run_case(name, output, timeout, cancellation):
             if cancelled:
                 outcome, failure, interruption = "interrupted", None, "cancelled"
             else:
-                outcome, failure, interruption = read_result(trx, name, code, timed_out)
+                outcome, failure, interruption = read_result(trx, name, code, timed_out, recovery_progress=recovery_progress)
             # A valid result proves the test outcome, not that its helpers exited.
             if LINUX_PROCESS_GROUPS and not (timed_out or cancelled) and not drain_exited_linux_group(child.pid):
                 result["process_cleanup"] = "unverified"
@@ -201,6 +283,8 @@ def run_case(name, output, timeout, cancellation):
         result["interruption"] = interruption
     if failure is not None:
         result["failure"] = failure
+    if name == FULL_WORKER_CASE and outcome in ("passed", "failed"):
+        result["worker_recovery_progress"] = recovery_progress
     return result
 
 
@@ -321,6 +405,8 @@ def main(argv=None, cancellation=None):
         print(f"  {result['outcome']}{reason}", flush=True)
         if "failure" in result:
             print(f"  {json.dumps(result['failure'], sort_keys=True)}", flush=True)
+        if "worker_recovery_progress" in result:
+            print(f"  Worker recovery observed: {json.dumps(result['worker_recovery_progress'])}", flush=True)
         if result.get("interruption") == "launch-failed":
             print("Could not start the .NET test process. No further cases were started.", file=sys.stderr, flush=True)
             break

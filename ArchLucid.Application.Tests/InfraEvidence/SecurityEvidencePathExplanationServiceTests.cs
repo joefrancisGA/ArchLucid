@@ -1,7 +1,11 @@
+using System.Text.Json;
+
 using ArchLucid.Application.ArchitectureIntelligence;
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Contracts.ArchitectureIntelligence;
+using ArchLucid.Contracts.Findings;
 using ArchLucid.Core;
+using ArchLucid.Core.Audit;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Llm;
@@ -162,6 +166,7 @@ public sealed class SecurityEvidencePathExplanationServiceTests
         redactor.Verify(item => item.Redact(It.IsAny<string?>()), Times.Once);
         result.Explanation!.ProvenanceKind.Should().Be(ProvenanceKind.AiInference);
         result.Explanation.ModelOutputRejection.Should().BeNull();
+        result.Explanation.ExecutiveSummary.Should().StartWith("Model commentary (not independently verified):");
         llm.Verify(
             client => client.CompleteJsonAsync(
                 It.IsAny<string>(),
@@ -227,6 +232,62 @@ public sealed class SecurityEvidencePathExplanationServiceTests
         else
             llm.Verify(client => client.CompleteJsonAsync(It.IsAny<string>(), It.IsAny<string>(),
                 SecurityEvidencePathExplanationService.PathExplanationMaxOutputTokens, null, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Material_path_uses_reserved_capacity_and_persists_a_review_handoff_on_timeout()
+    {
+        Guid ordinaryId = Guid.NewGuid(), deniedId = Guid.NewGuid(), materialId = Guid.NewGuid();
+        InMemoryPathRepository paths = new();
+        paths.StoredPaths.Add(CreatePath(ordinaryId, PathConfidenceBand.Probable));
+        paths.StoredPaths.Add(CreatePath(deniedId, PathConfidenceBand.Probable));
+        paths.StoredPaths.Add(CreatePath(materialId, PathConfidenceBand.Probable, crownJewelAssertionId: Guid.NewGuid()));
+        paths.StoredHops.Add(CreateHop(ordinaryId, 1, "evidence-1"));
+        paths.StoredHops.Add(CreateHop(deniedId, 1, "evidence-1"));
+        paths.StoredHops.Add(CreateHop(materialId, 1, "evidence-1"));
+
+        FakeTimeProvider clock = new();
+        var lateReply = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Mock<IAgentCompletionClient> provider = new(MockBehavior.Strict);
+        provider.SetupSequence(client => client.CompleteJsonAsync(It.IsAny<string>(), It.IsAny<string>(),
+                SecurityEvidencePathExplanationService.PathExplanationMaxOutputTokens, null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ReadFixture("path-explanation-cited.json", ordinaryId))
+            .Returns(lateReply.Task);
+        CapturingExplanationRepository persisted = new();
+        var service = CreateSut(paths, persisted, provider.Object, CreatePassthroughRedactor(),
+            verificationOptions: new()
+            {
+                SemanticVerificationTokenAllowance = 32_768,
+                SemanticVerificationEstimatedUsdAllowance = 0.02m,
+            }, timeProvider: clock);
+        var scope = CreateScope();
+
+        var ordinary = await service.TryBuildExplanationAsync(scope, ordinaryId, false, false);
+        ordinary.Explanation!.ProvenanceKind.Should().Be(ProvenanceKind.AiInference);
+        var denied = await service.TryBuildExplanationAsync(scope, deniedId, false, false);
+        denied.Explanation!.ModelOutputRejection.Should().Contain("cost budget").And.NotContain("Human review required");
+        provider.Verify(client => client.CompleteJsonAsync(It.IsAny<string>(), It.IsAny<string>(),
+            SecurityEvidencePathExplanationService.PathExplanationMaxOutputTokens, null, It.IsAny<CancellationToken>()), Times.Once);
+
+        var pending = service.TryBuildExplanationAsync(scope, materialId, false, false);
+        provider.Verify(client => client.CompleteJsonAsync(It.IsAny<string>(), It.IsAny<string>(),
+            SecurityEvidencePathExplanationService.PathExplanationMaxOutputTokens, null, It.IsAny<CancellationToken>()), Times.Exactly(2));
+        clock.Advance(TimeSpan.FromSeconds(11));
+        var result = await pending.WaitAsync(TimeSpan.FromSeconds(2));
+        lateReply.SetResult(ReadFixture("path-explanation-cited.json", materialId));
+
+        result.Succeeded.Should().BeTrue();
+        var explanation = persisted.LastInserted!;
+        result.Explanation.Should().BeSameAs(explanation);
+        explanation.PathId.Should().Be(materialId);
+        explanation.TenantId.Should().Be(scope.TenantId);
+        explanation.CitedEvidenceRefs.Should().Contain("evidence-1");
+        explanation.ProvenanceKind.Should().Be(ProvenanceKind.DeterministicInference);
+        explanation.InventoryFalsification.Should().BeNull();
+        explanation.ModelOutputRejection.Should().Contain("deadline elapsed").And.Contain("remains unverified")
+            .And.Contain("Human review required").And.Contain("cited, scoped evidence");
+        explanation.ModelOutputRejection!.Length.Should().BeLessThanOrEqualTo(512);
+        provider.VerifyNoOtherCalls();
     }
 
     [Theory]
@@ -296,8 +357,17 @@ public sealed class SecurityEvidencePathExplanationServiceTests
                 It.IsAny<Func<CancellationToken, Task<string>>>(), It.IsAny<CancellationToken>()))
             .Returns(async (Func<CancellationToken, Task<string>> complete, CancellationToken token) =>
                 (await complete(token), (IIndependentProviderQualitySample?)sample.Object));
+        Mock<IAuditService> audit = new(MockBehavior.Strict);
+        AuditEvent? recordedAudit = null;
+        audit.Setup(x => x.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
+            .Callback<AuditEvent, CancellationToken>((entry, _) =>
+            {
+                persisted.LastInserted.Should().NotBeNull();
+                recordedAudit = entry;
+            })
+            .Returns(Task.CompletedTask);
         var sut = CreateSut(paths, persisted, llm.Object, CreatePassthroughRedactor(),
-            snapshots: snapshots.Object, qualityObserver: observer.Object);
+            snapshots: snapshots.Object, qualityObserver: observer.Object, verificationAudit: audit.Object);
         var result = await sut.TryBuildExplanationAsync(scope, pathId, useSimulator: false, allowInsufficientEvidence: false);
 
         result.Succeeded.Should().BeTrue();
@@ -350,6 +420,19 @@ public sealed class SecurityEvidencePathExplanationServiceTests
             It.IsAny<CancellationToken>()), Times.Once);
         sample.VerifyGet(x => x.IsSyntheticRecovery, Times.Once);
         sample.VerifyNoOtherCalls();
+        audit.Verify(x => x.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()), Times.Once);
+        var entry = Assert.IsType<AuditEvent>(recordedAudit);
+        entry.EventType.Should().Be(AuditEventTypes.SecurityEvidencePathVerificationRecorded);
+        entry.ArtifactId.Should().Be(explanation.ExplanationId);
+        entry.ProjectId.Should().Be(scope.ProjectId);
+        using var auditJson = System.Text.Json.JsonDocument.Parse(entry.DataJson);
+        auditJson.RootElement.GetProperty("explanationId").GetGuid().Should().Be(explanation.ExplanationId);
+        var auditableProof = auditJson.RootElement.GetProperty("verificationProvenance")
+            .Deserialize<FindingVerificationProvenance>(InventoryVerificationProvenanceProjection.JsonOptions);
+        auditableProof.Should().Be(InventoryVerificationProvenanceProjection.FromProbe(scope,
+            VerificationSubjectKind.SecurityEvidencePath, pathId.ToString("D"), path.SnapshotId, path.SnapshotId,
+            probe, explanation.CreatedUtc));
+        entry.DataJson.Should().NotContain("the asset is unreachable");
 
         if (stale || wrongProject || !typedClaim || !citesHop)
             snapshots.Verify(repo => repo.ListResourcesAndPropertiesByCloudResourceIdsAsync(
@@ -416,6 +499,29 @@ public sealed class SecurityEvidencePathExplanationServiceTests
         var explanation = persisted.LastInserted!;
         explanation.ProvenanceKind.Should().Be(ProvenanceKind.DeterministicInference);
         explanation.ExecutiveSummary.Should().NotContain("the asset is unreachable");
+        var probe = Assert.IsType<InventoryFalsificationProbe>(explanation.InventoryFalsification);
+        InventoryFalsificationOutcome expected = rejection is null
+            ? InventoryFalsificationOutcome.SurvivedWithinTestedScope
+            : rejection == "contradicts" ? InventoryFalsificationOutcome.Refuted
+                : !typedClaim || !citesHop ? InventoryFalsificationOutcome.HumanReviewRequired
+                    : InventoryFalsificationOutcome.Untestable;
+        probe.Outcome.Should().Be(expected);
+        probe.IsValidForScope(scope.TenantId, scope.WorkspaceId, scope.ProjectId, path.SnapshotId).Should().BeTrue();
+        if (expected is InventoryFalsificationOutcome.SurvivedWithinTestedScope or InventoryFalsificationOutcome.Refuted)
+        {
+            var proof = Assert.IsType<StorageMinimumTlsVerification>(probe.StorageMinimumTls);
+            proof.CloudResourceId.Should().Be(resourceId);
+            proof.ResourceRowId.Should().Be(rowId);
+            proof.CapturedUtc.Should().Be(captured);
+            proof.ObservedVersion.Should().Be(rejection is null ? "1.2" : "1.1");
+            probe.HasBoundMinimumTlsProof(scope.TenantId, scope.WorkspaceId, Guid.NewGuid(), path.SnapshotId)
+                .Should().BeFalse();
+        }
+        else
+        {
+            probe.StorageMinimumTls.Should().BeNull();
+        }
+
         if (rejection is null)
         {
             explanation.ModelOutputRejection.Should().BeNull();
@@ -429,6 +535,110 @@ public sealed class SecurityEvidencePathExplanationServiceTests
         {
             explanation.ModelOutputRejection.Should().Contain(rejection);
             explanation.ExecutiveSummary.Should().NotContain("has configured minimum TLS 1.2");
+        }
+
+        if (stale || wrongProject || !typedClaim || !citesHop)
+            snapshots.Verify(repo => repo.ListResourcesAndPropertiesByCloudResourceIdsAsync(
+                It.IsAny<ScopeContext>(), It.IsAny<Guid>(), It.IsAny<IReadOnlyList<Guid>>(), It.IsAny<CancellationToken>()),
+                Times.Never);
+    }
+
+    [Theory]
+    [InlineData("false", false, false, true, true, null)]
+    [InlineData("true", false, false, true, true, "Refuted")]
+    [InlineData(null, false, false, true, true, "Untestable")]
+    [InlineData("unknown", false, false, true, true, "Untestable")]
+    [InlineData("false", true, false, true, true, "Untestable")]
+    [InlineData("false", false, true, true, true, "Untestable")]
+    [InlineData("false", false, false, false, true, "Human review")]
+    [InlineData("false", false, false, true, false, "Human review")]
+    public async Task Storage_shared_key_claim_is_never_published_without_explicit_scoped_evidence(
+        string? value, bool stale, bool wrongProject, bool typedClaim, bool citesHop, string? rejection)
+    {
+        ScopeContext scope = CreateScope();
+        Guid pathId = Guid.NewGuid(), resourceId = Guid.NewGuid(), rowId = Guid.NewGuid();
+        SecurityEvidencePathRecord path = CreatePath(pathId, PathConfidenceBand.Probable);
+        InMemoryPathRepository paths = new();
+        paths.StoredPaths.Add(path);
+        paths.StoredHops.Add(CreateHop(pathId, 1, "evidence-1", resourceId));
+
+        string modelJson = BuildPathExplanationLlmJson(
+            pathId, citesHop ? ["evidence-1"] : [$"path:{pathId:D}"],
+            "Shared Key access is disabled and the asset is unreachable.");
+        if (typedClaim)
+            modelJson = modelJson.Insert(modelJson.IndexOf('{') + 1, "\"storageSharedKeyAccessDisabledHopOrdinal\":1,");
+        Mock<IAgentCompletionClient> llm = new();
+        llm.Setup(client => client.CompleteJsonAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int?>(),
+                It.IsAny<float?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(modelJson);
+
+        DateTime captured = DateTime.UtcNow.AddHours(stale ? -25 : -1);
+        Mock<IAzureInventorySnapshotRepository> snapshots = new();
+        snapshots.Setup(repo => repo.TryGetBySnapshotIdAsync(scope, path.SnapshotId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AzureInventorySnapshotRecord
+            {
+                SnapshotId = path.SnapshotId, TenantId = scope.TenantId, WorkspaceId = scope.WorkspaceId,
+                ProjectId = wrongProject ? Guid.NewGuid() : scope.ProjectId,
+                CaptureStatus = AzureInventoryCaptureStatus.Succeeded, CapturedUtc = captured,
+            });
+        IReadOnlyList<AzureInventoryResourceRecord> resources = [new()
+        {
+            SnapshotId = path.SnapshotId, TenantId = scope.TenantId, CloudResourceId = resourceId, ResourceRowId = rowId,
+            ResourceType = "Microsoft.Storage/storageAccounts",
+        }];
+        IReadOnlyList<AzureInventoryResourcePropertyReadModel> properties = [new()
+        {
+            ResourceRowId = rowId, PropertyKey = "properties.allowSharedKeyAccess", PropertyValue = value,
+        }];
+        snapshots.Setup(repo => repo.ListResourcesAndPropertiesByCloudResourceIdsAsync(
+                scope, path.SnapshotId, It.Is<IReadOnlyList<Guid>>(ids => ids.Count == 1 && ids[0] == resourceId),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((resources, properties));
+
+        CapturingExplanationRepository persisted = new();
+        var sut = CreateSut(paths, persisted, llm.Object, CreatePassthroughRedactor(), snapshots: snapshots.Object);
+        var result = await sut.TryBuildExplanationAsync(scope, pathId, useSimulator: false, allowInsufficientEvidence: false);
+
+        result.Succeeded.Should().BeTrue();
+        var explanation = persisted.LastInserted!;
+        explanation.ProvenanceKind.Should().Be(ProvenanceKind.DeterministicInference);
+        explanation.ExecutiveSummary.Should().NotContain("the asset is unreachable");
+        var probe = Assert.IsType<InventoryFalsificationProbe>(explanation.InventoryFalsification);
+        if (rejection is null || rejection == "Refuted")
+        {
+            var proof = Assert.IsType<StorageSharedKeyVerification>(probe.StorageSharedKeyAccess);
+            proof.VerifierVersion.Should().Be(StorageSharedKeyVerification.CurrentVerifierVersion);
+            proof.ResourceRowId.Should().Be(rowId);
+            proof.CapturedUtc.Should().Be(captured);
+            proof.ObservedEnabled.Should().Be(rejection == "Refuted");
+            var exported = System.Text.Json.JsonSerializer.Deserialize<InventoryFalsificationProbe>(
+                System.Text.Json.JsonSerializer.Serialize(probe));
+            exported.Should().Be(probe);
+            probe.HasBoundSharedKeyProof(scope.TenantId, scope.WorkspaceId, scope.ProjectId, path.SnapshotId)
+                .Should().BeTrue();
+            probe.HasBoundSharedKeyProof(scope.TenantId, scope.WorkspaceId, Guid.NewGuid(), path.SnapshotId)
+                .Should().BeFalse();
+        }
+        else
+        {
+            probe.Outcome.Should().Be(rejection == "Human review"
+                ? InventoryFalsificationOutcome.HumanReviewRequired : InventoryFalsificationOutcome.Untestable);
+            probe.StorageSharedKeyAccess.Should().BeNull();
+        }
+
+        if (rejection is null)
+        {
+            explanation.ModelOutputRejection.Should().BeNull();
+            explanation.ExecutiveSummary.Should().Contain("records allowSharedKeyAccess=false")
+                .And.Contain("azure-inventory-storage-shared-key-access/1")
+                .And.Contain(path.SnapshotId.ToString("D"))
+                .And.Contain(rowId.ToString("D"))
+                .And.Contain("Live authentication was not tested.");
+        }
+        else
+        {
+            explanation.ModelOutputRejection.Should().Contain(rejection);
+            explanation.ExecutiveSummary.Should().NotContain("records allowSharedKeyAccess=false");
         }
 
         if (stale || wrongProject || !typedClaim || !citesHop)
@@ -706,7 +916,8 @@ public sealed class SecurityEvidencePathExplanationServiceTests
         IAzureInventorySnapshotRepository? snapshots = null,
         ArchitectureIntelligencePipelineOptions? verificationOptions = null,
         TimeProvider? timeProvider = null,
-        IIndependentProviderQualityObserver? qualityObserver = null) =>
+        IIndependentProviderQualityObserver? qualityObserver = null,
+        IAuditService? verificationAudit = null) =>
         new(
             pathRepository,
             cutPointRepository ?? new NoOpCutPointRepository(),
@@ -719,7 +930,8 @@ public sealed class SecurityEvidencePathExplanationServiceTests
             verificationOptions: Options.Create(verificationOptions ?? new()),
             costEstimator: Mock.Of<ILlmCostEstimator>(value =>
                 value.EstimateUsd(It.IsAny<int>(), It.IsAny<int>(), 0, null, null) == 0.01m),
-            qualityObserver: qualityObserver);
+            qualityObserver: qualityObserver,
+            verificationAudit: verificationAudit);
 
     private static string BuildPathExplanationLlmJson(
         Guid pathId,
@@ -813,7 +1025,7 @@ public sealed class SecurityEvidencePathExplanationServiceTests
             ProjectId = ProjectId,
         };
 
-    private static SecurityEvidencePathRecord CreatePath(Guid pathId, PathConfidenceBand band) =>
+    private static SecurityEvidencePathRecord CreatePath(Guid pathId, PathConfidenceBand band, Guid? crownJewelAssertionId = null) =>
         new()
         {
             PathId = pathId,
@@ -823,6 +1035,7 @@ public sealed class SecurityEvidencePathExplanationServiceTests
             SnapshotId = Guid.NewGuid(),
             PathKind = PathKind.Privilege,
             PathConfidenceBand = band,
+            CrownJewelAssertionId = crownJewelAssertionId,
             CanonicalHopHashSha256 = [1, 2, 3],
             WeakestHopOrdinal = 1,
             WeakestHopReason = "Role assignment inferred from tag metadata.",

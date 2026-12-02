@@ -14,5 +14,5 @@ public class DefinedEnumJsonConverter<TEnum> : JsonConverter<TEnum> where TEnum 
         DefinedEnumStringReader.ReadContractEnum<TEnum>(ref reader, ValueLabel);
 
     public override void Write(Utf8JsonWriter writer, TEnum value, JsonSerializerOptions options) =>
-        writer.WriteStringValue(value.ToString());
+        writer.WriteStringValue(ContractCollectionDefaults.RequireDefinedEnum(value).ToString());
 }

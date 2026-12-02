@@ -21,9 +21,11 @@ public sealed class ScopedPublicNetworkAccessVerifier(
 {
     internal const string ResourceProperty = "architectureIntelligence.publicNetworkAccessResourceId";
     internal const string SnapshotProperty = "architectureIntelligence.publicNetworkAccessSnapshotId";
+    internal const string CapturedUtcProperty = "architectureIntelligence.publicNetworkAccessCapturedUtc";
     internal const string Rationale = "The scoped Azure inventory records the publicNetworkAccess setting for this resource.";
+    internal const string TitlePrefix = "Public network access is disabled for Azure resource ";
 
-    internal static string Title(Guid id) => $"Public network access is disabled for Azure resource {id:D}";
+    internal static string Title(Guid id) => $"{TitlePrefix}{id:D}";
 
     internal const string StorageTlsResourceProperty = "architectureIntelligence.storageMinimumTls12ResourceId";
     internal const string StorageTlsSnapshotProperty = "architectureIntelligence.storageMinimumTlsSnapshotId";
@@ -31,6 +33,27 @@ public sealed class ScopedPublicNetworkAccessVerifier(
         "The authorized Azure Storage inventory records the configured minimum TLS version, not observed protocol enforcement.";
 
     internal static string StorageTlsTitle(Guid id) => $"Azure Storage {id:D} is configured with minimum TLS 1.2";
+
+    internal const string StorageSharedKeyResourceProperty = "architectureIntelligence.storageSharedKeyAccessDisabledResourceId";
+    internal const string StorageSharedKeySnapshotProperty = "architectureIntelligence.storageSharedKeyAccessSnapshotId";
+    internal const string StorageSharedKeyRationale =
+        "The authorized Azure Storage inventory records allowSharedKeyAccess=false. Live authentication was not tested.";
+
+    internal static string StorageSharedKeyTitle(Guid id) => $"Azure Storage {id:D} has Shared Key access disabled";
+
+    internal async Task<StorageSharedKeyVerification> VerifyStorageSharedKeyAsync(
+        string tenantId, string? workspaceId, string? projectId, string runId, Guid resourceId,
+        CancellationToken cancellationToken)
+    {
+        if (resourceId != Guid.Empty && snapshots is not null &&
+            await ResolveSnapshotAsync(tenantId, workspaceId, projectId, runId, cancellationToken) is { } binding)
+        {
+            return await InventoryStorageSharedKeyVerifier.VerifyAsync(
+                snapshots, binding.Scope, binding.SnapshotId, resourceId, clock ?? TimeProvider.System, cancellationToken);
+        }
+
+        return new(resourceId, StorageSharedKeyVerificationOutcome.Unverified);
+    }
 
     internal async Task<PublicNetworkAccessVerification> VerifyAsync(
         string tenantId, string? workspaceId, string? projectId, string runId, Guid resourceId,

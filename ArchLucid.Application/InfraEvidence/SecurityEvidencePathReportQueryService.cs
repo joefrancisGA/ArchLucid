@@ -1,3 +1,5 @@
+using ArchLucid.Contracts.Findings;
+
 using ArchLucid.Contracts.Analysis;
 using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core.Configuration;
@@ -86,7 +88,12 @@ public sealed class SecurityEvidencePathReportQueryService(
                 .Where(row => allowedPathIds.Contains(row.PathId) && BelongsToSnapshot(row, scope, snapshotId))
                 .OrderBy(row => row.PathId)
                 .Select(row => new SecurityEvidencePathReportVerificationResponse(
-                    row.PathId, row.ExplanationId, row.RecordedUtc, row.Verification)).ToList(),
+                    row.PathId, row.ExplanationId, row.RecordedUtc, row.Verification)
+                {
+                    VerificationProvenance = InventoryVerificationProvenanceProjection.FromProbe(scope,
+                        VerificationSubjectKind.SecurityEvidencePath, row.PathId.ToString("D"), snapshotId,
+                        snapshotId, row.Verification, row.RecordedUtc),
+                }).ToList(),
         };
     }
 
@@ -104,7 +111,5 @@ public sealed class SecurityEvidencePathReportQueryService(
     }
 
     private static bool BelongsToSnapshot(SecurityEvidencePathVerificationRecord row, ScopeContext scope, Guid snapshotId) =>
-        row.Verification.Verification is not { } observation ||
-        (observation.SnapshotId == snapshotId && observation.Evidence is { } evidence &&
-         evidence.TenantId == scope.TenantId && evidence.WorkspaceId == scope.WorkspaceId && evidence.ProjectId == scope.ProjectId);
+        row.Verification.IsValidForScope(scope.TenantId, scope.WorkspaceId, scope.ProjectId, snapshotId);
 }

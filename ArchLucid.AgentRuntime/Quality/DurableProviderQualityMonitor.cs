@@ -20,17 +20,31 @@ public sealed class DurableProviderQualityMonitor(
         string? providerId, string? modelId, CancellationToken cancellationToken)
     {
         if (!options.Value.Enabled || !options.Value.EnforceQuarantine)
-            return Task.FromResult(new ProviderQualityAdmission(true, false, null, null, null));
+        {
+            return ProviderQualityOperationTelemetry.MeasureDurableAsync(
+                ProviderQualityOperationTelemetry.Admission,
+                () => Task.FromResult(new ProviderQualityAdmission(true, false, null, null, null)),
+                static _ => "not_enforcing",
+                cancellationToken);
+        }
 
-        return ExecuteAsync(ProviderQualityKey.Create(providerId, modelId, null),
-            state => state.Admit(providerId, modelId), cancellationToken);
+        return ProviderQualityOperationTelemetry.MeasureDurableAsync(
+            ProviderQualityOperationTelemetry.Admission,
+            () => ExecuteAsync(ProviderQualityKey.Create(providerId, modelId, null),
+                state => state.Admit(providerId, modelId), cancellationToken),
+            ProviderQualityOperationTelemetry.AdmissionOutcome,
+            cancellationToken);
     }
 
     public Task<ProviderQualityRecordResult> RecordAsync(
         ProviderQualityAdjudication sample, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(sample);
-        return ExecuteAsync(sample.Key, state => state.Record(sample), cancellationToken);
+        return ProviderQualityOperationTelemetry.MeasureDurableAsync(
+            ProviderQualityOperationTelemetry.Adjudication,
+            () => ExecuteAsync(sample.Key, state => state.Record(sample), cancellationToken),
+            ProviderQualityOperationTelemetry.AdjudicationOutcome,
+            cancellationToken);
     }
 
     public Task<bool> SetOperatorOverrideAsync(

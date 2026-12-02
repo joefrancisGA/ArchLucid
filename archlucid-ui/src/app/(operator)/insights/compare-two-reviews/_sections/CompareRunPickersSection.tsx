@@ -29,6 +29,7 @@ import { COMPARE_RUN_PICKERS_FIRST_SELECTED_SECOND_EMPTY_NOT_LOAD_FAILURE_LINE }
 import { COMPARE_RUN_PICKERS_SAME_REVIEW_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/compare-run-pickers-same-review-not-load-failure-copy";
 import { COMPARE_RUN_PICKER_FINALIZED_DISCIPLINE_LINE } from "@/lib/architecture/compare-run-picker-finalized-discipline-copy";
 import { CompareRunPickerFinalizedDiscipline } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareRunPickerFinalizedDiscipline";
+import { CompareRunPickerSealStatusBadge } from "@/app/(operator)/insights/compare-two-reviews/_sections/CompareRunPickerSealStatusBadge";
 
 export type CompareRunPickersSectionProps = {
   leftPickerLabel: string;
@@ -202,6 +203,12 @@ export function CompareRunPickersSection(props: CompareRunPickersSectionProps) {
           pickedSummary={props.leftPickedSummary ?? null}
           testId="compare-run-picker-finalized-discipline-left"
         />
+        <CompareRunPickerSealStatusBadge
+          runId={leftRunId}
+          pickedSummary={props.leftPickedSummary ?? null}
+          summaryBlockedReason={leftSummaryBlockedReason}
+          testId="compare-run-picker-seal-status-badge-left"
+        />
         {leftSummaryBlockedReason !== null ? (
           <p
             role="alert"
@@ -240,6 +247,12 @@ export function CompareRunPickersSection(props: CompareRunPickersSectionProps) {
           runId={rightRunId}
           pickedSummary={props.rightPickedSummary ?? null}
           testId="compare-run-picker-finalized-discipline-right"
+        />
+        <CompareRunPickerSealStatusBadge
+          runId={rightRunId}
+          pickedSummary={props.rightPickedSummary ?? null}
+          summaryBlockedReason={rightSummaryBlockedReason}
+          testId="compare-run-picker-seal-status-badge-right"
         />
         {rightSummaryBlockedReason !== null ? (
           <p
@@ -319,6 +332,22 @@ export function CompareRunPickersSection(props: CompareRunPickersSectionProps) {
               {COMPARE_RUN_PICKERS_CORRELATION_EMPTY_AND_SEAL_LINE}
             </p>
             <CompareRunPickersCorrelationEmptyAndSealPartialHonesty />
+            {props.leftPickedSummary !== null && props.leftPickedSummary !== undefined ? (
+              <CompareRunPickerSealStatusBadge
+                runId={leftRunId}
+                pickedSummary={props.leftPickedSummary}
+                summaryBlockedReason={leftSummaryBlockedReason}
+                testId="compare-run-picker-seal-status-badge-correlation-left"
+              />
+            ) : null}
+            {props.rightPickedSummary !== null && props.rightPickedSummary !== undefined ? (
+              <CompareRunPickerSealStatusBadge
+                runId={rightRunId}
+                pickedSummary={props.rightPickedSummary}
+                summaryBlockedReason={rightSummaryBlockedReason}
+                testId="compare-run-picker-seal-status-badge-correlation-right"
+              />
+            ) : null}
           </div>
         ) : null}
         <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)} data-testid="compare-run-pickers-second-seal-footnote">

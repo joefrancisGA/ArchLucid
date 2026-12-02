@@ -4,5 +4,5 @@ namespace ArchLucid.Contracts.Architecture;
 public static class ArchitectureRestrictToSharesCopy
 {
     public const string OptInConfirmation =
-        "Only people on the share list can see this architecture. You will be added as Admin so you do not lock yourself out.";
+        "Restricting this architecture limits access to people on the share list. If the share list is empty, you will be added as an Admin. Otherwise, check your existing share role before continuing.";
 }

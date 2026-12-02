@@ -45,6 +45,15 @@
 
 **Size estimate:** L.
 
+
+### Compile check
+
+On a checkout containing the proof, run `bash scripts/ci/check_tb2400_secure_now_compile_boundary.sh`. The path-scoped PR workflow runs the same command with the repository's pinned SDK. The command first builds the facade-only library in Release, then compiles two otherwise identical variants. It requires the compiler to reject an `AddAuthorityCapability` call (CS1061) and a `global::ArchLucid.Application.Runs` type reference (CS0400, because no global `ArchLucid` namespace is visible), independently and at the expected source files.
+
+`build/compile-checks/secure-now/Api/SecureNow.Api.csproj` uses the web SDK but has no executable entry point, publishing, packaging, or normal solution membership. It references only the compile facade. The facade delegates the Platform, Infrastructure Evidence, and Governance signatures to the **existing** API-role registrars in Host.Composition. The compile proof does not imply that the underlying registrar implementation assemblies have been physically split, that their services can resolve without Authority at runtime, or that an independent host can run.
+
+Both local UI shells still use one API. Production continues to use the existing API, Worker, SQL catalog, and DbUp migrator. This proof changes no production DI, startup scripts, Terraform, or database topology. **TB-2401 remains separate.**
+
 ---
 
 ## TB-2401 — Product-line catalog / DDL split (OP-08) (P2) — **V2**

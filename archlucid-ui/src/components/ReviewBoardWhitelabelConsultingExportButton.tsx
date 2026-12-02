@@ -9,6 +9,7 @@ import { Loader2 } from "lucide-react";
 
 import { useOperatorNavAuthority } from "@/components/operator/OperatorNavAuthorityProvider";
 import { SponsorExportSendHonestyStrip } from "@/components/exports/SponsorExportSendHonestyStrip";
+import { RunDetailDeliverablesBlockedPrerequisiteLine } from "@/components/runs/RunDetailDeliverablesBlockedPrerequisiteLine";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -33,7 +34,10 @@ import {
   reviewConsultingExportPanelsHrefFromSearch,
 } from "@/lib/reviews/review-consulting-export-panels-url";
 import { REVIEW_BOARD_WHITELABEL_CONSULTING_EXPORT_FINALIZE_NOT_LOAD_FAILURE_LINE } from "@/lib/exports/review-board-whitelabel-consulting-export-finalize-not-load-failure-copy";
-import { runCollateralSealedManifestCopyBlockedReason } from "@/lib/runs/run-collateral-sealed-manifest-guard";
+import {
+  runCollateralExportBlockedBecauseUnsealed,
+  runCollateralSealedManifestCopyBlockedReason,
+} from "@/lib/runs/run-collateral-sealed-manifest-guard";
 import { resolveReviewUrlStatePathname } from "@/lib/architecture/review-url-state-pathname";
 
 export type ReviewBoardWhitelabelConsultingExportButtonProps = {
@@ -203,6 +207,12 @@ export function ReviewBoardWhitelabelConsultingExportButton(
             >
               {sealedManifestBlockedReason}
             </p>
+            {runCollateralExportBlockedBecauseUnsealed({ runId, manifestVersion }) ? (
+              <RunDetailDeliverablesBlockedPrerequisiteLine
+                packageSealed={false}
+                testIdSuffix="whitelabel-consulting"
+              />
+            ) : null}
             <p
               className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
               data-testid="whitelabel-consulting-export-finalize-not-load-failure"

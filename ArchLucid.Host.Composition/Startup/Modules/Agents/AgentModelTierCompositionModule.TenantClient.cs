@@ -23,6 +23,7 @@ partial class AgentModelTierCompositionModule
     private static void RegisterTenantAzureOpenAiCompletionClientFactory(IServiceCollection services)
     {
         services.AddScoped<ITenantAzureOpenAiCompletionClientFactory, TenantAzureOpenAiCompletionClientFactory>();
+        services.AddSingleton<TenantAzureOpenAiCircuitRegistry>();
     }
 
     private static IAgentCompletionClient ResolveTierCompletionClient(
@@ -31,7 +32,7 @@ partial class AgentModelTierCompositionModule
         IAgentModelTierResolver resolver,
         Guid tenantId,
         ITenantAzureOpenAiCompletionClientFactory tenantFactory,
-        ITenantAzureOpenAiConnectionRepository tenantConnectionRepository,
+        TenantAzureOpenAiCircuitRegistry tenantCircuits,
         ScopedInnerAgentCompletionClient primaryHolder,
         CircuitBreakerGate primaryGate,
         string primaryDeployment,
@@ -40,31 +41,16 @@ partial class AgentModelTierCompositionModule
     {
         string tierDeployment = resolver.ResolveDeploymentName(tier);
 
-        AzureOpenAiCompletionClient? tenantClient = tenantFactory
-            .TryCreateAsync(tenantId, tierDeployment, CancellationToken.None)
+        TenantAzureOpenAiClientSelection? tenantClient = tenantFactory
+            .TryCreateAsync(tenantId, tier.ToString(), tierDeployment, CancellationToken.None)
             .ConfigureAwait(false)
             .GetAwaiter()
             .GetResult();
 
         if (tenantClient is not null)
         {
-            TenantAzureOpenAiConnectionRecord? tenantConnection = tenantConnectionRepository
-                .GetAsync(tenantId, CancellationToken.None)
-                .ConfigureAwait(false)
-                .GetAwaiter()
-                .GetResult();
-
-            string tenantDeployment = tenantConnection is not null
-                ? TenantAzureOpenAiDeploymentsCatalog.ResolveDeploymentName(
-                    tenantConnection.DeploymentsJson,
-                    tierDeployment)
-                : tierDeployment;
-
-            return AgentCompletionPipelineHelpers.BuildAzureOpenAiScopedCompletionChain(
-                sp,
-                tenantClient,
-                primaryGate,
-                tenantDeployment);
+            return AgentCompletionAzureScopedChainRegistrar.BuildCustomerCompletionRoute(
+                sp, tenantClient, tenantCircuits.Get(tenantId));
         }
 
         string effectiveDeployment = resolveEffectiveDeployment(tierDeployment);

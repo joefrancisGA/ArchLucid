@@ -5,6 +5,16 @@ namespace ArchLucid.Cli.Commands;
 
 internal static class TenantIsolationNegativeTestAggregator
 {
+    internal static bool IsUnverifiedRunListCaptureStatusCode(int statusCode)
+    {
+        return statusCode is (int)HttpStatusCode.NoContent
+            or (int)HttpStatusCode.ResetContent
+            or (int)HttpStatusCode.NonAuthoritativeInformation
+            or (int)HttpStatusCode.PartialContent
+            or (int)HttpStatusCode.Accepted
+            or (int)HttpStatusCode.NotModified;
+    }
+
     internal static TenantIsolationNegativeTestVerdict EvaluateDenyStatus(int statusCode)
     {
         if (statusCode is (int)HttpStatusCode.NotFound or (int)HttpStatusCode.Forbidden or (int)HttpStatusCode.Unauthorized)

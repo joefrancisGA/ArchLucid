@@ -21,4 +21,17 @@ public static partial class ArchLucidLlmMeters
         ArchLucidAppMeter.Instance.CreateCounter<long>(
             "archlucid_circuit_breaker_state_transitions_total",
             description: "Circuit breaker state transitions (labels: gate, from_state, to_state).");
+
+    /// <summary>Completed provider quality monitor operations, labeled by bounded backend, operation and outcome.</summary>
+    public static readonly Counter<long> ProviderQualityOperations =
+        ArchLucidAppMeter.Instance.CreateCounter<long>(
+            "archlucid_provider_quality_operations_total",
+            description: "Provider quality monitor operations, not provider calls or unique observations.");
+
+    /// <summary>Elapsed time of the provider quality monitor operation, excluding the model call.</summary>
+    public static readonly Histogram<double> ProviderQualityOperationDuration =
+        ArchLucidAppMeter.Instance.CreateHistogram<double>(
+            "archlucid_provider_quality_operation_duration_ms",
+            unit: "ms",
+            description: "Provider quality monitor latency, including the shared state transaction when durable.");
 }

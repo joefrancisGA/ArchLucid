@@ -18,9 +18,11 @@ import {
   securityEvidencePathConfidenceBandStatusKind,
 } from "@/lib/security-evidence-path-presentation";
 import type { SecurityEvidencePathRankSummary } from "@/lib/security-evidence-path-types";
+import { remediationFactoryRankedPathMatchesSelectedPathId } from "./remediation-factory-ranked-path-view-counts";
 import { SecurityEvidencePathRankReasonCell } from "@/components/security/SecurityEvidencePathRankReasonCell";
 import { SecurityEvidencePathRankSortKeyDisclosure } from "@/components/security/SecurityEvidencePathRankSortKeyDisclosure";
 import { SECURENOW_PATH_RANKED_PATHS_TITLE } from "@/lib/product-line/securenow-path-inspect-copy";
+import { formatRemediationFactoryRankedPathsScopeCount } from "@/lib/remediation-factory/remediation-factory-ranked-path-page-line";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens-shell-typography";
 import { SecureNowPinPathButton } from "@/components/product-line/SecureNowPinPathButton";
 import { cn } from "@/lib/utils";
@@ -46,7 +48,7 @@ export function RemediationFactoryRankedPathsTable(props: {
   return (
     <div className="space-y-2">
       <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)} data-testid="remediation-factory-ranked-paths-scope">
-        {props.scopeLabel} · {rankSource} · Showing page {props.page} ({showing} rows) of {props.totalCount}
+        {props.scopeLabel} · {rankSource} · {formatRemediationFactoryRankedPathsScopeCount(props.page, showing, props.totalCount)}
       </p>
       {props.totalCount > props.pageSize && props.onPageChange !== undefined ? (
         <div className="flex flex-wrap items-center gap-2">
@@ -117,7 +119,7 @@ export function RemediationFactoryRankedPathsTable(props: {
         </EnterpriseTableHead>
         <EnterpriseTableBody>
           {props.rows.map((row) => {
-            const selected = props.selectedPathId === row.pathId;
+            const selected = remediationFactoryRankedPathMatchesSelectedPathId(row.pathId, props.selectedPathId);
 
             return (
               <EnterpriseTableInteractiveRow

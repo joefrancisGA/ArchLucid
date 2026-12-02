@@ -110,15 +110,16 @@ public static class AppServiceNetworkAccessSecurityBaselineExpander
         CanonicalObject appService,
         string rulesJson)
     {
-        List<AppServiceAccessRule>? rules = DeserializeAccessRules(rulesJson);
+        List<AppServiceAccessRule?>? rules = DeserializeAccessRules(rulesJson);
 
         if (rules is null || rules.Count == 0)
             return;
 
         string parentNodeId = $"obj-{appService.ObjectId}";
         bool hasOpenInternet = rules.Any(static rule =>
-            string.Equals(rule.IpAddress, "0.0.0.0/0", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(rule.IpAddress, "Any", StringComparison.OrdinalIgnoreCase));
+
+            string.Equals(rule?.IpAddress, "0.0.0.0/0", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(rule?.IpAddress, "Any", StringComparison.OrdinalIgnoreCase));
 
         if (hasOpenInternet)
         {
@@ -144,7 +145,9 @@ public static class AppServiceNetworkAccessSecurityBaselineExpander
 
         for (int i = 0; i < rules.Count; i++)
         {
-            AppServiceAccessRule rule = rules[i];
+            if (rules[i] is not { } rule)
+                continue;
+
             string ruleKind = rule.Action?.Contains("Deny", StringComparison.OrdinalIgnoreCase) == true
                 ? "IPRule"
                 : string.IsNullOrWhiteSpace(rule.VnetSubnetResourceId)
@@ -185,16 +188,16 @@ public static class AppServiceNetworkAccessSecurityBaselineExpander
             $"{appServiceObjectId}|{controlId}");
     }
 
-    private static List<AppServiceAccessRule>? DeserializeAccessRules(string rulesJson)
+    private static List<AppServiceAccessRule?>? DeserializeAccessRules(string rulesJson)
     {
         try
         {
-            List<AppServiceAccessRule>? rules = JsonSerializer.Deserialize<List<AppServiceAccessRule>>(rulesJson, JsonOptions);
+            List<AppServiceAccessRule?>? rules = JsonSerializer.Deserialize<List<AppServiceAccessRule?>>(rulesJson, JsonOptions);
 
-            if (rules is not null && rules.Exists(static rule => !string.IsNullOrWhiteSpace(rule.IpAddress)))
+            if (rules is not null && rules.Exists(static rule => !string.IsNullOrWhiteSpace(rule?.IpAddress)))
                 return rules;
 
-            return JsonSerializer.Deserialize<List<AppServiceAccessRule>>(rulesJson, TerraformJsonOptions);
+            return JsonSerializer.Deserialize<List<AppServiceAccessRule?>>(rulesJson, TerraformJsonOptions);
         }
         catch (JsonException)
         {

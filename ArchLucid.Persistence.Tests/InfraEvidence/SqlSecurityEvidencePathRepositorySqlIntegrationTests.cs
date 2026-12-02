@@ -24,8 +24,11 @@ public sealed class SqlSecurityEvidencePathRepositorySqlIntegrationTests(SqlServ
     private static readonly Guid WorkspaceId = Guid.Parse("b3b3b3b3-b3b3-b3b3-b3b3-b3b3b3b3b3b3");
     private static readonly Guid ProjectId = Guid.Parse("b4b4b4b4-b4b4-b4b4-b4b4-b4b4b4b4b4b4");
 
-    [SkippableFact]
-    public async Task Explanation_inventory_provenance_round_trips_only_in_the_authorized_path_scope()
+    [SkippableTheory]
+    [InlineData("network")]
+    [InlineData("shared-key")]
+    [InlineData("tls")]
+    public async Task Explanation_inventory_provenance_round_trips_only_in_the_authorized_path_scope(string family)
     {
         Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
         SqlConnectionFactory factory = new(fixture.ConnectionString);
@@ -44,20 +47,54 @@ public sealed class SqlSecurityEvidencePathRepositorySqlIntegrationTests(SqlServ
         var observation = new PublicNetworkAccessVerification(
             Guid.NewGuid(), PublicNetworkAccessVerificationOutcome.Verified, snapshotId, captured) { Evidence = evidence };
         const string coverage = "The explicit Azure property only, for the cited resource and snapshot.";
-        var verified = new InventoryFalsificationProbe(InventoryFalsificationOutcome.SurvivedWithinTestedScope, coverage, observation);
-        var contradicted = new InventoryFalsificationProbe(InventoryFalsificationOutcome.Refuted, coverage,
-            observation with { Outcome = PublicNetworkAccessVerificationOutcome.Contradicted });
+        var sharedObservation = new StorageSharedKeyVerification(observation.CloudResourceId,
+            StorageSharedKeyVerificationOutcome.Verified, snapshotId, captured, evidence.ResourceRowId)
+        {
+            TenantId = TenantA, WorkspaceId = WorkspaceId, ProjectId = ProjectId, ObservedEnabled = false,
+        };
+        var tlsObservation = new StorageMinimumTlsVerification(observation.CloudResourceId,
+            StorageMinimumTlsOutcome.Verified, snapshotId, captured, evidence.ResourceRowId,
+            StorageMinimumTlsVerification.ExpectedVersion)
+        {
+            TenantId = TenantA, WorkspaceId = WorkspaceId, ProjectId = ProjectId,
+        };
+        var verified = new InventoryFalsificationProbe(
+            InventoryFalsificationOutcome.SurvivedWithinTestedScope, coverage, family == "network" ? observation : null)
+        {
+            StorageSharedKeyAccess = family == "shared-key" ? sharedObservation : null,
+            StorageMinimumTls = family == "tls" ? tlsObservation : null,
+        };
+        var contradicted = verified with
+        {
+            Outcome = InventoryFalsificationOutcome.Refuted,
+            Verification = verified.Verification is null ? null
+                : observation with { Outcome = PublicNetworkAccessVerificationOutcome.Contradicted },
+            StorageSharedKeyAccess = verified.StorageSharedKeyAccess is null ? null
+                : sharedObservation with { Outcome = StorageSharedKeyVerificationOutcome.Contradicted, ObservedEnabled = true },
+            StorageMinimumTls = verified.StorageMinimumTls is null ? null
+                : tlsObservation with { Outcome = StorageMinimumTlsOutcome.Contradicted, ObservedVersion = "1.1" },
+        };
         var unverified = new InventoryFalsificationProbe(InventoryFalsificationOutcome.Untestable, coverage,
-            observation with { Outcome = PublicNetworkAccessVerificationOutcome.Unverified });
+            family == "network" ? observation with { Outcome = PublicNetworkAccessVerificationOutcome.Unverified } : null);
         var unbound = new InventoryFalsificationProbe(InventoryFalsificationOutcome.HumanReviewRequired, coverage, null);
-        var foreign = contradicted with { Verification = observation with
-            { Outcome = PublicNetworkAccessVerificationOutcome.Contradicted, Evidence = evidence with { ProjectId = Guid.NewGuid() } } };
-        var wrongSnapshot = verified with { Verification = observation with { SnapshotId = Guid.NewGuid() } };
+        var foreign = family switch
+        {
+            "network" => verified with { Verification = observation with { Evidence = evidence with { ProjectId = Guid.NewGuid() } } },
+            "shared-key" => verified with { StorageSharedKeyAccess = sharedObservation with { ProjectId = Guid.NewGuid() } },
+            _ => verified with { StorageMinimumTls = tlsObservation with { ProjectId = Guid.NewGuid() } },
+        };
+        var wrongSnapshot = family switch
+        {
+            "network" => verified with { Verification = observation with { SnapshotId = Guid.NewGuid() } },
+            "shared-key" => verified with { StorageSharedKeyAccess = sharedObservation with { SnapshotId = Guid.NewGuid() } },
+            _ => verified with { StorageMinimumTls = tlsObservation with { SnapshotId = Guid.NewGuid() } },
+        };
         var inconsistent = verified with { Outcome = InventoryFalsificationOutcome.Refuted };
+        var mixed = verified with { Verification = observation, StorageSharedKeyAccess = sharedObservation };
         var rows = new (InventoryFalsificationProbe? Stored, InventoryFalsificationProbe? Expected)[]
         {
             (verified, verified), (contradicted, contradicted), (unverified, unverified), (unbound, unbound),
-            (null, null), (foreign, null), (wrongSnapshot, null), (inconsistent, null),
+            (null, null), (foreign, null), (wrongSnapshot, null), (inconsistent, null), (mixed, null),
         };
         Dictionary<Guid, InventoryFalsificationProbe?> expected = new();
         Guid legacyId = Guid.Empty;
@@ -363,6 +400,55 @@ public sealed class SqlSecurityEvidencePathRepositorySqlIntegrationTests(SqlServ
         (await repository.ListWithHopsBySnapshotAsync(ProjectSnapshotScopeKey.Create(
             ProjectScopeKey.Create(TenantA, WorkspaceId, Guid.NewGuid()), snapshotId))).Should().BeEmpty();
         (await repository.ListWithHopsBySnapshotAsync(ProjectSnapshotScopeKey.Create(project, Guid.NewGuid()))).Should().BeEmpty();
+    }
+
+    [SkippableFact]
+    public async Task Shared_control_fan_out_returns_each_path_once_with_only_matching_hops()
+    {
+        Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
+        SqlConnectionFactory factory = new(fixture.ConnectionString);
+        SqlSecurityEvidencePathRepository repository = new(factory);
+        Guid snapshotId = await InsertSnapshotAsync(factory, TenantA);
+        Guid pathId = Guid.NewGuid();
+        Guid unrelatedId = Guid.NewGuid();
+        DateTime now = DateTime.UtcNow;
+
+        await repository.InsertBatchIfNotExistsAsync(
+        [
+            new(CreatePathHeader(pathId, TenantA, snapshotId, now),
+            [
+                FanOutHop(1),
+                CreateHop(pathId, TenantA, 2, PathConfidenceBand.Confirmed, ProvenanceKind.ObservedFact),
+                FanOutHop(3),
+            ]),
+            new(CreatePathHeader(unrelatedId, TenantA, snapshotId, now),
+                CreateHops(unrelatedId, TenantA, PathConfidenceBand.Confirmed)),
+        ]);
+
+        ProjectSnapshotScopeKey scope = ProjectSnapshotScopeKey.Create(
+            ProjectScopeKey.Create(TenantA, WorkspaceId, ProjectId), snapshotId);
+        IReadOnlyList<SecurityEvidencePathWithHops> result =
+            await repository.ListSharedControlFanOutHopsBySnapshotAsync(scope);
+
+        SecurityEvidencePathWithHops match = result.Should().ContainSingle().Which;
+        match.Path.PathId.Should().Be(pathId);
+        match.Hops.Select(hop => hop.HopOrdinal).Should().Equal(1, 3);
+        match.Hops.Should().OnlyContain(hop =>
+            hop.EdgeType == SecureNowArchitectConstants.SharedControlFanOutHopEdgeType);
+
+        SecurityEvidencePathHopRecord FanOutHop(int ordinal) => new()
+        {
+            HopRowId = Guid.NewGuid(),
+            PathId = pathId,
+            TenantId = TenantA,
+            HopOrdinal = ordinal,
+            FromNodeId = "shared-control",
+            ToNodeId = $"dependent-{ordinal}",
+            EdgeType = SecureNowArchitectConstants.SharedControlFanOutHopEdgeType,
+            ProvenanceKind = ProvenanceKind.ObservedFact,
+            HopConfidenceBand = PathConfidenceBand.Confirmed,
+            EvidenceReference = $"fixture:fan-out:{ordinal}",
+        };
     }
 
     [SkippableFact]

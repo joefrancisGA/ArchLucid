@@ -21,8 +21,16 @@ import {
   buildRunScopedAuditExportParams,
   RUN_SCOPED_AUDIT_EXPORT_SCOPE_HELPER,
 } from "@/lib/runs/run-scoped-audit-export";
+import { RunDetailDeliverablesBlockedPrerequisiteLine } from "@/components/runs/RunDetailDeliverablesBlockedPrerequisiteLine";
+import {
+  runScopedAuditExportClickNamesPrerequisite,
+  type RunScopedAuditExportClickBlockKind,
+} from "@/lib/runs/run-scoped-audit-export-click-prerequisite";
 import { RUN_SCOPED_AUDIT_EXPORT_FINALIZE_NOT_LOAD_FAILURE_LINE } from "@/lib/runs/run-scoped-audit-export-finalize-not-load-failure-copy";
-import { runCollateralSealedManifestCopyBlockedReason } from "@/lib/runs/run-collateral-sealed-manifest-guard";
+import {
+  runCollateralExportBlockedBecauseUnsealed,
+  runCollateralSealedManifestCopyBlockedReason,
+} from "@/lib/runs/run-collateral-sealed-manifest-guard";
 import type { WorkingCareerRehearsalDoorId } from "@/lib/governance/working-career-rehearsal-door";
 import type { StructuralExecutionModeInput } from "@/lib/structural-execution-mode";
 import { showError } from "@/lib/toast";
@@ -53,6 +61,7 @@ export function RunScopedAuditExportButton(props: RunScopedAuditExportButtonProp
   const [busy, setBusy] = useState(false);
   const [roleHintVisible, setRoleHintVisible] = useState(false);
   const [blockedReason, setBlockedReason] = useState<string | null>(null);
+  const [clickBlockKind, setClickBlockKind] = useState<RunScopedAuditExportClickBlockKind>("none");
 
   const exportRoleOk = principalRolesAllowAuditCsvExport(currentPrincipal.roleClaimValues);
   const trimmedRunId = runId.trim();
@@ -60,10 +69,16 @@ export function RunScopedAuditExportButton(props: RunScopedAuditExportButtonProp
     runId: trimmedRunId,
     manifestVersion,
   });
+  const packageSealedForAuditExport = (manifestVersion?.trim() ?? "").length > 0;
+  const runScopedAuditExportUnsealed = runCollateralExportBlockedBecauseUnsealed({
+    runId: trimmedRunId,
+    manifestVersion,
+  });
 
   const onExport = useCallback(async (): Promise<void> => {
     if (sealedManifestBlockedReason !== null) {
       setBlockedReason(sealedManifestBlockedReason);
+      setClickBlockKind("unsealed");
       return;
     }
 
@@ -84,6 +99,7 @@ export function RunScopedAuditExportButton(props: RunScopedAuditExportButtonProp
 
     if (careerBlockedReason !== null) {
       setBlockedReason(careerBlockedReason);
+      setClickBlockKind("other");
 
       return;
     }
@@ -91,6 +107,7 @@ export function RunScopedAuditExportButton(props: RunScopedAuditExportButtonProp
     setBusy(true);
     setRoleHintVisible(false);
     setBlockedReason(null);
+    setClickBlockKind("none");
 
     try {
       const params = buildRunScopedAuditExportParams(trimmedRunId);
@@ -106,8 +123,11 @@ export function RunScopedAuditExportButton(props: RunScopedAuditExportButtonProp
         auditExportPosture,
       });
     } catch (error: unknown) {
-      if (isApiRequestError(error) && error.httpStatus === 403) {
+      const permissionDenied = isApiRequestError(error) && error.httpStatus === 403;
+
+      if (permissionDenied) {
         setRoleHintVisible(true);
+        setClickBlockKind("other");
       }
 
       const failure = toApiLoadFailure(error);
@@ -115,6 +135,10 @@ export function RunScopedAuditExportButton(props: RunScopedAuditExportButtonProp
 
       if (blockedReason !== null) {
         setBlockedReason(blockedReason);
+
+        if (!permissionDenied) {
+          setClickBlockKind("finalize");
+        }
       }
 
       const message = blockedReason ?? (error instanceof Error ? error.message : "Audit export failed.");
@@ -171,6 +195,12 @@ export function RunScopedAuditExportButton(props: RunScopedAuditExportButtonProp
           >
             {sealedManifestBlockedReason}
           </p>
+          {runScopedAuditExportUnsealed ? (
+            <RunDetailDeliverablesBlockedPrerequisiteLine
+              packageSealed={false}
+              testIdSuffix="run-scoped-audit-export"
+            />
+          ) : null}
           <p
             className={cn("m-0 text-al-text-secondary", OPERATOR_SHORT_HELPER_MEASURE_CLASS, OPERATOR_TYPOGRAPHY.helper)}
             data-testid="run-scoped-audit-export-finalize-not-load-failure"
@@ -179,13 +209,21 @@ export function RunScopedAuditExportButton(props: RunScopedAuditExportButtonProp
           </p>
         </>
       ) : blockedReason !== null ? (
-        <p
-          role="alert"
-          className={cn("m-0 text-rose-700 dark:text-rose-300", OPERATOR_SHORT_HELPER_MEASURE_CLASS, OPERATOR_TYPOGRAPHY.helper)}
-          data-testid="run-scoped-audit-export-blocked-reason"
-        >
-          {blockedReason}
-        </p>
+        <>
+          <p
+            role="alert"
+            className={cn("m-0 text-rose-700 dark:text-rose-300", OPERATOR_SHORT_HELPER_MEASURE_CLASS, OPERATOR_TYPOGRAPHY.helper)}
+            data-testid="run-scoped-audit-export-blocked-reason"
+          >
+            {blockedReason}
+          </p>
+          {runScopedAuditExportClickNamesPrerequisite(clickBlockKind) ? (
+            <RunDetailDeliverablesBlockedPrerequisiteLine
+              packageSealed={clickBlockKind === "finalize" && packageSealedForAuditExport}
+              testIdSuffix="run-scoped-audit-export-click"
+            />
+          ) : null}
+        </>
       ) : null}
       <p
         className={cn("m-0 text-neutral-600 dark:text-neutral-400", OPERATOR_SHORT_HELPER_MEASURE_CLASS, OPERATOR_TYPOGRAPHY.helper)}

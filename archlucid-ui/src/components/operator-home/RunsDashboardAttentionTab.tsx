@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 
+import { ReviewClarificationOutcome } from "@/components/runs/ReviewClarificationOutcome";
 import { OperatorApiProblem } from "@/components/operator/OperatorApiProblem";
 import {
   isRunNeedingAttention,
@@ -87,6 +88,7 @@ export function RunsDashboardAttentionTab(props: RunsDashboardAttentionTabProps)
                     <span className={cn("min-w-0 font-medium text-neutral-900 dark:text-neutral-100", OPERATOR_TYPOGRAPHY.helper)}>
                       {runListPrimaryTitle(run)}
                     </span>
+                    <ReviewClarificationOutcome run={run} />
                     {(() => {
                       const insightLine = formatRunHomeListInsightLine(run);
 

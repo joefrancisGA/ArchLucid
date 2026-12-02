@@ -1,19 +1,37 @@
-name: FND-071 SecureNow structured verification provenance
+name: FND-071 structured verification provenance
 
 on:
   pull_request:
     branches: [master]
     paths:
       - 'ArchLucid.Persistence/**/431_SecureNowInventoryFalsificationProvenance.sql'
+      - 'ArchLucid.Persistence/**/446_AuditEvidenceVerificationProvenance.sql'
+      - '**/*FindingVerification*Provenance*.cs'
+      - '**/FindingVerificationReport*Service*.cs'
+      - '**/InventoryVerificationProvenanceProjection.cs'
+      - '**/SqlAuditEvidenceSnapshotRepository.cs'
+      - '**/SqlAuditEvidenceProjectIsolationTests.cs'
+      - '**/AuditEvidencePackageProjectionBuilder.cs'
+      - '**/AuditEvidenceSnapshotHasher.cs'
+      - 'scripts/ci/require_inventory_provenance_results.py'
+      - 'scripts/ci/tests/test_require_inventory_provenance_results.py'
       - 'ArchLucid.Persistence/Scripts/ArchLucid*.sql'
+      - '**/InventoryFalsificationProbe.cs'
+      - '**/StorageMinimumTlsVerification.cs'
+      - '**/StorageInventoryCounterexample.cs'
       - '**/SqlSecurityEvidencePathExplanationRepository.cs'
       - '**/SecurityEvidencePathExplanationRecord.cs'
       - '**/SecurityEvidencePathReport*Service*.cs'
       - '**/SecurityEvidencePathReportResponse.cs'
       - 'ArchLucid.Api/Controllers/OperationalSecurity/OperationalSecurityPathsController.cs'
       - 'ArchLucid.Api.Tests/OperationalSecurity/OperationalSecurityPathsController*Tests.cs'
+      - 'ArchLucid.Application/InfraEvidence/AuditEvidence/AuditEvidenceSnapshotCollectionService.cs'
+      - 'ArchLucid.Persistence.Tests/InfraEvidence/AuditEvidenceSnapshotCollectionServiceTests.cs'
+      - 'ArchLucid.Api.Tests/InfraEvidence/AuditEvidencePackageExportTests.cs'
       - '**/SqlSecurityEvidencePathRepositorySqlIntegrationTests.cs'
       - 'scripts/ci/tests/test_security_evidence_path_explanations_greenfield_parity.py'
+      - 'scripts/ci/require_inventory_provenance_results.py'
+      - 'scripts/ci/tests/test_require_inventory_provenance_results.py'
       - '.github/workflows/fnd071-inventory-provenance.yml'
 
 permissions:
@@ -29,7 +47,9 @@ jobs:
         with:
           python-version: '3.12'
       - name: Verify existing source guard
-        run: python -m unittest discover -s scripts/ci/tests -p 'test_security_evidence_path_explanations_greenfield_parity.py' -v
+        run: |
+          python -m unittest discover -s scripts/ci/tests -p 'test_security_evidence_path_explanations_greenfield_parity.py' -v
+          python -m unittest discover -s scripts/ci/tests -p 'test_require_inventory_provenance_results.py' -v
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
@@ -58,20 +78,22 @@ jobs:
         run: |
           dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj \
             --configuration Release \
-            --filter 'FullyQualifiedName~Explanation_inventory_provenance_round_trips_only_in_the_authorized_path_scope' \
+            --filter 'FullyQualifiedName~Explanation_inventory_provenance_round_trips_only_in_the_authorized_path_scope|FullyQualifiedName~Architecture_links_are_visible_only_to_owning_project_and_foreign_writes_fail' \
             --logger 'trx;LogFileName=inventory-provenance.trx' \
             --results-directory TestResults/inventory-provenance
-      - name: Require the SQL test to execute and pass
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          import xml.etree.ElementTree as ET
-
-          root = ET.parse(Path("TestResults/inventory-provenance/inventory-provenance.trx")).getroot()
-          rows = root.findall(".//{*}UnitTestResult")
-          if len(rows) != 1 or rows[0].get("outcome") != "Passed":
-              raise SystemExit("The disposable SQL round-trip did not execute and pass.")
-          PY
+      - name: Require the three path SQL families and the sealed assessment case to pass
+        run: python scripts/ci/require_inventory_provenance_results.py sql TestResults/inventory-provenance/inventory-provenance.trx
+      - name: Verify newly collected receipts and unchanged historical evidence
+        run: >-
+          dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj -c Release --no-build
+          --filter 'FullyQualifiedName~AuditEvidenceSnapshotCollectionServiceTests'
+          --logger 'console;verbosity=normal'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: inventory-provenance-sql-results
+          path: TestResults/inventory-provenance/*.trx
+          if-no-files-found: ignore
       - name: Remove disposable SQL Server
         if: always()
         run: docker rm -f inventory-provenance-sql || true
@@ -86,7 +108,7 @@ jobs:
           global-json-file: global.json
       - run: >-
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
-          --filter 'FullyQualifiedName~SecurityEvidencePathReportQueryServiceTests|FullyQualifiedName~SecurityEvidencePathReportAssemblerTests|FullyQualifiedName~SecurityEvidencePathExplanationServiceTests'
+          --filter 'FullyQualifiedName~SecurityEvidencePathReportQueryServiceTests|FullyQualifiedName~SecurityEvidencePathReportAssemblerTests|FullyQualifiedName~SecurityEvidencePathExplanationServiceTests|FullyQualifiedName~FindingVerificationReportExportApplicationServiceTests|FullyQualifiedName~FindingVerificationServiceTests'
           --logger 'console;verbosity=normal'
 
   focused-report-download:
@@ -99,5 +121,17 @@ jobs:
           global-json-file: global.json
       - run: >-
           dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release
-          --filter 'FullyQualifiedName~OperationalSecurityPathsController'
+          --filter 'FullyQualifiedName~OperationalSecurityPathsController|FullyQualifiedName~AuditEvidencePackageExportTests'
           --logger 'console;verbosity=normal'
+          --logger 'trx;LogFileName=inventory-provenance-download.trx'
+          --results-directory TestResults/inventory-provenance-download
+      - name: Require authenticated report and download results for all three families
+        run: >-
+          python3 scripts/ci/require_inventory_provenance_results.py download
+          TestResults/inventory-provenance-download/inventory-provenance-download.trx
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: inventory-provenance-download-results
+          path: TestResults/inventory-provenance-download/*.trx
+          if-no-files-found: ignore

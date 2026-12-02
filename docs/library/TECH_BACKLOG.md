@@ -4,7 +4,7 @@
 
 <!-- tech-backlog-open-by-category:start -->
 
-**Open counts by architectural quality** (auto-maintained; last refreshed **2026-11-03**).
+**Open counts by architectural quality** (auto-maintained; last refreshed **2026-11-30**).
 
 Regenerate after opening or closing summary-table rows:
 `python scripts/ci/refresh_tech_backlog_category_counts.py --write`
@@ -13,7 +13,7 @@ Regenerate after opening or closing summary-table rows:
 | --- | ---: |
 | Reliability | 2 |
 | Deployability | 1 |
-| AI/Agent readiness | 8 |
+| AI/Agent readiness | 7 |
 | Architectural integrity | 1 |
 | Cutting-edge AI | 2 |
 | Explainability | 1 |
@@ -25,9 +25,9 @@ Regenerate after opening or closing summary-table rows:
 | Stickiness | 1 |
 | Differentiability | 1 |
 | Security | 5 |
-| **Total (unique open)** | **35** |
+| **Total (unique open)** | **34** |
 
-**By priority band:** P0 **0** | P1 **10** | P2 **16** | P3 **9**.
+**By priority band:** P0 **0** | P1 **10** | P2 **15** | P3 **9**.
 
 <!-- tech-backlog-open-by-category:end -->
 
@@ -1950,7 +1950,7 @@ All **P0** **V1**: visible-boundary button contract + design-system rule (**TB-2
 | TB-907 | **Done** (2026-08-14) ? Key Vault secret expiry + rotation automation ? `expiration_date` on TF-managed secrets + rotation table + scheduled audit; see `## TB-907` below | Trustworthiness P2 ? **V1**; owner-promoted from V2 2026-07-20; WAF Security pillar 2026-07-20 | M |
 | TB-909 | ~~Cost anomaly detection + subscription rollup budget ? `azurerm_cost_anomaly_alert` + one subscription-scope budget (formula-derived: sum of per-RG budgets + 20% headroom) over the per-RG budgets; deliberately not folded into TB-903's gate; see `## TB-909` below~~ ? **Done** (2026-07-21) | Cost-effectiveness P2 ? **V1**; `infra/terraform-monitoring/subscription_cost_management.tf` | S |
 | TB-882 | ~~Automated nav-authority/label-consistency guard — CI check that `NavLinkItem.requiredAuthority` matches controller primary GET policy; heading/label snapshot tests~~ **Done 2026-08-23** — `scripts/ci/check_nav_authority_controller_parity.py` + manifest/exemptions; Vitest `nav-authority-controller-parity.test.ts`; see `## TB-882` below | Correctness P2 ? **V1** | M |
-| TB-883 | RAG-V2 live-model Graph-RAG ablation signal ? capture optional `retrievalHits` on `*.real.json` exemplars; Phase B faithfulness script reports Graph-RAG ? vs all-on by filtering `KnowledgeGraphNodeNeighbor`; see `## TB-883` below | AI/Agent readiness P2 ? **V1**; **Hold for reassessment** (`LATEST_GPT55.md` ?17 Tier 3); revisit after G-REAL-06 | M |
+| TB-883 | **Done** (2026-08-24; engineering tracking closed 2026-11-30) — Graph-RAG ablation tooling, worked example, and tests shipped. Pilot-evidence reassessment moved to [G-REAL-06](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution). | AI/Agent readiness P2 — **V1** | M |
 | TB-884 | ~~Policy-pack attribution signal ? read-side `% of findings attributable to assigned policy-pack rules` over `RulesApplied` + pack rule sets; CI/script summary~~ **Done 2026-08-24** ? `PolicyPackAttributionSignalCalculator` + `scripts/ci/policy_pack_attribution_signal.py`; eval-corpus fixtures; see `## TB-884` below | Differentiability P2 ? **V1** | M |
 | TB-885 | **Done** (2026-09-07, DX-18) — Policy-pack compounding-evidence ledger — dry-run older vs newer pack versions against same historical run; JSON+MD ledger of incremental catches; see `## TB-885` below | Differentiability P2 ? **V1** | L |
 | TB-886 | Surface tamper-evident manifest-verify endpoint in buyer-facing material ? demo/script for `GET /v1/artifacts/runs/{runId}/export/verify` (TB-307); ADR 0040 application-layer hash lineage (not WORM); see `## TB-886` below | Differentiability P3 ? **V1** (docs); **Hold for reassessment** (`LATEST_GPT55.md` ?17 Tier 3); low-cost enough for pilot packet if owner wants sooner | S |
@@ -23670,7 +23670,9 @@ Private-beta access-path P0: prove tenant scope cannot be steered by forged x-te
 
 ## TB-883 ? RAG-V2 live-model Graph-RAG ablation signal (P2)
 
-**Window:** V1 ? **Hold for reassessment** (`LATEST_GPT55.md` ?17 Tier 3). Revisit after G-REAL-06. Not Cursor-shippable while held.
+**Window:** V1.
+
+**Status:** **Done** — implementation shipped on 2026-08-24 in [`31a363858d27`](https://github.com/joefrancisGA/ArchLucid/commit/31a363858d27e2789d857582d4720306ca754b49). The [Phase B report](../quality/rag-live-model-faithfulness-summary.md#graph-rag-ablation-tb-883) records the worked example. Engineering tracking closed on 2026-11-30. The remaining real-pilot evidence review is owned by [G-REAL-06](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution); the worked example does not establish completion of the pilot runs.
 
 **Why:** TB-595 ablation is fixture-only. Phase B live-model faithfulness scores real exemplars but has no per-flag breakdown; `*.real.json` lacks retrieval-hit data today. Graph-RAG stamps `SourceType = "KnowledgeGraphNodeNeighbor"` ? enough for a live ? without re-invoking the model.
 

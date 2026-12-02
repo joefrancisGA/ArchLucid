@@ -1,26 +1,35 @@
+using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
 using ArchLucid.Api.Tests.TestDtos;
+using ArchLucid.Application.Drafts;
+using ArchLucid.Contracts.Drafts;
+using ArchLucid.Contracts.Findings;
+using ArchLucid.Contracts.User;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Pagination;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Decisioning.Findings;
+using ArchLucid.Persistence.Queries;
 using ArchLucid.TestSupport;
 
 using FluentAssertions;
 
 using Microsoft.Data.SqlClient;
 
+using Xunit.Abstractions;
+
 namespace ArchLucid.Api.Tests.Security;
 
 /// <summary>
-///     TB-295: tenant B must not see tenant A audit rows via list or CSV export through the HTTP stack (SQL RLS).
+///     Tenant B must not see tenant A's audit rows or sealed downloads through the SQL-backed HTTP stack.
 /// </summary>
 [Trait("Category", "Slow")]
 [Collection("ArchLucidEnvMutation")]
-public sealed class AuditExportTenantIsolationIntegrationTests
+public sealed class AuditExportTenantIsolationIntegrationTests(ITestOutputHelper output)
 {
     private const string SqlExplicitUnavailable =
         "TB-295 audit export isolation tests: set "
@@ -80,6 +89,72 @@ public sealed class AuditExportTenantIsolationIntegrationTests
     }
 
     [SkippableFact]
+    public async Task Copying_sealed_review_download_links_cannot_cross_tenant_scope()
+    {
+        Skip.IfNot(AuditTrailCommitIntegrityIntegrationTestsHelpers.IsSqlReachable(), SqlExplicitUnavailable);
+        GreenfieldSqlIntegrationWarmup.Shared.SkipIfShardWarmupAlreadyTimedOut();
+
+        FocusedBoundaryTestEvidence.Stage(output, "seed-sealed-review");
+        await using SealedReviewExportSqlApiFactory factory = new();
+        using HttpClient owner = factory.CreateClient();
+        WireScope(owner, ScopeIds.DefaultTenant, ScopeIds.DefaultWorkspace, ScopeIds.DefaultProject);
+        // The disposable host runs simulated engines. Exercise a sealed rehearsal export without disabling any career gate.
+        using HttpResponseMessage posture = await owner.PutAsJsonAsync(
+            "/v1/user/preferences/working-career-rehearsal-door",
+            new SetWorkingCareerRehearsalDoorRequest { Door = WorkingCareerRehearsalDoorValues.Rehearsal });
+        Assert.Equal(HttpStatusCode.NoContent, posture.StatusCode);
+        Guid review = await SeedDownloadableSealedReviewAsync(factory, owner);
+        // Read the sealed SQL review through the production API before attempting downloads.
+        using HttpResponseMessage detail = await owner.GetAsync($"/v1/runs/{review:D}");
+        RunDetailDto stored = await detail.ReadJsonForTestAsync<RunDetailDto>(JsonOptions);
+        Assert.NotNull(stored.GoldenManifest);
+        Assert.Equal(WorkingCareerRehearsalDoorValues.Rehearsal, stored.Run.WorkingCareerRehearsalDoor);
+        Assert.NotNull(stored.Run.ExecutePostureCapturedUtc);
+        RunFindingCoverageSummary coverage = Assert.IsType<RunFindingCoverageSummary>(stored.FindingCoverageSummary);
+        Assert.True(coverage.EnginesSucceeded >= InsightDensityMeasurementFloorPresenter.CareerExportMeasurementFloorMinEngines,
+            $"The sealed test review only measured {coverage.EnginesSucceeded} finding engines.");
+        using HttpResponseMessage eligible = await owner.GetAsync($"/v1/architecture/review/{review:D}/exports");
+        await eligible.EnsureSuccessForTestAsync();
+
+        // A later preference must not change the posture already bound to the sealed review.
+        using HttpResponseMessage changedPreference = await owner.PutAsJsonAsync(
+            "/v1/user/preferences/working-career-rehearsal-door",
+            new SetWorkingCareerRehearsalDoorRequest { Door = WorkingCareerRehearsalDoorValues.Career });
+        Assert.Equal(HttpStatusCode.NoContent, changedPreference.StatusCode);
+        using HttpClient other = factory.CreateClient();
+        WireScope(other, TenantB, WorkspaceB, ProjectB);
+
+        foreach ((string kind, string url, string mediaType) in new[]
+                 {
+                     ("docx", $"/v1/runs/{review:D}/export/docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+                     ("packet", $"/v1/pilots/runs/{review:D}/sponsor-review-packet", "text/markdown"),
+                 })
+        {
+            FocusedBoundaryTestEvidence.Stage(output, $"{kind}-owner");
+            using HttpResponseMessage allowed = await owner.GetAsync(url);
+            FocusedBoundaryTestEvidence.ExpectStatus(output, $"{kind}-owner", HttpStatusCode.OK, allowed);
+            FocusedBoundaryTestEvidence.Stage(output, $"{kind}-payload");
+            Assert.Equal(mediaType, allowed.Content.Headers.ContentType?.MediaType);
+            if (kind == "docx")
+            {
+                using MemoryStream bytes = new(await allowed.Content.ReadAsByteArrayAsync());
+                using ZipArchive zip = new(bytes, ZipArchiveMode.Read);
+                Assert.NotNull(zip.GetEntry("word/document.xml"));
+            }
+            else
+            {
+                Assert.NotEmpty((await allowed.Content.ReadAsStringAsync()).Trim());
+            }
+
+            FocusedBoundaryTestEvidence.Stage(output, $"{kind}-foreign");
+            using HttpResponseMessage rejected = await other.GetAsync(url);
+            FocusedBoundaryTestEvidence.ExpectStatus(output, $"{kind}-foreign", HttpStatusCode.NotFound, rejected);
+            FocusedBoundaryTestEvidence.Stage(output, $"{kind}-foreign-problem");
+            rejected.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
+        }
+    }
+
+    [SkippableFact]
     public async Task Tenant_b_audit_search_by_tenant_a_run_id_returns_empty_items_sql_tb295()
     {
         Skip.IfNot(AuditTrailCommitIntegrityIntegrationTestsHelpers.IsSqlReachable(), SqlExplicitUnavailable);
@@ -100,6 +175,70 @@ public sealed class AuditExportTenantIsolationIntegrationTests
 
         page.Should().NotBeNull();
         page!.Items.Should().BeEmpty(because: "tenant B scoped audit search must not return tenant A run events");
+    }
+
+    private static async Task<Guid> SeedDownloadableSealedReviewAsync(SealedReviewExportSqlApiFactory factory, HttpClient owner)
+    {
+        await GreenfieldSqlIntegrationWarmup.WarmArchitectureRequestHostAsync(owner);
+        await EnsureAlternateTenantAndWorkspaceAsync(factory.SqlConnectionString, TenantB, WorkspaceB, ProjectB);
+
+        // Only an admitted draft carries its asserted intake into the persisted verdict.
+        const string draftRoot = "/v1/architecture/draft";
+        using HttpResponseMessage create = await owner.PostAsJsonAsync(draftRoot, new CreateDraftRequest
+        {
+            FreeTextIntent = "Design an internal Azure document search application with private SQL, managed identity, and Microsoft Entra authentication.",
+            SystemName = "Sealed review scope fixture",
+        });
+        DraftRequestResponse draft = await create.ReadJsonForTestAsync<DraftRequestResponse>(JsonOptions);
+        string path = $"{draftRoot}/{draft.DraftId:D}";
+        using HttpResponseMessage update = await owner.PatchAsJsonAsync(path, new
+        {
+            expectedUpdatedUtc = draft.UpdatedUtc,
+            businessOutcome = "Let authorized employees find internal documents without broadening access.",
+            actorSet = new
+            {
+                actors = new[]
+                {
+                    new { label = "Document reader", kind = "Human", trustOrigin = "Internal", contract = "Sync", origin = "Asserted", confidence = 100 },
+                },
+            },
+        });
+        await update.EnsureSuccessForTestAsync();
+        using HttpResponseMessage admit = await owner.PostAsync($"{path}/admit", null);
+        Assert.True((await admit.ReadJsonForTestAsync<DraftAdmissionResponse>(JsonOptions)).Admitted);
+        using HttpResponseMessage questions = await owner.GetAsync($"{path}/questions");
+        DraftQuestionsResponse questionSet = await questions.ReadJsonForTestAsync<DraftQuestionsResponse>(JsonOptions);
+        foreach (DraftElicitationQuestion question in questionSet.Selection.PendingMustQuestions)
+        {
+            string answer = question.QuestionKey switch
+            {
+                DraftIntakeQuestionKeys.CloudTarget => "Azure",
+                "l0.actor.additional-kinds" => "No additional actor kinds.",
+                "l0.pillar.reliability" => "Restore within one business day, with daily backups.",
+                "l0.pillar.security" => "Internal documents are restricted to authenticated employees.",
+                "l0.pillar.cost" => "Use consumption pricing and monitor monthly costs.",
+                "l0.pillar.operations" => "The application team monitors errors and access audit events.",
+                "l0.pillar.performance" => "Serve 100 concurrent readers with a two-second response target.",
+                "l0.pillar.sustainability" => "Scale down when idle and keep audit events for 90 days.",
+                _ => throw new InvalidOperationException("The sealed review fixture has an unexpected required question."),
+            };
+            using HttpResponseMessage answered = await owner.PostAsJsonAsync($"{path}/answer",
+                new AnswerDraftQuestionRequest { QuestionKey = question.QuestionKey, Answer = answer });
+            await answered.EnsureSuccessForTestAsync();
+        }
+
+        using HttpResponseMessage submitted = await owner.PostAsJsonAsync($"{path}/submit", new { });
+        SubmitDraftResponse run = await submitted.ReadJsonForTestAsync<SubmitDraftResponse>(JsonOptions);
+        await ArchitectureRequestConcurrencyTestSupport.PostExecuteWithGreenfieldTransientRetryAsync(owner, run.RunId);
+        await GreenfieldCommittedRunReadinessPoll.WaitUntilRunManifestReadableForCommitAsync(owner, run.RunId);
+        using HttpResponseMessage current = await owner.GetRunHttpAsync(run.RunId);
+        GetRunResponseDto state = await current.ReadJsonForTestAsync<GetRunResponseDto>(JsonOptions);
+        // The authority pipeline can publish the seal itself. Finalize only a staged run.
+        if (state.Run.Status != "Committed")
+            await ArchitectureRequestConcurrencyTestSupport.PostCommitWithGreenfieldTransientRetryAsync(owner, run.RunId);
+
+        await GreenfieldCommittedRunReadinessPoll.WaitUntilCommittedRunDetailReadableAsync(owner, run.RunId);
+        return Guid.Parse(run.RunId);
     }
 
     private static async Task<Guid> SeedTenantACommittedRunAsync(IdorGreenfieldSqlApiFactory factory)

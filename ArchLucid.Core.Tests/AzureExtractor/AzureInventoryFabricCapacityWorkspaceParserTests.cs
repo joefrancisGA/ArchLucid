@@ -35,6 +35,26 @@ public sealed class AzureInventoryFabricCapacityWorkspaceParserTests
     }
 
     [Fact]
+    public void TryReadWorkspaceAssignment_normalizes_id_and_uses_nonblank_display_name()
+    {
+        using JsonDocument document = JsonDocument.Parse(
+            """
+            {
+              "id": "  /subscriptions/sub/resourceGroups/rg/providers/Microsoft.Fabric/workspaces/ws1/  ",
+              "name": "  ",
+              "displayName": "  Reporting workspace  "
+            }
+            """);
+
+        bool parsed = AzureInventoryFabricCapacityWorkspaceParser.TryReadWorkspaceAssignment(
+            document.RootElement, out string? workspaceResourceId, out string? workspaceDisplayName);
+
+        parsed.Should().BeTrue();
+        workspaceResourceId.Should().Be("/subscriptions/sub/resourcegroups/rg/providers/microsoft.fabric/workspaces/ws1");
+        workspaceDisplayName.Should().Be("Reporting workspace");
+    }
+
+    [Fact]
     public void TryReadWorkspaceAssignment_returns_false_for_non_arm_id()
     {
         using JsonDocument document = JsonDocument.Parse(

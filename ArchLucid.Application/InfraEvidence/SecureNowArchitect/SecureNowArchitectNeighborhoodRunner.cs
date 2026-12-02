@@ -70,6 +70,36 @@ public sealed class SecureNowArchitectNeighborhoodRunner(
         IReadOnlyDictionary<string, Guid> cloudResourceIdByArmId =
             analysisSnapshot!.CloudResourceIdsByArmId;
 
+        var publicIpRemovals = changes.Where(SecureNowArchitectNeighborhoodExpander.IsPublicIpRemoval).ToArray();
+        if (publicIpRemovals.Length > 0)
+        {
+            // The new inventory is the fresh evidence, not a refresh of the sealed prior review.
+            var prior = await budget.ExecuteAsync("securenow.neighborhood.prior_inventory",
+                token => SecureNowAnalysisRun.LoadAsync(snapshotRepository, scope, summary.SnapshotAId, token),
+                cancellationToken);
+            var removedSeeds = new HashSet<Guid>(seeds);
+            var carryForwardArmIds = new Dictionary<string, Guid>(cloudResourceIdByArmId, StringComparer.OrdinalIgnoreCase);
+
+            if (prior is null || !SecureNowArchitectNeighborhoodExpander.CapturesSupportPublicIpRemoval(
+                    scope, summary.SnapshotAId, prior.Snapshot.Header, summary.SnapshotBId, snapshot.Header)
+                || !SecureNowArchitectNeighborhoodExpander.TrySeedRemovedPublicIps(
+                    prior.Snapshot, snapshot, publicIpRemovals, removedSeeds, carryForwardArmIds))
+            {
+                return new SecureNowArchitectNeighborhoodRecomputeResult
+                {
+                    Succeeded = false,
+                    ChangeCount = changes.Count,
+                    ErrorMessage = "Insufficient scoped capture evidence to confirm public IP removal.",
+                };
+            }
+
+            InventorySnapshotFreshness.EnsureCurrent(snapshot.Header.CapturedUtc,
+                (timeProvider ?? TimeProvider.System).GetUtcNow(),
+                TimeSpan.FromHours(options.SecureNowReuseMaxAgeHours));
+            seeds = removedSeeds;
+            cloudResourceIdByArmId = carryForwardArmIds;
+        }
+
         if (seeds.Count == 0)
         {
             return new SecureNowArchitectNeighborhoodRecomputeResult

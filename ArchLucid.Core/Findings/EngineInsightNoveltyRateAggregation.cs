@@ -16,19 +16,25 @@ public static class EngineInsightNoveltyRateAggregation
             .Select(static signal => (signal.RunId, signal.FindingId))
             .ToHashSet();
 
-        Dictionary<string, (int DecisionGradeCount, int DidNotThinkOfThatCount)> counts =
+        Dictionary<string, (HashSet<(Guid RunId, string FindingId)> Findings, int DidNotThinkOfThatCount)> counts =
             new(StringComparer.OrdinalIgnoreCase);
 
         foreach (DecisionGradeEmission emission in emissions)
         {
-            if (!counts.TryGetValue(emission.EngineType, out (int DecisionGradeCount, int DidNotThinkOfThatCount) bucket))
+            if (!counts.TryGetValue(emission.EngineType, out var bucket))
             {
-                bucket = (0, 0);
+                bucket = ([], 0);
             }
 
-            bucket.DecisionGradeCount++;
+            // Match SQL's distinct (run, finding) counts within an engine.
+            (Guid RunId, string FindingId) key = (emission.RunId, emission.FindingId);
 
-            if (noveltyKeys.Contains((emission.RunId, emission.FindingId)))
+            if (!bucket.Findings.Add(key))
+            {
+                continue;
+            }
+
+            if (noveltyKeys.Contains(key))
             {
                 bucket.DidNotThinkOfThatCount++;
             }
@@ -41,10 +47,10 @@ public static class EngineInsightNoveltyRateAggregation
             .Select(static pair => new EngineInsightNoveltyRateRow
             {
                 EngineType = pair.Key,
-                DecisionGradeCount = pair.Value.DecisionGradeCount,
+                DecisionGradeCount = pair.Value.Findings.Count,
                 DidNotThinkOfThatCount = pair.Value.DidNotThinkOfThatCount,
                 Rate = EngineInsightNoveltyRateCalculator.ComputeRate(
-                    pair.Value.DecisionGradeCount,
+                    pair.Value.Findings.Count,
                     pair.Value.DidNotThinkOfThatCount),
             })
             .ToList();

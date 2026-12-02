@@ -13,6 +13,17 @@ namespace ArchLucid.Core.Findings.Serialization;
 /// </summary>
 public sealed partial class FindingJsonConverter : JsonConverter<Finding>
 {
+    private readonly bool includeEvidenceMetadata;
+
+    public FindingJsonConverter()
+    {
+    }
+
+    internal FindingJsonConverter(bool includeEvidenceMetadata)
+    {
+        this.includeEvidenceMetadata = includeEvidenceMetadata;
+    }
+
     public override Finding Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         using JsonDocument doc = JsonDocument.ParseValue(ref reader);
@@ -33,6 +44,7 @@ public sealed partial class FindingJsonConverter : JsonConverter<Finding>
             Title = ReadRequiredString(root, "title"),
             Rationale = ReadRequiredString(root, "rationale"),
             RelatedNodeIds = ReadStringList(root, "relatedNodeIds"),
+            EvidenceRefs = ReadStringList(root, "evidenceRefs"),
             RecommendedActions = ReadStringList(root, "recommendedActions"),
             Properties = ReadStringDict(root, "properties"),
             PayloadType = ReadOptionalString(root, "payloadType"),
@@ -137,6 +149,11 @@ public sealed partial class FindingJsonConverter : JsonConverter<Finding>
             finding.ReviewedAtUtc = ra;
 
         ReadInsightDensityFields(root, finding);
+
+        if (TryGetPropertyCaseInsensitive(root, "semanticSupportBand", out JsonElement supportBand))
+            finding.SemanticSupportBand = supportBand.Deserialize<FindingSemanticSupportBand?>(options);
+
+        finding.SemanticSupportBandScorerVersion = ReadOptionalString(root, "semanticSupportBandScorerVersion");
 
         if (!TryGetPropertyCaseInsensitive(root, "payload", out JsonElement payloadEl) ||
             payloadEl.ValueKind == JsonValueKind.Null)
@@ -258,6 +275,25 @@ public sealed partial class FindingJsonConverter : JsonConverter<Finding>
             writer.WriteNull("evidencePackageId");
 
         WriteInsightDensityFields(writer, value);
+
+        if (includeEvidenceMetadata)
+        {
+            if (value.EvidenceRefs.Count > 0)
+            {
+                writer.WritePropertyName("evidenceRefs");
+                JsonSerializer.Serialize(writer, value.EvidenceRefs, options);
+            }
+
+            if (value.SemanticSupportBand is { } band)
+            {
+                writer.WritePropertyName("semanticSupportBand");
+                JsonSerializer.Serialize(writer, band, options);
+            }
+
+            if (value.SemanticSupportBandScorerVersion is { } scorerVersion)
+                writer.WriteString("semanticSupportBandScorerVersion", scorerVersion);
+        }
+
         writer.WriteEndObject();
     }
 }

@@ -142,8 +142,11 @@ class ReachabilityTests(unittest.TestCase):
         baseline, candidate = (paired.read(location / "receipts" / (role + ".json"))
                                for role in paired.ROLES)
         raw_report = paired.read(location / "report.json")
-        self.assertEqual(world["caseId"], "intended-reachability-one-hop")
+        retained = paired.read(location / "fnd079-one-hop-witness.json")
+        self.assertEqual(world["caseId"], retained["caseId"])
+        self.assertEqual(plan["fixtureSha256"], retained["fixtureSha256"])
         original_pins = {role: upstream["runs"][role]["receiptSha256"] for role in paired.ROLES}
+        self.assertEqual(original_pins, retained["receiptSha256"])
         self.assertEqual(original_pins, {
             role: paired.sha(paired.canonical(receipt))
             for role, receipt in zip(paired.ROLES, (baseline, candidate))
@@ -155,9 +158,13 @@ class ReachabilityTests(unittest.TestCase):
         self.assertEqual(world["configuration"]["maxDepth"], 1)
         family = "securenow-intended-reachability"
         identity = "49b0889e6eb58ad78f29496024dc25eb33aec6107f097b58e10931051812961b"
-        query = {"start": "start", "target": "alpha", "maxHops": 1}
-        # Independent hand-transcription of the published input, not of either output.
-        witness = {"query": query, "nodes": ["start", "alpha"], "edges": [["start", "alpha"]]}
+        # The retained witness transcribes the published input, not either output.
+        witness = retained["witness"]
+        query = witness["query"]
+        self.assertEqual(witness, {
+            "query": {"start": "start", "target": "alpha", "maxHops": 1},
+            "nodes": ["start", "alpha"], "edges": [["start", "alpha"]],
+        })
         source_revision = plan["fixtureSha256"]
         assertion = check.reachability_assertion_id(query)
         world["evidence"]["verificationFacts"] = [fact(
@@ -186,11 +193,12 @@ class ReachabilityTests(unittest.TestCase):
                        kind="boolean", family=family, scope="complete")
         entry.update(assertionId=assertion, source={
             "id": "fnd078-securenow-input", "revision": source_revision,
-            "locator": "securenow.json#/evidence/complete",
+            "locator": retained["source"],
         })
         inputs = (world, plan, baseline, candidate,
                   {"schemaVersion": 1, "fixtureSha256": fixture_pin, "checks": [entry]})
         rows = {row["scopeKey"]: row for row in run(inputs)["results"]}
+        self.assertEqual({scope: row["verdict"] for scope, row in rows.items()}, retained["expectedVerdicts"])
         self.assertEqual(set(rows), {"complete", "truncated"})
         self.assertEqual((rows["complete"]["comparison"], rows["complete"]["side"],
                           rows["complete"]["verdict"]), ("added", "candidate", "supported"))
@@ -238,6 +246,36 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual({s: (r["verdict"], r["priority"]) for s, r in sides.items()},
                          {"baseline": ("refuted", "critical"), "candidate": ("supported", "critical")})
         self.assertEqual(sides["baseline"]["comparisonRowSha256"], sides["candidate"]["comparisonRowSha256"])
+
+    def test_known_decision_dispute_uses_independent_policy_witness_or_remains_unknown(self):
+        # Hand-authored witness from the approved synthetic policy row, not either output.
+        identity = "storage-access"
+        current = "hold_for_review"
+        for status in ("complete", "partial"):
+            with self.subTest(status=status):
+                baseline = report_finding(identity, current, "critical", family="decision")
+                candidate = report_finding(identity, "allow", "critical", family="decision")
+                baseline["semantics"]["assertionId"] = "effective-disposition"
+                candidate["semantics"]["assertionId"] = "effective-disposition"
+                witness = fact("approved-policy-row", current, family="decision", status=status)
+                method = oracle(identity, "approved-policy-row", family="decision", kind="string")
+                method["assertionId"] = "effective-disposition"
+                args = inputs(
+                    base=[baseline], candidate=[candidate], facts=[witness], entries=[method],
+                    coverage_rows=[coverage(family="decision")], partitions=[partition(family="decision")],
+                )
+                result = run(args)
+                sides = {row["side"]: row for row in result["results"]}
+                self.assertEqual(set(sides), {"baseline", "candidate"})
+                self.assertEqual({row["comparison"] for row in sides.values()}, {"changed"})
+                if status == "complete":
+                    self.assertEqual(sides["baseline"]["verdict"], "supported")
+                    self.assertEqual(sides["candidate"]["verdict"], "refuted")
+                    self.assertEqual(sides["candidate"]["attempts"][0]["evidenceReferences"],
+                                     ["reviewed-fixture:approved-policy-row"])
+                else:
+                    self.assertEqual({row["verdict"] for row in sides.values()}, {"inconclusive"})
+                    self.assertEqual({row["reason"] for row in sides.values()}, {"evidence_incomplete"})
 
     def test_incomplete_comparison_coverage_never_becomes_removal_or_support(self):
         args = inputs(base=[report_finding("prior", 3, "high")], facts=[fact("actual", 3)],

@@ -1,3 +1,4 @@
+using ArchLucid.Core.Configuration;
 using ArchLucid.Host.Core.Hosted;
 using ArchLucid.Host.Core.Jobs;
 using ArchLucid.Persistence.Archival;
@@ -58,6 +59,7 @@ public sealed class DataArchivalArchLucidJobTests
             .ThrowsAsync(new InvalidOperationException("simulated archival failure"));
 
         ServiceCollection services = [];
+        services.Configure<SqlTopologyOptions>(_ => { });
         services.AddScoped<IDataArchivalCoordinator>(_ => coordinator.Object);
 
         await using ServiceProvider provider = services.BuildServiceProvider();
@@ -75,5 +77,6 @@ public sealed class DataArchivalArchLucidJobTests
         int code = await job.RunOnceAsync(CancellationToken.None);
 
         code.Should().Be(ArchLucidJobExitCodes.JobFailure);
+        coordinator.Verify(c => c.RunOnceAsync(It.IsAny<DataArchivalOptions>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 }

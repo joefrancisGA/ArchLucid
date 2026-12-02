@@ -19,6 +19,9 @@ public enum ReviewAuditLifecycleStage
 
     GovernanceHandoff = 6,
 
+    /// <summary>Generation and access events that are not proof of finalization.</summary>
+    ManifestActivity = 7,
+
     /// <summary>Events outside the linear spine (integrations, internal tooling).</summary>
     Other = 99
 }

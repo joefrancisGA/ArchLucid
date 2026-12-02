@@ -17,6 +17,7 @@ import {
   ignoreSecureNowQuestion,
   listSecureNowQuestions,
   reopenSecureNowQuestion,
+  secureNowQuestionActiveSnapshotMatches,
   secureNowQuestionListedSnapshotMatchesContext,
   type SecureNowQuestion,
   type SecureNowQuestionDispositionPostOptions,
@@ -67,7 +68,7 @@ function secureNowQueueLoadAffectsActiveSnapshot(
   loadingSnapshotId: string,
   activeSnapshotId: string,
 ): boolean {
-  return loadingSnapshotId === activeSnapshotId;
+  return secureNowQuestionActiveSnapshotMatches(loadingSnapshotId, activeSnapshotId);
 }
 
 export type SecureNowQuestionQueueProviderProps = {
@@ -135,7 +136,7 @@ function questionIdentity(question: SecureNowQuestion): string {
     secureNowQuestionDispositionMutationQuestionKey(question.questionKey);
   let keySegment: string;
   if (mutationQuestionKey !== null) {
-    keySegment = mutationQuestionKey;
+    keySegment = normalize(mutationQuestionKey);
   } else {
     const dispositionId = question.dispositionId?.trim() ?? "";
     if (dispositionId.length > 0) {
@@ -613,7 +614,7 @@ export function SecureNowQuestionQueueProvider(
 
     const requestSequence = ++mutationSequence.current;
     const isCurrentMutation = () =>
-      requestSequence === mutationSequence.current && snapshotId === snapshotIdRef.current;
+      requestSequence === mutationSequence.current && secureNowQuestionActiveSnapshotMatches(snapshotId, snapshotIdRef.current);
     setBusy(true);
     setError((current) => (current?.kind === "mutation" ? null : current));
     try {
@@ -814,3 +815,4 @@ export function useSecureNowQuestionSubjectNodeId(): string | null {
 }
 
 export { questionIdentity, VISIT_CAP };
+

@@ -68,6 +68,33 @@ public sealed class TechnologyLedgerPromptFormatterTests
         text.Should().Contain("32 of 40");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Prompt_cap_keeps_chosen_entries_before_filling_non_authoritative_slots(bool stagedSummary)
+    {
+        DateTime utc = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        List<TechnologyLedgerEntry> entries = Enumerable.Range(0, 40)
+            .Select(index => CreateEntry(TechnologyLedgerRole.ComputeRuntime, $"assumed-{index:D2}",
+                TechnologyLedgerStatus.Assumed, utc.AddMinutes(index)))
+            .ToList();
+        entries.Add(CreateEntry(TechnologyLedgerRole.Other, "Approved component", TechnologyLedgerStatus.Chosen, utc));
+
+        StringBuilder builder = new();
+        if (stagedSummary)
+            TechnologyLedgerPromptFormatter.AppendLedgerEntryLines(builder, entries);
+        else
+            TechnologyLedgerPromptFormatter.AppendTechnologyLedgerContext(builder, entries);
+
+        string rendered = builder.ToString();
+        rendered.Should().Contain("Other: Approved component");
+        rendered.Should().Contain("assumed-30").And.NotContain("assumed-31");
+        rendered.Should().Contain("32 of 41");
+        rendered.Split('\n').Count(line => line.StartsWith("- ", StringComparison.Ordinal)).Should().Be(32);
+        rendered.IndexOf("assumed-30", StringComparison.Ordinal).Should()
+            .BeLessThan(rendered.IndexOf("Approved component", StringComparison.Ordinal));
+    }
+
     private static TechnologyLedgerEntry CreateEntry(
         TechnologyLedgerRole role,
         string technologyName,

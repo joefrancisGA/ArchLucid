@@ -158,15 +158,17 @@ export function secureNowQuestionShowsInferredConnectionReviewerCopy(
 }
 
 function secureNowQuestionReviewerScopeLabelFromKind(scopeKind: string): string | null {
-  if (scopeKind === "Resource") {
+  const normalized = scopeKind.trim().toLowerCase();
+
+  if (normalized === "resource") {
     return "This resource.";
   }
 
-  if (scopeKind === "Subscription") {
+  if (normalized === "subscription") {
     return "This subscription.";
   }
 
-  if (scopeKind === "ResourceGroup") {
+  if (normalized === "resourcegroup") {
     return "This resource group.";
   }
 
@@ -288,3 +290,4 @@ export function secureNowQuestionReviewerSourceLabel(
 
   return `Question source code ${trimmed} has no reviewer label.`;
 }
+

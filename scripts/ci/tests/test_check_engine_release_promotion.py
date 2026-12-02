@@ -1,6 +1,6 @@
 """The required deployment preflight must block an unverified release before Azure login."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
@@ -101,6 +101,36 @@ class EngineReleasePreflightTests(unittest.TestCase):
             env={**os.environ, "FND081_APPROVAL_PINS": ""}, capture_output=True, text=True, check=False)
         self.assertEqual(outcome.returncode, 2, outcome.stderr)
         self.assertEqual(json.loads(receipt.read_text())["decision"], "invalid")
+
+    def test_shadow_writes_non_authorizing_receipts_for_restored_and_critical_cases(self):
+        script = ROOT / "scripts/assurance/check_engine_release_promotion.py"
+        now = datetime.now(timezone.utc)
+        self.approval.update(approvedAtUtc=(now - timedelta(minutes=1)).isoformat().replace("+00:00", "Z"),
+                             expiresAtUtc=(now + timedelta(minutes=2)).isoformat().replace("+00:00", "Z"))
+        for miss in (False, True):
+            with self.subTest(critical_miss=miss):
+                if miss:
+                    self.run["cases"][0]["candidate"]["findings"].clear()
+                self.prepare()
+                receipt = self.path / f"shadow-{miss}.json"
+                process = subprocess.run(
+                    [sys.executable, str(script), "--shadow", "--candidate", CANDIDATE,
+                     "--bundle", str(self.path), "--receipt", str(receipt)],
+                    env={**os.environ, "FND081_APPROVAL_PINS": json.dumps(self.approval)},
+                    capture_output=True, text=True, check=False)
+                actual = json.loads(receipt.read_text())
+                self.assertEqual(actual["kind"], "fnd081-release-shadow")
+                self.assertFalse(actual["promotionAuthorized"])
+                self.assertEqual(actual["targetReleaseSha"], CANDIDATE)
+                self.assertEqual(actual["evidence"]["rollbackReleaseSha"], BASELINE)
+                self.assertEqual(actual["evidence"]["rollbackIdentityVerified"], not miss)
+                self.assertEqual(actual["decision"], "block" if miss else "pass")
+                self.assertEqual(process.returncode, int(miss))
+                if miss:
+                    self.assertIn("confirmed_critical_regression", actual["evidence"]["reasonCodes"])
+                    with self.assertRaisesRegex(ValueError, "observed rollback release"):
+                        release.verify(self.path, {**self.approval, "baselineReleaseSha": "b" * 40},
+                                       CANDIDATE, now, shadow=True)
 
     def test_workflows_guard_before_cloud_login_and_keep_rollback_path_separate(self):
         cd = (ROOT / ".github/workflows/cd.yml").read_text(encoding="utf-8")

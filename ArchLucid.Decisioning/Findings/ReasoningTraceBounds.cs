@@ -19,7 +19,11 @@ public static class ReasoningTraceBounds
             return (trimmed, null);
 
         string digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(trimmed)));
-        string stored = trimmed[..MaxStoredCharacters];
+        int end = MaxStoredCharacters;
+        if (char.IsSurrogatePair(trimmed, end - 1))
+            end--;
+
+        string stored = trimmed[..end];
 
         return (stored, digest);
     }

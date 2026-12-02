@@ -22,6 +22,26 @@ public sealed class AuthorityPipelineWorkErrorSummaryTests
     }
 
     [Fact]
+    public void TruncateNullable_does_not_split_a_supplementary_character()
+    {
+        string prefix = new('x', AuthorityPipelineWorkErrorSummary.MaxLength - 4);
+        string raw = prefix + "\U0001F680tail";
+        string result = AuthorityPipelineWorkErrorSummary.TruncateNullable(raw);
+
+        result.Should().Be(prefix + "...");
+    }
+
+    [Fact]
+    public void TruncateNullable_keeps_a_complete_supplementary_character_that_fits()
+    {
+        string prefix = new('x', AuthorityPipelineWorkErrorSummary.MaxLength - 5);
+        string raw = prefix + "\U0001F680tail";
+        string result = AuthorityPipelineWorkErrorSummary.TruncateNullable(raw);
+
+        result.Should().Be(prefix + "\U0001F680...");
+    }
+
+    [Fact]
     public void From_null_returns_empty()
     {
         AuthorityPipelineWorkErrorSummary.From(null!).Should().BeEmpty();

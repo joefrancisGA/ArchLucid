@@ -7,6 +7,7 @@ import {
 import { toApiLoadFailure } from "@/lib/api-load-failure";
 import { buildApiRequestErrorFromParts } from "@/lib/api-error";
 import { applyCorrelationHeaders } from "@/lib/api/http";
+import { assertBinaryDownloadContentType } from "./downloads-blob-trigger-guard";
 import {
   parseFilenameFromContentDisposition,
   triggerBrowserBlobDownload,
@@ -164,14 +165,18 @@ export async function downloadAuditExportCsv(params: {
   requestHeaders.set("Accept", "text/csv");
   const { headers: correlatedHeaders, correlationId } = applyCorrelationHeaders(requestHeaders);
   const response = await fetch(url, { cache: "no-store", headers: correlatedHeaders });
-  const text = await response.text();
 
   if (!response.ok) {
+    const text = await response.text();
     const failure = toApiLoadFailure(buildApiRequestErrorFromParts(response, text, correlationId));
     const blockedReason = auditExportBlockedReason(failure);
 
     throw new Error(blockedReason ?? formatExportSealedManifestAwareApiError(failure));
   }
+
+  assertBinaryDownloadContentType(response, ["text/csv"]);
+
+  const text = await response.text();
 
   const posture = params.auditExportPosture ?? null;
   const blob = new Blob(

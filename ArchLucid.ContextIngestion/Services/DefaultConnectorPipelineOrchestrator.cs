@@ -24,6 +24,7 @@ public sealed class DefaultConnectorPipelineOrchestrator(
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
+        ct.ThrowIfCancellationRequested();
 
         if (_descriptors.Count == 0)
             return new ConnectorPipelineStagesOutcome();
@@ -48,10 +49,12 @@ public sealed class DefaultConnectorPipelineOrchestrator(
 
         for (int i = 0; i < ordered.Length; i++)
         {
+            ct.ThrowIfCancellationRequested();
             IContextConnector connector = ordered[i].Connector;
             NormalizedContextBatch normalized = normalizedBatches[i];
 
             ContextDelta delta = await connector.DeltaAsync(normalized, previousSnapshot, ct).ConfigureAwait(false);
+            ct.ThrowIfCancellationRequested();
 
             outcome.CanonicalObjects.AddRange(normalized.CanonicalObjects);
             outcome.Warnings.AddRange(normalized.Warnings);
@@ -65,6 +68,7 @@ public sealed class DefaultConnectorPipelineOrchestrator(
             deltaSegments.Add(segment);
         }
 
+        ct.ThrowIfCancellationRequested();
         outcome.DeltaSummary = string.Join("; ", deltaSegments);
         return outcome;
     }
@@ -74,7 +78,9 @@ public sealed class DefaultConnectorPipelineOrchestrator(
         ContextIngestionRequest request,
         CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
         RawContextPayload raw = await connector.FetchAsync(request, ct).ConfigureAwait(false);
+        ct.ThrowIfCancellationRequested();
         return await connector.NormalizeAsync(raw, ct).ConfigureAwait(false);
     }
 }

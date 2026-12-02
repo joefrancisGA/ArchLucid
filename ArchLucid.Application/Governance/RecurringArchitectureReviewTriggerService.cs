@@ -58,7 +58,9 @@ public sealed class RecurringArchitectureReviewTriggerService(
             {
                 RunRecord? sourceRun = await runRepository.GetByIdAsync(scope, schedule.SourceRunId, cancellationToken);
 
-                if (sourceRun is null)
+                if (sourceRun is null || sourceRun.RunId != schedule.SourceRunId
+                    || sourceRun.TenantId != scope.TenantId || sourceRun.WorkspaceId != scope.WorkspaceId
+                    || sourceRun.ScopeProjectId != scope.ProjectId)
                     throw new InvalidOperationException($"Source run {schedule.SourceRunId:N} was not found in scope.");
 
                 if (string.IsNullOrWhiteSpace(sourceRun.ArchitectureRequestId))

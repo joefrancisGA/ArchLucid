@@ -1531,7 +1531,158 @@ describe("useReviewDetailWorkspaceTabs URL sync", () => {
     expect(window.location.search).toBe("?q=payments");
     expect(window.location.search).not.toContain("visit-default-finding");
     expect(window.location.search).not.toContain("reviewTab=findings");
-  });  it("does not apply visit-default navigation when the URL only carries quickDecisionSupportingDetailFindingId", () => {
+  });
+
+  it("does not apply visit-default navigation when the URL only carries findings origin filter", () => {
+    searchParamsHarness.applyQuery("origin=AI-generated");
+    window.history.replaceState(
+      {},
+      "",
+      "/architecture/reviews/run-abc?origin=AI-generated",
+    );
+
+    renderHook(
+      () =>
+        useReviewDetailWorkspaceTabs({
+          ...baseProps,
+          visitDefaultReviewTabWhenUrlSilent: "findings",
+          visitDefaultFindingIdWhenUrlSilent: "visit-default-finding",
+        }),
+      { wrapper: SearchParamsRerenderHost },
+    );
+
+    expect(window.location.search).toBe("?origin=AI-generated");
+    expect(window.location.search).not.toContain("visit-default-finding");
+    expect(window.location.search).not.toContain("reviewTab=findings");
+  });
+
+  it("does not apply visit-default navigation when the URL only carries findings grounding filter", () => {
+    searchParamsHarness.applyQuery("grounding=Evidence-backed");
+    window.history.replaceState(
+      {},
+      "",
+      "/architecture/reviews/run-abc?grounding=Evidence-backed",
+    );
+
+    renderHook(
+      () =>
+        useReviewDetailWorkspaceTabs({
+          ...baseProps,
+          visitDefaultReviewTabWhenUrlSilent: "findings",
+          visitDefaultFindingIdWhenUrlSilent: "visit-default-finding",
+        }),
+      { wrapper: SearchParamsRerenderHost },
+    );
+
+    expect(window.location.search).toBe("?grounding=Evidence-backed");
+    expect(window.location.search).not.toContain("visit-default-finding");
+    expect(window.location.search).not.toContain("reviewTab=findings");
+  });
+
+  it("does not apply visit-default navigation when the URL only carries findingInsightDensityOpen=1", () => {
+    searchParamsHarness.applyQuery("findingInsightDensityOpen=1");
+    window.history.replaceState(
+      {},
+      "",
+      "/architecture/reviews/run-abc?findingInsightDensityOpen=1",
+    );
+
+    renderHook(
+      () =>
+        useReviewDetailWorkspaceTabs({
+          ...baseProps,
+          visitDefaultReviewTabWhenUrlSilent: "findings",
+          visitDefaultFindingIdWhenUrlSilent: "visit-default-finding",
+        }),
+      { wrapper: SearchParamsRerenderHost },
+    );
+
+    expect(window.location.search).toBe("?findingInsightDensityOpen=1");
+    expect(window.location.search).not.toContain("visit-default-finding");
+    expect(window.location.search).not.toContain("reviewTab=findings");
+  });
+
+  it("does not apply visit-default navigation when the URL only carries whatIf=1", () => {
+    searchParamsHarness.applyQuery("whatIf=1");
+    window.history.replaceState({}, "", "/architecture/reviews/run-abc?whatIf=1");
+
+    renderHook(
+      () =>
+        useReviewDetailWorkspaceTabs({
+          ...baseProps,
+          visitDefaultReviewTabWhenUrlSilent: "findings",
+          visitDefaultFindingIdWhenUrlSilent: "visit-default-finding",
+        }),
+      { wrapper: SearchParamsRerenderHost },
+    );
+
+    expect(window.location.search).toBe("?whatIf=1");
+    expect(window.location.search).not.toContain("visit-default-finding");
+    expect(window.location.search).not.toContain("reviewTab=findings");
+  });
+
+
+  it("does not apply visit-default navigation when the URL only carries whatIfIds", () => {
+    searchParamsHarness.applyQuery("whatIfIds=finding-a%2Cfinding-b");
+    window.history.replaceState({}, "", "/architecture/reviews/run-abc?whatIfIds=finding-a%2Cfinding-b");
+
+    renderHook(
+      () =>
+        useReviewDetailWorkspaceTabs({
+          ...baseProps,
+          visitDefaultReviewTabWhenUrlSilent: "findings",
+          visitDefaultFindingIdWhenUrlSilent: "visit-default-finding",
+        }),
+      { wrapper: SearchParamsRerenderHost },
+    );
+
+    expect(window.location.search).toBe("?whatIfIds=finding-a%2Cfinding-b");
+    expect(window.location.search).not.toContain("visit-default-finding");
+    expect(window.location.search).not.toContain("reviewTab=findings");
+  });
+
+  it("does not apply visit-default navigation when the URL only carries evPresentation", () => {
+    searchParamsHarness.applyQuery("evPresentation=outline");
+    window.history.replaceState({}, "", "/architecture/reviews/run-abc?evPresentation=outline");
+
+    renderHook(
+      () =>
+        useReviewDetailWorkspaceTabs({
+          ...baseProps,
+          visitDefaultReviewTabWhenUrlSilent: "findings",
+          visitDefaultFindingIdWhenUrlSilent: "visit-default-finding",
+        }),
+      { wrapper: SearchParamsRerenderHost },
+    );
+
+    expect(window.location.search).toBe("?evPresentation=outline");
+    expect(window.location.search).not.toContain("visit-default-finding");
+    expect(window.location.search).not.toContain("reviewTab=findings");
+  });
+  it("does not apply visit-default navigation when the URL only carries evGraphView", () => {
+    searchParamsHarness.applyQuery("evGraphView=reasoningPath");
+    window.history.replaceState(
+      {},
+      "",
+      "/architecture/reviews/run-abc?evGraphView=reasoningPath",
+    );
+
+    renderHook(
+      () =>
+        useReviewDetailWorkspaceTabs({
+          ...baseProps,
+          visitDefaultReviewTabWhenUrlSilent: "findings",
+          visitDefaultFindingIdWhenUrlSilent: "visit-default-finding",
+        }),
+      { wrapper: SearchParamsRerenderHost },
+    );
+
+    expect(window.location.search).toBe("?evGraphView=reasoningPath");
+    expect(window.location.search).not.toContain("visit-default-finding");
+    expect(window.location.search).not.toContain("reviewTab=findings");
+  });
+
+  it("does not apply visit-default navigation when the URL only carries quickDecisionSupportingDetailFindingId", () => {
     searchParamsHarness.applyQuery("quickDecisionSupportingDetailFindingId=finding-1");
     window.history.replaceState({}, "", "/architecture/reviews/run-abc?quickDecisionSupportingDetailFindingId=finding-1");
 

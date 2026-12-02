@@ -46,12 +46,22 @@ public static class TechnologyLedgerPromptFormatter
             .ThenBy(entry => entry.CreatedUtc)
             .ToList();
 
+        // Chosen entries are the authoritative baseline, even when a lower-ranked role has many proposals.
+        int remainingNonChosen = Math.Max(0,
+            MaxEntryLines - sorted.Count(entry => entry.Status == TechnologyLedgerStatus.Chosen));
         int rendered = 0;
 
         foreach (TechnologyLedgerEntry entry in sorted)
         {
             if (rendered >= MaxEntryLines)
                 break;
+
+            if (entry.Status != TechnologyLedgerStatus.Chosen)
+            {
+                if (remainingNonChosen == 0)
+                    continue;
+                remainingNonChosen--;
+            }
 
             string evidenceSuffix = string.IsNullOrWhiteSpace(entry.EvidenceRef)
                 ? string.Empty

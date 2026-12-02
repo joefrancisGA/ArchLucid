@@ -1,5 +1,7 @@
 using System.Text.Json;
 
+using ArchLucid.Contracts.Common;
+
 using Json.Schema;
 
 namespace ArchLucid.Cli.Stack;
@@ -9,11 +11,6 @@ internal static class ArchlucidStackSchemaValidator
 {
     private static readonly Lazy<JsonSchema> Schema = new(LoadSchema);
 
-    private static readonly JsonSerializerOptions DocumentJsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-    };
-
     internal sealed record Evaluation(bool IsValid, IReadOnlyList<string> Errors)
     {
         internal static Evaluation Success { get; } = new(true, Array.Empty<string>());
@@ -21,7 +18,7 @@ internal static class ArchlucidStackSchemaValidator
 
     internal static Evaluation ValidateDocument(ArchlucidStackDocument document)
     {
-        string json = JsonSerializer.Serialize(document, DocumentJsonOptions);
+        string json = JsonSerializer.Serialize(document, ContractJson.CamelCaseIgnoreNullCompact);
 
         return ValidateJsonString(json);
     }

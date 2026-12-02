@@ -47,6 +47,19 @@ public sealed class AzureOpenAiEndpointNormalizerTests
         new Uri(normalized).Host.Should().Be("oai-archlucid-dev.openai.azure.com");
     }
 
+    [Theory]
+    [InlineData("example-resource.openai.azure.com:443", "https://example-resource.openai.azure.com/")]
+    [InlineData("example-resource.services.ai.azure.com:443/api/projects/example",
+        "https://example-resource.openai.azure.com/")]
+    public void NormalizeForChatCompletions_infers_https_for_a_recognized_host_with_an_explicit_port(
+        string endpoint,
+        string expected)
+    {
+        string normalized = AzureOpenAiEndpointNormalizer.NormalizeForChatCompletions(endpoint);
+
+        Assert.Equal(expected, normalized);
+    }
+
     [SkippableFact]
     public void NormalizeForChatCompletions_upgrades_http_to_https_for_openai_azure_host()
     {

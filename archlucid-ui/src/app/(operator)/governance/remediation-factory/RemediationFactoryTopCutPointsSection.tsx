@@ -9,15 +9,27 @@ import { RefreshButton } from "@/components/ui/refresh-button";
 import { EnterpriseCompactEmptyState } from "@/components/EnterpriseCompactEmptyState";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens-shell-typography";
 import { remediationFactoryTopCutPointsErrorRecovery } from "@/lib/remediation-factory/remediation-factory-error-recovery";
-import { formatCutPointHeadline } from "@/lib/security-evidence-path-cut-point-presentation";
+import {
+  formatCutPointExplanationSummary,
+  formatCutPointHeadline,
+  formatSecurityEvidenceCutPointResourceNameLabel,
+  formatSecurityEvidencePathCutOrderPrefix,
+} from "@/lib/security-evidence-path-cut-point-presentation";
 import type { SecurityEvidencePathCutPoint } from "@/lib/security-evidence-path-types";
 import { cn } from "@/lib/utils";
+import type { ProductLineId } from "@/lib/product-line/product-line-id";
+import { remediationFactoryPatternKeyHref } from "@/lib/remediation-factory/remediation-factory-pattern-key-href";
 import { STANDARDS_CUT_POINT_FRAMEWORK_THEME_NOT_CONTROL_PASS_LINE } from "@/lib/governance/standards-cut-point-framework-theme-copy";
 import {
   PATH_INSPECT_LONG_PATH_ID_OVERFLOW_LINE,
   shouldShowPathInspectLongPathIdHonesty,
 } from "@/lib/product-line/path-inspect-long-path-id-honesty-copy";
 import { formatAttackPathReportPathChipLabel } from "@/lib/remediation-factory/attack-path-report-path-chip-label";
+import {
+  remediationFactoryTopCutAdditionalPathIds,
+  remediationFactoryTopCutPathHighlightPressed,
+  resolveRemediationFactoryTopCutHighlightPathId,
+} from "@/lib/remediation-factory/remediation-factory-top-cut-path-highlight";
 
 import { RemediationFactoryBorderedSection } from "./RemediationFactoryBorderedSection";
 import {
@@ -30,16 +42,6 @@ import {
   REMEDIATION_FACTORY_TOP_CUT_POINTS_VIEW_PATH,
 } from "./remediation-factory-top-cut-points-copy";
 
-function firstCollapsedPathId(cutPoint: SecurityEvidencePathCutPoint): string | null {
-  const first = cutPoint.collapsedPathIds[0]?.trim();
-
-  if (first == null || first.length === 0) {
-    return null;
-  }
-
-  return first;
-}
-
 export function RemediationFactoryTopCutPointsSection(props: {
   readonly cutPoints: ReadonlyArray<SecurityEvidencePathCutPoint>;
   readonly isLoading: boolean;
@@ -49,6 +51,7 @@ export function RemediationFactoryTopCutPointsSection(props: {
   readonly refetch: () => Promise<unknown>;
   readonly selectedPathId: string | null;
   readonly onSelectPath: (pathId: string) => void;
+  readonly productLine: ProductLineId;
 }) {
   if (props.isLoading) {
     return (
@@ -112,8 +115,17 @@ export function RemediationFactoryTopCutPointsSection(props: {
       ) : (
         <ol className="m-0 list-none space-y-3 p-0">
           {props.cutPoints.map((cutPoint) => {
-            const highlightPathId = firstCollapsedPathId(cutPoint);
+            const highlightPathId = resolveRemediationFactoryTopCutHighlightPathId(
+              cutPoint.collapsedPathIds,
+              props.selectedPathId,
+            );
+            const additionalPathIds = remediationFactoryTopCutAdditionalPathIds(
+              cutPoint.collapsedPathIds,
+              highlightPathId,
+            );
             const patternKey = cutPoint.suggestedPatternKey?.trim() ?? "";
+            const resourceName = formatSecurityEvidenceCutPointResourceNameLabel(cutPoint);
+            const cutSummaryLine = formatSecurityEvidencePathCutPointExplanationSummaryDisplay(cutPoint);
 
             return (
               <li
@@ -123,18 +135,20 @@ export function RemediationFactoryTopCutPointsSection(props: {
               >
                 <p className={cn("m-0", OPERATOR_TYPOGRAPHY.body)}>
                   <span className="font-mono text-muted-foreground">
-                    #{cutPoint.cutOrder ?? "not stored"}
+                    {formatSecurityEvidencePathCutOrderPrefix(cutPoint.cutOrder)}
                   </span>
                   {" "}
                   {formatCutPointHeadline(cutPoint)}
                 </p>
-                <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>{cutPoint.explanationSummary}</p>
+                {cutSummaryLine !== null ? (
+                  <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>{cutSummaryLine}</p>
+                ) : null}
                 <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>
                   {patternKey.length > 0 ? (
                     <>
                       {REMEDIATION_FACTORY_TOP_CUT_POINTS_PATTERN_PREFIX}{" "}
                       <Link
-                        href={`/insights/patterns/${encodeURIComponent(patternKey)}`}
+                        href={remediationFactoryPatternKeyHref(props.productLine, patternKey)}
                         className={OPERATOR_LINK.inline}
                       >
                         {patternKey}
@@ -144,10 +158,11 @@ export function RemediationFactoryTopCutPointsSection(props: {
                     REMEDIATION_FACTORY_TOP_CUT_POINTS_SUGGESTED_PATTERN_NOT_STORED
                   )}
                 </p>
-                {(cutPoint.toNodeLabel?.trim().length ?? 0) > 0 ? (
+                {resourceName.length > 0 ? (
                   <p className={cn("m-0 mt-2 inline-flex flex-wrap items-center gap-1", OPERATOR_TYPOGRAPHY.helper)}>
-                    Resource id: <span className="font-mono text-xs">{cutPoint.toNodeLabel ?? ""}</span>
-                    <CopyIdButton value={cutPoint.toNodeLabel ?? ""} aria-label="Copy cut-point resource id" />
+                    {/* The API sends the node name, the last segment of the id, not the full resource id. */}
+                    Resource name: <span className="font-mono text-xs">{resourceName}</span>
+                    <CopyIdButton value={resourceName} aria-label="Copy cut-point resource name" />
                   </p>
                 ) : null}
                 {highlightPathId != null ? (
@@ -156,7 +171,7 @@ export function RemediationFactoryTopCutPointsSection(props: {
                       type="button"
                       variant="secondary"
                       size="sm"
-                      aria-pressed={props.selectedPathId === highlightPathId}
+                      aria-pressed={remediationFactoryTopCutPathHighlightPressed(highlightPathId, props.selectedPathId)}
                       onClick={() => props.onSelectPath(highlightPathId)}
                     >
                       {REMEDIATION_FACTORY_TOP_CUT_POINTS_VIEW_PATH}
@@ -172,12 +187,12 @@ export function RemediationFactoryTopCutPointsSection(props: {
                     ) : null}
                   </div>
                 ) : null}
-                {cutPoint.collapsedPathIds.length > 1 ? (
+                {additionalPathIds.length > 0 ? (
                   <div
                     className="mt-2 flex flex-wrap gap-2"
                     data-testid={`remediation-factory-cut-point-collapsed-chips-${cutPoint.cutPointId}`}
                   >
-                    {cutPoint.collapsedPathIds.map((pathId) => (
+                    {additionalPathIds.map((pathId) => (
                       <span key={pathId} className={cn("inline-flex items-center gap-1 break-all font-mono text-xs", OPERATOR_TYPOGRAPHY.helper)}>
                         {formatAttackPathReportPathChipLabel(pathId)}
                         <CopyIdButton value={pathId} aria-label="Copy full path ID for this cut point" />

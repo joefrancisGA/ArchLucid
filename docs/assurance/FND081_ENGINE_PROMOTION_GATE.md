@@ -74,3 +74,23 @@ For a protected `staging` or `production` environment, the release owner configu
 The evidence producer must not control the independent approval pins. Restrict environment settings and workflow dispatch refs to release authority. Do not use customer evidence in the GitHub artifact. The preflight checks approved evidence; it does not deploy either revision, produce observations, change existing emergency rollback, or enroll an environment.
 
 Before enabling `required`, qualify the authorized evidence producer and custodian using the real isolated preproduction path. Verify a good candidate, a critical-blocked candidate that never activates, and restored artifact identity **and product behavior** after rollback. Reconcile remaining release paths including manual procedures, RC signoff, and deployment audit before claiming organization-wide enforcement. Local synthetic tests do not constitute hosted qualification.
+
+For a read-only run over an approved preproduction evidence bundle, use the same
+preflight command with `--shadow`. It requires the same independently supplied
+pins and exact target revision, and writes a separate `fnd081-release-shadow`
+receipt with `promotionAuthorized: false`. A passing receipt verifies observed
+rollback identity. A critical block records the pinned rollback identity as
+unverified, since the blocked candidate did not need to be activated. Exit codes
+remain pass (0), block or insufficient (1), and invalid (2). The command does not
+log in to a cloud service or change the enforcement setting.
+
+The manual **FND-081 preproduction evidence shadow** workflow on `master`
+checks the selected staging evidence run and the existing independently approved
+staging pins. Run it separately for `pass-with-rollback` and
+`confirmed-critical-block`, using the exact candidate and current approval
+for each case. A missing bundle, an insufficient result, or a generic job failure
+does not count as a confirmed critical block. The workflow publishes only the
+bounded receipt. Keep staging branch access restricted to the trusted release
+ref. The workflow cannot deploy or restore anything. The evidence producer
+must still demonstrate restored product behavior and that the critically blocked
+candidate never activated. The shadow verifier does not observe those events directly.

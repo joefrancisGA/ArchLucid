@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens-shell-typography";
 import { formatSecurityEvidencePathRankReaderSentence } from "@/lib/security-evidence-path-rank-reader-sentence";
+import { formatSecurityEvidencePathRankRuleLine } from "@/lib/security-evidence-path-rank-display";
 import type { SecurityEvidencePathRankReaderInput } from "@/lib/security-evidence-path-rank-reader-sentence";
 import { cn } from "@/lib/utils";
 

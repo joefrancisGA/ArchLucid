@@ -1,5 +1,7 @@
 using System.Text.Json;
 
+using ArchLucid.Contracts.ArchitectureIntelligence;
+using ArchLucid.Contracts.Findings;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
@@ -17,6 +19,9 @@ public sealed class AuditEvidenceSnapshotCollectionService(
     IProjectScopedAuditEvidenceSnapshotRepository auditEvidenceSnapshotRepository,
     ILogger<AuditEvidenceSnapshotCollectionService> logger) : IAuditEvidenceSnapshotCollectionService
 {
+    private const int MaximumReceiptResources = 8;
+    private const int MaximumStoredSummaryLength = 2000;
+
     public async Task<AuditAssessmentCreateResult> TryCreateAssessmentAsync(
         ScopeContext scope,
         Guid frameworkId,
@@ -158,6 +163,9 @@ public sealed class AuditEvidenceSnapshotCollectionService(
             HashSet<string> subscriptionIds = new(StringComparer.OrdinalIgnoreCase);
             int collectedRequirementCount = 0;
             int totalRequirementCount = 0;
+            // Bound extra stored-inventory reads by distinct resources, not by evidence row count.
+            int receiptResourcesRemaining = MaximumReceiptResources;
+            HashSet<(Guid Snapshot, Guid Resource)> attemptedReceipts = [];
 
             foreach (Guid inventorySnapshotId in inventorySnapshotIds.Distinct())
             {
@@ -220,8 +228,35 @@ public sealed class AuditEvidenceSnapshotCollectionService(
                     {
                         string normalizedPointer =
                             $"inventory:{inventorySnapshotId}/resource:{candidate.CloudResourceId?.ToString() ?? candidate.AzureResourceId}";
+                        Guid evidenceRowId = Guid.NewGuid();
+                        string summary = candidate.Summary;
+                        string? provenanceJson = null;
+                        if (receiptResourcesRemaining > 0 &&
+                            candidate.EvidenceType == AuditEvidenceTypeNames.Inventory &&
+                            candidate.ProvenanceKind == ProvenanceKind.ObservedFact &&
+                            candidate.CloudResourceId is Guid resourceId && resourceId != Guid.Empty &&
+                            attemptedReceipts.Add((inventorySnapshotId, resourceId)))
+                        {
+                            receiptResourcesRemaining--;
+                            var (records, networkText) = await ReadInventoryProvenanceAsync(
+                                scope, auditEvidenceSnapshotId, evidenceRowId, inventorySnapshotId, resourceId, cancellationToken);
+                            if (records.Count > 0)
+                            {
+                                const int MaximumStoredProvenanceJsonLength = 4000; // NVARCHAR(4000)
+                                string serialized = JsonSerializer.Serialize(
+                                    records,
+                                    InventoryVerificationProvenanceProjection.JsonOptions);
+
+                                // Only store provenance JSON when it fits the column to avoid SQL truncation failures.
+                                if (serialized.Length <= MaximumStoredProvenanceJsonLength)
+                                    provenanceJson = serialized;
+                            }
+                            if (networkText is not null && summary.Length + 1 + networkText.Length <= MaximumStoredSummaryLength)
+                                summary = $"{summary} {networkText}";
+                        }
 
                         AuditEvidenceSnapshotItemRecord builtItem = BuildCandidateItem(
+                            evidenceRowId,
                             auditEvidenceSnapshotId,
                             scope.TenantId,
                             candidate,
@@ -229,7 +264,9 @@ public sealed class AuditEvidenceSnapshotCollectionService(
                             collectionStartedUtc,
                             collectorVersion,
                             normalizedPointer,
-                            rawPointer);
+                            rawPointer,
+                            summary,
+                            provenanceJson);
 
                         byte[] itemHash = AuditEvidenceSnapshotHasher.ComputeItemHash(builtItem);
                         items.Add(CopyItemWithHash(builtItem, itemHash));
@@ -305,7 +342,56 @@ public sealed class AuditEvidenceSnapshotCollectionService(
         }
     }
 
+    private async Task<(IReadOnlyList<FindingVerificationProvenance> Records, string? NetworkText)> ReadInventoryProvenanceAsync(
+        ScopeContext scope, Guid auditSnapshotId, Guid evidenceRowId, Guid inventorySnapshotId, Guid resourceId,
+        CancellationToken cancellationToken)
+    {
+        List<FindingVerificationProvenance> records = [];
+        TimeProvider clock = TimeProvider.System;
+        var network = await TryReadAsync(() => InventoryPublicNetworkAccessVerifier.VerifyAsync(
+            inventorySnapshotRepository, scope, inventorySnapshotId, resourceId, clock, cancellationToken));
+        if (network is { Outcome: PublicNetworkAccessVerificationOutcome.Verified or PublicNetworkAccessVerificationOutcome.Contradicted })
+        {
+            Add(new(network.Outcome == PublicNetworkAccessVerificationOutcome.Contradicted
+                ? InventoryFalsificationOutcome.Refuted : InventoryFalsificationOutcome.SurvivedWithinTestedScope,
+                "Exact inventory property", network));
+        }
+
+        var tls = await TryReadAsync(() => InventoryStorageMinimumTlsVerifier.VerifyAsync(
+            inventorySnapshotRepository, scope, inventorySnapshotId, resourceId, clock, cancellationToken));
+        Add(StorageInventoryCounterexample.EvaluateMinimumTls(resourceId, tls));
+
+        var key = await TryReadAsync(() => InventoryStorageSharedKeyVerifier.VerifyAsync(
+            inventorySnapshotRepository, scope, inventorySnapshotId, resourceId, clock, cancellationToken));
+        Add(StorageInventoryCounterexample.EvaluateSharedKey(resourceId, key));
+
+        return (records, network is { Outcome: PublicNetworkAccessVerificationOutcome.Verified or PublicNetworkAccessVerificationOutcome.Contradicted }
+            ? InventoryPublicNetworkAccessProvenance.Format(scope, network) : null);
+
+        void Add(InventoryFalsificationProbe probe)
+        {
+            if (probe.Outcome is (InventoryFalsificationOutcome.Refuted or InventoryFalsificationOutcome.SurvivedWithinTestedScope) &&
+                InventoryVerificationProvenanceProjection.FromProbe(scope, VerificationSubjectKind.AuditEvidenceItem,
+                    evidenceRowId.ToString("D"), auditSnapshotId, inventorySnapshotId, probe, clock.UtcNowDateTime()) is { } receipt)
+                records.Add(receipt);
+        }
+
+        async Task<T?> TryReadAsync<T>(Func<Task<T>> read) where T : class
+        {
+            try
+            {
+                return await read();
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogWarning("Optional audit inventory verification could not be read for snapshot {SnapshotId}.", inventorySnapshotId);
+                return null;
+            }
+        }
+    }
+
     private static AuditEvidenceSnapshotItemRecord BuildCandidateItem(
+        Guid evidenceRowId,
         Guid auditEvidenceSnapshotId,
         Guid tenantId,
         AuditEvidenceCandidateRecord candidate,
@@ -313,11 +399,13 @@ public sealed class AuditEvidenceSnapshotCollectionService(
         DateTime collectedUtc,
         string collectorVersion,
         string normalizedPointer,
-        string rawPointer)
+        string rawPointer,
+        string summary,
+        string? provenanceJson)
     {
         return new AuditEvidenceSnapshotItemRecord
         {
-            EvidenceRowId = Guid.NewGuid(),
+            EvidenceRowId = evidenceRowId,
             AuditEvidenceSnapshotId = auditEvidenceSnapshotId,
             RequirementId = candidate.RequirementId,
             TenantId = tenantId,
@@ -332,7 +420,8 @@ public sealed class AuditEvidenceSnapshotCollectionService(
             CollectionStatus = AuditEvidenceCollectionStatus.Collected,
             FreshnessStatus = AuditEvidenceFreshnessStatus.Unknown,
             Confidence = 1.0m,
-            Summary = candidate.Summary,
+            Summary = summary,
+            VerificationProvenanceJson = provenanceJson,
             ProvenanceKind = candidate.ProvenanceKind,
             SelectorVersion = collectorVersion,
             AzureScope = requirementSelection.Requirement.RequiredAzureScopes,
@@ -417,6 +506,7 @@ public sealed class AuditEvidenceSnapshotCollectionService(
             FreshnessStatus = freshnessStatus,
             Confidence = source.Confidence,
             Summary = source.Summary,
+            VerificationProvenanceJson = source.VerificationProvenanceJson,
             ProvenanceKind = source.ProvenanceKind,
             SelectorVersion = source.SelectorVersion,
             AzureScope = source.AzureScope,
@@ -444,6 +534,7 @@ public sealed class AuditEvidenceSnapshotCollectionService(
             FreshnessStatus = source.FreshnessStatus,
             Confidence = source.Confidence,
             Summary = source.Summary,
+            VerificationProvenanceJson = source.VerificationProvenanceJson,
             ProvenanceKind = source.ProvenanceKind,
             SelectorVersion = source.SelectorVersion,
             AzureScope = source.AzureScope,

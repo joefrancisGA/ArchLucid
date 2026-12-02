@@ -76,7 +76,7 @@ public sealed class ReviewRunEngineProvenance
         set;
     }
 
-    /// <summary>Optional named engine profile for future multi-provider routing (null in V1).</summary>
+    /// <summary>Optional engine profile label derived from the recorded structural execution mode.</summary>
     public string? EngineProfileId
     {
         get;

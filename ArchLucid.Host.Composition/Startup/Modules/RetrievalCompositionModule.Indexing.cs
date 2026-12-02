@@ -125,7 +125,7 @@ partial class RetrievalCompositionModule
                 sp.GetRequiredService<AzureRetailPricesCatalogStructuredLookup>(),
                 sp.GetRequiredService<IMemoryCache>(),
                 sp.GetRequiredService<IAzureRetailPriceTenantCostSettingsContext>(),
-                TimeProvider.System));
+                sp.GetRequiredService<TimeProvider>()));
         services.AddScoped<AwsPublicPricingStructuredLookup>();
         services.AddScoped<IAwsRetailPriceStructuredLookup>(static sp =>
             sp.GetRequiredService<AwsPublicPricingStructuredLookup>());
