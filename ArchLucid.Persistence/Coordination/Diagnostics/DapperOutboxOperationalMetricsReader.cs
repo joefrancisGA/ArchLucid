@@ -124,7 +124,7 @@ public sealed class DapperOutboxOperationalMetricsReader(ISqlConnectionFactory c
             return 0;
 
 
-        double seconds = (utcNow - oldestUtc.Value.ToUniversalTime()).TotalSeconds;
+        double seconds = (utcNow - CoordinationOutboxRepositoryCore.NormalizeUtc(oldestUtc.Value)).TotalSeconds;
 
         return seconds < 0 ? 0 : seconds;
     }

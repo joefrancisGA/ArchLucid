@@ -14,6 +14,7 @@ internal static class SqlRelationalBackfillStageRunner
         ArgumentException.ThrowIfNullOrWhiteSpace(stageName);
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(stage);
+        ct.ThrowIfCancellationRequested();
 
         int processedBefore = report.ProcessedCount;
         int successBefore = report.SuccessCount;
