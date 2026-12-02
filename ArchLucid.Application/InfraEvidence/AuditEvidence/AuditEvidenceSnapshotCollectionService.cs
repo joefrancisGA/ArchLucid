@@ -241,7 +241,16 @@ public sealed class AuditEvidenceSnapshotCollectionService(
                             var (records, networkText) = await ReadInventoryProvenanceAsync(
                                 scope, auditEvidenceSnapshotId, evidenceRowId, inventorySnapshotId, resourceId, cancellationToken);
                             if (records.Count > 0)
-                                provenanceJson = JsonSerializer.Serialize(records, InventoryVerificationProvenanceProjection.JsonOptions);
+                            {
+                                const int MaximumStoredProvenanceJsonLength = 4000; // NVARCHAR(4000)
+                                string serialized = JsonSerializer.Serialize(
+                                    records,
+                                    InventoryVerificationProvenanceProjection.JsonOptions);
+
+                                // Only store provenance JSON when it fits the column to avoid SQL truncation failures.
+                                if (serialized.Length <= MaximumStoredProvenanceJsonLength)
+                                    provenanceJson = serialized;
+                            }
                             if (networkText is not null && summary.Length + 1 + networkText.Length <= MaximumStoredSummaryLength)
                                 summary = $"{summary} {networkText}";
                         }
