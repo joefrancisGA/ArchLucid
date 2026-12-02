@@ -6,11 +6,16 @@ on:
     paths:
       - '.github/workflows/pr-divergent-finding-verification.yml'
       - 'scripts/assurance/verify_divergent_findings.py'
+      - 'scripts/assurance/verify_control_presence_pair.py'
+      - 'scripts/assurance/control-presence/**'
       - 'scripts/assurance/paired_engine_evaluation.py'
       - 'scripts/assurance/run_paired_product_engines.py'
+      - 'scripts/assurance/product-pairs/archlucid-control-status.json'
+      - 'scripts/assurance/product-pairs/evidence/archlucid-control-status/**'
       - 'scripts/assurance/product-pairs/securenow.json'
       - 'scripts/assurance/product-pairs/evidence/securenow/**'
       - 'scripts/ci/tests/test_verify_divergent_findings.py'
+      - 'scripts/ci/tests/test_verify_control_presence_pair.py'
       - 'scripts/ci/tests/test_paired_engine_evaluation.py'
       - 'tests/golden-corpus/agent-output-reference-cases.json'
 
@@ -35,3 +40,14 @@ jobs:
         run: python3 -m unittest discover -s scripts/ci/tests -p 'test_paired_engine_evaluation.py' -v
       - name: Run independent verification controls
         run: python3 -m unittest discover -s scripts/ci/tests -p 'test_verify_divergent_findings.py' -v
+      - name: Verify independent control inventory controls
+        run: python3 -m unittest discover -s scripts/ci/tests -p 'test_verify_control_presence_pair.py' -v
+      - name: Reproduce scoped control-presence evidence
+        run: |
+          python3 scripts/assurance/verify_control_presence_pair.py > "$RUNNER_TEMP/fnd079-control-presence.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: fnd079-control-presence
+          path: ${{ runner.temp }}/fnd079-control-presence.json
+          if-no-files-found: error
+          retention-days: 7

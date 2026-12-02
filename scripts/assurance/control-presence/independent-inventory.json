@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "product": "ArchLucid",
+  "caseId": "missing-security-control-status",
+  "dataClass": "reviewed_synthetic",
+  "scopeKey": "unstored-status",
+  "coverage": "complete",
+  "observations": [
+    {
+      "controlId": "demo-encryption",
+      "resourceId": "database-node",
+      "present": false,
+      "reference": "synthetic-inventory:database-node/demo-encryption/explicitly-absent"
+    }
+  ]
+}
