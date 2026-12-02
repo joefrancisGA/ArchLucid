@@ -18,21 +18,27 @@ public sealed class CircuitBreakerGateAuditCallbackTests
             FailureThreshold = 1,
             DurationOfBreakSeconds = 10
         };
-        int auditCalls = 0;
+        List<CircuitBreakerAuditEntry> entries = [];
         CircuitBreakerGate gate = new(
             "audit-throw-gate",
             options,
             new DelegateTimeProvider(clock.ToFunc()),
-            _ =>
+            entry =>
             {
-                auditCalls++;
+                entries.Add(entry);
                 throw new InvalidOperationException("audit sink offline");
             });
 
         gate.RecordFailure();
 
         gate.CurrentState.Should().Be("Open");
-        auditCalls.Should().BeGreaterThan(0);
+        entries.Should().ContainSingle().Which.Should().Be(new CircuitBreakerAuditEntry(
+            "audit-throw-gate",
+            "StateTransition",
+            "Closed",
+            "Open",
+            null,
+            new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)));
     }
 
     private sealed class MutableUtcClock
