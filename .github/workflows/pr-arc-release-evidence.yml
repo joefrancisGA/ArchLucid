@@ -1,0 +1,199 @@
+name: Arc release evidence
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - '.github/workflows/pr-arc-release-evidence.yml'
+      - 'scripts/ci/run_bounded_restart_sql_rehearsal.sh'
+      - 'scripts/ci/verify_arc_release_trx.py'
+      - 'scripts/ci/tests/test_arc_release_evidence.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arc-release-evidence-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  release-evidence:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    name: SCIM compile, Golden exports, and Worker reuse
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build exact PR API test project in Release
+        id: api
+        run: dotnet build ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release -p:TreatWarningsAsErrors=true
+      - name: Verify SCIM controller and Golden Cohort contract
+        if: ${{ !cancelled() && steps.api.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          results="$RUNNER_TEMP/arc-release"
+          dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj --no-build -c Release \
+            --filter 'FullyQualifiedName~ScimUsersControllerCancellationTests' \
+            --logger 'trx;LogFileName=scim.trx' --results-directory "$results"
+          python3 scripts/ci/verify_arc_release_trx.py "$results/scim.trx" \
+            '.ScimUsersControllerCancellationTests.DeleteAsync_returns_not_found_when_user_missing:1' \
+            '.ScimUsersControllerCancellationTests.ReplaceAsync_returns_mutability_when_seat_limit_exceeded:1' \
+            '.ScimUsersControllerCancellationTests.PatchAsync_returns_not_found_when_user_missing:1'
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj --no-build -c Release \
+            --filter 'FullyQualifiedName~GoldenCohortContractTests' \
+            --logger 'trx;LogFileName=golden-contract.trx' --results-directory "$results"
+          python3 scripts/ci/verify_arc_release_trx.py "$results/golden-contract.trx" '.GoldenCohortContractTests.Cohort_json_exists_has_twenty_items_and_valid_sha_fields:1'
+      - name: Verify the FND-180 report provenance boundary
+        if: ${{ !cancelled() && steps.api.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          results="$RUNNER_TEMP/arc-release"
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj --no-build -c Release \
+            --filter 'FullyQualifiedName~FindingVerificationReportExportApplicationServiceTests' \
+            --logger 'trx;LogFileName=fnd180-report-boundary.trx' --results-directory "$results"
+          python3 scripts/ci/verify_arc_release_trx.py "$results/fnd180-report-boundary.trx" \
+            'scenario: "self-check":1' 'scenario: "unbound-human-review":1'
+      - name: Export two fresh locked-input Golden traces and verify correspondence
+        if: ${{ !cancelled() && steps.api.outcome == 'success' }}
+        env:
+          ARCHLUCID_FRESH_GOLDEN_TRACE_DIRECTORY: ${{ runner.temp }}/arc-release/fresh-golden-traces
+        run: |
+          set -euo pipefail
+          bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/arc-release/fresh-export" \
+            --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Fresh_golden_anchor_retains_both_decision_traces_for_comparison
+          python3 -m unittest discover -s scripts/ci/tests -p 'test_verify_fresh_golden_trace_pair.py'
+          python3 scripts/assurance/verify_fresh_golden_trace_pair.py "$ARCHLUCID_FRESH_GOLDEN_TRACE_DIRECTORY"
+      - name: Build actual Worker for reuse and changed-capture cases only
+        if: ${{ !cancelled() && steps.api.outcome == 'success' }}
+        id: worker
+        run: dotnet build ArchLucid.Worker/ArchLucid.Worker.csproj -c Release -p:TreatWarningsAsErrors=true --output "$RUNNER_TEMP/arc-reuse-worker"
+      - name: Verify FND-076 and FND-086 without the basic or Authority restart cases
+        if: ${{ !cancelled() && steps.worker.outcome == 'success' }}
+        env:
+          ARCHLUCID_FULL_WORKER_REHEARSAL_DLL: ${{ runner.temp }}/arc-reuse-worker/ArchLucid.Worker.dll
+        run: >-
+          exec bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/arc-release/worker-reuse"
+          --case ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests.Actual_worker_restarts_and_reuses_verified_secure_now_paths
+          --case ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests.Actual_worker_checks_negative_reuse_against_independent_full_captures
+      - name: Run simulator drift against the unchanged locked cohort
+        if: ${{ !cancelled() && steps.api.outcome == 'success' && vars.ARCHLUCID_GOLDEN_COHORT_BASELINE_LOCKED == 'true' }}
+        env:
+          ARCHLUCID_GOLDEN_COHORT_BASELINE_LOCKED: 'true'
+          ARCHLUCID_GOLDEN_COHORT_DRIFT_REPORT_ROOT: ${{ runner.temp }}/arc-release/drift
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/assert_golden_cohort_baseline_locked.py
+          trap 'docker rm -f arc-drift-sql >/dev/null 2>&1 || true' EXIT
+          password="ArcDrift!$(openssl rand -hex 20)"
+          echo "::add-mask::$password"
+          MSSQL_SA_PASSWORD="$password" docker run -d --name arc-drift-sql \
+            -e ACCEPT_EULA=Y -e MSSQL_PID=Developer -e MSSQL_SA_PASSWORD \
+            -p 127.0.0.1:1433:1433 mcr.microsoft.com/mssql/server:2022-latest >/dev/null
+          SA_PASSWORD="$password" bash scripts/ci/wait-for-sqlserver.sh
+          export ARCHLUCID_SQL_TEST="Server=127.0.0.1,1433;Initial Catalog=ArchLucidArcSimulatorDrift;User ID=sa;Password=$password;Encrypt=True;TrustServerCertificate=True;Connect Timeout=5"
+          echo "::add-mask::$ARCHLUCID_SQL_TEST"
+          unset ARCHLUCID_GOLDEN_COHORT_DRIFT_ITEM_CAP
+          results="$RUNNER_TEMP/arc-release"
+          dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj --no-build -c Release \
+            --filter 'FullyQualifiedName~GoldenCohortSimulatorDriftTests' \
+            --logger 'trx;LogFileName=simulator-drift.trx' --results-directory "$results"
+          python3 scripts/ci/verify_arc_release_trx.py "$results/simulator-drift.trx" \
+            '.GoldenCohortSimulatorDriftTests.Simulator_create_seals_the_run_with_its_strengthened_knowledge_model:1' \
+            '.GoldenCohortSimulatorDriftTests.Simulator_path_matches_locked_baseline_when_enabled:1'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: arc-api-release-evidence
+          path: |
+            ${{ runner.temp }}/arc-release/*.trx
+            ${{ runner.temp }}/arc-release/drift/golden-cohort-drift-*
+            ${{ runner.temp }}/arc-release/*/summary.json
+            ${{ runner.temp }}/arc-release/fresh-golden-traces/gc-001-fresh-a.json
+            ${{ runner.temp }}/arc-release/fresh-golden-traces/gc-001-fresh-b.json
+            ${{ runner.temp }}/arc-release/fresh-golden-traces/gc-001-fresh-comparison.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+  authority-sql:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    name: Authority topology shadow and tenant lease SQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Start disposable SQL
+        id: sql
+        run: |
+          set -euo pipefail
+          password="ArcRelease!$(openssl rand -hex 20)"
+          echo "::add-mask::$password"
+          MSSQL_SA_PASSWORD="$password" docker run -d --name arc-release-sql \
+            -e ACCEPT_EULA=Y -e MSSQL_PID=Developer -e MSSQL_SA_PASSWORD \
+            -p 127.0.0.1:1433:1433 mcr.microsoft.com/mssql/server:2022-latest >/dev/null
+          SA_PASSWORD="$password" bash scripts/ci/wait-for-sqlserver.sh
+          connection="Server=127.0.0.1,1433;Initial Catalog=ArchLucidArcRelease;User ID=sa;Password=$password;Encrypt=True;TrustServerCertificate=True;Connect Timeout=5"
+          echo "::add-mask::$connection"
+          echo "ARCHLUCID_SQL_TEST=$connection" >> "$GITHUB_ENV"
+      - name: Require the SQL lease regression and adjacent lineage case to pass
+        if: ${{ !cancelled() && steps.sql.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          results="$RUNNER_TEMP/arc-authority-sql"
+          lease='ArchLucid.Persistence.Tests.Orchestration.SqlTenantAuthorityPipelineConcurrencyGateSqlIntegrationTests.Waiting_admission_reclaims_only_its_tenants_expired_lease_then_releases_its_own_slot'
+          lineage='ArchLucid.Persistence.Tests.Orchestration.AnalysisRecovery.SqlAuthorityGraphCheckpointHistoryTests.Only_the_adjacent_successful_current_unsealed_graph_predecessor_is_visible'
+          dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj -c Release -p:TreatWarningsAsErrors=true \
+            --filter "FullyQualifiedName=$lease|FullyQualifiedName=$lineage" \
+            --logger 'trx;LogFileName=persistence.trx' --results-directory "$results"
+          python3 scripts/ci/verify_arc_release_trx.py "$results/persistence.trx" "$lease:1" "$lineage:1"
+      - name: Require FND-084 topology observer and publication regressions
+        if: ${{ !cancelled() && steps.sql.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          results="$RUNNER_TEMP/arc-authority-sql"
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release -p:TreatWarningsAsErrors=true \
+            --filter 'FullyQualifiedName~AuthorityTopologyOfflineComparisonTests|FullyQualifiedName~AuthorityTopologyShadowAdapterTests|FullyQualifiedName~AuthorityRecoveryPipelineTests' \
+            --logger 'trx;LogFileName=shadow.trx' --results-directory "$results"
+          python3 scripts/ci/verify_arc_release_trx.py "$results/shadow.trx" \
+            '.Runtime_shadow_uses_the_live_ordered_graph_and_only_observes(:11' \
+            '.Changed_policy_reuses_intake_and_publishes_the_same_findings_as_a_clean_run(:3'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: arc-authority-sql-evidence
+          path: ${{ runner.temp }}/arc-authority-sql/*.trx
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Remove disposable SQL
+        if: always()
+        run: docker rm -f arc-release-sql || true
+
+  restart-sql-diagnostics:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    name: Disposable SQL restart phase diagnosis
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check phase reporting and test-result verdicts
+        run: python3 -m unittest discover -s scripts/ci/tests -p 'test_arc_release_evidence.py'
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build repository-only restart rehearsal
+        run: >-
+          dotnet build scripts/assurance/regression-evidence/worker-restart/SecureNowRestartRehearsal.csproj
+          -c Release -p:TreatWarningsAsErrors=true
+      - name: Rehearse with bounded phase markers
+        run: bash scripts/ci/run_bounded_restart_sql_rehearsal.sh

@@ -66,6 +66,46 @@ public sealed class CostRetailGroundingBuilderTests
     }
 
     [Fact]
+    public void Build_azure_managed_disk_is_not_also_grounded_as_a_virtual_machine()
+    {
+        ArchitectureRequest request = new()
+        {
+            Description = "Azure deployment in eastus with a P10 managed disk and a Standard_D2s_v5 VM.",
+            SystemName = "sys",
+            CloudProvider = CloudProvider.Azure,
+        };
+
+        CostRetailGroundingResult result = CostRetailGroundingBuilder.Build(
+            request,
+            new AgentEvidencePackage(),
+            new CostRetailGroundingLookups(
+                new AzureFallbackLookup(),
+                new InMemoryAwsRetailPriceStructuredLookup(),
+                new InMemoryGcpRetailPriceStructuredLookup()));
+
+        result.CitedRows.Select(row => (row.ServiceName, row.Sku)).Should().BeEquivalentTo(
+            new[] { ("Storage", "P10"), ("Virtual Machines", "Standard_D2s_v5") });
+        result.CitedRows.Should().OnlyContain(row => row.IsHeuristicFallback);
+    }
+
+    private sealed class AzureFallbackLookup : IAzureRetailPriceStructuredLookup
+    {
+        public bool TryLookup(string serviceName, string region, string? sku, out AzureRetailPriceRow row)
+        {
+            if (sku is not null && AzureRetailPricesHeuristicFallback.TryGetMonthlyUsd(serviceName, sku, out decimal monthly))
+            {
+                row = new AzureRetailPriceRow(serviceName, sku, region, sku, monthly, "USD", IsHeuristicFallback: true);
+                return true;
+            }
+
+            row = null!;
+            return false;
+        }
+
+        public string FormatForPrompt(AzureRetailPriceRow row) => row.Sku;
+    }
+
+    [Fact]
     public void Build_azure_catalog_miss_sets_groundingMissing()
     {
         ArchitectureRequest request = new()

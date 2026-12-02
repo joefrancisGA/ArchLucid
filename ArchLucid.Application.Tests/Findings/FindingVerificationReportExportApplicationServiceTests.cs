@@ -38,6 +38,8 @@ public sealed class FindingVerificationReportExportApplicationServiceTests
     [InlineData("contradicted", false)]
     [InlineData("unverified", false)]
     [InlineData("model-agreement", false)]
+    [InlineData("self-check", false)]
+    [InlineData("unbound-human-review", false)]
     [InlineData("wrong-property", false)]
     [InlineData("missing-evidence", false)]
     [InlineData("verified", true)]
@@ -63,10 +65,17 @@ public sealed class FindingVerificationReportExportApplicationServiceTests
             _ => PublicNetworkAccessVerificationOutcome.Verified,
         };
         DateTime capturedUtc = new(2026, 11, 24, 10, 0, 0, DateTimeKind.Utc);
+        string allegedVerifier = scenario switch
+        {
+            "model-agreement" => "independent-model/1",
+            "self-check" => "same-generator-self-check/1",
+            "unbound-human-review" => "human-adjudication/1",
+            _ => InventoryPublicNetworkAccessVerifier.VerifierVersion,
+        };
         var verification = new PublicNetworkAccessVerification(resource, outcome,
             snapshot, capturedUtc)
         {
-            Evidence = scenario == "missing-evidence" ? null : new(scenario == "model-agreement" ? "independent-model/1" : InventoryPublicNetworkAccessVerifier.VerifierVersion,
+            Evidence = scenario == "missing-evidence" ? null : new(allegedVerifier,
                 TestScope.TenantId, TestScope.WorkspaceId,
                 scenario == "foreign" ? Guid.NewGuid() : TestScope.ProjectId, row,
                 scenario == "wrong-property" ? "unrelatedSetting" : "publicNetworkAccess", 24),
@@ -207,7 +216,7 @@ public sealed class FindingVerificationReportExportApplicationServiceTests
             else
                 output.Should().NotContain("Independent evidence from the source findings")
                     .And.NotContain(InventoryPublicNetworkAccessVerifier.VerifierVersion)
-                    .And.NotContain("independent-model/1");
+                    .And.NotContain(allegedVerifier);
         }
     }
 }

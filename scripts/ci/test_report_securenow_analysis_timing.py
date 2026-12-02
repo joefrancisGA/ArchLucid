@@ -38,5 +38,18 @@ class AnalysisTimingReporterTests(unittest.TestCase):
     def test_malformed_duration_fails_closed(self):
         self.assertEqual("MISSING_OR_FAILED", self.check([(RANK, "Passed", "invalid"), (CUT, "Passed", "00:00:01.000")])["status"])
 
+    def test_rejects_invalid_timespan_fields(self):
+        for duration in ("00:00:01:unexpected", "00:60:00", "00:00:60", "-0:00:01"):
+            with self.subTest(duration=duration):
+                result = self.check([(RANK, "Passed", duration), (CUT, "Passed", "00:00:01.000")])
+                self.assertEqual("MISSING_OR_FAILED", result["status"])
+                ranked = next(row for row in result["tests"] if row["fixture"] == "PathRankingEngineTests")
+                self.assertIsNone(ranked["duration_ms"])
+
+    def test_records_standard_timespan_with_day_prefix(self):
+        result = self.check([(RANK, "Passed", "1.01:02:03.5000000"), (CUT, "Passed", "00:00:01")])
+        self.assertEqual("RECORDED", result["status"])
+        self.assertEqual([1000.0, 90_123_500.0], sorted(row["duration_ms"] for row in result["tests"]))
+
 if __name__ == "__main__":
     unittest.main()

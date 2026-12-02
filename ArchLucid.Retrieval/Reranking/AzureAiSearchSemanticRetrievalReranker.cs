@@ -40,6 +40,9 @@ public sealed class AzureAiSearchSemanticRetrievalReranker(
         ArgumentException.ThrowIfNullOrWhiteSpace(queryText);
         ArgumentNullException.ThrowIfNull(candidates);
 
+        if (candidates.Count == 0 || finalTopK <= 0)
+            return [];
+
         RetrievalRerankingOptions options = _rerankingOptions.CurrentValue;
 
         if (!options.Enabled)

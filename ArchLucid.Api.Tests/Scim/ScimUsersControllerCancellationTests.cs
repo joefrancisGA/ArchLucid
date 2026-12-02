@@ -772,7 +772,7 @@ public sealed class ScimUsersControllerCancellationTests
         Mock<IScopeContextProvider> scopeProvider = new();
         scopeProvider.Setup(static p => p.GetCurrentScope()).Returns(new ScopeContext { TenantId = tenantId });
         Mock<IScimUserService> users = new();
-        users.Setup(s => s.DeactivateAsync(tenantId, userId, It.IsAny<CancellationToken>())).ThrowsAsync(new ScimNotFoundException());
+        users.Setup(s => s.DeactivateAsync(tenantId, userId, It.IsAny<CancellationToken>())).ThrowsAsync(new ScimNotFoundException("User not found."));
         ScimUsersController sut = new(users.Object, scopeProvider.Object);
         IActionResult result = await sut.DeleteAsync(userId, CancellationToken.None);
         ContentResult content = result.Should().BeOfType<ContentResult>().Subject;
@@ -806,7 +806,7 @@ public sealed class ScimUsersControllerCancellationTests
         Mock<IScimUserService> users = new();
         users.Setup(s => s.ReplaceAsync(tenantId, userId, It.IsAny<JsonElement>(), It.IsAny<CancellationToken>())).ThrowsAsync(new ScimSeatLimitExceededException());
         DefaultHttpContext httpContext = new();
-        httpContext.Request.Body = new MemoryStream("{"userName":"scim@example.com"}"u8.ToArray());
+        httpContext.Request.Body = new MemoryStream("{\"userName\":\"scim@example.com\"}"u8.ToArray());
         ScimUsersController sut = new(users.Object, scopeProvider.Object) { ControllerContext = new ControllerContext { HttpContext = httpContext } };
         IActionResult result = await sut.ReplaceAsync(userId, CancellationToken.None);
         ContentResult content = result.Should().BeOfType<ContentResult>().Subject;
@@ -822,9 +822,9 @@ public sealed class ScimUsersControllerCancellationTests
         Mock<IScopeContextProvider> scopeProvider = new();
         scopeProvider.Setup(static p => p.GetCurrentScope()).Returns(new ScopeContext { TenantId = tenantId });
         Mock<IScimUserService> users = new();
-        users.Setup(s => s.PatchAsync(tenantId, userId, It.IsAny<JsonElement>(), It.IsAny<CancellationToken>())).ThrowsAsync(new ScimNotFoundException());
+        users.Setup(s => s.PatchAsync(tenantId, userId, It.IsAny<JsonElement>(), It.IsAny<CancellationToken>())).ThrowsAsync(new ScimNotFoundException("User not found."));
         DefaultHttpContext httpContext = new();
-        httpContext.Request.Body = new MemoryStream("{"Operations":[]}"u8.ToArray());
+        httpContext.Request.Body = new MemoryStream("{\"Operations\":[]}"u8.ToArray());
         ScimUsersController sut = new(users.Object, scopeProvider.Object) { ControllerContext = new ControllerContext { HttpContext = httpContext } };
         IActionResult result = await sut.PatchAsync(userId, CancellationToken.None);
         ContentResult content = result.Should().BeOfType<ContentResult>().Subject;
