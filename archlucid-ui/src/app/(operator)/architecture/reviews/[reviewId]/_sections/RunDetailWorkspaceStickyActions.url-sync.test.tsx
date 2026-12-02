@@ -126,6 +126,11 @@ describe("RunDetailWorkspaceStickyActions URL sync", () => {
 
     const details = screen.getByText("Technical detail").closest("details")!;
     expect(details.open).toBe(true);
+
+    // In real browsers, <details> flips its `open` state first, then fires `toggle`.
+    // Model that behavior so the test won't pass with an unrealistic event sequence.
+    details.open = false;
+    details.open = true;
     fireEvent(details, new Event("toggle"));
 
     expect(details.open).toBe(true);
