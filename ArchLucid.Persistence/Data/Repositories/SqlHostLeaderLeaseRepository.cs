@@ -92,8 +92,11 @@ public sealed class SqlHostLeaderLeaseRepository(IDbConnectionFactory connection
 
         try
         {
+            // All replicas compare and renew against SQL Server time, not their own host clocks.
             const string selectSql = """
-                                     SELECT HolderInstanceId, LeaseExpiresUtc
+                                     SELECT HolderInstanceId,
+                                            CASE WHEN LeaseExpiresUtc < SYSUTCDATETIME()
+                                                 THEN CAST(1 AS bit) ELSE CAST(0 AS bit) END AS IsExpired
                                      FROM dbo.HostLeaderLeases WITH (UPDLOCK, ROWLOCK)
                                      WHERE LeaseName = @LeaseName
                                      """;
@@ -105,14 +108,12 @@ public sealed class SqlHostLeaderLeaseRepository(IDbConnectionFactory connection
                     transaction,
                     cancellationToken: cancellationToken));
 
-            DateTime nowUtc = TimeProvider.System.UtcNowDateTime();
-            DateTime newExpiryUtc = nowUtc.AddSeconds(leaseDurationSeconds);
-
             if (row is null)
             {
                 const string insertSql = """
                                          INSERT INTO dbo.HostLeaderLeases (LeaseName, HolderInstanceId, LeaseExpiresUtc)
-                                         VALUES (@LeaseName, @HolderInstanceId, @LeaseExpiresUtc)
+                                         VALUES (@LeaseName, @HolderInstanceId,
+                                                 DATEADD(SECOND, @LeaseDurationSeconds, SYSUTCDATETIME()))
                                          """;
 
                 try
@@ -120,7 +121,7 @@ public sealed class SqlHostLeaderLeaseRepository(IDbConnectionFactory connection
                     await connection.ExecuteAsync(
                         new CommandDefinition(
                             insertSql,
-                            new { LeaseName = leaseName, HolderInstanceId = instanceId, LeaseExpiresUtc = newExpiryUtc },
+                            new { LeaseName = leaseName, HolderInstanceId = instanceId, LeaseDurationSeconds = leaseDurationSeconds },
                             transaction,
                             cancellationToken: cancellationToken));
 
@@ -136,20 +137,20 @@ public sealed class SqlHostLeaderLeaseRepository(IDbConnectionFactory connection
                 }
             }
 
-            if (row.LeaseExpiresUtc < nowUtc
+            if (row.IsExpired
                 || string.Equals(row.HolderInstanceId, instanceId, StringComparison.Ordinal))
             {
                 const string updateSql = """
                                          UPDATE dbo.HostLeaderLeases
                                          SET HolderInstanceId = @HolderInstanceId,
-                                             LeaseExpiresUtc = @LeaseExpiresUtc
+                                             LeaseExpiresUtc = DATEADD(SECOND, @LeaseDurationSeconds, SYSUTCDATETIME())
                                          WHERE LeaseName = @LeaseName
                                          """;
 
                 await connection.ExecuteAsync(
                     new CommandDefinition(
                         updateSql,
-                        new { LeaseName = leaseName, HolderInstanceId = instanceId, LeaseExpiresUtc = newExpiryUtc },
+                        new { LeaseName = leaseName, HolderInstanceId = instanceId, LeaseDurationSeconds = leaseDurationSeconds },
                         transaction,
                         cancellationToken: cancellationToken));
 
@@ -176,5 +177,5 @@ public sealed class SqlHostLeaderLeaseRepository(IDbConnectionFactory connection
         }
     }
 
-    private sealed record LeaseRow(string HolderInstanceId, DateTime LeaseExpiresUtc);
+    private sealed record LeaseRow(string HolderInstanceId, bool IsExpired);
 }
