@@ -248,3 +248,4 @@
 {"at":"2026-12-02T01:24:45.817Z","set":3,"outcome":"hit","zoneId":"ui-lib-api","note":"thorough hit pass-38"}
 {"at":"2026-12-02T02:00:00.000Z","set":3,"outcome":"hit","zoneId":"ui-lib-api","note":"seed hit pass-39 wire download guards"}
 {"at":"2026-12-02T02:26:00.000Z","set":3,"outcome":"hit","zoneId":"ui-lib-api","note":"hit pass-40 downloadRunFindingsCsv content-type guard"}
+{"set":3,"at":"2026-12-02T00:27:12.398Z","zoneId":"ui-architecture-intelligence","outcome":"dry","productLine":"archlucid-shared","paths":["archlucid-ui/src/app/(operator)/architecture/architecture-intelligence/_sections/use-architecture-intelligence-actions.test.ts","archlucid-ui/src/lib/architecture-intelligence-analysis-checklist.test.ts","docs/library/AL_BUG_HUNT_LEDGER_3.md"],"note":"pass-62 cheap-disproof monitors; architecture-intelligence-hunt 27/27","commit":"8c3cda4600"}
