@@ -15,19 +15,19 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Report recent completed runs
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          mkdir -p artifacts/ci-usage
           since="$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)"
-          gh api --paginate "repos/$REPOSITORY/actions/runs?status=completed&created=%3E%3D$since&per_page=100" --jq '.workflow_runs[].id' | sort -u > artifacts/ci-usage/run-ids.txt
-          while IFS= read -r id; do
-            python3 scripts/ci/report_runner_minutes.py --repo "$REPOSITORY" --run-id "$id" --json-out "artifacts/ci-usage/$id.json" >/dev/null
-          done < artifacts/ci-usage/run-ids.txt
-          python3 scripts/ci/summarize_runner_usage.py artifacts/ci-usage >> "$GITHUB_STEP_SUMMARY"
+          python3 scripts/ci/report_runner_minutes.py --repo "$REPOSITORY" --since "$since" --directory artifacts/ci-usage
+      - name: Summarize runner utilization
+        if: ${{ !cancelled() }}
+        run: python3 scripts/ci/summarize_runner_usage.py artifacts/ci-usage >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
