@@ -1,3 +1,4 @@
+using System.Data;
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Net;
@@ -23,6 +24,7 @@ using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Connections;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
+using ArchLucid.Persistence.Serialization;
 using ArchLucid.TestSupport;
 
 using Microsoft.AspNetCore.Hosting;
@@ -185,14 +187,35 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
         FocusedBoundaryTestEvidence.Stage(output, "authority-install-partial-fixture");
         // The process is gone and the publish claim rolled back. Only this disposable catalog
         // receives the synthetic partial result before the replacement takes the delivery.
+        const FindingsSnapshotGenerationStatus partialStatus = FindingsSnapshotGenerationStatus.PartiallyComplete;
+        const string failedEngine = "fixture-required-engine";
+        string failuresJson = JsonEntitySerializer.Serialize(new[]
+        {
+            new FindingEngineFailure
+            {
+                EngineType = failedEngine,
+                Category = "Security",
+                ErrorMessage = "fixture",
+                ExceptionType = "FixtureFailure"
+            }
+        });
+        // The relational header stores the name, while the entity JSON stores the enum number.
+        // The scoped repository hydrates the status from the JSON, so update both representations.
         Assert.Equal(1, await FixtureSqlAsync("""
-            UPDATE dbo.FindingsSnapshots SET GenerationStatus = 3,
-                FindingsJson = JSON_MODIFY(FindingsJson, '$.engineFailures',
-                    JSON_QUERY(N'[{"engineType":"fixture-required-engine","category":"Security","errorMessage":"fixture","exceptionType":"FixtureFailure"}]'))
+            UPDATE dbo.FindingsSnapshots SET GenerationStatus = @statusName,
+                FindingsJson = JSON_MODIFY(
+                    JSON_MODIFY(FindingsJson, 'strict $.GenerationStatus', @statusCode),
+                    'strict $.EngineFailures', JSON_QUERY(@failures))
             WHERE TenantId = @tenant AND WorkspaceId = @workspace AND ProjectId = @project
               AND RunId = @run AND FindingsSnapshotId = @snapshot;
             SELECT @@ROWCOUNT;
-            """, failedRun, snapshotId));
+            """, failedRun, snapshotId,
+            [
+                new("@statusName", SqlDbType.NVarChar, 32) { Value = partialStatus.ToString() },
+                new("@statusCode", SqlDbType.Int) { Value = (int)partialStatus },
+                new("@failures", SqlDbType.NVarChar, -1) { Value = failuresJson }
+            ]));
+        await AssertPartialSnapshotAsync();
         // Fast-forward only lease wall time for the confirmed-dead process in this synthetic catalog.
         Assert.Equal(1, await FixtureSqlAsync("""
             UPDATE dbo.AuthorityPipelineWorkOutbox SET LockedUntilUtc = SYSUTCDATETIME()
@@ -219,11 +242,7 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
             var stillSaved = Assert.IsType<AnalysisRecoveryClaim>(await stages.ReadAsync(findingsKey, ct));
             Assert.Equal(saved.Fence, stillSaved.Fence);
             Assert.Equal(saved.ResultReference, stillSaved.ResultReference);
-            var partial = await findings.GetByIdAsync(scope, snapshotId, ct);
-            Assert.NotNull(partial);
-            Assert.Equal(FindingsSnapshotGenerationStatus.PartiallyComplete, partial.GenerationStatus);
-            Assert.Equal("fixture-required-engine", Assert.Single(partial.EngineFailures).EngineType);
-            Assert.Equal(retained, partial.Findings.Select(finding => finding.FindingId).Order(StringComparer.Ordinal).ToArray());
+            await AssertPartialSnapshotAsync();
             Assert.Null((await runs.GetByIdAsync(scope, failedRun, ct))?.GoldenManifestId);
 
             FocusedBoundaryTestEvidence.Stage(output, "authority-control-admission");
@@ -272,7 +291,16 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
             return Guid.Parse(operation[4..]);
         }
 
-        async Task<int> FixtureSqlAsync(string text, Guid run, Guid? snapshot = null)
+        async Task AssertPartialSnapshotAsync()
+        {
+            var partial = await findings.GetByIdAsync(scope, snapshotId, ct);
+            Assert.NotNull(partial);
+            Assert.Equal(partialStatus, partial.GenerationStatus);
+            Assert.Equal(failedEngine, Assert.Single(partial.EngineFailures).EngineType);
+            Assert.Equal(retained, partial.Findings.Select(finding => finding.FindingId).Order(StringComparer.Ordinal).ToArray());
+        }
+
+        async Task<int> FixtureSqlAsync(string text, Guid run, Guid? snapshot = null, SqlParameter[]? fixtureParameters = null)
         {
             await using SqlCommand command = new(text, sql) { CommandTimeout = 10 };
             command.Parameters.AddWithValue("@tenant", scope.TenantId);
@@ -281,6 +309,8 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
             command.Parameters.AddWithValue("@run", run);
             if (snapshot is Guid key)
                 command.Parameters.AddWithValue("@snapshot", key);
+            if (fixtureParameters is not null)
+                command.Parameters.AddRange(fixtureParameters);
             return Convert.ToInt32(await command.ExecuteScalarAsync(ct));
         }
     }

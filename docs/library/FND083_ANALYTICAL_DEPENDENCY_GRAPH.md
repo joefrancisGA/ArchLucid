@@ -31,6 +31,16 @@ The [focused rehearsal workflow](../../.github/workflows/fnd083-audited-lineage-
 4. Drain active analysis work before changing the active protocol. Enable `AnalysisExecution:EnableAnalyticalDependencyGraph` only for the intended deployment scope. For SecureNow, the selected protocol is pinned when the job is admitted; changing the flag does not reinterpret an existing admission on the same binary.
 5. Roll back by disabling graph admission and draining graph work on compatible binaries. Retain checkpoint and audit history. Do not backfill witnesses for older results or overwrite completed snapshots.
 
+### Isolated deployment observation rehearsal
+
+Use a designated non-production API and Worker pair, a dedicated synthetic project and a database/queue isolated from other deployments. Record both image revisions, the synthetic input revision and the test window. Confirm both hosts are on the intended configuration. This rehearsal leaves `AnalysisExecution:EnableAnalyticalDependencyGraph=false` for both cohorts.
+
+1. With observation off, run the synthetic full-recompute, carry-forward and partial-identity cases. Repeat with observation on and equivalent pinned inputs in fresh scoped runs. Redeliver a completed stage through the normal recovery path in each cohort. Do not overwrite or share checkpoint state across the cohorts.
+2. Compare results by logical stage, not generated run IDs. Require the same disposition, publication order and count, and legacy receipt shape for the matching inputs. Within each exact redelivery, require the persisted stage version, output reference, attempts and fence to remain unchanged. Compare observation decisions with actual legacy reuse. A partial-identity result must remain incomplete in both cohorts.
+3. Retain scoped pass/fail case results and allowlisted reason codes. A missing comparison, unexpected checkpoint write, diagnostic sink error or publication difference is not a pass. Restore the observation setting and retain ordinary audit history. No finding, customer payload or token belongs in the release evidence.
+
+The [disposable SQL result](https://github.com/joefrancisGA/ArchLucid/actions/runs/46882457795) is the engineering baseline, not evidence that this deployed rehearsal ran.
+
 ## Deferred work
 
 FND-084 adds independently verified semantic early stopping. FND-085 optimizes retention and storage. FND-086 validates narrower reuse for changed inventory and negative dependencies against full recomputation. FND-083 does not infer that a changed resource cannot create a new path. Changed or unverifiable inventory still uses the appropriate safe wider recompute or an explicit coverage failure.
