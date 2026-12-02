@@ -23,6 +23,8 @@ An append-only `Analysis.DependencyCheckpointRecorded` event is committed with e
 
 ## Rollout and rollback
 
+The [focused rehearsal workflow](../../.github/workflows/fnd083-audited-lineage-rehearsal.yml) exercises real disposable SQL checkpoint and audit transactions. It also runs the SecureNow recovery session against those repositories for full recompute and carry-forward, resuming with observation enabled and enforcement off. It checks stage decisions against legacy reuse, unchanged checkpoint versions, references, attempts and fences, and the final legacy-format job receipt. The Authority shadow case uses the real recovery pipeline with synthetic stages and test storage to check publication sequencing. These are not a deployed API/worker, a real inventory run, or staging rollout evidence.
+
 1. Keep the existing durable Authority/SecureNow and FND-076 dependency-aware settings scoped to the environment being evaluated. The two new flags default off.
 2. Set `AnalysisExecution:ObserveAnalyticalDependencyGraph=true` in a scoped rehearsal. Compare `Decision` with `LegacyReuse` in `Analysis dependency decision` events. Shadow does not change the checkpoint digests, stage order or publication decisions.
 3. Inspect full and carry-forward cases, a ranking-only change, partial evidence, dependency failures and redelivery. Confirm graph mode can verify all required artifacts and does not accidentally start a legacy neighborhood recompute.
