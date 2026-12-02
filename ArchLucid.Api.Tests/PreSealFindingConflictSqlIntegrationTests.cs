@@ -6,9 +6,11 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text.Json;
 
+using ArchLucid.Api.Models;
 using ArchLucid.Application.Architecture;
 using ArchLucid.Application.Runs.Orchestration;
 using ArchLucid.Application.Runs.Orchestration.Pipeline;
+using ArchLucid.Application.Runs.Orchestration.Pipeline.Stages;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Contracts.Requests;
@@ -20,6 +22,7 @@ using ArchLucid.Core.Scoping;
 using ArchLucid.Decisioning.Services;
 using ArchLucid.Host.Core.Hosted;
 using ArchLucid.Persistence.Orchestration;
+using ArchLucid.Persistence.Serialization;
 using ArchLucid.TestSupport;
 
 using Microsoft.AspNetCore.Authentication;
@@ -43,6 +46,141 @@ namespace ArchLucid.Api.Tests;
 [Collection("ArchLucidEnvMutation")]
 public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper output)
 {
+    [SkippableFact]
+    public async Task Same_pins_reuse_sql_checkpoints_and_publish_like_clean_after_interruption()
+    {
+        Skip.If(string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(TestDatabaseEnvironment.ApiIntegrationSqlEnvironmentVariable)) &&
+            string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(TestDatabaseEnvironment.PersistenceSqlEnvironmentVariable)) &&
+            !OperatingSystem.IsWindows(), "Requires disposable SQL Server integration infrastructure.");
+
+        using CancellationTokenSource budget = new(TimeSpan.FromMinutes(4));
+        CancellationToken ct = budget.Token;
+        await using ReviewFactory host = new(recoveryParity: true);
+        host.PinGate.Release.TrySetResult(true);
+        using HttpClient reviewer = await host.CreateBoundedClientAsync();
+        reviewer.DefaultRequestHeaders.Authorization = new("Bearer", host.Token());
+
+        Guid clean = await AdmitAsync("FND076-CLEAN");
+        await WaitForSealAsync(clean);
+        string originalHash = await ManifestHashAsync(clean);
+        byte[] cleanFindings = await FindingProjectionAsync(clean);
+
+        host.ArtifactGate.Arm();
+        Guid resumed = await AdmitAsync("FND076-RESUME");
+        Assert.Equal(resumed, await host.ArtifactGate.Entered.Task.WaitAsync(ct));
+        var original = host.Services.GetServices<IHostedService>().OfType<AuthorityPipelineWorkHostedService>().Single();
+        using (var stop = new CancellationTokenSource(TimeSpan.FromSeconds(20)))
+            await original.StopAsync(stop.Token);
+
+        // Read committed upstream identities after the interrupted publication transaction rolls back.
+        string checkpoints = await UpstreamIdentityAsync(resumed);
+        string pins = await PinIdentityAsync(resumed);
+        Assert.Equal(0, await CountAsync(host, resumed, "SELECT COUNT(*) FROM dbo.GoldenManifests WHERE RunId=@run", ct));
+        Assert.Equal(1, await CountAsync(host, resumed, """
+            SELECT COUNT(*) FROM dbo.AnalysisStageRecovery
+            WHERE RunId=@run AND Stage=N'seal_and_publish' AND Attempts=1 AND State=N'retry'
+            """, ct));
+        await UpdateFixtureAsync(host, resumed, """
+            UPDATE dbo.AuthorityPipelineWorkOutbox SET LockedUntilUtc=DATEADD(second,-1,SYSUTCDATETIME())
+            WHERE RunId=@run AND ProcessedUtc IS NULL AND DeadLetteredUtc IS NULL
+            """, ct);
+
+        using var replacement = ActivatorUtilities.CreateInstance<AuthorityPipelineWorkHostedService>(host.Services);
+        try
+        {
+            await replacement.StartAsync(ct);
+            await WaitForSealAsync(resumed);
+            Assert.Equal(pins, await PinIdentityAsync(resumed));
+            Assert.Equal(pins, await PinIdentityAsync(clean));
+            Assert.Equal(checkpoints, await UpstreamIdentityAsync(resumed));
+            Assert.Equal(cleanFindings, await FindingProjectionAsync(resumed));
+            Assert.Equal(originalHash, await ManifestHashAsync(clean));
+            Assert.False(string.IsNullOrWhiteSpace(await ManifestHashAsync(resumed)));
+            Assert.Equal(await RuleSetHashAsync(clean), await RuleSetHashAsync(resumed));
+            Assert.Equal(1, await CountAsync(host, resumed, """
+                SELECT COUNT(*) FROM dbo.AnalysisStageRecovery
+                WHERE RunId=@run AND Stage=N'seal_and_publish' AND State=N'succeeded' AND Attempts=2
+                """, ct));
+            output.WriteLine("Unchanged policy and evidence pins reused three SQL checkpoints. Publication succeeded once after interruption.");
+        }
+        finally
+        {
+            using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            await replacement.StopAsync(stop.Token);
+        }
+
+        async Task<Guid> AdmitAsync(string name)
+        {
+            using HttpResponseMessage response = await reviewer.PostAsJsonAsync("/v1/architecture/request/async",
+                TestRequestFactory.CreateArchitectureRequest(TestRequestIds.ForScenario(name)), ct);
+            Assert.True(response.StatusCode == HttpStatusCode.Accepted, await response.Content.ReadAsStringAsync(ct));
+            string operation = response.Headers.Location?.OriginalString.Split('/').Last() ?? "";
+            Assert.StartsWith("run:", operation, StringComparison.Ordinal);
+            return Guid.Parse(operation[4..]);
+        }
+
+        async Task WaitForSealAsync(Guid id)
+        {
+            await WaitForWorkerPauseAsync(host, id, ct);
+            Assert.Equal(1, await CountAsync(host, id, "SELECT COUNT(*) FROM dbo.GoldenManifests WHERE RunId=@run", ct));
+            using HttpResponseMessage finalize = await reviewer.PostAsync(
+                IntegrationTestRunLifecycleSupport.FinalizeReviewRelativeUrl(id.ToString("N")), null, ct);
+            CommitRunResponse result = await finalize.ReadJsonForTestAsync<CommitRunResponse>(
+                IntegrationTestBase.CreateApiJsonOptions(), ct);
+            Assert.Equal(id, Guid.Parse(result.Manifest.RunId));
+            Assert.Contains(result.CommittedArtifactInventory, item => item.ArtifactName == "decision-trace");
+            Assert.Contains(result.CommittedArtifactInventory, item => item.ArtifactName == "findings-snapshot");
+        }
+
+        Task<string> ManifestHashAsync(Guid id) => ScalarAsync<string>(host, id,
+            "SELECT ManifestHash FROM dbo.GoldenManifests WHERE RunId=@run", ct);
+
+        Task<string> RuleSetHashAsync(Guid id) => ScalarAsync<string>(host, id,
+            "SELECT RuleSetHash FROM dbo.GoldenManifests WHERE RunId=@run", ct);
+
+        async Task<string> PinIdentityAsync(Guid id)
+        {
+            string value = await ScalarAsync<string>(host, id, """
+                SELECT CONVERT(varchar(64), PinnedPolicyPackIdsHashSha256, 2) + ':' +
+                       CONVERT(varchar(64), PinnedEvidencePackagePinsHashSha256, 2)
+                FROM dbo.Runs WHERE RunId=@run
+                """, ct);
+            Assert.Matches("^[A-F0-9]{64}:[A-F0-9]{64}$", value);
+            return value;
+        }
+
+        async Task<string> UpstreamIdentityAsync(Guid id)
+        {
+            const string selected = """
+                FROM dbo.AnalysisStageRecovery WHERE RunId=@run AND Pipeline=N'authority'
+                  AND Stage IN (N'context_ingestion', N'graph', N'findings') AND State=N'succeeded'
+                """;
+            Assert.Equal(3, await CountAsync(host, id, "SELECT COUNT(*) " + selected, ct));
+            return await ScalarAsync<string>(host, id, """
+                SELECT STRING_AGG(CONCAT(Stage,N':',InputVersion,N':',ResultReference,N':',Fence,N':',Attempts),N'|')
+                    WITHIN GROUP (ORDER BY Stage)
+                """ + " " + selected, ct);
+        }
+
+        async Task<byte[]> FindingProjectionAsync(Guid id)
+        {
+            string json = await ScalarAsync<string>(host, id, """
+                SELECT s.FindingsJson FROM dbo.FindingsSnapshots AS s
+                JOIN dbo.Runs AS r ON r.FindingsSnapshotId=s.FindingsSnapshotId AND r.RunId=s.RunId
+                WHERE r.RunId=@run
+                """, ct);
+            var snapshot = JsonEntitySerializer.Deserialize<FindingsSnapshot>(json);
+            Assert.Equal(FindingsSnapshotGenerationStatus.Complete, snapshot.GenerationStatus);
+            Finding control = Assert.Single(snapshot.Findings, finding => finding.FindingId == "primary");
+            Assert.Equal(new[] { "Retain the fixture rule" }, control.RecommendedActions);
+            return JsonSerializer.SerializeToUtf8Bytes(snapshot.Findings.Select(finding => JsonSerializer.Serialize(new
+            {
+                finding.FindingType, finding.EngineType, finding.PolicyRuleId, finding.Severity,
+                finding.EnforcementTier, finding.Classification, finding.RecommendedActions,
+            })).Order(StringComparer.Ordinal));
+        }
+    }
+
     [SkippableFact]
     public async Task Reviewable_partial_findings_do_not_unlock_word_export()
     {
@@ -539,13 +677,17 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
         private const string Audience = JwtLocalSigningWebAppFactory.JwtLocalTestAudience;
         private readonly RSA _rsa = RSA.Create(2048);
         private readonly string _pem;
+        private readonly bool _recoveryParity;
 
         public ConflictFixture Fixture { get; } = new();
         public WorkerAckGate AckGate { get; } = new();
         public AdmissionVersionPinGate PinGate { get; } = new();
+        public PublicationArtifactGate ArtifactGate { get; } = new();
 
-        public ReviewFactory() : base(sqlAuthorityStorage: true)
+        public ReviewFactory(bool recoveryParity = false) : base(sqlAuthorityStorage: true)
         {
+            _recoveryParity = recoveryParity;
+            Fixture.IncludeConflict = !recoveryParity;
             _pem = Path.Combine(Path.GetTempPath(), $"archlucid-fnd067-{Guid.NewGuid():N}.pem");
             File.WriteAllText(_pem, _rsa.ExportSubjectPublicKeyInfoPem());
             JwtIntegrationTestEnvironmentOverrides.Apply(_pem, Issuer, Audience);
@@ -572,8 +714,9 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
             return new JwtSecurityTokenHandler().WriteToken(token);
         }
 
-        protected override IReadOnlyDictionary<string, string?> GetAdditionalHostConfigurationOverrides() =>
-            new Dictionary<string, string?>
+        protected override IReadOnlyDictionary<string, string?> GetAdditionalHostConfigurationOverrides()
+        {
+            var settings = new Dictionary<string, string?>
             {
                 ["AnalysisExecution:EnableDurableAuthorityRecovery"] = "true",
                 ["AnalysisExecution:EnablePreSealFindingConflictReview"] = "true",
@@ -585,6 +728,10 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
                 ["ArchLucidAuth:JwtLocalAudience"] = Audience,
                 ["Authentication:ApiKey:DevelopmentBypassAll"] = "false",
             };
+            if (_recoveryParity)
+                settings["AnalysisExecution:EnableDependencyAwareAnalysisReuse"] = "true";
+            return settings;
+        }
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -613,9 +760,18 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
                 });
                 services.RemoveAll<IFindingsOrchestrator>();
                 services.AddSingleton<IFindingsOrchestrator>(Fixture);
-                services.RemoveAll<IAuthorityPipelineWorkRepository>();
-                services.AddScoped<IAuthorityPipelineWorkRepository>(provider => new StopBeforeAckOutbox(
-                    ActivatorUtilities.CreateInstance<DapperAuthorityPipelineWorkRepository>(provider), AckGate));
+                if (_recoveryParity)
+                {
+                    services.RemoveAll<IAuthorityPipelineArtifactsStage>();
+                    services.AddScoped<IAuthorityPipelineArtifactsStage>(provider => new StopBeforePublicationArtifacts(
+                        ActivatorUtilities.CreateInstance<AuthorityPipelineArtifactsStage>(provider), ArtifactGate));
+                }
+                else
+                {
+                    services.RemoveAll<IAuthorityPipelineWorkRepository>();
+                    services.AddScoped<IAuthorityPipelineWorkRepository>(provider => new StopBeforeAckOutbox(
+                        ActivatorUtilities.CreateInstance<DapperAuthorityPipelineWorkRepository>(provider), AckGate));
+                }
                 services.RemoveAll<IArchitectureVersionService>();
                 services.AddScoped<IArchitectureVersionService>(provider =>
                     new PausedAdmissionVersionService(
@@ -632,6 +788,25 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
                 JwtIntegrationTestEnvironmentOverrides.Clear();
                 File.Delete(_pem);
             }
+        }
+    }
+
+    private sealed class PublicationArtifactGate
+    {
+        private int _armed;
+        public TaskCompletionSource<Guid> Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public void Arm() => Interlocked.Exchange(ref _armed, 1);
+        public bool TryHold(Guid runId) => Interlocked.Exchange(ref _armed, 0) == 1 && Entered.TrySetResult(runId);
+    }
+
+    private sealed class StopBeforePublicationArtifacts(IAuthorityPipelineArtifactsStage inner, PublicationArtifactGate gate)
+        : IAuthorityPipelineArtifactsStage
+    {
+        public async Task ExecuteAsync(AuthorityPipelineContext context, CancellationToken cancellationToken)
+        {
+            if (gate.TryHold(context.Run.RunId))
+                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            await inner.ExecuteAsync(context, cancellationToken);
         }
     }
 
@@ -698,6 +873,7 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
     private sealed class ConflictFixture : IFindingsOrchestrator
     {
         public volatile bool IncludeUnrelatedFailure;
+        public bool IncludeConflict { get; set; } = true;
 
         public Task<FindingsSnapshot> GenerateFindingsSnapshotAsync(Guid runId, Guid contextSnapshotId,
             GraphSnapshot graphSnapshot, CancellationToken ct, FindingAnalysisContext? analysisContext = null)
@@ -706,11 +882,13 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
             {
                 RunId = runId, FindingsSnapshotId = Guid.NewGuid(), ContextSnapshotId = contextSnapshotId,
                 GraphSnapshotId = graphSnapshot.GraphSnapshotId, CreatedUtc = TimeProvider.System.GetUtcNow().UtcDateTime,
-                GenerationStatus = FindingsSnapshotGenerationStatus.PartiallyComplete,
+                GenerationStatus = IncludeConflict ? FindingsSnapshotGenerationStatus.PartiallyComplete
+                    : FindingsSnapshotGenerationStatus.Complete,
                 Findings = [CreateFinding("primary", "engine-a", "Retain the fixture rule")],
             };
-            FindingsSnapshotAuthorityMerger.MergeAdditionalFindings(snapshot,
-                [CreateFinding("alternate", "engine-b", "Change the fixture rule")], TimeProvider.System);
+            if (IncludeConflict)
+                FindingsSnapshotAuthorityMerger.MergeAdditionalFindings(snapshot,
+                    [CreateFinding("alternate", "engine-b", "Change the fixture rule")], TimeProvider.System);
             if (IncludeUnrelatedFailure)
                 snapshot.EngineFailures.Add(new FindingEngineFailure
                 {

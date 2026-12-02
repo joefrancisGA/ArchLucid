@@ -45,7 +45,7 @@ def main():
     parser.add_argument("trx")
     args = parser.parse_args()
     try:
-        cases = require_results(ET.parse(args.trx), args.lane)
+        cases = require_results(ET.parse(args.trx).getroot(), args.lane)
     except (OSError, ET.ParseError, ValueError) as error:
         parser.exit(1, f"Inventory provenance results not verified: {error}\n")
     print(f"{args.lane}: passed {', '.join(cases)}")

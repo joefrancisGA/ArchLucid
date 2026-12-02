@@ -83,3 +83,14 @@ rollback identity. A critical block records the pinned rollback identity as
 unverified, since the blocked candidate did not need to be activated. Exit codes
 remain pass (0), block or insufficient (1), and invalid (2). The command does not
 log in to a cloud service or change the enforcement setting.
+
+The manual **FND-081 preproduction evidence shadow** workflow on `master`
+checks the selected staging evidence run and the existing independently approved
+staging pins. Run it separately for `pass-with-rollback` and
+`confirmed-critical-block`, using the exact candidate and current approval
+for each case. A missing bundle, an insufficient result, or a generic job failure
+does not count as a confirmed critical block. The workflow publishes only the
+bounded receipt. Keep staging branch access restricted to the trusted release
+ref. The workflow cannot deploy or restore anything. The evidence producer
+must still demonstrate restored product behavior and that the critically blocked
+candidate never activated. The shadow verifier does not observe those events directly.

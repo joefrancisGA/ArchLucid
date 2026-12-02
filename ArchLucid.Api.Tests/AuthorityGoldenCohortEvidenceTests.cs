@@ -64,8 +64,8 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
         await using ArchLucidApiFactory factory = new(sqlAuthorityStorage: true);
         using HttpClient client = await IntegrationTestSqlClientBootstrap.CreateSqlIntegrationClientAsync(factory, ct);
         var golden = new GoldenCohortItem { Id = "gc-001", Title = "Baseline Azure web workload (single region)" };
-        RunRecord first = await CreateAndReadAsync("a");
-        RunRecord second = await CreateAndReadAsync("b");
+        var (first, firstSnapshot) = await CreateAndReadAsync("a");
+        var (second, secondSnapshot) = await CreateAndReadAsync("b");
         Assert.Equal(first.PinnedPolicyPackIdsHashSha256, second.PinnedPolicyPackIdsHashSha256);
         Assert.Equal(first.PinnedEvidencePackagePinsHashSha256, second.PinnedEvidencePackagePinsHashSha256);
         Assert.NotEqual(first.DecisionTraceId, second.DecisionTraceId);
@@ -86,20 +86,34 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
         IDecisionTraceRepository traceRepository = services.ServiceProvider.GetRequiredService<IDecisionTraceRepository>();
         var firstTrace = await ReadTraceAsync(first);
         var secondTrace = await ReadTraceAsync(second);
+        JsonElement firstDecisions = ProjectDecisions(firstTrace, firstSnapshot);
+        JsonElement secondDecisions = ProjectDecisions(secondTrace, secondSnapshot);
+        bool matches = firstDecisions.GetRawText() == secondDecisions.GetRawText();
+        if (!string.IsNullOrWhiteSpace(evidenceDirectory))
+        {
+            await File.WriteAllBytesAsync(Path.Combine(evidenceDirectory, "gc-001-fresh-comparison.json"),
+                JsonSerializer.SerializeToUtf8Bytes(new
+                {
+                    caseId = "gc-001",
+                    purpose = "current-build-only",
+                    historicalDecisionEquivalence = "not_established",
+                    matches,
+                    firstSha256 = Convert.ToHexString(SHA256.HashData(firstExport)),
+                    secondSha256 = Convert.ToHexString(SHA256.HashData(secondExport)),
+                    firstDecisions,
+                    secondDecisions,
+                }, Json), ct);
+        }
         Assert.False(string.IsNullOrWhiteSpace(firstTrace.RuleSetHash));
-        Assert.Equal(firstTrace.RuleSetHash, secondTrace.RuleSetHash);
-        Assert.Equal(firstTrace.AppliedRuleIds.Order(StringComparer.Ordinal), secondTrace.AppliedRuleIds.Order(StringComparer.Ordinal));
-        Assert.Equal(firstTrace.AcceptedFindingIds.Count, secondTrace.AcceptedFindingIds.Count);
-        Assert.Equal(firstTrace.RequiredFindingIds.Count, secondTrace.RequiredFindingIds.Count);
-        Assert.Equal(firstTrace.RejectedFindingIds.Count, secondTrace.RejectedFindingIds.Count);
+        Assert.Equal(firstDecisions.GetRawText(), secondDecisions.GetRawText());
 
-        async Task<RunRecord> CreateAndReadAsync(string suffix)
+        async Task<(RunRecord Run, FindingsSnapshot Snapshot)> CreateAndReadAsync(string suffix)
         {
             ArchitectureRequest request = GoldenCohortArchitectureRequestFactory.FromCohortItem(golden);
             // Unique admission keys, identical workload description, capabilities, scope and pins.
             request.RequestId += $"-trace-{suffix}";
             request.SystemName += $"-trace-{suffix}";
-            return (await CreateAndReadSnapshotAsync(factory, client, suffix, ct, request)).Run;
+            return await CreateAndReadSnapshotAsync(factory, client, suffix, ct, request);
         }
 
         async Task<RuleAuditTracePayload> ReadTraceAsync(RunRecord run)
@@ -110,6 +124,38 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
             Assert.Equal(run.FindingsSnapshotId, trace.RuleAudit.FindingsSnapshotId);
             return trace.RuleAudit;
         }
+    }
+
+    private static JsonElement ProjectDecisions(RuleAuditTracePayload trace, FindingsSnapshot snapshot)
+    {
+        // Compare the published finding dimensions, not the generated run-specific IDs.
+        var byId = snapshot.Findings.ToDictionary(finding => finding.FindingId, StringComparer.Ordinal);
+        return JsonSerializer.SerializeToElement(new
+        {
+            trace.RuleSetId,
+            trace.RuleSetVersion,
+            trace.RuleSetHash,
+            applied = trace.AppliedRuleIds.Order(StringComparer.Ordinal),
+            accepted = Project(trace.AcceptedFindingIds),
+            required = Project(trace.RequiredFindingIds),
+            allowed = Project(trace.AllowedFindingIds),
+            preferred = Project(trace.PreferredFindingIds),
+            rejected = Project(trace.RejectedFindingIds),
+            warnings = trace.Warnings.Select(warning => JsonSerializer.SerializeToElement(new
+            {
+                warning.RuleId, warning.Severity, fields = warning.MissingFieldPaths.Order(StringComparer.Ordinal),
+            }, Json)).OrderBy(warning => warning.GetRawText(), StringComparer.Ordinal),
+        }, Json);
+
+        IEnumerable<JsonElement> Project(IEnumerable<string> ids) => ids.Select(id =>
+        {
+            Finding finding = byId[id]; // A decision cannot reference a finding outside its own snapshot.
+            return JsonSerializer.SerializeToElement(new
+            {
+                finding.FindingType, finding.EngineType, finding.Category, finding.Severity,
+                finding.EnforcementTier, finding.Classification, finding.PolicyRuleId,
+            }, Json);
+        }).OrderBy(decision => decision.GetRawText(), StringComparer.Ordinal);
     }
 
     [SkippableFact]

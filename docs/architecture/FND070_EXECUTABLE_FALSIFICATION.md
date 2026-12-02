@@ -33,6 +33,8 @@ still work, while unrecognized or malformed proof is omitted.
   by the challenge. The scoped report tests cover all three receipt shapes.
 - The focused provenance workflow must pass the three disposable SQL round trips
   and the HTTP report and download suite. A skipped SQL case does not satisfy the gate.
+  Both the SQL and authenticated download lanes retain TRX evidence and require
+  exactly one passing result for each of network, Shared Key, and TLS.
 - The API change is the optional `storageMinimumTls` field on
   `InventoryFalsificationProbe`. The existing OpenAPI refresh workflow updates
   the committed snapshots and generated client types on the PR.

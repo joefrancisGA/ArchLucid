@@ -5,6 +5,7 @@ on:
     branches: [main, master]
     paths:
       - '.github/workflows/pr-engine-promotion-advisory.yml'
+      - '.github/workflows/fnd081-preprod-shadow.yml'
       - '.github/workflows/cd.yml'
       - '.github/workflows/cd-staging-on-merge.yml'
       - '.github/actions/fnd081-engine-promotion/action.yml'
@@ -15,6 +16,7 @@ on:
       - 'scripts/assurance/verify_divergent_findings.py'
       - 'scripts/ci/tests/test_evaluate_engine_promotion.py'
       - 'scripts/ci/tests/test_check_engine_release_promotion.py'
+      - 'scripts/ci/tests/test_fnd081_preprod_shadow_workflow.py'
       - 'scripts/ci/tests/test_paired_engine_evaluation.py'
       - 'scripts/ci/tests/test_verify_divergent_findings.py'
 
@@ -41,3 +43,4 @@ jobs:
           python3 -m unittest discover -s scripts/ci/tests -p 'test_verify_divergent_findings.py' -v
           python3 -m unittest discover -s scripts/ci/tests -p 'test_evaluate_engine_promotion.py' -v
           python3 -m unittest discover -s scripts/ci/tests -p 'test_check_engine_release_promotion.py' -v
+          python3 -m unittest discover -s scripts/ci/tests -p 'test_fnd081_preprod_shadow_workflow.py' -v
