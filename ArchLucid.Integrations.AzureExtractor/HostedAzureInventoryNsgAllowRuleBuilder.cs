@@ -1,5 +1,7 @@
 using System.Text.Json;
 
+using Azure.Core;
+
 namespace ArchLucid.Integrations.AzureExtractor;
 
 /// <summary>
@@ -15,16 +17,16 @@ internal static class HostedAzureInventoryNsgAllowRuleBuilder
         ArgumentNullException.ThrowIfNull(resources);
 
         Dictionary<string, List<NsgAllowRule>> allowRulesByNsgId = BuildAllowRulesByNsgId(resources);
-        Dictionary<string, string> subnetResourceGroupById = BuildSubnetResourceGroups(resources);
-        Dictionary<string, List<string>> storageAccountsByResourceGroup = BuildStorageAccountsByResourceGroup(resources);
+        Dictionary<string, string> subnetResourceGroupScopeById = BuildSubnetResourceGroupScopes(resources);
+        Dictionary<string, List<string>> storageAccountsByResourceGroupScope = BuildStorageAccountsByResourceGroupScope(resources);
 
         List<HostedAzureArmNetworkAssociationRecord> rows = [];
         HashSet<string> keys = new(StringComparer.OrdinalIgnoreCase);
 
-        foreach (KeyValuePair<string, string> subnetEntry in subnetResourceGroupById)
+        foreach (KeyValuePair<string, string> subnetEntry in subnetResourceGroupScopeById)
         {
             string subnetId = subnetEntry.Key;
-            string resourceGroupName = subnetEntry.Value;
+            string resourceGroupScope = subnetEntry.Value;
 
             if (!TryResolveNsgIdForSubnet(subnetId, resources, out string? nsgId)
                 || string.IsNullOrWhiteSpace(nsgId))
@@ -37,7 +39,7 @@ internal static class HostedAzureInventoryNsgAllowRuleBuilder
                 continue;
             }
 
-            if (!storageAccountsByResourceGroup.TryGetValue(resourceGroupName, out List<string>? storageAccountIds))
+            if (!storageAccountsByResourceGroupScope.TryGetValue(resourceGroupScope, out List<string>? storageAccountIds))
             {
                 continue;
             }
@@ -94,10 +96,10 @@ internal static class HostedAzureInventoryNsgAllowRuleBuilder
         return allowRulesByNsgId;
     }
 
-    private static Dictionary<string, string> BuildSubnetResourceGroups(
+    private static Dictionary<string, string> BuildSubnetResourceGroupScopes(
         IReadOnlyList<HostedAzureArmResourceRecord> resources)
     {
-        Dictionary<string, string> subnetResourceGroupById = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string> subnetResourceGroupScopeById = new(StringComparer.OrdinalIgnoreCase);
 
         foreach (HostedAzureArmResourceRecord resource in resources)
         {
@@ -111,9 +113,9 @@ internal static class HostedAzureInventoryNsgAllowRuleBuilder
                 continue;
             }
 
-            string? vnetResourceGroup = TryReadResourceGroupName(resource.ResourceId);
+            string? vnetResourceGroupScope = TryReadResourceGroupScope(resource.ResourceId);
 
-            if (string.IsNullOrWhiteSpace(vnetResourceGroup))
+            if (string.IsNullOrWhiteSpace(vnetResourceGroupScope))
             {
                 continue;
             }
@@ -127,17 +129,17 @@ internal static class HostedAzureInventoryNsgAllowRuleBuilder
                     continue;
                 }
 
-                subnetResourceGroupById[subnetId.Trim()] = vnetResourceGroup;
+                subnetResourceGroupScopeById[subnetId.Trim()] = vnetResourceGroupScope;
             }
         }
 
-        return subnetResourceGroupById;
+        return subnetResourceGroupScopeById;
     }
 
-    private static Dictionary<string, List<string>> BuildStorageAccountsByResourceGroup(
+    private static Dictionary<string, List<string>> BuildStorageAccountsByResourceGroupScope(
         IReadOnlyList<HostedAzureArmResourceRecord> resources)
     {
-        Dictionary<string, List<string>> storageAccountsByResourceGroup =
+        Dictionary<string, List<string>> storageAccountsByResourceGroupScope =
             new(StringComparer.OrdinalIgnoreCase);
 
         foreach (HostedAzureArmResourceRecord resource in resources)
@@ -147,23 +149,23 @@ internal static class HostedAzureInventoryNsgAllowRuleBuilder
                 continue;
             }
 
-            string? resourceGroupName = TryReadResourceGroupName(resource.ResourceId);
+            string? resourceGroupScope = TryReadResourceGroupScope(resource.ResourceId);
 
-            if (string.IsNullOrWhiteSpace(resourceGroupName))
+            if (string.IsNullOrWhiteSpace(resourceGroupScope))
             {
                 continue;
             }
 
-            if (!storageAccountsByResourceGroup.TryGetValue(resourceGroupName, out List<string>? storageAccountIds))
+            if (!storageAccountsByResourceGroupScope.TryGetValue(resourceGroupScope, out List<string>? storageAccountIds))
             {
                 storageAccountIds = [];
-                storageAccountsByResourceGroup[resourceGroupName] = storageAccountIds;
+                storageAccountsByResourceGroupScope[resourceGroupScope] = storageAccountIds;
             }
 
             storageAccountIds.Add(resource.ResourceId);
         }
 
-        return storageAccountsByResourceGroup;
+        return storageAccountsByResourceGroupScope;
     }
 
     private static bool TryResolveNsgIdForSubnet(
@@ -331,25 +333,17 @@ internal static class HostedAzureInventoryNsgAllowRuleBuilder
         return string.IsNullOrWhiteSpace(parsed) ? null : parsed.Trim();
     }
 
-    private static string? TryReadResourceGroupName(string resourceId)
+    private static string? TryReadResourceGroupScope(string resourceId)
     {
-        const string marker = "/resourceGroups/";
-        int markerIndex = resourceId.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
-
-        if (markerIndex < 0)
+        if (!ResourceIdentifier.TryParse(resourceId.Trim(), out ResourceIdentifier? identifier)
+            || identifier is null
+            || string.IsNullOrWhiteSpace(identifier.SubscriptionId)
+            || string.IsNullOrWhiteSpace(identifier.ResourceGroupName))
         {
             return null;
         }
 
-        int startIndex = markerIndex + marker.Length;
-        int endIndex = resourceId.IndexOf('/', startIndex);
-
-        if (endIndex < 0)
-        {
-            return null;
-        }
-
-        return resourceId[startIndex..endIndex];
+        return $"/subscriptions/{identifier.SubscriptionId}/resourceGroups/{identifier.ResourceGroupName}";
     }
 
     private static void AddRow(

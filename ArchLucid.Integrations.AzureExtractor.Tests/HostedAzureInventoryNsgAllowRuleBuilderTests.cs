@@ -10,7 +10,7 @@ public sealed class HostedAzureInventoryNsgAllowRuleBuilderTests
     {
         HostedAzureArmResourceRecord nsg = new(
             ResourceType: "Microsoft.Network/networkSecurityGroups",
-            ResourceId: "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/networkSecurityGroups/nsg1",
+            ResourceId: "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg/providers/Microsoft.Network/networkSecurityGroups/nsg1",
             Name: "nsg1",
             Location: "eastus",
             Sku: null,
@@ -34,7 +34,7 @@ public sealed class HostedAzureInventoryNsgAllowRuleBuilderTests
 
         HostedAzureArmResourceRecord vnet = new(
             ResourceType: "Microsoft.Network/virtualNetworks",
-            ResourceId: "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1",
+            ResourceId: "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1",
             Name: "vnet1",
             Location: "eastus",
             Sku: null,
@@ -45,10 +45,10 @@ public sealed class HostedAzureInventoryNsgAllowRuleBuilderTests
                     """
                     [
                       {
-                        "id": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/default",
+                        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/default",
                         "properties": {
                           "networkSecurityGroup": {
-                            "id": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/networkSecurityGroups/nsg1"
+                            "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg/providers/Microsoft.Network/networkSecurityGroups/nsg1"
                           }
                         }
                       }
@@ -58,15 +58,20 @@ public sealed class HostedAzureInventoryNsgAllowRuleBuilderTests
 
         HostedAzureArmResourceRecord storageAccount = new(
             ResourceType: "Microsoft.Storage/storageAccounts",
-            ResourceId: "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa1",
+            ResourceId: "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa1",
             Name: "sa1",
             Location: "eastus",
             Sku: null,
             Tags: null,
             Properties: new Dictionary<string, object?>());
 
+        HostedAzureArmResourceRecord otherSubscriptionStorage = storageAccount with
+        {
+            ResourceId = storageAccount.ResourceId.Replace("/subscriptions/11111111-1111-1111-1111-111111111111/", "/subscriptions/22222222-2222-2222-2222-222222222222/", StringComparison.Ordinal),
+        };
+
         IReadOnlyList<HostedAzureArmNetworkAssociationRecord> rows =
-            HostedAzureInventoryNsgAllowRuleBuilder.Build([nsg, vnet, storageAccount]);
+            HostedAzureInventoryNsgAllowRuleBuilder.Build([nsg, vnet, storageAccount, otherSubscriptionStorage]);
 
         Assert.Single(rows);
         Assert.Equal("nsgAllowRule", rows[0].AssociationType);
