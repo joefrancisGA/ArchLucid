@@ -631,6 +631,9 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
                 Assert.Equal(admitted.DeadlineUtc, eligible.DeadlineUtc);
             }
 
+            if (!dependencyAware)
+                await ObserveNaturalLeaseAsync(interrupted, "before-start");
+
             FocusedBoundaryTestEvidence.Stage(output, "replacement-worker-recovery");
             int hostLeaseAcquired = 0;
             int checkpointReused = 0;
@@ -727,11 +730,42 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
                     output.WriteLine("ARCHLUCID_SQL_WORKER_PROGRESS job-reclaimed");
                 if (Volatile.Read(ref checkpointReused) != 0)
                     output.WriteLine("ARCHLUCID_SQL_WORKER_PROGRESS checkpoint-reused");
+                if (!dependencyAware)
+                    await ObserveNaturalLeaseAsync(interrupted, "after-stop");
             }
         }
         finally
         {
             await StopAsync(original);
+        }
+
+        async Task ObserveNaturalLeaseAsync(AnalysisRecoveryClaim interrupted, string phase)
+        {
+            // Two one-shot reads outside the replacement process lifetime. Leave the original
+            // lease, admission and clock untouched. Emit classifications, not stored values.
+            using CancellationTokenSource diagnostic = new(TimeSpan.FromSeconds(2));
+            try
+            {
+                var claim = await stages.ReadAsync(jobKey, diagnostic.Token);
+                if (claim is not { State: "running", LeaseUntilUtc: DateTime leaseUntil }
+                    || claim.Fence != interrupted.Fence || claim.Owner != interrupted.Owner)
+                    return;
+                if (await ScalarAsync(observer, "SELECT SYSUTCDATETIME();", diagnostic.Token) is not DateTime sqlUtc)
+                    return;
+
+                string lease = leaseUntil > sqlUtc ? "active" : "expired";
+                output.WriteLine($"ARCHLUCID_SQL_WORKER_PROGRESS natural-lease-{lease}-{phase}");
+                var pending = await jobs.ListPendingAsync(scope.TenantId, diagnostic.Token);
+                bool listed = pending.Any(job => job.TenantId == scope.TenantId &&
+                    job.WorkspaceId == scope.WorkspaceId && job.ProjectId == scope.ProjectId &&
+                    job.SnapshotId == snapshot && job.InputVersion == pin);
+                string eligibility = listed ? "listed" : "not-listed";
+                output.WriteLine($"ARCHLUCID_SQL_WORKER_PROGRESS natural-job-{eligibility}-{phase}");
+            }
+            catch (Exception ex) when (ex is SqlException or OperationCanceledException or InvalidOperationException or NotSupportedException)
+            {
+                // Diagnostics cannot replace the actual rehearsal verdict.
+            }
         }
     }
 

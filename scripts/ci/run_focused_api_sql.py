@@ -40,6 +40,11 @@ AUTHORITY_WORKER_CASE = ("ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlInteg
                          "Actual_worker_keeps_required_failure_unsealed_and_publishes_complete_control_once")
 FULL_WORKER_PROGRESS_MARKER = "ARCHLUCID_SQL_WORKER_PROGRESS "
 FULL_WORKER_MILESTONES = ("host-lease-acquired", "job-reclaimed", "checkpoint-reused")
+NATURAL_LEASE_MILESTONES = tuple(
+    f"natural-{signal}-{phase}"
+    for phase in ("before-start", "after-stop")
+    for signal in ("lease-active", "lease-expired", "job-listed", "job-not-listed")
+)
 BOUNDARY_MARKER = "ARCHLUCID_SQL_BOUNDARY "
 FREE_PREVIEW_NOT_FOUND = {
     f"{endpoint}-{reason}"
@@ -179,7 +184,10 @@ def read_result(trx, name, code, timed_out, *, recovery_progress=None):
     if (recovery_progress is not None and name in SECURENOW_WORKER_CASES
             and (recorded == "Failed" or (recorded == "Passed" and code == 0))):
         observed = {fields[0] for fields in stdout_markers(results[0], FULL_WORKER_PROGRESS_MARKER) if len(fields) == 1}
-        recovery_progress.extend(milestone for milestone in FULL_WORKER_MILESTONES if milestone in observed)
+        allowed = FULL_WORKER_MILESTONES
+        if name == FULL_WORKER_CASE:
+            allowed += NATURAL_LEASE_MILESTONES
+        recovery_progress.extend(milestone for milestone in allowed if milestone in observed)
     if recorded == "Passed" and code == 0:
         return "passed", None, None
     if recorded in ("NotExecuted", "Skipped"):
