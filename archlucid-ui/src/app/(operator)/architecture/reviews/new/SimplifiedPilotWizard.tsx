@@ -173,6 +173,7 @@ export function SimplifiedPilotWizard(props: SimplifiedPilotWizardProps) {
       return;
     }
 
+    // These inputs are already mounted. Apply the preset to the default values.
     reset(applyWizardPreset(buildDefaultWizardValues(), greenfieldPreset.values));
   }, [reset]);
 
