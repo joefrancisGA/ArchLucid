@@ -47,7 +47,10 @@ const DEFAULT_PARAMETERS: BatchScenarioParameters = {
 };
 
 const PARAMETER_VARIANTS: readonly BatchScenarioParameters[] = [
-  DEFAULT_PARAMETERS,
+  {
+    ...DEFAULT_PARAMETERS,
+    constraints: [...DEFAULT_PARAMETERS.constraints, CONSTRAINT_COST_CAP],
+  },
   {
     environment: "dev",
     cloudProvider: 1,
@@ -191,7 +194,12 @@ function buildUniqueArchitectureLifecycleBatchScenarios(): readonly BatchScenari
       break;
     }
 
-    scenarios.push(cohortScenario(item, PARAMETER_VARIANTS[index]));
+    const variant = cohortScenario(item, PARAMETER_VARIANTS[index]);
+
+    scenarios.push({
+      ...variant,
+      name: `${variant.name}-variant${index + 1}`,
+    });
   }
 
   for (const entry of EXTRA_BRIEFS) {

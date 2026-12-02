@@ -98,7 +98,7 @@ export function parseRouteBundleStatsFirstLoadJsKb(stats) {
   const routes = new Map();
 
   for (const entry of stats) {
-    if (typeof entry.route !== "string" || typeof entry.firstLoadUncompressedJsBytes !== "number") {
+    if (!entry || typeof entry.route !== "string" || !isNonNegativeFinite(entry.firstLoadUncompressedJsBytes)) {
       continue;
     }
 
@@ -195,8 +195,8 @@ export function readBaseline(baselinePath) {
     throw new Error(`Unsupported baseline schemaVersion: ${baseline.schemaVersion}`);
   }
 
-  if (typeof baseline.regressionToleranceKb !== "number" || baseline.regressionToleranceKb < 0) {
-    throw new Error("Baseline regressionToleranceKb must be a non-negative number.");
+  if (!isNonNegativeFinite(baseline.regressionToleranceKb)) {
+    throw new Error("Baseline regressionToleranceKb must be a finite non-negative number.");
   }
 
   return baseline;
@@ -212,6 +212,10 @@ export function compareFirstLoadJsBudget(actualRoutes, baseline, trackedRoutes =
   /** @type {string[]} */
   const messages = [];
   let ok = true;
+
+  if (!isNonNegativeFinite(baseline.regressionToleranceKb)) {
+    return { ok: false, messages: ["ERROR: baseline regressionToleranceKb must be a finite non-negative number."] };
+  }
 
   for (const route of trackedRoutes) {
     const baselineEntry = baseline.routes[route];
@@ -230,7 +234,14 @@ export function compareFirstLoadJsBudget(actualRoutes, baseline, trackedRoutes =
       continue;
     }
 
-    const baselineKb = baselineEntry.firstLoadJsKb;
+    const baselineKb = baselineEntry?.firstLoadJsKb;
+
+    if (!isNonNegativeFinite(actual) || !isNonNegativeFinite(baselineKb)) {
+      ok = false;
+      messages.push(`ERROR: invalid First Load JS measurement for tracked route ${route}`);
+      continue;
+    }
+
     const ceilingKb = baselineKb + baseline.regressionToleranceKb;
     const deltaKb = roundKb(actual - baselineKb);
 
@@ -272,6 +283,10 @@ export function buildUpdatedBaseline(actualRoutes, existingBaseline, trackedRout
       throw new Error(`Cannot write baseline: build output missing tracked route ${route}`);
     }
 
+    if (!isNonNegativeFinite(actual)) {
+      throw new Error(`Cannot write baseline: invalid First Load JS measurement for tracked route ${route}`);
+    }
+
     routes[route] = { firstLoadJsKb: roundKb(actual) };
   }
 
@@ -282,6 +297,14 @@ export function buildUpdatedBaseline(actualRoutes, existingBaseline, trackedRout
     routes,
     notes: existingBaseline.notes,
   };
+}
+
+/**
+ * @param {unknown} value
+ * @returns {value is number}
+ */
+function isNonNegativeFinite(value) {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }
 
 /**
