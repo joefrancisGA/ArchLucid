@@ -1,0 +1,40 @@
+name: FND-076 Authority same-pin Worker proof
+# One-off evidence branch. Do not merge this workflow into master.
+on:
+  push:
+    branches: [work/fnd076-authority-same-pin-proof]
+    paths:
+      - '.github/workflows/evidence-fnd076-authority-same-pin.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fnd076-authority-same-pin-proof
+  cancel-in-progress: false
+
+jobs:
+  authority-same-pin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build the Authority API test fixture in Release
+        run: dotnet build ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release -p:TreatWarningsAsErrors=true
+      - name: Run the exact Authority same-pin restart test on disposable SQL
+        run: >-
+          exec bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/fnd076-authority-same-pin"
+          --case ArchLucid.Api.Tests.PreSealFindingConflictSqlIntegrationTests.Same_pins_reuse_sql_checkpoints_and_publish_like_clean_after_interruption
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fnd076-authority-same-pin-result
+          path: ${{ runner.temp }}/fnd076-authority-same-pin/summary.json
+          if-no-files-found: warn
+          retention-days: 14
