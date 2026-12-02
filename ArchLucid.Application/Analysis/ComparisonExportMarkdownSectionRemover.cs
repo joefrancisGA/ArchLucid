@@ -38,13 +38,17 @@ internal static class ComparisonExportMarkdownSectionRemover
     private static int IndexOfHeadingOutsideFences(string markdown, int lineStart, string heading, bool findBoundary)
     {
         MarkdownFence fence = default;
+        MarkdownList list = default;
 
         while (lineStart < markdown.Length)
         {
             int lineEnd = FindLineEnd(markdown, lineStart);
             ReadOnlySpan<char> line = markdown.AsSpan(lineStart, lineEnd - lineStart);
 
-            if (!fence.Consumes(line))
+            // Sections belong to the report, not to examples or headings inside list items.
+            // A fence already in progress owns the line, including list-looking code.
+            bool nestedInList = !fence.IsOpen && list.Consumes(line);
+            if (!nestedInList && !fence.Consumes(line))
             {
                 ReadOnlySpan<char> trimmed = TrimHeadingLine(line);
                 if (findBoundary
@@ -59,10 +63,85 @@ internal static class ComparisonExportMarkdownSectionRemover
         return -1;
     }
 
+    private struct MarkdownList
+    {
+        private int _contentIndent;
+
+        public bool Consumes(ReadOnlySpan<char> line)
+        {
+            int start = 0;
+            int indent = AdvanceWhitespace(line, ref start, 0);
+
+            // Blank lines between a list paragraph and its next block do not end the item.
+            if (start == line.Length || (_contentIndent != 0 && indent >= _contentIndent))
+                return _contentIndent != 0;
+
+            _contentIndent = 0;
+            if (indent > 3)
+                return false;
+
+            int end = start;
+            char marker = line[end];
+            if (marker is '-' or '+' or '*')
+            {
+                if ((marker is '-' or '*') && IsThematicBreak(line[start..], marker))
+                    return false;
+
+                end++;
+            }
+            else
+            {
+                while (end < line.Length && char.IsAsciiDigit(line[end]))
+                    end++;
+
+                if (end - start is < 1 or > 9 || end == line.Length || line[end] is not ('.' or ')'))
+                    return false;
+
+                end++;
+            }
+
+            int markerEndColumn = indent + end - start;
+            int contentColumn = AdvanceWhitespace(line, ref end, markerEndColumn);
+            int padding = contentColumn - markerEndColumn;
+            if (padding == 0 && end < line.Length)
+                return false;
+
+            _contentIndent = markerEndColumn + (padding is >= 1 and <= 4 && end < line.Length ? padding : 1);
+            return true;
+        }
+
+        private static int AdvanceWhitespace(ReadOnlySpan<char> line, ref int index, int column)
+        {
+            while (index < line.Length && line[index] is ' ' or '\t')
+            {
+                column += line[index] == '\t' ? 4 - column % 4 : 1;
+                index++;
+            }
+
+            return column;
+        }
+
+        private static bool IsThematicBreak(ReadOnlySpan<char> line, char marker)
+        {
+            int count = 0;
+            foreach (char c in line)
+            {
+                if (c == marker)
+                    count++;
+                else if (c is not (' ' or '\t'))
+                    return false;
+            }
+
+            return count >= 3;
+        }
+    }
+
     private struct MarkdownFence
     {
         private char _marker;
         private int _width;
+
+        public readonly bool IsOpen => _width > 0;
 
         public bool Consumes(ReadOnlySpan<char> line)
         {
