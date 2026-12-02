@@ -28,17 +28,27 @@ LIVE_CONFIG = REPO_ROOT / "tests" / "golden-cohort" / "budget.config.json"
 
 
 class GoldenCohortBudgetProbeDualThresholdTests(unittest.TestCase):
-    """Asserts the live ``budget.config.json`` produces the prompt-mandated 0.80 / 0.95 exit codes."""
+    """Keep synthetic dollar boundary tests independent of the operational cap."""
 
-    def _run(self, mtd: str, config: Path | None = None) -> int:
+    def setUp(self) -> None:
+        tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.config = tmp / "budget.json"
+        self.config.write_text(
+            json.dumps({"monthlyTokenBudgetUsd": 50, "warnThresholdPercent": 80, "killSwitchThresholdPercent": 95}),
+            encoding="utf-8",
+        )
+
+    def _run(self, mtd: str) -> int:
         env = os.environ.copy()
         env["ARCHLUCID_GOLDEN_COHORT_BUDGET_PROBE_SIMULATE_MTD_USD"] = mtd
-        cmd = [sys.executable, str(PROBE)]
-
-        if config is not None:
-            cmd.extend(["--config", str(config)])
-
-        proc = subprocess.run(cmd, cwd=REPO_ROOT, capture_output=True, text=True, check=False, env=env)
+        proc = subprocess.run(
+            [sys.executable, str(PROBE), "--config", str(self.config)],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+            env=env,
+        )
         return proc.returncode
 
     def test_under_warn_threshold_returns_zero(self) -> None:

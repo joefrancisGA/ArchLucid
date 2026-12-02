@@ -45,4 +45,20 @@ public sealed class AzureRetailPricesSkuMatchersMinuteTests
 
         AzureRetailPricesCatalogClient.LooksLikeConsumptionUsd(dto).Should().BeTrue();
     }
+
+    [Fact]
+    public void TryMonthlyUsdFromRow_scales_minute_cost_for_multiple_resources()
+    {
+        AzureRetailPricesCatalogClient.RetailPriceDto dto = new()
+        {
+            CurrencyCode = "USD",
+            Type = "Consumption",
+            UnitOfMeasure = "1/min",
+            UnitPrice = 0.01m,
+        };
+
+        AzureRetailPricesCatalogClient.TryMonthlyUsdFromRow(dto, 3, out decimal monthly)
+            .Should().BeTrue();
+        monthly.Should().Be(0.01m * 60m * 730m * 3m);
+    }
 }

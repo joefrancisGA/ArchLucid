@@ -104,5 +104,40 @@ class ValidateRcGoldenPathTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
 
 
+    def test_unreadable_sponsor_critical_artifact_holds_release(self) -> None:
+        for contents in (b"{truncated", b"[]", b"\xff"):
+            with self.subTest(contents=contents):
+                bundle = self.temp_dir / "unreadable-critical"
+                self._write_pass_bundle(bundle)
+                artifact = "release-smoke-live-ui-sql-result.json"
+                (bundle / artifact).write_bytes(contents)
+                json_out = self.temp_dir / "unreadable-critical.json"
+                md_out = self.temp_dir / "unreadable-critical.md"
+                json_out.unlink(missing_ok=True)
+
+                result = run_cli(bundle, json_out, md_out, enforce=True)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertTrue(json_out.is_file(), result.stderr)
+                summary = json.loads(json_out.read_text(encoding="utf-8"))
+
+                self.assertEqual(summary["rollup"], "HOLD")
+                row = next(row for row in summary["rows"] if row["artifact"] == artifact)
+                self.assertEqual(row["verdict"], "HOLD")
+                self.assertEqual(row["detail"], "artifact present but unreadable")
+
+    def test_unreadable_optional_artifact_warns_without_holding(self) -> None:
+        bundle = self.temp_dir / "unreadable-optional"
+        self._write_pass_bundle(bundle)
+        (bundle / "first-pilot-timing-budget.json").write_bytes(b"{truncated")
+        json_out = self.temp_dir / "unreadable-optional.json"
+        md_out = self.temp_dir / "unreadable-optional.md"
+
+        result = run_cli(bundle, json_out, md_out, enforce=True)
+        summary = json.loads(json_out.read_text(encoding="utf-8"))
+
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(summary["rollup"], "WARN")
+
+
 if __name__ == "__main__":
     unittest.main()
