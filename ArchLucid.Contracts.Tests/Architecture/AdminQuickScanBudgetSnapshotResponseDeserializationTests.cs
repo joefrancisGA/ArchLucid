@@ -38,4 +38,43 @@ public sealed class AdminQuickScanBudgetSnapshotResponseDeserializationTests
         response.Should().NotBeNull();
         response!.RecentUsage.Should().NotBeNull().And.BeEmpty();
     }
+
+    [Fact]
+    public void Deserialize_populated_usage_preserves_reservation_and_actual_cost()
+    {
+        const string json = """
+            {
+              "safetyEnabled": true,
+              "operationalMode": "normal",
+              "hourlyCeilingUsd": 10,
+              "dailyCeilingUsd": 100,
+              "hourBucketKey": "2026-10-29T12",
+              "dayBucketKey": "2026-10-29",
+              "hourReservedUsd": 0.60,
+              "hourCommittedUsd": 0.45,
+              "dayReservedUsd": 1.20,
+              "dayCommittedUsd": 0.95,
+              "pendingReservationCount": 2,
+              "expiredPendingReservationCount": 0,
+              "lastReconciliationExpiredCount": 0,
+              "recentUsage": [{
+                "occurredUtc": "2026-10-29T12:30:00Z",
+                "status": "committed",
+                "routeKind": "live",
+                "reservationId": "10000000-0000-0000-0000-000000000001",
+                "reservedUsd": 0.30,
+                "actualCostUsd": 0.15,
+                "durationMs": 120
+              }]
+            }
+            """;
+
+        AdminQuickScanBudgetSnapshotResponse response =
+            JsonSerializer.Deserialize<AdminQuickScanBudgetSnapshotResponse>(json, ContractJson.CamelCaseCompact)!;
+
+        AdminQuickScanUsageRecordRow row = response.RecentUsage.Should().ContainSingle().Which;
+        row.ReservationId.Should().Be(Guid.Parse("10000000-0000-0000-0000-000000000001"));
+        row.ReservedUsd.Should().Be(0.30m);
+        row.ActualCostUsd.Should().Be(0.15m);
+    }
 }
