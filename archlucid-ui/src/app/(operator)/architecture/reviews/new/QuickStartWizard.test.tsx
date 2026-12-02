@@ -128,16 +128,20 @@ describe("QuickStartWizard", () => {
   it("keeps the system name editable after switching presets with the identity step mounted", async () => {
     render(<Harness />);
 
-    const name = screen.getByLabelText(GUIDED_INTAKE_CREATION_SYSTEM_NAME_LABEL);
-    expect(name).toHaveValue("CustomerWebApp");
+    const getNameInput = () => screen.getByLabelText(GUIDED_INTAKE_CREATION_SYSTEM_NAME_LABEL);
+
+    expect(getNameInput()).toHaveValue("CustomerWebApp");
 
     fireEvent.click(screen.getByRole("combobox", { name: "Environment preset" }));
     fireEvent.click(screen.getByRole("option", { name: "Modernize legacy system" }));
-    await waitFor(() => expect(name).toHaveValue("LegacyModernization"));
+
+    await waitFor(() => {
+      expect(getNameInput()).toHaveValue("LegacyModernization");
+    });
 
     const editedName = "CustomLegacyBillingService";
-    fireEvent.input(name, { target: { value: editedName } });
-    expect(name).toHaveValue(editedName);
+    fireEvent.input(getNameInput(), { target: { value: editedName } });
+    expect(getNameInput()).toHaveValue(editedName);
     expect(screen.getByText(`${editedName.length} characters (minimum 2)`)).toBeVisible();
   });
 
