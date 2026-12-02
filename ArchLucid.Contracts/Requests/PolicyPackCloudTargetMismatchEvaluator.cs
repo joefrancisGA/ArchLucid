@@ -16,7 +16,6 @@ public static class PolicyPackCloudTargetMismatchEvaluator
         if (policyReferences.Any(static reference => reference is null))
             return "Selected policy references must not contain null entries.";
 
-        string cloud = cloudProvider.ToString().Trim().ToLowerInvariant();
         List<string> refs = policyReferences
             .Select(static reference => reference.Trim().ToLowerInvariant())
             .Where(static reference => reference.Length > 0)
@@ -25,30 +24,49 @@ public static class PolicyPackCloudTargetMismatchEvaluator
         if (refs.Count == 0)
             return null;
 
-        bool mentionsAzurePack = refs.Exists(static reference =>
-            reference.Contains("azure", StringComparison.Ordinal)
-            || reference.Contains("cis-azure", StringComparison.Ordinal));
+        bool mentionsAzurePack = refs.Exists(static reference => reference.Contains("azure", StringComparison.Ordinal));
 
         bool mentionsAwsPack = refs.Exists(static reference => reference.Contains("aws", StringComparison.Ordinal));
         bool mentionsGcpPack = refs.Exists(static reference =>
             reference.Contains("gcp", StringComparison.Ordinal)
             || reference.Contains("google", StringComparison.Ordinal));
 
-        if (cloud == "aws" && mentionsAzurePack && !mentionsAwsPack)
-        {
-            return "Azure-focused policy packs are selected while the cloud target is AWS.";
-        }
-
-        if (cloud == "gcp" && mentionsAzurePack && !mentionsGcpPack)
-        {
-            return "Azure-focused policy packs are selected while the cloud target is Google Cloud.";
-        }
-
-        if (cloud == "none" && (mentionsAzurePack || mentionsAwsPack || mentionsGcpPack))
+        if (cloudProvider == CloudProvider.None && (mentionsAzurePack || mentionsAwsPack || mentionsGcpPack))
         {
             return "Cloud-specific policy packs are selected while the architecture is cloud-neutral.";
         }
 
-        return null;
+        string? targetLabel = cloudProvider switch
+        {
+            CloudProvider.Azure when !mentionsAzurePack => "Azure",
+            CloudProvider.Aws when !mentionsAwsPack => "AWS",
+            CloudProvider.Gcp when !mentionsGcpPack => "Google Cloud",
+            _ => null,
+        };
+
+        if (targetLabel is null)
+            return null;
+
+        // Keep the UI's diagnostic order and only add blocks for recognized provider ID shapes.
+        string? mismatchedLabel = mentionsAzurePack ? "Azure"
+            : refs.Exists(static reference => HasProviderPackId(reference, "aws")) ? "AWS"
+            : refs.Exists(static reference => HasProviderPackId(reference, "gcp")) ? "Google Cloud"
+            : null;
+
+        return mismatchedLabel is null
+            ? null
+            : $"{mismatchedLabel}-focused policy packs are selected while the cloud target is {targetLabel}.";
+    }
+
+    private static bool HasProviderPackId(string reference, string provider)
+    {
+        ReadOnlySpan<char> packId = reference.AsSpan();
+        const string cisPrefix = "cis-";
+
+        if (packId.StartsWith(cisPrefix, StringComparison.Ordinal))
+            packId = packId[cisPrefix.Length..];
+
+        return packId.StartsWith(provider, StringComparison.Ordinal)
+            && (packId.Length == provider.Length || packId[provider.Length] is '-' or '@');
     }
 }
