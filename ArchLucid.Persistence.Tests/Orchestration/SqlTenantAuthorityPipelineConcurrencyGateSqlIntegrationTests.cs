@@ -99,7 +99,12 @@ public sealed class SqlTenantAuthorityPipelineConcurrencyGateSqlIntegrationTests
 
         public override DateTimeOffset GetUtcNow()
         {
-            Assert.InRange(Polls, 0, pollTimes.Length - 1);
+            if ((uint)Polls >= (uint)pollTimes.Length)
+            {
+                throw new InvalidOperationException(
+                    $"LeasePollClock was polled {Polls + 1} times but only {pollTimes.Length} poll times were configured.");
+            }
+
             return pollTimes[Polls++];
         }
     }
