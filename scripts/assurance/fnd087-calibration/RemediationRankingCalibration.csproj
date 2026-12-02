@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Current scoring source and record contracts only. No application host or repositories. -->
+    <Compile Include="../../../ArchLucid.Application/InfraEvidence/RemediationPrioritization/RemediationRiskScoreEvaluator.cs;
+                      ../../../ArchLucid.Application/InfraEvidence/RemediationPrioritization/RemediationRiskScoreEvaluator.Advisory.cs;
+                      ../../../ArchLucid.Core/InfraEvidence/RemediationRiskFactor.cs;
+                      ../../../ArchLucid.Core/InfraEvidence/RemediationPrioritizationConstants.cs;
+                      ../../../ArchLucid.Core/InfraEvidence/RemediationAutomationLevel.cs;
+                      ../../../ArchLucid.Core/InfraEvidence/OperationalSecurityFindingStatus.cs;
+                      ../../../ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/OperationalSecurityFindingRecord.cs;
+                      ../../../ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/OperationalSecurityFindingMetadataRecord.cs;
+                      ../../../ArchLucid.Contracts/Common/CloudProvider.cs;
+                      ../../../ArchLucid.Contracts/Common/CloudProviderJsonConverter.cs;
+                      ../../../ArchLucid.Contracts/Serialization/ContractCollectionDefaults.cs;
+                      ../../../ArchLucid.Contracts/Serialization/DefinedEnum.cs;
+                      ../../../ArchLucid.Contracts/Serialization/DefinedEnumStringReader.cs"
+             Link="Scoring/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

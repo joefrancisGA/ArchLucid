@@ -41,3 +41,53 @@ dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Re
 ```
 
 CI requires both named cohort tests to run and retains the score-tier output in the targeted TRX artifact. These are test-only tiers, not a new runtime comparator or a representative calibration of tenant settings. Before switching any live sort key or writing different scores, validate ordering and unknown-evidence handling on an independently reviewed representative cohort, review tenant profiles that do not meet the advisory contract, and choose a deliberate migration and rollback plan. Retain historical results and their original rule version. [Portfolio optimization design](../architecture/REMEDIATION_PORTFOLIO_OPTIMIZATION.md)
+
+## Run the read-only calibration CLI
+
+The [calibration CLI](../../scripts/assurance/fnd087-calibration/RemediationRankingCalibration.csproj) compiles the existing v1 and advisory scoring source. It takes a local JSON export and a separately recorded SHA-256 of the exact approved bytes. It has no application host, repository, network client, or write path. Standard output is one JSON report. A malformed or mismatched input writes no report and exits 2. A structurally valid export exits 0 after reporting any unsupported profiles explicitly. A digest proves input identity, not independent review, representativeness, or permission to use the data. The report always sets `activationAuthorized` to false.
+
+```bash
+dotnet run --project scripts/assurance/fnd087-calibration -c Release -- cohort.json --sha256 "$APPROVED_COHORT_SHA256"
+```
+
+Use one profile per reviewed tenant weighting and project-scoped candidate population. Keep only pseudonymous tokens in `cohortId`, profile `id`, and finding `id`. Do not include tenant, project, resource, or source finding identifiers in the export. Set `evidenceClass` to `synthetic` or `reviewed-export`. Provide `weightOverrides` explicitly. An empty object denotes verified use of the shipped defaults, not unavailable weights. Unrecognized factors, duplicate aliases and weights outside `[0,1]` block only that profile and do not silently turn into defaults.
+
+```json
+{
+  "schemaVersion": 1,
+  "cohortId": "example-cohort",
+  "evidenceClass": "synthetic",
+  "profiles": [
+    {
+      "id": "example-profile",
+      "weightOverrides": {},
+      "findings": [
+        {
+          "id": "example-finding",
+          "severity": "high",
+          "exposure": "low",
+          "exploitability": "none",
+          "businessCriticality": "none",
+          "blastRadius": "none",
+          "metadata": [
+            { "key": "knownExploitation", "value": "false" },
+            { "key": "identityControlPlaneImpact", "value": "none" },
+            { "key": "dataSensitivity", "value": "none" }
+          ],
+          "hasActiveException": false,
+          "legacyCompensatingControlsPresent": false,
+          "verifiedCompensatingControls": false,
+          "automation": "SemiAutomated",
+          "rollbackDefined": null
+        }
+      ]
+    }
+  ]
+}
+```
+
+Record the two required legacy exception booleans as they applied at the export's review cutoff. They do not establish verified mitigation for the advisory axis. Use null or omission for unknown advisory fields, including unresolved rollback. Use only the listed scoring metadata keys or their underscore-separated aliases. A case-insensitive duplicate key is rejected, while disagreeing distinct aliases remain conflicting advisory evidence. The file is limited to 1 MiB, 32 profiles and 256 findings per profile.
+
+The output reports v1 score tiers, urgency tiers and separate execution-risk tiers. Equal scores stay tied. The runner does not replay the live GUID tie break. Urgency rank changes and strict pairwise reversals are measured on the same subset with a known urgency score, so omitting an unknown finding does not make other findings appear to improve. Withheld scores retain their bounds and the affected evidence states. An unweighted axis has neither a score nor an interval. No raw metadata or exception text is emitted.
+
+The scoped CLI check reuses all 15 independently worked rows in the existing synthetic cohort. A representative review still needs an authorized export and weight profiles, an independent review of material reversals and withheld scores, and a separate migration decision. No live rankings, scores, or rollout settings are changed.
