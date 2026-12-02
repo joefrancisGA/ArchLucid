@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 spec = importlib.util.spec_from_file_location(
     "report_runner_minutes", Path(__file__).resolve().parents[1] / "report_runner_minutes.py"
@@ -136,18 +137,69 @@ class CollectorTests(unittest.TestCase):
                     report.run_report("owner/repo", 123)
         self.sleep.assert_not_called()
 
-    def test_truncated_or_capped_discovery_has_no_manifest(self):
+    def test_truncated_or_capped_single_second_discovery_has_no_manifest(self):
+        instant = dt.datetime(2026, 11, 30)
         for expected in (2, 1000):
             with self.subTest(expected=expected), tempfile.TemporaryDirectory() as temporary:
                 directory = Path(temporary)
                 self.gh.return_value = api_response({"total_count": expected, "workflow_runs": [{"id": 123}]})
                 with self.assertRaisesRegex(report.CollectionError, "expected 2, collected 1|1000-run API limit"):
-                    report.collect_window("owner/repo", dt.datetime(2026, 11, 30), directory)
+                    report.collect_window("owner/repo", instant, directory, until=instant)
                 self.assertFalse((directory / "run-ids.txt").exists())
+
+    def test_saturated_ranges_split_into_disjoint_inclusive_utc_seconds(self):
+        start = dt.datetime(2026, 11, 30)
+        end = start + dt.timedelta(seconds=3)
+        capped = api_response({"total_count": 1000, "workflow_runs": []})
+        self.gh.side_effect = [
+            capped, capped,
+            api_response({"total_count": 1, "workflow_runs": [{"id": 9}]}),
+            api_response({"total_count": 0, "workflow_runs": []}),
+            api_response({"total_count": 1, "workflow_runs": [{"id": 3}]}),
+        ]
+        self.assertEqual(report.collect_run_ids("owner/repo", start, end), [3, 9])
+        dates = ["2026-11-30T00:00:0" + str(i) + "Z" for i in range(4)]
+        self.assertEqual(
+            [parse_qs(urlsplit(call.args[0][-1]).query)["created"][0] for call in self.gh.call_args_list],
+            [f"{dates[i]}..{dates[j]}" for i, j in ((0, 3), (0, 1), (0, 0), (1, 1), (2, 3))],
+        )
+
+    def test_duplicate_across_split_windows_withholds_manifest(self):
+        self.gh.side_effect = [
+            api_response({"total_count": 1000, "workflow_runs": []}),
+            api_response({"total_count": 1, "workflow_runs": [{"id": 7}]}),
+            api_response({"total_count": 1, "workflow_runs": [{"id": 7}]}),
+        ]
+        start = dt.datetime(2026, 11, 30)
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            with self.assertRaisesRegex(report.CollectionError, "duplicate ID across windows: 7"):
+                report.collect_window("owner/repo", start, directory, until=start + dt.timedelta(seconds=1))
+            self.assertEqual(list(directory.iterdir()), [])
+
+    def test_insufficient_job_budget_keeps_manifest_without_job_calls(self):
+        self.gh.side_effect = [
+            api_response({"total_count": 2, "workflow_runs": [{"id": 9}, {"id": 8}]}),
+            api_response({"resources": {"core": {"remaining": 1}}}),
+        ]
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            with self.assertRaisesRegex(report.CollectionError, "at least 2 requests required, 1 remaining"):
+                report.collect_window("owner/repo", dt.datetime(2026, 11, 30), directory)
+            self.assertEqual((directory / "run-ids.txt").read_text(), "8\n9\n")
+            self.assertFalse(list(directory.glob("*.json")))
+            self.assertEqual(self.gh.call_count, 2)
+            self.assertEqual(self.gh.call_args.args[0][-1], "rate_limit")
+
+    def test_invalid_rate_limit_response_is_not_assumed_sufficient(self):
+        self.gh.return_value = api_response({"resources": {"core": {"remaining": True}}})
+        with self.assertRaisesRegex(report.CollectionError, "invalid remaining request count"):
+            report.require_job_request_budget(1)
 
     def test_exhausted_daily_collection_keeps_verified_files_and_manifest(self):
         self.gh.side_effect = [
             api_response({"total_count": 3, "workflow_runs": [{"id": 3}, {"id": 1}, {"id": 2}]}),
+            api_response({"resources": {"core": {"remaining": 3}}}),
             job_page(0, []),
             *[api_response({}, 503)] * 3,
         ]
@@ -157,7 +209,7 @@ class CollectorTests(unittest.TestCase):
                 report.collect_window("owner/repo", dt.datetime(2026, 11, 30), directory)
             self.assertEqual((directory / "run-ids.txt").read_text(), "1\n2\n3\n")
             self.assertEqual([path.name for path in directory.glob("*.json")], ["1.json"])
-            self.assertEqual(self.gh.call_count, 5)
+            self.assertEqual(self.gh.call_count, 6)
 
 
 class SummaryTests(unittest.TestCase):
