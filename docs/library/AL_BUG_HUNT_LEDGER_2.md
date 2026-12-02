@@ -1989,6 +1989,21 @@
 
 ## Zone: sql-run-repository
 
+2026-12-02 seed hunt (seed-only sql-run dry #77): no rotation (shouldRotate: false; low-yield streak 2/3 on sql-run-repository after this record).
+Cheap-disproof closed five open dry #76 (candidate) monitors via dry #75 thorough-hunt regressions and diary classes.
+Scoped 174/175 Persistence zone filter (RunAnalyzers=false, --no-build; 1 SQL integration skipped without ARCHLUCID_SQL_TEST). Reseeded five (candidate) rows (monitor dry #77). Private beta: n/a.
+
+- [x] (valid-no-repro) RunListQueryParameters.ForRecentInScopeKeysetPage — take=0 keyset ClampTake vs unpaged 200 ceiling — cheap-disproof 2026-12-02 seed hunt dry #77; ForProjectList_and_ForRecentInScope_use_different_unset_take_defaults_by_design; dry #75.
+- [x] (valid-no-repro) CachingRunRepository.ListRecentInScopeOffsetAsync — safeOffset > 0 bypasses cache — cheap-disproof 2026-12-02 seed hunt dry #77; intentional offset continuation; seed #65 / dry #75.
+- [x] (valid-no-repro) RunListPageAssembler.FromProbedRows — ClampTake vs ClampLimit probe trim — cheap-disproof 2026-12-02 seed hunt dry #77; dual trim by list shape; seed #67 / dry #73.
+- [x] (valid-no-repro) SqlRunRepository.ListByProjectAsync — RequireScopedTenant before connection — cheap-disproof 2026-12-02 seed hunt dry #77; RequireScopedTenant_rejects_empty_tenant; dry #69.
+- [x] (invalid) CachingRunRepository.ListByProjectAsync — local take <= 0 ? 20 mirrors DefaultProjectListTake — cheap-disproof 2026-12-02 seed hunt dry #77; shared default by design; dry #75.
+
+- (candidate) SqlRunRepository.ListRecentInScopeKeysetAsync — ValidateRunKeysetCursor before RequireScopedTenant — locus: keyset fail-fast ordering; input: malformed paired cursor (monitor dry #77 / dry #76 / dry #72).
+- (candidate) SqlRunRepository.ListByProjectKeysetAsync — RecordNamedQueryLatencyMilliseconds in finally when query canceled — locus: observability-only; input: cancel during QueryAsync (monitor dry #77 / dry #76 / dry #68).
+- (candidate) RunListQueryParameters.ForRecentInScope — unset take 200 ceiling vs project list 20 — locus: list-shape defaults; input: API omits take on recent list (monitor dry #77 / dry #76 / seed #64).
+- (candidate) SqlRunRepository.ListRecentInScopeOffsetAsync — probe-row HasMore after negative offset normalization — locus: RunPagination.NormalizeOffset; input: negative offset probe trim (monitor dry #77 / dry #76 / dry #68).
+- (candidate) CachingRunRepository.ListByProjectKeysetAsync — continuation with cursor bypasses first-page cache — locus: Lists.cs ~46–47; input: keyset page two after cached page one (monitor dry #77 / dry #76 / dry #70).
 2026-12-02 seed hunt (seed-only sql-run dry #76): rotation from parked application-tenancy-lifecycle (shouldRotate: true; avoid application-tenancy-lifecycle).
 Cheap-disproof closed five open dry #75 (candidate) monitors via dry #74 regressions.
 Scoped 174/175 Persistence zone filter (RunAnalyzers=false; 1 SQL integration skipped without ARCHLUCID_SQL_TEST). Reseeded five (candidate) rows (monitor dry #76). Private beta: n/a.
