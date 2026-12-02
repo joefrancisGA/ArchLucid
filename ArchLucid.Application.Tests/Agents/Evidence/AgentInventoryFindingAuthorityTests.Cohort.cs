@@ -93,7 +93,9 @@ public sealed partial class AgentInventoryFindingAuthorityTests(ITestOutputHelpe
             retained.Should().Be(test.ExpectedHold is null, test.Id);
             exportable.Should().Be(retained, test.Id);
             // Supply denied rows to the outbound gate even when they never made it into the snapshot.
-            ArchitectureFinding candidate = stored.Findings.SingleOrDefault() ?? proposal;
+            stored.Findings.Count.Should().BeLessOrEqualTo(1,
+                "this test assumes the cohort produces at most one stored finding; update the selection logic if multiple findings are expected");
+            ArchitectureFinding candidate = stored.Findings.Count == 1 ? stored.Findings[0] : proposal;
             Finding outbound = FindingFactory.CreateFromAgentArchitectureFinding(candidate, stored);
             var inspect = new FindingInspectResponse
             {
