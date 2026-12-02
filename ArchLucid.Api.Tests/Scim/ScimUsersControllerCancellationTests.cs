@@ -680,4 +680,87 @@ public sealed class ScimUsersControllerCancellationTests
 
         await act.Should().ThrowAsync<OperationCanceledException>();
     }
+
+    [SkippableFact]
+    public async Task ListAsync_filter_parse_failure_returns_invalid_filter()
+    {
+        Guid tenantId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+
+        Mock<IScopeContextProvider> scopeProvider = new();
+        scopeProvider.Setup(static p => p.GetCurrentScope()).Returns(new ScopeContext { TenantId = tenantId });
+
+        Mock<IScimUserService> users = new();
+        users
+            .Setup(s => s.ListAsync(tenantId, "(", 1, 100, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new ArchLucid.Application.Scim.Filtering.ScimFilterParseException("Unbalanced parentheses."));
+
+        ScimUsersController sut = new(users.Object, scopeProvider.Object);
+
+        IActionResult result = await sut.ListAsync("(", 1, 100, CancellationToken.None);
+
+        ContentResult content = result.Should().BeOfType<ContentResult>().Subject;
+        content.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+        content.Content.Should().Contain("invalidFilter");
+    }
+
+    [SkippableFact]
+    public async Task PatchAsync_scim_conflict_returns_409_uniqueness()
+    {
+        Guid tenantId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        Guid userId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+
+        Mock<IScopeContextProvider> scopeProvider = new();
+        scopeProvider.Setup(static p => p.GetCurrentScope()).Returns(new ScopeContext { TenantId = tenantId });
+
+        Mock<IScimUserService> users = new();
+        users
+            .Setup(s => s.PatchAsync(tenantId, userId, It.IsAny<JsonElement>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new ScimConflictException("userName already exists."));
+
+        DefaultHttpContext httpContext = new();
+        httpContext.Request.Body = new MemoryStream("{\"Operations\":[{\"op\":\"replace\",\"path\":\"userName\",\"value\":\"dup@example.com\"}]}"u8.ToArray());
+
+        ScimUsersController sut = new(users.Object, scopeProvider.Object)
+        {
+            ControllerContext = new ControllerContext { HttpContext = httpContext },
+        };
+
+        IActionResult result = await sut.PatchAsync(userId, CancellationToken.None);
+
+        ContentResult content = result.Should().BeOfType<ContentResult>().Subject;
+        content.StatusCode.Should().Be(StatusCodes.Status409Conflict);
+        content.Content.Should().Contain("uniqueness");
+    }
+
+    [SkippableFact]
+    public async Task ReplaceAsync_returns_not_found_when_post_replace_get_is_null()
+    {
+        Guid tenantId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        Guid userId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+
+        Mock<IScopeContextProvider> scopeProvider = new();
+        scopeProvider.Setup(static p => p.GetCurrentScope()).Returns(new ScopeContext { TenantId = tenantId });
+
+        Mock<IScimUserService> users = new();
+        users
+            .Setup(s => s.ReplaceAsync(tenantId, userId, It.IsAny<JsonElement>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        users
+            .Setup(s => s.GetAsync(tenantId, userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ScimUserRecord?)null);
+
+        DefaultHttpContext httpContext = new();
+        httpContext.Request.Body = new MemoryStream("{\"userName\":\"scim@example.com\"}"u8.ToArray());
+
+        ScimUsersController sut = new(users.Object, scopeProvider.Object)
+        {
+            ControllerContext = new ControllerContext { HttpContext = httpContext },
+        };
+
+        IActionResult result = await sut.ReplaceAsync(userId, CancellationToken.None);
+
+        ContentResult content = result.Should().BeOfType<ContentResult>().Subject;
+        content.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+        content.Content.Should().Contain("notFound");
+    }
 }
