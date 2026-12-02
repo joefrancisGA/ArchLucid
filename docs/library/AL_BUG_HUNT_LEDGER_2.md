@@ -11988,6 +11988,14 @@ Scoped zone filter 59/59 — 12 Application ArchitectureReviewExport, 23 Api Exp
 ---
 
 ## Zone: itsm-inbound-webhooks
+2026-12-02 seed hunt (seed-only dry #294): no rotation (`shouldRotate: false`; reason: No low-yield streak; keep default picker choice.). Zone had **no open `(candidate)` rows** after dry **#65** (consecutive dry hunts **13**). Reseeded five pass-294 `(candidate)` monitors from `ItsmInboundWebhookFacade`, `ItsmInboundWebhookProcessPipeline`, `ItsmInboundJsonElementReader`, and `MemoryCacheItsmInboundWebhookReplayGuard` source review — no hunt-ready promotion in this pass. Scoped **79/79** Application + **11/11** Persistence `FullyQualifiedName~ItsmInboundWebhook` (`RunAnalyzers=false`). Private beta: n/a.
+
+- [ ] (candidate) `ItsmInboundWebhookProcessPipeline.TryProcessUpdateAsync` — `inboundPayloadUtf8ByteCount` above `MaxInboundWebhookPayloadUtf8Bytes` returns payload-too-large audit after controller already bounded-read body — locus: early guard ~63–68; input: declared count +1 over max; reachability: miscounted byte tally vs stream (monitor pass-294).
+- [ ] (candidate) `ItsmInboundWebhookFacade.ResolveInboundSecretAsync` — `RequireTenantScopedCredentials` blocks deployment-wide inbound secret on unscoped routes — locus: outbound options gate ~130–134; input: global Jira/ServiceNow secret with scoped-credentials flag; reachability: legacy unscoped webhook URLs (monitor pass-294 / `ItsmTenantConnectorCredentialResolverTests`).
+- [ ] (candidate) `ItsmInboundWebhookProcessPipeline` — sealed-manifest `ConflictException` returns accepted webhook with `sealed_manifest_unverified` audit (HTTP 200) rather than 4xx — locus: catch ~208–219; input: corrupt golden manifest; monitor pass-294 / `Jira_when_sealed_manifest_unverified_does_not_mutate_human_review_or_claim_replay`.
+- [ ] (candidate) `ItsmInboundJsonElementReader.NormalizeStatusText` — scientific-notation status (`1e2`) canonicalizes to `100` and collides with literal `100` synthetic replay keys — locus: double parse path; input: vendor float status token; reachability: TB-968 synthetic id (monitor pass-294).
+- [ ] (candidate) `MemoryCacheItsmInboundWebhookReplayGuard.RememberAsync` — `AddOrUpdate` replaces in-flight claim token so eviction callback may detach a newer claim — locus: ~88–89 vs post-eviction `RemoveClaimIfCurrent`; input: Remember after TryClaim; reachability: duplicate-delivery recovery (monitor pass-294).
+
 
 **Hunts:** 61 · **Bugs found:** 32 · **Consecutive dry hunts:** 13
 
