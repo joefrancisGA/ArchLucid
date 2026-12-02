@@ -54,4 +54,13 @@ public sealed class ContractJsonAgentTypeDeserializationTests
         act.Should().Throw<JsonException>()
             .WithMessage("*Unknown agent type value*");
     }
+
+    [Fact]
+    public void Default_agent_type_serializes_to_the_stable_topology_dispatch_key()
+    {
+        string json = JsonSerializer.Serialize(default(AgentType), ContractJson.Default);
+
+        json.Should().Be("\"topology\"");
+        JsonSerializer.Deserialize<AgentType>(json, ContractJson.Default).Should().Be(AgentType.Topology);
+    }
 }
