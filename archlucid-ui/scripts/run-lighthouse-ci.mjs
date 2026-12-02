@@ -60,8 +60,22 @@ export async function waitForHttpOk(url, timeoutMs = 180_000, retryDelayMs = 1_0
       if (lastStatus >= 200 && lastStatus < 300) {
         return;
       }
-    } catch {
+    } catch (error) {
       // Connection failures and stalled requests are normal until the mock server is ready.
+      // However, non-transient failures (invalid URL/args/unsupported protocol) should surface
+      // immediately to avoid a misleading "Timed out waiting..." error.
+      const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
+      const nonRetryableCodes = new Set([
+        "ERR_INVALID_URL",
+        "ERR_UNESCAPED_CHARACTERS",
+        "ERR_INVALID_ARG_TYPE",
+        "ERR_INVALID_ARG_VALUE",
+        "ERR_UNSUPPORTED_PROTOCOL",
+      ]);
+
+      if (error instanceof TypeError || (typeof code === "string" && nonRetryableCodes.has(code))) {
+        throw error;
+      }
     }
 
     try {
