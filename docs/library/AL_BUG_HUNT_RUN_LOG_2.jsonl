@@ -37,3 +37,4 @@
 {"at":"2026-12-02T12:35:00.000Z","set":2,"outcome":"seed-only","zoneId":"api-tenancy-workspaces","note":"seed-only dry #269; rotation from parked email-otp-auth"}
 {"at":"2026-12-02T12:40:00.000Z","set":2,"outcome":"seed-only","zoneId":"api-tenancy-workspaces","note":"seed-only dry #270; closed pass-269 queue"}
 {"at":"2026-12-02T12:45:00.000Z","set":2,"outcome":"seed-only","zoneId":"api-tenancy-workspaces","note":"seed-only dry #271; closed pass-270 queue"}
+{"at":"2026-12-02T12:50:00.000Z","set":2,"outcome":"seed-only","zoneId":"billing-webhooks","note":"seed-only dry #272; rotation from parked api-tenancy-workspaces"}
