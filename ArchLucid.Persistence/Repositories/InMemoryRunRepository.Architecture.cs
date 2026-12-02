@@ -27,7 +27,7 @@ public sealed partial class InMemoryRunRepository
                 RunRepositoryCore.IsActiveInScope(run, scope)
                 && run.ArchitectureId == architectureId)
             .OrderByDescending(run => run.CreatedUtc)
-            .ThenByDescending(run => run.RunId)
+            .ThenByDescending(run => new SqlGuid(run.RunId))
             .Select(RunRepositoryCore.ForArchitectureListProjection)
             .ToList();
 
