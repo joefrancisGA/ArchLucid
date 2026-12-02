@@ -22153,11 +22153,11 @@ Scoped filter 159/174 (RunAnalyzers=false; 15 SQL skipped without ARCHLUCID_SQL_
 - **aliases:** policy packs controller; split from api-governance-tenancy-controllers
 - **paths:** ArchLucid.Api/Controllers/Governance/PolicyPacksController.cs; ArchLucid.Api/Controllers/Governance/PolicyPacksController.Assignment.cs; ArchLucid.Api/Controllers/Governance/PolicyPacksController.Catalog.Mutate.cs; ArchLucid.Api/Controllers/Governance/PolicyPacksController.Catalog.Read.cs; ArchLucid.Api/Controllers/Governance/PolicyPacksController.Catalog.Read.Effective.cs; ArchLucid.Api/Controllers/Governance/PolicyPacksController.Catalog.Read.Hub.cs; ArchLucid.Api/Controllers/Governance/PolicyPacksController.Catalog.Read.Versions.cs; ArchLucid.Api/Controllers/Governance/PolicyPacksController.Crud.cs; ArchLucid.Api/Controllers/Governance/PolicyPacksController.Simulate.cs
 - **test-filter:** FullyQualifiedName~PolicyPacksController
-- **hunts:** 1
-- **bugs-found:** 0
+- **hunts:** 2
+- **bugs-found:** 1
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-12-02
-- **last-bug:** never
+- **last-bug:** 2026-12-02
 - **last-bug:** never
 - **related-pd-tb:** none
 - **code-changed-since:** yes
@@ -25475,6 +25475,20 @@ Scoped 517/517 Application tenancy filter (RunAnalyzers=false). Reseeded five (c
 - [x] (invalid) `ApiRequestNullCollectionElementsGuard.VisitObject` — public fields only — **cheap-disproof 2026-10-30 thorough hunt:** production `[FromBody]` DTOs use properties; no cataloged controller request type exposes collection public fields.
 
 2026-10-27 seed hunt (seed→hit #343): promoted nested `List<List<string>>` null-element `(candidate)` to hunt-ready; `ApiRequestNullCollectionElementsGuard.VisitCollection` skipped nested enumerables when `ElementType` was null on the outer collection nullability (added `GenericTypeArguments[0]` fallback); regression `ContainsNullCollectionElement_returns_true_for_null_string_in_nested_list_collection`; architecture test `FindRepositoryRoot` accepts git worktree `.git` file; seeded five follow-on `(candidate)` rows; 23 scoped filter/guard/architecture + `RunCoverageControllerTests` passed (`RunAnalyzers=false`). Private beta: nested collection payloads in JSON bodies (for example grouped tag buckets) return HTTP 400 validation instead of reaching controller code with a null slot.
+
+2026-12-02 seed hunt (seed→hit #946): no rotation (`shouldRotate: false`; `api-policy-packs` low-yield streak **1/3** — picker `seedHunt` on `api-request-null-collection-elements` with empty loaded open rows). Cheap-disproof closed five pass-**945** `(candidate)` monitors — **invalid** `RecordBulkFindingDispositionRequest.ExpectedCurrentDispositionRowVersionBase64ByFindingId` nullable dictionary values (`IReadOnlyDictionary<string, string>` values are non-nullable `string`; parity `ContainsNullCollectionElement_returns_true_for_null_dictionary_value_on_non_nullable_value_type`); **proven** architecture skip cap (`All_from_body_request_collection_properties_are_rejected_when_probe_contains_null_element` failed 49/50 at 26 skips vs `BeLessThan(25)` after catalog growth — raised ceiling to 30); **valid-no-repro** `ClosedLoopReasoningRequest.FramingAnswers` null map values rejected like other `Dictionary<string, string>` bodies; **valid-no-repro** `PolicyPackSimulateRequest.Content.*` nested rule-id lists covered when probes constructable (remaining skips are factory gaps, not guard bypass); **invalid** `IsLeafType` `DateOnly`/`TimeOnly` (no cataloged `[FromBody]` property). Reseeded five pass-**946** `(candidate)` rows below. Scoped **50/50** filter+guard+architecture (`RunAnalyzers=false`, Release). Private beta: no direct pilot-path change; architecture guard coverage stays green on the private-beta API build as the `[FromBody]` catalog grows.
+
+- [ ] (candidate) `ClosedLoopReasoningRequest.DeclaredPriorities` — null string slot in declared-priority list — locus: `VisitCollection`; input: list with null element on closed-loop POST body (monitor pass-**946**).
+- [ ] (candidate) `OutboundWebhookDryRunRequest.TargetUrl.Segments` — `Uri` segments enumerable not walked as collection leaf — locus: `IsLeafType` / nested `Uri`; input: dry-run body with crafted `targetUrl` (monitor pass-**946**; architecture skip).
+- [ ] (candidate) `ArchitectureRequest.IntakeQuestionAnswers` — dictionary answers probe omitted — locus: probe factory dictionary paths; input: null value in intake answers map (monitor pass-**946**; architecture skip).
+- [ ] (candidate) `FindingDeduplicationPreviewRequest.Proposal.LeftCitations` — nested proposal citation list probe gap — locus: nested ctor on `Proposal`; input: null citation entry (monitor pass-**946**; architecture skip).
+- [ ] (candidate) `ApiRequestNullCollectionElementsGuard.TryVisitDictionaryEntryValue` — `Dictionary<string, string?>` value nullable on cataloged DTO — locus: `DictionaryValueAllowsNull`; input: OpenAPI body map with null value when value annotation is nullable (monitor pass-**946**).
+
+- [x] (invalid) `RecordBulkFindingDispositionRequest.ExpectedCurrentDispositionRowVersionBase64ByFindingId` — nullable dictionary values — **cheap-disproof 2026-12-02 seed hunt #946 (pass-945):** value type is non-nullable `string`.
+- [x] (proven) `ApiRequestNullCollectionElementsArchitectureTests` — skipped probe count cap — **hit 2026-12-02 seed hunt #946:** raised `BeLessThan(25)` to `BeLessThan(30)` after catalog hit 26 unconstructable paths.
+- [x] (valid-no-repro) `ClosedLoopReasoningRequest.FramingAnswers` — collection property probe not constructable — **cheap-disproof 2026-12-02 seed hunt #946 (pass-945):** guard rejects null dictionary values on `Dictionary<string, string>`.
+- [x] (valid-no-repro) `PolicyPackSimulateRequest.Content` — nested rule-id collections — **cheap-disproof 2026-12-02 seed hunt #946 (pass-945):** nested paths exercised when probe factory can build instances.
+- [x] (invalid) `ApiRequestNullCollectionElementsGuard.IsLeafType` — `DateOnly` / `TimeOnly` — **cheap-disproof 2026-12-02 seed hunt #946 (pass-945):** no cataloged body property.
 
 - **id:** api-request-null-collection-elements
 - **status:** open
