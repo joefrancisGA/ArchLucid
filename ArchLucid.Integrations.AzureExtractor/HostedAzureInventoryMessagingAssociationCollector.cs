@@ -138,74 +138,62 @@ public static class HostedAzureInventoryMessagingAssociationCollector
         ILogger logger,
         CancellationToken cancellationToken)
     {
-        try
+        await CollectChildListAsync("queues", AzureInventoryMessagingAssociationTypes.ServiceBusQueue, "Service Bus queue")
+            .ConfigureAwait(false);
+        await CollectChildListAsync("topics", AzureInventoryMessagingAssociationTypes.ServiceBusTopic, "Service Bus topic")
+            .ConfigureAwait(false);
+
+        async Task CollectChildListAsync(string childCollection, string childType, string label)
         {
-            HostedAzureArmChildCollectionReadResult queueListResult = await armReadClient.ListChildJsonElementsAsync(
-                accessToken,
-                namespaceResourceId,
-                "queues",
-                ServiceBusApiVersion,
-                "Service Bus queue",
-                cancellationToken).ConfigureAwait(false);
-
-            HostedAzureInventoryChildListPartialEnumeration.NotePartialCollection(
-                logger,
-                queueListResult,
-                namespaceResourceId,
-                "Service Bus queue",
-                collectionWarnings,
-                AzureInventoryPaasChildCompletenessWarningCodes.PartialChildEnumeration);
-
-            foreach (JsonElement queue in queueListResult.Values)
+            try
             {
-                if (AzureInventoryMessagingAssociationExtractor.TryExtractServiceBusChild(
-                        namespaceResourceId,
-                        queue,
-                        AzureInventoryMessagingAssociationTypes.ServiceBusQueue,
-                        out AzureInventoryMessagingAssociationRow? row)
-                    && row is not null)
+                HostedAzureArmChildCollectionReadResult result = await armReadClient.ListChildJsonElementsAsync(
+                    accessToken,
+                    namespaceResourceId,
+                    childCollection,
+                    ServiceBusApiVersion,
+                    label,
+                    cancellationToken).ConfigureAwait(false);
+
+                if (result.StatusCode is < 200 or >= 300)
                 {
-                    AddRow(row, rows, seenKeys);
+                    collectionWarnings.Add(AzureInventoryPaasChildCompletenessWarningCodes.PartialChildEnumeration);
+                    return;
+                }
+
+                HostedAzureInventoryChildListPartialEnumeration.NotePartialCollection(
+                    logger,
+                    result,
+                    namespaceResourceId,
+                    label,
+                    collectionWarnings,
+                    AzureInventoryPaasChildCompletenessWarningCodes.PartialChildEnumeration);
+
+                foreach (JsonElement child in result.Values)
+                {
+                    if (AzureInventoryMessagingAssociationExtractor.TryExtractServiceBusChild(
+                            namespaceResourceId,
+                            child,
+                            childType,
+                            out AzureInventoryMessagingAssociationRow? row)
+                        && row is not null)
+                    {
+                        AddRow(row, rows, seenKeys);
+                    }
                 }
             }
-
-            HostedAzureArmChildCollectionReadResult topicListResult = await armReadClient.ListChildJsonElementsAsync(
-                accessToken,
-                namespaceResourceId,
-                "topics",
-                ServiceBusApiVersion,
-                "Service Bus topic",
-                cancellationToken).ConfigureAwait(false);
-
-            HostedAzureInventoryChildListPartialEnumeration.NotePartialCollection(
-                logger,
-                topicListResult,
-                namespaceResourceId,
-                "Service Bus topic",
-                collectionWarnings,
-                AzureInventoryPaasChildCompletenessWarningCodes.PartialChildEnumeration);
-
-            foreach (JsonElement topic in topicListResult.Values)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                if (AzureInventoryMessagingAssociationExtractor.TryExtractServiceBusChild(
-                        namespaceResourceId,
-                        topic,
-                        AzureInventoryMessagingAssociationTypes.ServiceBusTopic,
-                        out AzureInventoryMessagingAssociationRow? row)
-                    && row is not null)
+                collectionWarnings.Add(AzureInventoryPaasChildCompletenessWarningCodes.PartialChildEnumeration);
+
+                if (logger.IsEnabled(LogLevel.Debug))
                 {
-                    AddRow(row, rows, seenKeys);
+                    logger.LogDebug(
+                        ex,
+                        "Hosted Azure extractor skipped {CollectionLabel} children for namespace {NamespaceId}.",
+                        label,
+                        namespaceResourceId);
                 }
-            }
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            if (logger.IsEnabled(LogLevel.Debug))
-            {
-                logger.LogDebug(
-                    ex,
-                    "Hosted Azure extractor skipped Service Bus children for namespace {NamespaceId}.",
-                    namespaceResourceId);
             }
         }
     }

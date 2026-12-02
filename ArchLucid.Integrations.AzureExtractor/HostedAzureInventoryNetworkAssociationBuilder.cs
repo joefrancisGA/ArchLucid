@@ -2,6 +2,8 @@ using System.Text.Json;
 
 using ArchLucid.Core.AzureExtractor;
 
+using Azure.Core;
+
 namespace ArchLucid.Integrations.AzureExtractor;
 
 /// <summary>
@@ -395,9 +397,16 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
             .Where(resource => resource.ResourceType.Contains("managedClusters", StringComparison.OrdinalIgnoreCase))
             .ToList();
 
-        List<HostedAzureArmResourceRecord> loadBalancers = resources
-            .Where(resource => resource.ResourceType.Contains("loadBalancers", StringComparison.OrdinalIgnoreCase))
-            .ToList();
+        List<(HostedAzureArmResourceRecord Resource, ResourceIdentifier Identifier)> loadBalancers = [];
+        foreach (HostedAzureArmResourceRecord resource in resources)
+        {
+            if (resource.ResourceType.Contains("loadBalancers", StringComparison.OrdinalIgnoreCase)
+                && ResourceIdentifier.TryParse(resource.ResourceId.Trim(), out ResourceIdentifier? identifier)
+                && identifier is not null)
+            {
+                loadBalancers.Add((resource, identifier));
+            }
+        }
 
         if (clusters.Count == 0 || loadBalancers.Count == 0)
         {
@@ -408,7 +417,10 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
         {
             string? nodeResourceGroup = TryReadProperty(cluster.Properties, "nodeResourceGroup");
 
-            if (string.IsNullOrWhiteSpace(nodeResourceGroup))
+            if (string.IsNullOrWhiteSpace(nodeResourceGroup)
+                || !ResourceIdentifier.TryParse(cluster.ResourceId.Trim(), out ResourceIdentifier? clusterIdentifier)
+                || clusterIdentifier is null
+                || string.IsNullOrWhiteSpace(clusterIdentifier.SubscriptionId))
             {
                 continue;
             }
@@ -421,9 +433,11 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
                 continue;
             }
 
-            foreach (HostedAzureArmResourceRecord loadBalancer in loadBalancers)
+            nodeResourceGroup = nodeResourceGroup.Trim();
+            foreach ((HostedAzureArmResourceRecord loadBalancer, ResourceIdentifier identifier) in loadBalancers)
             {
-                if (!ResourceGroupNamesMatch(loadBalancer.ResourceId, nodeResourceGroup))
+                if (!string.Equals(identifier.SubscriptionId, clusterIdentifier.SubscriptionId, StringComparison.OrdinalIgnoreCase)
+                    || !string.Equals(identifier.ResourceGroupName, nodeResourceGroup, StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
                 }
@@ -444,35 +458,6 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
                     AzureInventoryRelationshipAssociationTypes.ManagedClusterToLoadBalancer);
             }
         }
-    }
-
-    private static bool ResourceGroupNamesMatch(string loadBalancerResourceId, string nodeResourceGroupName)
-    {
-        if (string.IsNullOrWhiteSpace(loadBalancerResourceId) || string.IsNullOrWhiteSpace(nodeResourceGroupName))
-        {
-            return false;
-        }
-
-        const string marker = "/resourceGroups/";
-
-        int markerIndex = loadBalancerResourceId.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
-
-        if (markerIndex < 0)
-        {
-            return false;
-        }
-
-        int rgStart = markerIndex + marker.Length;
-        int rgEnd = loadBalancerResourceId.IndexOf('/', rgStart);
-
-        if (rgEnd < 0)
-        {
-            return false;
-        }
-
-        string loadBalancerResourceGroup = loadBalancerResourceId[rgStart..rgEnd];
-
-        return loadBalancerResourceGroup.Equals(nodeResourceGroupName.Trim(), StringComparison.OrdinalIgnoreCase);
     }
 
     private static void AddPrivateDnsLinkAssociations(
