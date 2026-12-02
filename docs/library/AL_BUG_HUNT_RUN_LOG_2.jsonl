@@ -15,3 +15,4 @@
 {"at":"2026-12-02T01:07:04.416Z","set":2,"outcome":"seed-only","zoneId":"sql-run-repository","note":"seed sql-run dry #78; streak 3/3"}
 {"at":"2026-12-02T01:20:19.155Z","set":2,"outcome":"seed-only","zoneId":"tenant-data-export","note":"seed export dry #992; rotation from sql-run"}
 {"at":"2026-12-02T01:29:26.686Z","set":2,"outcome":"seed-only","zoneId":"tenant-data-export","note":"seed export dry #993"}
+{"at":"2026-12-02T01:32:41.728Z","set":2,"outcome":"seed-only","zoneId":"tenant-data-export","note":"seed export dry #994; streak 3/3 rotation next"}
