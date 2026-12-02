@@ -21,7 +21,8 @@ public sealed class ArchitectureIntelligenceSourceOffloadTests
         int third,
         bool canWrite)
     {
-        byte[] content = Encoding.UTF8.GetBytes(new string('x', 300_000));
+        byte[] content = new byte[300_000];
+        Array.Fill(content, (byte)'x');
         content[0] = (byte)first;
         content[1] = (byte)second;
         content[2] = (byte)third;
