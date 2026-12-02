@@ -1,3 +1,4 @@
+using System.Data;
 using System.Text;
 
 using ArchLucid.Contracts.Governance;
@@ -9,7 +10,7 @@ namespace ArchLucid.Persistence.Governance;
 
 public sealed partial class ArchitectureDecisionRegisterReader
 {
-    private static string AppendFilterParameters(
+    internal static string AppendFilterParameters(
         ArchitectureDecisionRegisterQueryOptions? filters,
         DynamicParameters parameters)
     {
@@ -27,13 +28,13 @@ public sealed partial class ArchitectureDecisionRegisterReader
         if (filters.RecordedAfterUtc is not null)
         {
             sql.Append(" AND m.CreatedUtc >= @RecordedAfterUtc");
-            parameters.Add("RecordedAfterUtc", filters.RecordedAfterUtc.Value.UtcDateTime);
+            parameters.Add("RecordedAfterUtc", filters.RecordedAfterUtc.Value.UtcDateTime, DbType.DateTime2);
         }
 
         if (filters.RecordedBeforeUtc is not null)
         {
             sql.Append(" AND m.CreatedUtc <= @RecordedBeforeUtc");
-            parameters.Add("RecordedBeforeUtc", filters.RecordedBeforeUtc.Value.UtcDateTime);
+            parameters.Add("RecordedBeforeUtc", filters.RecordedBeforeUtc.Value.UtcDateTime, DbType.DateTime2);
         }
 
         if (filters.MinConfidence is not null)

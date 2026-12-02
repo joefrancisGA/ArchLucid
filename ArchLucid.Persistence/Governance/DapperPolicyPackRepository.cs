@@ -131,15 +131,23 @@ public sealed class DapperPolicyPackRepository(
     }
 
     /// <inheritdoc />
-    [TenantScopeExempt(
-        TenantScopeExemptReason.Operational,
-        "Batch pack metadata lookup by PolicyPackId within the active tenant catalog; ids originate from scoped assignments.")]
     public async Task<IReadOnlyList<PolicyPack>> GetByIdsAsync(IReadOnlyCollection<Guid> policyPackIds, CancellationToken ct)
     {
         if (policyPackIds is null || policyPackIds.Count == 0)
             return Array.Empty<PolicyPack>();
 
-        Guid[] ids = policyPackIds.Distinct().ToArray();
+        await using SqlConnection connection = await connectionFactory.CreateOpenConnectionAsync(ct);
+        return await LoadByIdsAsync(connection, policyPackIds, ct);
+    }
+
+    [TenantScopeExempt(
+        TenantScopeExemptReason.Operational,
+        "Batch pack metadata lookup by PolicyPackId within the active tenant catalog; ids originate from scoped assignments.")]
+    internal static async Task<IReadOnlyList<PolicyPack>> LoadByIdsAsync(
+        IDbConnection connection, IReadOnlyCollection<Guid> policyPackIds, CancellationToken ct)
+    {
+        // Keep expanded GUID parameters below SQL Server limits even for large assignment catalogs.
+        const int idBatchSize = 500;
 
         const string sql = """
                            SELECT
@@ -151,10 +159,17 @@ public sealed class DapperPolicyPackRepository(
                              AND IsDeleted = 0;
                            """;
 
-        await using SqlConnection connection = await connectionFactory.CreateOpenConnectionAsync(ct);
-        IEnumerable<PolicyPack> rows = await connection.QueryAsync<PolicyPack>(
-            new CommandDefinition(sql, new { PolicyPackIds = ids }, cancellationToken: ct));
-        return rows.ToList();
+        List<PolicyPack> results = [];
+        foreach (Guid[] ids in policyPackIds.Distinct().Chunk(idBatchSize))
+        {
+            ct.ThrowIfCancellationRequested();
+
+            IEnumerable<PolicyPack> rows = await connection.QueryAsync<PolicyPack>(
+                new CommandDefinition(sql, new { PolicyPackIds = ids }, cancellationToken: ct));
+            results.AddRange(rows);
+        }
+
+        return results;
     }
 
     /// <inheritdoc />
