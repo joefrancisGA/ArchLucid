@@ -127,6 +127,11 @@ function migrateLegacySidebarExpansion(): SidebarNavGroupExpansionState {
   };
 }
 
+/** Legacy neighbor states are fallbacks only, not overrides for an explicit collapse. */
+function persistedExpansion(value: unknown, fallback: boolean): boolean {
+  return typeof value === "boolean" ? value : fallback;
+}
+
 function parseStoredExpansion(raw: string): SidebarNavGroupExpansionState | null {
   try {
     const parsed: unknown = JSON.parse(raw);
@@ -149,16 +154,16 @@ function parseStoredExpansion(raw: string): SidebarNavGroupExpansionState | null
         || record["operate-reports"] === true
         || legacyOperationsExpanded,
       "operate-governance": record["operate-governance"] === true,
-      "operate-policy": record["operate-policy"] === true || record["operate-governance"] === true,
-      "operate-compliance":
-        record["operate-compliance"] === true
-        || record["operate-policy"] === true
-        || record["operate-governance"] === true,
+      "operate-policy": persistedExpansion(record["operate-policy"], record["operate-governance"] === true),
+      "operate-compliance": persistedExpansion(
+        record["operate-compliance"],
+        record["operate-policy"] === true || record["operate-governance"] === true,
+      ),
       "operate-integrations": record["operate-integrations"] === true || legacyOperationsExpanded,
-      "operate-security":
-        record["operate-security"] === true
-        || record["operate-integrations"] === true
-        || legacyOperationsExpanded,
+      "operate-security": persistedExpansion(
+        record["operate-security"],
+        record["operate-integrations"] === true || legacyOperationsExpanded,
+      ),
       "operate-infrastructure": record["operate-infrastructure"] === true,
       "securenow-home": record["securenow-home"] !== false,
       "securenow-findings": record["securenow-findings"] === true,

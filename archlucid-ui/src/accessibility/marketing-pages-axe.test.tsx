@@ -1,6 +1,6 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { axe, toHaveNoViolations } from "jest-axe";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -29,6 +29,13 @@ vi.mock("@/lib/oidc/session", () => ({
   isLikelySignedIn: () => false,
 }));
 
+vi.mock("@/app/(marketing)/see-it/load-see-it-demo-preview", () => ({
+  loadSeeItDemoPreview: async () => ({
+    source: "snapshot",
+    payload: (await import("../../public/demo-preview-snapshot.json")).default,
+  }),
+}));
+
 import GetStartedPage from "@/app/(marketing)/get-started/page";
 import PricingPage from "@/app/(marketing)/pricing/page";
 import SeeItPage from "@/app/(marketing)/see-it/page";
@@ -38,6 +45,8 @@ import PrivacyPage from "@/app/(marketing)/privacy/page";
 expect.extend(toHaveNoViolations);
 
 describe("marketing pages — axe (Vitest)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   it(
     "GetStartedPage has no serious axe violations",
     async () => {
@@ -68,10 +77,10 @@ describe("marketing pages — axe (Vitest)", () => {
         }),
       );
 
-      const { container } = render(<PricingPage />);
+      const { container } = render(await PricingPage({ searchParams: Promise.resolve({}) }));
+      expect(screen.getByTestId("pricing-page-title")).toBeInTheDocument();
 
       expect(await axe(container)).toHaveNoViolations();
-      vi.unstubAllGlobals();
     },
     20_000,
   );
@@ -79,7 +88,8 @@ describe("marketing pages — axe (Vitest)", () => {
   it(
     "SeeItPage has no serious axe violations",
     async () => {
-      const { container } = render(<SeeItPage />);
+      const { container } = render(await SeeItPage());
+      expect(screen.getByTestId("see-it-sample-transition")).toBeInTheDocument();
 
       expect(await axe(container)).toHaveNoViolations();
     },

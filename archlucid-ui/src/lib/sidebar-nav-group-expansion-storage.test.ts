@@ -58,6 +58,31 @@ describe("sidebar-nav-group-expansion-storage", () => {
     });
   });
 
+  it("preserves explicitly collapsed groups when neighboring groups are expanded", () => {
+    const choices = {
+      ...SIDEBAR_NAV_GROUP_DEFAULT_EXPANSION,
+      "operate-governance": true,
+      "operate-integrations": true,
+    };
+
+    writeSidebarNavGroupExpansionState(choices);
+
+    expect(readSidebarNavGroupExpansionState()).toEqual(choices);
+  });
+
+  it("uses legacy neighbor fallbacks when independent groups were not yet saved", () => {
+    localStorage.setItem(
+      SIDEBAR_NAV_GROUP_EXPANSION_STORAGE_KEY,
+      JSON.stringify({ "operate-governance": true, "operate-integrations": true }),
+    );
+
+    expect(readSidebarNavGroupExpansionState()).toMatchObject({
+      "operate-policy": true,
+      "operate-compliance": true,
+      "operate-security": true,
+    });
+  });
+
   it("migrates legacy administration preference without resetting other groups", () => {
     localStorage.setItem("archlucid_nav_show_administration", "1");
 
