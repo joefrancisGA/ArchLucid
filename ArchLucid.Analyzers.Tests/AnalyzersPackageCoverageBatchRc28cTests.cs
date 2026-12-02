@@ -4,6 +4,7 @@ using FluentAssertions;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace ArchLucid.Analyzers.Tests;
 
@@ -77,5 +78,33 @@ public sealed class AnalyzersPackageCoverageBatchRc28cTests
         compilation.GetDiagnostics().Should().NotContain(d => d.Severity == DiagnosticSeverity.Error);
         MissingCancellationTokenAnalyzer analyzer = new();
         analyzer.SupportedDiagnostics.Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public async Task MissingCancellationTokenAnalyzer_flags_only_uncancellable_generic_task_method()
+    {
+        const string source = """
+            using System.Threading;
+            using System.Threading.Tasks;
+            interface ILabelService
+            {
+                Task<string> LoadWithoutTokenAsync();
+                Task<string> LoadWithTokenAsync(CancellationToken cancellationToken);
+            }
+            """;
+        CSharpCompilation compilation = CSharpCompilation.Create(
+            "ArchLucid.Application",
+            [CSharpSyntaxTree.ParseText(source)],
+            [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)],
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+
+        Assert.DoesNotContain(compilation.GetDiagnostics(), diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        Diagnostic diagnostic = Assert.Single(await compilation
+            .WithAnalyzers([new MissingCancellationTokenAnalyzer()])
+            .GetAnalyzerDiagnosticsAsync());
+
+        Assert.Equal("ARCH003", diagnostic.Id);
+        Assert.Equal("LoadWithoutTokenAsync", source.Substring(
+            diagnostic.Location.SourceSpan.Start, diagnostic.Location.SourceSpan.Length));
     }
 }
