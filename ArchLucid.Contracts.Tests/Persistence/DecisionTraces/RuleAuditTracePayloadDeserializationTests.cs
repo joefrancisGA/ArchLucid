@@ -41,4 +41,24 @@ public sealed class RuleAuditTracePayloadDeserializationTests
         result.Warnings.Should().NotBeNull().And.BeEmpty();
         result.PromptRefs.Should().NotBeNull().And.BeEmpty();
     }
+
+    [Fact]
+    public void Deserialize_populated_trace_keeps_rejected_findings_separate_from_accepted_findings()
+    {
+        const string json = """
+            {
+              "appliedRuleIds": ["rule-allow", "rule-reject"],
+              "acceptedFindingIds": ["finding-allowed"],
+              "allowedFindingIds": ["finding-allowed"],
+              "rejectedFindingIds": ["finding-rejected-1", "finding-rejected-2"]
+            }
+            """;
+
+        RuleAuditTracePayload result = JsonSerializer.Deserialize<RuleAuditTracePayload>(json, ContractJson.CamelCaseCompact)!;
+
+        result.AppliedRuleIds.Should().Equal("rule-allow", "rule-reject");
+        result.AcceptedFindingIds.Should().Equal("finding-allowed");
+        result.AllowedFindingIds.Should().Equal("finding-allowed");
+        result.RejectedFindingIds.Should().Equal("finding-rejected-1", "finding-rejected-2");
+    }
 }
