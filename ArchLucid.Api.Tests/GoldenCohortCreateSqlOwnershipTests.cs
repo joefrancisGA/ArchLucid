@@ -30,17 +30,17 @@ public sealed class GoldenCohortCreateSqlOwnershipTests
         CancellationToken ct = budget.Token;
         await using ArchLucidApiFactory factory = new(sqlAuthorityStorage: true);
         using HttpClient client = await IntegrationTestSqlClientBootstrap.CreateSqlIntegrationClientAsync(factory, ct);
-        GoldenCohortItem item = new()
-        {
-            Id = "sql-authority-create-ownership",
-            Title = "Baseline Azure web workload (single region)",
-        };
+        // The SQL client bootstrap pins Guided mode. Use the nightly input without comparing
+        // or regenerating historical hashes; this lane tests admission and SQL writer ownership.
+        string cohortPath = Path.Combine(AppContext.BaseDirectory, "golden-cohort", "cohort.json");
+        GoldenCohortDocument cohort = GoldenCohortDocument.Load(cohortPath);
+        GoldenCohortItem item = Assert.Single(cohort.Items, candidate => candidate.Id == "gc-001");
 
         using HttpResponseMessage response = await client.PostArchitectureRequestForTestAsync(
             GoldenCohortArchitectureRequestFactory.FromCohortItem(item), ct);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         CreateRunResponseDto created = await response.ReadJsonForTestAsync<CreateRunResponseDto>(
             IntegrationTestBase.CreateApiJsonOptions(), ct);
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
         using IServiceScope services = factory.Services.CreateScope();
         IRunRepository configuredRepository = services.ServiceProvider.GetRequiredService<IRunRepository>();

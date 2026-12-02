@@ -31,6 +31,10 @@ class CollectionError(Exception):
     """Contains only report-generated text and validated numeric metadata."""
 
 
+class RunSearchLimit(CollectionError):
+    """A run search hit the filtered API result cap and must be split."""
+
+
 def numeric_header(headers, name):
     value = headers.get(name, "").strip()
     return int(value) if re.fullmatch(r"[0-9]{1,16}", value) else None
@@ -118,7 +122,7 @@ def collect_pages(endpoint, field, context):
         if expected is None:
             expected = count
             if field == "workflow_runs" and expected >= RUN_SEARCH_LIMIT:
-                raise CollectionError(f"{context}: cannot verify completeness at the {RUN_SEARCH_LIMIT}-run API limit")
+                raise RunSearchLimit(f"{context}: cannot verify completeness at the {RUN_SEARCH_LIMIT}-run API limit")
         elif count != expected:
             raise CollectionError(f"{context}, page {page}: expected count changed from {expected} to {count}")
         for row in rows:
@@ -178,16 +182,66 @@ def write_atomic(path, text):
     temporary.replace(path)
 
 
-def collect_window(repo, since, directory):
+def collect_run_ids(repo, since, until):
+    """Enumerate disjoint UTC-second windows so no filtered search exceeds the API cap."""
+    def collect(start, end):
+        created = f"{start:%Y-%m-%dT%H:%M:%SZ}..{end:%Y-%m-%dT%H:%M:%SZ}"
+        query = urlencode({"status": "completed", "created": created})
+        try:
+            _, runs = collect_pages(
+                f"repos/{repo}/actions/runs?{query}", "workflow_runs", f"completed runs {created}"
+            )
+        except RunSearchLimit:
+            seconds = (end - start) // dt.timedelta(seconds=1)
+            if seconds == 0:
+                raise
+            split = start + dt.timedelta(seconds=seconds // 2)
+            collect(start, split)
+            collect(split + dt.timedelta(seconds=1), end)
+            return
+        overlap = seen.intersection(runs)
+        if overlap:
+            raise CollectionError(f"completed runs {created}: duplicate ID across windows: {min(overlap)}")
+        seen.update(runs)
+
+    if since > until:
+        raise CollectionError("report start is later than report end")
+    seen = set()
+    collect(since, until)
+    return sorted(seen)
+
+
+def require_job_request_budget(run_count):
+    if run_count == 0:
+        return
+    limits, _ = api_page("rate_limit", "job request budget")
+    try:
+        remaining = limits["resources"]["core"]["remaining"]
+    except (KeyError, TypeError):
+        remaining = None
+    if type(remaining) is not int or remaining < 0:
+        raise CollectionError("job request budget: invalid remaining request count")
+    # Each run needs at least one REST request. Pagination, retries and other
+    # users of the token can still exhaust the budget after a successful check.
+    if remaining < run_count:
+        raise CollectionError(
+            f"job request budget: at least {run_count} requests required, {remaining} remaining; "
+            "no job requests started"
+        )
+
+
+def collect_window(repo, since, directory, *, until=None):
     directory.mkdir(parents=True, exist_ok=True)
     if (directory / "run-ids.txt").exists() or any(directory.glob("*.json")):
         raise CollectionError("output directory already contains report data")
-    created = ">=" + since.strftime("%Y-%m-%dT%H:%M:%SZ")
-    query = urlencode({"status": "completed", "created": created})
-    _, runs = collect_pages(f"repos/{repo}/actions/runs?{query}", "workflow_runs", "completed run list")
-    run_ids = sorted(runs)
+    if until is None:
+        until = dt.datetime.now(dt.timezone.utc)
+    since = since.astimezone(dt.timezone.utc) if since.tzinfo else since.replace(tzinfo=dt.timezone.utc)
+    until = until.astimezone(dt.timezone.utc) if until.tzinfo else until.replace(tzinfo=dt.timezone.utc)
+    run_ids = collect_run_ids(repo, since.replace(microsecond=0), until.replace(microsecond=0))
     # A missing manifest means enumeration did not complete, not that there were zero runs.
     write_atomic(directory / "run-ids.txt", "".join(f"{run_id}\n" for run_id in run_ids))
+    require_job_request_budget(len(run_ids))
     for run_id in run_ids:
         rendered = json.dumps(run_report(repo, run_id), indent=2)
         write_atomic(directory / f"{run_id}.json", rendered + "\n")
