@@ -6,7 +6,6 @@ on:
     paths:
       - 'ArchLucid.Persistence/**/431_SecureNowInventoryFalsificationProvenance.sql'
       - 'ArchLucid.Persistence/**/446_AuditEvidenceVerificationProvenance.sql'
-      - 'ArchLucid.Persistence/Scripts/ArchLucid*.sql'
       - '**/*FindingVerification*Provenance*.cs'
       - '**/FindingVerificationReport*Service*.cs'
       - '**/InventoryVerificationProvenanceProjection.cs'
@@ -14,6 +13,9 @@ on:
       - '**/SqlAuditEvidenceProjectIsolationTests.cs'
       - '**/AuditEvidencePackageProjectionBuilder.cs'
       - '**/AuditEvidenceSnapshotHasher.cs'
+      - 'scripts/ci/require_inventory_provenance_results.py'
+      - 'scripts/ci/tests/test_require_inventory_provenance_results.py'
+      - 'ArchLucid.Persistence/Scripts/ArchLucid*.sql'
       - '**/InventoryFalsificationProbe.cs'
       - '**/StorageMinimumTlsVerification.cs'
       - '**/StorageInventoryCounterexample.cs'
@@ -79,19 +81,8 @@ jobs:
             --filter 'FullyQualifiedName~Explanation_inventory_provenance_round_trips_only_in_the_authorized_path_scope|FullyQualifiedName~Architecture_links_are_visible_only_to_owning_project_and_foreign_writes_fail' \
             --logger 'trx;LogFileName=inventory-provenance.trx' \
             --results-directory TestResults/inventory-provenance
-      - name: Require the three path cases and the sealed assessment SQL case to pass
-        run: |
-          python scripts/ci/require_inventory_provenance_results.py sql TestResults/inventory-provenance/inventory-provenance.trx
-          python - <<'PY'
-          from pathlib import Path
-          import xml.etree.ElementTree as ET
-
-          assessment = "Architecture_links_are_visible_only_to_owning_project_and_foreign_writes_fail"
-          root = ET.parse(Path("TestResults/inventory-provenance/inventory-provenance.trx")).getroot()
-          rows = [row for row in root.findall(".//{*}UnitTestResult") if assessment in row.get("testName", "")]
-          if len(rows) != 1 or rows[0].get("outcome") != "Passed":
-              raise SystemExit("Expected exactly one passing sealed assessment SQL case.")
-          PY
+      - name: Require the three path SQL families and the sealed assessment case to pass
+        run: python scripts/ci/require_inventory_provenance_results.py sql TestResults/inventory-provenance/inventory-provenance.trx
       - name: Verify newly collected receipts and unchanged historical evidence
         run: >-
           dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj -c Release --no-build
@@ -134,7 +125,7 @@ jobs:
           --logger 'console;verbosity=normal'
           --logger 'trx;LogFileName=inventory-provenance-download.trx'
           --results-directory TestResults/inventory-provenance-download
-      - name: Require the three authenticated report and download cases to pass
+      - name: Require authenticated report and download results for all three families
         run: >-
           python3 scripts/ci/require_inventory_provenance_results.py download
           TestResults/inventory-provenance-download/inventory-provenance-download.trx

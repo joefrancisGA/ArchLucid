@@ -11,34 +11,40 @@ spec.loader.exec_module(gate)
 
 
 class InventoryProvenanceResultsTests(unittest.TestCase):
-    def result(self, lane, cases):
+    def trx(self, lane, cases):
         root = ET.Element("{trx}TestRun")
-        for family, outcome in cases:
-            ET.SubElement(root, "{trx}UnitTestResult",
-                          testName=f'ArchLucid.Tests.{gate.METHODS[lane]}(family: "{family}")', outcome=outcome)
+        for case, outcome in cases:
+            name = gate.ASSESSMENT if case == "sealed-assessment" else f'{gate.METHODS[lane]}(family: "{case}")'
+            ET.SubElement(root, "{trx}UnitTestResult", testName=f"ArchLucid.Tests.{name}", outcome=outcome)
         return root
 
     def passing(self):
         return [(family, "Passed") for family in sorted(gate.FAMILIES)]
 
-    def test_requires_each_family_and_ignores_neighboring_tests(self):
-        for lane in gate.METHODS:
-            root = self.result(lane, self.passing())
-            ET.SubElement(root, "{trx}UnitTestResult", testName="Other.Test", outcome="Passed")
-            self.assertEqual(gate.require_results(root, lane), sorted(gate.FAMILIES))
+    def test_all_sql_families_and_sealed_assessment_are_required(self):
+        candidates = self.passing()
+        with self.assertRaisesRegex(ValueError, "sealed-assessment"):
+            gate.require_results(self.trx("sql", candidates), "sql")
+        candidates.append(("sealed-assessment", "Passed"))
+        self.assertEqual(gate.require_results(self.trx("sql", candidates), "sql"),
+                         ["network", "sealed-assessment", "shared-key", "tls"])
 
-    def test_duplicate_cannot_stand_in_for_missing_family(self):
-        rows = self.passing()
+    def test_download_accepts_the_three_families_alongside_other_package_tests(self):
+        root = self.trx("download", self.passing())
+        ET.SubElement(root, "{trx}UnitTestResult", testName="Other.AuditEvidencePackageTest", outcome="Passed")
+        self.assertEqual(gate.require_results(root, "download"), sorted(gate.FAMILIES))
+
+    def test_duplicate_family_cannot_stand_in_for_missing_family(self):
+        network, shared_key, _ = self.passing()
         with self.assertRaisesRegex(ValueError, "exactly one"):
-            gate.require_results(self.result("sql", [*rows[:2], rows[0]]), "sql")
+            gate.require_results(self.trx("sql", [network, network, shared_key, ("sealed-assessment", "Passed")]), "sql")
 
-    def test_skipped_or_failed_is_not_passing(self):
-        for status in ["NotExecuted", "Failed"]:
-            with self.subTest(status=status), self.assertRaisesRegex(ValueError, "exactly one"):
-                gate.require_results(self.result("download", [*self.passing()[:2], ("tls", status)]), "download")
+    def test_skipped_or_failed_assessment_cannot_satisfy_sql_gate(self):
+        for status in ("NotExecuted", "Failed"):
+            with self.subTest(status=status), self.assertRaisesRegex(ValueError, "sealed-assessment"):
+                gate.require_results(self.trx("sql", [*self.passing(), ("sealed-assessment", status)]), "sql")
 
-    def test_wrong_lane_and_unknown_family_cannot_satisfy_gate(self):
-        with self.assertRaisesRegex(ValueError, "missing passing cases"):
-            gate.require_results(self.result("sql", self.passing()), "download")
-        with self.assertRaisesRegex(ValueError, "unexpected result"):
-            gate.require_results(self.result("sql", [*self.passing(), ("other", "Passed")]), "sql")
+    def test_download_case_with_typo_or_failed_result_is_not_a_pass(self):
+        for case in (("TLS", "Passed"), ("tls", "NotExecuted"), ("tls", "Failed")):
+            with self.subTest(case=case), self.assertRaises(ValueError):
+                gate.require_results(self.trx("download", [*self.passing()[:2], case]), "download")

@@ -1,4 +1,4 @@
-"""Require a passing TRX result for each of the three FND-070 inventory families."""
+"""Require the exact SQL provenance cases and the authenticated download controls."""
 
 import argparse
 import re
@@ -11,6 +11,8 @@ METHODS = {
     "download": "OperationalSecurityPathsControllerDownloadHttpTests."
     "Download_reuses_scoped_report_json_and_denies_foreign_project_before_provenance_read",
 }
+ASSESSMENT = ("SqlAuditEvidenceProjectIsolationTests."
+              "Architecture_links_are_visible_only_to_owning_project_and_foreign_writes_fail")
 FAMILIES = {"network", "shared-key", "tls"}
 
 
@@ -20,17 +22,20 @@ def require_results(root, lane):
     found = set()
     for row in root.findall(".//{*}UnitTestResult"):
         name = row.get("testName", "")
-        if method not in name:
+        if lane == "sql" and (name == ASSESSMENT or name.endswith("." + ASSESSMENT)):
+            case = "sealed-assessment"
+        elif match := pattern.search(name):
+            case = match.group(1)
+        elif lane == "download" and method not in name:
             continue
-        match = pattern.search(name)
-        if match is None:
-            raise ValueError(f"{lane}: unexpected result for a required inventory case")
-        family = match.group(1)
-        if family in found or row.get("outcome") != "Passed":
-            raise ValueError(f"{lane}: {family} did not produce exactly one passing result")
-        found.add(family)
-    if found != FAMILIES:
-        raise ValueError(f"{lane}: missing passing cases for {', '.join(sorted(FAMILIES - found))}")
+        else:
+            raise ValueError(f"{lane}: unexpected result for an inventory or assessment case")
+        if case in found or row.get("outcome") != "Passed":
+            raise ValueError(f"{lane}: {case} did not produce exactly one passing result")
+        found.add(case)
+    expected = FAMILIES | {"sealed-assessment"} if lane == "sql" else FAMILIES
+    if found != expected:
+        raise ValueError(f"{lane}: missing passing cases for {', '.join(sorted(expected - found))}")
     return sorted(found)
 
 
@@ -40,10 +45,10 @@ def main():
     parser.add_argument("trx")
     args = parser.parse_args()
     try:
-        families = require_results(ET.parse(args.trx).getroot(), args.lane)
+        cases = require_results(ET.parse(args.trx).getroot(), args.lane)
     except (OSError, ET.ParseError, ValueError) as error:
         parser.exit(1, f"Inventory provenance results not verified: {error}\n")
-    print(f"{args.lane}: passed {', '.join(families)}")
+    print(f"{args.lane}: passed {', '.join(cases)}")
 
 
 if __name__ == "__main__":

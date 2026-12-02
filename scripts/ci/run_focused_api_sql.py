@@ -31,6 +31,8 @@ SAME_TENANT_CACHE_CASE = ("ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTest
                           "Same_tenant_other_project_cannot_read_replay_or_export_a_warm_snapshot")
 FULL_WORKER_CASE = ("ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests."
                     "Actual_worker_restarts_from_a_durable_secure_now_checkpoint")
+AUTHORITY_WORKER_CASE = ("ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests."
+                         "Actual_worker_keeps_required_failure_unsealed_and_publishes_complete_control_once")
 FULL_WORKER_PROGRESS_MARKER = "ARCHLUCID_SQL_WORKER_PROGRESS "
 FULL_WORKER_MILESTONES = ("host-lease-acquired", "job-reclaimed", "checkpoint-reused")
 BOUNDARY_MARKER = "ARCHLUCID_SQL_BOUNDARY "
@@ -46,6 +48,7 @@ BOUNDARY_STATUS = {
         "premium-report": 403, "premium-remediation": 403,
     } | dict.fromkeys(FREE_PREVIEW_NOT_FOUND, 404),
     FULL_WORKER_CASE: {},
+    AUTHORITY_WORKER_CASE: {"authority-required-admission": 202, "authority-control-admission": 202},
     TENANT_DOWNLOAD_CASE: {"docx-owner": 200, "packet-owner": 200, "docx-foreign": 404, "packet-foreign": 404},
     SAME_TENANT_CACHE_CASE: {
         "scope-owner-read": 200, "scope-owner-replay": 200, "scope-owner-export": 200,
@@ -56,6 +59,13 @@ BOUNDARY_STATUS = {
     },
 }
 BOUNDARY_CHECKS = {
+    AUTHORITY_WORKER_CASE: {
+        "authority-fixture-bootstrap", "authority-install-publish-barrier", "authority-first-worker-checkpoint",
+        "authority-read-checkpoint", "authority-install-partial-fixture", "authority-killed-rollback",
+        "authority-replacement-worker", "authority-required-rejection-reason", "authority-required-unsealed",
+        "authority-control-publication", "authority-control-seal", "authority-control-redelivery",
+        "authority-control-redelivery-fence",
+    },
     FULL_WORKER_CASE: {
         "fixture-bootstrap", "fixture-materialization", "job-admission", "first-worker-checkpoint",
         "hard-stop", "replacement-worker-recovery", "durability-and-fencing",

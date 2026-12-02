@@ -41,31 +41,32 @@ public sealed class SqlConnectionPoolWarmupHostedService(
         if (!opts.Enabled)
             return;
 
-        string? connectionString = ArchLucidConfigurationBridge.ResolveSqlConnectionString(_configuration);
-
-        if (string.IsNullOrWhiteSpace(connectionString))
-        {
-            if (_logger.IsEnabled(LogLevel.Debug))
-                _logger.LogDebug("SQL pool warmup skipped: product catalog connection string is empty.");
-
-            return;
-        }
-
-        string normalized = SqlConnectionStringPoolNormalizer.Apply(
-            connectionString,
-            _poolOptionsMonitor.CurrentValue);
-
         int count = Math.Clamp(opts.ConnectionCount, 1, 32);
-        List<SqlConnection> opened = new(count);
+        List<SqlConnection> connections = new(count);
 
         try
         {
+            string? connectionString = ArchLucidConfigurationBridge.ResolveSqlConnectionString(_configuration);
+
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                if (_logger.IsEnabled(LogLevel.Debug))
+                    _logger.LogDebug("SQL pool warmup skipped: product catalog connection string is empty.");
+
+                return;
+            }
+
+            string normalized = SqlConnectionStringPoolNormalizer.Apply(
+                connectionString,
+                _poolOptionsMonitor.CurrentValue);
+
             for (int i = 0; i < count; i++)
             {
                 if (cancellationToken.IsCancellationRequested)
                     break;
 
                 SqlConnection connection = new(normalized);
+                connections.Add(connection);
                 await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
 
                 await using (SqlCommand command = connection.CreateCommand())
@@ -74,12 +75,10 @@ public sealed class SqlConnectionPoolWarmupHostedService(
                     command.CommandTimeout = 5;
                     _ = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
                 }
-
-                opened.Add(connection);
             }
 
             if (_logger.IsEnabled(LogLevel.Information))
-                _logger.LogInformation("SQL connection pool warmup opened {ConnectionCount} connection(s).", opened.Count);
+                _logger.LogInformation("SQL connection pool warmup opened {ConnectionCount} connection(s).", connections.Count);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -92,7 +91,7 @@ public sealed class SqlConnectionPoolWarmupHostedService(
         }
         finally
         {
-            foreach (SqlConnection connection in opened)
+            foreach (SqlConnection connection in connections)
                 await connection.DisposeAsync().ConfigureAwait(false);
         }
     }
