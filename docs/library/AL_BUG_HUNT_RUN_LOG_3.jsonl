@@ -247,3 +247,4 @@
 {"at":"2026-12-02T01:15:31.012Z","set":3,"outcome":"dry","zoneId":"ui-oidc","note":"thorough dry pass-29"}
 {"at":"2026-12-02T01:24:45.817Z","set":3,"outcome":"hit","zoneId":"ui-lib-api","note":"thorough hit pass-38"}
 {"at":"2026-12-02T02:00:00.000Z","set":3,"outcome":"hit","zoneId":"ui-lib-api","note":"seed hit pass-39 wire download guards"}
+{"at":"2026-12-02T02:26:00.000Z","set":3,"outcome":"hit","zoneId":"ui-lib-api","note":"hit pass-40 downloadRunFindingsCsv content-type guard"}

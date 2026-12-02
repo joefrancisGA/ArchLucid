@@ -18,11 +18,11 @@ import type {
   FindingExplainability,
   FindingLlmAudit,
 } from "@/types/explanation";
-import { assertBinaryDownloadContentType } from "./downloads-blob-trigger-guard";
 import {
   parseFilenameFromContentDisposition,
   triggerBrowserBlobDownload,
 } from "./downloads-blob-trigger-browser";
+import { assertBinaryDownloadContentType } from "./downloads-blob-trigger-guard";
 import {
   apiGet,
   apiPostJson,
