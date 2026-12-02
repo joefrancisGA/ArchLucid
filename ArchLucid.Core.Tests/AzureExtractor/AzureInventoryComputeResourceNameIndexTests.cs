@@ -42,6 +42,31 @@ public sealed class AzureInventoryComputeResourceNameIndexTests
         armId.Should().BeEmpty();
     }
 
+    [Fact]
+    public void Unnamed_managed_identity_resolves_by_arm_tail_without_joining_unrelated_types()
+    {
+        const string identityId =
+            "/subscriptions/sub/resourcegroups/rg/providers/microsoft.managedidentity/userassignedidentities/import-worker";
+        AzureExtractorExtendedResourceRow identity = new()
+        {
+            AzureResourceId = identityId,
+            ResourceType = "Microsoft.ManagedIdentity/userAssignedIdentities",
+        };
+        AzureExtractorExtendedResourceRow unrelated = new()
+        {
+            AzureResourceId = "/subscriptions/sub/resourcegroups/rg/providers/microsoft.storage/storageaccounts/import-worker",
+            Name = "import-worker",
+            ResourceType = "Microsoft.Storage/storageAccounts",
+        };
+
+        Dictionary<string, List<string>> index = AzureInventoryComputeResourceNameIndex.BuildNameToArmIds(
+            [identity, unrelated]);
+
+        AzureInventoryComputeResourceNameIndex.TryResolveUniqueComputeArmId(index, " IMPORT-WORKER ", out string armId)
+            .Should().BeTrue();
+        armId.Should().Be(identityId);
+    }
+
     private static AzureExtractorExtendedResourceRow BuildResource(string armId) => new()
     {
         AzureResourceId = armId,
