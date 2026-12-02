@@ -1,16 +1,15 @@
 "use client";
 
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useRef, type ReactElement } from "react";
-
-import { cn } from "@/lib/utils";
+import { Fragment, useRef, type CSSProperties, type ReactElement } from "react";
 
 const QUICK_DECISION_ADDITIONAL_FINDINGS_VIRTUALIZE_MIN = 12;
 const QUICK_DECISION_ADDITIONAL_FINDING_ROW_ESTIMATE_PX = 96;
 
 export type QuickDecisionAdditionalFindingsListProps<TFinding> = {
   readonly findings: readonly TFinding[];
-  readonly renderFinding: (finding: TFinding) => ReactElement;
+  /** Render a list item, applying rowStyle to that item when it is virtualized. */
+  readonly renderFinding: (finding: TFinding, rowStyle?: CSSProperties) => ReactElement;
 };
 
 export function QuickDecisionAdditionalFindingsList<TFinding>({
@@ -46,16 +45,16 @@ export function QuickDecisionAdditionalFindingsList<TFinding>({
         style={{ height: `${virtualizer.getTotalSize()}px` }}
       >
         {virtualizer.getVirtualItems().map((virtualRow) => {
-          const finding = findings[virtualRow.index];
+          const row = renderFinding(findings[virtualRow.index], {
+            position: "absolute",
+            left: 0,
+            top: 0,
+            width: "100%",
+            transform: `translateY(${virtualRow.start}px)`,
+          });
 
           return (
-            <li
-              key={virtualRow.key}
-              className={cn("absolute left-0 top-0 w-full list-none pl-0")}
-              style={{ transform: `translateY(${virtualRow.start}px)` }}
-            >
-              {renderFinding(finding)}
-            </li>
+            <Fragment key={row.key ?? virtualRow.key}>{row}</Fragment>
           );
         })}
       </ul>
