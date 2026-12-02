@@ -24,3 +24,34 @@ outcomes, and a 250 ms p95 budget for both update and admission operations.
 This replay is policy-representative, contains no customer data and is not
 production telemetry. Production-path telemetry and passing evidence on master
 are still required before marking FND-073 complete.
+
+## Production-path metrics and closeout
+
+The existing `ArchLucid` meter now exposes these instruments from the process
+and durable monitor implementations:
+
+- `archlucid_provider_quality_operations_total` counts calls to the monitor, not
+  provider requests, distinct evidence or unique adjudications.
+- `archlucid_provider_quality_operation_duration_ms` measures admission or
+  adjudication overhead. Durable timings include the state transaction and exclude
+  the provider call.
+
+Both instruments have three bounded dimensions: `backend` (`process` or
+`durable`), `operation` (`admit` or `adjudicate`), and `outcome`. Admission
+outcomes are `allowed`, `blocked`, `recovery_probe`, and `not_enforcing`.
+Adjudication outcomes are `processed`, `quarantined`, `reopened`, and
+`recovered`. `processed` includes unknown, duplicate, and unchanged cases.
+Errors and caller cancellations have separate outcomes. Instrumentation does not
+record identifiers, payloads, exception details, or raw independent evidence.
+It runs after the durable transaction returns, outside any retryable callback.
+The counters are not an alternate decision or audit record.
+
+On an authorized deployment at a pinned revision, preserve the observation window
+and sample counts, report p50/p95 by backend and operation, and report blocked,
+reopened, recovered, and error counts separately. Use the existing scoped audit
+and independently adjudicated records to investigate false quarantines or
+missed degradation. The metric counts alone cannot identify a false quarantine.
+Keep rollout flags and thresholds unchanged when collecting evidence. An empty
+window, disabled enforcement, or only offline fixtures cannot certify live
+quarantine behavior. FND-073 should stay open until focused CI on master and a
+representative deployment observation have both been recorded.

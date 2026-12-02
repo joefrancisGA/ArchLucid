@@ -24,17 +24,28 @@ public sealed class ProviderQualityMonitor : IProviderQualityMonitor
         _clock = clock ?? TimeProvider.System;
     }
 
-    public Task<ProviderQualityAdmission> AdmitAsync(string? providerId, string? modelId, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult(Admit(providerId, modelId));
-    }
+    public Task<ProviderQualityAdmission> AdmitAsync(string? providerId, string? modelId, CancellationToken cancellationToken) =>
+        Task.FromResult(ProviderQualityOperationTelemetry.Measure(
+            ProviderQualityOperationTelemetry.Admission,
+            () =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return Admit(providerId, modelId);
+            },
+            result => !_options.Enabled || !_options.EnforceQuarantine
+                ? "not_enforcing" : ProviderQualityOperationTelemetry.AdmissionOutcome(result),
+            cancellationToken));
 
-    public Task<ProviderQualityRecordResult> RecordAsync(ProviderQualityAdjudication sample, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult(Record(sample));
-    }
+    public Task<ProviderQualityRecordResult> RecordAsync(ProviderQualityAdjudication sample, CancellationToken cancellationToken) =>
+        Task.FromResult(ProviderQualityOperationTelemetry.Measure(
+            ProviderQualityOperationTelemetry.Adjudication,
+            () =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return Record(sample);
+            },
+            ProviderQualityOperationTelemetry.AdjudicationOutcome,
+            cancellationToken));
 
     // Platform overrides require shared state across replicas.
     public Task<bool> SetOperatorOverrideAsync(
