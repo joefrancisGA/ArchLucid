@@ -6,7 +6,6 @@ on:
     paths:
       - 'ArchLucid.Persistence/**/431_SecureNowInventoryFalsificationProvenance.sql'
       - 'ArchLucid.Persistence/**/446_AuditEvidenceVerificationProvenance.sql'
-      - 'ArchLucid.Persistence/Scripts/ArchLucid*.sql'
       - '**/*FindingVerification*Provenance*.cs'
       - '**/FindingVerificationReport*Service*.cs'
       - '**/InventoryVerificationProvenanceProjection.cs'
@@ -14,6 +13,9 @@ on:
       - '**/SqlAuditEvidenceProjectIsolationTests.cs'
       - '**/AuditEvidencePackageProjectionBuilder.cs'
       - '**/AuditEvidenceSnapshotHasher.cs'
+      - 'scripts/ci/require_inventory_provenance_results.py'
+      - 'scripts/ci/tests/test_require_inventory_provenance_results.py'
+      - 'ArchLucid.Persistence/Scripts/ArchLucid*.sql'
       - '**/InventoryFalsificationProbe.cs'
       - '**/StorageMinimumTlsVerification.cs'
       - '**/StorageInventoryCounterexample.cs'
@@ -43,7 +45,9 @@ jobs:
         with:
           python-version: '3.12'
       - name: Verify existing source guard
-        run: python -m unittest discover -s scripts/ci/tests -p 'test_security_evidence_path_explanations_greenfield_parity.py' -v
+        run: |
+          python -m unittest discover -s scripts/ci/tests -p 'test_security_evidence_path_explanations_greenfield_parity.py' -v
+          python -m unittest discover -s scripts/ci/tests -p 'test_require_inventory_provenance_results.py' -v
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
@@ -75,22 +79,8 @@ jobs:
             --filter 'FullyQualifiedName~Explanation_inventory_provenance_round_trips_only_in_the_authorized_path_scope|FullyQualifiedName~Architecture_links_are_visible_only_to_owning_project_and_foreign_writes_fail' \
             --logger 'trx;LogFileName=inventory-provenance.trx' \
             --results-directory TestResults/inventory-provenance
-      - name: Require the three path cases and the sealed assessment SQL case to pass
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          import xml.etree.ElementTree as ET
-
-          root = ET.parse(Path("TestResults/inventory-provenance/inventory-provenance.trx")).getroot()
-          rows = root.findall(".//{*}UnitTestResult")
-          names = [row.get("testName", "") for row in rows]
-          path = "Explanation_inventory_provenance_round_trips_only_in_the_authorized_path_scope"
-          assessment = "Architecture_links_are_visible_only_to_owning_project_and_foreign_writes_fail"
-          if (len(rows) != 4 or sum(path in name for name in names) != 3
-                  or sum(assessment in name for name in names) != 1
-                  or any(row.get("outcome") != "Passed" for row in rows)):
-              raise SystemExit("Expected all four named disposable SQL cases to execute and pass.")
-          PY
+      - name: Require the three path SQL families and the sealed assessment case to pass
+        run: python scripts/ci/require_inventory_provenance_results.py sql TestResults/inventory-provenance/inventory-provenance.trx
       - name: Verify newly collected receipts and unchanged historical evidence
         run: >-
           dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj -c Release --no-build
@@ -131,3 +121,15 @@ jobs:
           dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release
           --filter 'FullyQualifiedName~OperationalSecurityPathsController|FullyQualifiedName~AuditEvidencePackageExportTests'
           --logger 'console;verbosity=normal'
+          --logger 'trx;LogFileName=inventory-provenance-download.trx'
+          --results-directory TestResults/inventory-provenance-download
+      - name: Require authenticated report and download results for all three families
+        run: >-
+          python3 scripts/ci/require_inventory_provenance_results.py download
+          TestResults/inventory-provenance-download/inventory-provenance-download.trx
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: inventory-provenance-download-results
+          path: TestResults/inventory-provenance-download/*.trx
+          if-no-files-found: ignore

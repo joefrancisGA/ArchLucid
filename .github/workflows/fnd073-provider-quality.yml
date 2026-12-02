@@ -11,6 +11,8 @@ on:
       - 'ArchLucid.AgentRuntime.Tests/Quality/ProviderQualityMonitorTests.cs'
       - 'ArchLucid.AgentRuntime.Tests/Quality/IndependentProviderQualityObserverTests.cs'
       - 'ArchLucid.AgentRuntime.Tests/Quality/DurableProviderQualityRolloutSqlTests.cs'
+      - 'ArchLucid.AgentRuntime.Tests/Quality/DurableProviderQualityTelemetryTests.cs'
+      - 'ArchLucid.Core/Diagnostics/ArchLucidInstrumentation.ProviderQuality.cs'
       - 'ArchLucid.Core/Llm/IIndependentProviderQualityObserver.cs'
       - 'ArchLucid.Core/Resilience/IProviderQualityStateStore.cs'
       - 'ArchLucid.Persistence/Resilience/SqlProviderQualityStateStore.cs'
@@ -55,7 +57,7 @@ jobs:
           dotnet test ArchLucid.AgentRuntime.Tests/ArchLucid.AgentRuntime.Tests.csproj
           --no-restore
           -c Release
-          --filter "FullyQualifiedName~ProviderQualityMonitorTests|FullyQualifiedName~IndependentProviderQualityObserverTests|FullyQualifiedName~AgentCompletionFallbackEligibilityTests"
+          --filter "FullyQualifiedName~ProviderQualityMonitorTests|FullyQualifiedName~IndependentProviderQualityObserverTests|FullyQualifiedName~AgentCompletionFallbackEligibilityTests|FullyQualifiedName~DurableProviderQualityTelemetryTests"
           --logger "console;verbosity=normal"
       - name: Run focused operator authorization and audit regressions
         run: >-

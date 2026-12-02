@@ -24,3 +24,27 @@ outcomes, and a 250 ms p95 budget for both update and admission operations.
 This replay is policy-representative, contains no customer data and is not
 production telemetry. Production-path telemetry and passing evidence on master
 are still required before marking FND-073 complete.
+
+## Production-path evidence
+
+The durable monitor emits bounded measurements on the existing ArchLucid
+OpenTelemetry meter. No provider, model, tenant, sample, trace, or evidence
+identifiers are metric tags.
+
+| Instrument | Meaning |
+| --- | --- |
+| `archlucid.provider_quality.admission.duration` | Elapsed durable admission, split into allowed, blocked, and probe outcomes |
+| `archlucid.provider_quality.update.duration` | Elapsed completed durable observation update |
+| `archlucid.provider_quality.observations` | New observations by supported, unsupported, contradicted, and unknown. Retries of the same sample do not add observations |
+| `archlucid.provider_quality.transitions` | Committed quarantine, reopen, and recovery transitions returned by the store |
+| `archlucid.provider_quality.recovery_probe.duration` | Time from an issued lease to the matching adjudication, by recovered or reopened outcome |
+
+Use the approved production telemetry backend for the observation window. Record
+window and release, sample counts, p95 admission and update latency against the
+existing 250 ms budget, and p95 recovery-probe duration separately. Match possible
+false quarantines to independently adjudicated healthy deployments in the
+authorized, restricted evidence channel. A later successful probe alone does
+not prove that a prior quarantine was wrong. Absent observations, no configured
+durable state, and unavailable independent labels are insufficient evidence, not
+zero false quarantines. No rollout or telemetry settings are changed by this
+measurement.

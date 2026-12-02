@@ -238,6 +238,21 @@ class FocusedApiSqlResultTests(TestCase):
             ("failed", {"stage": "replacement-worker-recovery"}, None),
         )
 
+    def test_authority_worker_failure_distinguishes_publication_and_redelivery_without_raw_output(self):
+        marker = RUNNER.BOUNDARY_MARKER
+        for phase in ("authority-required-unsealed", "authority-control-publication", "authority-control-redelivery"):
+            with self.subTest(phase=phase):
+                output = (f"{marker}authority-required-admission 202\n"
+                          f"{marker}{phase}\n"
+                          f"{marker}authority-control-seal private-payload\n"
+                          f"{marker}arbitrary-raw-value\n")
+                self.assertEqual(self.inventory_report(output, name=RUNNER.AUTHORITY_WORKER_CASE),
+                                 ("failed", {"stage": phase}, None))
+        self.assertEqual(
+            self.inventory_report(f"{marker}authority-control-admission 409", name=RUNNER.AUTHORITY_WORKER_CASE),
+            ("failed", {"stage": "authority-control-admission", "expected": 202, "actual": 409}, None),
+        )
+
     def test_full_worker_progress_reports_only_observed_milestones_independent_of_verdict(self):
         marker = RUNNER.FULL_WORKER_PROGRESS_MARKER
         boundary = RUNNER.BOUNDARY_MARKER
