@@ -7138,16 +7138,7 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 
 2026-10-21 thorough hunt (hit, lane C): JSON-null `addedServices` elements and null `AgentResult` entries no longer abort structural post-processing or cross-agent consistency merge; Application scoped filter 34/34.
 
-- **id:** storage-vs-data-category
-- **status:** unseeded
-- **impact:** medium
-- **aliases:** storage vs data; structural post-processor; consistency gate
-- **paths:** ArchLucid.Application/Runs/Orchestration/AgentProposalStructuralPostProcessor.cs; ArchLucid.Application/Runs/Orchestration/CrossAgentProposalConsistencyGate.cs
-- **test-filter:** FullyQualifiedName~AgentProposalStructuralPostProcessorTests|FullyQualifiedName~CrossAgentProposalConsistencyGateTests
-- **consecutive-dry-hunts:** 0
-- **last-bug:** never
-- **related-pd-tb:** none
-- **code-changed-since:** yes
+
 
 2026-10-09 seed hunt (seed-only): re-read `AgentProposalStructuralPostProcessor` and `CrossAgentProposalConsistencyGate` after post-commit churn; no new mechanism-backed hunt-ready row survived cheap disproof in this exhausted zone. Seeded five reachable follow-on `(candidate)` rows; no production code changed and no regression was added.
 
@@ -7155,30 +7146,7 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - [x] (proven) `AgentProposalStructuralPostProcessor.DedupeServices` — JSON-null service entry — **hit 2026-10-21 lane C:** regression `ApplyToProposal_skips_null_added_service_entry_from_deserialized_proposal`.
 - [x] (proven) `CrossAgentProposalConsistencyGate` — JSON-null service entry in batch merge — **hit 2026-10-21 lane C:** regression `ApplyToResults_skips_null_added_service_entry_from_deserialized_proposal`.
 
-- **id:** storage-vs-data-category
-- **status:** unseeded
-- **impact:** medium
-- **aliases:** storage vs data; structural post-processor; consistency gate
-- **paths:** ArchLucid.Application/Runs/Orchestration/AgentProposalStructuralPostProcessor.cs; ArchLucid.Application/Runs/Orchestration/CrossAgentProposalConsistencyGate.cs
-- **test-filter:** FullyQualifiedName~AgentProposalStructuralPostProcessorTests|FullyQualifiedName~CrossAgentProposalConsistencyGateTests
-- **consecutive-dry-hunts:** 0
-- **last-bug:** never
-- **related-pd-tb:** none
-- **code-changed-since:** yes
 
-- **id:** storage-vs-data-category
-- **status:** unseeded
-- **impact:** medium
-- **aliases:** storage vs data; structural post-processor; consistency gate
-- **paths:** ArchLucid.Application/Runs/Orchestration/AgentProposalStructuralPostProcessor.cs; ArchLucid.Application/Runs/Orchestration/CrossAgentProposalConsistencyGate.cs
-- **test-filter:** FullyQualifiedName~AgentProposalStructuralPostProcessorTests|FullyQualifiedName~CrossAgentProposalConsistencyGateTests
-- **hunts:** 0
-- **bugs-found:** 0
-- **consecutive-dry-hunts:** 0
-- **last-hunt:** never
-- **last-bug:** never
-- **related-pd-tb:** none
-- **code-changed-since:** yes
 
 2026-10-09 seed hunt (seed-only): re-read `AgentProposalStructuralPostProcessor` and `CrossAgentProposalConsistencyGate` after post-commit churn; no new mechanism-backed hunt-ready row survived cheap disproof in this exhausted zone. Seeded five reachable follow-on `(candidate)` rows; no production code changed and no regression was added.
 
@@ -7301,20 +7269,6 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - [x] (proven) `HasSubstantiveInfrastructureDeclaration` / `HasSubstantiveDocument` — `format` and `contentType` were not scanned for embedded combining marks, so declarations/documents with valid `name`/`content` but corrupted routing metadata survived materialization — **hit 2026-10-04 seed hunt:** apply `HasUsableIdentifierText` to `format` and `contentType`; regressions `Deserialize_filters_infrastructure_declaration_when_format_contains_embedded_combining_mark` and `Deserialize_filters_document_when_content_type_contains_embedded_combining_mark`.
 
 2026-10-12 seed hunt (seed-only): reread `AuthorityPipelineWorkPayload.cs` and both focused JSON/null-element test suites, checking identifier normalization, enum validation, nullable collections/elements, malformed JSON, and Unicode boundary handling. No fresh reachable mechanism-backed wrong outcome met the hunt-ready bar. The scoped payload test run was blocked before discovery by existing `AzureInventorySecurityEdgeMaterializer.cs` compile errors (`unmappedRoles` and `warnings`); no production or regression change.
-
-- **id:** authority-pipeline-payload
-- **status:** unseeded
-- **impact:** medium
-- **aliases:** authority payload; pipeline work payload
-- **paths:** ArchLucid.Application/Runs/Orchestration/AuthorityPipelineWorkPayload.cs
-- **test-filter:** FullyQualifiedName~AuthorityPipelineWorkPayloadJsonTests|FullyQualifiedName~AuthorityPipelineWorkPayloadDocumentsNullElementTests
-- **hunts:** 0
-- **bugs-found:** 0
-- **consecutive-dry-hunts:** 0
-- **last-hunt:** never
-- **last-bug:** never
-- **related-pd-tb:** none
-- **code-changed-since:** yes
 
 ### Hypotheses
 - [x] (proven) `HasSubstantiveDocument` / `MaterializePathReferenceStringList` / `HasSubstantiveInfrastructureDeclaration` — compact identifier fields (document name/contentType, declaration name/format, policy/topology/security/capability refs) allowed embedded whitespace that path/batch normalizers only trim at ends — **hit 2026-10-04 seed hunt:** `HasUsableCompactIdentifierText` + `MaterializePathReferenceStringList`; regressions `Deserialize_filters_document_when_name_contains_embedded_nbsp`, `Deserialize_filters_policy_reference_when_entry_contains_embedded_nbsp`, and `Deserialize_keeps_inline_requirements_with_internal_spaces`.
@@ -23906,7 +23860,15 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 2026-09-07 thorough hunt #1193 (hit): cheap-disproved cancel+abandon token hypothesis; proved orchestrator finally scope omitted budget-stage early returns and leaked anonymous concurrency slots.
 
 ## Zone: run-execute-ownership
-**Hunts:** 1 · **Bugs found:** 1 · **Consecutive dry hunts:** 0
+**Hunts:** 2 · **Bugs found:** 1 · **Consecutive dry hunts:** 0
+
+2026-12-02 seed hunt (seed-only pass-38): automatic set-1 picker `run-execute-ownership` (`shouldRotate: false`; reason: No low-yield streak; keep default picker choice.). Post–catalog-reset re-read of orchestrator acquire shells and `RunExecuteOwnershipLeaseService` admission/renew/release. Cheap-disproof closed five open reseed `(candidate)` monitors — **valid-no-repro** selective `RunNotFoundException` before `AcquireAsync` still records `RunFailed` via shared outer `catch` (parity with full execute; regressions `ExecuteSelectiveRunAsync_does_not_acquire_ownership_when_run_deleted_immediately_before_acquire`); **valid-no-repro** owned-core prep after live schedule clears (`does_not_acquire_ownership_when_live_schedule_clears_immediately_before_acquire` family); **valid-no-repro** renewal `ConflictException` quiet cancel (TB-943; `BeginRenewalScope_cancels_linked_execute_token_when_renewal_loses_lease`); **valid-no-repro** acquire rollback after SQL row + drain re-check (hunt **293** pass 10); **valid-no-repro** non-Guid selective path skips lease by design when `TryParseRunGuid` fails while eligibility gates still run on string id (`ArchitectureRunAuthorityReader` guid parse). No row promoted hunt-ready; reseeded five pass-38 `(candidate)` rows below. Scoped **88/88** filter (Release, `RunAnalyzers=false`). Private beta: n/a.
+
+- [ ] (candidate) `ArchitectureRunExecuteOrchestrator.ExecuteRunAsync` — duplicate `EnsureExecuteRunEligibleBeforeOwnershipAcquireAsync` back-to-back may hide divergent eligibility if first and second load disagree — locus: lines 102–103; input: run deleted between duplicate awaits; wrong outcome: second check skipped on fast path; reachability: full execute ownership acquire (pass-38 reseed).
+- [ ] (candidate) `ArchitectureRunExecuteOrchestrator.ExecuteSelectiveRunAsync` — triple duplicate `EnsureSelectiveExecuteStillEligibleAsync` / `EnsureSelectiveForcedTasksStillResolvableAsync` before acquire may mask schedule drift — locus: owned-path gate block; input: task row delete between repeated checks; wrong outcome: acquire after stale validation; reachability: selective rerun with ownership enabled (pass-38 reseed).
+- [ ] (candidate) `RunExecuteOwnershipLeaseService.AcquireAsync` — post-SQL `IsDraining` re-check throws after successful `TryAcquireOrRenewAsync` — locus: lines 91–96; input: drain flips between SQL success and admission complete; wrong outcome: rollback path vs admitted execute race; reachability: rolling deploy during agent execute (pass-38 reseed).
+- [ ] (candidate) `RunExecuteOwnershipLeaseService.ReleaseAsync` — `ResolveHolderInstanceId` falls back to current process id when pin evicted mid-`ReleaseAsync` — locus: holder resolution; input: `ReleaseAllHeldByThisInstanceAsync` during orchestrator `finally`; wrong outcome: SQL release targets wrong holder id; reachability: host drain with in-flight execute (pass-38 reseed; hunt **116**).
+- [ ] (candidate) `ArchitectureRunExecuteOrchestrator.ExecuteRunCoreAsync` — ownership-disabled Guid run may still execute concurrently across replicas without lease — locus: `IsEnabled` false branch; input: in-memory storage or disabled option with multi-tab execute; wrong outcome: duplicate agent work; reachability: dev/demo in-memory hosts (pass-38 reseed).
 
 2026-11-22 seed hunt (seed→hit): no rotation (shouldRotate: false; reason: *No low-yield streak; keep default picker choice.*). Promoted selective RunNotFoundException audit envelope gap vs ExecuteRunAsync; regression ExecuteSelectiveRunAsync_records_RunFailed_baseline_audit_when_run_deleted_after_ownership_acquire. Cheap-disproof closed four sibling reseed monitors. Scoped filter **88/88** (RunAnalyzers=false). Reseeded five (candidate) rows below. Private beta: When a pilot selectively re-runs agents and the run vanishes after execute ownership was acquired, baseline audit records RunFailed (run not found) instead of only the API error.
 
@@ -23923,11 +23885,11 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - [x] (valid-no-repro) `RunExecuteOwnershipLeaseService.ReleaseAllHeldByThisInstanceAsync` — repository fault before `Clear()` — **cheap-disproof 2026-11-22 seed hunt:** `ReleaseAllHeldByThisInstanceAsync_when_repository_throws_preserves_local_acquire_pin` documents intentional local pin preservation.
 - [x] (valid-no-repro) `RunExecuteOwnershipLeaseRenewalScope.DisposeAsync` — dispose awaits renewal task after cancel — **cheap-disproof 2026-11-22 seed hunt:** intentional ordering (hunt **116** parity).
 - [x] (valid-no-repro) `ArchitectureRunExecuteOrchestrator.ExecuteRunAsync` — `IsEnabled` flips false after acquire — **cheap-disproof 2026-11-22 seed hunt:** hot toggle of ownership options is not a supported runtime contract.
-- [ ] (candidate) `ArchitectureRunExecuteOrchestrator.ExecuteSelectiveRunAsync` — outer `RunNotFound` catch should record audit when the run vanishes before ownership acquire (initial eligibility loads only) — locus: selective entry `catch`; input: run deleted before `AcquireAsync`; wrong outcome: missing `RunFailed` row on API not-found; reachability: Operator selective rerun on deleted run id.
-- [ ] (candidate) `ArchitectureRunExecuteOrchestrator.ExecuteSelectiveRunOwnedCoreAsync` — delete prep may run when live forced-task list empties after acquire but before `ExecuteRunCoreAsync` — locus: `ResolveLiveForcedTasksOrThrow` after owned reload; input: schedule cleared mid-selective; wrong outcome: exception after destructive prep; reachability: concurrent task-row delete during selective rerun.
-- [ ] (candidate) `RunExecuteOwnershipLeaseRenewalScope.RunRenewalLoopAsync` — quiet `ConflictException` from `RenewAsync` cancels execute without surfacing renewal loss to orchestrator outcome — locus: conflict catch in renew loop; input: peer steals lease; wrong outcome: execute abort without operator-visible renewal reason; reachability: multi-instance agent execute hosts (monitor; hunt **116** TB-943).
-- [ ] (candidate) `RunExecuteOwnershipLeaseService.AcquireAsync` — nested fault during drain-initiated rollback may skip SQL release while clearing local pin — locus: rollback catch after `TryAdmit`; input: shutdown drain during slow acquire; wrong outcome: orphan SQL holder row; reachability: host drain during agent execute (monitor; hunt **293**).
-- [ ] (candidate) `ArchitectureRunExecuteOrchestrator.ExecuteSelectiveRunAsync` — non-Guid `runId` bypasses ownership shell but still runs owned-core prep when ownership enabled globally — locus: `TryParseRunGuid` gate; input: legacy formatted run id selective request; wrong outcome: prep/destructive steps without lease when parse fails; reachability: legacy run id keys in operator selective rerun.
+- [x] (valid-no-repro) `ArchitectureRunExecuteOrchestrator.ExecuteSelectiveRunAsync` — outer `RunNotFound` catch should record audit when the run vanishes before ownership acquire — **cheap-disproof 2026-12-02 seed hunt seed-only pass-38:** shared outer `catch` records `RunFailed`; regressions above.
+- [x] (valid-no-repro) `ArchitectureRunExecuteOrchestrator.ExecuteSelectiveRunOwnedCoreAsync` — delete prep may run when live forced-task list empties after acquire — **cheap-disproof 2026-12-02 seed hunt seed-only pass-38:** immediate-before-acquire schedule guards; owned-core `ResolveLiveForcedTasksOrThrow`.
+- [x] (valid-no-repro) `RunExecuteOwnershipLeaseRenewalScope.RunRenewalLoopAsync` — quiet `ConflictException` from `RenewAsync` — **cheap-disproof 2026-12-02 seed hunt seed-only pass-38:** intentional TB-943 cancel contract.
+- [x] (valid-no-repro) `RunExecuteOwnershipLeaseService.AcquireAsync` — nested fault during drain-initiated rollback — **cheap-disproof 2026-12-02 seed hunt seed-only pass-38:** unified `catch` + SQL release with `CancellationToken.None`.
+- [x] (valid-no-repro) `ArchitectureRunExecuteOrchestrator.ExecuteSelectiveRunAsync` — non-Guid `runId` bypasses ownership shell — **cheap-disproof 2026-12-02 seed hunt seed-only pass-38:** intentional no-lease path when guid parse fails; eligibility still enforced.
 
 2026-11-17 seed hunt (seed-only): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Post-catalog-reset re-read of `RunExecuteOwnershipLeaseService`, `RunExecuteOwnershipLeaseRenewalScope`, and `ArchitectureRunExecuteOrchestrator` full vs selective acquire/release shells. Scoped filter **85/85** (`RunAnalyzers=false`). No row met hunt-ready bar for promotion; seeded five `(candidate)` rows below. Private beta: n/a.
 
@@ -24674,7 +24636,7 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - **aliases:** run execute lease; execute ownership; orchestration ownership
 - **paths:** ArchLucid.Application/Runs/Orchestration/ArchitectureRunExecuteOrchestrator.cs; ArchLucid.Application/Runs/ExecuteOwnership/RunExecuteOwnershipLeaseService.cs; ArchLucid.Application/Runs/ExecuteOwnership/RunExecuteOwnershipLeaseRenewalScope.cs
 - **test-filter:** FullyQualifiedName~RunExecuteOwnership|FullyQualifiedName~ArchitectureRunExecuteOrchestrator
-- **hunts:** 1
+- **hunts:** 2
 - **bugs-found:** 1
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-11-22
