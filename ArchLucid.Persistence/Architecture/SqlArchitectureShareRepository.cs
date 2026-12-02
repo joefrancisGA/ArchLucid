@@ -18,12 +18,12 @@ public sealed class SqlArchitectureShareRepository(ISqlConnectionFactory connect
 
         const string sql = """
             SELECT
-                ArchitectureId,
-                ActorOid,
-                Role,
-                GrantedBy,
-                GrantedUtc,
-                RowVersion
+                s.ArchitectureId,
+                s.ActorOid,
+                s.Role,
+                s.GrantedBy,
+                s.GrantedUtc,
+                s.RowVersion
             FROM dbo.ArchitectureShares s
             INNER JOIN dbo.Architectures a ON a.ArchitectureId = s.ArchitectureId
             WHERE a.TenantId = @TenantId
