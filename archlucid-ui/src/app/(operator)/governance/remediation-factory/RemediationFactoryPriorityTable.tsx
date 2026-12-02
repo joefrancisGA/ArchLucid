@@ -37,6 +37,7 @@ import { RemediationFactoryPatternKeyCell } from "./RemediationFactoryPatternKey
 import { RemediationPriorityReasonCell } from "./RemediationPriorityReasonCell";
 import { RemediationPriorityResourceCell } from "./RemediationPriorityResourceCell";
 import { RemediationPrioritySortKeyDisclosure } from "./RemediationPrioritySortKeyDisclosure";
+import { remediationFactoryRankedFindingMatchesSelectedFindingId } from "./remediation-factory-ranked-path-view-counts";
 
 export function RemediationFactoryPriorityTable(props: {
   readonly rows: ReadonlyArray<RemediationPrioritizedFinding>;
