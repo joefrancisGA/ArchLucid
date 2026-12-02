@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -17,7 +18,34 @@ def load_optional_json(path: Path | None) -> dict | None:
     if path is None or not path.is_file():
         return None
 
-    return json.loads(path.read_text(encoding="utf-8"))
+    value = json.loads(path.read_text(encoding="utf-8"))
+    return value if isinstance(value, dict) else None
+
+
+def _has_staging_step_latencies(baseline: dict | None) -> bool:
+    if baseline is None or baseline.get("disposition") != "COLLECTED":
+        return False
+    steps = baseline.get("steps")
+    return isinstance(steps, list) and any(
+        isinstance(row, dict)
+        and row.get("status") == "RUN"
+        and type(row.get("elapsedMs")) is int
+        and row["elapsedMs"] >= 0
+        for row in steps
+    )
+
+
+def _has_k6_latency(summary: dict | None) -> bool:
+    if summary is None:
+        return False
+    if summary.get("schema") == "archlucid.k6-production-like-summary.v1":
+        p95 = summary.get("p95Ms")
+    else:
+        metrics = summary.get("metrics")
+        duration = metrics.get("http_req_duration") if isinstance(metrics, dict) else None
+        values = duration.get("values") if isinstance(duration, dict) else None
+        p95 = values.get("p(95)") if isinstance(values, dict) else None
+    return (type(p95) is int and p95 > 0) or (type(p95) is float and math.isfinite(p95) and p95 > 0)
 
 
 def build_scale_envelope_summary(
@@ -29,9 +57,8 @@ def build_scale_envelope_summary(
     configured: list[dict[str, str]] = []
     untested: list[dict[str, str]] = []
 
-    baseline = load_optional_json(performance_baseline_path)
-
-    if baseline is not None:
+    has_staging_latencies = _has_staging_step_latencies(load_optional_json(performance_baseline_path))
+    if has_staging_latencies:
         measured.append(
             {
                 "signal": "first-pilot-performance-baseline",
@@ -40,9 +67,7 @@ def build_scale_envelope_summary(
             },
         )
 
-    k6 = load_optional_json(k6_summary_path)
-
-    if k6 is not None:
+    if _has_k6_latency(load_optional_json(k6_summary_path)):
         measured.append(
             {
                 "signal": "k6-summary-attached",
@@ -101,7 +126,7 @@ def build_scale_envelope_summary(
         ],
     )
 
-    if baseline is None:
+    if not has_staging_latencies:
         untested.append(
             {
                 "signal": "first-pilot-step-latencies",

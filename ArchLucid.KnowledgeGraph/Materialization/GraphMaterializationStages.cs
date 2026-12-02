@@ -130,6 +130,8 @@ public static class GraphMaterializationStages
                 context.Snapshot,
                 context.Nodes);
 
+            context.Warnings.AddRange(mergeResult.Warnings);
+
             if (mergeResult.Nodes.Count == 0
                 && mergeResult.Edges.Count == 0
                 && mergeResult.CanonicalBindings.Count == 0)

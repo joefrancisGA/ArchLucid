@@ -74,13 +74,15 @@ public static class AskRetrievalSqlFallback
 
     private static string ResolveFindingText(Finding finding)
     {
-        if (!string.IsNullOrWhiteSpace(finding.Rationale))
-            return finding.Rationale;
+        string? title = finding.Title?.Trim();
+        string? rationale = finding.Rationale?.Trim();
 
-        if (!string.IsNullOrWhiteSpace(finding.Title))
-            return finding.Title;
+        if (string.IsNullOrEmpty(title))
+            return rationale ?? string.Empty;
 
-        return string.Empty;
+        return string.IsNullOrEmpty(rationale) || string.Equals(title, rationale, StringComparison.OrdinalIgnoreCase)
+            ? title
+            : $"{title}: {rationale}";
     }
 
     private static string[] Tokenize(string question) =>

@@ -68,6 +68,31 @@ public sealed class SqlFailoverRulesTests
         errors.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("Server=tcp:other.database.windows.net;Application Name=listener.database.windows.net;", false)]
+    [InlineData("Server=tcp:backup-listener.database.windows.net;", false)]
+    [InlineData("Data Source=TCP:LISTENER.DATABASE.WINDOWS.NET,1433;", true)]
+    [InlineData("Server=tcp:listener.database.windows.net;Unrecognized option=placeholder;", false)]
+    public void Collect_validates_the_actual_sql_server_endpoint(string connectionString, bool shouldPass)
+    {
+        Dictionary<string, string?> settings = new()
+        {
+            ["ConnectionStrings:ArchLucid"] = connectionString,
+            ["SqlServer:FailoverGroupListenerFqdn"] = "listener.database.windows.net",
+        };
+        IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(settings!).Build();
+        TestWebHostEnvironment environment = new() { EnvironmentName = Environments.Production };
+        ArchLucidOptions options = new() { StorageProvider = "Sql" };
+        List<string> errors = [];
+
+        SqlFailoverRules.Collect(configuration, environment, options, errors);
+
+        if (shouldPass)
+            Assert.Empty(errors);
+        else
+            Assert.Contains("ConnectionStrings:ArchLucid", Assert.Single(errors), StringComparison.Ordinal);
+    }
+
     private sealed class TestWebHostEnvironment : IWebHostEnvironment
     {
         public string ApplicationName { get; set; } = "ArchLucid.Host.Core.Tests";

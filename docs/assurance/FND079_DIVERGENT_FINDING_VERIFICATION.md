@@ -44,6 +44,14 @@ Use `reachability_assertion_id(query)` to assign the same `reachable-within-hops
 
 The focused suite replays the unchanged published FND-078 SecureNow receipts and adds a separate, receipt-linked Boolean projection of the candidate's one-hop observation. The [retained witness](../../scripts/assurance/product-pairs/evidence/securenow/fnd079-one-hop-witness.json) records the independent fixture input, original receipt pins, rationale, and expected verdicts. Its complete partition supports the observation. The truncated partition remains incomparable. Disconnected and incomplete witness controls are synthetic cases, not additional findings from either product run. No engine is built or run for this offline check.
 
+### ArchLucid control-presence disagreement
+
+Replay the archived FND-078 control-status pair with `python3 scripts/assurance/verify_control_presence_pair.py`. The case-specific projection pins the original fixture, plan, both receipts and the comparison, plus an independently authored [synthetic control inventory](../../scripts/assurance/control-presence/independent-inventory.json). It replays the original comparison before adding a typed presence assertion for the exact historical baseline observation, control ID and protected resource. The original engine evidence stays unchanged.
+
+The separately authored inventory explicitly records that the control is absent on this synthetic resource. The existing Boolean scalar oracle therefore refutes the baseline's presence claim. The candidate reports that its own input did not store the control's status, which makes no presence assertion and is not testable by this check. A positive inventory control supports the baseline claim. Missing, partial, stale, foreign-scope or ambiguous inventories remain inconclusive. This is an independent synthetic witness, not a checker of live control or tenant state.
+
+The focused workflow uploads the exact projected inputs, check bundle, original pins, witness and verdicts as a replay package. Use the package's `verification` object as the standard FND-079 report. Replaying archived receipts does not re-attest the source binaries or qualify a release.
+
 ## Routing and budgets
 
 Disagreements with a reported critical severity are scheduled first, using both sides to prioritize a changed finding. Exact identifiers break ties deterministically. Coverage or identity incomparables are retained as inconclusive. An agreed finding is skipped because sampling agreed outputs belongs to FND-082.

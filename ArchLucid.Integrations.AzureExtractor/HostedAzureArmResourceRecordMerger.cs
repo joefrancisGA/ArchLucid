@@ -17,23 +17,28 @@ internal static class HostedAzureArmResourceRecordMerger
             return indexResources;
         }
 
-        Dictionary<string, HostedAzureArmResourceRecord> merged = indexResources
-            .ToDictionary(resource => NormalizeId(resource.ResourceId), StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, HostedAzureArmResourceRecord> merged =
+            new(indexResources.Count, StringComparer.OrdinalIgnoreCase);
+
+        // The provider index can include overlapping observations across pages.
+        // Coalesce those rows just like typed observations instead of aborting the entire enrichment.
+        foreach (HostedAzureArmResourceRecord indexResource in indexResources)
+            MergeInto(merged, indexResource);
 
         foreach (HostedAzureArmResourceRecord typedResource in typedListResources)
-        {
-            string normalizedId = NormalizeId(typedResource.ResourceId);
-
-            if (merged.TryGetValue(normalizedId, out HostedAzureArmResourceRecord? existing))
-            {
-                merged[normalizedId] = MergeRecords(existing, typedResource);
-                continue;
-            }
-
-            merged[normalizedId] = typedResource;
-        }
+            MergeInto(merged, typedResource);
 
         return merged.Values.ToList();
+    }
+
+    private static void MergeInto(
+        Dictionary<string, HostedAzureArmResourceRecord> merged,
+        HostedAzureArmResourceRecord observation)
+    {
+        string normalizedId = NormalizeId(observation.ResourceId);
+        merged[normalizedId] = merged.TryGetValue(normalizedId, out HostedAzureArmResourceRecord? existing)
+            ? MergeRecords(existing, observation)
+            : observation;
     }
 
     private static HostedAzureArmResourceRecord MergeRecords(

@@ -238,9 +238,15 @@ class FocusedApiSqlResultTests(TestCase):
             ("failed", {"stage": "replacement-worker-recovery"}, None),
         )
 
-    def test_authority_worker_failure_distinguishes_publication_and_redelivery_without_raw_output(self):
+    def test_authority_worker_failure_distinguishes_checkpoint_publication_and_redelivery_without_raw_output(self):
         marker = RUNNER.BOUNDARY_MARKER
-        for phase in ("authority-required-unsealed", "authority-control-publication", "authority-control-redelivery"):
+        for phase in (
+            "authority-hard-stop", "authority-killed-rollback", "authority-read-checkpoint", "authority-read-checkpoint-snapshot",
+            "authority-checkpoint-storage", "authority-checkpoint-run-link", "authority-checkpoint-repository-read",
+            "authority-checkpoint-repository-projection", "authority-checkpoint-engine-baseline",
+            "authority-checkpoint-findings-baseline", "authority-install-partial-fixture",
+            "authority-required-unsealed", "authority-control-publication", "authority-control-redelivery",
+        ):
             with self.subTest(phase=phase):
                 output = (f"{marker}authority-required-admission 202\n"
                           f"{marker}{phase}\n"

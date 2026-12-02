@@ -93,25 +93,25 @@ def _parse_bool(value: object | None) -> bool | None:
     return None
 
 
-def _environment_hint_for_base_url(base_url: str | None) -> str | None:
-    """Return staging | production | unknown for one URL, or None if no URL."""
+def _environment_hint_for_base_url(base_url: object) -> str:
+    """Classify the HTTPS probe origin; never guess production from a hostname substring."""
 
-    if base_url is None or not str(base_url).strip():
-        return None
-
-    parsed = urlparse(str(base_url).strip())
-    host = (parsed.hostname or "").lower()
-
-    if not host:
+    if not isinstance(base_url, str) or not base_url.strip():
         return "unknown"
 
-    if "staging" in host:
+    try:
+        parsed = urlparse(base_url.strip())
+        host = (parsed.hostname or "").lower()
+    except ValueError:
+        return "unknown"
+
+    if parsed.scheme != "https" or not host:
+        return "unknown"
+
+    if host.endswith(".archlucid.net") and "staging" in host:
         return "staging"
 
-    if "prod" in host or "production" in host:
-        return "production"
-
-    if host.endswith(".archlucid.net") and "staging" not in host:
+    if host == "api.archlucid.net":
         return "production"
 
     return "unknown"
@@ -127,13 +127,10 @@ def infer_environment(rows: list[dict]) -> tuple[str, list[str]]:
         if row.get("skipped"):
             continue
 
-        hint = _environment_hint_for_base_url(row.get("baseUrl"))
-
-        if hint is not None:
-            hints.append(hint)
+        hints.append(_environment_hint_for_base_url(row.get("baseUrl")))
 
     if not hints:
-        return "unknown", ["No non-skipped probes with baseUrl; environment cannot be inferred."]
+        return "unknown", ["No non-skipped probes; environment cannot be inferred."]
 
     unique = sorted(set(hints))
 
@@ -147,7 +144,7 @@ def infer_environment(rows: list[dict]) -> tuple[str, list[str]]:
     env = unique[0]
 
     if env == "unknown":
-        caveats.append("baseUrl host did not match staging/production heuristics — verify manually.")
+        caveats.append("Attempted probe origins are missing or unrecognized — verify manually.")
 
     return env, caveats
 

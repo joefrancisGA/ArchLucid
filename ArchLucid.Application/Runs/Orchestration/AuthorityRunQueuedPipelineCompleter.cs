@@ -83,19 +83,9 @@ public sealed partial class AuthorityRunOrchestrator
                 return existing;
             }
 
-            TimeSpan pipelineTimeout = authorityPipelineOptions.CurrentValue.PipelineTimeout;
             // Redelivery uses the existing run admission stamp, never a fresh full budget.
-
-            if (pipelineTimeout > TimeSpan.Zero && existing.CreatedUtc != default)
-            {
-                TimeSpan queueAge = _analysisClock.UtcNowDateTime() - existing.CreatedUtc;
-
-                if (queueAge >= pipelineTimeout)
-                    throw new AnalysisStageExecutionException("authority.queue", AnalysisStageOutcome.NotStarted);
-
-                if (queueAge > TimeSpan.Zero)
-                    pipelineTimeout -= queueAge;
-            }
+            TimeSpan pipelineTimeout = AnalysisExecutionBudget.QueuedRunTimeRemaining(
+                authorityPipelineOptions.CurrentValue.PipelineTimeout, existing.CreatedUtc, _analysisClock);
 
             // The durable outbox can be visible before the post-create model and version pin.
             // Let the outbox retry without taking a recovery-stage attempt on that incomplete header.

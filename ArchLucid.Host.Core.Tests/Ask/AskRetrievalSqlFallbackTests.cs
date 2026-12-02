@@ -11,6 +11,32 @@ namespace ArchLucid.Host.Core.Tests.Ask;
 public sealed class AskRetrievalSqlFallbackTests
 {
     [Fact]
+    public void BuildFromRunDetail_matches_title_even_when_rationale_is_present()
+    {
+        RunDetailDto detail = new()
+        {
+            Run = new RunRecord { RunId = Guid.NewGuid() },
+            FindingsSnapshot = new FindingsSnapshot
+            {
+                Findings =
+                [
+                    new Finding
+                    {
+                        Category = "Reliability",
+                        Severity = FindingSeverity.Warning,
+                        Title = "Database failover",
+                        Rationale = "The secondary node has not been provisioned.",
+                    },
+                ],
+            },
+        };
+
+        string context = AskRetrievalSqlFallback.BuildFromRunDetail(detail, "Database failover?");
+
+        context.Should().Contain("Database failover").And.Contain("The secondary node has not been provisioned.");
+    }
+
+    [Fact]
     public void BuildFromRunDetail_returns_matching_finding_snippets()
     {
         RunDetailDto detail = new()

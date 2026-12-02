@@ -386,6 +386,54 @@ public sealed class HostedAzureInventoryStaticSiteAndFabricAssociationCollectorT
         Assert.Empty(result.CollectionWarnings);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CollectAsync_keeps_other_resources_when_an_optional_list_cannot_be_read(bool staticSiteFails)
+    {
+        const string nextStaticSiteId = StaticSiteId + "-next";
+        using JsonDocument backend = JsonDocument.Parse(
+            $$"""{ "properties": { "backendResourceId": "{{BackendId}}" } }""");
+        Mock<IHostedAzureArmReadClient> armClient = SetupChildList(
+            nextStaticSiteId, "linkedBackends", "2023-12-01",
+            HostedAzureArmChildCollectionReadResult.Succeeded([backend.RootElement.Clone()]));
+
+        string failingId = staticSiteFails ? StaticSiteId : FabricCapacityId;
+        string type = staticSiteFails ? "Microsoft.Web/staticSites" : "Microsoft.Fabric/capacities";
+        string segment = staticSiteFails ? "linkedBackends" : "workspaces";
+        string apiVersion = staticSiteFails ? "2023-12-01" : "2024-05-01";
+        armClient.Setup(client => client.ListChildResourcesWithStatusAsync(
+                "token", failingId, segment, apiVersion, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new HttpRequestException("Fixture connection failed."));
+
+        HostedAzureInventoryStaticSiteAndFabricAssociationCollectResult result =
+            await CollectAsync(armClient, [CreateResource(type, failingId), CreateResource("Microsoft.Web/staticSites", nextStaticSiteId)]);
+
+        Assert.Equal(nextStaticSiteId, Assert.Single(result.Associations).FromResourceId);
+        Assert.Equal(
+            staticSiteFails
+                ? AzureInventoryStaticSiteCollectionWarnings.Format(AzureInventoryStaticSiteCollectionWarnings.ReasonError, failingId)
+                : AzureInventoryFabricCapacityCollectionWarnings.FormatAssignmentsNotCollected(
+                    AzureInventoryFabricCapacityCollectionWarnings.ReasonError, failingId),
+            Assert.Single(result.CollectionWarnings));
+    }
+
+    [Fact]
+    public async Task CollectAsync_does_not_treat_cancellation_as_an_optional_collection_failure()
+    {
+        Mock<IHostedAzureArmReadClient> armClient = new(MockBehavior.Strict);
+        using CancellationTokenSource cts = new();
+        cts.Cancel();
+        armClient.Setup(client => client.ListChildResourcesWithStatusAsync(
+                "token", StaticSiteId, "linkedBackends", "2023-12-01", cts.Token))
+            .ThrowsAsync(new OperationCanceledException(cts.Token));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            HostedAzureInventoryStaticSiteAndFabricAssociationCollector.CollectAsync(
+                armClient.Object, "token", [CreateResource("Microsoft.Web/staticSites", StaticSiteId)],
+                NullLogger.Instance, cts.Token));
+    }
+
     private static async Task<HostedAzureInventoryStaticSiteAndFabricAssociationCollectResult> CollectAsync(
         Mock<IHostedAzureArmReadClient> armClient,
         IReadOnlyList<HostedAzureArmResourceRecord> resources)

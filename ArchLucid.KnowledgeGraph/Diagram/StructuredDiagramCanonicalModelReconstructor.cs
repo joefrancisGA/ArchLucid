@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Persistence.Context;
 
@@ -166,12 +168,7 @@ public static class StructuredDiagramCanonicalModelReconstructor
                     "inferenceConfidence",
                     out string? raw)
                 || string.IsNullOrWhiteSpace(raw)
-                || !double.TryParse(raw.Trim(), out double confidence))
-            {
-                continue;
-            }
-
-            if (confidence >= 1d)
+                || !TryReadNonAssertedConfidence(raw, out double confidence))
             {
                 continue;
             }
@@ -182,6 +179,15 @@ public static class StructuredDiagramCanonicalModelReconstructor
         }
 
         return labelOnlyConfidence ?? StructuredDiagramLabelOnlyInferenceDefaults.StandardConfidence;
+    }
+
+    private static bool TryReadNonAssertedConfidence(string raw, out double confidence)
+    {
+        // Old snapshots could format these values using a decimal comma. Do not allow grouping
+        // separators, which could silently reinterpret a fractional score as an integer.
+        string normalized = raw.Contains(',') && !raw.Contains('.') ? raw.Replace(',', '.') : raw;
+        return double.TryParse(normalized, NumberStyles.Float, CultureInfo.InvariantCulture, out confidence)
+               && confidence is >= 0d and < 1d;
     }
 
     private static List<ArchitectureDiagramEdgeRecord> ReconstructEdges(

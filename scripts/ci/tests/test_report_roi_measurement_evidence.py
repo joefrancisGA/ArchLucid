@@ -35,3 +35,19 @@ def test_unobserved_or_mismatched_run_cannot_be_presented_as_measured() -> None:
         assert "runId" in str(exc)
     else:
         raise AssertionError("mismatched run accepted")
+
+
+def test_non_text_sources_are_not_measured_provenance() -> None:
+    baseline = {"runId": "r1", "baselineReviewCycleHours": 10, "architectPrepHoursPerReview": 4,
+                "baselineReviewCycleSource": "buyer-provided"}
+    outcome = {"schema": "archlucid.roi-measured-outcomes.v1", "runId": "r1",
+               "measurementKind": "observed", "sourceArtifact": "run-timing.json",
+               "reviewCycleHours": 7, "architectHoursPerReview": 3}
+    for invalid_source in (True, ["file.json"], {"label": "buyer-provided"}, "  "):
+        missing_baseline = module.evaluate(
+            {**baseline, "baselineReviewCycleSource": invalid_source}, outcome, run_id="r1")
+        missing_outcome = module.evaluate(
+            baseline, {**outcome, "sourceArtifact": invalid_source}, run_id="r1")
+        for report in (missing_baseline, missing_outcome):
+            assert report["status"] == "INSUFFICIENT_DATA", (invalid_source, report)
+            assert all(row["hoursSaved"] is None for row in report["rows"])

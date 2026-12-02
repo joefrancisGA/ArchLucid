@@ -714,11 +714,11 @@ public sealed class HostedAzureInventoryNetworkAssociationBuilderTests
     public void Build_emits_managed_cluster_to_load_balancer_when_tags_match_node_resource_group()
     {
         const string clusterId =
-            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.ContainerService/managedClusters/myaks";
+            "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg/providers/Microsoft.ContainerService/managedClusters/myaks";
         const string taggedLoadBalancerId =
-            "/subscriptions/sub/resourceGroups/MC_rg_aks/providers/Microsoft.Network/loadBalancers/kubernetes";
+            "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/MC_rg_aks/providers/Microsoft.Network/loadBalancers/kubernetes";
         const string untaggedLoadBalancerId =
-            "/subscriptions/sub/resourceGroups/MC_rg_aks/providers/Microsoft.Network/loadBalancers/other";
+            "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/MC_rg_aks/providers/Microsoft.Network/loadBalancers/other";
 
         HostedAzureArmResourceRecord cluster = new(
             ResourceType: "Microsoft.ContainerService/managedClusters",
@@ -753,8 +753,14 @@ public sealed class HostedAzureInventoryNetworkAssociationBuilderTests
             Tags: null,
             Properties: new Dictionary<string, object?>());
 
+        HostedAzureArmResourceRecord otherSubscriptionLoadBalancer = taggedLoadBalancer with
+        {
+            ResourceId = taggedLoadBalancerId.Replace("/subscriptions/11111111-1111-1111-1111-111111111111/", "/subscriptions/22222222-2222-2222-2222-222222222222/", StringComparison.Ordinal),
+        };
+
         IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
-            HostedAzureInventoryNetworkAssociationBuilder.Build([cluster, taggedLoadBalancer, untaggedLoadBalancer]);
+            HostedAzureInventoryNetworkAssociationBuilder.Build(
+                [cluster, taggedLoadBalancer, untaggedLoadBalancer, otherSubscriptionLoadBalancer]);
 
         HostedAzureArmNetworkAssociationRecord clusterToLoadBalancer = Assert.Single(
             associations,

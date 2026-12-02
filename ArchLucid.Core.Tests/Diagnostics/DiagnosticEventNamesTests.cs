@@ -27,4 +27,11 @@ public sealed class DiagnosticEventNamesTests
             value.Should().MatchRegex("^[a-z0-9]+(?:\\.[a-z0-9]+)+$");
         }
     }
+
+    [Fact]
+    public void Documented_export_success_and_evidence_failure_event_names_are_stable()
+    {
+        DiagnosticEventNames.Export.Succeeded.Should().Be("export.succeeded");
+        DiagnosticEventNames.Evidence.IngestFailed.Should().Be("evidence.ingest.failed");
+    }
 }

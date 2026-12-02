@@ -1,4 +1,5 @@
 using ArchLucid.Host.Core.Configuration;
+using ArchLucid.Host.Core.Jobs;
 using ArchLucid.Persistence.BlobStore;
 
 namespace ArchLucid.Host.Core.Startup.Validation.Rules;
@@ -29,10 +30,25 @@ internal static class BackgroundJobsRules
             errors.Add(
                 "BackgroundJobs:Mode Durable requires ArtifactLargePayload:BlobProvider AzureBlob (queue + result blobs via managed identity).");
 
-        if (string.IsNullOrWhiteSpace(large.AzureBlobServiceUri) && string.IsNullOrWhiteSpace(jobs.QueueServiceUri))
+        bool validBlobEndpoint = IsHttpServiceUri(large.AzureBlobServiceUri);
 
+        if (!validBlobEndpoint)
             errors.Add(
-                "BackgroundJobs:Mode Durable requires BackgroundJobs:QueueServiceUri or ArtifactLargePayload:AzureBlobServiceUri.");
+                "ArtifactLargePayload:AzureBlobServiceUri must be an absolute HTTP(S) endpoint for durable job result storage.");
+
+        if (!string.IsNullOrWhiteSpace(jobs.QueueServiceUri))
+        {
+            if (!IsHttpServiceUri(jobs.QueueServiceUri))
+                errors.Add("BackgroundJobs:QueueServiceUri must be an absolute HTTP(S) endpoint when set.");
+        }
+        else if (!validBlobEndpoint || BackgroundJobQueueAddress.ResolveQueueServiceUri(jobs, large) is null)
+        {
+            errors.Add(
+                "BackgroundJobs:Mode Durable requires BackgroundJobs:QueueServiceUri or an ArtifactLargePayload:AzureBlobServiceUri from which a queue endpoint can be derived.");
+        }
+
+        if (string.IsNullOrWhiteSpace(jobs.QueueName))
+            errors.Add("BackgroundJobs:QueueName must be set when BackgroundJobs:Mode is Durable.");
 
         if (string.IsNullOrWhiteSpace(jobs.ResultsContainerName))
 
@@ -45,4 +61,8 @@ internal static class BackgroundJobsRules
             errors.Add(
                 "BackgroundJobs:ProcessorReceiveBatchSize must be between 1 and 32 when BackgroundJobs:Mode is Durable.");
     }
+
+    private static bool IsHttpServiceUri(string? value) =>
+        Uri.TryCreate(value?.Trim(), UriKind.Absolute, out Uri? uri) &&
+        (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
 }

@@ -27,6 +27,8 @@ public sealed class GraphMaterializationContext
 
     public List<GraphEdge> Edges { get; }
 
+    internal List<string> Warnings { get; } = [];
+
     public bool HasCanonicalCostConstraints { get; set; }
 
     public bool HasCanonicalActors { get; set; }

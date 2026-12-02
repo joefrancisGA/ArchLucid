@@ -125,5 +125,30 @@ class TestSummarizeHostedProbeArtifacts(unittest.TestCase):
         self.assertIn("target_availability_slo_percent (published target, not claimed achieved)", text)
 
 
+    def test_unknown_hosts_do_not_inherit_production_scope(self) -> None:
+        production = {
+            "skipped": False,
+            "probedAtUtc": "2026-05-01T00:00:00Z",
+            "baseUrl": "https://api.archlucid.net",
+            "live_ok": True,
+            "ready_ok": True,
+        }
+        for base_url in (None, "https://production.example.test", "https://dev.archlucid.net", "http://api.archlucid.net", "https://[bad"):
+            with self.subTest(base_url=base_url):
+                unknown = {**production, "probedAtUtc": "2026-05-01T01:00:00Z", "baseUrl": base_url}
+                model = sh.build_rollup([production, unknown])
+                self.assertEqual(model.attempted_count, 2)
+                self.assertEqual(model.environment_label, "unknown")
+                self.assertEqual(model.overall_disposition, "INCONCLUSIVE")
+                self.assertFalse(model.buyer_safe_evidence)
+
+    def test_skipped_row_does_not_make_production_scope_unknown(self) -> None:
+        rows = sh.load_rows_from_csv(_FIXTURES / "csv" / "sample.csv")
+        model = sh.build_rollup([*rows, {"skipped": True, "probedAtUtc": "2026-05-01T01:00:00Z"}])
+        self.assertEqual(model.environment_label, "production")
+        self.assertEqual(model.attempted_count, 1)
+        self.assertTrue(model.buyer_safe_evidence)
+
+
 if __name__ == "__main__":
     unittest.main()

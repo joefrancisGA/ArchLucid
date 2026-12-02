@@ -5,7 +5,14 @@ import {
   formatRemediationFactoryAttackPathOverflowLine,
   remediationFactoryWholePathCount,
 } from "@/lib/remediation-factory/remediation-factory-attack-path-overflow-honesty-copy";
+import { proxyJsonGet } from "@/lib/proxy-json-client";
+import { fetchSecurityEvidencePathAttackPathReport } from "@/lib/security-evidence-path-api";
+
 import { RemediationFactoryAttackPathReportSection } from "./RemediationFactoryAttackPathReportSection";
+
+vi.mock("@/lib/proxy-json-client", () => ({
+  proxyJsonGet: vi.fn(),
+}));
 
 const snapshotId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 const confirmedPathId = "11111111-1111-1111-1111-111111111111";
@@ -354,7 +361,25 @@ describe("RemediationFactoryAttackPathReportSection", () => {
     );
   });
 
-  it.each(["unknown", "failed", "complete"] as const)("explains %s coverage on an empty report", (state) => {
+  it.each([
+    ["omitted", "Coverage unverified"],
+    ["unknown", "Coverage unverified"],
+    ["incomplete", "Coverage incomplete"],
+    ["failed", "Analysis failed"],
+    ["complete", "Historical coverage complete"],
+  ] as const)("explains %s coverage on an empty serialized report", async (state, label) => {
+    // Match the serialized report/export shape. Exercise the same mapper the operator page uses.
+    vi.mocked(proxyJsonGet).mockResolvedValue(JSON.parse(JSON.stringify({
+      snapshotId,
+      analysisCoverage: state === "omitted" ? undefined : {
+        state, freshness: "historical", canAssertAbsence: state === "complete",
+      },
+      vulnerableAttackPaths: [],
+      unevaluatedGroups: [],
+    })));
+    const report = await fetchSecurityEvidencePathAttackPathReport(snapshotId);
+    expect(report).not.toBeNull();
+
     render(
       <RemediationFactoryAttackPathReportSection
         snapshotId={snapshotId}
@@ -368,24 +393,27 @@ describe("RemediationFactoryAttackPathReportSection", () => {
           isFetching: false,
           isSuccess: true,
           refetch: vi.fn(),
-          data: {
-            snapshotId,
-            analysisCoverage: state === "unknown" ? undefined : {
-              state, freshness: "historical", canAssertAbsence: state === "complete",
-            },
-            vulnerableAttackPaths: [],
-            unevaluatedGroups: [],
-          },
+          data: report,
         }}
       />,
     );
 
+    expect(screen.getByTestId("analysis-coverage")).toHaveTextContent(label);
     const empty = screen.getByTestId("attack-path-report-diagram-filter-empty");
     expect(empty).toHaveTextContent(
       state === "complete"
         ? "This attack path report stored no vulnerable paths and no unevaluated groups."
         : "Analysis coverage does not establish that no vulnerable paths exist.",
     );
+    if (state !== "complete") {
+      expect(screen.getByTestId("attack-path-report-vulnerable-empty")).toHaveTextContent(
+        "No vulnerable paths are available to display. This does not establish their absence.",
+      );
+      expect(screen.getByTestId("attack-path-report-unevaluated-empty")).toHaveTextContent(
+        "No unevaluated groups were recorded. Coverage can still be incomplete.",
+      );
+      expect(screen.getByTestId("attack-path-report-section")).not.toHaveTextContent("No vulnerable paths were found");
+    }
     expect(empty).not.toHaveTextContent("Inventory diagram");
     expect(empty).not.toHaveTextContent("diagram filter");
   });

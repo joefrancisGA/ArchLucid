@@ -30,6 +30,17 @@ python3 scripts/assurance/run_paired_product_engines.py --output /tmp/fnd078-pro
 
 The offline runner builds the allowlisted production sources at each revision with no NuGet dependencies. Its launcher verifies the compiled adapter hash, and the resulting receipt binds the exact input bytes and assembly revision. Cross-build verification checks each run's own digests and requires identical source fingerprints, inputs, coverage, and findings. It does not require binaries from separate SDK installations to have identical bytes. This covers the declared graph finding and path candidate generation only. SecureNow records the cap as incomplete rather than turning a missing path into a removal. It does not exercise provider reads, tenant or storage plumbing, finding ingestion or ranking, external models, broad cohorts, or independent human truth labels.
 
+### Follow-up product cases
+
+The follow-up cases preserve the original pilot and its receipt bytes. The same bounded hosted workflow runs all four cases in both execution orders and verifies each against its checked-in source fingerprints, coverage, and findings. The original cases still run by default. Add `--include-followups` to run the expanded pilot after making the four immutable pins available locally. `pinned_revisions()` in the runner lists exactly those four commits.
+
+| Case | Verified synthetic behavior |
+| --- | --- |
+| ArchLucid control status | The pinned pre-change engine called a control present when the graph did not store its status. The pinned candidate reports that the status was not stored. The same control ID and protected resource are retained, and an explicitly missing control remains an agreed Error in a separate partition. |
+| SecureNow cut points | The production analyzer ranks one shared identity cut above three independent public-access cuts. It records exactly three distinct affected paths for the shared cut, one per independent cut, and never proposes cutting the synthetic internet node. This is a stable control across the two pins for a distinct analysis family. |
+
+The two additional suites run against authorized synthetic graphs and materialized ranked paths. Their exact tested families are ArchLucid security baseline, SecureNow intended reachability, and SecureNow cut-point analysis. They do not certify provider capture, tenancy, storage, live model adapters, broad cohorts, or release eligibility. ArchLucid's changed output is a finding comparison, not independent proof of whether the control was actually present.
+
 ## Run an engine pair or compare existing receipts
 
 Prepare one authorized, materialized fixture and a pair plan. For `run`, explicitly supply two trusted local adapter executables or Python adapter files. Both receive the identical canonical fixture JSON on stdin and must write exactly one receipt JSON object to stdout. Use product-specific offline adapters to invoke the selected engine version and project its actual evidence coverage and normalized findings into the receipt. Do not copy an expected version or fixture hash into a receipt for a run that did not use them. Executable paths do not come from the fixture or the pair plan.

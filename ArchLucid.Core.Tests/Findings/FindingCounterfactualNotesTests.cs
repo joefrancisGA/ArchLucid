@@ -31,4 +31,18 @@ public sealed class FindingCounterfactualNotesTests
         Assert.Null(FindingCounterfactualNotes.ToPrefixedWireValue(notes));
         Assert.Null(FindingCounterfactualNotes.ToPrefixedWireValue(null));
     }
+
+    [Fact]
+    public void An_embedded_prefix_does_not_supersede_an_explicit_counterfactual_note()
+    {
+        string[] notes =
+        [
+            "review log mentioned counterfactual: this is not a finding note",
+            "counterfactual: A smaller batch would finish sooner.",
+        ];
+
+        Assert.Equal("A smaller batch would finish sooner.", FindingCounterfactualNotes.TryParseSentence(notes));
+        Assert.Equal("counterfactual:A smaller batch would finish sooner.",
+            FindingCounterfactualNotes.ToPrefixedWireValue(notes));
+    }
 }

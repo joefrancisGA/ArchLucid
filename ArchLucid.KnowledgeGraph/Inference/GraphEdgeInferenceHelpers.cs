@@ -57,6 +57,7 @@ internal static class GraphEdgeInferenceHelpers
             return null;
 
         string[] parts = raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        return parts.Length == 0 ? null : parts.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        // An explicit but unusable target list is not the same as a missing target declaration.
+        return parts.ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 }

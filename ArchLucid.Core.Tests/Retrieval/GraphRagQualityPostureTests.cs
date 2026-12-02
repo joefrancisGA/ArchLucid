@@ -34,6 +34,19 @@ public sealed class GraphRagQualityPostureTests
     }
 
     [Fact]
+    public void ResolveForGroundedRun_WhenAzureSearchEndpointIsMissing_ReturnsUnproven()
+    {
+        IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?>
+            {
+                [AzureAiSearchProductionLikeConfigurationLint.RetrievalVectorIndexKey] = "AzureSearch",
+            }).Build();
+
+        GraphRagQualityPosture.ResolveForGroundedRun(configuration, 0, 1)
+            .Should().Be(GraphRagQualityPosture.UnprovenValue);
+    }
+
+    [Fact]
     public void ResolveForGroundedRun_WhenSeedHitsWithAzureSearch_ReturnsProven()
     {
         Dictionary<string, string?> values = new(StringComparer.OrdinalIgnoreCase)

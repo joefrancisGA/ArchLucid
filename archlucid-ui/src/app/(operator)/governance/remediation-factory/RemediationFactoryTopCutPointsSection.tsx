@@ -10,7 +10,6 @@ import { EnterpriseCompactEmptyState } from "@/components/EnterpriseCompactEmpty
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens-shell-typography";
 import { remediationFactoryTopCutPointsErrorRecovery } from "@/lib/remediation-factory/remediation-factory-error-recovery";
 import {
-  formatCutPointExplanationSummary,
   formatCutPointHeadline,
   formatSecurityEvidenceCutPointResourceNameLabel,
   formatSecurityEvidencePathCutPointExplanationSummaryDisplay,

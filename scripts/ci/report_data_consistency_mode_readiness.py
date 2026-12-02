@@ -60,6 +60,10 @@ def build_summary(*, production_appsettings: Path, probe_fixture: Path | None) -
 
     quarantine_capable = mode == "QUARANTINE"
     detection_only = mode == "ALERT"
+    posture = {
+        "ALERT": "detection-only",
+        "QUARANTINE": "quarantine-capable",
+    }.get(mode, "not-confirmed")
 
     disposition = "PASS" if mode in {"ALERT", "QUARANTINE"} else "WARN"
 
@@ -71,8 +75,8 @@ def build_summary(*, production_appsettings: Path, probe_fixture: Path | None) -
         "generatedUtc": datetime.now(timezone.utc).isoformat(),
         "disposition": disposition,
         "configuredMode": mode,
-        "orphanProbePosture": "detection-only" if detection_only else "quarantine-capable",
-        "headerRepointProbePosture": "detection-only" if detection_only else "quarantine-capable",
+        "orphanProbePosture": posture,
+        "headerRepointProbePosture": posture,
         "detectionOnlySignals": detection_only,
         "quarantineCapable": quarantine_capable,
         "orphanCount": orphan_count,

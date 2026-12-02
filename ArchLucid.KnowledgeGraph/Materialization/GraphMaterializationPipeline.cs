@@ -54,11 +54,12 @@ public sealed class GraphMaterializationPipeline
             {
                 await stage.ApplyAsync(context, cancellationToken).ConfigureAwait(false);
             }
-            catch (Exception ex) when (options.FailFastOnStageException)
+            catch (Exception ex) when (options.FailFastOnStageException && ex is not OperationCanceledException)
             {
                 throw new GraphMaterializationStageException(stage.Name, ex);
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
             stageStopwatch.Stop();
 
             int nodesAdded = context.Nodes.Count - nodeCountBefore;

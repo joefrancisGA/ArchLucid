@@ -46,6 +46,15 @@ record identifiers, payloads, exception details, or raw independent evidence.
 It runs after the durable transaction returns, outside any retryable callback.
 The counters are not an alternate decision or audit record.
 
+The durable monitor separately emits `archlucid.provider_quality.observations`
+for accepted, deduplicated observations and
+`archlucid.provider_quality.recovery_probe.duration` for the interval from
+lease issuance to matching adjudication. These are not extra monitor calls.
+Use the operation histogram for the 250 ms admission/update comparison. Do
+not combine its samples with the compatibility duration series under
+`archlucid.provider_quality.admission.duration` and
+`archlucid.provider_quality.update.duration`.
+
 On an authorized deployment at a pinned revision, preserve the observation window
 and sample counts, report p50/p95 by backend and operation, and report blocked,
 reopened, recovered, and error counts separately. Use the existing scoped audit

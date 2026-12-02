@@ -29,5 +29,15 @@ class TestCheckRoiModelFreshness(unittest.TestCase):
         self.assertEqual(messages, [])
 
 
+    def test_impossible_calendar_date_is_missing_evidence(self) -> None:
+        reviewed = extract_last_reviewed("**Last reviewed:** 2026-02-30")
+        self.assertIsNone(reviewed)
+        self.assertIn("WARN", check_last_reviewed(reviewed, dt.date(2026, 6, 2))[0])
+
+    def test_future_date_is_not_fresh(self) -> None:
+        messages = check_last_reviewed(dt.date(2026, 6, 3), dt.date(2026, 6, 2))
+        self.assertTrue(any("future" in message.lower() for message in messages))
+
+
 if __name__ == "__main__":
     unittest.main()

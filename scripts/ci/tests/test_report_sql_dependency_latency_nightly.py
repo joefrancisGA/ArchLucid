@@ -72,5 +72,31 @@ class SqlDependencyLatencyNightlyTests(unittest.TestCase):
             self.assertIn("database.windows.net", markdown)
 
 
+    def test_invalid_metrics_do_not_publish_a_digest(self) -> None:
+        cases = (
+            ("Count", "0"), ("Count", 1.5), ("Count", True),
+            ("p50", None), ("p95", "NaN"), ("p95", -1), ("p99", "2"),
+        )
+        for field, value in cases:
+            with self.subTest(field=field, value=value), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                record = json.loads(_FIXTURE.read_text(encoding="utf-8"))[0]
+                record[field] = value
+                fixture_path = root / "sample.json"
+                fixture_path.write_text(json.dumps([record]), encoding="utf-8")
+                json_out, markdown_out = root / "report.json", root / "report.md"
+                result = REPORT.main([
+                    "--workspace-id", "00000000-0000-0000-0000-000000000000",
+                    "--fixture-json", str(fixture_path),
+                    "--json-out", str(json_out), "--markdown-out", str(markdown_out),
+                ])
+                self.assertEqual(result, 2)
+                self.assertFalse(json_out.exists())
+                self.assertFalse(markdown_out.exists())
+
+    def test_empty_query_has_no_rows(self) -> None:
+        self.assertEqual(TELEMETRY.rows_from_records([]), [])
+
+
 if __name__ == "__main__":
     unittest.main()

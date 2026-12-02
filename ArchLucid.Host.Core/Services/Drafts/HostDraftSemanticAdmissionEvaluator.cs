@@ -74,7 +74,7 @@ public sealed class HostDraftSemanticAdmissionEvaluator(
                 return ResolveEvaluatorUnavailable(options);
             }
 
-            return MapDisposition(parsed.Disposition.Trim(), parsed.Reason?.Trim());
+            return MapDisposition(parsed.Disposition.Trim(), parsed.Reason?.Trim(), options);
         }
         catch (OperationCanceledException)
         {
@@ -82,7 +82,7 @@ public sealed class HostDraftSemanticAdmissionEvaluator(
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Draft semantic admission evaluator failed; applying fail-open policy.");
+            _logger.LogWarning(ex, "Draft semantic admission evaluator failed; applying configured unavailable policy.");
 
             return ResolveEvaluatorUnavailable(options);
         }
@@ -106,7 +106,10 @@ public sealed class HostDraftSemanticAdmissionEvaluator(
         };
     }
 
-    private static DraftSemanticAdmissionEvaluation MapDisposition(string disposition, string? reason)
+    private static DraftSemanticAdmissionEvaluation MapDisposition(
+        string disposition,
+        string? reason,
+        DraftSemanticAdmissionOptions options)
     {
         if (string.Equals(disposition, "admitted", StringComparison.OrdinalIgnoreCase))
         {
@@ -125,6 +128,11 @@ public sealed class HostDraftSemanticAdmissionEvaluator(
                     ? "REJECT-AS-WRITTEN: The request does not appear to be a software architecture request."
                     : reason,
             };
+        }
+
+        if (!string.Equals(disposition, "redirect", StringComparison.OrdinalIgnoreCase))
+        {
+            return ResolveEvaluatorUnavailable(options);
         }
 
         return new DraftSemanticAdmissionEvaluation

@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using ArchLucid.ContextIngestion.Mapping;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Persistence.Context;
@@ -163,6 +165,68 @@ public sealed class StructuredDiagramCanonicalModelReconstructorTests
             StructuredDiagramCanonicalModelReconstructor.ReconstructDocuments(canonicalObjects);
 
         documents.Should().ContainSingle().Which.Model.Nodes.Should().ContainSingle(node => node.Id == "api");
+    }
+
+    [Fact]
+    public void Diagram_confidence_round_trip_is_independent_of_worker_culture()
+    {
+        CultureInfo previous = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+            ArchitectureDiagramModelRecord model = new()
+            {
+                Nodes =
+                [
+                    new ArchitectureDiagramNodeRecord
+                    {
+                        Id = "api", Label = "API", Kind = ArchitectureDiagramNodeKinds.System,
+                        Provenance = ArchitectureDiagramProvenanceKinds.Inferred,
+                    },
+                ],
+            };
+            IReadOnlyList<CanonicalObject> rows = ArchitectureDiagramCanonicalObjectMapper.Map(model, "example", 0.42d);
+
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+            Assert.Equal(0.42d, StructuredDiagramCanonicalModelReconstructor.ResolveLabelOnlyInferenceConfidence(rows));
+            Assert.Equal("0.42", Assert.Single(rows).Properties["inferenceConfidence"]);
+            Assert.Equal("0.42", Assert.Single(rows).Properties["labelOnlyInferenceConfidence"]);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
+    }
+
+    [Theory]
+    [InlineData("fr-FR", "0.42")]
+    [InlineData("en-US", "0,42")]
+    [InlineData("en-US", "-0.3")]
+    [InlineData("en-US", "NaN")]
+    public void ResolveLabelOnlyInferenceConfidence_accepts_legacy_decimals_but_rejects_invalid_scores(
+        string culture, string storedConfidence)
+    {
+        CultureInfo previous = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
+            CanonicalObject MakeRow(string score) => new()
+            {
+                ObjectId = score, ObjectType = "TopologyResource", Name = "test",
+                SourceType = ArchitectureDiagramCanonicalObjectMapper.StructuredDiagramSourceType,
+                SourceId = "doc",
+                Properties = new Dictionary<string, string> { ["inferenceConfidence"] = score },
+            };
+
+            double expected = storedConfidence.StartsWith('0') ? 0.42d : 0.7d;
+            double actual = StructuredDiagramCanonicalModelReconstructor.ResolveLabelOnlyInferenceConfidence(
+                [MakeRow(storedConfidence), MakeRow("0.7")]);
+            Assert.Equal(expected, actual);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
     }
 
     [Fact]

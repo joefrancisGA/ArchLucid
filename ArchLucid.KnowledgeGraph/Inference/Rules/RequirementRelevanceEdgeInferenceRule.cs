@@ -13,7 +13,7 @@ internal sealed class RequirementRelevanceEdgeInferenceRule : IGraphEdgeInferenc
         {
             HashSet<string>? targeted = GraphEdgeInferenceHelpers.ParseTargetNodeIds(requirement.Properties,
                 CanonicalGraphPropertyKeys.RelatedTopologyNodeIds);
-            if (targeted is not null && targeted.Count > 0)
+            if (targeted is not null)
             {
                 foreach (GraphNode resource in context.TopologyNodes)
                 {

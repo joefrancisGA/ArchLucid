@@ -47,5 +47,16 @@ class BenchmarkEvidenceTests(unittest.TestCase):
                              {"x-report-full-compressed.json": report})
         self.assertEqual(result.returncode, 1)
 
+    def test_partial_results_fail_when_one_required_benchmark_is_absent(self):
+        report = {"Benchmarks": [{"FullName": "A", "Statistics": {"Mean": 50}}]}
+        result = self.invoke(
+            [{"fullName": "A", "maxMeanNs": 100}, {"fullName": "B", "maxMeanNs": 100}],
+            {"one-report-full-compressed.json": report},
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("[MISSING_EVIDENCE] missing benchmark result: B", result.stderr)
+        self.assertNotIn("regression check passed", result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

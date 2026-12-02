@@ -708,13 +708,26 @@ function Add-ScaleEnvelopeEvidenceFinding {
         $args += @('--k6-summary-json', $K6SummaryJsonPath)
     }
 
-    $null = Invoke-ProofPythonProcess -ArgumentList $args
+    $exitCode = Invoke-ProofPythonProcess -ArgumentList $args
 
     Add-ProofArtifact -Name 'scale-envelope-evidence.md' -Path 'scale-envelope-evidence.md' -Purpose 'V1 scale envelope: measured evidence vs configured targets vs untested assumptions.'
     Add-ProofArtifact -Name 'scale-envelope-evidence.json' -Path 'scale-envelope-evidence.json' -Purpose 'Machine-readable V1 scale envelope evidence pack.'
 
-    if ([string]::IsNullOrWhiteSpace($PerformanceBaselineJsonPath)) {
-        Add-ProofFinding -Disposition 'WARN' -Name 'scale-envelope-evidence' -Detail 'Scale envelope pack emitted; staging-smoke timings were not attached for measured step latencies.' -Remediation 'Run ./scripts/staging-smoke.ps1 and rerun proof with -StagingSmokeResultsPath.'
+    $envelope = if ($exitCode -eq 0 -and (Test-Path -LiteralPath $jsonPath -PathType Leaf)) {
+        Get-Content -LiteralPath $jsonPath -Raw | ConvertFrom-Json -ErrorAction Stop
+    }
+    $hasStagingLatencies = $false
+    if ($null -ne $envelope) {
+        foreach ($entry in $envelope.measured_evidence) {
+            if ($null -ne $entry -and $entry.signal -eq 'first-pilot-performance-baseline') {
+                $hasStagingLatencies = $true
+                break
+            }
+        }
+    }
+
+    if (-not $hasStagingLatencies) {
+        Add-ProofFinding -Disposition 'WARN' -Name 'scale-envelope-evidence' -Detail 'No measured staging-smoke step latencies were recorded in the scale envelope.' -Remediation 'Run ./scripts/staging-smoke.ps1 and rerun proof with -StagingSmokeResultsPath.'
         return
     }
 
@@ -1794,16 +1807,30 @@ function Add-FirstPilotPerformanceBaselineFinding {
         $args += @('--timings-json', $TimingsJsonPath)
     }
 
-    $null = Invoke-ProofPythonProcess -ArgumentList $args
+    $exitCode = Invoke-ProofPythonProcess -ArgumentList $args
     Add-ProofArtifact -Name 'first-pilot-performance-baseline.md' -Path 'first-pilot-performance-baseline.md' -Purpose 'Observed first-pilot step latencies — not a load test or SLA proof.'
     Add-ProofArtifact -Name 'first-pilot-performance-baseline.json' -Path 'first-pilot-performance-baseline.json' -Purpose 'Machine-readable first-pilot performance baseline summary.'
 
-    if ([string]::IsNullOrWhiteSpace($TimingsJsonPath)) {
-        Add-ProofFinding -Disposition 'WARN' -Name 'first-pilot-performance-baseline' -Detail 'No staging-smoke timings JSON attached; baseline records NOT_COLLECTED.' -Remediation 'Run ./scripts/staging-smoke.ps1 and rerun proof with -StagingSmokeResultsPath.'
-        return
+    $baseline = if ($exitCode -eq 0 -and (Test-Path -LiteralPath $jsonPath -PathType Leaf)) {
+        Get-Content -LiteralPath $jsonPath -Raw | ConvertFrom-Json -ErrorAction Stop
+    }
+
+    $hasValidTimings = $false
+    if ($null -ne $baseline -and $baseline.disposition -eq 'COLLECTED') {
+        $runSteps = @($baseline.steps | Where-Object { $_.status -eq 'RUN' })
+        $invalidSteps = @($runSteps | Where-Object {
+            ($_.elapsedMs -isnot [int] -and $_.elapsedMs -isnot [long]) -or $_.elapsedMs -lt 0
+        })
+        $hasValidTimings = $runSteps.Count -gt 0 -and $invalidSteps.Count -eq 0
+    }
+
+    if (-not $hasValidTimings) {
+        Add-ProofFinding -Disposition 'WARN' -Name 'first-pilot-performance-baseline' -Detail 'No measured staging-smoke step timings were recorded.' -Remediation 'Run ./scripts/staging-smoke.ps1 and rerun proof with -StagingSmokeResultsPath.'
+        return $false
     }
 
     Add-ProofFinding -Disposition 'PASS' -Name 'first-pilot-performance-baseline' -Detail 'First-pilot step latency baseline attached with explicit not-a-load-test labeling.' -Remediation ''
+    return $true
 }
 
 function Add-LlmBudgetStatusFinding {
@@ -1848,11 +1875,15 @@ function Add-LlmBudgetStatusFinding {
         $args += @('--status-json', $statusJsonPath)
     }
 
-    $null = Invoke-ProofPythonProcess -ArgumentList $args
+    $exitCode = Invoke-ProofPythonProcess -ArgumentList $args
     Add-ProofArtifact -Name 'llm-budget-proof-status.md' -Path 'llm-budget-proof-status.md' -Purpose 'Buyer-safe UTC-month LLM budget posture for hosted pilot economics.'
     Add-ProofArtifact -Name 'llm-budget-proof-status.json' -Path 'llm-budget-proof-status.json' -Purpose 'Machine-readable LLM budget proof summary.'
 
-    if ([string]::IsNullOrWhiteSpace($statusJsonPath)) {
+    $posture = if ($exitCode -eq 0 -and (Test-Path -LiteralPath $jsonPath -PathType Leaf)) {
+        Get-Content -LiteralPath $jsonPath -Raw | ConvertFrom-Json -ErrorAction Stop
+    }
+
+    if ($null -eq $posture -or $posture.disposition -ne 'COLLECTED') {
         Add-ProofFinding -Disposition 'WARN' -Name 'llm-budget-proof-status' -Detail 'LLM budget status was not collected (ExecuteAuthority or budget tables may be unavailable).' -Remediation 'Re-run evidence collection with ExecuteAuthority or review LlmMonthlyTenantDollarBudget configuration.'
         return
     }
@@ -3391,11 +3422,11 @@ $resolvedHostedProbePath = Resolve-HostedProbeArtifactsPath -ExplicitPath $Hoste
 $performanceEnvironmentLabel = if ($ProductionLikeHostedPilot) { 'production-like-hosted' } else { 'local-or-readiness' }
 $performanceEvidenceClass = if ($ProductionLikeHostedPilot) { 'production-like-k6-not-sla' } else { 'ci-smoke-or-attached-not-sla' }
 Add-ApiHotPathPerformanceFinding -ProofDirectory $proofDir -SummaryPath $resolvedK6SummaryPath -EnvironmentLabel $performanceEnvironmentLabel -EvidenceClass $performanceEvidenceClass
-Add-FirstPilotPerformanceBaselineFinding -ProofDirectory $proofDir -TimingsJsonPath $resolvedStagingSmokePath
+$hasMeasuredPerformanceBaseline = Add-FirstPilotPerformanceBaselineFinding -ProofDirectory $proofDir -TimingsJsonPath $resolvedStagingSmokePath
 
 $performanceBaselineJsonForEnvelope = Join-Path $proofDir 'first-pilot-performance-baseline.json'
 
-if (-not (Test-Path -LiteralPath $performanceBaselineJsonForEnvelope)) {
+if (-not $hasMeasuredPerformanceBaseline) {
     $performanceBaselineJsonForEnvelope = ''
 }
 

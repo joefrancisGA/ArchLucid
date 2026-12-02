@@ -13,7 +13,8 @@ internal sealed class HeuristicNetworkSubnetEdgeInferenceRule : IGraphEdgeInfere
             .ToList();
 
         List<GraphNode> subnets = context.TopologyNodes
-            .Where(x => x.Label.Contains("subnet", StringComparison.OrdinalIgnoreCase))
+            .Where(static node => node.Label.Contains("subnet", StringComparison.OrdinalIgnoreCase)
+                                  && !GraphNodePropertyReader.TryGetPropertyValue(node.Properties, "parentNodeId", out _))
             .ToList();
 
         int networkCount = networks.Count;
@@ -36,10 +37,8 @@ internal sealed class HeuristicNetworkSubnetEdgeInferenceRule : IGraphEdgeInfere
 
     private static bool ShouldInferNetworkContainsSubnet(GraphNode network, GraphNode subnet, int networkCount)
     {
-        if (GraphNodePropertyReader.TryGetPropertyValue(subnet.Properties, "parentNodeId", out string? parentId)
-            && !string.IsNullOrWhiteSpace(parentId)
-            && string.Equals(parentId.Trim(), network.NodeId.Trim(), StringComparison.OrdinalIgnoreCase))
-            return true;
+        if (string.Equals(network.NodeId.Trim(), subnet.NodeId.Trim(), StringComparison.OrdinalIgnoreCase))
+            return false;
 
         if (networkCount == 1)
             return true;

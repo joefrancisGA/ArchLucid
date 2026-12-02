@@ -92,8 +92,14 @@ def build_verification_artifact(
     )
 
     primary_region = _variable_string(plan, "location")
+    databases = _iter_mssql_databases(plan)
     redundancy_modes = _canonical_redundancies(plan)
-    verified = len(violations) == 0 and len(missing_when_required) == 0
+    # The deploy guard can allow provider defaults, but this artifact must only
+    # verify settings actually present in the plan.
+    missing_explicit = missing_when_required if require_explicit_redundancy else [
+        (address, None) for address, raw in databases if raw is None
+    ]
+    verified = bool(primary_region and databases and not violations and not missing_explicit)
     when = generated_at_utc or datetime.now(timezone.utc)
 
     return {
@@ -103,10 +109,10 @@ def build_verification_artifact(
         "generatedAtUtc": when.replace(microsecond=0).isoformat().replace("+00:00", "Z"),
         "primaryDataRegion": primary_region,
         "backupStorageRedundancy": _display_redundancy(redundancy_modes),
-        "databaseResourceCount": len(list(_iter_mssql_databases(plan))),
+        "databaseResourceCount": len(databases),
         "allowedBackupRedundancyModes": sorted(allowed),
         "violations": [{"address": address, "detail": detail} for address, detail in violations],
-        "missingExplicitRedundancy": [address for address, _ in missing_when_required],
+        "missingExplicitRedundancy": [address for address, _ in missing_explicit],
         "source": {
             "assertScript": "scripts/ci/assert_sql_backup_regions.py",
             "planInput": "terraform show -json",

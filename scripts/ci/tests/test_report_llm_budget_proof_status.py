@@ -44,3 +44,30 @@ def test_build_summary_collected_from_budget_payload() -> None:
 
     assert summary["disposition"] == "COLLECTED"
     assert summary["monthlyBudgetMonitoringActive"] is True
+
+
+def test_missing_or_non_boolean_budget_posture_is_not_collected() -> None:
+    module = _load_module()
+    for budget in ({}, {"monthlyBudgetMonitoringActive": True},
+                   {"monthlyBudgetMonitoringActive": "true", "blocksAdditionalLlmExecution": False}):
+        report = module.build_summary(budget=budget, llm_mode="real", source_path="budget.json")
+        assert report["disposition"] == "NOT_COLLECTED", budget
+
+
+def test_observed_zero_budget_values_are_not_rendered_as_missing() -> None:
+    module = _load_module()
+    report = module.build_summary(
+        budget={
+            "monthlyBudgetMonitoringActive": False,
+            "blocksAdditionalLlmExecution": False,
+            "hardCapUtilizationFraction": 0,
+            "estimatedUsdPressure": 0,
+        },
+        llm_mode="real",
+        source_path="budget.json",
+    )
+    assert report["disposition"] == "COLLECTED"
+    markdown = module.render_markdown(report)
+    assert "| Hard-cap utilization fraction | 0 |" in markdown
+    assert "| Estimated USD pressure | 0 |" in markdown
+    assert "| Warn fraction | n/a |" in markdown

@@ -1,3 +1,5 @@
+using System.Data.SqlTypes;
+
 using ArchLucid.Contracts.Alerts;
 using ArchLucid.Core.Pagination;
 
@@ -176,10 +178,11 @@ internal static class AlertRecordRepositoryCore
     {
         ArgumentNullException.ThrowIfNull(alerts);
 
+        SqlGuid cursorSqlId = new(cursorAlertId);
         return alerts.Where(alert =>
             alert.AlertId != cursorAlertId
             && (alert.CreatedUtc < cursorCreatedUtc
-                || (alert.CreatedUtc == cursorCreatedUtc && alert.AlertId.CompareTo(cursorAlertId) < 0)));
+                || (alert.CreatedUtc == cursorCreatedUtc && new SqlGuid(alert.AlertId).CompareTo(cursorSqlId) < 0)));
     }
 
     public static IOrderedEnumerable<AlertRecord> OrderForInbox(IEnumerable<AlertRecord> alerts)
@@ -188,7 +191,7 @@ internal static class AlertRecordRepositoryCore
 
         return alerts
             .OrderByDescending(alert => alert.CreatedUtc)
-            .ThenByDescending(alert => alert.AlertId);
+            .ThenByDescending(alert => new SqlGuid(alert.AlertId));
     }
 
     public static AlertsInboxSummaryDto ComputeInboxSummary(IEnumerable<AlertRecord> alerts)

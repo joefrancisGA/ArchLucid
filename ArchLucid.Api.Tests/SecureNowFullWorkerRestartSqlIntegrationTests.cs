@@ -10,6 +10,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
+using ArchLucid.Application.Analysis;
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Core.GoldenCorpus;
@@ -112,9 +113,6 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
 
         FocusedBoundaryTestEvidence.Stage(output, "authority-first-worker-checkpoint");
         using Process original = StartWorker(workerDll, cs, authority: true);
-        AnalysisRecoveryClaim? saved = null;
-        Guid snapshotId = default;
-        string[] retained = [];
         int originalPid = original.Id;
         try
         {
@@ -124,27 +122,7 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
                 WHERE request.blocking_session_id = {blocker:D} AND request.database_id = DB_ID()
                   AND session.program_name = N'{workerApplication}';
                 """, ct) ?? 0) > 0, "the first Authority Worker did not pause immediately before publication", ct);
-            FocusedBoundaryTestEvidence.Stage(output, "authority-read-checkpoint");
-            saved = Assert.IsType<AnalysisRecoveryClaim>(await stages.ReadAsync(findingsKey, ct));
-            Assert.Equal("succeeded", saved.State);
-            Assert.Equal(1, saved.Attempts);
-            snapshotId = Guid.Parse(saved.ResultReference!);
-            var before = await findings.GetByIdAsync(scope, snapshotId, ct);
-            Assert.NotNull(before);
-            retained = before.Findings.Select(finding => finding.FindingId).Order(StringComparer.Ordinal).ToArray();
-            Assert.NotEmpty(retained);
-            Assert.Empty(before.EngineFailures);
-            FocusedBoundaryTestEvidence.Stage(output, "authority-install-partial-fixture");
-            // Simulate a previously saved partial result in the unique test catalog. The real Worker is
-            // held at an uncommitted publish claim, so it cannot publish the earlier complete fixture.
-            Assert.Equal(1, await FixtureSqlAsync("""
-                UPDATE dbo.FindingsSnapshots SET GenerationStatus = 3,
-                    FindingsJson = JSON_MODIFY(FindingsJson, '$.engineFailures',
-                        JSON_QUERY(N'[{"engineType":"fixture-required-engine","category":"Security","errorMessage":"fixture","exceptionType":"FixtureFailure"}]'))
-                WHERE TenantId = @tenant AND WorkspaceId = @workspace AND ProjectId = @project
-                  AND RunId = @run AND FindingsSnapshotId = @snapshot;
-                SELECT @@ROWCOUNT;
-                """, failedRun, snapshotId));
+            FocusedBoundaryTestEvidence.Stage(output, "authority-hard-stop");
             original.Kill(entireProcessTree: true);
             await original.WaitForExitAsync(ct);
             Assert.NotEqual(0, original.ExitCode);
@@ -160,6 +138,43 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
             """, ct);
         FocusedBoundaryTestEvidence.Stage(output, "authority-killed-rollback");
         Assert.Null(await stages.ReadAsync(publicationKey, ct));
+        Assert.Null((await runs.GetByIdAsync(scope, failedRun, ct))?.GoldenManifestId);
+
+        FocusedBoundaryTestEvidence.Stage(output, "authority-read-checkpoint");
+        AnalysisRecoveryClaim saved = Assert.IsType<AnalysisRecoveryClaim>(await stages.ReadAsync(findingsKey, ct));
+        Assert.Equal("succeeded", saved.State);
+        Assert.Equal(1, saved.Attempts);
+        Guid snapshotId = Guid.Parse(saved.ResultReference!);
+        Assert.NotEqual(Guid.Empty, snapshotId);
+        FocusedBoundaryTestEvidence.Stage(output, "authority-checkpoint-storage");
+        Assert.Equal(1, await FixtureSqlAsync("""
+            SELECT COUNT(*) FROM dbo.FindingsSnapshots
+            WHERE TenantId = @tenant AND WorkspaceId = @workspace AND ProjectId = @project
+              AND RunId = @run AND FindingsSnapshotId = @snapshot;
+            """, failedRun, snapshotId));
+        FocusedBoundaryTestEvidence.Stage(output, "authority-checkpoint-run-link");
+        Assert.Equal(snapshotId, (await runs.GetByIdAsync(scope, failedRun, ct))?.FindingsSnapshotId);
+
+        FocusedBoundaryTestEvidence.Stage(output, "authority-checkpoint-repository-read");
+        var before = await findings.GetByIdAsync(scope, snapshotId, ct);
+        FocusedBoundaryTestEvidence.Stage(output, "authority-checkpoint-repository-projection");
+        Assert.NotNull(before);
+        FocusedBoundaryTestEvidence.Stage(output, "authority-checkpoint-engine-baseline");
+        Assert.Empty(before.EngineFailures);
+        FocusedBoundaryTestEvidence.Stage(output, "authority-checkpoint-findings-baseline");
+        string[] retained = before.Findings.Select(finding => finding.FindingId).Order(StringComparer.Ordinal).ToArray();
+        Assert.NotEmpty(retained);
+        FocusedBoundaryTestEvidence.Stage(output, "authority-install-partial-fixture");
+        // The process is gone and the publish claim rolled back. Only this disposable catalog
+        // receives the synthetic partial result before the replacement takes the delivery.
+        Assert.Equal(1, await FixtureSqlAsync("""
+            UPDATE dbo.FindingsSnapshots SET GenerationStatus = 3,
+                FindingsJson = JSON_MODIFY(FindingsJson, '$.engineFailures',
+                    JSON_QUERY(N'[{"engineType":"fixture-required-engine","category":"Security","errorMessage":"fixture","exceptionType":"FixtureFailure"}]'))
+            WHERE TenantId = @tenant AND WorkspaceId = @workspace AND ProjectId = @project
+              AND RunId = @run AND FindingsSnapshotId = @snapshot;
+            SELECT @@ROWCOUNT;
+            """, failedRun, snapshotId));
         // Fast-forward only lease wall time for the confirmed-dead process in this synthetic catalog.
         Assert.Equal(1, await FixtureSqlAsync("""
             UPDATE dbo.AuthorityPipelineWorkOutbox SET LockedUntilUtc = SYSUTCDATETIME()
@@ -184,7 +199,7 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
             FocusedBoundaryTestEvidence.Stage(output, "authority-required-unsealed");
             Assert.Null(await stages.ReadAsync(publicationKey, ct));
             var stillSaved = Assert.IsType<AnalysisRecoveryClaim>(await stages.ReadAsync(findingsKey, ct));
-            Assert.Equal(saved!.Fence, stillSaved.Fence);
+            Assert.Equal(saved.Fence, stillSaved.Fence);
             Assert.Equal(saved.ResultReference, stillSaved.ResultReference);
             var partial = await findings.GetByIdAsync(scope, snapshotId, ct);
             Assert.NotNull(partial);
@@ -254,7 +269,14 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
     }
 
     [SkippableFact]
-    public async Task Actual_worker_restarts_from_a_durable_secure_now_checkpoint()
+    public Task Actual_worker_restarts_from_a_durable_secure_now_checkpoint() =>
+        VerifySecureNowRestartAsync(dependencyAware: false);
+
+    [SkippableFact]
+    public Task Actual_worker_restarts_and_reuses_verified_secure_now_paths() =>
+        VerifySecureNowRestartAsync(dependencyAware: true);
+
+    private async Task VerifySecureNowRestartAsync(bool dependencyAware)
     {
         string? workerSetting = Environment.GetEnvironmentVariable(WorkerPathVariable);
         Skip.If(string.IsNullOrWhiteSpace(workerSetting), "Only the opt-in SQL rehearsal builds and supplies the Worker.");
@@ -310,12 +332,12 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
         await InstallPauseAsync(barrier, scope, snapshot, ct);
         int blocker = Convert.ToInt32(await ScalarAsync(barrier, "SELECT @@SPID;", ct));
         var admittedAt = DateTime.UtcNow;
-        string pin = WorkerLegacyRecoveryPin(workerDll);
+        string pin = WorkerSecureNowRecoveryPin(workerDll, dependencyAware);
         var admitted = await jobs.AdmitAsync(project, snapshot, Subscription, true, pin,
             admittedAt, admittedAt.AddMinutes(4), ct);
 
         FocusedBoundaryTestEvidence.Stage(output, "first-worker-checkpoint");
-        using Process original = StartWorker(workerDll, cs);
+        using Process original = StartWorker(workerDll, cs, dependencyAware: dependencyAware);
         try
         {
             await WaitForAsync(original, async () => (int)(await ScalarAsync(observer, $"""
@@ -355,7 +377,7 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
                     Interlocked.Exchange(ref hostLeaseAcquired, 1);
                 if (line.Contains(reuseMessage, StringComparison.Ordinal))
                     Interlocked.Exchange(ref checkpointReused, 1);
-            });
+            }, dependencyAware: dependencyAware);
             try
             {
                 Assert.NotEqual(firstPid, replacement.Id);
@@ -385,9 +407,52 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
                 Assert.Equal("succeeded", finished.State);
                 Assert.Equal(interrupted.Fence + 1, finished.Fence);
                 Assert.Equal(interrupted.Attempts + 1, finished.Attempts);
-                Assert.Equal(snapshot.ToString("D"), finished.ResultReference);
+                if (!dependencyAware)
+                    Assert.Equal(snapshot.ToString("D"), finished.ResultReference);
                 Assert.False(await stages.CompleteAsync(jobKey, interrupted.Owner!.Value, interrupted.Fence, "stale", null, ct));
                 output.WriteLine("A different Worker retained the checkpoint and original admission, and fenced the old owner.");
+
+                if (dependencyAware)
+                {
+                    FocusedBoundaryTestEvidence.Stage(output, "versioned-source-receipt");
+                    Assert.Equal(prior.InputVersion, reused.InputVersion);
+                    Assert.NotEqual(pin, reused.InputVersion);
+                    var sourceReceipt = RequireDependencyReceipt(finished, snapshot);
+                    Assert.Null(sourceReceipt.PriorSnapshotId);
+                    Assert.Null(sourceReceipt.PriorPathReceiptSha256);
+
+                    FocusedBoundaryTestEvidence.Stage(output, "identical-capture-reuse");
+                    Guid target = await UploadFixtureAsync(client, ct);
+                    Assert.NotEqual(snapshot, target);
+                    await WaitForAsync(replacement, async () => (int)(await ScalarAsync(observer, """
+                        SELECT COUNT(*) FROM dbo.AzureInventorySnapshots
+                        WHERE SnapshotId = @snapshot AND CaptureStatus = 1 AND ResourceCount > 0
+                            AND WarningCount = 0 AND ErrorCount = 0 AND CompletenessScore = 1;
+                        """, ct, target) ?? 0) == 1, "the identical target capture was not complete", ct);
+
+                    var targetAdmission = DateTime.UtcNow;
+                    await jobs.AdmitAsync(project, target, Subscription, false, pin, targetAdmission, targetAdmission.AddMinutes(4), ct);
+                    await WaitForAsync(replacement, async () =>
+                    {
+                        string? outcome = (await jobs.TryGetAsync(project, target, ct))?.Outcome;
+                        Assert.True(outcome is null or "succeeded", $"The target recorded non-success: {outcome}.");
+                        return outcome == "succeeded";
+                    }, "the replacement Worker did not finish the identical capture", ct);
+
+                    FocusedBoundaryTestEvidence.Stage(output, "verified-path-lineage");
+                    var targetKey = jobKey with { RunId = target };
+                    var targetReceipt = RequireDependencyReceipt(
+                        Assert.IsType<AnalysisRecoveryClaim>(await stages.ReadAsync(targetKey, ct)), target);
+                    Assert.Equal(sourceReceipt.Evidence, targetReceipt.Evidence);
+                    Assert.Equal(sourceReceipt.Configuration, targetReceipt.Configuration);
+                    Assert.Equal<Guid?>(snapshot, targetReceipt.PriorSnapshotId);
+                    Assert.Equal(AnalysisDependencyFingerprint.Digest(sourceReceipt), targetReceipt.PriorPathReceiptSha256);
+
+                    Assert.Equal("succeeded", (await stages.ReadAsync(targetKey with { Stage = "securenow.carry_forward" }, ct))?.State);
+                    Assert.Equal("succeeded", (await stages.ReadAsync(targetKey with { Stage = "securenow.drift" }, ct))?.State);
+                    Assert.Null(await stages.ReadAsync(targetKey with { Stage = "securenow.privilege" }, ct));
+                    Assert.Equal(finished.ResultReference, (await stages.ReadAsync(jobKey, ct))?.ResultReference);
+                }
             }
             finally
             {
@@ -484,14 +549,27 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
         return config;
     }
 
-    private static string WorkerLegacyRecoveryPin(string workerDll)
+    private static SecureNowDependencyReceipt RequireDependencyReceipt(AnalysisRecoveryClaim claim, Guid snapshot)
     {
-        // Admit legacy durable work with the version of the actual Worker build,
-        // not the API test process's application assembly or a fabricated checkpoint.
+        Assert.Equal("succeeded", claim.State);
+        var receipt = Assert.IsType<SecureNowDependencyReceipt>(
+            JsonSerializer.Deserialize<SecureNowDependencyReceipt>(Assert.IsType<string>(claim.ResultReference)));
+        Assert.Equal(SecureNowDependencyReceipt.CurrentSchema, receipt.Schema);
+        Assert.Equal(snapshot, receipt.SnapshotId);
+        Assert.Matches("^[0-9A-F]{64}$", receipt.Evidence);
+        Assert.Matches("^[0-9A-F]{64}$", receipt.Configuration);
+        Assert.Matches("^[0-9A-F]{64}$", receipt.Paths);
+        return receipt;
+    }
+
+    private static string WorkerSecureNowRecoveryPin(string workerDll, bool dependencyAware)
+    {
+        // Bind the admission to the actual Worker build, not the API test process's assembly.
         using PEReader pe = new(File.OpenRead(Path.Combine(Path.GetDirectoryName(workerDll)!, "ArchLucid.Application.dll")));
         MetadataReader metadata = pe.GetMetadataReader();
         Guid build = metadata.GetGuid(metadata.GetModuleDefinition().Mvid);
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"securenow-recovery-v1:{build:D}")));
+        string version = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"securenow-recovery-v1:{build:D}")));
+        return dependencyAware ? AnalysisDependencyFingerprint.Digest(new { Version = version, Schema = 2 }) : version;
     }
 
     private static async Task InstallPauseAsync(SqlConnection sql, ScopeContext scope, Guid snapshot, CancellationToken ct)
@@ -538,7 +616,8 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
         return await command.ExecuteScalarAsync(ct);
     }
 
-    private static Process StartWorker(string workerDll, string cs, Action<string>? observe = null, bool authority = false)
+    private static Process StartWorker(string workerDll, string cs, Action<string>? observe = null, bool authority = false,
+        bool dependencyAware = false)
     {
         ProcessStartInfo start = new("dotnet")
         {
@@ -569,7 +648,7 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
         start.Environment["AnalysisExecution__EnableDurableSecureNowRecovery"] = authority ? "false" : "true";
         if (authority)
             start.Environment["AnalysisExecution__EnableDurableAuthorityRecovery"] = "true";
-        start.Environment["AnalysisExecution__EnableDependencyAwareAnalysisReuse"] = "false";
+        start.Environment["AnalysisExecution__EnableDependencyAwareAnalysisReuse"] = dependencyAware ? "true" : "false";
         start.Environment["AnalysisExecution__EnableAnalyticalDependencyGraph"] = "false";
         start.Environment["HostLeaderElection__LeaseDurationSeconds"] = "15";
         start.Environment["HostLeaderElection__RenewIntervalSeconds"] = "5";
