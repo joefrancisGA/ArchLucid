@@ -36,10 +36,14 @@ public class KnowledgeGraphService(
         if (limits.MaxNodes > 0 && buildResult.Nodes.Count > limits.MaxNodes)
         {
             nodes = buildResult.Nodes.Take(limits.MaxNodes).ToList();
-            HashSet<string> kept = nodes.Select(static n => n.NodeId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            // Match the validator's identity rules when choosing edges that survive truncation.
+            HashSet<string> kept = nodes
+                .Select(static node => (node.NodeId ?? string.Empty).Trim())
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             edges = buildResult.Edges
-                .Where(e => kept.Contains(e.FromNodeId) && kept.Contains(e.ToNodeId))
+                .Where(edge => kept.Contains((edge.FromNodeId ?? string.Empty).Trim())
+                               && kept.Contains((edge.ToNodeId ?? string.Empty).Trim()))
                 .ToList();
 
             warnings.Add(
