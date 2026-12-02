@@ -78,17 +78,18 @@ public sealed class SqlSessionDistributedCreateRunIdempotencyLock(ISqlConnection
     }
 
     /// <summary>
-    ///     Maps lock wait milliseconds to <see cref="SqlCommand.CommandTimeout" /> seconds (0 = unlimited per SqlClient).
+    ///     Maps the server's lock wait to a separate, bounded client command timeout.
     /// </summary>
     private static int SqlCommandTimeoutSecondsForLockWait(int lockTimeoutMs)
     {
-        if (lockTimeoutMs <= 0)
-            return 0;
+        // SQL uses zero for an immediate lock attempt. SqlClient uses zero for an unlimited command wait.
+        if (lockTimeoutMs == 0)
+            return SqlCommandTimeouts.StandardSeconds;
 
-        // Must exceed sp_getapplock @LockTimeout plus headroom — a low ceiling aborts the command while the lock call is still blocking.
-        int seconds = (lockTimeoutMs + 999) / 1000 + 120;
+        // Round up and keep the existing headroom and ceiling without overflowing on large waits.
+        long seconds = ((long)lockTimeoutMs + 999) / 1000 + 120;
 
-        return seconds > 7200 ? 7200 : seconds;
+        return (int)Math.Min(seconds, 7200);
     }
 
     private static string NormalizeResourceName(string lockResourceName)
