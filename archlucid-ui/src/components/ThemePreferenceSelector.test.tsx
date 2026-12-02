@@ -100,4 +100,19 @@ describe("ThemePreferenceSelector", () => {
     });
     expect(screen.getByText(/Saved on this device only/i)).toBeInTheDocument();
   });
+
+  it("announces each theme caption as its name and the help text separately", async () => {
+    renderThemeSelector();
+
+    const system = await screen.findByRole("radio", { name: /^System\b/i });
+
+    expect(system).toHaveAccessibleName("System");
+    expect(system).toHaveAccessibleDescription("Follow this device's appearance setting.");
+    expect(screen.getByRole("radio", { name: "Light" })).toHaveAccessibleDescription(
+      "Always use the light appearance.",
+    );
+    expect(screen.getByRole("radio", { name: "Dark" })).toHaveAccessibleDescription(
+      "Always use the dark appearance.",
+    );
+  });
 });

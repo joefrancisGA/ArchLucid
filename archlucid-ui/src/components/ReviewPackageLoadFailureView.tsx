@@ -172,19 +172,17 @@ export function ReviewPackageLoadFailureView(props: ReviewPackageLoadFailureView
     setLastRetryAtUtc(now);
     setLastRetryMessage(null);
 
-    startRetryTransition(() => {
-      void (async () => {
-        const loaded = await tryLoadRun();
+    startRetryTransition(async () => {
+      const loaded = await tryLoadRun();
 
-        if (loaded) {
-          router.refresh();
-
-          return;
-        }
-
-        setLastRetryMessage(`Retry at ${now} did not load the review.`);
+      if (loaded) {
         router.refresh();
-      })();
+
+        return;
+      }
+
+      setLastRetryMessage(`Retry at ${now} did not load the review.`);
+      router.refresh();
     });
   };
 
