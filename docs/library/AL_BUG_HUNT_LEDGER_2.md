@@ -4058,13 +4058,21 @@ Scoped 174/175 Persistence zone filter (RunAnalyzers=false; 1 SQL integration sk
 
 ## Zone: review-recurrence
 
+2026-12-02 seed hunt (seed-only dry #57): no rotation (`shouldRotate: false`; `persistence-migrations` low-yield streak **1/3**). Cheap-disproof closed five dry-**#56** `(candidate)` monitors (all **valid-no-repro** with cited regressions) — `@annually` Cronos synonym; mixed-case `@Monthly`; five-field cron at `DateTime.MaxValue` throws; `@hourly ` trailing ASCII space after `Trim()`; `@yearly` batch preview at MaxValue throws on first iteration. Reseeded five dry-**#57** monitor rows below. Scoped **68/68** `ArchitectureReviewRecurrenceNextRunCalculatorTests` (`RunAnalyzers=false`, Release). Private beta: n/a.
+
+- [ ] (candidate) `ComputeNextRunsUtc` — batch preview ignores `isScheduleEnabled` while single-run honors disabled schedule — locus: preview API; input: disabled schedule + batch count (monitor dry **#57**; `ComputeNextRunsUtc_has_no_disabled_flag_while_single_run_honors_schedule_enabled`).
+- [ ] (candidate) `IsSupportedCronExpression` — `@montly` typo alias rejected — locus: Cronos alias allowlist; input: `@montly` (monitor dry **#57**; `IsSupportedCronExpression_rejects_montly_typo_alias`).
+- [ ] (candidate) `IsSupportedCronExpression` — `@weekley` typo alias rejected — locus: alias allowlist; input: `@weekley` (monitor dry **#57**; `IsSupportedCronExpression_rejects_weekley_typo_alias`).
+- [ ] (candidate) `IsSupportedCronExpression` — thin space U+2009 between five-field tokens — locus: interior whitespace; input: thin-space separated fields (monitor dry **#57**; `IsSupportedCronExpression_rejects_interior_thin_space_between_cron_fields`).
+- [ ] (candidate) `ComputeNextRunUtc` — `DateTime.MinValue` reference with `@hourly` returns future instant — locus: Cronos advance; input: MinValue + `@hourly` (monitor dry **#57**; `ComputeNextRunUtc_from_min_value_with_hourly_alias_returns_future_instant`).
+
 2026-11-03 thorough hunt (dry #56): no rotation at pick time (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*; run-log low-yield streak on **`api-tenancy-workspaces`** is **1/3** before this record — dry **`api-tenancy-workspaces`** at run-log tail). Attempted failing repro on five open `(candidate)` monitor rows from dry **#55** reseed; cheap-disproof closed **valid-no-repro** batch preview vs persisted `isScheduleEnabled` asymmetry (`ComputeNextRunsUtc_has_no_disabled_flag_while_single_run_honors_schedule_enabled`; intentional preview API — dry **#936**), **invalid** `@montly` typo rejection (`IsSupportedCronExpression_rejects_montly_typo_alias`; dry **#936**), **invalid** `@weekley` typo rejection (`IsSupportedCronExpression_rejects_weekley_typo_alias`), **valid-no-repro** thin-space interior whitespace rejection (`IsSupportedCronExpression_rejects_interior_thin_space_between_cron_fields`), **valid-no-repro** `DateTime.MinValue` with `@hourly` advances to future UTC instant (`ComputeNextRunUtc_from_min_value_with_hourly_alias_returns_future_instant`). Reseeded five follow-on `(candidate)` rows below (recycled dry **#55** closed queue); zone **cooling** (`consecutive-dry-hunts` 23); scoped **67/67** `ArchitectureReviewRecurrenceNextRunCalculatorTests` (`RunAnalyzers=false`). Private beta: n/a.
 
-- [ ] (candidate) `IsSupportedCronExpression` — typo alias `@annually` vs `@yearly` Cronos acceptance — locus: Cronos calendar synonyms; input: `@annually` (`IsSupportedCronExpression_accepts_annually_as_cronos_calendar_synonym`; monitor dry **#56** / dry **#53**).
-- [ ] (candidate) `IsSupportedCronExpression` — mixed-case `@Monthly` calendar alias — locus: alias normalization; input: `@Monthly` (`IsSupportedCronExpression_accepts_mixed_case_Monthly_alias`; monitor dry **#56** / dry **#53**).
-- [ ] (candidate) `ComputeNextRunUtc` — five-field cron at `DateTime.MaxValue` reference — locus: Cronos overflow; input: MaxValue + five-field cron (`ComputeNextRunUtc_five_field_cron_at_max_value_throws`; monitor dry **#56** / dry **#53**).
-- [ ] (candidate) `IsSupportedCronExpression` — trailing ASCII space on interval alias (`@hourly `) — locus: `Trim()` boundary; input: `@hourly ` (`IsSupportedCronExpression_accepts_hourly_alias_with_trailing_ascii_space`; monitor dry **#56** / dry **#53** / dry **#47**).
-- [ ] (candidate) `ComputeNextRunsUtc` — `@yearly` batch preview at `DateTime.MaxValue` throws on first iteration — locus: batch loop overflow; input: MaxValue reference (`ComputeNextRunsUtc_yearly_alias_at_max_value_throws_on_first_iteration`; monitor dry **#56** / dry **#53**).
+- [x] (valid-no-repro) `IsSupportedCronExpression` — typo alias `@annually` vs `@yearly` Cronos acceptance — **cheap-disproof 2026-12-02 seed hunt dry #57:** regression `IsSupportedCronExpression_accepts_annually_as_cronos_calendar_synonym`.
+- [x] (valid-no-repro) `IsSupportedCronExpression` — mixed-case `@Monthly` calendar alias — **cheap-disproof 2026-12-02 seed hunt dry #57:** regression `IsSupportedCronExpression_accepts_mixed_case_Monthly_alias`.
+- [x] (valid-no-repro) `ComputeNextRunUtc` — five-field cron at `DateTime.MaxValue` reference — **cheap-disproof 2026-12-02 seed hunt dry #57:** regression `ComputeNextRunUtc_five_field_cron_at_max_value_throws`.
+- [x] (valid-no-repro) `IsSupportedCronExpression` — trailing ASCII space on interval alias (`@hourly `) — **cheap-disproof 2026-12-02 seed hunt dry #57:** regression `IsSupportedCronExpression_accepts_hourly_alias_with_trailing_ascii_space`.
+- [x] (valid-no-repro) `ComputeNextRunsUtc` — `@yearly` batch preview at `DateTime.MaxValue` throws on first iteration — **cheap-disproof 2026-12-02 seed hunt dry #57:** regression `ComputeNextRunsUtc_yearly_alias_at_max_value_throws_on_first_iteration`.
 
 - [x] (valid-no-repro) `ComputeNextRunsUtc` — batch preview ignores `isScheduleEnabled` while single-run honors disabled schedule — **cheap-disproof 2026-11-03 thorough hunt #56:** dry **#55** queue; regression `ComputeNextRunsUtc_has_no_disabled_flag_while_single_run_honors_schedule_enabled`; preview API by design (dry **#936**).
 - [x] (invalid) `IsSupportedCronExpression` — `@montly` typo alias rejected — **cheap-disproof 2026-11-03 thorough hunt #56:** dry **#55** queue; regression `IsSupportedCronExpression_rejects_montly_typo_alias`; dry **#936** invalid class.
@@ -4265,8 +4273,10 @@ Scoped 174/175 Persistence zone filter (RunAnalyzers=false; 1 SQL integration sk
 - **aliases:** recurrence; next run calculator
 - **paths:** ArchLucid.Application/Governance/ArchitectureReviewRecurrenceNextRunCalculator.cs
 - **test-filter:** FullyQualifiedName~ArchitectureReviewRecurrenceNextRunCalculatorTests
+- **hunts:** 57
 - **bugs-found:** 0
 - **consecutive-dry-hunts:** 0
+- **last-hunt:** 2026-12-02
 - **last-bug:** never
 - **related-pd-tb:** none
 - **code-changed-since:** yes

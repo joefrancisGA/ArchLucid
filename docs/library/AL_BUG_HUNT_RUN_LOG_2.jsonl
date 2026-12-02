@@ -86,3 +86,4 @@
 {"at":"2026-12-02T18:53:57.812Z","set":2,"outcome":"seed-only","zoneId":"application-governance-policy","note":"seed-only dry #65 governance-policy","paths":["docs/library/AL_BUG_HUNT_LEDGER_2.md","docs/library/AL_BUG_HUNT_RUN_LOG_2.jsonl"]}
 {"at":"2026-12-02T18:56:07.332Z","set":2,"outcome":"seed-only","zoneId":"api-request-null-collection-elements","note":"seed-only #955 pass-948 closed; streak 2/3","paths":["docs/library/AL_BUG_HUNT_LEDGER_2.md","docs/library/AL_BUG_HUNT_RUN_LOG_2.jsonl"]}
 {"at":"2026-12-02T19:00:49.063Z","set":2,"outcome":"dry","zoneId":"persistence-migrations","note":"dry #2 SentEmails migration monitors","paths":["docs/library/AL_BUG_HUNT_LEDGER_2.md","docs/library/AL_BUG_HUNT_RUN_LOG_2.jsonl"]}
+{"at":"2026-12-02T19:02:53.432Z","set":2,"outcome":"seed-only","zoneId":"review-recurrence","note":"dry #57 recycled cron monitors","paths":["docs/library/AL_BUG_HUNT_LEDGER_2.md","docs/library/AL_BUG_HUNT_RUN_LOG_2.jsonl"]}
