@@ -52,6 +52,22 @@ public sealed class ContractsPackageCoverageBatchRc28cTests
         claims[0].Should().Contain("supporting evidence");
     }
 
+    [Fact]
+    public void AgentResultClaimListJsonConverter_retains_statement_without_promoting_evidence_ids_to_claims()
+    {
+        JsonSerializerOptions options = new() { Converters = { new AgentResultClaimListJsonConverter() } };
+        const string json = """
+            [
+              {"Statement":"  Restore timing was recorded.  ","evidenceRefs":["restore-log"]},
+              {"evidenceRefs":["unclaimed-log"]}
+            ]
+            """;
+
+        List<string> claims = JsonSerializer.Deserialize<List<string>>(json, options)!;
+
+        claims.Should().Equal("Restore timing was recorded.");
+    }
+
     [Theory]
     [InlineData("\"low\"", FindingSeverity.Info)]
     [InlineData("\"medium\"", FindingSeverity.Warning)]
@@ -89,6 +105,17 @@ public sealed class ContractsPackageCoverageBatchRc28cTests
         roundTrip.Should().NotBeNull();
         roundTrip!.ProposalId.Should().Be("prop-1");
         roundTrip.Warnings.Should().Contain("review SKU");
+    }
+
+    [Fact]
+    public void AgentTopologyProposalJsonConverter_rejects_nonempty_arrays_instead_of_erasing_proposals()
+    {
+        JsonSerializerOptions options = new() { Converters = { new AgentTopologyProposalJsonConverter() } };
+
+        Action read = () => JsonSerializer.Deserialize<AgentTopologyProposal?>(
+            """[{"proposalId":"proposal-1"}]""", options);
+
+        read.Should().Throw<JsonException>().WithMessage("*Expected empty array or object*");
     }
 
     [Fact]
