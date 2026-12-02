@@ -3,6 +3,7 @@ using ArchLucid.Host.Core.Configuration;
 using ArchLucid.Persistence.Connections;
 
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Data.SqlClient;
 
 namespace ArchLucid.Host.Core.Startup.Validation.Rules;
 
@@ -10,7 +11,7 @@ internal static class SqlFailoverRules
 {
     /// <summary>
     ///     When <see cref="SqlServerOptions.FailoverGroupListenerFqdn" /> is set in Production, the primary SQL
-    ///     connection string must contain that listener hostname so geo-failover routes writes automatically.
+    ///     connection string must use that listener as its server hostname so geo-failover routes writes automatically.
     /// </summary>
     public static void Collect(
         IConfiguration configuration,
@@ -29,11 +30,6 @@ internal static class SqlFailoverRules
         if (!ArchLucidOptions.EffectiveIsSql(archLucidOptions.StorageProvider))
             return;
 
-        string? connectionString = ArchLucidConfigurationBridge.ResolveSqlConnectionString(configuration);
-
-        if (string.IsNullOrWhiteSpace(connectionString))
-            return;
-
         SqlServerOptions sqlServerOptions =
             configuration.GetSection(SqlServerOptions.SectionName).Get<SqlServerOptions>() ?? new SqlServerOptions();
 
@@ -42,12 +38,34 @@ internal static class SqlFailoverRules
         if (string.IsNullOrEmpty(listenerFqdn))
             return;
 
-        if (connectionString.Contains(listenerFqdn, StringComparison.OrdinalIgnoreCase))
+        string dataSource;
+        try
+        {
+            string? connectionString = ArchLucidConfigurationBridge.ResolveSqlConnectionString(configuration);
+            if (string.IsNullOrWhiteSpace(connectionString))
+                return;
+
+            dataSource = new SqlConnectionStringBuilder(connectionString).DataSource.Trim();
+        }
+        catch (ArgumentException)
+        {
+            errors.Add("ConnectionStrings:ArchLucid is not a valid SQL Server connection string for failover validation.");
+            return;
+        }
+
+        ReadOnlySpan<char> host = dataSource.AsSpan();
+        if (host.StartsWith("tcp:", StringComparison.OrdinalIgnoreCase))
+            host = host[4..].TrimStart();
+
+        int portSeparator = host.IndexOf(',');
+        if (portSeparator >= 0)
+            host = host[..portSeparator].TrimEnd();
+
+        if (host.Equals(listenerFqdn, StringComparison.OrdinalIgnoreCase))
             return;
 
         errors.Add(
-            "ConnectionStrings:ArchLucid does not contain the failover group listener FQDN "
-            + $"'{listenerFqdn}'. In Production, the primary connection string must use the failover group "
-            + "read/write listener so automatic geo-failover is transparent to the application.");
+            "ConnectionStrings:ArchLucid must use the failover group listener FQDN "
+            + $"'{listenerFqdn}' as its SQL server in Production so automatic geo-failover is transparent to the application.");
     }
 }
