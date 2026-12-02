@@ -93,15 +93,18 @@ public sealed class RecommendationWorkflowService(IRecommendationRepository repo
         if (recommendation is null)
             return null;
 
-        recommendation.Status = request.Action switch
+        string? newStatus = request.Action switch
         {
             RecommendationActionType.Accept => RecommendationStatus.Accepted,
             RecommendationActionType.Reject => RecommendationStatus.Rejected,
             RecommendationActionType.Defer => RecommendationStatus.Deferred,
             RecommendationActionType.MarkImplemented => RecommendationStatus.Implemented,
-            _ => recommendation.Status
+            _ => null
         };
+        if (newStatus is null)
+            return recommendation;
 
+        recommendation.Status = newStatus;
         recommendation.ReviewedByUserId = userId;
         recommendation.ReviewedByUserName = userName;
         recommendation.ReviewComment = request.Comment;

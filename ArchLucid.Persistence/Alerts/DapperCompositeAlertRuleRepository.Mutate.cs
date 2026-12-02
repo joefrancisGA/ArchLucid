@@ -87,11 +87,15 @@ public sealed partial class DapperCompositeAlertRuleRepository
               AND TenantId = @TenantId
               AND WorkspaceId = @WorkspaceId
               AND ProjectId = @ProjectId;
+            SELECT @@ROWCOUNT;
             """;
 
         const string deleteConditions = """
             DELETE FROM dbo.CompositeAlertRuleConditions
-            WHERE CompositeRuleId = @CompositeRuleId;
+            WHERE CompositeRuleId = @CompositeRuleId
+              AND TenantId = @TenantId
+              AND WorkspaceId = @WorkspaceId
+              AND ProjectId = @ProjectId;
             """;
 
         const string insertCondition = """
@@ -104,14 +108,23 @@ public sealed partial class DapperCompositeAlertRuleRepository
         await using DbTransaction tx = await connection.BeginTransactionAsync(ct);
         try
         {
-            await connection.ExecuteAsync(
+            int affected = await connection.QuerySingleAsync<int>(
                 new CommandDefinition(updateRule, rule, transaction: tx, cancellationToken: ct));
+            if (affected == 0)
+            {
+                await tx.CommitAsync(ct);
+                return;
+            }
+
             await connection.ExecuteAsync(
                 new CommandDefinition(
                     deleteConditions,
                     new
                     {
-                        rule.CompositeRuleId
+                        rule.CompositeRuleId,
+                        rule.TenantId,
+                        rule.WorkspaceId,
+                        rule.ProjectId,
                     },
                     transaction: tx,
                     cancellationToken: ct));

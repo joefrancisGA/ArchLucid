@@ -69,6 +69,36 @@ public sealed class AlertRecordRepositoryCoreTests
         summary.BlockingCount.Should().Be(2);
     }
 
+    [Fact]
+    public void OrderForInbox_uses_sql_guid_order_for_equal_timestamps()
+    {
+        AlertRecord[] alerts = CreateEqualTimestampAlerts();
+
+        AlertRecordRepositoryCore.OrderForInbox(alerts)
+            .Should().Equal(alerts[1], alerts[0]);
+    }
+
+    [Fact]
+    public void FilterKeysetAfterCursor_returns_next_sql_guid_for_equal_timestamps()
+    {
+        AlertRecord[] alerts = CreateEqualTimestampAlerts();
+
+        AlertRecordRepositoryCore.FilterKeysetAfterCursor(alerts, alerts[1].CreatedUtc, alerts[1].AlertId)
+            .Should().Equal(alerts[0]);
+    }
+
+    private static AlertRecord[] CreateEqualTimestampAlerts()
+    {
+        DateTime createdUtc = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        // SQL Server gives the last six bytes priority when ordering uniqueidentifier values.
+        return
+        [
+            new AlertRecord { AlertId = Guid.Parse("10000000-0000-0000-0000-000000000000"), CreatedUtc = createdUtc },
+            new AlertRecord { AlertId = Guid.Parse("00000000-0000-0000-0000-000000000001"), CreatedUtc = createdUtc },
+        ];
+    }
+
     private static AlertRecord CreateAlert(
         Guid tenantId,
         Guid workspaceId,
