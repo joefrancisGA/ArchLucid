@@ -155,7 +155,13 @@ internal static class TenantScopedSqlExpressionResolver
                 if (invocation.Expression is MemberAccessExpressionSyntax concatAccess &&
                     (string.Equals(concatAccess.Name.Identifier.Text, "Concat", StringComparison.Ordinal) ||
                      string.Equals(concatAccess.Name.Identifier.Text, "Join", StringComparison.Ordinal)))
+                {
+                    if (string.Equals(concatAccess.Name.Identifier.Text, "Join", StringComparison.Ordinal) &&
+                        TryResolveLiteralStringJoin(invocation, semanticModel, out ResolutionResult joinResolution))
+                        return joinResolution;
+
                     return ResolveStringConcat(invocation, semanticModel);
+                }
 
                 // Direct Dapper arguments such as Query(FormatRunSql(tenantId)) are
                 // parameterized. Fold them the same way record : this(...) chains do,
@@ -383,6 +389,44 @@ internal static class TenantScopedSqlExpressionResolver
             return new ResolutionResult(builder.ToString(), true, hasScopeHelper);
 
         return new ResolutionResult(null, false, hasScopeHelper);
+    }
+
+    // Multiple positional literal values identify the expanded String.Join overload.
+    // Leave other forms on the existing fragment-resolution path.
+    private static bool TryResolveLiteralStringJoin(
+        InvocationExpressionSyntax invocation,
+        SemanticModel semanticModel,
+        out ResolutionResult result)
+    {
+        result = null!;
+        SeparatedSyntaxList<ArgumentSyntax> arguments = invocation.ArgumentList.Arguments;
+
+        if (arguments.Count < 3 ||
+            semanticModel.GetSymbolInfo(invocation).Symbol is not IMethodSymbol
+            {
+                Name: "Join", ContainingType.SpecialType: SpecialType.System_String,
+            } ||
+            arguments[0].NameColon is not null ||
+            arguments[0].Expression is not LiteralExpressionSyntax separator ||
+            (!separator.IsKind(SyntaxKind.StringLiteralExpression) &&
+             !separator.IsKind(SyntaxKind.CharacterLiteralExpression)))
+            return false;
+
+        string[] parts = new string[arguments.Count - 1];
+
+        for (int i = 1; i < arguments.Count; i++)
+        {
+            ArgumentSyntax argument = arguments[i];
+            if (argument.NameColon is not null ||
+                argument.Expression is not LiteralExpressionSyntax part ||
+                !part.IsKind(SyntaxKind.StringLiteralExpression))
+                return false;
+
+            parts[i - 1] = part.Token.ValueText;
+        }
+
+        result = new ResolutionResult(string.Join(separator.Token.ValueText, parts), true, false);
+        return true;
     }
 
     private static ResolutionResult ResolveStringConcat(InvocationExpressionSyntax invocation, SemanticModel semanticModel)

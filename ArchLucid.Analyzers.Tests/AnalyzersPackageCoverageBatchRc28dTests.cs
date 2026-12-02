@@ -26,6 +26,16 @@ public sealed class AnalyzersPackageCoverageBatchRc28dTests
     }
 
     [Fact]
+    public void TenantScopedSqlExpressionResolver_preserves_literal_join_separator_between_fragments()
+    {
+        TenantScopedSqlExpressionResolver.ResolutionResult result =
+            ResolveRightHandSide("""string.Join(" ", "SELECT", "1")""");
+
+        result.IsStaticallyResolved.Should().BeTrue();
+        result.SqlText.Should().Be("SELECT 1");
+    }
+
+    [Fact]
     public void TenantScopedSqlExpressionResolver_resolves_binary_add()
     {
         TenantScopedSqlExpressionResolver.ResolutionResult result =

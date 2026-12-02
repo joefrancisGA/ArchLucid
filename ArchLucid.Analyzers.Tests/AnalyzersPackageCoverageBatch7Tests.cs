@@ -299,6 +299,29 @@ public sealed class AnalyzersPackageCoverageBatch7Tests
         match.Should().BeNull();
     }
 
+    [Fact]
+    public void TryAnalyzeForeach_does_not_suggest_a_sync_projection_for_awaited_work()
+    {
+        const string source = """
+            using System.Collections.Generic;
+            using System.Threading.Tasks;
+
+            class Probe
+            {
+                async Task M(int[] source, List<int> target)
+                {
+                    foreach (int item in source)
+                        target.Add(await Task.FromResult(item));
+                }
+            }
+            """;
+
+        ForEachStatementSyntax foreachSyntax = GetForeachStatement(source, out SemanticModel model);
+        Assert.DoesNotContain(model.GetDiagnostics(), diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+
+        ForeachToLinqAnalyzer.TryAnalyzeForeach(foreachSyntax, model, CancellationToken.None).Should().BeNull();
+    }
+
     private static CSharpCompilation CreateCompilation(string source, params MetadataReference[] references)
     {
         SyntaxTree tree = CSharpSyntaxTree.ParseText(source);
