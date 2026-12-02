@@ -218,6 +218,33 @@ describe("useArchitectureIntelligenceActions", () => {
     });
   });
 
+  it("continueWithAnswers sends publishToProduct false when the publish toggle is off", async () => {
+    const postJsonMock = vi.mocked(postJson);
+    postJsonMock.mockResolvedValue({ runId: "run-1", specialistReviews: [] });
+    const ctx = createContext({ architectureDescription: "Brief", activeRunId: "run-1", publishToProduct: false });
+    const { result } = renderHook(() => useArchitectureIntelligenceActions(ctx));
+    await act(async () => { await result.current.continueWithAnswers(); });
+    const body = postJsonMock.mock.calls[0]?.[1] as { publishToProduct?: boolean };
+    expect(body.publishToProduct).toBe(false);
+  });
+  it("analyzeThisReview requests publish even when the publish toggle is off", async () => {
+    const postJsonMock = vi.mocked(postJson);
+    postJsonMock.mockResolvedValue({ runId: "run-1", specialistReviews: [] });
+    const ctx = createContext({ activeRunId: "run-1", canAnalyzeHydratedReview: true, publishToProduct: false });
+    const { result } = renderHook(() => useArchitectureIntelligenceActions(ctx));
+    await act(async () => { await result.current.analyzeThisReview(); });
+    const body = postJsonMock.mock.calls[0]?.[1] as { publishToProduct?: boolean };
+    expect(body.publishToProduct).toBe(true);
+  });
+  it("runGoldenTest uses golden fixture when textarea is whitespace-only and intake is empty", async () => {
+    const postJsonMock = vi.mocked(postJson);
+    postJsonMock.mockResolvedValue({ specialistReviews: [] });
+    const ctx = createContext({ architectureDescription: "   ", hydratedSourceTexts: [] });
+    const { result } = renderHook(() => useArchitectureIntelligenceActions(ctx));
+    await act(async () => { await result.current.runGoldenTest(); });
+    const body = postJsonMock.mock.calls[0]?.[1] as { useGoldenFixture?: boolean };
+    expect(body.useGoldenFixture).toBe(true);
+  });
   it("drops stale continue output when reasoning starts and continue finishes last", async () => {
     const postJsonMock = vi.mocked(postJson);
     const pending = new Map<string, (value: unknown) => void>();

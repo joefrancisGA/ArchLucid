@@ -86,6 +86,9 @@ describe("architecture-intelligence-analysis-checklist", () => {
     expect(steps[2]?.complete).toBe(false);
   });
 
+  it("hasActionableArchitectureIntelligenceResult is false for golden-only runState", () => {
+    expect(hasActionableArchitectureIntelligenceResult({ kind: "golden", result: { specialistReviews: [{ findings: [{ title: "Harness", severity: "High", conclusion: "Gap." }] }] } })).toBe(false);
+  });
   it("emphasizes analyze when every step is complete", () => {
     expect(
       resolveArchitectureIntelligenceAnalysisEmphasizedStepId({
