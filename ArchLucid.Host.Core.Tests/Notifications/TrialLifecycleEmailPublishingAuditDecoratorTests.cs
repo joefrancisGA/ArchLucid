@@ -27,7 +27,7 @@ public sealed class TrialLifecycleEmailPublishingAuditDecoratorTests
     [InlineData("{", null)]
     [InlineData("{}", null)]
     [InlineData("{\"targetTier\":\"Enterprise\"}", "Enterprise")]
-    public async Task LogAsync_enqueues_converted_email_when_optional_tier_metadata_is_unavailable(
+    public async Task LogAsync_enqueues_converted_email_and_extracts_tier_when_available_otherwise_null(
         string dataJson,
         string? expectedTier)
     {
