@@ -19,6 +19,20 @@ public sealed class SqlConnectionStringSecurityTests
         b.DataSource.Should().Be("localhost");
     }
 
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void EnsureSqlClientEncryptMandatory_RetainsStrictMode(bool enforceTrust, bool expectedTrustFlag)
+    {
+        const string input = "Server=localhost;Database=Db;Encrypt=Strict;TrustServerCertificate=True;";
+
+        string actual = SqlConnectionStringSecurity.EnsureSqlClientEncryptMandatory(input, enforceTrust);
+
+        SqlConnectionStringBuilder builder = new(actual);
+        Assert.Equal(SqlConnectionEncryptOption.Strict, builder.Encrypt);
+        Assert.Equal(expectedTrustFlag, builder.TrustServerCertificate);
+    }
+
     [SkippableFact]
     public void EnsureSqlClientEncryptMandatory_Throws_WhenNullOrWhiteSpace()
     {
