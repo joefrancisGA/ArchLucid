@@ -4082,13 +4082,21 @@ Scoped 174/175 Persistence zone filter (RunAnalyzers=false; 1 SQL integration sk
 
 ## Zone: review-recurrence
 
+2026-12-02 thorough hunt (dry #59): no rotation (`shouldRotate: false`; `finding-disposition` low-yield streak **1/3** before record). Cheap-disproof closed five dry-**#58** `(candidate)` monitor rows (all **valid-no-repro** with cited regressions) — `@annually` Cronos synonym (`IsSupportedCronExpression_accepts_annually_as_cronos_calendar_synonym`; dry **#57**); mixed-case `@Monthly` (`IsSupportedCronExpression_accepts_mixed_case_Monthly_alias`); five-field cron at `DateTime.MaxValue` throws (`ComputeNextRunUtc_five_field_cron_at_max_value_throws`); `@hourly ` trailing ASCII space (`IsSupportedCronExpression_accepts_hourly_alias_with_trailing_ascii_space`); `@yearly` batch at MaxValue throws (`ComputeNextRunsUtc_yearly_alias_at_max_value_throws_on_first_iteration`). Reseeded five dry-**#59** monitor rows below (recycled dry **#58** / dry **#56** distinct themes). Scoped **68/68** `ArchitectureReviewRecurrenceNextRunCalculatorTests` (`RunAnalyzers=false`, Release). Private beta: n/a.
+
+- [ ] (candidate) `ComputeNextRunsUtc` — batch preview ignores `isScheduleEnabled` while single-run honors disabled schedule — locus: preview API; input: disabled schedule + batch count (monitor dry **#59** / dry **#58**).
+- [ ] (candidate) `IsSupportedCronExpression` — `@montly` typo alias rejected — locus: Cronos alias allowlist; input: `@montly` (monitor dry **#59** / dry **#58**).
+- [ ] (candidate) `IsSupportedCronExpression` — `@weekley` typo alias rejected — locus: alias allowlist; input: `@weekley` (monitor dry **#59** / dry **#58**).
+- [ ] (candidate) `IsSupportedCronExpression` — thin space U+2009 between five-field tokens — locus: interior whitespace; input: thin-space separated fields (monitor dry **#59** / dry **#58**).
+- [ ] (candidate) `ComputeNextRunUtc` — `DateTime.MinValue` reference with `@hourly` returns future instant — locus: Cronos advance; input: MinValue + `@hourly` (monitor dry **#59** / dry **#58**).
+
 2026-12-02 thorough hunt (dry #58): no rotation (`shouldRotate: false`; `finding-disposition` low-yield streak **1/3** before record). Cheap-disproof closed five dry-**#57** `(candidate)` monitor rows — **valid-no-repro** batch preview omits `isScheduleEnabled` while single-run honors disable (`ComputeNextRunsUtc_has_no_disabled_flag_while_single_run_honors_schedule_enabled`; dry **#936**); **invalid** `@montly` typo rejection (`IsSupportedCronExpression_rejects_montly_typo_alias`); **invalid** `@weekley` typo rejection (`IsSupportedCronExpression_rejects_weekley_typo_alias`); **valid-no-repro** thin space U+2009 between cron fields (`IsSupportedCronExpression_rejects_interior_thin_space_between_cron_fields`); **valid-no-repro** `DateTime.MinValue` + `@hourly` advances to future UTC (`ComputeNextRunUtc_from_min_value_with_hourly_alias_returns_future_instant`). Reseeded five dry-**#58** monitor rows below (recycled dry **#57** / dry **#56** themes). Scoped **68/68** `ArchitectureReviewRecurrenceNextRunCalculatorTests` (`RunAnalyzers=false`, Release). Private beta: n/a.
 
-- [ ] (candidate) `IsSupportedCronExpression` — typo alias `@annually` vs `@yearly` Cronos acceptance — locus: Cronos calendar synonyms; input: `@annually` (monitor dry **#58** / dry **#57**).
-- [ ] (candidate) `IsSupportedCronExpression` — mixed-case `@Monthly` calendar alias — locus: alias case folding; input: `@Monthly` (monitor dry **#58** / dry **#57**).
-- [ ] (candidate) `ComputeNextRunUtc` — five-field cron at `DateTime.MaxValue` reference — locus: Cronos overflow; input: MaxValue + five-field (monitor dry **#58** / dry **#57**).
-- [ ] (candidate) `IsSupportedCronExpression` — trailing ASCII space on interval alias (`@hourly `) — locus: `Trim()` boundary; input: `@hourly ` (monitor dry **#58** / dry **#57**).
-- [ ] (candidate) `ComputeNextRunsUtc` — `@yearly` batch preview at `DateTime.MaxValue` throws on first iteration — locus: batch overflow; input: MaxValue + batch (monitor dry **#58** / dry **#57**).
+- [x] (valid-no-repro) `IsSupportedCronExpression` — typo alias `@annually` vs `@yearly` Cronos acceptance — **cheap-disproof 2026-12-02 thorough hunt dry #59:** dry **#58** queue; regression `IsSupportedCronExpression_accepts_annually_as_cronos_calendar_synonym`.
+- [x] (valid-no-repro) `IsSupportedCronExpression` — mixed-case `@Monthly` calendar alias — **cheap-disproof 2026-12-02 thorough hunt dry #59:** dry **#58** queue; regression `IsSupportedCronExpression_accepts_mixed_case_Monthly_alias`.
+- [x] (valid-no-repro) `ComputeNextRunUtc` — five-field cron at `DateTime.MaxValue` reference — **cheap-disproof 2026-12-02 thorough hunt dry #59:** dry **#58** queue; regression `ComputeNextRunUtc_five_field_cron_at_max_value_throws`.
+- [x] (valid-no-repro) `IsSupportedCronExpression` — trailing ASCII space on interval alias (`@hourly `) — **cheap-disproof 2026-12-02 thorough hunt dry #59:** dry **#58** queue; regression `IsSupportedCronExpression_accepts_hourly_alias_with_trailing_ascii_space`.
+- [x] (valid-no-repro) `ComputeNextRunsUtc` — `@yearly` batch preview at `DateTime.MaxValue` throws on first iteration — **cheap-disproof 2026-12-02 thorough hunt dry #59:** dry **#58** queue; regression `ComputeNextRunsUtc_yearly_alias_at_max_value_throws_on_first_iteration`.
 
 2026-12-02 seed hunt (seed-only dry #57): no rotation (`shouldRotate: false`; `persistence-migrations` low-yield streak **1/3**). Cheap-disproof closed five dry-**#56** `(candidate)` monitors (all **valid-no-repro** with cited regressions) — `@annually` Cronos synonym; mixed-case `@Monthly`; five-field cron at `DateTime.MaxValue` throws; `@hourly ` trailing ASCII space after `Trim()`; `@yearly` batch preview at MaxValue throws on first iteration. Reseeded five dry-**#57** monitor rows below. Scoped **68/68** `ArchitectureReviewRecurrenceNextRunCalculatorTests` (`RunAnalyzers=false`, Release). Private beta: n/a.
 
@@ -4305,9 +4313,9 @@ Scoped 174/175 Persistence zone filter (RunAnalyzers=false; 1 SQL integration sk
 - **aliases:** recurrence; next run calculator
 - **paths:** ArchLucid.Application/Governance/ArchitectureReviewRecurrenceNextRunCalculator.cs
 - **test-filter:** FullyQualifiedName~ArchitectureReviewRecurrenceNextRunCalculatorTests
-- **hunts:** 58
+- **hunts:** 59
 - **bugs-found:** 0
-- **consecutive-dry-hunts:** 25
+- **consecutive-dry-hunts:** 26
 - **last-hunt:** 2026-12-02
 - **last-bug:** never
 - **related-pd-tb:** none
