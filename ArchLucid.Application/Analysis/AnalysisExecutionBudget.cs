@@ -24,6 +24,19 @@ internal sealed class AnalysisExecutionBudget : IDisposable
         _runDeadline = runTimeout > TimeSpan.Zero ? new OutboundOperationDeadline(clock, runTimeout, caller) : null;
     }
 
+    // Each delivery consumes the time already spent since the same persisted admission.
+    internal static TimeSpan QueuedRunTimeRemaining(TimeSpan runTimeout, DateTime admittedUtc, TimeProvider clock)
+    {
+        if (runTimeout <= TimeSpan.Zero || admittedUtc == default)
+            return runTimeout;
+
+        TimeSpan age = clock.GetUtcNow().UtcDateTime - admittedUtc;
+        if (age >= runTimeout)
+            throw new AnalysisStageExecutionException("authority.queue", AnalysisStageOutcome.NotStarted);
+
+        return age > TimeSpan.Zero ? runTimeout - age : runTimeout;
+    }
+
     internal SecureNowRecoverySession? RecoverySession { get; set; }
 
     public CancellationToken Token => _runDeadline?.Token ?? _caller;

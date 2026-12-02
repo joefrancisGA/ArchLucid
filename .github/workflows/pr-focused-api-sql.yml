@@ -26,6 +26,9 @@ on:
       - 'ArchLucid.Decisioning/Findings/EvidenceBoundFindingDeduplication.cs'
       - 'ArchLucid.Decisioning.Tests/Findings/EvidenceBoundFindingDeduplicationTests.cs'
       - 'ArchLucid.Application.Tests/Runs/Orchestration/Commit/AuthorityCommitRecoveryVerifierTests.cs'
+      - 'ArchLucid.Application.Tests/Analysis/AnalysisExecutionBudgetTests.cs'
+      - 'ArchLucid.Application/Analysis/AnalysisExecutionBudget.cs'
+      - 'ArchLucid.Application/Runs/Orchestration/AuthorityRunQueuedPipelineCompleter.cs'
       - 'ArchLucid.Api.Tests/OperationalSecurity/SecureNowPublicIpAssessmentHttpTests.cs'
       - 'ArchLucid.Api.Tests/FocusedBoundaryTestEvidence.cs'
       - 'ArchLucid.Api/Controllers/OperationalSecurity/SecureNowFreeArchitectureDiagramController.cs'
@@ -40,6 +43,8 @@ on:
       - 'ArchLucid.Application/Reporting/ArchitectureRunFindingsCsvFormatter.cs'
       - 'ArchLucid.Application.Tests/Reporting/ArchitectureRunFindingsCsvFormatterTests.cs'
       - 'scripts/assurance/verify_december_golden_cohort_attribution.py'
+      - 'scripts/assurance/verify_fresh_golden_trace_pair.py'
+      - 'scripts/ci/tests/test_verify_fresh_golden_trace_pair.py'
       - 'ArchLucid.Api.Tests/Security/SecurityCommittedRunSeed.cs'
       - 'ArchLucid.Api/Controllers/Authority/RunsExportController.cs'
       - 'ArchLucid.Api/Controllers/Authority/RunsExportController.SealedManifestGuard.cs'
@@ -93,7 +98,7 @@ jobs:
           if grep -Eq '(^|/)(AuthorityGoldenCohortEvidenceTests\.cs|pr-focused-api-sql\.yml|run_focused_api_sql\.py|focused-api-sql-cases\.txt|verify_december_golden_cohort_attribution\.py)$' <<<"$paths"; then
             echo "authority_evidence=true" >> "$GITHUB_OUTPUT"
           fi
-          if grep -Eq '(^|/)(AuthorityGoldenCohortEvidenceTests|AuditEvidenceSnapshotCollectionService|RunPolicyPackPinService)\.cs$' <<<"$paths"; then
+          if grep -Eq '(^|/)(AuthorityGoldenCohortEvidenceTests|AuditEvidenceSnapshotCollectionService|RunPolicyPackPinService)\.cs$|(^|/)(verify_fresh_golden_trace_pair|test_verify_fresh_golden_trace_pair)\.py$' <<<"$paths"; then
             echo "release_rehearsal=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -124,6 +129,12 @@ jobs:
           --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Changed_policy_rejects_old_pin_at_committed_replay_and_new_admission_seals
           --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Imported_curated_policy_preserves_provider_mapping_and_rationale_in_review
           --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Sealed_audit_download_hashes_the_new_receipt_without_replacing_historical_evidence
+
+      - name: Check the retained fresh golden pair without reading the historical lock
+        if: steps.release_rehearsal.outcome == 'success'
+        run: |
+          python3 -m unittest discover -s scripts/ci/tests -p 'test_verify_fresh_golden_trace_pair.py'
+          python3 scripts/assurance/verify_fresh_golden_trace_pair.py "$RUNNER_TEMP/fresh-golden-traces"
 
       - uses: actions/upload-artifact@v7
         if: always() && steps.finding_checks.outputs.release_rehearsal == 'true' && github.event.pull_request.head.repo.full_name == github.repository
@@ -186,7 +197,7 @@ jobs:
         run: >-
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj
           -c Release --no-build
-          --filter 'FullyQualifiedName~AuthorityPipelineDecisioningStageTests|FullyQualifiedName~AuthorityPipelineArtifactsStageLegacyRunIdTests|FullyQualifiedName~AuthorityCommitRecoveryVerifierTests|FullyQualifiedName~SecureNowRecoverySessionTests|FullyQualifiedName~Scoped_storage_tls_controls_the_gate_and_persisted_finding'
+          --filter 'FullyQualifiedName~AuthorityPipelineDecisioningStageTests|FullyQualifiedName~AuthorityPipelineArtifactsStageLegacyRunIdTests|FullyQualifiedName~AuthorityCommitRecoveryVerifierTests|FullyQualifiedName~AnalysisExecutionBudgetTests|FullyQualifiedName~SecureNowRecoverySessionTests|FullyQualifiedName~Scoped_storage_tls_controls_the_gate_and_persisted_finding'
 
       # Verify this follow-up's isolated case before running the normal smoke lane.
       - name: Verify the invalid-inventory case in isolation

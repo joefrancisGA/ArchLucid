@@ -30,8 +30,7 @@ on:
       - 'ArchLucid.Api.Tests/InfraEvidence/AuditEvidencePackageExportTests.cs'
       - '**/SqlSecurityEvidencePathRepositorySqlIntegrationTests.cs'
       - 'scripts/ci/tests/test_security_evidence_path_explanations_greenfield_parity.py'
-      - 'scripts/ci/require_inventory_provenance_results.py'
-      - 'scripts/ci/tests/test_require_inventory_provenance_results.py'
+      - 'ArchLucid.Application.Tests/Agents/Evidence/AgentInventoryFindingAuthorityTests.Cohort.cs'
       - '.github/workflows/fnd071-inventory-provenance.yml'
 
 permissions:

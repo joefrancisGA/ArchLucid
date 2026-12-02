@@ -1,7 +1,9 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
+using ArchLucid.Core.Diagnostics;
 using ArchLucid.Core.Resilience;
 
 using Microsoft.Extensions.Options;
@@ -30,8 +32,7 @@ public sealed class DurableProviderQualityMonitor(
 
         return ProviderQualityOperationTelemetry.MeasureDurableAsync(
             ProviderQualityOperationTelemetry.Admission,
-            () => ExecuteAsync(ProviderQualityKey.Create(providerId, modelId, null),
-                state => state.Admit(providerId, modelId), cancellationToken),
+            () => ObserveAdmissionAsync(providerId, modelId, cancellationToken),
             ProviderQualityOperationTelemetry.AdmissionOutcome,
             cancellationToken);
     }
@@ -42,9 +43,36 @@ public sealed class DurableProviderQualityMonitor(
         ArgumentNullException.ThrowIfNull(sample);
         return ProviderQualityOperationTelemetry.MeasureDurableAsync(
             ProviderQualityOperationTelemetry.Adjudication,
-            () => ExecuteAsync(sample.Key, state => state.Record(sample), cancellationToken),
+            () => ObserveAdjudicationAsync(sample, cancellationToken),
             ProviderQualityOperationTelemetry.AdjudicationOutcome,
             cancellationToken);
+    }
+
+    private async Task<ProviderQualityAdmission> ObserveAdmissionAsync(
+        string? providerId, string? modelId, CancellationToken cancellationToken)
+    {
+        long started = Stopwatch.GetTimestamp();
+        ProviderQualityAdmission result = await ExecuteAsync(ProviderQualityKey.Create(providerId, modelId, null),
+            state => state.Admit(providerId, modelId), cancellationToken).ConfigureAwait(false);
+        ArchLucidInstrumentation.RecordProviderQualityAdmission(result.Allowed, result.RecoveryProbe,
+            Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+        return result;
+    }
+
+    private async Task<ProviderQualityRecordResult> ObserveAdjudicationAsync(
+        ProviderQualityAdjudication sample, CancellationToken cancellationToken)
+    {
+        long started = Stopwatch.GetTimestamp();
+        var recorded = await ExecuteAsync(sample.Key, state =>
+        {
+            var result = state.Record(sample, out var acceptedLabel, out var probeMilliseconds);
+            return (Result: result, AcceptedLabel: acceptedLabel, ProbeMilliseconds: probeMilliseconds);
+        }, cancellationToken).ConfigureAwait(false);
+
+        // This observes only the returned transaction outcome, not any intermediate retry callback.
+        ArchLucidInstrumentation.RecordProviderQualityUpdate(recorded.AcceptedLabel, recorded.Result.Transition,
+            Stopwatch.GetElapsedTime(started).TotalMilliseconds, recorded.ProbeMilliseconds);
+        return recorded.Result;
     }
 
     public Task<bool> SetOperatorOverrideAsync(
