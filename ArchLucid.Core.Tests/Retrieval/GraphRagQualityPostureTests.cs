@@ -43,7 +43,7 @@ public sealed class GraphRagQualityPostureTests
             }).Build();
 
         GraphRagQualityPosture.ResolveForGroundedRun(configuration, 0, 1)
-            .Should().Be("unproven");
+            .Should().Be(GraphRagQualityPosture.UnprovenValue);
     }
 
     [Fact]
