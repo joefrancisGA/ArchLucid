@@ -240,7 +240,8 @@ class FocusedApiSqlResultTests(TestCase):
 
     def test_authority_worker_failure_distinguishes_publication_and_redelivery_without_raw_output(self):
         marker = RUNNER.BOUNDARY_MARKER
-        for phase in ("authority-required-unsealed", "authority-control-publication", "authority-control-redelivery"):
+        for phase in ("authority-read-checkpoint", "authority-read-checkpoint-snapshot",
+                      "authority-required-unsealed", "authority-control-publication", "authority-control-redelivery"):
             with self.subTest(phase=phase):
                 output = (f"{marker}authority-required-admission 202\n"
                           f"{marker}{phase}\n"

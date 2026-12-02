@@ -44,6 +44,42 @@ public sealed class AnalysisExecutionBudgetTests
     }
 
     [Fact]
+    public async Task Redelivery_consumes_the_persisted_deadline_and_late_results_never_reach_publication()
+    {
+        FakeTimeProvider clock = new();
+        DateTime admission = clock.GetUtcNow().UtcDateTime;
+        TimeSpan fullWindow = TimeSpan.FromSeconds(5);
+        var stageOptions = new AnalysisStageExecutionOptions();
+
+        clock.Advance(TimeSpan.FromSeconds(2));
+        TimeSpan firstWindow = AnalysisExecutionBudget.QueuedRunTimeRemaining(fullWindow, admission, clock);
+        Assert.Equal(TimeSpan.FromSeconds(3), firstWindow);
+        using (var first = new AnalysisExecutionBudget(stageOptions, clock, firstWindow, CancellationToken.None))
+            await first.ExecuteAsync("authority.graph", _ => Task.CompletedTask, first.Token);
+
+        clock.Advance(TimeSpan.FromSeconds(2));
+        TimeSpan replacementWindow = AnalysisExecutionBudget.QueuedRunTimeRemaining(fullWindow, admission, clock);
+        Assert.Equal(TimeSpan.FromSeconds(1), replacementWindow);
+        using var replacement = new AnalysisExecutionBudget(stageOptions, clock, replacementWindow, CancellationToken.None);
+        bool published = false;
+        var terminal = await Assert.ThrowsAsync<AnalysisStageExecutionException>(async () =>
+        {
+            await replacement.ExecuteAsync("authority.artifacts", _ =>
+            {
+                // A dependency ignores cancellation and delivers its result at the original deadline.
+                clock.Advance(TimeSpan.FromSeconds(1));
+                return Task.CompletedTask;
+            }, replacement.Token);
+            replacement.EnsureCanContinue("authority.finalize");
+            published = true;
+        });
+        Assert.Equal(AnalysisStageOutcome.TimedOut, terminal.Outcome);
+        Assert.False(published);
+        Assert.Equal(AnalysisStageOutcome.NotStarted, Assert.Throws<AnalysisStageExecutionException>(() =>
+            AnalysisExecutionBudget.QueuedRunTimeRemaining(fullWindow, admission, clock)).Outcome);
+    }
+
+    [Fact]
     public async Task Caller_cancellation_remains_cancellation_when_the_stage_timer_also_fires()
     {
         FakeTimeProvider clock = new();

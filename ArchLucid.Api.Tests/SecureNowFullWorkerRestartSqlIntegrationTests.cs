@@ -113,9 +113,6 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
 
         FocusedBoundaryTestEvidence.Stage(output, "authority-first-worker-checkpoint");
         using Process original = StartWorker(workerDll, cs, authority: true);
-        AnalysisRecoveryClaim? saved = null;
-        Guid snapshotId = default;
-        string[] retained = [];
         int originalPid = original.Id;
         try
         {
@@ -125,27 +122,6 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
                 WHERE request.blocking_session_id = {blocker:D} AND request.database_id = DB_ID()
                   AND session.program_name = N'{workerApplication}';
                 """, ct) ?? 0) > 0, "the first Authority Worker did not pause immediately before publication", ct);
-            FocusedBoundaryTestEvidence.Stage(output, "authority-read-checkpoint");
-            saved = Assert.IsType<AnalysisRecoveryClaim>(await stages.ReadAsync(findingsKey, ct));
-            Assert.Equal("succeeded", saved.State);
-            Assert.Equal(1, saved.Attempts);
-            snapshotId = Guid.Parse(saved.ResultReference!);
-            var before = await findings.GetByIdAsync(scope, snapshotId, ct);
-            Assert.NotNull(before);
-            retained = before.Findings.Select(finding => finding.FindingId).Order(StringComparer.Ordinal).ToArray();
-            Assert.NotEmpty(retained);
-            Assert.Empty(before.EngineFailures);
-            FocusedBoundaryTestEvidence.Stage(output, "authority-install-partial-fixture");
-            // Simulate a previously saved partial result in the unique test catalog. The real Worker is
-            // held at an uncommitted publish claim, so it cannot publish the earlier complete fixture.
-            Assert.Equal(1, await FixtureSqlAsync("""
-                UPDATE dbo.FindingsSnapshots SET GenerationStatus = 3,
-                    FindingsJson = JSON_MODIFY(FindingsJson, '$.engineFailures',
-                        JSON_QUERY(N'[{"engineType":"fixture-required-engine","category":"Security","errorMessage":"fixture","exceptionType":"FixtureFailure"}]'))
-                WHERE TenantId = @tenant AND WorkspaceId = @workspace AND ProjectId = @project
-                  AND RunId = @run AND FindingsSnapshotId = @snapshot;
-                SELECT @@ROWCOUNT;
-                """, failedRun, snapshotId));
             original.Kill(entireProcessTree: true);
             await original.WaitForExitAsync(ct);
             Assert.NotEqual(0, original.ExitCode);
@@ -161,6 +137,30 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
             """, ct);
         FocusedBoundaryTestEvidence.Stage(output, "authority-killed-rollback");
         Assert.Null(await stages.ReadAsync(publicationKey, ct));
+        Assert.Null((await runs.GetByIdAsync(scope, failedRun, ct))?.GoldenManifestId);
+
+        FocusedBoundaryTestEvidence.Stage(output, "authority-read-checkpoint");
+        AnalysisRecoveryClaim saved = Assert.IsType<AnalysisRecoveryClaim>(await stages.ReadAsync(findingsKey, ct));
+        Assert.Equal("succeeded", saved.State);
+        Assert.Equal(1, saved.Attempts);
+        Guid snapshotId = Guid.Parse(saved.ResultReference!);
+        FocusedBoundaryTestEvidence.Stage(output, "authority-read-checkpoint-snapshot");
+        var before = await findings.GetByIdAsync(scope, snapshotId, ct);
+        Assert.NotNull(before);
+        string[] retained = before.Findings.Select(finding => finding.FindingId).Order(StringComparer.Ordinal).ToArray();
+        Assert.NotEmpty(retained);
+        Assert.Empty(before.EngineFailures);
+        FocusedBoundaryTestEvidence.Stage(output, "authority-install-partial-fixture");
+        // The process is gone and the publish claim rolled back. Only this disposable catalog
+        // receives the synthetic partial result before the replacement takes the delivery.
+        Assert.Equal(1, await FixtureSqlAsync("""
+            UPDATE dbo.FindingsSnapshots SET GenerationStatus = 3,
+                FindingsJson = JSON_MODIFY(FindingsJson, '$.engineFailures',
+                    JSON_QUERY(N'[{"engineType":"fixture-required-engine","category":"Security","errorMessage":"fixture","exceptionType":"FixtureFailure"}]'))
+            WHERE TenantId = @tenant AND WorkspaceId = @workspace AND ProjectId = @project
+              AND RunId = @run AND FindingsSnapshotId = @snapshot;
+            SELECT @@ROWCOUNT;
+            """, failedRun, snapshotId));
         // Fast-forward only lease wall time for the confirmed-dead process in this synthetic catalog.
         Assert.Equal(1, await FixtureSqlAsync("""
             UPDATE dbo.AuthorityPipelineWorkOutbox SET LockedUntilUtc = SYSUTCDATETIME()
@@ -185,7 +185,7 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
             FocusedBoundaryTestEvidence.Stage(output, "authority-required-unsealed");
             Assert.Null(await stages.ReadAsync(publicationKey, ct));
             var stillSaved = Assert.IsType<AnalysisRecoveryClaim>(await stages.ReadAsync(findingsKey, ct));
-            Assert.Equal(saved!.Fence, stillSaved.Fence);
+            Assert.Equal(saved.Fence, stillSaved.Fence);
             Assert.Equal(saved.ResultReference, stillSaved.ResultReference);
             var partial = await findings.GetByIdAsync(scope, snapshotId, ct);
             Assert.NotNull(partial);

@@ -69,7 +69,8 @@ SECURENOW_RESTART_STAGES = {
 BOUNDARY_CHECKS = {
     AUTHORITY_WORKER_CASE: {
         "authority-fixture-bootstrap", "authority-install-publish-barrier", "authority-first-worker-checkpoint",
-        "authority-read-checkpoint", "authority-install-partial-fixture", "authority-killed-rollback",
+        "authority-read-checkpoint", "authority-read-checkpoint-snapshot", "authority-install-partial-fixture",
+        "authority-killed-rollback",
         "authority-replacement-worker", "authority-required-rejection-reason", "authority-required-unsealed",
         "authority-control-publication", "authority-control-seal", "authority-control-redelivery",
         "authority-control-redelivery-fence",
