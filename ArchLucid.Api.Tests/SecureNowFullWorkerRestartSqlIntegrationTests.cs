@@ -755,12 +755,37 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
 
                 string lease = leaseUntil > sqlUtc ? "active" : "expired";
                 output.WriteLine($"ARCHLUCID_SQL_WORKER_PROGRESS natural-lease-{lease}-{phase}");
-                var pending = await jobs.ListPendingAsync(scope.TenantId, diagnostic.Token);
-                bool listed = pending.Any(job => job.TenantId == scope.TenantId &&
-                    job.WorkspaceId == scope.WorkspaceId && job.ProjectId == scope.ProjectId &&
-                    job.SnapshotId == snapshot && job.InputVersion == pin);
+
+                // Bounded probe: avoid listing all pending jobs for a tenant; just check existence
+                // for the specific job identifiers we care about.
+                bool listed = await IsPendingAsync(diagnostic.Token);
                 string eligibility = listed ? "listed" : "not-listed";
                 output.WriteLine($"ARCHLUCID_SQL_WORKER_PROGRESS natural-job-{eligibility}-{phase}");
+
+                async Task<bool> IsPendingAsync(CancellationToken ct)
+                {
+                    await using var cmd = observer.CreateCommand();
+                    cmd.CommandText =
+                        """
+                        SELECT TOP (1) 1
+                        FROM AnalysisJobs
+                        WHERE TenantId = @TenantId
+                          AND WorkspaceId = @WorkspaceId
+                          AND ProjectId = @ProjectId
+                          AND SnapshotId = @SnapshotId
+                          AND InputVersion = @InputVersion
+                          AND State = 'pending';
+                        """;
+
+                    cmd.Parameters.Add(new SqlParameter("@TenantId", scope.TenantId));
+                    cmd.Parameters.Add(new SqlParameter("@WorkspaceId", scope.WorkspaceId));
+                    cmd.Parameters.Add(new SqlParameter("@ProjectId", scope.ProjectId));
+                    cmd.Parameters.Add(new SqlParameter("@SnapshotId", snapshot));
+                    cmd.Parameters.Add(new SqlParameter("@InputVersion", pin));
+
+                    var result = await cmd.ExecuteScalarAsync(ct);
+                    return result is not null && result != DBNull.Value;
+                }
             }
             catch (Exception ex) when (ex is SqlException or OperationCanceledException or InvalidOperationException or NotSupportedException)
             {
