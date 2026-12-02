@@ -16,7 +16,8 @@ internal static partial class TrialFunnelOperationalSummaryBuilder
             using System.Text.Json.JsonDocument doc = System.Text.Json.JsonDocument.Parse(dataJson);
             System.Text.Json.JsonElement root = doc.RootElement;
 
-            if (root.TryGetProperty("signupToCommitSeconds", out System.Text.Json.JsonElement prop)
+            if (root.ValueKind == System.Text.Json.JsonValueKind.Object
+                && root.TryGetProperty("signupToCommitSeconds", out System.Text.Json.JsonElement prop)
                 && prop.ValueKind == System.Text.Json.JsonValueKind.Number
                 && prop.TryGetDouble(out double value)
                 && value > 0

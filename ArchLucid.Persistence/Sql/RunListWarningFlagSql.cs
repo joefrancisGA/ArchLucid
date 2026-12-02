@@ -20,9 +20,9 @@ internal static class RunListWarningFlagSql
                                            r.ContextSnapshotId, r.GraphSnapshotId, r.FindingsSnapshotId,
                                            r.GoldenManifestId, r.DecisionTraceId, r.ArtifactBundleId, r.ArchivedUtc,
                                            r.ArchitectureRequestId, r.LegacyRunStatus, r.CompletedUtc, r.CurrentManifestVersion, r.OtelTraceId,
-                                           r.IsDemoWelcomeRun,
+                                           r.IsDemoWelcomeRun, r.IsSample, r.ArchitectureId,
                                            r.IsPublicShowcase, r.IsPinned, r.RealModeFellBackToSimulator, r.PilotAoaiDeploymentSnapshot,
-                                           r.StructuralExecutionMode,
+                                           r.StructuralExecutionMode, r.WorkingCareerRehearsalDoor, r.ExecutePostureCapturedUtc,
                                            r.RetryCount, r.LastFailureReason,
                                            COALESCE(
                                                r.PackageOrigin,
