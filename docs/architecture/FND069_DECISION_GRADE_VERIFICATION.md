@@ -65,5 +65,5 @@ retains the withheld result and finding-linked human handoff assertions.
 No authority behavior changed. This closes the delivered three-claim
 inventory scope only. It does not attest production false-positive rates,
 arbitrary claims, or general provider correctness. Verification budgets and
-operational measurements remain **FND-072**. Additional verification producers
+operational measurements are tracked separately in the [FND-072 handoff](FND072_VERIFICATION_BUDGET_HANDOFF.md). Additional verification producers
 remain **FND-180**.
