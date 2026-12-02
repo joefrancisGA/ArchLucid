@@ -56,4 +56,18 @@ describe("LongOperationWaitNotice", () => {
     );
     expect(screen.getByRole("link", { name: "Reviews" })).toBeInTheDocument();
   });
+
+  it("keeps the timeout status without recovery links when the caller opts out", async () => {
+    render(
+      <LongOperationWaitNotice active operationLabel="Preparing suggestions" showTimeoutRecovery={false} />,
+    );
+
+    await act(async () => {
+      vi.advanceTimersByTime(60_500);
+    });
+
+    expect(screen.getByRole("status")).toHaveAttribute("data-escalation-level", "timeoutHint");
+    expect(screen.queryByRole("link", { name: "Reviews" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Help" })).not.toBeInTheDocument();
+  });
 });

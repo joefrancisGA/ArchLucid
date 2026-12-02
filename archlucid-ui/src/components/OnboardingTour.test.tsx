@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { OnboardingTour } from "@/components/OnboardingTour";
@@ -50,5 +50,46 @@ describe("OnboardingTour", () => {
 
     expect(checklistLink).toHaveAttribute("href", ONBOARDING_TOUR_DONE_LINK_HREF);
     expect(screen.getByText(/pilot checklist when you want a guided path/i)).toBeInTheDocument();
+  });
+
+  it("wraps keyboard focus inside the tour and restores it on Escape", () => {
+    const previousUrl = window.location.href;
+    const previousState = window.history.state;
+    window.history.replaceState(null, "", "/");
+    const rect = new DOMRect(0, 0, 100, 24);
+    const getClientRects = vi.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue(
+      Object.assign([rect], { item: (index: number) => index === 0 ? rect : null }),
+    );
+
+    try {
+      render(
+        <>
+          <button type="button">Tour launcher</button>
+          <OnboardingTour />
+        </>,
+      );
+      const launcher = screen.getByRole("button", { name: "Tour launcher" });
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      launcher.focus();
+      act(() => {
+        window.dispatchEvent(new Event(ARCHLUCID_ONBOARDING_TOUR_START_EVENT));
+      });
+
+      const skip = screen.getByRole("button", { name: "Skip" });
+      const next = screen.getByRole("button", { name: "Next" });
+      expect(skip).toHaveFocus();
+
+      fireEvent.keyDown(skip, { key: "Tab", shiftKey: true });
+      expect(next).toHaveFocus();
+      fireEvent.keyDown(next, { key: "Tab" });
+      expect(skip).toHaveFocus();
+
+      fireEvent.keyDown(window, { key: "Escape" });
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(launcher).toHaveFocus();
+    } finally {
+      getClientRects.mockRestore();
+      window.history.replaceState(previousState, "", previousUrl);
+    }
   });
 });
