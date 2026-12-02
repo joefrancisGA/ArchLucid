@@ -121,6 +121,12 @@ internal static class ProductLearningPilotSignalRepositoryCore
         };
     }
 
-    public static string TruncateForDisplay(string value, int maxChars) =>
-        value.Length <= maxChars ? value : value[..maxChars];
+    public static string TruncateForDisplay(string value, int maxChars)
+    {
+        if (value.Length <= maxChars)
+            return value;
+
+        int end = maxChars > 0 && char.IsSurrogatePair(value, maxChars - 1) ? maxChars - 1 : maxChars;
+        return value[..end];
+    }
 }

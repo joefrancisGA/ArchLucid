@@ -135,7 +135,7 @@ public sealed partial class ProductLearningPlanningDerivationService
 
         const int maxSummaryUtf16Chars = 4_096;
 
-        return body.Length <= maxSummaryUtf16Chars ? body : body[..maxSummaryUtf16Chars];
+        return ProductLearningPilotSignalRepositoryCore.TruncateForDisplay(body, maxSummaryUtf16Chars);
     }
 
     private static string NormalizeThemeKey(string? aggregateKey, string? patternFallback, string titleFallback)
@@ -179,14 +179,6 @@ public sealed partial class ProductLearningPlanningDerivationService
 
     }
 
-    private static string Truncate(string value, int maxChars)
-
-    {
-
-        string t = value.Trim();
-
-
-        return t.Length <= maxChars ? t : t[..maxChars];
-
-    }
+    private static string Truncate(string value, int maxChars) =>
+        ProductLearningPilotSignalRepositoryCore.TruncateForDisplay(value.Trim(), maxChars);
 }

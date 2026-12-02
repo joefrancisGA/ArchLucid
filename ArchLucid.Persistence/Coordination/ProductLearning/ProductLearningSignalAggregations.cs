@@ -10,6 +10,6 @@ public static partial class ProductLearningSignalAggregations
 
     private static string TruncateHint(string value, int maxChars)
     {
-        return value.Length <= maxChars ? value : value[..maxChars];
+        return ProductLearningPilotSignalRepositoryCore.TruncateForDisplay(value, maxChars);
     }
 }

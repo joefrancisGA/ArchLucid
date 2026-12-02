@@ -1,5 +1,8 @@
 ﻿using ArchLucid.Contracts.ProductLearning;
 using ArchLucid.Contracts.ProductLearning.Planning;
+using ArchLucid.Core.Concurrency;
+
+using Moq;
 
 namespace ArchLucid.Persistence.Tests.ProductLearning.Planning;
 [Trait("Category", "Unit")]
@@ -152,6 +155,68 @@ public sealed class LearningPlanningReportBuilderTests
 
         Assert.Equal(5, doc.Plans[0].Evidence.LinkedSignalCount);
         Assert.Equal(2, doc.Plans[0].Evidence.Signals.Count);
+    }
+
+    [Fact]
+    public async Task BuildAsync_bounds_evidence_fan_out_and_preserves_priority_order()
+    {
+        const int planCount = 20;
+        const int maxInFlight = BoundedBatchParallelism.DefaultUnconfiguredMaxDegree;
+        ProductLearningScope scope = Scope();
+        ProductLearningImprovementPlanRecord[] plans = Enumerable.Range(1, planCount)
+            .Select(i => new ProductLearningImprovementPlanRecord
+            {
+                PlanId = Guid.NewGuid(),
+                ThemeId = Guid.NewGuid(),
+                Title = $"Plan {i}",
+                PriorityScore = i,
+            })
+            .ToArray();
+        TaskCompletionSource batchStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource releaseReads = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        int evidenceReadsStarted = 0;
+
+        Mock<IProductLearningPlanningRepository> repository = new(MockBehavior.Strict);
+        repository.Setup(r => r.ListThemesAsync(scope, planCount, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<ProductLearningImprovementThemeRecord>());
+        repository.Setup(r => r.ListPlansAsync(scope, planCount, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(plans);
+        repository.Setup(r => r.ListPlanSignalLinksAsync(It.IsAny<Guid>(), scope, It.IsAny<CancellationToken>()))
+            .Returns(async () =>
+            {
+                if (Interlocked.Increment(ref evidenceReadsStarted) == maxInFlight)
+                    batchStarted.TrySetResult();
+
+                await releaseReads.Task;
+                return Array.Empty<ProductLearningImprovementPlanSignalLinkRecord>();
+            });
+        repository.Setup(r => r.ListPlanArtifactLinksAsync(It.IsAny<Guid>(), scope, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<ProductLearningImprovementPlanArtifactLinkRecord>());
+        repository.Setup(r => r.ListPlanArchitectureRunIdsAsync(It.IsAny<Guid>(), scope, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<string>());
+
+        Task<LearningPlanningReportDocument> building = LearningPlanningReportBuilder.BuildAsync(
+            repository.Object,
+            scope,
+            new LearningPlanningReportLimits { MaxThemes = planCount, MaxPlans = planCount },
+            CancellationToken.None);
+
+        int startedBeforeRelease;
+        LearningPlanningReportDocument result;
+        try
+        {
+            await batchStarted.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            startedBeforeRelease = Volatile.Read(ref evidenceReadsStarted);
+        }
+        finally
+        {
+            releaseReads.TrySetResult();
+            result = await building;
+        }
+
+        Assert.Equal(maxInFlight, startedBeforeRelease);
+        Assert.Equal(planCount, evidenceReadsStarted);
+        Assert.Equal(plans.Reverse().Select(plan => plan.PlanId), result.Plans.Select(plan => plan.PlanId));
     }
 
     private static ProductLearningImprovementThemeRecord Theme(

@@ -190,6 +190,6 @@ public static class ProductLearningTriageReportBuilder
             return value;
 
 
-        return value[..(maxLen - 1)] + "…";
+        return ProductLearningPilotSignalRepositoryCore.TruncateForDisplay(value, maxLen - 1) + "…";
     }
 }
