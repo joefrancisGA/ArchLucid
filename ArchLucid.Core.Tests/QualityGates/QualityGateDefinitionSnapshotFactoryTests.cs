@@ -10,6 +10,19 @@ namespace ArchLucid.Core.Tests.QualityGates;
 public sealed class QualityGateDefinitionSnapshotFactoryTests
 {
     [Fact]
+    public void FromOptions_preserves_an_explicit_effective_instant_and_mode()
+    {
+        DateTimeOffset effectiveFromUtc = new(2026, 6, 1, 8, 30, 0, TimeSpan.Zero);
+        AgentOutputQualityGateOptions options = new() { Mode = AgentOutputQualityGateMode.PilotStrict };
+
+        QualityGateDefinitionSnapshot snapshot =
+            QualityGateDefinitionSnapshotFactory.FromOptions(options, effectiveFromUtc);
+
+        snapshot.EffectiveFromUtc.Should().Be(effectiveFromUtc);
+        snapshot.Mode.Should().Be(AgentOutputQualityGateMode.PilotStrict);
+    }
+
+    [Fact]
     public void FromOptions_uses_config_prefix_and_fingerprint_hash()
     {
         AgentOutputQualityGateOptions options = new();

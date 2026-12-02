@@ -28,7 +28,7 @@ public sealed class IntegrationEventServiceBusApplicationPropertiesTests
                 utf8);
 
         props.Should().NotBeNull();
-        props[IntegrationEventServiceBusApplicationProperties.PromotionEnvironmentPropertyName].Should().Be("prod");
+        props["promotion_environment"].Should().Be("prod");
     }
 
     [Fact]
@@ -60,8 +60,8 @@ public sealed class IntegrationEventServiceBusApplicationPropertiesTests
                 utf8);
 
         props.Should().NotBeNull();
-        props[IntegrationEventServiceBusApplicationProperties.SeverityPropertyName].Should().Be("high");
-        props[IntegrationEventServiceBusApplicationProperties.DeduplicationKeyPropertyName].Should().Be("rule:1:run:a");
+        props["severity"].Should().Be("high");
+        props["deduplication_key"].Should().Be("rule:1:run:a");
     }
 
     [Fact]
