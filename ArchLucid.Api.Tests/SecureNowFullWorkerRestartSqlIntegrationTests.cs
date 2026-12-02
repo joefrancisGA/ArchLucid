@@ -393,12 +393,12 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
                       AND State = N'running' AND Owner = @owner AND Fence = @fence;
                     SELECT @@ROWCOUNT;
                     """;
-                expire.Parameters.AddWithValue("@tenant", scope.TenantId);
-                expire.Parameters.AddWithValue("@workspace", scope.WorkspaceId);
-                expire.Parameters.AddWithValue("@project", scope.ProjectId);
-                expire.Parameters.AddWithValue("@snapshot", snapshot);
-                expire.Parameters.AddWithValue("@owner", interrupted.Owner!.Value);
-                expire.Parameters.AddWithValue("@fence", interrupted.Fence);
+                expire.Parameters.Add("@tenant", System.Data.SqlDbType.UniqueIdentifier).Value = scope.TenantId;
+                expire.Parameters.Add("@workspace", System.Data.SqlDbType.UniqueIdentifier).Value = scope.WorkspaceId;
+                expire.Parameters.Add("@project", System.Data.SqlDbType.UniqueIdentifier).Value = scope.ProjectId;
+                expire.Parameters.Add("@snapshot", System.Data.SqlDbType.UniqueIdentifier).Value = snapshot;
+                expire.Parameters.Add("@owner", System.Data.SqlDbType.UniqueIdentifier).Value = interrupted.Owner!.Value;
+                expire.Parameters.Add("@fence", System.Data.SqlDbType.BigInt).Value = interrupted.Fence;
                 Assert.Equal(1, Assert.IsType<int>(await expire.ExecuteScalarAsync(ct)));
                 FocusedBoundaryTestEvidence.Stage(output, "dependency-pending-discovery");
                 var eligible = Assert.Single(await jobs.ListPendingAsync(scope.TenantId, ct),
