@@ -29,7 +29,7 @@ it("keeps each multiline preflight check and screenshot issue in one Markdown ta
       exitFailedRouteCount: 1,
     });
 
-    const markdown = readFileSync(join(outDir, "report.md"), "utf8").split("\n");
+    const markdown = readFileSync(join(outDir, "report.md"), "utf8").split(/\r?\n/);
     expect(markdown.some((line) => line.startsWith("| API \\| health | false | first\\|part") &&
       line.endsWith("second\\\\part |"))).toBe(true);
     expect(markdown.some((line) => line.endsWith("| **fail** | alpha\\|beta gamma |"))).toBe(true);
