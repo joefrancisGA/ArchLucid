@@ -43,6 +43,29 @@ Use the [staging packet contract and comparator](../runbooks/ISOLATED_STAGING_BU
 
 The [disposable SQL result](https://github.com/joefrancisGA/ArchLucid/actions/runs/46882457795) is the engineering baseline, not evidence that this deployed rehearsal ran.
 
+## Verified engineering closeout
+
+The shared graph and its Authority and SecureNow consumers shipped in
+[#8358](https://github.com/joefrancisGA/ArchLucid/pull/8358).
+[Hosted rehearsal 46882457795](https://github.com/joefrancisGA/ArchLucid/actions/runs/46882457795) tested the pull-request
+merge checkout `ae1e413e2c85eca07c05717344cff3ac1f589662`. The
+[retained TRX](https://github.com/joefrancisGA/ArchLucid/actions/runs/46882457795/artifacts/15610520528) matched its published
+ZIP digest `sha256:bed6f4253c886413d8a9f6cabfa8e1ac2caf499efd4352d79b074dbeb70fbab9`.
+All four results passed with no failures or skips:
+
+- Atomic commit and rollback of Authority and SecureNow checkpoint and audit lineage.
+- Authority shadow with unchanged checkpoint versions and publication order.
+- SecureNow shadow redelivery on the full-recompute branch.
+- SecureNow shadow redelivery on the carry-forward branch.
+
+This records the tested engineering scope, not a hosted result for later
+ranking-only and partial-identity test additions, a deployed API/Worker
+observation, or release qualification. The [staging verifier](https://github.com/joefrancisGA/ArchLucid/pull/8899)
+is delivered. [G-OPS-11](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution)
+tracks the approved non-production target and the observed result. Leave graph
+enforcement off for that exercise. This closeout does not alter runtime, flags,
+or evidence requirements for FND-075, FND-076, FND-084 or FND-086.
+
 ## Deferred work
 
 FND-084 adds independently verified semantic early stopping. FND-085 optimizes retention and storage. FND-086 validates narrower reuse for changed inventory and negative dependencies against full recomputation. FND-083 does not infer that a changed resource cannot create a new path. Changed or unverifiable inventory still uses the appropriate safe wider recompute or an explicit coverage failure.
