@@ -57,8 +57,24 @@ def classify_doc(root: Path, relative: str, max_age_days: int, bucket: str) -> d
             "detail": "missing Last reviewed date",
         }
 
-    reviewed = date.fromisoformat(match.group(1))
+    try:
+        reviewed = date.fromisoformat(match.group(1))
+    except ValueError:
+        return {
+            "path": relative,
+            "classification": "STALE",
+            "bucket": bucket,
+            "detail": "invalid Last reviewed date",
+        }
     age_days = (date.today() - reviewed).days
+    if age_days < 0:
+        return {
+            "path": relative,
+            "classification": "STALE",
+            "bucket": bucket,
+            "lastReviewed": reviewed.isoformat(),
+            "detail": "future Last reviewed date",
+        }
 
     if relative.replace("\\", "/") in _DEFERRED_SCOPE_DOCS:
         return {

@@ -30,19 +30,24 @@ def extract_last_reviewed(markdown_text: str) -> dt.date | None:
     if match is None:
         return None
 
-    return dt.date.fromisoformat(match.group(1))
+    try:
+        return dt.date.fromisoformat(match.group(1))
+    except ValueError:
+        return None
 
 
 def check_last_reviewed(last_reviewed: dt.date | None, today: dt.date) -> list[str]:
     messages: list[str] = []
 
     if last_reviewed is None:
-        messages.append("WARN: ROI_MODEL.md is missing a 'Last reviewed: YYYY-MM-DD' line.")
+        messages.append("WARN: ROI_MODEL.md is missing a valid 'Last reviewed: YYYY-MM-DD' date.")
         return messages
 
     age_days = (today - last_reviewed).days
 
-    if age_days > STALE_AFTER_DAYS:
+    if age_days < 0:
+        messages.append(f"WARN: ROI_MODEL.md has a future last-reviewed date ({last_reviewed.isoformat()}).")
+    elif age_days > STALE_AFTER_DAYS:
         messages.append(
             f"WARN: ROI_MODEL.md last reviewed {last_reviewed.isoformat()} "
             f"({age_days} days ago) — re-verify §8–9 numbers against PRICING_PHILOSOPHY.md §5 before sponsor use.",

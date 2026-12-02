@@ -1875,11 +1875,15 @@ function Add-LlmBudgetStatusFinding {
         $args += @('--status-json', $statusJsonPath)
     }
 
-    $null = Invoke-ProofPythonProcess -ArgumentList $args
+    $exitCode = Invoke-ProofPythonProcess -ArgumentList $args
     Add-ProofArtifact -Name 'llm-budget-proof-status.md' -Path 'llm-budget-proof-status.md' -Purpose 'Buyer-safe UTC-month LLM budget posture for hosted pilot economics.'
     Add-ProofArtifact -Name 'llm-budget-proof-status.json' -Path 'llm-budget-proof-status.json' -Purpose 'Machine-readable LLM budget proof summary.'
 
-    if ([string]::IsNullOrWhiteSpace($statusJsonPath)) {
+    $posture = if ($exitCode -eq 0 -and (Test-Path -LiteralPath $jsonPath -PathType Leaf)) {
+        Get-Content -LiteralPath $jsonPath -Raw | ConvertFrom-Json -ErrorAction Stop
+    }
+
+    if ($null -eq $posture -or $posture.disposition -ne 'COLLECTED') {
         Add-ProofFinding -Disposition 'WARN' -Name 'llm-budget-proof-status' -Detail 'LLM budget status was not collected (ExecuteAuthority or budget tables may be unavailable).' -Remediation 'Re-run evidence collection with ExecuteAuthority or review LlmMonthlyTenantDollarBudget configuration.'
         return
     }

@@ -31,7 +31,10 @@ def _load_payload(path: Path | None) -> dict[str, object] | None:
 
 
 def build_summary(*, budget: dict[str, object] | None, llm_mode: str, source_path: str | None) -> dict[str, object]:
-    if budget is None:
+    if budget is None or not all(
+        isinstance(budget.get(field), bool)
+        for field in ("monthlyBudgetMonitoringActive", "blocksAdditionalLlmExecution")
+    ):
         return {
             "generatedUtc": datetime.now(timezone.utc).isoformat(),
             "disposition": "NOT_COLLECTED",
@@ -59,6 +62,10 @@ def build_summary(*, budget: dict[str, object] | None, llm_mode: str, source_pat
     }
 
 
+def _display_optional(value: object) -> str:
+    return "n/a" if value is None else str(value)
+
+
 def render_markdown(summary: dict[str, object]) -> str:
     lines = [
         "# LLM budget status (pilot proof)",
@@ -72,10 +79,10 @@ def render_markdown(summary: dict[str, object]) -> str:
         f"| Monthly budget monitoring active | {summary.get('monthlyBudgetMonitoringActive')} |",
         f"| Blocks additional LLM execution | {summary.get('blocksAdditionalLlmExecution')} |",
         f"| UTC month | {summary.get('utcMonth') or 'n/a'} |",
-        f"| Warn fraction | {summary.get('warnFraction') or 'n/a'} |",
-        f"| Hard-cap utilization fraction | {summary.get('hardCapUtilizationFraction') or 'n/a'} |",
-        f"| Effective hard cap (USD) | {summary.get('effectiveHardCapUsd') or 'n/a'} |",
-        f"| Estimated USD pressure | {summary.get('estimatedUsdPressure') or 'n/a'} |",
+        f"| Warn fraction | {_display_optional(summary.get('warnFraction'))} |",
+        f"| Hard-cap utilization fraction | {_display_optional(summary.get('hardCapUtilizationFraction'))} |",
+        f"| Effective hard cap (USD) | {_display_optional(summary.get('effectiveHardCapUsd'))} |",
+        f"| Estimated USD pressure | {_display_optional(summary.get('estimatedUsdPressure'))} |",
         "",
         "## Interpretation",
         "",
