@@ -37,4 +37,13 @@ public sealed class FindingSemanticSupportBandJsonConverterTests
         act.Should().Throw<JsonException>()
             .WithMessage("*Unknown finding semantic support band value*");
     }
+
+    [Fact]
+    public void Legacy_not_scored_ordinal_stays_distinct_from_an_unsupported_finding()
+    {
+        FindingSemanticSupportBand band = JsonSerializer.Deserialize<FindingSemanticSupportBand>("3");
+
+        band.Should().Be(FindingSemanticSupportBand.NotScored);
+        JsonSerializer.Serialize(band).Should().Be("\"NotScored\"");
+    }
 }

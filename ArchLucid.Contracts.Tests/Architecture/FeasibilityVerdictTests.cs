@@ -65,4 +65,13 @@ public sealed class FeasibilityVerdictTests
         back.UnsatCoreInvariantKeys.Should().ContainSingle().Which.Should().Be("INV-004");
         back.TransparencyTrail.HasSkippedMustQuestions.Should().BeTrue();
     }
+
+    [Fact]
+    public void Missing_verdict_kind_does_not_silently_default_to_soft_infeasible()
+    {
+        const string json = """{"summary":"No verdict kind was supplied","transparencyTrail":{}}""";
+        Action act = () => JsonSerializer.Deserialize<FeasibilityVerdict>(json, JsonOptions);
+
+        act.Should().Throw<JsonException>().WithMessage("*kind*");
+    }
 }

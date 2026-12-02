@@ -36,4 +36,12 @@ public sealed class ExportProfileNameMappingsTests
 
         numeric.Should().Be(0);
     }
+
+    [Fact]
+    public void ToCanonicalToken_does_not_fall_back_to_the_review_board_for_an_undefined_profile()
+    {
+        Action act = () => ExportProfileNameMappings.ToCanonicalToken((ExportProfileName)99);
+
+        act.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("profile");
+    }
 }
