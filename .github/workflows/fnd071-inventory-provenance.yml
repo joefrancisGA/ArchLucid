@@ -1,4 +1,4 @@
-name: FND-071 SecureNow structured verification provenance
+name: FND-071 structured verification provenance
 
 on:
   pull_request:
