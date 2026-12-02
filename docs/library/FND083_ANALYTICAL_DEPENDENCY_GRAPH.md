@@ -39,6 +39,8 @@ Use a designated non-production API and Worker pair, a dedicated synthetic proje
 2. Compare results by logical stage, not generated run IDs. Require the same disposition, publication order and count, and legacy receipt shape for the matching inputs. Within each exact redelivery, require the persisted stage version, output reference, attempts and fence to remain unchanged. Compare observation decisions with actual legacy reuse. A partial-identity result must remain incomplete in both cohorts.
 3. Retain scoped pass/fail case results and allowlisted reason codes. A missing comparison, unexpected checkpoint write, diagnostic sink error or publication difference is not a pass. Restore the observation setting and retain ordinary audit history. No finding, customer payload or token belongs in the release evidence.
 
+Use the [staging packet contract and comparator](../runbooks/ISOLATED_STAGING_BUYER_FND083.md#fnd-083-observation-packets) to compare the normalized observations without sending staging data to CI.
+
 The [disposable SQL result](https://github.com/joefrancisGA/ArchLucid/actions/runs/46882457795) is the engineering baseline, not evidence that this deployed rehearsal ran.
 
 ## Deferred work
