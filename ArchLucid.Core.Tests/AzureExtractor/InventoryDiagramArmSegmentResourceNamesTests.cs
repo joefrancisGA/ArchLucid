@@ -46,4 +46,13 @@ public sealed class InventoryDiagramArmSegmentResourceNamesTests
             .Should()
             .Be(InventoryDiagramArmSegmentResourceNames.ResourceNameNotStored);
     }
+
+    [Fact]
+    public void Padded_case_variant_of_node_id_is_not_a_display_label()
+    {
+        InventoryDiagramArmSegmentResourceNames
+            .ResolveRelationshipName(VmArmId, " NODE-VM ", "node-vm", InventoryDiagramArmSegmentResourceNames.EndpointNameNotStored)
+            .Should()
+            .Be(InventoryDiagramArmSegmentResourceNames.EndpointNameNotStored);
+    }
 }

@@ -23,4 +23,14 @@ public sealed class AzureOpenAiVendorProbeErrorFormatterTests
         formatted.Should().Contain("gpt-4o");
         formatted.Should().Contain("5");
     }
+
+    [Fact]
+    public void Format_http_failure_preserves_numeric_status_and_trims_the_detail()
+    {
+        HttpRequestException error = new("  service unavailable  ", inner: null,
+            System.Net.HttpStatusCode.ServiceUnavailable);
+
+        AzureOpenAiVendorProbeErrorFormatter.Format(error)
+            .Should().Be("HTTP 503: service unavailable");
+    }
 }
