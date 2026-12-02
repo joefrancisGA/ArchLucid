@@ -103,20 +103,11 @@ public static class FirstTenantFunnelArchivalIteration
 
         BlobClient blob = container.GetBlobClient(blobName);
 
-        try
-        {
-            await blob.UploadAsync(
-                    BinaryData.FromString(jsonl),
-                    overwrite: true,
-                    cancellationToken: ct)
-                .ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "FirstTenantFunnel archival blob upload failed for batch {Min}-{Max}.", minId, maxId);
-
-            return;
-        }
+        await blob.UploadAsync(
+                BinaryData.FromString(jsonl),
+                overwrite: true,
+                cancellationToken: ct)
+            .ConfigureAwait(false);
 
         IReadOnlyList<long> ids = rows.Select(static r => r.EventId).ToList();
 
