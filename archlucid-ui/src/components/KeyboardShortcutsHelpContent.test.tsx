@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -72,6 +72,27 @@ describe("KeyboardShortcutsTabContent", () => {
     expect(deskWorkTable).toHaveTextContent("R");
 
     workspaceModeMocks.isWorkingMode = false;
+  });
+
+  it("keeps both context-specific Save Draft rows without duplicate React keys", () => {
+    const consoleError = vi.spyOn(console, "error");
+    workspaceModeMocks.isWorkingMode = true;
+
+    try {
+      render(<KeyboardShortcutsTabContent />);
+      const table = within(screen.getByRole("table", { name: "Nested job work (Working)" }));
+
+      expect(table.getByText(/draft editor control is available on the desk/i)).toBeInTheDocument();
+      expect(table.getByText(/review workbench when a architecture draft editor is open/i)).toBeInTheDocument();
+      const duplicateKeyWarnings = consoleError.mock.calls.filter(
+        (args) => args.some((arg) => String(arg).includes("same key"))
+          && args.some((arg) => String(arg).includes("ctrl+shift+s")),
+      );
+      expect(duplicateKeyWarnings).toHaveLength(0);
+    } finally {
+      workspaceModeMocks.isWorkingMode = false;
+      consoleError.mockRestore();
+    }
   });
 
   it("matches the palette row from a plain-language query", () => {
