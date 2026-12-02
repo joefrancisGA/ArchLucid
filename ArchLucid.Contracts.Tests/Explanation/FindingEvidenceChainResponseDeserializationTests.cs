@@ -36,4 +36,36 @@ public sealed class FindingEvidenceChainResponseDeserializationTests
         response.RetrievalGroundingPointers.Should().NotBeNull().And.BeEmpty();
         response.AuditCorrelationIds.Should().NotBeNull().And.BeEmpty();
     }
+
+    [Fact]
+    public void Deserialize_populated_forensic_pointers_retains_trace_identity_and_provenance()
+    {
+        const string json = """
+            {
+              "runId": "run-1",
+              "findingId": "finding-1",
+              "agentTracePointers": [
+                { "traceId": "agent-1", "provenanceCorrelationId": "correlation-1", "fullResponseBlobAvailable": true }
+              ],
+              "retrievalGroundingPointers": [
+                { "traceId": "retrieval-1", "agentExecutionTraceId": "agent-1", "citationCoverage": 0.75 }
+              ],
+              "auditCorrelationIds": ["correlation-1"]
+            }
+            """;
+
+        FindingEvidenceChainResponse response =
+            JsonSerializer.Deserialize<FindingEvidenceChainResponse>(json, ContractJson.CamelCaseCompact)!;
+
+        FindingForensicAgentTracePointer agent = response.AgentTracePointers.Should().ContainSingle().Which;
+        agent.TraceId.Should().Be("agent-1");
+        agent.ProvenanceCorrelationId.Should().Be("correlation-1");
+        agent.FullResponseBlobAvailable.Should().BeTrue();
+
+        FindingForensicRetrievalGroundingPointer retrieval = response.RetrievalGroundingPointers.Should().ContainSingle().Which;
+        retrieval.TraceId.Should().Be("retrieval-1");
+        retrieval.AgentExecutionTraceId.Should().Be(agent.TraceId);
+        retrieval.CitationCoverage.Should().Be(0.75);
+        response.AuditCorrelationIds.Should().Equal("correlation-1");
+    }
 }

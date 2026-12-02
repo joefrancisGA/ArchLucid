@@ -53,4 +53,23 @@ public sealed class RunTrustEvidenceCardDeserializationTests
         card.TraceabilityExport.Should().NotBeNull();
         card.AiExplainability.Should().NotBeNull();
     }
+
+    [Fact]
+    public void Deserialize_populated_card_preserves_evidence_statuses_without_promoting_demo_evidence()
+    {
+        const string json = """
+            {
+              "auditTrail": { "title": "Audit trail", "status": "Available" },
+              "agentTraces": { "title": "Agent traces", "status": "Demo-only", "detail": "Synthetic trace samples" },
+              "traceabilityExport": { "title": "Traceability export", "status": "Missing" }
+            }
+            """;
+
+        RunTrustEvidenceCard card = JsonSerializer.Deserialize<RunTrustEvidenceCard>(json, ContractJson.CamelCaseCompact)!;
+
+        card.AuditTrail.Status.Should().Be(TrustEvidenceStatusValue.Available);
+        card.AgentTraces.Status.Should().Be(TrustEvidenceStatusValue.DemoOnly);
+        card.AgentTraces.Detail.Should().Be("Synthetic trace samples");
+        card.TraceabilityExport.Status.Should().Be(TrustEvidenceStatusValue.Missing);
+    }
 }
