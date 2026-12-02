@@ -3282,13 +3282,22 @@ Scoped 174/175 Persistence zone filter (RunAnalyzers=false; 1 SQL integration sk
 ---
 
 ## Zone: llm-wallet
+2026-12-02 seed hunt (seed-only dry #279): no rotation (`shouldRotate: false`; `llm-wallet` low-yield streak 1). Cheap-disproof closed pass-278 `(candidate)` monitors — **valid-no-repro** post-update audit cancel after persist (SCIM/api-key audit class; dry **#58**/**#56**); **valid-no-repro** malformed `RowVersionBase64` **400** (regressions `PutAsync_returns_bad_request_when_row_version_base64_is_malformed` / integration malformed); **valid-no-repro** catalog max cap at consume (`UpdateWalletAsync_rejects_monthly_cap_above_catalog_max`; dry **#58**); **valid-no-repro** whitespace-only row version optional OCC (regression `PutAsync_treats_whitespace_only_row_version_base64_as_optional_occ_empty_expected_version`); **valid-no-repro** GET cancel propagates intentionally (dry **#48**/**#58**). Reseeded five pass-279 `(candidate)` monitors below. Scoped **56/56** `LlmTenantWalletServiceTests`. Private beta: n/a.
+
+- [ ] (candidate) `WalletController.PutAsync` — cooperative cancel during pre-audit `UpdateWalletAsync` — locus: PUT handler; input: cancel before audit (regression `PutAsync_propagates_operation_canceled_from_update_wallet`; monitor pass-279; dry **#57**).
+- [ ] (candidate) `WalletController.PutAsync` — null PUT body **400** before service — locus: body validation; input: null body (regression `PutAsync_returns_bad_request_when_body_is_null`; monitor pass-279).
+- [ ] (candidate) `LlmTenantWalletService.UpdateWalletAsync` — invalid monthly cap step at consume — locus: consume stage; input: non-step cap (regression `UpdateWalletAsync_rejects_invalid_monthly_cap_step`; monitor pass-279).
+- [ ] (candidate) `WalletController.PutAsync` — Reader **403** on PUT while GET **200** — locus: authorization; input: reader JWT (regressions `PutAsync_returns_403_for_reader_role`, `GetAsync_returns_wallet_for_reader_role`; hit **2026-10-09**).
+- [ ] (candidate) `SqlLlmTenantWalletRepository.UpdateSettingsAsync` — stale non-empty `ExpectedRowVersion` immediate **409** — locus: OCC; input: mismatched version (intentional; dry **#57**/**#55**; monitor pass-279).
+
 2026-12-02 seed hunt (seed-only dry #278, rotation): **Zone rotation** — `shouldRotate: true`; `avoidZoneId: api-governance-stickiness` (3× seed-only). **llm-wallet** pass-278. Cheap-disproof closed five dry **#59** `(candidate)` monitors (stale hit-regression queue) — **valid-no-repro** audit actor context id (hit **#44**; regression `PutAsync_audit_uses_actor_context_id_when_display_name_differs`); **valid-no-repro** cap-only zero while auto-replenish (hit **#47**; regression `UpdateWalletAsync_rejects_cap_only_zero_while_auto_replenish_remains_enabled`); **valid-no-repro** materialize wallet without prior GET (hit **#46**; regression `UpdateWalletAsync_materializes_wallet_row_without_prior_get`); **valid-no-repro** overage markup near balance (regression `TryAuthorizeOverageSpendAsync_applies_overage_markup_so_estimate_near_balance_is_rejected`); **valid-no-repro** stale OCC null → **409** (intentional client refresh; dry **#55**/**#57**). Reseeded five pass-278 `(candidate)` monitors below. Scoped **56/56** `LlmTenantWalletServiceTests`. Private beta: n/a.
 
-- [ ] (candidate) `WalletController.PutAsync` — cooperative cancel during post-update audit after durable persist — locus: `IAuditService.LogAsync`; input: cancel after settings commit (monitor pass-278; dry **#58** class).
-- [ ] (candidate) `WalletController.PutAsync` — malformed `RowVersionBase64` **400** before service — locus: `TryDecodeRowVersion`; input: invalid base64 (regression `PutAsync_returns_bad_request_when_row_version_base64_is_malformed`; monitor pass-278).
-- [ ] (candidate) `LlmTenantWalletService.UpdateWalletAsync` — monthly cap above catalog max at consume — locus: consume stage; input: over-max cap (regression `UpdateWalletAsync_rejects_monthly_cap_above_catalog_max`; monitor pass-278).
-- [ ] (candidate) `WalletController.PutAsync` — whitespace-only `RowVersionBase64` optional OCC — locus: decode trim; input: spaces only (regression `PutAsync_treats_whitespace_only_row_version_base64_as_optional_occ_empty_expected_version`; monitor pass-278).
-- [ ] (candidate) `WalletController.GetAsync` — cooperative cancel during `GetWalletAsync` — locus: GET handler; input: host cancel (monitor pass-278; hit **#44** diary).
+- [x] (valid-no-repro) `WalletController.PutAsync` — post-update audit cancel — **cheap-disproof 2026-12-02 seed hunt #279:** dry **#58** SCIM audit class.
+- [x] (valid-no-repro) `WalletController.PutAsync` — malformed row version — **cheap-disproof 2026-12-02 seed hunt #279:** `PutAsync_returns_bad_request_when_row_version_base64_is_malformed`.
+- [x] (valid-no-repro) `LlmTenantWalletService.UpdateWalletAsync` — cap above catalog max — **cheap-disproof 2026-12-02 seed hunt #279:** `UpdateWalletAsync_rejects_monthly_cap_above_catalog_max`.
+- [x] (valid-no-repro) `WalletController.PutAsync` — whitespace row version OCC — **cheap-disproof 2026-12-02 seed hunt #279:** optional OCC regression named above.
+- [x] (valid-no-repro) `WalletController.GetAsync` — GET cancel propagation — **cheap-disproof 2026-12-02 seed hunt #279:** intentional host cancel; dry **#48**.
+
 
 
 - **id:** llm-wallet
