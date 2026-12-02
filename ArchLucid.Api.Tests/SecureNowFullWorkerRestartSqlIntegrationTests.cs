@@ -122,6 +122,7 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
                 WHERE request.blocking_session_id = {blocker:D} AND request.database_id = DB_ID()
                   AND session.program_name = N'{workerApplication}';
                 """, ct) ?? 0) > 0, "the first Authority Worker did not pause immediately before publication", ct);
+            FocusedBoundaryTestEvidence.Stage(output, "authority-hard-stop");
             original.Kill(entireProcessTree: true);
             await original.WaitForExitAsync(ct);
             Assert.NotEqual(0, original.ExitCode);
@@ -144,12 +145,25 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
         Assert.Equal("succeeded", saved.State);
         Assert.Equal(1, saved.Attempts);
         Guid snapshotId = Guid.Parse(saved.ResultReference!);
-        FocusedBoundaryTestEvidence.Stage(output, "authority-read-checkpoint-snapshot");
+        Assert.NotEqual(Guid.Empty, snapshotId);
+        FocusedBoundaryTestEvidence.Stage(output, "authority-checkpoint-storage");
+        Assert.Equal(1, await FixtureSqlAsync("""
+            SELECT COUNT(*) FROM dbo.FindingsSnapshots
+            WHERE TenantId = @tenant AND WorkspaceId = @workspace AND ProjectId = @project
+              AND RunId = @run AND FindingsSnapshotId = @snapshot;
+            """, failedRun, snapshotId));
+        FocusedBoundaryTestEvidence.Stage(output, "authority-checkpoint-run-link");
+        Assert.Equal(snapshotId, (await runs.GetByIdAsync(scope, failedRun, ct))?.FindingsSnapshotId);
+
+        FocusedBoundaryTestEvidence.Stage(output, "authority-checkpoint-repository-read");
         var before = await findings.GetByIdAsync(scope, snapshotId, ct);
+        FocusedBoundaryTestEvidence.Stage(output, "authority-checkpoint-repository-projection");
         Assert.NotNull(before);
+        FocusedBoundaryTestEvidence.Stage(output, "authority-checkpoint-engine-baseline");
+        Assert.Empty(before.EngineFailures);
+        FocusedBoundaryTestEvidence.Stage(output, "authority-checkpoint-findings-baseline");
         string[] retained = before.Findings.Select(finding => finding.FindingId).Order(StringComparer.Ordinal).ToArray();
         Assert.NotEmpty(retained);
-        Assert.Empty(before.EngineFailures);
         FocusedBoundaryTestEvidence.Stage(output, "authority-install-partial-fixture");
         // The process is gone and the publish claim rolled back. Only this disposable catalog
         // receives the synthetic partial result before the replacement takes the delivery.

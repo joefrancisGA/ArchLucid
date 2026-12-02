@@ -102,6 +102,52 @@ public sealed class AzureServiceBusIntegrationEventConsumerTests
         client.Verify(c => c.DisposeAsync(), Times.Once);
     }
 
+    [Fact]
+    public async Task Host_stop_timeout_does_not_close_client_while_processor_drains()
+    {
+        Mock<ServiceBusProcessor> processor = new();
+        Mock<ServiceBusClient> client = new();
+        TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource closing = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource drained = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        processor.Setup(p => p.StartProcessingAsync(It.IsAny<CancellationToken>()))
+            .Returns(() =>
+            {
+                started.SetResult();
+                return Task.CompletedTask;
+            });
+        // Hold disposal open as if the SDK were waiting for an in-flight message handler.
+        processor.Setup(p => p.CloseAsync(CancellationToken.None))
+            .Returns(() =>
+            {
+                closing.SetResult();
+                return drained.Task;
+            });
+        client.Setup(c => c.DisposeAsync()).Returns(ValueTask.CompletedTask);
+        using AzureServiceBusIntegrationEventConsumer consumer = CreateConsumer(client, processor);
+        using CancellationTokenSource hostWait = new();
+        await consumer.StartAsync(CancellationToken.None);
+        await started.Task.WaitAsync(TestTimeout);
+        try
+        {
+            Task stop = consumer.StopAsync(hostWait.Token);
+            await closing.Task.WaitAsync(TestTimeout);
+            Assert.False(stop.IsCompleted);
+            hostWait.Cancel();
+            await stop.WaitAsync(TestTimeout);
+            Assert.False(consumer.ExecuteTask!.IsCompleted);
+            client.Verify(c => c.DisposeAsync(), Times.Never);
+        }
+        finally
+        {
+            drained.TrySetResult();
+        }
+
+        await consumer.ExecuteTask!.WaitAsync(TestTimeout);
+        processor.Verify(p => p.CloseAsync(CancellationToken.None), Times.Once);
+        client.Verify(c => c.DisposeAsync(), Times.Once);
+    }
+
     private static AzureServiceBusIntegrationEventConsumer CreateConsumer(
         Mock<ServiceBusClient> client,
         Mock<ServiceBusProcessor> processor)
