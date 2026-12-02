@@ -29,17 +29,33 @@ internal static class ComparisonExportMarkdownSectionRemover
         return (markdown[..start] + markdown[nextSection..]).Trim();
     }
 
-    private static int IndexOfHeadingLine(string markdown, string heading)
+    private static int IndexOfHeadingLine(string markdown, string heading) =>
+        IndexOfHeadingOutsideFences(markdown, 0, heading, findBoundary: false);
+
+    private static int IndexOfNextSectionBoundaryHeadingLine(string markdown, int searchFrom, string removedHeading) =>
+        IndexOfHeadingOutsideFences(markdown, searchFrom, removedHeading, findBoundary: true);
+
+    private static int IndexOfHeadingOutsideFences(string markdown, int lineStart, string heading, bool findBoundary)
     {
-        int lineStart = 0;
+        MarkdownFence fence = default;
+        MarkdownList list = default;
 
         while (lineStart < markdown.Length)
         {
             int lineEnd = FindLineEnd(markdown, lineStart);
-            ReadOnlySpan<char> line = TrimHeadingLine(markdown.AsSpan(lineStart, lineEnd - lineStart));
+            ReadOnlySpan<char> line = markdown.AsSpan(lineStart, lineEnd - lineStart);
 
-            if (LineMatchesHeading(line, heading))
-                return lineStart;
+            // Sections belong to the report, not to examples or headings inside list items.
+            // A fence already in progress owns the line, including list-looking code.
+            bool nestedInList = !fence.IsOpen && list.Consumes(line);
+            if (!nestedInList && !fence.Consumes(line))
+            {
+                ReadOnlySpan<char> trimmed = TrimHeadingLine(line);
+                if (findBoundary
+                    ? IsSectionBoundaryHeadingLine(trimmed) && !LineMatchesHeading(trimmed, heading)
+                    : LineMatchesHeading(trimmed, heading))
+                    return lineStart;
+            }
 
             lineStart = AdvancePastLineBreak(markdown, lineEnd);
         }
@@ -47,22 +63,118 @@ internal static class ComparisonExportMarkdownSectionRemover
         return -1;
     }
 
-    private static int IndexOfNextSectionBoundaryHeadingLine(string markdown, int searchFrom, string removedHeading)
+    private struct MarkdownList
     {
-        int lineStart = searchFrom;
+        private int _contentIndent;
 
-        while (lineStart < markdown.Length)
+        public bool Consumes(ReadOnlySpan<char> line)
         {
-            int lineEnd = FindLineEnd(markdown, lineStart);
-            ReadOnlySpan<char> line = TrimHeadingLine(markdown.AsSpan(lineStart, lineEnd - lineStart));
+            int start = 0;
+            int indent = AdvanceWhitespace(line, ref start, 0);
 
-            if (IsSectionBoundaryHeadingLine(line) && !LineMatchesHeading(line, removedHeading))
-                return lineStart;
+            // Blank lines between a list paragraph and its next block do not end the item.
+            if (start == line.Length || (_contentIndent != 0 && indent >= _contentIndent))
+                return _contentIndent != 0;
 
-            lineStart = AdvancePastLineBreak(markdown, lineEnd);
+            _contentIndent = 0;
+            if (indent > 3)
+                return false;
+
+            int end = start;
+            char marker = line[end];
+            if (marker is '-' or '+' or '*')
+            {
+                if ((marker is '-' or '*') && IsThematicBreak(line[start..], marker))
+                    return false;
+
+                end++;
+            }
+            else
+            {
+                while (end < line.Length && char.IsAsciiDigit(line[end]))
+                    end++;
+
+                if (end - start is < 1 or > 9 || end == line.Length || line[end] is not ('.' or ')'))
+                    return false;
+
+                end++;
+            }
+
+            int markerEndColumn = indent + end - start;
+            int contentColumn = AdvanceWhitespace(line, ref end, markerEndColumn);
+            int padding = contentColumn - markerEndColumn;
+            if (padding == 0 && end < line.Length)
+                return false;
+
+            _contentIndent = markerEndColumn + (padding is >= 1 and <= 4 && end < line.Length ? padding : 1);
+            return true;
         }
 
-        return -1;
+        private static int AdvanceWhitespace(ReadOnlySpan<char> line, ref int index, int column)
+        {
+            while (index < line.Length && line[index] is ' ' or '\t')
+            {
+                column += line[index] == '\t' ? 4 - column % 4 : 1;
+                index++;
+            }
+
+            return column;
+        }
+
+        private static bool IsThematicBreak(ReadOnlySpan<char> line, char marker)
+        {
+            int count = 0;
+            foreach (char c in line)
+            {
+                if (c == marker)
+                    count++;
+                else if (c is not (' ' or '\t'))
+                    return false;
+            }
+
+            return count >= 3;
+        }
+    }
+
+    private struct MarkdownFence
+    {
+        private char _marker;
+        private int _width;
+
+        public readonly bool IsOpen => _width > 0;
+
+        public bool Consumes(ReadOnlySpan<char> line)
+        {
+            int indent = 0;
+            while (indent < line.Length && line[indent] == ' ')
+                indent++;
+
+            if (indent > 3 || indent == line.Length || line[indent] is not ('`' or '~'))
+                return _width > 0;
+
+            char marker = line[indent];
+            int end = indent;
+            while (end < line.Length && line[end] == marker)
+                end++;
+
+            int width = end - indent;
+            ReadOnlySpan<char> rest = line[end..];
+
+            if (_width > 0)
+            {
+                if (marker == _marker && width >= _width && rest.Trim().IsEmpty)
+                    _width = 0;
+
+                return true;
+            }
+
+            if (width < 3 || (marker == '`' && rest.Contains('`')))
+                return false;
+
+            _marker = marker;
+            _width = width;
+            return true;
+        }
     }
 
     private static bool IsSectionBoundaryHeadingLine(ReadOnlySpan<char> trimmedLine) =>

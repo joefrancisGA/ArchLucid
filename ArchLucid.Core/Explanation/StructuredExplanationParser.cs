@@ -116,7 +116,7 @@ public static partial class StructuredExplanationParser
             return null;
         }
 
-        return RunExplanationAggregateJsonReader.TryReadFiniteDouble(element);
+        return RunExplanationAggregateJsonReader.TryReadAggregateRatioScalar(element);
     }
 
     private static double? TryReadStructuredConfidenceFromArrayItems(JsonElement confidenceArray)
