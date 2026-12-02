@@ -3689,13 +3689,21 @@ Scoped 174/175 Persistence zone filter (RunAnalyzers=false; 1 SQL integration sk
 
 ## Zone: finding-disposition
 
+2026-12-02 seed hunt (seed-only dry #59): no rotation (`shouldRotate: false`; `application-billing-logic` low-yield streak **1/3** — picker `seedHunt` on `finding-disposition` with five dry-**#58** monitor rows). Cheap-disproof closed five recycled `(candidate)` rows — **valid-no-repro** empty bulk batch (`RecordBulkAsync` `requests.Count == 0` ~77–78); **valid-no-repro** whitespace-only `reviewerUserId` (`IsNullOrWhiteSpace` on `RecordAsync`/`RecordBulkAsync`); **valid-no-repro** `ListHistoryAsync` rejects `scope.TenantId == Guid.Empty` ~214; **valid-no-repro** optional `Deferred` rationale over `MaximumRationaleLength` (`Validate_deferred_rejects_overlong_optional_rationale`); **valid-no-repro** working-desk remediated preview override under `MinimumRationaleLength` (`Validate_working_remediated_rejects_short_preview_override_reason`). Reseeded five dry-**#59** monitor rows below. Scoped `FindingDispositionValidationTests` filter (`RunAnalyzers=false`, Release). Private beta: n/a.
+
+- [ ] (candidate) `FindingDispositionValidation.Validate` — `NeedsEvidence` accepts single-character substantive `EvidenceRequestText` — locus: evidence text gate; input: one-character request text (`Validate_needs_evidence_accepts_single_character_evidence_request_text`; monitor dry **#59**).
+- [ ] (candidate) `FindingDispositionService.RecordAsync` — malformed `ExpectedCurrentDispositionRowVersionBase64` rejected before repository — locus: `TryDecodeRowVersion`; input: invalid base64 (monitor dry **#59**; `RecordAsync_rejects_invalid_base64_expected_row_version_before_repository`).
+- [ ] (candidate) `FindingDispositionService.RecordBulkAsync` — case-variant duplicate finding ids rejected in one batch — locus: `OrdinalIgnoreCase` set; input: `Finding-A` + `finding-a` (monitor dry **#59**; hit #2054).
+- [ ] (candidate) `FindingDispositionService.ListHistoryAsync` — review-trail rows without disposition omitted — locus: history filter; input: mixed trail events (monitor dry **#59**; `ListHistoryAsync_excludes_review_trail_events_without_disposition`).
+- [ ] (candidate) `FindingDispositionValidation.ValidateWorkingRemediatedImpactPreviewAttestation` — guided-desk `Remediated` ignores client `ImpactPreviewCompleted` — locus: guided desk notes gate; input: client flag in payload (monitor dry **#59**; hit #1719).
+
 2026-11-03 thorough hunt (dry #58): cheap-disproof closed five open `(candidate)` monitor rows from dry **#57** reseed — **valid-no-repro** `NeedsEvidence` single-character substantive `EvidenceRequestText` (`Validate_needs_evidence_accepts_single_character_evidence_request_text`; dry **#52**); **valid-no-repro** malformed `ExpectedCurrentDispositionRowVersionBase64` rejected before repository (`RecordAsync_rejects_invalid_base64_expected_row_version_before_repository`; dry **#49**); **valid-no-repro** bulk batch rejects case-variant duplicate finding ids (`RecordBulkAsync_rejects_case_variant_duplicate_finding_ids_in_single_batch`; hit **#2054**); **valid-no-repro** disposition history omits review-trail rows with null disposition (`ListHistoryAsync_excludes_review_trail_events_without_disposition`; dry **#49**); **valid-no-repro** guided-desk `Remediated` ignores client `ImpactPreviewCompleted` (`RecordAsync_guided_remediated_ignores_impact_preview_completed_in_notes`; hit **#1719**). Reseeded five follow-on `(candidate)` monitor rows from dry **#57** closed themes; zone **cooling** (`consecutive-dry-hunts` 16); **70/70** scoped `FullyQualifiedName~FindingDisposition` in Application.Tests (`RunAnalyzers=false`). Private beta: n/a.
 
-- [ ] (candidate) `FindingDispositionService.RecordBulkAsync` — empty request list rejected before repository — locus: entry guard; input: zero-length batch (`RecordBulkAsync` `requests.Count == 0`; monitor dry **#58** / dry **#57** / dry **#55**).
-- [ ] (candidate) `FindingDispositionService.RecordAsync` — whitespace-only `reviewerUserId` rejected — locus: reviewer guard; input: blank reviewer id (monitor dry **#58** / dry **#57** / dry **#55**).
-- [ ] (candidate) `FindingDispositionService.ListHistoryAsync` — `scope.TenantId == Guid.Empty` rejected — locus: tenant scope guard; input: empty tenant (monitor dry **#58** / dry **#57** / dry **#55**).
-- [ ] (candidate) `FindingDispositionValidation.Validate` — optional rationale on `Deferred` above `MaximumRationaleLength` rejected — locus: optional max length; input: overlong deferred note (`Validate_deferred_rejects_overlong_optional_rationale`; monitor dry **#58** / dry **#57**).
-- [ ] (candidate) `FindingDispositionValidation.ValidateWorkingRemediatedImpactPreviewAttestation` — working-desk remediated preview override below `MinimumRationaleLength` rejected — locus: LP-14 override path; input: short preview reason (`Validate_working_remediated_rejects_short_preview_override_reason`; monitor dry **#58** / dry **#57**).
+- [x] (valid-no-repro) `FindingDispositionService.RecordBulkAsync` — empty request list rejected before repository — **cheap-disproof 2026-12-02 seed hunt dry #59:** entry guard; duplicate dry #55/#57/#58.
+- [x] (valid-no-repro) `FindingDispositionService.RecordAsync` — whitespace-only `reviewerUserId` rejected — **cheap-disproof 2026-12-02 seed hunt dry #59:** reviewer guard.
+- [x] (valid-no-repro) `FindingDispositionService.ListHistoryAsync` — `scope.TenantId == Guid.Empty` rejected — **cheap-disproof 2026-12-02 seed hunt dry #59:** tenant scope guard.
+- [x] (valid-no-repro) `FindingDispositionValidation.Validate` — optional rationale on `Deferred` above `MaximumRationaleLength` rejected — **cheap-disproof 2026-12-02 seed hunt dry #59:** regression cited in monitor.
+- [x] (valid-no-repro) `FindingDispositionValidation.ValidateWorkingRemediatedImpactPreviewAttestation` — working-desk remediated preview override below `MinimumRationaleLength` rejected — **cheap-disproof 2026-12-02 seed hunt dry #59:** regression cited in monitor.
 
 2026-11-03 thorough hunt (dry #57): cheap-disproof closed five open `(candidate)` monitor rows reseeded at dry **#56** — **valid-no-repro** empty bulk batch rejected at service entry (`RecordBulkAsync` `requests.Count == 0` guard before repository; dry **#55**); **valid-no-repro** whitespace-only `reviewerUserId` rejected on `RecordAsync`/`RecordBulkAsync` (same guard as empty reviewer; dry **#55**); **valid-no-repro** `ListHistoryAsync` rejects `scope.TenantId == Guid.Empty` before trail query (dry **#55**); **valid-no-repro** optional `Deferred` rationale above `MaximumRationaleLength` rejected (`Validate_deferred_rejects_overlong_optional_rationale`; seed **#54**); **valid-no-repro** working-desk remediated preview override below `MinimumRationaleLength` rejected (`Validate_working_remediated_rejects_short_preview_override_reason`; seed **#54**). Reseeded five follow-on `(candidate)` monitor rows from dry **#56** closed themes; zone **cooling** (`consecutive-dry-hunts` 15); **70/70** scoped `FullyQualifiedName~FindingDisposition` in Application.Tests (`RunAnalyzers=false`). Private beta: n/a.
 
@@ -3816,10 +3824,10 @@ Scoped 174/175 Persistence zone filter (RunAnalyzers=false; 1 SQL integration sk
 - **aliases:** disposition; finding decision
 - **paths:** ArchLucid.Application/Governance/FindingDisposition/FindingDispositionService.cs; ArchLucid.Application/Governance/FindingDisposition/FindingDispositionValidation.cs
 - **test-filter:** FullyQualifiedName~FindingDispositionValidationTests
-- **hunts:** 0
+- **hunts:** 1
 - **bugs-found:** 0
-- **consecutive-dry-hunts:** 0
-- **last-hunt:** never
+- **consecutive-dry-hunts:** 16
+- **last-hunt:** 2026-12-02
 - **last-bug:** never
 - **related-pd-tb:** none
 - **code-changed-since:** yes
