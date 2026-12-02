@@ -32,7 +32,8 @@ public sealed class AuthorityRecoveryPipeline(
     AnalysisDependencyConfiguration? dependencies = null,
     IAuditRepository? dependencyAudit = null,
     PreSealFindingConflictReviewService? conflictReview = null,
-    IAuthorityFindingsReviewDraftRepository? reviewDrafts = null)
+    IAuthorityFindingsReviewDraftRepository? reviewDrafts = null,
+    AuthorityTopologyRuntimeShadow? topologyShadow = null)
 {
     private const string Pipeline = "authority";
     private const string Publish = AnalysisDependencyGraphs.AuthorityPublish;
@@ -83,6 +84,7 @@ public sealed class AuthorityRecoveryPipeline(
 
         Dictionary<string, (string Version, string Result)> inputs = new(StringComparer.Ordinal);
         context.RebuildGraphForDependencyChange = versioned;
+        context.CaptureTopologyShadowInput = versioned && !useGraph && topologyShadow?.IsSelected(context.Run.RunId) == true;
 
         IEnumerable<string> orderedStages = useGraph ? planner!.Order.Where(stage => stage != Publish) : ResumableStages;
 
@@ -124,6 +126,15 @@ public sealed class AuthorityRecoveryPipeline(
                 token.ThrowIfCancellationRequested();
                 await uow.CommitAsync(token);
             });
+
+            if (stage == AuthorityPipelineStageNames.Findings && context.TopologyShadowAnalysisContext is { } shadowInput)
+            {
+                context.TopologyShadowAnalysisContext = null;
+                if (topologyShadow is not null && context.ExecutionBudget is { } runBudget &&
+                    runBudget.CanSpendAdvisoryTime(AuthorityTopologyRuntimeShadow.RequiredRemaining))
+                    await topologyShadow.ObserveAsync(context, shadowInput,
+                        () => executor.BeginRecoveryGovernanceScope(context), runBudget.Token);
+            }
         }
 
         // Wait for human review before acquiring the publication lease or spending its attempt.

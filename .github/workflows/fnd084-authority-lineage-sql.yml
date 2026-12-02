@@ -7,6 +7,14 @@ on:
       - '.github/workflows/fnd084-authority-lineage-sql.yml'
       - 'scripts/ci/wait-for-sqlserver.sh'
       - 'ArchLucid.Core/Persistence/ApplicationPorts/AnalysisRecovery/**'
+      - 'ArchLucid.Application/Analysis/Offline/AuthorityTopology*.cs'
+      - 'ArchLucid.Application/Analysis/AnalysisExecutionBudget.cs'
+      - 'ArchLucid.Application/Runs/Orchestration/Pipeline/AuthorityRecoveryPipeline.cs'
+      - 'ArchLucid.Application/Runs/Orchestration/Pipeline/AuthorityPipelineContext.cs'
+      - 'ArchLucid.Application/Runs/Orchestration/Pipeline/Stages/AuthorityPipelineFindingsStage.cs'
+      - 'ArchLucid.Application.Tests/Analysis/AuthorityTopology*.cs'
+      - 'ArchLucid.Application.Tests/Analysis/AuthorityRecoveryPipelineTests.cs'
+      - 'ArchLucid.Host.Composition/Configuration/SqlAuthorityPipelineRepositoryRegistrar.cs'
       - 'ArchLucid.Persistence/Orchestration/AnalysisRecovery/SqlAnalysisRecoveryRepository*.cs'
       - 'ArchLucid.Persistence/Migrations/*_AnalysisStageRecovery*.sql'
       - 'ArchLucid.Persistence.Tests/Orchestration/AnalysisRecovery/SqlAuthorityGraphCheckpointHistoryTests.cs'
@@ -78,6 +86,40 @@ jobs:
         with:
           name: fnd084-authority-lineage-sql-trx
           path: TestResults/fnd084-authority-lineage/*.trx
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Run scoped Authority topology shadow and publication regressions
+        shell: bash
+        run: |
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj \
+            -c Release -p:TreatWarningsAsErrors=true \
+            --filter "FullyQualifiedName~AuthorityTopologyOfflineComparisonTests|FullyQualifiedName~AuthorityTopologyShadowAdapterTests|FullyQualifiedName~AuthorityRecoveryPipelineTests" \
+            --logger 'trx;LogFileName=authority-topology-shadow.trx' \
+            --results-directory "$SQL_RESULTS"
+      - name: Check the runtime shadow regressions executed
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          report = Path(os.environ["SQL_RESULTS"]) / "authority-topology-shadow.trx"
+          ns = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
+          rows = ET.parse(report).findall(".//t:UnitTestResult", ns)
+          runtime = [row for row in rows
+                     if ".Runtime_shadow_uses_the_live_ordered_graph_and_only_observes(" in row.attrib["testName"]]
+          recovery = [row for row in rows
+                      if ".Changed_policy_reuses_intake_and_publishes_the_same_findings_as_a_clean_run(" in row.attrib["testName"]]
+          if len(runtime) != 11 or len(recovery) != 3 or any(row.get("outcome") != "Passed" for row in rows):
+              raise SystemExit("Expected eleven runtime shadow cases, three recovery variants, and no failures or skips.")
+          PY
+      - name: Preserve runtime shadow evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fnd084-authority-topology-shadow-trx
+          path: TestResults/fnd084-authority-lineage/authority-topology-shadow.trx
           if-no-files-found: ignore
           retention-days: 7
       - name: Remove disposable SQL Server

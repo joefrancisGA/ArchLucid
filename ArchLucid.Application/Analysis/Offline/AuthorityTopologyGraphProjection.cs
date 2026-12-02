@@ -14,14 +14,16 @@ internal sealed class AuthorityTopologyGraphProjection
     private const int MaxProperties = 32;
     private const int MaxContentCharacters = 2_000_000;
 
-    private AuthorityTopologyGraphProjection(GraphSnapshot graph, string canonicalDigest)
+    private AuthorityTopologyGraphProjection(GraphSnapshot graph, string canonicalDigest, string orderedDigest)
     {
         Graph = graph;
         CanonicalDigest = canonicalDigest;
+        OrderedDigest = orderedDigest;
     }
 
     public GraphSnapshot Graph { get; }
     public string CanonicalDigest { get; }
+    public string OrderedDigest { get; }
 
     public static AuthorityTopologyGraphProjection? Capture(GraphSnapshot? graph)
     {
@@ -64,12 +66,14 @@ internal sealed class AuthorityTopologyGraphProjection
         // Evaluate on the original array order. Only the candidate witness sorts nodes and edges.
         JsonObject document = JsonSerializer.SerializeToNode(graph)!.AsObject();
         GraphSnapshot copy = document.Deserialize<GraphSnapshot>()!;
-        document.Remove(nameof(GraphSnapshot.GraphSnapshotId));
         // Graph creation time is an envelope field, not the pinned evidence observation/collection time.
         document.Remove(nameof(GraphSnapshot.CreatedUtc));
+        // The runtime anchor keeps the exact graph identity and original order.
+        string orderedDigest = AnalysisDependencyFingerprint.Digest(document);
+        document.Remove(nameof(GraphSnapshot.GraphSnapshotId));
         SortRows(document, nameof(GraphSnapshot.Nodes), nameof(GraphNode.NodeId));
         SortRows(document, nameof(GraphSnapshot.Edges), nameof(GraphEdge.EdgeId));
-        return new AuthorityTopologyGraphProjection(copy, AnalysisDependencyFingerprint.Digest(document));
+        return new AuthorityTopologyGraphProjection(copy, AnalysisDependencyFingerprint.Digest(document), orderedDigest);
 
         bool Track(params string?[] values)
         {

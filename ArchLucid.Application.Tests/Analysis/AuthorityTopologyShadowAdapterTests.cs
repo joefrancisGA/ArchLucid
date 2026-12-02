@@ -3,18 +3,29 @@ using System.Text;
 using System.Text.Json;
 
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.Runs;
+using ArchLucid.Application.Runs.Orchestration.Pipeline;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Common;
+using ArchLucid.Contracts.Findings;
+using ArchLucid.Contracts.Governance;
 using ArchLucid.Contracts.Governance.PolicyPacks;
 using ArchLucid.Contracts.Persistence.Graph;
 using ArchLucid.Core.Governance.PolicyPacks;
+using ArchLucid.Core.Analysis;
+using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
+using ArchLucid.Decisioning.Findings;
 using ArchLucid.KnowledgeGraph;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 
 using Moq;
@@ -321,6 +332,108 @@ public sealed class AuthorityTopologyShadowAdapterTests
         Assert.Equal(1, rig.GraphReads);
     }
 
+    [Theory]
+    [InlineData("equivalent", "EquivalentForConsumer", "reviewed_consumer_agrees", 2)]
+    [InlineData("engine_changed", "Different", "engine_output_changed", 2)]
+    [InlineData("wrong_active_order", "Inconclusive", "runtime_effective_graph_unverified", 2)]
+    [InlineData("predecessor_warning", "Inconclusive", "runtime_effective_graph_unverified", 2)]
+    [InlineData("checkpoint_replaced", "Inconclusive", "checkpoint_changed_during_observation", 2)]
+    [InlineData("partial_coverage", "Inconclusive", "runtime_prerequisites_unverified", 0)]
+    [InlineData("different_evidence", "Inconclusive", "runtime_prerequisites_unverified", 0)]
+    [InlineData("stale", "Inconclusive", "runtime_prerequisites_unverified", 0)]
+    [InlineData("governance_failed", "Inconclusive", "shadow_unavailable", 0)]
+    [InlineData("diagnostics_failed", null, null, 2)]
+    [InlineData("not_selected", null, null, 0)]
+    public async Task Runtime_shadow_uses_the_live_ordered_graph_and_only_observes(
+        string scenario, string? outcome, string? reason, int graphReads)
+    {
+        var rig = new Rehearsal();
+        rig.PreparePredecessor();
+        var liveGraph = AuthorityTopologyGraphProjection.Capture(rig.Candidate)!.Graph;
+        var input = rig.Preparation.Context;
+        new EvidenceGraphMaterializer().Materialize(liveGraph, input);
+        FindingAnalysisContextGraphStamp.Stamp(liveGraph, input);
+        var coverage = new ArchLucid.Contracts.Analysis.ResourceAnalysisCoverageDetail(
+            1, scenario == "partial_coverage" ? AnalysisCoverageStates.Incomplete : AnalysisCoverageStates.Complete,
+            scenario == "different_evidence" ? Guid.NewGuid() : rig.Pin.PackageId!.Value,
+            new Dictionary<string, int> { ["evaluated_without_findings"] = 1 }, 0, []);
+        var findings = new FindingsSnapshot
+        {
+            RunId = rig.Run.RunId, ContextSnapshotId = rig.ContextId, GraphSnapshotId = rig.GraphId,
+            GenerationStatus = FindingsSnapshotGenerationStatus.Complete, ResourceCoverage = coverage,
+        };
+        if (scenario == "equivalent")
+            rig.Baseline.Nodes.Reverse();
+        if (scenario == "engine_changed")
+            rig.Baseline.Nodes[1].Properties["publicEndpoint"] = "false";
+        if (scenario == "wrong_active_order")
+            liveGraph.Nodes.Reverse();
+        if (scenario == "predecessor_warning")
+            rig.Baseline.Warnings.Add("synthetic uncertainty");
+        if (scenario == "checkpoint_replaced")
+            rig.AfterCandidateRead = () => rig.GraphClaim = null;
+
+        var logger = new ShadowLogger(scenario == "diagnostics_failed");
+        var settings = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            [AuthorityTopologyRuntimeShadow.RunIdKey] = scenario == "not_selected" ? null : rig.Run.RunId.ToString("D"),
+        }).Build();
+        var governance = new Mock<IEffectiveGovernanceLoader>(MockBehavior.Strict);
+        var load = governance.Setup(x => x.LoadEffectiveContentAsync(
+            rig.Active.TenantId, rig.Active.WorkspaceId, rig.Active.ProjectId, It.IsAny<CancellationToken>()));
+        if (scenario == "governance_failed")
+            load.ThrowsAsync(new InvalidOperationException("fixture raw evidence"));
+        else
+            load.ReturnsAsync(new PolicyPackContentDocument());
+        var clock = new FakeTimeProvider(new DateTimeOffset(rig.Pin.CollectionUtc!.Value.AddDays(scenario == "stale" ? 200 : 1)));
+        var observer = new AuthorityTopologyRuntimeShadow(settings, governance.Object, Options.Create(new RoiCostEvidenceFreshnessOptions()),
+            clock, logger, rig.Adapter);
+        var context = new AuthorityPipelineContext
+        {
+            Run = rig.Run, Scope = rig.Active, GraphSnapshot = liveGraph, FindingsSnapshot = findings,
+            Request = new(), UnitOfWork = Mock.Of<IArchLucidUnitOfWork>(), UsesDurableRecovery = true,
+        };
+        string graphBefore = JsonSerializer.Serialize(liveGraph);
+        string findingsBefore = JsonSerializer.Serialize(findings);
+        int governanceScopes = 0;
+        await observer.ObserveAsync(context, input, () =>
+        {
+            governanceScopes++;
+            return Mock.Of<IDisposable>();
+        }, CancellationToken.None);
+
+        if (outcome is null)
+            Assert.Empty(logger.Events);
+        else
+        {
+            var row = Assert.Single(logger.Events);
+            Assert.Equal(outcome, row["Outcome"]);
+            Assert.Equal(reason, row["Reason"]);
+            Assert.Equal(5, row.Count - 1); // only the five declared diagnostic values and the message template
+        }
+        Assert.Equal(graphReads > 0 || scenario == "governance_failed" ? 1 : 0, governanceScopes);
+        Assert.Equal(graphReads, rig.GraphReads);
+        Assert.Equal(graphBefore, JsonSerializer.Serialize(liveGraph));
+        Assert.Equal(findingsBefore, JsonSerializer.Serialize(findings));
+        Assert.Null(rig.Run.GoldenManifestId);
+    }
+
+    private sealed class ShadowLogger(bool fail) : ILogger<AuthorityTopologyRuntimeShadow>
+    {
+        public List<Dictionary<string, object?>> Events { get; } = [];
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            if (fail)
+                throw new InvalidOperationException("fixture diagnostic sink unavailable");
+            Assert.Equal(8401, eventId.Id);
+            Assert.Null(exception);
+            Events.Add(Assert.IsAssignableFrom<IEnumerable<KeyValuePair<string, object?>>>(state).ToDictionary());
+        }
+    }
+
     private static AnalysisRecoveryClaim Claim(Guid output, long fence = 1, string? version = null, int attempts = 1) => new()
     {
         State = "succeeded", InputVersion = version ?? new string('A', 64),
@@ -396,13 +509,15 @@ public sealed class AuthorityTopologyShadowAdapterTests
         }
 
         public Guid ContextId { get; } = Guid.NewGuid();
+        public AuthorityTopologyShadowAdapter Adapter => _adapter;
         public Guid GraphId { get; } = Guid.NewGuid();
         public Guid PredecessorGraphId { get; } = Guid.NewGuid();
         public AuthorityGraphCheckpointPredecessor? Predecessor { get; set; }
         public int HistoryReads { get; private set; }
         public EvidencePackagePin Pin { get; } = new()
         {
-            PackageId = Guid.NewGuid(), Provider = "azure", CollectionUtc = new DateTime(2026, 11, 27, 12, 0, 0, DateTimeKind.Utc),
+            PackageId = Guid.NewGuid(), Provider = RunEvidencePackagePinService.AzureProvider,
+            CollectionUtc = new DateTime(2026, 11, 27, 12, 0, 0, DateTimeKind.Utc),
         };
         public GraphSnapshot Baseline { get; }
         public GraphSnapshot Candidate { get; }

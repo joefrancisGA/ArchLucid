@@ -43,6 +43,9 @@ internal sealed class AnalysisExecutionBudget : IDisposable
 
     public bool IsExpired => _runDeadline?.IsExpired is true;
 
+    internal bool CanSpendAdvisoryTime(TimeSpan requiredRemaining) =>
+        !Token.IsCancellationRequested && _runDeadline?.Remaining >= requiredRemaining;
+
     public void EnsureCanContinue(string stage)
     {
         _caller.ThrowIfCancellationRequested();

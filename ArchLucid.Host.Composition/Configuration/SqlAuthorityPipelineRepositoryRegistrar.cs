@@ -52,6 +52,7 @@ internal static class SqlAuthorityPipelineRepositoryRegistrar
         services.AddScoped<AuthorityPipelineStagesExecutor>();
         services.AddScoped<IAuthorityPipelineStagesExecutor>(provider => provider.GetRequiredService<AuthorityPipelineStagesExecutor>());
         services.AddScoped<IAnalysisRecoveryRepository, SqlAnalysisRecoveryRepository>();
+        services.AddScoped<AuthorityTopologyRuntimeShadow>();
         services.AddScoped<IAuthorityFindingsReviewDraftRepository, SqlAuthorityFindingsReviewDraftRepository>();
         services.AddScoped<AuthorityRecoveryPipeline>();
         services.AddScoped<IHistoricalImpactStore, SqlHistoricalImpactStore>();

@@ -9,7 +9,7 @@ using ArchLucid.Decisioning.Services;
 
 namespace ArchLucid.Application.Analysis;
 
-/// <summary>Bounded offline evidence for a single graph-only engine. Deliberately unregistered and not called by runtime orchestration.</summary>
+/// <summary>Bounded comparison for a single graph-only engine. Never authorizes runtime reuse.</summary>
 internal static class AuthorityTopologyOfflineComparison
 {
     internal const string ProjectionVersion = "authority/topology-anti-pattern/shadow/v2";
