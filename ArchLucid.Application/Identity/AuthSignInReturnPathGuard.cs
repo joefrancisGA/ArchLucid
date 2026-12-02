@@ -186,6 +186,9 @@ public static class AuthSignInReturnPathGuard
     {
         ReadOnlySpan<char> pathOnly = GetPathWithoutQueryOrFragment(candidate);
 
+        if (pathOnly.Contains("../".AsSpan(), StringComparison.Ordinal))
+            return true;
+
         foreach (Range segmentRange in pathOnly.Split('/'))
         {
             if (pathOnly[segmentRange].SequenceEqual("..".AsSpan()))
@@ -196,7 +199,6 @@ public static class AuthSignInReturnPathGuard
 
         return false;
     }
-
     private static bool ContainsAtSignInPath(string candidate)
     {
         ReadOnlySpan<char> pathOnly = GetPathWithoutQueryOrFragment(candidate);
