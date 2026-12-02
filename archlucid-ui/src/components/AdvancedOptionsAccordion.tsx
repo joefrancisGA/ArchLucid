@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { useId, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { DisclosureTriangleIndicator } from "@/components/DisclosureTriangleIndicator";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -33,7 +33,6 @@ export function AdvancedOptionsAccordion({
 }: AdvancedOptionsAccordionProps) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const open = controlledOpen ?? uncontrolledOpen;
-  const panelId = useId();
 
   function handleOpenChange(next: boolean) {
     if (controlledOpen === undefined) {
@@ -58,14 +57,12 @@ export function AdvancedOptionsAccordion({
           OPERATOR_DISCLOSURE_TRIGGER_CLASS,
           OPERATOR_TYPOGRAPHY.cardTitle,
         )}
-        aria-expanded={open}
-        aria-controls={panelId}
       >
         <DisclosureTriangleIndicator className={cn(open ? "rotate-90" : "rotate-0")} />
         <span className="min-w-0 flex-1 font-semibold">{triggerLabel ?? "Advanced Options"}</span>
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <div id={panelId} className="border-t border-neutral-200 px-4 pb-4 pt-3 dark:border-neutral-700">
+        <div className="border-t border-neutral-200 px-4 pb-4 pt-3 dark:border-neutral-700">
           <div className="grid gap-6">{children}</div>
         </div>
       </CollapsibleContent>

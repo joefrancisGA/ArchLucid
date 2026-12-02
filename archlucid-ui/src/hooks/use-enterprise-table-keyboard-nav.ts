@@ -15,7 +15,9 @@ export type UseEnterpriseTableKeyboardNavResult = {
 export function useEnterpriseTableKeyboardNav(
   options: UseEnterpriseTableKeyboardNavOptions,
 ): UseEnterpriseTableKeyboardNavResult {
-  const [focusedRowIndex, setFocusedRowIndex] = useState(0);
+  const [rowIndex, setRowIndex] = useState(0);
+  const lastRowIndex = Math.max(0, options.rowCount - 1);
+  const focusedRowIndex = Math.min(rowIndex, lastRowIndex);
 
   const onTableKeyDown = useCallback(
     (event: KeyboardEvent) => {
@@ -25,14 +27,14 @@ export function useEnterpriseTableKeyboardNav(
 
       if (event.key === "j" || event.key === "ArrowDown") {
         event.preventDefault();
-        setFocusedRowIndex((index) => Math.min(options.rowCount - 1, index + 1));
+        setRowIndex((index) => Math.min(lastRowIndex, index + 1));
 
         return;
       }
 
       if (event.key === "k" || event.key === "ArrowUp") {
         event.preventDefault();
-        setFocusedRowIndex((index) => Math.max(0, index - 1));
+        setRowIndex((index) => Math.max(0, Math.min(index, lastRowIndex) - 1));
 
         return;
       }
@@ -42,7 +44,7 @@ export function useEnterpriseTableKeyboardNav(
         options.onActivateRow(focusedRowIndex);
       }
     },
-    [focusedRowIndex, options],
+    [focusedRowIndex, lastRowIndex, options],
   );
 
   const isRowFocused = useCallback((index: number) => index === focusedRowIndex, [focusedRowIndex]);

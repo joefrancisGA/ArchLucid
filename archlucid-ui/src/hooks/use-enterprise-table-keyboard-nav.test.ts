@@ -38,4 +38,32 @@ describe("useEnterpriseTableKeyboardNav", () => {
     fireEvent.keyDown(region, { key: "Enter" });
     expect(onActivateRow).toHaveBeenCalledWith(0);
   });
+
+  it("keeps keyboard activation on visible rows when filtering shrinks the table", () => {
+    const onActivateRow = vi.fn();
+    const { getByText, rerender } = render(
+      createElement(KeyboardNavHarness, { rowCount: 4, onActivateRow }),
+    );
+    const region = getByText("table");
+
+    for (let index = 0; index < 3; index++) {
+      fireEvent.keyDown(region, { key: "ArrowDown" });
+    }
+    fireEvent.keyDown(region, { key: "Enter" });
+    expect(onActivateRow).toHaveBeenLastCalledWith(3);
+    onActivateRow.mockClear();
+
+    rerender(createElement(KeyboardNavHarness, { rowCount: 2, onActivateRow }));
+    fireEvent.keyDown(region, { key: "Enter" });
+    expect(onActivateRow).toHaveBeenLastCalledWith(1);
+    expect(region).toHaveAttribute("data-focused", "1");
+    fireEvent.keyDown(region, { key: "ArrowUp" });
+    fireEvent.keyDown(region, { key: " " });
+    expect(onActivateRow).toHaveBeenLastCalledWith(0);
+
+    rerender(createElement(KeyboardNavHarness, { rowCount: 0, onActivateRow }));
+    onActivateRow.mockClear();
+    fireEvent.keyDown(region, { key: "Enter" });
+    expect(onActivateRow).not.toHaveBeenCalled();
+  });
 });

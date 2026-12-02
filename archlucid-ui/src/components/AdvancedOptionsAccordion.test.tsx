@@ -34,4 +34,30 @@ describe("AdvancedOptionsAccordion", () => {
     expect(screen.getByText("▸")).toHaveClass("rotate-90");
     expect(screen.getByText("Diagnostics panel")).toBeInTheDocument();
   });
+
+  it("never points the disclosure trigger at a missing panel", () => {
+    render(
+      <AdvancedOptionsAccordion triggerLabel="Technical details">
+        <p>Diagnostics panel</p>
+      </AdvancedOptionsAccordion>,
+    );
+
+    const trigger = screen.getByRole("button", { name: "Technical details" });
+
+    fireEvent.click(trigger);
+
+    const openPanelId = trigger.getAttribute("aria-controls") ?? "";
+    expect(document.getElementById(openPanelId)).toContainElement(
+      screen.getByText("Diagnostics panel"),
+    );
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+
+    fireEvent.click(trigger);
+
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    const closedPanelId = trigger.getAttribute("aria-controls");
+    if (closedPanelId !== null) {
+      expect(document.getElementById(closedPanelId)).toBeInTheDocument();
+    }
+  });
 });
