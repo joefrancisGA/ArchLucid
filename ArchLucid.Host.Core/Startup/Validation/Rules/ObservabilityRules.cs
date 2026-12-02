@@ -15,7 +15,8 @@ internal static class ObservabilityRules
             errors.Add(
                 "Observability:Otlp:Enabled is true but Observability:Otlp:Endpoint is missing. Set a full OTLP base URL (gRPC or HTTP/protobuf per Observability:Otlp:Protocol).");
         else if (!Uri.TryCreate(endpoint, UriKind.Absolute, out Uri? endpointUri) ||
-                 (endpointUri.Scheme != Uri.UriSchemeHttp && endpointUri.Scheme != Uri.UriSchemeHttps))
+                 (endpointUri.Scheme != Uri.UriSchemeHttp && endpointUri.Scheme != Uri.UriSchemeHttps) ||
+                 string.IsNullOrWhiteSpace(endpointUri.Host))
         {
             errors.Add("Observability:Otlp:Endpoint must be an absolute HTTP(S) URL when OTLP is active.");
         }
