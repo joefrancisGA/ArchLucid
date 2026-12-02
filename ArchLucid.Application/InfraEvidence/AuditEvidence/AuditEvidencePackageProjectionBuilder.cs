@@ -99,6 +99,8 @@ public static class AuditEvidencePackageProjectionBuilder
                     receipt.CapturedUtc is not { Kind: DateTimeKind.Utc } captured ||
                     receipt.MaximumCaptureAgeHours != InventoryVerificationProvenanceProjection.CaptureAgeHours ||
                     !InventoryVerificationProvenanceProjection.WithinCaptureWindow(captured, item.CollectedUtc) ||
+                    string.IsNullOrWhiteSpace(receipt.PropertyKey) ||
+                    string.IsNullOrWhiteSpace(receipt.ObservedValue) ||
                     string.IsNullOrWhiteSpace(receipt.VerifierVersion) || string.IsNullOrWhiteSpace(receipt.Limitations)))
                 continue;
 
