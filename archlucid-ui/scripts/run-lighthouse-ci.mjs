@@ -6,6 +6,7 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import http from "node:http";
 import path from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
@@ -35,34 +36,59 @@ function runCommand(command, args, options = {}) {
   });
 }
 
-function waitForHttpOk(url, timeoutMs = 180_000) {
-  const deadline = Date.now() + timeoutMs;
-
+function readHttpStatus(url, signal) {
   return new Promise((resolve, reject) => {
-    const poll = () => {
-      if (Date.now() > deadline) {
-        reject(new Error(`Timed out waiting for ${url}`));
+    const request = http.get(url, { signal }, (response) => {
+      resolve(response.statusCode);
+      response.destroy();
+    });
+
+    request.once("error", reject);
+  });
+}
+
+export async function waitForHttpOk(url, timeoutMs = 180_000, retryDelayMs = 1_000) {
+  const deadline = AbortSignal.timeout(timeoutMs);
+  let lastStatus;
+
+  while (!deadline.aborted) {
+    const attempt = AbortSignal.any([deadline, AbortSignal.timeout(5_000)]);
+
+    try {
+      lastStatus = await readHttpStatus(url, attempt);
+
+      if (lastStatus >= 200 && lastStatus < 300) {
         return;
       }
+    } catch (error) {
+      // Connection failures and stalled requests are normal until the mock server is ready.
+      // However, non-transient failures (invalid URL/args/unsupported protocol) should surface
+      // immediately to avoid a misleading "Timed out waiting..." error.
+      const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
+      const nonRetryableCodes = new Set([
+        "ERR_INVALID_URL",
+        "ERR_UNESCAPED_CHARACTERS",
+        "ERR_INVALID_ARG_TYPE",
+        "ERR_INVALID_ARG_VALUE",
+        "ERR_UNSUPPORTED_PROTOCOL",
+      ]);
 
-      const request = http.get(url, (response) => {
-        response.resume();
+      if (error instanceof TypeError || (typeof code === "string" && nonRetryableCodes.has(code))) {
+        throw error;
+      }
+    }
 
-        if (response.statusCode !== undefined && response.statusCode < 500) {
-          resolve();
-          return;
-        }
+    try {
+      await delay(retryDelayMs, undefined, { signal: deadline });
+    } catch (error) {
+      if (!deadline.aborted) {
+        throw error;
+      }
+    }
+  }
 
-        setTimeout(poll, 1_000);
-      });
-
-      request.on("error", () => {
-        setTimeout(poll, 1_000);
-      });
-    };
-
-    poll();
-  });
+  const detail = lastStatus === undefined ? "" : ` (last HTTP status: ${lastStatus})`;
+  throw new Error(`Timed out waiting for ${url}${detail}`);
 }
 
 function startMockServer() {
@@ -131,7 +157,9 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
+}

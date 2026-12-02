@@ -18,6 +18,7 @@ import {
   listRecentAudit,
   toRunGuidPathSegment,
 } from "./live-api-client";
+import { escapeMarkdownTableCell } from "./escape-markdown-table-cell";
 
 /** Substrings that indicate demo-unsafe or broken UI — case-sensitive match on visible text. */
 export const DEMO_SCREENSHOT_FAILURE_SUBSTRINGS: readonly string[] = [
@@ -396,7 +397,9 @@ export function writeDemoScreenshotsReports(outDir: string, report: DemoScreensh
     "",
     "| Check | OK | Detail |",
     "| --- | --- | --- |",
-    ...report.preflight.checks.map((c) => `| ${c.name} | ${c.ok} | ${c.detail ?? ""} |`),
+    ...report.preflight.checks.map(
+      (c) => `| ${escapeMarkdownTableCell(c.name)} | ${c.ok} | ${escapeMarkdownTableCell(c.detail ?? "")} |`,
+    ),
     "",
     "## Routes",
     "",
@@ -405,7 +408,7 @@ export function writeDemoScreenshotsReports(outDir: string, report: DemoScreensh
     ...report.routes.map((r) => {
       const issues = r.issues.length > 0 ? r.issues.join("; ") : "";
 
-      return `| \`${r.route}\` | ${r.screenshotFile ?? "—"} | **${r.status}** | ${issues.replace(/\\/g, "\\\\").replace(/\|/g, "\\|")} |`; // lgtm[js/incomplete-sanitization] markdown table pipe escape for e2e report only.
+      return `| \`${r.route}\` | ${r.screenshotFile ?? "—"} | **${r.status}** | ${escapeMarkdownTableCell(issues)} |`;
     }),
     "",
     `**Failed routes (exit):** ${report.exitFailedRouteCount}`,
