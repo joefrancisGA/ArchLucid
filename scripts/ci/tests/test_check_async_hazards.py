@@ -49,8 +49,9 @@ class CheckAsyncHazardsTests(unittest.TestCase):
             source.write_text("class Service {\n    void Run() {\n        task.Wait();\n    }\n}\n",
                               encoding="utf-8")
 
+            expected_path = source.relative_to(root).as_posix()
             self.assertEqual(sut.find_async_hazards(root), [
-                ("Product/Service.cs", 3, "task.Wait();", "blocking Task.Wait call"),
+                (expected_path, 3, "task.Wait();", "blocking Task.Wait call"),
             ])
 
 
