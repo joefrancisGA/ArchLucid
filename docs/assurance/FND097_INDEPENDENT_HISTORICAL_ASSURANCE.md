@@ -35,3 +35,32 @@ The focused PR lane also writes an ArchLucid descriptor and its pinned synthetic
 | Same-length altered independent observation, exact copy in the permitted archive | Ready | Matches | Indeterminate |
 
 The altered observation is not needed to reconstruct or reproduce the original output. Its invalid bytes are refused, and the intact archive cannot replace tampered primary content. The missing typed input is needed only for replay, and the reader does not look in another project to fill it. All three cases preserve the on-disk descriptor and artifacts during inspection. The PR check requires the three outcome records from the tested image. This is a persisted test of the local file and governed-read boundaries, not evidence of production archive or SQL custody.
+
+## Persisted SecureNow artifact control
+
+The matching SecureNow fixture writes a sealed direct-exposure descriptor,
+historical inventory, policy, configuration and expected stage/final output to
+the scoped local-file store. A fresh reader uses the independently pinned
+descriptor commitment and the existing governed custody checks. The
+provider-disabled replay worker reproduces the sealed historical projection,
+while the independent oracle checks the canonical captured public-network
+setting. The older metadata value and absent or inferred graph edges are not
+independent observations.
+
+| Persisted inputs | Reconstruction | Recorded replay | Independent verdict | Worker invocations |
+| --- | --- | --- | --- | ---: |
+| Intact sealed claim and contradictory observed setting | Ready | Matches | Refuted | 1 |
+| Missing expected stage output, exact copy under another project | Ready | Partial | Refuted | 0 |
+| Same-length tampered inventory, exact copy in the permitted archive | Partial | Partial | Indeterminate | 0 |
+
+The expected stage output is needed by recorded replay, not reconstruction
+or independent review. SecureNow's persisted inventory, unlike ArchLucid's
+separate independent observation, is needed by all three. The tampered
+inventory is never replaced from the archive, and neither blocked replay
+emits a success receipt. The descriptor and all persisted files retain their
+original byte fingerprints in each scenario. The focused Docker lane requires
+each named test to pass exactly once and each corresponding receipt to carry
+the expected outcomes, unchanged-file result and tested image ID. It retains
+the six persisted receipts across both products. The fixture proves the
+recorded public-network setting only, not end-to-end reachability, production
+custody, or pilot readiness.

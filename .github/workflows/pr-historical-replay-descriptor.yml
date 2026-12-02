@@ -151,18 +151,33 @@ jobs:
                       product, "Ready", "ReproducedWithinScope", verdict, os.environ["FND095_TEST_IMAGE"]
                   ):
                       raise SystemExit(f"Three-way outcome separation not established for {product}, {verdict}")
-          for variation, reproduction, verdict, calls in (
-              ("intact", "ReproducedWithinScope", "Refuted", 1),
-              ("missing", "Partial", "Refuted", 0),
-              ("tampered", "ReproducedWithinScope", "Indeterminate", 1),
-          ):
-              path = result.parent / "assurance" / f"ArchLucid-Persisted-{variation}.json"
-              fixture = json.loads(path.read_text(encoding="utf-8"))
-              if (fixture["variation"], fixture["reconstruction"], fixture["reproduction"], fixture["verdict"],
-                  fixture["workerCalls"], fixture["image"]) != (
-                  variation, "Ready", reproduction, verdict, calls, os.environ["FND095_TEST_IMAGE"]
-              ):
-                  raise SystemExit(f"Persisted historical assurance control failed for {variation}")
+          persisted = {
+              "ArchLucid": {
+                  "intact": ("Ready", "ReproducedWithinScope", "Refuted", 1),
+                  "missing": ("Ready", "Partial", "Refuted", 0),
+                  "tampered": ("Ready", "ReproducedWithinScope", "Indeterminate", 1),
+              },
+              "SecureNow": {
+                  "intact": ("Ready", "ReproducedWithinScope", "Refuted", 1),
+                  "missing": ("Ready", "Partial", "Refuted", 0),
+                  "tampered": ("Partial", "Partial", "Indeterminate", 0),
+              },
+          }
+          results = root.findall(".//{*}Results/{*}UnitTestResult")
+          for product, variants in persisted.items():
+              for variation, expected in variants.items():
+                  name = ("ArchLucid.Application.Tests.Replay.PersistedHistoricalReplayAssuranceTests."
+                          f"Persisted_{product}_artifacts_preserve_independent_verdict_and_fail_closed_on_drift"
+                          f'(variation: "{variation}",')
+                  executed_case = [row for row in results if row.attrib.get("testName", "").startswith(name)]
+                  if len(executed_case) != 1 or executed_case[0].attrib.get("outcome") != "Passed":
+                      raise SystemExit(f"Expected one executed passing persisted case for {product} {variation}")
+                  path = result.parent / "assurance" / f"{product}-Persisted-{variation}.json"
+                  fixture = json.loads(path.read_text(encoding="utf-8"))
+                  outcome = (fixture["reconstruction"], fixture["reproduction"], fixture["verdict"], fixture["workerCalls"])
+                  if (fixture["product"] != product or fixture["variation"] != variation or outcome != expected
+                      or fixture["image"] != os.environ["FND095_TEST_IMAGE"] or fixture.get("sealedFilesUnchanged") is not True):
+                      raise SystemExit(f"Persisted historical assurance control failed for {product} {variation}")
           print(f"{passed} tests passed")
           PY
       - name: Publish restoration, replay and independent assurance evidence

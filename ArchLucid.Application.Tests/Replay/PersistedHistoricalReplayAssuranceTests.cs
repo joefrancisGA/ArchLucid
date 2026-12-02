@@ -23,16 +23,34 @@ public sealed class PersistedHistoricalReplayAssuranceTests
     [InlineData("intact", RecordedReplayOutcome.ReproducedWithinScope, HistoricalClaimVerdict.Refuted, 1)]
     [InlineData("missing", RecordedReplayOutcome.Partial, HistoricalClaimVerdict.Refuted, 0)]
     [InlineData("tampered", RecordedReplayOutcome.ReproducedWithinScope, HistoricalClaimVerdict.Indeterminate, 1)]
-    public async Task Persisted_ArchLucid_artifacts_preserve_independent_verdict_and_fail_closed_on_drift(
-        string variation, RecordedReplayOutcome expectedReplay, HistoricalClaimVerdict expectedReview, int expectedWorkerCalls)
+    public Task Persisted_ArchLucid_artifacts_preserve_independent_verdict_and_fail_closed_on_drift(
+        string variation, RecordedReplayOutcome expectedReplay, HistoricalClaimVerdict expectedReview, int expectedWorkerCalls) =>
+        AssertPersistedAssuranceAsync(HistoricalReplayProduct.ArchLucid, variation, HistoricalReplayReadiness.Ready,
+            expectedReplay, expectedReview, expectedWorkerCalls);
+
+    [SkippableTheory]
+    [InlineData("intact", HistoricalReplayReadiness.Ready, RecordedReplayOutcome.ReproducedWithinScope, HistoricalClaimVerdict.Refuted, 1)]
+    [InlineData("missing", HistoricalReplayReadiness.Ready, RecordedReplayOutcome.Partial, HistoricalClaimVerdict.Refuted, 0)]
+    [InlineData("tampered", HistoricalReplayReadiness.Partial, RecordedReplayOutcome.Partial, HistoricalClaimVerdict.Indeterminate, 0)]
+    public Task Persisted_SecureNow_artifacts_preserve_independent_verdict_and_fail_closed_on_drift(
+        string variation, HistoricalReplayReadiness expectedReconstruction, RecordedReplayOutcome expectedReplay,
+        HistoricalClaimVerdict expectedReview, int expectedWorkerCalls) =>
+        AssertPersistedAssuranceAsync(HistoricalReplayProduct.SecureNow, variation, expectedReconstruction,
+            expectedReplay, expectedReview, expectedWorkerCalls);
+
+    private static async Task AssertPersistedAssuranceAsync(HistoricalReplayProduct product, string variation,
+        HistoricalReplayReadiness expectedReconstruction, RecordedReplayOutcome expectedReplay,
+        HistoricalClaimVerdict expectedReview, int expectedWorkerCalls)
     {
         string? image = Environment.GetEnvironmentVariable("FND095_TEST_IMAGE");
         string? dll = Environment.GetEnvironmentVariable("FND095_TEST_WORKER_DLL");
         Skip.If(image is null && dll is null, "Requires the isolated historical worker or a local network namespace.");
-        var fixture = new RecordedHistoricalReplayTests.Fixture(HistoricalReplayProduct.ArchLucid,
-            image: image, reviewClaim: true);
-        // This reference intentionally disagrees with the original claim that the control was enabled.
-        fixture.AddObservations("disabled");
+        // The independent setting contradicts the sealed claim. Replay still reproduces that claim.
+        var fixture = new RecordedHistoricalReplayTests.Fixture(product, image: image, reviewClaim: true,
+            secureNowObservedSetting: "Disabled");
+        bool isAuthority = product == HistoricalReplayProduct.ArchLucid;
+        if (isAuthority)
+            fixture.AddObservations("disabled");
         var sealedRun = fixture.Descriptor.Source.Run;
         var commitment = fixture.Trust.DescriptorSha256;
         var scopes = new Mock<IScopeContextProvider>(MockBehavior.Strict);
@@ -51,6 +69,14 @@ public sealed class PersistedHistoricalReplayAssuranceTests
                 .Select(pin => new HistoricalArtifactIdentity(sealedRun, pin.ArtifactId, pin.Role,
                     pin.Schema, pin.StageId, pin.AttemptId))
                 .ToDictionary(identity => identity, Locator);
+            // SecureNow has no model-stage typed input. Its expected stage output is needed for replay only.
+            var replayOnly = Assert.Single(sealedSlots.Keys, identity => isAuthority
+                ? identity.ArtifactId == Typed
+                : identity.Role == HistoricalArtifactRole.StageOutput);
+            // SecureNow's inventory is shared by reconstruction, replay and the independent oracle.
+            var observed = Assert.Single(sealedSlots.Keys, identity => isAuthority
+                ? identity.ArtifactId == Observations
+                : identity.Role == HistoricalArtifactRole.SourceEvidence && identity.StageId is null);
             // The separately trusted descriptor commitment is not recomputed from the persisted files.
             string descriptor = JsonSerializer.Serialize(fixture.Descriptor);
             string descriptorSlot = $"{sealedRun.RunId:D}/descriptor.json";
@@ -58,26 +84,26 @@ public sealed class PersistedHistoricalReplayAssuranceTests
             foreach (var (identity, slot) in sealedSlots)
             {
                 byte[] bytes = fixture.Bytes[identity.ArtifactId];
-                if (variation == "missing" && identity.ArtifactId == Typed)
+                if (variation == "missing" && identity == replayOnly)
                     continue;
-                if (variation == "tampered" && identity.ArtifactId == Observations)
+                if (variation == "tampered" && identity == observed)
                 {
                     // Retain an exact archived copy. The control must refuse to restore it over tampered primary bytes.
                     await writer.WriteAsync("archive", slot, Convert.ToBase64String(bytes), ct);
                     bytes = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(bytes)
-                        .Replace("\"disabled\"", "\"enabled \"", StringComparison.Ordinal));
+                        .Replace(isAuthority ? "\"disabled\"" : "\"Disabled\"",
+                            isAuthority ? "\"enabled \"" : "\"Enabled \"", StringComparison.Ordinal));
                     Assert.Equal(fixture.Bytes[identity.ArtifactId].Length, bytes.Length);
                     Assert.False(bytes.SequenceEqual(fixture.Bytes[identity.ArtifactId]));
                 }
                 await writer.WriteAsync("primary", slot, Convert.ToBase64String(bytes), ct);
             }
 
-            var typed = Assert.Single(sealedSlots.Keys, item => item.ArtifactId == Typed);
             var foreignRun = new HistoricalRunIdentity(
                 ProjectScopeKey.Create(sealedRun.TenantId, sealedRun.WorkspaceId, Guid.NewGuid()),
                 sealedRun.Product, Guid.NewGuid(), sealedRun.SnapshotId, sealedRun.FindingId);
-            var decoy = typed with { Run = foreignRun };
-            string decoyPayload = Convert.ToBase64String(fixture.Bytes[Typed]);
+            var decoy = replayOnly with { Run = foreignRun };
+            string decoyPayload = Convert.ToBase64String(fixture.Bytes[replayOnly.ArtifactId]);
             await writer.WriteAsync("primary", Locator(decoy), decoyPayload, ct);
             // No in-memory copy is available to either governed reader or the worker below.
             fixture.Bytes.Clear();
@@ -94,7 +120,7 @@ public sealed class PersistedHistoricalReplayAssuranceTests
             fixture.Descriptor = rehydrated;
             if (variation == "missing")
             {
-                Assert.Null(await reopened.TryGetExistingUriAsync("primary", sealedSlots[typed], ct));
+                Assert.Null(await reopened.TryGetExistingUriAsync("primary", sealedSlots[replayOnly], ct));
                 string? decoyUri = await reopened.TryGetExistingUriAsync("primary", Locator(decoy), ct);
                 Assert.NotNull(decoyUri);
                 Assert.Equal(decoyPayload, await reopened.ReadAsync(decoyUri, ct));
@@ -108,8 +134,15 @@ public sealed class PersistedHistoricalReplayAssuranceTests
                 (await reconstruction.OpenReadAsync(decoy, ct))?.Availability);
             if (variation == "tampered")
             {
-                var reference = Assert.Single(sealedSlots.Keys, item => item.ArtifactId == Observations);
-                var result = await reconstruction.OpenReadAsync(reference, ct);
+                // Prove the archive copy is exact, then prove the governed path refuses it.
+                var archiveUri = await reopened.TryGetExistingUriAsync("archive", sealedSlots[observed], ct);
+                Assert.NotNull(archiveUri);
+                string? archived = await reopened.ReadAsync(archiveUri, ct);
+                Assert.NotNull(archived);
+                byte[] archiveBytes = Convert.FromBase64String(archived);
+                var observationPin = Assert.Single(rehydrated.Artifacts, pin => pin.ArtifactId == observed.ArtifactId);
+                Assert.Equal(observationPin.Sha256, Convert.ToHexString(SHA256.HashData(archiveBytes)), ignoreCase: true);
+                var result = await reconstruction.OpenReadAsync(observed, ct);
                 Assert.Equal(HistoricalArtifactAvailability.Tampered, result?.Availability);
                 Assert.Null(result?.Content);
             }
@@ -117,22 +150,32 @@ public sealed class PersistedHistoricalReplayAssuranceTests
                 fixture.ReconstructionGrant, reconstruction, 0,
                 new(fixture.Grant, fixture.GovernedReader(fixture.Grant, primary, archive)), ct);
 
-            Assert.Equal(HistoricalReplayReadiness.Ready, receipt.Reconstruction!.Status);
+            Assert.Equal(expectedReconstruction, receipt.Reconstruction!.Status);
             Assert.Equal(expectedReplay, receipt.Reproduction!.Outcome);
             Assert.Equal(expectedReview, receipt.IndependentReview!.Verdict);
             Assert.NotNull(receipt.AuditId);
             Assert.Null(receipt.Drift);
             Assert.Equal(expectedWorkerCalls, worker.Calls);
-            if (variation == "missing")
+            if (expectedReplay == RecordedReplayOutcome.Partial)
             {
                 Assert.Equal("historical_artifacts_not_ready", receipt.Reproduction.Reason);
-                Assert.Contains(typed, archive.Lookups);
+                Assert.Null(receipt.Reproduction.AuditId);
             }
             else
             {
+                Assert.NotNull(receipt.Reproduction.AuditId);
                 Assert.NotNull(receipt.Reproduction.Comparisons);
                 Assert.NotEmpty(receipt.Reproduction.Comparisons);
                 Assert.All(receipt.Reproduction.Comparisons, result => Assert.True(result.Matches));
+            }
+
+            if (variation == "missing")
+            {
+                Assert.NotEmpty(archive.Lookups);
+                Assert.All(archive.Lookups, identity => Assert.Equal(replayOnly, identity));
+            }
+            else
+            {
                 Assert.Empty(archive.Lookups);
             }
             Assert.All(primary.Lookups, identity => Assert.Equal(sealedRun, identity.Run));
@@ -146,13 +189,13 @@ public sealed class PersistedHistoricalReplayAssuranceTests
             if (!string.IsNullOrWhiteSpace(output))
             {
                 Directory.CreateDirectory(output);
-                await File.WriteAllTextAsync(Path.Combine(output, $"ArchLucid-Persisted-{variation}.json"),
+                await File.WriteAllTextAsync(Path.Combine(output, $"{product}-Persisted-{variation}.json"),
                     JsonSerializer.Serialize(new
                     {
-                        variation, reconstruction = receipt.Reconstruction.Status.ToString(),
+                        product = product.ToString(), variation, reconstruction = receipt.Reconstruction.Status.ToString(),
                         reproduction = receipt.Reproduction.Outcome.ToString(),
                         verdict = receipt.IndependentReview.Verdict.ToString(), workerCalls = worker.Calls,
-                        image,
+                        sealedFilesUnchanged = true, image,
                     }), ct);
             }
         }
