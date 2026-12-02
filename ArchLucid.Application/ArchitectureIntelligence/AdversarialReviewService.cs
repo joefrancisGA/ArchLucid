@@ -81,9 +81,24 @@ public sealed class AdversarialReviewService : IAdversarialReviewService
         // A subsequent model challenge must not become an alternate route around a known deferral.
         IReadOnlyList<SpecialistReviewFinding> eligible = deferred.Length == 0
             ? findings : findings.Where(finding => !IsDeferred(finding)).ToArray();
-        HashSet<string> supportedIds = EvidenceSupportTierResolver.SupportedFindingIds(validationByFindingId.Values.ToArray());
-        AdversarialReviewResult review = await reviewer.ReviewAsync(eligible, supportedIds, cancellationToken)
-            .ConfigureAwait(false);
+
+        AdversarialReviewResult review;
+        if (eligible.Count == 0)
+        {
+            // Avoid invoking the reviewer (which may trigger an LLM request) when there is nothing eligible.
+            review = new AdversarialReviewResult
+            {
+                SubstantiatedFindings = [],
+                Challenges = [],
+                // No independently adjudicated labels are available for this review.
+            };
+        }
+        else
+        {
+            HashSet<string> supportedIds = EvidenceSupportTierResolver.SupportedFindingIds(validationByFindingId.Values.ToArray());
+            review = await reviewer.ReviewAsync(eligible, supportedIds, cancellationToken)
+                .ConfigureAwait(false);
+        }
 
         foreach (SpecialistReviewFinding finding in deferred)
         {
