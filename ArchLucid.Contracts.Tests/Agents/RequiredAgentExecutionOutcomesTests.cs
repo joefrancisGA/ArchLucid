@@ -74,6 +74,33 @@ public sealed class RequiredAgentExecutionOutcomesTests
         outcomes.Count(o => o.Outcome == AgentExecutionOutcomeKind.Missing).Should().Be(3);
     }
 
+    [Fact]
+    public void Project_keeps_a_newer_degraded_result_instead_of_an_older_success_for_the_same_agent()
+    {
+        DateTime timestamp = new(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
+        AgentResult oldCost = CommitReady(AgentType.Cost);
+        oldCost.CreatedUtc = timestamp;
+        AgentResult newCost = CommitReady(AgentType.Cost);
+        newCost.TaskId = "cost-retry";
+        newCost.CreatedUtc = timestamp.AddMinutes(1);
+        newCost.DegradationReasonCode = AgentHandlerDegradationReasonCodes.HandlerTimeout;
+        AgentResult topology = CommitReady(AgentType.Topology);
+        AgentResult compliance = CommitReady(AgentType.Compliance);
+        AgentResult critic = CommitReady(AgentType.Critic);
+        topology.CreatedUtc = timestamp;
+        compliance.CreatedUtc = timestamp;
+        critic.CreatedUtc = timestamp.AddMinutes(2);
+
+        IReadOnlyList<AgentExecutionOutcome> outcomes = RequiredAgentExecutionOutcomes.Project(
+            [newCost, topology, critic, oldCost, compliance]);
+
+        AgentExecutionOutcome cost = outcomes.Single(o => o.AgentType == AgentType.Cost);
+        cost.TaskId.Should().Be("cost-retry");
+        cost.Outcome.Should().Be(AgentExecutionOutcomeKind.Degraded);
+        cost.DegradationReasonCode.Should().Be(AgentHandlerDegradationReasonCodes.HandlerTimeout);
+        RequiredAgentExecutionOutcomes.HasCommitReadyOutcomes(outcomes).Should().BeFalse();
+    }
+
     private static AgentResult CommitReady(AgentType agentType)
     {
         return new AgentResult

@@ -88,6 +88,27 @@ public sealed class AgentDownstreamConsistencyTests
         RequiredAgentExecutionOutcomes.HasCommitReadyOutcomes(outcomes).Should().BeFalse();
     }
 
+    [Fact]
+    public void IsCriticStale_uses_upstream_timestamps_for_a_legacy_result_without_fingerprints()
+    {
+        DateTime criticTime = new(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
+        AgentResult topology = Upstream(AgentType.Topology, "topology-v1");
+        AgentResult cost = Upstream(AgentType.Cost, "cost-v1");
+        AgentResult compliance = Upstream(AgentType.Compliance, "compliance-v1");
+        AgentResult critic = CommitReady(AgentType.Critic, "legacy-critic");
+        topology.CreatedUtc = criticTime.AddMinutes(-3);
+        cost.CreatedUtc = criticTime.AddMinutes(-2);
+        compliance.CreatedUtc = criticTime.AddMinutes(-1);
+        critic.CreatedUtc = criticTime;
+        AgentResult[] results = [compliance, critic, topology, cost];
+
+        AgentDownstreamConsistency.IsCriticStale(critic, results).Should().BeFalse();
+
+        topology.CreatedUtc = criticTime.AddMinutes(1);
+
+        AgentDownstreamConsistency.IsCriticStale(critic, results).Should().BeTrue();
+    }
+
     private static AgentResult Upstream(AgentType agentType, string resultId)
     {
         return new AgentResult
