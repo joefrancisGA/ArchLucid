@@ -58,4 +58,13 @@ public sealed class RoiLoadedHourlyCostUsdValuesTests
         RoiLoadedHourlyCostUsdValues.IsExplicitValue("1").Should().BeTrue();
         RoiLoadedHourlyCostUsdValues.IsExplicitValue("10000").Should().BeTrue();
     }
+
+    [Fact]
+    public void Serialize_rounds_half_cent_up_before_storage()
+    {
+        string stored = RoiLoadedHourlyCostUsdValues.Serialize(20.245m);
+
+        stored.Should().Be("20.25");
+        RoiLoadedHourlyCostUsdValues.ParseOrDefault(stored).Should().Be(20.25m);
+    }
 }
