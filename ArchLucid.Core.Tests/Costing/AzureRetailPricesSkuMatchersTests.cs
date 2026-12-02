@@ -299,4 +299,21 @@ public sealed class AzureRetailPricesSkuMatchersTests
         ok.Should().BeTrue();
         monthly.Should().Be(7.30m);
     }
+
+    [Fact]
+    public void TryMonthlyUsdFromRow_falls_back_to_retail_price_when_unit_price_is_zero()
+    {
+        AzureRetailPricesCatalogClient.RetailPriceDto dto = new()
+        {
+            CurrencyCode = "USD",
+            Type = "Consumption",
+            UnitOfMeasure = "1 Month",
+            UnitPrice = 0m,
+            RetailPrice = 12.50m,
+        };
+
+        AzureRetailPricesCatalogClient.TryMonthlyUsdFromRow(dto, 3, out decimal monthly)
+            .Should().BeTrue();
+        monthly.Should().Be(37.50m);
+    }
 }
