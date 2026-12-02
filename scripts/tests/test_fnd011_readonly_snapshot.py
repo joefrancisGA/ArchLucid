@@ -39,7 +39,7 @@ class ReadOnlySnapshotSchemaTests(unittest.TestCase):
 
     def test_unknown_freshness_still_requires_an_evaluation_time(self):
         item = self.fixture("valid-unknown-freshness.json")
-        item["freshness"].pop("evaluatedAt")
+        item["freshness"].pop("evaluatedAt", None)
 
         error, = self.validator.iter_errors(item)
         self.assertEqual(list(error.absolute_path), ["freshness"])
