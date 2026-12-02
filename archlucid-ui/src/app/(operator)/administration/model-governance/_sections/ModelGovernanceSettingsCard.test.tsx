@@ -33,6 +33,7 @@ import {
   MODEL_GOVERNANCE_PROFILE_LAST_CHANGED_UNAVAILABLE_COPY,
   MODEL_GOVERNANCE_REGISTRY_EMPTY_COPY,
   MODEL_GOVERNANCE_UPDATE_FAILED_COPY,
+  MODEL_GOVERNANCE_UNEXPECTED_ERROR_COPY,
 } from "@/lib/model-governance-copy";
 
 function profileResponse(overrides: Record<string, unknown> = {}) {
@@ -295,6 +296,120 @@ describe("ModelGovernanceSettingsCard", () => {
 
     await waitFor(() => {
       expect(screen.getByRole("status")).toHaveTextContent("Workspace execution profile updated to High assurance.");
+    });
+  });
+
+  it("lets the operator retry when a profile save request drops", async () => {
+    let putAttempts = 0;
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method ?? "GET";
+
+      if (method === "PUT" && url.includes("model-execution-profile")) {
+        putAttempts += 1;
+
+        if (putAttempts === 1) {
+          throw new TypeError("Network request failed");
+        }
+
+        return new Response(
+          JSON.stringify(profileResponse({ effectiveProfile: "HighAssurance", source: "TenantOverride" })),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+
+      if (url.includes("model-execution-profile")) {
+        return new Response(JSON.stringify(profileResponse()), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+
+      if (url.includes("model-governance-catalog")) {
+        return new Response(JSON.stringify(catalogResponse()), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+
+      if (url.includes("allowed-engine-set")) {
+        return defaultAllowedEngineSetResponse();
+      }
+
+      return new Response("not found", { status: 404 });
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<ModelGovernanceSettingsCard />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("model-execution-profile-segmented-control")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId("model-execution-profile-option-HighAssurance"));
+    await confirmPendingProfileChange();
+
+    await waitFor(() => {
+      expect(screen.getByTestId("model-execution-profile-mutation-error")).toHaveTextContent(
+        MODEL_GOVERNANCE_UNEXPECTED_ERROR_COPY,
+      );
+    });
+
+    expect(screen.getByTestId("model-governance-registry")).toBeInTheDocument();
+    expectAlertWithoutEngineeringLeakage();
+
+    fireEvent.click(screen.getByRole("button", { name: MODEL_GOVERNANCE_MUTATION_RETRY_LABEL }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent("Workspace execution profile updated to High assurance.");
+    });
+  });
+
+  it("chooses an allowed default after replacing the only allowed engine", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+
+      if (url.includes("model-execution-profile")) {
+        return Response.json(profileResponse());
+      }
+
+      if (url.includes("model-governance-catalog")) {
+        return Response.json(catalogResponse({
+          registryEntries: ["balanced-default", "alternative"].map((aliasId) => ({
+            aliasId,
+            providerConnectionKind: "ArchLucidManaged",
+            capabilityTags: [],
+            approvedTaskTypes: [],
+          })),
+        }));
+      }
+
+      if (url.includes("allowed-engine-set") && init?.method === "PUT") {
+        return Response.json({}, { status: 200 });
+      }
+
+      if (url.includes("allowed-engine-set")) {
+        return defaultAllowedEngineSetResponse();
+      }
+
+      return new Response("not found", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<ModelGovernanceSettingsCard />);
+    fireEvent.click(await screen.findByRole("checkbox", { name: "balanced-default" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "alternative" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save allowed set" }));
+
+    await waitFor(() => {
+      const put = fetchMock.mock.calls.find(([url, init]) =>
+        String(url).includes("allowed-engine-set") && init?.method === "PUT",
+      );
+      expect(JSON.parse(String(put?.[1]?.body))).toEqual({
+        allowedAliasIds: ["alternative"],
+        defaultAliasId: "alternative",
+      });
     });
   });
 

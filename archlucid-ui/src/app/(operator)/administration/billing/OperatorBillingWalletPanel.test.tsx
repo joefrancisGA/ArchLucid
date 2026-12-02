@@ -14,6 +14,7 @@ vi.mock("./OperatorBillingManageBillingAction", () => ({
   OperatorBillingManageBillingAction: () => <div data-testid="operator-billing-payment-method-action" />,
 }));
 
+import { showError, showInfo } from "@/lib/toast";
 import { writeOperatorScopeToStorage } from "@/lib/operator/operator-scope-storage";
 
 import { OperatorBillingWalletPanel } from "./OperatorBillingWalletPanel";
@@ -104,4 +105,21 @@ describe("OperatorBillingWalletPanel", () => {
     expect(putHeaders.get("x-workspace-id")).toBe(workspaceId);
     expect(putHeaders.get("x-project-id")).toBe(projectId);
   });
+  it("reports an unconfirmed wallet save and leaves the draft available when the request drops", async () => {
+    render(<OperatorBillingWalletPanel />);
+    fireEvent.click(await screen.findByRole("combobox", { name: /monthly auto-replenish cap/i }));
+    fireEvent.click(await screen.findByRole("option", { name: /\$50 \/ month max/i }));
+    fetchMock.mockRejectedValueOnce(new TypeError("Network request failed"));
+    const save = screen.getByRole("button", { name: /save ai credit settings/i });
+    fireEvent.click(save);
+
+    await waitFor(() => {
+      expect(showError).toHaveBeenCalledWith(
+        "Could not confirm the AI credit settings were saved. Refresh and check before trying again.",
+      );
+    });
+    expect(showInfo).not.toHaveBeenCalled();
+    expect(save).toBeEnabled();
+  });
+
 });

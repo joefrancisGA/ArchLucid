@@ -320,6 +320,9 @@ export function useModelGovernanceSettings(): UseModelGovernanceSettingsResult {
             : modelGovernanceProfileSuccessMessage(modelExecutionProfileLabel(parsed.effectiveProfile)),
         );
         await load();
+      } catch {
+        setMutationError(MODEL_GOVERNANCE_UNEXPECTED_ERROR_COPY);
+        setLastFailedMutation(mutation);
       } finally {
         setSaving(false);
         setConfirmOpen(false);
