@@ -14,7 +14,7 @@
 
 ## 2026-12-01 - Score lift round 195 (meeting packet / print blocked prerequisite)
 
-**Outcome.** Blocked review meeting packet exports, meeting capture print deep link, and package print name capture, seal, or finalize — not only that the block is not a failed download — PathRankingEngine weights unchanged.
+**Outcome.** Blocked review meeting packet exports, the meeting-capture print deep link, and package-print flows when the prerequisite (name capture → seal → finalize) has not been completed. The UI presents this as a prerequisite/seal requirement rather than a failed download. PathRankingEngine weights unchanged.
 
 **Surfaces.** `ReviewMeetingPacketButton`, `PackagePrintButton`, drift guard and mounted-contract tests.
 
