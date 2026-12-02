@@ -173,7 +173,9 @@ export function SimplifiedPilotWizard(props: SimplifiedPilotWizardProps) {
       return;
     }
 
-    reset(applyWizardPreset(buildDefaultWizardValues(), greenfieldPreset.values));
+    // These inputs are already mounted, and React Compiler can reuse their registration refs.
+    // Preserve the registrations so edits after applying the preset reach the form state.
+    reset(applyWizardPreset(buildDefaultWizardValues(), greenfieldPreset.values), { keepFieldsRef: true });
   }, [reset]);
 
   return (
