@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "product": "ArchLucid",
+  "cohortVersion": "offline-common-mode-pilot-v1",
+  "caseId": "synthetic-encryption-control-gap",
+  "partitions": [
+    {"family": "security-baseline", "scopeKey": "unmaterialized-gap", "identityScheme": "authoritative-source-v1"},
+    {"family": "security-baseline", "scopeKey": "not-applicable", "identityScheme": "authoritative-source-v1"},
+    {"family": "security-baseline", "scopeKey": "incomplete-inspection", "identityScheme": "authoritative-source-v1"},
+    {"family": "security-baseline", "scopeKey": "materialized-gap", "identityScheme": "authoritative-source-v1"}
+  ],
+  "policy": {"contract": "declared-controls-v1"},
+  "scope": {"mode": "synthetic", "keys": ["unmaterialized-gap", "not-applicable", "incomplete-inspection", "materialized-gap"]},
+  "configuration": {"allowEvidenceDiscovery": false},
+  "evidence": {
+    "unmaterialized-gap": {
+      "nodes": [{"nodeId": "example-db", "label": "Example database", "nodeType": "Resource"}],
+      "edges": []
+    },
+    "not-applicable": {
+      "nodes": [{"nodeId": "example-label", "label": "Logical grouping without storage", "nodeType": "Resource"}],
+      "edges": []
+    },
+    "incomplete-inspection": {
+      "nodes": [{"nodeId": "example-db", "label": "Example database", "nodeType": "Resource"}],
+      "edges": []
+    },
+    "materialized-gap": {
+      "nodes": [
+        {"nodeId": "example-db", "label": "Example database", "nodeType": "Resource"},
+        {"nodeId": "encryption-check", "label": "Encryption at rest", "nodeType": "SecurityBaseline",
+         "properties": {"controlId": "synthetic-encryption-at-rest", "status": "missing"}}
+      ],
+      "edges": [{"edgeId": "encryption-scope", "fromNodeId": "encryption-check", "toNodeId": "example-db", "edgeType": "PROTECTS", "weight": 1}]
+    },
+    "verificationFacts": [
+      {"family": "security-baseline", "scopeKey": "unmaterialized-gap", "factId": "encryption-gap-inspection",
+       "status": "complete", "value": true, "references": ["authored-control-inspection:applicable-and-absent"]},
+      {"family": "security-baseline", "scopeKey": "not-applicable", "factId": "encryption-gap-inspection",
+       "status": "complete", "value": false, "references": ["authored-control-inspection:no-persistent-data"]},
+      {"family": "security-baseline", "scopeKey": "incomplete-inspection", "factId": "encryption-gap-inspection",
+       "status": "partial", "value": false, "references": ["authored-control-inspection:missing-storage-inventory"]}
+    ]
+  }
+}
