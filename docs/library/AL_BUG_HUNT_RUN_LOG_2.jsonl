@@ -55,3 +55,4 @@
 {"at":"2026-12-02T14:45:00.000Z","set":2,"outcome":"seed-only","zoneId":"finding-inspect-sql","note":"seed-only dry #287 rotation off scope-binding; 473/473 inspect tests"}
 {"at":"2026-12-02T14:50:00.000Z","set":2,"outcome":"seed-only","zoneId":"finding-inspect-sql","note":"seed-only dry #288 pass-287 monitors; 473/473"}
 {"at":"2026-12-02T14:55:00.000Z","set":2,"outcome":"seed-only","zoneId":"finding-inspect-sql","note":"seed-only dry #289; parks finding-inspect-sql"}
+{"at":"2026-12-02T15:05:00.000Z","set":2,"outcome":"seed-only","zoneId":"persistence-billing-stripe","note":"seed-only dry #290 rotation; guard 7/7 wallet 56/56"}
