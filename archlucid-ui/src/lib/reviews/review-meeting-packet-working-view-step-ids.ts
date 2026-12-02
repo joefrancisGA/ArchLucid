@@ -5,9 +5,13 @@ export const REVIEW_MEETING_PACKET_WORKING_VIEW_STEP_IDS = [
   "sponsor-synopsis",
 ] as const;
 
+const REVIEW_MEETING_PACKET_WORKING_VIEW_STEP_ID_SET: ReadonlySet<string> = new Set(
+  REVIEW_MEETING_PACKET_WORKING_VIEW_STEP_IDS,
+);
+
 export type ReviewMeetingPacketWorkingViewStepId =
   (typeof REVIEW_MEETING_PACKET_WORKING_VIEW_STEP_IDS)[number];
 
 export function reviewMeetingPacketStepRequiresWorkingViewHonesty(stepId: string): boolean {
-  return (REVIEW_MEETING_PACKET_WORKING_VIEW_STEP_IDS as readonly string[]).includes(stepId);
+  return REVIEW_MEETING_PACKET_WORKING_VIEW_STEP_ID_SET.has(stepId);
 }
