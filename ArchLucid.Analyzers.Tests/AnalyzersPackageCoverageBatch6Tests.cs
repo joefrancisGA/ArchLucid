@@ -33,6 +33,17 @@ public sealed class AnalyzersPackageCoverageBatch6Tests
     }
 
     [Fact]
+    public void TenantScopedSqlExpressionResolver_keeps_distinct_static_switch_branches()
+    {
+        TenantScopedSqlExpressionResolver.ResolutionResult result = ResolveRightHandSide(
+            """variant switch { 0 => "SELECT 1", 1 => "SELECT 2", _ => "SELECT 1" }""",
+            "int variant = System.Environment.TickCount;");
+
+        Assert.True(result.IsStaticallyResolved);
+        Assert.Equal(new[] { "SELECT 1", "SELECT 2" }, result.GetSqlTextsToAnalyze().ToArray());
+    }
+
+    [Fact]
     public void TenantScopedSqlExpressionResolver_null_expression_is_not_static()
     {
         SyntaxTree tree = CSharpSyntaxTree.ParseText("class Probe { void M() { } }");
