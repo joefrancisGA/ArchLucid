@@ -21,3 +21,4 @@
 {"at":"2026-12-02T01:53:00.000Z","set":2,"outcome":"hit","zoneId":"auth-return-path","note":"seed->hit #63 fused %2e%2e dot-dot"}
 {"at":"2026-12-02T01:58:00.000Z","set":2,"outcome":"seed-only","zoneId":"identity-provider-config","note":"seed-only dry #93; stale #92 queue"}
 {"at":"2026-12-02T02:05:00.000Z","set":2,"outcome":"seed-only","zoneId":"identity-provider-config","note":"seed-only dry #94; #93 queue"}
+{"at":"2026-12-02T02:12:00.000Z","set":2,"outcome":"seed-only","zoneId":"identity-provider-config","note":"seed-only dry #95; #94 queue"}
