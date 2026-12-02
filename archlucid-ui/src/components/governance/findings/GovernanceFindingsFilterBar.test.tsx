@@ -54,4 +54,34 @@ describe("GovernanceFindingsFilterBar", () => {
 
     expect(onRemovePreset).toHaveBeenCalledWith("preset-1");
   });
+
+  it("keeps the saved preset when removal is canceled", async () => {
+    navigationState.search = "";
+    const onRemovePreset = vi.fn();
+
+    render(
+      <GovernanceFindingsFilterBar
+        registerFilter="all"
+        onRegisterFilterChange={vi.fn()}
+        jobView="all"
+        onJobViewChange={vi.fn()}
+        nlFacets={{ severity: null, status: null, titleKeywords: [] }}
+        onNlFacetsChange={vi.fn()}
+        savedPresets={[{ id: "preset-1", label: "Open critical", filter: "open" }]}
+        onSaveCurrentFilterAsPreset={vi.fn()}
+        onRemovePreset={onRemovePreset}
+        groupByResource={false}
+        onToggleGroupByResource={vi.fn()}
+        displayedRows={[]}
+        filterableRows={[]}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: 'Remove preset "Open critical"' }));
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(onRemovePreset).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Open critical" })).toBeInTheDocument();
+  });
 });
