@@ -66,14 +66,23 @@ public sealed class InMemoryAuditRetryQueueTests
         AuditEvent first = NewEvent();
         AuditEvent second = NewEvent();
 
+        first.EventId.Should().NotBe(second.EventId);
         queue.TryEnqueue(first).Should().BeTrue();
         queue.TryEnqueue(second).Should().BeTrue();
         queue.ApproximatePendingCount.Should().Be(2);
 
-        AuditEvent dequeued = await queue.DequeueAsync(CancellationToken.None);
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(10));
+        AuditEvent dequeued = await queue.DequeueAsync(timeout.Token);
+        dequeued.EventId.Should().Be(first.EventId);
         dequeued.EventType.Should().Be(first.EventType);
         queue.NotifyPersistedSuccess();
         queue.ApproximatePendingCount.Should().Be(1);
+
+        AuditEvent remaining = await queue.DequeueAsync(timeout.Token);
+        remaining.EventId.Should().Be(second.EventId);
+        remaining.EventType.Should().Be(second.EventType);
+        queue.NotifyPersistedSuccess();
+        queue.ApproximatePendingCount.Should().Be(0);
     }
 
     [Fact]

@@ -44,4 +44,34 @@ public sealed class SynthesizedArtifactBundleCanonicalizerTests
         forward.Conflicts[0].ContentHashes.Should().BeEquivalentTo(["hash-v1", "hash-v2"]);
     }
 
+    [Fact]
+    public void Canonicalize_preserves_distinct_ids_when_their_content_is_identical()
+    {
+        Guid firstId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        Guid secondId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+        SynthesizedArtifact first = new()
+        {
+            ArtifactId = firstId,
+            ArtifactType = "doc",
+            Name = "first.md",
+            Format = "md",
+            Content = "same",
+            ContentHash = "same-hash",
+        };
+        SynthesizedArtifact second = new()
+        {
+            ArtifactId = secondId,
+            ArtifactType = "doc",
+            Name = "second.md",
+            Format = "md",
+            Content = "same",
+            ContentHash = "same-hash",
+        };
+
+        SynthesizedArtifactBundleCanonicalizationResult result =
+            SynthesizedArtifactBundleCanonicalizer.Canonicalize([first, second, first]);
+
+        result.Artifacts.Select(artifact => artifact.ArtifactId).Should().BeEquivalentTo([firstId, secondId]);
+        result.Conflicts.Should().BeEmpty();
+    }
 }
