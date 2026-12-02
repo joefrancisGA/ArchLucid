@@ -34,4 +34,41 @@ describe("AdvancedOptionsAccordion", () => {
     expect(screen.getByText("▸")).toHaveClass("rotate-90");
     expect(screen.getByText("Diagnostics panel")).toBeInTheDocument();
   });
+
+  it("never points the disclosure trigger at a missing panel", () => {
+    render(
+      <AdvancedOptionsAccordion triggerLabel="Technical details">
+        <p>Diagnostics panel</p>
+      </AdvancedOptionsAccordion>,
+    );
+
+    const trigger = screen.getByRole("button", { name: "Technical details" });
+
+    fireEvent.click(trigger);
+
+    const openPanelId = trigger.getAttribute("aria-controls");
+    expect(openPanelId).not.toBeNull();
+    expect(openPanelId).not.toBe("");
+
+    const openPanel = document.getElementById(openPanelId as string);
+    expect(openPanel).not.toBeNull();
+    if (openPanel === null) {
+      throw new Error(`aria-controls referenced missing element id: ${openPanelId}`);
+    }
+
+    expect(openPanel).toContainElement(screen.getByText("Diagnostics panel"));
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+
+    fireEvent.click(trigger);
+
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    const closedPanelId = trigger.getAttribute("aria-controls");
+    if (closedPanelId !== null && closedPanelId !== "") {
+      const closedPanel = document.getElementById(closedPanelId);
+      expect(closedPanel).not.toBeNull();
+      if (closedPanel !== null) {
+        expect(closedPanel).toBeInTheDocument();
+      }
+    }
+  });
 });
