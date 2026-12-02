@@ -4275,7 +4275,7 @@ Scoped 174/175 Persistence zone filter (RunAnalyzers=false; 1 SQL integration sk
 - **test-filter:** FullyQualifiedName~ArchitectureReviewRecurrenceNextRunCalculatorTests
 - **hunts:** 57
 - **bugs-found:** 0
-- **consecutive-dry-hunts:** 0
+- **consecutive-dry-hunts:** 24
 - **last-hunt:** 2026-12-02
 - **last-bug:** never
 - **related-pd-tb:** none
