@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createElement, useSyncExternalStore, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -118,4 +118,20 @@ describe("RunDetailWorkspaceStickyActions URL sync", () => {
       expect(technicalDetails()).toHaveAttribute("open");
     });
   });
+  it("does not close an already-open technical disclosure on its native toggle notification", () => {
+    const query = `reviewTab=overview&${RUN_DETAIL_STICKY_ACTIONS_TECHNICAL_DETAIL_OPEN_PARAM}=1`;
+    searchParamsHarness.applyQuery(query);
+    window.history.replaceState(null, "", `/architecture/reviews/run-abc?${query}`);
+    render(<RunDetailWorkspaceStickyActions {...stickyProps} />);
+
+    const details = screen.getByText("Technical detail").closest("details")!;
+    expect(details.open).toBe(true);
+    fireEvent(details, new Event("toggle"));
+
+    expect(details.open).toBe(true);
+    expect(new URLSearchParams(window.location.search).get(
+      RUN_DETAIL_STICKY_ACTIONS_TECHNICAL_DETAIL_OPEN_PARAM,
+    )).toBe("1");
+  });
+
 });

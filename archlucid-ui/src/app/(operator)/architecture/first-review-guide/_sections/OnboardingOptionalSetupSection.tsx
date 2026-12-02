@@ -73,13 +73,7 @@ export function OnboardingOptionalSetupSection() {
   const pathname = usePathname() ?? "/";
   const searchParams = useSearchParams();
   const onboardingOptionalSetupOpenParam = searchParams.get("onboardingOptionalSetupOpen");
-  const [optionalSetupExpanded, setOptionalSetupExpandedState] = useState(() => {
-    if (parseOnboardingOptionalSetupOpenFromSearch(onboardingOptionalSetupOpenParam)) {
-      return true;
-    }
-
-    return readOperatorHomeDisclosureExpanded(ONBOARDING_OPTIONAL_SETUP_STORAGE_KEY, false);
-  });
+  const [optionalSetupExpanded, setOptionalSetupExpandedState] = useState(false);
 
   const setOptionalSetupExpanded = useCallback(
     (open: boolean) => {
@@ -94,7 +88,11 @@ export function OnboardingOptionalSetupSection() {
   );
 
   useEffect(() => {
-    setOptionalSetupExpandedState(parseOnboardingOptionalSetupOpenFromSearch(onboardingOptionalSetupOpenParam));
+    const expanded = onboardingOptionalSetupOpenParam === null
+      ? readOptionalSetupDeepLinkActive() || readOperatorHomeDisclosureExpanded(ONBOARDING_OPTIONAL_SETUP_STORAGE_KEY, false)
+      : parseOnboardingOptionalSetupOpenFromSearch(onboardingOptionalSetupOpenParam);
+
+    setOptionalSetupExpandedState(expanded);
   }, [onboardingOptionalSetupOpenParam]);
 
   useEffect(() => {

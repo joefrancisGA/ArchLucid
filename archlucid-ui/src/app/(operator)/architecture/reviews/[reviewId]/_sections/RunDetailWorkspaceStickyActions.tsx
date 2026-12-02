@@ -161,8 +161,9 @@ export function RunDetailWorkspaceStickyActions(
                 className={cn("text-neutral-700 dark:text-neutral-300", OPERATOR_TYPOGRAPHY.helper)}
                 open={technicalDetailOpen}
                 onToggle={(event) => {
-                  event.preventDefault();
-                  setTechnicalDetailOpen(!technicalDetailOpenRef.current);
+                  if (event.target === event.currentTarget) {
+                    setTechnicalDetailOpen(event.currentTarget.open);
+                  }
                 }}
               >
                 <summary className="cursor-pointer font-medium">Technical detail</summary>
