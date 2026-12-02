@@ -34,7 +34,7 @@ def main() -> int:
             continue
 
         text = path.read_text(encoding="utf-8", errors="replace")
-        line_count = 0 if len(text) == 0 else text.count("\n") + 1
+        line_count = text.count("\n") + int(bool(text) and not text.endswith("\n"))
 
         if line_count > max_lines:
             failures.append(f"{path}: {line_count} lines exceeds budget {max_lines}")

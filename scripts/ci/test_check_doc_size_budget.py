@@ -37,5 +37,21 @@ class CheckDocSizeBudgetTests(unittest.TestCase):
         self.assertEqual(code, 1)
 
 
+    def test_exact_budget_only_counts_physical_lines(self) -> None:
+        script = Path(__file__).resolve().parent / "check_doc_size_budget.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "boundary.md"
+            for content, expected in (("a\nb", 0), ("a\nb\n", 0), ("a\nb\n\n", 1)):
+                with self.subTest(content=content):
+                    p.write_text(content, encoding="utf-8")
+                    result = subprocess.run(
+                        [sys.executable, str(script), "--max-lines", "2", str(p)],
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertEqual(expected, result.returncode, result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
