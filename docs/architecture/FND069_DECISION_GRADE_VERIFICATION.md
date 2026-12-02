@@ -45,4 +45,25 @@ The Release fixture compares the same AgentResult inputs against structural cita
 
 Local result: **13 of 14** agent cases met the old citation gate. **3 of 14** entered the verified snapshot and scoped CSV view. The other **11** remained in review. The fixture also verifies direct intake still holds the raw Shared Key assertion after #8801. One composite test asserts each case, separate outcome totals and the two independent deterministic controls.
 
-This is an offline fixture cohort, not a production sample, a model-quality benchmark or the locked Golden Cohort. No customer data, paid model calls, baseline re-lock or change to archived records was involved. The [hosted regression workflow](../../.github/workflows/fnd069-finding-verification.yml) now requires exactly one passing cohort result and preserves the focused TRX. FND-069 remains active until the revision-specific hosted checks complete successfully.
+This is an offline fixture cohort, not a production sample, a model-quality benchmark or the locked Golden Cohort. No customer data, paid model calls, baseline re-lock or change to archived records was involved. The [hosted regression workflow](../../.github/workflows/fnd069-finding-verification.yml) now requires exactly one passing cohort result and preserves the focused TRX.
+
+## Verified closeout
+
+[Hosted run 46919822709](https://github.com/joefrancisGA/ArchLucid/actions/runs/46919822709) tested checkout
+`a16c9f5bbfe6a809e5853b54cb529b58839305cf` from merged
+[PR #8913](https://github.com/joefrancisGA/ArchLucid/pull/8913). The
+[retained TRX archive](https://github.com/joefrancisGA/ArchLucid/actions/runs/46919822709/artifacts/15634740305) matched the GitHub ZIP
+SHA-256 digest `36b622752ef2dd6875520e57ad41790a2c844bc7d0a42d1d6a5d42fda3594634`. All 262 focused results passed with no skips.
+The expanded AgentResult cohort and the critical-review timeout regression
+each executed exactly once and passed. The focus includes the actual ITSM
+payload gate and formatter, in addition to the source, Authority and CSV
+checks. The companion UI job completed successfully. The wider Architecture
+Intelligence suite separately reported 1,219 passes and one skip.
+
+The timeout test now requires no reviewer call on an all-deferred case and
+retains the withheld result and finding-linked human handoff assertions.
+No authority behavior changed. This closes the delivered three-claim
+inventory scope only. It does not attest production false-positive rates,
+arbitrary claims, or general provider correctness. Verification budgets and
+operational measurements remain **FND-072**. Additional verification producers
+remain **FND-180**.
