@@ -38,3 +38,23 @@ still work, while unrecognized or malformed proof is omitted.
 - The API change is the optional `storageMinimumTls` field on
   `InventoryFalsificationProbe`. The existing OpenAPI refresh workflow updates
   the committed snapshots and generated client types on the PR.
+
+## Verified closeout
+
+[Hosted run 46857317894](https://github.com/joefrancisGA/ArchLucid/actions/runs/46857317894) tested checkout
+`282a454e27cadd447a5f9af1ea6ea64f54a17258` from [PR #8850](https://github.com/joefrancisGA/ArchLucid/pull/8850).
+The report, disposable-SQL, and authenticated report/download jobs passed. The
+retained result archives were downloaded, matched to their GitHub SHA-256
+digests, and checked against the exact case selector from that checkout.
+
+| Lane | Retained results | ZIP SHA-256 |
+| --- | --- | --- |
+| [Disposable SQL](https://github.com/joefrancisGA/ArchLucid/actions/runs/46857317894/artifacts/15591562371) | 4 passed, including exactly one for each of network, Shared Key, and TLS, plus the separate sealed-assessment case | `3ee5289d144eac3bf2954a753ad74c5fb9caa746eb0760de490e3e37661ddb0c` |
+| [Authenticated report and download](https://github.com/joefrancisGA/ArchLucid/actions/runs/46857317894/artifacts/15592816990) | 19 passed, including exactly one for each of network, Shared Key, and TLS | `43c627582a062ce438e045a7e23088fc86f0bc6b4441b1133caa1083b4d23e09` |
+
+At closeout, the relevant implementation, SQL and result check were unchanged
+from the tested checkout. The authenticated test file added a separate report
+coverage test without changing the three required cases. This closes the
+delivered read-only FND-070 scope, not broader evaluation of other claims and
+providers or proof of current customer configuration. FND-069 and FND-071
+retain their own closeout criteria.
