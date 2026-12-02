@@ -6,6 +6,12 @@ using Microsoft.Extensions.Configuration;
 
 namespace ArchLucid.Core.Tests.Diagnostics;
 
+[CollectionDefinition("DeploymentBuildMetadataEnvironment", DisableParallelization = true)]
+public sealed class DeploymentBuildMetadataEnvironmentCollection
+{
+}
+
+[Collection("DeploymentBuildMetadataEnvironment")]
 [Trait("Category", "Unit")]
 public sealed class DeploymentBuildMetadataTests
 {
@@ -65,9 +71,38 @@ public sealed class DeploymentBuildMetadataTests
         DeploymentBuildMetadata.ResolveDeployStamp(configuration).Should().Be("from-config-stamp");
     }
 
+    [Theory]
+    [InlineData("  first-class-stamp  ", "first-class-stamp")]
+    [InlineData("   ", "legacy-run-2")]
+    public void ResolveDeployStamp_reads_legacy_only_if_the_first_class_environment_stamp_is_absent(
+        string environmentStamp, string expected)
+    {
+        WithDeployStamps(environmentStamp, "  legacy-run-2  ",
+            () => DeploymentBuildMetadata.ResolveDeployStamp().Should().Be(expected));
+    }
+
     [Fact]
     public void ResolveDeployStamp_returns_unknown_when_not_configured()
     {
-        DeploymentBuildMetadata.ResolveDeployStamp().Should().Be("unknown");
+        WithDeployStamps(null, null, () => DeploymentBuildMetadata.ResolveDeployStamp().Should().Be("unknown"));
+    }
+
+    private static void WithDeployStamps(string? environmentStamp, string? legacyStamp, Action verify)
+    {
+        const string stampKey = "ARCHLUCID_DEPLOY_STAMP";
+        const string legacyKey = "CD_DEPLOY_RUN";
+        string? previousStamp = Environment.GetEnvironmentVariable(stampKey);
+        string? previousLegacy = Environment.GetEnvironmentVariable(legacyKey);
+        try
+        {
+            Environment.SetEnvironmentVariable(stampKey, environmentStamp);
+            Environment.SetEnvironmentVariable(legacyKey, legacyStamp);
+            verify();
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(stampKey, previousStamp);
+            Environment.SetEnvironmentVariable(legacyKey, previousLegacy);
+        }
     }
 }

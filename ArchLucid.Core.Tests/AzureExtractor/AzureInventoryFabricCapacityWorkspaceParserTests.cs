@@ -55,6 +55,19 @@ public sealed class AzureInventoryFabricCapacityWorkspaceParserTests
     }
 
     [Fact]
+    public void TryReadWorkspaceAssignment_preserves_an_opaque_workspace_label_without_inventing_an_arm_id()
+    {
+        using JsonDocument document = JsonDocument.Parse("""{"id":"  external-workspace-id  "}""");
+
+        bool parsed = AzureInventoryFabricCapacityWorkspaceParser.TryReadWorkspaceAssignment(
+            document.RootElement, out string? workspaceResourceId, out string? workspaceDisplayName);
+
+        parsed.Should().BeFalse();
+        workspaceResourceId.Should().BeNull();
+        workspaceDisplayName.Should().Be("external-workspace-id");
+    }
+
+    [Fact]
     public void TryReadWorkspaceAssignment_returns_false_for_non_arm_id()
     {
         using JsonDocument document = JsonDocument.Parse(
