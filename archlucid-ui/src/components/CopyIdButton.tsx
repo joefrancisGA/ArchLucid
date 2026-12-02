@@ -1,7 +1,7 @@
 "use client";
 
 import { Copy } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 
@@ -16,6 +16,11 @@ export type CopyIdButtonProps = {
  */
 export function CopyIdButton({ value, "aria-label": ariaLabel }: CopyIdButtonProps) {
   const [copied, setCopied] = useState(false);
+  const resetTimerRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    return () => window.clearTimeout(resetTimerRef.current);
+  }, []);
 
   const onCopy = useCallback(async () => {
     const trimmed = value.trim();
@@ -27,7 +32,9 @@ export function CopyIdButton({ value, "aria-label": ariaLabel }: CopyIdButtonPro
     try {
       await navigator.clipboard.writeText(trimmed);
       setCopied(true);
-      window.setTimeout(() => {
+      window.clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = window.setTimeout(() => {
+        resetTimerRef.current = undefined;
         setCopied(false);
       }, 2_000);
     } catch {
