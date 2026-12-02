@@ -48,7 +48,7 @@ public sealed class TopologyCoverageFindingPayloadDeserializationTests
 
         payload.TopologyNodeCount.Should().Be(2);
         payload.PresentCategories.Should().BeEquivalentTo(new[] { "Compute", "Storage" });
-        payload.MissingCategories.Should().Equal("Network");
+        payload.MissingCategories.Should().BeEquivalentTo(new[] { "Network" });
         payload.ExpectedCategories.Should().BeEquivalentTo(new[] { "Compute", "Storage", "Network" });
     }
 }
