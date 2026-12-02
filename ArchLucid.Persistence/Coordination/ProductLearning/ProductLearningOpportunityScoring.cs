@@ -129,6 +129,6 @@ public static class ProductLearningOpportunityScoring
 
     private static string Truncate(string value, int maxChars)
     {
-        return value.Length <= maxChars ? value : value[..maxChars];
+        return ProductLearningPilotSignalRepositoryCore.TruncateForDisplay(value, maxChars);
     }
 }

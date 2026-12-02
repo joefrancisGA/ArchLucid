@@ -13,6 +13,7 @@ public sealed class ProductLearningImprovementOpportunityService : IProductLearn
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentNullException.ThrowIfNull(options);
+        cancellationToken.ThrowIfCancellationRequested();
 
         HashSet<string> usedKeys = new(StringComparer.Ordinal);
         List<(int BadScore, string SortKey, ImprovementOpportunity Model)> work = [];

@@ -1,5 +1,6 @@
 using ArchLucid.Contracts.ProductLearning;
 using ArchLucid.Contracts.ProductLearning.Planning;
+using ArchLucid.Core.Concurrency;
 
 namespace ArchLucid.Persistence.Coordination.ProductLearning.Planning;
 
@@ -38,8 +39,12 @@ public static class LearningPlanningReportBuilder
             .ThenBy(p => p.PlanId)
             .ToList();
 
-        PlanHydration[] hydrated = await Task.WhenAll(
-                sortedPlans.Select(p => HydratePlanAsync(repository, scope, p, cancellationToken)))
+        // Each plan opens up to three evidence reads, so bound plan fan-out while preserving report order.
+        PlanHydration[] hydrated = await BoundedParallelMap.MapAsync(
+                sortedPlans,
+                BoundedBatchParallelism.DefaultUnconfiguredMaxDegree,
+                (plan, ct) => HydratePlanAsync(repository, scope, plan, ct),
+                cancellationToken)
             .ConfigureAwait(false);
 
         int totalLinkedSignals = hydrated.Sum(h => h.SignalRows.Count);

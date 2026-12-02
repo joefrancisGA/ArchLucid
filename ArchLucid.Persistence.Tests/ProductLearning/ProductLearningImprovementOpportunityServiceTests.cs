@@ -14,6 +14,19 @@ public sealed class ProductLearningImprovementOpportunityServiceTests
 
     private static readonly DateTime Late = new(2026, 1, 10, 0, 0, 0, DateTimeKind.Utc);
 
+    [Fact]
+    public async Task BuildRankedOpportunitiesAsync_honors_pre_cancellation()
+    {
+        ProductLearningAggregationSnapshot snapshot = new() { Scope = new ProductLearningScope() };
+        ProductLearningImprovementOpportunityService service = new();
+        CancellationToken canceled = new(canceled: true);
+
+        OperationCanceledException error = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => service.BuildRankedOpportunitiesAsync(snapshot, new ProductLearningTriageOptions(), canceled));
+
+        Assert.Equal(canceled, error.CancellationToken);
+    }
+
     [SkippableFact]
     public async Task BuildRankedOpportunitiesAsync_orders_by_bad_score_desc_then_last_seen_then_sort_key()
     {
