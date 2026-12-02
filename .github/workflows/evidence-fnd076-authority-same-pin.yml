@@ -1,8 +1,8 @@
 name: FND-076 Authority same-pin Worker proof
-# One-off evidence branch. Do not merge this workflow into master.
+# One-off draft evidence PR. Do not merge this workflow into master.
 on:
-  push:
-    branches: [work/fnd076-authority-same-pin-proof]
+  pull_request:
+    branches: [master]
     paths:
       - '.github/workflows/evidence-fnd076-authority-same-pin.yml'
 
@@ -15,12 +15,13 @@ concurrency:
 
 jobs:
   authority-same-pin:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'work/fnd076-authority-same-pin-proof'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
       - uses: actions/setup-dotnet@v6
         with:
