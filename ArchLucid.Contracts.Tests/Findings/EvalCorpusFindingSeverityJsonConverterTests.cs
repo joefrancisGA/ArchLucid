@@ -34,6 +34,14 @@ public sealed class EvalCorpusFindingSeverityJsonConverterTests
             .WithMessage("*Unknown finding severity value*");
     }
 
+    [Fact]
+    public void Write_uses_canonical_severity_label_after_reading_legacy_high()
+    {
+        FindingSeverity value = JsonSerializer.Deserialize<FindingSeverity>("\"High\"", Options);
+
+        JsonSerializer.Serialize(value, Options).Should().Be("\"Error\"");
+    }
+
     [Theory]
     [InlineData("\"\"", FindingSeverity.Info)]
     [InlineData("\"   \"", FindingSeverity.Info)]
