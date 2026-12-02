@@ -29,6 +29,64 @@ def job_page(total, ids, next_page=False):
     headers = 'Link: <https://example.invalid/?page=2>; rel="next"\n' if next_page else ""
     return api_response({"total_count": total, "jobs": [{"id": job_id} for job_id in ids]}, headers=headers)
 
+
+def corset_run(**changes):
+    return {
+        "id": 46880093353, "path": report.PUSH_CORSET_PATH, "event": "push",
+        "head_branch": "master", "head_sha": "882be5664d3f86d9de61b303b2c24456479e6bd1",
+        "run_attempt": 1, "conclusion": "failure", "created_at": "2026-12-02T12:20:24Z",
+        **changes,
+    }
+
+
+def corset_jobs():
+    scan, build = "Security: gitleaks (secret scan)", "Operator UI: jwt-bearer production build (blocking)"
+    return [
+        {
+            "id": job_id, "name": name, "run_attempt": 1, "runner_id": job_id,
+            "status": "completed", "conclusion": "success", "labels": ["ubuntu-latest"],
+            "created_at": "2026-12-02T" + created + "Z",
+            "started_at": "2026-12-02T" + start + "Z",
+            "completed_at": "2026-12-02T" + end + "Z",
+        }
+        for job_id, name, created, start, end in [
+            (1, scan, "13:27:03", "14:07:31", "14:09:15"),
+            (2, build, "14:09:15", "14:38:53", "14:44:11"),
+        ]
+    ]
+
+
+class CorsetSchedulingTests(unittest.TestCase):
+    def test_pinned_run_separates_admission_queue_and_execution(self):
+        run = corset_run()
+        timing = report.push_corset_scheduling(run, corset_jobs())
+        self.assertEqual(timing["head_sha"], run["head_sha"])
+        self.assertEqual([timing[key] for key in report.PUSH_CORSET_METRICS],
+                         [3999, 2428, 104, 1778, 1778, 318])
+
+    def test_partial_rerun_does_not_pair_with_earlier_attempt(self):
+        scan, build = corset_jobs()
+        timing = report.push_corset_scheduling(corset_run(run_attempt=2), [scan, dict(build, run_attempt=2)])
+        self.assertEqual(timing["latest_attempt_job_records"], 1)
+        self.assertIsNone(timing["run_to_scan_created_seconds"])
+        self.assertIsNone(timing["scan_to_build_start_seconds"])
+        self.assertEqual(timing["build_execution_seconds"], 318)
+
+    def test_canceled_without_jobs_is_not_a_zero_duration_sample(self):
+        timing = report.push_corset_scheduling(corset_run(conclusion="cancelled"), [])
+        self.assertEqual(timing["latest_attempt_job_records"], 0)
+        self.assertTrue(all(timing[key] is None for key in report.PUSH_CORSET_METRICS))
+        self.assertIsNone(report.push_corset_scheduling(corset_run(event="workflow_dispatch"), []))
+
+    def test_unassigned_runner_and_reversed_timestamps_are_unknown(self):
+        scan, build = corset_jobs()
+        timing = report.push_corset_scheduling(corset_run(), [
+            dict(scan, runner_id=None, conclusion="cancelled"), dict(build, started_at="2026-12-02T15:00:00Z")
+        ])
+        self.assertIsNone(timing["scan_queue_seconds"])
+        self.assertIsNone(timing["build_execution_seconds"])
+
+
 class RunnerMinutesTests(unittest.TestCase):
     def test_parallel_jobs_sum_and_round_individually(self):
         job = {"labels": ["ubuntu-latest"], "status": "completed", "conclusion": "success",
@@ -172,7 +230,7 @@ class CollectorTests(unittest.TestCase):
             api_response({"total_count": 0, "workflow_runs": []}),
             api_response({"total_count": 1, "workflow_runs": [{"id": 3}]}),
         ]
-        self.assertEqual(report.collect_run_ids("owner/repo", start, end), [3, 9])
+        self.assertEqual(sorted(report.collect_runs("owner/repo", start, end)), [3, 9])
         dates = ["2026-11-30T00:00:0" + str(i) + "Z" for i in range(4)]
         self.assertEqual(
             [parse_qs(urlsplit(call.args[0][-1]).query)["created"][0] for call in self.gh.call_args_list],
@@ -226,6 +284,22 @@ class CollectorTests(unittest.TestCase):
             self.assertEqual([path.name for path in directory.glob("*.json")], ["1.json"])
             self.assertEqual(self.gh.call_count, 6)
 
+    def test_daily_report_uses_existing_requests_and_keeps_utilization(self):
+        run = corset_run()
+        self.gh.side_effect = [
+            api_response({"total_count": 1, "workflow_runs": [run]}),
+            api_response({"resources": {"core": {"remaining": 1}}}),
+            api_response({"total_count": 2, "jobs": corset_jobs()}),
+        ]
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            report.collect_window("owner/repo", dt.datetime(2026, 12, 2), directory)
+            data = json.loads((directory / f"{run['id']}.json").read_text())
+            self.assertEqual(data["jobs_expected"], 2)
+            self.assertEqual(data["runner_minutes_by_label"]["ubuntu-latest"]["rounded_minutes"], 8)
+            self.assertEqual(data["push_corset_scheduling"]["scan_to_build_start_seconds"], 1778)
+            self.assertEqual(self.gh.call_count, 3)
+
 
 class SummaryTests(unittest.TestCase):
     def setUp(self):
@@ -257,6 +331,26 @@ class SummaryTests(unittest.TestCase):
         self.assertIn("Jobs expected: 2. Collected and verified: 2.", result.stdout)
         self.assertIn("| ubuntu-latest | 2 | 3.00 | 4 | 0 | 0 |", result.stdout)
         self.assertIn("Not billed usage or a dollar estimate", result.stdout)
+        self.assertNotIn("Master push corset scheduling", result.stdout)
+
+    def test_master_scheduling_summary_keeps_missing_out_of_percentiles(self):
+        self.manifest("1\n2\n3\n")
+        for run_id, branch, conclusion, jobs in [
+            ("1", "master", "failure", corset_jobs()), ("2", "master", "cancelled", []),
+            ("3", "RC35", "success", corset_jobs()),
+        ]:
+            path = self.directory / f"{run_id}.json"
+            totals = report.summarize(jobs)
+            path.write_text(json.dumps({
+                "run_id": run_id, "jobs_expected": len(jobs), "jobs_collected": len(jobs),
+                "runner_minutes_by_label": totals,
+                "push_corset_scheduling": report.push_corset_scheduling(
+                    corset_run(head_branch=branch, conclusion=conclusion), jobs),
+            }), encoding="utf-8")
+        result = self.run_summary()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Completed runs: 2. Canceled with no job records in the latest attempt: 1.", result.stdout)
+        self.assertIn("| Gitleaks completion to production-build start | 1 | 1778 | 1778 |", result.stdout)
 
     def test_partial_or_mismatched_data_never_prints_totals(self):
         self.manifest("1\n2\n3\n4\n5\n6\n")

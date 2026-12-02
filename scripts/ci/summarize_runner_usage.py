@@ -7,7 +7,10 @@ import json
 import math
 from pathlib import Path
 import re
+from statistics import median
 import sys
+
+from report_runner_minutes import PUSH_CORSET_METRICS
 
 RUN_ID = re.compile(r"[1-9][0-9]*")
 METRICS = {"jobs", "elapsed_minutes", "rounded_minutes", "canceled", "unknown_duration"}
@@ -49,7 +52,40 @@ def verified_report(path, run_id):
             or any(type(row["jobs"]) is not int for row in rows.values())
             or sum(row["jobs"] for row in rows.values()) != collected):
         raise ValueError("unverified run report")
+    scheduling = report.get("push_corset_scheduling")
+    if scheduling is not None:
+        if (not isinstance(scheduling, dict)
+                or not isinstance(scheduling.get("conclusion"), str)
+                or type(scheduling.get("latest_attempt_job_records")) is not int
+                or not 0 <= scheduling["latest_attempt_job_records"] <= collected
+                or any(key not in scheduling or (scheduling[key] is not None and
+                       (type(scheduling[key]) is not int or scheduling[key] < 0))
+                       for key in PUSH_CORSET_METRICS)):
+            raise ValueError("invalid push scheduling metrics")
     return report
+
+
+def print_push_corset_scheduling(reports):
+    rows = [
+        row for report in reports
+        if (row := report.get("push_corset_scheduling")) and row.get("branch") == "master"
+    ]
+    if not rows:
+        return
+    canceled = sum(row["conclusion"] == "cancelled" and row["latest_attempt_job_records"] == 0 for row in rows)
+    print("\n## Master push corset scheduling")
+    print(f"\nCompleted runs: {len(rows)}. Canceled with no job records in the latest attempt: {canceled}.")
+    print("Latest attempt only. Missing timings are excluded; counts are shown. Intervals are not additive or billable.")
+    print()
+    print("| Interval | Samples | Median seconds | P90 seconds |")
+    print("|---|---:|---:|---:|")
+    for key, label in PUSH_CORSET_METRICS.items():
+        values = sorted(row[key] for row in rows if row[key] is not None)
+        if values:
+            p90 = values[math.ceil(0.9 * len(values)) - 1]
+            print(f"| {label} | {len(values)} | {median(values):g} | {p90} |")
+        else:
+            print(f"| {label} | 0 | — | — |")
 
 
 def summarize_directory(directory):
@@ -97,6 +133,7 @@ def summarize_directory(directory):
         print(f"| {label} | {row['jobs']} | {row['elapsed_minutes']:.2f} | {row['rounded_minutes']} | {row['canceled']} | {row['unknown_duration']} |")
     print()
     print("Estimates exclude unfinished jobs and jobs without usable timestamps. Not billed usage or a dollar estimate.")
+    print_push_corset_scheduling(reports)
     return 0
 
 
