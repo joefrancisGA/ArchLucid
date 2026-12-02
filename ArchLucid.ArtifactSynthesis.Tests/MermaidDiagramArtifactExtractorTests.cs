@@ -10,6 +10,30 @@ namespace ArchLucid.ArtifactSynthesis.Tests;
 public sealed class MermaidDiagramArtifactExtractorTests
 {
     [Fact]
+    public void TryGetDiagramSource_returns_usable_diagram_after_empty_artifact()
+    {
+        const string source = "flowchart TD";
+        List<SynthesizedArtifact> artifacts =
+        [
+            new() { Name = "empty.mmd", Format = "mermaid", Content = " " },
+            new() { Name = "architecture.mmd", Format = "mermaid", Content = source },
+        ];
+
+        MermaidDiagramArtifactExtractor.TryGetDiagramSource(artifacts).Should().Be(source);
+    }
+
+    [Fact]
+    public void TryGetDiagramSource_returns_empty_when_only_empty_mermaid_artifacts_exist()
+    {
+        List<SynthesizedArtifact> artifacts =
+        [
+            new() { Name = "empty.mmd", Format = "mermaid", Content = " " },
+        ];
+
+        MermaidDiagramArtifactExtractor.TryGetDiagramSource(artifacts).Should().BeEmpty();
+    }
+
+    [Fact]
     public void TryGetDiagramSource_prefers_explicit_mermaid_artifact_and_respects_truncation_cap()
     {
         List<SynthesizedArtifact> artifacts =
