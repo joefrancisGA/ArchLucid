@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { OPERATOR_FORM_FIELD_STACK_CLASS, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 
-import { Controller, useFormContext } from "react-hook-form";
+import { Controller, useController, useFormContext } from "react-hook-form";
 
 import { AdvancedOptionsAccordion } from "@/components/AdvancedOptionsAccordion";
 import { WorkspaceSystemNameAvailabilityFeedback } from "@/components/intake/WorkspaceSystemNameAvailabilityFeedback";
@@ -82,7 +82,14 @@ export function WizardStepIdentity() {
   const { register, control, formState, clearErrors, watch, setError } = useFormContext<WizardFormValues>();
   const { isAiSuggested } = useWizardAiSuggestedFields();
   const { errors } = formState;
-  const systemNameValue = watch("systemName") ?? "";
+  // Presets can reset the form while this step is mounted. A controlled field stays
+  // bound even when React Compiler reuses the previous render's registration props.
+  const { field: systemNameField } = useController({
+    control,
+    name: "systemName",
+    defaultValue: "",
+  });
+  const systemNameValue = systemNameField.value;
   const environmentValue = watch("environment") ?? "";
   const cloudProviderValue = watch("cloudProvider") ?? "";
   const systemNameAvailability = useWorkspaceSystemNameAvailability({
@@ -137,11 +144,12 @@ export function WizardStepIdentity() {
             aria-describedby={
               systemErr || systemNameConflict ? "err-wizard-systemName wizard-system-name-availability" : undefined
             }
-            {...register("systemName", {
-              onChange: () => {
-                clearErrors("systemName");
-              },
-            })}
+            {...systemNameField}
+            value={systemNameValue}
+            onChange={(event) => {
+              systemNameField.onChange(event.currentTarget.value);
+              clearErrors("systemName");
+            }}
           />
           <WizardFieldError id="err-wizard-systemName" message={systemErr != null ? String(systemErr) : undefined} />
           <WorkspaceSystemNameAvailabilityFeedback
