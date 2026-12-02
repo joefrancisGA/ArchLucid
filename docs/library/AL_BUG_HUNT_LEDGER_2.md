@@ -23018,15 +23018,23 @@ Split from retired `api-governance-tenancy-controllers` (ABQ-08).
 
 ## Zone: application-governance-policy
 
-**Hunts:** 64 · **Bugs found:** 43 · **Consecutive dry hunts:** 5
+**Hunts:** 65 · **Bugs found:** 43 · **Consecutive dry hunts:** 6
+
+2026-12-02 seed hunt (seed-only dry #65): no rotation (`shouldRotate: false`; `finding-disposition` low-yield streak **1/3** — picker `seedHunt` on `application-governance-policy` with five dry-**#64** monitor rows). Cheap-disproof closed five recycled `(candidate)` rows — **valid-no-repro** ASCII space after `policy-pack:` prefix (`PolicyPackFindingMatcherTests` `EngineType = \`policy-pack: {id:D}\``; `PackIdsEquivalent` suffix trim; hit **#58**); **valid-no-repro** numeric `"2"` threshold metadata (`TryParseMinimumSeverity_returns_null_for_undefined_numeric_values`; hit **#58**); **valid-no-repro** CR/LF padding on run manifest version (version reader normalizes; dry **#219**); **valid-no-repro** complete findings snapshot `Evaluated` without pack signal (`ApplyOutcomes_marks_evaluated_when_complete_without_pack_signal`; intentional contract); **valid-no-repro** trailing whitespace on overlay pack display name (catalog trim / ordinal match; dry **#217**). Reseeded five dry-**#65** monitor rows below. Scoped `PolicyPack|Governance` filter (`RunAnalyzers=false`, Release). Private beta: n/a.
+
+- [ ] (candidate) `PolicyPackFindingMatcher.MatchesAssignment` — outer whitespace on `policyPackId` finding property bypasses assignment match — locus: `PackIdsEquivalent` trim; input: padded property pack id (monitor dry **#65** / dry **#64** / hit **#55**).
+- [ ] (candidate) `PolicyPackFindingMatcher.MatchesAssignment` — interior tab embedded in `PolicyRuleId` vs exact compliance key — locus: token boundary; input: tab inside rule id (monitor dry **#65** / dry **#64** / hit **#59**).
+- [ ] (candidate) `CommittedGovernancePackAssignmentSnapshot.ComplianceRuleKeys` — padded rule-key entries on assignment snapshot — locus: catalog-normalized keys; input: leading/trailing spaces on keys (monitor dry **#65** / dry **#64** / hit **#54**).
+- [ ] (candidate) `PreCommitGateEvaluator.Evaluate` — minimum Critical threshold with Warning-only finding and warn-only `["Critical"]` — locus: threshold label contract; input: severity ordinals vs labels (monitor dry **#65** / dry **#64** / dry **#57**).
+- [ ] (candidate) `PolicyPackFindingMatcher.RuleKeyAppearsAsToken` — compliance key with interior double-space vs finding token — locus: catalog key shape; input: `key  token` (monitor dry **#65** / dry **#64** / hit **#54**).
 
 2026-11-05 thorough hunt (dry #64): no rotation at pick time (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*; run-log low-yield streak on **`application-governance-policy`** is **2/3** before this record). Cheap-disproof closed five open `(candidate)` monitor rows from dry **#63** reseed (recycled dry **#62** / hit **#55**–**#59** themes) — **invalid** outer whitespace on `policyPackId` finding property (`PackIdsEquivalent` trims; hit **#55** / dry **#62**), **valid-no-repro** interior tab in `PolicyRuleId` vs exact compliance key (outer trim only; hit **#59** / dry **#62**), **valid-no-repro** padded `ComplianceRuleKeys` on assignment snapshot (catalog-normalized keys; hit **#54** / dry **#62**), **valid-no-repro** minimum Critical with Warning-only finding (threshold label contract; dry **#57** / hit **#59** / dry **#62**), **valid-no-repro** interior double-space compliance key token (catalog shape; hit **#54** / dry **#62**). Reseeded five follow-on `(candidate)` rows below (recycled dry **#63** / hit **#58** closed themes); scoped filter **899/908** Application PolicyPack/Governance (`RunAnalyzers=false`, 9 pre-existing unrelated VM failures). Private beta: n/a.
 
-- [ ] (candidate) `PolicyPackFindingMatcher.EngineTypeReferencesPack` — ASCII space after `policy-pack:` prefix before pack token — locus: `PackIdsEquivalent` suffix trim; input: `policy-pack: {N}`; reachability: monitor dry **#64** / dry **#63** / hit **#58**.
-- [ ] (candidate) `PreCommitGateThresholdParser.TryParseMinimumSeverity` — numeric string `"2"` maps via enum ordinal not label — locus: `Enum.TryParse` + `IsDefined`; input: `"2"` threshold metadata; reachability: monitor dry **#64** / dry **#63** / hit **#58**.
-- [ ] (candidate) `GovernancePreviewService.PreviewActivationAsync` — CR/LF padding on run `CurrentManifestVersion` — locus: version-reader path; input: embedded newline in version label; reachability: monitor dry **#64** / dry **#63** / dry **#219**.
-- [ ] (candidate) `PolicyPackAssignmentOutcomeRecorder.ApplyOutcomes` — complete findings snapshot marks `Evaluated` without pack evaluation signal — locus: complete-snapshot branch; input: complete snapshot + unrelated findings; reachability: monitor dry **#64** / dry **#63** / dry **#933**.
-- [ ] (candidate) `EffectiveGovernanceSnapshotBuilder.ResolveCoverageType` — trailing whitespace on overlay pack display name — locus: ordinal catalog `Contains`; input: padded overlay name; reachability: monitor dry **#64** / dry **#63** / dry **#217**.
+- [x] (valid-no-repro) `PolicyPackFindingMatcher.EngineTypeReferencesPack` — ASCII space after `policy-pack:` prefix before pack token — **cheap-disproof 2026-12-02 seed hunt dry #65:** duplicate dry **#63**/#64; regression family above.
+- [x] (valid-no-repro) `PreCommitGateThresholdParser.TryParseMinimumSeverity` — numeric string `"2"` maps via enum ordinal not label — **cheap-disproof 2026-12-02 seed hunt dry #65:** undefined numeric guard; dry **#57**.
+- [x] (valid-no-repro) `GovernancePreviewService.PreviewActivationAsync` — CR/LF padding on run `CurrentManifestVersion` — **cheap-disproof 2026-12-02 seed hunt dry #65:** version-reader path; dry **#219**.
+- [x] (valid-no-repro) `PolicyPackAssignmentOutcomeRecorder.ApplyOutcomes` — complete findings snapshot marks `Evaluated` without pack evaluation signal — **cheap-disproof 2026-12-02 seed hunt dry #65:** `ApplyOutcomes_marks_evaluated_when_complete_without_pack_signal`.
+- [x] (valid-no-repro) `EffectiveGovernanceSnapshotBuilder.ResolveCoverageType` — trailing whitespace on overlay pack display name — **cheap-disproof 2026-12-02 seed hunt dry #65:** catalog normalization; dry **#217**.
 
 - [x] (invalid) `PolicyPackFindingMatcher.MatchesAssignment` — outer whitespace on `policyPackId` finding property bypasses assignment match — **cheap-disproof 2026-11-05 thorough hunt #64:** dry **#63** monitor queue; hit **#55** / dry **#62**.
 - [x] (valid-no-repro) `PolicyPackFindingMatcher.MatchesAssignment` — interior tab embedded in `PolicyRuleId` vs exact compliance key — **cheap-disproof 2026-11-05 thorough hunt #64:** dry **#63** monitor queue; hit **#59** / dry **#62**.
@@ -23280,10 +23288,9 @@ Split from retired `api-governance-tenancy-controllers` (ABQ-08).
 - **aliases:** policy packs; governance coverage; before-after diff
 - **paths:** ArchLucid.Application/Governance/
 - **test-filter:** FullyQualifiedName~PolicyPack|FullyQualifiedName~Governance
-- **hunts:** 0
-- **bugs-found:** 0
-- **consecutive-dry-hunts:** 0
-- **last-hunt:** never
+- **hunts:** 65
+- **bugs-found:**43
+- **last-hunt:** 2026-12-02
 - **last-bug:** never
 - **related-pd-tb:** none
 - **code-changed-since:** yes
