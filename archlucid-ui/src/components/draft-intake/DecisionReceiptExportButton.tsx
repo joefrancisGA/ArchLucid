@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { SponsorExportSendHonestyStrip } from "@/components/exports/SponsorExportSendHonestyStrip";
+import { RunDetailDeliverablesBlockedPrerequisiteLine } from "@/components/runs/RunDetailDeliverablesBlockedPrerequisiteLine";
 import { downloadRunDecisionReceiptJson } from "@/lib/api/downloads-blob-trigger-decision-receipt";
 import { downloadDraftDecisionReceiptJson } from "@/lib/api/downloads-blob-trigger-draft-decision-receipt";
 import { toApiLoadFailure } from "@/lib/api-load-failure";
@@ -10,8 +11,12 @@ import {
   resolveDecisionReceiptExportBlockedReason,
   triggerDecisionReceiptDownload,
 } from "@/lib/decision-receipt-export";
+import { DECISION_RECEIPT_EXPORT_UNSEALED_NOT_LOAD_FAILURE_LINE } from "@/lib/exports/decision-receipt-export-unsealed-not-load-failure-copy";
 import { decisionReceiptMutationBlockedReason } from "@/lib/runs/decision-receipt-mutation-blocked-reason";
-import { runCollateralSealedManifestCopyBlockedReason } from "@/lib/runs/run-collateral-sealed-manifest-guard";
+import {
+  runCollateralExportBlockedBecauseUnsealed,
+  runCollateralSealedManifestCopyBlockedReason,
+} from "@/lib/runs/run-collateral-sealed-manifest-guard";
 import { showError } from "@/lib/toast";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
@@ -39,7 +44,12 @@ export function DecisionReceiptExportButton(props: DecisionReceiptExportButtonPr
 
   if (runId.length > 0) {
     const exportBlocked = sealedManifestBlockedReason !== null;
-
+    const decisionReceiptExportUnsealed =
+      sealedManifestBlockedReason !== null &&
+      runCollateralExportBlockedBecauseUnsealed({
+        runId,
+        manifestVersion: props.manifestVersion,
+      });
 
     return (
       <div className="flex flex-col gap-1">
@@ -65,13 +75,29 @@ export function DecisionReceiptExportButton(props: DecisionReceiptExportButtonPr
           Download decision receipt (JSON)
         </Button>
         {exportBlocked ? (
-          <p
-            role="alert"
-            className={cn("m-0 text-rose-700 dark:text-rose-300", OPERATOR_TYPOGRAPHY.helper)}
-            data-testid="decision-receipt-export-blocked-reason"
-          >
-            {exportBlockedReason}
-          </p>
+          <>
+            <p
+              role="alert"
+              className={cn("m-0 text-rose-700 dark:text-rose-300", OPERATOR_TYPOGRAPHY.helper)}
+              data-testid="decision-receipt-export-blocked-reason"
+            >
+              {exportBlockedReason}
+            </p>
+            {decisionReceiptExportUnsealed ? (
+              <>
+                <RunDetailDeliverablesBlockedPrerequisiteLine
+                  packageSealed={false}
+                  testIdSuffix="decision-receipt-export"
+                />
+                <p
+                  className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+                  data-testid="decision-receipt-export-unsealed-not-load-failure"
+                >
+                  {DECISION_RECEIPT_EXPORT_UNSEALED_NOT_LOAD_FAILURE_LINE}
+                </p>
+              </>
+            ) : null}
+          </>
         ) : null}
         <SponsorExportSendHonestyStrip className="max-w-xl" testIdPrefix="decision-receipt-export" />
       </div>

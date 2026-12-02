@@ -12,6 +12,12 @@
 
 
 
+## 2026-12-02 - Score lift round 199 (decision receipt export unsealed prerequisite)
+
+**Outcome.** Committed-run decision receipt export names capture, seal, or finalize when unsealed — not a failed JSON download. PathRankingEngine weights unchanged.
+
+**Surfaces.** DecisionReceiptExportButton, drift guard and mounted-contract tests.
+
 ## 2026-12-02 - Score lift round 198 (shareable review link blocked prerequisite)
 
 **Outcome.** The read-only share link names capture, seal, or finalize when the run is unsealed — not a failed link request. PathRankingEngine weights unchanged.
