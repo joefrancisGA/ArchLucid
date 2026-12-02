@@ -227,8 +227,8 @@ public sealed class DapperPlatformUserRepository(ISqlConnectionFactory connectio
                 NormalizedPrimaryEmail = NormalizedPrimaryEmail,
                 DisplayName = DisplayName,
                 Status = AuthenticationProviderTypeMapper.ParsePlatformUserStatus(Status),
-                CreatedUtc = CreatedUtc,
-                UpdatedUtc = UpdatedUtc,
+                CreatedUtc = IdentitySqlUtcTimestamp.Read(CreatedUtc),
+                UpdatedUtc = IdentitySqlUtcTimestamp.Read(UpdatedUtc),
                 AuthVersion = AuthVersion
             };
     }

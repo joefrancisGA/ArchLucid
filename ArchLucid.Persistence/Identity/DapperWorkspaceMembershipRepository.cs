@@ -176,8 +176,8 @@ public sealed class DapperWorkspaceMembershipRepository(ISqlConnectionFactory co
                 WorkspaceId = WorkspaceId,
                 Role = Role,
                 Status = AuthenticationProviderTypeMapper.ParseWorkspaceMembershipStatus(Status),
-                CreatedUtc = CreatedUtc,
-                UpdatedUtc = UpdatedUtc
+                CreatedUtc = IdentitySqlUtcTimestamp.Read(CreatedUtc),
+                UpdatedUtc = IdentitySqlUtcTimestamp.Read(UpdatedUtc)
             };
     }
 }

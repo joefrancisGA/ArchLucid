@@ -103,10 +103,10 @@ internal static class PlatformTenantAuthRecoveryGrantRepositoryCore
             Reason = reason,
             EvidenceReference = evidenceReference,
             GrantedByActorId = grantedByActorId,
-            GrantedUtc = grantedUtc,
-            ExpiresUtc = expiresUtc,
-            RevokedUtc = revokedUtc,
+            GrantedUtc = IdentitySqlUtcTimestamp.Read(grantedUtc),
+            ExpiresUtc = IdentitySqlUtcTimestamp.Read(expiresUtc),
+            RevokedUtc = IdentitySqlUtcTimestamp.Read(revokedUtc),
             RevokedByActorId = revokedByActorId,
-            TenantNotifiedUtc = tenantNotifiedUtc,
+            TenantNotifiedUtc = IdentitySqlUtcTimestamp.Read(tenantNotifiedUtc),
         };
 }

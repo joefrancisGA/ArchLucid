@@ -107,29 +107,35 @@ internal static partial class GraphSnapshotRelationalRead
             };
 
             if (jsonById.TryGetValue(er.EdgeId, out GraphEdge? fromJson))
-            {
-                if (string.IsNullOrEmpty(edge.Label) && !string.IsNullOrEmpty(fromJson.Label))
-                    edge.Label = fromJson.Label;
-
-                if (string.IsNullOrWhiteSpace(edge.InferenceSource)
-                    && !string.IsNullOrWhiteSpace(fromJson.InferenceSource))
-                    edge.InferenceSource = fromJson.InferenceSource;
-
-                if (string.IsNullOrWhiteSpace(edge.ReasoningTrace)
-                    && !string.IsNullOrWhiteSpace(fromJson.ReasoningTrace))
-                    edge.ReasoningTrace = fromJson.ReasoningTrace;
-
-                edge.ProvenanceKind = fromJson.ProvenanceKind;
-                edge.DeclaredConnectionId = fromJson.DeclaredConnectionId;
-
-                if (edge.Properties.Count == 0 && fromJson.Properties.Count > 0)
-                    edge.Properties = new Dictionary<string, string>(fromJson.Properties, StringComparer.OrdinalIgnoreCase);
-            }
+                MergeLegacyEdgeMetadata(edge, fromJson);
 
             result.Add(edge);
         }
 
         return result;
+    }
+
+    internal static void MergeLegacyEdgeMetadata(GraphEdge edge, GraphEdge fromJson)
+    {
+        if (string.IsNullOrEmpty(edge.Label) && !string.IsNullOrEmpty(fromJson.Label))
+            edge.Label = fromJson.Label;
+
+        if (string.IsNullOrWhiteSpace(edge.InferenceSource)
+            && !string.IsNullOrWhiteSpace(fromJson.InferenceSource))
+            edge.InferenceSource = fromJson.InferenceSource;
+
+        if (string.IsNullOrWhiteSpace(edge.ReasoningTrace)
+            && !string.IsNullOrWhiteSpace(fromJson.ReasoningTrace))
+            edge.ReasoningTrace = fromJson.ReasoningTrace;
+
+        edge.ProvenanceKind = fromJson.ProvenanceKind;
+        edge.DeclaredConnectionId = fromJson.DeclaredConnectionId;
+
+        foreach ((string key, string value) in fromJson.Properties)
+        {
+            if (!string.Equals(key, GraphSnapshotEdgeRelationalConstants.StoredLabelPropertyKey, StringComparison.Ordinal))
+                edge.Properties.TryAdd(key, value);
+        }
     }
 
     private sealed class GraphEdgeTableRow

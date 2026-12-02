@@ -83,9 +83,9 @@ internal static class AuthenticationIdentityRepositoryCore
             EmailVerified = emailVerified,
             TenantId = tenantId,
             TenantIdentityProviderId = tenantIdentityProviderId,
-            CreatedUtc = createdUtc,
-            LastAuthenticatedUtc = lastAuthenticatedUtc,
-            DisabledUtc = disabledUtc,
+            CreatedUtc = IdentitySqlUtcTimestamp.Read(createdUtc),
+            LastAuthenticatedUtc = IdentitySqlUtcTimestamp.Read(lastAuthenticatedUtc),
+            DisabledUtc = IdentitySqlUtcTimestamp.Read(disabledUtc),
         };
 
     private static AuthenticationIdentityRecord Clone(
