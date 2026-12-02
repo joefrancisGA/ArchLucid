@@ -1815,7 +1815,16 @@ function Add-FirstPilotPerformanceBaselineFinding {
         Get-Content -LiteralPath $jsonPath -Raw | ConvertFrom-Json -ErrorAction Stop
     }
 
-    if ($null -eq $baseline -or $baseline.disposition -ne 'COLLECTED') {
+    $hasValidTimings = $false
+    if ($null -ne $baseline -and $baseline.disposition -eq 'COLLECTED') {
+        $runSteps = @($baseline.steps | Where-Object { $_.status -eq 'RUN' })
+        $invalidSteps = @($runSteps | Where-Object {
+            ($_.elapsedMs -isnot [int] -and $_.elapsedMs -isnot [long]) -or $_.elapsedMs -lt 0
+        })
+        $hasValidTimings = $runSteps.Count -gt 0 -and $invalidSteps.Count -eq 0
+    }
+
+    if (-not $hasValidTimings) {
         Add-ProofFinding -Disposition 'WARN' -Name 'first-pilot-performance-baseline' -Detail 'No measured staging-smoke step timings were recorded.' -Remediation 'Run ./scripts/staging-smoke.ps1 and rerun proof with -StagingSmokeResultsPath.'
         return $false
     }
