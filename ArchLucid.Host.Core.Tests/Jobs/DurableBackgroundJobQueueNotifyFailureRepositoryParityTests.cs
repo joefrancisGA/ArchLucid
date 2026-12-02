@@ -98,6 +98,7 @@ public sealed class DurableBackgroundJobQueueNotifyFailureRepositoryParityTests
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*queue unavailable*");
 
         row.State.Should().Be(nameof(BackgroundJobState.Failed));
+        repository.Verify(r => r.GetAsync(row.JobId, It.IsAny<CancellationToken>()), Times.Once);
         repository.Verify(
             r => r.MarkFailedTerminalFromQueuedStateAsync(
                 row.JobId,
