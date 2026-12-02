@@ -76,6 +76,7 @@ describe("KeyboardShortcutsTabContent", () => {
 
   it("keeps both context-specific Save Draft rows without duplicate React keys", () => {
     const consoleError = vi.spyOn(console, "error");
+    consoleError.mockImplementation(() => {});
     workspaceModeMocks.isWorkingMode = true;
 
     try {
