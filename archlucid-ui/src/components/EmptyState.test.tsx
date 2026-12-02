@@ -86,3 +86,16 @@ describe("EmptyState — getting started steps", () => {
     expect(screen.getByRole("list")).toBeInTheDocument();
   });
 });
+
+describe("EmptyState — filtered results", () => {
+  it("offers filter recovery only when filters hide every row", () => {
+    const recoveryHint = /No rows match your current filters.*clear filters or broaden the search/i;
+    const { rerender } = render(<EmptyState title="No results" description="Nothing to show." />);
+
+    expect(screen.queryByText(recoveryHint)).not.toBeInTheDocument();
+
+    rerender(<EmptyState title="No results" description="Nothing to show." filteredEmpty />);
+
+    expect(screen.getByText(recoveryHint)).toBeInTheDocument();
+  });
+});

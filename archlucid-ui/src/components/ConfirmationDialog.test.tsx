@@ -54,6 +54,28 @@ describe("ConfirmationDialog", () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps confirmation open until its caller decides to close it", () => {
+    const onConfirm = vi.fn();
+    const onOpenChange = vi.fn();
+
+    render(
+      <ConfirmationDialog
+        open
+        onOpenChange={onOpenChange}
+        title="Approve change"
+        description="Proceed?"
+        confirmLabel="Apply"
+        onConfirm={onConfirm}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+  });
+
   it("calls onOpenChange(false) when cancel clicked", () => {
     const onOpenChange = vi.fn();
 

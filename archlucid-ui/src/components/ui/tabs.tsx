@@ -30,6 +30,7 @@ type TabsContextValue = {
   registerTrigger: (tabValue: string, element: HTMLButtonElement) => void;
   unregisterTrigger: (tabValue: string) => void;
   focusTrigger: (tabValue: string) => void;
+  isTriggerEnabled: (tabValue: string) => boolean;
   triggerOrder: readonly string[];
 };
 
@@ -139,6 +140,11 @@ export function Tabs(props: TabsProps): ReactElement {
     triggerElementsRef.current.get(tabValue)?.focus();
   }, []);
 
+  const isTriggerEnabled = useCallback(
+    (tabValue: string) => triggerElementsRef.current.get(tabValue)?.disabled === false,
+    [],
+  );
+
   useEffect(() => {
     if (!props.syncUrlParam) {
       return;
@@ -146,10 +152,10 @@ export function Tabs(props: TabsProps): ReactElement {
 
     const fromUrl = readUrlTabValue(props.syncUrlParam);
 
-    if (fromUrl && fromUrl !== activeValue && triggerElementsRef.current.get(fromUrl)?.disabled === false) {
+    if (fromUrl && fromUrl !== activeValue && isTriggerEnabled(fromUrl)) {
       setValue(fromUrl);
     }
-  }, [activeValue, props.syncUrlParam, setValue, triggerOrder]);
+  }, [activeValue, isTriggerEnabled, props.syncUrlParam, setValue, triggerOrder]);
 
   const contextValue = useMemo<TabsContextValue>(
     () => ({
@@ -161,12 +167,14 @@ export function Tabs(props: TabsProps): ReactElement {
       registerTrigger,
       unregisterTrigger,
       focusTrigger,
+      isTriggerEnabled,
       triggerOrder,
     }),
     [
       activeValue,
       baseId,
       focusTrigger,
+      isTriggerEnabled,
       orientation,
       registerTrigger,
       setValue,
@@ -197,17 +205,18 @@ export type TabsListProps = {
 };
 
 export function TabsList(props: TabsListProps): ReactElement {
-  const { orientation, value, setValue, focusTrigger, triggerOrder, variant } = useTabsContext("TabsList");
+  const { orientation, value, setValue, focusTrigger, isTriggerEnabled, triggerOrder, variant } = useTabsContext("TabsList");
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (!isTabsKeyboardMove(event.key)) {
       return;
     }
 
-    const currentIndex = triggerOrder.indexOf(value);
+    const enabledTriggers = triggerOrder.filter(isTriggerEnabled);
+    const currentIndex = enabledTriggers.indexOf(value);
     const nextIndex = resolveNextTabIndex(
       currentIndex < 0 ? 0 : currentIndex,
-      triggerOrder.length,
+      enabledTriggers.length,
       event.key,
       orientation,
     );
@@ -218,7 +227,7 @@ export function TabsList(props: TabsListProps): ReactElement {
 
     event.preventDefault();
 
-    const nextValue = triggerOrder[nextIndex];
+    const nextValue = enabledTriggers[nextIndex];
 
     if (nextValue === undefined) {
       return;

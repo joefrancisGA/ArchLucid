@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DiagramsWorkbenchClient } from "@/app/(operator)/governance/infrastructure/diagrams/DiagramsWorkbenchClient";
 import { SecurityEvidencePathInspectPanel } from "@/components/security/SecurityEvidencePathInspectPanel";
+import type { SecurityEvidencePathCutPoint } from "@/lib/security-evidence-path-types";
 
 expect.extend(toHaveNoViolations);
 
@@ -80,10 +81,18 @@ vi.mock("@/hooks/use-security-evidence-path-detail-query", () => ({
       relatedCutPoints: [
         {
           cutPointId: "cut-1",
-          label: "Remove standing assignment",
-          frameworkTheme: "Least privilege",
+          cutKind: "Node",
+          cutOrder: 1,
+          fromNodeLabel: "vm-a",
+          toNodeLabel: null,
+          edgeType: null,
           explanationSummary: "Remove the standing assignment.",
-        },
+          suggestedPatternKey: null,
+          operationalCostClass: "Low",
+          pathsCollapsedCount: 1,
+          leverageScore: null,
+          collapsedPathIds: ["path-1"],
+        } satisfies SecurityEvidencePathCutPoint,
       ],
       routing: [],
     },
@@ -253,6 +262,9 @@ describe("SecureNow path surfaces — axe", () => {
       </QueryClientProvider>,
     );
 
+    expect(
+      await screen.findByTestId("security-evidence-path-cut-point-cut-1"),
+    ).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 

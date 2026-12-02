@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { OperatorMutationInlineError } from "@/components/operator/OperatorMutationInlineError";
 import { Button } from "@/components/ui/button";
@@ -38,7 +38,6 @@ export function ArchitectureIdentityRenameForm(
 ): React.JSX.Element {
   const queryClient = useQueryClient();
   const [draftName, setDraftName] = useState(props.displayName);
-  const [showEmptyError, setShowEmptyError] = useState(false);
   const [inlineError, setInlineError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -59,7 +58,6 @@ export function ArchitectureIdentityRenameForm(
       patchArchitectureIdentity(props.architectureId, { displayName: trimmedDraftName }),
     onSuccess: async (updated) => {
       setInlineError(null);
-      setShowEmptyError(false);
       setDraftName(updated.displayName);
       props.onRenamed?.(updated.displayName);
       await queryClient.invalidateQueries({
@@ -75,13 +73,9 @@ export function ArchitectureIdentityRenameForm(
     },
   });
 
-  const emptyFieldError = useMemo(() => {
-    if (!showEmptyError || trimmedDraftName.length > 0) {
-      return null;
-    }
-
-    return ARCHITECTURE_IDENTITY_DESK_RENAME_EMPTY_ERROR;
-  }, [showEmptyError, trimmedDraftName.length]);
+  const emptyFieldError = isDirty && trimmedDraftName.length === 0
+    ? ARCHITECTURE_IDENTITY_DESK_RENAME_EMPTY_ERROR
+    : null;
 
   return (
     <section
@@ -108,7 +102,6 @@ export function ArchitectureIdentityRenameForm(
             data-testid="architecture-identity-rename-input"
             onChange={(event) => {
               setDraftName(event.target.value);
-              setShowEmptyError(false);
               setInlineError(null);
             }}
           />
@@ -130,8 +123,7 @@ export function ArchitectureIdentityRenameForm(
           disabled={!canSave || saveMutation.isPending}
           data-testid="architecture-identity-rename-save"
           onClick={() => {
-            if (trimmedDraftName.length === 0) {
-              setShowEmptyError(true);
+            if (!canSave || saveMutation.isPending) {
               return;
             }
 

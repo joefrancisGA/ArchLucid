@@ -39,8 +39,11 @@ export function AllowedEngineSetControls(props: {
   const searchParams = useSearchParams();
   const urlResetConfirm = parseModelGovernanceEngineResetConfirmOpenFromSearch(searchParams.get("engineResetConfirm"));
   const { registryEntries, allowedEngineSet, saving, onSaved } = props;
-  const [allowedIds, setAllowedIds] = useState<string[]>(allowedEngineSet?.allowedAliasIds ?? []);
-  const [defaultAliasId, setDefaultAliasId] = useState(allowedEngineSet?.defaultAliasId ?? "");
+  const [selection, setSelection] = useState(() => ({
+    allowedIds: allowedEngineSet?.allowedAliasIds ?? [],
+    defaultAliasId: allowedEngineSet?.defaultAliasId ?? "",
+  }));
+  const { allowedIds, defaultAliasId } = selection;
   const [error, setError] = useState<string | null>(null);
   const [resetConfirmOpen, setResetConfirmOpenState] = useState(urlResetConfirm);
 
@@ -67,30 +70,35 @@ export function AllowedEngineSetControls(props: {
   }, [searchParams]);
 
   useEffect(() => {
-    setAllowedIds(allowedEngineSet?.allowedAliasIds ?? []);
-    setDefaultAliasId(allowedEngineSet?.defaultAliasId ?? "");
+    const nextAllowedIds = allowedEngineSet?.allowedAliasIds ?? [];
+    const incomingDefault = allowedEngineSet?.defaultAliasId ?? "";
+    const nextDefaultAliasId = nextAllowedIds.includes(incomingDefault)
+      ? incomingDefault
+      : nextAllowedIds[0] ?? "";
+
+    setSelection({
+      allowedIds: nextAllowedIds,
+      defaultAliasId: nextDefaultAliasId,
+    });
   }, [allowedEngineSet]);
 
   const toggleAllowed = (aliasId: string) => {
-    setAllowedIds((current) => {
-      if (current.includes(aliasId)) {
-        const next = current.filter((id) => id !== aliasId);
+    setSelection((current) => {
+      const next = current.allowedIds.includes(aliasId)
+        ? current.allowedIds.filter((id) => id !== aliasId)
+        : [...current.allowedIds, aliasId];
 
-        if (defaultAliasId === aliasId && next.length > 0) {
-          setDefaultAliasId(next[0] ?? "");
-        }
-
-        return next;
-      }
-
-      return [...current, aliasId];
+      return {
+        allowedIds: next,
+        defaultAliasId: next.includes(current.defaultAliasId) ? current.defaultAliasId : next[0] ?? "",
+      };
     });
   };
 
   const save = async () => {
     setError(null);
 
-    if (allowedIds.length === 0 || defaultAliasId.trim().length === 0) {
+    if (!allowedIds.includes(defaultAliasId)) {
       setError("Select at least one allowed engine and a default.");
 
       return;
@@ -178,7 +186,10 @@ export function AllowedEngineSetControls(props: {
           className="w-full rounded-md border border-neutral-200 bg-white px-2 py-1 text-sm dark:border-neutral-700 dark:bg-neutral-900"
           value={defaultAliasId}
           disabled={saving || allowedIds.length === 0}
-          onChange={(event) => setDefaultAliasId(event.target.value)}
+          onChange={(event) => {
+            const defaultAliasId = event.target.value;
+            setSelection((current) => ({ ...current, defaultAliasId }));
+          }}
           data-testid="model-governance-default-engine-select"
         >
           {allowedIds.map((aliasId) => (
