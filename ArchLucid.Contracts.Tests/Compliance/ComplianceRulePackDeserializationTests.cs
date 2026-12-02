@@ -65,4 +65,32 @@ public sealed class ComplianceRulePackDeserializationTests
         result.SourcePath.Should().BeEmpty();
         result.Version.Should().BeEmpty();
     }
+
+    [Fact]
+    public void Deserialize_pack_keeps_cloud_scoped_and_unconditional_rules_distinct()
+    {
+        const string json = """
+            {
+              "rulePackId": "backup-pack",
+              "version": "1",
+              "rules": [
+                {
+                  "ruleId": "azure-backup",
+                  "applicability": {"cloudProviders": ["Azure"]}
+                },
+                {"ruleId": "verify-restore"}
+              ]
+            }
+            """;
+
+        ComplianceRulePack result = JsonSerializer.Deserialize<ComplianceRulePack>(json, ContractJson.CamelCaseCompact)!;
+
+        result.RulePackId.Should().Be("backup-pack");
+        result.Version.Should().Be("1");
+        result.Rules.Should().HaveCount(2);
+        ComplianceRule scoped = result.Rules.Should().ContainSingle(r => r.RuleId == "azure-backup").Which;
+        scoped.Applicability.Should().NotBeNull();
+        scoped.Applicability!.CloudProviders.Should().Equal("Azure");
+        result.Rules.Should().ContainSingle(r => r.RuleId == "verify-restore").Which.Applicability.Should().BeNull();
+    }
 }
