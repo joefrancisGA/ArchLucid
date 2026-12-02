@@ -20,12 +20,23 @@ class NamedAspectsTests(unittest.TestCase):
         self.git('init', '-q')
         self.git('config', 'user.name', 'Fixture')
         self.git('config', 'user.email', 'fixture@example.test')
-        for i in range(42):
+        for i in range(124):
             self.write(f'Core/P{i:02}.cs', 'one\ntwo\n')
         for i in range(12):
             self.write(f'Core.Tests/P{i:02}Tests.cs', 'assertion\n')
         self.write('Core.Tests/TenantIsolationTests.cs', 'assertion\n')
         self.write('infra/main.tf', 'resource\n')
+        self.write('archlucid-ui/src/app/example/page.tsx', 'page\n')
+        self.write('archlucid-ui/src/server/adapter.ts', 'adapter\n')
+        self.write('archlucid-ui/public/worker.js', 'worker\n')
+        self.write('archlucid-ui/src/ui.test.tsx', 'assertion\n')
+        self.write('archlucid-ui/e2e/check.spec.ts', 'assertion\n')
+        self.write('archlucid-ui/e2e/helpers/mock.ts', 'helper\n')
+        self.write('archlucid-ui/scripts/build.mjs', 'script\n')
+        self.write('archlucid-ui/next.config.ts', 'config\n')
+        self.write('ArchLucid.TestSupport/FakeClock.cs', 'support\n')
+        self.write('ArchLucid.ReviewApiHarness/Journey.cs', 'harness\n')
+        self.write('scripts/report.py', 'report\n')
         self.target = 'ApplicationGraphMergeProperties'
         self.write(commands.SCOPED_TARGETS[self.target], json.dumps({'stryker-config': {
             'project': 'Core/Core.csproj', 'mutate': ['**/Gate.cs'], 'test-case-filter': 'FullyQualifiedName~GateTests',
@@ -48,8 +59,8 @@ class NamedAspectsTests(unittest.TestCase):
     def test_defaults_and_risk_priority(self):
         prod = commands.review_plan(self.repo, 'aspects', self.head)
         test = commands.review_plan(self.repo, 'test-aspects', self.head)
-        self.assertEqual(prod['requested_files'], 40)
-        self.assertEqual(len(prod['candidates']), 40)
+        self.assertEqual(prod['requested_files'], 120)
+        self.assertEqual(len(prod['candidates']), 120)
         self.assertEqual(len(test['candidates']), 10)
         self.assertTrue(all(x['lane'] == 'production' for x in prod['candidates']))
         self.assertTrue(all(x['lane'] == 'test' for x in test['candidates']))
@@ -57,17 +68,56 @@ class NamedAspectsTests(unittest.TestCase):
         self.assertEqual(len(commands.review_plan(self.repo, 'aspects', self.head, 3)['candidates']), 3)
         self.assertFalse(commands.ledger_path(self.repo, 'test-aspects').exists())
 
-    def test_production_cli_defaults_to_40_files_without_an_explicit_limit(self):
+    def test_backend_cli_defaults_to_fast_with_40_file_checkpoints(self):
         runner = Path(commands.__file__).resolve()
         args = [sys.executable, str(runner), '--repo', str(self.repo),
                 'aspects', 'plan', '--head', self.head]
         plan = json.loads(subprocess.run(args, check=True, capture_output=True, text=True).stdout)
-        self.assertEqual(plan['requested_files'], 40)
-        self.assertEqual(len(plan['candidates']), 40)
+        self.assertEqual(plan['requested_files'], 120)
+        self.assertEqual(plan['checkpoint_files'], 40)
+        self.assertEqual(plan['mode'], 'fast')
+        self.assertEqual(plan['lane'], 'backend-product')
+        self.assertEqual(len(plan['candidates']), 120)
         override = json.loads(
             subprocess.run([*args, '--limit', '35'], check=True, capture_output=True, text=True).stdout)
         self.assertEqual(override['requested_files'], 35)
         self.assertEqual(override['candidates'], plan['candidates'][:35])
+
+    def test_scope_is_filtered_before_limit_and_aliases_share_the_backend_queue(self):
+        def paths(command, limit=None):
+            return [r['path'] for r in commands.review_plan(self.repo, command, self.head, limit)['candidates']]
+        backend = paths('aspects')
+        self.assertEqual(backend, paths('aspects-fast'))
+        self.assertEqual(backend, paths('aspects-backend'))
+        self.assertEqual(len(backend), 120)
+        frontend = paths('aspects-front-end', 2)
+        self.assertEqual(len(frontend), 2)
+        self.assertTrue(all(p.startswith(('archlucid-ui/src/', 'archlucid-ui/public/')) for p in frontend))
+        self.assertEqual(paths('aspects-front-end'), paths('aspects-frontend'))
+        tooling = paths('aspects-tooling')
+        self.assertIn('archlucid-ui/e2e/helpers/mock.ts', tooling)
+        self.assertIn('ArchLucid.TestSupport/FakeClock.cs', tooling)
+        self.assertIn('ArchLucid.ReviewApiHarness/Journey.cs', tooling)
+        self.assertIn('infra/main.tf', tooling)
+        self.assertIn('scripts/report.py', tooling)
+        self.assertIn('archlucid-ui/next.config.ts', tooling)
+        self.assertTrue(set(tooling).isdisjoint(frontend + backend + paths('test-aspects')))
+        self.assertEqual(len(paths('aspects-tooling', 1)), 1)
+
+    def test_source_aliases_reuse_ledger_and_frontend_progress_does_not_skip_other_scopes(self):
+        p = 'archlucid-ui/src/app/example/page.tsx'
+        backend_before = commands.review_plan(self.repo, 'aspects', self.head)['candidates']
+        tool_before = commands.review_plan(self.repo, 'aspects-tooling', self.head)['candidates']
+        self.assertTrue(commands.record_lane_review(
+            self.repo, 'aspects-front-end', self.head, p, ['1'], 'ui1', 'defect', 'UI-1'))
+        self.assertEqual(commands.ledger_path(self.repo, 'aspects'), commands.ledger_path(self.repo, 'aspects-tooling'))
+        self.assertIsNone(commands.review_report(self.repo, 'aspects')['latest'])
+        self.assertEqual(commands.review_report(self.repo, 'aspects-front-end')['latest']['defects_per_kloc'], 1000)
+        self.assertEqual(commands.review_plan(self.repo, 'aspects', self.head)['candidates'], backend_before)
+        self.assertEqual(commands.review_plan(self.repo, 'aspects-tooling', self.head)['candidates'], tool_before)
+        self.assertNotIn(p, [r['path'] for r in commands.review_plan(self.repo, 'aspects-front-end', self.head)['candidates']])
+        with self.assertRaisesRegex(ValueError, 'only tooling'):
+            commands.record_lane_review(self.repo, 'aspects-tooling', self.head, p, ['1'], 'wrong', 'clean')
 
     def test_ledger_and_density_isolation(self):
         commands.record_lane_review(self.repo, 'aspects', self.head, 'Core/P00.cs',
@@ -89,7 +139,7 @@ class NamedAspectsTests(unittest.TestCase):
             row['path'] for row in commands.review_plan(self.repo, 'test-aspects', self.head)['candidates']])
 
     def test_cross_lane_and_unsupported_claims_rejected(self):
-        with self.assertRaisesRegex(ValueError, 'only production'):
+        with self.assertRaisesRegex(ValueError, 'only backend-product'):
             commands.record_lane_review(self.repo, 'aspects', self.head,
                 'Core.Tests/P00Tests.cs', ['1'], 'bad', 'clean')
         with self.assertRaisesRegex(ValueError, 'notes'):

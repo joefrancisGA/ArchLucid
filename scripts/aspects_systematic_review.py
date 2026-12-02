@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import csv
 from collections import defaultdict
+from collections.abc import Callable
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -207,12 +208,15 @@ def eligible_records(files: list[dict], ledger: list[dict]) -> tuple[dict, dict]
 
 
 def build_inventory(repo: Path, head: str, ledger: list[dict], *, next_limit: int = 20,
-                    review_id: str | None = None, lane: str | None = None) -> dict:
+                    review_id: str | None = None, lane: str | None = None,
+                    path_filter: Callable[[str], bool] | None = None) -> dict:
     if lane not in {None, 'production', 'test', 'tooling', 'infrastructure'}:
         raise ValueError('Unknown source review lane')
     files = tree_sources(repo, head)
     if lane is not None:
         files = [item for item in files if item['lane'] == lane]
+    if path_filter is not None:
+        files = [item for item in files if path_filter(item['path'])]
     counts = nonblank_counts(repo, [item['blob'] for item in files])
     ages = last_path_changes(repo, head, {item['path'] for item in files})
     tracks, observations = eligible_records(files, ledger)
@@ -249,7 +253,7 @@ def build_inventory(repo: Path, head: str, ledger: list[dict], *, next_limit: in
                               x['known_verified_current_blob_loc'] != 0,
                               x['last_path_change']['utc'], x['path']))
     summary = {'head_sha': head, 'source_scope': ('tracked eligible code, excluding generated/vendor/non-source; '
-                                + (f'{lane} lane only' if lane else 'all lanes displayed')),
+                                + (f'{lane} lane only' if lane else 'filtered command scope' if path_filter else 'all lanes displayed')),
                'coverage_provenance': 'exact current-blob verified systematic reviews only; not legacy workbook or historical cross-revision coverage',
                'lanes': lanes, 'observations': observations,
                'eligible_files': len(files),
