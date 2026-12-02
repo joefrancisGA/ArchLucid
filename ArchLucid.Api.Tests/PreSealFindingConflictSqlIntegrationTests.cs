@@ -736,6 +736,7 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
                 ["ArchLucidAuth:JwtLocalAudience"] = Audience,
                 ["Authentication:ApiKey:DevelopmentBypassAll"] = "false",
             };
+
             if (_recoveryParity)
                 settings["AnalysisExecution:EnableDependencyAwareAnalysisReuse"] = "true";
             return settings;
@@ -768,6 +769,7 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
                 });
                 services.RemoveAll<IFindingsOrchestrator>();
                 services.AddSingleton<IFindingsOrchestrator>(Fixture);
+
                 if (_recoveryParity)
                 {
                     services.RemoveAll<IAuthorityPipelineArtifactsStage>();
@@ -895,6 +897,7 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
                     : FindingsSnapshotGenerationStatus.Complete,
                 Findings = [CreateFinding("primary", "engine-a", "Retain the fixture rule")],
             };
+
             if (IncludeConflict)
                 FindingsSnapshotAuthorityMerger.MergeAdditionalFindings(snapshot,
                     [CreateFinding("alternate", "engine-b", "Change the fixture rule")], TimeProvider.System);

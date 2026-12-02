@@ -1,3 +1,5 @@
+> **Scope:** Contributor-reference — FND-177 first evidence-read coverage tracking. Not a buyer or operator document.
+
 # FND-177 first evidence-read coverage slice
 
 FND-061 remains closed at its delivered scope. The 51-action [FND-061 audit refresh](https://github.com/joefrancisGA/ArchLucid/pull/8748) did not census all routes and background work.
