@@ -71,6 +71,8 @@
 
 - **Closed FND-067 for delivered scope (2026-12-01):** The [pre-seal review](library/FND067_PRESEAL_FINDING_CONFLICT_REVIEW.md) preserves the shared typed severity and original per-engine remediation, identifies disagreements, and requires matching source records and a durable, revision-bound acceptance before explicit resume. The lifecycle was restored in [#8555](https://github.com/joefrancisGA/ArchLucid/pull/8555) and [#8574](https://github.com/joefrancisGA/ArchLucid/pull/8574). Deterministic merge behavior and specialized streams are unchanged. Production rollout remains a separate opt-in decision.
 
+- **Closed FND-068 for the audited persistence scope (2026-12-02):** The tenant SQL routing, scoped writes, scheduled-job and repository audit changes shipped in [#8779](https://github.com/joefrancisGA/ArchLucid/pull/8779) and [#8789](https://github.com/joefrancisGA/ArchLucid/pull/8789). The [focused disposable-SQL run](https://github.com/joefrancisGA/ArchLucid/actions/runs/46777356107) executed and passed all ten required cases. The [scope audit](library/FND068_PERSISTENCE_SCOPE_AUDIT.md#verification-and-remaining-coverage) records the tested revision and verified TRX. Live binding attestation and [G-ASSURANCE-03](go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution) remain separate.
+
 - **Reconciled FND-164:** Closed at the verified scoring, evidence validation, and PersistenceCoordination scope. The [target closeout](library/MUTATION_TESTING_STRYKER.md#fnd-164-persistencecoordination-closeout) records separate score and assertion-kill rates, the exact hosted artifact replay, and unchanged thresholds. FND-169 remains separate.
 
 - **Reconciled TB-883 (2026-11-30):** Closed engineering tracking for the shipped Graph-RAG ablation tooling. Reassessment on real pilot evidence is tracked under [G-REAL-06](go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution); the pilot status is unchanged.
@@ -102,7 +104,7 @@
 | Priority | QA & stabilization | Release readiness | 2.0 foundations | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Immediate | 0 | 0 | 0 | 0 |
-| Critical | 85 | 5 | 0 | 90 |
+| Critical | 84 | 5 | 0 | 89 |
 | High | 267 | 136 | 0 | 403 |
 | Medium | 8 | 2 | 15 | 25 |
 | Low | 0 | 0 | 59 | 59 |
@@ -119,11 +121,10 @@ No reproducible Immediate blockers are listed. This is not a full release-gate r
 
 ### Critical
 
-#### QA & stabilization (85)
+#### QA & stabilization (84)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
-| FND-068 | Persistence tenant and scope boundary enforcement audit | Critical targeted implementation slice of FND-047/TB-1418/TB-1232. Preserve ADR 0037 database-per-tenant topology; validate authorized connection resolution, workspace/project predicates, trusted background scopes and direct SQL bypasses; fail closed and add cross-scope tests; do not reinstate retired RLS. **[Audited slice](library/FND068_PERSISTENCE_SCOPE_AUDIT.md):** primary/read-only routing parity, explicit tenant-product maintenance, project-bound archive writes, and asynchronous run scope validation. The repository and scheduled-job census adds guarded retention, lifecycle purge, raw resolver consumers and the legacy analytics boundary. Exact disposable-SQL receipts remain the closeout gate. Live binding attestation is separate. |
 | FND-069 | Mandatory independent factual verification of decision-grade AI findings | Critical hardening of TB-1981/TB-1221/TB-1230/TB-2034 and FND-005/FND-008; reuse existing grounding, authority and commit gates across both products. Resolve scoped evidence, verify claim semantics deterministically where feasible, distinguish unsupported or contradicted claims from confirmed facts; never grant decision-grade authority solely on model confidence, citation presence or model agreement. Test plausible false claims, missing evidence and bypass paths; revalidate current runtime coverage before enforcement. **[Scoped enforcement and remaining coverage](architecture/FND069_DECISION_GRADE_VERIFICATION.md):** three typed inventory claims, specialist publication and alternate routes, and SecureNow advisory receipts. AgentResult now uses the same three typed checks before publication and rechecks proof at commit. The local review cohort passed with 3 verified agent observations, 11 withheld cases and 2 unchanged deterministic controls. Revision-specific hosted evidence remains pending. |
 | FND-070 | Executable adversarial falsification tests | Critical implementation slice of TB-1983/FND-026/TB-2409. Extend existing adversarial review to execute safe read-only deterministic counterexample probes where feasible; record refuted, survived within tested scope, untestable or human review required. Keep hypotheses outside authoritative findings; verify negative controls and incomplete coverage; no customer mutation. |
 | FND-071 | Per-finding verification independence, evidence scope and provenance classification | Critical extension of FND-005/FND-008/TB-1981 and existing provenance/verification reports. Record verifier kind, independence from generator, version, evidence references, tenant/asset scope, freshness, coverage and limitations; distinguish self-check, independent model, deterministic evidence and human adjudication. Surface in package, exports and audit without treating model agreement as proof; preserve historical compatibility. |
