@@ -101,4 +101,20 @@ public sealed class GovernanceMutationCorrectionsHttpMapperTests
         validation!.ProblemType.Should().Be(ProblemTypes.ValidationFailed);
         validation.Message.Should().Be("RunId is not valid.");
     }
+    [Fact]
+    public void ValidateRecordMutationCorrection_rejects_unsupported_mutation_kind()
+    {
+        GovernanceHttpValidation? validation = GovernanceMutationCorrectionsHttpMapper.ValidateRecordMutationCorrection(
+            new RecordGovernanceMutationCorrectionRequest
+            {
+                MutationKind = "not-supported-kind",
+                SubjectId = "apr-1",
+                RunId = Guid.NewGuid().ToString("D"),
+                Rationale = new string('x', FindingDispositionValidation.MinimumRationaleLength),
+            });
+
+        validation.Should().NotBeNull();
+        validation!.ProblemType.Should().Be(ProblemTypes.ValidationFailed);
+        validation.Message.Should().Contain("does not support");
+    }
 }
