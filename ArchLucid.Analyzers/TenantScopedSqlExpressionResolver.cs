@@ -287,6 +287,19 @@ internal static class TenantScopedSqlExpressionResolver
         {
             string rightText = right.SqlText ?? string.Empty;
 
+            if (left.BranchSqlTexts.Count > 0 && right.BranchSqlTexts.Count > 0)
+            {
+                List<string> mergedBranchSqlTexts = new();
+
+                foreach (string leftBranchSqlText in left.BranchSqlTexts)
+                {
+                    foreach (string rightBranchSqlText in right.BranchSqlTexts)
+                        mergedBranchSqlTexts.Add(leftBranchSqlText + rightBranchSqlText);
+                }
+
+                return new ResolutionResult(mergedBranchSqlTexts[0], true, hasScopeHelper, mergedBranchSqlTexts);
+            }
+
             if (left.BranchSqlTexts.Count > 0)
             {
                 List<string> mergedBranchSqlTexts = new();
