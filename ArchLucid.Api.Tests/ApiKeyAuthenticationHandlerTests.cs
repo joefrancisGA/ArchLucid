@@ -1060,7 +1060,8 @@ public sealed class ApiKeyAuthenticationHandlerTests
     public async Task When_admin_slot_unconfigured_reader_key_authenticates_as_reader()
     {
         DefaultHttpContext http = new();
-        const string readerKey = "api-key-bdr-reader-bC4xL0nO3pR8sT6uV2wW5xX7yY9zZ1aA";`r`n        http.Request.Headers.Append("X-Api-Key", readerKey);
+        const string readerKey = "api-key-bdr-reader-bC4xL0nO3pR8sT6uV2wW5xX7yY9zZ1aA";
+        http.Request.Headers.Append("X-Api-Key", readerKey);
         IHostEnvironment env = Mock.Of<IHostEnvironment>(e => e.EnvironmentName == Environments.Development);
         ApiKeyAuthHandlerTestDouble handler = CreateHandler(
             new Dictionary<string, string?>
