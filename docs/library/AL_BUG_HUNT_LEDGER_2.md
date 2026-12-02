@@ -32,14 +32,23 @@
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 ## Zone: tenant-settings-sql
+2026-12-02 seed hunt (seed-only dry #282): no rotation (`shouldRotate: false`; `tenant-settings-sql` low-yield streak 1/3). Cheap-disproof closed pass-281 `(candidate)` monitors — **valid-no-repro** NBSP/Unicode leading-trailing trim (`.Trim()` symmetric on MERGE/read; regression family `EnsureSettingValueLength_accepts_exact_limit_after_surrounding_whitespace_trim`); **valid-no-repro** nested `WritesInFlight` ref-count (regression `Reads_bypass_cache_until_all_overlapping_writes_finish`); **invalid** duplicate tenant/key rows (`QuerySingleOrDefaultAsync`; composite PK / unique-key contract); **valid-no-repro** `AllowCreatorDeleteOwnedWork` inner-read bypass (intentional cross-host freshness; regression `Creator_delete_policy_read_observes_a_change_from_another_host`); **valid-no-repro** NBSP at NVARCHAR boundary (`EnsureSettingValueLength` trim + `EnsureSettingValueLength_counts_interior_whitespace_toward_trimmed_length_budget`). Reseeded five pass-282 `(candidate)` monitors below. Scoped `FullyQualifiedName~SqlTenantSettingsRepository` tests. Private beta: n/a.
+
+- [ ] (candidate) `SqlTenantSettingsRepository.UpsertCoreAsync` — key normalized before guard but value trimmed only at SQL — locus: ~96–109; input: padded Unicode value; monitor pass-282.
+- [ ] (candidate) `CachingTenantSettingsRepository.TryGetAsync` — cached `null` value vs absent key (`IsPresent` false) — locus: `TryGetAsync` ~46–47; input: negative cache after delete; monitor pass-282.
+- [ ] (candidate) `SqlTenantSettingsRepository.TryGetCoreAsync` — cancellation token forwarded through resilient executor — locus: `SqlResilientOperationExecutor`; input: cancel mid-read; monitor pass-282.
+- [ ] (candidate) `TenantSettingKeyNormalizer.Normalize` — overlong setting key before SQL — locus: normalizer; input: key at schema boundary; monitor pass-282.
+- [ ] (candidate) `CachingTenantSettingsRepository.BuildCacheKey` — generation suffix collision across tenants — locus: `:g{n}` stamp; input: two tenants same key; monitor pass-282.
+
 
 2026-12-02 seed hunt (seed-only dry #281): **Zone rotation** — `shouldRotate: true`; `avoidZoneId: llm-wallet` (3× seed-only). **tenant-settings-sql** continuation. Cheap-disproof closed five open `(candidate)` rows — **invalid** cross-instance generation vs shared HybridCache (process-local decorator contract); **invalid** static generation map growth without eviction (bounded keys; monitor only); **valid-no-repro** upsert invalidation cancel (`InvalidateCurrentGenerationCacheAsync` uses `CancellationToken.None` after committed write); **valid-no-repro** delete invalidation cancel (same path); **valid-no-repro** concurrent MERGE races (`MERGE ... WITH (HOLDLOCK)` plus composite PK). Reseeded five pass-281 `(candidate)` monitors below. Scoped **FullyQualifiedName~SqlTenantSettingsRepository** filter (Persistence). Private beta: n/a.
 
-- [ ] (candidate) `SqlTenantSettingsRepository.UpsertCoreAsync` — Unicode whitespace trim vs interior — locus: `settingValue.Trim()` ~109; input: leading/trailing NBSP; monitor pass-281.
-- [ ] (candidate) `CachingTenantSettingsRepository.UpsertAsync` — nested concurrent writers on `WritesInFlight` ref-count — locus: `AddOrUpdate`/`CompleteWrite` ~62–108; input: overlapping upserts on one slot; monitor pass-281.
-- [ ] (candidate) `SqlTenantSettingsRepository.TryGetCoreAsync` — duplicate tenant/key rows — locus: `QuerySingleOrDefaultAsync` ~74; input: legacy duplication before unique-key repair; monitor pass-281.
-- [ ] (candidate) `CachingTenantSettingsRepository.TryGetAsync` — `AllowCreatorDeleteOwnedWork` always inner-read — locus: bypass branch ~31; input: stale cache while other keys hot; monitor pass-281.
-- [ ] (candidate) `TenantSettingsWriteGuard.EnsureSettingValueLength` — NBSP at NVARCHAR limit — locus: trim before length check; input: `U+00A0` padding; monitor pass-281.
+- [x] (valid-no-repro) `SqlTenantSettingsRepository.UpsertCoreAsync` — NBSP trim — **cheap-disproof 2026-12-02 seed hunt #282:** symmetric `.Trim()`.
+- [x] (valid-no-repro) `CachingTenantSettingsRepository.UpsertAsync` — nested writers — **cheap-disproof 2026-12-02 seed hunt #282:** overlapping write bypass regression.
+- [x] (invalid) `SqlTenantSettingsRepository.TryGetCoreAsync` — duplicate rows — **cheap-disproof 2026-12-02 seed hunt #282:** unique (TenantId, SettingKey) contract.
+- [x] (valid-no-repro) `CachingTenantSettingsRepository.TryGetAsync` — creator-delete bypass — **cheap-disproof 2026-12-02 seed hunt #282:** intentional cross-host read-through.
+- [x] (valid-no-repro) `TenantSettingsWriteGuard.EnsureSettingValueLength` — NBSP boundary — **cheap-disproof 2026-12-02 seed hunt #282:** trim + interior whitespace budget tests.
+
 
 2026-10-21 seed hunt (seed-only, lane C): cheap-disproof five open cache/SQL candidates; one new regression; seeded five follow-on rows; 44 scoped tests passed.
 
