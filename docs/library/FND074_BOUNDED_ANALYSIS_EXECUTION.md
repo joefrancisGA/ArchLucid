@@ -27,6 +27,29 @@ The full SecureNow run can still attempt independent privilege, reachability, ca
 
 ## Outcomes and rollout
 
-Stage telemetry records the terminal outcome, attempt count and elapsed time. The Authority timeline retains `succeeded`, `failed` and `skipped` (checkpoint reuse), and migration 438 adds `timed_out`, `canceled`, `retry_exhausted` and `not_started`. The migration runs before workers write new values. The rollback refuses to invalidate existing timeline evidence. On an Authority rollback, failure rows are written best effort in a bounded cleanup window. Blocked stages do not overwrite a committed checkpoint. A terminal queued budget failure uses the existing dead-letter path rather than rerunning the pipeline.
+Stage telemetry records the terminal outcome, attempt count and elapsed time. The Authority timeline retains `succeeded`, `failed` and `skipped` (checkpoint reuse), and migration 438 adds `timed_out`, `canceled`, `retry_exhausted` and `not_started`. Migration 438 must be applied to the affected catalog before workers write the new values. The rollback refuses to invalidate existing timeline evidence. On an Authority rollback, failure rows are written best effort in a bounded cleanup window. Blocked stages do not overwrite a committed checkpoint. A terminal queued budget failure uses the existing dead-letter path rather than rerunning the pipeline.
 
 Durable stage-level restart/resume for newly produced uncommitted work remains FND-075. Product-wide coverage reporting remains FND-077. Standalone engine APIs outside the coordinated Azure pipeline keep their current caller/transport timeouts.
+
+## Verified closeout and rollout scope
+
+The bounded execution changes shipped in [#8325](https://github.com/joefrancisGA/ArchLucid/pull/8325).
+That PR recorded 31 focused Release passes and verified the exact forward migration,
+idempotence, allowed and rejected status values, and guarded rollback on disposable SQL.
+[#8850](https://github.com/joefrancisGA/ArchLucid/pull/8850) added explicit queue
+redelivery and late-result checks. On the [focused hosted run](https://github.com/joefrancisGA/ArchLucid/actions/runs/46857317781)
+at `2bf51f6336d1032d59d82d425b452ed5d62ff7d2`, the application fixture step passed
+44 tests, including the budget tests. The overall workflow did not pass because
+of a separate Worker restart rehearsal. This is not a pass for Worker recovery.
+
+On `da0fc9bfc82402b20bd0aa08beadb78577f17310`, all seven `AnalysisExecutionBudgetTests` passed locally
+in a scoped Release source harness using the pinned budget and test source with
+prebuilt dependencies. The migration and rollback scripts were unchanged from
+the hosted revision. No new SQL, full build, or deployment was performed.
+
+The Worker startup awaits its configured migration/bootstrap path before hosted
+services start. This does not prove that each deployed catalog has migrated,
+particularly in per-tenant topology. Release Operations tracks actual ordering
+evidence for migration 438 under **G-OPS-12** in the
+[GTM backlog](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution).
+It is a rollout verification, not another code change or approval to deploy.
