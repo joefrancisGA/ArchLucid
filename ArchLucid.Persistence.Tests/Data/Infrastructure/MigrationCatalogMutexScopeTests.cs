@@ -41,6 +41,47 @@ public sealed class MigrationCatalogMutexScopeTests
     }
 
     [SkippableFact]
+    public async Task Acquire_ReleasesAbandonedOwnershipBeforeReportingFailure()
+    {
+        string catalogKey = $"{SampleConnectionString}Application Name={Guid.NewGuid():N};";
+        MigrationCatalogMutexScope? abandonedScope = null;
+        Exception? ownerError = null;
+        Thread owner = new(() =>
+        {
+            try
+            {
+                abandonedScope = MigrationCatalogMutexScope.Acquire(catalogKey, TimeSpan.FromSeconds(5));
+            }
+            catch (Exception exception)
+            {
+                ownerError = exception;
+            }
+        }) { IsBackground = true };
+        owner.Start();
+        Assert.True(owner.Join(TimeSpan.FromSeconds(6)));
+        Assert.Null(ownerError);
+        Assert.NotNull(abandonedScope);
+
+        // Keep the initial handle open so the named mutex survives thread exit.
+        using (abandonedScope)
+        {
+            Assert.Throws<AbandonedMutexException>(() =>
+                MigrationCatalogMutexScope.Acquire(catalogKey, TimeSpan.FromSeconds(5)));
+
+            // A different thread must acquire, since a thread can recursively acquire its own mutex.
+            await Task.Factory.StartNew(
+                () =>
+                {
+                    using MigrationCatalogMutexScope next =
+                        MigrationCatalogMutexScope.Acquire(catalogKey, TimeSpan.FromSeconds(1));
+                },
+                CancellationToken.None,
+                TaskCreationOptions.LongRunning,
+                TaskScheduler.Default);
+        }
+    }
+
+    [SkippableFact]
     public async Task Acquire_ThrowsTimeoutException_WhenSameCatalogAlreadyLocked()
     {
         using ManualResetEventSlim holderReady = new(false);

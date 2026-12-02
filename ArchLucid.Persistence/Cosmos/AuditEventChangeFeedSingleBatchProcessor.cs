@@ -77,12 +77,7 @@ public sealed class AuditEventChangeFeedSingleBatchProcessor(
 
         try
         {
-            Task idle = Task.Delay(maxIdleWait, cancellationToken);
-            Task winner = await Task.WhenAny(batchGate.Task, idle).ConfigureAwait(false);
-
-            if (winner == batchGate.Task)
-
-                await batchGate.Task.ConfigureAwait(false);
+            await WaitForBatchOrIdleAsync(batchGate.Task, maxIdleWait, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -94,5 +89,17 @@ public sealed class AuditEventChangeFeedSingleBatchProcessor(
             _logger.LogInformation(
                 "Cosmos audit change feed single-batch processor stopped: InstanceName={InstanceName}",
                 instanceName);
+    }
+
+    internal static async Task WaitForBatchOrIdleAsync(
+        Task batch,
+        TimeSpan maxIdleWait,
+        CancellationToken cancellationToken)
+    {
+        Task idle = Task.Delay(maxIdleWait, cancellationToken);
+        Task winner = await Task.WhenAny(batch, idle).ConfigureAwait(false);
+
+        // Normal idle completes successfully, but a canceled idle task must cancel the job.
+        await winner.ConfigureAwait(false);
     }
 }
