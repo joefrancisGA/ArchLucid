@@ -74,8 +74,10 @@ public static class WorkerHostPipelineExtensions
                 ProblemErrorCodes.AttachErrorCode(problem, ProblemTypes.InternalError);
                 ProblemSupportHints.AttachForProblemType(problem);
                 context.Response.StatusCode = problem.Status ?? 500;
-                context.Response.ContentType = "application/problem+json";
-                await context.Response.WriteAsJsonAsync(problem);
+                await context.Response.WriteAsJsonAsync(
+                    problem,
+                    options: null,
+                    contentType: "application/problem+json");
             });
         });
 
