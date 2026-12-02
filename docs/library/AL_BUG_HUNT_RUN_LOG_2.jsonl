@@ -4,3 +4,5 @@
 {"at":"2026-12-02T00:40:01.768Z","set":2,"outcome":"seed-only","zoneId":"scim-users","note":"seed hunt #69 scim-users"}
 {"at":"2026-12-02T00:43:35.984Z","set":2,"outcome":"seed-only","zoneId":"scim-users","note":"seed hunt #70 scim-users"}
 {"at":"2026-12-02T00:44:38.719Z","set":2,"outcome":"seed-only","zoneId":"scim-users","note":"seed hunt #70"}
+{"at":"2026-12-02T00:48:13.227Z","set":2,"outcome":"seed-only","zoneId":"api-governance-tenancy-controllers","note":"seed #354 rotation from scim-users"}
+{"at":"2026-12-02T00:48:25.643Z","set":2,"outcome":"seed-only","zoneId":"api-governance-tenancy-controllers","note":"seed #354 rotation"}

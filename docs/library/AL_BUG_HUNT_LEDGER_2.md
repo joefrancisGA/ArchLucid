@@ -19707,6 +19707,21 @@
 
 ## Zone: api-governance-tenancy-controllers
 
+2026-12-02 seed hunt (seed-only #354): rotation after four consecutive scim-users seed-only hunts (shouldRotate: true; avoid scim-users).
+Cheap-disproof closed five recycled dry #353 monitors with existing dry #352 regressions.
+Scoped filter 159/174 (RunAnalyzers=false; 15 SQL skipped without ARCHLUCID_SQL_TEST). Private beta: n/a.
+
+- [x] (valid-no-repro) GovernanceController.GetActivations null golden-manifest skip — cheap-disproof 2026-12-02 seed hunt #354; GetActivations_returns_not_found_when_run_is_out_of_scope.
+- [x] (valid-no-repro) GovernanceController.GetApprovalRequestLineage missing approval 404 — cheap-disproof 2026-12-02 seed hunt #354; GetApprovalRequestLineage_returns_not_found_when_run_is_out_of_scope.
+- [x] (valid-no-repro) GovernancePreCommitSimulationController.GetReadinessAsync padded out-of-scope 404 — cheap-disproof 2026-12-02 seed hunt #354; GetReadiness_returns_not_found_with_trimmed_run_id_when_padded_valid_guid_out_of_scope.
+- [x] (valid-no-repro) RecordGovernanceMutationCorrection rationale min length before tenant — cheap-disproof 2026-12-02 seed hunt #354; mapper min-length before RequireTenantAndWorkspace; proven #678.
+- [x] (valid-no-repro) GovernanceController.Activate POST run null-golden-manifest skip — cheap-disproof 2026-12-02 seed hunt #354; Activate_returns_not_found_when_run_is_out_of_scope.
+
+- (candidate) GovernanceController.Promote optional approval id invisible prefix on max-length id — locus: ValidateOptionalApprovalRequestId; hit #340 family.
+- (candidate) GovernanceController.GetPromotions out-of-scope run 404 — locus: GetPromotions_returns_not_found_when_run_is_out_of_scope.
+- (candidate) TenantWorkspacesController.DeleteProjectAsync AlreadyDeleted 204 idempotent retry — dry #344 regression family.
+- (candidate) GovernanceController.GetComplianceDriftTrend bucket overflow 400 — dry #344 validation before facade.
+- (candidate) RecordGovernanceMutationCorrection unsupported mutation kind 400 before tenant — locus: GovernanceMutationCorrectionsHttpMapper lines 19-24.
 2026-11-03 thorough hunt (dry #353): cheap-disproof closed five open `(candidate)` monitor rows from dry **#352** reseed — **valid-no-repro** `Reject` zero-width-prefix route parity (`NormalizeApprovalRequestId` ~144; `Approve_returns_ok_when_approval_request_id_has_zero_width_prefix`; dry **#349**); **valid-no-repro** `Promote` optional body invisible prefix (`ValidateOptionalApprovalRequestId`; hit **#340**); **valid-no-repro** `GetPromotions` out-of-scope **404** (`GetPromotions_returns_not_found_when_run_is_out_of_scope`; dry **#335**); **valid-no-repro** mutation correction padded run **404** vs sealed **409** when run missing (dry **#937** drift vs missing-run classes); **valid-no-repro** `ListAsync` null active catalog coalesce vs delete fail-closed (`ListAsync_returns_ok_with_empty_projects_when_active_project_list_is_null`; dry **#333**). Reseeded five follow-on `(candidate)` rows from dry **#352** closed themes; zone **cooling** (`consecutive-dry-hunts` 11); scoped picker filter **159/174** (`RunAnalyzers=false`; 15 SQL integration tests skipped without `ARCHLUCID_SQL_TEST` on Linux VM). Private beta: n/a.
 
 - [ ] (candidate) `GovernanceController.GetActivations` — null golden-manifest skip before **404** — locus: run-scoped sealed guard; input: foreign run id (monitor dry **#353** / dry **#352**).
