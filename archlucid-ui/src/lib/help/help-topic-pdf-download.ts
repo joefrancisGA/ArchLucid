@@ -1,3 +1,4 @@
+import { assertBinaryDownloadContentType } from "@/lib/api/downloads-blob-trigger-guard";
 import {
   applyCorrelationHeaders,
   ensureOidcBearerReady,
@@ -49,6 +50,8 @@ export async function downloadHelpTopicPdf(slug: string): Promise<void> {
     const errText = await response.text();
     throwApiRequestError(response, errText, correlationId);
   }
+
+  assertBinaryDownloadContentType(response, ["application/pdf"]);
 
   const fileName =
     parseFilenameFromContentDisposition(response.headers.get("Content-Disposition")) ??

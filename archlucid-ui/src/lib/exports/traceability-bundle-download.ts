@@ -75,6 +75,8 @@ export async function downloadTraceabilityBundleWithWorkingGate(options: {
     };
   }
 
+  assertBinaryDownloadContentType(response, ["application/zip"]);
+
   const blob = await response.blob();
   triggerBlobDownload(blob, `traceability-${runId}.zip`);
 

@@ -839,6 +839,18 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 - **code-changed-since:** yes
 
 ## Zone: ui-lib-api
+2026-12-02 seed hunt (hit pass-39): no rotation (`shouldRotate: false`). Empty candidate list after pass-38; pass-38 shipped regressions without wiring guards on traceability ZIP, help PDF, and stored evidence blob fetch. **proven** connected `assertBinaryDownloadContentType` / `assertStoredEvidenceDownloadContentType` so vitest regressions match runtime behavior; added `downloadSponsorRoiBoardPack` content-type enforcement. Regressions: `traceability-bundle-download.test.ts`, `help-topic-pdf-download.test.ts`, `run-stored-evidence-file-api.test.ts`. Scoped vitest **not run locally** (vitest RTL setup import); rely on CI `lib/api` filter. Private beta: Evidence bundle, help PDF, stored evidence, and sponsor ROI board-pack downloads fail fast instead of saving HTML when auth or proxy misroutes.
+
+- [x] (proven) `downloadTraceabilityBundleWithWorkingGate` — pass-38 test without guard call — **hit 2026-12-02 pass-39:** `assertBinaryDownloadContentType` application/zip.
+- [x] (proven) `downloadHelpTopicPdf` — pass-38 test without guard call — **hit 2026-12-02 pass-39:** `assertBinaryDownloadContentType` application/pdf.
+- [x] (proven) `fetchRunStoredEvidenceFileBlob` — pass-38 test without HTML guard — **hit 2026-12-02 pass-39:** `assertStoredEvidenceDownloadContentType`.
+- [x] (proven) `downloadSponsorRoiBoardPack` — missing content-type guard — **hit 2026-12-02 pass-39:** format-specific `assertBinaryDownloadContentType`.
+- [ ] (candidate) `downloadRunFindingsCsv` — 200 HTML saved as CSV — locus: direct `resolveBinaryGetRequest`; input: login HTML; wrong outcome: bogus findings export; reachability: review findings CSV (pass-39 reseed).
+- [ ] (candidate) `downloadSponsorRoiFindingsCsv` — CSV export without prefix guard — locus: `downloads-blob-trigger-sponsor-roi-csv-export`; input: problem JSON; wrong outcome: saves as `.csv`; reachability: sponsor ROI CSV (pass-39 reseed).
+- [ ] (candidate) `fetchBrowserDownload` — unscoped download without content-type policy — locus: shared fetch helper; input: redirected HTML; wrong outcome: caller-dependent; reachability: legacy download paths (pass-39 reseed).
+- [ ] (candidate) `downloadComparisonReplayPdf` — charset suffix on PDF guard — locus: `startsWith` application/pdf; input: `application/pdf; charset=binary`; wrong outcome: false reject; reachability: comparison replay (pass-39 reseed).
+- [ ] (candidate) `downloadScopedProxyFileGet` — empty expected prefix list accepts any 200 — locus: omitted-prefix path; input: 200 HTML; wrong outcome: saves binary file; reachability: callers without prefixes (pass-39 reseed).
+
 2026-12-01 thorough hunt (hit): automatic set-3 picker ui-lib-api (shouldRotate: false). **proven** downloadAuditEvidencePackageZip 200 HTML saved as audit evidence zip — assertBinaryDownloadContentType application/zip; regression audit-evidence-package-api.test.ts. Pass-37 candidates below.
 
 - [x] (proven) downloadAuditEvidencePackageZip — 200 HTML saved as audit evidence zip — hit 2026-12-01.

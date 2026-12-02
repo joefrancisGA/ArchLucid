@@ -245,4 +245,5 @@
 {"set":3,"zoneId":"ui-lib-remediation-factory","outcome":"dry","note":"thorough hunt #2 pass-2 reseed","productLine":"archlucid-shared","at":"2026-11-24T21:18:22.8477934Z","paths":["docs/library/AL_BUG_HUNT_LEDGER_3.md"]}
 {"set":3,"zoneId":"ui-host-gate","outcome":"dry","note":"thorough hunt #2 pass-2 reseed","productLine":"archlucid-shared","at":"2026-11-24T21:19:43.8341072Z","paths":["docs/library/AL_BUG_HUNT_LEDGER_3.md"]}
 {"at":"2026-12-02T01:15:31.012Z","set":3,"outcome":"dry","zoneId":"ui-oidc","note":"thorough dry pass-29"}
-{"utc":"2026-12-02T01:24:45.817Z","set":3,"zoneId":"ui-lib-api","outcome":"hit","huntKind":"thorough","pass":"pass-38"}
+{"at":"2026-12-02T01:24:45.817Z","set":3,"outcome":"hit","zoneId":"ui-lib-api","note":"thorough hit pass-38"}
+{"at":"2026-12-02T02:00:00.000Z","set":3,"outcome":"hit","zoneId":"ui-lib-api","note":"seed hit pass-39 wire download guards"}

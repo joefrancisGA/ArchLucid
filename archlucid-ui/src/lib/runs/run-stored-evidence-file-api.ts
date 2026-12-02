@@ -41,6 +41,18 @@ function parseContentDispositionFileName(disposition: string | null, fallback: s
   return fileNameMatch?.[1] ?? fallback;
 }
 
+
+function assertStoredEvidenceDownloadContentType(response: Response): void {
+  const contentType = response.headers.get("Content-Type")?.toLowerCase() ?? "";
+
+  if (contentType.includes("application/json") || contentType.includes("application/problem+json")) {
+    throw new Error("Download blocked: server returned a problem response instead of a binary export.");
+  }
+
+  if (contentType.includes("text/html")) {
+    throw new Error("Download blocked: server returned HTML instead of stored evidence.");
+  }
+}
 export async function fetchRunStoredEvidenceFileBlob(
   runId: string,
   evidenceItemId: string,
@@ -57,6 +69,8 @@ export async function fetchRunStoredEvidenceFileBlob(
     const text = await response.text();
     throwApiRequestError(response, text);
   }
+
+  assertStoredEvidenceDownloadContentType(response);
 
   const blob = await response.blob();
   const contentType = response.headers.get("content-type") ?? blob.type ?? "application/octet-stream";
