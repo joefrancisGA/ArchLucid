@@ -22,7 +22,7 @@ public sealed class AzureServiceBusIntegrationEventConsumerTests
     public async Task StopAsync_disposes_processor_then_client_even_when_host_wait_is_canceled(bool canceled)
     {
         Mock<ServiceBusProcessor> processor = new();
-        Mock<ServiceBusClient> client = new();
+        Mock<ServiceBusClient> client = new("Endpoint=sb://localhost/;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=");
         TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
         List<string> disposalOrder = [];
         processor.Setup(p => p.StartProcessingAsync(It.IsAny<CancellationToken>()))
