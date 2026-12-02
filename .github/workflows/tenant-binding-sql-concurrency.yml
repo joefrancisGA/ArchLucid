@@ -40,6 +40,10 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
+      - name: Compile the focused persistence fixture before starting SQL
+        run: >-
+          dotnet build ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj
+          --configuration Release -p:TreatWarningsAsErrors=true
       - name: Start disposable SQL Server
         shell: bash
         run: |
@@ -64,7 +68,7 @@ jobs:
       - name: Run focused persistence integration tests
         run: |
           dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj \
-            --configuration Release \
+            --configuration Release --no-build \
             --filter 'FullyQualifiedName~TenantDatabaseBindingConcurrencySqlIntegrationTests|FullyQualifiedName~System_migrations_alone_support_tenant_directory_lookup|FullyQualifiedName~TenantSchemaBootstrapParityIntegrationTests.Migration_006_|FullyQualifiedName~Scoped_routing_opens_system_catalog_without_tenant_scope_and_bound_tenant_catalog_when_scoped|FullyQualifiedName~Tenant_scoped_connection_is_isolated_from_other_tenant_catalog_project_rows|FullyQualifiedName~Project_archive_preserves_runs_outside_the_exact_workspace_and_project|FullyQualifiedName~Per_tenant_project_retention_preserves_other_tenant_and_default_projects|FullyQualifiedName~PurgeTenantAsync_removes_tenant_scoped_rows_and_retains_audit_events' \
             --logger 'trx;LogFileName=tenant-binding-concurrency.trx' \
             --results-directory TestResults/tenant-binding

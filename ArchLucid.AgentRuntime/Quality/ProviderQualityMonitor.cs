@@ -59,8 +59,14 @@ public sealed class ProviderQualityMonitor : IProviderQualityMonitor
         return Task.CompletedTask;
     }
 
-    public ProviderQualityRecordResult Record(ProviderQualityAdjudication adjudication)
+    public ProviderQualityRecordResult Record(ProviderQualityAdjudication adjudication) =>
+        Record(adjudication, out _, out _);
+
+    internal ProviderQualityRecordResult Record(
+        ProviderQualityAdjudication adjudication, out ProviderQualityLabel? acceptedLabel, out double? recoveryProbeMilliseconds)
     {
+        acceptedLabel = null;
+        recoveryProbeMilliseconds = null;
         ArgumentNullException.ThrowIfNull(adjudication);
         ArgumentException.ThrowIfNullOrWhiteSpace(adjudication.SampleId);
         ArgumentException.ThrowIfNullOrWhiteSpace(adjudication.AdjudicatorKind);
@@ -85,6 +91,10 @@ public sealed class ProviderQualityMonitor : IProviderQualityMonitor
             ProviderQualityLabel effective = adjudication.Independent
                 ? adjudication.Label
                 : ProviderQualityLabel.Unknown;
+            if (newSample)
+                acceptedLabel = effective;
+            if (matchesProbe && entry.RecoveryProbeStartedUtc is { } started)
+                recoveryProbeMilliseconds = Math.Max(0, (_clock.GetUtcNow() - started).TotalMilliseconds);
 
             if (effective == ProviderQualityLabel.Unknown)
             {

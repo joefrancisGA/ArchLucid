@@ -224,6 +224,8 @@ public sealed class SecurityEvidencePathExplanationService(
                     modelOutputRejection = budgetReason is null
                         ? "Model completion failed; showing the stored-path summary."
                         : $"{budgetReason} The model claim remains unverified. Showing the stored-path summary.";
+                    if (budgetReason is not null && material)
+                        modelOutputRejection += $" {SemanticVerificationBudget.HumanReviewGuidance}";
                 }
             }
 

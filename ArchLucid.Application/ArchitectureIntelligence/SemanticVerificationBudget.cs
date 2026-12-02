@@ -7,6 +7,9 @@ namespace ArchLucid.Application.ArchitectureIntelligence;
 internal sealed class SemanticVerificationBudget(
     ArchitectureIntelligencePipelineOptions options, ILlmCostEstimator? estimator)
 {
+    internal const string HumanReviewGuidance =
+        "Human review required: compare the exact claim with the cited, scoped evidence before relying on it.";
+
     private const int PromptProtocolTokenAllowance = 512;
     private readonly object _gate = new();
     private int _reservedTokens;

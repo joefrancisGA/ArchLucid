@@ -71,11 +71,8 @@ public sealed class SpecialistFindingsSubstantiationService(
             EvidenceSupportTierResolver.ApplyToFinding(finding, validation);
         }
 
-        HashSet<string> supportedIds = EvidenceSupportTierResolver.SupportedFindingIds(validationResults);
-
-        AdversarialReviewResult adversarial = await _adversarialReviewService
-            .ReviewAsync(specialistFindings, supportedIds, cancellationToken)
-            .ConfigureAwait(false);
+        AdversarialReviewResult adversarial = await AdversarialReviewService.ReviewWithinVerificationBudgetAsync(
+            _adversarialReviewService, specialistFindings, validationByFindingId, cancellationToken).ConfigureAwait(false);
 
         AdversarialReviewService.RecordInventoryCounterexamples(adversarial, specialistFindings, validationByFindingId);
 

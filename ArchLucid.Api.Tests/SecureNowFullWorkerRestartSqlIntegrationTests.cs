@@ -52,6 +52,7 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
         string workerDll = Path.GetFullPath(workerSetting!);
         Assert.Equal("ArchLucid.Worker.dll", Path.GetFileName(workerDll));
         Assert.True(File.Exists(workerDll));
+        FocusedBoundaryTestEvidence.Stage(output, "authority-fixture-bootstrap");
         var endpoint = RequireLoopback(Environment.GetEnvironmentVariable(TestDatabaseEnvironment.ApiIntegrationSqlEnvironmentVariable)
             ?? Environment.GetEnvironmentVariable(TestDatabaseEnvironment.PersistenceSqlEnvironmentVariable));
         using CancellationTokenSource budget = new(TimeSpan.FromSeconds(150));
@@ -80,10 +81,12 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
         await using SqlConnection barrier = new(cs);
         await sql.OpenAsync(ct);
         await barrier.OpenAsync(ct);
+        FocusedBoundaryTestEvidence.Stage(output, "authority-required-admission");
         Guid failedRun = await AdmitAsync("authority-restart-required");
         var findingsKey = new AnalysisRecoveryStageKey(ProjectScopeKey.From(scope), "authority", failedRun, "findings");
         var publicationKey = findingsKey with { Stage = "seal_and_publish" };
         const string pause = "ArchLucid.AuthorityWorkerRestart.BeforePublish";
+        FocusedBoundaryTestEvidence.Stage(output, "authority-install-publish-barrier");
         Assert.Equal(0, Convert.ToInt32(await ScalarAsync(barrier, $"""
             DECLARE @status int;
             EXEC @status = sys.sp_getapplock @Resource = N'{pause}',
@@ -121,6 +124,7 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
                 WHERE request.blocking_session_id = {blocker:D} AND request.database_id = DB_ID()
                   AND session.program_name = N'{workerApplication}';
                 """, ct) ?? 0) > 0, "the first Authority Worker did not pause immediately before publication", ct);
+            FocusedBoundaryTestEvidence.Stage(output, "authority-read-checkpoint");
             saved = Assert.IsType<AnalysisRecoveryClaim>(await stages.ReadAsync(findingsKey, ct));
             Assert.Equal("succeeded", saved.State);
             Assert.Equal(1, saved.Attempts);
@@ -130,6 +134,7 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
             retained = before.Findings.Select(finding => finding.FindingId).Order(StringComparer.Ordinal).ToArray();
             Assert.NotEmpty(retained);
             Assert.Empty(before.EngineFailures);
+            FocusedBoundaryTestEvidence.Stage(output, "authority-install-partial-fixture");
             // Simulate a previously saved partial result in the unique test catalog. The real Worker is
             // held at an uncommitted publish claim, so it cannot publish the earlier complete fixture.
             Assert.Equal(1, await FixtureSqlAsync("""
@@ -153,6 +158,7 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
             EXEC sys.sp_releaseapplock @Resource = N'{pause}', @LockOwner = N'Session';
             DROP TRIGGER dbo.ArchLucidAuthorityRestartPause;
             """, ct);
+        FocusedBoundaryTestEvidence.Stage(output, "authority-killed-rollback");
         Assert.Null(await stages.ReadAsync(publicationKey, ct));
         // Fast-forward only lease wall time for the confirmed-dead process in this synthetic catalog.
         Assert.Equal(1, await FixtureSqlAsync("""
@@ -170,10 +176,12 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
                 SELECT COUNT(*) FROM dbo.AuthorityPipelineWorkOutbox WHERE TenantId = @tenant AND WorkspaceId = @workspace
                   AND ProjectId = @project AND RunId = @run AND DeadLetteredUtc IS NOT NULL;
                 """, failedRun) == 1, "the replacement did not reject the recovered required failure", ct);
+            FocusedBoundaryTestEvidence.Stage(output, "authority-required-rejection-reason");
             Assert.Equal(1, await FixtureSqlAsync("""
                 SELECT COUNT(*) FROM dbo.AuthorityPipelineWorkOutbox WHERE TenantId = @tenant AND WorkspaceId = @workspace
                   AND ProjectId = @project AND RunId = @run AND LastAttemptError LIKE N'%(incomplete_findings)%';
                 """, failedRun));
+            FocusedBoundaryTestEvidence.Stage(output, "authority-required-unsealed");
             Assert.Null(await stages.ReadAsync(publicationKey, ct));
             var stillSaved = Assert.IsType<AnalysisRecoveryClaim>(await stages.ReadAsync(findingsKey, ct));
             Assert.Equal(saved!.Fence, stillSaved.Fence);
@@ -185,12 +193,15 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
             Assert.Equal(retained, partial.Findings.Select(finding => finding.FindingId).Order(StringComparer.Ordinal).ToArray());
             Assert.Null((await runs.GetByIdAsync(scope, failedRun, ct))?.GoldenManifestId);
 
+            FocusedBoundaryTestEvidence.Stage(output, "authority-control-admission");
             Guid control = await AdmitAsync("authority-restart-complete");
             var controlKey = publicationKey with { RunId = control };
+            FocusedBoundaryTestEvidence.Stage(output, "authority-control-publication");
             await WaitForAsync(replacement, async () => await FixtureSqlAsync("""
                 SELECT COUNT(*) FROM dbo.AuthorityPipelineWorkOutbox WHERE TenantId = @tenant AND WorkspaceId = @workspace
                   AND ProjectId = @project AND RunId = @run AND ProcessedUtc IS NOT NULL AND DeadLetteredUtc IS NULL;
                 """, control) == 1, "the complete control Worker job did not finish", ct);
+            FocusedBoundaryTestEvidence.Stage(output, "authority-control-seal");
             var controlSeal = Assert.IsType<AnalysisRecoveryClaim>(await stages.ReadAsync(controlKey, ct));
             Assert.Equal("succeeded", controlSeal.State);
             Assert.Equal(1, controlSeal.Attempts);
@@ -201,10 +212,12 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
                   AND ProcessedUtc IS NOT NULL AND DeadLetteredUtc IS NULL;
                 SELECT @@ROWCOUNT;
                 """, control));
+            FocusedBoundaryTestEvidence.Stage(output, "authority-control-redelivery");
             await WaitForAsync(replacement, async () => await FixtureSqlAsync("""
                 SELECT COUNT(*) FROM dbo.AuthorityPipelineWorkOutbox WHERE TenantId = @tenant AND WorkspaceId = @workspace
                   AND ProjectId = @project AND RunId = @run AND ProcessedUtc IS NOT NULL AND DeadLetteredUtc IS NULL;
                 """, control) == 1, "the Worker did not acknowledge the exact control redelivery", ct);
+            FocusedBoundaryTestEvidence.Stage(output, "authority-control-redelivery-fence");
             var redelivered = Assert.IsType<AnalysisRecoveryClaim>(await stages.ReadAsync(controlKey, ct));
             Assert.Equal(controlSeal.Fence, redelivered.Fence);
             Assert.Equal(1, redelivered.Attempts);
@@ -220,7 +233,8 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
             GoldenCohortItem item = new() { Id = id, Title = "Baseline Azure web workload (single region)" };
             using var response = await client.PostAsJsonAsync("/v1/architecture/request/async",
                 GoldenCohortArchitectureRequestFactory.FromCohortItem(item), ct);
-            Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+            string stage = id == "authority-restart-required" ? "authority-required-admission" : "authority-control-admission";
+            FocusedBoundaryTestEvidence.ExpectStatus(output, stage, HttpStatusCode.Accepted, response);
             string operation = response.Headers.Location?.OriginalString.Split('/').Last() ?? string.Empty;
             Assert.StartsWith("run:", operation, StringComparison.Ordinal);
             return Guid.Parse(operation[4..]);
