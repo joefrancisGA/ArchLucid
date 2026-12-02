@@ -56,7 +56,6 @@ internal sealed class MigrationCatalogMutexScope : IDisposable
             // ReSharper disable once InvertIf
             if (!mutex.WaitOne(wait))
             {
-                mutex.Dispose();
                 throw new TimeoutException(
                     string.Format(
                         CultureInfo.InvariantCulture,
@@ -66,6 +65,21 @@ internal sealed class MigrationCatalogMutexScope : IDisposable
             }
 
             return new MigrationCatalogMutexScope(mutex);
+        }
+        catch (AbandonedMutexException)
+        {
+            // WaitOne granted ownership even though it reported abandonment. Do not
+            // proceed with a possibly interrupted migration, or strand the next caller.
+            try
+            {
+                mutex.ReleaseMutex();
+            }
+            finally
+            {
+                mutex.Dispose();
+            }
+
+            throw;
         }
         catch
         {

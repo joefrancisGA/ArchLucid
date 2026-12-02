@@ -15,71 +15,68 @@ namespace ArchLucid.Persistence.CustomerSuccess;
 [TenantScopeExempt(TenantScopeExemptReason.Operational, "Operator health snapshot reader aggregates per-tenant catalog metrics for platform dashboards.")]
 public sealed class SqlAdminTenantHealthReader(ISqlConnectionFactory connectionFactory) : IAdminTenantHealthReader
 {
+    internal const string SummarySql = """
+                       SELECT
+                           th.TenantId,
+                           th.WorkspaceId,
+                           th.ProjectId,
+                           th.EngagementScore,
+                           th.GovernanceScore,
+                           ISNULL(runAgg.RunsLast7d, 0) AS RunsLast7d,
+                           ISNULL(runAgg.CommitsLast7d, 0) AS CommitsLast7d,
+                           ISNULL(runAgg.TotalRuns, 0) AS TotalRuns,
+                           ISNULL(runAgg.CommittedRuns, 0) AS CommittedRuns,
+                           ISNULL(runAgg.ComparisonEventsLast30Days, 0) AS ComparisonEventsLast30Days,
+                           runAgg.LastActivityUtc
+                       FROM dbo.TenantHealthScores th
+                       OUTER APPLY (
+                           SELECT
+                               COUNT_BIG(1) AS TotalRuns,
+                               COUNT_BIG(CASE
+                                   WHEN (
+                                       NULLIF(LTRIM(RTRIM(r.CurrentManifestVersion)), N'') IS NOT NULL
+                                       OR r.GoldenManifestId IS NOT NULL
+                                   ) THEN 1
+                               END) AS CommittedRuns,
+                               COUNT_BIG(CASE
+                                   WHEN r.CreatedUtc >= DATEADD(DAY, -7, SYSUTCDATETIME()) THEN 1
+                               END) AS RunsLast7d,
+                               COUNT_BIG(CASE
+                                   WHEN r.CreatedUtc >= DATEADD(DAY, -7, SYSUTCDATETIME())
+                                        AND (
+                                            NULLIF(LTRIM(RTRIM(r.CurrentManifestVersion)), N'') IS NOT NULL
+                                            OR r.GoldenManifestId IS NOT NULL
+                                        ) THEN 1
+                               END) AS CommitsLast7d,
+                               MAX(r.CreatedUtc) AS LastActivityUtc,
+                               (
+                                   SELECT COUNT_BIG(1)
+                                   FROM dbo.AuditEvents ae
+                                   WHERE ae.TenantId = th.TenantId
+                                     AND ae.WorkspaceId = th.WorkspaceId
+                                     AND ae.ProjectId = th.ProjectId
+                                     AND ae.OccurredUtc >= DATEADD(DAY, -30, SYSUTCDATETIME())
+                                     AND ae.EventType = @Comparison
+                               ) AS ComparisonEventsLast30Days
+                           FROM dbo.Runs r
+                           WHERE r.TenantId = th.TenantId
+                             AND r.WorkspaceId = th.WorkspaceId
+                             AND r.ScopeProjectId = th.ProjectId
+                             AND r.ArchivedUtc IS NULL
+                       ) runAgg
+                       ORDER BY th.EngagementScore ASC, th.TenantId;
+                       """;
+
     private readonly ISqlConnectionFactory _connectionFactory =
         connectionFactory ?? throw new ArgumentNullException(nameof(connectionFactory));
 
     public async Task<IReadOnlyList<AdminTenantHealthSummaryRow>> ListSummariesAsync(CancellationToken cancellationToken)
     {
-        const string sql = """
-                           SELECT
-                               th.TenantId,
-                               th.WorkspaceId,
-                               th.ProjectId,
-                               th.EngagementScore,
-                               th.GovernanceScore,
-                               ISNULL(runAgg.RunsLast7d, 0) AS RunsLast7d,
-                               ISNULL(runAgg.CommitsLast7d, 0) AS CommitsLast7d,
-                               ISNULL(runAgg.TotalRuns, 0) AS TotalRuns,
-                               ISNULL(runAgg.CommittedRuns, 0) AS CommittedRuns,
-                               ISNULL(runAgg.ComparisonEventsLast30Days, 0) AS ComparisonEventsLast30Days,
-                               runAgg.LastActivityUtc
-                           FROM dbo.TenantHealthScores th
-                           OUTER APPLY (
-                               SELECT
-                                   COUNT(*) AS TotalRuns,
-                                   SUM(CASE
-                                       WHEN (
-                                           NULLIF(LTRIM(RTRIM(r.CurrentManifestVersion)), N'') IS NOT NULL
-                                           OR r.GoldenManifestId IS NOT NULL
-                                       ) THEN 1
-                                       ELSE 0
-                                   END) AS CommittedRuns,
-                                   SUM(CASE
-                                       WHEN r.CreatedUtc >= DATEADD(DAY, -7, SYSUTCDATETIME()) THEN 1
-                                       ELSE 0
-                                   END) AS RunsLast7d,
-                                   SUM(CASE
-                                       WHEN r.CreatedUtc >= DATEADD(DAY, -7, SYSUTCDATETIME())
-                                            AND (
-                                                NULLIF(LTRIM(RTRIM(r.CurrentManifestVersion)), N'') IS NOT NULL
-                                                OR r.GoldenManifestId IS NOT NULL
-                                            ) THEN 1
-                                       ELSE 0
-                                   END) AS CommitsLast7d,
-                                   MAX(r.CreatedUtc) AS LastActivityUtc,
-                                   (
-                                       SELECT COUNT_BIG(1)
-                                       FROM dbo.AuditEvents ae
-                                       WHERE ae.TenantId = th.TenantId
-                                         AND ae.WorkspaceId = th.WorkspaceId
-                                         AND ae.ProjectId = th.ProjectId
-                                         AND ae.OccurredUtc >= DATEADD(DAY, -30, SYSUTCDATETIME())
-                                         AND ae.EventType = @Comparison
-                                   ) AS ComparisonEventsLast30Days
-                               FROM dbo.Runs r
-                               WHERE r.TenantId = th.TenantId
-                                 AND r.WorkspaceId = th.WorkspaceId
-                                 AND r.ScopeProjectId = th.ProjectId
-                                 AND r.ArchivedUtc IS NULL
-                           ) runAgg
-                           ORDER BY th.EngagementScore ASC, th.TenantId;
-                           """;
-
         await using SqlConnection connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
         IEnumerable<AdminTenantHealthSqlRow> rows = await connection.QueryAsync<AdminTenantHealthSqlRow>(
             new CommandDefinition(
-                sql,
+                SummarySql,
                 new { Comparison = AuditEventTypes.ComparisonSummaryPersisted },
                 cancellationToken: cancellationToken));
 
