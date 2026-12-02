@@ -87,6 +87,28 @@ function collectPageLinkHrefs(options?: { excludeOrientationStrip?: boolean }): 
 describe("HelpGovernanceApprovalGuideView", () => {
   const entry = getProductDocumentationEntry("governance-approval");
 
+  it("keeps a newly opened governance troubleshooting disclosure open after a controlled close", () => {
+    if (entry === null) {
+      throw new Error("Expected help documentation entry.");
+    }
+
+    render(<HelpGovernanceApprovalGuideView entry={entry} />);
+    const [first, second] = [...screen.getByTestId("help-governance-approval-troubleshooting").querySelectorAll("details")];
+    if (!(first instanceof HTMLDetailsElement) || !(second instanceof HTMLDetailsElement)) {
+      throw new Error("Expected two disclosure controls.");
+    }
+
+    first.open = true;
+    fireEvent(first, new Event("toggle"));
+    second.open = true;
+    fireEvent(second, new Event("toggle"));
+    expect(first.open).toBe(false);
+
+    fireEvent(first, new Event("toggle"));
+
+    expect(second.open).toBe(true);
+  });
+
   it("registers the approval help guide entry", () => {
     expect(entry?.slug).toBe("governance-approval");
     expect(entry?.title).toBe(GOVERNANCE_APPROVAL_HELP_PAGE_TITLE);

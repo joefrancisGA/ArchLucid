@@ -51,7 +51,11 @@ export function HelpGovernanceApprovalTroubleshootingList(): ReactElement {
               className={cn(DESIGN_TOKENS.surface.card, "group p-3")}
               open={openIssueSlug === issueSlug}
               onToggle={(event) => {
-                const open = (event.currentTarget as HTMLDetailsElement).open;
+                const open = event.currentTarget.open;
+                if (open === (openIssueSlug === issueSlug)) {
+                  return;
+                }
+
                 const nextSlug = open ? issueSlug : null;
                 setOpenIssueSlugState(nextSlug ?? "");
                 syncOpenIssueToUrl(nextSlug);
