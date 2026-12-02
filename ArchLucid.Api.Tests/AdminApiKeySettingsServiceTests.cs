@@ -234,6 +234,23 @@ public sealed class AdminApiKeySettingsServiceTests
         response.DeploymentAction.Should().Be("Replace");
         response.ReplaceConfigValue.Should().NotBeNullOrEmpty();
     }
+
+    [Fact]
+    public void Rotate_without_invalidate_previous_appends_when_admin_key_trails_with_comma()
+    {
+        AdminApiKeySettingsService sut = CreateService(
+            new ApiKeyAuthenticationOptions
+            {
+                Enabled = true,
+                AdminKey = AdminKey + ","
+            });
+
+        AdminApiKeyRotateResponse response = sut.Rotate(
+            new AdminApiKeyRotateRequest { Slot = "Admin", InvalidatePrevious = false });
+
+        response.DeploymentAction.Should().Be("Append");
+        response.AppendConfigSuffix.Should().StartWith(",");
+    }
     [Fact]
     public void Rotate_without_invalidate_previous_returns_replace_when_admin_slot_has_only_comma_segments()
     {
