@@ -73,7 +73,7 @@ public sealed class SqlAuditEvidenceProjectIsolationTests(SqlServerPersistenceFi
 
         SqlAuditEvidenceSnapshotRepository snapshots = new(connection);
         Guid cloudResource = Guid.NewGuid();
-        async Task<Guid> SeedSnapshotAsync(ProjectScopeKey scope, Guid assessment, DateTime created)
+        async Task<Guid> SeedSnapshotAsync(ProjectScopeKey scope, Guid assessment, DateTime created, string? verificationJson)
         {
             Guid snapshot = Guid.NewGuid();
             byte[] hash = System.Security.Cryptography.SHA256.HashData(snapshot.ToByteArray());
@@ -92,14 +92,21 @@ public sealed class SqlAuditEvidenceProjectIsolationTests(SqlServerPersistenceFi
                     TenantId = scope.TenantId, CloudResourceId = cloudResource, EvidenceType = "manual",
                     CollectedUtc = created, CollectorVersion = "1", SelectorVersion = "1",
                     EvidenceHashSha256 = hash, Summary = "Scoped fixture evidence",
+                    VerificationProvenanceJson = verificationJson,
                 }],
             });
             return snapshot;
         }
 
         DateTime created = DateTime.UtcNow;
-        Guid snapshotA = await SeedSnapshotAsync(scopeA, assessmentA, created);
-        Guid snapshotB = await SeedSnapshotAsync(scopeB, assessmentB, created.AddMinutes(1));
+        const string sealedVerificationJson = """[{"schemaVersion":1,"subjectKind":3}]""";
+        Guid snapshotA = await SeedSnapshotAsync(scopeA, assessmentA, created, sealedVerificationJson);
+        Guid snapshotB = await SeedSnapshotAsync(scopeB, assessmentB, created.AddMinutes(1), null);
+        (await snapshots.ListItemsInScopeAsync(scopeA, snapshotA)).Should().ContainSingle()
+            .Which.VerificationProvenanceJson.Should().Be(sealedVerificationJson);
+        (await snapshots.ListItemsInScopeAsync(scopeB, snapshotB)).Should().ContainSingle()
+            .Which.VerificationProvenanceJson.Should().BeNull();
+        (await snapshots.ListItemsInScopeAsync(scopeB, snapshotA)).Should().BeEmpty();
         (await snapshots.ListLineageContextsByCloudResourceIdInScopeAsync(scopeA, cloudResource, 1, null, null, null))
             .Should().ContainSingle().Which.AuditEvidenceSnapshotId.Should().Be(snapshotA);
         (await snapshots.ListLineageContextsByCloudResourceIdInScopeAsync(scopeB, cloudResource, 1, null, null, null))

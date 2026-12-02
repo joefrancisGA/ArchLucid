@@ -2,9 +2,16 @@
 
 import { Button } from "@/components/ui/button";
 import { SponsorExportSendHonestyStrip } from "@/components/exports/SponsorExportSendHonestyStrip";
+import { RunDetailDeliverablesBlockedPrerequisiteLine } from "@/components/runs/RunDetailDeliverablesBlockedPrerequisiteLine";
 import { WhyDisabledCtaHint } from "@/components/usability/WhyDisabledCtaHint";
+import { PACKAGE_PRINT_EXPORT_FINALIZE_NOT_LOAD_FAILURE_LINE } from "@/lib/exports/package-print-export-finalize-not-load-failure-copy";
+import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { PACKAGE_PRINT_BUTTON_LABEL, printPackagePage } from "@/lib/package-print-view";
-import { runCollateralSealedManifestCopyBlockedReason } from "@/lib/runs/run-collateral-sealed-manifest-guard";
+import {
+  runCollateralExportBlockedBecauseUnsealed,
+  runCollateralSealedManifestCopyBlockedReason,
+} from "@/lib/runs/run-collateral-sealed-manifest-guard";
+import { cn } from "@/lib/utils";
 import { whyDisabledPolicy } from "@/lib/why-disabled-cta";
 
 type PackagePrintButtonProps = {
@@ -34,6 +41,18 @@ export function PackagePrintButton(props: PackagePrintButtonProps): React.ReactE
           {PACKAGE_PRINT_BUTTON_LABEL}
         </Button>
         <WhyDisabledCtaHint id={hintId} reason={whyDisabledPolicy(blockedReason)} testId={hintId} />
+        {runCollateralExportBlockedBecauseUnsealed({
+          runId: props.runId,
+          manifestVersion: props.manifestVersion,
+        }) ? (
+          <RunDetailDeliverablesBlockedPrerequisiteLine packageSealed={false} testIdSuffix="package-print" />
+        ) : null}
+        <p
+          className={cn("m-0 text-al-text-secondary print:hidden", OPERATOR_TYPOGRAPHY.helper)}
+          data-testid="package-print-export-finalize-not-load-failure"
+        >
+          {PACKAGE_PRINT_EXPORT_FINALIZE_NOT_LOAD_FAILURE_LINE}
+        </p>
         <SponsorExportSendHonestyStrip className="max-w-xl print:hidden" testIdPrefix="package-print-export" />
       </div>
     );

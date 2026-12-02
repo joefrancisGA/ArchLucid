@@ -11,6 +11,7 @@ using ArchLucid.Contracts.Findings;
 using ArchLucid.Core.Findings;
 using ArchLucid.Core.Manifest;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Decisioning.Services;
 using ArchLucid.Persistence.Findings;
 using ArchLucid.Persistence.Models;
 using ArchLucid.Persistence.Queries;
@@ -42,6 +43,13 @@ public sealed class FindingVerificationReportExportApplicationServiceTests
     [InlineData("verified", true)]
     [InlineData("foreign", false)]
     [InlineData("malformed", false)]
+    [InlineData("tls", true)]
+    [InlineData("shared-key", true)]
+    [InlineData("stale", false)]
+    [InlineData("wrong-inventory-snapshot", false)]
+    [InlineData("wrong-source-snapshot", false)]
+    [InlineData("wrong-manifest", false)]
+    [InlineData("mixed-receipts", false)]
     public async Task Exports_render_independent_evidence_only_for_a_verified_source_finding(string scenario, bool includeEvidence)
     {
         Guid runId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd");
@@ -54,8 +62,9 @@ public sealed class FindingVerificationReportExportApplicationServiceTests
             "unverified" => PublicNetworkAccessVerificationOutcome.Unverified,
             _ => PublicNetworkAccessVerificationOutcome.Verified,
         };
+        DateTime capturedUtc = new(2026, 11, 24, 10, 0, 0, DateTimeKind.Utc);
         var verification = new PublicNetworkAccessVerification(resource, outcome,
-            snapshot, new DateTime(2026, 11, 24, 10, 0, 0, DateTimeKind.Utc))
+            snapshot, capturedUtc)
         {
             Evidence = scenario == "missing-evidence" ? null : new(scenario == "model-agreement" ? "independent-model/1" : InventoryPublicNetworkAccessVerifier.VerifierVersion,
                 TestScope.TenantId, TestScope.WorkspaceId,
@@ -65,12 +74,44 @@ public sealed class FindingVerificationReportExportApplicationServiceTests
         Finding finding = new()
         {
             FindingId = "finding-1",
+            FindingType = AuthorityFindingAuthorityGate.SpecialistReviewFindingType,
             Title = ScopedPublicNetworkAccessVerifier.Title(resource),
             Severity = FindingSeverity.Critical,
         };
-        if (scenario != "legacy")
+        const string tlsKey = AuthorityFindingAuthorityGate.StorageTlsVerificationProperty;
+        const string sharedKey = AuthorityFindingAuthorityGate.StorageSharedKeyVerificationProperty;
+        string expectedVersion = InventoryPublicNetworkAccessVerifier.VerifierVersion;
+        string expectedCoverage = "publicNetworkAccess=Disabled";
+        if (scenario is "tls" or "mixed-receipts")
+        {
+            expectedVersion = StorageMinimumTlsVerification.VerifierVersion;
+            expectedCoverage = "minimumTlsVersion=1.2";
+            finding.Title = ScopedPublicNetworkAccessVerifier.StorageTlsTitle(resource);
+            finding.Properties[ScopedPublicNetworkAccessVerifier.StorageTlsResourceProperty] = resource.ToString("D");
+            finding.Properties[ScopedPublicNetworkAccessVerifier.StorageTlsSnapshotProperty] = snapshot.ToString("D");
+            finding.Properties[tlsKey] = JsonSerializer.Serialize(new StorageMinimumTlsVerification(
+                resource, StorageMinimumTlsOutcome.Verified, snapshot, capturedUtc, row, "1.2")
+                { TenantId = TestScope.TenantId, WorkspaceId = TestScope.WorkspaceId, ProjectId = TestScope.ProjectId });
+        }
+        if (scenario == "shared-key")
+        {
+            expectedVersion = StorageSharedKeyVerification.CurrentVerifierVersion;
+            expectedCoverage = "allowSharedKeyAccess=false";
+            finding.Title = ScopedPublicNetworkAccessVerifier.StorageSharedKeyTitle(resource);
+            finding.Properties[ScopedPublicNetworkAccessVerifier.StorageSharedKeyResourceProperty] = resource.ToString("D");
+            finding.Properties[ScopedPublicNetworkAccessVerifier.StorageSharedKeySnapshotProperty] = snapshot.ToString("D");
+            finding.Properties[sharedKey] = JsonSerializer.Serialize(new StorageSharedKeyVerification(
+                resource, StorageSharedKeyVerificationOutcome.Verified, snapshot, capturedUtc, row)
+                { TenantId = TestScope.TenantId, WorkspaceId = TestScope.WorkspaceId, ProjectId = TestScope.ProjectId, ObservedEnabled = false });
+        }
+        if (scenario is not ("legacy" or "tls" or "shared-key"))
+        {
+            finding.Properties[ScopedPublicNetworkAccessVerifier.ResourceProperty] = resource.ToString("D");
+            finding.Properties[ScopedPublicNetworkAccessVerifier.SnapshotProperty] =
+                (scenario == "wrong-inventory-snapshot" ? Guid.NewGuid() : snapshot).ToString("D");
             finding.Properties[ArchitectureIntelligenceProductPublishService.InventoryVerificationProperty] =
                 scenario == "malformed" ? "{" : JsonSerializer.Serialize(verification);
+        }
 
         InMemoryFindingVerificationReportRepository repository = new();
         FindingVerificationReportRecord record = await repository.AppendAsync(
@@ -104,10 +145,11 @@ public sealed class FindingVerificationReportExportApplicationServiceTests
                     Run = new RunRecord { RunId = runId },
                     FindingsSnapshot = new FindingsSnapshot
                     {
-                        FindingsSnapshotId = findingsSnapshotId,
+                        FindingsSnapshotId = scenario == "wrong-source-snapshot" ? Guid.NewGuid() : findingsSnapshotId,
+                        CreatedUtc = capturedUtc.AddHours(scenario == "stale" ? 25 : 1),
                         Findings = [finding],
                     },
-                    GoldenManifest = new ManifestDocument { ManifestHash = "sha256-sealed" },
+                    GoldenManifest = new ManifestDocument { ManifestHash = scenario == "wrong-manifest" ? "different-seal" : "sha256-sealed" },
                 });
 
         FindingVerificationReportExportApplicationService sut = new(
@@ -123,7 +165,33 @@ public sealed class FindingVerificationReportExportApplicationServiceTests
 
         string markdown = System.Text.Encoding.UTF8.GetString(bytes);
         markdown.Should().Contain("finding-1");
-        markdown.Should().Contain(finding.Title);
+        if (scenario is not ("wrong-manifest" or "wrong-source-snapshot"))
+            markdown.Should().Contain(finding.Title);
+
+        var query = new FindingVerificationReportQueryService(repository, authorityQuery.Object);
+        FindingVerificationReportResponse report = Assert.IsType<FindingVerificationReportResponse>(
+            await query.GetReportAsync(TestScope, runId, record.ReportId));
+        FindingVerificationResultResponse result = Assert.Single(report.Results);
+        result.Status.Should().Be(FindingVerificationStatus.Materialized);
+        if (includeEvidence)
+        {
+            var proof = Assert.IsType<FindingVerificationProvenance>(result.VerificationProvenance);
+            proof.SubjectId.Should().Be("finding-1");
+            proof.SourceSnapshotId.Should().Be(findingsSnapshotId);
+            proof.EvidenceSnapshotId.Should().Be(snapshot);
+            proof.EvidenceRowId.Should().Be(row);
+            proof.Independence.Should().Be(VerificationIndependenceKind.Independent);
+            proof.Method.Should().Be(VerificationMethodKind.DeterministicEvidence);
+            proof.Outcome.Should().Be(VerificationEvidenceOutcome.Supported);
+            proof.VerifierVersion.Should().Be(expectedVersion);
+            $"{proof.PropertyKey}={proof.ObservedValue}".Should().Be(expectedCoverage);
+        }
+        else
+        {
+            result.VerificationProvenance.Should().BeNull();
+            JsonSerializer.Serialize(result, new JsonSerializerOptions(JsonSerializerDefaults.Web))
+                .Should().NotContain("verificationProvenance");
+        }
 
         byte[] docx = await sut.ExportDocxAsync(TestScope, runId, record.ReportId);
         using var stream = new MemoryStream(docx);
@@ -132,10 +200,10 @@ public sealed class FindingVerificationReportExportApplicationServiceTests
         foreach (string output in new[] { markdown, docxText })
         {
             if (includeEvidence)
-                output.Should().Contain(InventoryPublicNetworkAccessVerifier.VerifierVersion).And.Contain(row.ToString("D"))
+                output.Should().Contain(expectedVersion).And.Contain(row.ToString("D"))
                     .And.Contain(snapshot.ToString("D")).And.Contain(TestScope.ProjectId.ToString("D"))
-                    .And.Contain("Coverage: publicNetworkAccess=Disabled.")
-                    .And.Contain("does not establish network reachability or live state");
+                    .And.Contain($"Coverage: {expectedCoverage}.")
+                    .And.Contain(result.VerificationProvenance!.Limitations);
             else
                 output.Should().NotContain("Independent evidence from the source findings")
                     .And.NotContain(InventoryPublicNetworkAccessVerifier.VerifierVersion)

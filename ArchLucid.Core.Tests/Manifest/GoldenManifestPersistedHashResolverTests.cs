@@ -34,8 +34,11 @@ public sealed class GoldenManifestPersistedHashResolverTests
         hashService.Verify(h => h.ComputeHash(It.IsAny<ManifestDocument>()), Times.Never);
     }
 
-    [Fact]
-    public void Resolve_computes_hash_when_precomputed_missing()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" \t ")]
+    public void Resolve_computes_hash_when_precomputed_value_is_missing_or_blank(string? precomputed)
     {
         ManifestDocument model = new() { ManifestId = Guid.NewGuid() };
         SaveContractsManifestOptions keying = new()
@@ -49,6 +52,7 @@ public sealed class GoldenManifestPersistedHashResolverTests
             RuleSetId = "rules",
             RuleSetVersion = "1",
             RuleSetHash = "hash",
+            PrecomputedManifestHash = precomputed,
         };
         Mock<IManifestHashService> hashService = new();
         hashService.Setup(h => h.ComputeHash(model)).Returns("COMPUTED");
@@ -56,5 +60,6 @@ public sealed class GoldenManifestPersistedHashResolverTests
         string resolved = GoldenManifestPersistedHashResolver.Resolve(keying, model, hashService.Object);
 
         resolved.Should().Be("COMPUTED");
+        hashService.Verify(h => h.ComputeHash(model), Times.Once);
     }
 }

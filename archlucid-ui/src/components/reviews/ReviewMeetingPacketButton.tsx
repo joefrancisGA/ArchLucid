@@ -33,7 +33,12 @@ import {
   REVIEW_MEETING_PACKET_OPEN_PARAM,
   reviewMeetingPacketPanelsHrefFromSearch,
 } from "@/lib/reviews/review-meeting-packet-panels-url";
-import { runCollateralSealedManifestCopyBlockedReason } from "@/lib/runs/run-collateral-sealed-manifest-guard";
+import { REVIEW_MEETING_PACKET_EXPORT_FINALIZE_NOT_LOAD_FAILURE_LINE } from "@/lib/reviews/review-meeting-packet-export-finalize-not-load-failure-copy";
+import { RunDetailDeliverablesBlockedPrerequisiteLine } from "@/components/runs/RunDetailDeliverablesBlockedPrerequisiteLine";
+import {
+  runCollateralExportBlockedBecauseUnsealed,
+  runCollateralSealedManifestCopyBlockedReason,
+} from "@/lib/runs/run-collateral-sealed-manifest-guard";
 import { showError } from "@/lib/toast";
 
 export type ReviewMeetingPacketStep = {
@@ -260,16 +265,67 @@ export function ReviewMeetingPacketButton(props: ReviewMeetingPacketButtonProps)
                         {step.downloadLabel}
                       </a>
                     )
-                  ) : (
-                    <a className={cn("font-medium underline underline-offset-2", OPERATOR_TYPOGRAPHY.helper)} href={step.href}>
-                      Open →
-                    </a>
-                  )}
+                  ) : step.href !== undefined ? (
+                    collateralExportBlockedReason !== null && step.id === "meeting-capture" ? (
+                      <div className="space-y-1">
+                        <span
+                          className={cn("font-medium text-rose-700 dark:text-rose-300", OPERATOR_TYPOGRAPHY.helper)}
+                          role="alert"
+                          data-testid="review-meeting-packet-print-blocked"
+                        >
+                          {collateralExportBlockedReason}
+                        </span>
+                        {runCollateralExportBlockedBecauseUnsealed({
+                          runId: props.runId,
+                          manifestVersion: props.manifestVersion,
+                        }) ? (
+                          <RunDetailDeliverablesBlockedPrerequisiteLine
+                            packageSealed={false}
+                            testIdSuffix="meeting-packet-print"
+                          />
+                        ) : null}
+                        <p
+                          className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+                          data-testid="review-meeting-packet-print-finalize-not-load-failure"
+                        >
+                          {REVIEW_MEETING_PACKET_EXPORT_FINALIZE_NOT_LOAD_FAILURE_LINE}
+                        </p>
+                      </div>
+                    ) : (
+                      <a
+                        className={cn("font-medium underline underline-offset-2", OPERATOR_TYPOGRAPHY.helper)}
+                        href={step.href}
+                      >
+                        Open →
+                      </a>
+                    )
+                  ) : null}
                 </p>
               ) : null}
             </li>
           ))}
         </ol>
+        {collateralExportBlockedReason !== null ? (
+          <div className="space-y-1">
+            {runCollateralExportBlockedBecauseUnsealed({
+              runId: props.runId,
+              manifestVersion: props.manifestVersion,
+            }) ? (
+              <>
+                <RunDetailDeliverablesBlockedPrerequisiteLine
+                  packageSealed={false}
+                  testIdSuffix="meeting-packet-export"
+                />
+                <p
+                  className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+                  data-testid="review-meeting-packet-export-finalize-not-load-failure"
+                >
+                  {REVIEW_MEETING_PACKET_EXPORT_FINALIZE_NOT_LOAD_FAILURE_LINE}
+                </p>
+              </>
+            ) : null}
+          </div>
+        ) : null}
         <SponsorExportSendHonestyStrip className="w-full max-w-xl" testIdPrefix="review-meeting-packet-export" />
         <DialogFooter>
           <Button type="button" variant="secondary" onClick={() => setOpen(false)}>

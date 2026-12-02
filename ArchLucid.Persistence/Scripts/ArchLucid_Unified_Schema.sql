@@ -10,7 +10,7 @@
   PURPOSE
     Consolidated declarative DDL (CREATE TABLE, CREATE INDEX, ALTER TABLE batches only) reflecting
     the final schema shape after sequential application of forward DbUp migrations
-    ArchLucid.Persistence/Migrations/001_*.sql … 445_*.sql (excluding Rollback/).
+    ArchLucid.Persistence/Migrations/001_*.sql … 446_*.sql (excluding Rollback/).
 
   HOW THIS ARTIFACT RELATES TO MIGRATIONS
     Forward migrations remain the authoritative upgrade path on existing databases.
@@ -10571,6 +10571,13 @@ BEGIN
 
     CREATE NONCLUSTERED INDEX IX_AuditEvidenceSnapshotItems_Tenant_AuditSnapshot
         ON dbo.AuditEvidenceSnapshotItems (TenantId, AuditEvidenceSnapshotId);
+END;
+
+GO
+
+IF COL_LENGTH(N'dbo.AuditEvidenceSnapshotItems', N'VerificationProvenanceJson') IS NULL
+BEGIN
+    ALTER TABLE dbo.AuditEvidenceSnapshotItems ADD VerificationProvenanceJson NVARCHAR(4000) NULL;
 END;
 
 GO

@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 
 using ArchLucid.ArtifactSynthesis.Packaging;
+using ArchLucid.Contracts.Findings;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Persistence.InfraEvidence;
 
@@ -47,8 +48,74 @@ public static class AuditEvidencePackageProjectionBuilder
         }
 
         AddRawAndNormalizedEvidence(entries, context, root);
+        AddVerificationProvenance(entries, context, root);
 
         return entries;
+    }
+
+    private static void AddVerificationProvenance(
+        List<AuditEvidencePackageEntry> entries,
+        AuditEvidencePackageProjectionContext context,
+        string root)
+    {
+        var receipts = new List<FindingVerificationProvenance>();
+        var header = context.SnapshotHeader;
+        var assessment = context.Assessment;
+        var pinnedSnapshots = header.InventorySnapshotIds.ToHashSet();
+
+        foreach (var item in context.SnapshotItems.OrderBy(item => item.EvidenceRowId))
+        {
+            if (item.VerificationProvenanceJson is not { Length: > 0 and <= 4000 } json ||
+                item.TenantId != assessment.TenantId || item.AuditEvidenceSnapshotId != header.AuditEvidenceSnapshotId ||
+                item.CollectionStatus != AuditEvidenceCollectionStatus.Collected || item.ProvenanceKind != ProvenanceKind.ObservedFact ||
+                item.CloudResourceId is not Guid resourceId || resourceId == Guid.Empty ||
+                !AuditEvidenceSnapshotHasher.HashesEqual(item.EvidenceHashSha256, AuditEvidenceSnapshotHasher.ComputeItemHash(item)))
+                continue;
+
+            List<FindingVerificationProvenance>? parsed;
+            try
+            {
+                parsed = JsonSerializer.Deserialize<List<FindingVerificationProvenance>>(
+                    json, InventoryVerificationProvenanceProjection.JsonOptions);
+            }
+            catch (JsonException)
+            {
+                continue;
+            }
+
+            if (parsed is not { Count: > 0 and <= 3 } ||
+                parsed.Any(receipt => receipt is null ||
+                    receipt.SchemaVersion != FindingVerificationProvenance.CurrentSchemaVersion ||
+                    receipt.SubjectKind != VerificationSubjectKind.AuditEvidenceItem ||
+                    receipt.SubjectId != item.EvidenceRowId.ToString("D") || receipt.SourceSnapshotId != header.AuditEvidenceSnapshotId ||
+                    receipt.TenantId != assessment.TenantId || receipt.WorkspaceId != assessment.WorkspaceId ||
+                    receipt.ProjectId != assessment.ProjectId || receipt.CloudResourceId != resourceId ||
+                    receipt.EvidenceSnapshotId is not Guid inventoryId || !pinnedSnapshots.Contains(inventoryId) ||
+                    !string.Equals(item.NormalizedPointer, $"inventory:{inventoryId}/resource:{resourceId}", StringComparison.Ordinal) ||
+                    receipt.Method != VerificationMethodKind.DeterministicEvidence ||
+                    receipt.Independence != VerificationIndependenceKind.Independent ||
+                    receipt.Outcome is not (VerificationEvidenceOutcome.Supported or VerificationEvidenceOutcome.Contradicted) ||
+                    receipt.EvidenceRowId is null || receipt.EvidenceRowId == Guid.Empty ||
+                    receipt.CapturedUtc is not { Kind: DateTimeKind.Utc } captured ||
+                    receipt.MaximumCaptureAgeHours != InventoryVerificationProvenanceProjection.CaptureAgeHours ||
+                    !InventoryVerificationProvenanceProjection.WithinCaptureWindow(captured, item.CollectedUtc) ||
+                    string.IsNullOrWhiteSpace(receipt.PropertyKey) ||
+                    string.IsNullOrWhiteSpace(receipt.ObservedValue) ||
+                    string.IsNullOrWhiteSpace(receipt.VerifierVersion) || string.IsNullOrWhiteSpace(receipt.Limitations)))
+                continue;
+
+            receipts.AddRange(parsed.OrderBy(receipt => receipt.PropertyKey, StringComparer.Ordinal));
+        }
+
+        if (receipts.Count > 0)
+        {
+            entries.Add(TextEntry(root, "Verification-Provenance.json", JsonSerializer.Serialize(new
+            {
+                schemaVersion = FindingVerificationProvenance.CurrentSchemaVersion,
+                auditEvidenceSnapshotId = header.AuditEvidenceSnapshotId,
+                verificationRecords = receipts,
+            }, InventoryVerificationProvenanceProjection.JsonOptions)));
+        }
     }
 
     private static void AddAutomatedEvidenceEntries(

@@ -79,12 +79,8 @@ public sealed class ClosedLoopReviewStage(
             EvidenceSupportTierResolver.ApplyToFinding(finding, validation);
         }
 
-        HashSet<string> supportedIds = EvidenceSupportTierResolver.SupportedFindingIds(context.ValidationResults);
-
-        context.Adversarial = await _adversarialReviewService.ReviewAsync(
-            context.AllFindings,
-            supportedIds,
-            cancellationToken);
+        context.Adversarial = await AdversarialReviewService.ReviewWithinVerificationBudgetAsync(
+            _adversarialReviewService, context.AllFindings, context.ValidationByFindingId, cancellationToken);
 
         AdversarialReviewService.RecordInventoryCounterexamples(
             context.Adversarial, context.AllFindings, context.ValidationByFindingId);

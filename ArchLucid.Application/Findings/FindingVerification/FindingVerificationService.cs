@@ -101,7 +101,7 @@ public sealed class FindingVerificationService(
         {
             return new FindingVerificationCreateReportResult
             {
-                Response = MapResponse(existingReport),
+                Response = FindingVerificationReportProvenance.MapResponse(scope, existingReport, detail),
                 CreatedNewReport = false,
             };
         }
@@ -178,6 +178,7 @@ public sealed class FindingVerificationService(
         FindingVerificationReportRecord record =
             await _verificationReportRepository.AppendAsync(append, cancellationToken);
 
+        FindingVerificationReportResponse response = FindingVerificationReportProvenance.MapResponse(scope, record, detail);
         await _auditService.LogAsync(
             new AuditEvent
             {
@@ -188,6 +189,8 @@ public sealed class FindingVerificationService(
                     reportId = record.ReportId,
                     reportHash = record.ReportHash,
                     resultCount = record.Results.Count,
+                    verificationProvenance = response.Results
+                        .Select(result => result.VerificationProvenance).OfType<FindingVerificationProvenance>().ToList(),
                 }),
             },
             cancellationToken);
@@ -203,7 +206,7 @@ public sealed class FindingVerificationService(
 
         return new FindingVerificationCreateReportResult
         {
-            Response = MapResponse(record),
+            Response = response,
             CreatedNewReport = true,
         };
     }
@@ -267,23 +270,4 @@ public sealed class FindingVerificationService(
             .OrderBy(finding => finding.FindingId, StringComparer.Ordinal)
             .ToList();
     }
-
-    private static FindingVerificationReportResponse MapResponse(FindingVerificationReportRecord record) =>
-        new()
-        {
-            ReportId = record.ReportId,
-            RunId = record.RunId,
-            SourceManifestHash = record.SourceManifestHash,
-            ReportHash = record.ReportHash,
-            VerificationFindingsSnapshotId = record.VerificationFindingsSnapshotId,
-            CreatedUtc = record.CreatedUtc,
-            Results = record.Results
-                .Select(result => new FindingVerificationResultResponse
-                {
-                    FindingId = result.FindingId,
-                    Status = result.Status,
-                    TraceText = result.TraceText,
-                })
-                .ToList(),
-        };
 }

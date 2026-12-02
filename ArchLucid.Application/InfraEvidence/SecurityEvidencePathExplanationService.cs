@@ -1,8 +1,12 @@
+using System.Text.Json;
+
 using ArchLucid.Application;
 using ArchLucid.Application.ArchitectureIntelligence;
 using ArchLucid.Contracts.ArchitectureIntelligence;
+using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core;
+using ArchLucid.Core.Audit;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Llm;
@@ -27,7 +31,8 @@ public sealed class SecurityEvidencePathExplanationService(
     TimeProvider? timeProvider = null,
     IOptions<ArchitectureIntelligencePipelineOptions>? verificationOptions = null,
     ILlmCostEstimator? costEstimator = null,
-    IIndependentProviderQualityObserver? qualityObserver = null) : ISecurityEvidencePathExplanationService
+    IIndependentProviderQualityObserver? qualityObserver = null,
+    IAuditService? verificationAudit = null) : ISecurityEvidencePathExplanationService
 {
     public const int PathExplanationMaxOutputTokens = 800;
 
@@ -219,6 +224,8 @@ public sealed class SecurityEvidencePathExplanationService(
                     modelOutputRejection = budgetReason is null
                         ? "Model completion failed; showing the stored-path summary."
                         : $"{budgetReason} The model claim remains unverified. Showing the stored-path summary.";
+                    if (budgetReason is not null && material)
+                        modelOutputRejection += $" {SemanticVerificationBudget.HumanReviewGuidance}";
                 }
             }
 
@@ -353,7 +360,7 @@ public sealed class SecurityEvidencePathExplanationService(
             if (configurationFact is not null)
                 summary += " Independently verified configuration: " + configurationFact.TrimStart();
 
-            DateTime createdUtc = TimeProvider.System.UtcNowDateTime();
+            DateTime createdUtc = (timeProvider ?? TimeProvider.System).UtcNowDateTime();
             Guid explanationId = Guid.NewGuid();
 
             SecurityEvidencePathExplanationRecord record = new()
@@ -373,6 +380,26 @@ public sealed class SecurityEvidencePathExplanationService(
             };
 
             await explanationRepository.InsertAsync(record, cancellationToken);
+
+            if (verificationAudit is not null && record.InventoryFalsification is { } storedProbe &&
+                InventoryVerificationProvenanceProjection.FromProbe(scope, VerificationSubjectKind.SecurityEvidencePath,
+                    path.PathId.ToString("D"), path.SnapshotId, path.SnapshotId, storedProbe, createdUtc) is { } auditedProvenance)
+            {
+                const string eventType = AuditEventTypes.SecurityEvidencePathVerificationRecorded;
+                var audit = new AuditEvent
+                {
+                    EventType = eventType,
+                    OccurredUtc = createdUtc,
+                    TenantId = scope.TenantId,
+                    WorkspaceId = scope.WorkspaceId,
+                    ProjectId = scope.ProjectId,
+                    ArtifactId = explanationId,
+                    DataJson = JsonSerializer.Serialize(new { path.PathId, explanationId, verificationProvenance = auditedProvenance },
+                        InventoryVerificationProvenanceProjection.JsonOptions),
+                };
+                await DurableAuditLogRetry.TryLogAsync(ct => verificationAudit.LogAsync(audit, ct), logger, eventType,
+                    cancellationToken, auditEventTypeForMetrics: eventType);
+            }
 
             if (qualitySample is not null)
             {
