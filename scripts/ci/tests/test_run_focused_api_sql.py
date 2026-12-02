@@ -241,6 +241,7 @@ class FocusedApiSqlResultTests(TestCase):
     def test_authority_worker_failure_distinguishes_checkpoint_publication_and_redelivery_without_raw_output(self):
         marker = RUNNER.BOUNDARY_MARKER
         for phase in (
+            "authority-seed-typed-inventory", "authority-before-stop-known-finding",
             "authority-hard-stop", "authority-killed-rollback", "authority-read-checkpoint", "authority-read-checkpoint-snapshot",
             "authority-checkpoint-storage", "authority-checkpoint-run-link", "authority-checkpoint-repository-read",
             "authority-checkpoint-repository-projection", "authority-checkpoint-engine-baseline",
@@ -279,6 +280,20 @@ class FocusedApiSqlResultTests(TestCase):
             ("passed", None, None),
         )
         self.assertEqual(progress, ["host-lease-acquired", "job-reclaimed", "checkpoint-reused"])
+
+    def test_dependency_restart_rejects_private_values_and_reports_pending_discovery(self):
+        boundary = RUNNER.BOUNDARY_MARKER
+        output = (f"{boundary}dependency-dead-owner-lease\n"
+                  f"{boundary}dependency-pending-discovery\n"
+                  f"{boundary}replacement-worker-recovery private-output\n")
+        self.assertEqual(
+            self.inventory_report(output, name=RUNNER.DEPENDENCY_WORKER_CASE),
+            ("failed", {"stage": "dependency-pending-discovery"}, None),
+        )
+        self.assertEqual(
+            self.inventory_report(output, name=RUNNER.FULL_WORKER_CASE),
+            ("failed", {"stage": "not-reported"}, None),
+        )
 
     def test_worker_progress_ignores_other_cases_skips_and_watchdog_timeouts(self):
         output = f"{RUNNER.FULL_WORKER_PROGRESS_MARKER}checkpoint-reused"

@@ -43,8 +43,8 @@ namespace ArchLucid.Api.Tests;
 [Collection("ArchLucidEnvMutation")]
 public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
 {
-    private const string Engine = "azure-inventory-security-baseline";
-    private const string FindingType = "AzureInventorySecurityBaseline";
+    internal const string Engine = "azure-inventory-security-baseline";
+    internal const string FindingType = "AzureInventorySecurityBaseline";
     private const string Account =
         "/subscriptions/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/cohortstorage";
     private static readonly JsonSerializerOptions Json = IntegrationTestBase.CreateApiJsonOptions();
@@ -615,7 +615,7 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
             && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(TestDatabaseEnvironment.PersistenceSqlEnvironmentVariable))
             && !OperatingSystem.IsWindows(), "Requires disposable SQL Server integration infrastructure.");
 
-    private static ArchitectureRequest CreateRequest(string suffix) => new()
+    internal static ArchitectureRequest CreateRequest(string suffix) => new()
     {
         RequestId = $"authority-evidence-{suffix}",
         SystemName = $"AuthorityEvidence-{suffix}",
@@ -731,7 +731,7 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
         Assert.Equal("1.0.0", assignment.PolicyPackVersion);
     }
 
-    private static async Task<Guid> UploadInventoryAsync(HttpClient client, CancellationToken ct,
+    internal static async Task<Guid> UploadInventoryAsync(HttpClient client, CancellationToken ct,
         bool includePublicIp = false, bool newerCapture = false, bool publicNetworkDisabled = false)
     {
         using MemoryStream stream = new();

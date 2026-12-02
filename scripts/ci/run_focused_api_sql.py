@@ -69,6 +69,7 @@ SECURENOW_RESTART_STAGES = {
 BOUNDARY_CHECKS = {
     AUTHORITY_WORKER_CASE: {
         "authority-fixture-bootstrap", "authority-install-publish-barrier", "authority-first-worker-checkpoint",
+        "authority-seed-typed-inventory", "authority-before-stop-known-finding",
         "authority-hard-stop", "authority-killed-rollback", "authority-read-checkpoint", "authority-read-checkpoint-snapshot",
         "authority-checkpoint-storage", "authority-checkpoint-run-link", "authority-checkpoint-repository-read",
         "authority-checkpoint-repository-projection", "authority-checkpoint-engine-baseline",
@@ -79,6 +80,7 @@ BOUNDARY_CHECKS = {
     },
     FULL_WORKER_CASE: SECURENOW_RESTART_STAGES,
     DEPENDENCY_WORKER_CASE: SECURENOW_RESTART_STAGES | {
+        "dependency-dead-owner-lease", "dependency-pending-discovery",
         "versioned-source-receipt", "identical-capture-reuse", "verified-path-lineage",
     },
     FREE_PREVIEW_CASE: {"host-start", "assessment-payload", "diagram-download", "no-extra-evidence-reads"}
