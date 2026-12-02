@@ -20,9 +20,9 @@ public static class RunRoiTelemetryAggregateQuery
 {
     private const string Sql = """
                                SELECT
-                                   COUNT(*) AS TotalRuns,
+                                   COUNT_BIG(*) AS TotalRuns,
                                    SUM(t.EstimatedHoursSaved) AS TotalHoursSaved,
-                                   AVG(t.RequestDurationMs + t.AgentExecutionDurationMs + t.ManualReviewDurationMs)
+                                   AVG(CONVERT(decimal(24, 0), t.RequestDurationMs) + t.AgentExecutionDurationMs + t.ManualReviewDurationMs)
                                        AS AverageTimeToCommitMs
                                FROM dbo.RunTelemetry t
                                INNER JOIN dbo.Runs r ON t.RunId = r.RunId
@@ -64,8 +64,8 @@ public static class RunRoiTelemetryAggregateQuery
             RoundToWholeMilliseconds(row.AverageTimeToCommitMs));
     }
 
-    // SQL AVG over nullable duration columns yields a float; the contract exposes whole milliseconds.
-    private static long RoundToWholeMilliseconds(double? averageMs)
+    // The SQL decimal mean preserves the fractional part until the contract rounds to whole milliseconds.
+    private static long RoundToWholeMilliseconds(decimal? averageMs)
     {
         return averageMs is { } value
             ? (long)Math.Round(value, MidpointRounding.AwayFromZero)
@@ -86,7 +86,7 @@ public static class RunRoiTelemetryAggregateQuery
             init;
         }
 
-        public double? AverageTimeToCommitMs
+        public decimal? AverageTimeToCommitMs
         {
             get;
             init;
