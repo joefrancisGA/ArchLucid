@@ -79,4 +79,25 @@ describe("ProductLearningFeedbackControls", () => {
       );
     });
   });
+
+  it("preserves the comment after a failed save so the user can retry", async () => {
+    submitProductLearningSignal.mockRejectedValueOnce(new Error("Request failed"));
+    submitProductLearningSignal.mockResolvedValueOnce(undefined);
+    render(<ProductLearningFeedbackControls subjectType="Finding" />);
+
+    const comment = screen.getByRole("textbox", { name: "Optional feedback comment" });
+    fireEvent.change(comment, { target: { value: "Check the evidence." } });
+    fireEvent.click(screen.getByRole("button", { name: "Trusted" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not save feedback.");
+    expect(comment).toHaveValue("Check the evidence.");
+
+    fireEvent.click(screen.getByRole("button", { name: "Trusted" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Feedback saved.");
+    expect(submitProductLearningSignal).toHaveBeenLastCalledWith(
+      expect.objectContaining({ disposition: "Trusted", commentShort: "Check the evidence." }),
+    );
+    expect(comment).toHaveValue("");
+  });
 });

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
 
 import { commitHrefIfChanged, readWindowLocationSearch } from "@/lib/navigation/replace-if-href-changed";
 
@@ -53,6 +53,7 @@ import { cn } from "@/lib/utils";
 export type QuickDecisionWorkspaceSecondaryFindingCardProps = {
   readonly context: QuickDecisionWorkspaceCardContext;
   readonly finding: QuickDecisionFinding;
+  readonly rowStyle?: CSSProperties;
   /** Dims low-confidence rows surfaced by the "show low confidence" toggle. */
   readonly subdued?: boolean;
 };
@@ -139,6 +140,7 @@ export function QuickDecisionWorkspaceSecondaryFindingCard(
   return (
     <li
       className={cn("list-none pl-0", props.subdued === true ? "opacity-80" : undefined)}
+      style={props.rowStyle}
       data-testid={`finding-workspace-card-${finding.findingId}`}
     >
       <details

@@ -242,11 +242,12 @@ export function QuickDecisionSummaryWorkspaceView({
               </h3>
               <QuickDecisionAdditionalFindingsList
                 findings={additionalFindings}
-                renderFinding={(finding) => (
+                renderFinding={(finding, rowStyle) => (
                   <QuickDecisionWorkspaceSecondaryFindingCard
                     key={finding.findingId}
                     context={workspaceCardContext}
                     finding={finding}
+                    rowStyle={rowStyle}
                   />
                 )}
               />
