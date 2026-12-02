@@ -39,6 +39,23 @@ public sealed class ContractsPackageCoverageBatchRc28dTests
         GovernedFindingCoverageMetric.NotAvailable().IsAvailable.Should().BeFalse();
     }
 
+    [Fact]
+    public void GovernedFindingCoverageMetric_checklist_only_is_available_without_a_percentage()
+    {
+        GovernedFindingCoverageMetric metric = GovernedFindingCoverageMetric.Compute(
+            totalDecisionGradeCount: 0,
+            governedCount: 0,
+            advisoryCount: 0,
+            withPolicyRuleCount: 0,
+            withEvidenceRefsCount: 0,
+            totalChecklistCoverageCount: 4);
+
+        metric.IsAvailable.Should().BeTrue();
+        metric.TotalDecisionGradeCount.Should().Be(0);
+        metric.TotalChecklistCoverageCount.Should().Be(4);
+        metric.GovernedPercentage.Should().BeNull();
+    }
+
     [Theory]
     [InlineData(1.0, "Retail")]
     [InlineData(0.85, "EA-adjusted")]
@@ -59,6 +76,17 @@ public sealed class ContractsPackageCoverageBatchRc28dTests
         string expected)
     {
         SponsorRoiSavingsPricingBasis.Resolve(multiplier, uploaded, heuristic).Should().Be(expected);
+    }
+
+    [Fact]
+    public void SponsorRoiSavingsPricingBasis_prefers_uploaded_cost_evidence_over_other_signals()
+    {
+        string basis = SponsorRoiSavingsPricingBasis.Resolve(
+            eaDiscountMultiplier: 0.85m,
+            hasUploadedCostEvidence: true,
+            hasHeuristicCostEvidence: true);
+
+        basis.Should().Be("Uploaded actual/amortized");
     }
 
     [Fact]
@@ -178,5 +206,14 @@ public sealed class ContractsPackageCoverageBatchRc28dTests
         BaselineReviewCycleSourceMarkers.FormatOperatorSettingsPersistence("  note  ")
             .Should()
             .Be("baseline_settings:note");
+    }
+
+    [Fact]
+    public void BaselineReviewCycleSourceMarkers_requires_a_complete_marker_for_operator_provenance()
+    {
+        const string legacyNote = "baseline_settings_archive imported from trial signup";
+
+        BaselineReviewCycleSourceMarkers.IndicatesTenantCapturedViaOperatorSettings(legacyNote).Should().BeFalse();
+        BaselineReviewCycleSourceMarkers.FormatReviewCycleSourceNoteForDisplay(legacyNote).Should().Be(legacyNote);
     }
 }
