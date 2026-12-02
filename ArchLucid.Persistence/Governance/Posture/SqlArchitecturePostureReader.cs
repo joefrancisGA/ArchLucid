@@ -27,6 +27,16 @@ public sealed class SqlArchitecturePostureReader(ISqlConnectionFactory connectio
         using System.Data.IDbConnection connection =
             await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
+        return await ReadBatchAsync(connection, tenantId, workspaceId, projectId, cancellationToken);
+    }
+
+    internal static async Task<ArchitecturePostureReadModel> ReadBatchAsync(
+        System.Data.IDbConnection connection,
+        Guid tenantId,
+        Guid workspaceId,
+        Guid projectId,
+        CancellationToken cancellationToken)
+    {
         CommandDefinition command = new(
             ArchitecturePostureReadSql.ReadPostureBatch,
             new
@@ -63,7 +73,9 @@ public sealed class SqlArchitecturePostureReader(ISqlConnectionFactory connectio
                 MutedCount = footer.MutedCount,
             },
             UncategorizedCount = footer.UncategorizedCount,
-            LatestSnapshotCreatedUtc = footer.LatestSnapshotCreatedUtc,
+            LatestSnapshotCreatedUtc = footer.LatestSnapshotCreatedUtc is { } latestSnapshotUtc
+                ? new DateTimeOffset(DateTime.SpecifyKind(latestSnapshotUtc, DateTimeKind.Utc))
+                : null,
         };
     }
 
@@ -111,7 +123,7 @@ public sealed class SqlArchitecturePostureReader(ISqlConnectionFactory connectio
             init;
         }
 
-        public DateTimeOffset? LatestSnapshotCreatedUtc
+        public DateTime? LatestSnapshotCreatedUtc
         {
             get;
             init;
