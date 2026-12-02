@@ -22,6 +22,8 @@ import {
   resolveRemediationPriorityQueueRankOrder,
 } from "@/lib/remediation-priority-when-band";
 
+import { remediationFactoryRankedFindingMatchesSelectedFindingId } from "./remediation-factory-ranked-path-view-counts";
+
 export const REMEDIATION_CONTROL_ID_NOT_STORED = "Control id was not stored.";
 
 function formatRemediationPriorityControlId(controlId: string | null | undefined): string {

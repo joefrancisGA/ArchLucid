@@ -138,6 +138,7 @@ import {
   formatCutPointExplanationSummary,
   formatCutPointHeadline,
   formatSecurityEvidenceCutPointResourceNameLabel,
+  formatSecurityEvidencePathCutPointExplanationSummaryDisplay,
 } from "@/lib/security-evidence-path-cut-point-presentation";
 import {
   pathInspectDetailLoadErrorRecovery,
