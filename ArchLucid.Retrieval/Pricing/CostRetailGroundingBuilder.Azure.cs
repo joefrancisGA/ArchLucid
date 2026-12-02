@@ -76,10 +76,9 @@ public static partial class CostRetailGroundingBuilder
 
         foreach (string sku in skuHints.Take(3))
         {
-            probes.Add(new CostRetailProbe("Virtual Machines", sku));
-
-            if (sku.StartsWith("P", StringComparison.OrdinalIgnoreCase))
-                probes.Add(new CostRetailProbe("Storage", sku));
+            // The SKU pattern admits only Standard_ VM SKUs and P-series managed disk SKUs.
+            string serviceName = sku.StartsWith("P", StringComparison.OrdinalIgnoreCase) ? "Storage" : "Virtual Machines";
+            probes.Add(new CostRetailProbe(serviceName, sku));
         }
 
         return probes;

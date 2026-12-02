@@ -14,6 +14,25 @@ namespace ArchLucid.Retrieval.Tests;
 [Trait("Category", "Unit")]
 public sealed class AzureAiSearchSemanticRetrievalRerankerTests
 {
+    [Theory]
+    [InlineData(true, 3)]
+    [InlineData(false, 0)]
+    public async Task RerankAsync_empty_result_does_not_call_semantic_provider(bool noCandidates, int finalTopK)
+    {
+        Mock<IAzureSearchClient> client = new(MockBehavior.Strict);
+        AzureAiSearchSemanticRetrievalReranker sut = CreateSut(
+            new RetrievalRerankingOptions { Enabled = true, Provider = RetrievalRerankProvider.AzureAiSearchSemantic },
+            client.Object);
+        IReadOnlyList<RetrievalHit> candidates = noCandidates
+            ? []
+            : [new RetrievalHit { ChunkId = "a", Title = "A", Text = "alpha", Score = 0.5 }];
+
+        IReadOnlyList<RetrievalHit> result = await sut.RerankAsync("alpha", candidates, finalTopK, CancellationToken.None);
+
+        result.Should().BeEmpty();
+        client.VerifyNoOtherCalls();
+    }
+
     [Fact]
     public async Task RerankAsync_WhenDisabled_UsesPassThroughOrder()
     {

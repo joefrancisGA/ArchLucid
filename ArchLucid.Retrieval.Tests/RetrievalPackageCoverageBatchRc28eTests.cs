@@ -207,13 +207,28 @@ public sealed class RetrievalPackageCoverageBatchRc28eTests
     }
 
     [Fact]
-    public async Task PassThroughRetrievalReranker_RerankAsync_throws_when_candidates_empty_before_take()
+    public async Task PassThroughRetrievalReranker_RerankAsync_returns_empty_for_no_candidates()
     {
         PassThroughRetrievalReranker reranker = new();
 
-        Func<Task> act = async () => await reranker.RerankAsync("query", [], 5, CancellationToken.None);
+        IReadOnlyList<RetrievalHit> result = await reranker.RerankAsync("query", [], 5, CancellationToken.None);
 
-        await act.Should().ThrowAsync<ArgumentException>();
+        result.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 0)]
+    public async Task Local_rerankers_return_no_hits_for_zero_limit(bool lexical, int finalTopK)
+    {
+        IRetrievalReranker reranker = lexical
+            ? new LexicalOverlapRetrievalReranker()
+            : new PassThroughRetrievalReranker();
+        RetrievalHit hit = new() { ChunkId = "a", Title = "A", Text = "alpha", Score = 0.5 };
+
+        IReadOnlyList<RetrievalHit> result = await reranker.RerankAsync("alpha", [hit], finalTopK, CancellationToken.None);
+
+        result.Should().BeEmpty();
     }
 
     [Fact]
