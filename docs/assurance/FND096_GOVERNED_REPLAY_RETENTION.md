@@ -31,3 +31,44 @@ FND096_RESTORE_EVIDENCE=/tmp/fnd096-restore.json \
 ```
 
 The focused lane includes FND-094 and adjacent product replay tests. The non-memory restore fixture writes a real encrypted envelope through the existing scoped local-file blob store and retrieves the original bytes through the governed archive path. The report records the elapsed microseconds, archive reads, original payload bytes and encrypted stored bytes. Optional `FND096_USD_PER_GIB_MONTH` estimates one fixture object's monthly storage at an explicitly supplied rate; without a rate the report records unknown pricing. This is not a provider bill, nor a verification of production Azure encryption, residency, backup configuration or lifecycle scheduling. FND-095 owns restricted execution and FND-097 owns independent historical equivalence.
+
+## Verified engineering closeout
+
+The governed reader and scoped erasure journal shipped in
+[#8402](https://github.com/joefrancisGA/ArchLucid/pull/8402). The
+[original focused run](https://github.com/joefrancisGA/ArchLucid/actions/runs/46153460164) checked out
+`c8644b7ffc75b90324bcc5ea82dfcaf249c4403a`. The
+[later integration run](https://github.com/joefrancisGA/ArchLucid/actions/runs/46457606041) checked out
+`3ae4e997c9d36e55059a101d9b35db8df27e6baa`. Both retained archives
+([original](https://github.com/joefrancisGA/ArchLucid/actions/runs/46153460164/artifacts/15266686537) and
+[integration](https://github.com/joefrancisGA/ArchLucid/actions/runs/46457606041/artifacts/15398534784)) matched their published ZIP
+digests. The suites recorded 51 and 129 total passes, respectively, with
+no failures or skips. Each contained 20 distinct passing retention cases.
+
+Both receipts recorded recovery of the exact 15 original bytes from a
+60-byte encrypted local-file envelope with one archive read. The original
+and later runs reported about 6.44 ms and 8.16 ms for this fixture. No
+storage price was supplied. The six inspected policy, reader, authority,
+journal, store and test source files match the later tested revision on
+`master` at `7054a0d7bdee12117dd6e7915d86ad9151cca2d4`. This proves the fixture behavior, not a
+production storage or erasure operation.
+
+## Remaining production engineering
+
+The `IHistoricalRetentionAuthority` decision port and erasure journal are
+in place. The reviewed source does not provide a registered production
+decision adapter or an integration that emits a historical completion
+marker from the owning erasure process. Do not wire the fixture authority
+or treat an audit lookup as evidence that every accessible copy is covered.
+
+| Dependency to identify for the approved target | Engineering acceptance |
+| --- | --- |
+| Policy and grant authorities for the selected product, project and replay mode | Bind the current actor and artifact grant and approved retention revision to the original expiry. Deny missing, stale or revoked decisions. |
+| Authoritative primary and archive placement and copy inventory | Resolve the original scoped artifact only through the approved store mapping. Attest region, encryption, durability and purpose for the relevant copies. An optional cache is not durable storage. |
+| Existing erasure owner and coverage witness across accessible copies | Reuse the scoped committed-primary audit lookup and append completion only from the authorized erasure process after its completion receipt. Incomplete coverage is unknown and blocks the read. A hold can preserve but cannot authorize access or extend expiry. |
+
+Once those authorities are identified, implement and register the
+adapter for that narrow target and verify it against the intended
+deployment. Do not introduce a parallel grant ledger or erase, backfill,
+or restore production data as part of this closeout. The non-production
+field validation belongs to [G-OPS-15](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution).
