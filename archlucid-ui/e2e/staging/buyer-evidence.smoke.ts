@@ -24,7 +24,7 @@ import { checkBuyerEvidence, explicitStagingOrigin } from "./buyer-evidence";
 
 test("staging buyer creates the edited review and downloads evidence for the same sealed run", async ({ page, request }) => {
   const ui = explicitStagingOrigin(process.env.PLAYWRIGHT_BASE_URL);
-  explicitStagingOrigin(process.env.LIVE_API_URL);
+  const liveApiOrigin = explicitStagingOrigin(process.env.LIVE_API_URL);
   const token = process.env.LIVE_JWT_TOKEN?.trim();
   if (!token) throw new Error("A scoped staging Operator JwtBearer session is required.");
 
