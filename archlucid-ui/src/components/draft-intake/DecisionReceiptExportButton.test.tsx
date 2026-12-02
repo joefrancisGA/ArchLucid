@@ -28,8 +28,7 @@ vi.mock("@/lib/api/http", () => ({
   isBrowser: () => typeof window !== "undefined",
 }));
 
-vi.mock("@/lib/api/downloads-blob-trigger-browser", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/api/downloads-blob-trigger-browser")>(),
+vi.mock("@/lib/api/downloads-blob-trigger-browser", () => ({
   triggerBrowserBlobDownload: saveReceipt,
 }));
 
