@@ -1,35 +1,48 @@
 # Aspects review commands — production, test quality and mutation evidence
 
-The conversational commands map to the following independent review programs.
-A plan is not a completed review. The command split was approved on 2026-11-24,
-and the production default was raised to 40 files on 2026-11-27.
+The conversational commands select distinct review scopes. A plan is not a
+completed review.
 
-| Command | Default | Purpose | Evidence |
-|---|---:|---|---|
-| Aspects | 40 production files | Oldest-first source review, correction and regression | Existing aspects-review-ledger.jsonl; historical production workbook stays separate |
-| Test Aspects | 10 test files | Assertion quality and failure-detection review | test-aspects-review-ledger.jsonl; independent CSV/JSON history |
-| Mutation Aspects | One scoped target, 30 minute budget | Assess whether meaningful seeded faults are detected | mutation-aspects-ledger.jsonl, original Stryker artifact |
+| Command | Default | Scope |
+|---|---:|---|
+| Aspects / Aspects Fast / Aspects Backend | 120 files in checkpoints of 40 | Backend product source, such as APIs, workers, retrieval, domain logic and C# persistence code |
+| Aspects Front-End | 120 files in checkpoints of 40 | Product UI source and runtime assets in `archlucid-ui/src` and `archlucid-ui/public`, including Next.js server routes used by the UI |
+| Aspects Tooling | 120 files in checkpoints of 40 | Operational scripts, CI, infrastructure code, non-test E2E helpers, configs, and test-support/harness source |
+| Test Aspects | 10 test files | Assertion quality and failure detection in test source, including actual E2E specs |
+| Mutation Aspects | One scoped target, 30 minute budget | Assess whether meaningful seeded faults are detected |
 
-All ledger paths are under docs/engineering and are initialized upon the first
-actual observation. The router reuses the existing systematic Git inventory,
-source span validator, age tracking and Stryker configurations. No mutation
-engine, full build, CI dispatch, merge or scheduled job is introduced.
+The three fast commands share the source evidence ledger
+`docs/engineering/aspects-review-ledger.jsonl` but filter evidence and progress
+by their own scope. Keep all existing path/blob/span records as written. Do
+not reset the historical production workbook or infer that a global
+historical review number completed every earlier file in a new scope.
+When resuming from prior checkpoints, reconcile the completed paths and
+blobs before advancing the selected scope. Test Aspects and Mutation Aspects
+keep their existing independent ledgers and defaults.
 
 ## Plan, review, record, report
 
 ```bash
 HEAD_SHA="$(git rev-parse master)"
 python scripts/aspects_commands.py aspects plan --head "$HEAD_SHA"
+python scripts/aspects_commands.py aspects-front-end plan --head "$HEAD_SHA"
+python scripts/aspects_commands.py aspects-tooling plan --head "$HEAD_SHA"
 python scripts/aspects_commands.py test-aspects plan --head "$HEAD_SHA"
 # An explicit size overrides the default; it does not silently change it.
-python scripts/aspects_commands.py aspects plan --head "$HEAD_SHA" --limit 35
+python scripts/aspects_commands.py aspects plan --head "$HEAD_SHA" --limit 40
 ```
 
-Production and test candidates are filtered before the batch limit. The test
-queue prioritizes likely shared-control tests (tenant/scope, authorization,
-governance, integrity, provenance, privilege/reachability) by path-keyword
-heuristic, then uses the existing review-status/oldest-first ordering within
-each bucket. Inspect actual criticality; filename matching is not a guarantee.
+Machine aliases `aspects-fast` and `aspects-backend` select the same
+backend queue as `aspects`; `aspects-frontend` selects the same queue as
+`aspects-front-end`. The router filters the selected scope before applying
+the batch limit. The existing inventory excludes generated and vendored
+sources. Files recognized as actual tests stay in Test Aspects; E2E helpers
+that are not tests, UI build/config scripts outside the product source
+directories, and sources in `ArchLucid.TestSupport` and
+`ArchLucid.ReviewApiHarness` are tooling. The existing infrastructure
+taxonomy remains in effect and is included in the tooling scope. The test
+queue retains risk-keyword ordering, followed by the existing
+review-status/oldest-first order; filenames do not prove criticality.
 
 For each selected test, inspect its production contract and dependencies,
 independent expected results, negative assertions, error handling, actual
@@ -52,7 +65,9 @@ python scripts/aspects_commands.py test-aspects record \
 python scripts/aspects_commands.py test-aspects report \
   --csv-out artifacts/aspects/test-aspects-history.csv
 python scripts/aspects_commands.py aspects report \
-  --csv-out artifacts/aspects/production-verified-history.csv
+  --csv-out artifacts/aspects/backend-verified-history.csv
+python scripts/aspects_commands.py aspects-front-end report
+python scripts/aspects_commands.py aspects-tooling report
 ```
 
 Clean reviews require meaningful notes on the assertion/oracle inspected;
@@ -73,11 +88,15 @@ its observations as these new verified series. Path/blob/line union removes
 exact duplicates but does not prove cross-revision source lineage. Repeated
 observations without new lines or defects do not advance the new series.
 
-For production reports retain the established historical workbook, chart
-(SMA25, SMA700 and regression trendline), signed SMA25 delta and provisional
-coverage qualifier. The new verified-series export is not a replacement for
-historical reconciliation. Review corrections are PRs against master;
-full builds remain RC49-only unless separately authorized.
+For every source-review batch, report the selected scope, completed files,
+verified nonblank lines, distinct newly found defects, and the batch's
+raw defects per 1,000 reviewed lines. Keep the scope-specific series separate
+from other scopes. Also retain the established historical workbook and
+chart (SMA25, SMA700 and regression trendline), signed SMA25 delta and
+provisional coverage qualifier when available. An average of historical
+cumulative rates is not the latest batch's raw finding rate.
+Review corrections are PRs against master; full builds remain RC49-only
+unless separately authorized.
 
 ## Advisory test integrity and oracle provenance
 

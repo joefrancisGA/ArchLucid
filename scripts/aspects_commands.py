@@ -17,8 +17,33 @@ from aspects_systematic_review import (
 from ci.stryker_pr_plan import FULL_MATRIX
 from ci.stryker_evidence import CONSOLE, inventory, pinned_config, read_json, validate_run
 
-LANES = {'aspects': ('production', 40, 'aspects-review-ledger.jsonl'),
-         'test-aspects': ('test', 10, 'test-aspects-review-ledger.jsonl')}
+SOURCE_LEDGER = 'aspects-review-ledger.jsonl'
+FAST_FILES, CHECKPOINT_FILES = 120, 40
+LANES = {
+    'aspects': ('backend-product', FAST_FILES, SOURCE_LEDGER),
+    'aspects-fast': ('backend-product', FAST_FILES, SOURCE_LEDGER),
+    'aspects-backend': ('backend-product', FAST_FILES, SOURCE_LEDGER),
+    'aspects-front-end': ('frontend-product', FAST_FILES, SOURCE_LEDGER),
+    'aspects-frontend': ('frontend-product', FAST_FILES, SOURCE_LEDGER),
+    'aspects-tooling': ('tooling', FAST_FILES, SOURCE_LEDGER),
+    'test-aspects': ('test', 10, 'test-aspects-review-ledger.jsonl'),
+}
+
+
+def command_scope(path: str) -> str | None:
+    """Refine the existing source taxonomy without relabeling the legacy ledger."""
+    source_lane = classify(path)
+    if source_lane in {None, 'test'}:
+        return source_lane
+    if source_lane in {'tooling', 'infrastructure'}:
+        return 'tooling'
+    parts = Path(path).parts
+    if parts[0] == 'archlucid-ui':
+        return ('frontend-product' if parts[1:2] in {('src',), ('public',)}
+                else 'tooling')
+    if parts[0] in {'ArchLucid.TestSupport', 'ArchLucid.ReviewApiHarness'}:
+        return 'tooling'
+    return 'backend-product'
 TEST_CATEGORIES = (
     'false-pass', 'mocked-subject', 'authorization-isolation', 'coupled-oracle',
     'missing-boundary', 'exception-assertion', 'false-concurrency',
@@ -41,7 +66,7 @@ def ledger_path(repo: Path, command: str) -> Path:
 def lane_rows(repo: Path, command: str) -> list[dict]:
     lane = LANES[command][0]
     return [row for row in read_records(ledger_path(repo, command))
-            if classify(row['path']) == lane]
+            if command_scope(row['path']) == lane]
 
 
 def review_plan(repo: Path, command: str, head: str, limit: int | None = None) -> dict:
@@ -53,13 +78,15 @@ def review_plan(repo: Path, command: str, head: str, limit: int | None = None) -
     # within each risk bucket preserve the existing verified/oldest-first order.
     inventory = build_inventory(repo, head, lane_rows(repo, command),
                                 next_limit=2**31 - 1 if lane == 'test' else limit,
-                                lane=lane)
+                                lane='test' if lane == 'test' else None,
+                                path_filter=None if lane == 'test' else lambda p: command_scope(p) == lane)
     queue = inventory['next_review_candidates']
     if lane == 'test':
         queue.sort(key=lambda row: not any(
             word in row['path'].lower() for word in RISK_WORDS))
+    fast = {} if lane == 'test' else {'mode': 'fast', 'checkpoint_files': CHECKPOINT_FILES}
     return {'command': command, 'lane': lane, 'requested_files': limit,
-            'summary': inventory['summary'],
+            **fast, 'summary': inventory['summary'],
             'candidates': queue[:limit], 'remaining_candidates_at_least': len(queue),
             'status': 'plan-only; no source review or defect has been recorded',
             'priority': ('risk-keyword heuristic, then existing oldest-first queue'
@@ -73,7 +100,7 @@ def record_lane_review(repo: Path, command: str, baseline: str, path: str,
                        architecture_status: str = 'not-assessed',
                        architectural_control: str | None = None) -> bool:
     lane = LANES[command][0]
-    if classify(normalize_path(path)) != lane:
+    if command_scope(normalize_path(path)) != lane:
         raise ValueError(f'{command} accepts only {lane} source files')
     if lane == 'test':
         if not notes or not notes.strip():
