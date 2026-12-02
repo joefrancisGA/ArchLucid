@@ -49,6 +49,14 @@ class CheckTemporaryBehaviorRegistryTests(unittest.TestCase):
             errors = sut.check_registry(path, today=date(2026, 9, 24))
             self.assertTrue(any("duplicate id" in error for error in errors))
 
+    def test_required_owner_and_reason_must_be_nonblank_strings(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self.write_registry(Path(tmp), [dict(entry(), owner=None, reason=False)])
+            self.assertEqual(
+                sut.check_registry(path, today=date(2026, 9, 24)),
+                ["entry 1: missing required field(s): owner, reason"],
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
