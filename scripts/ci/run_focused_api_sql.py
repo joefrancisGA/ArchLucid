@@ -33,6 +33,8 @@ FULL_WORKER_CASE = ("ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegratio
                     "Actual_worker_restarts_from_a_durable_secure_now_checkpoint")
 DEPENDENCY_WORKER_CASE = ("ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests."
                           "Actual_worker_restarts_and_reuses_verified_secure_now_paths")
+EQUIVALENCE_WORKER_CASE = ("ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests."
+                           "Actual_worker_checks_negative_reuse_against_independent_full_captures")
 SECURENOW_WORKER_CASES = {FULL_WORKER_CASE, DEPENDENCY_WORKER_CASE}
 AUTHORITY_WORKER_CASE = ("ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests."
                          "Actual_worker_keeps_required_failure_unsealed_and_publishes_complete_control_once")
@@ -52,6 +54,7 @@ BOUNDARY_STATUS = {
     } | dict.fromkeys(FREE_PREVIEW_NOT_FOUND, 404),
     FULL_WORKER_CASE: {},
     DEPENDENCY_WORKER_CASE: {},
+    EQUIVALENCE_WORKER_CASE: {},
     AUTHORITY_WORKER_CASE: {"authority-required-admission": 202, "authority-control-admission": 202},
     TENANT_DOWNLOAD_CASE: {"docx-owner": 200, "packet-owner": 200, "docx-foreign": 404, "packet-foreign": 404},
     SAME_TENANT_CACHE_CASE: {
@@ -82,6 +85,11 @@ BOUNDARY_CHECKS = {
     DEPENDENCY_WORKER_CASE: SECURENOW_RESTART_STAGES | {
         "dependency-dead-owner-lease", "dependency-pending-discovery",
         "versioned-source-receipt", "identical-capture-reuse", "verified-path-lineage",
+    },
+    EQUIVALENCE_WORKER_CASE: {
+        "equivalence-fixture-bootstrap", "equivalence-private-full", "equivalence-exposure-added",
+        "equivalence-exposure-full-control", "equivalence-exposure-removed",
+        "equivalence-identity-changed", "equivalence-incomplete-matching-hash",
     },
     FREE_PREVIEW_CASE: {"host-start", "assessment-payload", "diagram-download", "no-extra-evidence-reads"}
     | {f"{stage}-problem" for stage in FREE_PREVIEW_NOT_FOUND},
