@@ -53,7 +53,7 @@ A journal entry for the review-drafts migration is independent of the Historical
 
 | Journal and objects | Rollout evidence required |
 | --- | --- |
-| Neither historical-index filename and neither table recorded | Compare with a fresh upgrade of the matching baseline, then verify the 447 entry and both tables. |
+| Neither historical-index filename nor any of the tables are recorded | Compare with a fresh upgrade of the matching baseline, then verify the 447 entry and both tables. |
 | Old 443 index name or both old and new names recorded | Preserve the old journal and existing index rows. Match the disposable legacy-443 rehearsal, including retained rows, exactly one new 447 journal entry and a no-op repeat. |
 | Only the 447 index name and both tables recorded | Verify the same resource is skipped on repeat and the index remains readable. |
 | Journal inaccessible, inconsistent rows or missing table visibility | Treat the result as unknown. Obtain authorized catalog evidence and reconcile the discrepancy before rollout. |
