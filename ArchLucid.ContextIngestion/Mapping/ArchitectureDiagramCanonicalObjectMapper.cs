@@ -29,7 +29,7 @@ public static class ArchitectureDiagramCanonicalObjectMapper
             return [];
         }
 
-        Dictionary<string, string> objectIdByDiagramNodeId = new(StringComparer.Ordinal);
+        Dictionary<string, string> objectIdByDiagramNodeId = new(StringComparer.OrdinalIgnoreCase);
         List<CanonicalObject> results = [];
 
         foreach (ArchitectureDiagramNodeRecord node in model.Nodes)
@@ -101,10 +101,9 @@ public static class ArchitectureDiagramCanonicalObjectMapper
         if (!string.IsNullOrWhiteSpace(node.SubgraphId))
         {
             string subgraphId = node.SubgraphId.Trim();
-            properties["diagramSubgraphId"] = subgraphId;
-
             ArchitectureDiagramSubgraphRecord? subgraph = model.Subgraphs
-                .FirstOrDefault(candidate => string.Equals(candidate.Id, subgraphId, StringComparison.Ordinal));
+                .FirstOrDefault(candidate => string.Equals(candidate.Id?.Trim(), subgraphId, StringComparison.OrdinalIgnoreCase));
+            properties["diagramSubgraphId"] = subgraph?.Id?.Trim() ?? subgraphId;
 
             if (subgraph is not null && !string.IsNullOrWhiteSpace(subgraph.Label))
             {
