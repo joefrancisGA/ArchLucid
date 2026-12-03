@@ -109,8 +109,8 @@ export function useIntegrationEventsDlqMutations(args: Args) {
       const response = await fetch(
         `/api/proxy/v1/admin/integration-outbox/dead-letters/${encodeURIComponent(outboxId)}/retry`,
         mergeRegistrationScopeForProxy({ method: "POST" }),
-      );
-      if (!response.ok) { showError("Retry failed", integrationEventsDlqRetryFailedMessage()); return; }
+      ).catch(() => null);
+      if (!response?.ok) { showError("Retry failed", integrationEventsDlqRetryFailedMessage()); return; }
       showSuccess("Failed message queued for retry.");
       await args.reload();
     } finally { setRetryingId(null); }
@@ -123,8 +123,8 @@ export function useIntegrationEventsDlqMutations(args: Args) {
       const response = await fetch(
         `/api/proxy/v1/admin/integration-outbox/dead-letters/${encodeURIComponent(outboxId)}/suppress`,
         mergeRegistrationScopeForProxy({ method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({}) }),
-      );
-      if (!response.ok) { showError("Suppress failed", integrationEventsDlqSuppressFailedMessage()); return; }
+      ).catch(() => null);
+      if (!response?.ok) { showError("Suppress failed", integrationEventsDlqSuppressFailedMessage()); return; }
       showSuccess("Failed message suppressed.");
       await args.reload();
     } finally { setSuppressingId(null); setSuppressTargetId(null); }
