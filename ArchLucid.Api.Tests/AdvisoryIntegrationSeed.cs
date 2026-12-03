@@ -27,7 +27,8 @@ public static class AdvisoryIntegrationSeed
     /// <returns>The seeded run id (useful for Ask tests that need a run anchor).</returns>
     public static async Task<Guid> SeedDefaultScopeAuthorityRunAsync(
         IServiceProvider services, CancellationToken ct, bool pinTemporalSnapshotChain = false,
-        Action<RunRecord, GraphSnapshot>? configureGraph = null)
+        Action<RunRecord, GraphSnapshot>? configureGraph = null,
+        Action<ManifestDocument, IManifestHashService>? configureManifest = null)
     {
         using IServiceScope scope = services.CreateScope();
         IServiceProvider serviceProvider = scope.ServiceProvider;
@@ -157,6 +158,7 @@ public static class AdvisoryIntegrationSeed
         };
         manifest.Security.Gaps.Add("Integration seed: storage account not encrypted at rest");
 
+        configureManifest?.Invoke(manifest, manifestHashService);
         manifest.ManifestHash = manifestHashService.ComputeHash(manifest);
 
         await goldenRepo.SaveAsync(manifest, ct);
