@@ -24,7 +24,9 @@ internal static class RemediationTimingReadiness
         ArgumentException.ThrowIfNullOrWhiteSpace(recommendation);
         if (scope.Project is null || scope.InstanceId == Guid.Empty || scope.TargetId == Guid.Empty
             || scope.PatternVersionId == Guid.Empty)
-            throw new ArgumentException("Remediation timing evidence requires an exact action and project.", nameof(scope));
+            throw new ArgumentException(
+                "Remediation timing evidence requires a fully specified ActionScope: Project must be non-null, and InstanceId, TargetId, and PatternVersionId must be non-empty GUIDs.",
+                nameof(scope));
 
         WindowStatus windowStatus = WindowStatus.Unverified;
         if (window is not null && window.Scope == scope && window.ApprovalId != Guid.Empty && window.Start < window.End)
