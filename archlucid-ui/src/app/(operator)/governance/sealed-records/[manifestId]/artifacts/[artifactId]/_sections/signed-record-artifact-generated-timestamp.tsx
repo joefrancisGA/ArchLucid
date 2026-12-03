@@ -1,4 +1,5 @@
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
+import { parseIsoUtcMs } from "@/lib/format-iso-utc";
 import { cn } from "@/lib/utils";
 
 export function formatSignedRecordArtifactGeneratedTimestamp(isoUtc: string): {
@@ -11,7 +12,7 @@ export function formatSignedRecordArtifactGeneratedTimestamp(isoUtc: string): {
     return null;
   }
 
-  const parsed = Date.parse(trimmed);
+  const parsed = parseIsoUtcMs(trimmed);
 
   if (Number.isNaN(parsed)) {
     return null;
