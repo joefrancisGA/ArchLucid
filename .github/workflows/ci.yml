@@ -32,8 +32,8 @@
 # NuGet cache on setup-dotnet, PR sticky coverage comment.
 name: CI
 
-# PR (main/master): Tier 0–0.9 + trimmed `dotnet-fast-core` (no Tier 1.0 artifacts, no coverlet, no finding-engine template).
-# merge_group (main/master): same trimmed corset as PR, but path lanes never skip .NET (semantic conflict guard).
+# PR (main/master): pre-corset checks except GitLeaks + trimmed `dotnet-fast-core`.
+# merge_group (main/master): GitLeaks plus the trimmed corset, with no .NET path skip (semantic conflict guard).
 # Full CI: explicit workflow_dispatch includes full post-corset regression gates.
 # RC49 remains dispatch-only; ordinary RC49 fix commits must not trigger full CI.
 # Full CI: Actions â†’ CI â†’ Run workflow (pick branch/ref).
@@ -81,9 +81,12 @@ env:
   DOTNET_FAST_CORE_TEST_FILTER: Suite=Core&Category!=Slow&Category!=Integration&Category!=GoldenCorpusRecord&FullyQualifiedName!~OpenApiContractSnapshotTests&FullyQualifiedName!~OpenApiBuyerContractSnapshotTests
 
 jobs:
+  # PR validation does not allocate a scan runner. Consumers may accept a skipped scan only on PRs.
+  # For CI builds the full-history scan must succeed before its dependent jobs run.
   gitleaks:
     # A successful no-op is not secret-scan evidence. Full-history scan is a blocking Tier-0 gate.
     name: "Security: gitleaks (secret scan)"
+    if: ${{ github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -100,7 +103,6 @@ jobs:
   beta-readiness-wiring-guards:
     name: "CI: beta-readiness wiring guards"
     if: github.event_name == 'pull_request'
-    needs: gitleaks
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -168,6 +170,10 @@ jobs:
         run: python -m unittest discover -s scripts/ci/tests -p "test_detect_ci_path_lanes.py"
 
   public-pdf-buyer-safety:
+    if: >-
+      ${{ !cancelled()
+        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+      }}
     name: "Docs: public PDF buyer-safety"
     needs:
       - gitleaks
@@ -203,6 +209,10 @@ jobs:
         run: python scripts/ci/assert_docs_root_size.py
 
   defect-prevention-coverage:
+    if: >-
+      ${{ !cancelled()
+        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+      }}
     name: "Defect prevention: coverage matrix integrity"
     needs:
       - gitleaks
@@ -223,6 +233,10 @@ jobs:
 
   # Full history: last-touch dates for docs/*.md (advisory; merge-never).
   docs-stale-code-refs-warn:
+    if: >-
+      ${{ !cancelled()
+        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+      }}
     name: "Docs: stale code-path references (advisory)"
     # Warn-only (deploy gate exclusion): failure surfaces but does not fail the CI run / block CD.
     continue-on-error: true
@@ -244,6 +258,11 @@ jobs:
         run: python scripts/ci/detect_stale_docs.py
 
   docs-navigator-links:
+    if: >-
+      ${{ !cancelled()
+        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+        && needs.docs-root-size.result == 'success'
+      }}
     name: "Docs: NAVIGATOR + connector matrix link targets exist"
     # Warn-only (deploy gate exclusion): failure surfaces but does not fail the CI run / block CD.
     continue-on-error: true
@@ -272,6 +291,10 @@ jobs:
         run: python -m unittest discover -s scripts/ci/tests -p "test_assert_connector_readiness_matrix_paths.py"
 
   two-layer-naming-lint:
+    if: >-
+      ${{ !cancelled()
+        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+      }}
     name: "Docs: Pilot/Operate buyer naming lint"
     # Warn-only (deploy gate exclusion): failure surfaces but does not fail the CI run / block CD.
     continue-on-error: true
@@ -293,6 +316,10 @@ jobs:
         run: python -m unittest discover -s scripts/ci/tests -p "test_assert_two_layer_naming.py"
 
   integrations-node-ado-pipeline-tasks:
+    if: >-
+      ${{ !cancelled()
+        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+      }}
     name: "Integrations: Azure Pipelines YAML scripts (node --test)"
     # Warn-only (deploy gate exclusion): failure surfaces but does not fail the CI run / block CD.
     continue-on-error: true
@@ -315,6 +342,10 @@ jobs:
           node --test integrations/azure-devops-task-manifest-delta/job-summary.test.mjs
 
   docs-link-scope-gate:
+    if: >-
+      ${{ !cancelled()
+        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+      }}
     name: "Docs: link integrity + scope-header ratchet (blocking)"
     # Genuinely merge-blocking, unlike the advisory `doc-markdown-links` job below. Kept small on
     # purpose: relative-link integrity is finite and fixable, and the scope-header check runs in
@@ -382,6 +413,13 @@ jobs:
           python -m unittest discover -s docs/book/lab/listings/python/tests
 
   doc-markdown-links:
+    if: >-
+      ${{ !cancelled()
+        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+        && needs.docs-root-size.result == 'success'
+        && needs.docs-navigator-links.result == 'success'
+        && needs.two-layer-naming-lint.result == 'success'
+      }}
     name: "Docs: markdown link integrity"
     # Warn-only: job + per-step continue-on-error so every doc/link guard runs and surfaces failures in one CI run.
     # Link integrity and the scope-header ratchet are additionally gated by `docs-link-scope-gate` above.
@@ -2351,6 +2389,11 @@ jobs:
         run: python scripts/ci/assert_no_audit_events_nolock.py
 
   terraform-prewarm-provider-cache:
+    if: >-
+      ${{ !cancelled()
+        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+        && needs.ci-path-lanes.result == 'success'
+      }}
     name: "Terraform: prewarm provider plugin cache"
     needs:
       - gitleaks
@@ -2386,6 +2429,12 @@ jobs:
         run: bash scripts/ci/warm_terraform_provider_plugin_cache.sh
 
   terraform-validate-private:
+    if: >-
+      ${{ !cancelled()
+        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+        && needs.ci-path-lanes.result == 'success'
+        && needs.terraform-prewarm-provider-cache.result == 'success'
+      }}
     name: "Terraform: validate private stack (no backend)"
     # Hard gate: do not wait on warn-only docs — start with OpenAPI / guards after gitleaks.
     # Soft-skip when PR path lanes exclude Terraform (job still succeeds for required checks).
@@ -2442,6 +2491,12 @@ jobs:
           cache: false
 
   terraform-validate-public-stacks:
+    if: >-
+      ${{ !cancelled()
+        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+        && needs.ci-path-lanes.result == 'success'
+        && needs.terraform-prewarm-provider-cache.result == 'success'
+      }}
     name: "Terraform: validate main / edge / entra (no backend)"
     # Hard gate: do not wait on warn-only docs — start with OpenAPI / guards after gitleaks.
     # Soft-skip when PR path lanes exclude Terraform (job still succeeds for required checks).
@@ -2509,6 +2564,11 @@ jobs:
           cache: false
 
   terraform-advisory-snippets-validate:
+    if: >-
+      ${{ !cancelled()
+        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+        && needs.doc-markdown-links.result == 'success'
+      }}
     name: "Terraform: advisory snippets from mock manifest (fmt + validate)"
     # Warn-only (deploy gate exclusion): failure surfaces but does not fail the CI run / block CD.
     continue-on-error: true
@@ -2537,6 +2597,11 @@ jobs:
           python3 scripts/ci/terraform_advisory_snippets_validate.py
 
   iac-parity-scan:
+    if: >-
+      ${{ !cancelled()
+        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+        && needs.doc-markdown-links.result == 'success'
+      }}
     name: "IaC: parity scan (HOLD on pilot-essential)"
     # Warn-only (deploy gate exclusion): failure surfaces but does not fail the CI run / block CD.
     continue-on-error: true
@@ -2564,6 +2629,11 @@ jobs:
             artifacts/release/iac-parity-scan.md
 
   hosted-prod-terraform-sync-parity:
+    if: >-
+      ${{ !cancelled()
+        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+        && needs.doc-markdown-links.result == 'success'
+      }}
     name: "IaC: hosted prod scaffold sync parity"
     # Warn-only (deploy gate exclusion): failure surfaces but does not fail the CI run / block CD.
     continue-on-error: true
@@ -2583,6 +2653,11 @@ jobs:
         run: git diff --exit-code -- infra/terraform/prod
 
   openapi-contract-snapshot:
+    if: >-
+      ${{ !cancelled()
+        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+        && needs.ci-path-lanes.result == 'success'
+      }}
     name: ".NET: OpenAPI v1 contract snapshot (fail-fast)"
     # Hard gate: do not wait on warn-only docs — longest pre-corset pole; start right after gitleaks.
     # Soft-skip when PR path lanes exclude OpenAPI (job still succeeds for required checks).
@@ -2641,6 +2716,10 @@ jobs:
   # Exact `name:` strings below are listed in `.github/BRANCH_PROTECTION.md` and `.github/pull_request_template.md`
   # for org admins enabling required status checks (owner decision).
   ci-agent-prompt-injection-regression:
+    if: >-
+      ${{ !cancelled()
+        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+      }}
     name: "CI: prompt-injection regression (strict + block layer)"
     needs:
       - gitleaks
@@ -2676,6 +2755,10 @@ jobs:
         run: python3 scripts/ci/assert_prompt_injection_guard.py
 
   ci-agent-offline-regression:
+    if: >-
+      ${{ !cancelled()
+        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+      }}
     name: "CI: agent offline regression (eval corpus + prompt JSON baseline)"
     needs:
       - gitleaks
@@ -3151,6 +3234,10 @@ jobs:
         run: Invoke-Pester -Strict -EnableExit -Path 'scripts/tests/collect-first-pilot-proof.Tests.ps1'
 
   guards-pre-corset:
+    if: >-
+      ${{ !cancelled()
+        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+      }}
     name: "CI: guards pre-corset (text)"
     # RC43/RC44/RC45/RC46/RC47/RC49 diagnostic branches: blocking — guard failure fails the workflow; jobs that
     # need guards-pre-corset are skipped. Other refs: warn-only (deploy gate exclusion).
@@ -3231,7 +3318,7 @@ jobs:
     if: >-
       ${{
         !cancelled()
-        && needs.gitleaks.result == 'success'
+        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
         && needs.ci-path-lanes.result == 'success'
         && needs.terraform-validate-private.result == 'success'
         && needs.guards-pre-corset.result == 'success'
@@ -5054,6 +5141,10 @@ jobs:
           npm run test:axe-components
 
   ui-typecheck:
+    if: >-
+      ${{ !cancelled()
+        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+      }}
     name: "Operator UI: typecheck (blocking)"
     # Blocking on every ref, including pull requests. The wider `ui-static-quality` job below stays
     # warn-only and push-only, which let a 109-error `tsc` break reach master unnoticed: nothing ran
@@ -5229,9 +5320,13 @@ jobs:
           if-no-files-found: warn
 
   ui-playwright-console-network:
+    if: >-
+      ${{ !cancelled()
+        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+        && (github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request')
+      }}
     name: "Operator UI: console/network smoke (PR)"
     needs: gitleaks
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -5287,6 +5382,11 @@ jobs:
           if-no-files-found: warn
 
   ui-playwright-infra-diagrams-layout:
+    if: >-
+      ${{ !cancelled()
+        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+        && needs.ci-path-lanes.result == 'success'
+      }}
     name: "Operator UI: Inventory diagram layout ratchet (PR)"
     needs:
       - gitleaks

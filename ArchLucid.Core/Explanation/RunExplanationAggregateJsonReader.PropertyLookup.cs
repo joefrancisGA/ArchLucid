@@ -1277,7 +1277,7 @@ internal static partial class RunExplanationAggregateJsonReader
         return null;
     }
 
-    private static double? TryReadAggregateRatioScalar(JsonElement element)
+    internal static double? TryReadAggregateRatioScalar(JsonElement element)
     {
         double? value = TryReadFiniteDouble(element);
         // NormalizeUnitRatio interprets [0, 1] as fractions. Convert explicitly marked small

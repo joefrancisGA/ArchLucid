@@ -1470,6 +1470,7 @@ public sealed class StringConcatTwoConditionalsRunsRepository
 
         await RunPersistenceAnalyzerTestAsync(testCode, expected, expectedSecond);
     }
+    [Fact]
     public async Task ARCH006_reports_unscoped_sql_for_property_assigned_before_command_definition()
     {
         const string testCode = SharedStubs +

@@ -1,5 +1,5 @@
-# Focused PR validation remains independent of Tier-0's gitleaks dependency so
-# cancellation regressions can be diagnosed even when broader security gates fail.
+# Focused PR validation remains independent of the broader CI workflow so
+# cancellation regressions can be diagnosed even when other checks fail.
 # This job does not replace, disable, or waive any required CI/security check.
 name: Provider cancellation targeted tests
 
