@@ -33,6 +33,8 @@
 
 - **Reconciled TB-1162 and TB-1163 (2026-12-01):** Removed stale Critical rows marked done in the [source backlog](library/TECH_BACKLOG.md). The [ServiceNow loader regression](../archlucid-ui/src/lib/servicenow-page-load.test.ts) preserves connection data when settings fail. The [presentation regression](../archlucid-ui/src/lib/servicenow-integration-present.test.ts) verifies that raw errors do not reach the connection status. TB-1161 remains separate.
 
+- **Reconciled TB-1771 (2026-12-02):** The [source backlog](library/TECH_BACKLOG.md) records the GCP detail Preview-label removal as shipped with TB-1140. Current master still renders connection state instead of a Preview maturity label. The [detail regression](../archlucid-ui/src/app/(operator)/integrations/cloud-connections/_sections/GcpCloudConnectionDetailClient.test.tsx) rejects Preview text on the rendered page. All nine focused GCP detail, buyer layout, and copy tests passed. No connection behavior, provider readiness claim, or TB-1772 scope changed.
+
 - **Reconciled V1 implementations (2026-11-29):** TB-1355 ([#8522](https://github.com/joefrancisGA/ArchLucid/pull/8522)), TB-1356 ([#8526](https://github.com/joefrancisGA/ArchLucid/pull/8526)), TB-1357 ([#8527](https://github.com/joefrancisGA/ArchLucid/pull/8527)), TB-1358 ([#8530](https://github.com/joefrancisGA/ArchLucid/pull/8530)), TB-1359 ([#8533](https://github.com/joefrancisGA/ArchLucid/pull/8533)), TB-1365 ([#8535](https://github.com/joefrancisGA/ArchLucid/pull/8535)), TB-1366 ([#8539](https://github.com/joefrancisGA/ArchLucid/pull/8539)), TB-1418 ([#8541](https://github.com/joefrancisGA/ArchLucid/pull/8541)), TB-1419 ([#8543](https://github.com/joefrancisGA/ArchLucid/pull/8543)) merged to master and were removed from the active queue. TB-1365 documentation is complete. The signed-in rehearsal was not performed and was not required for this closure. Historical source backlogs were not changed.
 
 - **Closed FND-061 for delivered scope (2026-12-01):** The reviewed evidence-read and cache authorization paths are implemented, including [Explorer and Evidence Hub](https://github.com/joefrancisGA/ArchLucid/pull/8248) and [scoped SQL, HTTP, and cache hardening](https://github.com/joefrancisGA/ArchLucid/pull/8626). [PR #8748](https://github.com/joefrancisGA/ArchLucid/pull/8748) tracks the evidence refresh and warm-draft-cache regression. Closure does not certify all readers or workers. The remaining coverage audit and restoration of the disabled merge requirement move to High-priority **FND-177** below.
@@ -132,7 +134,7 @@
 | Priority | QA & stabilization | Release readiness | 2.0 foundations | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Immediate | 0 | 0 | 0 | 0 |
-| Critical | 73 | 5 | 0 | 78 |
+| Critical | 73 | 4 | 0 | 77 |
 | High | 267 | 136 | 0 | 403 |
 | Medium | 8 | 2 | 15 | 25 |
 | Low | 0 | 0 | 59 | 59 |
@@ -226,12 +228,11 @@ No reproducible Immediate blockers are listed. This is not a full release-gate r
 | FND-176 | Independent customer-specific remediation feasibility assurance | Critical cross-product assurance extension of FND-093/116/123/171/173–175 and existing synthetic Azure worlds, reference-oracle and verification mechanisms. Independently specify expected eligibility and recommendation outcomes for region/cloud/SKU/entitlement mismatch, provider registration, quota/capacity exhaustion, policy and regulatory restrictions, insufficient permissions, stale/conflicting/missing evidence, dependent upgrades and available alternatives. Verify deterministic prerequisite verdicts, constrained selection, authorization/preflight bypass rejection and preservation of underlying risk when no action is feasible. Compare bounded portfolios with independent reference cases; measure false feasible/infeasible classifications, inconclusive coverage and cost within tested scope. Require focused regression and negative-control evidence before promotion; no full master build, production changes or customer mutation authorized. |
 | FND-180 | Verification provenance from self-checks, independent models and human adjudication | Remaining technical scope of FND-071. Use the existing versioned provenance contract and actual scoped producer records to distinguish self-checks, independent model assessments, and authorized human adjudications across applicable publication, report, export, and audit paths. Bind verifier identity, version, evidence, scope, freshness, coverage, and limitations. Do not infer independence or human review from agreement, a score, or a disposition. Preserve legacy and sealed history and existing authority boundaries. Reuse FND-080 evidence where applicable. Actual independent human case evidence remains separately tracked as G-ASSURANCE-06. |
 
-#### Release readiness (5)
+#### Release readiness (4)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
 | TB-1166 | Billing tier value-ladder coherence — implement owner repricing decision | TECH_BACKLOG_OPEN.md; Commercial / trustworthiness P0 **V1** — owner `/administration/settings/billing` ~64/100; after GTM **M-200** |
-| TB-1771 | `/integrations/cloud-connections/gcp` purge Preview maturity copy | TECH_BACKLOG_OPEN.md; Trustworthiness P0 **V1** — IGC ~44 |
 | TB-2028 | Marketing `/welcome` First Load JS — shed shared operator shell chunks | TECH_BACKLOG_OPEN.md; Performance P0 **V1** — owner UI speed ask 2026-07-31; promoted 2026-08-06 |
 | TB-2029 | SSE-first run progress + shell banner poll hygiene | TECH_BACKLOG_OPEN.md; Performance P0 **V1** — owner UI speed ask 2026-07-31; promoted 2026-08-06 |
 | TB-2030 | Expand First Load JS baseline to `/` (+ optional alert hubs) | TECH_BACKLOG_OPEN.md; Performance P0 **V1** — extends **TB-573**/**TB-691**; promoted 2026-08-06 |
