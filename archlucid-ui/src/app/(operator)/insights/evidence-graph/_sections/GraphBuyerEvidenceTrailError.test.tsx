@@ -1,10 +1,12 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import { GraphBuyerEvidenceTrailError } from "@/app/(operator)/insights/evidence-graph/_sections/GraphBuyerEvidenceTrailError";
 
 describe("GraphBuyerEvidenceTrailError", () => {
   it("hides raw HTTP and request details until Technical details is expanded", () => {
+    const onRetry = vi.fn();
+
     render(
       <GraphBuyerEvidenceTrailError
         failure={{
@@ -14,13 +16,16 @@ describe("GraphBuyerEvidenceTrailError", () => {
         }}
         runId="demo-run"
         loading={false}
-        onRetry={() => undefined}
+        onRetry={onRetry}
         graphEndpointHint="/v1/provenance/runs/demo-run/graph"
       />,
     );
 
     expect(screen.getByText("Workspace data unavailable")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    const retry = screen.getByRole("button", { name: "Retry" });
+    expect(retry).toBeEnabled();
+    fireEvent.click(retry);
+    expect(onRetry).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("link", { name: "Open review" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open troubleshooting" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "System health" })).toBeInTheDocument();

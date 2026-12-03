@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -8,14 +8,16 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { DecisionRegisterFiltersPanel } from "./DecisionRegisterFiltersPanel";
-import { DECISION_REGISTER_DATE_PRESET_30_LABEL } from "./decision-register-copy";
 import {
   OPERATOR_DATE_RANGE_END_LABEL,
   OPERATOR_DATE_RANGE_START_LABEL,
 } from "@/lib/operator-date-range-copy";
 
 describe("DecisionRegisterFiltersPanel (TB-2013)", () => {
-  it("uses Start date / End date labels instead of Recorded after/before", () => {
+  it("uses Start date and End date labels and routes each edit to the corresponding filter", () => {
+    const onRecordedAfterChange = vi.fn();
+    const onRecordedBeforeChange = vi.fn();
+
     render(
       <DecisionRegisterFiltersPanel
         category=""
@@ -27,8 +29,8 @@ describe("DecisionRegisterFiltersPanel (TB-2013)", () => {
         datePreset="30"
         collapseAdvanced={false}
         onCategoryChange={vi.fn()}
-        onRecordedAfterChange={vi.fn()}
-        onRecordedBeforeChange={vi.fn()}
+        onRecordedAfterChange={onRecordedAfterChange}
+        onRecordedBeforeChange={onRecordedBeforeChange}
         onMinConfidenceChange={vi.fn()}
         onMaxConfidenceChange={vi.fn()}
         onConfidenceBasisChange={vi.fn()}
@@ -41,6 +43,14 @@ describe("DecisionRegisterFiltersPanel (TB-2013)", () => {
     expect(screen.getByText(OPERATOR_DATE_RANGE_END_LABEL)).toBeInTheDocument();
     expect(screen.queryByText("Recorded after")).not.toBeInTheDocument();
     expect(screen.queryByText("Recorded before")).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Start date"), { target: { value: "2026-05-04" } });
+    fireEvent.change(screen.getByLabelText("End date"), { target: { value: "2026-05-18" } });
+
+    expect(onRecordedAfterChange).toHaveBeenCalledTimes(1);
+    expect(onRecordedAfterChange).toHaveBeenCalledWith("2026-05-04");
+    expect(onRecordedBeforeChange).toHaveBeenCalledTimes(1);
+    expect(onRecordedBeforeChange).toHaveBeenCalledWith("2026-05-18");
   });
 
   it("uses FilterChip date presets instead of filled primary buttons (TB-2293)", () => {

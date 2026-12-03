@@ -6,10 +6,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-import {
-  TENANT_SETTINGS_SECTION_NAV_ITEMS,
-  TenantSettingsSectionNav,
-} from "./TenantSettingsSectionNav";
+import { TenantSettingsSectionNav } from "./TenantSettingsSectionNav";
 
 describe("TenantSettingsSectionNav", () => {
   it("renders same-page links for every workspace settings section", () => {
@@ -19,14 +16,16 @@ describe("TenantSettingsSectionNav", () => {
 
     expect(nav).toBeInTheDocument();
 
-    for (const item of TENANT_SETTINGS_SECTION_NAV_ITEMS) {
-      const link = screen.getByRole("link", { name: item.label });
+    const requiredSectionLinks = [
+      ["General", "#tenant-settings-section-general"],
+      ["Business settings", "#tenant-settings-section-business"],
+      ["Support & diagnostics", "#tenant-settings-section-support"],
+      ["Governance", "#tenant-settings-section-governance"],
+      ["Advanced", "/administration/workspace-settings?settingsQualityAdvancedOpen=1"],
+    ] as const;
 
-      if (item.id === "tenant-settings-section-advanced") {
-        expect(link).toHaveAttribute("href", "/administration/workspace-settings?settingsQualityAdvancedOpen=1");
-      } else {
-        expect(link).toHaveAttribute("href", `#${item.id}`);
-      }
+    for (const [name, href] of requiredSectionLinks) {
+      expect(screen.getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
     }
 
     expect(screen.getByRole("link", { name: "General" })).toHaveAttribute("aria-current", "page");
