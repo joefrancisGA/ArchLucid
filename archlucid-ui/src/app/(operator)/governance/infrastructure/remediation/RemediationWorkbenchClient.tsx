@@ -1697,6 +1697,13 @@ export function RemediationWorkbenchClient() {
               >
                 {REMEDIATION_WORKBENCH_EXECUTE_ADVISORY_HONESTY_LINE}
               </p>
+              <p
+                className={cn("m-0 text-sm", OPERATOR_TYPOGRAPHY.helper)}
+                data-testid="infra-remediation-regional-capacity-unverified"
+              >
+                Regional capacity is unverified here. Collect current capacity evidence for the target region
+                before treating this recommendation as feasible. Inventory does not establish available capacity.
+              </p>
               {isSecureNowProductLine(productLine) && partialCapture ? (
                 <p
                   className={cn("m-0 text-sm", OPERATOR_TYPOGRAPHY.helper)}
