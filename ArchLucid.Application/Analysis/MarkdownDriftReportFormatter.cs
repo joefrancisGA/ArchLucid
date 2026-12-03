@@ -100,6 +100,12 @@ public sealed class MarkdownDriftReportFormatter : IDriftReportFormatter
         return FormatTableCell(value).Replace("|", "\\|", StringComparison.Ordinal).Replace("\r", "").Replace("\n", " ");
     }
 
-    private static string FormatTableCell(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? "Value was not stored." : value;
+    private static string FormatTableCell(string? value)
+    {
+        string formatted = string.IsNullOrWhiteSpace(value) ? "Value was not stored." : value;
+
+        // Normalize CR/LF for both HTML and Markdown table cells to avoid unexpected
+        // whitespace/line breaks in rendered tables.
+        return formatted.Replace("\r", "", StringComparison.Ordinal).Replace("\n", " ", StringComparison.Ordinal);
+    }
 }
