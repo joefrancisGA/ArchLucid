@@ -113,7 +113,8 @@ public sealed class SqlAzureInventorySnapshotRepositorySqlIntegrationTests(SqlSe
     AzureInventorySnapshotDetailReadModel? canonical = await snapshotRepository.TryGetCanonicalSnapshotDetailAsync(scopeA, header.SnapshotId);
     canonical!.Resources.Should().HaveCount(2);
     canonical.Properties.Should().HaveCount(1001);
-    canonical.Properties.Should().OnlyContain(property => property.ResourceRowId == hiddenRowId);
+    canonical.Properties.Should().OnlyContain(property => property.ResourceRowId == hiddenRowId && property.PropertyRowId != Guid.Empty);
+    canonical.Properties.Select(property => property.PropertyRowId).Should().OnlyHaveUniqueItems();
     canonical.Properties.Single(property => property.PropertyKey == "property-0").PropertyValue.Should().BeNull();
     canonical.Properties.Single(property => property.PropertyKey == "property-1").PropertyValue.Should().Be("value-1");
     canonical.Properties.Single(property => property.PropertyKey == "property-3").IsRedacted.Should().BeTrue();

@@ -1,3 +1,4 @@
+import { RecordedAzureStorageConflict } from "@/components/ui/recorded-azure-storage-conflict";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import {
   coverageTokenLabel,
@@ -10,9 +11,11 @@ import {
 export function ResourceAnalysisCoverageDetails({
   coverage,
   showConflictGuidance = true,
+  expectedEvidenceArtifactId,
 }: {
   readonly coverage?: ResourceAnalysisCoverageDetail | null;
   readonly showConflictGuidance?: boolean;
+  readonly expectedEvidenceArtifactId?: string | null;
 }) {
   if (coverage?.schema !== 1) {
     return <p className={OPERATOR_TYPOGRAPHY.helper}>Per-resource execution detail was not verified for this record.</p>;
@@ -64,6 +67,7 @@ export function ResourceAnalysisCoverageDetails({
                     {coverageTokenLabel(row.reason)}
                     {row.reason !== UNRESOLVED_EVIDENCE_CONFLICT && typeof row.findingCount === "number"
                       ? ` · Findings: ${row.findingCount}` : ""}
+                    <RecordedAzureStorageConflict row={row} artifactId={coverage.evidenceArtifactId} expectedArtifactId={expectedEvidenceArtifactId} />
                   </td>
                 </tr>
               ))}

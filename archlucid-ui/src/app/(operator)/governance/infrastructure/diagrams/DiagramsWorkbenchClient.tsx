@@ -2272,7 +2272,7 @@ export function DiagramsWorkbenchClient() {
       ) : null}
 
       {snapshotResolvedForWorkbench && !loadingPreview && !loadingRender ? (
-        <ResourceAnalysisCoverageDetails coverage={diagramResourceCoverage} />
+        <ResourceAnalysisCoverageDetails coverage={diagramResourceCoverage} expectedEvidenceArtifactId={selectedSnapshotId} />
       ) : null}
 
       {pathFocusId.length > 0 && snapshotResolvedForWorkbench ? (

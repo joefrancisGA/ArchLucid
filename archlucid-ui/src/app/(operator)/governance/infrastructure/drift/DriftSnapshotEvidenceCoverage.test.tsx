@@ -10,9 +10,14 @@ vi.mock("@/hooks/use-security-evidence-path-report-query", () => ({
 
 const pin = "11111111-1111-1111-1111-111111111111";
 const other = "22222222-2222-2222-2222-222222222222";
+const trueRow = "10000000-0000-0000-0000-000000000001";
+const falseRow = "10000000-0000-0000-0000-000000000003";
 const unavailable = "Recorded evidence coverage could not be verified for this selection.";
 
-function withConflict(reportPin: string, artifactPin: string) {
+function withConflict(reportPin: string, artifactPin: string,
+  rows: { truePropertyRowId: string; falsePropertyRowId: string } | null = {
+    truePropertyRowId: trueRow, falsePropertyRowId: falseRow,
+  }) {
   return {
     isPending: false,
     isError: false,
@@ -33,6 +38,7 @@ function withConflict(reportPin: string, artifactPin: string) {
             state: "partial",
             reason: "unresolved_evidence_conflict",
             findingCount: null,
+            azureStorageConflict: rows,
           }],
           counts: { partial: 1 },
           omittedRows: 0,
@@ -56,10 +62,16 @@ describe("DriftSnapshotEvidenceCoverage", () => {
     expect(within(panel).getByText("Evidence conflict unresolved")).toBeInTheDocument();
     expect(within(panel).getByText(/Exposure is not established/)).toBeInTheDocument();
     expect(within(panel).getByText(/human judgment, not deterministic proof/)).toBeInTheDocument();
+    expect(within(panel).getByText("Recorded Azure Storage evidence rows")).toBeInTheDocument();
+    expect(within(panel).getByText(trueRow).closest("li")).toHaveTextContent("Recorded as true");
+    expect(within(panel).getByText(falseRow).closest("li")).toHaveTextContent("Recorded as false");
+    expect(within(panel).getByText(/same inventory capture/)).toBeInTheDocument();
     expect(within(panel).queryByRole("link")).not.toBeInTheDocument();
+    expect(within(panel).queryByText(/Findings: 0/)).not.toBeInTheDocument();
 
     view.rerender(<DriftSnapshotEvidenceCoverage snapshotId={other} />);
     expect(screen.queryByText("Recorded storage account")).not.toBeInTheDocument();
+    expect(screen.queryByText(trueRow)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Review recorded evidence coverage" })).toBeInTheDocument();
   });
 
@@ -69,6 +81,19 @@ describe("DriftSnapshotEvidenceCoverage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Review recorded evidence coverage" }));
     expect(screen.getByText(unavailable)).toBeInTheDocument();
     expect(screen.queryByText("Recorded storage account")).not.toBeInTheDocument();
+    expect(screen.queryByText(trueRow)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    null,
+    { truePropertyRowId: trueRow, falsePropertyRowId: trueRow },
+    { truePropertyRowId: "https://example.invalid/", falsePropertyRowId: falseRow },
+  ])("keeps the conflict without giving unverified row locators", (rows) => {
+    useReport.mockReturnValue(withConflict(pin, pin, rows));
+    render(<DriftSnapshotEvidenceCoverage snapshotId={pin} />);
+    fireEvent.click(screen.getByRole("button", { name: "Review recorded evidence coverage" }));
+    expect(screen.getByText("Evidence conflict unresolved")).toBeInTheDocument();
+    expect(screen.queryByText("Recorded Azure Storage evidence rows")).not.toBeInTheDocument();
   });
 
   it("does not show coverage from a denied report request", () => {
@@ -77,5 +102,6 @@ describe("DriftSnapshotEvidenceCoverage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Review recorded evidence coverage" }));
     expect(screen.getByText(unavailable)).toBeInTheDocument();
     expect(screen.queryByText("Evidence conflict unresolved")).not.toBeInTheDocument();
+    expect(screen.queryByText(trueRow)).not.toBeInTheDocument();
   });
 });

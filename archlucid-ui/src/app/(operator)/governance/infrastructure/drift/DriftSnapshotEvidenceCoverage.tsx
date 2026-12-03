@@ -42,5 +42,5 @@ function ScopedSnapshotEvidenceCoverage({ snapshotId }: { readonly snapshotId: s
     </p>;
   }
 
-  return <AnalysisCoverageNotice coverage={coverage} />;
+  return <AnalysisCoverageNotice coverage={coverage} expectedEvidenceArtifactId={snapshotId} />;
 }

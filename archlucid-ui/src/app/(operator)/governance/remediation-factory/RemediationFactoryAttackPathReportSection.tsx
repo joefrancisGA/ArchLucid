@@ -172,7 +172,9 @@ export function RemediationFactoryAttackPathReportSection(props: {
         </div>
         ) : props.reportQuery.isSuccess && props.reportQuery.data ? (
         <>
-          <AnalysisCoverageNotice coverage={props.reportQuery.data.analysisCoverage ?? null} />
+          <AnalysisCoverageNotice coverage={props.reportQuery.data.analysisCoverage ?? null}
+            expectedEvidenceArtifactId={props.reportQuery.data.snapshotId?.toLowerCase() === props.snapshotId.toLowerCase()
+              ? props.snapshotId : null} />
           {props.partialCapture === true ? (
             <div className="space-y-1">
               <p

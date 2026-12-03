@@ -72,7 +72,7 @@ public sealed class Fnd116StorageCaptureCoverageTests
         var collector = FourRealityDriftResourceCoverage.TryCreate(registry, scope, snapshotId, inventory);
         Assert.NotNull(collector);
         Assert.Null(FourRealityDriftResourceCoverage.TryCreate(registry, scope, Guid.NewGuid(), inventory));
-        ResourceAnalysisCoverageDetail detail = ResourceAnalysisCoverageProjection.Create(collector.Assess(CancellationToken.None))!;
+        ResourceAnalysisCoverageDetail detail = collector.Assess(CancellationToken.None).Detail!;
         Assert.Equal(snapshotId, detail.EvidenceArtifactId);
         Dictionary<string, string> stored = [];
         Mock<IArtifactBlobStore> blobs = new();
