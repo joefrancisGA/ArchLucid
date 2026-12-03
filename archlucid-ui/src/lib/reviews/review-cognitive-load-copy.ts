@@ -2,13 +2,13 @@ import type { ReviewDetailTabId } from "@/lib/review-detail-workspace-tabs";
 
 /** One sentence for the nouns a first session asks about. Not a second help rail. */
 export const REVIEW_COGNITIVE_LOAD_GLOSSARY_LINE =
-  "Evidence is what supports a finding. Finalize locks the review record. The sponsor packet is the export you send." as const;
+  "Evidence supports findings. Finalize locks the review record. The sponsor packet is what you send." as const;
 
 export const REVIEW_COGNITIVE_LOAD_NEXT_ACTION_EVIDENCE =
-  "Finish evidence, then finalize." as const;
+  "Complete evidence, then finalize the review record." as const;
 
 export const REVIEW_COGNITIVE_LOAD_NEXT_ACTION_FINALIZE =
-  "Finalize the review record, then open the sponsor packet." as const;
+  "Finalize the review record, then open the sponsor packet to share it." as const;
 
 export const REVIEW_COGNITIVE_LOAD_NEXT_ACTION_SPONSOR =
   "Open the sponsor packet. This review record is ready to send." as const;

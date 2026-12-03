@@ -214,7 +214,7 @@ export function resolveRunDetailTabbedWorkspace(
         m.findingCountDisplay,
         quickDecisionFindings,
       ),
-      evidence: evidenceInventoryCount > 0 ? evidenceInventoryCount : null,
+      evidence: evidenceInventoryCount >= 0 ? evidenceInventoryCount : null,
       decisionsRemediation: pendingDecisionCount > 0 ? pendingDecisionCount : null,
     },
     panels: {
@@ -243,6 +243,11 @@ export function resolveRunDetailTabbedWorkspace(
               architectureRequestId={m.resolvedDetail.run.architectureRequestId}
               effectiveGovernanceAtCommit={reviewPolicyPackCallout.effectiveGovernanceAtCommit}
             />
+          ) : null}
+          {!m.manifestId ? (
+            <p className={cn("m-0 text-neutral-600 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.body)} data-testid="run-detail-policies-unfinalized">
+              Policy results will appear here after the review is analyzed and finalized.
+            </p>
           ) : null}
           {m.manifestId && m.manifestSummaryForUi ? (
             <RunDetailManifestSummarySectionDeferred

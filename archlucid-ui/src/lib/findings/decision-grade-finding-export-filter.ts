@@ -8,6 +8,7 @@ import {
 } from "@/lib/findings/review-detail-findings-classification-band";
 
 /** DX-12 export gate: only explicit DecisionGradeFinding rows export as decision-grade. */
+export const DECISION_GRADE_EXPORT_SCOPE_LABEL = "decision-grade" as const;
 export function isDecisionGradeFindingForExport(finding: QuickDecisionFinding): boolean {
   return finding.classification === FINDING_CLASSIFICATION_DECISION_GRADE;
 }

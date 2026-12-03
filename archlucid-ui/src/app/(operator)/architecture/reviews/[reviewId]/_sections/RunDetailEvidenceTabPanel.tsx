@@ -29,8 +29,8 @@ import { cn } from "@/lib/utils";
 type RunDetailEvidenceTabPanelProps = {
   readonly packageName: string;
   readonly reviewDateLabel: string;
-  readonly evidenceItemCount: number;
-  readonly deliverableCount: number;
+  readonly evidenceItemCount: number | null;
+  readonly deliverableCount: number | null;
   readonly evidenceCoverageSummaryLine: string;
   readonly linkedFindingCount: number;
   readonly openFindingCount: number;
@@ -112,8 +112,8 @@ export function RunDetailEvidenceTabPanel(props: RunDetailEvidenceTabPanelProps)
       <RunDetailEvidenceScopeHeader
         packageName={props.packageName}
         reviewDateLabel={props.reviewDateLabel}
-        evidenceItemCount={hasManifest ? inventoryCount : null}
-        deliverableCount={hasManifest ? props.deliverableCount : null}
+        evidenceItemCount={inventoryCount}
+        deliverableCount={props.deliverableCount}
         readinessHeadline={scopeReadiness.headline}
         readinessVerdict={scopeReadiness.verdict}
         evidenceCoverageLine={evidenceCoverageLine}

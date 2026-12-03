@@ -36,9 +36,9 @@ describe("resolveRunDetailFindingsTabBadgeCount", () => {
     ).toBe(2);
   });
 
-  it("returns null when neither explanation nor detail snapshot exposes triage-visible findings", () => {
+  it("preserves an explicit zero headline count", () => {
     expect(resolveRunDetailFindingsTabBadgeCount(null, [])).toBeNull();
-    expect(resolveRunDetailFindingsTabBadgeCount(0, [])).toBeNull();
+    expect(resolveRunDetailFindingsTabBadgeCount(0, [])).toBe(0);
   });
 
   it("surfaces tab honesty when headline finding count was omitted", () => {

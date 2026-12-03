@@ -3,6 +3,9 @@
 export const RUN_DETAIL_DELIVERABLES_INTRO =
   "Review the decisions, findings, and supporting evidence for this review. Download deliverables for offline review below.";
 
+export const RUN_DETAIL_DELIVERABLES_PENDING_FINALIZE_INTRO =
+  "Deliverables become available after you finalize this review record. Review the evidence and findings first, then finalize to unlock exports.";
+
 export const RUN_DETAIL_DELIVERABLES_BUYER_TABLE_LEAD =
   "Rows are grouped by sponsor and review-board consumers. Download evidence bundle is the diligence bundle. Download review summary captures a concise narrative handoff aligned to this Finalized review record.";
 

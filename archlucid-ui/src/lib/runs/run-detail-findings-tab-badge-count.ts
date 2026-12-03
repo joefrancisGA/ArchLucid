@@ -6,7 +6,7 @@ export function resolveRunDetailFindingsTabBadgeCount(
   findingCountDisplay: number | null,
   quickDecisionFindings: readonly QuickDecisionFinding[],
 ): number | null {
-  if (typeof findingCountDisplay === "number" && Number.isFinite(findingCountDisplay) && findingCountDisplay > 0) {
+  if (typeof findingCountDisplay === "number" && Number.isFinite(findingCountDisplay) && findingCountDisplay >= 0) {
     return Math.trunc(findingCountDisplay);
   }
 

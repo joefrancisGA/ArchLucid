@@ -123,7 +123,7 @@ export function RunDetailEvidenceInventorySection(props: RunDetailEvidenceInvent
     return (
       <section id="submitted-evidence-inventory" className="scroll-mt-24" data-testid="run-detail-evidence-inventory">
         <h3 className={cn("m-0 text-al-text-primary", OPERATOR_TYPOGRAPHY.sectionTitle)}>Submitted evidence</h3>
-        <div className="mt-3">
+        <div className="mt-3" data-testid={props.hasManifest === true ? "run-detail-evidence-inventory-finalized-empty" : "run-detail-evidence-inventory-unfinalized-empty"}>
           {props.hasManifest === true ? (
             <EnterpriseCompactEmptyState
               title="No submitted source documents are listed"
@@ -152,7 +152,7 @@ export function RunDetailEvidenceInventorySection(props: RunDetailEvidenceInvent
         <p className={cn("m-0 mt-1 max-w-3xl text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
           Each row is an evidence item used by this review.
         </p>
-        <div className="mt-3">
+        <div className="mt-3" data-testid={props.hasManifest === true ? "run-detail-evidence-inventory-finalized-empty" : "run-detail-evidence-inventory-unfinalized-empty"}>
           <EnterpriseTable ariaLabel="Submitted and cited evidence inventory">
             <EnterpriseTableHead>
               <EnterpriseTableRow>
