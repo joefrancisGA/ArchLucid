@@ -129,9 +129,7 @@ export function governanceFindingQueuePrimaryInspectHref(
     });
   }
 
-  return row.runId.trim().length > 0 && row.findingId.trim().length > 0
-    ? governanceFindingInspectHref(row.runId, row.findingId, options)
-    : null;
+  return governanceFindingInspectHref(row.runId, row.findingId, options);
 }
 
 /** Title link for queue rows — primary inspect when disposition is open, else evidence-trace inspect. */
