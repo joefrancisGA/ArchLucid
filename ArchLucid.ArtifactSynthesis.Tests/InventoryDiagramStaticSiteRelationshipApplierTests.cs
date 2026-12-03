@@ -31,6 +31,8 @@ public sealed class InventoryDiagramStaticSiteRelationshipApplierTests
 
         InventoryDiagramStaticSiteRelationshipApplier.Apply(ast);
 
-        ast.Edges.Single().Label.Should().Be(InventoryDiagramStaticSiteRelationshipApplier.Label);
+        DiagramEdge edge = ast.Edges.Should().ContainSingle().Subject;
+        edge.Label.Should().Be("Static Web App backend is in configuration. An observed call was not stored.");
+        edge.ProvenanceKind.Should().Be(ProvenanceKind.DerivedFact.ToString());
     }
 }
