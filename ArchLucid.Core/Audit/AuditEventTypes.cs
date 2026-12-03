@@ -1,4 +1,4 @@
-﻿namespace ArchLucid.Core.Audit;
+namespace ArchLucid.Core.Audit;
 
 /// <summary>
 ///     Canonical durable <c>dbo.AuditEvents</c> event type strings.
@@ -52,6 +52,12 @@ public static partial class AuditEventTypes
 
     /// <summary>Operator updated a Technology Ledger entry (<c>PATCH /v1/runs/{{runId}}/technology-ledger/{{entryId}}</c>).</summary>
     public const string TechnologyLedgerEntryUpdated = "TechnologyLedgerEntryUpdated";
+
+    /// <summary>Operator created an approved-architecture registry entry.</summary>
+    public const string ApprovedArchitectureRegistryEntryCreated = "ApprovedArchitectureRegistryEntryCreated";
+
+    /// <summary>Operator retired an approved-architecture registry entry.</summary>
+    public const string ApprovedArchitectureRegistryEntryRetired = "ApprovedArchitectureRegistryEntryRetired";
 
     /// <summary>
     ///     Demo seed or replay commit persisted the authority SQL FK chain (context / graph / findings / decision trace +

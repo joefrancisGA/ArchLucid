@@ -2,6 +2,7 @@ using ArchLucid.AgentRuntime;
 using ArchLucid.Application.ArchitectureIntelligence;
 using ArchLucid.Application.Clarifications;
 using ArchLucid.Application.Intake;
+using ArchLucid.Application.Governance;
 using ArchLucid.Application.Runs.Orchestration;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Host.Composition.Startup.Modules;
@@ -72,6 +73,7 @@ public static partial class ServiceCollectionExtensions
         RegisterSampleRunTtlHostedService(services, hostingRole);
         RegisterDraftIntakeReaperHostedService(services, hostingRole);
         services.AddScoped<IWizardIntakeDraftService, WizardIntakeDraftService>();
+        services.AddScoped<IApprovedArchitectureRegistryService, ApprovedArchitectureRegistryService>();
 
         return services;
     }

@@ -112,6 +112,7 @@ partial class CoordinatorArtifactsCompositionModule
             services.AddSingleton<IQuickScanUsageRecordStore>(sp =>
                 sp.GetRequiredService<InMemoryQuickScanUsageRecordStore>());
             services.AddSingleton<IWizardIntakeDraftRepository, InMemoryWizardIntakeDraftRepository>();
+            services.AddSingleton<IApprovedArchitectureRegistryRepository, InMemoryApprovedArchitectureRegistryRepository>();
             return;
         }
 
@@ -144,5 +145,6 @@ partial class CoordinatorArtifactsCompositionModule
         services.AddScoped<IAgentConfidenceCalibrationSampleRepository, AgentConfidenceCalibrationSampleRepository>();
         services.AddScoped<ITenantCuratedEvidenceRepository, TenantCuratedEvidenceRepository>();
         services.AddScoped<IWizardIntakeDraftRepository, DapperWizardIntakeDraftRepository>();
+        services.AddScoped<IApprovedArchitectureRegistryRepository, ApprovedArchitectureRegistryRepository>();
     }
 }
