@@ -4,11 +4,14 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 
 using ArchLucid.Api.Tests.Billing;
+using ArchLucid.Application.Common;
+using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Contracts.Persistence.Graph;
 using ArchLucid.Core.Authorization;
 using ArchLucid.Core.AzureExtractor;
 using ArchLucid.Core.InfraEvidence;
+using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
 using ArchLucid.Core.Scoping;
 using ArchLucid.KnowledgeGraph;
 using ArchLucid.Persistence.Data.Repositories;
@@ -69,9 +72,18 @@ public sealed class Fnd118DependencyCoverageSqlIntegrationTests(ITestOutputHelpe
         await ExecuteAsync(factory, """
             INSERT INTO dbo.PlatformUsers (Id, PrimaryEmail, DisplayName, Status, CreatedUtc, UpdatedUtc)
             VALUES (@actor, N'fnd118-owner@example.invalid', N'FND118 owner', N'Active', SYSUTCDATETIME(), SYSUTCDATETIME());
-            INSERT INTO dbo.ArchitectureShares (ArchitectureId, UserId, TenantId, WorkspaceId, ScopeProjectId, Role, GrantedBy, GrantedUtc)
-            VALUES (@id, @actor, @tenant, @workspace, @project, N'Admin', N'fnd118-fixture', SYSUTCDATETIME());
-            """, architecture, ct, ownerId, expected: 2);
+            """, architecture, ct, ownerId);
+        // The share is keyed to the signed JWT actor, not the legacy PlatformUsers foreign key.
+        ScopeContext ownerScope = new() { TenantId = Default.TenantId, WorkspaceId = Default.WorkspaceId, ProjectId = Default.ProjectId };
+        var shares = services.GetRequiredService<IArchitectureShareRepository>();
+        await shares.UpsertAsync(ownerScope, new ArchitectureShareRecord
+        {
+            ArchitectureId = architecture,
+            ActorOid = ActorContextKeys.JwtActorKeyPrefix + ownerId.ToString("D"),
+            Role = ArchitectureShareRoles.Admin,
+            GrantedBy = "fnd118-fixture",
+            GrantedUtc = TimeProvider.System.GetUtcNow().UtcDateTime,
+        }, ct);
         DateTimeOffset now = TimeProvider.System.GetUtcNow();
         Guid graphId = Guid.Empty;
         Guid runId = await AdvisoryIntegrationSeed.SeedDefaultScopeAuthorityRunAsync(services, ct, pinTemporalSnapshotChain: true,
@@ -278,7 +290,7 @@ public sealed class Fnd118DependencyCoverageSqlIntegrationTests(ITestOutputHelpe
     }
 
     private static async Task ExecuteAsync(CoverageFactory factory, string sql, Guid id, CancellationToken ct,
-        Guid? actor = null, int expected = 1)
+        Guid? actor = null)
     {
         await using SqlConnection connection = new(factory.SqlConnectionString);
         await connection.OpenAsync(ct);
@@ -289,7 +301,7 @@ public sealed class Fnd118DependencyCoverageSqlIntegrationTests(ITestOutputHelpe
         command.Parameters.AddWithValue("@project", Default.ProjectId);
         if (actor is Guid userId)
             command.Parameters.AddWithValue("@actor", userId);
-        Assert.Equal(expected, await command.ExecuteNonQueryAsync(ct));
+        Assert.Equal(1, await command.ExecuteNonQueryAsync(ct));
     }
 
     private sealed class CoverageFactory : BillingCheckoutEndToEndSqlJwtFactoryBase
