@@ -21,6 +21,7 @@ import {
 } from "@/lib/architecture/architecture-draft-structured-brief";
 import {
   GUIDED_INTAKE_STRUCTURED_BRIEF_QUALITY_ATTRIBUTES_LABEL,
+  GUIDED_INTAKE_STRUCTURED_BRIEF_QUALITY_ATTRIBUTES_HINT,
   GUIDED_INTAKE_STRUCTURED_BRIEF_QUALITY_ATTRIBUTES_PLACEHOLDER,
   GUIDED_INTAKE_STRUCTURED_BRIEF_REQUIRED_CAPABILITIES_LABEL,
 } from "@/lib/guided-intake-copy";
@@ -178,7 +179,7 @@ export function ArchitectureDraftStructuredBriefListFields(
 
       <ArchitectureDraftStructuredBriefConfirmableChipList
         label={GUIDED_INTAKE_STRUCTURED_BRIEF_QUALITY_ATTRIBUTES_LABEL}
-        hint=""
+        hint={GUIDED_INTAKE_STRUCTURED_BRIEF_QUALITY_ATTRIBUTES_HINT}
         inputId="architecture-draft-quality-attributes"
         inputPlaceholder={GUIDED_INTAKE_STRUCTURED_BRIEF_QUALITY_ATTRIBUTES_PLACEHOLDER}
         items={parseQualityAttributeEntries(brief.qualityAttribute)}

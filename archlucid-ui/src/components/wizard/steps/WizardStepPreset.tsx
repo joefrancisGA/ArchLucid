@@ -200,7 +200,7 @@ export function WizardStepPreset(props: WizardStepPresetProps = {}) {
       }
     >
       {featuredSampleRunId !== null && featuredSampleRunId !== undefined && featuredSampleRunId.length > 0 ? (
-        <Card className="mb-6 border-neutral-200 bg-al-surface-raised dark:border-neutral-800">
+        <Card className="mb-6 border-neutral-200 bg-al-surface-raised dark:border-neutral-800" data-testid="wizard-sample-card">
           <CardHeader>
             <CardTitle className={cn("text-al-text-primary dark:text-neutral-100", OPERATOR_TYPOGRAPHY.cardTitle)}>
               Claims Intake Modernization (sample)
@@ -305,9 +305,9 @@ export function WizardStepPreset(props: WizardStepPresetProps = {}) {
       ) : null}
 
       <div className="mb-6">
-        <h3 className={cn("mb-1 text-al-text-primary", OPERATOR_TYPOGRAPHY.cardTitle)}>Reference starters</h3>
+        <h3 className={cn("mb-1 text-al-text-primary", OPERATOR_TYPOGRAPHY.cardTitle)}>Architecture patterns</h3>
         <p className={cn("mb-3 max-w-prose text-neutral-600 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.body)}>
-          Opinionated footprints (API platforms, internal portals, telemetry, payments-adjacent) you can refine in later
+          Common architecture patterns (API platforms, internal portals, telemetry, payments-adjacent) you can refine in later
           steps.
         </p>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -335,9 +335,9 @@ export function WizardStepPreset(props: WizardStepPresetProps = {}) {
       </div>
 
       <div className="mb-6">
-        <h3 className={cn("mb-1 text-al-text-primary", OPERATOR_TYPOGRAPHY.cardTitle)}>Quick shapes</h3>
+        <h3 className={cn("mb-1 text-al-text-primary", OPERATOR_TYPOGRAPHY.cardTitle)}>Quick starters</h3>
         <p className={cn("mb-3 max-w-prose text-neutral-600 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.body)}>
-          Opinionated starters for common delivery patterns (greenfield, modernization, data platform).
+          Fast starting points for greenfield, modernization, and data-platform reviews.
         </p>
         <div className="grid gap-4 sm:grid-cols-2">
           {wizardPresets.map((preset) => (
@@ -415,7 +415,7 @@ export function WizardStepPreset(props: WizardStepPresetProps = {}) {
           </Button>
         </CollapsibleTrigger>
         <CollapsibleContent className="pt-3">
-          <Card className="border-dashed border-neutral-300 bg-neutral-50/80 dark:border-neutral-600 dark:bg-neutral-950/40">
+          <Card className="border-dashed border-neutral-300 bg-neutral-50/80 dark:border-neutral-600 dark:bg-neutral-950/40" data-testid="wizard-toml-import-card">
             <CardHeader>
               <CardTitle className={OPERATOR_TYPOGRAPHY.cardTitle}>Paste TOML or JSON</CardTitle>
               <CardDescription>

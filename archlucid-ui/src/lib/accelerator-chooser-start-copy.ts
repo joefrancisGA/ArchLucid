@@ -2,7 +2,7 @@
 export const ACCELERATOR_JOB_CHOOSER_HEADING = "Start faster with an accelerator pack";
 
 export const ACCELERATOR_JOB_CHOOSER_LEAD =
-  "Optional. Pick a greenfield preset or a specialty pack that preloads architecture context and matching policy rules for your buyer job.";
+  "Optional. Choose a starter or specialty pack to prefill architecture context and review standards.";
 
 export const ACCELERATOR_JOB_CHOOSER_EXPECTED_OUTPUTS_LABEL = "Expected outputs";
 

@@ -101,7 +101,7 @@ export function WizardStepCloudInventoryContext({
   }, [wizardInventoryOpenParam]);
 
   return (
-    <section className="space-y-4" aria-labelledby="wizard-cloud-inventory-ingest-heading">
+    <section className="space-y-4" aria-labelledby="wizard-cloud-inventory-ingest-heading" data-testid="wizard-cloud-inventory-context">
       <div>
         <h2
           id="wizard-cloud-inventory-ingest-heading"
@@ -115,7 +115,7 @@ export function WizardStepCloudInventoryContext({
         </p>
       </div>
 
-      <Collapsible open={inventoryOpen} onOpenChange={setInventoryOpen} data-testid="wizard-azure-optional-enrichment">
+      <Collapsible open={inventoryOpen} onOpenChange={setInventoryOpen} data-testid="wizard-cloud-inventory-enrichment">
         <CollapsibleTrigger
           type="button"
           className={cn(
@@ -123,7 +123,7 @@ export function WizardStepCloudInventoryContext({
             OPERATOR_TYPOGRAPHY.body,
           )}
           aria-expanded={inventoryOpen}
-          data-testid="wizard-azure-optional-toggle"
+          data-testid="wizard-cloud-inventory-toggle"
         >
           <span className="font-medium text-al-text-primary">Add cloud inventory ZIP</span>
           <span className={cn("mr-auto ml-2 font-normal text-neutral-500 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}>optional</span>

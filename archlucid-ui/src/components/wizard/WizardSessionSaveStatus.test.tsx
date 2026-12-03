@@ -13,7 +13,7 @@ describe("WizardSessionSaveStatus", () => {
   it("renders only the saved chip without a redundant timestamp label", () => {
     render(<WizardSessionSaveStatus layout="inline" saveState="saved" />);
 
-    expect(screen.getByText("Saved")).toBeInTheDocument();
+    expect(screen.getByText("Saved locally")).toBeInTheDocument();
     expect(screen.queryByText(/Saved just now/i)).not.toBeInTheDocument();
   });
 

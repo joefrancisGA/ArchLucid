@@ -106,7 +106,7 @@ export function DraftIntakeWhatIfBranchPanel(props: DraftIntakeWhatIfBranchPanel
 
 function DraftIntakeWhatIfBranchPanelContent(props: DraftIntakeWhatIfBranchPanelProps) {
   const branchAllowed = true;
-  const defaultQuestionKey = props.questionOptions[0]?.questionKey ?? "";
+  const defaultQuestionKey = "";
   const suppressQuestionAnswerOverride = props.suppressQuestionAnswerOverride === true;
 
   const availableOverrideKinds = useMemo(() => {
@@ -293,6 +293,9 @@ function DraftIntakeWhatIfBranchPanelContent(props: DraftIntakeWhatIfBranchPanel
             </SelectContent>
           </Select>
           <p className={cn("text-neutral-500", OPERATOR_TYPOGRAPHY.helper)}>{selectedKindMeta.description}</p>
+          {overrideKind === "QuestionAnswer" && overrideKey.length === 0 ? (
+            <p className={cn("m-0 text-neutral-600 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)} data-testid="draft-intake-what-if-question-helper">Select a clarification to compare a different answer.</p>
+          ) : null}
         </div>
 
         {overrideKind === "QuestionAnswer" ? (

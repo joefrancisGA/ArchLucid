@@ -19,6 +19,7 @@ import { useWorkspaceMode } from "@/components/WorkspaceModeProvider";
 import { useProductionEvalChrome } from "@/hooks/useProductionDeskChrome";
 import {
   GUIDED_INTAKE_ALREADY_SUBMITTED_LEAD,
+  GUIDED_INTAKE_GUIDANCE_BANNER,
   GUIDED_INTAKE_SOURCE_ARCHITECTURE_HINT_LEAD,
   GUIDED_INTAKE_SOURCE_ARCHITECTURE_HINT_TAIL,
   GUIDED_INTAKE_WHAT_IF_BRANCH_HINT_LEAD,
@@ -195,6 +196,13 @@ export function SocraticIntakeWizard(props: SocraticIntakeWizardProps = {}) {
         />
       </div>
       {buyerPolishedShell ? <ReviewsNewBuyerChrome /> : null}
+      <p
+        className={cn("m-0 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-neutral-700 dark:border-neutral-700 dark:bg-neutral-900/40 dark:text-neutral-300", OPERATOR_TYPOGRAPHY.helper)}
+        data-testid="guided-intake-copy-banner"
+        role="status"
+      >
+        {GUIDED_INTAKE_GUIDANCE_BANNER}
+      </p>
       {draftId !== null && step >= 1 ? (
         <div data-testid="socratic-intake-advanced-options">
           <SocraticIntakeWizardAdvancedRail

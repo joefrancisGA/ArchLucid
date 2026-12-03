@@ -14,7 +14,7 @@ type WizardSessionSaveStatusProps = {
 
 function renderWizardSessionSaveStatusContent(saveState: WizardSessionSaveState): React.JSX.Element | null {
   if (saveState === "saved") {
-    return <StatusTag kind="ready" label="Saved" />;
+    return <StatusTag kind="ready" label="Saved locally" />;
   }
 
   if (saveState === "saving") {

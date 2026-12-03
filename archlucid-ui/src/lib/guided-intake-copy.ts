@@ -17,6 +17,9 @@ export const GUIDED_INTAKE_CREATION_STEP0_CARD_DESCRIPTION =
 export const GUIDED_INTAKE_CREATION_INTRO =
   "Describe your architecture, then answer a short set of guided questions.";
 
+export const GUIDED_INTAKE_GUIDANCE_BANNER =
+  "Guided intake turns your architecture context into a reviewable brief, then asks focused questions before you submit.";
+
 export const GUIDED_INTAKE_ARCHITECTURE_INTENT_LABEL = "Architecture Intent";
 
 export const GUIDED_INTAKE_CREATION_ARCHITECTURE_OVERVIEW_LABEL = "Architecture Overview";

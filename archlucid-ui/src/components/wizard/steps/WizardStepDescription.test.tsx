@@ -17,6 +17,18 @@ function ValidateDescriptionButton() {
 }
 
 describe("WizardStepDescription", () => {
+  it("groups paste and infrastructure intake before the primary description", () => {
+    render(
+      <TooltipProvider delayDuration={0}>
+        <WizardFormTestHarness>
+          <WizardStepDescription />
+        </WizardFormTestHarness>
+      </TooltipProvider>,
+    );
+
+    expect(screen.getByTestId("wizard-description-intake-options")).toBeInTheDocument();
+    expect(screen.getByText("Describe what you are building, then add optional requirement lines to make the review focus explicit.")).toBeInTheDocument();
+  });
   it("shows a character counter that tracks description length", () => {
     render(
       <TooltipProvider delayDuration={0}>

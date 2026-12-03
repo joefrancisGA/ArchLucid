@@ -28,17 +28,19 @@ export function ReviewsNewJobChooserSection(props: {
           >
             {ACCELERATOR_JOB_CHOOSER_HEADING}
           </h2>
-          <p className={cn("m-0 mt-1 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
+          <p id="reviews-new-job-chooser-description" className={cn("m-0 mt-1 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
             {ACCELERATOR_JOB_CHOOSER_LEAD}
           </p>
         </div>
       )}
-      <AcceleratorJobChooserList
-        compact
-        listTestId="reviews-new-job-chooser-list"
-        rowTestIdPrefix="reviews-new-job-chooser-row"
-        startTestIdPrefix="reviews-new-job-chooser-start"
-      />
+      <div aria-describedby={props.hideHeading === true ? undefined : "reviews-new-job-chooser-description"}>
+        <AcceleratorJobChooserList
+          compact
+          listTestId="reviews-new-job-chooser-list"
+          rowTestIdPrefix="reviews-new-job-chooser-row"
+          startTestIdPrefix="reviews-new-job-chooser-start"
+        />
+      </div>
     </section>
   );
 }

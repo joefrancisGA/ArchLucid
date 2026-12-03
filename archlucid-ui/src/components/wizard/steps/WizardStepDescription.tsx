@@ -180,11 +180,13 @@ export function WizardStepDescription() {
   return (
     <WizardStepPanel
       title="Description & requirements"
-      description="The main narrative agents use, plus optional structured requirement lines."
+      description="Describe what you are building, then add optional requirement lines to make the review focus explicit."
     >
       <div className="space-y-6">
-        <ChatIntakePanel />
-        <ConnectorIntakePanel />
+        <div data-testid="wizard-description-intake-options">
+          <ChatIntakePanel />
+          <ConnectorIntakePanel />
+        </div>
         <div>
           <WizardFieldHint
             htmlFor="wizard-description"
