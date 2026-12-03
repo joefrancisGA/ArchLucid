@@ -175,8 +175,15 @@ public sealed class AuthorityCommitProjectionBuilderTests
         Assert.False(ManifestDecisionSynopsisFormatter.NeedsUnicodeBoundaryPin(new() { Title = new string('a', 250) }));
 
         string persisted = System.Text.Json.JsonSerializer.Serialize(manifest.Metadata);
-        Assert.Equal(corrected, persisted.Contains(nameof(DmSec.ManifestMetadata.UseUnicodeDecisionSynopsis), StringComparison.Ordinal));
+        using (System.Text.Json.JsonDocument doc = System.Text.Json.JsonDocument.Parse(persisted))
+        {
+            bool hasProperty = doc.RootElement.TryGetProperty(
+                nameof(DmSec.ManifestMetadata.UseUnicodeDecisionSynopsis),
+                out _);
 
+            Assert.Equal(corrected, hasProperty);
+        }
+ 
         Cm.GoldenManifest before = await new AuthorityCommitProjectionBuilder().BuildAsync(
             manifest, new() { SystemName = "Fixture" });
         manifest.Metadata = System.Text.Json.JsonSerializer.Deserialize<DmSec.ManifestMetadata>(persisted)!;
