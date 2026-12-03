@@ -6485,7 +6485,9 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 
 ## Zone: content-safety-admission
 
-**Hunts:** 3 · **Bugs found:** 0 · **Consecutive dry hunts:** 2
+**Hunts:** 4 · **Bugs found:** 0 · **Consecutive dry hunts:** 3
+
+2026-12-03 thorough hunt (dry, hunt 4): no rotation (`shouldRotate: false`; streak on `authority-pipeline-payload` is **1× seed-only**, not **3×**.). Picker **`content-safety-admission`** (`seedHunt: true`; **5** open `(candidate)` rows from hunt **3** reseed). Cheap-disproof closed all five — **valid-no-repro** `LlmSemanticAdmissionGate` description-only while benign off-domain `SystemName` (`DefaultRequestContentSafetyPrecheck` scans reachable strings; semantic gate description-scoped; hunt **2** family), **invalid** `RequestId` injection exemption (closed correlation-id vocabulary; `ArchitectureRequestContentSafetyScanExemptions`), **invalid** empty `CompositeRequestContentSafetyPrecheck` sequence (DI wires default + semantic in `AuthorityCommitPipelineCompositionRegistrar`), **valid-no-repro** `PromptInjectionPatternSignals.Normalize` Form-C bypass (homoglyph fold + Cyrillic regression `EvaluateAsync_blocks_common_prompt_injection_phrases`), **invalid** redundant semantic after default failure (composite merges every inner failure by design). Reseeded five pass-#4 `(candidate)` monitors. Scoped filter **14/14** @ `32a8479c9c` (`RunAnalyzers=false`). **This dry is 3/3** consecutive on `content-safety-admission` (zone eligible for low-yield park on next pick). No production code changed. Private beta: n/a.
 
 2026-11-18 thorough hunt (dry, hunt 3): no rotation (`shouldRotate: false`; tail `content-safety-admission` **2×** low-yield — **3/3** after this dry, zone eligible for low-yield park on next pick). Cheap-disproof closed five reseed `(candidate)` rows — **valid-no-repro** composite omits entry `ThrowIfCancellationRequested` (`DefaultRequestContentSafetyPrecheck` and `LlmSemanticAdmissionGate` honor token; `CompositeRequestContentSafetyPrecheck` forwards `cancellationToken`), **valid-no-repro** regex timeout bubbles as exception (fail-closed error path, not silent allow; 250ms family split limits backtracking), **valid-no-repro** single-token `cloud` description (`ArchitectureDomainAdmissionPattern` minimal keyword heuristic by design; k6/greenfield tests document intent), **invalid** duplicate reasons across fields (observability-only; per-field `AccumulateForField` labels), **invalid** advisory `Reasons` while `IsAllowed` true (composite only merges reasons from failing inners; fail-open-validation saturated). Reseeded five follow-on `(candidate)` rows below. Scoped **14/14** (`RunAnalyzers=false`). Private beta: n/a.
 
@@ -6495,11 +6497,17 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - [x] (invalid) `DefaultRequestContentSafetyPrecheck` — duplicate injection reasons — **cheap-disproof 2026-11-18 thorough hunt (hunt 3):** per-field audit strings; observability-only.
 - [x] (invalid) `CompositeRequestContentSafetyPrecheck` — advisory reasons while allowed — **cheap-disproof 2026-11-18 thorough hunt (hunt 3):** only `!result.IsAllowed` merges reasons; contract violation if ever added.
 
-- [ ] (candidate) `LlmSemanticAdmissionGate` — null `Description` skipped while `SystemName` carries non-architecture prose without injection — locus: description-only semantic gate; input: `SystemName` off-domain but benign; wrong outcome: semantic layer silent (deterministic scan must still block injection only).
-- [ ] (candidate) `DefaultRequestContentSafetyPrecheck` — exemption for `RequestId` may skip scan when injection lives only in correlation id — locus: `ArchitectureRequestContentSafetyScanExemptions`; input: `req-safety` with override phrase in id; wrong outcome: admission allows (monitor; closed vocabulary contract).
-- [ ] (candidate) `CompositeRequestContentSafetyPrecheck` — empty `_prechecks` sequence allows all requests — locus: constructor `ToList`; input: misconfigured DI with zero inners; wrong outcome: fail-open admit; reachability: composition root only (monitor).
-- [ ] (candidate) `PromptInjectionPatternSignals.Normalize` — FormC normalization changes combining characters before phrase scan — locus: `NormalizationForm.FormC`; input: composed unicode in injection phrase; wrong outcome: bypass substring guards; reachability: ingress text parity.
-- [ ] (candidate) `LlmSemanticAdmissionGate` — architecture regex match on `Description` when deterministic precheck already blocked — locus: composite still invokes semantic after default failure; input: injection in `Constraints[]` with architecture keyword description; wrong outcome: redundant semantic work only (performance monitor).
+- [x] (valid-no-repro) `LlmSemanticAdmissionGate` — off-domain `SystemName` with null or benign description — **cheap-disproof 2026-12-03 thorough hunt (dry 4):** semantic description-only; default scan covers `SystemName`.
+- [x] (invalid) `DefaultRequestContentSafetyPrecheck` — injection only in exempt `RequestId` — **cheap-disproof 2026-12-03 thorough hunt (dry 4):** intentional exemption catalog.
+- [x] (invalid) `CompositeRequestContentSafetyPrecheck` — zero inner prechecks fail-open — **cheap-disproof 2026-12-03 thorough hunt (dry 4):** composition root always wires two inners.
+- [x] (valid-no-repro) `PromptInjectionPatternSignals.Normalize` — Form-C combining-character bypass — **cheap-disproof 2026-12-03 thorough hunt (dry 4):** Form-C + homoglyph fold before phrase match.
+- [x] (invalid) `LlmSemanticAdmissionGate` — semantic runs after default blocks — **cheap-disproof 2026-12-03 thorough hunt (dry 4):** combined reasons by design.
+
+- [ ] (candidate) `CompositeRequestContentSafetyPrecheck.EvaluateAsync` — composite entry omits `cancellationToken.ThrowIfCancellationRequested` — locus: outer gate vs inners; input: cancel before first inner; wrong outcome: delayed cancel; reachability: create admission (pass-4 reseed).
+- [ ] (candidate) `LlmSemanticAdmissionGate` — whitespace-only `Description` skips architecture regex — locus: `IsNullOrWhiteSpace` guard; input: spaces-only description with injection in `Assumptions[]`; wrong outcome: semantic false negative; reachability: deterministic scan must block (pass-4 reseed).
+- [ ] (candidate) `ArchitectureRequestAgentReachableStringPaths` — newly added request string field not in catalog — locus: field coverage architecture test; input: drifted DTO; wrong outcome: fail-open field; reachability: regression `Every_non_exempt_agent_reachable_string_field_blocks_prompt_injection` (pass-4 reseed).
+- [ ] (candidate) `PromptInjectionPatternSignals.Evaluate` — tab-padded injection phrase bypass — locus: `Normalize` trim; input: tab-padded override phrase; wrong outcome: bypass; reachability: ingress parity (pass-4 reseed).
+- [ ] (candidate) `ArchitectureDomainAdmissionPattern` — single-token architecture keyword passes non-prose — locus: thin regex heuristic; input: description `microservice` only; wrong outcome: semantic allow; reachability: k6/greenfield tests (pass-4 reseed).
 
 2026-11-18 thorough hunt (dry, hunt 2): no rotation (`shouldRotate: false`; tail `content-safety-admission` **1×** seed-only before pick). Picker **`content-safety-admission`** (five `(candidate)` rows from seed hunt). Cheap-disproof — **invalid** composite allow on inner `IsAllowed = false` with empty `Reasons` (DI contract; production inners set `IsAllowed = reasons.Count == 0`; saturated fail-open-validation class), **valid-no-repro** off-domain prose only in `TopologyHints[]` with whitespace `Description` (`LlmSemanticAdmissionGate` is description-only by design; benign non-injection hints are allowed), **valid-no-repro** homoglyph domain bypass with undetected injection (`PromptInjectionPatternSignals.Normalize` folds `UnicodeLatinHomoglyphMapper` before regex; regression `EvaluateAsync_blocks_common_prompt_injection_phrases` Cyrillic variant), **invalid** composite omits semantic reasons when default fails (`CompositeRequestContentSafetyPrecheck` still invokes every inner and merges reasons), **valid-no-repro** cancel not checked mid-scan (`ThrowIfCancellationRequested` at boundary; synchronous catalog scan). Reseeded five follow-on `(candidate)` rows below. Scoped **14/14** (`RunAnalyzers=false`). Zone low-yield tail **2/3** (seed-only + dry). Private beta: n/a.
 
@@ -6517,12 +6525,13 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - **aliases:** content safety; admission gate; prompt injection
 - **paths:** ArchLucid.Application/Runs/Orchestration/CompositeRequestContentSafetyPrecheck.cs; ArchLucid.Application/Runs/Orchestration/LlmSemanticAdmissionGate.cs; ArchLucid.Application/Runs/Orchestration/DefaultRequestContentSafetyPrecheck.cs
 - **test-filter:** FullyQualifiedName~DefaultRequestContentSafetyPrecheckTests|FullyQualifiedName~LlmSemanticAdmissionGateTests
-- **hunts:** 3- **bugs-found:** 0
-- **consecutive-dry-hunts:** 0
-- **last-hunt:** never
+- **hunts:** 4
+- **bugs-found:** 0
+- **consecutive-dry-hunts:** 3
+- **last-hunt:** 2026-12-03
 - **last-bug:** never
 - **related-pd-tb:** none
-- **code-changed-since:** yes
+- **code-changed-since:** no
 
 ### Hypotheses
 

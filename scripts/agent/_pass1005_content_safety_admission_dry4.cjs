@@ -1,0 +1,37 @@
+const fs = require("fs");
+const ledger = "C:/archlucid/archlucid/docs/library/AL_BUG_HUNT_LEDGER_1.md";
+let raw = fs.readFileSync(ledger, "utf8");
+const useCrlf = raw.includes("\r\n");
+let text = raw.replace(/\r\n/g, "\n");
+const zoneMarker = "## Zone: content-safety-admission\n";
+const zidx = text.indexOf(zoneMarker);
+if (zidx < 0) throw new Error("zone missing");
+const nextZone = text.indexOf("\n## Zone:", zidx + zoneMarker.length);
+const zend = nextZone < 0 ? text.length : nextZone;
+if (text.slice(zidx, zend).includes("2026-12-03 thorough hunt (dry, hunt 4):")) {
+  console.log("already patched in zone");
+  process.exit(0);
+}
+const diary = `2026-12-03 thorough hunt (dry, hunt 4): no rotation (\`shouldRotate: false\`; streak on \`authority-pipeline-payload\` is **1× seed-only**, not **3×**.). Picker **\`content-safety-admission\`** (\`seedHunt: true\`; **5** open \`(candidate)\` rows from hunt **3** reseed). Cheap-disproof closed all five — **valid-no-repro** \`LlmSemanticAdmissionGate\` description-only while benign off-domain \`SystemName\` (\`DefaultRequestContentSafetyPrecheck\` scans reachable strings; semantic gate description-scoped; hunt **2** family), **invalid** \`RequestId\` injection exemption (closed correlation-id vocabulary; \`ArchitectureRequestContentSafetyScanExemptions\`), **invalid** empty \`CompositeRequestContentSafetyPrecheck\` sequence (DI wires default + semantic in \`AuthorityCommitPipelineCompositionRegistrar\`), **valid-no-repro** \`PromptInjectionPatternSignals.Normalize\` Form-C bypass (homoglyph fold + Cyrillic regression \`EvaluateAsync_blocks_common_prompt_injection_phrases\`), **invalid** redundant semantic after default failure (composite merges every inner failure by design). Reseeded five pass-#4 \`(candidate)\` monitors. Scoped filter **14/14** @ \`32a8479c9c\` (\`RunAnalyzers=false\`). **This dry is 3/3** consecutive on \`content-safety-admission\` (zone eligible for low-yield park on next pick). No production code changed. Private beta: n/a.\n\n`;
+const insertAt = text.indexOf("2026-11-18 thorough hunt (dry, hunt 3):", zidx);
+if (insertAt < 0 || insertAt > zend) throw new Error("insert anchor");
+text = text.slice(0, insertAt) + diary + text.slice(insertAt);
+const closed = `- [x] (valid-no-repro) \`LlmSemanticAdmissionGate\` — off-domain \`SystemName\` with null or benign description — **cheap-disproof 2026-12-03 thorough hunt (dry 4):** semantic description-only; default scan covers \`SystemName\`.\n- [x] (invalid) \`DefaultRequestContentSafetyPrecheck\` — injection only in exempt \`RequestId\` — **cheap-disproof 2026-12-03 thorough hunt (dry 4):** intentional exemption catalog.\n- [x] (invalid) \`CompositeRequestContentSafetyPrecheck\` — zero inner prechecks fail-open — **cheap-disproof 2026-12-03 thorough hunt (dry 4):** composition root always wires two inners.\n- [x] (valid-no-repro) \`PromptInjectionPatternSignals.Normalize\` — Form-C combining-character bypass — **cheap-disproof 2026-12-03 thorough hunt (dry 4):** Form-C + homoglyph fold before phrase match.\n- [x] (invalid) \`LlmSemanticAdmissionGate\` — semantic runs after default blocks — **cheap-disproof 2026-12-03 thorough hunt (dry 4):** combined reasons by design.\n\n`;
+const reseed = `- [ ] (candidate) \`CompositeRequestContentSafetyPrecheck.EvaluateAsync\` — composite entry omits \`cancellationToken.ThrowIfCancellationRequested\` — locus: outer gate vs inners; input: cancel before first inner; wrong outcome: delayed cancel; reachability: create admission (pass-4 reseed).\n- [ ] (candidate) \`LlmSemanticAdmissionGate\` — whitespace-only \`Description\` skips architecture regex — locus: \`IsNullOrWhiteSpace\` guard; input: spaces-only description with injection in \`Assumptions[]\`; wrong outcome: semantic false negative; reachability: deterministic scan must block (pass-4 reseed).\n- [ ] (candidate) \`ArchitectureRequestAgentReachableStringPaths\` — newly added request string field not in catalog — locus: field coverage architecture test; input: drifted DTO; wrong outcome: fail-open field; reachability: regression \`Every_non_exempt_agent_reachable_string_field_blocks_prompt_injection\` (pass-4 reseed).\n- [ ] (candidate) \`PromptInjectionPatternSignals.Evaluate\` — tab-padded injection phrase bypass — locus: \`Normalize\` trim; input: tab-padded override phrase; wrong outcome: bypass; reachability: ingress parity (pass-4 reseed).\n- [ ] (candidate) \`ArchitectureDomainAdmissionPattern\` — single-token architecture keyword passes non-prose — locus: thin regex heuristic; input: description \`microservice\` only; wrong outcome: semantic allow; reachability: k6/greenfield tests (pass-4 reseed).\n\n`;
+const oldOpenStart = text.indexOf("- [ ] (candidate) `LlmSemanticAdmissionGate` — null `Description`", zidx);
+const oldOpenEnd = text.indexOf("2026-11-18 thorough hunt (dry, hunt 2):", oldOpenStart);
+if (oldOpenStart < 0 || oldOpenEnd < 0) throw new Error("open rows");
+text = text.slice(0, oldOpenStart) + closed + reseed + text.slice(oldOpenEnd);
+text = text.replace("**Hunts:** 3 · **Bugs found:** 0 · **Consecutive dry hunts:** 2", "**Hunts:** 4 · **Bugs found:** 0 · **Consecutive dry hunts:** 3");
+const metaStart = text.indexOf("- **id:** content-safety-admission\n", zidx);
+if (metaStart < 0) throw new Error("meta start");
+const metaEnd = text.indexOf("- **code-changed-since:**", metaStart);
+const metaBlock = text.slice(metaStart, metaEnd + "- **code-changed-since:** yes\n".length);
+const metaNew = metaBlock.replace("- **hunts:** 3- **bugs-found:** 0\n", "- **hunts:** 4\n- **bugs-found:** 0\n").replace("- **consecutive-dry-hunts:** 0\n", "- **consecutive-dry-hunts:** 3\n").replace("- **last-hunt:** never\n", "- **last-hunt:** 2026-12-03\n").replace("- **code-changed-since:** yes\n", "- **code-changed-since:** no\n");
+text = text.slice(0, metaStart) + metaNew + text.slice(metaStart + metaBlock.length);
+if (useCrlf) text = text.replace(/\n/g, "\r\n");
+fs.writeFileSync(ledger, text);
+const jsonl = "C:/archlucid/archlucid/docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl";
+const line = JSON.stringify({ at: new Date().toISOString(), set: 1, outcome: "dry", zoneId: "content-safety-admission", note: "content-safety dry hunt 4 14/14", paths: ["docs/library/AL_BUG_HUNT_LEDGER_1.md", "docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl"] }) + "\n";
+fs.appendFileSync(jsonl, useCrlf ? line.replace(/\n/g, "\r\n") : line);
+console.log("ok");
