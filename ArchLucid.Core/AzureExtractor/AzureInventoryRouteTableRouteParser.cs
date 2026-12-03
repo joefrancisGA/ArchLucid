@@ -350,9 +350,10 @@ public static class AzureInventoryRouteTableRouteParser
             return exactValue.Trim();
         }
 
+        string routeRowPrefix = keyPrefix + ".";
         foreach ((string propertyKey, string propertyValue) in properties)
         {
-            if (propertyKey.StartsWith(keyPrefix, StringComparison.OrdinalIgnoreCase)
+            if (propertyKey.StartsWith(routeRowPrefix, StringComparison.OrdinalIgnoreCase)
                 && propertyKey.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)
                 && !string.IsNullOrWhiteSpace(propertyValue))
             {
