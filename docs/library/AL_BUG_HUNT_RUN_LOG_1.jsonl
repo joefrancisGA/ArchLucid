@@ -28,3 +28,4 @@
 {"at":"2026-12-03T16:30:16.928Z","set":1,"outcome":"dry","zoneId":"topology-proposal-merge","note":"topology-proposal-merge dry hunt 2 1650/1651 local","paths":["docs/library/AL_BUG_HUNT_LEDGER_1.md","docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl"]}
 {"at":"2026-12-03T16:40:35.166Z","set":1,"outcome":"dry","zoneId":"architecture-recommendation","note":"architecture-recommendation dry hunt 5 140/140","paths":["docs/library/AL_BUG_HUNT_LEDGER_1.md","docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl"]}
 {"at":"2026-12-03T16:47:34.589Z","set":1,"outcome":"dry","zoneId":"topology-proposal-merge","note":"topology-proposal-merge dry hunt 3 1650/1651","paths":["docs/library/AL_BUG_HUNT_LEDGER_1.md","docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl"]}
+{"at":"2026-12-03T16:52:30.314Z","set":1,"outcome":"dry","zoneId":"topology-proposal-merge","note":"topology-proposal-merge dry hunt 4 1650/1651","paths":["docs/library/AL_BUG_HUNT_LEDGER_1.md","docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl"]}
