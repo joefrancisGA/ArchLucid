@@ -26,3 +26,11 @@ Consumers must bind their normalized receipts to the authorized resource and sna
 Focused tests cover precedence, equal-priority disagreement, agreeing sources, source-receipt identity, permission/provenance/completeness, age and validity boundaries, schema/build drift, assertion semantics and plane, policy revisions, and tenant/workspace/project/snapshot/fingerprint/resource isolation. Composition checks exercise the exact metadata for both real product registrations without cloud calls.
 
 FND-113 and FND-114 own production normalization, contradiction detection and reconciliation. This change adds the shared registry and registered contracts; it does not reroute current product conclusions, activate a provider workflow, or claim coverage for every provider or resource.
+
+## Verified engineering closeout
+
+[PR #8471](https://github.com/joefrancisGA/ArchLucid/pull/8471) delivered the shared registry and the initial Azure Storage account and SQL logical-server observed control-plane rules. Its [implementation revision](https://github.com/joefrancisGA/ArchLucid/commit/9c97c906b47c28cf10d555ea4b6ba4cd173ea30a) reported 36 passing focused Core checks, two passing product-registration composition cases, and analyzer-enabled Release builds of Core, Application and Host.Composition with no warnings or errors.
+
+At [the closeout revision](https://github.com/joefrancisGA/ArchLucid/commit/d5d47f48a63ca7e2a5958f634925fcf7e141a7eb), seven changed implementation and test files matched byte for byte. The one changed composition file retains the same authority-registry registration. Its additions register the separate reconciliation and contradiction services. This closeout reuses the recorded build and test evidence and does not claim a new execution.
+
+This verifies source precedence, scope, eligibility and unresolved outcomes for the registered properties only. It does not establish effective reachability, activate a live collector or change deployed conclusions. Later provider and property declarations, normalization (FND-113), reconciliation (FND-114) and adjudication (FND-115) remain separate.
