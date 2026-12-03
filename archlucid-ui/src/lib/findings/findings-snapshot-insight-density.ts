@@ -99,7 +99,10 @@ export function resolveFindingsSnapshotInsightDensityView(detail: RunDetail): Fi
 
       const scopedContradiction = isScopedContradiction(record);
       const contradiction = readEvidenceContradictionReview(record);
-      const scopedRationale = scopedContradiction && typeof record.rationale === "string" ? record.rationale : null;
+      const scopedRationale =
+        scopedContradiction && typeof record.rationale === "string" && record.rationale.trim().length > 0
+          ? record.rationale.trim()
+          : null;
 
       checklistCoverage.push({
         findingId,
