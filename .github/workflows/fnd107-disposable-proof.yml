@@ -1,0 +1,141 @@
+name: FND-107 scoped migration and historical impact proof
+
+# Branch-only evidence. This workflow must not merge.
+"on":
+  push:
+    branches:
+      - evidence/fnd107-migration-and-query-proof
+    paths:
+      - '.github/workflows/fnd107-disposable-proof.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  sql:
+    name: FND-107 migration and historical impact SQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PROOF_PROJECT: ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 4
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Pin the checkout and verify numbering before building
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/fnd107-sql"
+          test "$(git rev-parse HEAD~3)" = "d6623eb22eba86c33f7b621cb9e47710a1572ff0"
+          test "$(git rev-parse HEAD~2)" = "c4aafd58754e256946ee9d3c3c70a69959a835c7"
+          test "$(git rev-parse HEAD^)" = "95da4b11b815df27f89e6bcd8026c67126ea47ef"
+          test "$(git diff --name-only --no-renames HEAD~3 HEAD | wc -l)" -eq 8
+          git rev-parse HEAD HEAD^ HEAD~2 HEAD~3 > "$RUNNER_TEMP/fnd107-sql/checkout.txt"
+          git diff --check HEAD~3 HEAD
+          python3 scripts/ci/check_migration_numbering.py
+          test -f ArchLucid.Persistence/Migrations/443_AuthorityFindingsReviewDrafts.sql
+          test ! -e ArchLucid.Persistence/Migrations/443_HistoricalImpactIndex.sql
+          test -f ArchLucid.Persistence/Migrations/447_HistoricalImpactIndex.sql
+          test -f ArchLucid.Persistence/Migrations/Rollback/R447_HistoricalImpactIndex.sql
+          dotnet build "$PROOF_PROJECT" -c Release -m:1 -p:TreatWarningsAsErrors=true
+      - name: Prove fresh and existing-journal cases on isolated SQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          image='mcr.microsoft.com/mssql/server@sha256:db9a8fe3098b7e8bbde41106bdc7caee942e97124e5fdb71b872ca208de3092d'
+          container="archlucid-fnd107-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          cleanup() {
+            timeout 15s docker rm -f -v "$container" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          password="Aa1!$(openssl rand -hex 20)"
+          printf '::add-mask::%s\n' "$password"
+          timeout 180s docker pull "$image" >/dev/null
+          MSSQL_SA_PASSWORD="$password" timeout 30s docker run -d --rm --name "$container" --publish 127.0.0.1::1433 \
+            --env ACCEPT_EULA=Y --env MSSQL_PID=Developer --env MSSQL_MEMORY_LIMIT_MB=2048 --env MSSQL_SA_PASSWORD "$image" >/dev/null
+          export SQLCMDPASSWORD="$password"
+          ready=false
+          ready_deadline=$((SECONDS + 120))
+          while ((SECONDS < ready_deadline)); do
+            if timeout 10s docker exec --env SQLCMDPASSWORD "$container" /opt/mssql-tools18/bin/sqlcmd \
+              -S localhost -U sa -C -b -l 3 -t 3 -Q 'SET NOCOUNT ON; SELECT 1;' >/dev/null 2>&1; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          unset SQLCMDPASSWORD
+          if [[ "$ready" != true ]]; then
+            echo 'Disposable SQL Server did not become ready.' >&2
+            exit 1
+          fi
+          binding=$(docker port "$container" 1433/tcp)
+          [[ "$binding" =~ ^127\.0\.0\.1:([0-9]+)$ ]]
+          port="${BASH_REMATCH[1]}"
+          export ARCHLUCID_SQL_TEST="Server=127.0.0.1,$port;Initial Catalog=Fnd107Proof;User ID=sa;Password=$password;Encrypt=True;TrustServerCertificate=True;Connect Timeout=8;Pooling=False"
+          printf '::add-mask::%s\n' "$ARCHLUCID_SQL_TEST"
+          dotnet test "$PROOF_PROJECT" -c Release --no-build --no-restore \
+            --filter 'FullyQualifiedName~SqlHistoricalImpactStoreTests|FullyQualifiedName~Fnd107MigrationJournalProofTests' \
+            --logger "trx;LogFileName=verdict.trx" --results-directory "$RUNNER_TEMP/fnd107-sql"
+          python3 scripts/ci/verify_arc_release_trx.py "$RUNNER_TEMP/fnd107-sql/verdict.trx" \
+            'Retained_reverse_lookup_is_idempotent_scoped_keyset_paged_and_removed_with_its_source:1' \
+            'Renumbered_447_DbUp_upgrade_preserves_index_rows_and_the_old_443_journal_entry:1'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fnd107-historical-impact-sql-trx
+          path: ${{ runner.temp }}/fnd107-sql/
+          if-no-files-found: error
+  projections:
+    name: FND-107 projections and receipt verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Run scoped Release projection, query, receipt and core verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/fnd107-projections"
+          mkdir -p "$out"
+          git rev-parse HEAD > "$out/checkout.txt"
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release -m:1 \
+            -p:TreatWarningsAsErrors=true --filter 'FullyQualifiedName~HistoricalImpact|FullyQualifiedName~SecureNowDependencyInputsTests' \
+            --logger "trx;LogFileName=application.trx" --results-directory "$out"
+          dotnet test ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj -c Release -m:1 \
+            -p:TreatWarningsAsErrors=true --filter 'FullyQualifiedName~HistoricalReverseDependencyIndexTests' \
+            --logger "trx;LogFileName=core.trx" --results-directory "$out"
+          python3 - "$out" <<'PY'
+          import pathlib, sys, xml.etree.ElementTree as ET
+          root = pathlib.Path(sys.argv[1])
+          required = {
+            'application': {'AuthorityHistoricalGraphEvidenceTests','AuthorityHistoricalImpactProjectionTests',
+                            'HistoricalImpactQueryTests','SecureNowHistoricalImpactProjectionTests','SecureNowDependencyInputsTests'},
+            'core': {'HistoricalReverseDependencyIndexTests'},
+          }
+          for suite, names in required.items():
+              r = ET.parse(root / (suite + '.trx')).getroot()
+              tests = r.findall('.//{*}Results/{*}UnitTestResult')
+              assert tests and all(t.attrib['outcome'] == 'Passed' for t in tests), suite
+              classes = {x.attrib['className'].split('.')[-1] for x in r.findall('.//{*}TestMethod')}
+              assert names <= classes, names - classes
+              print(f'{suite}: {len(tests)} passed, no failures or skips; all intended classes present')
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fnd107-projections-trx
+          path: ${{ runner.temp }}/fnd107-projections/
+          if-no-files-found: error
