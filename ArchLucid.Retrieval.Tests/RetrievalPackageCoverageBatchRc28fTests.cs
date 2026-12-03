@@ -70,16 +70,14 @@ public sealed class RetrievalPackageCoverageBatchRc28fTests
         chunks.Should().BeEmpty();
     }
 
-    [Fact]
-    public void SimpleTextChunker_Chunk_advances_one_character_when_overlap_exceeds_max_chars()
+    [Theory]
+    [InlineData(4)]
+    [InlineData(6)]
+    public void SimpleTextChunker_Chunk_advances_one_character_when_overlap_meets_or_exceeds_max_chars(int overlap)
     {
         SimpleTextChunker chunker = new();
-        string text = new('x', 250);
+        IReadOnlyList<string> chunks = chunker.Chunk("abcdefg", maxChars: 4, overlap: overlap);
 
-        IReadOnlyList<string> chunks = chunker.Chunk(text, maxChars: 100, overlap: 100);
-
-        chunks.Should().HaveCountGreaterThan(1);
-        chunks[0].Should().HaveLength(100);
-        chunks[1].Should().StartWith("x");
+        chunks.Should().Equal("abcd", "bcde", "cdef", "defg");
     }
 }

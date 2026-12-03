@@ -30,11 +30,14 @@ public sealed class CircuitBreakingOpenAiEmbeddingClientTests
 
         CircuitBreakerOptions options = new()
         {
-            FailureThreshold = 1,
+            FailureThreshold = 2,
             DurationOfBreakSeconds = 60
         };
         MutableUtcClock clock = new(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
         CircuitBreakerGate gate = new("test-gate", options, clock.ToFunc());
+        gate.Admit().RecordFailure();
+        gate.CurrentState.Should().Be("Closed");
+        gate.ConsecutiveFailureCount.Should().Be(1);
 
         CircuitBreakingOpenAiEmbeddingClient sut = new(
             inner.Object,
@@ -45,6 +48,7 @@ public sealed class CircuitBreakingOpenAiEmbeddingClientTests
         float[] result = await sut.EmbedAsync("x", CancellationToken.None);
 
         result.Should().Equal(vector);
+        gate.ConsecutiveFailureCount.Should().Be(0);
         inner.Verify(c => c.EmbedAsync("x", It.IsAny<CancellationToken>()), Times.Once);
     }
 

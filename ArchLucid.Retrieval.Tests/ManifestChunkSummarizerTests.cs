@@ -41,27 +41,31 @@ public sealed class ManifestChunkSummarizerTests
     public async Task MaybeSummarizeAsync_when_over_token_limit_summarizes_lowest_score_manifest_chunks()
     {
         Mock<IManifestChunkSummaryCompletionClient> summaryClient = new();
+        string highText = new('x', 400);
+        string lowText = new('y', 400);
         summaryClient
-            .Setup(c => c.SummarizeChunkAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Setup(c => c.SummarizeChunkAsync(lowText, It.IsAny<CancellationToken>()))
             .ReturnsAsync("summary bullets");
 
         ManifestChunkSummarizer sut = CreateSummarizer(summaryClient.Object, safeTokenLimit: 150);
 
-        string heavyText = new('x', 400);
         IReadOnlyList<RetrievalHit> hits =
         [
-            CreateManifestHit("high", score: 0.95, text: heavyText),
-            CreateManifestHit("low", score: 0.10, text: heavyText),
+            CreateManifestHit("high", score: 0.95, text: highText),
+            CreateManifestHit("low", score: 0.10, text: lowText),
         ];
 
         IReadOnlyList<RetrievalHit> result = await sut.MaybeSummarizeAsync(hits, CancellationToken.None);
 
         result.Should().HaveCount(2);
-        result.Single(hit => hit.ChunkId == "high").Text.Should().Be(heavyText);
-        result.Single(hit => hit.ChunkId == "low").Text.Should().StartWith("[Summarized manifest chunk]");
+        result.Single(hit => hit.ChunkId == "high").Text.Should().Be(highText);
+        result.Single(hit => hit.ChunkId == "low").Text.Should().Be("[Summarized manifest chunk] summary bullets");
         summaryClient.Verify(
-            c => c.SummarizeChunkAsync(heavyText, It.IsAny<CancellationToken>()),
-            Times.AtLeastOnce);
+            c => c.SummarizeChunkAsync(lowText, It.IsAny<CancellationToken>()),
+            Times.Once);
+        summaryClient.Verify(
+            c => c.SummarizeChunkAsync(highText, It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Fact]
