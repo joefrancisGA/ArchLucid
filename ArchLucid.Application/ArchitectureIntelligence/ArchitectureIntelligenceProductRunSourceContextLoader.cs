@@ -139,6 +139,29 @@ public sealed class ArchitectureIntelligenceProductRunSourceContextLoader(
             }
         }
 
+        if (architectureRequest?.RequiredCapabilities is { Count: > 0 } capabilities)
+        {
+            // A capability is an authored requirement, not a discovered component or a selected design.
+            // Keep one source line per value, even when the original entry contains a line break.
+            List<string> required = capabilities
+                .Where(static capability => !string.IsNullOrWhiteSpace(capability))
+                .Select(static capability => string.Join(' ', capability.Split(
+                    (char[]?)null, StringSplitOptions.RemoveEmptyEntries)))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Select(static capability => $"Requirement: {capability}")
+                .ToList();
+
+            if (required.Count > 0)
+            {
+                sources.Add(new ClosedLoopReasoningSourceText
+                {
+                    FileName = "required-capabilities.txt",
+                    ContentType = "text/plain",
+                    Content = string.Join(Environment.NewLine, required),
+                });
+            }
+        }
+
         if (architectureRequest?.Documents is null)
         {
             return sources;

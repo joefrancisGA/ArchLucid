@@ -73,6 +73,41 @@ public sealed class ArchitectureIntelligenceProductRunSourceContextLoaderTests
     }
 
     [Fact]
+    public async Task LoadForAuthorityRunAsync_preserves_golden_platform_requirements_as_requirements()
+    {
+        ScopeContext scope = CreateScope();
+        ArchitectureRequest request = ArchLucid.Core.GoldenCorpus.GoldenCohortArchitectureRequestFactory.FromCohortItem(
+            new() { Id = "gc-001", Title = "Baseline Azure web workload (single region)" });
+        request.RequiredCapabilities.Add("  Azure\r\n SQL  ");
+        request.RequiredCapabilities.Add("  ");
+
+        var repository = new Mock<IArchitectureRequestRepository>(MockBehavior.Strict);
+        repository.Setup(r => r.GetByIdAsync(request.RequestId, It.IsAny<CancellationToken>())).ReturnsAsync(request);
+        var loader = new ArchitectureIntelligenceProductRunSourceContextLoader(
+            Mock.Of<IScopeContextProvider>(), Mock.Of<IRunRepository>(), repository.Object);
+
+        ArchitectureIntelligenceProductRunSourceContextLoadResult result = await loader.LoadForAuthorityRunAsync(
+            scope, new RunRecord
+            {
+                RunId = Guid.NewGuid(),
+                TenantId = scope.TenantId,
+                WorkspaceId = scope.WorkspaceId,
+                ScopeProjectId = scope.ProjectId,
+                ArchitectureRequestId = request.RequestId,
+            }, CancellationToken.None);
+
+        ClosedLoopReasoningSourceText source = Assert.Single(result.Request!.SourceTexts,
+            row => row.FileName == "required-capabilities.txt");
+        Assert.Equal("text/plain", source.ContentType);
+        Assert.Equal(new[] { "Requirement: App Service or Container Apps", "Requirement: Azure SQL" },
+            source.Content.Split(Environment.NewLine));
+        IReadOnlyList<ArchitectureModelElement> elements = new DifficultyBasedExtractionRouter()
+            .Extract(source.Content, "declared-capabilities-test");
+        Assert.Equal(new[] { "App Service or Container Apps", "Azure SQL" }, elements.Select(element => element.Name));
+        Assert.All(elements, element => Assert.Equal(ArchitectureElementKind.FunctionalRequirement, element.Kind));
+    }
+
+    [Fact]
     public async Task LoadAsync_falls_back_to_run_description_when_request_missing()
     {
         Guid runId = Guid.Parse("22222222-2222-2222-2222-222222222222");
