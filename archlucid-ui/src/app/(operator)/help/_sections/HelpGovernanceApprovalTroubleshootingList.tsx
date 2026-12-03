@@ -52,7 +52,8 @@ export function HelpGovernanceApprovalTroubleshootingList(): ReactElement {
               open={openIssueSlug === issueSlug}
               onToggle={(event) => {
                 const open = event.currentTarget.open;
-                if (open === (openIssueSlug === issueSlug)) {
+                const isCurrentlyOpen = openIssueSlug === issueSlug;
+                if (open === isCurrentlyOpen) {
                   return;
                 }
 
