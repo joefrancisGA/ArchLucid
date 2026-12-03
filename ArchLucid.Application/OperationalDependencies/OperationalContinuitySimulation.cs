@@ -396,7 +396,7 @@ public static class OperationalContinuitySimulation
         {
             string name = string.Join(" + ", scenario.Changes.Select(c => c.Kind));
             int root = id++;
-            diagram.AppendLine($"    n{root}[\"{name}\"]");
+            diagram.AppendLine($"    fnd119_n{root}[\"{name}\"]");
             report.AppendLine($"\n## {name}");
             foreach (var change in scenario.Changes)
                 report.AppendLine($"- Control {Safe(change.ControlId)} / evidence {Safe(change.RelationshipRecordId)}");
@@ -405,7 +405,7 @@ public static class OperationalContinuitySimulation
             foreach (var row in scenario.Services)
             {
                 string label = new(row.Label.Take(72).Select(c => char.IsAsciiLetterOrDigit(c) || c is ' ' or '-' ? c : ' ').ToArray());
-                diagram.AppendLine($"    n{root} --> n{id++}[\"{label}: {row.Change}\"]");
+                diagram.AppendLine($"    fnd119_n{root} --> fnd119_n{id++}[\"{label}: {row.Change}\"]");
                 report.AppendLine($"- {Safe(row.Label)}: {row.Before} → {row.After} ({row.Change}). Evidence: {Safe(row.BaselineEvidenceId ?? "not established")}.");
             }
         }

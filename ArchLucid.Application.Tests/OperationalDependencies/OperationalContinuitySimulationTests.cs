@@ -192,7 +192,6 @@ public sealed class OperationalContinuitySimulationTests
         public override DateTimeOffset GetUtcNow() => now;
     }
 
-
     private static void SingleSurvives(OperationalContinuityScenarioResult scenario)
     {
         Assert.Single(scenario.Changes);
