@@ -201,6 +201,32 @@ class PostureReplayTests(unittest.TestCase):
             with self.assertRaisesRegex(replay.wire.EvaluationError, "adapter file digest"):
                 replay.run_adapters(self.suite, SUITE_PIN, RELEASE, [("ArchLucid", adapter, "0" * 64)], 10)
 
+    def test_late_duplicate_after_recovery_cannot_reopen_material_alert(self):
+        suite = copy.deepcopy(self.suite)
+        world = suite["worlds"][1]
+        recovered = world["checkpoints"][3]
+        old_activation = copy.deepcopy(recovered["deliveries"][1])
+        # Place the activation again in a later, non-reconciling frame. The candidate
+        # cannot read the inventory, while the full reference independently uses it.
+        final = copy.deepcopy(recovered)
+        final.update(day=5, deliveries=[old_activation, copy.deepcopy(old_activation)])
+        final["expected"].update(day=5, action="none")
+        final["reconcile"] = False
+        final["inventory"] = copy.deepcopy(world["checkpoints"][-1]["inventory"])
+        world["checkpoints"].append(final)
+        pin = replay.digest(suite)
+        request = replay.request(suite, pin, RELEASE, "ArchLucid")
+        runner = subprocess.run([sys.executable, "-c", INCREMENTAL],
+                                input=replay.wire.canonical(request), capture_output=True, check=True)
+        receipt = replay.wire.decode(runner.stdout, "incremental receipt")
+        actual = receipt["worlds"][1]["checkpoints"]
+        oracle, _ = replay.reference(world)
+        self.assertEqual(oracle, actual)
+        self.assertEqual([2], [row["day"] for row in actual if row["action"] == "open-material"])
+        self.assertEqual("recover", actual[3]["action"])
+        self.assertEqual(0, actual[-1]["score"])
+        self.assertIsNone(actual[-1]["episodeOpenedDay"])
+
     def test_cli_distinguishes_hold_from_invalid_evidence(self):
         command = [sys.executable, str(ROOT / "scripts/assurance/evaluate_cumulative_posture_replay.py"),
                    "--suite", str(SUITE), "--suite-sha256", SUITE_PIN, "--release-sha", RELEASE]
