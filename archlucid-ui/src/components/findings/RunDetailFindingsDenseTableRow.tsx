@@ -60,7 +60,6 @@ export function RunDetailFindingsDenseTableRow(props: RunDetailFindingsDenseTabl
   return (
     <EnterpriseTableRow
       data-finding-id={finding.findingId}
-      tabIndex={0}
       selected={isFocused}
       className={cn(isFocused ? "ring-1 ring-inset ring-neutral-400 dark:ring-neutral-500" : undefined)}
       style={style}

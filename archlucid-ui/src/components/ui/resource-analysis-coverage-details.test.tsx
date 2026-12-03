@@ -102,6 +102,30 @@ describe("resource analysis coverage presentation", () => {
     expect(canAssertScopedAbsence(coverage)).toBe(false);
   });
 
+  it("does not show an unresolved row or coverage verdict from another selected capture", () => {
+    const conflict: ResourceAnalysisCoverageDetail = {
+      ...partial,
+      rows: [{ ...partial.rows[1], dimension: "AllowBlobPublicAccess", reason: "unresolved_evidence_conflict" }],
+    };
+    const selected = "55555555-5555-4555-8555-555555555555";
+    const report = { state: "complete", freshness: "current", canAssertAbsence: true, resourceCoverage: conflict };
+    const { rerender } = render(
+      <>
+        <ResourceAnalysisCoverageDetails coverage={conflict} expectedEvidenceArtifactId={selected} />
+        <AnalysisCoverageNotice coverage={report} expectedEvidenceArtifactId={selected} />
+      </>,
+    );
+
+    expect(screen.queryAllByText("AllowBlobPublicAccess")).toHaveLength(0);
+    expect(screen.queryByText("Evidence conflict unresolved")).not.toBeInTheDocument();
+    expect(screen.getByText("Coverage unverified")).toBeInTheDocument();
+    expect(screen.queryByTestId("resource-analysis-coverage")).not.toBeInTheDocument();
+
+    rerender(<AnalysisCoverageNotice coverage={report} expectedEvidenceArtifactId={partial.evidenceArtifactId} />);
+    expect(screen.getByText("Evidence conflict unresolved")).toBeInTheDocument();
+    expect(screen.getByText("AllowBlobPublicAccess")).toBeInTheDocument();
+  });
+
   it("does not assert absence when the aggregate contradicts a resource coverage gap", () => {
     expect(canAssertScopedAbsence({
       state: "complete", freshness: "current", canAssertAbsence: true, resourceCoverage: partial,
