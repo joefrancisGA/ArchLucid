@@ -242,12 +242,14 @@ public static class TopologyProposalRelationshipEdgeMapper
                 string trimmedKey = alias.Key.Trim();
                 string resolvedNodeId = NormalizeAliasTargetNodeId(alias.Value);
 
-                if (TryResolveNodeId(
-                        resolvedNodeId,
-                        endpointKeyToNodeId,
-                        unindexedTerraformEndpointIdentities,
-                        indexedTerraformEndpointIdentities,
-                        out string canonicalNodeId))
+                bool aliasTargetResolves = TryResolveNodeId(
+                    resolvedNodeId,
+                    endpointKeyToNodeId,
+                    unindexedTerraformEndpointIdentities,
+                    indexedTerraformEndpointIdentities,
+                    out string canonicalNodeId);
+
+                if (aliasTargetResolves)
                     resolvedNodeId = canonicalNodeId;
 
                 if (GraphAzureInventoryReconciliationAnalyzer.LooksLikeArmResourceId(trimmedKey))
@@ -263,20 +265,38 @@ public static class TopologyProposalRelationshipEdgeMapper
 
                     if (!topologyNodes.Any(node =>
                             string.Equals(node.NodeId, trimmedKey, StringComparison.OrdinalIgnoreCase)))
-                        endpointKeyToNodeId[trimmedKey] = resolvedNodeId;
+                    {
+                        RegisterDeclaredEndpointAliasMapping(
+                            endpointKeyToNodeId,
+                            trimmedKey,
+                            resolvedNodeId,
+                            aliasTargetResolves);
+                    }
 
                     string canonicalTerraformKey =
                         TopologyProposalRelationshipEndpointIndex.CanonicalizeTerraformEndpointReferenceForLookup(trimmedKey);
 
                     if (!string.Equals(canonicalTerraformKey, trimmedKey, StringComparison.OrdinalIgnoreCase))
-                        endpointKeyToNodeId.TryAdd(canonicalTerraformKey, resolvedNodeId);
+                    {
+                        RegisterDeclaredEndpointAliasMapping(
+                            endpointKeyToNodeId,
+                            canonicalTerraformKey,
+                            resolvedNodeId,
+                            aliasTargetResolves);
+                    }
                 }
 
                 string? normalizedSyntheticKey =
                     TopologyProposalRelationshipEndpointIndex.NormalizeSyntheticEndpointReference(trimmedKey);
 
                 if (normalizedSyntheticKey is not null)
-                    endpointKeyToNodeId.TryAdd(normalizedSyntheticKey, resolvedNodeId);
+                {
+                    RegisterDeclaredEndpointAliasMapping(
+                        endpointKeyToNodeId,
+                        normalizedSyntheticKey,
+                        resolvedNodeId,
+                        aliasTargetResolves);
+                }
             }
         }
 
@@ -330,6 +350,18 @@ public static class TopologyProposalRelationshipEdgeMapper
 
         return TopologyProposalRelationshipEndpointIndex.NormalizeSyntheticEndpointReference(trimmed)
                ?? trimmed;
+    }
+
+    private static void RegisterDeclaredEndpointAliasMapping(
+        Dictionary<string, string> endpointKeyToNodeId,
+        string aliasKey,
+        string resolvedNodeId,
+        bool aliasTargetResolves)
+    {
+        if (aliasTargetResolves)
+            endpointKeyToNodeId[aliasKey] = resolvedNodeId;
+        else
+            endpointKeyToNodeId.TryAdd(aliasKey, resolvedNodeId);
     }
 
     private static string MapRelationshipType(RelationshipType relationshipType) =>
