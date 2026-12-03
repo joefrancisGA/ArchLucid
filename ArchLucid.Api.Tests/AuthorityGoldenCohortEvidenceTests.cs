@@ -9,6 +9,7 @@ using System.Text.Json.Nodes;
 using ArchLucid.Api.Contracts;
 using ArchLucid.Api.Models;
 using ArchLucid.Api.Tests.TestDtos;
+using ArchLucid.Contracts.Analysis;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Findings.Payloads;
 using ArchLucid.Contracts.Persistence.DecisionTraces;
@@ -47,6 +48,10 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
     internal const string FindingType = "AzureInventorySecurityBaseline";
     private const string Account =
         "/subscriptions/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/cohortstorage";
+    private const string AppService =
+        "/subscriptions/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/resourceGroups/rg/providers/Microsoft.Web/sites/cohortapp";
+    private const string SqlDatabase =
+        "/subscriptions/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/resourceGroups/rg/providers/Microsoft.Sql/servers/cohortsql/databases/cohortdb";
     private static readonly JsonSerializerOptions Json = IntegrationTestBase.CreateApiJsonOptions();
     private static readonly ScopeContext Scope = new()
     {
@@ -376,6 +381,64 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
             held => held.EngineTypes.Contains(Engine));
 
         await AssertVerifiedSealAsync(client, header, ct);
+    }
+
+    [SkippableFact]
+    public async Task Pinned_app_and_database_are_reported_without_claiming_coverage_or_missing_sql()
+    {
+        RequireSql();
+        using CancellationTokenSource budget = new(TimeSpan.FromMinutes(2));
+        CancellationToken ct = budget.Token;
+        await using ArchLucidApiFactory factory = new(sqlAuthorityStorage: true);
+        using HttpClient client = await IntegrationTestSqlClientBootstrap.CreateSqlIntegrationClientAsync(factory, ct);
+
+        Guid fullPackage = await UploadInventoryAsync(client, ct, includeAppService: true, includeSqlDatabase: true);
+        var (fullRun, fullSnapshot) = await CreateAndReadSnapshotAsync(factory, client, "app-and-sql", ct);
+        ResourceAnalysisCoverageDetail full = AssertPinnedIncompleteCoverage(fullRun, fullSnapshot, fullPackage);
+        AssertUnsupported(full, AppService, "Microsoft.Web/sites");
+        AssertUnsupported(full, SqlDatabase, "Microsoft.Sql/servers/databases");
+        await AssertVerifiedSealAsync(client, fullRun, ct);
+
+        Guid partialPackage = await UploadInventoryAsync(client, ct, newerCapture: true, includeAppService: true);
+        Assert.NotEqual(fullPackage, partialPackage);
+        var (partialRun, partialSnapshot) = await CreateAndReadSnapshotAsync(factory, client, "app-without-sql-evidence", ct);
+        Assert.NotEqual(fullRun.RunId, partialRun.RunId);
+        ResourceAnalysisCoverageDetail partial = AssertPinnedIncompleteCoverage(partialRun, partialSnapshot, partialPackage);
+        AssertUnsupported(partial, AppService, "Microsoft.Web/sites");
+        Assert.DoesNotContain(partial.Rows,
+            row => string.Equals(row.ResourceType, "Microsoft.Sql/servers/databases", StringComparison.OrdinalIgnoreCase));
+
+        // The capture records what was supplied, not proof that the SQL database is absent from the environment.
+        FindingsSnapshot persisted = await ReadPersistedSnapshotJsonAsync(factory, partialRun, partialSnapshot.FindingsSnapshotId, ct);
+        Finding storageFinding = Assert.Single(persisted.Findings, row => row.EngineType == Engine && row.FindingType == FindingType);
+        Assert.Contains(Account, storageFinding.EvidenceRefs, StringComparer.OrdinalIgnoreCase);
+        Assert.DoesNotContain(persisted.Findings,
+            finding => finding.EvidenceRefs.Contains(SqlDatabase, StringComparer.OrdinalIgnoreCase));
+        await AssertVerifiedSealAsync(client, partialRun, ct);
+
+        output.WriteLine("Full capture: App Service and SQL Database present, both unsupported by the baseline engine. "
+            + "Reduced capture: App Service present, no synthesized SQL row or finding reference, coverage incomplete.");
+
+        static ResourceAnalysisCoverageDetail AssertPinnedIncompleteCoverage(RunRecord run, FindingsSnapshot snapshot, Guid package)
+        {
+            Assert.Equal(package, Assert.Single(ReadPins(run), row => row.Provider == "azure-extractor").PackageId);
+            ResourceAnalysisCoverageDetail coverage = Assert.IsType<ResourceAnalysisCoverageDetail>(snapshot.ResourceCoverage);
+            Assert.Equal(package, coverage.EvidenceArtifactId);
+            Assert.Equal(AnalysisCoverageStates.Incomplete, coverage.State);
+            Assert.True(snapshot.ResourceAnalysisCoverageIncomplete);
+            Assert.Equal(0, coverage.OmittedRows);
+            return coverage;
+        }
+
+        static void AssertUnsupported(ResourceAnalysisCoverageDetail coverage, string id, string type)
+        {
+            ResourceAnalysisCoverageRow row = Assert.Single(coverage.Rows,
+                value => string.Equals(value.ResourceId, id, StringComparison.OrdinalIgnoreCase));
+            Assert.Equal(type, row.ResourceType, ignoreCase: true);
+            Assert.Equal("unsupported", row.State);
+            Assert.Equal("capability_unsupported", row.Reason);
+            Assert.Null(row.FindingCount);
+        }
     }
 
     [SkippableFact]
@@ -738,7 +801,8 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
     }
 
     internal static async Task<Guid> UploadInventoryAsync(HttpClient client, CancellationToken ct,
-        bool includePublicIp = false, bool newerCapture = false, bool publicNetworkDisabled = false)
+        bool includePublicIp = false, bool newerCapture = false, bool publicNetworkDisabled = false,
+        bool includeAppService = false, bool includeSqlDatabase = false)
     {
         using MemoryStream stream = new();
         stream.Write(AzureExtractorTestZipBuilder.BuildValidZip(includeManifest: true));
@@ -775,6 +839,20 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
                     properties = new { publicIPAllocationMethod = "Static" },
                 });
             }
+            if (includeAppService)
+                resources.Add(new
+                {
+                    resourceType = "Microsoft.Web/sites", resourceId = AppService,
+                    name = "cohortapp", location = "eastus", resourceGroup = "rg",
+                    properties = new { httpsOnly = true },
+                });
+            if (includeSqlDatabase)
+                resources.Add(new
+                {
+                    resourceType = "Microsoft.Sql/servers/databases", resourceId = SqlDatabase,
+                    name = "cohortdb", location = "eastus", resourceGroup = "rg",
+                    properties = new { status = "Online" },
+                });
             ReplaceEntry(archive, "resources.json", JsonSerializer.Serialize(resources));
         }
 
