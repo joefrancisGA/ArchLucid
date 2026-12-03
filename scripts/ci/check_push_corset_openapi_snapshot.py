@@ -111,11 +111,70 @@ def collect_github_actions_nuget_cache_errors(script_text: str) -> list[str]:
 
 
 
-def _job(text: str, job_id: str) -> str:
-    match = re.search(rf"(?m)^  {re.escape(job_id)}:\s*\n", text)
-    if not match:
+def _jobs_section(text: str) -> str:
+    """Return the YAML 'jobs:' section (including the 'jobs:' line), or empty string.
+
+    This is intentionally indentation-agnostic so that harmless YAML reformatting
+    does not break guards that inspect workflow structure.
+    """
+    lines = text.splitlines(True)  # keep line endings
+    jobs_re = re.compile(r"^(?P<indent>[ \t]*)jobs:\s*(?:#.*)?$", re.MULTILINE)
+
+    m = jobs_re.search(text)
+    if not m:
         return ""
-    return re.split(r"(?m)^  [a-zA-Z0-9_-]+:\s*$", text[match.end():], maxsplit=1)[0]
+
+    jobs_start = text.count("\n", 0, m.start())
+    jobs_indent = len(m.group("indent").replace("\t", "    "))
+
+    # Collect from the 'jobs:' line until the next top-level (or same-level) key.
+    out: list[str] = []
+    for i in range(jobs_start, len(lines)):
+        line = lines[i]
+        out.append(line)
+
+        if i == jobs_start:
+            continue
+
+        # Ignore empty/comment lines when looking for section end.
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+
+        leading = re.match(r"^[ \t]*", line)
+        indent_len = len((leading.group(0) if leading else "").replace("\t", "    "))
+
+        # Any key at indentation <= jobs: indentation ends the jobs section.
+        if indent_len <= jobs_indent and re.match(r"^[ \t]*[^ \t#][^:]*:\s*(?:#.*)?$", line):
+            out.pop()  # do not include the next section's key line
+            break
+
+    return "".join(out)
+
+
+def _job(text: str, job_id: str) -> str:
+    jobs = _jobs_section(text)
+    if not jobs:
+        return ""
+
+    # Match unquoted or quoted YAML keys, allow inline comments.
+    job_line_re = re.compile(
+        rf"(?m)^(?P<indent>[ \t]+)(?:'{re.escape(job_id)}'|\"{re.escape(job_id)}\"|{re.escape(job_id)}):\s*(?:#.*)?$"
+    )
+    m = job_line_re.search(jobs)
+    if not m:
+        return ""
+
+    job_indent = m.group("indent")
+
+    # Find the end of this job block: next sibling key at same indentation.
+    remainder = jobs[m.end() :]
+    end = len(remainder)
+    sibling_re = re.compile(rf"(?m)^{re.escape(job_indent)}[^ \t#][^:]*:\s*(?:#.*)?$")
+    sib = sibling_re.search(remainder)
+    if sib:
+        end = sib.start()
+
+    return remainder[:end]
 
 
 def collect_dispatch_errors(*, main_ci: str, push_ci: str, fnd011: str) -> list[str]:
