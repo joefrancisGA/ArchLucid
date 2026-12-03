@@ -17,6 +17,15 @@ describe("applyGraphSelectionFocus", () => {
     { id: "e2", source: "b", target: "c" },
   ];
 
+  it("keeps incoming edges and their immediate source nodes in focus", () => {
+    const result = applyGraphSelectionFocus(nodes, edges, "c");
+
+    expect(result.nodes.find((node) => node.id === "b")?.style?.color).toBe("var(--al-text-primary)");
+    expect(result.nodes.find((node) => node.id === "a")?.style?.color).toBe("var(--al-text-secondary)");
+    expect(result.edges.find((edge) => edge.id === "e2")?.style?.opacity).toBe(1);
+    expect(result.edges.find((edge) => edge.id === "e1")?.style?.opacity).toBeLessThan(1);
+  });
+
   it("returns inputs unchanged when nothing is selected", () => {
     expect(applyGraphSelectionFocus(nodes, edges, null)).toEqual({ nodes, edges });
     expect(applyGraphSelectionFocus(nodes, edges, "   ")).toEqual({ nodes, edges });
