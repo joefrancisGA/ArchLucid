@@ -103,7 +103,9 @@ export function useRunSummaryStreamTransport(
     const isActive = () => !disposed && phase !== "complete";
 
     const canPoll = () => isActive() && shouldRunRunSummaryFallbackPoll({
-      sseConnected: false, // Entering the streaming phase also stops the fallback.
+      // Keep the helper call self-consistent by deriving connection state from the phase.
+      // Entering the streaming phase also stops the fallback.
+      sseConnected: phase === "streaming",
       documentHidden: isDocumentHidden(),
       streamPhase: phase,
     });
