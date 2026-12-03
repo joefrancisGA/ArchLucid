@@ -29,7 +29,7 @@ public sealed class TerraformShowJsonImportIdSnakeCaseTests
     }
 
     [Fact]
-    public async Task ParseAsync_prefers_explicit_import_id_and_preserves_its_localized_text()
+    public async Task ParseAsync_prefers_explicit_import_id_and_trims_surrounding_whitespace_but_preserves_localized_characters()
     {
         InfrastructureDeclarationReference declaration = new()
         {
