@@ -3569,16 +3569,6 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 
 ## Zone: arm-terraform-source-ids
 
-2026-12-03 seed hunt (seed→hit): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.* — run-log streak `storage-vs-data-category` 1× dry). Picker **seed hunt** on `arm-terraform-source-ids` (empty candidate queue). Scoped filter initially **1016/1017** — failing regression `MapRelationships_does_not_override_graph_resolution_with_conflicting_endpoint_alias`; promoted `BuildEndpointResolutionIndex` declared alias loop force-writing label keys even when alias target does not resolve (2026-11-17 override regression). Added `RegisterDeclaredEndpointAliasMapping` to override only when `TryResolveNodeId` succeeds on alias target; unresolved targets keep first-wins `TryAdd`. Existing regressions `MapRelationships_applies_declared_endpoint_alias_when_key_already_mapped_from_node_label` and conflicting-alias test green. Reseeded five `(candidate)` monitors below. Scoped **1017/1017** (`RunAnalyzers=false`). Private beta: when an invited operator declares a topology endpoint rename alias whose target does not resolve to an inventoried node, relationship merge keeps edges on the label-indexed node instead of breaking resolution with a dangling alias target.
-
-- [x] (proven) `TopologyProposalRelationshipEdgeMapper.BuildEndpointResolutionIndex` — unresolved declared alias overwrote label-indexed endpoint keys — **hit 2026-12-03 seed hunt:** `RegisterDeclaredEndpointAliasMapping` force-write only when alias target resolves; regressions `MapRelationships_does_not_override_graph_resolution_with_conflicting_endpoint_alias` and `MapRelationships_applies_declared_endpoint_alias_when_key_already_mapped_from_node_label`. [class:state-machine-gap]
-
-- [ ] (candidate) `TopologyProposalRelationshipEdgeMapper.BuildEndpointResolutionIndex` — ARM declared alias via `AddArmResourceIdResolutionAliases` may overwrite normalized ARM label keys when alias target is unresolved node id — locus: ARM alias branch; input: label = ARM path, alias target = typo id; wrong outcome: dropped edge; reachability: manifest rename ARM (pass-1 reseed).
-- [ ] (candidate) `TopologyProposalRelationshipEdgeMapper.FollowEndpointAliasChain` — multi-hop alias ending at unresolved synthetic id may poison `ResolveEndpointNodeIds` — locus: alias chain walk; input: api→svc-missing→ds-1 chain; wrong outcome: empty resolve; reachability: declared rename dictionary (pass-1 reseed).
-- [ ] (candidate) `TopologyProposalRelationshipEdgeMapper.ResolveAliasChainTerminal` — ARM terminal remaps through `NormalizeArmResourceId` to non-inventory substring — locus: ARM terminal branch; input: subscription-relative typo; wrong outcome: wrong node id string; reachability: dual ARM/consensus keys (pass-1 reseed).
-- [ ] (candidate) `TopologyProposalRelationshipEdgeMapper.TryResolveNodeId` — canonical Terraform key alias registered with `TryAdd` after force override on raw key only — locus: canonical terraform alias register; input: quoted vs unquoted for_each keys; wrong outcome: partial override; reachability: for_each alias family (pass-1 reseed).
-- [ ] (candidate) `TopologyProposalRelationshipEdgeMapper.BuildEndpointResolutionIndex` — shared leaf removal then declared alias `TryAdd` may resurrect ambiguous leaf key — locus: post-alias shared-leaf `Remove`; input: shared `azurerm_*.name` + stale alias; wrong outcome: first-module bind; reachability: multi-module leaf fan-out (pass-1 reseed).
-
 2026-11-17 seed hunt (seed→hit): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Picker **seed hunt** on five header `(candidate)` rows. Promoted `BuildEndpointResolutionIndex` declared alias loop: a rename alias whose target resolves to an inventoried node must override label keys registered during node indexing; unresolved alias targets keep first-wins `TryAdd` (`MapRelationships_does_not_override_graph_resolution_with_conflicting_endpoint_alias`). Regression `MapRelationships_applies_declared_endpoint_alias_when_key_already_mapped_from_node_label` via `RegisterDeclaredEndpointAlias`. Cheap-disproof: duplicate manifest rows intentionally emit parallel identical `EdgeId` edges (`MapRelationships_emits_parallel_edges_for_duplicate_manifest_relationship_rows`); `AuthenticatesWith`→`DependsOn` (`MapRelationships_maps_AuthenticatesWith_to_DependsOn_edge`); `DeclaredEndpointKeySetContains` quoted instance keys (`DeclaredEndpointKeySetContains_matches_quoted_and_unquoted_terraform_instance_keys`). Scoped filter **1017/1017** (`RunAnalyzers=false`). Private beta: when an invited operator declares an endpoint rename alias to a canonical inventoried node, topology relationship merge now honors that alias even when the old label still indexes another node.
 - [x] (proven) `TopologyProposalRelationshipEdgeMapper.BuildEndpointResolutionIndex` — rename alias must override stale label mapping — **hit 2026-11-17 seed hunt:** `RegisterDeclaredEndpointAlias` force-write when alias target resolves; regression above. [class:state-machine-gap]
 - [x] (invalid) `TopologyProposalRelationshipEdgeMapper.MapRelationships` — duplicate manifest rows with identical endpoints and `RelationshipType` emit parallel edges with identical `EdgeId` — **cheap-disproof 2026-11-17 seed hunt:** regression above; merge dedupes downstream.
@@ -3749,18 +3739,6 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 2026-10-20 seed hunt (seed→hit): promoted declared `endpointAliases` ARM keys with trailing slashes not indexed under `NormalizeArmResourceId`, so relationships using the canonical ARM path missed rename aliases and graph merge dropped edges; register ARM alias keys via `TopologyProposalEndpointArmKeys.AddArmResourceIdResolutionAliases`; regression `MapRelationships_resolves_declared_alias_when_alias_key_is_arm_id_with_trailing_slash`; 993 scoped edge-mapper/graph-merge tests passed.
 
 - **id:** arm-terraform-source-ids
-- **status:** open
-- **impact:** medium
-- **aliases:** ARM resource ids; terraform source id; endpoint index
-- **paths:** ArchLucid.Application/Runs/Orchestration/TopologyProposalRelationshipEdgeMapper.cs; ArchLucid.Application/Runs/Orchestration/TopologyProposalRelationshipEndpointIndex.cs
-- **test-filter:** FullyQualifiedName~TopologyProposalRelationshipEdgeMapperTests|FullyQualifiedName~AgentTopologyProposalGraphMergeTests
-- **hunts:** 1
-- **bugs-found:** 1
-- **consecutive-dry-hunts:** 0
-- **last-hunt:** 2026-12-03
-- **last-bug:** 2026-12-03
-- **related-pd-tb:** none
-- **code-changed-since:** no
 
 2026-10-09 seed hunt (seed-only): re-read the selected edge mapper, endpoint index, and focused tests; no row was promoted because the focused test run was blocked before execution by unrelated `ARCH002` in `ArchLucid.Core/Auth/Saml/SamlMetadataDiscoveryParser.cs`.
 - [x] (proven) `TopologyProposalRelationshipEdgeMapper.BuildEndpointResolutionIndex` — declared `endpointAliases` ARM keys with trailing slashes were trimmed but not registered under `NormalizeArmResourceId`, so relationships using the canonical ARM path missed rename aliases and graph merge dropped edges — **hit 2026-10-20 seed hunt:** register ARM alias keys via `TopologyProposalEndpointArmKeys.AddArmResourceIdResolutionAliases`; regression `MapRelationships_resolves_declared_alias_when_alias_key_is_arm_id_with_trailing_slash`.
@@ -3946,7 +3924,7 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 ---
 
 ## Zone: commit-output-integrity
-**Hunts:** 3 · **Bugs found:** 0 · **Consecutive dry hunts:** 2
+**Hunts:** 2 · **Bugs found:** 0 · **Consecutive dry hunts:** 1
 
 2026-11-18 seed hunt (seed-only): no rotation at pick time (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.* — run-log low-yield streak is **1/3** on **`alert-simulation`** before this record). Picker **seed hunt** after catalog reset (**Hunts: 0**); re-read `CommitOutputIntegrityService`, `RealCommitAgentOutputQualityGateEvaluator`, and `AgentExecutionTraceLatestPerTaskSelector`. Seeded five fresh `(candidate)` monitor rows below (hunt **1** reseed); no row promoted to hunt-ready (no failing repro). Scoped zone filter **68/68** Application + **49/49** Core selector regressions (`RunAnalyzers=false`). Private beta: n/a.
 
@@ -6463,7 +6441,7 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 
 ## Zone: content-safety-admission
 
-**Hunts:** 4 · **Bugs found:** 0 · **Consecutive dry hunts:** 3
+**Hunts:** 3 · **Bugs found:** 0 · **Consecutive dry hunts:** 2
 
 2026-11-18 thorough hunt (dry, hunt 3): no rotation (`shouldRotate: false`; tail `content-safety-admission` **2×** low-yield — **3/3** after this dry, zone eligible for low-yield park on next pick). Cheap-disproof closed five reseed `(candidate)` rows — **valid-no-repro** composite omits entry `ThrowIfCancellationRequested` (`DefaultRequestContentSafetyPrecheck` and `LlmSemanticAdmissionGate` honor token; `CompositeRequestContentSafetyPrecheck` forwards `cancellationToken`), **valid-no-repro** regex timeout bubbles as exception (fail-closed error path, not silent allow; 250ms family split limits backtracking), **valid-no-repro** single-token `cloud` description (`ArchitectureDomainAdmissionPattern` minimal keyword heuristic by design; k6/greenfield tests document intent), **invalid** duplicate reasons across fields (observability-only; per-field `AccumulateForField` labels), **invalid** advisory `Reasons` while `IsAllowed` true (composite only merges reasons from failing inners; fail-open-validation saturated). Reseeded five follow-on `(candidate)` rows below. Scoped **14/14** (`RunAnalyzers=false`). Private beta: n/a.
 
@@ -6517,15 +6495,7 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 ---
 
 ## Zone: storage-vs-data-category
-**Hunts:** 4 · **Bugs found:** 0 · **Consecutive dry hunts:** 3
-
-2026-12-03 thorough hunt (dry, hunt 4): no rotation (`shouldRotate: false`; run-log low-yield streak on `architecture-intelligence-orchestrator` is **1× dry**, not **3×**.). Picker `storage-vs-data-category` (`seedHunt: true`; five open monitors from hunt **3** reseed). Cheap-disproof closed five `(candidate)` rows — **valid-no-repro** `BuildRelationshipValidationEndpointKeys` case-insensitive declared keys and exclusive-rejected purge (`ApplyToResults_preserves_relationship_only_proposal_when_arm_endpoint_uses_different_casing_than_batch_declaration`), **valid-no-repro** indexed datastore rejection does not block unindexed-root defer edges (`ApplyToResults_preserves_relationship_only_defer_edge_referencing_unindexed_terraform_root`), **valid-no-repro** Cost rename alias retained when Topology claims primary id (`ApplyToResults_preserves_cost_rename_alias_datastore_when_topology_claimed_primary_id` family), **valid-no-repro** brief grounding prunes stale edges to dropped services (`ApplyBriefGrounding_prunes_relationships_to_dropped_services`; duplicate strict-id reject regressions), **valid-no-repro** validation keys remove exclusive-rejected endpoints before relationship-only filter (hunt **#1176** `BuildRelationshipValidationEndpointKeys` remove pass). Reseeded five pass-5 `(candidate)` monitors below. Scoped **48/48** picker filter (Release, `RunAnalyzers=false`). **This dry is 3/3** on `storage-vs-data-category`. Private beta: n/a.
-
-- [ ] (candidate) `AgentProposalStructuralPostProcessor.DedupeManifestServices` — parallel agents may emit duplicate `ServiceName` with distinct synthetic ids before cross-agent gate — locus: single-proposal dedupe; input: two topology rows same display name; wrong outcome: both reach gate; reachability: multi-agent batch (pass-5 reseed).
-- [ ] (candidate) `CrossAgentProposalConsistencyGate.ClaimDatastores` — rename alias datastore claim may race topology strict id on shared display label — locus: claim ordering; input: cost alias before topology manifest; wrong outcome: wrong primary retention; reachability: storage-vs-category batch (pass-5 reseed).
-- [ ] (candidate) `AgentProposalStructuralPostProcessor.FilterRelationships` — relationship-only row may reference synthetic `ds-{name}` before declared pre-scan sees datastore row — locus: structural filter ordering; input: relationships-first payload; wrong outcome: premature drop; reachability: critic-only relationship pass (pass-5 reseed).
-- [ ] (candidate) `CrossAgentProposalConsistencyGate.TryAcceptRenameAliasDatastore` — whitespace-padded display name may claim distinct strict keys — locus: trim on alias acceptance; input: padded `DatastoreName`; wrong outcome: duplicate claims; reachability: cost/topology pair (pass-5 reseed).
-- [ ] (candidate) `AgentProposalStructuralPostProcessor.ApplyBriefGrounding` — encryption-at-rest brief may drop datastore while sibling service keeps https flag false — locus: asymmetric https/encryption flags; input: mixed capability brief; wrong outcome: inconsistent storage posture; reachability: confirmed capability brief (pass-5 reseed).
+**Hunts:** 3 · **Bugs found:** 0 · **Consecutive dry hunts:** 2
 
 2026-11-18 thorough hunt (dry, hunt 3): no rotation (`shouldRotate: false`; TL merge **1×** dry at tail, not **3/3** park). Picker **`storage-vs-data-category`** with **5** open `(candidate)` rows from 2026-11-17 reseed. Cheap-disproof closed all five — **invalid** unknown `AgentType` merge order mutating prior agent proposals (gate edits only the current envelope; regression `ApplyToResults_processes_unresolved_agent_type_after_critic_without_mutating_prior_proposals`), **valid-no-repro** defer-path exclusive-rejected filter on relationship-only rows (regressions `ApplyToResults_drops_relationship_only_edge_referencing_rejected_duplicate_datastore_id` / synthetic id family), **valid-no-repro** capability-only brief applies encryption heuristic without HTTPS on datastores while services still honor HTTPS when constraints present (regression `ApplyBriefGrounding_applies_encryption_from_capabilities_when_constraints_empty` + `ApplyBriefGrounding_filters_services_only_not_datastores_for_https`), **valid-no-repro** rename-alias datastore acceptance on claimed primary id (regression `ApplyToResults_preserves_cost_rename_alias_datastore_when_topology_claimed_primary_id` + defer-edge rename family), **valid-no-repro** structural relationship-only pass defers rejected-key purge to cross-agent gate (regression `ApplyToProposal_relationship_only_proposals_defer_rejected_key_filtering_to_cross_agent_gate` + `ApplyToProposal_preserves_relationship_only_proposals_for_commit_merge_gate_validation`). Seeded five follow-on `(candidate)` rows below. Scoped **59/59** gate + structural + brief-grounding tests (`RunAnalyzers=false`). Private beta: n/a.
 
@@ -6535,11 +6505,11 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - [x] (valid-no-repro) `CrossAgentProposalConsistencyGate.TryAcceptRenameAliasDatastore` — rename alias on claimed batch ids — **cheap-disproof 2026-11-18 thorough hunt:** regression `ApplyToResults_preserves_cost_rename_alias_datastore_when_topology_claimed_primary_id`.
 - [x] (valid-no-repro) `AgentProposalStructuralPostProcessor.FilterRelationships` — relationship-only rejected-key filter — **cheap-disproof 2026-11-18 thorough hunt:** intentional defer to cross-agent gate; regression above.
 
-- [x] (valid-no-repro) `CrossAgentProposalConsistencyGate.BuildRelationshipValidationEndpointKeys` — rejected batch service label re-entry on casing drift — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 4):** OrdinalIgnoreCase declared keys; casing regression.
-- [x] (valid-no-repro) `AgentProposalStructuralPostProcessor.RegisterRejectedManifestDatastoreEndpointKeys` — indexed leaf suppresses unindexed defer — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 4):** unindexed Terraform root defer regression.
-- [x] (valid-no-repro) `CrossAgentProposalConsistencyGate.FilterRelationships` — Cost edge before Topology rename — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 4):** cost rename alias + declared batch ordering family.
-- [x] (valid-no-repro) `AgentProposalStructuralPostProcessor.ApplyBriefGrounding` — sibling ARM stale edge — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 4):** grounding prune + duplicate id reject regressions.
-- [x] (valid-no-repro) `CrossAgentProposalConsistencyGate` — validation key ordering (#1176) — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 4):** exclusive-rejected remove pass on validation keys.
+- [ ] (candidate) `CrossAgentProposalConsistencyGate.BuildRelationshipValidationEndpointKeys` — rejected batch service label may re-enter validation set when accepted batch node uses different casing for the same logical name — locus: declared key normalization vs exclusive-rejected purge; input: duplicate `ServiceName` with casing drift; wrong outcome: false defer or false drop.
+- [ ] (candidate) `AgentProposalStructuralPostProcessor.RegisterRejectedManifestDatastoreEndpointKeys` — indexed datastore leaf rejection may suppress defer edges keyed by shared unindexed display-name root — locus: leaf vs root rejected-key registration; input: sibling datastores sharing display root; wrong outcome: over-prune defer edges.
+- [ ] (candidate) `CrossAgentProposalConsistencyGate.FilterRelationships` — relationship-only Cost follow-up may retain edge referencing undeclared rename label before Topology acceptance registers synthetic keys — locus: pre-scan `CollectDeclaredBatchEndpointKeys` ordering; input: Cost edges before Topology rename alias row; wrong outcome: premature drop.
+- [ ] (candidate) `AgentProposalStructuralPostProcessor.ApplyBriefGrounding` — private-networking brief may drop public duplicate service while relationship still references rejected duplicate ARM id on surviving sibling — locus: grounding prune vs declared endpoint sets; input: sibling services same Terraform root; wrong outcome: stale edge to rejected ARM id.
+- [ ] (candidate) `CrossAgentProposalConsistencyGate` — declared batch rejected service label before exclusive-rejected second pass may leave validation endpoint key that defers relationship-only row incorrectly — locus: validation key build ordering (hunt **#1176** family); input: duplicate service display-name with rejected strict id; wrong outcome: false retain on relationship-only row.
 
 2026-11-17 thorough hunt (dry): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*; run-log low-yield streak on `storage-vs-data-category` is **1/3** before this record — seed-only at zone tail). Fixed concatenated JSONL in `AL_BUG_HUNT_RUN_LOG_1.jsonl` (line 8). Cheap-disproof closed five header `(candidate)` rows from 2026-11-17 seed hunt — **invalid** HTTPS heuristic skipped for datastores by design (`ApplyBriefGrounding_filters_services_only_not_datastores_for_https`), **invalid** non-Compliance/Critic control dedupe deferred to cross-agent gate (`ApplyToProposal_leaves_cost_required_controls_undeduplicated_by_design`), **valid-no-repro** parallel service vs datastore claim namespaces (distinct manifest/synthetic keys by design), **valid-no-repro** undeclared-endpoint retain bypass blocked by exclusive-rejected filter (`ApplyToProposal_drops_edge_referencing_duplicate_datastore_id_rejected_during_dedupe`), **valid-no-repro** brief-grounding relationship prune after datastore drop (encryption/prune regression family). Reseeded five `(candidate)` monitor rows below. Scoped **55/55** post-processor, consistency-gate, and brief-grounding tests passed (`RunAnalyzers=false`). **This dry starts 1/3** on `storage-vs-data-category` in the run log. Private beta: n/a.
 
@@ -6556,11 +6526,10 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - **impact:** medium
 - **paths:** ArchLucid.Application/Runs/Orchestration/AgentProposalStructuralPostProcessor.cs; ArchLucid.Application/Runs/Orchestration/CrossAgentProposalConsistencyGate.cs
 - **test-filter:** FullyQualifiedName~AgentProposalStructuralPostProcessorTests|FullyQualifiedName~CrossAgentProposalConsistencyGateTests
-- **hunts:** 4
+- **hunts:** 0
 - **bugs-found:** 0
-- **consecutive-dry-hunts:** 3
-- **last-hunt:** 2026-12-03
-- **parked-by-low-yield:** 3/3 dry until hint
+- **consecutive-dry-hunts:** 0
+- **last-hunt:** never
 - **last-bug:** never
 - **code-changed-since:** yes
 
@@ -8164,7 +8133,7 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 
 ## Zone: orchestrator-transient-retry
 
-**Hunts:** 3 · **Bugs found:** 0 · **Consecutive dry hunts:** 2
+**Hunts:** 2 · **Bugs found:** 0 · **Consecutive dry hunts:** 1
 
 2026-11-18 thorough hunt (dry, hunt 2): no rotation (`shouldRotate: false`; tail zone `application-agents` dry **1×** before pick). Picker **`orchestrator-transient-retry`** (five open `(candidate)` rows from **2026-11-18** seed hunt). Cheap-disproof closed seed-hunt monitor queue — **valid-no-repro** fourth Polly invocation equals **1 initial + 3 retries** (`ExecuteAsync_exhausts_max_retries_then_throws_transient_sql_error`; `attempts.Should().Be(4)`), **valid-no-repro** `SqlTransientDetector.IsTransient` walks `InnerException` so `Win32Exception` over `40197` is transient (`SqlTransientDetector.cs` inner-walk; parity `ExecuteAsync_retries_azure_service_capacity_error_40197`), **valid-no-repro** `TaskCanceledException` beside transient throttle fails `inners.All` (parity `ExecuteAsync_does_not_retry_aggregate_with_deadlock_and_task_canceled_siblings`; logic matches `10928` sibling), **invalid** poll-delay sum vs `IsExhausted` gates are independent bounded loops (regressions `ManifestReconcilePollDelay_sum_through_max_poll_index_stays_below_retry_budget`, `IsExhausted_returns_false_at_attempt_one_below_max_with_zero_elapsed`), **valid-no-repro** bare `10053` and `HttpRequestException`→`SqlException` roots retry (`ExecuteAsync_retries_network_connection_error_10053`, `ExecuteAsync_retries_azure_sql_unavailable_when_aggregate_inner_is_http_request_exception_wrapper`). Reseeded five follow-on `(candidate)` rows below. Scoped **101/101** Persistence `OrchestratorTransientDbRetryTests` + **29/29** Application `CommitRunTransientRetryPolicyTests` (`RunAnalyzers=false`). Private beta: n/a.
 
@@ -8501,15 +8470,7 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 ---
 
 ## Zone: alert-simulation
-**Hunts:** 4 · **Bugs found:** 0 · **Consecutive dry hunts:** 3
-
-2026-12-02 thorough hunt (dry, hunt 4): no rotation (`shouldRotate: false`; reason: No low-yield streak; keep default picker choice.). Picker `alert-simulation` (`seedHunt: true`; five open monitors from hunt **3** reseed). Cheap-disproof closed five `(candidate)` rows — **invalid** historical-window gate vs explicit `runId` (explicit path short-circuits before `ListRunsByProjectAsync`; regression `GetContextsAsync_explicit_run_path_ignores_recent_run_count_before_listing` / `GetContextsAsync_when_explicit_run_id_set_does_not_list_runs_by_project_slug`), **valid-no-repro** `CompareCandidates` exception filter order matches `Simulate` (sealed → `409`, validation → `400`; hunt **3** parity), **invalid** compare-to `GeneratePlanAsync` under batch `skipOnSealedHashFailure` (batch passes `comparedToRunId: null`; explicit path fail-closed; hunt **#35**), **valid-no-repro** `DistinctBy` after `OrderByDescending(CreatedUtc)` keeps first per key (newest wins on ties), **invalid** `StampSimulationScope` (assigns caller `ScopeContext` tenant/workspace/project over client rule DTOs). Reseeded five pass-4 `(candidate)` rows below. Scoped **40/40** `FullyQualifiedName~AlertSimulationContextProviderTests` (Release, `RunAnalyzers=false`). **This dry is 3/3** on `alert-simulation`. Private beta: n/a.
-
-- [ ] (candidate) `RuleSimulationService.SimulateAsync` — `UseHistoricalWindow: false` with non-null `RunId` may still pass `ComparedToRunId` into batch-style skip semantics — locus: simulate request wiring; input: explicit run plus compare on archived baseline; wrong outcome: compare dropped silently; reachability: operator simulate with comparison toggle (pass-4 reseed).
-- [ ] (candidate) `AlertSimulationContextProvider.BuildContextAsync` — `FindingsSnapshotMatchesGoldenManifest` false may return null on primary while compare branch already loaded — locus: findings guard ordering; input: drifted snapshot id on primary only; wrong outcome: throw vs null inconsistency; reachability: catalog repair on simulation (pass-4 reseed).
-- [ ] (candidate) `FilterRecommendationsForSimulationScope` — recommendations with matching scope but empty title may still bind to simulation context — locus: recommendation filter; input: placeholder title row; wrong outcome: noisy alert candidates; reachability: learning-assisted simulation (pass-4 reseed).
-- [ ] (candidate) `AlertSimulationController.Simulate` — audit `LogAsync` failure after successful simulation may leave client with 200 while audit metric missing — locus: audit best-effort path; input: audit store outage; wrong outcome: compliance gap; reachability: simulate happy path (pass-4 reseed; hunt **3** family).
-- [ ] (candidate) `IImprovementAdvisorService.GeneratePlanAsync` comparison overload invoked when comparison manifest ordering reversed — locus: comparison service base/target; input: swapped baseline/latest ids; wrong outcome: inverted plan deltas; reachability: compared-to dry runs (pass-4 reseed).
+**Hunts:** 3 · **Bugs found:** 0 · **Consecutive dry hunts:** 2
 
 2026-11-18 thorough hunt (dry, hunt 3): no rotation (`shouldRotate: false`; **`storage-vs-data-category`** parked; **`quick-scan-distributed-concurrency`** at **2/3** dry at tail). Cheap-disproof closed five monitor `(candidate)` rows from 2026-11-17 seed reseed — **valid-no-repro** recent-run batch ignores `comparedToRunId` (intentional contract; regression `GetContextsAsync_recent_run_batch_ignores_compared_to_run_id`), **valid-no-repro** snapshot id drift omits run in batch without throw (defense-in-depth skip; regressions `GetContextsAsync_when_findings_snapshot_id_mismatches_golden_manifest_returns_empty` family), **valid-no-repro** null findings synthesizes manifest-bound empty snapshot (intentional; regression `GetContextsAsync_when_findings_snapshot_null_synthesizes_manifest_bound_empty_findings`), **valid-no-repro** non-sealed `InvalidOperationException` maps to `400` validation while sealed blocks use message gate → `409` (regression `IsSealedManifestSimulationBlock` + hunt **#36** parity), **valid-no-repro** post-simulate audit best-effort (intentional availability; regression `Simulate_returns_ok_when_simulation_succeeds_but_audit_log_throws`). Reseeded five monitor `(candidate)` rows below. Scoped `AlertSimulationContextProviderTests` **40/40** + `AlertSimulationControllerSimulateTests` **2/2** (`RunAnalyzers=false`). **This dry is 2/3** on `alert-simulation` in the run log. Private beta: n/a.
 
@@ -8519,11 +8480,11 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - [x] (valid-no-repro) `AlertSimulationController.Simulate` — exception filter ordering misclassifies faults — **cheap-disproof 2026-11-18 thorough hunt:** sealed substring gate vs validation catch; hunt **#36** / guard tests.
 - [x] (valid-no-repro) `AlertSimulationController.Simulate` — audit loss after successful simulate — **cheap-disproof 2026-11-18 thorough hunt:** `DurableAuditLogRetry`; regression `Simulate_returns_ok_when_simulation_succeeds_but_audit_log_throws`.
 
-- [x] (invalid) `RuleSimulationService` — historical-window gate may evaluate zero contexts when explicit `runId` is outside the recent-run window but still committed — **cheap-disproof 2026-12-02 thorough hunt (dry, hunt 4):** explicit run bypasses window listing.
-- [x] (valid-no-repro) `AlertSimulationController.CompareCandidates` — validation catch ordering with simulate — **cheap-disproof 2026-12-02 thorough hunt (dry, hunt 4):** intentional parity with `Simulate`.
-- [x] (invalid) `AlertSimulationContextProvider.BuildContextAsync` — compare-to under batch skip sealed hash — **cheap-disproof 2026-12-02 thorough hunt (dry, hunt 4):** batch omits compare id; explicit path fail-closed.
-- [x] (valid-no-repro) `AlertSimulationContextProvider.GetContextsAsync` — `DistinctBy` tie on `CreatedUtc` — **cheap-disproof 2026-12-02 thorough hunt (dry, hunt 4):** descending order keeps newest row per `RunId`.
-- [x] (invalid) `AlertSimulationController.ScopeStamp` — foreign tenant on rule body — **cheap-disproof 2026-12-02 thorough hunt (dry, hunt 4):** scope stamp overwrites DTO ids from JWT scope.
+- [ ] (candidate) `RuleSimulationService` — historical-window gate may evaluate zero contexts when explicit `runId` is outside the recent-run window but still committed — locus: provider/service gating; input: explicit run older than operator window; wrong outcome: empty simulation without conflict; reachability: Operator URL-scoped simulate on archived run.
+- [ ] (candidate) `AlertSimulationController.CompareCandidates` — `RuleSimulationCompareRequest` path may share validation catch ordering with simulate and collapse compare faults to `400` — locus: compare endpoint exception filters; input: malformed composite rule during A/B dry-run; wrong outcome: misclassified compare error; reachability: Operator alert A/B tuning tab.
+- [ ] (candidate) `AlertSimulationContextProvider.BuildContextAsync` — compare-to branch may call `GeneratePlanAsync` comparison overload when compared sealed hash fails in batch skip mode — locus: compare hash guard under `skipOnSealedHashFailure`; input: corrupt compare baseline in batch list path; wrong outcome: partial comparison context; reachability: recent-run batch with stale compare id (monitor).
+- [ ] (candidate) `AlertSimulationContextProvider.GetContextsAsync` — `DistinctBy` after `OrderByDescending(CreatedUtc)` may keep wrong duplicate when authority returns equal timestamps — locus: dedupe ordering tie; input: duplicate run ids same `CreatedUtc`; wrong outcome: drop newer summary row; reachability: authority list API duplicate repair.
+- [ ] (candidate) `AlertSimulationController.ScopeStamp` — scope stamp on nested rule DTOs may not overwrite pre-set tenant ids on malicious client payload — locus: `StampSimulationScope`; input: client-supplied foreign tenant on rule body; wrong outcome: simulation against wrong scope; reachability: alert simulation API with JwtBearer scope (defense-in-depth monitor).
 
 2026-11-17 seed hunt (seed-only): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Post-catalog-reset re-read of `AlertSimulationContextProvider` and `AlertSimulationController` simulate/compare paths. Scoped filter **40/40** (`AlertSimulationContextProviderTests`; `RunAnalyzers=false`). No hunt-ready row; seeded five `(candidate)` rows below. Private beta: n/a.
 
@@ -8599,10 +8560,10 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - **aliases:** alert sim; simulation context
 - **paths:** ArchLucid.Api/Controllers/Alerts/AlertSimulationController.cs; ArchLucid.Persistence/Alerts/Simulation/AlertSimulationContextProvider.cs
 - **test-filter:** FullyQualifiedName~AlertSimulationContextProviderTests
-- **hunts:** 4
+- **hunts:** 0
 - **bugs-found:** 0
-- **consecutive-dry-hunts:** 3
-- **last-hunt:** 2026-12-02
+- **consecutive-dry-hunts:** 0
+- **last-hunt:** never
 - **last-bug:** never
 - **related-pd-tb:** none
 - **code-changed-since:** yes
@@ -8706,22 +8667,16 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 ---
 
 ## Zone: architecture-recommendation
-**Hunts:** 3 · **Bugs found:** 0 · **Consecutive dry hunts:** 2
-
-2026-12-03 thorough hunt (dry, hunt 3): no rotation (`shouldRotate: false`; run-log streak on `decisioning` is **1× seed-only**, not **3×**.). Picker **`architecture-recommendation`** (`seedHunt: true`; five header `(candidate)` rows). Cheap-disproof closed five rows — **valid-no-repro** `FindRecommendationForTradeOff` dimension-label fallback after stable-id miss (intentional resilience when `FromFinding` still matches built recommendations), **valid-no-repro** `TryResolveDeclaredPairPrecedence` last-wins across priority bullets (comment L306-308; regression family `BuildRecommendations_keeps_later_explicit_pair_after_declared_priority_normalization`), **valid-no-repro** Reliability/Cost trade-off anchors on Reliability when Security absent (regression `BuildRecommendations_reliability_cost_trade_off_stays_on_reliability_when_cost_is_first`), **invalid** Pass findings still block trade-offs via `IsActionableForTradeOff` / paired-dimension gate (regressions `BuildRecommendations_omits_pass_and_not_applicable_findings_from_recommendations`, `BuildRecommendations_skips_security_cost_trade_off_when_cost_finding_is_pass`), **valid-no-repro** `low-cost security focus` — spaced `low cost` economy phrase + regression `BuildRecommendations_prefers_security_first_when_priority_is_low_cost_security_program` (hyphen `Cost-` guard only). Reseeded five pass-3 `(candidate)` monitors below. Scoped picker filter **10/45** on worktree @ `49942dc071` (`RunAnalyzers=false`; **35** failures vs prior **45/45** — suite regression on branch line; cheap-disproof grounded in code + named regressions). **This dry is 2/3** on zone. Private beta: n/a.
-
-- [ ] (candidate) `ArchitectureRecommendationTradeOffBuilder.ResolvePairChoiceInPriority` — negated pair clause detection may miss Unicode dash variants in `over`/`before` separators — locus: `ExplicitDimensionPairMatches`; input: priority with en-dash pair delimiter; wrong outcome: explicit pair ignored; reachability: normalized declared-priority ingest (pass-3 reseed).
-- [ ] (candidate) `ArchitectureRecommendationEngine.IsActionableFinding` — `Indeterminate` with sufficient evidence still emits recommendation while trade-off path may treat as unverified — locus: engine vs `IsActionableForTradeOff`; input: Indeterminate Security + Fail Cost; wrong outcome: card without paired trade-off; reachability: mixed specialist packet (pass-3 reseed).
-- [ ] (candidate) `ArchitectureRecommendationTradeOffBuilder.BuildPreferredResolution` — dual `prefersFirst` and `prefersSecond` without explicit pair may emit balanced text while rationale cites single dimension — locus: both-prefer branch; input: `["Security-first", "Cost-first"]`; wrong outcome: operator sees contradictory resolution copy; reachability: brief bullet list (pass-3 reseed).
-- [ ] (candidate) `ArchitectureRecommendationAlternativesBuilder` — trust-boundary alternative path copy drift from proposed-change template for security fail — locus: alternatives vs proposed-change; input: public endpoint gap; wrong outcome: stale private-network wording in alternatives only; reachability: scoped Alternatives tests (pass-3 reseed; local suite failing on branch).
-- [ ] (candidate) `ArchitectureRecommendationTradeOffBuilder.IsActionableForTradeOff` — governance-closed finding on one dimension still allows trade-off when sibling dimension open — locus: per-finding gate not batch disposition; input: Deferred Security + Fail Cost; wrong outcome: security-cost trade-off emitted; reachability: governance disposition family (pass-3 reseed).
+**Hunts:** 2 · **Bugs found:** 0 · **Consecutive dry hunts:** 1
 
 2026-11-17 thorough hunt (dry): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*; low-yield streak on zone **1/3** after prior seed-only). Picker **seed hunt** flag with five open header `(candidate)` rows — treated as thorough cheap-disproof pass (**fail-open-validation** saturated). Closed five rows — **valid-no-repro** `Dependencies` copies full declared-priority brief (`BuildRecommendations_stamps_entire_declared_priority_list_on_dependencies_for_each_recommendation`; operator context contract), **valid-no-repro** engine vs trade-off Indeterminate/unverified split (`BuildRecommendations_omits_security_cost_trade_off_when_only_security_indeterminate_is_unverified`; parity `BuildRecommendations_skips_security_cost_trade_off_when_cost_finding_is_indeterminate`), **valid-no-repro** `TryAddTradeOff` throw path unreachable from `BuildRecommendations` when both dimensions are trade-off actionable, **valid-no-repro** dual Security trade-offs when three dimensions fail (`BuildRecommendations_attaches_security_cost_and_security_reliability_trade_offs_when_three_dimensions_fail`; intentional first-dimension anchor), **invalid** `BuildPreferredResolution` vs `BuildResolutionRationale` mismatch for `["Security", "Cost optimization"]` (both-prefer path uses declared-priority rationale; parity `BuildRecommendations_balances_security_cost_when_separate_priorities_each_name_a_dimension_first`). Reseeded five `(candidate)` rows below. Scoped architecture-recommendation tests **140/140** (`RunAnalyzers=false`, Release). Private beta: n/a.
-- [x] (valid-no-repro) `ArchitectureRecommendationTradeOffBuilder.FindRecommendationForTradeOff` — stable-id miss dimension fallback — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 3):** intentional fallback to dimension card when id still aligns with `Build(finding)`.
-- [x] (valid-no-repro) `ArchitectureRecommendationTradeOffBuilder.TryResolveDeclaredPairPrecedence` — later bullets overwrite pair choice — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 3):** documented last-wins; regression family above.
-- [x] (valid-no-repro) `ArchitectureRecommendationTradeOffBuilder.TryAddTradeOff` — Reliability/Cost without Security — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 3):** regression `BuildRecommendations_reliability_cost_trade_off_stays_on_reliability_when_cost_is_first`.
-- [x] (invalid) `ArchitectureRecommendationEngine.BuildRecommendations` — Pass does not suppress cross-dimension trade-offs — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 3):** Pass findings are not trade-off actionable; regressions above.
-- [x] (valid-no-repro) `ArchitectureRecommendationTradeOffBuilder.DeclaredPriorityPrefersDimension` — `low-cost security focus` — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 3):** spaced low-cost + hyphen guard scope; regression `BuildRecommendations_prefers_security_first_when_priority_is_low_cost_security_program`.
+- [ ] (candidate) `ArchitectureRecommendationTradeOffBuilder.FindRecommendationForTradeOff` — stable-id miss falls back to first recommendation with matching `AffectedRequirementOrQualityAttribute` (`L586-589`); locus: dimension-label fallback; input: actionable finding whose `FromFinding` id drifted after proposed-change rewrite while dimension label matches; wrong outcome: trade-off attaches to stale sibling row; reachability: closed-loop rebuild after proposed-change template churn.
+- [ ] (candidate) `ArchitectureRecommendationTradeOffBuilder.TryResolveDeclaredPairPrecedence` — later priority strings overwrite earlier explicit pair choice without requiring negation (`L289-301`); locus: foreach last-wins; input: `["Security over Cost", "Cost-first"]`; wrong outcome: security-cost resolution flips to cost-first without negated pair; reachability: operator priority bullet ordering in architecture brief.
+- [ ] (candidate) `ArchitectureRecommendationTradeOffBuilder.TryAddTradeOff` — reliability-cost pair attaches to Reliability recommendation when Security dimension has no actionable finding (`L48-58`); locus: second pair targets Reliability first; input: Cost+Reliability fails only; wrong outcome: Security-first operator brief still yields reliability-cost card without Security anchor; reachability: two-dimension review outcomes.
+- [ ] (candidate) `ArchitectureRecommendationEngine.BuildRecommendations` — `Pass` findings in the input list do not suppress trade-off pairing when other dimensions fail (`L18-21`); locus: `Where(IsActionableFinding)` only; input: Pass Security + Fail Cost + Fail Reliability; wrong outcome: trade-off graph ignores stabilizing Pass dimension context; reachability: mixed specialist review packets.
+- [ ] (candidate) `ArchitectureRecommendationTradeOffBuilder.DeclaredPriorityPrefersDimension` — hyphenated `Cost-{adjective}` compound guard may skip Cost when priority is `low-cost security focus` (`L199-203`, `IsCostTokenInHyphenatedCompoundAdjective`); locus: cost token compound rule; input: priorities mentioning low-cost security program with Cost fail; wrong outcome: cost-first resolution never selected; reachability: finance-worded operator priority bullets.
+
+
 
 2026-11-17 seed hunt (seed-only): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Post-catalog-reset re-read of `ArchitectureRecommendationEngine` and `ArchitectureRecommendationTradeOffBuilder` (**fail-open-validation** governance class saturated — no new governance-disposition candidates). Scoped picker filter **45/45** Alternatives/ProposedChange tests (`RunAnalyzers=false`). No row met hunt-ready bar; seeded five `(candidate)` rows below. Private beta: n/a.
 
@@ -8738,13 +8693,10 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - **aliases:** recommendation engine; alternatives
 - **paths:** ArchLucid.Application/ArchitectureIntelligence/ArchitectureRecommendationEngine.cs; ArchLucid.Application/ArchitectureIntelligence/ArchitectureRecommendationTradeOffBuilder.cs
 - **test-filter:** FullyQualifiedName~ArchitectureRecommendationAlternativesTests|FullyQualifiedName~ArchitectureRecommendationProposedChangeTests
-- **hunts:** 3
-- **bugs-found:** 0
-- **consecutive-dry-hunts:** 2
-- **last-hunt:** 2026-12-03
+- **consecutive-dry-hunts:** 0
 - **last-bug:** never
 - **related-pd-tb:** none
-- **code-changed-since:** no
+- **code-changed-since:** yes
 
 2026-10-30 seed hunt (seed-only): re-read `ArchitectureRecommendationEngine` and `ArchitectureRecommendationTradeOffBuilder` after the explicit-balance rationale fix. No hunt-ready row. Closed three sibling lenses. Left three candidates. Private beta: n/a.
 2026-11-17 thorough hunt (hit): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Picker **thorough hunt** on three header `(candidate)` rows. **fail-open-validation** remains saturated (14d). Promoted `HumanDecisionRequired` fail findings still emitted must-change recommendations; extend `IsGovernanceClosedForRecommendation`. Regression `BuildRecommendations_skips_fail_findings_whose_governance_disposition_is_human_decision_required`. Cheap-disproof: unverified fail recommendations keep `SupportStatus.IndirectlySupported` — regression `BuildRecommendations_stamps_system_proposed_indirectly_supported_when_fail_evidence_is_unverified`; remediation-planned or human-pending security with open cost omits security-cost trade-off — regressions `BuildRecommendations_omits_security_cost_trade_off_when_security_finding_is_remediation_planned` and `BuildRecommendations_omits_security_cost_trade_off_when_security_finding_awaits_human_decision`. Reseeded three follow-on `(candidate)` rows above. Scoped architecture-recommendation tests **137/137** (`RunAnalyzers=false`). Private beta: when an invited operator marks a failed finding as awaiting human disposition, architecture recommendations no longer push a must-change proposal ahead of that review.
@@ -9455,15 +9407,7 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 ---
 
 ## Zone: agent-runtime-safety
-**Hunts:** 3 · **Bugs found:** 0 · **Consecutive dry hunts:** 2
-
-2026-12-03 thorough hunt (dry, hunt 3): no rotation (`shouldRotate: false`; reason: No low-yield streak; keep default picker choice.; run-log low-yield streak on `quick-scan-distributed-concurrency` is **1× dry**, not **3×**.). Picker `agent-runtime-safety` (`seedHunt: true` flag; five open monitors from 2026-11-17 reseed). Cheap-disproof closed five `(candidate)` rows — **valid-no-repro** `SanitizeHeaderIdentifier` / run header path uses same `RedactAndEscape` + quarantine envelope as evidence scalars (`AppendRunHeader` regression family), **valid-no-repro** whitespace-only `AnalyzeAsync` early allow is intentional contract (`AnalyzeAsync_returns_allowed_without_calling_sdk_when_text_is_whitespace`), **valid-no-repro** `DegradedAllowAsync` fail-open scrub when circuit open (`When_circuit_open_and_not_FailClosedOnSdkError_allows_with_scrub`), **valid-no-repro** task objective vs constraints both get `RedactAndEscape` at compose (`TopologyUserPrompt_neutralizes_embedded_end_marker_in_persisted_task_objective_built_before_sanitize` family), **valid-no-repro** technology ledger injection sanitizes fields and neutralizes embedded customer markers (`AppendLedgerContext_neutralizes_embedded_customer_content_end_marker_in_user_supplied_ledger_excerpt`). Reseeded five pass-4 `(candidate)` rows below. Scoped **515/585** picker filter (Release, `RunAnalyzers=false`; **70** tab/header-line failures are Windows CRLF harness — not promoted). **This dry is 2/3** on `agent-runtime-safety` (zone header consecutive dry). Private beta: n/a.
-
-- [ ] (candidate) `AgentEvidenceUntrustedInputSanitizer.SanitizeAsync` — CRLF-normalized description lines may still fail header equality on Windows when `AppendLine` emits `\r\n` — locus: test harness vs sanitizer output; input: tab-spoofed description; wrong outcome: false negative on CI Linux only; reachability: local agent-runtime tests (pass-4 reseed).
-- [ ] (candidate) `ContentSafetyEnforcingAgentCompletionClient.CompleteJsonAsync` — system prompt scan ordering when user stage blocked may reference wrong `BlockReason` stage key — locus: stage key wiring; input: blocked user after empty system; wrong outcome: misleading operator block stage; reachability: guarded completions (pass-4 reseed).
-- [ ] (candidate) `CircuitBreakingContentSafetyGuard.GuardAsync` — consecutive category blocks without SDK errors may keep circuit closed indefinitely — locus: `RecordSuccess` after block; input: repeated category blocks; wrong outcome: no breaker open on transport failures mixed in; reachability: content-category-only traffic (pass-4 reseed).
-- [ ] (candidate) `AzureResourceTagPromptSanitizer.SanitizeScalar` — evidence list elements may diverge from scalar path when nested clone retains pre-sanitize reference — locus: nested evidence copy; input: aliased list after sanitize; wrong outcome: stale unsanitized alias; reachability: evidence-heavy topology prompts (pass-4 reseed).
-- [ ] (candidate) `AgentUserPromptBuilder.AppendArchitectureConstraints` — constraint entries with only format characters may pass scalar wrap but still spoof section headers after control strip — locus: constraints section; input: U+200B-padded constraint line; wrong outcome: architecture section bleed; reachability: operator-supplied constraints (pass-4 reseed).
+**Hunts:** 2 · **Bugs found:** 0 · **Consecutive dry hunts:** 1
 
 2026-11-17 thorough hunt (dry): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Cheap-disproof closed five post-reset `(candidate)` rows against existing regressions (`StripControlChars` tab→space, `RedactAndEscape` + `CustomerContentPromptDelimiters.EscapeEmbeddedMarkers`, `HandleSdkFailure` fail-open contract, `CircuitBreakingContentSafetyGuardTests` SdkError/category bookkeeping, buffered `StreamJsonAsync` scan — hunt **189** parity). Scoped filter **515/585** pass on Windows (**70** tab/header-line tests fail on `\r\n` vs `line.Equals("Architecture Request")` — test harness CRLF, not promoted). Reseeded five `(candidate)` rows below. Private beta: n/a.
 
@@ -9473,11 +9417,11 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - [x] (valid-no-repro) `CircuitBreakingContentSafetyGuard.GuardAsync` — category block records success then inner SDK errors may fail to open breaker when fail-open inner guard returns allowed — **cheap-disproof 2026-11-17 thorough hunt:** `When_inner_returns_content_category_block_records_success_without_opening_circuit` + `When_inner_returns_SdkError_with_fail_open_option_still_blocks_without_degraded_scrub`.
 - [x] (invalid) `ContentSafetyEnforcingAgentCompletionClient.StreamJsonAsync` — buffered output scan may miss blocklist hits split across chunk boundaries — **cheap-disproof 2026-11-17 thorough hunt:** scan runs on `completionJson.ToString()` after full buffer (`StreamJsonAsync_when_output_allowed_yields_buffered_chunks_after_scan`); hunt **189** invalid class.
 
-- [x] (valid-no-repro) `AgentRunHeaderPromptSanitizer.SanitizeHeaderIdentifier` — header identifiers double-wrap vs evidence scalars — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 3):** `AppendRunHeader` / identifier quarantine parity.
-- [x] (valid-no-repro) `AzureContentSafetyGuard.AnalyzeAsync` — whitespace-only prompts skip SDK — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 3):** intentional empty-text allow contract.
-- [x] (valid-no-repro) `CircuitBreakingContentSafetyGuard.DegradedAllowAsync` — degraded allow hides category — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 3):** `When_circuit_open_and_not_FailClosedOnSdkError_allows_with_scrub`.
-- [x] (valid-no-repro) `AgentUserPromptBuilder.AppendTaskObjectiveToolsAndSources` — task vs constraints marker asymmetry — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 3):** shared `RedactAndEscape` at task render.
-- [x] (valid-no-repro) `TechnologyLedgerUserPromptInjection` — ledger injection without scalar wrap — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 3):** field sanitize + embedded marker neutralization regressions.
+- [ ] (candidate) `AgentRunHeaderPromptSanitizer.SanitizeHeaderIdentifier` — header identifiers sanitized with marker escape then scalar wrap may double-wrap quarantined `RunId`/`TaskId` lines differently from evidence scalars; locus: identifier path vs `SanitizeScalar`; input: request id embedding `CUSTOMER_CONTENT_BEGIN`; wrong outcome: asymmetric delimiter handling in run header; reachability: malformed architecture request ids on execute.
+- [ ] (candidate) `AzureContentSafetyGuard.AnalyzeAsync` — whitespace-only prompts return early allowed without invoking Azure SDK, so circuit breaker never observes SDK health for empty stages; locus: whitespace short-circuit; input: blank system prompt with heavy user prompt; wrong outcome: breaker health blind spot; reachability: agent handlers with optional static system prompts.
+- [ ] (candidate) `CircuitBreakingContentSafetyGuard.DegradedAllowAsync` — fail-open circuit-open path scrubs via deny-list but returns category-null allowed result, so enforcing client cannot distinguish degraded scrub from true Azure allow; locus: `DegradedAllowed` static; input: circuit open + injected deny-list token; wrong outcome: operator unaware content safety is degraded; reachability: pilot tenants with `FailClosedOnSdkError=false`.
+- [ ] (candidate) `AgentUserPromptBuilder.AppendTaskObjectiveToolsAndSources` — task objective prose escaped at compose while constraints lists only get scalar wrap at sanitize may leave marker spoof classes asymmetric inside architecture DATA; locus: task section vs architecture section; input: constraint list entry with embedded end marker; wrong outcome: section bleed into task objective; reachability: frozen starter tasks + operator constraints on topology execute.
+- [ ] (candidate) `TechnologyLedgerUserPromptInjection` — ledger injection path applies `EscapeEmbeddedMarkers` without untrusted scalar wrap, diverging from evidence sanitizer envelope for pasted ledger text; locus: technology ledger user prompt; input: operator-supplied ledger snippet with spoofed section header; wrong outcome: injection adjacent to trusted tool list; reachability: technology-ledger agent tasks with user-authored ledger excerpts.
 
 2026-11-17 seed hunt (seed-only): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Re-read `ArchLucid.AgentRuntime/Safety/` and `PromptInjection/` after catalog reset. Scoped filter **525 passed / 70 failed** on Windows (`AgentEvidenceUntrustedInputSanitizerTests` header-line equality vs `AppendLine` `\r\n` — not promoted). No hunt-ready row; seeded five `(candidate)` rows (closed 2026-11-17 thorough hunt). Private beta: n/a.
 
@@ -10778,10 +10722,10 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - **aliases:** content safety guard; prompt injection sanitizer; agent evidence untrusted input
 - **paths:** ArchLucid.AgentRuntime/Safety/; ArchLucid.AgentRuntime/PromptInjection/
 - **test-filter:** FullyQualifiedName~AzureContentSafetyGuard|FullyQualifiedName~AgentEvidenceUntrustedInputSanitizer|FullyQualifiedName~PromptInjection
-- **hunts:** 3
-- **last-hunt:** 2026-12-03
+- **hunts:** 0
+- **last-hunt:** never
 - **bugs-found:** 0
-- **consecutive-dry-hunts:** 2
+- **consecutive-dry-hunts:** 0
 - **last-bug:** never
 - **related-pd-tb:** none
 - **code-changed-since:** yes
@@ -22232,14 +22176,6 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 ---
 
 ## Zone: decisioning
-2026-12-03 seed hunt (seed-only, pass #9): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Picker **`decisioning`** (`seedHunt: true`; empty candidate queue). Re-read `FindingsMergeAndGateStage`, `FindingSnapshotConfluentMerger`, declaration baseline/token readers, and scoped golden corpus; no row met hunt-ready bar (boolean-coercion / fail-open-validation saturated 14d). Scoped `FullyQualifiedName~Decisioning|FullyQualifiedName~FindingsMerge` **1468/1475** on detached worktree @ `04013c8112` (`RunAnalyzers=false`; **7** pre-existing failures incl. `PolicyPackToggleCompareReportTests` golden markdown). Seeded five pass-#9 `(candidate)` monitors below; no production code changed. Private beta: n/a.
-
-- [ ] (candidate) `FindingSnapshotConfluentMerger.PreserveMuteFromPartition` — muted non-primary member dropped when payload-equal partition keeps primary only — locus: mute carry; input: two engines same ADR-0063 key, secondary muted; wrong outcome: operator loses mute; reachability: merge stage (pass-9 reseed).
-- [ ] (candidate) `PolicyPackCategoryCoverageValidator.GetMissingEngineTypeViolations` — withheld-only engine types not counted toward pack coverage — locus: `SuccessfulEngineTypes`; input: engine emits only merge-conflict drops; wrong outcome: false pack gap; reachability: merge+gate stage (pass-9 reseed).
-- [ ] (candidate) `DecisioningDeclarationFalsyToken.IsFalsy` — title-case `Disabled` on storage SSL flags not falsy — locus: token list; input: `sslEnforcement=Disabled`; wrong outcome: weak transport baseline silent; reachability: declaration baseline (pass-9 reseed).
-- [ ] (candidate) `FindingCorrelationKeyV2.TryBuild` — canonical rebuild diverges when legacy policy id casing differs from merge key — locus: `TryRebuildCanonicalKeyFromLegacy`; input: mixed-case `PolicyRuleId`; wrong outcome: cross-review miss; reachability: correlation v2 (pass-9 reseed).
-- [ ] (candidate) `FindingInsightDensityGateApplicator.ApplyToFindings` — zero-graph snapshot still scores findings without hop budget guard — locus: density gate with empty graph; input: topology-only finding on empty graph; wrong outcome: unintended suppress/boost; reachability: merge gate path (pass-9 reseed).
-
 2026-11-17 seed hunt #8 (seed→hit): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Picker **`seedHunt: true`** with five header `(candidate)` rows. Cheap-disproof closed `DecisioningDeclarationTruthyToken` `allow` on unrelated keys (`DeclarationSecurityPropertyKeyResolver` gating), SQL `publicNetworkAccess=Yes` casing (`DecisioningDeclarationTruthyToken` ordinal `yes`), `RequirementTraceabilityAnalyzer` case-variant requirement node ids (`GraphSnapshotExtensions.GetOutgoingTargets` ignore-case), and `DanglingDeclarationReferenceAnalyzer` encoded ARM id (no minimal failing fixture in scoped corpus). Promoted deferred monitor `DeclarationSecurityBaselineClassifier` private `IsFalsy`: lacked Helm `no`/`off` on `httpsOnly`, so `httpsOnly=no` skipped transport-security baseline; add `DecisioningDeclarationFalsyToken` and route `IsFalsy`. Regression `Classify_flags_weak_transport_when_https_only_is_no_token`. Scoped `FullyQualifiedName~Decisioning|FullyQualifiedName~FindingsMerge` **1418/1440** (`RunAnalyzers=false`; 22 pre-existing failures unchanged). Private beta: when an invited operator sets app HTTPS-only to `no` or `off`, security baseline surfaces weak transport posture instead of staying silent.
 - [x] (proven) `DeclarationSecurityBaselineClassifier` — `IsFalsy` misses `httpsOnly=no` — **hit 2026-11-17 seed hunt #8:** `DecisioningDeclarationFalsyToken`; regression above. [class:boolean-coercion]
 - [x] (valid-no-repro) `DecisioningDeclarationTruthyToken` — `allow` token on non-network properties misclassified — **cheap-disproof 2026-11-17 seed hunt #8:** public-network heuristics read resolver keys only.
@@ -22394,18 +22330,18 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 
 
 - **id:** decisioning
-- **status:** open
+- **status:** unseeded
 - **impact:** medium
 - **aliases:** decisioning engine; findings merge; advisory alerts
 - **paths:** ArchLucid.Decisioning/
 - **test-filter:** FullyQualifiedName~Decisioning|FullyQualifiedName~FindingsMerge
-- **hunts:** 1
+- **hunts:** 0
 - **bugs-found:** 0
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** 2026-12-03
+- **last-hunt:** never
 - **last-bug:** never
 - **related-pd-tb:** none
-- **code-changed-since:** no
+- **code-changed-since:** yes
 
 2026-10-09 seed hunt (seed→hit): proved a simple-terraform Cosmos account named `polyglot` with `terraformType` `azurerm_cosmosdb_account` was skipped by the RPO walk; longer product tokens and declaration type fields now count, and Cosmos role assignments stay excluded; regressions `AnalyzeAsync_emits_finding_when_terraform_cosmosdb_account_has_no_replica` and `AnalyzeAsync_emits_none_when_terraform_type_is_cosmos_role_assignment`; 33 scoped DrRpo, datastore-heuristic, and category-resolver tests passed.
 
@@ -23695,14 +23631,6 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 ## Zone: quick-scan-distributed-concurrency
 **Hunts:** 3 · **Bugs found:** 0 · **Consecutive dry hunts:** 2
 
-2026-12-03 thorough hunt (dry, hunt 4): no rotation (`shouldRotate: false`; reason: No low-yield streak; keep default picker choice.). Picker `quick-scan-distributed-concurrency` (`seedHunt: true`; five open monitors). Cheap-disproof closed five hunt **3** reseed `(candidate)` rows — **valid-no-repro** admit-refresh `UtcNow` vs service `admitUtcNow` (**#6971**; `AdmitLimitRefreshStore_sets_admit_utc_now_from_time_provider`), **valid-no-repro** one-second lease renewal clamp (`ExecutionCancellationToken_stays_active_when_renewal_interval_is_clamped_before_lease_expires`), **invalid** in-memory promote-before-lease ordering (`InsertLease` then `Promoted`), **valid-no-repro** abandon cleanup `CancellationToken.None` (TB-896), **valid-no-repro** promote-time live lease duration (**#1542**). Reseeded five pass-4 monitors below. Scoped **48/48** (Release, `RunAnalyzers=false`). **This dry is 3/3** on `quick-scan-distributed-concurrency`. Private beta: n/a.
-
-- [ ] (candidate) `DapperQuickScanDistributedConcurrencyStore.TryPromoteAsync` — SQL promote may leave queue promoted when lease insert rolls back — locus: transactional promote; input: deadlock between queue update and lease insert; wrong outcome: waiter sees promoted row without lease; reachability: SQL store under concurrent promote (pass-4 reseed).
-- [ ] (candidate) `QuickScanDistributedConcurrencyLeaseRenewal.RunLoopAsync` — `PeriodicTimer` wait uses wall clock while lease expiry uses `TimeProvider` — locus: renewal delay; input: stepped clock harness; wrong outcome: renewal skipped until real time elapses; reachability: fake time tests (pass-4 reseed).
-- [ ] (candidate) `QuickScanDistributedConcurrencyService.WaitForAdmissionAsync` — promote poll `Task.Delay(250)` vs `TimeProvider` deadline — locus: promote loop; input: stepping clock; wrong outcome: early promote skew; reachability: hunt **88** family (pass-4 reseed).
-- [ ] (candidate) `InMemoryQuickScanDistributedConcurrencyStore.ExpireStale` — timed-out queue row blocks promote until unrelated mutating call — locus: lazy expiry; input: queue row past TTL; wrong outcome: capacity under-count; reachability: in-memory hosts (pass-4 reseed).
-- [ ] (candidate) `QuickScanDistributedConcurrencyAdmissionResult.DisposeAsync` — double dispose may issue second `ReleaseLeaseAsync` — locus: dispose idempotency; input: concurrent dispose; wrong outcome: spurious store errors; reachability: quick-scan completion (pass-4 reseed).
-
 2026-11-18 thorough hunt (dry, hunt 3): no rotation (`shouldRotate: false`; **`storage-vs-data-category`** still parked; **`application-agents`** at **1/3** dry at tail). Cheap-disproof closed five monitor `(candidate)` rows from 2026-11-17 seed reseed — **invalid** promote-loop `promotedLeaseId` reuse stranding waiter on SQL fault (promote exceptions abandon queue and return `StoreUnavailable` immediately; regression `WaitForAdmissionAsync_abandons_queue_entry_when_promote_store_error_and_abandon_retries` + new `WaitForAdmissionAsync_reuses_single_promoted_lease_id_until_promote_succeeds`), **valid-no-repro** captured queue deadline ignores live timeout shorten (`WaitForAdmissionAsync_keeps_queue_wait_deadline_captured_at_enqueue_when_options_shorten`; **#6960** contract), **valid-no-repro** emergency reject after promote omits extra telemetry pair (capacity regressions `WaitForAdmissionAsync_rejects_when_safety_disabled_during_slow_try_promote`; metrics monitor only), **invalid** Dapper sub-second `QueueWaitSeconds` truncation (`QuickScanSafetyOptionsValidator` integer seconds; hunt **43** parity), **valid-no-repro** dispose release with `CancellationToken.None` after faulted renewal (**#1402**; regression `DisposeAsync_releases_lease_when_renewal_loop_faults`). Reseeded five monitor `(candidate)` rows below. Scoped `FullyQualifiedName~QuickScanDistributedConcurrency` **46/46** (`RunAnalyzers=false`). **This dry is 2/3** on `quick-scan-distributed-concurrency` in the run log. Private beta: n/a.
 
 - [x] (invalid) `QuickScanDistributedConcurrencyService.WaitForAdmissionAsync` — promote poll reuses `promotedLeaseId` across attempts — **cheap-disproof 2026-11-18 thorough hunt:** intentional stable lease id; promote throw abandons immediately; regressions above.
@@ -23711,11 +23639,11 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - [x] (invalid) `DapperQuickScanDistributedConcurrencyStore.TryAdmitAsync` — sub-second `QueueWaitSeconds` truncation — **cheap-disproof 2026-11-18 thorough hunt:** validator gate; hunt **43** / `#6971` parity.
 - [x] (invalid) `QuickScanDistributedConcurrencyAdmissionResult.DisposeAsync` — release ignores caller cancellation — **cheap-disproof 2026-11-18 thorough hunt:** intentional #1402; regression `DisposeAsync_releases_lease_when_renewal_loop_faults`.
 
-- [x] (valid-no-repro) `QuickScanDistributedConcurrencyAdmitLimitRefreshStore.TryAdmitAsync` — limit refresh replaces `UtcNow` on every admit call while service deadline still uses pre-enqueue clock — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 4):** #6971 deadline anchor.
-- [x] (valid-no-repro) `QuickScanDistributedConcurrencyLeaseRenewal.RunLoopAsync` — renewal interval capped with `Math.Max(1, leaseDurationSeconds - 1)` — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 4):** intentional clamp regression family.
-- [x] (invalid) `InMemoryQuickScanDistributedConcurrencyStore.TryPromoteAsync` — queue row marked `Promoted` before lease insert — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 4):** `InsertLease` precedes status flip.
-- [x] (valid-no-repro) `QuickScanDistributedConcurrencyService.AbandonQueueEntryForCleanupAsync` — abandon always uses `CancellationToken.None` — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 4):** TB-896 contract.
-- [x] (valid-no-repro) `QuickScanDistributedConcurrencyAdmitLimitRefreshStore.TryPromoteAsync` — live `LeaseDurationSeconds` refresh at promote — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 4):** #1542 / hunt **23**.
+- [ ] (candidate) `QuickScanDistributedConcurrencyAdmitLimitRefreshStore.TryAdmitAsync` — limit refresh replaces `UtcNow` on every admit call while service deadline still uses pre-enqueue clock — locus: refresh wrapper `UtcNow` stamp; input: operational snapshot delay before `TryAdmitAsync`; wrong outcome: queue/store expiry skew vs promote deadline; reachability: slow kill-switch snapshot during anonymous admit.
+- [ ] (candidate) `QuickScanDistributedConcurrencyLeaseRenewal.RunLoopAsync` — renewal interval capped with `Math.Max(1, leaseDurationSeconds - 1)` may renew one-second leases every second — locus: interval math; input: `LeaseDurationSeconds` = 1 with default renewal; wrong outcome: renew storm on short leases; reachability: ops minimum lease tuning on quick-scan limits.
+- [ ] (candidate) `InMemoryQuickScanDistributedConcurrencyStore.TryPromoteAsync` — queue row marked `Promoted` before lease insert completes — locus: in-memory ordering; input: exception between status flip and lease map; wrong outcome: queue slot stuck promoted without active lease; reachability: in-memory/simulator only (SQL is source of truth in production).
+- [ ] (candidate) `QuickScanDistributedConcurrencyService.AbandonQueueEntryForCleanupAsync` — abandon always uses `CancellationToken.None` while promote path honors caller cancel — locus: cleanup token asymmetry; input: cancel during abandon retry; wrong outcome: hung shutdown with waiting queue row; reachability: host stop during queued anonymous quick scan (TB-896).
+- [ ] (candidate) `QuickScanDistributedConcurrencyAdmitLimitRefreshStore.TryPromoteAsync` — live `LeaseDurationSeconds` refresh at promote may extend TTL beyond row stamped at enqueue — locus: promote refresh vs queued TTL; input: ops lengthen lease duration during queue wait; wrong outcome: promoted lease outlives queue budget semantics; reachability: live options reload during queued wait (monitor `#1542` family).
 
 2026-11-17 seed hunt (seed-only): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Post-catalog-reset re-read of `QuickScanDistributedConcurrencyService`, Dapper/in-memory stores, lease renewal, and admission dispose. Scoped filter **45/45** (`RunAnalyzers=false`). No hunt-ready row; seeded five `(candidate)` rows below. Private beta: n/a.
 
@@ -23765,10 +23693,10 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - **aliases:** quick scan queue; anonymous concurrency; quick scan lease
 - **paths:** ArchLucid.Application/Architecture/QuickScanDistributedConcurrencyService.cs; ArchLucid.Persistence/Architecture/DapperQuickScanDistributedConcurrencyStore.cs; ArchLucid.Application/Architecture/InMemoryQuickScanDistributedConcurrencyStore.cs
 - **test-filter:** FullyQualifiedName~QuickScanDistributedConcurrency
-- **hunts:** 4
+- **hunts:** 0
 - **bugs-found:** 0
-- **consecutive-dry-hunts:** 3
-- **last-hunt:** 2026-12-03
+- **consecutive-dry-hunts:** 0
+- **last-hunt:** never
 - **last-bug:** never
 
 2026-10-27 thorough hunt (dry #88): repro-first on five open `(candidate)` rows (promote-loop wall-clock `Task.Delay` vs `TimeProvider` deadline, mid-wait `QueueWaitTimeoutSeconds` lengthen, double-fault abandon cleanup, renewal `cancellationToken` on host shutdown, promote refresh `UtcNow`); no failing repro; cheap-disproof closed all five; seeded five follow-on `(candidate)` rows below; 45 scoped QuickScanDistributedConcurrency tests passed (`RunAnalyzers=false`).
@@ -23932,15 +23860,7 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 2026-09-07 thorough hunt #1193 (hit): cheap-disproved cancel+abandon token hypothesis; proved orchestrator finally scope omitted budget-stage early returns and leaked anonymous concurrency slots.
 
 ## Zone: run-execute-ownership
-**Hunts:** 2 · **Bugs found:** 1 · **Consecutive dry hunts:** 0
-
-2026-12-03 seed hunt (seed-only pass-39): no rotation (`shouldRotate: false`; reason: No low-yield streak; keep default picker choice.). Automatic set-1 picker `run-execute-ownership` (`seedHunt: true`). Cheap-disproof closed five open reseed `(candidate)` monitors from 2026-11-22 hit follow-on — **valid-no-repro** selective outer `catch (RunNotFoundException)` records `RunFailed` before rethrow (parity `ExecuteRunAsync`; applies before acquire too); **valid-no-repro** live schedule clear guards before acquire (`ExecuteSelectiveRunAsync_does_not_acquire_ownership_when_live_schedule_clears_immediately_before_acquire` family); **valid-no-repro** renewal quiet `ConflictException` cancel (TB-943; `BeginRenewalScope_cancels_linked_execute_token_when_renewal_loses_lease`); **valid-no-repro** acquire drain rollback SQL release (hunt **293** pass 10); **valid-no-repro** non-Guid selective path skips lease when `TryParseRunGuid` fails by design. No row promoted hunt-ready; reseeded five pass-39 `(candidate)` rows below. Scoped **88/88** filter (Release, `RunAnalyzers=false`). Private beta: n/a.
-
-- [ ] (candidate) `ArchitectureRunExecuteOrchestrator.ExecuteRunAsync` — duplicate `EnsureExecuteRunEligibleBeforeOwnershipAcquireAsync` may hide eligibility drift between back-to-back checks — locus: lines 102–103; input: run deleted between duplicate awaits; wrong outcome: acquire after stale validation; reachability: full execute ownership (pass-39 reseed).
-- [ ] (candidate) `ArchitectureRunExecuteOrchestrator.ExecuteSelectiveRunAsync` — repeated eligibility/forced-task guards before acquire may still race schedule mutation — locus: pre-acquire block; input: task delete after final guard; wrong outcome: acquire with stale forced set; reachability: selective rerun (pass-39 reseed).
-- [ ] (candidate) `RunExecuteOwnershipLeaseService.AcquireAsync` — post-SQL `IsDraining` re-check throws after successful admit — locus: drain flip; input: rolling deploy during slow acquire; wrong outcome: rollback vs admitted execute race; reachability: host drain (pass-39 reseed).
-- [ ] (candidate) `RunExecuteOwnershipLeaseService.ReleaseAsync` — holder id fallback when registry pin evicted — locus: `ResolveHolderInstanceId`; input: drain mid-release; wrong outcome: SQL release targets wrong holder; reachability: orchestrator `finally` (pass-39 reseed).
-- [ ] (candidate) `ArchitectureRunExecuteOrchestrator.ExecuteRunCoreAsync` — ownership disabled multi-replica execute without lease — locus: `IsEnabled` false; input: in-memory demo hosts; wrong outcome: duplicate agent work; reachability: dev/demo (pass-39 reseed).
+**Hunts:** 1 · **Bugs found:** 1 · **Consecutive dry hunts:** 0
 
 2026-11-22 seed hunt (seed→hit): no rotation (shouldRotate: false; reason: *No low-yield streak; keep default picker choice.*). Promoted selective RunNotFoundException audit envelope gap vs ExecuteRunAsync; regression ExecuteSelectiveRunAsync_records_RunFailed_baseline_audit_when_run_deleted_after_ownership_acquire. Cheap-disproof closed four sibling reseed monitors. Scoped filter **88/88** (RunAnalyzers=false). Reseeded five (candidate) rows below. Private beta: When a pilot selectively re-runs agents and the run vanishes after execute ownership was acquired, baseline audit records RunFailed (run not found) instead of only the API error.
 
@@ -23957,11 +23877,11 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - [x] (valid-no-repro) `RunExecuteOwnershipLeaseService.ReleaseAllHeldByThisInstanceAsync` — repository fault before `Clear()` — **cheap-disproof 2026-11-22 seed hunt:** `ReleaseAllHeldByThisInstanceAsync_when_repository_throws_preserves_local_acquire_pin` documents intentional local pin preservation.
 - [x] (valid-no-repro) `RunExecuteOwnershipLeaseRenewalScope.DisposeAsync` — dispose awaits renewal task after cancel — **cheap-disproof 2026-11-22 seed hunt:** intentional ordering (hunt **116** parity).
 - [x] (valid-no-repro) `ArchitectureRunExecuteOrchestrator.ExecuteRunAsync` — `IsEnabled` flips false after acquire — **cheap-disproof 2026-11-22 seed hunt:** hot toggle of ownership options is not a supported runtime contract.
-- [x] (valid-no-repro) `ArchitectureRunExecuteOrchestrator.ExecuteSelectiveRunAsync` — outer `RunNotFound` catch should record audit when the run vanishes before ownership acquire — **cheap-disproof 2026-12-03 seed hunt seed-only pass-39:** shared outer `catch` records `RunFailed`; `does_not_acquire_ownership_when_run_deleted_immediately_before_acquire`.
-- [x] (valid-no-repro) `ArchitectureRunExecuteOrchestrator.ExecuteSelectiveRunOwnedCoreAsync` — delete prep may run when live forced-task list empties after acquire — **cheap-disproof 2026-12-03 seed hunt seed-only pass-39:** schedule-clear guards before acquire; owned-core `ResolveLiveForcedTasksOrThrow`.
-- [x] (valid-no-repro) `RunExecuteOwnershipLeaseRenewalScope.RunRenewalLoopAsync` — quiet `ConflictException` from `RenewAsync` — **cheap-disproof 2026-12-03 seed hunt seed-only pass-39:** intentional TB-943 cancel contract.
-- [x] (valid-no-repro) `RunExecuteOwnershipLeaseService.AcquireAsync` — nested fault during drain-initiated rollback — **cheap-disproof 2026-12-03 seed hunt seed-only pass-39:** unified `catch` + drain rollback regressions (hunt **293**).
-- [x] (valid-no-repro) `ArchitectureRunExecuteOrchestrator.ExecuteSelectiveRunAsync` — non-Guid `runId` bypasses ownership shell — **cheap-disproof 2026-12-03 seed hunt seed-only pass-39:** intentional no-lease path when guid parse fails; eligibility gates still run.
+- [ ] (candidate) `ArchitectureRunExecuteOrchestrator.ExecuteSelectiveRunAsync` — outer `RunNotFound` catch should record audit when the run vanishes before ownership acquire (initial eligibility loads only) — locus: selective entry `catch`; input: run deleted before `AcquireAsync`; wrong outcome: missing `RunFailed` row on API not-found; reachability: Operator selective rerun on deleted run id.
+- [ ] (candidate) `ArchitectureRunExecuteOrchestrator.ExecuteSelectiveRunOwnedCoreAsync` — delete prep may run when live forced-task list empties after acquire but before `ExecuteRunCoreAsync` — locus: `ResolveLiveForcedTasksOrThrow` after owned reload; input: schedule cleared mid-selective; wrong outcome: exception after destructive prep; reachability: concurrent task-row delete during selective rerun.
+- [ ] (candidate) `RunExecuteOwnershipLeaseRenewalScope.RunRenewalLoopAsync` — quiet `ConflictException` from `RenewAsync` cancels execute without surfacing renewal loss to orchestrator outcome — locus: conflict catch in renew loop; input: peer steals lease; wrong outcome: execute abort without operator-visible renewal reason; reachability: multi-instance agent execute hosts (monitor; hunt **116** TB-943).
+- [ ] (candidate) `RunExecuteOwnershipLeaseService.AcquireAsync` — nested fault during drain-initiated rollback may skip SQL release while clearing local pin — locus: rollback catch after `TryAdmit`; input: shutdown drain during slow acquire; wrong outcome: orphan SQL holder row; reachability: host drain during agent execute (monitor; hunt **293**).
+- [ ] (candidate) `ArchitectureRunExecuteOrchestrator.ExecuteSelectiveRunAsync` — non-Guid `runId` bypasses ownership shell but still runs owned-core prep when ownership enabled globally — locus: `TryParseRunGuid` gate; input: legacy formatted run id selective request; wrong outcome: prep/destructive steps without lease when parse fails; reachability: legacy run id keys in operator selective rerun.
 
 2026-11-17 seed hunt (seed-only): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Post-catalog-reset re-read of `RunExecuteOwnershipLeaseService`, `RunExecuteOwnershipLeaseRenewalScope`, and `ArchitectureRunExecuteOrchestrator` full vs selective acquire/release shells. Scoped filter **85/85** (`RunAnalyzers=false`). No row met hunt-ready bar for promotion; seeded five `(candidate)` rows below. Private beta: n/a.
 
@@ -24708,10 +24628,10 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - **aliases:** run execute lease; execute ownership; orchestration ownership
 - **paths:** ArchLucid.Application/Runs/Orchestration/ArchitectureRunExecuteOrchestrator.cs; ArchLucid.Application/Runs/ExecuteOwnership/RunExecuteOwnershipLeaseService.cs; ArchLucid.Application/Runs/ExecuteOwnership/RunExecuteOwnershipLeaseRenewalScope.cs
 - **test-filter:** FullyQualifiedName~RunExecuteOwnership|FullyQualifiedName~ArchitectureRunExecuteOrchestrator
-- **hunts:** 2
+- **hunts:** 1
 - **bugs-found:** 1
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** 2026-12-03
+- **last-hunt:** 2026-11-22
 - **last-bug:** 2026-11-22
 - **code-changed-since:** no
 - **related-pd-tb:** none
@@ -24954,15 +24874,7 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 2026-08-25 thorough hunt #1 (dry): cheap-disproved cancel token and background-path hypotheses.
 
 ## Zone: architecture-intelligence-orchestrator
-**Hunts:** 3 · **Bugs found:** 0 · **Consecutive dry hunts:** 2
-
-2026-12-03 thorough hunt (dry, hunt 3): no rotation (`shouldRotate: false`; run-log low-yield streak on `alert-simulation` is **1× dry**, not **3×**.). Picker `architecture-intelligence-orchestrator` (`seedHunt: true` flag; five open monitors from 2026-11-17 reseed). Cheap-disproof closed five `(candidate)` rows — **valid-no-repro** `CoalesceAsync` leader persists via coalesce path and outer `PinScope` contract (`CoalesceAsync_with_pinned_storage_key_retains_entry_under_cache_pressure_during_leader`; Set capacity family hunt **2026-11-17**), **valid-no-repro** `ReviewSingleFlightCoordinator` follower recovery after leader cancel (`ReviewResultCacheSingleFlightTests` / `CoalesceAsync_waiters_receive_leader_result_when_invalidate_tombstones_pinned_run_during_flight`), **valid-no-repro** dual `PinScope` reports not-pinned when distinct-key cap reached (`PinScope_dual_manifest_reports_not_pinned_when_distinct_key_cap_reached`), **valid-no-repro** continue coalesce hash folds workspace via `HashTenantConfiguration` on embedded content manifest (`BuildContinueFromExistingRunCoalesceManifest_changes_hash_when_source_text_changes`), **valid-no-repro** `OnStorageKeyFullyUnpinned` oldest-unpinned eviction is intentional capacity contract (`TryEvictOldestUnpinnedEntry`; Nov-17 dry parity). Reseeded five pass-3 `(candidate)` monitors below. Scoped **513/513** picker filter (Release, `RunAnalyzers=false`). **This dry is 2/3** on `architecture-intelligence-orchestrator`. Private beta: n/a.
-
-- [ ] (candidate) `ReviewResultCache.TryGet` — pinned entry refresh may extend TTL for tombstoned run id after deferred invalidation — locus: TTL refresh vs tombstone; input: unpin flush deferred; wrong outcome: stale hit; reachability: invalidate during coalesce (pass-3 reseed).
-- [ ] (candidate) `ClosedLoopArchitectureReasoningOrchestrator.RunAsync` — omitted RunId coalesce may share flight with client-supplied id when content hash matches — locus: manifest partition; input: omit then supply id same sources; wrong outcome: wrong run identity reuse; reachability: API omit RunId (pass-3 reseed).
-- [ ] (candidate) `ReviewCacheManifestBuilder.Build` — whitespace-only declared priorities hash may collide with empty list under normalization — locus: `HashPriorities`; input: `["  "]` vs `[]`; wrong outcome: cross-tenant cache bleed; reachability: closed-loop full run (pass-3 reseed; Nov-17 family).
-- [ ] (candidate) `ReviewResultCache.CoalesceAsync` — follower may observe leader exception after partial Set when capacity rejects insert — locus: leader exception path vs cache row; input: Set throws after coalesce start; wrong outcome: followers see fault without cache warm; reachability: concurrent reviews (pass-3 reseed).
-- [ ] (candidate) `ReviewSingleFlightCoordinator` — concurrent TryAdd losers may spin until leader timeout when leader never calls Set — locus: wait loop; input: hung leader without finally; wrong outcome: delayed thundering herd; reachability: cache pressure (pass-3 reseed).
+**Hunts:** 2 · **Bugs found:** 0 · **Consecutive dry hunts:** 1
 
 2026-11-17 thorough hunt (dry): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Cheap-disproof closed five post-reset `(candidate)` rows against cache regression family (capacity/tombstone/TTL/manifest/run-id contract). Scoped filter **512/512** (`RunAnalyzers=false`). Reseeded five `(candidate)` rows below. Private beta: n/a.
 
@@ -24972,11 +24884,11 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - [x] (invalid) `ReviewCacheManifestBuilder` — `ReuseReason` split with hash-equivalent priorities — **cheap-disproof 2026-11-17 thorough hunt:** `ReviewCacheKeyBuilder.Build` omits `ReuseReason`; `Build_matches_content_hash_when_baseline_declared_priorities_are_whitespace_only_vs_empty_list`.
 - [x] (valid-no-repro) `ClosedLoopArchitectureReasoningOrchestrator.RunAsync` — omitted then supplied `RunId` may duplicate spend — **cheap-disproof 2026-11-17 thorough hunt:** intentional cache partition contract; `RunAsync_does_not_reuse_cached_result_identity_when_run_id_is_omitted`, `Build_partitions_content_hash_when_client_run_id_omitted_vs_supplied_with_same_sources`.
 
-- [x] (valid-no-repro) `ReviewResultCache.CoalesceAsync` — follower attach when leader Set skipped under capacity — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 3):** coalesce + pin contract; capacity regression family.
-- [x] (valid-no-repro) `ReviewSingleFlightCoordinator` — leader cancel leaves in-flight key until TTL — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 3):** single-flight recovery regressions.
-- [x] (valid-no-repro) `ClosedLoopArchitectureReasoningOrchestrator.Cache` — dual PinScope without secondary Set — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 3):** distinct-key cap tests.
-- [x] (valid-no-repro) `ReviewCacheManifestBuilder.BuildContinueFromExistingRunCoalesceManifest` — workspace drift omitted — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 3):** `HashTenantConfiguration` includes workspace.
-- [x] (valid-no-repro) `ReviewResultCache.InvalidateForRun` — flush evicts unrelated hot manifests — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 3):** intentional oldest-unpinned eviction.
+- [ ] (candidate) `ReviewResultCache.CoalesceAsync` — follower may attach to leader whose `Set` was skipped under capacity, returning success without warming storage for subsequent manifests; locus: coalesce vs `Set` gate; input: 128-way pinned pressure during leader completion; wrong outcome: thundering herd on identical manifest; reachability: concurrent architecture-intelligence reviews on busy host.
+- [ ] (candidate) `ReviewSingleFlightCoordinator` — leader cancellation after headers-only progress may leave in-flight key until timeout while tombstoned run blocks re-entry; locus: single-flight removal vs invalidate; input: cancel mid-coalesce then invalidate run; wrong outcome: permanent coalesce denial until TTL; reachability: operator cancel during long closed-loop review.
+- [ ] (candidate) `ClosedLoopArchitectureReasoningOrchestrator.Cache` path — `PinScope` dual manifest may pin secondary storage key not written when primary `Set` fails silently; locus: composite pin vs single-key insert; input: full cache with mismatched primary/resolved manifests; wrong outcome: pin reservation without readable cache row; reachability: first full-run with client `RunId` under cache pressure.
+- [ ] (candidate) `ReviewCacheManifestBuilder.BuildContinueFromExistingRunCoalesceManifest` — continue manifest hashes tenant+run+content but omits workspace/project drift in continue-only budget path; locus: continue coalesce hash; input: same run id moved across workspaces with identical sources; wrong outcome: cross-workspace cache hit; reachability: workspace transfer + continue-existing-run API.
+- [ ] (candidate) `ReviewResultCache.InvalidateForRun` — flush on unpin may evict unrelated oldest unpinned entries under mixed pin pressure, evicting hot manifests; locus: `OnStorageKeyFullyUnpinned` eviction loop; input: mass unpin after deferred invalidations; wrong outcome: surprise cache misses for unrelated reviews; reachability: operator invalidates one run after batch pin during coalesce storm.
 
 2026-11-17 seed hunt (seed-only): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Re-read closed-loop orchestrator, `ReviewResultCache` eviction/tombstone/pin paths, and `ReviewCacheManifestBuilder`. Scoped filter **512/512** (`RunAnalyzers=false`). No hunt-ready promotion; seeded five `(candidate)` rows below. Private beta: n/a.
 
@@ -25855,10 +25767,10 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - **aliases:** closed-loop orchestrator; review result cache; architecture intelligence
 - **paths:** ArchLucid.Application/ArchitectureIntelligence/ClosedLoopArchitectureReasoningOrchestrator.cs; ArchLucid.Application/ArchitectureIntelligence/ClosedLoopArchitectureReasoningOrchestrator.Cache.cs; ArchLucid.Application/ArchitectureIntelligence/ReviewResultCache.cs; ArchLucid.Application/ArchitectureIntelligence/ReviewCacheManifestBuilder.cs
 - **test-filter:** FullyQualifiedName~ClosedLoopArchitectureReasoningOrchestrator|FullyQualifiedName~ReviewResultCache|FullyQualifiedName~ReviewCacheManifestBuilder
-- **hunts:** 3
+- **hunts:** 0
 - **bugs-found:** 0
-- **consecutive-dry-hunts:** 2
-- **last-hunt:** 2026-12-03
+- **consecutive-dry-hunts:** 0
+- **last-hunt:** never
 - **last-bug:** never
 - **related-pd-tb:** none
 - **code-changed-since:** yes
