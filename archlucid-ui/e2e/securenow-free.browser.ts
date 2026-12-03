@@ -98,3 +98,24 @@ test("removes a rendered diagram when reopening receives a revoked-grant respons
   await expect(page.getByText("private upstream diagnostic must stay hidden")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Retry diagram", exact: true })).toBeVisible();
 });
+
+test("keeps cited public IP evidence available with the diagram flag off @ip-only", async ({ page }) => {
+  const diagramRequests: string[] = [];
+  page.on("request", (request) => {
+    const pathname = new URL(request.url()).pathname;
+    if (
+      pathname === "/api/proxy/v1/securenow/free/architecture-diagram" ||
+      pathname.startsWith("/api/proxy/v1/securenow/free/architecture-diagram/")
+    ) {
+      diagramRequests.push(request.url());
+    }
+  });
+
+  await page.goto(`/security/public-ip-assessment?snapshotId=${snapshotId}`);
+  const table = page.getByRole("table", { name: "Public IPs recorded in the inventory" });
+  await expect(table.getByText("192.0.2.1", { exact: true })).toBeVisible();
+  await table.getByText("Evidence references (1)", { exact: true }).click();
+  await expect(table.getByText(assessment.items[0]!.evidence[0]!.resourceRowId, { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /(?:view|download) full architecture diagram/i })).toHaveCount(0);
+  expect(diagramRequests).toEqual([]);
+});

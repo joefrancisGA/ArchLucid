@@ -89,6 +89,19 @@ beforeEach(() => {
   context.projectId = "pilot-a";
 });
 
+it("keeps evidence available without showing or fetching a disabled diagram", async () => {
+  fetchAssessment.mockResolvedValue(response());
+  render(preview());
+
+  const table = await screen.findByRole("table", { name: "Public IPs recorded in the inventory" });
+  expect(within(table).getByText("192.0.2.1")).toBeInTheDocument();
+  fireEvent.click(within(table).getByText("Evidence references (2)"));
+  expect(within(table).getAllByText(ROW)).toHaveLength(2);
+  expect(screen.queryByRole("button", { name: /(?:view|download) full architecture diagram/i })).not.toBeInTheDocument();
+  expect(fetchDiagram).not.toHaveBeenCalled();
+  expect(downloadDiagram).not.toHaveBeenCalled();
+});
+
 it("downloads only the assessed snapshot's full diagram when that preview is enabled", async () => {
   fetchAssessment.mockResolvedValue(response());
   downloadDiagram.mockResolvedValue(undefined);
