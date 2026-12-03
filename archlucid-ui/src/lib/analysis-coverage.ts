@@ -2,6 +2,19 @@ import type { components } from "@/lib/api-types.generated";
 
 export type ResourceAnalysisCoverageDetail = components["schemas"]["ResourceAnalysisCoverageDetail"];
 
+/** A selected capture must not inherit another capture's detail or its verdict. */
+export function matchesSelectedCoverageArtifact(
+  detail: ResourceAnalysisCoverageDetail | null | undefined,
+  expectedArtifactId: string | null | undefined,
+): boolean {
+  if (expectedArtifactId == null) return true;
+
+  const expected = expectedArtifactId.trim().toLowerCase();
+  return expected.length > 0 && expected !== "00000000-0000-0000-0000-000000000000"
+    && typeof detail?.evidenceArtifactId === "string"
+    && detail.evidenceArtifactId.trim().toLowerCase() === expected;
+}
+
 export const UNRESOLVED_EVIDENCE_CONFLICT = "unresolved_evidence_conflict";
 
 export const EVIDENCE_CONFLICT_GUIDANCE = [
