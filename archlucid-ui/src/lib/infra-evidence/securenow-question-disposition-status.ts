@@ -324,11 +324,15 @@ export function secureNowQuestionReviewerClosedAnswerCodeLine(
     return "Answer code was stored empty.";
   }
 
-  return secureNowQuestionAnswerLabel(answerCode);
+  return `Stored answer: ${secureNowQuestionAnswerLabel(answerCode)}`;
 }
+
+const SECURENOW_QUESTION_QUEUE_SUBMIT_REASON =
+  "Answered in the SecureNow subscription question queue." as const;
 
 export function secureNowQuestionReviewerClosedAnswerTextLine(
   answerText: string | null | undefined,
+  answerCode: string | null | undefined = null,
 ): string {
   if (answerText === null || answerText === undefined) {
     return "Answer text was not stored.";
@@ -339,7 +343,16 @@ export function secureNowQuestionReviewerClosedAnswerTextLine(
     return "Answer text was stored empty.";
   }
 
-  return trimmed;
+  if (
+    answerCode !== null
+    && answerCode !== undefined
+    && answerCode.trim().length > 0
+    && trimmed === answerCode.trim()
+  ) {
+    return "Answer text repeats the stored answer code. A separate answer sentence was not stored.";
+  }
+
+  return `Stored answer text: ${trimmed}`;
 }
 
 export function secureNowQuestionReviewerClosedDispositionReasonLine(
@@ -354,16 +367,19 @@ export function secureNowQuestionReviewerClosedDispositionReasonLine(
     return "Disposition reason was stored empty.";
   }
 
-  return trimmed;
-}
+  if (trimmed === SECURENOW_QUESTION_QUEUE_SUBMIT_REASON) {
+    return `Queue note, not a reviewer sentence: ${SECURENOW_QUESTION_QUEUE_SUBMIT_REASON}`;
+  }
 
+  return `Stored disposition reason: ${trimmed}`;
+}
 export function secureNowQuestionReviewerReasonTextLine(reasonText: string | null | undefined): string {
   if (reasonText === null || reasonText === undefined) {
     return "Reason was not stored.";
   }
 
   const trimmed = reasonText.trim();
-  return trimmed.length > 0 ? trimmed : "Reason was stored empty.";
+  return trimmed.length > 0 ? `Queue note: ${trimmed}` : "Queue note was stored empty.";
 }
 
 export function secureNowQuestionReviewerSourceLine(sourceLine: string | null | undefined): string {

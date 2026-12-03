@@ -556,7 +556,9 @@ export function SecureNowQuestionQueueProvider(
     ) {
       setError(
         operatorInferredConnectionPanelErrorFromUnknown(
-          new Error("Evidence fingerprint was not stored."),
+          new Error(currentQuestion.evidenceFingerprint === ""
+            ? "Evidence fingerprint was stored empty."
+            : "Evidence fingerprint was not stored."),
           "Could not save the question update.",
           "mutation",
         ),
@@ -655,7 +657,6 @@ export function SecureNowQuestionQueueProvider(
           source: mutationSource!,
           scopeKind: mutationScopeKind!,
           answerCode: trimmedAnswer,
-          answerText: trimmedAnswer,
           reason: "Answered in the SecureNow subscription question queue.",
           evidenceFingerprint: mutationEvidenceFingerprint!,
         }, ...mutationDispositionPostArgs);

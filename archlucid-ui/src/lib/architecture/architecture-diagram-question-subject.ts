@@ -22,16 +22,16 @@ function clearSubjectHighlight(svg: SVGSVGElement): void {
 }
 
 export const ARCHITECTURE_DIAGRAM_QUESTION_SUBJECT_MAP_SURFACE_NOTE =
-  "Question subject highlight is shown on the diagram plate, not on the neighborhood map." as const;
+  "SecureNow question subject highlight is shown on the diagram plate, not on the neighborhood map." as const;
 
 export const ARCHITECTURE_DIAGRAM_QUESTION_SUBJECT_NOT_FOUND =
-  "Question subject was not found on this diagram." as const;
+  "SecureNow question subject was not found on this diagram; no node was highlighted." as const;
 
 export const ARCHITECTURE_DIAGRAM_QUESTION_SUBJECT_NOT_STORED =
-  "Question subject was not stored." as const;
+  "SecureNow question subject was not stored; no node was highlighted." as const;
 
 export const ARCHITECTURE_DIAGRAM_QUESTION_SUBJECT_STORED_EMPTY =
-  "Question subject was stored empty." as const;
+  "SecureNow question subject was stored empty; no node was highlighted." as const;
 
 export function inventoryDiagramContainsQuestionSubject(
   svg: SVGSVGElement,

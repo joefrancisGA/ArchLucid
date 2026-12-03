@@ -183,7 +183,7 @@ export const SECURENOW_INFRASTRUCTURE_DIAGRAMS_PAGE_LEAD =
   "Render Azure inventory diagrams from snapshot evidence. SecureNow collection is Azure-only." as const;
 
 export const GOVERNANCE_INFRASTRUCTURE_DIAGRAMS_EXPORT_HONESTY_LINE =
-  "PNG export is a raster of the diagram viewport. Download Mermaid source saves the Mermaid text shown here — not graph JSON or a sealed review record. Neither export is an architecture package or sponsor briefing." as const;
+  "PNG export is a raster of the diagram viewport. Download Mermaid source saves the Mermaid text shown here — not graph JSON or a sealed review record. Neither export is an architecture package or sponsor briefing. These downloads do not prove live traffic or relationships beyond the stored snapshot. Stored diagram question answers are not in the PNG or the Mermaid file. They stay on the question bar." as const;
 
 export const GOVERNANCE_INFRASTRUCTURE_DIAGRAMS_SCOPE_LABEL = "Scoped to resource" as const;
 

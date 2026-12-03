@@ -74,7 +74,7 @@ function closedSecureNowQuestionAnswerLines(question: ClosedQuestionAnswerFields
 
   return [
     secureNowQuestionReviewerClosedAnswerCodeLine(question.answerCode),
-    secureNowQuestionReviewerClosedAnswerTextLine(question.answerText),
+    secureNowQuestionReviewerClosedAnswerTextLine(question.answerText, question.answerCode),
     secureNowQuestionReviewerClosedDispositionReasonLine(question.reason ?? null),
   ];
 }
@@ -353,7 +353,7 @@ export function SecureNowQuestionQueueBar(props: SecureNowQuestionQueueBarProps)
 
                   return (
                   <Button
-                    key={normalizedAnswerCode}
+                    key={`${normalizedAnswerCode}:${answerCode}`}
                     type="button"
                     size="sm"
                     variant={selectedAnswer === normalizedAnswerCode ? "primary" : "outline"}
@@ -550,6 +550,13 @@ export function SecureNowQuestionQueueBar(props: SecureNowQuestionQueueBarProps)
                     )
                     ? " · Expired"
                     : " · Not expired."}
+              </p>
+              <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
+                Question key: {currentQuestion.questionKey === null
+                  ? "Question key was not stored."
+                  : currentQuestion.questionKey.trim().length === 0
+                    ? "Question key was stored empty."
+                    : currentQuestion.questionKey.trim()}
               </p>
               <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
                 {secureNowQuestionReviewerEvidenceFingerprintLine(currentQuestion.evidenceFingerprint)}
