@@ -41,8 +41,7 @@ public static class WorkloadInfrastructureForecast
             cpu = checked(cpu + d.Count * d.CpuSecondsEach);
             decimal demandWorkerSeconds = checked(d.Count * d.WorkerSecondsEach);
             worker = checked(worker + demandWorkerSeconds);
-            if (prices is { MemoryGiBSecondUsd: > 0 })
-                memoryGiBSeconds = checked(memoryGiBSeconds + demandWorkerSeconds * d.MemoryGiBPerWorker);
+            memoryGiBSeconds = checked(memoryGiBSeconds + demandWorkerSeconds * d.MemoryGiBPerWorker);
             sql = checked(sql + d.Count * d.SqlOperationsEach);
             storage = checked(storage + d.Count * d.StorageGiBMonthsEach);
             input = checked(input + d.Count * d.InputTokensEach);
