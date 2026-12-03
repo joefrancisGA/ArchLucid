@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "defects": [
+    {
+      "confirmed": true,
+      "defectId": "GH-PR-9050-SECURENOW-FREE-DUPLICATE-KEY",
+      "regressionDisposition": "regression-test",
+      "regressionArtifact": "receipt.json",
+      "regressionArtifactSha256": "59f11ce741c7483b05924d40b528fea59220a6ac7d0f956db69fb5376a668244"
+    }
+  ]
+}
