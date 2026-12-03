@@ -1,6 +1,6 @@
-# Thin master/main/RC35 push corset — gitleaks, OpenAPI v1 snapshot, dotnet build + Core/Decisioning
+# Thin master/main/RC35 push corset — gitleaks, dotnet build + Core/Decisioning
 # fast-core tests, UI typecheck, beta-readiness guards (WK-11 / WK-09).
-# Full CI matrix remains pull_request + workflow_dispatch in ci.yml.
+# Run this workflow manually to include the OpenAPI v1 snapshot. Full CI remains in ci.yml.
 # RC35 is the private-beta release cut (/al-beta inspects this ref, not master).
 name: UI typecheck on push
 
@@ -52,6 +52,7 @@ jobs:
         run: bash scripts/ci/run_push_corset_dotnet.sh
 
   openapi-contract-snapshot:
+    if: github.event_name == 'workflow_dispatch'
     name: ".NET: OpenAPI v1 contract snapshot (fail-fast)"
     needs: gitleaks
     runs-on: ubuntu-latest
