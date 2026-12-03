@@ -42,7 +42,7 @@ export function useFocusTrap(containerRef: RefObject<HTMLElement | null>, active
 
     first?.focus();
 
-    function onKeyDown(e: KeyboardEvent) {
+    const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "Tab" || e.defaultPrevented || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) {
         return;
       }
@@ -76,7 +76,7 @@ export function useFocusTrap(containerRef: RefObject<HTMLElement | null>, active
 
         firstFocusable.focus();
       }
-    }
+    };
 
     document.addEventListener("keydown", onKeyDown);
 
