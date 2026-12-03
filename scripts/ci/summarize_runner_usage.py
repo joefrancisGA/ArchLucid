@@ -2,6 +2,7 @@
 """Aggregate verified per-workflow runner utilization reports, not bills."""
 import argparse
 import collections
+import datetime as dt
 from html import escape
 import json
 import math
@@ -34,6 +35,19 @@ def expected_runs(directory):
     if any(not RUN_ID.fullmatch(run_id) for run_id in ids) or len(set(ids)) != len(ids):
         raise ValueError("invalid run manifest")
     return set(ids)
+
+
+def report_window(directory):
+    values = (directory / "window.txt").read_text(encoding="utf-8").splitlines()
+    if len(values) != 2:
+        raise ValueError("invalid report window")
+    try:
+        start, end = (dt.datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ") for value in values)
+    except ValueError:
+        raise ValueError("invalid report window") from None
+    if start > end:
+        raise ValueError("invalid report window")
+    return values
 
 
 def verified_report(path, run_id):
@@ -91,9 +105,10 @@ def print_push_corset_scheduling(reports):
 def summarize_directory(directory):
     try:
         expected = expected_runs(directory)
+        window_start, window_end = report_window(directory)
     except (OSError, ValueError):
         print("## Runner utilization — incomplete\n")
-        print("Expected workflow runs unavailable because the run manifest is missing or invalid.")
+        print("Expected workflow runs unavailable because the run manifest or report window is missing or invalid.")
         return 1
 
     paths = {path.stem: path for path in directory.glob("*.json")}
@@ -119,7 +134,9 @@ def summarize_directory(directory):
         return 1
 
     _, totals = aggregate(reports)
-    print("## Runner utilization — completed workflow runs created in the last 24 hours")
+    print("## Runner utilization — completed workflow runs in a bounded UTC window")
+    print()
+    print(f"Window: `{window_start}` through `{window_end}` (inclusive).")
     print()
     print(f"Workflow runs expected: {len(expected)}. Collected and verified: {count}.")
     expected_jobs = sum(report["jobs_expected"] for report in reports)
