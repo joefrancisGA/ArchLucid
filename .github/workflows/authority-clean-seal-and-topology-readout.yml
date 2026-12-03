@@ -1,0 +1,34 @@
+name: Authority clean seal and Golden target design readout
+on:
+  push:
+    branches: [codex/authority-clean-seal-and-topology-readout]
+permissions:
+  contents: read
+concurrency:
+  group: authority-isolated-probes-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  two-sql-probes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build the API test project in Release
+        run: dotnet build ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release -p:TreatWarningsAsErrors=true
+      - name: Run the split-boundary restart and original Golden cases
+        run: >-
+          exec bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/authority-clean-seal-and-topology-readout"
+          --case ArchLucid.Api.Tests.PreSealFindingConflictSqlIntegrationTests.Same_pins_reuse_sql_checkpoints_and_publish_like_clean_after_interruption
+          --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Golden_brief_commits_requested_target_platforms_without_observed_inventory
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: authority-clean-seal-and-topology-readout-summary
+          path: ${{ runner.temp }}/authority-clean-seal-and-topology-readout/summary.json
+          if-no-files-found: ignore
+          retention-days: 3

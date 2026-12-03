@@ -60,22 +60,32 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
         using HttpClient reviewer = await host.CreateBoundedClientAsync();
         reviewer.DefaultRequestHeaders.Authorization = new("Bearer", host.Token());
 
+        FocusedBoundaryTestEvidence.Stage(output, "restart-clean-admission");
         Guid clean = await AdmitAsync("FND076-CLEAN");
-        await WaitForSealAsync(clean);
+        FocusedBoundaryTestEvidence.Stage(output, "restart-clean-seal");
+        await WaitForSealAsync(clean, "restart-clean");
         string originalHash = await ManifestHashAsync(clean);
+        FocusedBoundaryTestEvidence.Stage(output, "restart-clean-findings");
         byte[] cleanFindings = await FindingProjectionAsync(clean);
 
         host.ArtifactGate.Arm();
+        FocusedBoundaryTestEvidence.Stage(output, "restart-interrupted-admission");
         Guid resumed = await AdmitAsync("FND076-RESUME");
+        FocusedBoundaryTestEvidence.Stage(output, "restart-await-publication-barrier");
         Assert.Equal(resumed, await host.ArtifactGate.Entered.Task.WaitAsync(ct));
         var original = host.Services.GetServices<IHostedService>().OfType<AuthorityPipelineWorkHostedService>().Single();
+        FocusedBoundaryTestEvidence.Stage(output, "restart-stop-original-worker");
         using (var stop = new CancellationTokenSource(TimeSpan.FromSeconds(20)))
             await original.StopAsync(stop.Token);
 
         // Read committed upstream identities after the interrupted publication transaction rolls back.
+        FocusedBoundaryTestEvidence.Stage(output, "restart-read-upstream-checkpoint");
         string checkpoints = await UpstreamIdentityAsync(resumed);
+        FocusedBoundaryTestEvidence.Stage(output, "restart-read-interrupted-pins");
         string pins = await PinIdentityAsync(resumed);
+        FocusedBoundaryTestEvidence.Stage(output, "restart-uncommitted-manifest");
         Assert.Equal(0, await CountAsync(host, resumed, "SELECT COUNT(*) FROM dbo.GoldenManifests WHERE RunId=@run", ct));
+        FocusedBoundaryTestEvidence.Stage(output, "restart-publish-retry-row");
         Assert.Equal(1, await CountAsync(host, resumed, """
             SELECT COUNT(*) FROM dbo.AnalysisStageRecovery
             WHERE RunId=@run AND Stage=N'seal_and_publish' AND Attempts=1 AND State=N'retry'
@@ -88,15 +98,23 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
         using var replacement = ActivatorUtilities.CreateInstance<AuthorityPipelineWorkHostedService>(host.Services);
         try
         {
+            FocusedBoundaryTestEvidence.Stage(output, "restart-replacement-worker");
             await replacement.StartAsync(ct);
-            await WaitForSealAsync(resumed);
+            FocusedBoundaryTestEvidence.Stage(output, "restart-recovered-seal");
+            await WaitForSealAsync(resumed, "restart-resumed");
+            FocusedBoundaryTestEvidence.Stage(output, "restart-pins-match");
             Assert.Equal(pins, await PinIdentityAsync(resumed));
             Assert.Equal(pins, await PinIdentityAsync(clean));
+            FocusedBoundaryTestEvidence.Stage(output, "restart-upstream-checkpoints-match");
             Assert.Equal(checkpoints, await UpstreamIdentityAsync(resumed));
+            FocusedBoundaryTestEvidence.Stage(output, "restart-findings-match-clean");
             Assert.Equal(cleanFindings, await FindingProjectionAsync(resumed));
+            FocusedBoundaryTestEvidence.Stage(output, "restart-clean-manifest-stable");
             Assert.Equal(originalHash, await ManifestHashAsync(clean));
             Assert.False(string.IsNullOrWhiteSpace(await ManifestHashAsync(resumed)));
+            FocusedBoundaryTestEvidence.Stage(output, "restart-rule-set-matches");
             Assert.Equal(await RuleSetHashAsync(clean), await RuleSetHashAsync(resumed));
+            FocusedBoundaryTestEvidence.Stage(output, "restart-final-publication-count");
             Assert.Equal(1, await CountAsync(host, resumed, """
                 SELECT COUNT(*) FROM dbo.AnalysisStageRecovery
                 WHERE RunId=@run AND Stage=N'seal_and_publish' AND State=N'succeeded' AND Attempts=2
@@ -119,14 +137,38 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
             return Guid.Parse(operation[4..]);
         }
 
-        async Task WaitForSealAsync(Guid id)
+        async Task WaitForSealAsync(Guid id, string phase)
         {
-            await WaitForWorkerPauseAsync(host, id, ct);
+            FocusedBoundaryTestEvidence.Stage(output, $"{phase}-outbox-terminal");
+            try
+            {
+                await WaitForWorkerPauseAsync(host, id, ct,
+                    disposition => FocusedBoundaryTestEvidence.Stage(output,
+                        disposition == 1 ? $"{phase}-outbox-processed" : $"{phase}-outbox-dead-lettered"));
+            }
+            catch (OperationCanceledException)
+            {
+                FocusedBoundaryTestEvidence.Stage(output, $"{phase}-outbox-wait-canceled");
+                throw;
+            }
+
+            FocusedBoundaryTestEvidence.Stage(output, $"{phase}-manifest-row");
             Assert.Equal(1, await CountAsync(host, id, "SELECT COUNT(*) FROM dbo.GoldenManifests WHERE RunId=@run", ct));
+            FocusedBoundaryTestEvidence.Stage(output, $"{phase}-finalize-request");
             using HttpResponseMessage finalize = await reviewer.PostAsync(
                 IntegrationTestRunLifecycleSupport.FinalizeReviewRelativeUrl(id.ToString("N")), null, ct);
+            if (!finalize.IsSuccessStatusCode)
+            {
+                FocusedBoundaryTestEvidence.Stage(output, $"{phase}-finalize-http-rejected");
+            }
+            else
+            {
+                FocusedBoundaryTestEvidence.Stage(output, $"{phase}-finalize-json");
+            }
+
             CommitRunResponse result = await finalize.ReadJsonForTestAsync<CommitRunResponse>(
                 IntegrationTestBase.CreateApiJsonOptions(), ct);
+            FocusedBoundaryTestEvidence.Stage(output, $"{phase}-finalize-inventory");
             Assert.Equal(id, Guid.Parse(result.Manifest.RunId));
             Assert.Contains(result.CommittedArtifactInventory, item => item.ArtifactName == "decision-trace");
             Assert.Contains(result.CommittedArtifactInventory, item => item.ArtifactName == "findings-snapshot");
@@ -529,7 +571,8 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
         return await ScalarAsync<int>(host, runId, "SELECT AttemptCount FROM dbo.AuthorityPipelineWorkOutbox WHERE RunId=@run", ct);
     }
 
-    private static async Task WaitForWorkerPauseAsync(ReviewFactory host, Guid runId, CancellationToken ct)
+    private static async Task WaitForWorkerPauseAsync(ReviewFactory host, Guid runId, CancellationToken ct,
+        Action<int>? observeDisposition = null)
     {
         using CancellationTokenSource observation = CancellationTokenSource.CreateLinkedTokenSource(ct);
         observation.CancelAfter(TimeSpan.FromSeconds(45));
@@ -550,6 +593,7 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
                 await Task.Delay(TimeSpan.FromMilliseconds(200), observed);
         } while (disposition == 0);
 
+        observeDisposition?.Invoke(disposition);
         Assert.True(disposition == 1, "Worker dead-lettered the reviewable draft and marked the run failed.");
     }
 

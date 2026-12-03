@@ -29,6 +29,8 @@ TENANT_DOWNLOAD_CASE = ("ArchLucid.Api.Tests.Security.AuditExportTenantIsolation
                         "Copying_sealed_review_download_links_cannot_cross_tenant_scope")
 SAME_TENANT_CACHE_CASE = ("ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests."
                           "Same_tenant_other_project_cannot_read_replay_or_export_a_warm_snapshot")
+RESTART_PARITY_CASE = "ArchLucid.Api.Tests.PreSealFindingConflictSqlIntegrationTests.Same_pins_reuse_sql_checkpoints_and_publish_like_clean_after_interruption"
+GOLDEN_DESIGN_CASE = "ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Golden_brief_commits_requested_target_platforms_without_observed_inventory"
 FULL_WORKER_CASE = ("ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests."
                     "Actual_worker_restarts_from_a_durable_secure_now_checkpoint")
 DEPENDENCY_WORKER_CASE = ("ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests."
@@ -53,6 +55,8 @@ FREE_PREVIEW_NOT_FOUND = {
     for reason in ("wrong-product", "foreign-tenant", "foreign-workspace", "foreign-project", "missing", "revoked")
 } | {"assessment-ungranted-invalid-page"}
 BOUNDARY_STATUS = {
+    RESTART_PARITY_CASE: {},
+    GOLDEN_DESIGN_CASE: {},
     FREE_PREVIEW_CASE: {
         "assessment-granted": 200, "diagram-granted": 200, "diagram-invalid-mode": 400,
         "assessment-granted-invalid-page": 400, "premium-specialized-diagram": 403,
@@ -76,6 +80,60 @@ SECURENOW_RESTART_STAGES = {
     "hard-stop", "replacement-worker-recovery", "durability-and-fencing",
 }
 BOUNDARY_CHECKS = {
+    RESTART_PARITY_CASE: {
+        "restart-clean-admission",
+        "restart-clean-seal",
+        "restart-clean-findings",
+        "restart-interrupted-admission",
+        "restart-await-publication-barrier",
+        "restart-stop-original-worker",
+        "restart-read-upstream-checkpoint",
+        "restart-read-interrupted-pins",
+        "restart-uncommitted-manifest",
+        "restart-publish-retry-row",
+        "restart-replacement-worker",
+        "restart-recovered-seal",
+        "restart-pins-match",
+        "restart-upstream-checkpoints-match",
+        "restart-findings-match-clean",
+        "restart-clean-manifest-stable",
+        "restart-rule-set-matches",
+        "restart-final-publication-count",
+        "restart-clean-outbox-terminal",
+        "restart-clean-outbox-processed",
+        "restart-clean-outbox-dead-lettered",
+        "restart-clean-outbox-wait-canceled",
+        "restart-clean-manifest-row",
+        "restart-clean-finalize-request",
+        "restart-clean-finalize-http-rejected",
+        "restart-clean-finalize-json",
+        "restart-clean-finalize-inventory",
+        "restart-resumed-outbox-terminal",
+        "restart-resumed-outbox-processed",
+        "restart-resumed-outbox-dead-lettered",
+        "restart-resumed-outbox-wait-canceled",
+        "restart-resumed-manifest-row",
+        "restart-resumed-finalize-request",
+        "restart-resumed-finalize-http-rejected",
+        "restart-resumed-finalize-json",
+        "restart-resumed-finalize-inventory",
+    },
+    GOLDEN_DESIGN_CASE: {
+        "design-bootstrap",
+        "design-guided-workspace",
+        "design-request-seals",
+        "design-no-observed-inventory",
+        "design-commit-readback",
+        "design-both-platforms",
+        "design-app-platform-only",
+        "design-sql-only",
+        "design-neither-platform",
+        "design-read-pinned-input-model",
+        "design-no-readable-pinned-model",
+        "design-required-capabilities-not-in-pinned-model",
+        "design-requirements-retained-no-target-topology",
+        "design-topology-present-required-platforms-missing",
+    },
     AUTHORITY_WORKER_CASE: {
         "authority-fixture-bootstrap", "authority-install-publish-barrier", "authority-first-worker-checkpoint",
         "authority-seed-typed-inventory", "authority-before-stop-known-finding",
