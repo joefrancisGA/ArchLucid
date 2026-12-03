@@ -74,11 +74,22 @@ public sealed class HistoricalCampaignCoordinatorTests
                 new(critical, Projection(critical, "v1"))], null));
         f.Index.Setup(index => index.ReadAsync(f.Scope, Product.SecureNow, f.Defect.Signature, null, 16,
             It.IsAny<CancellationToken>())).ReturnsAsync(new Page([], null));
+        // Explicitly enforce that "unaffected" sources are not queried for priority.
+        // This makes the test robust even under loose mock behavior if the SUT starts probing more broadly.
+        f.Authority
+            .Setup(gate => gate.ReadPriorityAsync(f.Scope, f.Defect, Product.Authority, unaffected, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("ReadPriorityAsync must not be called for unaffected sources."));
+
         foreach (var candidate in new[] { routine, critical })
             f.Authority.Setup(gate => gate.ReadPriorityAsync(f.Scope, f.Defect, Product.Authority, candidate,
                 It.IsAny<CancellationToken>())).ReturnsAsync(new Priority(candidate == critical, false, null));
         var request = new Request(Guid.NewGuid(), f.Defect.Id, f.Clock.GetUtcNow().AddHours(1), 2, 16);
         var plan = await f.Sut.AdmitAsync(f.Scope, request, CancellationToken.None);
+
+        f.Authority.Verify(
+            gate => gate.ReadPriorityAsync(f.Scope, f.Defect, Product.Authority, unaffected, It.IsAny<CancellationToken>()),
+            Times.Never);
+
         Assert.Equal([critical, routine], plan.Items.Select(item => item.SourceId));
         f.Authority.Setup(gate => gate.ResolveReplayAsync(f.Scope, plan, plan.Items[0], It.IsAny<CancellationToken>()))
             .ReturnsAsync((IHistoricalCampaignAuthority.SourceEvidence?)null);
