@@ -191,7 +191,7 @@ internal static class RequestConstraintTokenMatcher
         return EndsWithWholeNegationPrefix(before, "un");
     }
 
-    private static bool EndsWithWholeNegationPrefix(ReadOnlySpan<char> before, string prefix)
+    private static bool EndsWithWholeNegationPrefix(ReadOnlySpan<char> before, ReadOnlySpan<char> prefix)
     {
         if (!before.IsEmpty && before[^1] is '-' or '_' or '.')
             before = before[..^1];
