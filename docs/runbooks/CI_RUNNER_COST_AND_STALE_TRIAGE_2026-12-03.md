@@ -49,8 +49,8 @@ snapshot jobs took another 500 seconds combined
 and [246 seconds](https://github.com/joefrancisGA/ArchLucid/actions/runs/47118696530/job/144301710490)).
 These are observed pre-change job durations, not measured savings. [PR #9121](https://github.com/joefrancisGA/ArchLucid/pull/9121)
 makes formal snapshot verification manual-only while preserving HTTP and SQL
-checks. The live effective rules listed no required status contexts on master
-or main at review time. No branch settings were changed and no actual savings
+checks. At review time, the protected branch checked was `main`, and its effective
+branch protection showed **no required status check contexts** (GitHub UI: **Settings → Branches → Branch protection rules → `main` → “Require status checks to pass before merging”**; API equivalent: `GET /repos/joefrancisGA/ArchLucid/branches/main/protection` and confirm `required_status_checks.contexts` is empty / not enabled). No branch settings were changed and no actual savings
 are claimed until a comparable post-change window exists. Snapshot regeneration
 remains a separate operation.
 
