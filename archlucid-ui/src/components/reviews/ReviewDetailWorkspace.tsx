@@ -10,6 +10,7 @@ import {
   ReviewWorkbenchSelectionProvider,
 } from "@/components/reviews/ReviewWorkbenchSelectionContext";
 import { usePinnedReviewContext } from "@/hooks/use-pinned-review-context";
+import { RunSummaryStreamProvider } from "@/components/runs/RunSummaryStreamProvider";
 import { useOidcSessionKeepalive } from "@/hooks/use-oidc-session-keepalive";
 import { useReviewDetailWorkspacePresenter } from "@/components/reviews/use-review-detail-workspace-presenter";
 import { useReviewDetailWorkspaceSelection } from "@/components/reviews/use-review-detail-workspace-selection";
@@ -87,6 +88,16 @@ const ReviewDetailWorkspaceTabContext = createContext<ReviewDetailWorkspaceTabCo
 
 /** Tabbed review workspace with URL-backed `reviewTab` selection. */
 export function ReviewDetailWorkspace(props: ReviewDetailWorkspaceProps): React.JSX.Element {
+  const trackPipeline = props.tabLifecycle?.showProgressTracker === true && props.tabLifecycle.runCompleted !== true;
+
+  return (
+    <RunSummaryStreamProvider runId={props.runId} enabled={trackPipeline}>
+      <ReviewDetailWorkspaceContents {...props} />
+    </RunSummaryStreamProvider>
+  );
+}
+
+function ReviewDetailWorkspaceContents(props: ReviewDetailWorkspaceProps): React.JSX.Element {
   const { isWorkingMode } = useWorkspaceMode();
   const tabs = useReviewDetailWorkspaceTabs(props);
   const presenter = useReviewDetailWorkspacePresenter();
