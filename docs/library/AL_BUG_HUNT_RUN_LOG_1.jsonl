@@ -2,3 +2,4 @@
 {"outcome":"hit","set":1,"at":"2026-11-22T21:45:52.2650758Z","zoneId":"run-execute-ownership","note":"seed hunt: selective RunNotFound RunFailed audit parity"}
 {"at":"2026-12-03T02:48:07.176Z","set":1,"outcome":"seed-only","zoneId":"run-execute-ownership","note":"seed-only pass-39 run-execute-ownership 88/88","paths":["docs/library/AL_BUG_HUNT_LEDGER_1.md","docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl"]}
 {"at":"2026-12-03T02:50:10.180Z","set":1,"outcome":"dry","zoneId":"quick-scan-distributed-concurrency","note":"dry hunt 4 quick-scan 48/48","paths":["docs/library/AL_BUG_HUNT_LEDGER_1.md","docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl"]}
+{"at":"2026-12-03T02:53:16.655Z","set":1,"outcome":"dry","zoneId":"agent-runtime-safety","note":"dry hunt 3 agent-runtime-safety 515/585 scoped","paths":["docs/library/AL_BUG_HUNT_LEDGER_1.md","docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl"]}
