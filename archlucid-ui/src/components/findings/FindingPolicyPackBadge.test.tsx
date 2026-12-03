@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import { FindingPolicyPackBadge } from "@/components/findings/FindingPolicyPackBadge";
 
@@ -19,15 +19,20 @@ describe("FindingPolicyPackBadge", () => {
   });
 
   it("renders a button when preview click handler is provided", () => {
+    const onPreviewClick = vi.fn();
+
     render(
       <FindingPolicyPackBadge
         policyPackId="healthcare-claims-v3"
         policyPackLabel="Enterprise Privacy Policy Pack v3"
-        onPreviewClick={() => undefined}
+        onPreviewClick={onPreviewClick}
       />,
     );
 
-    expect(screen.getByRole("button", { name: /Pack Enterprise Privacy Policy Pack v3/i })).toBeTruthy();
+    const preview = screen.getByRole("button", { name: /Pack Enterprise Privacy Policy Pack v3/i });
+    expect(preview).toBeInTheDocument();
+    fireEvent.click(preview);
+    expect(onPreviewClick).toHaveBeenCalledTimes(1);
   });
 
   it("renders not-stored copy when pack id and label are missing", () => {
