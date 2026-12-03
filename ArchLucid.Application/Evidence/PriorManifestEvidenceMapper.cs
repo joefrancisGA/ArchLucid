@@ -79,7 +79,7 @@ public static class PriorManifestEvidenceMapper
         string change = metadata.ChangeDescription.Trim();
 
         if (change.Length > MaxChangeDescriptionChars)
-            return baseSummary + " Change note shortened; full text was not stored.";
+            return baseSummary + " Change note omitted from this summary because it exceeds the length limit.";
 
         return baseSummary + " Change note: " + change;
     }
