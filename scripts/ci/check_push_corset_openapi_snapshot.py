@@ -135,15 +135,23 @@ def collect_dispatch_errors(*, main_ci: str, push_ci: str, fnd011: str) -> list[
             errors.append(f"{path}: snapshot job must be manual-only and blocking when run")
     for job_id in ("dotnet-fast-core-build", "dotnet-fast-core-test"):
         block = _job(main_ci, job_id)
-        auto_skip = (
-            "((github.event_name == 'pull_request' || github.event_name == 'merge_group') "
-            "&& needs.openapi-contract-snapshot.result == 'skipped')"
+
+        # Be tolerant of YAML refactors: allow both list and inline-array `needs:` syntaxes,
+        # and ignore whitespace/newlines inside expressions.
+        needs_ok = re.search(
+            r"(?ms)^\s+needs:\s*(?:\n\s*-\s*openapi-contract-snapshot\b|\[[^\]]*\bopenapi-contract-snapshot\b[^\]]*\]|\s*openapi-contract-snapshot\b)",
+            block,
         )
-        if (
-            "- openapi-contract-snapshot" not in block
-            or "needs.openapi-contract-snapshot.result == 'success'" not in block
-            or auto_skip not in block
-        ):
+        success_ok = re.search(
+            r"needs\.openapi-contract-snapshot\.result\s*==\s*['\"]success['\"]",
+            block,
+        )
+        auto_skip_ok = re.search(
+            r"\(\(\s*github\.event_name\s*==\s*['\"]pull_request['\"]\s*\|\|\s*github\.event_name\s*==\s*['\"]merge_group['\"]\s*\)\s*&&\s*needs\.openapi-contract-snapshot\.result\s*==\s*['\"]skipped['\"]\s*\)\)",
+            block,
+        )
+
+        if not (needs_ok and success_ok and auto_skip_ok):
             errors.append(f"{_CI_REL}: {job_id} must allow only the automatic OpenAPI skip")
     http = _job(fnd011, "http-and-contract")
     invocation = re.search(
