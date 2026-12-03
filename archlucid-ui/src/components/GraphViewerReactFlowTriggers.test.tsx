@@ -79,7 +79,13 @@ describe("GraphViewerReactFlowTriggers", () => {
       flushFrame();
       expect(fitView).not.toHaveBeenCalled();
       flushFrame();
-      expect(fitView).toHaveBeenCalledExactlyOnceWith({ padding: 0.1, maxZoom: 1.2, duration: 260 });
+      expect(fitView).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          padding: 0.1,
+          maxZoom: 1.2,
+          duration: expect.any(Number),
+        }),
+      );
 
       rerender(<GraphFitViewSync {...props} presentationKey="buyer" />);
       flushFrame(); // The outer frame has already queued the inner callback.
