@@ -77,7 +77,7 @@ internal static class FindingsCoverageProjectionMapper
         try
         {
             return System.Text.Json.JsonSerializer.Deserialize<ArchLucid.Contracts.Analysis.ResourceAnalysisCoverageDetail>(
-                json, AuditJsonSerializationOptions.Instance);
+                json, JsonEntitySerializer.EntityJsonOptions);
         }
         catch (System.Text.Json.JsonException)
         {
