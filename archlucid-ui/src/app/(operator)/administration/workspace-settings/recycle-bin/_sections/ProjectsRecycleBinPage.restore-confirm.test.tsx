@@ -112,4 +112,26 @@ describe("ProjectsRecycleBinPage restore confirm (TB-1290)", () => {
       expect(fetchMock.mock.calls.some((call) => String(call[0]).includes("/restore"))).toBe(true);
     });
   });
+
+  it("keeps a project restorable without showing a deadline when the API returns no purge date", async () => {
+    const workspace = recycleBinPayload.workspaces[0]!;
+    const project = workspace.deletedProjects[0]!;
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+      ...recycleBinPayload,
+      workspaces: [{ ...workspace, deletedProjects: [{ ...project, purgeAfterUtc: null }] }],
+    }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<ProjectsRecycleBinPage />);
+
+    const row = await screen.findByTestId("projects-recycle-bin-row-proj-1");
+    expect(row).toHaveTextContent("No purge date reported");
+    expect(row.querySelectorAll("time")).toHaveLength(1);
+    expect(screen.getByTestId("projects-recycle-bin-continue-last-viewed-row")).toHaveTextContent("Contoso Core");
+    fireEvent.click(screen.getByRole("button", { name: "Restore project Contoso Core" }));
+
+    expect(screen.getByText(/No purge date was reported for this project/)).toBeInTheDocument();
+    expect(screen.queryByText(/Permanent removal is scheduled/)).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });

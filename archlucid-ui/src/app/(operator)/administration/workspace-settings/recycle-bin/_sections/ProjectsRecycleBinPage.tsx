@@ -119,7 +119,7 @@ type WorkspaceRecycleBinTableProps = Readonly<{
     workspaceName: string,
     projectId: string,
     projectName: string,
-    purgeAfterUtcIso: string,
+    purgeAfterUtcIso: string | null,
   ) => void;
 }>;
 
@@ -194,7 +194,11 @@ function WorkspaceRecycleBinTable(props: WorkspaceRecycleBinTableProps) {
                   <time dateTime={project.deletedUtcIso}>{formatInstantForLocale(project.deletedUtcIso)}</time>
                 </EnterpriseTableCell>
                 <EnterpriseTableCell>
-                  <time dateTime={project.purgeAfterUtcIso}>{formatInstantForLocale(project.purgeAfterUtcIso)}</time>
+                  {project.purgeAfterUtcIso === null ? (
+                    "No purge date reported"
+                  ) : (
+                    <time dateTime={project.purgeAfterUtcIso}>{formatInstantForLocale(project.purgeAfterUtcIso)}</time>
+                  )}
                 </EnterpriseTableCell>
                 <EnterpriseTableCell>
                   <div className="space-y-1">
