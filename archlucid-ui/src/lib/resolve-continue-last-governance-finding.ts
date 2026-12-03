@@ -77,10 +77,12 @@ function toTarget(
   findingsQueueRunId?: string | null,
   inspectHrefOptions?: GovernanceFindingInspectHrefOptions,
 ): GovernanceFindingsContinueLastTarget {
+  const trimmedRunLabel = row.runLabel.trim();
+
   return {
     findingId: row.findingId,
     title: row.title,
-    reviewLabel: row.runLabel.trim().length > 0 ? row.runLabel : "Review label was not stored.",
+    reviewLabel: trimmedRunLabel.length > 0 ? trimmedRunLabel : "Review label was not stored.",
     href: resolveGovernanceQueueAuxiliaryFindingHref(row.runId, row.findingId, {
       inspectHrefOptions,
       findingsQueueRunId,
