@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactElement } from "react";
 
-import { OPERATOR_DISCLOSURE_TRIGGER_CLASS, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
+import { OPERATOR_DISCLOSURE_TRIGGER_CLASS } from "@/lib/design-tokens";
 import { HELP_PAGE_LAYOUT } from "@/lib/help/help-page-layout";
 import {
   helpSlackCredentialHandlingDisclosureHrefFromSearch,
@@ -55,7 +55,11 @@ export function HelpSlackIntegrationCredentialHandlingDisclosure(): ReactElement
       data-testid="help-slack-integration-credential-handling-details"
       open={credentialHandlingOpen}
       onToggle={(event) => {
-        setCredentialHandlingOpen((event.currentTarget as HTMLDetailsElement).open);
+        const nextOpen = event.currentTarget.open;
+        // React-driven restoration also dispatches a native toggle.
+        if (nextOpen !== credentialHandlingOpen) {
+          setCredentialHandlingOpen(nextOpen);
+        }
       }}
     >
       <summary className={cn("cursor-pointer select-none", OPERATOR_DISCLOSURE_TRIGGER_CLASS)}>
