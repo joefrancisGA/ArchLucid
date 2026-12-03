@@ -1,0 +1,105 @@
+name: FND-106 hosted API and client proof
+
+# Branch-only evidence. This workflow must not merge.
+"on":
+  push:
+    branches:
+      - evidence/fnd106-finish-20261203
+    paths:
+      - '.github/workflows/fnd106-api-contract-proof.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: FND-106 scoped hosted API and contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    env:
+      PROOF_PROJECT: ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 6
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build Release API test host and pin the checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/fnd106-api"
+          test "$(git rev-parse HEAD~5)" = "899430a17fa20788a49f7cb584800384526a717b"
+          test "$(git rev-parse HEAD^)" = "4a33d95d07afc728cae42476f9fc0712380b2e90"
+          test "$(git diff --name-only HEAD~5 HEAD | wc -l)" -eq 4
+          git rev-parse HEAD HEAD^ HEAD~5 > "$RUNNER_TEMP/fnd106-api/checkout.txt"
+          dotnet build "$PROOF_PROJECT" -c Release -m:1 -p:TreatWarningsAsErrors=true
+      - name: Exercise hosted authorization with locally signed test claims
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet test "$PROOF_PROJECT" -c Release --no-build --no-restore \
+            --filter 'FullyQualifiedName~Fnd106CoverageEngineeringHttpProofTests' \
+            --logger "trx;LogFileName=authorization.trx" --results-directory "$RUNNER_TEMP/fnd106-api"
+          python3 scripts/ci/verify_arc_release_trx.py "$RUNNER_TEMP/fnd106-api/authorization.trx" Hosted_coverage_routes_enforce_admin_scope_and_delegated_review:1
+      - name: Check runtime OpenAPI compatibility and coverage operations
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          export ARCHLUCID_OPENAPI_SNAPSHOT_ARTIFACT_PATH="$RUNNER_TEMP/fnd106-api/generated.json"
+          dotnet test "$PROOF_PROJECT" -c Release --no-build --no-restore \
+            --filter 'FullyQualifiedName=ArchLucid.Api.Tests.OpenApiContractSnapshotTests.OpenApi_v1_json_is_backward_compatible_with_committed_snapshot' \
+            --logger "trx;LogFileName=contract.trx" --results-directory "$RUNNER_TEMP/fnd106-api"
+          dotnet_status=$?
+          python3 - "$ARCHLUCID_OPENAPI_SNAPSHOT_ARTIFACT_PATH" <<'PY'
+          import json, sys
+          base = "/v1/internal/engineering/coverage-gaps"
+          operations = {"": "get", "/metrics": "get", "/{caseId}/impacts": "get", "/{caseId}/review": "post"}
+          with open(sys.argv[1], encoding="utf-8") as fd:
+              live = json.load(fd)["paths"]
+          with open("ArchLucid.Api.Tests/Contracts/openapi-v1.contract.snapshot.json", encoding="utf-8") as fd:
+              committed = json.load(fd)["paths"]
+          for suffix, method in operations.items():
+              route = base + suffix
+              assert method in live.get(route, {}), f"Missing live {method} {route}"
+              assert method in committed.get(route, {}), f"Missing committed {method} {route}"
+              assert live[route][method] == committed[route][method], f"Coverage contract drift: {method} {route}"
+          print("All 4 coverage operations match committed OpenAPI")
+          PY
+          compare_status=$?
+          test "$dotnet_status" -eq 0 && test "$compare_status" -eq 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fnd106-api-trx-and-contract
+          path: ${{ runner.temp }}/fnd106-api/
+          if-no-files-found: error
+  clients:
+    name: FND-106 generated client checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Check generated .NET client
+        run: bash scripts/ci/assert_api_client_in_sync.sh
+      - name: Install locked UI dependencies
+        if: ${{ !cancelled() }}
+        working-directory: archlucid-ui
+        run: npm ci --no-audit --no-fund
+      - name: Check generated TypeScript client
+        if: ${{ !cancelled() }}
+        run: bash scripts/ci/assert_api_types_in_sync.sh
