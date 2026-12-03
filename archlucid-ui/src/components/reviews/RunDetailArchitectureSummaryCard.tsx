@@ -101,7 +101,15 @@ function previewLines(text: string): readonly string[] {
     chunks.push(
       formatStoredTextPreview(remaining, PREVIEW_LINE_MAX_CHARS, STORED_TEXT_PREVIEW_CONTINUATION.architectureSummarySection),
     );
-    remaining = remaining.slice(PREVIEW_LINE_MAX_CHARS - 3);
+    // Match the displayed prefix instead of skipping a fixed number of UTF-16 units.
+    const consumed = graphemePrefix(remaining, PREVIEW_LINE_MAX_CHARS - 1).length;
+
+    if (consumed === 0) {
+      // A single grapheme exceeds the budget. The continuation note already explains the omission.
+      break;
+    }
+
+    remaining = remaining.slice(consumed).trimStart();
   }
 
   return chunks;
