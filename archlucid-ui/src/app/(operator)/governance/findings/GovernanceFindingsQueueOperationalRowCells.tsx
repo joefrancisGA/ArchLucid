@@ -202,11 +202,14 @@ export function GovernanceFindingsQueueOperationalRowCells(props: GovernanceFind
             Policy area: {row.category}
           </div>
         ) : null}
-        {governanceBuyerShowcaseMarker(row) !== null ? (
-          <span className={cn("ml-2", OPERATOR_TYPOGRAPHY.micro)} data-testid={`governance-row-showcase-${row.findingId}`}>
-            {governanceBuyerShowcaseMarker(row)}
-          </span>
-        ) : null}
+        {(() => {
+          const buyerShowcaseMarker = governanceBuyerShowcaseMarker(row);
+          return buyerShowcaseMarker !== null ? (
+            <span className={cn("ml-2", OPERATOR_TYPOGRAPHY.micro)} data-testid={`governance-row-showcase-${row.findingId}`}>
+              {buyerShowcaseMarker}
+            </span>
+          ) : null;
+        })()}
         {findingDerivation !== null ? (
           <div className="mt-1">
             <FindingDerivationLine
