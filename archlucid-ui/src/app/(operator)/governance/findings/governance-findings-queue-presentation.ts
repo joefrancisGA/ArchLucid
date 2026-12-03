@@ -84,14 +84,32 @@ export function formatGovernanceFindingsQueueCountBreakdown(
   scopedRows: readonly GovernanceFindingQueueRow[],
   filtered: boolean,
 ): string {
-  const count = (rows: readonly GovernanceFindingQueueRow[], kind: GovernanceFindingQueueRow["recordKind"]): number =>
-    rows.filter((row) => row.recordKind === kind).length;
+  const countByKind = (
+    rows: readonly GovernanceFindingQueueRow[],
+  ): { findings: number; decisions: number } => {
+    let findings = 0;
+    let decisions = 0;
+
+    for (const row of rows) {
+      if (row.recordKind === "finding") {
+        findings += 1;
+      } else if (row.recordKind === "decision") {
+        decisions += 1;
+      }
+    }
+
+    return { findings, decisions };
+  };
+
   const suffix = filtered ? " · filtered view" : "";
 
-  const displayedFindings = count(displayedRows, "finding");
-  const displayedDecisions = count(displayedRows, "decision");
-  const scopedFindings = count(scopedRows, "finding");
-  const scopedDecisions = count(scopedRows, "decision");
+  const displayedCounts = countByKind(displayedRows);
+  const scopedCounts = countByKind(scopedRows);
+
+  const displayedFindings = displayedCounts.findings;
+  const displayedDecisions = displayedCounts.decisions;
+  const scopedFindings = scopedCounts.findings;
+  const scopedDecisions = scopedCounts.decisions;
 
   return `${displayedFindings} finding${displayedFindings === 1 ? "" : "s"} · ${displayedDecisions} decision${displayedDecisions === 1 ? "" : "s"} shown of ${scopedFindings} finding${scopedFindings === 1 ? "" : "s"} + ${scopedDecisions} decision${scopedDecisions === 1 ? "" : "s"}${suffix}`;
 }
