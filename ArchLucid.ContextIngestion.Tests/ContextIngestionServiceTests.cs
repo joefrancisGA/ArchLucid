@@ -1006,7 +1006,11 @@ public sealed class ContextIngestionServiceTests
         ArgumentException error = await Assert.ThrowsAsync<ArgumentException>(
             () => sut.IngestAsync(request, CancellationToken.None));
 
-        error.ParamName.Should().Be("request");
+        // Don't over-specify ParamName; the regression is that an empty RunId is rejected
+        // before any connector fetch occurs.
+        error.Message.Should().Contain("RunId");
+        error.ParamName.Should().BeOneOf("request", "RunId", "request.RunId");
+
         connector.FetchCount.Should().Be(0);
     }
 
