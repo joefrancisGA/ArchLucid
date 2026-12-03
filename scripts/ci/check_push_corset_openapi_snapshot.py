@@ -125,6 +125,9 @@ def collect_dispatch_errors(*, main_ci: str, push_ci: str, fnd011: str) -> list[
         snapshot = _job(workflow, "openapi-contract-snapshot")
         if not re.search(r"(?m)^  workflow_dispatch:", workflow):
             errors.append(f"{path}: missing manual trigger")
+        if snapshot == "":
+            errors.append(f"{path}: missing openapi-contract-snapshot job")
+            continue
         if _SCRIPT not in snapshot or _JOB_NAME not in snapshot:
             errors.append(f"{path}: missing dedicated OpenAPI verification or its check name")
         condition = snapshot.split("    steps:", 1)[0]
