@@ -6,6 +6,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/api/architecture-runs-read-detail-artifacts", () => ({ getRunDetail: get }));
 vi.mock("@/lib/server-run-scope", () => ({ resolveServerScopeHeadersForRun: scope }));
 
+import { loadRunDetailGraphContradiction } from "./load-run-detail-graph-contradiction";
 import { loadScopedContradictionChecklist } from "./load-scoped-contradiction-checklist";
 
 const runId = "c3064e60-85f6-41af-96d6-e8374e7b60b6";
@@ -52,6 +53,16 @@ describe("deferred review contradiction hydration", () => {
       expect(result.checklistCoverage).toEqual([]);
     },
   );
+
+  it("binds graph alternatives to the same authorized graph snapshot", async () => {
+    const run = { ...inputs.run, graphSnapshotId: "fca1a8eb-f9a3-45d7-a515-7abf3ad2a93b" };
+    const anchor = { ...inputs, run } as unknown as RunDetail;
+    const snapshot = { checklistCoverage: [captured] };
+    get.mockResolvedValueOnce({ data: { ...inputs, run, findingsSnapshot: snapshot } });
+    await expect(loadRunDetailGraphContradiction(runId, anchor)).resolves.toEqual(["false / true"]);
+    get.mockResolvedValueOnce({ data: { ...inputs, run: { ...run, graphSnapshotId: "other" }, findingsSnapshot: snapshot } });
+    await expect(loadRunDetailGraphContradiction(runId, anchor)).resolves.toEqual([]);
+  });
 
   it("keeps inaccessible detail unavailable", async () => {
     get.mockRejectedValue(new Error("denied"));
