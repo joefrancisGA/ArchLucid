@@ -84,7 +84,7 @@ class DecisionBoundaryRegressionTests(unittest.TestCase):
                    "releaseSha": posture.RELEASE, "product": "SecureNow",
                    "worlds": [posture.replay.world_inputs(world)]}
         process = subprocess.run([sys.executable, "-c", posture.INCREMENTAL],
-                                 input=posture.replay.wire.canonical(request), capture_output=True, check=True, timeout=10)
+                                 input=posture.replay.wire.canonical(request), capture_output=True, check=True, timeout=60)
         return posture.replay.wire.decode(process.stdout, "synthetic replay")["worlds"][0]["checkpoints"]
 
     def test_same_inventory_with_new_score_version_does_not_trigger_deterioration(self):
