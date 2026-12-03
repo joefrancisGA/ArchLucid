@@ -24,7 +24,7 @@ describe("CtoDemoAuditIntegrityExportButton", () => {
 
     expect(screen.getByTestId("cto-demo-audit-integrity-export")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Export audit trail (CSV)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Export showcase audit trail (CSV)" }));
 
     await waitFor(() => {
       expect(downloadAuditExportCsv).toHaveBeenCalledWith(

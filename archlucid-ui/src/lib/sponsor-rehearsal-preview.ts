@@ -49,7 +49,7 @@ export const SPONSOR_REHEARSAL_SECTION_TITLES: Record<SponsorRehearsalSectionId,
 };
 
 export const SPONSOR_REHEARSAL_CAUTION =
-  "Preview as sponsor — rehearsal only. Not the signed export packet. Empty sections mean that content is not available on this surface yet.";
+  "Preview as sponsor — rehearsal only. It does not send email or mark the review as sent. Not the signed export packet. Empty sections mean that content is not available on this surface yet.";
 
 const EMPTY_SPONSOR =
   "No sponsor report or working sponsor synopsis is available yet for this review.";

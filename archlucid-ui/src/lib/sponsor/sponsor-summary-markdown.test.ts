@@ -80,4 +80,24 @@ describe("buildSponsorSummaryMarkdown realized value honesty", () => {
 
     expect(markdown).toContain("**Median time to remediation (days):** 0");
   });
+  it("labels category, committed time, and attested realized fields honestly", () => {
+    const markdown = buildSponsorSummaryMarkdown(minimalSummary({
+      topSystemicIssues: [{ category: "", severity: "High", count: 1 }],
+      systems: [{ systemName: "Payments", runId: "", committedUtc: "", estimatedUsdSavings: null }],
+      realizedValue: {
+        findingsRemediatedCount30Days: 0,
+        activeWaiversCount: 0,
+        waiversRetiredCount30Days: 0,
+        waiverExpiryReversionCount30Days: 0,
+        attestedIncidentsAvoided: null,
+        attestedRevenueOrRetentionImpact: "",
+        attestedReviewerTimeSavedNote: null,
+      },
+    }));
+
+    expect(markdown).toContain("Category was stored empty.");
+    expect(markdown).toContain("Committed time was stored empty.");
+    expect(markdown).toContain("Attested revenue or retention impact was stored empty.");
+  });
+
 });

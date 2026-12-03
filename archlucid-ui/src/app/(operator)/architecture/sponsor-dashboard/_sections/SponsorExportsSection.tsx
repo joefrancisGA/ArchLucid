@@ -24,7 +24,7 @@ import { toApiLoadFailure } from "@/lib/api-load-failure";
 import { sponsorOnePagerMutationBlockedReason } from "@/lib/pilots/sponsor-one-pager-mutation-blocked-reason";
 import { runPackageExportMutationBlockedReason } from "@/lib/runs/run-package-export-mutation-blocked-reason";
 import { runCollateralSealedManifestCopyBlockedReason } from "@/lib/runs/run-collateral-sealed-manifest-guard";
-import { showError } from "@/lib/toast";
+import { showError, showSuccess } from "@/lib/toast";
 
 type SponsorDocxTarget = {
   readonly runId: string;
@@ -43,6 +43,7 @@ type SponsorExportOutputCardProps = {
   readonly onPrimaryDownload?: () => Promise<void>;
   readonly primaryDownloadBusy?: boolean;
   readonly testId?: string;
+  readonly runId?: string;
 };
 
 function SponsorExportOutputCard(props: SponsorExportOutputCardProps): React.JSX.Element {
@@ -65,6 +66,19 @@ function SponsorExportOutputCard(props: SponsorExportOutputCardProps): React.JSX
           <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.micro)}>{v.sponsorExportsUnavailableFootnote}</p>
         ) : null}
         <div className="flex flex-wrap gap-2">
+          {props.runId !== undefined && props.runId.trim().length > 0 ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              data-testid={props.testId !== undefined ? `${props.testId}-copy-run-id` : undefined}
+              onClick={() => {
+                void navigator.clipboard?.writeText(props.runId ?? "").then(() => showSuccess("Review ID copied."));
+              }}
+            >
+              Copy review ID
+            </Button>
+          ) : null}
           {showPreview ? (
             <Button asChild size="sm" variant="outline" className="border-neutral-300 dark:border-neutral-600">
               <Link

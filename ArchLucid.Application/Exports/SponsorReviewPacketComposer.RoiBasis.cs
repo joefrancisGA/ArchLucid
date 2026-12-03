@@ -199,5 +199,11 @@ public static partial class SponsorReviewPacketComposer
             $"- **Waivers retired (30d):** {realized.WaiversRetiredCount30Days.ToString(CultureInfo.InvariantCulture)}");
         sb.AppendLine(
             $"- **Waiver expiry reversions (30d):** {realized.WaiverExpiryReversionCount30Days.ToString(CultureInfo.InvariantCulture)}");
+        sb.AppendLine(
+            $"- **Attested incidents avoided:** {(realized.AttestedIncidentsAvoided is null ? SponsorReviewPacketExportHonestyCopy.AttestedIncidentsAvoidedNotStored : realized.AttestedIncidentsAvoided.Value.ToString(CultureInfo.InvariantCulture))}");
+        sb.AppendLine(
+            $"- **Attested revenue or retention impact:** {SponsorReviewPacketExportHonestyCopy.FormatOptionalAttestedText(realized.AttestedRevenueOrRetentionImpact, SponsorReviewPacketExportHonestyCopy.AttestedRevenueOrRetentionImpactNotStored)}");
+        sb.AppendLine(
+            $"- **Attested reviewer time saved note:** {SponsorReviewPacketExportHonestyCopy.FormatOptionalAttestedText(realized.AttestedReviewerTimeSavedNote, SponsorReviewPacketExportHonestyCopy.AttestedReviewerTimeSavedNoteNotStored)}");
     }
 }

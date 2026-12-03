@@ -259,8 +259,8 @@ export function EmailRunToSponsorExportActions({
               : blockSponsorPdfForRoi
                 ? "PDF export stays disabled until tenant ROI baselines are captured."
                 : buyerPolishedShell
-                  ? "Primary export is the sponsor one‑pager PDF — same storyline as the Markdown summary."
-                  : "Step 1: generate the sponsor one‑pager PDF — same storyline as the Markdown narrative."}
+                  ? "PDF is the visual one-pager; Markdown is the readable summary. Download either separately."
+                  : "Step 1: generate the sponsor one-pager PDF; download the Markdown narrative separately when you need editable text."}
         </span>
       </div>
 

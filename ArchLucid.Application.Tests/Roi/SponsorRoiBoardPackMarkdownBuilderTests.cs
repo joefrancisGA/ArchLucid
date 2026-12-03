@@ -102,4 +102,15 @@ public sealed class SponsorRoiBoardPackMarkdownBuilderTests
         markdown.Should().Contain(
             "| Payments/Gateway East | `run-1` | Committed time was not stored. | Estimated savings was not stored. |");
     }
+    [Fact]
+    public void Build_distinguishes_empty_systems_and_trace_ids()
+    {
+        SponsorRoiSummaryResponse summary = new();
+
+        string markdown = SponsorRoiBoardPackMarkdownBuilder.Build("Acme Corp", DateTime.UtcNow, summary, string.Empty);
+
+        markdown.Should().Contain("Systems were stored empty.");
+        markdown.Should().Contain("Support trace ID was stored empty.");
+    }
+
 }

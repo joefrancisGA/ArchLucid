@@ -117,6 +117,27 @@ function normalizeInline(value: string): string {
   return value.replace(/\|/g, "/").replace(/\r\n/g, "\n").replace(/\n/g, " ").trim();
 }
 
+function formatOptionalText(value: string | null | undefined, label: string): string {
+  if (value === null || value === undefined) {
+    return `${label} was not stored.`;
+  }
+
+  return value.trim().length === 0 ? `${label} was stored empty.` : normalizeInline(value);
+}
+
+function formatCommittedUtc(value: string | null | undefined): string {
+  if (value === null || value === undefined) {
+    return "Committed time was not stored.";
+  }
+
+  return value.trim().length === 0 ? "Committed time was stored empty." : value.trim();
+}
+
+function formatSponsorSystemicIssueCategory(category: string | null | undefined): string {
+  if (category === null || category === undefined) return "Category was not stored.";
+  return category.trim().length === 0 ? "Category was stored empty." : normalizeInline(category);
+}
+
 function formatSponsorSystemicIssueSeverity(severity: string | null | undefined): string {
   if (severity === null || severity === undefined) {
     return "Severity was not stored.";
@@ -198,13 +219,9 @@ export function buildSponsorSummaryMarkdown(
       : "- **EA discount multiplier:** EA discount multiplier was not stored.",
   );
 
-  if (summary.savingsPricingBasisDescription) {
-    lines.push(`- **Pricing basis note:** ${summary.savingsPricingBasisDescription}`);
-  }
-
-  if (summary.costEvidenceFreshnessStatus) {
-    lines.push(`- **Cost evidence freshness:** ${summary.costEvidenceFreshnessStatus}`);
-  }
+  lines.push(`- **Pricing basis note:** ${formatOptionalText(summary.savingsPricingBasisDescription, "Pricing basis note")}`);
+  lines.push(`- **Cost evidence freshness:** ${formatOptionalText(summary.costEvidenceFreshnessStatus, "Cost evidence freshness")}`);
+  lines.push(`- **Cost evidence collected:** ${formatOptionalText(summary.latestCostEvidenceCollectionTimestampUtc, "Cost evidence collection timestamp")}`);
 
   lines.push(
     formatSponsorSummaryFiniteCountLine(
@@ -228,7 +245,7 @@ export function buildSponsorSummaryMarkdown(
     lines.push("_No systemic issues were returned in this summary._");
   } else {
     lines.push("| Category | Severity | Count |");
-    lines.push("| --- | --- | ---: |");
+    lines.push("| --- | --- | --- | ---: |");
 
     for (const issue of summary.topSystemicIssues) {
       lines.push(
@@ -309,12 +326,12 @@ export function buildSponsorSummaryMarkdown(
   if (summary.systems.length === 0) {
     lines.push("_No systems were returned in this summary._");
   } else {
-    lines.push("| System | Review ID | Estimated USD savings |");
-    lines.push("| --- | --- | ---: |");
+    lines.push("| System | Review ID | Committed (UTC) | Estimated USD savings |");
+    lines.push("| --- | --- | --- | ---: |");
 
     for (const system of summary.systems) {
       lines.push(
-        `| ${formatSponsorSystemRowName(system.systemName)} | \`${normalizeInline(system.runId)}\` | ${formatUsd(system.estimatedUsdSavings)} |`,
+        `| ${formatSponsorSystemRowName(system.systemName)} | \`${formatOptionalText(system.runId, "Review ID")}\` | ${formatCommittedUtc(system.committedUtc)} | ${formatUsd(system.estimatedUsdSavings)} |`,
       );
     }
   }
@@ -335,6 +352,10 @@ export function buildSponsorSummaryMarkdown(
     } else {
       lines.push(`- **Median time to remediation (days):** ${summary.realizedValue.medianTimeToRemediationDays}`);
     }
+    lines.push(`- **Waiver expiry reversions (30d):** ${summary.realizedValue.waiverExpiryReversionCount30Days}`);
+    lines.push(`- **Attested incidents avoided:** ${summary.realizedValue.attestedIncidentsAvoided === null || summary.realizedValue.attestedIncidentsAvoided === undefined ? "Attested incidents avoided were not stored." : summary.realizedValue.attestedIncidentsAvoided}`);
+    lines.push(`- **Attested revenue or retention impact:** ${formatOptionalText(summary.realizedValue.attestedRevenueOrRetentionImpact, "Attested revenue or retention impact")}`);
+    lines.push(`- **Attested reviewer time saved note:** ${formatOptionalText(summary.realizedValue.attestedReviewerTimeSavedNote, "Attested reviewer time saved note")}`);
   }
 
   lines.push("");

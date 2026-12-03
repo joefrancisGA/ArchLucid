@@ -43,14 +43,17 @@ const FORMAT_ITEMS: readonly { readonly value: WorkItemClipboardFormat; readonly
   { value: "jiraWiki", label: "Jira (wiki)" },
   { value: "serviceNowText", label: "ServiceNow (plain text)" },
   { value: "markdown", label: "Markdown" },
-  { value: "githubMarkdown", label: "GitHub Issues" },
-  { value: "azureDevOpsMarkdown", label: "Azure Boards" },
+  { value: "githubMarkdown", label: "GitHub Issues (same Markdown body)" },
+  { value: "azureDevOpsMarkdown", label: "Azure Boards (same Markdown body)" },
   { value: "json", label: "JSON (external seam)" },
 ] as const;
 
+const COPY_FINDING_AS_WORK_ITEM_CLIPBOARD_HELPER =
+  "Copies text to the clipboard. It does not open Jira, GitHub, Azure Boards, or ServiceNow, and it does not create a ticket." as const;
+
 const COPY_FOR_JIRA_LABEL = "Copy for Jira";
 const COPY_AS_WORK_ITEM_LABEL = "Copy as work item";
-const COPY_FOR_ITSM_ARIA = "Copy finding for Jira or ServiceNow — formatted text to clipboard";
+const COPY_FOR_ITSM_ARIA = COPY_FINDING_AS_WORK_ITEM_CLIPBOARD_HELPER;
 const QUICK_COPY_JIRA_ARIA = "Copy finding as Jira wiki markup to clipboard";
 
 function evidenceLinesFromInspectPayload(payload: FindingInspectPayload): string[] {

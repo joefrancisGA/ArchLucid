@@ -133,12 +133,12 @@ export const BUYER_SIMULATOR_TRUST_BADGE_LABEL =
 export const BUYER_SIMULATOR_TRUST_BADGE_TOOLTIP =
   "Simulator mode runs the full four-agent pipeline using rule-based inference. Findings have the same structure as live mode; cost estimates are illustrative.";
 
-export const BUYER_CTO_DEMO_AUDIT_EXPORT_CTA = "Export audit trail (CSV)";
+export const BUYER_CTO_DEMO_AUDIT_EXPORT_CTA = "Export showcase audit trail (CSV)";
 
 export const BUYER_CTO_DEMO_AUDIT_EXPORT_BUSY = "Exporting…";
 
 export const BUYER_CTO_DEMO_AUDIT_EXPORT_SUCCESS =
-  "Audit trail exported — attach to your GRC record.";
+  "Showcase audit trail exported — label it as demo evidence in your GRC record.";
 
 export const BUYER_CTO_DEMO_DATA_SOURCE_LIVE_LABEL = "Live data";
 
