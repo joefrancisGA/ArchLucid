@@ -74,7 +74,7 @@ export function useRunSummaryStreamTransport(
 
   useEffect(() => {
     setLatest(null);
-  }, [initial, runId]);
+  }, [runId]);
 
   useEffect(() => {
     if (!options.enabled || runId === null || runId.length === 0) {
