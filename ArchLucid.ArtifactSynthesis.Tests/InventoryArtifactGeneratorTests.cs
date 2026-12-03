@@ -88,7 +88,22 @@ public sealed class InventoryArtifactGeneratorTests
 
         using JsonDocument doc = JsonDocument.Parse(artifact.Content);
         JsonElement root = doc.RootElement;
-        root.GetProperty("Items").GetArrayLength().Should().Be(5);
+        JsonElement items = root.GetProperty("Items");
+        items.GetArrayLength().Should().Be(5);
+
+        (string? Category, string? Name, string? Status)[] actual = items.EnumerateArray()
+            .Select(item => (
+                item.GetProperty("Category").GetString(),
+                item.GetProperty("Name").GetString(),
+                item.GetProperty("Status").GetString()))
+            .ToArray();
+        actual.Should().BeEquivalentTo([
+            ("Requirement", "R1", "Met"),
+            ("Requirement", "R2", "Gap"),
+            ("SecurityControl", "SC1", "Ok"),
+            ("ComplianceControl", "CC1", "Pass"),
+            ("Issue", "Issue1", "High"),
+        ]);
     }
 
     [Fact]
