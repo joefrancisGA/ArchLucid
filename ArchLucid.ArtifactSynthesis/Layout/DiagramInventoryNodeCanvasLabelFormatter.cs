@@ -91,7 +91,7 @@ public static class DiagramInventoryNodeCanvasLabelFormatter
         string resourceName,
         IReadOnlyList<string> peerResourceNames)
     {
-        int minimumUnique = resourceName.Length;
+        int minimumUnique = 0;
 
         foreach (string peer in peerResourceNames)
         {
@@ -101,10 +101,11 @@ public static class DiagramInventoryNodeCanvasLabelFormatter
             }
 
             int commonPrefixLength = CommonPrefixLength(resourceName, peer);
-            minimumUnique = Math.Min(minimumUnique, commonPrefixLength + 1);
+            // The prefix must distinguish the resource from its closest peer, not only from an unrelated one.
+            minimumUnique = Math.Max(minimumUnique, Math.Min(resourceName.Length, commonPrefixLength + 1));
         }
 
-        return Math.Max(1, minimumUnique);
+        return minimumUnique == 0 ? resourceName.Length : minimumUnique;
     }
 
     private static int CommonPrefixLength(string left, string right)
