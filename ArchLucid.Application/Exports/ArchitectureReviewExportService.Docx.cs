@@ -108,6 +108,14 @@ public sealed partial class ArchitectureReviewExportService
 
         html.AppendLine("<h2>Summary</h2>");
         html.AppendLine(CultureInfo.InvariantCulture, $"<p>{HtmlEncode(summary)}</p>");
+
+        if (!string.IsNullOrWhiteSpace(documentModel.CareerExportHonestyPlainText))
+        {
+            html.AppendLine("<h2>Evidence and coverage</h2>");
+            html.AppendLine(CultureInfo.InvariantCulture,
+                $"<p style=\"white-space: pre-wrap\">{HtmlEncode(documentModel.CareerExportHonestyPlainText.Trim())}</p>");
+        }
+
         html.AppendLine("</body>");
         html.AppendLine("</html>");
 
