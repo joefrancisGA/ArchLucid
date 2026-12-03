@@ -3,10 +3,12 @@ import { defineConfig, devices } from "@playwright/test";
 const port = process.env.MOCK_E2E_SECURENOW_PORT ?? "3004";
 const baseURL = `http://127.0.0.1:${port}`;
 const start = "node --import tsx e2e/start-e2e-with-mock.ts";
+const ipOnly = process.env.SECURENOW_FREE_BROWSER_IP_ONLY === "1";
 
 export default defineConfig({
   testDir: "e2e",
   testMatch: "securenow-free.browser.ts",
+  ...(ipOnly ? { grep: /@ip-only/ } : { grepInvert: /@ip-only/ }),
   fullyParallel: false,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
@@ -38,7 +40,7 @@ export default defineConfig({
       NEXT_PUBLIC_DEMO_STATIC_OPERATOR: "false",
       MOCK_AUTH_ME_ROLE: "Reader",
       SECURENOW_FREE_PUBLIC_IP_ASSESSMENT_UI_ENABLED: "true",
-      SECURENOW_FREE_ARCHITECTURE_DIAGRAM_UI_ENABLED: "true",
+      SECURENOW_FREE_ARCHITECTURE_DIAGRAM_UI_ENABLED: ipOnly ? "false" : "true",
     },
   },
 });

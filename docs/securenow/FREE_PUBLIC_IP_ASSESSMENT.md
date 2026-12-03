@@ -100,3 +100,19 @@ compatibility. Keep the signed-JWT API boundary test for free reads, premium
 denial, cross-scope denial and revocation. Before public release, verify a real
 participant session in the intended deployment and complete onboarding and
 licensing integration.
+
+### Prepared standalone handoff
+
+Use a prepared `archlucid-ui/.next/standalone/server.js` with its matching static and public assets. Record the exact checkout/build SHA and Playwright browser version. Build for `NEXT_PUBLIC_ARCHLUCID_PRODUCT=security`; that public setting belongs to the build, not just to the runtime shell. Keep the mock backend on loopback and use synthetic inventory only.
+
+Run from `archlucid-ui`:
+
+```sh
+MOCK_E2E_SKIP_NEXT_BUILD=1 npx playwright test -c playwright.securenow-free.mock.config.ts
+SECURENOW_FREE_BROWSER_IP_ONLY=1 MOCK_E2E_SKIP_NEXT_BUILD=1 \
+  npx playwright test -c playwright.securenow-free.mock.config.ts
+```
+
+The first invocation selects the two diagram-enabled cases. The second omits the diagram feature at the server and selects only the IP-only case, which requires citations to remain accessible and no diagram request. If reusing an already listening host, set `MOCK_E2E_REUSE_SERVER=1` only after verifying the host belongs to that checkout and was started with the selected feature values. Restart it between flag modes. The checked-in launcher sets the server values when it starts the host itself.
+
+Keep these evidence types separate. The client-only Chromium pass verifies the production React page behavior against fixture responses. The prepared standalone pass additionally covers the Next operator shell. Neither verifies signed-in deployment authorization. Complete [G-QA-08](../go-to-market/GTM_BACKLOG.md) in an approved preview environment using an authorized Free participant and a granted synthetic snapshot. Record the build, both preview flag configurations, the assessed snapshot reference and the result of the diagram download. Check the evidence-row IDs against the same snapshot, and confirm the report does not claim observed reachability. Credentials and grant identifiers stay in the restricted handoff, not this document.
