@@ -1,6 +1,10 @@
 using System.Text.Json;
 
+using ArchLucid.Application.Exports;
 using ArchLucid.Application.InfraEvidence;
+using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
+using ArchLucid.Application.Pilots;
+using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.ArtifactSynthesis.Compilers;
 using ArchLucid.ArtifactSynthesis.Models;
 using ArchLucid.Contracts.Analysis;
@@ -13,8 +17,12 @@ using ArchLucid.Core.InfraEvidence.AnalyticalCapabilities;
 using ArchLucid.Core.Scoping;
 using ArchLucid.KnowledgeGraph;
 using ArchLucid.Persistence.BlobStore;
+using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 
 using Microsoft.Extensions.Logging.Abstractions;
+
+using Moq;
 
 using static ArchLucid.Core.InfraEvidence.AnalyticalCapabilities.ResourceAnalysisCoverage;
 
@@ -162,6 +170,91 @@ public sealed class ResourceAnalysisCoveragePresentationTests
         Assert.DoesNotContain(ast.Edges, edge => !edge.IsLayoutOnly && edge.FromNodeId == unknown.NodeId);
         Assert.Contains(ast.Edges, edge => !edge.IsLayoutOnly && edge.FromNodeId == connected.NodeId);
         Assert.Equal(2, graph.Edges.Count);
+    }
+
+    [Fact]
+    public async Task Unsupported_inventory_is_not_clean_in_authority_export_or_securenow_report_download()
+    {
+        var detail = ResourceAnalysisCoverageProjection.Create(CreateReport(
+            [new(new("/unknown", "Microsoft.New/preview", "new-service"), null, State.Unsupported,
+                Reason.CapabilityUnsupported, null, null)]))!;
+        DateTime now = DateTime.UtcNow;
+        var authority = new FindingsSnapshot
+        {
+            CreatedUtc = now,
+            GenerationStatus = FindingsSnapshotGenerationStatus.Complete,
+            ResourceCoverage = detail,
+        };
+
+        Assert.Empty(authority.Findings);
+        var coverage = AuthorityAnalysisCoverage.Evaluate(authority);
+        Assert.Equal("incomplete", coverage.State);
+        Assert.False(coverage.CanAssertAbsence);
+        string export = CareerExportCoverageHonestyComposer.FormatMarkdown(new(
+            new SponsorReviewCoverageHonestyContext("fnd105-proof", null, true, 0),
+            EnginesSucceeded: null, WorkingDesk: false, ClassificationCounts: null, FindingsSnapshot: authority));
+        Assert.Contains("Absence of findings cannot be established", export, StringComparison.Ordinal);
+        Assert.Contains("capability unsupported", export, StringComparison.Ordinal);
+
+        ScopeContext scope = new() { TenantId = Scope.TenantId, WorkspaceId = Scope.WorkspaceId, ProjectId = Scope.ProjectId };
+        var project = scope.ToProjectScopeKey();
+        var capture = new AzureInventorySnapshotRecord
+        {
+            SnapshotId = Scope.SnapshotId, TenantId = scope.TenantId, WorkspaceId = scope.WorkspaceId,
+            ProjectId = scope.ProjectId, CapturedUtc = now.AddMinutes(-1),
+            CaptureStatus = AzureInventoryCaptureStatus.Succeeded, CompletenessScore = 1m, ContentHashSha256 = new byte[32],
+        };
+        CancellationToken ct = CancellationToken.None;
+        var snapshots = new Mock<IAzureInventorySnapshotRepository>(MockBehavior.Strict);
+        var paths = new Mock<ISecurityEvidencePathRepository>(MockBehavior.Strict);
+        var ranks = new Mock<ISecurityEvidencePathRankRepository>(MockBehavior.Strict);
+        var limits = new Mock<ISecurityEvidencePathSearchCoverageRepository>(MockBehavior.Strict);
+        var jobs = new Mock<ISecureNowAnalysisRecoveryJobs>(MockBehavior.Strict);
+        var checkpoints = new Mock<IAnalysisRecoveryRepository>(MockBehavior.Strict);
+        snapshots.Setup(x => x.TryGetBySnapshotIdAsync(scope, capture.SnapshotId, ct)).ReturnsAsync(capture);
+        paths.Setup(x => x.ListBySnapshotAsync(Scope, ct)).ReturnsAsync([]);
+        paths.Setup(x => x.ListHopEdgeTypesBySnapshotAsync(Scope, ct)).ReturnsAsync([]);
+        paths.Setup(x => x.ListWithHopsBySnapshotAsync(Scope, ct)).ReturnsAsync([]);
+        ranks.Setup(x => x.ListBySnapshotAsync(Scope, ct)).ReturnsAsync([]);
+        limits.Setup(x => x.ListBySnapshotAsync(scope, capture.SnapshotId, ct)).ReturnsAsync([]);
+        var artifacts = new SecureNowResourceCoverageArtifact(new InMemoryArtifactBlobStore(),
+            NullLogger<SecureNowResourceCoverageArtifact>.Instance);
+        string digest = Assert.IsType<string>(await artifacts.TryWriteAsync(Scope, detail, ct));
+        // Only the path/witness dependencies are used by this report-only flow.
+        var dependencies = new SecureNowDependencyInputs(null!, snapshots.Object, paths.Object, limits.Object,
+            null!, ranks.Object, null!, checkpoints.Object, null!, TimeProvider.System);
+        string version = new('b', 64);
+        var receipt = await dependencies.CreateReceiptAsync(scope, capture, version, 24, complete: true, ct);
+        Assert.NotNull(receipt);
+        var reference = JsonSerializer.Serialize(receipt with
+        {
+            ResourceAnalysisCoverageIncomplete = true,
+            ResourceAnalysisCoverageDigest = digest,
+            ResourceAnalysisCoverageModuleBuildId = FourRealityDriftResourceCoverage.ModuleBuildId,
+        });
+        jobs.Setup(x => x.TryGetAsync(project, capture.SnapshotId, ct)).ReturnsAsync(
+            new SecureNowAnalysisRecoveryJob { Outcome = "succeeded", InputVersion = version });
+        checkpoints.Setup(x => x.ReadAsync(new AnalysisRecoveryStageKey(project, "securenow", capture.SnapshotId, "job"), ct))
+            .ReturnsAsync(new AnalysisRecoveryClaim { State = "succeeded", InputVersion = version, ResultReference = reference });
+        var query = new SecurityEvidencePathReportQueryService(snapshots.Object, paths.Object, ranks.Object, limits.Object,
+            new Mock<ISecurityEvidencePathExplanationRepository>(MockBehavior.Strict).Object, jobs.Object,
+            checkpoints.Object, dependencies, coverageArtifact: artifacts);
+
+        var report = await query.TryGetReportAsync(scope, capture.SnapshotId, ct);
+        Assert.NotNull(report);
+        Assert.Empty(report.VulnerableAttackPaths);
+        var reportedCoverage = Assert.IsType<AnalysisCoverageSummary>(report.AnalysisCoverage);
+        Assert.Equal("recovered", reportedCoverage.Recovery);
+        Assert.Equal("incomplete", reportedCoverage.State);
+        Assert.False(reportedCoverage.CanAssertAbsence);
+        var unsupported = Assert.Single(reportedCoverage.ResourceCoverage!.Rows);
+        Assert.Equal("unsupported", unsupported.State);
+        Assert.Null(unsupported.FindingCount);
+        using JsonDocument download = JsonDocument.Parse(JsonSerializer.Serialize(report, JsonSerializerOptions.Web));
+        JsonElement downloadedCoverage = download.RootElement.GetProperty("analysisCoverage");
+        Assert.False(downloadedCoverage.GetProperty("canAssertAbsence").GetBoolean());
+        Assert.Equal("unsupported", downloadedCoverage.GetProperty("resourceCoverage").GetProperty("rows")[0]
+            .GetProperty("state").GetString());
     }
 
     private static CancellationToken TestContextToken() => CancellationToken.None;
