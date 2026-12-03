@@ -160,6 +160,7 @@ jobs:
           --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Missing_optional_inventory_holds_the_named_check_without_inventing_a_finding
           --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Missing_policy_required_inventory_fails_before_a_manifest_can_be_sealed
           --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.New_inventory_without_public_ip_does_not_rewrite_sealed_review_artifacts
+          --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Pinned_app_and_database_are_reported_without_claiming_coverage_or_missing_sql
 
       - name: Verify the golden-cohort SQL create path and writer ownership
         if: steps.finding_checks.outputs.golden_create_ownership == 'true'
