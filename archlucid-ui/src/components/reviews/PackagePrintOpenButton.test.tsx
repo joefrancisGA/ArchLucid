@@ -20,5 +20,6 @@ describe("PackagePrintOpenButton (TB-2205)", () => {
       "/architecture/reviews/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/print",
     );
     expect(link).toHaveTextContent(PACKAGE_PRINT_OPEN_LABEL);
+    expect(link).toHaveAttribute("title", "Open a print-ready review package view");
   });
 });

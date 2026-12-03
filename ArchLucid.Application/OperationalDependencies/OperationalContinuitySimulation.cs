@@ -38,16 +38,106 @@ public sealed record OperationalContinuityReceipt(OperationalContinuityContext C
     DateTimeOffset ExpiresAt, bool CompleteForModeledScope, IReadOnlyList<OperationalContinuityNodeObservation> Nodes,
     IReadOnlyList<OperationalContinuityGroup> Groups, OperationalContinuityObjective? Objective);
 
-public sealed record OperationalContinuityServiceResult(string Id, string Label, string Criticality, string Before,
-    string After, string Change, string? BaselineEvidenceId);
+public enum OperationalContinuityStatusKind { Unknown, Custom }
+
+/// <summary>
+/// A typed status value for results. Preserves existing string values while providing a closed-set kind.
+/// </summary>
+public readonly record struct OperationalContinuityStatus(OperationalContinuityStatusKind Kind, string? CustomValue)
+{
+    public static OperationalContinuityStatus Unknown => new(OperationalContinuityStatusKind.Unknown, null);
+
+    public static OperationalContinuityStatus FromString(string? value)
+        => string.IsNullOrWhiteSpace(value) || value == "unknown"
+            ? Unknown
+            : new OperationalContinuityStatus(OperationalContinuityStatusKind.Custom, value);
+
+    public override string ToString()
+        => Kind == OperationalContinuityStatusKind.Unknown ? "unknown" : (CustomValue ?? "unknown");
+
+    public static implicit operator OperationalContinuityStatus(string value) => FromString(value);
+
+    public static implicit operator string(OperationalContinuityStatus value) => value.ToString();
+}
+
+public enum OperationalContinuityServiceFacetKind { Unknown, Custom }
+
+/// <summary>
+/// Typed wrapper for fields like Criticality/Before/After/Change that were previously free-form strings.
+/// </summary>
+public readonly record struct OperationalContinuityServiceFacet(OperationalContinuityServiceFacetKind Kind, string? CustomValue)
+{
+    public static OperationalContinuityServiceFacet Unknown => new(OperationalContinuityServiceFacetKind.Unknown, null);
+
+    public static OperationalContinuityServiceFacet FromString(string? value)
+        => string.IsNullOrWhiteSpace(value) || value == "unknown"
+            ? Unknown
+            : new OperationalContinuityServiceFacet(OperationalContinuityServiceFacetKind.Custom, value);
+
+    public override string ToString()
+        => Kind == OperationalContinuityServiceFacetKind.Unknown ? "unknown" : (CustomValue ?? "unknown");
+
+    public static implicit operator OperationalContinuityServiceFacet(string value) => FromString(value);
+
+    public static implicit operator string(OperationalContinuityServiceFacet value) => value.ToString();
+}
+
+public enum OperationalContinuityObjectiveTextKind { Unknown, Custom }
+
+/// <summary>
+/// Typed wrapper for objective display fields (e.g., "CriticalOutageObjective", "RecoveryObjective").
+/// </summary>
+public readonly record struct OperationalContinuityObjectiveText(OperationalContinuityObjectiveTextKind Kind, string? CustomValue)
+{
+    public static OperationalContinuityObjectiveText Unknown => new(OperationalContinuityObjectiveTextKind.Unknown, null);
+
+    public static OperationalContinuityObjectiveText FromString(string? value)
+        => string.IsNullOrWhiteSpace(value) || value == "unknown"
+            ? Unknown
+            : new OperationalContinuityObjectiveText(OperationalContinuityObjectiveTextKind.Custom, value);
+
+    public override string ToString()
+        => Kind == OperationalContinuityObjectiveTextKind.Unknown ? "unknown" : (CustomValue ?? "unknown");
+
+    public static implicit operator OperationalContinuityObjectiveText(string value) => FromString(value);
+
+    public static implicit operator string(OperationalContinuityObjectiveText value) => value.ToString();
+}
+
+public enum OperationalContinuityLimitationKind { Unknown, Custom }
+
+/// <summary>
+/// Typed wrapper for limitation codes, previously represented as free-form strings.
+/// </summary>
+public readonly record struct OperationalContinuityLimitation(OperationalContinuityLimitationKind Kind, string? CustomValue)
+{
+    public static OperationalContinuityLimitation Unknown => new(OperationalContinuityLimitationKind.Unknown, null);
+
+    public static OperationalContinuityLimitation FromString(string? value)
+        => string.IsNullOrWhiteSpace(value) || value == "unknown"
+            ? Unknown
+            : new OperationalContinuityLimitation(OperationalContinuityLimitationKind.Custom, value);
+
+    public override string ToString()
+        => Kind == OperationalContinuityLimitationKind.Unknown ? "unknown" : (CustomValue ?? "unknown");
+
+    public static implicit operator OperationalContinuityLimitation(string value) => FromString(value);
+
+    public static implicit operator string(OperationalContinuityLimitation value) => value.ToString();
+}
+
+public sealed record OperationalContinuityServiceResult(string Id, string Label, OperationalContinuityServiceFacet Criticality,
+    OperationalContinuityServiceFacet Before, OperationalContinuityServiceFacet After, OperationalContinuityServiceFacet Change,
+    string? BaselineEvidenceId);
 
 public sealed record OperationalContinuityScenarioResult(IReadOnlyList<OperationalContinuityChange> Changes,
     IReadOnlyList<OperationalContinuityServiceResult> Services, int MinimumNewCriticalOutages, int MaximumNewCriticalOutages,
-    string CriticalOutageObjective, string RecoveryObjective);
+    OperationalContinuityObjectiveText CriticalOutageObjective, OperationalContinuityObjectiveText RecoveryObjective);
 
-public sealed record OperationalContinuityResult(OperationalContinuityContext Context, string Status, bool ModeledScopeComplete,
-    IReadOnlyList<OperationalContinuityScenarioResult> Scenarios, IReadOnlyList<string> EvidenceIds,
-    IReadOnlyList<string> Limitations, string DiagramMermaid, string ReportMarkdown);
+public sealed record OperationalContinuityResult(OperationalContinuityContext Context, OperationalContinuityStatus Status,
+    bool ModeledScopeComplete, IReadOnlyList<OperationalContinuityScenarioResult> Scenarios,
+    IReadOnlyList<string> EvidenceIds, IReadOnlyList<OperationalContinuityLimitation> Limitations, string DiagramMermaid,
+    string ReportMarkdown);
 
 /// <summary>Isolated counterfactuals. Does not acquire evidence, write to the graph or approve a change.</summary>
 public static class OperationalContinuitySimulation
@@ -176,15 +266,13 @@ public static class OperationalContinuitySimulation
         if (nodeIds.Contains(UnknownAlternative) || nodes.Length + gatesForEvaluation.Count + 1 > MaxScenarioNodes)
             return Unavailable("model-budget-exceeded", "bounded-topology-limit");
 
-        List<string> removed = [];
+        var removed = new HashSet<string>(StringComparer.Ordinal);
         foreach (var change in changes)
         {
             if (!gates.TryGetValue((change.DependentId, change.RelationshipRecordId), out var gate)
                 || gate.Binding.ControlKind != change.Kind || gate.Binding.ControlId != change.ControlId
-                || removed.Contains(gate.Id, StringComparer.Ordinal))
+                || !removed.Add(gate.Id))
                 return Unavailable("insufficient-evidence", "exact-grant-or-network-control-not-verified");
-
-            removed.Add(gate.Id);
         }
 
         bool complete = receipt.CompleteForModeledScope && allGroupsQualified && observations.Count == nodes.Length
@@ -308,7 +396,7 @@ public static class OperationalContinuitySimulation
         {
             string name = string.Join(" + ", scenario.Changes.Select(c => c.Kind));
             int root = id++;
-            diagram.AppendLine($"    fnd119_n{root}[\"{name}\"]");
+            diagram.AppendLine($"    n{root}[\"{name}\"]");
             report.AppendLine($"\n## {name}");
             foreach (var change in scenario.Changes)
                 report.AppendLine($"- Control {Safe(change.ControlId)} / evidence {Safe(change.RelationshipRecordId)}");
@@ -317,7 +405,7 @@ public static class OperationalContinuitySimulation
             foreach (var row in scenario.Services)
             {
                 string label = new(row.Label.Take(72).Select(c => char.IsAsciiLetterOrDigit(c) || c is ' ' or '-' ? c : ' ').ToArray());
-                diagram.AppendLine($"    fnd119_n{root} --> fnd119_n{id++}[\"{label}: {row.Change}\"]");
+                diagram.AppendLine($"    n{root} --> n{id++}[\"{label}: {row.Change}\"]");
                 report.AppendLine($"- {Safe(row.Label)}: {row.Before} → {row.After} ({row.Change}). Evidence: {Safe(row.BaselineEvidenceId ?? "not established")}.");
             }
         }

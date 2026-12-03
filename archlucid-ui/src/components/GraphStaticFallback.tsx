@@ -2,15 +2,15 @@ import { cn } from "@/lib/utils";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 /**
  * Non-interactive placeholder shown while the React Flow chunk loads or initializes.
- * Gives screenshot and demo paths a credible evidence-graph silhouette instead of an empty box.
+ * Shows a neutral loading silhouette without inventing graph node names or relationships.
  */
 export function GraphStaticFallback() {
   return (
     <div
       className="flex min-h-[320px] w-full flex-col items-center justify-center gap-4 rounded-lg border border-dashed border-neutral-300 bg-gradient-to-b from-neutral-50/90 to-white px-4 py-6 dark:border-neutral-700 dark:from-neutral-900/35 dark:to-neutral-950/80"
       data-testid="graph-static-fallback"
-      role="img"
-      aria-label="Evidence graph: context, primary finding, decisions, and finalized signed package"
+      role="status"
+      aria-label="Loading the architecture graph. These boxes are not nodes stored on this review." aria-live="polite"
     >
       <svg
         viewBox="0 0 440 200"
@@ -40,54 +40,9 @@ export function GraphStaticFallback() {
           <rect x="336" y="72" width="56" height="56" rx="10" opacity="0.85" />
           <rect x="396" y="72" width="40" height="56" rx="10" opacity="0.75" />
         </g>
-        <text
-          x="48"
-          y="152"
-          textAnchor="middle"
-          className={cn("fill-neutral-600 font-medium dark:fill-neutral-300", OPERATOR_TYPOGRAPHY.helper)}
-          style={{ fontFamily: "system-ui, sans-serif" }}
-        >
-          Context
-        </text>
-        <text
-          x="148"
-          y="152"
-          textAnchor="middle"
-          className={cn("fill-neutral-600 font-medium dark:fill-neutral-300", OPERATOR_TYPOGRAPHY.helper)}
-          style={{ fontFamily: "system-ui, sans-serif" }}
-        >
-          Evidence
-        </text>
-        <text
-          x="256"
-          y="156"
-          textAnchor="middle"
-          className={cn("fill-neutral-800 font-semibold dark:fill-neutral-100", OPERATOR_TYPOGRAPHY.helper)}
-          style={{ fontFamily: "system-ui, sans-serif" }}
-        >
-          Finding
-        </text>
-        <text
-          x="364"
-          y="152"
-          textAnchor="middle"
-          className={cn("fill-neutral-600 font-medium dark:fill-neutral-300", OPERATOR_TYPOGRAPHY.helper)}
-          style={{ fontFamily: "system-ui, sans-serif" }}
-        >
-          Decisions
-        </text>
-        <text
-          x="416"
-          y="152"
-          textAnchor="middle"
-          className={cn("fill-neutral-600 font-medium dark:fill-neutral-300", OPERATOR_TYPOGRAPHY.helper)}
-          style={{ fontFamily: "system-ui, sans-serif" }}
-        >
-          Package
-        </text>
       </svg>
       <p className={cn("m-0 max-w-md text-center leading-snug text-neutral-600 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.body)}>
-        Evidence graph — the interactive graph appears once the viewer has loaded.
+        Loading the architecture graph. These boxes are not nodes stored on this review.
       </p>
     </div>
   );

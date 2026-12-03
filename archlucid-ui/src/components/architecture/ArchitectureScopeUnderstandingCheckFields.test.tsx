@@ -41,6 +41,16 @@ const baseProps = {
 };
 
 describe("ArchitectureScopeUnderstandingCheckFields", () => {
+  it("does not add a blank scope row when Enter is pressed", () => {
+    const onAddBullet = vi.fn();
+    render(<ArchitectureScopeUnderstandingCheckFields {...baseProps} onAddBullet={onAddBullet} />);
+
+    expect(screen.getByRole("button", { name: /add/i })).toBeDisabled();
+    fireEvent.keyDown(screen.getByLabelText(SCOPE_UNDERSTANDING_ADD_LABEL), { key: "Enter" });
+
+    expect(onAddBullet).not.toHaveBeenCalled();
+  });
+
   it("renders bullet rows and confirm-readiness helper", () => {
     render(<ArchitectureScopeUnderstandingCheckFields {...baseProps} />);
 

@@ -19,4 +19,36 @@ public sealed class TerraformShowJsonNestedTimeoutsTests
         objects.Should().ContainSingle();
         objects[0].Properties["tf.timeouts"].Should().Be("create=30m|delete=45m");
     }
+
+    [Fact]
+    public async Task ParseAsync_nested_timeouts_preserves_all_four_operation_durations()
+    {
+        InfrastructureDeclarationReference declaration = new()
+        {
+            Name = "operation-timeouts.json",
+            Format = "terraform-show-json",
+            DeclarationId = "all-operation-timeouts",
+            Content = """
+                      {
+                        "values": {
+                          "root_module": {
+                            "resources": [{
+                              "type": "azurerm_resource_group",
+                              "name": "main",
+                              "mode": "managed",
+                              "provider_name": "registry.terraform.io/hashicorp/azurerm",
+                              "timeouts": { "update": "20m", "read": "5m", "delete": "45m", "create": "30m" },
+                              "values": { "name": "rg-a" }
+                            }]
+                          }
+                        }
+                      }
+                      """
+        };
+
+        IReadOnlyList<CanonicalObject> objects = await _sut.ParseAsync(declaration, CancellationToken.None);
+
+        CanonicalObject resource = objects.Should().ContainSingle().Subject;
+        resource.Properties["tf.timeouts"].Should().Be("create=30m|delete=45m|read=5m|update=20m");
+    }
 }

@@ -262,8 +262,8 @@ export function GraphViewer({
     }
 
     return (
-      <OperatorEmptyState title="No graph data to display">
-        <p className="m-0">This review has no graph nodes to display yet.</p>
+      <OperatorEmptyState title="No graph nodes in this response">
+        <p className="m-0">The architecture graph response listed no nodes. That does not mean this architecture has no components.</p>
       </OperatorEmptyState>
     );
   }

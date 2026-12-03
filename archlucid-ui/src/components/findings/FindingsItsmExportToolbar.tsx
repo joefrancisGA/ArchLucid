@@ -259,7 +259,7 @@ export function FindingsItsmExportToolbar({
         onToggle={(event) => setPreFinalizeExportOpen(event.currentTarget.open)}
       >
         <summary className={cn("cursor-pointer font-medium text-neutral-700 dark:text-neutral-300", OPERATOR_TYPOGRAPHY.helper)}>
-          Export findings before finalize
+          Export decision-grade findings before finalize
         </summary>
         <p className={cn("m-0 mt-2 text-neutral-600 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}>
           {PRE_FINALIZE_FINDINGS_EXPORT_MARKER}
@@ -290,7 +290,7 @@ export function FindingsItsmExportToolbar({
         Export for Jira / ServiceNow
       </p>
       <p className={cn("m-0 mt-1 text-neutral-600 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}>
-        {scopeLabel ?? `Download ${exportableFindings.length} decision-grade finding${exportableFindings.length === 1 ? "" : "s"}, or use `}
+        {scopeLabel ?? `Download only decision-grade findings (${exportableFindings.length}), or use `}
         {scopeLabel === null ? (
           <>
             <strong>Copy for Jira</strong> on each row for one-click paste into a ticket.

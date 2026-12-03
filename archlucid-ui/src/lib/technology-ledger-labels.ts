@@ -62,7 +62,7 @@ export function technologyLedgerProviderLabel(provider: CloudProviderFamily): st
 export function technologyLedgerProviderDisplayLabel(
   entry: Pick<TechnologyLedgerEntry, "status" | "providerFamily">,
 ): string {
-  if (technologyLedgerIsChosenWithoutProvider(entry)) {
+  if (entry.providerFamily === "None") {
     return TECHNOLOGY_LEDGER_PROVIDER_NOT_CHOSEN_LABEL;
   }
 
@@ -92,7 +92,7 @@ export function technologyLedgerStatusDisplayTag(
   kind: EnterpriseStatusKind;
   label: string;
 } {
-  if (technologyLedgerIsChosenWithoutProvider(entry)) {
+  if (entry.providerFamily === "None") {
     return { kind: "needs-attention", label: TECHNOLOGY_LEDGER_CHOSEN_NONE_STATUS_LABEL };
   }
 

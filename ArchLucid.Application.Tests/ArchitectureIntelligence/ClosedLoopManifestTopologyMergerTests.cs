@@ -11,6 +11,55 @@ namespace ArchLucid.Application.Tests.ArchitectureIntelligence;
 [Trait("Category", "Unit")]
 public sealed class ClosedLoopManifestTopologyMergerTests
 {
+    [Theory]
+    [InlineData("Azure App Service", RuntimePlatform.AppService)]
+    [InlineData("Azure Container Apps", RuntimePlatform.ContainerApps)]
+    public void Golden_platform_requirements_do_not_become_manifest_topology_without_an_explicit_design(
+        string proposedAppPlatform,
+        RuntimePlatform expectedAppPlatform)
+    {
+        var request = ArchLucid.Core.GoldenCorpus.GoldenCohortArchitectureRequestFactory.FromCohortItem(
+            new() { Id = "gc-001", Title = "Baseline Azure web workload (single region)" });
+        var extractor = new DifficultyBasedExtractionRouter();
+        var declared = extractor.Extract(
+            string.Join(Environment.NewLine, request.RequiredCapabilities.Select(capability => $"Requirement: {capability}")),
+            "synthetic-golden-requirements");
+        var current = extractor.Extract(
+            "Current state:\nService: Azure App Service\nComponent: Azure SQL",
+            "synthetic-current-state");
+        Assert.Equal(2, declared.Count);
+        Assert.Equal(2, current.Count);
+        Assert.All(declared, row => Assert.Equal(ArchitectureElementKind.FunctionalRequirement, row.Kind));
+        Assert.All(current, row => Assert.Equal(ArchitectureLifecycleScope.CurrentState, row.LifecycleScope));
+
+        var manifest = new ManifestDocument();
+        var model = new ArchitectureKnowledgeModel
+        {
+            ModelId = "synthetic-golden",
+            TenantId = "synthetic-tenant",
+            Elements = [.. declared, .. current],
+        };
+        ClosedLoopManifestTopologyMerger.MergePublishableTopology(manifest, model);
+        Assert.Empty(manifest.Topology.Services);
+        Assert.Empty(manifest.Topology.Datastores);
+
+        var target = extractor.Extract(
+            $"Target state:\nService: {proposedAppPlatform}\nComponent: Azure SQL",
+            "synthetic-target-state");
+        Assert.Equal(2, target.Count);
+        Assert.All(target, row => Assert.Equal(ArchitectureLifecycleScope.TargetState, row.LifecycleScope));
+        ClosedLoopManifestTopologyMerger.MergePublishableTopology(
+            manifest,
+            new ArchitectureKnowledgeModel
+            {
+                ModelId = model.ModelId,
+                TenantId = model.TenantId,
+                Elements = [.. model.Elements, .. target],
+            });
+        Assert.Equal(expectedAppPlatform, Assert.Single(manifest.Topology.Services).RuntimePlatform);
+        Assert.Equal(RuntimePlatform.SqlServer, Assert.Single(manifest.Topology.Datastores).RuntimePlatform);
+    }
+
     [Fact]
     public void MergePublishableTopology_adds_services_datastores_and_relationships()
     {

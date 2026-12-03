@@ -29,8 +29,8 @@ import { cn } from "@/lib/utils";
 type RunDetailEvidenceTabPanelProps = {
   readonly packageName: string;
   readonly reviewDateLabel: string;
-  readonly evidenceItemCount: number;
-  readonly deliverableCount: number;
+  readonly evidenceItemCount: number | null;
+  readonly deliverableCount: number | null;
   readonly evidenceCoverageSummaryLine: string;
   readonly linkedFindingCount: number;
   readonly openFindingCount: number;

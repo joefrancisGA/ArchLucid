@@ -13,7 +13,7 @@ describe("review cognitive load copy", () => {
         openGateLabel: "Evidence gap",
         evidenceReferenceCountNotStored: false,
       }),
-    ).toBe("Finish evidence, then finalize.");
+    ).toBe("Complete evidence, then finalize the review record.");
   });
 
   it("names the sponsor packet when the gate is clear", () => {

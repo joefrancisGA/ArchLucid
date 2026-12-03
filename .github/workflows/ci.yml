@@ -2499,7 +2499,7 @@ jobs:
       }}
     name: "Terraform: validate main / edge / entra (no backend)"
     # Hard gate: do not wait on warn-only docs — start with OpenAPI / guards after gitleaks.
-    # Soft-skip when PR path lanes exclude Terraform (job still succeeds for required checks).
+    # Keep the downstream job result and documented check names on PRs outside Terraform scope.
     needs:
       - gitleaks
       - ci-path-lanes
@@ -2512,13 +2512,25 @@ jobs:
       # Throttle parallel registry.terraform.io downloads (grafana/azurerm) to avoid HTTP 429.
       max-parallel: 2
       matrix:
-        directory: [infra/terraform, infra/terraform-edge, infra/terraform-entra, infra/terraform-acr, infra/terraform-container-apps, infra/terraform-storage, infra/terraform-redis, infra/terraform-cosmos, infra/terraform-monitoring, infra/terraform-sql-failover, infra/terraform-openai, infra/terraform-keyvault, infra/terraform-orchestrator, infra/terraform-logicapps, infra/terraform-servicebus, infra/terraform-pilot, infra/terraform/prod, infra/terraform-securenow-in-tenant]
+        # Only an explicitly excluded PR uses the three documented required check names.
+        directory: >-
+          ${{ fromJSON((github.event_name == 'pull_request' && needs.ci-path-lanes.outputs.run_terraform == 'false')
+          && '["infra/terraform","infra/terraform-edge","infra/terraform-entra"]'
+          || '["infra/terraform","infra/terraform-edge","infra/terraform-entra","infra/terraform-acr","infra/terraform-container-apps","infra/terraform-storage","infra/terraform-redis","infra/terraform-cosmos","infra/terraform-monitoring","infra/terraform-sql-failover","infra/terraform-openai","infra/terraform-keyvault","infra/terraform-orchestrator","infra/terraform-logicapps","infra/terraform-servicebus","infra/terraform-pilot","infra/terraform/prod","infra/terraform-securenow-in-tenant"]') }}
     steps:
-      - uses: actions/checkout@v7
-
       - name: Path-skip Terraform public validate
         if: needs.ci-path-lanes.outputs.run_terraform != 'true'
-        run: "echo 'Path-skip: Terraform ${{ matrix.directory }} not required for this PR lane set.'"
+        env:
+          RUN_TERRAFORM: ${{ needs.ci-path-lanes.outputs.run_terraform }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" != 'pull_request' || "$RUN_TERRAFORM" != 'false' ]]; then
+            echo "::error::Expected an explicit public Terraform lane decision (expected: GITHUB_EVENT_NAME='pull_request' and RUN_TERRAFORM='false'; observed: GITHUB_EVENT_NAME='$GITHUB_EVENT_NAME', RUN_TERRAFORM='$RUN_TERRAFORM')."
+            exit 1
+          fi
+          echo 'Path-skip: Terraform is not required for this PR lane set.'
+
+      - uses: actions/checkout@v7
+        if: needs.ci-path-lanes.outputs.run_terraform == 'true'
 
       - uses: hashicorp/setup-terraform@v4
         if: needs.ci-path-lanes.outputs.run_terraform == 'true'

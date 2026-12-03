@@ -57,6 +57,9 @@ describe("DraftIntakeWhatIfBranchPanel", () => {
       />,
     );
 
+    fireEvent.click(screen.getByTestId("draft-intake-what-if-question"));
+    fireEvent.click(screen.getByRole("option", { name: "How is data protected?" }));
+
     fireEvent.change(screen.getByTestId("draft-intake-what-if-value"), {
       target: { value: "Allow five second sync latency for batch exports." },
     });
@@ -100,6 +103,41 @@ describe("DraftIntakeWhatIfBranchPanel", () => {
 
     expect(screen.getByTestId("draft-intake-what-if-submit")).toBeDisabled();
     expect(screen.getByTestId("draft-intake-what-if-quota")).toHaveTextContent(/billable architecture package/i);
+  });
+
+  it("does not silently choose the first clarification", async () => {
+    getDraftBranchQuota.mockResolvedValue({
+      draftId: "parent-1",
+      existingBranchCount: 0,
+      maxBranchesPerParent: 3,
+      remainingBranches: 3,
+      canBranch: true,
+      estimatedBranchRunCostUsd: 1,
+    });
+
+    render(
+      <DraftIntakeWhatIfBranchPanel
+        draftId="parent-1"
+        draftStatus="Admitted"
+        intent="Keep latency under three seconds."
+        outcome="Reduce triage time."
+        systemName="Claims intake"
+        questionOptions={[
+          {
+            questionKey: "l0.pillar.security",
+            prompt: "How is data protected?",
+            tier: "Must",
+            answerKind: "FreeText",
+            source: "L0Universal",
+            ruleKeys: [],
+          },
+        ]}
+        onBranched={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId("draft-intake-what-if-question")).toHaveTextContent("Select a clarification");
+    expect(screen.getByTestId("draft-intake-what-if-question-helper")).toHaveTextContent("Select a clarification");
   });
 
   it("defaults to business outcome override when clarification answer override is suppressed", async () => {

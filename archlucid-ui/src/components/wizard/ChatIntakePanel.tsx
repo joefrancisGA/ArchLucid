@@ -144,7 +144,7 @@ export function ChatIntakePanel(props: ChatIntakePanelProps) {
         </p>
       </div>
       {parseSuccess !== null ? (
-        <p className={cn("m-0 text-al-text-secondary dark:text-neutral-300", OPERATOR_TYPOGRAPHY.body)} data-testid="chat-intake-parse-success">
+        <p className={cn("m-0 text-al-text-secondary dark:text-neutral-300", OPERATOR_TYPOGRAPHY.body)} data-testid="chat-intake-parse-success" role="status">
           {parseSuccess}
         </p>
       ) : null}
