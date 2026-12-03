@@ -9,6 +9,7 @@ import {
   isContradictionReviewFinding,
   isCoverageGapReviewFinding,
   isFindingMergeConflictReviewFinding,
+  isUnresolvedAuthorityConflictFinding,
   isVerifyHypothesisReviewFinding,
 } from "@/lib/review-quality/finding-quality-signals";
 import {
@@ -132,6 +133,10 @@ function isHumanReviewClosed(reviewStatus: ReturnType<typeof humanReviewStatusDi
 }
 
 export function classifyReviewFindingJobView(finding: QuickDecisionFinding): FindingJobView {
+  if (isUnresolvedAuthorityConflictFinding(finding)) {
+    return "resolve-contradictions";
+  }
+
   const disposition = normalizeDisposition(readDispositionFromReviewFinding(finding));
   const reviewStatus = humanReviewStatusDisplay(finding.humanReviewStatus);
 
@@ -285,7 +290,8 @@ export function countReviewFindingsForJobView(
   findings: readonly QuickDecisionFinding[],
   jobView: FindingJobView,
 ): number {
-  return findings.filter((finding) => !finding.isMuted && matchesReviewFindingJobView(finding, jobView)).length;
+  return findings.filter((finding) => (!finding.isMuted || (jobView === "resolve-contradictions" && isUnresolvedAuthorityConflictFinding(finding)))
+    && matchesReviewFindingJobView(finding, jobView)).length;
 }
 
 export function countGovernanceRowsForJobView(
@@ -299,7 +305,8 @@ export function filterReviewFindingsForJobView(
   findings: readonly QuickDecisionFinding[],
   jobView: FindingJobView,
 ): QuickDecisionFinding[] {
-  return findings.filter((finding) => !finding.isMuted && matchesReviewFindingJobView(finding, jobView));
+  return findings.filter((finding) => (!finding.isMuted || (jobView === "resolve-contradictions" && isUnresolvedAuthorityConflictFinding(finding)))
+    && matchesReviewFindingJobView(finding, jobView));
 }
 
 export function filterGovernanceRowsForJobView(
