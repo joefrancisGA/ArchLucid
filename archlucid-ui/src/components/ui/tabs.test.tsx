@@ -87,6 +87,27 @@ describe("Tabs primitive (TB-665)", () => {
     expect(screen.getByRole("tabpanel")).toHaveTextContent("Panel B");
   });
 
+  it("leaves modified keys to the browser rather than selecting another section", () => {
+    const onValueChange = vi.fn();
+    renderThreeTabFixture({ defaultValue: "b", onValueChange });
+    const tabB = screen.getByRole("tab", { name: "Tab B" });
+    tabB.focus();
+
+    expect(fireEvent.keyDown(tabB, { key: "Home", ctrlKey: true })).toBe(true);
+    expect(tabB).toHaveFocus();
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("moves relative to the tab sending the key even when focus and selection differ", () => {
+    renderThreeTabFixture();
+    const tabB = screen.getByRole("tab", { name: "Tab B" });
+    tabB.focus();
+    fireEvent.keyDown(tabB, { key: "ArrowRight" });
+    const tabC = screen.getByRole("tab", { name: "Tab C" });
+    expect(tabC).toHaveFocus();
+    expect(tabC).toHaveAttribute("aria-selected", "true");
+  });
+
   it.each([
     ["ArrowRight", "a", "c"],
     ["ArrowLeft", "c", "a"],

@@ -60,7 +60,7 @@ function MoreTabsSearchParamsRerenderHost({ children }: { readonly children: Rea
 }
 
 const menuProps = {
-  lifecycle: "in-review" as const,
+  lifecycle: "in_review" as const,
   moreTabIds: ["evidence", "activity"] as const,
   activeTab: "overview" as const,
   onTabChange: () => undefined,
@@ -76,25 +76,6 @@ describe("ReviewWorkspaceMoreTabsMenu", () => {
       "",
       "/architecture/reviews/run-a?reviewTab=findings&q=stale-payment",
     );
-  });
-
-  it("opens to the first section, navigates by arrows and Home/End, and activates the focused item", async () => {
-    const onTabChange = vi.fn();
-    render(<ReviewWorkspaceMoreTabsMenu {...menuProps} onTabChange={onTabChange} />);
-    const trigger = screen.getByTestId("review-detail-workspace-more-tabs");
-    trigger.focus();
-    fireEvent.keyDown(trigger, { key: "ArrowDown" });
-    const [evidence, activity] = screen.getAllByRole("menuitem");
-    expect(evidence).toHaveFocus();
-    fireEvent.keyDown(evidence, { key: "End" });
-    expect(activity).toHaveFocus();
-    fireEvent.keyDown(activity, { key: "ArrowDown" });
-    expect(evidence).toHaveFocus();
-    expect(onTabChange).not.toHaveBeenCalled();
-    // A native button dispatches click when Enter is pressed in the browser.
-    fireEvent.click(evidence, { detail: 0 });
-    expect(onTabChange).toHaveBeenCalledExactlyOnceWith("evidence");
-    await waitFor(() => expect(trigger).toHaveFocus());
   });
 
   it("opens more tabs menu from useSearchParams when window.location.search lags after soft navigation", async () => {

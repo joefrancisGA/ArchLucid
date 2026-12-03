@@ -5,7 +5,6 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type SetStateAction } from "react";
 
 import { Button } from "@/components/ui/button";
-import { focusMenuEdge, handleMenuItemKeyDown } from "@/components/ui/menu-keyboard";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { resolveReviewWorkspaceTabLabel } from "@/lib/resolve-review-workspace-tab-label";
 import type { ReviewWorkspaceLifecycle } from "@/lib/resolve-review-workspace-lifecycle";
@@ -37,10 +36,6 @@ export function ReviewWorkspaceMoreTabsMenu(props: ReviewWorkspaceMoreTabsMenuPr
   );
   const [open, setOpenState] = useState(urlMoreTabsOpen);
   const openRef = useRef(open);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const openEdgeRef = useRef<"first" | "last">("first");
-  const tabExitRef = useRef(false);
   openRef.current = open;
 
   const syncMoreTabsOpenToUrl = useCallback(
@@ -109,7 +104,6 @@ export function ReviewWorkspaceMoreTabsMenu(props: ReviewWorkspaceMoreTabsMenuPr
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
-          ref={triggerRef}
           type="button"
           variant={activeInMore ? "secondary" : "outline"}
           size="sm"
@@ -117,52 +111,13 @@ export function ReviewWorkspaceMoreTabsMenu(props: ReviewWorkspaceMoreTabsMenuPr
           data-testid={REVIEW_WORKSPACE_MORE_TABS_TEST_ID}
           aria-haspopup="menu"
           aria-expanded={open}
-          onKeyDown={(event) => {
-            if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-            if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-            event.preventDefault();
-            const edge = event.key === "ArrowDown" ? "first" : "last";
-            if (menuRef.current) {
-              focusMenuEdge(menuRef.current, edge);
-            } else {
-              openEdgeRef.current = edge;
-              setOpen(true);
-            }
-          }}
         >
           More sections
           <ChevronDown className="ml-1 h-4 w-4" aria-hidden />
         </Button>
       </PopoverTrigger>
-      <PopoverContent
-        ref={menuRef}
-        align="start"
-        className="w-56 p-1"
-        role="menu"
-        aria-label="More review workspace sections"
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          focusMenuEdge(menuRef.current, openEdgeRef.current);
-          openEdgeRef.current = "first";
-        }}
-        onCloseAutoFocus={(event) => {
-          if (tabExitRef.current) {
-            event.preventDefault();
-            tabExitRef.current = false;
-          }
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Tab" && !event.defaultPrevented && !event.altKey && !event.ctrlKey && !event.metaKey) {
-            // Continue from the tab strip, not from the portaled menu at the end of the body.
-            tabExitRef.current = true;
-            triggerRef.current?.focus();
-            setOpen(false);
-            return;
-          }
-          handleMenuItemKeyDown(event);
-        }}
-      >
-        <ul className="m-0 list-none p-0" role="none">
+      <PopoverContent align="start" className="w-56 p-1">
+        <ul className="m-0 list-none p-0" role="menu" aria-label="More review workspace sections">
           {props.moreTabIds.map((tabId) => {
             const selected = props.activeTab === tabId;
 
@@ -171,7 +126,6 @@ export function ReviewWorkspaceMoreTabsMenu(props: ReviewWorkspaceMoreTabsMenuPr
                 <button
                   type="button"
                   role="menuitem"
-                  tabIndex={-1}
                   className={cn(
                     "w-full rounded px-2 py-1.5 text-left",
                     OPERATOR_TYPOGRAPHY.body,
