@@ -26,6 +26,7 @@ public sealed partial class DifficultyBasedExtractionRouter
         "fedramp",
         "fedramp-moderate",
         "nist-800-171",
+        "cmmc-level-2",
         "nist",
         "sox",
         "glba",
@@ -86,7 +87,48 @@ public sealed partial class DifficultyBasedExtractionRouter
 
     private static bool RequiresHumanReview(string sourceText)
     {
-        return ContainsAny(sourceText, HumanReviewRegulatoryMarkers);
+        if (ContainsAny(sourceText, HumanReviewRegulatoryMarkers))
+        {
+            return true;
+        }
+
+        if (!sourceText.Contains('|', StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        return ContainsAny(FlattenPipeTableRowsForRegulatoryScan(sourceText), HumanReviewRegulatoryMarkers);
+    }
+
+    /// <summary>
+    ///     Joins pipe-table cell text with spaces so regulatory phrases split across columns still match markers (e.g. SOC | 2).
+    /// </summary>
+    private static string FlattenPipeTableRowsForRegulatoryScan(string sourceText)
+    {
+        string[] lines = sourceText.Split('\n');
+        System.Text.StringBuilder builder = new();
+
+        foreach (string line in lines)
+        {
+            if (!line.Contains('|', StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            foreach (string segment in line.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (builder.Length > 0)
+                {
+                    builder.Append(' ');
+                }
+
+                builder.Append(segment);
+            }
+
+            builder.Append(' ');
+        }
+
+        return builder.Length == 0 ? sourceText : builder.ToString();
     }
 
     private static bool LooksAmbiguous(string sourceText)
@@ -203,7 +245,7 @@ public sealed partial class DifficultyBasedExtractionRouter
     }
 
     private static bool MatchesAsciiHyphenNeedle(char c) =>
-        c == '-' || c is '\u2011' or '\u2012' or '\u2013' or '\u2212' or '\u00AD' or '\u30FB';
+        c == '-' || c is '\u2011' or '\u2012' or '\u2013' or '\u2015' or '\u2212' or '\u00AD' or '\u30FB';
 
     private static bool ContainsAny(string sourceText, params string[] needles)
     {
