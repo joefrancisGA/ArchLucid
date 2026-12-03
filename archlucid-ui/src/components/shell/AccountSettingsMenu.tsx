@@ -16,6 +16,7 @@ import {
 import { createPortal } from "react-dom";
 
 import { Button } from "@/components/ui/button";
+import { focusMenuEdge, handleMenuItemKeyDown } from "@/components/ui/menu-keyboard";
 import { OPERATOR_SHELL_TOOLBAR_CONTROL_CLASS, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { SELF_SETTINGS_DESTINATIONS } from "@/lib/self-settings-destinations";
@@ -69,7 +70,9 @@ export function AccountSettingsMenu(): React.JSX.Element {
   const openRef = useRef(open);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const pendingFocusRef = useRef<"first" | "last" | null>(null);
   const panelId = useId();
+  const panelMounted = open && panelStyle !== null;
 
   openRef.current = open;
 
@@ -99,10 +102,20 @@ export function AccountSettingsMenu(): React.JSX.Element {
     [syncAccountMenuOpenToUrl],
   );
 
+  const toggleMenu = useCallback(() => {
+    if (openRef.current) {
+      if (panelRef.current?.contains(document.activeElement)) triggerRef.current?.focus();
+      setOpen(false);
+    } else {
+      pendingFocusRef.current = "first";
+      setOpen(true);
+    }
+  }, [setOpen]);
+
   useKeyboardShortcuts({
     f: {
       handler: () => {
-        setOpen((current) => !current);
+        toggleMenu();
       },
       description: "Open or close preferences",
     },
@@ -154,13 +167,21 @@ export function AccountSettingsMenu(): React.JSX.Element {
     syncPanelPosition();
   }, [open, syncPanelPosition]);
 
+  useLayoutEffect(() => {
+    if (panelMounted && pendingFocusRef.current !== null) {
+      focusMenuEdge(panelRef.current, pendingFocusRef.current);
+      pendingFocusRef.current = null;
+    }
+  }, [panelMounted]);
+
   useEffect(() => {
     if (!open) {
       return;
     }
 
     function onKeyDown(event: KeyboardEvent): void {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !event.defaultPrevented) {
+        if (panelRef.current?.contains(document.activeElement)) triggerRef.current?.focus();
         closeMenu();
       }
     }
@@ -201,17 +222,33 @@ export function AccountSettingsMenu(): React.JSX.Element {
   }, [closeMenu, open, syncPanelPosition]);
 
   const panel =
-    open && panelStyle !== null ? (
+    panelMounted ? (
       <div
         ref={panelRef}
         id={panelId}
         role="menu"
         data-testid="account-settings-menu"
         aria-label={ACCOUNT_SETTINGS_MENU_ARIA_LABEL}
-        style={panelStyle}
+        style={panelStyle ?? undefined}
+        onKeyDown={(event) => {
+          if (event.key === "Tab" && !event.defaultPrevented && !event.altKey && !event.ctrlKey && !event.metaKey) {
+            // Let the browser advance from the trigger, not from the body-end portal.
+            triggerRef.current?.focus();
+            closeMenu();
+            return;
+          }
+          if (event.key === "Escape" && !event.defaultPrevented) {
+            event.preventDefault();
+            event.stopPropagation();
+            triggerRef.current?.focus();
+            closeMenu();
+            return;
+          }
+          handleMenuItemKeyDown(event);
+        }}
         className="rounded-lg border border-neutral-200 bg-white p-2 shadow-md dark:border-neutral-700 dark:bg-neutral-900"
       >
-        <ul className="m-0 list-none space-y-1 p-0">
+        <ul role="none" className="m-0 list-none space-y-1 p-0">
           {SELF_SETTINGS_DESTINATIONS.map((destination) => {
             const isCurrent = pathname === destination.href;
 
@@ -220,9 +257,10 @@ export function AccountSettingsMenu(): React.JSX.Element {
                 <Link
                   href={destination.href}
                   role="menuitem"
+                  tabIndex={-1}
                   aria-current={isCurrent ? "page" : undefined}
                   data-testid={`account-settings-menu-item-${destination.id}`}
-                  onClick={closeMenu}
+                  onClick={() => { triggerRef.current?.focus(); closeMenu(); }}
                   className={cn(
                     "block rounded-md px-2 py-1.5 no-underline hover:bg-neutral-100 dark:hover:bg-neutral-800",
                     isCurrent ? "bg-neutral-100 dark:bg-neutral-800" : undefined,
@@ -240,14 +278,15 @@ export function AccountSettingsMenu(): React.JSX.Element {
           })}
         </ul>
         <div className="my-2 border-t border-neutral-200 dark:border-neutral-700" role="separator" />
-        <ul className="m-0 list-none space-y-1 p-0">
+        <ul role="none" className="m-0 list-none space-y-1 p-0">
           <li className="m-0" role="none">
             <Link
               href={OPERATOR_SHELL_GET_SUPPORT_MENU_ITEM.href}
               role="menuitem"
+              tabIndex={-1}
               aria-current={pathname === OPERATOR_SHELL_GET_SUPPORT_MENU_ITEM.href ? "page" : undefined}
               data-testid={`account-settings-menu-item-${OPERATOR_SHELL_GET_SUPPORT_MENU_ITEM.id}`}
-              onClick={closeMenu}
+              onClick={() => { triggerRef.current?.focus(); closeMenu(); }}
               className={cn(
                 "block rounded-md px-2 py-1.5 no-underline hover:bg-neutral-100 dark:hover:bg-neutral-800",
                 pathname === OPERATOR_SHELL_GET_SUPPORT_MENU_ITEM.href
@@ -280,11 +319,21 @@ export function AccountSettingsMenu(): React.JSX.Element {
         aria-label={ACCOUNT_SETTINGS_MENU_ARIA_LABEL}
         aria-keyshortcuts="F"
         aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
+        aria-controls={panelMounted ? panelId : undefined}
         aria-haspopup="menu"
-        onClick={() => {
-          setOpen((current) => !current);
+        onKeyDown={(event) => {
+          if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+          event.preventDefault();
+          const edge = event.key === "ArrowDown" ? "first" : "last";
+          if (panelRef.current) {
+            focusMenuEdge(panelRef.current, edge);
+          } else {
+            pendingFocusRef.current = edge;
+            setOpen(true);
+          }
         }}
+        onClick={toggleMenu}
       >
         <CircleUser className="size-[18px]" aria-hidden />
       </Button>

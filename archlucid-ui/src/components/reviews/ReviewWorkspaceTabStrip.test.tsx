@@ -78,6 +78,27 @@ describe("ReviewWorkspaceTabStrip", () => {
     expect(onTabChange).toHaveBeenCalledWith("architecture" satisfies ReviewDetailTabId);
   });
 
+  it("switches sections with plain arrows but preserves the browser's Ctrl+Home", () => {
+    const resolved = resolveReviewDetailVisibleTabs({
+      manifestId: "manifest-1",
+      showProgressTracker: false,
+      runCompleted: true,
+    });
+    const onTabChange = vi.fn();
+    render(<ReviewWorkspaceTabStrip lifecycle="finalized" activeTab="activity" resolvedTabs={resolved} onTabChange={onTabChange} />);
+    const active = screen.getByTestId("review-detail-workspace-tab-activity");
+    active.focus();
+
+    expect(fireEvent.keyDown(active, { key: "Home", ctrlKey: true })).toBe(true);
+    expect(active).toHaveFocus();
+    expect(onTabChange).not.toHaveBeenCalled();
+    fireEvent.keyDown(active, { key: "ArrowRight" });
+    const tabIds = [...resolved.visibleTabIds, ...resolved.moreTabIds];
+    const expected = tabIds[(tabIds.indexOf("activity") + 1) % tabIds.length];
+    expect(onTabChange).toHaveBeenCalledExactlyOnceWith(expected);
+    expect(screen.getByTestId(`review-detail-workspace-tab-${expected}`)).toHaveFocus();
+  });
+
   it("switches tabs from the mobile section picker", () => {
     const resolved = resolveReviewDetailVisibleTabs({
       manifestId: null,

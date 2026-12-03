@@ -208,12 +208,19 @@ export function TabsList(props: TabsListProps): ReactElement {
   const { orientation, value, setValue, focusTrigger, isTriggerEnabled, triggerOrder, variant } = useTabsContext("TabsList");
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    if (!isTabsKeyboardMove(event.key)) {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        !isTabsKeyboardMove(event.key)) {
       return;
     }
 
+    const source = event.target instanceof Element
+      ? event.target.closest<HTMLButtonElement>("button[data-tabs-trigger]")
+      : null;
+    if (source?.closest('[role="tablist"]') !== event.currentTarget && event.target !== event.currentTarget) {
+      return;
+    }
     const enabledTriggers = triggerOrder.filter(isTriggerEnabled);
-    const currentIndex = enabledTriggers.indexOf(value);
+    const currentIndex = enabledTriggers.indexOf(source?.dataset.tabsValue ?? value);
     const nextIndex = resolveNextTabIndex(
       currentIndex < 0 ? 0 : currentIndex,
       enabledTriggers.length,
