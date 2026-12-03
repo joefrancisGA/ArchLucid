@@ -49,7 +49,7 @@ function findingKeyFromRecentHref(href: string): { readonly runId: string; reado
   }
 }
 
-function readRecentFindingKey(): { readonly runId: string; readonly findingId: string } | null {
+function readRecentFindingKey(requiredRunId?: string): { readonly runId: string; readonly findingId: string } | null {
   if (typeof window === "undefined") {
     return null;
   }
@@ -61,7 +61,7 @@ function readRecentFindingKey(): { readonly runId: string; readonly findingId: s
     for (const entry of state.entries) {
       const key = findingKeyFromRecentHref(entry.href);
 
-      if (key !== null) {
+      if (key !== null && (requiredRunId === undefined || key.runId === requiredRunId)) {
         return key;
       }
     }
@@ -93,7 +93,8 @@ function toTarget(
 function resolveContinueLastFromRecentViewOnly(
   options?: ResolveContinueLastGovernanceFindingOptions,
 ): GovernanceFindingsContinueLastTarget | null {
-  const recentKey = readRecentFindingKey();
+  const runScope = options?.findingsQueueRunId?.trim() || undefined;
+  const recentKey = readRecentFindingKey(runScope);
 
   if (recentKey === null) {
     return null;
@@ -147,6 +148,7 @@ export function resolveContinueLastGovernanceFinding(
 
   const recentKey = readRecentFindingKey();
 
+  // A finding identifier alone cannot identify the evidence of another run.
   if (recentKey !== null) {
     const recentMatch = findingRows.find(
       (row) =>
@@ -156,14 +158,6 @@ export function resolveContinueLastGovernanceFinding(
 
     if (recentMatch !== undefined) {
       return toTarget(recentMatch, findingsQueueRunId, inspectHrefOptions);
-    }
-
-    const findingIdMatch = findingRows.find(
-      (row) => normalizeGovernanceQueueFindingId(row.findingId) === recentKey.findingId,
-    );
-
-    if (findingIdMatch !== undefined) {
-      return toTarget(findingIdMatch, findingsQueueRunId, inspectHrefOptions);
     }
   }
 
