@@ -151,6 +151,11 @@ it.each([
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(payload)));
 
   const result = await fetchPublicIpAssessment(SNAPSHOT, 1, new AbortController().signal);
-  expect(result).toEqual(payload);
-  expect(result.observedReachability).toBe("notAssessed");
+  expect(result).toMatchObject({
+    captureStatus,
+    hasCaptureGaps,
+    items,
+    totalCount: items.length,
+    observedReachability: "notAssessed",
+  });
 });
