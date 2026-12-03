@@ -42,6 +42,24 @@ def _normalize_status(raw: Any) -> str:
     return "WARN"
 
 
+def _execution_state(raw: Any) -> str:
+    value = str(raw or "").strip().upper().replace("-", "_")
+    if value in {"CANCELED", "CANCELLED", "ABORTED"}:
+        return "CANCELED"
+    if value in {"SKIPPED", "NOT_RUN", "NOT_EXECUTED"}:
+        return "SKIPPED"
+    if value in {"MISSING", "NOT_COLLECTED"}:
+        return "MISSING"
+    if value in {"PASS", "PASSED", "SUCCESS"}:
+        return "PASSED"
+    if value in {"FAIL", "FAILED", "FAILURE", "TIMEOUT", "TIMED_OUT"}:
+        return "FAILED"
+    return "NOT_RECORDED"
+
+
+_NOT_EXECUTED = frozenset({"CANCELED", "SKIPPED", "MISSING", "UNREADABLE"})
+
+
 def _gate_from_payload(
     *,
     gate_id: str,
@@ -59,6 +77,7 @@ def _gate_from_payload(
             "id": gate_id,
             "label": label,
             "status": "SKIPPED",
+            "executionState": "MISSING" if artifact_path is None else "UNREADABLE",
             "reason": skipped_reason,
             "artifactPath": artifact_path,
             "evidenceMode": evidence_mode,
@@ -73,6 +92,8 @@ def _gate_from_payload(
             break
 
     status = _normalize_status(status_value)
+    workflow = _execution_state(payload.get("workflowConclusion"))
+    execution = workflow if workflow in _NOT_EXECUTED or workflow == "FAILED" else _execution_state(status_value)
 
     reason = skipped_reason
 
@@ -85,6 +106,16 @@ def _gate_from_payload(
 
     if status == "SKIPPED" and reason == skipped_reason:
         reason = f"{label}: no disposition field in attached artifact"
+
+    if execution in _NOT_EXECUTED or (workflow == "FAILED" and status != "HOLD"):
+        # A stale producer verdict cannot outrank a negative execution report.
+        if execution == "FAILED":
+            status = "HOLD"
+        elif execution == "CANCELED":
+            status = "HOLD" if high_risk else "WARN"
+        else:
+            status = "SKIPPED"
+        reason = f"{label}: execution {execution.lower()}"
 
     resolved_mode = evidence_mode
 
@@ -102,6 +133,7 @@ def _gate_from_payload(
         "id": gate_id,
         "label": label,
         "status": status,
+        "executionState": execution,
         "reason": reason,
         "artifactPath": artifact_path,
         "evidenceMode": resolved_mode,
@@ -580,6 +612,8 @@ def build_signoff_bundle(root: Path, bundle_dir: Path) -> dict[str, Any]:
     )
 
     readiness = load_json(bundle_dir / "release-readiness-index.json") or {}
+    for gate in gates:
+        gate.setdefault("executionState", "MISSING" if not gate.get("artifactPath") else "NOT_RECORDED")
     high_risk_gates = [gate for gate in gates if gate.get("highRisk")]
     skipped_high_risk = [gate for gate in high_risk_gates if gate["status"] == "SKIPPED"]
     hold_gates = [gate for gate in gates if gate["status"] == "HOLD"]
@@ -630,15 +664,15 @@ def render_markdown(payload: dict[str, Any]) -> str:
         f"- Simulator-only override present: **{mode_summary.get('simulatorOnlyOverridePresent')}**",
         f"- Simulator/offline evidence only (no real-mode claim): **{mode_summary.get('simulatorEvidenceOnly')}**",
         "",
-        "| Gate | Status | Evidence mode | Artifact | Reason |",
-        "| --- | --- | --- | --- | --- |",
+        "| Gate | Status | Execution | Evidence mode | Artifact | Reason |",
+        "| --- | --- | --- | --- | --- | --- |",
     ]
 
     for gate in payload.get("gates") or []:
         artifact = gate.get("artifactPath") or "(none)"
         reason = str(gate.get("reason") or "").replace("|", "/")[:160]
         lines.append(
-            f"| {gate.get('label')} | **{gate.get('status')}** | {gate.get('evidenceMode')} | `{artifact}` | {reason} |"
+            f"| {gate.get('label')} | **{gate.get('status')}** | **{gate.get('executionState', 'NOT_RECORDED')}** | {gate.get('evidenceMode')} | `{artifact}` | {reason} |"
         )
 
     skipped = payload.get("skippedHighRiskGates") or []
