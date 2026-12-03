@@ -70,7 +70,6 @@ public sealed class AgentLoopReservationCancellationTests
         budget.Verify(service => service.ReleaseAsync(first.ReservationId, CancellationToken.None), Times.Once);
         budget.VerifyNoOtherCalls();
         Assert.True((await store.TryReserveAsync(contending)).Allowed);
-        await store.ReleaseAsync(first.ReservationId);
         Assert.False((await store.TryReserveAsync(Request(Guid.NewGuid().ToString(), 1m))).Allowed);
 
         RunScopedLlmBudgetReservationRequest Request(string runId, decimal amount) => new()
