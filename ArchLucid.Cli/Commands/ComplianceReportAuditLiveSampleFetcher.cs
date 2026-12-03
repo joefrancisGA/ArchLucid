@@ -4,6 +4,8 @@ using System.Text.Json.Serialization;
 
 using ArchLucid.Core.Pagination;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Cli.Commands;
 
 /// <summary>Fetches one page of audit events for compliance narrative (non-fatal on failure).</summary>
@@ -96,7 +98,7 @@ internal static class ComplianceReportAuditLiveSampleFetcher
         if (string.IsNullOrEmpty(value) || value.Length <= max)
             return value;
 
-        return value[..max] + "…";
+        return UnicodeTextBoundary.DisplayPrefix(value, max) + "…";
     }
 
     private sealed class AuditPageDto

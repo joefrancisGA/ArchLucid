@@ -10,6 +10,8 @@ using ArchLucid.Retrieval.Models;
 
 using Microsoft.Extensions.Options;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Retrieval.ProductLearning;
 
 /// <summary>Indexes tenant-scoped pilot signals and retrieves semantic priors at materialize (TB-879).</summary>
@@ -167,6 +169,6 @@ public sealed class ProductLearningPlanningRetrievalContributor(
         if (trimmed.Length <= maxLength)
             return trimmed;
 
-        return trimmed[..maxLength];
+        return UnicodeTextBoundary.ScalarPrefix(trimmed, maxLength);
     }
 }

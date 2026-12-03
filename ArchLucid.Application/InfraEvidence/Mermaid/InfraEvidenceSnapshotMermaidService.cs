@@ -20,6 +20,8 @@ using ArchLucid.KnowledgeGraph;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Queries;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.InfraEvidence.Mermaid;
 
 public sealed class InfraEvidenceSnapshotMermaidService(
@@ -869,7 +871,7 @@ public sealed class InfraEvidenceSnapshotMermaidService(
             ? null
             : normalized.Length <= 500
                 ? normalized
-                : normalized[..500];
+                : UnicodeTextBoundary.DisplayPrefix(normalized, 500);
     }
 
     private static InfraEvidenceMermaidCompletenessSummary? BuildCompletenessSummary(

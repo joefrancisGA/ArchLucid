@@ -9,6 +9,8 @@ using ArchLucid.Core.Llm;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.AgentRuntime.Evaluation;
 
 public sealed partial class AgentOutputLlmSemanticJudge
@@ -223,6 +225,6 @@ public sealed partial class AgentOutputLlmSemanticJudge
 
         string t = s.Trim();
 
-        return t.Length <= 400 ? t : t[..400];
+        return UnicodeTextBoundary.ScalarPrefix(t, 400);
     }
 }

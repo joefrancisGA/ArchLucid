@@ -1,5 +1,7 @@
 namespace ArchLucid.Cli.Commands;
 
+using ArchLucid.Core.Text;
+
 internal static class RealModeSmokeProbeSupport
 {
     private const string CorrelationHeaderName = "X-Correlation-ID";
@@ -19,6 +21,6 @@ internal static class RealModeSmokeProbeSupport
 
         string trimmed = body.Trim();
 
-        return trimmed.Length <= 240 ? trimmed : trimmed[..240] + "…";
+        return trimmed.Length <= 240 ? trimmed : UnicodeTextBoundary.DisplayPrefix(trimmed, 240) + "…";
     }
 }

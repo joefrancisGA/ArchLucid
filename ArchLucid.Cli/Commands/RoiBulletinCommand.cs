@@ -5,6 +5,8 @@ using System.Text.Json;
 
 using ArchLucid.Core.GoToMarket;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Cli.Commands;
 
 /// <summary>
@@ -163,6 +165,6 @@ internal static class RoiBulletinCommand
 
     private static string Truncate(string s, int max)
     {
-        return s.Length <= max ? s : s[..max] + "…";
+        return s.Length <= max ? s : UnicodeTextBoundary.DisplayPrefix(s, max) + "…";
     }
 }

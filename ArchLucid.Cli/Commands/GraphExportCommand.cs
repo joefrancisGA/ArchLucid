@@ -2,6 +2,8 @@ using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Text.Json;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Cli.Commands;
 
 /// <summary><c>archlucid graph export</c> — fetches provenance graph JSON and emits Mermaid or GraphML.</summary>
@@ -145,7 +147,7 @@ internal static class GraphExportCommand
     {
         raw = raw.ReplaceLineEndings(" ");
 
-        return raw.Length <= max ? raw : raw[..max];
+        return UnicodeTextBoundary.ScalarPrefix(raw, max);
     }
 
     private static GraphWireModel DeserializeGraph(string bodyJson, HttpResponseMessage response)

@@ -1,5 +1,7 @@
 namespace ArchLucid.Cli.Stack.Doctor;
 
+using ArchLucid.Core.Text;
+
 internal sealed class StackDoctorOrchestrator
 {
     internal async Task<StackDoctorReport> RunAsync(
@@ -219,6 +221,6 @@ internal sealed class StackDoctorOrchestrator
         if (value.Length <= maxChars)
             return value;
 
-        return value[..maxChars] + "…";
+        return UnicodeTextBoundary.DisplayPrefix(value, maxChars) + "…";
     }
 }

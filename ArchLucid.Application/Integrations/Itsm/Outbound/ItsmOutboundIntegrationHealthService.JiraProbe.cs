@@ -6,6 +6,8 @@ using ArchLucid.Core.Integrations.Itsm;
 
 using Microsoft.Extensions.Logging;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.Integrations.Itsm.Outbound;
 
 public sealed partial class ItsmOutboundIntegrationHealthService
@@ -110,6 +112,6 @@ public sealed partial class ItsmOutboundIntegrationHealthService
         if (string.IsNullOrEmpty(raw))
             return string.Empty;
 
-        return raw.Length <= 512 ? raw : $"{raw[..512]}…";
+        return raw.Length <= 512 ? raw : $"{UnicodeTextBoundary.ScalarPrefix(raw, 512)}…";
     }
 }
