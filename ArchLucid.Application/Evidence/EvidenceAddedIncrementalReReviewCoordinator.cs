@@ -71,8 +71,11 @@ public sealed class EvidenceAddedIncrementalReReviewCoordinator(
 
         RunRecord? run = await runRepository.GetByIdAsync(scope, runId, cancellationToken).ConfigureAwait(false);
 
-        if (run is null)
+        if (run is null || run.RunId != runId || run.TenantId != scope.TenantId ||
+            run.WorkspaceId != scope.WorkspaceId || run.ProjectId != scope.ProjectId)
+        {
             return;
+        }
 
         string status = run.LegacyRunStatus ?? string.Empty;
 
@@ -83,7 +86,7 @@ public sealed class EvidenceAddedIncrementalReReviewCoordinator(
         }
 
         ArchitectureKnowledgeModel? model =
-            await architectureKnowledgeModelAccess.GetForRunAsync(scope, runId, cancellationToken).ConfigureAwait(false);
+            await architectureKnowledgeModelAccess.GetForLoadedRunAsync(scope, run, cancellationToken).ConfigureAwait(false);
 
         if (model is null)
             return;
