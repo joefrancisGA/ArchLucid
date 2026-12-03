@@ -94,36 +94,38 @@ export function EvidenceOrientationSourcesSectionView({
     : SOURCES_COLUMNS_LIST_CLASS;
   const columnsLinkClass = layout === "columns" ? SOURCES_LINK_COLUMNS : style.link;
   const linkItems = links.map((link) => {
-          const linkLabel = distinguishFollowUpDestinations
-            ? formatHelpFollowUpLinkAccessibleName(link.href, link.label)
-            : link.label;
-          const isPromoted = promotedSourceHref !== undefined && link.href === promotedSourceHref;
+    const linkLabel = distinguishFollowUpDestinations
+      ? formatHelpFollowUpLinkAccessibleName(link.href, link.label)
+      : link.label;
+    const isPromoted = promotedSourceHref !== undefined && link.href === promotedSourceHref;
 
-          return (
-          <li
-            key={`${link.href}-${link.label}`}
-            className={layout === "columns" ? SOURCES_COLUMNS_LIST_ITEM_CLASS : undefined}
-          >
-            {isPromoted ? (
-              <Button asChild size="sm" variant="outline" className="max-w-full">
-                <Link className={columnsLinkClass} href={link.href}>
-                  {linkLabel}
-                </Link>
-              </Button>
-            ) : (
-              <Link className={columnsLinkClass} href={link.href}>
-                {linkLabel}
-                {link.adminOnly === true ? (
-                  <span className={cn("ml-1 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>(Admin)</span>
-                ) : null}
-              </Link>
-            )}
-            {link.when === undefined ? null : (
-              <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>{link.when}</p>
-            )}
-          </li>
-          );
-        });
+    return (
+      <li
+        key={`${link.href}-${link.label}`}
+        className={layout === "columns" ? SOURCES_COLUMNS_LIST_ITEM_CLASS : undefined}
+      >
+        {isPromoted ? (
+          <Button asChild size="sm" variant="outline" className="max-w-full">
+            <Link className={columnsLinkClass} href={link.href}>
+              {linkLabel}
+            </Link>
+          </Button>
+        ) : (
+          <Link className={columnsLinkClass} href={link.href}>
+            {linkLabel}
+            {link.adminOnly === true ? (
+              <span className={cn("ml-1 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
+                (Admin)
+              </span>
+            ) : null}
+          </Link>
+        )}
+        {link.when === undefined ? null : (
+          <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>{link.when}</p>
+        )}
+      </li>
+    );
+  });
 
   return (
     <section
