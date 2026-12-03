@@ -1,0 +1,90 @@
+name: FND-106 migration and disposable SQL closeout proof
+
+# Branch-only evidence. This workflow must not merge.
+"on":
+  push:
+    branches:
+      - evidence/evidence/fnd106-finish-20261203
+    paths:
+      - '.github/workflows/fnd106-disposable-sql-proof.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  sql:
+    name: FND-106 migration, concurrent escalation and independent review
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PROOF_PROJECT: ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj
+      PROOF_CASE: ArchLucid.Persistence.Tests.Sql.Fnd106CoverageEngineeringProofTests
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build the isolated Release test project
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/fnd106-sql"
+          test "$(git rev-parse HEAD~2)" = "899430a17fa20788a49f7cb584800384526a717b"
+          test "$(git rev-parse HEAD^)" = "c474dd2b96bf364b3234a1ff5b8c465dcb1b838a"
+          test "$(git diff --name-only HEAD~2 HEAD | wc -l)" -eq 2
+          git rev-parse HEAD HEAD^ HEAD~2 > "$RUNNER_TEMP/fnd106-sql/checkout.txt"
+          dotnet build "$PROOF_PROJECT" -c Release -m:1 -p:TreatWarningsAsErrors=true
+      - name: Run the FND-106 repository and outbox against disposable SQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          image='mcr.microsoft.com/mssql/server@sha256:db9a8fe3098b7e8bbde41106bdc7caee942e97124e5fdb71b872ca208de3092d'
+          container="archlucid-fnd106-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          cleanup() {
+            timeout 15s docker rm -f -v "$container" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          password="Aa1!$(openssl rand -hex 20)"
+          printf '::add-mask::%s\n' "$password"
+          timeout 180s docker pull "$image" >/dev/null
+          MSSQL_SA_PASSWORD="$password" timeout 30s docker run -d --rm --name "$container" --publish 127.0.0.1::1433 \
+            --env ACCEPT_EULA=Y --env MSSQL_PID=Developer --env MSSQL_MEMORY_LIMIT_MB=2048 --env MSSQL_SA_PASSWORD "$image" >/dev/null
+          export SQLCMDPASSWORD="$password"
+          ready=false
+          ready_deadline=$((SECONDS + 120))
+          while ((SECONDS < ready_deadline)); do
+            if timeout 10s docker exec --env SQLCMDPASSWORD "$container" /opt/mssql-tools18/bin/sqlcmd \
+              -S localhost -U sa -C -b -l 3 -t 3 -Q 'SET NOCOUNT ON; SELECT 1;' >/dev/null 2>&1; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          unset SQLCMDPASSWORD
+          if [[ "$ready" != true ]]; then
+            echo 'Disposable SQL Server did not become ready.' >&2
+            exit 1
+          fi
+          binding=$(docker port "$container" 1433/tcp)
+          [[ "$binding" =~ ^127\.0\.0\.1:([0-9]+)$ ]]
+          port="${BASH_REMATCH[1]}"
+          export ARCHLUCID_SQL_TEST="Server=127.0.0.1,$port;Initial Catalog=master;User ID=sa;Password=$password;Encrypt=True;TrustServerCertificate=True;Connect Timeout=8;Pooling=False"
+          printf '::add-mask::%s\n' "$ARCHLUCID_SQL_TEST"
+          dotnet test "$PROOF_PROJECT" -c Release --no-build --no-restore \
+            --filter "FullyQualifiedName~$PROOF_CASE" --logger 'trx;LogFileName=verdict.trx' \
+            --results-directory "$RUNNER_TEMP/fnd106-sql"
+      - name: Verify both SQL tests executed and passed
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/verify_arc_release_trx.py "$RUNNER_TEMP/fnd106-sql/verdict.trx" 'Migration_442_same_gap_concurrency_and_scope_preserve_one_case_and_outbox_alert:1' 'Independent_support_review_and_original_evidence_revalidation_round_trip:1'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fnd106-disposable-sql-trx
+          path: ${{ runner.temp }}/fnd106-sql/
+          if-no-files-found: error
