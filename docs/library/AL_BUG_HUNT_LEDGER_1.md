@@ -24043,7 +24043,9 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 2026-09-07 thorough hunt #1193 (hit): cheap-disproved cancel+abandon token hypothesis; proved orchestrator finally scope omitted budget-stage early returns and leaked anonymous concurrency slots.
 
 ## Zone: run-execute-ownership
-**Hunts:** 2 · **Bugs found:** 1 · **Consecutive dry hunts:** 1
+**Hunts:** 4 · **Bugs found:** 1 · **Consecutive dry hunts:** 2
+
+2026-12-03 thorough hunt (dry, hunt 4): no rotation (`shouldRotate: false`; streak on `technology-ledger-merge` is **1× dry**, not **3×**.). Picker **`run-execute-ownership`** (`seedHunt: true`; **5** open reseed `(candidate)` rows after **2026-12-03** seed-only). Cheap-disproof closed all five — **valid-no-repro** duplicate full-run pre-acquire eligibility reads (intentional TOCTOU guards; regression `ExecuteRunAsync_does_not_acquire_ownership_when_run_deleted_immediately_before_acquire`), **valid-no-repro** triple selective pre-acquire pairs (regressions `ExecuteSelectiveRunAsync_does_not_acquire_ownership_when_run_commits_immediately_before_acquire` / schedule-clear immediately before acquire), **valid-no-repro** `ConflictException` / `NoScheduledAgentTasksException` without `RunFailed` audit (pre-acquire guard failures; execute never admitted — by design vs `RunNotFoundException` outer catch), **valid-no-repro** reconciliation on expired lease while `WaitingForResults` (regression `ReconcileExpiredLeasesAsync_marks_interrupted_run_partial_and_releases_claim`), **valid-no-repro** `ReleaseAllHeldByThisInstanceAsync` repository fault preserves pin (regression `ReleaseAllHeldByThisInstanceAsync_when_repository_throws_preserves_local_acquire_pin`). Reseeded five pass-#2 monitors. Scoped **90/90** @ `d5f1db15c8` (`RunAnalyzers=false`). Zone consecutive dry **2/3**. No production code changed. Private beta: n/a.
 
 2026-12-03 seed hunt (seed-only): no rotation (`shouldRotate: false`; run-log streak on `application-analysis` cleared after hit). Picker **`run-execute-ownership`** (`seedHunt: true`; **0** open picker rows after hunt **2026-11-22** reseed). Cheap-disproof closed five header `(candidate)` monitors — **valid-no-repro** outer `catch (RunNotFoundException)` already records `RunFailed` before acquire (new regressions `ExecuteSelectiveRunAsync_records_RunFailed_baseline_audit_when_run_missing_on_initial_load` and `ExecuteSelectiveRunAsync_records_RunFailed_baseline_audit_when_run_deleted_immediately_before_acquire`), **valid-no-repro** `ResolveLiveForcedTasksOrThrow` before destructive deletes when schedule empties after acquire, **valid-no-repro** renewal `ConflictException` quiet cancel (TB-943; hunt **116**), **valid-no-repro** acquire unified rollback on drain/nested faults (hunt **293** pass 10), **valid-no-repro** non-parseable run ids skip ownership shell by design when `TryParseRunGuid` fails. Reseeded five follow-on `(candidate)` rows. Scoped filter **90/90** on worktree @ `c6329faa08` (`RunAnalyzers=false`). No production code changed. Private beta: n/a (regression-only audit parity documentation).
 
@@ -24068,11 +24070,17 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - [x] (valid-no-repro) `RunExecuteOwnershipLeaseService.AcquireAsync` — nested fault during drain-initiated rollback — **cheap-disproof 2026-12-03 seed hunt:** unified `catch` releases SQL when `acquired`; hunt **293** pass 10.
 - [x] (valid-no-repro) `ArchitectureRunExecuteOrchestrator.ExecuteSelectiveRunAsync` — non-Guid `runId` bypasses ownership shell — **cheap-disproof 2026-12-03 seed hunt:** ownership requires parseable `runGuid`; non-Guid ids use non-lease path by contract.
 
-- [ ] (candidate) `ArchitectureRunExecuteOrchestrator.ExecuteRunAsync` — duplicate `EnsureExecuteRunEligibleBeforeOwnershipAcquireAsync` back-to-back before `AcquireAsync` — locus: owned entry path; input: full execute with ownership enabled; wrong outcome: redundant eligibility round-trips / TOCTOU ambiguity; reachability: standard agent execute (reseed monitor).
-- [ ] (candidate) `ArchitectureRunExecuteOrchestrator.ExecuteSelectiveRunAsync` — triple pre-acquire eligibility + forced-task validation pairs — locus: lines before `AcquireAsync`; input: selective rerun under contention; wrong outcome: excess DB load or masked missing check; reachability: selective operator rerun (reseed).
-- [ ] (candidate) `ArchitectureRunExecuteOrchestrator.ExecuteSelectiveRunAsync` — `ConflictException` and `NoScheduledAgentTasksException` paths lack `RunFailed` baseline audit — locus: exceptions outside `RunNotFound` catch; input: committed run or empty schedule; wrong outcome: operator-visible failure without audit row; reachability: selective rerun guard failures (reseed).
-- [ ] (candidate) `RunExecuteOwnershipReconciliationService.ReconcileExpiredLeasesAsync` — expired lease reclaimed while run still `WaitingForResults` with partial agent results — locus: status transition after steal; input: worker death mid-batch; wrong outcome: run stuck without active lease; reachability: multi-instance execute + reconciliation timer (reseed).
-- [ ] (candidate) `RunExecuteOwnershipLeaseService.ReleaseAsync` — SQL `TryReleaseAsync` fault after `ReleaseAllHeldByThisInstanceAsync` cleared local pin — locus: release ordering; input: shutdown drain with repository fault; wrong outcome: stale SQL holder until TTL; reachability: graceful shutdown (reseed).
+- [x] (valid-no-repro) `ArchitectureRunExecuteOrchestrator.ExecuteRunAsync` — duplicate pre-acquire eligibility — **cheap-disproof 2026-12-03 thorough hunt (dry 4):** intentional race guard.
+- [x] (valid-no-repro) `ArchitectureRunExecuteOrchestrator.ExecuteSelectiveRunAsync` — triple pre-acquire validation — **cheap-disproof 2026-12-03 thorough hunt (dry 4):** immediate-before-acquire regressions.
+- [x] (valid-no-repro) `ExecuteSelectiveRunAsync` — `ConflictException` / `NoScheduledAgentTasksException` without `RunFailed` audit — **cheap-disproof 2026-12-03 thorough hunt (dry 4):** pre-acquire guards only.
+- [x] (valid-no-repro) `RunExecuteOwnershipReconciliationService.ReconcileExpiredLeasesAsync` — expired lease mid-batch — **cheap-disproof 2026-12-03 thorough hunt (dry 4):** partial + release regression.
+- [x] (valid-no-repro) `RunExecuteOwnershipLeaseService.ReleaseAsync` — SQL fault after bulk pin clear — **cheap-disproof 2026-12-03 thorough hunt (dry 4):** drain fault preserves pin by design.
+
+- [ ] (candidate) `ArchitectureRunExecuteOrchestrator.ExecuteRunAsync` — owned-path `finally` `ReleaseAsync` uses `CancellationToken.None` while execute token already canceled — locus: release after fault; input: cancel during execute; wrong outcome: release skipped; reachability: ownership shell (pass-2 reseed).
+- [ ] (candidate) `RunExecuteOwnershipLeaseRenewalScope` — immediate renew before first delay may lose lease to peer without canceling execute — locus: first-loop renew; input: steal after acquire; wrong outcome: split-brain execute; reachability: renewal scope (pass-2 reseed).
+- [ ] (candidate) `ArchitectureRunExecuteOrchestrator.ExecuteSelectiveRunAsync` — non-ownership path when `IsEnabled` false mid-request skips renewal but may still run selective core — locus: branch before acquire; input: disabled ownership after eligibility; wrong outcome: unguarded concurrent selective; reachability: config toggle monitor (pass-2 reseed).
+- [ ] (candidate) `RunExecuteOwnershipLeaseService.AcquireAsync` — concurrent acquire rollback omits renewal scope disposal when `TryAdd` loses race — locus: SQL rollback path; input: dual acquire same run; wrong outcome: orphan renewal; reachability: multi-threaded acquire (pass-2 reseed).
+- [ ] (candidate) `RunExecuteOwnershipReconciliationService` — reconciliation skips runs not in `WaitingForResults` while lease expired during `Running` — locus: status filter set; input: status drift; wrong outcome: stale lease; reachability: timer reconciliation (pass-2 reseed).
 
 2026-11-17 seed hunt (seed-only): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Post-catalog-reset re-read of `RunExecuteOwnershipLeaseService`, `RunExecuteOwnershipLeaseRenewalScope`, and `ArchitectureRunExecuteOrchestrator` full vs selective acquire/release shells. Scoped filter **85/85** (`RunAnalyzers=false`). No row met hunt-ready bar for promotion; seeded five `(candidate)` rows below. Private beta: n/a.
 
@@ -24819,12 +24827,12 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - **aliases:** run execute lease; execute ownership; orchestration ownership
 - **paths:** ArchLucid.Application/Runs/Orchestration/ArchitectureRunExecuteOrchestrator.cs; ArchLucid.Application/Runs/ExecuteOwnership/RunExecuteOwnershipLeaseService.cs; ArchLucid.Application/Runs/ExecuteOwnership/RunExecuteOwnershipLeaseRenewalScope.cs
 - **test-filter:** FullyQualifiedName~RunExecuteOwnership|FullyQualifiedName~ArchitectureRunExecuteOrchestrator
-- **hunts:** 2
+- **hunts:** 4
 - **bugs-found:** 1
-- **consecutive-dry-hunts:** 1
+- **consecutive-dry-hunts:** 2
 - **last-hunt:** 2026-12-03
 - **last-bug:** 2026-11-22
-- **code-changed-since:** yes
+- **code-changed-since:** no
 - **related-pd-tb:** none
 
 2026-10-12 thorough hunt (dry): cheap-disproved all four picker candidates; release failures propagate, selective pre-acquire work is read-only, and renewal disposal uses linked cancellation by design. The scoped ownership/orchestrator filter was blocked before test discovery on both attempts by the unrelated `AzureInventorySecurityEdgeMaterializer.cs` compile errors (`unmappedRoles` and `warnings`). No production or regression code changed.
