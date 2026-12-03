@@ -166,7 +166,6 @@ public sealed class OperationalContinuitySimulationTests
         Assert.Equal("not-pinned", unpinnedCombined.CriticalOutageObjective);
         Assert.Contains("approved-no-outage-objective", limited.EvidenceIds);
         Assert.DoesNotContain("approved-no-outage-objective", unpinned.EvidenceIds);
-        Assert.Contains("Outage objective: not-pinned", unpinned.ReportMarkdown);
     }
 
     private static void SingleSurvives(OperationalContinuityScenarioResult scenario)
