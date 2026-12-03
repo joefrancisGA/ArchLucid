@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import json
 import unittest
+from contextlib import redirect_stdout
+from datetime import datetime, timedelta, timezone
+from io import StringIO
 from pathlib import Path
 from ci_test_helpers import PYTHON
 
@@ -51,24 +54,28 @@ class CommercialAuditProofBatchTests(unittest.TestCase):
         )
         self.assertEqual(0, completed.returncode, msg=completed.stderr)
 
-    def test_policy_freshness_v2_controlled_cases(self) -> None:
-        import subprocess
+    def test_policy_freshness_v2_schema_and_fixed_date_dispositions(self) -> None:
+        import runpy
         import tempfile
-        from datetime import datetime, timedelta, timezone
 
-        today = datetime.now(timezone.utc).date()
+        reporter = runpy.run_path(str(REPO_ROOT / "scripts" / "ci" / "report_policy_pack_freshness.py"))
+        as_of = datetime(2026, 6, 1, 12, 0, tzinfo=timezone.utc)
         for age, freshness, disposition, returncode in (
             (10, "fresh", "PASS", 0),
+            (90, "fresh", "PASS", 0),
+            (91, "warn", "WARN", 0),
             (120, "warn", "WARN", 0),
+            (180, "warn", "WARN", 0),
+            (181, "stale", "HOLD", 1),
             (200, "stale", "HOLD", 1),
             (None, "unknown", "WARN", 0),
         ):
-            with self.subTest(freshness=freshness), tempfile.TemporaryDirectory() as tmp:
+            with self.subTest(age=age, freshness=freshness), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 for index in range(8):
                     pack = root / "templates" / "policy-packs" / f"fixture-{index}"
                     pack.mkdir(parents=True)
-                    reviewed = "" if age is None else (today - timedelta(days=age)).isoformat()
+                    reviewed = "" if age is None else (as_of.date() - timedelta(days=age)).isoformat()
                     (pack / "policy-pack.json").write_text(
                         json.dumps({"packManifest": {
                             "id": f"fixture-{index}",
@@ -78,32 +85,21 @@ class CommercialAuditProofBatchTests(unittest.TestCase):
                     )
 
                 out = root / "freshness.json"
-                completed = subprocess.run(
-                    [
-                        PYTHON,
-                        str(REPO_ROOT / "scripts" / "ci" / "report_policy_pack_freshness.py"),
-                        "--repo-root",
-                        str(root),
-                        "--json-out",
-                        str(out),
-                    ],
-                    cwd=REPO_ROOT,
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                )
-                self.assertEqual(returncode, completed.returncode, msg=completed.stderr)
+                with redirect_stdout(StringIO()):
+                    actual_exit = reporter["main"](["--repo-root", str(root), "--json-out", str(out)], now=as_of)
+                self.assertEqual(returncode, actual_exit)
                 payload = json.loads(out.read_text(encoding="utf-8"))
                 self.assertEqual("archlucid.policy-pack-freshness.v2", payload["schema"])
+                self.assertEqual(as_of.isoformat(), payload["generatedUtc"])
                 self.assertEqual(8, payload["packCount"])
                 self.assertEqual(180, payload["staleThresholdDays"])
                 self.assertEqual(90, payload["warnThresholdDays"])
                 self.assertEqual(disposition, payload["disposition"])
                 self.assertEqual(8, len(payload["packs"]))
                 self.assertTrue(all(row["freshness"] == freshness for row in payload["packs"]))
+                self.assertTrue(all(row["ageDays"] == age for row in payload["packs"]))
 
-    # Retain the live-catalog gate independently of the controlled regression.
-    def test_policy_freshness_v2_schema(self) -> None:
+    def test_live_policy_catalog_passes_freshness_gate(self) -> None:
         import subprocess
         import tempfile
 
@@ -121,10 +117,20 @@ class CommercialAuditProofBatchTests(unittest.TestCase):
                 text=True,
                 check=False,
             )
-            self.assertEqual(0, completed.returncode, msg=completed.stderr)
+            self.assertTrue(out.is_file(), msg=completed.stderr or completed.stdout)
             payload = json.loads(out.read_text(encoding="utf-8"))
             self.assertEqual("archlucid.policy-pack-freshness.v2", payload["schema"])
             self.assertGreaterEqual(payload["packCount"], 8)
+            self.assertEqual(payload["packCount"], len(payload["packs"]))
+            stale = ", ".join(
+                f"{row['packId']} ({row['ageDays']} days)" for row in payload["packs"] if row["freshness"] == "stale"
+            )
+            diagnosis = f"Live policy pack freshness {payload['disposition']}; stale packs: {stale or 'none'}."
+            if completed.stderr.strip():
+                diagnosis += f" {completed.stderr.strip()}"
+            self.assertEqual(
+                0, completed.returncode, msg=diagnosis,
+            )
 
 
 if __name__ == "__main__":
