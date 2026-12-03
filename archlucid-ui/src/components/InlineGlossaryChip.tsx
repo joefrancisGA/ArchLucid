@@ -51,6 +51,7 @@ export function InlineGlossaryChip({
 
   useEffect(() => {
     if (!pulseOnFirstEncounter || typeof window === "undefined") {
+      setFirstPulse(false);
       return;
     }
 
@@ -58,6 +59,7 @@ export function InlineGlossaryChip({
 
     try {
       if (localStorage.getItem(storageKey) === "1") {
+        setFirstPulse(false);
         return;
       }
     } catch {

@@ -1174,18 +1174,18 @@ public sealed partial class AzureRetailPricesCatalogClient
 
     private static bool HasCompactWkSuffix(string trimmed)
     {
-        if (trimmed.Length < 4)
+        if (trimmed.Length < 3)
             return false;
 
         return trimmed.EndsWith("wk", StringComparison.OrdinalIgnoreCase)
-            && char.IsDigit(trimmed[^4]);
+            && char.IsDigit(trimmed[^3]);
     }
 
 
 
     private static bool HasCompactWelSuffix(string trimmed)
     {
-        if (trimmed.Length < 5)
+        if (trimmed.Length < 4)
             return false;
 
         return trimmed.EndsWith("wel", StringComparison.OrdinalIgnoreCase)
@@ -1194,7 +1194,7 @@ public sealed partial class AzureRetailPricesCatalogClient
 
     private static bool HasCompactWekSuffix(string trimmed)
     {
-        if (trimmed.Length < 5)
+        if (trimmed.Length < 4)
             return false;
 
         return trimmed.EndsWith("wek", StringComparison.OrdinalIgnoreCase)
@@ -1203,7 +1203,7 @@ public sealed partial class AzureRetailPricesCatalogClient
 
     private static bool HasCompactWksSuffix(string trimmed)
     {
-        if (trimmed.Length < 5)
+        if (trimmed.Length < 4)
             return false;
 
         return trimmed.EndsWith("wks", StringComparison.OrdinalIgnoreCase)
@@ -1211,7 +1211,7 @@ public sealed partial class AzureRetailPricesCatalogClient
     }
     private static bool HasCompactWekksSuffix(string trimmed)
     {
-        if (trimmed.Length < 7)
+        if (trimmed.Length < 6)
             return false;
 
         return trimmed.EndsWith("wekks", StringComparison.OrdinalIgnoreCase)
@@ -1220,7 +1220,7 @@ public sealed partial class AzureRetailPricesCatalogClient
 
     private static bool HasCompactWeksSuffix(string trimmed)
     {
-        if (trimmed.Length < 6)
+        if (trimmed.Length < 5)
             return false;
 
         return trimmed.EndsWith("weks", StringComparison.OrdinalIgnoreCase)
@@ -1229,7 +1229,7 @@ public sealed partial class AzureRetailPricesCatalogClient
 
     private static bool HasCompactWeelSuffix(string trimmed)
     {
-        if (trimmed.Length < 6)
+        if (trimmed.Length < 5)
             return false;
 
         return trimmed.EndsWith("weel", StringComparison.OrdinalIgnoreCase)
@@ -1238,7 +1238,7 @@ public sealed partial class AzureRetailPricesCatalogClient
 
     private static bool HasCompactWelsSuffix(string trimmed)
     {
-        if (trimmed.Length < 6)
+        if (trimmed.Length < 5)
             return false;
 
         return trimmed.EndsWith("wels", StringComparison.OrdinalIgnoreCase)
@@ -1247,7 +1247,7 @@ public sealed partial class AzureRetailPricesCatalogClient
 
     private static bool HasCompactWeelsSuffix(string trimmed)
     {
-        if (trimmed.Length < 7)
+        if (trimmed.Length < 6)
             return false;
 
         return trimmed.EndsWith("weels", StringComparison.OrdinalIgnoreCase)
@@ -1256,7 +1256,7 @@ public sealed partial class AzureRetailPricesCatalogClient
 
     private static bool HasCompactWeekesSuffix(string trimmed)
     {
-        if (trimmed.Length < 8)
+        if (trimmed.Length < 7)
             return false;
 
         return trimmed.EndsWith("weekes", StringComparison.OrdinalIgnoreCase)
@@ -1499,7 +1499,7 @@ public sealed partial class AzureRetailPricesCatalogClient
 
     private static bool HasCompactMSuffix(string trimmed)
     {
-        if (trimmed.Length < 3)
+        if (trimmed.Length < 2)
             return false;
 
         char suffix = trimmed[^1];
