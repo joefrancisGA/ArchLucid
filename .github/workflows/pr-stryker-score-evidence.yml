@@ -9,9 +9,11 @@ on:
       - '.github/workflows/stryker-scheduled.yml'
       - '.config/dotnet-tools.json'
       - 'scripts/ci/stryker_evidence.py'
+      - 'scripts/ci/stryker_pr_plan.py'
       - 'scripts/ci/assert_stryker_score_vs_baseline.py'
       - 'scripts/ci/refresh_stryker_baselines.py'
       - 'scripts/ci/tests/test_assert_stryker.py'
+      - 'scripts/ci/tests/test_stryker_pr_dispatch.py'
       - 'scripts/ci/tests/run_stryker_metric_probe.py'
       - 'scripts/aspects_commands.py'
       - 'scripts/tests/test_aspects_commands.py'
@@ -37,6 +39,7 @@ jobs:
       - name: Run scoring, provenance, and Aspects checks
         run: |
           python3 -m unittest discover -s scripts/ci/tests -p 'test_assert_stryker.py' -v
+          python3 -m unittest discover -s scripts/ci/tests -p 'test_stryker_pr_dispatch.py' -v
           python3 scripts/tests/test_aspects_commands.py
 
       - uses: actions/setup-dotnet@v6

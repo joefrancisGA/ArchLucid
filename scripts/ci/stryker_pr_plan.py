@@ -6,6 +6,7 @@ Maps changed paths to scheduled Stryker targets (same labels as **`FULL_MATRIX`*
 Emits GitHub Actions outputs:
   run=true|false
   matrix_include=JSON array of {"label","config"} for strategy.matrix.include
+  base_sha and head_sha for a verified manual dispatch
 
 See docs/library/MUTATION_TESTING_STRYKER.md § Per-PR differential.
 """
@@ -17,6 +18,11 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+
+if __package__:
+    from .stryker_evidence import git, head_revision, validate_revision
+else:
+    from stryker_evidence import git, head_revision, validate_revision
 
 # (label, config) — order matches .github/workflows/stryker-scheduled.yml
 FULL_MATRIX: list[tuple[str, str]] = [
@@ -205,7 +211,30 @@ def plan_matrix(paths: list[str]) -> list[tuple[str, str]]:
     return _dedupe_preserve_order(acc)
 
 
-def _write_github_output(run: bool, include: list[dict[str, str]]) -> None:
+def _validate_dispatch_revisions(repo: Path, base: str, head: str) -> None:
+    validate_revision(base)
+    validate_revision(head)
+    if head != head_revision(repo):
+        raise ValueError("head_sha must match the checked-out dispatch revision")
+    if base == head:
+        raise ValueError("base_sha and head_sha must be distinct commits")
+    try:
+        is_commit = git(repo, "cat-file", "-t", base).strip() == b"commit"
+    except ValueError:
+        is_commit = False
+    if not is_commit:
+        raise ValueError("base_sha must name an available commit in the dispatch history")
+    try:
+        merge_base = git(repo, "merge-base", base, head).decode("ascii").strip()
+    except ValueError:
+        merge_base = ""
+    if merge_base != base:
+        raise ValueError("base_sha must be an ancestor of head_sha; use the intended merge base")
+
+
+def _write_github_output(
+    run: bool, include: list[dict[str, str]], revisions: tuple[str, str] | None = None,
+) -> None:
     out = os.environ.get("GITHUB_OUTPUT")
     if not out:
         return
@@ -213,6 +242,9 @@ def _write_github_output(run: bool, include: list[dict[str, str]]) -> None:
     with open(out, "a", encoding="utf-8") as f:
         f.write(f"run={'true' if run else 'false'}\n")
         f.write(f"matrix_include={payload}\n")
+        if revisions is not None:
+            base, head = revisions
+            f.write(f"base_sha={base}\nhead_sha={head}\n")
 
 
 def _self_test() -> None:
@@ -252,10 +284,19 @@ def _main() -> int:
     parser.add_argument("--repo-root", type=Path, default=Path.cwd())
     parser.add_argument("--base", required=True, help="Base ref (e.g. merge-base parent SHA).")
     parser.add_argument("--head", required=True, help="Head ref (e.g. PR head SHA).")
+    parser.add_argument("--verify-dispatch-revisions", action="store_true",
+                        help="Require an exact ancestor base SHA and the checked-out dispatch SHA.")
     parser.add_argument("--dry-run", action="store_true", help="Print plan to stdout; do not write GITHUB_OUTPUT.")
     args = parser.parse_args()
 
     repo = args.repo_root.resolve()
+    revisions = None
+    if args.verify_dispatch_revisions:
+        try:
+            _validate_dispatch_revisions(repo, args.base, args.head)
+        except ValueError as error:
+            parser.error(str(error))
+        revisions = (args.base, args.head)
     paths = _git_diff_name_only(repo, args.base, args.head)
     matrix_tuples = plan_matrix(paths)
     include = [{"label": a, "config": b} for a, b in matrix_tuples]
@@ -277,7 +318,7 @@ def _main() -> int:
     if args.dry_run:
         return 0
 
-    _write_github_output(run, include)
+    _write_github_output(run, include, revisions)
     return 0
 
 
