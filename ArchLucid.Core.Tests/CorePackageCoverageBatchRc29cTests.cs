@@ -129,6 +129,6 @@ public sealed class CorePackageCoverageBatchRc29cTests
             rule, new AlertEvaluationContext { RunId = baselineId, ComparedToRunId = currentId });
 
         key.Should().Be($"composite:{ruleId:D}:run:{currentId:D}:compare:{baselineId:D}");
-        reverseKey.Should().NotBe(key);
+        reverseKey.Should().Be($"composite:{ruleId:D}:run:{baselineId:D}:compare:{currentId:D}");
     }
 }
