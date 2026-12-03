@@ -27,20 +27,24 @@ describe("CtoDemoLiveRunProgressRail", () => {
   });
 
   it("shows the review-ready link after the summary reports a golden manifest", async () => {
+    const runId = "run-1";
+    const onCompleteHref = (id: string) => `/architecture/reviews/${id}/overview`;
+
+    createArchitectureRun.mockResolvedValueOnce({ run: { runId } });
     getRunStageTimeline.mockResolvedValue([]);
     getRunSummary.mockResolvedValue({ hasGoldenManifest: true });
 
     render(
       <CtoDemoLiveRunProgressRail
         payload={{ description: "demo brief", executionMode: "Simulator" }}
-        onCompleteHref={(runId) => `/architecture/reviews/${runId}/overview`}
+        onCompleteHref={onCompleteHref}
       />,
     );
 
     expect(screen.queryByRole("link", { name: "Review ready — view it" })).not.toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "Review ready — view it" })).toHaveAttribute(
       "href",
-      "/architecture/reviews/run-1/overview",
+      onCompleteHref(runId),
     );
   });
 
