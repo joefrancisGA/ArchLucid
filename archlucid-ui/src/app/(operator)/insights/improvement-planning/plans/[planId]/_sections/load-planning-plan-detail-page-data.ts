@@ -21,7 +21,11 @@ export async function loadPlanningPlanDetailPageData(planIdRaw: string): Promise
     const [plan, plansResponse] = await Promise.all([
       fetchLearningPlanDetail(planId),
       // The list only supports next-plan navigation, so failure must not hide the detail.
-      fetchLearningPlans().catch(() => null),
+      // However, do not silently discard the failure: log it for diagnosis/telemetry.
+      fetchLearningPlans().catch((e: unknown) => {
+        console.error("Failed to fetch learning plans list for plan navigation:", e);
+        return null;
+      }),
     ]);
 
     return { planId, plan, plans: (plansResponse?.plans ?? []) as LearningPlanListItemResponse[], failure: null };
