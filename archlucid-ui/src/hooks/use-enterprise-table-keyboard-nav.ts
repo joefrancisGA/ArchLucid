@@ -11,6 +11,9 @@ export type UseEnterpriseTableKeyboardNavResult = {
   readonly isRowFocused: (index: number) => boolean;
 };
 
+const NESTED_KEYBOARD_CONTROLS =
+  "a[href], button, input, select, textarea, summary, [contenteditable]:not([contenteditable='false']), [tabindex]:not(tr)";
+
 /** j/k row focus and Enter activation for dense enterprise finding tables. */
 export function useEnterpriseTableKeyboardNav(
   options: UseEnterpriseTableKeyboardNavOptions,
@@ -21,8 +24,27 @@ export function useEnterpriseTableKeyboardNav(
 
   const onTableKeyDown = useCallback(
     (event: KeyboardEvent) => {
-      if (options.rowCount <= 0) {
+      if (
+        options.rowCount <= 0 ||
+        event.defaultPrevented ||
+        event.nativeEvent.isComposing ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey
+      ) {
         return;
+      }
+
+      // Leave native controls and portal contents to their own keyboard handlers.
+      const { target, currentTarget } = event;
+
+      if (target instanceof Element && target !== currentTarget) {
+        const control = target.closest(NESTED_KEYBOARD_CONTROLS);
+
+        if (!currentTarget.contains(target) || (control !== null && control !== currentTarget)) {
+          return;
+        }
       }
 
       if (event.key === "j" || event.key === "ArrowDown") {
