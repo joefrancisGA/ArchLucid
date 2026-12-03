@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { RunAgentQualityWarningsPanel } from "@/components/runs/RunAgentQualityWarningsPanel";
@@ -38,8 +38,11 @@ describe("RunAgentQualityWarningsPanel", () => {
     );
 
     expect(screen.queryByText(/Critical/i)).not.toBeInTheDocument();
-    expect(screen.getByText("Rejected")).toBeInTheDocument();
-    expect(screen.getByText("Not rejected.")).toBeInTheDocument();
-    expect(screen.getByText("Reject reason was not returned")).toBeInTheDocument();
+    const planner = within(screen.getByRole("row", { name: /^Planner\b/ }));
+    const writer = within(screen.getByRole("row", { name: /^Writer\b/ }));
+    expect(planner.getByLabelText("Status: Warned")).toBeInTheDocument();
+    expect(planner.getByText("Not rejected.")).toBeInTheDocument();
+    expect(writer.getByLabelText("Status: Rejected")).toBeInTheDocument();
+    expect(writer.getByText("Reject reason was not returned")).toBeInTheDocument();
   });
 });

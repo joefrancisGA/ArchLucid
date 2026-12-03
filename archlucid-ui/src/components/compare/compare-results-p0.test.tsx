@@ -187,5 +187,7 @@ describe("Compare verdict and trust banner", () => {
     expect(screen.getByTestId("compare-comparison-trust-banner")).toBeInTheDocument();
     expect(screen.getByTestId("compare-verdict-summary")).toBeInTheDocument();
     expect(screen.getAllByText("Policy diff uses current effective policy only").length).toBeGreaterThan(0);
+    expect(screen.getByText("Selections no longer match the comparison shown here.")).toBeInTheDocument();
+    expect(screen.getByTestId("compare-results-stale-inputs-not-load-failure")).toBeInTheDocument();
   });
 });
