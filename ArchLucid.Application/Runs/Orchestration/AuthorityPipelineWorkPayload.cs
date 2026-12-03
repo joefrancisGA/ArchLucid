@@ -1,7 +1,9 @@
 using ArchLucid.Application.Runs.Orchestration.Pipeline;
 using ArchLucid.ContextIngestion;
 using ArchLucid.Contracts.Persistence.Context;
+using System.Buffers;
 using System.Globalization;
+using System.Text;
 
 namespace ArchLucid.Application.Runs.Orchestration;
 
@@ -49,23 +51,8 @@ public sealed class AuthorityPipelineWorkPayload
     private static bool HasUsableCompactIdentifierText(string? value) =>
         HasUsableIdentifierText(value) && HasNoInternalWhitespace(value);
 
-    private static bool HasUsableIdentifierText(string? value)
-    {
-        if (!HasSubstantiveText(value))
-            return false;
-
-        foreach (char character in value!)
-        {
-            UnicodeCategory category = char.GetUnicodeCategory(character);
-
-            if (category is UnicodeCategory.NonSpacingMark
-                or UnicodeCategory.SpacingCombiningMark
-                or UnicodeCategory.EnclosingMark)
-                return false;
-        }
-
-        return true;
-    }
+    private static bool HasUsableIdentifierText(string? value) =>
+        HasSubstantiveText(value, rejectCombiningMarks: true);
 
     private static bool HasNoInternalWhitespace(string? value)
     {
@@ -87,20 +74,22 @@ public sealed class AuthorityPipelineWorkPayload
     ///     Rejects blank and invisible-only strings (for example U+200B) that pass
     ///     <see cref="string.IsNullOrWhiteSpace(string?)" /> but are not usable ids.
     /// </summary>
-    private static bool HasSubstantiveText(string? value)
+    private static bool HasSubstantiveText(string? value, bool rejectCombiningMarks = false)
     {
-        if (string.IsNullOrEmpty(value))
-            return false;
-
+        ReadOnlySpan<char> remaining = value.AsSpan();
         bool hasSubstantive = false;
 
-        foreach (char character in value)
+        while (!remaining.IsEmpty)
         {
+            if (Rune.DecodeFromUtf16(remaining, out Rune character, out int consumed) != OperationStatus.Done)
+                return false;
 
-            if (char.IsWhiteSpace(character))
+            remaining = remaining[consumed..];
+
+            if (Rune.IsWhiteSpace(character))
                 continue;
 
-            UnicodeCategory category = char.GetUnicodeCategory(character);
+            UnicodeCategory category = Rune.GetUnicodeCategory(character);
 
             if (category is UnicodeCategory.Format or UnicodeCategory.Control)
                 return false;
@@ -108,7 +97,12 @@ public sealed class AuthorityPipelineWorkPayload
             if (category is UnicodeCategory.NonSpacingMark
                 or UnicodeCategory.SpacingCombiningMark
                 or UnicodeCategory.EnclosingMark)
+            {
+                if (rejectCombiningMarks)
+                    return false;
+
                 continue;
+            }
 
             hasSubstantive = true;
         }
