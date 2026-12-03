@@ -320,3 +320,22 @@ it("aborts the diagram and closes its view when the participant changes project"
   expect(screen.queryByRole("button", { name: "Hide full architecture diagram" })).not.toBeInTheDocument();
   expect(fetchDiagram).toHaveBeenCalledTimes(1);
 });
+
+it.each([
+  { name: "complete empty", gaps: false, items: [], expected: "No public IPs recorded in this capture" },
+  { name: "incomplete empty", gaps: true, items: [], expected: "Incomplete inventory" },
+  { name: "recorded attachment", gaps: false, items: [ATTACHED], expected: "Public IPs recorded in this capture" },
+])("distinguishes $name in the first result summary without claiming live exposure", async ({ gaps, items, expected }) => {
+  fetchAssessment.mockResolvedValue(response({
+    captureStatus: gaps ? "Partial" : "Succeeded", hasCaptureGaps: gaps, totalCount: items.length, items,
+  }));
+  render(preview());
+  const results = await screen.findByRole("region", { name: "Assessment results" });
+  expect(within(results).getByText(expected, { exact: false })).toBeVisible();
+  expect(results).toHaveTextContent("Observed reachability · Not assessed");
+  if (items.length) {
+    expect(within(results).getByText("Attachment recorded")).toBeVisible();
+  } else {
+    expect(results).toHaveTextContent("This does not establish that the environment has none");
+  }
+});

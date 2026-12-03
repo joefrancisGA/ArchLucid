@@ -141,3 +141,16 @@ it("discards a response body completed after cancellation", async () => {
   }));
   await expect(fetchFreeArchitectureDiagram(SNAPSHOT, controller.signal)).rejects.toMatchObject({ name: "AbortError" });
 });
+
+it.each([
+  { label: "complete empty", captureStatus: "Succeeded", hasCaptureGaps: false, items: [] },
+  { label: "incomplete empty", captureStatus: "Partial", hasCaptureGaps: true, items: [] },
+  { label: "recorded attachment", captureStatus: "Succeeded", hasCaptureGaps: false, items: responseBody.items },
+])("preserves the $label evidence state in the JSON handoff", async ({ captureStatus, hasCaptureGaps, items }) => {
+  const payload = { ...responseBody, page: 1, captureStatus, hasCaptureGaps, items, totalCount: items.length };
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(payload)));
+
+  const result = await fetchPublicIpAssessment(SNAPSHOT, 1, new AbortController().signal);
+  expect(result).toEqual(payload);
+  expect(result.observedReachability).toBe("notAssessed");
+});
