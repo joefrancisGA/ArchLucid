@@ -129,6 +129,31 @@ public sealed class RemediationPortfolioOptimizationTests
     }
 
     [Fact]
+    public void Unbounded_rollout_disruption_keeps_a_bounded_stage_available()
+    {
+        var fixture = new Fixture([new("Assess"), new("Stage", Disruption: 1), new("Rollout", Disruption: 1)],
+            [new("stage", 4, [["Stage"]]), new("complete", 50, [["Rollout"]])],
+            [new("Stage", "Assess", PortfolioRelationship.Requires),
+             new("Rollout", "Stage", PortfolioRelationship.Requires)], budget: 3, disruption: 3);
+        var request = fixture.Request with
+        {
+            Estimates = fixture.Request.Estimates.Select(row => row.ActionId == "Rollout" ? row with
+            {
+                Disruption = new(null, PortfolioEstimateKind.Unknown),
+            } : row).ToArray(),
+        };
+
+        var staged = fixture.Run(request);
+        Assert.Equal(PortfolioOptimizationStatus.Optimal, staged.Status);
+        Assert.Equal(["Assess", "Stage"], staged.BestFeasiblePlan!.SelectedActionIds);
+        Assert.Equal(1, staged.BestFeasiblePlan.Usage.Disruption);
+        Assert.Equal(4, staged.BestFeasiblePlan.ModeledCoveragePoints);
+        Assert.Contains(new PortfolioIssue("Rollout", "resource_estimate_missing"), staged.Issues);
+        Assert.Null(fixture.Run(request with { MandatoryActionIds = ["Rollout"] }).BestFeasiblePlan);
+        Assert.Equal(["Assess", "Rollout", "Stage"], fixture.Run().BestFeasiblePlan!.SelectedActionIds);
+    }
+
+    [Fact]
     public void Unknown_coverage_stays_unknown_and_covered_zero_weight_scenarios_are_preserved()
     {
         var fixture = new Fixture([new("A"), new("B", Cost: 0)],

@@ -52,5 +52,40 @@ public sealed class AzureRemediationPrerequisiteTests
         Assert.Null(result.EvidenceId);
     }
 
+    [Theory]
+    [InlineData("unsupplied", "Unverified", "Collect current")]
+    [InlineData("denied", "Unavailable", "This option is blocked")]
+    [InlineData("granted", "Satisfied", "Continue")]
+    [InlineData("different-subscription", "Unverified", "Collect current")]
+    [InlineData("different-tenant", "Unverified", "Collect current")]
+    [InlineData("different-region", "Unverified", "Collect current")]
+    [InlineData("expired", "Unverified", "Collect current")]
+    public void Subscription_entitlement_is_not_inferred_from_regional_capability(
+        string variant, string expected, string next)
+    {
+        var required = new EntitlementRequirement(_requirement.Scope, Guid.NewGuid(),
+            _requirement.Region, _requirement.Capability);
+        var denied = new EntitlementObservation(required, false, Guid.NewGuid(), At.AddMinutes(-1), At.AddMinutes(1));
+        var observed = variant switch
+        {
+            "unsupplied" => null,
+            "granted" => denied with { Granted = true },
+            "different-subscription" => denied with { Requirement = required with { SubscriptionId = Guid.NewGuid() } },
+            "different-tenant" => denied with { Requirement = required with
+            {
+                Scope = ProjectScopeKey.Create(Guid.NewGuid(), required.Scope.WorkspaceId, required.Scope.ProjectId),
+            } },
+            "different-region" => denied with { Requirement = required with { Region = "westus2" } },
+            "expired" => denied with { ExpiresAt = At },
+            _ => denied,
+        };
+
+        Assert.Equal(Status.Satisfied, Evaluate(_requirement, Sample(), At).Verdict);
+        var assessment = EvaluateEntitlement(required, observed, At);
+        Assert.Equal(expected, assessment.Verdict.ToString());
+        Assert.StartsWith(next, assessment.NextStep);
+        Assert.Equal(expected == "Unverified" ? (Guid?)null : denied.EvidenceId, assessment.EvidenceId);
+    }
+
     private Observation Sample() => new(_requirement, true, Guid.NewGuid(), At.AddMinutes(-1), At.AddMinutes(1));
 }
