@@ -56,16 +56,17 @@ public sealed class RunFindingCoverageSummaryDeserializationTests
     public void Deserialize_partial_coverage_preserves_incomplete_status_and_failure_details()
     {
         string json = $"""
-            {{
+            {
               "enginesAttempted": 3,
               "enginesSucceeded": 2,
               "enginesFailed": 1,
               "isDegraded": false,
               "hasCommitBlockingFailures": true,
               "failedEngineLabels": ["requirements:policy"],
-              "generationStatus": {(int)FindingsSnapshotGenerationStatus.PartiallyComplete}
-            }}
+              "generationStatus": {{(int)FindingsSnapshotGenerationStatus.PartiallyComplete}}
+            }
             """;
+
 
         RunFindingCoverageSummary summary =
             JsonSerializer.Deserialize<RunFindingCoverageSummary>(json, ContractJson.CamelCaseCompact)!;

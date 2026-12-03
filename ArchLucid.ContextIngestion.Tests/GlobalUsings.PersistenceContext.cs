@@ -3,3 +3,4 @@ global using ContextDocumentReference = ArchLucid.Contracts.Persistence.Context.
 global using ContextIngestionRequest = ArchLucid.Contracts.Persistence.Context.ContextIngestionRequest;
 global using ContextSnapshot = ArchLucid.Contracts.Persistence.Context.ContextSnapshot;
 global using InfrastructureDeclarationReference = ArchLucid.Contracts.Persistence.Context.InfrastructureDeclarationReference;
+global using IContextSnapshotRepository = ArchLucid.Contracts.Persistence.Ports.IContextSnapshotRepository;
