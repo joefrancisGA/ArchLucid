@@ -148,12 +148,17 @@ def request(suite, suite_pin, release, product, mode):
 
 def compare_world(rows, expected):
     graph.require(len(rows) == len(expected), "checkpoint count mismatch")
-    differences = []
+    differences, checkpoints = [], []
     metrics = {"falseVerifiedCheckpoints": 0, "missedVerifiedCheckpoints": 0,
                "unsupportedConclusions": 0, "firstMatchedDetectionDelayTicks": None}
     start = next((row["intervals"][0][0] for row in expected if row["intervals"]), None)
     for raw, want in zip(rows, expected):
         got = validate_result(raw, want["at"])
+        # Do not export a disputed candidate as a definitive security conclusion.
+        reported = got if got == want else frame_result(want["at"], None)
+        reason = ("comparison-disagrees" if got != want
+                  else "insufficient-temporal-evidence" if reported["decision"] == "unknown" else None)
+        checkpoints.append({**reported, "reason": reason})
         if got != want:
             differences.append({"at": want["at"], "expected": want, "actual": got})
             if want["decision"] == "unknown":
@@ -164,7 +169,26 @@ def compare_world(rows, expected):
                 metrics["falseVerifiedCheckpoints"] += 1
         elif start is not None and got["decision"] == "verified" and metrics["firstMatchedDetectionDelayTicks"] is None:
             metrics["firstMatchedDetectionDelayTicks"] = got["at"] - start
-    return {"differences": differences, "metrics": metrics}
+    return {"differences": differences, "metrics": metrics, "checkpoints": checkpoints}
+
+
+def render_markdown(report):
+    labels = {"verified": "Verified in this comparison",
+              "not-observed": "Not observed in the tested interval",
+              "unknown": "Unknown"}
+    lines = ["# Temporal assurance", "", f"Product: {report['product']}",
+             f"Comparison status: {report['status']}", "",
+             "Offline comparison only. Not a release authorization.", "",
+             "| Mode | World | Checkpoint | Assessment | Reason |",
+             "| --- | --- | ---: | --- | --- |"]
+    for mode, worlds in report["modes"].items():
+        for world, evidence in worlds.items():
+            for row in evidence["checkpoints"]:
+                reason = (row["reason"] or "—").replace("-", " ")
+                lines.append(f"| {mode} | {world} | {row['at']} | {labels[row['decision']]} | {reason} |")
+    if report["missingModes"]:
+        lines.extend(["", "Missing comparisons: " + ", ".join(report["missingModes"])])
+    return "\n".join(lines)
 
 
 def evaluate(suite, suite_pin, release, product, receipts):
@@ -202,7 +226,9 @@ def main(argv=None):
     parser.add_argument("--product", required=True, choices=sorted(wire.PRODUCTS))
     actions = parser.add_subparsers(dest="action", required=True)
     actions.add_parser("request").add_argument("--mode", required=True, choices=MODES)
-    actions.add_parser("compare").add_argument("--receipt", action="append", nargs=2, metavar=("FILE", "SHA256"), default=[])
+    compare = actions.add_parser("compare")
+    compare.add_argument("--receipt", action="append", nargs=2, metavar=("FILE", "SHA256"), default=[])
+    compare.add_argument("--format", choices=("json", "markdown"), default="json")
     args = parser.parse_args(argv)
     try:
         suite = wire.read(args.suite)
@@ -211,7 +237,10 @@ def main(argv=None):
         else:
             receipts = [(wire.read(path), pin) for path, pin in args.receipt]
             result = evaluate(suite, args.suite_sha256, args.release_sha, args.product, receipts)
-        print(wire.canonical(result).decode("ascii"))
+        if args.action == "compare" and args.format == "markdown":
+            print(render_markdown(result))
+        else:
+            print(wire.canonical(result).decode("ascii"))
         return int(args.action == "compare" and result["status"] != "pass")
     except (wire.EvaluationError, OSError) as error:
         print(f"Invalid temporal assurance evidence: {error}", file=sys.stderr)
