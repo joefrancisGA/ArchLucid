@@ -64,12 +64,12 @@ public static class FindingVerificationReportDocxRenderer
                         SanitizeFindingCell(finding.TraceText, "Trace")))
                     .ToList());
 
-            var independent = model.Findings.Where(finding => !string.IsNullOrWhiteSpace(finding.IndependentVerification)).ToList();
-            if (independent.Count > 0)
+            var provenance = model.Findings.Where(finding => !string.IsNullOrWhiteSpace(finding.IndependentVerification)).ToList();
+            if (provenance.Count > 0)
             {
                 WordDocumentBuilder.AddSpacer(body);
-                WordDocumentBuilder.AddHeading(body, "Independent evidence from the source findings", DocxStyleIds.Heading2);
-                WordDocumentBuilder.AddSimpleTable(body, independent.Select(finding => (
+                WordDocumentBuilder.AddHeading(body, "Verification provenance from the source findings", DocxStyleIds.Heading2);
+                WordDocumentBuilder.AddSimpleTable(body, provenance.Select(finding => (
                     SanitizeFindingCell(finding.FindingId, "Finding id"),
                     SanitizeFindingCell(finding.IndependentVerification, "Verification"))).ToList());
             }
