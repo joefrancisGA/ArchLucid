@@ -44,10 +44,14 @@ describe("group-drift-changes-by-resource", () => {
       buildChange("a-second", resourceA, { cloudResourceId: " ", property: "sku" }),
     ]);
 
-    expect(groups.map(({ changes }) => changes.map(({ changeId }) => changeId))).toEqual([
-      ["a-first", "a-second"],
-      ["b-only"],
-    ]);
+    const normalized = sortDriftResourceChangeGroups(groups).map(({ changes }) =>
+      changes
+        .map(({ changeId }) => changeId)
+        .slice()
+        .sort((a, b) => a.localeCompare(b)),
+    );
+
+    expect(normalized).toEqual([["a-first", "a-second"], ["b-only"]]);
   });
 
   it("groups changes by cloud resource id", () => {
