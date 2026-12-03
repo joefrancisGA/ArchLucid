@@ -46,7 +46,8 @@ public sealed class FindingVerificationProvenanceExportTests
         var markdown = Encoding.UTF8.GetString(service.RenderMarkdown(document));
         using var archive = new ZipArchive(new MemoryStream(service.RenderDocx(document)));
         using var xml = archive.GetEntry("word/document.xml")!.Open();
-        var word = string.Join(" ", XDocument.Load(xml).Descendants()
+        var wordDocument = XDocument.Load(xml);
+        var word = string.Join(" ", wordDocument.Descendants()
             .Where(element => element.Name.LocalName == "t").Select(element => element.Value));
 
         foreach (string content in new[] { markdown, word })
@@ -60,6 +61,31 @@ public sealed class FindingVerificationProvenanceExportTests
             Assert.Contains($"evidence row {self.EvidenceRowId:D}", content);
             Assert.Contains("Outcome: Supported. Not deterministic proof.", content);
             Assert.DoesNotContain("Independent deterministic verification", content);
+        }
+
+        // Both outcomes support their claims. Agreement must not change the identity or
+        // independence of either verifier, or move a proof to the wrong exported finding.
+        AssertMethodAtFinding(self.SubjectId, "Self-check (not independent)", "Independent model assessment");
+        AssertMethodAtFinding(model.SubjectId, "Independent model assessment", "Self-check (not independent)");
+
+        void AssertMethodAtFinding(string id, string method, string otherMethod)
+        {
+            string prefix = $"- {id}: ";
+            string markdownRow = Assert.Single(markdown.Split('\n'),
+                line => line.StartsWith(prefix, StringComparison.Ordinal));
+            Assert.StartsWith(prefix + method, markdownRow);
+            Assert.Contains("Outcome: Supported.", markdownRow);
+            Assert.DoesNotContain(otherMethod, markdownRow);
+
+            string[] wordRow = Assert.Single(wordDocument.Descendants()
+                .Where(element => element.Name.LocalName == "tr")
+                .Select(row => row.Elements().Where(cell => cell.Name.LocalName == "tc")
+                    .Select(cell => string.Concat(cell.Descendants()
+                        .Where(text => text.Name.LocalName == "t").Select(text => text.Value))).ToArray()),
+                cells => cells.Length == 2 && cells[0] == id);
+            Assert.StartsWith(method, wordRow[1]);
+            Assert.Contains("Outcome: Supported.", wordRow[1]);
+            Assert.DoesNotContain(otherMethod, wordRow[1]);
         }
     }
 
