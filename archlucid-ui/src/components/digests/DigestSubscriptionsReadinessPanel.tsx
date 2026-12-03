@@ -29,9 +29,12 @@ export function DigestSubscriptionsReadinessPanel(
     props.subscriptions,
   );
 
-  const overallKind =
-    summary.blockingIssue === null ? ("ready" as const) : ("needs-attention" as const);
-  const overallLabel = summary.blockingIssue === null ? "Ready to deliver" : "Action needed";
+  const overallStatus = {
+    ready: { kind: "ready", label: "Ready to deliver" },
+    blocked: { kind: "needs-attention", label: "Action needed" },
+    unconfirmed: { kind: "neutral", label: "Delivery readiness unconfirmed" },
+  } as const;
+  const { kind, label } = overallStatus[summary.readiness];
 
   return (
     <section
@@ -42,7 +45,7 @@ export function DigestSubscriptionsReadinessPanel(
         <h3 className={cn("m-0 font-semibold text-al-text-primary", OPERATOR_TYPOGRAPHY.cardTitle)}>
           Delivery readiness
         </h3>
-        <StatusTag kind={overallKind} label={overallLabel} />
+        <StatusTag kind={kind} label={label} />
       </div>
 
       {summary.blockingIssue !== null ? (
