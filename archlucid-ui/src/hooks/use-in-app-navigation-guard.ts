@@ -151,6 +151,18 @@ export function useInAppNavigationGuard(args: UseInAppNavigationGuardArgs) {
     }
 
     function onDocumentClick(event: MouseEvent) {
+      // Modified activations can open another tab/window without leaving this document.
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+
       if (allowNavigationRef.current) {
         allowNavigationRef.current = false;
 
