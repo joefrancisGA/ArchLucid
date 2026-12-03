@@ -22,6 +22,8 @@ using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
+using Moq;
+
 using static ArchLucid.Core.InfraEvidence.AnalyticalCapabilities.ResourceAnalysisCoverage;
 
 namespace ArchLucid.Application.Tests.Analysis;
@@ -102,7 +104,7 @@ public sealed class ResourceAnalysisCoveragePresentationTests
         Assert.Equal(1, detail.OmittedRows);
         Assert.Equal(rows.Length, detail.Counts.Values.Sum());
         Assert.Equal("unsupported", detail.Rows[0].State);
-        Assert.Null(ResourceAnalysisCoverageProjection.Create(new(null, Capture.Unknown, rows, false)));
+        Assert.Null(ResourceAnalysisCoverageProjection.Create(new(null, ResourceAnalysisCoverage.Capture.Unknown, rows, false)));
     }
 
     [Fact]
@@ -258,7 +260,7 @@ public sealed class ResourceAnalysisCoveragePresentationTests
     private static CancellationToken TestContextToken() => CancellationToken.None;
 
     private static Report CreateReport(IReadOnlyList<Cell> rows) =>
-        new(new(Scope, new string('a', 64)), Capture.Complete, rows, true);
+        new(new(Scope, new string('a', 64)), ResourceAnalysisCoverage.Capture.Complete, rows, true);
 
     private static GraphNode Node(string name, string type, bool unrecognized)
     {
