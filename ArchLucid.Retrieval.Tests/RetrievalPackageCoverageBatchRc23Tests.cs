@@ -1,5 +1,8 @@
+using System.Diagnostics.Metrics;
+
 using ArchLucid.Contracts.Persistence.Graph;
 using ArchLucid.Contracts.Requests;
+using ArchLucid.Core.Diagnostics;
 using ArchLucid.Core.Retrieval;
 using ArchLucid.Retrieval.Compliance;
 using ArchLucid.Retrieval.Graph;
@@ -121,9 +124,32 @@ public sealed class RetrievalPackageCoverageBatchRc23Tests
     [Fact]
     public void RetrievalCorpusStartupIndexerTelemetry_ignores_blank_corpus_kind()
     {
-        RetrievalCorpusStartupIndexerTelemetry.RecordFailure("   ");
+        Counter<long> counter = ArchLucidInstrumentation.RetrievalCorpusStartupIndexerFailureTotal;
+        int threadId = Environment.CurrentManagedThreadId;
+        List<(long Count, string? CorpusKind)> measurements = [];
+        using MeterListener listener = new();
+        listener.InstrumentPublished = (instrument, active) =>
+        {
+            if (ReferenceEquals(instrument, counter))
+                active.EnableMeasurementEvents(instrument);
+        };
+        listener.SetMeasurementEventCallback<long>((_, count, tags, _) =>
+        {
+            if (Environment.CurrentManagedThreadId != threadId)
+                return;
 
-        // Fail-open telemetry only; absence of throw is the contract.
-        true.Should().BeTrue();
+            string? corpus = null;
+            foreach (KeyValuePair<string, object?> tag in tags)
+                if (tag.Key == "corpus_kind")
+                    corpus = tag.Value as string;
+            measurements.Add((count, corpus));
+        });
+        listener.Start();
+
+        RetrievalCorpusStartupIndexerTelemetry.RecordFailure("   ");
+        measurements.Should().BeEmpty();
+
+        RetrievalCorpusStartupIndexerTelemetry.RecordFailure("  PolicyPack  ");
+        measurements.Should().ContainSingle().Which.Should().Be((1L, "PolicyPack"));
     }
 }

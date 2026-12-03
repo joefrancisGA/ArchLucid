@@ -25,17 +25,21 @@ public sealed class RetrievalPackageCoverageBatchRc28cTests
             .Throw<ArgumentOutOfRangeException>();
     }
 
-    [Fact]
-    public void TokenAwareContextBudget_TruncateToTokenBudget_tiny_budget_returns_suffix_only()
+    [Theory]
+    [InlineData(1, "…")]
+    [InlineData(4, "xxx…")]
+    public void TokenAwareContextBudget_TruncateToTokenBudget_tiny_budget_preserves_a_marker_inside_the_budget(
+        int charsPerToken, string expected)
     {
         string result = TokenAwareContextBudget.TruncateToTokenBudget(
             new string('x', 200),
             out bool truncated,
             maxEstimatedTokens: 1,
-            charsPerToken: 4);
+            charsPerToken: charsPerToken);
 
         truncated.Should().BeTrue();
-        result.Should().Contain("Context truncated");
+        result.Should().Be(expected);
+        result.Length.Should().BeLessThanOrEqualTo(charsPerToken);
     }
 
     [Fact]

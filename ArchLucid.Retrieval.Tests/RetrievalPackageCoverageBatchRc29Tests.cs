@@ -68,8 +68,8 @@ public sealed class RetrievalPackageCoverageBatchRc29Tests
             charsPerToken: 4);
 
         wasTruncated.Should().BeTrue();
-        truncated.Should().Contain("Context truncated");
-        truncated.Length.Should().BeLessThan(text.Length);
+        truncated.Should().EndWith("[truncated]");
+        truncated.Length.Should().BeLessThanOrEqualTo(40);
     }
 
     [Fact]
