@@ -1,0 +1,61 @@
+name: FND-119 signed continuity and alternatives verification
+
+# Branch-only evidence. Excluded from all PRs.
+"on":
+  push:
+    branches: [evidence/fnd119-integrated-preview-20261203]
+    paths: ['.github/workflows/fnd119-integrated-preview-proof.yml']
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 23
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Verify signed sources and exact authorized controller regressions
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "2d0bac839b8212a815b8c6a0b7af725a89d7eca4"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/fnd119-integrated-preview-proof.yml"
+          dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release -m:1 -p:TreatWarningsAsErrors=true \
+            --filter 'FullyQualifiedName~OperationalDependencyCoverageControllerTests|FullyQualifiedName~SignedOperationalContinuitySourceTests' \
+            --logger 'trx;LogFileName=mounted.trx' --results-directory "$RUNNER_TEMP/fnd119"
+          python3 scripts/ci/verify_arc_release_trx.py "$RUNNER_TEMP/fnd119/mounted.trx" \
+            'Staged_signed_route_only_upgrades_the_exact_authorized_observed_flow:17' \
+            'Staged_route_set_proves_only_the_exact_bounded_alternatives:8' \
+            'Only_the_provisioned_pinned_scenario_is_shown_without_reclassifying_original_coverage:7'
+      - name: Verify existing simulations and the continuity model
+        run: |
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release -m:1 -p:TreatWarningsAsErrors=true \
+            --filter 'FullyQualifiedName~OperationalPublicAccessSimulationTests|FullyQualifiedName~OperationalPrivateDnsLinkSimulationTests|FullyQualifiedName~OperationalContinuitySimulationTests' \
+            --logger 'trx;LogFileName=application.trx' --results-directory "$RUNNER_TEMP/fnd119"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fnd119-integrated-test-evidence
+          path: ${{ runner.temp }}/fnd119/
+          retention-days: 5
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Verify both workbench projections
+        working-directory: archlucid-ui
+        run: |
+          npm ci --no-audit --no-fund
+          npm run test:vitest-single-worker -- src/components/infra-evidence/OperationalDependencyCoveragePanel.test.tsx
