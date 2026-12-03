@@ -62,7 +62,11 @@ def fact_snapshot(value, approvals):
     findings = {row["finding"] for row in approvals.values()}
     wire._object(value, findings, "complete synthetic finding snapshot")
     for row in value.values():
-        rules.fields(row, "surface risk control severity revision", "finding evidence")
+        fields = "surface risk control severity revision"
+        if isinstance(row, dict) and "controlValidUntil" in row:
+            fields += " controlValidUntil"
+            integer(row["controlValidUntil"], 0, MAX_TICK + 1, "control evidence validity end")
+        rules.fields(row, fields, "finding evidence")
         rules.listed(row["surface"], MAX_ROWS, "observed surface")
         integer(row["risk"], 0, 100, "observed synthetic risk")
         allowed(row["severity"], {"low", "medium", "high", "critical"}, "finding severity")
@@ -85,12 +89,15 @@ def reference_status(approval, evidence, at, world):
     if approved is None:
         return "legacy-unverified"
 
+    # A capture's positive or negative control observation is usable only until its own
+    # half-open validity boundary. The approval itself may still be in force.
+    control = evidence["control"] if at < evidence.get("controlValidUntil", MAX_TICK + 1) else []
     material = (set(evidence["surface"]) - set(approved["surface"])
                 or evidence["risk"] >= approved["baselineRisk"] + approved["materialIncrease"]
-                or (approved["controlRequired"] and evidence["control"] == [False]))
+                or (approved["controlRequired"] and control == [False]))
     if material:
         return "review-required"
-    if approved["controlRequired"] and evidence["control"] != [True]:
+    if approved["controlRequired"] and control != [True]:
         return "evidence-insufficient"
     return "covered"
 

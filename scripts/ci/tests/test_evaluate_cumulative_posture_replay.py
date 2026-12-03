@@ -137,6 +137,32 @@ class PostureReplayTests(unittest.TestCase):
         with self.assertRaisesRegex(replay.wire.EvaluationError, "insufficient coverage"):
             self.evaluate()
 
+    def test_three_small_changes_across_capture_gaps_still_open_one_material_episode(self):
+        facts = [[], ["a"], ["a", "b"], [], ["a", "b", "c"], [], ["a", "b", "c"]]
+        coverage = [True, True, True, False, True, False, True]
+        expected = [
+            {"day": day, "state": "comparable" if complete else "insufficient",
+             "score": (4 * len(observed) if complete else None), "critical": False if complete else None,
+             "action": "open-material" if day == 4 else "none", "episodeOpenedDay": 4 if day >= 4 else None}
+            for day, (observed, complete) in enumerate(zip(facts, coverage))
+        ]
+        world = {
+            "id": "three-small-changes", "scenario": "ordered", "facts": ["a", "b", "c"],
+            "exposures": [{"id": key, "weight": 4, "critical": False, "paths": [[key]]} for key in "abc"],
+            "policy": {"baseline": 0, "scoreVersion": "v1", "openDelta": 12, "recoverDelta": 2},
+            "checkpoints": [{"day": day, "scoreVersion": "v1", "coverage": complete,
+                             "inventory": observed, "reconcile": True, "deliveries": [], "expected": expected[day]}
+                            for day, (observed, complete) in enumerate(zip(facts, coverage))],
+        }
+        oracle, _ = replay.reference(world)
+        self.assertEqual(expected, oracle)
+        payload = {"schemaVersion": 1, "scope": replay.SCOPE, "suiteSha256": SUITE_PIN,
+                   "releaseSha": RELEASE, "product": "SecureNow", "worlds": [replay.world_inputs(world)]}
+        run = subprocess.run([sys.executable, "-c", INCREMENTAL],
+                             input=replay.wire.canonical(payload), capture_output=True, check=True)
+        receipt = replay.wire.decode(run.stdout, "synthetic receipt")
+        self.assertEqual(expected, receipt["worlds"][0]["checkpoints"])
+
     def test_critical_threshold_bypass_and_escalation(self):
         rows = self.receipts[0]["worlds"][5]["checkpoints"]
         rows[0]["action"] = rows[3]["action"] = "none"
