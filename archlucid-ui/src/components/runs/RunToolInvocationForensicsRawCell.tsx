@@ -1,4 +1,6 @@
 "use client";
+import { graphemePrefix } from "@/lib/unicode-text-boundaries";
+
 import { cn } from "@/lib/utils";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -29,7 +31,7 @@ function truncateForDisplay(value: string): { text: string; truncated: boolean }
   }
 
   return {
-    text: `${trimmed.slice(0, RAW_PREVIEW_MAX_CHARS)}…`,
+    text: `${graphemePrefix(trimmed, RAW_PREVIEW_MAX_CHARS)}…`,
     truncated: true,
   };
 }

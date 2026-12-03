@@ -1,3 +1,5 @@
+import { graphemePrefix } from "@/lib/unicode-text-boundaries";
+
 /** Single-line preview for dense tables (not for security redaction). */
 export function truncateForList(text: string, maxChars: number): string {
   const t = text.trim();
@@ -6,5 +8,5 @@ export function truncateForList(text: string, maxChars: number): string {
     return t;
   }
 
-  return `${t.slice(0, Math.max(0, maxChars - 1)).trimEnd()}…`;
+  return `${graphemePrefix(t, maxChars - 1).trimEnd()}…`;
 }

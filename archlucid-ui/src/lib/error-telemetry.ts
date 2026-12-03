@@ -1,3 +1,5 @@
+import { scalarPrefix } from "@/lib/unicode-text-boundaries";
+
 import { CORRELATION_ID_HEADER, generateCorrelationId } from "@/lib/correlation";
 import { isApiRequestError } from "@/lib/api-request-error";
 import { applyBffCsrfHeader } from "@/lib/proxy/bff-session-csrf-client";
@@ -41,15 +43,15 @@ export function reportClientError(error: Error, context?: Record<string, string>
   reportCountInWindow++;
 
   const stack = error.stack ?? "";
-  const truncatedStack = stack.length > 2000 ? stack.slice(0, 2000) : stack;
+  const truncatedStack = stack.length > 2000 ? scalarPrefix(stack, 2000) : stack;
   const pathname = typeof window !== "undefined" ? window.location.pathname : "";
   const userAgent = typeof navigator !== "undefined" ? navigator.userAgent : "";
 
   const body = {
-    message: error.message.slice(0, 500),
+    message: scalarPrefix(error.message, 500),
     stack: truncatedStack,
-    pathname: pathname.slice(0, 200),
-    userAgent: userAgent.slice(0, 500),
+    pathname: scalarPrefix(pathname, 200),
+    userAgent: scalarPrefix(userAgent, 500),
     timestampUtc: new Date().toISOString(),
     context: context ?? undefined,
   };

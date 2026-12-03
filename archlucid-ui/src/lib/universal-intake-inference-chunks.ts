@@ -1,3 +1,5 @@
+import { graphemePrefix } from "@/lib/unicode-text-boundaries";
+
 /** Splits corpus into inference chunks on sentence boundaries and newlines. */
 export function splitInferenceChunks(corpus: string): readonly string[] {
   const chunks: string[] = [];
@@ -31,14 +33,14 @@ export function truncateAtWordBoundary(text: string, maxLength = 320): string {
     return text;
   }
 
-  const slice = text.slice(0, maxLength);
+  const slice = graphemePrefix(text, maxLength);
   const lastSpace = slice.lastIndexOf(" ");
 
   if (lastSpace > maxLength * 0.6) {
     return slice.slice(0, lastSpace).trimEnd();
   }
 
-  return slice.slice(0, maxLength).trimEnd();
+  return slice.trimEnd();
 }
 
 export function isHeadingOnlyChunk(chunk: string): boolean {

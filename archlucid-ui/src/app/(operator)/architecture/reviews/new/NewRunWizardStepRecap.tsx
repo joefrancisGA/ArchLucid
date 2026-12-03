@@ -1,5 +1,7 @@
 "use client";
 
+import { graphemePrefix } from "@/lib/unicode-text-boundaries";
+
 import { useSearchParams } from "next/navigation";
 import { useFormContext, useFormState, useWatch } from "react-hook-form";
 
@@ -37,7 +39,7 @@ function truncate(value: string, limit: number): { readonly preview: string; rea
     return { preview: value, clipped: false };
   }
 
-  return { preview: `${value.slice(0, limit - 3)}…`, clipped: true };
+  return { preview: `${graphemePrefix(value, limit - 3)}…`, clipped: true };
 }
 
 function formatCloudProviderLabel(

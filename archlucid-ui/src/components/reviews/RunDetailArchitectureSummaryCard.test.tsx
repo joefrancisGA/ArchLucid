@@ -98,6 +98,48 @@ describe("RunDetailArchitectureSummaryCard", () => {
     expect(lines.length).toBeLessThanOrEqual(5);
   });
 
+  it.each([
+    { pad: 236, character: "😀", fitsFirstLine: true },
+    { pad: 238, character: "e\u0301", fitsFirstLine: false },
+    { pad: 238, character: "👩‍💻", fitsFirstLine: false },
+  ])("resumes the preview at the same character boundary it displayed ($character)", ({ pad, character, fitsFirstLine }) => {
+    const prefix = "x".repeat(pad);
+    const tail = "Preserve the beginning of the rest of the architecture description.";
+    render(
+      <RunDetailArchitectureSummaryCard
+        architectureTitle={null}
+        architectureText={prefix + character + " " + tail}
+        evidenceCount={1}
+        userAssertions={null}
+        hasSubmittedArchitecture
+        onNavigateTab={() => undefined}
+      />,
+    );
+
+    expect(screen.getByText(
+      prefix + (fitsFirstLine ? character : "") + "… (Full section text was stored; only a preview is shown.)",
+      { selector: "p" },
+    )).toBeInTheDocument();
+    expect(screen.getByText((fitsFirstLine ? "" : character + " ") + tail, { selector: "p" })).toBeInTheDocument();
+  });
+
+  it("does not split or repeat a grapheme too large to fit on a preview line", () => {
+    const hugeGrapheme = "a" + "\u0301".repeat(250);
+    render(
+      <RunDetailArchitectureSummaryCard
+        architectureTitle={null}
+        architectureText={hugeGrapheme + "Text after the large grapheme."}
+        evidenceCount={1}
+        userAssertions={null}
+        hasSubmittedArchitecture
+        onNavigateTab={() => undefined}
+      />,
+    );
+
+    expect(screen.getByText("… (Full section text was stored; only a preview is shown.)")).toBeInTheDocument();
+    expect(screen.queryByText(/Text after the large grapheme/)).not.toBeInTheDocument();
+  });
+
   it("keeps separate lines of a multi-line submission distinct", () => {
     render(
       <RunDetailArchitectureSummaryCard

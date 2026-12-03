@@ -1,3 +1,5 @@
+import { graphemePrefix } from "@/lib/unicode-text-boundaries";
+
 import { buyerLabelForProvenanceNode } from "@/lib/provenance-graph-presentation";
 import { SIGNED_MANIFEST_LABEL } from "@/lib/usability/canonical-product-terms";
 import { provenanceGraphNodeTypeBuyerLabel } from "@/lib/citation-kind-buyer-label";
@@ -300,7 +302,7 @@ export function wrapProvenanceLabel(text: string, maxCharsPerLine: number, maxLi
       lines.push(current);
       current = word;
     } else {
-      lines.push(word.slice(0, maxCharsPerLine - 1) + "…");
+      lines.push(graphemePrefix(word, maxCharsPerLine - 1) + "…");
       current = "";
     }
 
@@ -327,5 +329,5 @@ export function wrapProvenanceLabel(text: string, maxCharsPerLine: number, maxLi
     lines[maxLines - 1] = `${lines[maxLines - 1]} Label shortened; remainder omitted.`;
   }
 
-  return lines.length > 0 ? lines : [text.slice(0, maxCharsPerLine)];
+  return lines.length > 0 ? lines : [graphemePrefix(text, maxCharsPerLine)];
 }

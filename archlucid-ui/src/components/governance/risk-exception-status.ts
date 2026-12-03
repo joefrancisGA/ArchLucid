@@ -1,3 +1,5 @@
+import { graphemePrefix } from "@/lib/unicode-text-boundaries";
+
 import type { RiskExceptionRecord } from "@/lib/api/governance-stickiness-api";
 
 export type RiskExceptionDisplayStatus = "active" | "expiring-soon" | "expired";
@@ -42,5 +44,5 @@ export function truncateMiddle(text: string, maxLength: number): string {
     return trimmed;
   }
 
-  return `${trimmed.slice(0, maxLength - 1)}…`;
+  return `${graphemePrefix(trimmed, maxLength - 1)}…`;
 }

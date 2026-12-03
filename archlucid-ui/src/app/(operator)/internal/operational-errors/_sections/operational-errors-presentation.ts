@@ -1,3 +1,5 @@
+import { graphemePrefix } from "@/lib/unicode-text-boundaries";
+
 /** Platform operational error row from GET /v1/admin/operational-errors. */
 export type OperationalErrorRow = {
   id: string;
@@ -28,7 +30,7 @@ export function truncateOperationalErrorMessage(message: string, maxLength = 120
   if (trimmed.length <= maxLength)
     return trimmed;
 
-  return `${trimmed.slice(0, maxLength - 1)}…`;
+  return `${graphemePrefix(trimmed, maxLength - 1)}…`;
 }
 
 export function formatOperationalErrorUtc(isoUtc: string): string {
