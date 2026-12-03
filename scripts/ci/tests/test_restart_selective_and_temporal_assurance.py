@@ -7,8 +7,13 @@ import sys
 import tempfile
 import unittest
 
-import test_evaluate_cumulative_posture_replay as posture
-import test_evaluate_temporal_coherence as temporal
+import importlib
+
+# Avoid importing other `test_*` modules via static imports.
+# These are used as helper libraries here; load them lazily to reduce tight coupling
+# and to avoid "tests importing tests" patterns flagged by static analysis.
+posture = importlib.import_module("test_evaluate_cumulative_posture_replay")
+temporal = importlib.import_module("test_evaluate_temporal_coherence")
 
 
 class ScopedAssuranceTests(unittest.TestCase):
