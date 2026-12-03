@@ -227,7 +227,11 @@ import {
   SECURENOW_PATH_INSPECT_PANEL_TITLE,
   SECURENOW_PATH_RANKED_PATHS_TITLE,
 } from "@/lib/product-line/securenow-path-inspect-copy";
-import { REMEDIATION_FACTORY_EXECUTIVE_METRICS_TITLE } from "./remediation-factory-metric-presentation";
+import {
+  REMEDIATION_FACTORY_EXECUTIVE_METRICS_TITLE,
+  REMEDIATION_FACTORY_OPEN_FINDINGS_HELPER,
+} from "./remediation-factory-metric-presentation";
+import { REMEDIATION_FACTORY_OPEN_FINDINGS_LINK_NOTE } from "@/lib/remediation-factory/remediation-factory-metrics-presentation";
 import {
   REMEDIATION_FACTORY_PAGE_SUBTITLE,
   REMEDIATION_FACTORY_PATH_INSPECT_PANEL_ID,
@@ -319,7 +323,7 @@ describe("RemediationFactoryClient", () => {
     expect(priorityRow).toHaveTextContent("Show sort key");
     expect(priorityRow).not.toHaveTextContent("0.4200");
     expect(priorityRow).not.toHaveTextContent("Rule=IE15-priority-v1");
-    expect(screen.getByText("SecureNow findings that are still open, including findings that are still recurred.")).toBeInTheDocument();
+    expect(screen.getByText(`${REMEDIATION_FACTORY_OPEN_FINDINGS_HELPER} ${REMEDIATION_FACTORY_OPEN_FINDINGS_LINK_NOTE}`)).toBeInTheDocument();
     expect(screen.queryByText(/IE15-priority-v1/)).not.toBeInTheDocument();
     expect(screen.getByText("Evidence strength for the whole path.")).toBeInTheDocument();
     expect(screen.getByTestId("remediation-ranked-path-filters-scope")).toHaveTextContent(
@@ -496,7 +500,22 @@ describe("RemediationFactoryClient", () => {
             pathKind: "PrivilegePath",
             pathConfidenceBand: "HighlyLikely",
             computedUtc: "2026-01-01T00:00:00Z",
-            relatedCutPoints: [],
+            relatedCutPoints: [
+              {
+                cutPointId: "cut-1",
+                cutKind: "Node",
+                cutOrder: 1,
+                fromNodeLabel: "mi-worker",
+                toNodeLabel: null,
+                edgeType: null,
+                explanationSummary: "SA10-cut-v1: removing node mi-worker collapses 1 ranked path(s).",
+                suggestedPatternKey: null,
+                operationalCostClass: "RoleAssignment",
+                pathsCollapsedCount: 1,
+                leverageScore: 1,
+                collapsedPathIds: [collapsedPathId],
+              },
+            ],
           },
         ],
         totalCount: 1,
@@ -611,6 +630,9 @@ describe("RemediationFactoryClient", () => {
       totalScore: 0.42,
       factors: [],
       ruleVersion: "IE15-priority-v1",
+      explanationSummary: "Rule=IE15-priority-v1; Total=0.4200; Factors=11",
+      breakdownJson: "[]",
+      weights: {},
     });
     mockRankedFindingsQuery({
       data: [

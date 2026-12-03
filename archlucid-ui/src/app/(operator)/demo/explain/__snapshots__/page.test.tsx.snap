@@ -100,7 +100,6 @@ exports[`DemoExplainPage (proof page snapshot) > renders the side-by-side proven
           data-state="closed"
         >
           <button
-            aria-controls="_r_3_"
             aria-expanded="false"
             class="flex w-full cursor-pointer select-none items-center gap-x-2 px-4 py-3 text-left text-[15px] font-semibold leading-[22px] text-al-text-primary"
             data-state="closed"
@@ -121,7 +120,7 @@ exports[`DemoExplainPage (proof page snapshot) > renders the side-by-side proven
           <div
             data-state="closed"
             hidden=""
-            id="radix-_r_4_"
+            id="radix-_r_3_"
             style=""
           />
         </div>
