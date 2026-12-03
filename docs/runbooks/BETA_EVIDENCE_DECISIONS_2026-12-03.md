@@ -1,4 +1,4 @@
-# December 3 beta evidence and decisions
+# December 3, 2026 beta evidence and decisions
 
 Pinned working-tree reference: `41156476579a533f2907d29ddf73f12210050f8f`. This is a triage snapshot, **not a selected release candidate or a go decision**. Evidence at another revision is for comparison only. Do not trigger deployment or reprice tiers from this note.
 
