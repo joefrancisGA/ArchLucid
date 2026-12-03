@@ -41,12 +41,12 @@ export function ReviewJourneyStrip(props: {
             key={step.id}
             className={cn(
               "border-t-2 pt-1 text-center",
+              OPERATOR_TYPOGRAPHY.micro,
               index < currentIndex
                 ? "border-al-accent-interactive text-al-text-primary"
                 : index === currentIndex
                   ? "border-al-accent-interactive font-semibold text-al-text-primary"
                   : "border-border text-al-text-secondary",
-              OPERATOR_TYPOGRAPHY.micro,
             )}
             data-current={index === currentIndex ? "true" : undefined}
           >
