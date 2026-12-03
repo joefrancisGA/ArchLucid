@@ -284,6 +284,9 @@ public sealed class RemediationInstanceService(
             string.IsNullOrWhiteSpace(instance.PreflightResultJson))
             return Failed("Preflight evidence is required for approval.");
 
+        if (!RemediationInstancePreflightEvaluator.MatchesRecordedTarget(instance.PreflightResultJson, instance.CloudResourceId))
+            return Failed("The current target requires fresh, target-bound preflight evidence. Create a new instance and preflight it.");
+
         if (instance.RowVersion is not { Length: 8 })
             return Failed("A current remediation rowversion is required for approval.");
 
@@ -411,7 +414,7 @@ public sealed class RemediationInstanceService(
             return evidenceFailure;
 
         if (!await MatchesApprovedExecutionInputAsync(scope, instance, snapshot!, cancellationToken))
-            return Failed("Execution requires the original approved preflight and its latest captured evidence. Run a new preflight and approval.");
+            return Failed("Execution requires the original approved preflight and its latest captured evidence. Create a new instance for fresh preflight and approval.");
 
         RemediationPatternVersionRecord? version = await LoadFrozenVersionAsync(scope.TenantId, instance, cancellationToken);
 
@@ -959,6 +962,7 @@ public sealed class RemediationInstanceService(
     {
         if (instance.PreflightSnapshotId != snapshot.SnapshotId
             || string.IsNullOrWhiteSpace(instance.PreflightResultJson)
+            || !RemediationInstancePreflightEvaluator.MatchesRecordedTarget(instance.PreflightResultJson, instance.CloudResourceId)
             || string.IsNullOrWhiteSpace(snapshot.SubscriptionId)
             || string.IsNullOrWhiteSpace(instance.ApprovedByActorKey))
             return false;
