@@ -9692,14 +9692,22 @@ TB-2005 program is **Done** (2026-07-29). Hunt remaining form gaps against `docs
 ---
 
 ## Zone: ui-auth-proxy
+2026-12-03 thorough hunt (dry #62 pass-41): no rotation (`shouldRotate: false`; run-log low-yield streak on `ui-lib-api` is **1× dry**, not **3×**.). Picker `ui-auth-proxy` after `ui-lib-api` parked at **3/3**. Cheap-disproof closed five pass-41 `(candidate)` monitors — **valid-no-repro** `applyDedicatedWorkspaceScopeFromAccessToken` clears sample before parse by design on post-auth complete (`PostAuthBootstrapClient` passes session token only; invalid JWT returns `false` without applying scope; LS-005 regression); **valid-no-repro** `exitLiveSeatTraining` bootstrap path keeps dedicated scope when prefs fail (`returnedFromSample` rollback only; dry **#61** parity; LS-014 tests); **valid-no-repro** `resolvePostAuthBootstrapDenialMessage` truncates oversize copy (`trimmed.length > 280` → default; TB-1468); **valid-no-repro** `isSameOriginBffRequest` rejects `sec-fetch-site: none` without same-origin Referer (`bff-session-request.test.ts` empty-headers case); **valid-no-repro** `refererHasAppOrigin` uses `new URL(referer)` origin equality (lookalike prefix rejected; scheme-relative throws → false). Reseeded five pass-42 `(candidate)` monitors below. Scoped vitest named regressions **blocked** locally (`vitest-setup-rtl-mock.tsx` → `@/components/ui/tooltip`); cheap-disproof via code + on-branch test sources. Private beta: n/a.
+
+- [ ] (candidate) `applyDedicatedWorkspaceScopeFromAccessToken` — sample JWT scope record may be treated as dedicated when claims omit project id — locus: `isSampleWorkspaceScope`; input: token missing `project_id`; wrong outcome: dedicated apply on sample-shaped record; reachability: invite accept (pass-42 reseed).
+- [ ] (candidate) `exitLiveSeatTraining` — `setUserWorkspaceMode` failure after partial pref writes — locus: preference PATCH ordering; input: second PATCH throws; wrong outcome: live purpose without working mode; reachability: Training exit (pass-42 reseed).
+- [ ] (candidate) `resolvePostAuthBootstrapDenialMessage` — known denial set bypass via padded whitespace — locus: `KNOWN_DENIAL_MESSAGES` exact match; input: known message with outer spaces; wrong outcome: technical sanitizer skips; reachability: bootstrap denial UI (pass-42 reseed).
+- [ ] (candidate) `resolveConfiguredBffOrigins` — comma-only env leaves localhost bypass enabled unintentionally — locus: `ARCHLUCID_BFF_ALLOWED_ORIGINS` parse; input: empty tokens between commas; wrong outcome: dev origin list shrinks; reachability: BFF session route (pass-42 reseed).
+- [ ] (candidate) `isSameOriginBffRequest` — configured allow-list entry with path suffix may widen CSRF window — locus: `parseConfiguredBffAllowedOrigin`; input: `https://app.example/admin` in env; wrong outcome: null parse vs accidental allow; reachability: multi-origin BFF (pass-42 reseed).
+
 
 2026-12-02 thorough hunt (dry #61 pass-40): rotation (`shouldRotate: true`; reason: 3 consecutive low-yield hunt(s) on `ui-lib-api` (dry, dry, dry); picked `ui-auth-proxy`). Cheap-disproof closed five pass-40 `(candidate)` monitors — **valid-no-repro** `consumeLivelihoodPendingMutationForReturnPath` restores raw after unparseable claim (`restoreUnparseableLivelihoodPendingMutationRaw`; regression `restores unparseable pending mutation payload after a failed consume claim (LW-102)` with raw `{`); **valid-no-repro** `exitLiveSeatTraining` rolls sample scope back on preference failure when `returnToDedicatedWorkspaceFromSample` succeeded (`visitSampleWorkspaceScope` in catch; dedicated bootstrap path keeps scope when prefs fail — intentional partial apply); **invalid** `beginLiveSeatTrainingWalkthroughFromHome` — hypothesis order wrong: code runs guided mode → sample visit → training purpose; regression `persists training purpose only after guided mode and sample visit`; **valid-no-repro** `resolvePostAuthBootstrapDenialMessage` short non-technical API strings are intentional pass-through (TB-1468); technical/oversize strings map to default; **valid-no-repro** `resolveConfiguredBffOrigins` trailing-slash entries normalize to `parsed.origin` (`bff-session-request.test.ts` `allows an explicitly configured origin when the allow list entry has a trailing slash`). Reseeded five pass-41 `(candidate)` monitors below. Scoped vitest on named regressions **blocked** (`vitest-setup-rtl-mock.tsx` cannot resolve `@/components/operator/OperatorQueryProvider`); cheap-disproof via code + on-branch test sources. Private beta: n/a.
 
-- [ ] (candidate) `applyDedicatedWorkspaceScopeFromAccessToken` — sample visit cleared before token scope is validated — locus: `clearSampleWorkspaceVisitActive` before `readProxyScopeFromAuthorizationHeader`; input: whitespace-only access token; wrong outcome: sample flag cleared without applying dedicated scope; monitor pass-41 / seed hunt **2026-11-23**.
-- [ ] (candidate) `exitLiveSeatTraining` — bootstrap path leaves dedicated scope when preference PATCH rejects — locus: catch branch without `visitSampleWorkspaceScope` when `returnedFromSample` is false; input: `setUserFirstSessionPurpose` throws after `bootstrapDedicatedWorkspaceScope`; wrong outcome: operator stuck in dedicated scope with training purpose; monitor pass-41.
-- [ ] (candidate) `resolvePostAuthBootstrapDenialMessage` — non-technical denial just over 280 characters is shown verbatim — locus: length check vs `TECHNICAL_DENIAL_PATTERN`; input: 281-character polite quota message; wrong outcome: long API copy bypasses sanitization; monitor pass-41.
-- [ ] (candidate) `isSameOriginBffRequest` — missing Origin with `sec-fetch-site: none` allows cross-site POST — locus: fallback chain when origin header absent; input: CSRF POST with `sec-fetch-site: none` and hostile Referer; wrong outcome: BFF session mutation accepted; monitor pass-41.
-- [ ] (candidate) `refererHasAppOrigin` — scheme-relative referer bypasses origin gate — locus: `new URL(referer)`; input: `//evil.example/` referer on app host; wrong outcome: treated as same-origin BFF caller; monitor pass-41.
+- [x] (valid-no-repro) `applyDedicatedWorkspaceScopeFromAccessToken` — sample visit cleared before token scope validated — **cheap-disproof 2026-12-03 thorough hunt #62 (pass-41):** intentional sample exit on bootstrap attempt; LS-005.
+- [x] (valid-no-repro) `exitLiveSeatTraining` — bootstrap path leaves dedicated scope when preference PATCH rejects — **cheap-disproof 2026-12-03 thorough hunt #62 (pass-41):** intentional partial apply when not from sample; LS-014.
+- [x] (valid-no-repro) `resolvePostAuthBootstrapDenialMessage` — non-technical denial just over 280 characters — **cheap-disproof 2026-12-03 thorough hunt #62 (pass-41):** length gate line 26; TB-1468.
+- [x] (valid-no-repro) `isSameOriginBffRequest` — missing Origin with `sec-fetch-site: none` — **cheap-disproof 2026-12-03 thorough hunt #62 (pass-41):** fails closed without qualifying Referer.
+- [x] (valid-no-repro) `refererHasAppOrigin` — scheme-relative referer bypass — **cheap-disproof 2026-12-03 thorough hunt #62 (pass-41):** `new URL(referer)` strict origin match; lookalike tests.
 
 - [x] (valid-no-repro) `consumeLivelihoodPendingMutationForReturnPath` — unparseable JSON not restored — **cheap-disproof 2026-12-02 thorough hunt #61 (pass-40):** `restoreUnparseableLivelihoodPendingMutationRaw`; LW-102 regression.
 - [x] (valid-no-repro) `exitLiveSeatTraining` — scope before prefs without rollback — **cheap-disproof 2026-12-02 thorough hunt #61 (pass-40):** sample exit rolls back via `visitSampleWorkspaceScope`; bootstrap path keeps dedicated scope when prefs fail.
@@ -10181,10 +10189,10 @@ TB-2005 program is **Done** (2026-07-29). Hunt remaining form gaps against `docs
 - **aliases:** UI auth; API proxy; edge proxy
 - **paths:** archlucid-ui/src/lib/auth/; archlucid-ui/src/app/api/proxy/; archlucid-ui/src/proxy.ts
 - **test-filter:** lib/auth|proxy-route|proxy.ts
-- **hunts:** 17
+- **hunts:** 18
 - **bugs-found:** 12
-- **consecutive-dry-hunts:** 0
-- **last-hunt:** 2026-11-23
+- **consecutive-dry-hunts:** 1
+- **last-hunt:** 2026-12-03
 - **last-bug:** 2026-11-23
 - **related-pd-tb:** none
 - **code-changed-since:** yes
