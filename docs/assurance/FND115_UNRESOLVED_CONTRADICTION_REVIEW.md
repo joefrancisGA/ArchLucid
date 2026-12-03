@@ -20,6 +20,12 @@ Focused fixtures exercise priority independence, unverified probes, adverse and 
 
 At master revision `8ba21b5f55d63228c1511f156f9c61e31add637f` the retained test blob matches the tested source. The repository, review policy and SQL used by that case did not change between the product source used by the proof and this closeout revision. This closes the delivered backend slice only. It does not claim mounted product route or browser coverage, live customer adjudication, production notifications, or that diagrams and exports consume the projection.
 
+## Recorded conflict guidance
+
+Architecture review findings and SecureNow's existing reports use the same advisory coverage presentation. SecureNow Changes & Drift can read the existing scoped report on demand for the selected snapshot. A report or resource coverage artifact bound to a different snapshot is rejected by that panel. A failed read does not establish coverage. The panel does not launch analysis or submit a review. The SecureNow diagram workbench presents the same guidance alongside its recorded coverage rows, without adding topology edges. Architecture's coverage export formatter carries the same unresolved guidance even if the overall coverage state is marked complete. The SecureNow JSON report still carries its existing coverage reason and artifact reference.
+
+The current mounted coverage projection carries a resource/property conflict marker and an artifact pin. It does not carry the two independently attributable observation receipts or a case link matched to this exact assessment and evidence artifact. This presentation does not infer those missing fields, open a review case, expose the internal case list, add a decision-grade finding, or treat a conflict row as zero findings. The remaining work is to bind the verified alternative-level evidence and authorized review case to the same mounted report, then exercise the real product HTTP, browser, and export paths before closing FND-115.
+
 ## Architecture review disclosure and report
 
 The scoped Architecture review can display both recorded observations and their source, evidence reference, and provenance in **Finding coverage and curation**. Its plain-text download uses the same scoped projection and carries the same no-conclusion qualification and read-only next step. The view does not choose a winning assertion or change the stored checklist, score, review status, or seal.

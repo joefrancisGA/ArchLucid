@@ -1,7 +1,13 @@
 import { ResourceAnalysisCoverageDetails } from "@/components/ui/resource-analysis-coverage-details";
 import { StatusTag } from "@/components/ui/status-tag";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
-import { analysisCoverageDetails, presentAnalysisCoverage, type AnalysisCoverage } from "@/lib/analysis-coverage";
+import {
+  analysisCoverageDetails,
+  EVIDENCE_CONFLICT_GUIDANCE,
+  hasUnresolvedEvidenceConflict,
+  presentAnalysisCoverage,
+  type AnalysisCoverage,
+} from "@/lib/analysis-coverage";
 
 export function AnalysisCoverageNotice({ coverage }: { readonly coverage?: AnalysisCoverage | null }) {
   const { kind, label, detail } = presentAnalysisCoverage(coverage);
@@ -13,7 +19,10 @@ export function AnalysisCoverageNotice({ coverage }: { readonly coverage?: Analy
       {analysisCoverageDetails(coverage).map((line) => (
         <p key={line} className={OPERATOR_TYPOGRAPHY.helper}>{line}</p>
       ))}
-      <ResourceAnalysisCoverageDetails coverage={coverage?.resourceCoverage} />
+      {hasUnresolvedEvidenceConflict(coverage)
+        ? EVIDENCE_CONFLICT_GUIDANCE.map((line) => <p key={line} className={OPERATOR_TYPOGRAPHY.helper}>{line}</p>)
+        : null}
+      <ResourceAnalysisCoverageDetails coverage={coverage?.resourceCoverage} showConflictGuidance={false} />
     </div>
   );
 }

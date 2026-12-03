@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { AnalysisCoverageNotice } from "@/components/ui/analysis-coverage-notice";
 import { ResourceAnalysisCoverageDetails } from "@/components/ui/resource-analysis-coverage-details";
-import { canAssertScopedAbsence, type ResourceAnalysisCoverageDetail } from "@/lib/analysis-coverage";
+import { canAssertScopedAbsence, EVIDENCE_CONFLICT_GUIDANCE, type ResourceAnalysisCoverageDetail } from "@/lib/analysis-coverage";
 
 const partial: ResourceAnalysisCoverageDetail = {
   schema: 1,
@@ -71,13 +71,13 @@ describe("resource analysis coverage presentation", () => {
         dimension: "AllowBlobPublicAccess",
         state: "partial",
         reason: "unresolved_evidence_conflict",
-        findingCount: null,
+        findingCount: 0,
       }],
     };
     const coverage = {
-      state: "incomplete" as const,
+      state: "complete" as const,
       freshness: "historical" as const,
-      reasonCodes: ["unresolved_evidence_conflict"],
+      canAssertAbsence: true,
       resourceCoverage: conflict,
     };
     render(
@@ -88,6 +88,12 @@ describe("resource analysis coverage presentation", () => {
     );
     const panels = screen.getAllByTestId("resource-analysis-coverage");
     expect(panels).toHaveLength(2);
+    const notice = screen.getByTestId("analysis-coverage");
+    expect(within(notice).getByText("Evidence conflict unresolved")).toBeInTheDocument();
+    for (const line of EVIDENCE_CONFLICT_GUIDANCE) {
+      expect(within(panels[0]).getByText(line)).toBeInTheDocument();
+      expect(within(notice).getByText(line)).toBeInTheDocument();
+    }
     for (const panel of panels) {
       expect(within(panel).getByText("Unresolved evidence conflict")).toBeInTheDocument();
       expect(within(panel).getByText("AllowBlobPublicAccess")).toBeInTheDocument();

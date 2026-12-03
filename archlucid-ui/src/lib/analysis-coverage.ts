@@ -2,6 +2,15 @@ import type { components } from "@/lib/api-types.generated";
 
 export type ResourceAnalysisCoverageDetail = components["schemas"]["ResourceAnalysisCoverageDetail"];
 
+export const UNRESOLVED_EVIDENCE_CONFLICT = "unresolved_evidence_conflict";
+
+export const EVIDENCE_CONFLICT_GUIDANCE = [
+  "Potential impact is conditional on which observation applies. Exposure is not established.",
+  "The evidence supports neither a definitive adverse finding nor a finding of no exposure.",
+  "Ask an authorized reviewer to compare both receipts and verify the scoped property read-only.",
+  "A reviewer decision is human judgment, not deterministic proof.",
+] as const;
+
 /** Applies to the recorded inventory, not just to any one presentation of it. */
 export const PARTIAL_INVENTORY_EVIDENCE_NOTICE =
   "Inventory may omit resources and relationships. This evidence does not establish absence of risk.";
@@ -37,8 +46,17 @@ export function readAnalysisCoverage(parent: unknown): AnalysisCoverage | null {
   return value;
 }
 
-function hasUnresolvedEvidenceConflict(coverage: AnalysisCoverage | null | undefined): boolean {
-  return Array.isArray(coverage?.reasonCodes) && coverage.reasonCodes.includes("unresolved_evidence_conflict");
+export function hasUnresolvedConflictRow(detail: ResourceAnalysisCoverageDetail | null | undefined): boolean {
+  return detail?.schema === 1 && typeof detail.evidenceArtifactId === "string"
+    && detail.evidenceArtifactId.trim().length > 0
+    && detail.evidenceArtifactId !== "00000000-0000-0000-0000-000000000000"
+    && Array.isArray(detail.rows)
+    && detail.rows.some((row) => row?.reason === UNRESOLVED_EVIDENCE_CONFLICT);
+}
+
+export function hasUnresolvedEvidenceConflict(coverage: AnalysisCoverage | null | undefined): boolean {
+  return (Array.isArray(coverage?.reasonCodes) && coverage.reasonCodes.includes(UNRESOLVED_EVIDENCE_CONFLICT))
+    || hasUnresolvedConflictRow(coverage?.resourceCoverage);
 }
 
 export function canAssertScopedAbsence(coverage: AnalysisCoverage | null | undefined): boolean {
