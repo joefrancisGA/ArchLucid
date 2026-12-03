@@ -1,11 +1,15 @@
+using System.Text.Json;
+
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.Bootstrap;
 using ArchLucid.Application.Exports;
 using ArchLucid.Application.Exports.ArchitectureReviewBoard;
 using static ArchLucid.Application.Exports.ArchitectureReviewBoard.ArchitectureReviewBoardExportHonestyCopy;
 using ArchLucid.Core.Explanation;
+using ArchLucid.Contracts.Analysis;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Common;
+using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Manifest;
 using ArchLucid.Contracts.Metadata;
 using ArchLucid.Core.Manifest;
@@ -13,7 +17,10 @@ using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Tenancy;
 using ArchLucid.Decisioning.CareerArtifacts;
+using ArchLucid.Persistence.Models;
 using ArchLucid.Persistence.Queries;
+
+using DocumentFormat.OpenXml.Packaging;
 
 using FluentAssertions;
 
@@ -158,6 +165,62 @@ public sealed class ArchitectureReviewExportServiceTests
 
         ms.Length.Should().BeGreaterThan(400);
         await result.Content.DisposeAsync();
+    }
+
+    [Theory]
+    [InlineData(ExportFormat.Html)]
+    [InlineData(ExportFormat.Docx)]
+    public async Task GenerateReportAsync_retains_unsupported_coverage_when_saved_snapshot_has_zero_findings(ExportFormat format)
+    {
+        const string runId = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        Guid runGuid = Guid.Parse(runId);
+        Guid evidenceId = Guid.Parse("44444444-4444-4444-8444-444444444444");
+        ArchitectureRunDetail detail = CreateCommittedDetail(runId);
+        string storedSnapshot = JsonSerializer.Serialize(new FindingsSnapshot
+        {
+            GenerationStatus = FindingsSnapshotGenerationStatus.Complete,
+            Findings = [],
+            ResourceCoverage = new ResourceAnalysisCoverageDetail(
+                1, "incomplete", evidenceId, new Dictionary<string, int> { ["unsupported"] = 1 }, 0,
+                [new("/synthetic/preview", "preview-control", "Microsoft.New/preview", null,
+                    "unsupported", "capability_unsupported", null, null, null)]),
+        });
+        Mock<IRunDetailQueryService> runDetailQuery = new();
+        runDetailQuery.Setup(x => x.GetRunDetailAsync(runId, It.IsAny<CancellationToken>())).ReturnsAsync(detail);
+        Mock<IArchitectureAnalysisService> analysis = new();
+        analysis.Setup(x => x.BuildAsync(It.IsAny<ArchitectureAnalysisRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ArchitectureAnalysisReport { Run = detail.Run, Manifest = detail.Manifest!, Summary = "Review summary." });
+        Mock<IAuthorityQueryService> authority = new();
+        ManifestDocument manifest = SealedExportReceiptTestSupport.ConfigureVerifiedSealedExport(
+            authority, runGuid, SealedExportReceiptTestSupport.CreateManifestHashService());
+        authority.Setup(x => x.GetRunDetailForExportAsync(It.IsAny<ScopeContext>(), runGuid, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => new RunDetailDto
+            {
+                Run = new RunRecord { RunId = runGuid },
+                GoldenManifest = manifest,
+                FindingCoverageSummary = new RunFindingCoverageSummary { EnginesSucceeded = 50 },
+                FindingsSnapshot = JsonSerializer.Deserialize<FindingsSnapshot>(storedSnapshot),
+            });
+
+        ArchitectureReviewExportService sut = CreateSut(
+            runDetailQuery.Object, analysis.Object, runId, authorityQueryService: authority.Object);
+        ExportResult result = await sut.GenerateReportAsync(runId, format, null, null, null, CancellationToken.None);
+        await using Stream content = result.Content;
+        string text;
+        if (format == ExportFormat.Docx)
+        {
+            using WordprocessingDocument document = WordprocessingDocument.Open(content, false);
+            text = document.MainDocumentPart!.Document.Body!.InnerText;
+        }
+        else
+        {
+            using StreamReader reader = new(content, leaveOpen: true);
+            text = await reader.ReadToEndAsync(CancellationToken.None);
+        }
+
+        text.Should().Contain("Absence of findings cannot be established.")
+            .And.Contain("preview-control").And.Contain("Microsoft.New/preview").And.Contain(evidenceId.ToString("D"))
+            .And.NotContain("No findings were found");
     }
 
     [Fact]

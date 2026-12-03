@@ -85,6 +85,63 @@ public sealed class RemediationInstanceServiceTests
     }
 
     [Fact]
+    public async Task High_impact_advisory_is_saved_but_cannot_be_approved_without_rollback()
+    {
+        ScopeContext scope = CreateScope();
+        InMemoryRemediationInstanceRepository instances = new();
+        InMemoryRemediationPatternMatchRepository matches = new()
+        {
+            ActiveMatch = CreateMatch(RemediationPatternMatchKind.ExactMatch),
+        };
+        InMemoryRemediationPatternRepository patterns = new();
+        patterns.Versions.Add(CreateVersion(RemediationPatternStatus.Approved, RemediationAutomationLevel.SemiAutomated,
+            new RemediationPatternVersionContent
+            {
+                ControlObjective = "Restrict public access to a high-impact resource",
+                Execution = new RemediationPatternExecutionDefinition
+                {
+                    RunbookRef = "forward-runbook",
+                    VerificationQueries = ["property:enablePublicNetworkAccess=false"],
+                },
+                Rollback = null,
+            }));
+        InMemorySnapshotRepository snapshots = new();
+        snapshots.Snapshots[SnapshotA] = CreateSnapshot(SnapshotA, Guid.NewGuid(), present: true);
+        Mock<IOperationalSecurityFindingRepository> findings = new();
+        findings.Setup(r => r.TryGetByIdInScopeAsync(scope.ToProjectScopeKey(), FindingId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateOperationalFinding(pathId: null));
+        Mock<IOperationalSecurityExceptionRepository> exceptions = new(MockBehavior.Strict);
+        exceptions.Setup(r => r.HasActiveExceptionForFindingInScopeAsync(
+            scope.ToProjectScopeKey(), FindingId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        Mock<IAdvisoryTerraformRepresentationService> advisory = new(MockBehavior.Strict);
+        RemediationInstanceService sut = CreateSut(instances, matches, patterns,
+            exceptionRepository: exceptions.Object,
+            snapshotRepository: snapshots, findingRepository: findings.Object, advisory: advisory.Object);
+
+        RemediationInstanceOperationResult saved = await sut.CreateFromMatchAsync(scope, FindingId, "creator");
+        saved.Succeeded.Should().BeTrue();
+        saved.Status.Should().Be(RemediationInstanceStatus.Classified);
+        Guid instanceId = saved.InstanceId!.Value;
+        RemediationInstanceOperationResult preflight = await sut.RunPreflightAsync(scope, instanceId, SnapshotA, "operator");
+        preflight.Succeeded.Should().BeFalse();
+        preflight.Blockers.Should().ContainSingle().Which.Should().Contain("Rollback definition is required");
+        (await sut.ApproveAsync(scope, instanceId, "approver")).ErrorMessage
+            .Should().Be("Only preflight-passed instances may be approved.");
+        (await sut.AssignWaveAsync(scope, instanceId, Guid.NewGuid(), "operator")).ErrorMessage
+            .Should().Be("Only approved instances may be assigned to a wave.");
+        (await sut.ExecuteAsync(scope, instanceId, SnapshotA, "operator", "blocked-rollback")).ErrorMessage
+            .Should().Be("Only wave-assigned instances may be executed.");
+
+        RemediationInstanceRecord stored = instances.Instances.Should().ContainSingle().Which;
+        stored.Status.Should().Be(RemediationInstanceStatus.PreflightBlocked);
+        stored.PreflightResultJson.Should().Contain("Rollback definition is required");
+        stored.ApprovedUtc.Should().BeNull();
+        stored.ExecutionSnapshotId.Should().BeNull();
+        instances.Evidence.Should().BeEmpty();
+        advisory.VerifyNoOtherCalls();
+    }
+
+    [Fact]
     public async Task Execute_does_not_set_verified_status()
     {
         InMemoryRemediationInstanceRepository instanceRepository = new();
@@ -1369,7 +1426,7 @@ public sealed class RemediationInstanceServiceTests
         InMemoryRemediationInstanceRepository instanceRepository,
         InMemoryRemediationPatternMatchRepository matchRepository,
         InMemoryRemediationPatternRepository patternRepository,
-        InMemoryOperationalSecurityExceptionRepository? exceptionRepository = null,
+        IOperationalSecurityExceptionRepository? exceptionRepository = null,
         InMemorySnapshotRepository? snapshotRepository = null,
         IOperationalSecurityFindingRepository? findingRepository = null,
         IRemediationPathNarrativeBuilder? pathNarrativeBuilder = null,

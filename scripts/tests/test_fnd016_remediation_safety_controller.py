@@ -41,6 +41,15 @@ class SafetyControllerTests(unittest.TestCase):
         self.assertEqual(result.status, "review_required")
         self.assertFalse(result.eligible_for_execution)
 
+    def test_high_impact_manual_rollback_plan_is_advice_not_recovery_readiness(self):
+        self.assertEqual(self.dry.status, "simulated")
+        self.assertEqual(self.rollback.status, "planned")
+        self.assertEqual(self.rollback.document["rollback"]["strategy"], "manual")
+        result = self.assess(resource_criticality={"r1": "high"})
+        self.assertEqual(result.status, "review_required")
+        self.assertEqual(result.reasons, ("independent_recovery_validation_required",))
+        self.assertIs(result.eligible_for_execution, False)
+
     def test_emergency_stop(self):
         self.assertEqual(self.assess(emergency_stop_active=True).reasons, ("emergency_stop",))
 
