@@ -10,7 +10,7 @@ internal static class TopologyProposalRequiredControlKeys
         if (string.IsNullOrWhiteSpace(value))
             return string.Empty;
 
-        return StripUnicodeFormatCharacters(value.Trim());
+        return CollapseInteriorUnicodeWhitespace(StripUnicodeFormatCharacters(value.Trim()));
     }
 
     internal static string NormalizeKey(string control)
@@ -23,7 +23,15 @@ internal static class TopologyProposalRequiredControlKeys
         if (withoutFormatCharacters.Length == 0)
             return string.Empty;
 
-        string[] segments = withoutFormatCharacters.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        return CollapseInteriorUnicodeWhitespace(withoutFormatCharacters);
+    }
+
+    private static string CollapseInteriorUnicodeWhitespace(string value)
+    {
+        if (value.Length == 0)
+            return string.Empty;
+
+        string[] segments = value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 
         return segments.Length == 0 ? string.Empty : string.Join(' ', segments);
     }

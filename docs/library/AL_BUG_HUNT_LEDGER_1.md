@@ -2,6 +2,20 @@
 
 ## Zone: topology-proposal-merge
 
+2026-12-03 seed hunt (seed→hit): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Picker **`topology-proposal-merge`** (`seedHunt: true`; catalog **unseeded**, **0** open rows). Re-read endpoint identity + merge gate paths; promoted **`TopologyProposalRequiredControlKeys.NormalizeManifestEndpointIdentity`**: interior U+00A0 (no-break space) between manifest words was not collapsed to ASCII space, so `FilterKnownRelationships` dropped relationships whose `SourceId` matched a declared service name only by NBSP-vs-space drift; align with `NormalizeKey` via shared `CollapseInteriorUnicodeWhitespace`. Regression `FilterKnownRelationships_keeps_relationship_when_source_endpoint_has_no_break_space_instead_of_ascii_space` failed then passed. Cheap-disproof: **valid-no-repro** `EndpointKeyIsKnown` lookup path (**same normalization**), **valid-no-repro** `ManifestEndpointReferencesEqual` graph label parity, **valid-no-repro** consensus `CanonicalizeConsensusManifestEndpointReference`, **valid-no-repro** edge mapper `TryResolveNodeId` format-normalization tail. Seeded five pass-#1 follow-on `(candidate)` monitors. Scoped filter **1652/1652** @ `e7a2103734` (`RunAnalyzers=false`). Private beta: when an invited operator pastes a service or relationship endpoint from Office or a web form that uses no-break spaces, merge keeps that relationship instead of dropping it as unknown.
+
+- [x] (proven) `TopologyProposalRequiredControlKeys.NormalizeManifestEndpointIdentity` — no-break space between words in relationship endpoints fails declared-service lookup — **hit 2026-12-03 seed hunt:** `CollapseInteriorUnicodeWhitespace`; regression above. [class:other]
+- [x] (valid-no-repro) `TopologyProposalRelationshipEndpointIndex.EndpointKeyIsKnown` — NBSP-only drift on lookup without format strip — **cheap-disproof 2026-12-03 seed hunt:** shared manifest identity normalization on lookup.
+- [x] (valid-no-repro) `TopologyProposalRelationshipEndpointIndex.ManifestEndpointReferencesEqual` — graph node label NBSP vs ASCII space — **cheap-disproof 2026-12-03 seed hunt:** equality path reuses fixed `NormalizeManifestEndpointIdentity`.
+- [x] (valid-no-repro) `TopologyProposalConsensusMerger.CanonicalizeConsensusManifestEndpointReference` — dual-model service labels with interior NBSP — **cheap-disproof 2026-12-03 seed hunt:** consensus canonicalization shares helper.
+- [x] (valid-no-repro) `TopologyProposalRelationshipEdgeMapper.TryResolveNodeId` — alias resolution tail after format strip without whitespace collapse — **cheap-disproof 2026-12-03 seed hunt:** mapper calls fixed manifest identity normalization.
+
+- [ ] (candidate) `TopologyProposalRelationshipEdgeMapper.TryResolveStrippedTerraformInstanceKey` — partial `for_each` inventory may bind stripped key to wrong instance — locus: indexed vs unindexed sets; input: one materialized instance; wrong outcome: mis-attach edge; reachability: terraform partial inventory (pass-1 reseed).
+- [ ] (candidate) `TopologyProposalConsensusMerger.PruneRelationshipsToDeclaredEndpoints` — secondary rename label with thin space may survive prune — locus: declared endpoint map; input: rename label NBSP variant; wrong outcome: prune drop; reachability: dual-model prune (pass-1 reseed).
+- [ ] (candidate) `AgentTopologyProposalGraphMerge.WithMergedTopologyProposals` — materialized label NBSP may fail graph node match before merge — locus: node matchers; input: inventoried label drift; wrong outcome: dangling edge; reachability: empty-graph materialize (pass-1 reseed).
+- [ ] (candidate) `TopologyProposalTerraformSourceIdHeuristics.PreferCategorizedSyntheticAlias` — duplicate labels across categories with Unicode space drift — locus: synthetic preference; input: colliding labels; wrong outcome: wrong category bind; reachability: synthetic heuristics (pass-1 reseed).
+- [ ] (candidate) `AgentTopologyProposalMergeGate.SanitizeRequiredControlEntries` — thin space inside compliance labels after format strip only — locus: control vs endpoint normalization parity; input: NBSP-only control label; wrong outcome: duplicate controls; reachability: compliance-only batch (pass-1 reseed).
+
 2026-11-17 seed hunt (seed→hit): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Picker **seed hunt** on five header `(candidate)` rows. Promoted `TopologyProposalRelationshipEndpointIndex.ManifestEndpointReferencesEqual`: graph node matching compared label/id strings with Terraform quote canonicalization only, so pasted endpoints with Unicode `Format` glyphs failed `TopologyProposalGraphNodeMatchers` even when manifest services indexed the clean label; extend equality with shared `NormalizeManifestEndpointIdentity`. Regressions `ManifestEndpointReferencesEqual_matches_references_that_differ_only_by_zero_width_format_character` and `TryResolveGraphTopologyNodeIdForService_returns_true_when_node_label_has_zero_width_format_character`. Cheap-disproof: **valid-no-repro** cross-agent batch keys (`RegisterDeclaredProposalEndpointKeys` uses `AddManifestServiceEndpointKeys` / `AddEndpointKey` format normalization); **valid-no-repro** structural post-processor declared sets (`DeclaredEndpointKeySetContains` delegates to `EndpointKeyIsKnown`); **proven** graph matcher path shares fixed equality helper; **invalid** `TryResolveManifestEndpointIdentity` — no symbol in zone sources (monitor mislabel). Scoped topology filter **1650/1650** (`RunAnalyzers=false`). Private beta: when an invited operator's topology agent pastes a service id that matches an inventory graph label except for invisible Unicode format characters, merge and relationship resolution keep that edge instead of dropping it.
 - [x] (proven) `TopologyProposalRelationshipEndpointIndex.ManifestEndpointReferencesEqual` — format characters in paired manifest references fail graph node matching — **hit 2026-11-17 seed hunt:** shared `NormalizeManifestEndpointIdentity`; regressions above. [class:other]
 - [x] (valid-no-repro) `CrossAgentProposalConsistencyGate` — accepted batch endpoint keys omit format-normalized service aliases — **cheap-disproof 2026-11-17 seed hunt:** `AddManifestServiceEndpointKeys` / `AddEndpointKey` normalization on batch registration.
@@ -155,18 +169,18 @@
 - [x] (valid-no-repro) `TopologyProposalConsensusMerger.CanonicalizeConsensusRelationshipEndpoint` — consensus may canonicalize equivalent indexed Terraform relationships to one stripped resource address — **cheap-disproof 2026-10-20 thorough hunt (lane C):** regressions `Merge_does_not_intersect_relationships_when_models_reference_different_indexed_terraform_instances` and `Merge_does_not_intersect_relationships_when_one_model_uses_unindexed_root_and_other_uses_indexed_instance`.
 
 2026-09-13 seed hunt #2395 (seed-only): reseeded topology-proposal-merge; no new hunt-ready rows.
-- **status:** unseeded
+- **status:** open
 - **impact:** medium
 - **aliases:** topology merge; merge gate; graph merge
 - **paths:** ArchLucid.Application/Runs/Orchestration/AgentTopologyProposalMergeGate.cs; ArchLucid.Application/Runs/Orchestration/AgentTopologyProposalGraphMerge.cs; ArchLucid.Application/Runs/Orchestration/TopologyProposalRelationshipEndpointIndex.cs; ArchLucid.Application/Runs/Orchestration/TopologyProposalRelationshipEndpointIndex.RelationshipValidation.cs; ArchLucid.Application/Runs/Orchestration/TopologyProposalRelationshipEdgeMapper.cs; ArchLucid.Application/Runs/Orchestration/TopologyProposalTerraformSourceIdHeuristics.cs; ArchLucid.Application/Runs/Orchestration/TopologyProposalConsensusMerger.cs
 - **test-filter:** FullyQualifiedName~AgentTopologyProposalMergeGateTests|FullyQualifiedName~AgentTopologyProposalGraphMergeTests|FullyQualifiedName~TopologyProposalRelationshipEndpointIndexTests|FullyQualifiedName~TopologyProposalRelationshipEdgeMapperTests
-- **hunts:** 0
-- **last-hunt:** never
-- **bugs-found:** 0
+- **hunts:** 1
+- **last-hunt:** 2026-12-03
+- **bugs-found:** 1
 - **consecutive-dry-hunts:** 0
-- **last-bug:** never
+- **last-bug:** 2026-12-03
 - **related-pd-tb:** none
-- **code-changed-since:** yes
+- **code-changed-since:** no
 
 2026-09-13 seed hunt #2302 (seed-only): reseeded topology-proposal-merge with `-Hint topology-proposal-merge`; no new hunt-ready rows.
 

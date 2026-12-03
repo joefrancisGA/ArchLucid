@@ -148,6 +148,39 @@ public sealed class TopologyProposalRelationshipEndpointIndexTests
     }
 
     [Fact]
+    public void FilterKnownRelationships_keeps_relationship_when_source_endpoint_has_no_break_space_instead_of_ascii_space()
+    {
+        const string sourceWithNbsp = "api\u00A0gateway";
+
+        List<ManifestService> services =
+        [
+            new ManifestService { ServiceName = "api gateway", ServiceId = "svc-api-gateway" },
+        ];
+
+        List<ManifestDatastore> datastores =
+        [
+            new ManifestDatastore { DatastoreName = "sql", DatastoreId = "ds-sql" },
+        ];
+
+        List<ManifestRelationship> relationships =
+        [
+            new ManifestRelationship
+            {
+                SourceId = sourceWithNbsp,
+                TargetId = "ds-sql",
+                RelationshipType = RelationshipType.ReadsFrom,
+            },
+        ];
+
+        List<ManifestRelationship> filtered = TopologyProposalRelationshipEndpointIndex.FilterKnownRelationships(
+            services,
+            datastores,
+            relationships);
+
+        filtered.Should().ContainSingle();
+    }
+
+    [Fact]
     public void FilterKnownRelationships_keeps_relationship_when_source_endpoint_has_zero_width_format_character()
     {
         const string sourceWithZeroWidth = "svc\u200B-api";
