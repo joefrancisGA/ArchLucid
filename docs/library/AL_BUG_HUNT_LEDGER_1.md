@@ -3568,6 +3568,14 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 ---
 
 ## Zone: arm-terraform-source-ids
+2026-12-03 seed hunt (seed-only): no rotation (`shouldRotate: false`; run-log streak on `storage-vs-data-category` is **1× dry** at picker tail). Picker **`arm-terraform-source-ids`** (`seedHunt: true`; **0** open `(candidate)` rows — zone **unseeded** in catalog). Re-read `TopologyProposalRelationshipEdgeMapper.BuildEndpointResolutionIndex` declared-alias branch (force-write when alias target resolves to inventoried node; unresolved targets cannot remap real `NodeId` — `MapRelationships_does_not_override_graph_resolution_with_conflicting_endpoint_alias` **passes**). No hunt-ready promotion; seeded five mechanism-backed `(candidate)` monitors below. Scoped filter **1017/1017** @ `b5461abb1f` (`RunAnalyzers=false`). No production code changed. Private beta: n/a.
+
+- [ ] (candidate) `TopologyProposalRelationshipEdgeMapper.BuildEndpointResolutionIndex` — ARM declared alias via `AddArmResourceIdResolutionAliases` may overwrite normalized ARM label keys when alias target is unresolved node id — locus: ARM alias branch; input: label = ARM path, alias target = typo id; wrong outcome: dropped edge; reachability: manifest rename ARM (reseed).
+- [ ] (candidate) `TopologyProposalRelationshipEdgeMapper.FollowEndpointAliasChain` — multi-hop alias ending at unresolved synthetic id may poison `ResolveEndpointNodeIds` — locus: alias chain walk; input: api→svc-missing→ds-1 chain; wrong outcome: empty resolve; reachability: declared rename dictionary (reseed).
+- [ ] (candidate) `TopologyProposalRelationshipEdgeMapper.ResolveAliasChainTerminal` — ARM terminal remaps through `NormalizeArmResourceId` to non-inventory substring — locus: ARM terminal branch; input: subscription-relative typo; wrong outcome: wrong node id string; reachability: dual ARM/consensus keys (reseed).
+- [ ] (candidate) `TopologyProposalRelationshipEdgeMapper.TryResolveNodeId` — canonical Terraform key alias registered with `TryAdd` after force override on raw key only — locus: canonical terraform alias register; input: quoted vs unquoted for_each keys; wrong outcome: partial override; reachability: for_each alias family (reseed).
+- [ ] (candidate) `TopologyProposalRelationshipEdgeMapper.BuildEndpointResolutionIndex` — shared leaf removal then declared alias `TryAdd` may resurrect ambiguous leaf key — locus: post-alias shared-leaf `Remove`; input: shared `azurerm_*.name` + stale alias; wrong outcome: first-module bind; reachability: multi-module leaf fan-out (reseed).
+
 
 2026-11-17 seed hunt (seed→hit): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Picker **seed hunt** on five header `(candidate)` rows. Promoted `BuildEndpointResolutionIndex` declared alias loop: a rename alias whose target resolves to an inventoried node must override label keys registered during node indexing; unresolved alias targets keep first-wins `TryAdd` (`MapRelationships_does_not_override_graph_resolution_with_conflicting_endpoint_alias`). Regression `MapRelationships_applies_declared_endpoint_alias_when_key_already_mapped_from_node_label` via `RegisterDeclaredEndpointAlias`. Cheap-disproof: duplicate manifest rows intentionally emit parallel identical `EdgeId` edges (`MapRelationships_emits_parallel_edges_for_duplicate_manifest_relationship_rows`); `AuthenticatesWith`→`DependsOn` (`MapRelationships_maps_AuthenticatesWith_to_DependsOn_edge`); `DeclaredEndpointKeySetContains` quoted instance keys (`DeclaredEndpointKeySetContains_matches_quoted_and_unquoted_terraform_instance_keys`). Scoped filter **1017/1017** (`RunAnalyzers=false`). Private beta: when an invited operator declares an endpoint rename alias to a canonical inventoried node, topology relationship merge now honors that alias even when the old label still indexes another node.
 - [x] (proven) `TopologyProposalRelationshipEdgeMapper.BuildEndpointResolutionIndex` — rename alias must override stale label mapping — **hit 2026-11-17 seed hunt:** `RegisterDeclaredEndpointAlias` force-write when alias target resolves; regression above. [class:state-machine-gap]
@@ -3739,6 +3747,18 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 2026-10-20 seed hunt (seed→hit): promoted declared `endpointAliases` ARM keys with trailing slashes not indexed under `NormalizeArmResourceId`, so relationships using the canonical ARM path missed rename aliases and graph merge dropped edges; register ARM alias keys via `TopologyProposalEndpointArmKeys.AddArmResourceIdResolutionAliases`; regression `MapRelationships_resolves_declared_alias_when_alias_key_is_arm_id_with_trailing_slash`; 993 scoped edge-mapper/graph-merge tests passed.
 
 - **id:** arm-terraform-source-ids
+- **status:** open
+- **impact:** medium
+- **aliases:** ARM resource ids; terraform source id; endpoint index
+- **paths:** ArchLucid.Application/Runs/Orchestration/TopologyProposalRelationshipEdgeMapper.cs; ArchLucid.Application/Runs/Orchestration/TopologyProposalRelationshipEndpointIndex.cs
+- **test-filter:** FullyQualifiedName~TopologyProposalRelationshipEdgeMapperTests|FullyQualifiedName~AgentTopologyProposalGraphMergeTests
+- **hunts:** 1
+- **bugs-found:** 0
+- **consecutive-dry-hunts:** 0
+- **last-hunt:** 2026-12-03
+- **last-bug:** never
+- **related-pd-tb:** none
+- **code-changed-since:** no
 
 2026-10-09 seed hunt (seed-only): re-read the selected edge mapper, endpoint index, and focused tests; no row was promoted because the focused test run was blocked before execution by unrelated `ARCH002` in `ArchLucid.Core/Auth/Saml/SamlMetadataDiscoveryParser.cs`.
 - [x] (proven) `TopologyProposalRelationshipEdgeMapper.BuildEndpointResolutionIndex` — declared `endpointAliases` ARM keys with trailing slashes were trimmed but not registered under `NormalizeArmResourceId`, so relationships using the canonical ARM path missed rename aliases and graph merge dropped edges — **hit 2026-10-20 seed hunt:** register ARM alias keys via `TopologyProposalEndpointArmKeys.AddArmResourceIdResolutionAliases`; regression `MapRelationships_resolves_declared_alias_when_alias_key_is_arm_id_with_trailing_slash`.
