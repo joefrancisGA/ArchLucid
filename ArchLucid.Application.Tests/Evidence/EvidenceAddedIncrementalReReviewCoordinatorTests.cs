@@ -61,6 +61,52 @@ public sealed class EvidenceAddedIncrementalReReviewCoordinatorTests
     }
 
     [Theory]
+    [InlineData("tenant")]
+    [InlineData("workspace")]
+    [InlineData("project")]
+    [InlineData("run")]
+    [InlineData("archived")]
+    public async Task Queued_review_rejects_mismatched_header_before_loading_knowledge_model(string mismatch)
+    {
+        Guid runId = Guid.NewGuid();
+        RunRecord wrong = new()
+        {
+            RunId = mismatch == "run" ? Guid.NewGuid() : runId,
+            TenantId = mismatch == "tenant" ? Guid.NewGuid() : DefaultScope.TenantId,
+            WorkspaceId = mismatch == "workspace" ? Guid.NewGuid() : DefaultScope.WorkspaceId,
+            ScopeProjectId = mismatch == "project" ? Guid.NewGuid() : DefaultScope.ProjectId,
+            ArchivedUtc = mismatch == "archived" ? DateTime.UtcNow : null,
+            LegacyRunStatus = nameof(ArchitectureRunStatus.ReadyForCommit),
+        };
+        Mock<IScopeContextProvider> scopeContextProvider = new();
+        scopeContextProvider.Setup(provider => provider.GetCurrentScope()).Returns(DefaultScope);
+        Mock<IEvidenceAddedIncrementalReReviewQueue> queue = new();
+        Func<CancellationToken, Task>? captured = null;
+        queue.Setup(q => q.EnqueueAsync(It.IsAny<Func<CancellationToken, Task>>(), It.IsAny<CancellationToken>()))
+            .Callback<Func<CancellationToken, Task>, CancellationToken>((work, _) => captured = work)
+            .Returns(ValueTask.CompletedTask);
+        Mock<IRunRepository> runRepository = new();
+        runRepository.Setup(repository => repository.GetByIdAsync(DefaultScope, runId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(wrong);
+        Mock<IArchitectureKnowledgeModelAccess> modelAccess = new();
+        using ServiceProvider services = new ServiceCollection()
+            .AddSingleton(runRepository.Object)
+            .AddSingleton(modelAccess.Object)
+            .BuildServiceProvider();
+        EvidenceAddedIncrementalReReviewCoordinator sut = new(
+            scopeContextProvider.Object, queue.Object, services.GetRequiredService<IServiceScopeFactory>(),
+            Options.Create(new IncrementalReReviewOnEvidenceAddedOptions { Enabled = true }),
+            NullLogger<EvidenceAddedIncrementalReReviewCoordinator>.Instance);
+
+        await sut.TryScheduleAfterBulkUploadAsync(runId, 1);
+        captured.Should().NotBeNull();
+        await captured!(CancellationToken.None);
+
+        runRepository.Verify(repository => repository.GetByIdAsync(DefaultScope, runId, It.IsAny<CancellationToken>()), Times.Once);
+        modelAccess.VerifyNoOtherCalls();
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task TryScheduleAfterBulkUploadAsync_background_work_records_terminal_outcome(bool cancelDuringReview)
@@ -76,10 +122,18 @@ public sealed class EvidenceAddedIncrementalReReviewCoordinatorTests
             .Callback<Func<CancellationToken, Task>, CancellationToken>((workItem, _) => captured = workItem)
             .Returns(ValueTask.CompletedTask);
 
+        RunRecord matching = new()
+        {
+            RunId = runId,
+            TenantId = DefaultScope.TenantId,
+            WorkspaceId = DefaultScope.WorkspaceId,
+            ScopeProjectId = DefaultScope.ProjectId,
+            LegacyRunStatus = nameof(ArchitectureRunStatus.ReadyForCommit),
+        };
         Mock<IRunRepository> runRepository = new();
         runRepository
             .Setup(repository => repository.GetByIdAsync(DefaultScope, runId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new RunRecord { LegacyRunStatus = nameof(ArchitectureRunStatus.ReadyForCommit) });
+            .ReturnsAsync(matching);
         Mock<IArchitectureKnowledgeModelAccess> modelAccess = new();
         ArchitectureKnowledgeModel model = new()
         {
@@ -93,7 +147,7 @@ public sealed class EvidenceAddedIncrementalReReviewCoordinatorTests
             ]
         };
         modelAccess
-            .Setup(access => access.GetForRunAsync(DefaultScope, runId, It.IsAny<CancellationToken>()))
+            .Setup(access => access.GetForLoadedRunAsync(DefaultScope, matching, It.IsAny<CancellationToken>()))
             .ReturnsAsync(model);
         Mock<IIncrementalReReviewService> reReviewService = new();
         reReviewService
