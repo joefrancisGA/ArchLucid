@@ -8,7 +8,7 @@ import { RUN_ASSESSMENT_NARRATIVE_OPEN_PARAM } from "@/lib/reviews/run-assessmen
 
 import { RunDetailRunExplanationCollapsible } from "./RunDetailRunExplanationCollapsible";
 
-const { download } = vi.hoisted(() => ({ download: vi.fn<(blob: Blob, name: string) => Promise<void>>() }));
+const { download } = vi.hoisted(() => ({ download: vi.fn<(blob: Blob, name: string) => Promise<void>>().mockResolvedValue(undefined) }));
 vi.mock("@/lib/api/downloads-blob-trigger-browser", () => ({ triggerBrowserBlobDownload: download }));
 
 const searchParamsHarness = vi.hoisted(() => {
