@@ -88,7 +88,10 @@ public static class ArchitectureRecommendationLlmHeuristicMerger
             Dependencies = heuristic.Dependencies,
             ValidationMethod = PreferNonEmpty(llmOverlay.ValidationMethod, heuristic.ValidationMethod),
             Confidence = llmOverlay.Confidence > 0 ? llmOverlay.Confidence : heuristic.Confidence,
-            RequiresHumanApproval = llmOverlay.RequiresHumanApproval ?? heuristic.RequiresHumanApproval,
+            // Model prose may add an approval requirement, but cannot remove one set by the specialist.
+            RequiresHumanApproval = heuristic.RequiresHumanApproval == true
+                ? true
+                : llmOverlay.RequiresHumanApproval ?? heuristic.RequiresHumanApproval,
             Provenance = provenance,
         };
     }

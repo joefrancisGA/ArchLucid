@@ -22,7 +22,7 @@ export type PolicyPacksWorkspaceSelectionSlice = {
   readonly togglingOrganizationRequiredAssignmentId: string | null;
   readonly archivingAssignmentId: string | null;
   readonly refreshWorkspaceSelection: () => Promise<void>;
-  readonly onToggleWorkspaceSelection: (assignmentId: string, nextEnabled: boolean) => Promise<void>;
+  readonly onToggleWorkspaceSelection: (assignmentId: string, nextEnabled: boolean) => Promise<boolean>;
   readonly onToggleOrganizationRequired: (assignmentId: string, nextOrganizationRequired: boolean) => Promise<void>;
   readonly onArchiveAssignment: (assignmentId: string) => Promise<void>;
 };
@@ -52,7 +52,7 @@ export function usePolicyPacksWorkspaceSelection(
   const onToggleWorkspaceSelection = useCallback(
     async (assignmentId: string, nextEnabled: boolean) => {
       if (!controls.canMutatePacks) {
-        return;
+        return false;
       }
 
       setTogglingAssignmentId(assignmentId);
@@ -61,10 +61,14 @@ export function usePolicyPacksWorkspaceSelection(
       try {
         await setPolicyPackAssignmentEnabled(assignmentId, nextEnabled);
         await controls.load();
+
+        return true;
       } catch (e) {
         const failure = toApiLoadFailure(e);
         const blocked = policyPackMutationBlockedReason(failure);
         controls.setFailure(blocked !== null ? { ...failure, message: blocked } : failure);
+
+        return false;
       } finally {
         setTogglingAssignmentId(null);
       }

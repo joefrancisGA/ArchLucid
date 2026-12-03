@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
+import { useCallback, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
 
 import { enrichSignedRecordsListRows } from "./enrich-signed-records-list-rows";
 import type { SignedRecordsListRow } from "./signed-records-list-row";
@@ -16,6 +16,8 @@ export function useSignedRecordsListEnrichment(options: {
   const [retryingRunId, setRetryingRunId] = useState<string | null>(null);
   const [retryFailedRunId, setRetryFailedRunId] = useState<string | null>(null);
   const [retrySucceededRunId, setRetrySucceededRunId] = useState<string | null>(null);
+  const retryRequestsRef = useRef<Map<string, symbol>>(new Map());
+  const activeRetryRef = useRef<symbol | null>(null);
 
   const enrichRows = useCallback(
     async (baseRows: readonly SignedRecordsListRow[], canApplyState: () => boolean) => {
@@ -48,6 +50,10 @@ export function useSignedRecordsListEnrichment(options: {
   );
 
   const resetRetryState = useCallback(() => {
+    // A replacement list request owns any subsequent row state.
+    retryRequestsRef.current.clear();
+    activeRetryRef.current = null;
+    setRetryingRunId(null);
     setRetryFailedRunId(null);
     setRetrySucceededRunId(null);
   }, []);
@@ -60,6 +66,13 @@ export function useSignedRecordsListEnrichment(options: {
         return;
       }
 
+      const request = Symbol();
+      retryRequestsRef.current.set(runId, request);
+      activeRetryRef.current = request;
+
+      const canApplyRow = () => mountedRef.current && retryRequestsRef.current.get(runId) === request;
+      const ownsStatus = () => activeRetryRef.current === request;
+
       setRetryingRunId(runId);
       setRetryFailedRunId(null);
       setRetrySucceededRunId(null);
@@ -67,29 +80,32 @@ export function useSignedRecordsListEnrichment(options: {
       try {
         const [enrichedRow] = await enrichSignedRecordsListRows([existingRow]);
 
-        if (!mountedRef.current) {
+        if (!canApplyRow()) {
           return;
         }
 
         setRows((currentRows) => currentRows.map((row) => (row.runId === runId ? enrichedRow : row)));
 
-        if (enrichedRow.recordLookupFailure !== null || enrichedRow.signedRecordHref === null) {
-          setRetryFailedRunId(runId);
-        } else {
-          setRetrySucceededRunId(runId);
+        if (ownsStatus()) {
+          if (enrichedRow.recordLookupFailure !== null || enrichedRow.signedRecordHref === null) {
+            setRetryFailedRunId(runId);
+          } else {
+            setRetrySucceededRunId(runId);
+          }
         }
       } catch {
-        if (!mountedRef.current) {
-          return;
+        if (canApplyRow() && ownsStatus()) {
+          setRetryFailedRunId(runId);
         }
-
-        setRetryFailedRunId(runId);
       } finally {
-        if (!mountedRef.current) {
-          return;
-        }
+        if (canApplyRow()) {
+          retryRequestsRef.current.delete(runId);
 
-        setRetryingRunId(null);
+          if (ownsStatus()) {
+            activeRetryRef.current = null;
+            setRetryingRunId(null);
+          }
+        }
       }
     },
     [mountedRef, rows, setRows],
