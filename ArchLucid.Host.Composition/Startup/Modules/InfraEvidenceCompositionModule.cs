@@ -99,7 +99,9 @@ public static class InfraEvidenceCompositionModule
         services.AddScoped<IInferenceQuestionnaireItemGenerator, InferenceQuestionnaireItemGenerator>();
         services.AddScoped<IRemediationPatternService, RemediationPatternService>();
         services.AddScoped<IRemediationPatternMatcherService, RemediationPatternMatcherService>();
-        services.AddScoped<IRemediationInstanceService, RemediationInstanceService>();
+        services.AddScoped<RemediationInstanceService>();
+        services.AddScoped<IRemediationInstanceService>(sp => sp.GetRequiredService<RemediationInstanceService>());
+        services.AddScoped<IRemediationOperationalPlanReview>(sp => sp.GetRequiredService<RemediationInstanceService>());
         services.AddScoped<IRemediationPathNarrativeBuilder, RemediationPathNarrativeBuilder>();
         services.AddScoped<IRemediationInstanceQueryService, RemediationInstanceQueryService>();
         services.AddScoped<IRemediationPrioritizationService, RemediationPrioritizationService>();

@@ -1,0 +1,13 @@
+# FND-122 advisory approval integration
+
+[FND-122 preflight](FND122_OPERATIONAL_PLAN_PREFLIGHT.md) supplies an evidence-ready status, not approval. The host operational review authority uses the existing authenticated actor, active project and read/execute authorization policies. A separate trusted source must provide a current plan and independently established pin and verify the human's plan-specific permission. That source must independently authorize an incident and rationale reference for emergency review. There is no permissive default or raw dossier endpoint.
+
+A plan owner can bind a step to a passed IE-13 preflight only when the stored finding, frozen pattern, target, inventory snapshot, scope and rowversion match. The binding pins the plan and dossier digest and is not replaceable in place. The existing approval route uses the operational review path whenever it sees this binding. It rechecks current authorization, evidence, policy, operating conditions, the latest materialized inventory and freshness before commitment. The current dossier and actor are checked again after audit. A separate reviewer is required. The existing repository transaction compares the rowversion and commits the approval and exact preflight evidence together. The plan is reported approved only when every current step has a matching atomic receipt. Partial per-step approvals are not portfolio approval.
+
+Emergency review receives the same hard preflight and rollback/recovery checks. It does not permit skipping a freeze, missing evidence or a required reviewer. The durable audit records requests, denials, and incident and rationale references, while the atomic receipt records which exact authorization was committed. Audited intent alone is not approval. Audit failures fail closed.
+
+Bound reviews are advisory-only. Legacy instance review remains unchanged for unbound preflight. A bound review never attaches its instance to a legacy wave or executes through a legacy route, and it never claims observed execution. No new public API, storage schema, cloud writer, worker permission or change to the existing central deny-unconfigured remediation authority is introduced.
+
+## Activation boundary
+
+The API host and existing IE-13 review dispatch are wired. A trusted `IReviewedOperationalPlanSource` must be provisioned before bound operational plans can advance in production. The independently reviewed plan source owns converting FND-119/120/121 artifacts to the current dossier, associating owner-approved service policy and accountable human/incident decisions. None is configured by this change, so the default host refuses review. The ordinary unbound IE-13 workflow still works.
