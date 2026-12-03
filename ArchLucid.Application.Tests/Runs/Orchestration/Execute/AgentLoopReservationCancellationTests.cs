@@ -72,19 +72,24 @@ public sealed class AgentLoopReservationCancellationTests
         Assert.True((await store.TryReserveAsync(contending)).Allowed);
         Assert.False((await store.TryReserveAsync(Request(Guid.NewGuid().ToString(), 1m))).Allowed);
 
-        RunScopedLlmBudgetReservationRequest Request(string runId, decimal amount) => new()
+        RunScopedLlmBudgetReservationRequest Request(string runId, decimal amount)
         {
-            ReservationId = Guid.NewGuid(),
-            TenantId = tenant,
-            RunId = runId,
-            IdempotencyKey = runId,
-            PeriodKey = "2026-12",
-            UtcNow = DateTimeOffset.UnixEpoch,
-            CurrentPressureUsd = 2m,
-            ReserveUsd = amount,
-            HardCapUsd = 10m,
-            AccountingGracePercent = 0m,
-            ReservationTtl = TimeSpan.FromMinutes(10),
-        };
+            var now = DateTimeOffset.UnixEpoch;
+
+            return new()
+            {
+                ReservationId = Guid.NewGuid(),
+                TenantId = tenant,
+                RunId = runId,
+                IdempotencyKey = runId,
+                PeriodKey = now.ToString("yyyy-MM"),
+                UtcNow = now,
+                CurrentPressureUsd = 2m,
+                ReserveUsd = amount,
+                HardCapUsd = 10m,
+                AccountingGracePercent = 0m,
+                ReservationTtl = TimeSpan.FromMinutes(10),
+            };
+        }
     }
 }
