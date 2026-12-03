@@ -108,8 +108,7 @@ public sealed class PolicyPackCorpusIndexer(IOptionsMonitor<PolicyPackCorpusInde
             string content =
                 $"[{rulePackId} v{version}] [{severity}] {controlName} ({appliesTo}): {description}";
 
-            string hashInput = $"{rulePackId}|{version}|{rule.RuleId}|{description}";
-            string contentHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(hashInput)));
+            string contentHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(content)));
 
             yield return new RetrievalDocument
             {
