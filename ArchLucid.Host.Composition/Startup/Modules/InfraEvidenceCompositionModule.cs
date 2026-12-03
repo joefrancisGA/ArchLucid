@@ -69,8 +69,6 @@ public static class InfraEvidenceCompositionModule
         services.AddScoped<IAuditEvidenceLineageService, AuditEvidenceLineageService>();
         services.AddScoped<ISecurityCrosswalkService, SecurityCrosswalkService>();
         services.AddScoped<IOperationalSecurityFindingIngestService, OperationalSecurityFindingIngestService>();
-        services.AddScoped<IMaliciousDependencyAuthorizedEvidenceService, MaliciousDependencyAuthorizedEvidenceService>();
-        services.AddScoped<IMaliciousDependencyPreInstallGateService, MaliciousDependencyPreInstallGateService>();
         services.AddScoped<IPrivilegePathEngine, PrivilegePathEngine>();
         services.AddScoped<IIntendedReachabilityEngine, IntendedReachabilityEngine>();
         services.AddScoped<IToxicCombinationEngine, ToxicCombinationEngine>();

@@ -744,6 +744,8 @@ public sealed class InfraEvidenceCompositionModuleTests
 
         using IServiceScope serviceScope = provider.CreateScope();
 
+        serviceScope.ServiceProvider.GetService<IMaliciousDependencyAuthorizedEvidenceService>().Should().BeNull();
+        serviceScope.ServiceProvider.GetService<IMaliciousDependencyPreInstallGateService>().Should().BeNull();
         serviceScope.ServiceProvider.GetRequiredService<IPrivilegePathEngine>()
             .Should().BeOfType<PrivilegePathEngine>();
         serviceScope.ServiceProvider.GetRequiredService<IFourRealityDriftEngine>()
