@@ -50,6 +50,35 @@ public sealed class OperationalImpactFailoverAcceptanceTests
         Assert.Equal(OperationalSafety.Unsafe, Review(assessment).Decision);
     }
 
+    [Theory]
+    [InlineData("shared-dns")]
+    [InlineData("shared-identity")]
+    public void Both_healthy_routes_fail_when_the_only_shared_required_dependency_is_removed(string shared)
+    {
+        OperationalDependencyNode[] nodes =
+        [
+            new(Service, OperationalAvailability.Available, Critical: true, Requires: [[Primary, Secondary]]),
+            new(Primary, OperationalAvailability.Available, Critical: false, Requires: [[shared]]),
+            new(Secondary, OperationalAvailability.Available, Critical: false, Requires: [[shared]]),
+            new(shared, OperationalAvailability.Available, Critical: false, Requires: []),
+        ];
+
+        var singleRoute = OperationalImpactEvaluator.Assess(new(nodes, [Primary], TopologyComplete: true));
+        Assert.Equal(OperationalAvailability.Available, singleRoute.Services[Service]);
+
+        var commonMode = OperationalImpactEvaluator.Assess(new(nodes, [shared], TopologyComplete: true));
+        Assert.Equal(OperationalAvailability.Unavailable, commonMode.Services[Primary]);
+        Assert.Equal(OperationalAvailability.Unavailable, commonMode.Services[Secondary]);
+        Assert.Equal(OperationalAvailability.Unavailable, commonMode.Services[Service]);
+        Assert.Equal(1, commonMode.MinimumCriticalOutages);
+        Assert.Equal(1, commonMode.MaximumCriticalOutages);
+        Assert.Equal(OperationalSafety.Unsafe, Review(commonMode).Decision);
+
+        var incomplete = OperationalImpactEvaluator.Assess(new(nodes, [Primary], TopologyComplete: false));
+        Assert.Equal(OperationalAvailability.Unknown, incomplete.Services[Service]);
+        Assert.Equal(OperationalSafety.Unknown, Review(incomplete).Decision);
+    }
+
     private static OperationalImpactAssessment Assess(IReadOnlyList<string> removed, bool topologyComplete) =>
         OperationalImpactEvaluator.Assess(new OperationalScenario(
             [

@@ -173,6 +173,28 @@ public sealed class OperationalContinuitySimulationTests
         Assert.Equal("not-pinned", result.RecoveryObjective);
     }
 
+
+    [Fact]
+    public void Recorded_zero_outages_and_an_absent_policy_have_distinct_results_for_the_same_outage()
+    {
+        var fixture = new Fixture();
+        var changes = new[] { Revoke, Remove };
+        var pinned = fixture.Receipt with { Objective = new(0, null, "approved-no-outage-objective") };
+        var missing = fixture.Receipt with { Objective = null };
+
+        var limited = Assert.IsType<OperationalContinuityResult>(fixture.Run(changes, pinned));
+        var unpinned = Assert.IsType<OperationalContinuityResult>(fixture.Run(changes, missing));
+        var limitedCombined = Assert.Single(limited.Scenarios, row => row.Changes.Count == 2);
+        var unpinnedCombined = Assert.Single(unpinned.Scenarios, row => row.Changes.Count == 2);
+
+        Assert.Equal(2, limitedCombined.MinimumNewCriticalOutages);
+        Assert.Equal(limitedCombined.MinimumNewCriticalOutages, unpinnedCombined.MinimumNewCriticalOutages);
+        Assert.Equal("modeled-outage-limit-exceeded", limitedCombined.CriticalOutageObjective);
+        Assert.Equal("not-pinned", unpinnedCombined.CriticalOutageObjective);
+        Assert.Contains("approved-no-outage-objective", limited.EvidenceIds);
+        Assert.DoesNotContain("approved-no-outage-objective", unpinned.EvidenceIds);
+    }
+
     [Fact]
     public async Task Existing_coverage_surfaces_share_the_same_advisory_projection_without_reclassifying_coverage()
     {
