@@ -57,4 +57,6 @@ public static class TenantSettingKeys
 
     /// <summary>When false, only workspace administrators may delete or archive architectures and in-flight reviews.</summary>
     public const string AllowCreatorDeleteOwnedWork = "Governance.AllowCreatorDeleteOwnedWork";
+    /// <summary>Reserved uncached project/service governance settings in the existing tenant setting table.</summary>
+    public const string OperationalSafetyPolicyPrefix = "governance.operational-safety.v1.";
 }

@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 
 using ArchLucid.Core.Tenancy;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Caching;
 
 namespace ArchLucid.Persistence.Tenancy;
@@ -29,6 +30,7 @@ public sealed class CachingTenantSettingsRepository(
 
         // Delete authorization needs the current setting even when a different host wrote it.
         if (string.Equals(normalizedKey, TenantSettingKeys.AllowCreatorDeleteOwnedWork, StringComparison.OrdinalIgnoreCase)
+            || normalizedKey.StartsWith(TenantSettingKeys.OperationalSafetyPolicyPrefix, StringComparison.Ordinal)
             || WritesInFlight.ContainsKey(slot))
             return await _inner.TryGetAsync(tenantId, normalizedKey, cancellationToken);
 
@@ -94,6 +96,15 @@ public sealed class CachingTenantSettingsRepository(
             CompleteWrite(slot);
         }
     }
+
+    // Safety settings deliberately bypass the cross-request cache, including when another host writes them.
+    public Task<TenantOperationalSafetySettingValues> ReadOperationalSafetySettingsAsync(
+        Guid tenantId, string projectSettingKey, string? serviceSettingKey, CancellationToken ct) =>
+        _inner.ReadOperationalSafetySettingsAsync(tenantId, projectSettingKey, serviceSettingKey, ct);
+
+    public Task<bool> TryReplaceOperationalSafetySettingAsync(Guid tenantId, string settingKey, string? expected,
+        string replacement, IArchLucidUnitOfWork work, CancellationToken ct) =>
+        _inner.TryReplaceOperationalSafetySettingAsync(tenantId, settingKey, expected, replacement, work, ct);
 
     private static void CompleteWrite((Guid TenantId, string SettingKey) slot)
     {

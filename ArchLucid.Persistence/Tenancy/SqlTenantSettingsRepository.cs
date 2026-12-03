@@ -1,5 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 
+using ArchLucid.Core.Tenancy;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Connections;
 
 using Dapper;
@@ -52,6 +54,71 @@ public sealed class SqlTenantSettingsRepository(
         _sqlOperations.ExecuteAsync(
             ct => DeleteCoreAsync(tenantId, settingKey, ct),
             cancellationToken);
+
+    public Task<TenantOperationalSafetySettingValues> ReadOperationalSafetySettingsAsync(
+        Guid tenantId, string projectSettingKey, string? serviceSettingKey, CancellationToken ct)
+    {
+        ArgumentOutOfRangeException.ThrowIfEqual(tenantId, Guid.Empty);
+        string projectKey = RequireOperationalSafetyKey(projectSettingKey);
+        string? serviceKey = serviceSettingKey is null ? null : RequireOperationalSafetyKey(serviceSettingKey);
+
+        return _sqlOperations.ExecuteAsync(async innerCt =>
+        {
+            // One statement and a serializable range lock give the resolver a coherent pair, including missing rows.
+            const string sql = """
+                SELECT SettingKey, SettingValue
+                FROM dbo.TenantSettings WITH (HOLDLOCK)
+                WHERE TenantId = @TenantId AND (SettingKey = @ProjectKey OR SettingKey = @ServiceKey);
+                """;
+            await using SqlConnection connection = await _connectionFactory.CreateOpenConnectionAsync(innerCt);
+            var rows = await connection.QueryAsync<(string Key, string Value)>(new CommandDefinition(sql,
+                new { TenantId = tenantId, ProjectKey = projectKey, ServiceKey = serviceKey }, cancellationToken: innerCt));
+            string? project = null, service = null;
+            foreach (var (key, value) in rows)
+            {
+                if (string.Equals(key, projectKey, StringComparison.Ordinal))
+                    project = value;
+                else if (string.Equals(key, serviceKey, StringComparison.Ordinal))
+                    service = value;
+            }
+            return new TenantOperationalSafetySettingValues(project, service);
+        }, ct);
+    }
+
+    public async Task<bool> TryReplaceOperationalSafetySettingAsync(Guid tenantId, string settingKey, string? expected,
+        string replacement, IArchLucidUnitOfWork work, CancellationToken ct)
+    {
+        ArgumentOutOfRangeException.ThrowIfEqual(tenantId, Guid.Empty);
+        string key = RequireOperationalSafetyKey(settingKey);
+        TenantSettingsWriteGuard.EnsureSettingValueLength(replacement);
+        if (!work.SupportsExternalTransaction)
+            throw new InvalidOperationException("The operational safety setting requires a shared SQL transaction.");
+
+        const string lockedRead = """
+            SELECT SettingValue FROM dbo.TenantSettings WITH (UPDLOCK, HOLDLOCK)
+            WHERE TenantId = @TenantId AND SettingKey = @SettingKey;
+            """;
+        string? current = await work.Connection.QuerySingleOrDefaultAsync<string>(new CommandDefinition(lockedRead,
+            new { TenantId = tenantId, SettingKey = key }, work.Transaction, cancellationToken: ct));
+        if (!string.Equals(current, expected, StringComparison.Ordinal))
+            return false;
+
+        await work.Connection.ExecuteAsync(new CommandDefinition(UpsertSql,
+            new { TenantId = tenantId, SettingKey = key, SettingValue = replacement }, work.Transaction, cancellationToken: ct));
+        return true;
+    }
+
+    private static string RequireOperationalSafetyKey(string key)
+    {
+        string normalized = TenantSettingKeyNormalizer.Normalize(key);
+        string prefix = TenantSettingKeys.OperationalSafetyPolicyPrefix;
+        if (!normalized.StartsWith(prefix, StringComparison.Ordinal)
+            || normalized.Length != prefix.Length + 64
+            || !normalized.AsSpan(prefix.Length).ToString().All(Uri.IsHexDigit))
+            throw new ArgumentException("A reserved operational safety policy key is required.", nameof(key));
+
+        return normalized;
+    }
 
     private async Task<string?> TryGetCoreAsync(Guid tenantId, string settingKey, CancellationToken cancellationToken)
     {

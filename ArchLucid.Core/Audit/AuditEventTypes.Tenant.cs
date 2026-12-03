@@ -180,4 +180,6 @@ public static partial class AuditEventTypes
 
     /// <summary>Tenant sponsor digest preferences updated (<c>PUT /v1/tenant/sponsor-digest-preferences</c>).</summary>
     public const string SponsorDigestPreferencesUpdated = "SponsorDigestPreferencesUpdated";
+    /// <summary>A project or service operational safety policy revision was committed by a tenant administrator.</summary>
+    public const string OperationalSafetyPolicyUpdated = "OperationalSafetyPolicyUpdated";
 }

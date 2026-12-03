@@ -119,6 +119,7 @@ public static class ApiWebLayerServiceCollectionExtensions
         services.AddScoped<IOperationalRouteSetReceiptSource, Security.SignedOperationalRouteSetSource>();
         services.AddScoped<OperationalRouteEvidenceReader>();
         services.AddScoped<IOperationalContinuityEvidenceSource, Security.SignedOperationalContinuitySource>();
+        services.AddScoped<OperationalSafetyPolicySettings>();
         services.AddScoped<OperationalContinuityPreviewReader>();
         services.Configure<SecureNowFreePublicIpAssessmentOptions>(
             configuration.GetSection(SecureNowFreePublicIpAssessmentOptions.SectionName));
