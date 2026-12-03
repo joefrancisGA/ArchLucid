@@ -58,6 +58,14 @@ verifier reads the unchanged lock, rejects incomplete or inconsistent evidence,
 and emits no re-lock data. It verifies the recorded replays, not a new product
 run or a passing locked nightly.
 
+## What the input actually supports
+
+The [current request factory](../../ArchLucid.Core/GoldenCorpus/GoldenCohortArchitectureRequestFactory.cs) is byte-identical to the one at the [November source revision](https://github.com/joefrancisGA/ArchLucid/blob/eba31e39d41c7bc9ea06f89704a55982bcee71ff/ArchLucid.Core/GoldenCorpus/GoldenCohortArchitectureRequestFactory.cs). For `gc-001` it asks for a *target* architecture and supplies two design capabilities, `App Service or Container Apps` and `Azure SQL`. It attaches no resource inventory and initializes an empty intake transparency trail. Those capabilities express intent. They do not establish that a named service or database exists.
+
+The captured November document names `rag-api`, `rag-openai`, `rag-search`, and `rag-metadata`. All four names are literals in the [legacy Simulator topology fixture](https://github.com/joefrancisGA/ArchLucid/blob/eba31e39d41c7bc9ea06f89704a55982bcee71ff/ArchLucid.Core/AgentSimulation/FakeScenarioFactory.Topology.cs), not supplied by the cohort input. The captured Authority document lists no services or datastores. This comparison does not show that Authority dropped supplied inventory. It also does not prove that Authority satisfies the target-design intent or can project those resource types when inventory is supplied.
+
+Keep the legacy lock unchanged. For a separate Authority check, start with one synthetic, typed capture that explicitly contains an App Service and an Azure SQL database. Require the output to account for both by source identity. Repeat with the database evidence removed and require the affected coverage to remain unknown or held, with no inferred database presented as observed. Test design recommendations separately from observed inventory, labeling recommendations as proposed. This follow-up is not executed or a baseline cutover decision.
+
 ## Category evidence
 
 The historical lock and CLI use `GoldenCohortFindingCategoryAggregator` on
