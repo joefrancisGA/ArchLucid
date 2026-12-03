@@ -1,13 +1,13 @@
 from dataclasses import replace
+import importlib
 import unittest
-
-import test_evaluate_adaptive_investigation as adaptive
 
 from evaluate_correction_notice import Materiality as Change, NoticeObligation as Duty, preview_notice
 
 
 class ReviewBoundaryTests(unittest.TestCase):
     def test_exhausted_budget_preserves_plausible_severity_but_does_not_confirm_exposure(self):
+        adaptive = importlib.import_module("test_evaluate_adaptive_investigation")
         suite = adaptive.suite
         fixture = suite.wire.read(adaptive.FILE)
         _, reviewed = suite.prepare(fixture, adaptive.PIN)
