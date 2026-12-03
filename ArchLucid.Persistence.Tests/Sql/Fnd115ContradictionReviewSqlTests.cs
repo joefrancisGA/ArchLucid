@@ -43,6 +43,21 @@ public sealed class Fnd115ContradictionReviewSqlTests(SqlServerDisposablePersist
         CoverageEngineeringImpact original = Assert.Single(await repository.ListImpactsAsync(scope, item.CaseId, ct));
         Assert.Equal(linked.AssessmentId, original.AssessmentId);
         Assert.Equal(linked.EvidenceArtifactId, original.EvidenceArtifactId);
+        Assert.Equal(item.CaseId, await repository.FindOpenContradictionCaseIdAsync(scope, linked.SubjectKey,
+            linked.Product, linked.AssessmentId, linked.EvidenceArtifactId, ct));
+        Assert.Null(await repository.FindOpenContradictionCaseIdAsync(scope, linked.SubjectKey,
+            linked.Product, linked.AssessmentId, anotherCase.EvidenceArtifactId, ct));
+        Assert.Null(await repository.FindOpenContradictionCaseIdAsync(scope, linked.SubjectKey,
+            linked.Product, anotherCase.AssessmentId, anotherCase.EvidenceArtifactId, ct));
+        Assert.Null(await repository.FindOpenContradictionCaseIdAsync(scope, anotherCase.SubjectKey,
+            linked.Product, linked.AssessmentId, linked.EvidenceArtifactId, ct));
+        Assert.Null(await repository.FindOpenContradictionCaseIdAsync(scope, linked.SubjectKey,
+            "securenow", linked.AssessmentId, linked.EvidenceArtifactId, ct));
+        Assert.Null(await repository.FindOpenContradictionCaseIdAsync(otherProject, linked.SubjectKey,
+            linked.Product, linked.AssessmentId, linked.EvidenceArtifactId, ct));
+        ProjectScopeKey otherTenant = ProjectScopeKey.Create(Guid.NewGuid(), scope.WorkspaceId, scope.ProjectId);
+        Assert.Null(await repository.FindOpenContradictionCaseIdAsync(otherTenant, linked.SubjectKey,
+            linked.Product, linked.AssessmentId, linked.EvidenceArtifactId, ct));
         CoverageEngineeringMetrics before = await repository.GetMetricsAsync(scope, ct);
         Assert.Equal(new CoverageEngineeringMetrics(2, 0, 2, 0), before);
 

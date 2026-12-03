@@ -18,6 +18,9 @@ public sealed class NoOpCoverageEngineeringRepository : ICoverageEngineeringRepo
     public Task<IReadOnlyList<CoverageEngineeringImpact>> ListImpactsAsync(ProjectScopeKey scope, Guid caseId, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<CoverageEngineeringImpact>>([]);
 
+    public Task<Guid?> FindOpenContradictionCaseIdAsync(ProjectScopeKey scope, string subjectKey, string product,
+        Guid assessmentId, Guid evidenceArtifactId, CancellationToken ct) => Task.FromResult<Guid?>(null);
+
     public Task<bool> ReviewAsync(ProjectScopeKey scope, Guid caseId, string reviewerId, CoverageEngineeringReview review,
         DateTime recordedUtc, CancellationToken ct) => Task.FromResult(false);
 }

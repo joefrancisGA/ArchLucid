@@ -216,6 +216,92 @@ public sealed class EvidenceContradictionReporterTests
         f.Repository.VerifyNoOtherCalls();
     }
 
+    [Fact]
+    public async Task Pinned_read_retains_both_receipts_and_only_adds_the_case_for_an_authorized_reviewer()
+    {
+        var f = new Fixture();
+        var workflow = new EvidenceContradictionWorkflow(
+            new ScopedEvidenceReconciler(new EvidenceValidationPipeline(), f.Authority, new FakeTimeProvider(Instant)), f.Reporter);
+        var pin = new EvidenceContradictionReporter.EvidencePin(f.Query.AuthorizedBinding, Guid.NewGuid(), Guid.NewGuid());
+        var assessment = await workflow.AssessPinnedAsync(new(f.Query, Reconciliation.Mode.Historical), f.Assertions,
+            FindingSeverity.Info, ConsequenceMateriality.Significant, pin);
+        var pinned = Assert.IsType<PinnedEvidenceContradiction>(assessment.Pinned);
+        var report = Assert.IsType<EvidenceContradictionReport>(assessment.Report);
+
+        var limited = Assert.IsType<PinnedEvidenceContradictionReview>(
+            await f.Reporter.ReadPinnedReviewAsync(pinned, pin, reviewerMayReadEngineeringCases: false, default));
+        Assert.Null(limited.ReviewCaseId);
+        Assert.Equal(pin.AssessmentId, limited.AssessmentId);
+        Assert.Equal(pin.EvidenceArtifactId, limited.EvidenceArtifactId);
+        Assert.Equal(["canonical-a", "canonical-b"], limited.Observations.Select(row => row.EvidenceReference));
+        Assert.Equal(["true", "false"], limited.Observations.Select(row => row.Value));
+        Assert.Equal(report.Interpretations.Select(row => (row.Provenance, row.ObservedAt, row.From, row.Until)),
+            limited.Observations.Select(row => (row.Provenance, row.ObservedAt, row.AppliesFrom, row.AppliesUntil)));
+        f.Repository.VerifyNoOtherCalls();
+
+        f.Repository.Setup(r => r.FindOpenContradictionCaseIdAsync(pin.Binding.Scope.Project, report.SubjectKey,
+            report.Product, pin.AssessmentId, pin.EvidenceArtifactId, default)).ReturnsAsync((Guid?)null);
+        var unlinked = Assert.IsType<PinnedEvidenceContradictionReview>(
+            await f.Reporter.ReadPinnedReviewAsync(pinned, pin, reviewerMayReadEngineeringCases: true, default));
+        Assert.Null(unlinked.ReviewCaseId);
+
+        var caseId = Guid.NewGuid();
+        f.Repository.Setup(r => r.FindOpenContradictionCaseIdAsync(pin.Binding.Scope.Project, report.SubjectKey,
+            report.Product, pin.AssessmentId, pin.EvidenceArtifactId, default)).ReturnsAsync(caseId);
+        var linked = Assert.IsType<PinnedEvidenceContradictionReview>(
+            await f.Reporter.ReadPinnedReviewAsync(pinned, pin, reviewerMayReadEngineeringCases: true, default));
+        Assert.Equal(unlinked with { ReviewCaseId = caseId }, linked);
+        f.Repository.Verify(r => r.FindOpenContradictionCaseIdAsync(pin.Binding.Scope.Project, report.SubjectKey,
+            report.Product, pin.AssessmentId, pin.EvidenceArtifactId, default), Times.Exactly(2));
+        f.Repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Mismatched_assessment_artifact_scope_or_digest_never_releases_receipts_or_reads_cases()
+    {
+        var f = new Fixture();
+        var report = Assert.IsType<EvidenceContradictionReport>(f.Reporter.Build(f.Query, f.Result,
+            FindingSeverity.Critical, ConsequenceMateriality.Critical));
+        var pin = new EvidenceContradictionReporter.EvidencePin(report.Binding, Guid.NewGuid(), Guid.NewGuid());
+        var pinned = Assert.IsType<PinnedEvidenceContradiction>(PinnedEvidenceContradiction.Create(report, pin));
+        var scope = pin.Binding.Scope.Project;
+        var otherScopes = new[]
+        {
+            ProjectScopeKey.Create(Guid.NewGuid(), scope.WorkspaceId, scope.ProjectId),
+            ProjectScopeKey.Create(scope.TenantId, Guid.NewGuid(), scope.ProjectId),
+            ProjectScopeKey.Create(scope.TenantId, scope.WorkspaceId, Guid.NewGuid()),
+        };
+        EvidenceContradictionReporter.EvidencePin[] mismatches =
+        [
+            pin with { AssessmentId = Guid.NewGuid() },
+            pin with { EvidenceArtifactId = Guid.NewGuid() },
+            pin with { Binding = pin.Binding with { EvidenceFingerprint = new string('b', 64) } },
+            pin with { Binding = pin.Binding with { Scope = ProjectSnapshotScopeKey.Create(scope, Guid.NewGuid()) } },
+            ..otherScopes.Select(other => pin with
+            {
+                Binding = pin.Binding with { Scope = ProjectSnapshotScopeKey.Create(other, pin.Binding.Scope.SnapshotId) },
+            }),
+        ];
+        foreach (var mismatch in mismatches)
+            Assert.Null(await f.Reporter.ReadPinnedReviewAsync(pinned, mismatch, reviewerMayReadEngineeringCases: true, default));
+
+        var collision = report with
+        {
+            Interpretations = report.Interpretations.Select(row => row with { EvidenceReference = "same-receipt" }).ToArray(),
+        };
+        Assert.Null(PinnedEvidenceContradiction.Create(collision, pin));
+
+        var rawReferences = report with
+        {
+            Interpretations = report.Interpretations.Select(row => row with
+            {
+                EvidenceReference = $"https://storage.example/{row.EvidenceReference}",
+            }).ToArray(),
+        };
+        Assert.Null(PinnedEvidenceContradiction.Create(rawReferences, pin));
+        f.Repository.VerifyNoOtherCalls();
+    }
+
     [Theory]
     [InlineData("unresolved")]
     [InlineData("expert_judgment")]
