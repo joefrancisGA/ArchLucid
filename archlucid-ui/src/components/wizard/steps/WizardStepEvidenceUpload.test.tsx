@@ -15,6 +15,20 @@ describe("WizardStepEvidenceUpload", () => {
     onSkipDemoData: vi.fn(),
   };
 
+  it("wraps from the first source to the last selectable source with ArrowUp", () => {
+    render(<WizardStepEvidenceUpload {...baseProps} />);
+    const brief = screen.getByTestId("wizard-evidence-source-brief");
+    const demo = screen.getByTestId("wizard-evidence-source-demo");
+    expect(screen.getAllByRole("radio").filter((radio) => radio.tabIndex === 0)).toEqual([brief]);
+    brief.focus();
+    fireEvent.keyDown(brief, { key: "ArrowUp" });
+    expect(demo).toHaveFocus();
+    expect(demo).toHaveAttribute("aria-checked", "true");
+    expect(demo.tabIndex).toBe(0);
+    expect(brief.tabIndex).toBe(-1);
+    expect(baseProps.onTryDemoData).not.toHaveBeenCalled();
+  });
+
   it("starts with no evidence source selected until the reviewer chooses one", () => {
     render(<WizardStepEvidenceUpload {...baseProps} />);
 

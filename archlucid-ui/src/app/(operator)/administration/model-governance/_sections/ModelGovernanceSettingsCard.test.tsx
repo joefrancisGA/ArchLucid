@@ -498,7 +498,9 @@ describe("ModelGovernanceSettingsCard", () => {
 
     const balancedOption = screen.getByTestId("model-execution-profile-option-Balanced");
 
-    expect(balancedOption).toHaveAttribute("aria-checked", "true");
+    expect(balancedOption).toHaveRole("button");
+    expect(balancedOption).toHaveAttribute("aria-current", "true");
+    expect(screen.getByTestId("model-execution-profile-option-HighAssurance")).toHaveAttribute("aria-haspopup", "dialog");
     expect(balancedOption).not.toBeDisabled();
   });
 
