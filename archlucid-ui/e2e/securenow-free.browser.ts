@@ -102,7 +102,11 @@ test("removes a rendered diagram when reopening receives a revoked-grant respons
 test("keeps cited public IP evidence available with the diagram flag off @ip-only", async ({ page }) => {
   const diagramRequests: string[] = [];
   page.on("request", (request) => {
-    if (new URL(request.url()).pathname.startsWith("/api/proxy/v1/securenow/free/architecture-diagram/")) {
+    const pathname = new URL(request.url()).pathname;
+    if (
+      pathname === "/api/proxy/v1/securenow/free/architecture-diagram" ||
+      pathname.startsWith("/api/proxy/v1/securenow/free/architecture-diagram/")
+    ) {
       diagramRequests.push(request.url());
     }
   });
