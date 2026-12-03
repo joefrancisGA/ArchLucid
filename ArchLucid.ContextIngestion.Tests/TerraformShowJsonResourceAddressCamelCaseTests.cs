@@ -56,4 +56,37 @@ public sealed class TerraformShowJsonResourceAddressCamelCaseTests
             "azurerm_resource_group.main[0]",
             "azurerm_resource_group.main[1]");
     }
+
+    [Fact]
+    public async Task ParseAsync_preserves_module_qualifier_in_explicit_camel_case_address()
+    {
+        InfrastructureDeclarationReference declaration = new()
+        {
+            Name = "resource-address-qualified.json",
+            Format = "terraform-show-json",
+            DeclarationId = "qualified-address",
+            Content = """
+                      {
+                        "values": {
+                          "root_module": {
+                            "resources": [{
+                              "resourceAddress": "module.workload.azurerm_resource_group.main[1]",
+                              "type": "azurerm_resource_group",
+                              "name": "main",
+                              "index": 1,
+                              "mode": "managed",
+                              "provider_name": "registry.terraform.io/hashicorp/azurerm",
+                              "values": { "name": "example" }
+                            }]
+                          }
+                        }
+                      }
+                      """
+        };
+
+        IReadOnlyList<CanonicalObject> objects = await _sut.ParseAsync(declaration, CancellationToken.None);
+
+        CanonicalObject resource = objects.Should().ContainSingle().Subject;
+        resource.Name.Should().Be("module.workload.azurerm_resource_group.main[1]");
+    }
 }
