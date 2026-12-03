@@ -33,5 +33,11 @@ public sealed class MermaidDiagramSourceParserTests
             node.Id == "app"
             && node.Label == "Application"
             && node.Kind == ArchitectureDiagramNodeKinds.System);
+
+        ArchitectureDiagramEdgeRecord relationship = result.Model.Edges.Should().ContainSingle().Subject;
+        relationship.SourceId.Should().Be("user");
+        relationship.TargetId.Should().Be("app");
+        relationship.Label.Should().Be("uses");
+        relationship.Provenance.Should().Be(ArchitectureDiagramProvenanceKinds.Inferred);
     }
 }

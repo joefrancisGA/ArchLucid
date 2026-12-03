@@ -8,6 +8,7 @@ using ArchLucid.ContextIngestion.Models;
 using ArchLucid.ContextIngestion.Services;
 using ArchLucid.ContextIngestion.Summaries;
 using ArchLucid.Contracts.Persistence.Context;
+using ArchLucid.Contracts.Persistence.Ports;
 using ArchLucid.Contracts.Requests;
 using ArchLucid.Contracts.Scoping;
 
