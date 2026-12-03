@@ -110,7 +110,9 @@ export function useEvolutionReviewPage(
     candidateId: selectedId,
     version: 0,
   });
-  const activeDetail = detailOutcome?.candidateId === selectedId ? detailOutcome : null;
+  const hasSelection = selectedId !== null && selectedId !== "";
+  const activeDetail =
+    hasSelection && detailOutcome?.candidateId === selectedId ? detailOutcome : null;
   const detail = activeDetail?.detail ?? null;
   const detailFailure = activeDetail?.failure ?? null;
   const detailLoading = !isDemo && Boolean(selectedId) && (activeDetail?.loading ?? true);
