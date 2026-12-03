@@ -21,6 +21,19 @@ public sealed class GoldenCohortFineTuningPromotionGateTests
     }
 
     [Fact]
+    public void Evaluate_rejects_improvement_below_the_configured_floor()
+    {
+        GoldenCohortFineTuningPromotionGate gate =
+            new(FineTuningTestFixtures.CreateOptions(minRatio: 0.80));
+
+        FineTuningEvalGateResult result = gate.Evaluate(baseSupportRatio: 0.70, fineTunedSupportRatio: 0.79);
+
+        result.Promoted.Should().BeFalse();
+        result.RequiredSupportRatio.Should().Be(0.80);
+        result.Reason.Should().Contain("below required floor");
+    }
+
+    [Fact]
     public void Evaluate_rejects_regression_against_base()
     {
         GoldenCohortFineTuningPromotionGate gate =

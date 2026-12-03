@@ -133,18 +133,28 @@ public sealed class IterativeRetrievalLoopTests
 
         RetrievalQuery query = BuildQuery();
         RetrievalHit initial = Hit("chunk-1", 0.55);
+        initial.Title = "Original evidence title";
+        RetrievalHit retry = Hit("chunk-1", 0.55);
+        retry.Title = "Retry evidence title";
         List<RetrievalHit> initialHits = [initial];
+        int retryCalls = 0;
 
         (IReadOnlyList<RetrievalHit> hits, _) = await sut.MaybeRetryAsync(
             query,
             PassthroughPlan(),
             initialHits,
-            (_, _, _) => Task.FromResult<IReadOnlyList<RetrievalHit>>([Hit("chunk-1", 0.55)]),
+            (_, _, _) =>
+            {
+                retryCalls++;
+                return Task.FromResult<IReadOnlyList<RetrievalHit>>([retry]);
+            },
             CancellationToken.None);
 
+        retryCalls.Should().BeGreaterThan(0);
         hits.Should().ContainSingle();
         hits[0].ChunkId.Should().Be("chunk-1");
         hits[0].Score.Should().Be(0.55);
+        hits[0].Title.Should().Be("Original evidence title");
     }
 
     [Fact]

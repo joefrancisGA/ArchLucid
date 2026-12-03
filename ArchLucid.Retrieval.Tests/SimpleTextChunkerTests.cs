@@ -21,11 +21,10 @@ public sealed class SimpleTextChunkerTests
     public void Chunk_splits_long_text_with_overlap_stride()
     {
         SimpleTextChunker sut = new();
-        string text = new('a', 250);
+        const string text = "abcdefghijklmno";
 
-        IReadOnlyList<string> chunks = sut.Chunk(text, maxChars: 120, overlap: 20);
+        IReadOnlyList<string> chunks = sut.Chunk(text, maxChars: 6, overlap: 2);
 
-        chunks.Should().HaveCountGreaterThan(1);
-        chunks.Should().OnlyContain(chunk => chunk.Length <= 120);
+        chunks.Should().Equal("abcdef", "efghij", "ijklmn", "mno");
     }
 }
