@@ -55,8 +55,7 @@ public sealed class MarkdownAgentResultDiffSummaryFormatter : IAgentResultDiffSu
         sb.AppendLine();
 
         foreach (string warning in diff.Warnings)
-
-            sb.AppendLine($"- {warning}");
+            sb.AppendLine($"- {MarkdownListText.Format(warning)}");
 
         sb.AppendLine();
 
@@ -79,8 +78,7 @@ public sealed class MarkdownAgentResultDiffSummaryFormatter : IAgentResultDiffSu
         }
 
         foreach (string item in items.OrderBy(x => x))
-
-            sb.AppendLine($"- {item}");
+            sb.AppendLine($"- {MarkdownListText.Format(item)}");
 
         sb.AppendLine();
     }
