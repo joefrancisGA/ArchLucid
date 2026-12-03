@@ -1,13 +1,23 @@
 using ArchLucid.Contracts.Analysis;
+using ArchLucid.Core.InfraEvidence.AnalyticalCapabilities;
 
 namespace ArchLucid.Core.Analysis;
 
 /// <summary>Safe, bounded statements for generated documents. Coverage never implies approval.</summary>
 public static class AnalysisCoverageCopy
 {
+    public const string EvidenceConflictConditionalImpact = "Potential impact is conditional on which observation applies. Exposure is not established.";
+    public const string EvidenceConflictLimitation = "The evidence supports neither a definitive adverse finding nor a finding of no exposure.";
+    public const string EvidenceConflictNextStep = "Ask an authorized reviewer to compare both receipts and verify the scoped property read-only.";
+    public const string EvidenceConflictReviewBasis = "A reviewer decision is human judgment, not deterministic proof.";
+
     public static string Explain(AnalysisCoverageSummary coverage)
     {
-        List<string> statements = [ExplainState(coverage)];
+        List<string> statements = HasEvidenceConflict(coverage)
+            ? ["Unresolved evidence conflict. Absence of findings cannot be established.",
+                EvidenceConflictConditionalImpact, EvidenceConflictLimitation,
+                EvidenceConflictNextStep, EvidenceConflictReviewBasis]
+            : [ExplainState(coverage)];
         string[] gaps = coverage.MissingSources.Select(SourceName).OfType<string>().Distinct().ToArray();
 
         if (gaps.Length > 0)
@@ -24,6 +34,12 @@ public static class AnalysisCoverageCopy
                 : lead;
     }
 
+    private static bool HasEvidenceConflict(AnalysisCoverageSummary coverage) =>
+        coverage.ReasonCodes.Contains(AuthorityAnalysisCoverage.EvidenceConflictReasonCode, StringComparer.Ordinal)
+        || (coverage.ResourceCoverage is { Schema: ResourceAnalysisCoverageProjection.Schema, EvidenceArtifactId: var artifact } detail
+            && artifact != Guid.Empty
+            && detail.Rows.Any(row => row?.Reason == AuthorityAnalysisCoverage.EvidenceConflictReasonCode));
+
     private static IEnumerable<string> ResourceLines(ResourceAnalysisCoverageDetail coverage)
     {
         yield return $"Resource analysis coverage: {Words(coverage.State)}. Evidence artifact: {coverage.EvidenceArtifactId:D}.";
@@ -33,7 +49,8 @@ public static class AnalysisCoverageCopy
 
         foreach (var row in coverage.Rows)
         {
-            string outcome = row.FindingCount is int findings ? $" ({findings} findings)" : string.Empty;
+            string outcome = row.Reason != AuthorityAnalysisCoverage.EvidenceConflictReasonCode && row.FindingCount is int findings
+                ? $" ({findings} findings)" : string.Empty;
             yield return $"- {Literal(row.ResourceName)} [{Literal(row.ResourceType)}] {Literal(row.ResourceId)}"
                 + $" / {Literal(row.Dimension ?? "no declared dimension")}: {Words(row.State)}{outcome}. {Words(row.Reason)}.";
         }
