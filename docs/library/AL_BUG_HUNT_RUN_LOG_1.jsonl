@@ -21,3 +21,4 @@
 {"at":"2026-12-03T16:01:34.331Z","set":1,"outcome":"seed-only","zoneId":"agent-runtime-evaluation","note":"agent-runtime-evaluation seed-only pass 1 74+268","paths":["docs/library/AL_BUG_HUNT_LEDGER_1.md","docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl"]}
 {"at":"2026-12-03T16:06:08.461Z","set":1,"outcome":"seed-only","zoneId":"capabilities-cost-mcp","note":"capabilities-cost-mcp seed-only pass 1 82+8","paths":["docs/library/AL_BUG_HUNT_LEDGER_1.md","docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl"]}
 {"at":"2026-12-03T16:10:20.717Z","set":1,"outcome":"dry","zoneId":"orchestrator-transient-retry","note":"orchestrator-transient-retry dry hunt 3 101+29","paths":["docs/library/AL_BUG_HUNT_LEDGER_1.md","docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl"]}
+{"at":"2026-12-03T16:14:21.454Z","set":1,"outcome":"dry","zoneId":"technology-ledger-merge","note":"technology-ledger-merge dry hunt 3 142/142","paths":["docs/library/AL_BUG_HUNT_LEDGER_1.md","docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl"]}

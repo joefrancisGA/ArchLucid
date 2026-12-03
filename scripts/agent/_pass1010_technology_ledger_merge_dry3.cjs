@@ -1,0 +1,34 @@
+const fs = require("fs");
+const ledger = "C:/archlucid/archlucid/docs/library/AL_BUG_HUNT_LEDGER_1.md";
+let raw = fs.readFileSync(ledger, "utf8");
+const useCrlf = raw.includes("\r\n");
+let text = raw.replace(/\r\n/g, "\n");
+const zoneMarker = "## Zone: technology-ledger-merge\n";
+const zidx = text.indexOf(zoneMarker);
+if (zidx < 0) throw new Error("zone missing");
+const guard = "2026-12-03 thorough hunt (dry, hunt 3):";
+if (text.indexOf(guard, zidx) >= 0 && text.indexOf(guard, zidx) < zidx + 12000) {
+  console.log("already patched");
+  process.exit(0);
+}
+const diary = `${guard} no rotation (\`shouldRotate: false\`; streak on \`orchestrator-transient-retry\` is **1× dry**, not **3×**.). Picker **\`technology-ledger-merge\`** (\`seedHunt: true\`; **5** open \`(candidate)\` rows from hit reseed / hunt **2**). Cheap-disproof closed all five — **valid-no-repro** \`NormalizeTechnologyName\` whitespace-only collapse (no compatibility normalization; intentional OrdinalIgnoreCase compare; hunt **146** NBSP/middle-dot family), **valid-no-repro** proposal-id FEFF segment (\`Trim\` on whole ref; embedded format chars stay distinct; regression \`Resolve_keeps_distinct_refs_when_topology_prefix_contains_format_character\`), **valid-no-repro** unchosen \`Alternative\` with substantive ref (\`FirstOrDefault\` filters \`Chosen\` only; regressions \`Resolve_keeps_substantive_candidate_when_alternative_row_shares_name_without_grounding_ref\` / \`Resolve_skips_when_alternative_row_shares_topology_evidence_ref\`), **valid-no-repro** \`Future\` cross-family ref match skips on ref-first loop (intentional idempotent dedupe; \`Resolve_skips_when_cross_provider_assumed_row_shares_topology_evidence_ref\`), **invalid** ungrounded existing blocks grounded topology (\`ShouldTreatAsDuplicateByName\` returns \`false\` when \`!existingSubstantive && candidateSubstantive\`; regression \`Resolve_inserts_topology_candidate_when_agent_assumed_row_carries_inventory_ref\`). Reseeded five pass-#3 \`(candidate)\` monitors. Scoped **142/142** @ \`7beaccf2e9\` (\`RunAnalyzers=false\`). Zone consecutive dry **2/3**. No production code changed. Private beta: n/a.\n\n`;
+const insertAt = text.indexOf("2026-11-18 thorough hunt (dry, hunt 2):", zidx);
+if (insertAt < 0) throw new Error("insert anchor");
+text = text.slice(0, insertAt) + diary + text.slice(insertAt);
+const closed = `- [x] (valid-no-repro) \`NormalizeTechnologyName\` — Unicode compatibility ligature in technology label — **cheap-disproof 2026-12-03 thorough hunt (dry 3):** whitespace collapse only; hunt **146** family.\n- [x] (valid-no-repro) \`EvidenceRefsMatch\` — trailing format chars on proposal-id segment — **cheap-disproof 2026-12-03 thorough hunt (dry 3):** distinct refs regression.\n- [x] (valid-no-repro) \`Resolve\` — unchosen authoritative \`Alternative\` may gate like \`Chosen\` — **cheap-disproof 2026-12-03 thorough hunt (dry 3):** Chosen-only gate.\n- [x] (valid-no-repro) \`HasMatchingProposal\` — \`Future\` cross-family ref skip — **cheap-disproof 2026-12-03 thorough hunt (dry 3):** ref-first idempotent dedupe.\n- [x] (invalid) \`ShouldTreatAsDuplicateByName\` — ungrounded existing blocks grounded topology — **cheap-disproof 2026-12-03 thorough hunt (dry 3):** branch returns false; allows insert.\n\n`;
+const reseed = `- [ ] (candidate) \`EvidenceRefsMatch\` — zero-width joiner inside proposal-id segment after parse — locus: \`proposalId\` ordinal-ignore-case compare; input: ZWJ inside id; wrong outcome: false duplicate; reachability: topology ref identity (pass-3 reseed).\n- [ ] (candidate) \`TryParseAgentTopologyProposalRef\` — proposal id with only NBSP padding may parse as substantive — locus: length check after slice; input: NBSP-only id; wrong outcome: malformed ref treated canonical; reachability: merge dedupe (pass-3 reseed).\n- [ ] (candidate) \`Resolve\` — locked \`Chosen\` with whitespace technology name may block substantive ref-only candidate — locus: \`TechnologyNamesMatch\` on empty normalize; input: chosen name spaces + distinct ref; wrong outcome: exploration dropped; reachability: locked gate (pass-3 reseed).\n- [ ] (candidate) \`HasMatchingProposal\` — \`EvidenceRefsMatch\` on inventory refs with distinct family may skip before family branch — locus: ref loop ordering; input: cross-family inventory ref collision; wrong outcome: skip exploration; reachability: inventory ref family (pass-3 reseed).\n- [ ] (candidate) \`TechnologyNamesMatch\` — thin space (U+2009) in name may diverge from ASCII space normalize — locus: \`Split\` vs unicode separators; input: U+2009 vs space; wrong outcome: duplicate miss; reachability: hunt **146** separator family (pass-3 reseed).\n\n`;
+const oldOpenStart = text.indexOf("- [ ] (candidate) `NormalizeTechnologyName` — Unicode compatibility ligature", zidx);
+const oldOpenEnd = text.indexOf("2026-11-18 seed hunt (seed→hit):", oldOpenStart);
+if (oldOpenStart < 0 || oldOpenEnd < 0) throw new Error("open rows");
+text = text.slice(0, oldOpenStart) + closed + reseed + text.slice(oldOpenEnd);
+text = text.replace("**Hunts:** 2 · **Bugs found:** 1 · **Consecutive dry hunts:** 1", "**Hunts:** 3 · **Bugs found:** 1 · **Consecutive dry hunts:** 2");
+const metaOld = "- **id:** technology-ledger-merge\n- **status:** open\n- **impact:** medium\n- **aliases:** technology ledger; ledger merge policy\n- **paths:** ArchLucid.Application/Runs/Orchestration/TechnologyLedgerAgentProposalMergePolicy.cs\n- **test-filter:** FullyQualifiedName~TechnologyLedger\n- **hunts:** 0\n- **bugs-found:** 0\n- **consecutive-dry-hunts:** 0\n- **last-hunt:** never\n- **last-bug:** never\n- **related-pd-tb:** none\n- **code-changed-since:** yes";
+const metaNew = "- **id:** technology-ledger-merge\n- **status:** open\n- **impact:** medium\n- **aliases:** technology ledger; ledger merge policy\n- **paths:** ArchLucid.Application/Runs/Orchestration/TechnologyLedgerAgentProposalMergePolicy.cs\n- **test-filter:** FullyQualifiedName~TechnologyLedger\n- **hunts:** 3\n- **bugs-found:** 1\n- **consecutive-dry-hunts:** 2\n- **last-hunt:** 2026-12-03\n- **last-bug:** 2026-11-18\n- **related-pd-tb:** none\n- **code-changed-since:** no";
+if (!text.includes(metaOld)) throw new Error("meta block missing");
+text = text.replace(metaOld, metaNew);
+if (useCrlf) text = text.replace(/\n/g, "\r\n");
+fs.writeFileSync(ledger, text);
+const jsonl = "C:/archlucid/archlucid/docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl";
+const line = JSON.stringify({ at: new Date().toISOString(), set: 1, outcome: "dry", zoneId: "technology-ledger-merge", note: "technology-ledger-merge dry hunt 3 142/142", paths: ["docs/library/AL_BUG_HUNT_LEDGER_1.md", "docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl"] }) + "\n";
+fs.appendFileSync(jsonl, useCrlf ? line.replace(/\n/g, "\r\n") : line);
+console.log("ok");

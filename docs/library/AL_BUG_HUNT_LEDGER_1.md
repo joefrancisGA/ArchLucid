@@ -7435,7 +7435,9 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 
 ## Zone: technology-ledger-merge
 
-**Hunts:** 2 · **Bugs found:** 1 · **Consecutive dry hunts:** 1
+**Hunts:** 3 · **Bugs found:** 1 · **Consecutive dry hunts:** 2
+
+2026-12-03 thorough hunt (dry, hunt 3): no rotation (`shouldRotate: false`; streak on `orchestrator-transient-retry` is **1× dry**, not **3×**.). Picker **`technology-ledger-merge`** (`seedHunt: true`; **5** open `(candidate)` rows from hit reseed / hunt **2**). Cheap-disproof closed all five — **valid-no-repro** `NormalizeTechnologyName` whitespace-only collapse (no compatibility normalization; intentional OrdinalIgnoreCase compare; hunt **146** NBSP/middle-dot family), **valid-no-repro** proposal-id FEFF segment (`Trim` on whole ref; embedded format chars stay distinct; regression `Resolve_keeps_distinct_refs_when_topology_prefix_contains_format_character`), **valid-no-repro** unchosen `Alternative` with substantive ref (`FirstOrDefault` filters `Chosen` only; regressions `Resolve_keeps_substantive_candidate_when_alternative_row_shares_name_without_grounding_ref` / `Resolve_skips_when_alternative_row_shares_topology_evidence_ref`), **valid-no-repro** `Future` cross-family ref match skips on ref-first loop (intentional idempotent dedupe; `Resolve_skips_when_cross_provider_assumed_row_shares_topology_evidence_ref`), **invalid** ungrounded existing blocks grounded topology (`ShouldTreatAsDuplicateByName` returns `false` when `!existingSubstantive && candidateSubstantive`; regression `Resolve_inserts_topology_candidate_when_agent_assumed_row_carries_inventory_ref`). Reseeded five pass-#3 `(candidate)` monitors. Scoped **142/142** @ `7beaccf2e9` (`RunAnalyzers=false`). Zone consecutive dry **2/3**. No production code changed. Private beta: n/a.
 
 2026-11-18 thorough hunt (dry, hunt 2): no rotation (`shouldRotate: false`). Picker **`technology-ledger-merge`** with **5** open `(candidate)` rows from prior hit reseed. Cheap-disproof closed all five — **valid-no-repro** ordinal sub-key identity treats U+200B as distinct (`Resolve_keeps_distinct_topology_subkeys_when_subkey_differs_only_by_zero_width_space`; lossless sub-key parity), **valid-no-repro** format character embedded in topology prefix prevents canonical parse so refs stay distinct by design (`Resolve_keeps_distinct_refs_when_topology_prefix_contains_format_character`; `TechnologyLedgerAgentTopologyEvidenceRef.Format` trims only), **valid-no-repro** `inventory:*` assumed rows do not block distinct topology refs (`Resolve_inserts_topology_candidate_when_agent_assumed_row_carries_inventory_ref`), **valid-no-repro** locked neutral `Evidence` chosen with substantive ref does not suppress whitespace-only display-name candidates (`Resolve_inserts_when_locked_neutral_evidence_chosen_and_candidate_name_is_whitespace_only`), **valid-no-repro** cross-provider ref dedupe runs before provider-family gate (`Resolve_skips_cross_provider_candidate_when_topology_evidence_ref_matches_assumed_row`; parity `Resolve_skips_when_cross_provider_assumed_row_shares_topology_evidence_ref`). Seeded five follow-on `(candidate)` rows below. Scoped **91/91** `TechnologyLedgerAgentProposalMergePolicyTests` (`RunAnalyzers=false`). Private beta: n/a.
 
@@ -7445,11 +7447,17 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - [x] (valid-no-repro) `Resolve` — locked neutral `Evidence` chosen suppresses whitespace-name candidate — **cheap-disproof 2026-11-18 thorough hunt:** name gate requires normalized match; regression above.
 - [x] (valid-no-repro) `ShouldTreatAsDuplicateByName` — cross-family same ref with null candidate name inserts — **cheap-disproof 2026-11-18 thorough hunt:** ref match short-circuits before family branch; regression above.
 
-- [ ] (candidate) `NormalizeTechnologyName` — Unicode compatibility ligature in technology label may collapse inconsistently with operator display — locus: `Split` whitespace collapse; input: `fi` ligature vs `f`+`i`; wrong outcome: false duplicate or duplicate insert.
-- [ ] (candidate) `EvidenceRefsMatch` — `agentTopologyProposal` refs differing only by trailing format chars on proposal-id segment — locus: parsed proposal id compare (ordinal ignore case); input: `p1\uFEFF` vs `p1`; wrong outcome: duplicate rows.
-- [ ] (candidate) `Resolve` — unchosen authoritative `Alternative` status row with substantive ref may gate exploration like `Chosen` — locus: `FirstOrDefault` chosen filter; input: `Alternative` inventory row + agent candidate; wrong outcome: unintended suppress.
-- [ ] (candidate) `HasMatchingProposal` — `TechnologyLedgerStatus.Future` with substantive ref and different provider family may skip cross-family topology candidate on ref alone — locus: ref-first loop; input: Future row aws ref + azure candidate same ref; wrong outcome: skip (intentional idempotent?) vs miss exploration.
-- [ ] (candidate) `ShouldTreatAsDuplicateByName` — substantive candidate ref + ungrounded existing same family may block grounded topology insertion — locus: `!existingSubstantive && candidateSubstantive` branch; input: ungrounded assumed + grounded agent topology same name; wrong outcome: skip grounded exploration.
+- [x] (valid-no-repro) `NormalizeTechnologyName` — Unicode compatibility ligature in technology label — **cheap-disproof 2026-12-03 thorough hunt (dry 3):** whitespace collapse only; hunt **146** family.
+- [x] (valid-no-repro) `EvidenceRefsMatch` — trailing format chars on proposal-id segment — **cheap-disproof 2026-12-03 thorough hunt (dry 3):** distinct refs regression.
+- [x] (valid-no-repro) `Resolve` — unchosen authoritative `Alternative` may gate like `Chosen` — **cheap-disproof 2026-12-03 thorough hunt (dry 3):** Chosen-only gate.
+- [x] (valid-no-repro) `HasMatchingProposal` — `Future` cross-family ref skip — **cheap-disproof 2026-12-03 thorough hunt (dry 3):** ref-first idempotent dedupe.
+- [x] (invalid) `ShouldTreatAsDuplicateByName` — ungrounded existing blocks grounded topology — **cheap-disproof 2026-12-03 thorough hunt (dry 3):** branch returns false; allows insert.
+
+- [ ] (candidate) `EvidenceRefsMatch` — zero-width joiner inside proposal-id segment after parse — locus: `proposalId` ordinal-ignore-case compare; input: ZWJ inside id; wrong outcome: false duplicate; reachability: topology ref identity (pass-3 reseed).
+- [ ] (candidate) `TryParseAgentTopologyProposalRef` — proposal id with only NBSP padding may parse as substantive — locus: length check after slice; input: NBSP-only id; wrong outcome: malformed ref treated canonical; reachability: merge dedupe (pass-3 reseed).
+- [ ] (candidate) `Resolve` — locked `Chosen` with whitespace technology name may block substantive ref-only candidate — locus: `TechnologyNamesMatch` on empty normalize; input: chosen name spaces + distinct ref; wrong outcome: exploration dropped; reachability: locked gate (pass-3 reseed).
+- [ ] (candidate) `HasMatchingProposal` — `EvidenceRefsMatch` on inventory refs with distinct family may skip before family branch — locus: ref loop ordering; input: cross-family inventory ref collision; wrong outcome: skip exploration; reachability: inventory ref family (pass-3 reseed).
+- [ ] (candidate) `TechnologyNamesMatch` — thin space (U+2009) in name may diverge from ASCII space normalize — locus: `Split` vs unicode separators; input: U+2009 vs space; wrong outcome: duplicate miss; reachability: hunt **146** separator family (pass-3 reseed).
 
 2026-11-18 seed hunt (seed→hit): no rotation (`shouldRotate: false`; prior tail `orchestrator-transient-retry` **1×** seed-only). Picker **`technology-ledger-merge`** (`unseeded`). Promoted null `TechnologyLedgerEntry.TechnologyName` on existing rows — `NormalizeTechnologyName` called `Trim` on null during `HasMatchingProposal`, aborting topology proposal seeding; null/whitespace names normalize to empty before compare. Regressions `Resolve_treats_null_technology_name_as_empty_when_comparing_existing_rows`, `Resolve_skips_duplicate_when_both_technology_names_are_null_and_ungrounded`. Scoped **86/86** `TechnologyLedgerAgentProposalMergePolicyTests` + full `FullyQualifiedName~TechnologyLedger` spot-check (`RunAnalyzers=false`). Private beta: Run commit and technology-ledger merge no longer crash when a legacy row has a null technology name; operators can still add distinct agent topology candidates.
 
@@ -8052,13 +8060,13 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - **aliases:** technology ledger; ledger merge policy
 - **paths:** ArchLucid.Application/Runs/Orchestration/TechnologyLedgerAgentProposalMergePolicy.cs
 - **test-filter:** FullyQualifiedName~TechnologyLedger
-- **hunts:** 0
-- **bugs-found:** 0
-- **consecutive-dry-hunts:** 0
-- **last-hunt:** never
-- **last-bug:** never
+- **hunts:** 3
+- **bugs-found:** 1
+- **consecutive-dry-hunts:** 2
+- **last-hunt:** 2026-12-03
+- **last-bug:** 2026-11-18
 - **related-pd-tb:** none
-- **code-changed-since:** yes
+- **code-changed-since:** no
 
 2026-09-27 seed hunt #28 (seed→hit): reseeded technology-ledger-merge; proved locked authoritative `Chosen` rows without substantive `EvidenceRef` still suppressed agent candidates sharing `TechnologyName` but distinct topology `EvidenceRef` (unlocked path already required grounding ref); fixed locked gate to require `HasSubstantiveEvidenceRef` on chosen; regression `Resolve_keeps_distinct_topology_ref_when_locked_authoritative_chosen_lacks_grounding_ref`; 72 scoped TechnologyLedger tests passed.
 
