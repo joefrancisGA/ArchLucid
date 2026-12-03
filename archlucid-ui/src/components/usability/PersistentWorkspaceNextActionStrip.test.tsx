@@ -1,22 +1,26 @@
 import { screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PersistentWorkspaceNextActionStrip } from "@/components/usability/PersistentWorkspaceNextActionStrip";
 import { CORE_PILOT_STEPS } from "@/lib/core-pilot-steps";
 import { PERSISTENT_WORKSPACE_FIRST_REVIEW_HEADLINE } from "@/lib/persistent-workspace-next-action";
 import { renderWithOperatorQuery } from "@/testing/render-with-operator-query";
 
+const progressFixture = vi.hoisted(() => ({ completedCount: 0 }));
+
 vi.mock("@/lib/use-core-pilot-derived-step-status", () => ({
   useCorePilotDerivedStepStatus: () => ({
     isPending: false,
-    nextStepIndex: 0,
+    nextStepIndex: progressFixture.completedCount,
     progress: {
       allDone: false,
-      completedCount: 0,
+      completedCount: progressFixture.completedCount,
       totalCount: CORE_PILOT_STEPS.length,
-      nextStepIndex: 0,
+      nextStepIndex: progressFixture.completedCount,
     },
-    statuses: Array.from({ length: CORE_PILOT_STEPS.length }, () => "not-started" as const),
+    statuses: CORE_PILOT_STEPS.map((_, index) =>
+      index < progressFixture.completedCount ? "done" : "not-started",
+    ),
   }),
 }));
 
@@ -40,6 +44,9 @@ vi.mock("next/navigation", async (importOriginal) => {
 });
 
 describe("PersistentWorkspaceNextActionStrip", () => {
+  beforeEach(() => {
+    progressFixture.completedCount = 0;
+  });
   it("labels workspace progress and exposes all seven steps in a disclosure", async () => {
     renderWithOperatorQuery(<PersistentWorkspaceNextActionStrip />);
 
@@ -73,5 +80,15 @@ describe("PersistentWorkspaceNextActionStrip", () => {
     expect(meter).toHaveAttribute("aria-valuenow", "0");
     expect(meter).toHaveAttribute("aria-valuetext", countLabel);
     expect(meter).toHaveAccessibleName(PERSISTENT_WORKSPACE_FIRST_REVIEW_HEADLINE);
+  });
+
+  it("reflects partial completion in the progress meter and accessible text", async () => {
+    progressFixture.completedCount = 2;
+    renderWithOperatorQuery(<PersistentWorkspaceNextActionStrip />);
+
+    const meter = await screen.findByRole("progressbar", { name: "First review progress" });
+    expect(meter).toHaveAttribute("aria-valuenow", "29");
+    expect(meter).toHaveAttribute("aria-valuetext", "2 of 7 steps complete");
+    expect(screen.getByTestId("persistent-workspace-progress-count")).toHaveTextContent("2 of 7 steps complete");
   });
 });

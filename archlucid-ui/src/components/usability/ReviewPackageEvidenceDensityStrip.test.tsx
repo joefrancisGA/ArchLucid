@@ -17,4 +17,20 @@ describe("ReviewPackageEvidenceDensityStrip (P-13)", () => {
 
     expect(screen.getByText("Finding count was not stored.")).toBeInTheDocument();
   });
+
+  it("shows stored findings and evidence links under their own labels", () => {
+    render(
+      <ReviewPackageEvidenceDensityStrip
+        findingCount={3}
+        evidenceArtifactCount={7}
+        policiesCheckedLabel={null}
+        governanceApprovalLabel={null}
+        auditTrailHref={null}
+      />,
+    );
+
+    expect(screen.getByText("Findings", { selector: "dt" }).nextElementSibling).toHaveTextContent(/^3$/);
+    expect(screen.getByText("Evidence links", { selector: "dt" }).nextElementSibling).toHaveTextContent(/^7$/);
+    expect(screen.queryByText("Finding count was not stored.")).not.toBeInTheDocument();
+  });
 });
