@@ -46,6 +46,9 @@ describe("EvidenceExtractionProgressCard", () => {
     expect(screen.getByTestId("evidence-extraction-completion-summary")).toHaveTextContent(
       /6,228 characters extracted/,
     );
+    expect(screen.getByRole("status", { busy: false })).toBe(
+      screen.getByTestId("evidence-extraction-progress-card"),
+    );
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
   });
 });

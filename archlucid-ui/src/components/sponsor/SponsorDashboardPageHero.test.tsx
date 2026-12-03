@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ARCHITECTURE_SPONSOR_DASHBOARD_CLAIM_DISCIPLINE } from "@/lib/architecture/architecture-sponsor-dashboard-evidence-copy";
 import { SPONSOR_DASHBOARD_HREF } from "@/lib/sponsor-dashboard-route";
@@ -10,6 +10,7 @@ import {
 } from "@/lib/sponsor-dashboard-page-copy";
 
 const refreshDashboard = vi.fn(async () => undefined);
+let refreshing = false;
 
 vi.mock("next/navigation", () => ({
   usePathname: () => SPONSOR_DASHBOARD_HREF,
@@ -35,7 +36,7 @@ vi.mock("@/components/usability/PageContextualHelpButton", () => ({
 
 vi.mock("@/components/sponsor/SponsorDashboardDataContext", () => ({
   useSponsorDashboardData: () => ({
-    refreshing: false,
+    refreshing,
     lastRefreshedAt: new Date("2026-07-09T12:00:00.000Z"),
     refreshDashboard,
   }),
@@ -45,6 +46,11 @@ import { SponsorDashboardPageHero } from "@/components/sponsor/SponsorDashboardP
 
 describe("SponsorDashboardPageHero", () => {
   const v = BUYER_SPONSOR_SUMMARY_VOCABULARY;
+
+  beforeEach(() => {
+    refreshing = false;
+    refreshDashboard.mockClear();
+  });
 
   it("renders h1, help, refresh, and header Start only when the dashboard is empty", () => {
     render(<SponsorDashboardPageHero dashboardEmpty />);
@@ -80,5 +86,21 @@ describe("SponsorDashboardPageHero", () => {
     expect(screen.getByTestId("sponsor-dashboard-refresh-button")).toBeInTheDocument();
     expect(screen.queryByTestId("sponsor-dashboard-hero-start-review")).toBeNull();
     expect(screen.getByRole("link", { name: v.portfolioPageLearnMoreLabel })).toBeInTheDocument();
+  });
+
+  it("prevents a second refresh while the sponsor dashboard is refreshing", () => {
+    const { rerender } = render(<SponsorDashboardPageHero dashboardEmpty={false} />);
+    const refresh = screen.getByTestId("sponsor-dashboard-refresh-button");
+    expect(refresh).toBeEnabled();
+    fireEvent.click(refresh);
+
+    refreshing = true;
+    rerender(<SponsorDashboardPageHero dashboardEmpty={false} />);
+
+    expect(refresh).toBeDisabled();
+    expect(refresh).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByTestId("sponsor-dashboard-last-refreshed")).not.toHaveTextContent(/Last refreshed:/i);
+    fireEvent.click(refresh);
+    expect(refreshDashboard).toHaveBeenCalledTimes(1);
   });
 });
