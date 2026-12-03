@@ -16,11 +16,16 @@ public sealed class ProvisionedMaliciousDependencyWiringTests(OpenApiContractWeb
         await using AsyncServiceScope scope = factory.Services.CreateAsyncScope();
         IServiceProvider services = scope.ServiceProvider;
 
-        Assert.IsType<ProvisionedMaliciousDependencyCatalogSource>(
-            Assert.Single(services.GetServices<IVerifiedMaliciousDependencyCatalogSource>()));
-        Assert.IsType<MaliciousDependencyAuthorizedEvidenceService>(
-            Assert.Single(services.GetServices<IMaliciousDependencyAuthorizedEvidenceService>()));
-        Assert.IsType<MaliciousDependencyPreInstallGateService>(
-            Assert.Single(services.GetServices<IMaliciousDependencyPreInstallGateService>()));
+        var verifiedCatalogSource =
+            Assert.Single(services.GetServices<IVerifiedMaliciousDependencyCatalogSource>());
+        Assert.IsType<ProvisionedMaliciousDependencyCatalogSource>(verifiedCatalogSource);
+
+        var authorizedEvidenceService =
+            Assert.Single(services.GetServices<IMaliciousDependencyAuthorizedEvidenceService>());
+        Assert.IsType<MaliciousDependencyAuthorizedEvidenceService>(authorizedEvidenceService);
+
+        var preInstallGateService =
+            Assert.Single(services.GetServices<IMaliciousDependencyPreInstallGateService>());
+        Assert.IsType<MaliciousDependencyPreInstallGateService>(preInstallGateService);
     }
 }
