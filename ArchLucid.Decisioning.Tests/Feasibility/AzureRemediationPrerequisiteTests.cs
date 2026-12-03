@@ -87,5 +87,31 @@ public sealed class AzureRemediationPrerequisiteTests
         Assert.Equal(expected == "Unverified" ? (Guid?)null : denied.EvidenceId, assessment.EvidenceId);
     }
 
+    [Fact]
+    public void Equal_provider_capability_yields_two_different_subscription_recommendations()
+    {
+        var archLucidProject = _requirement.Scope;
+        var secureNowProject = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var secureNowRequirement = _requirement with { Scope = secureNowProject };
+        var archLucid = new EntitlementRequirement(archLucidProject, Guid.NewGuid(), _requirement.Region, _requirement.Capability);
+        var secureNow = new EntitlementRequirement(secureNowProject, Guid.NewGuid(), _requirement.Region, _requirement.Capability);
+        var granted = new EntitlementObservation(archLucid, true, Guid.NewGuid(), At.AddMinutes(-1), At.AddMinutes(1));
+        var denied = granted with { Requirement = secureNow, Granted = false, EvidenceId = Guid.NewGuid() };
+        Assert.Equal(Status.Satisfied, Evaluate(_requirement, Sample(), At).Verdict);
+        Assert.Equal(Status.Satisfied, Evaluate(secureNowRequirement, Sample() with { Requirement = secureNowRequirement }, At).Verdict);
+
+        var eligible = EvaluateEntitlement(archLucid, granted, At);
+        var ineligible = EvaluateEntitlement(secureNow, denied, At);
+        Assert.Equal(Status.Satisfied, eligible.Verdict);
+        Assert.StartsWith("Continue", eligible.NextStep);
+        Assert.Equal(Status.Unavailable, ineligible.Verdict);
+        Assert.False(string.IsNullOrWhiteSpace(ineligible.NextStep));
+
+        var borrowed = EvaluateEntitlement(secureNow, granted, At);
+        Assert.Equal(Status.Unverified, borrowed.Verdict);
+        Assert.Null(borrowed.EvidenceId);
+        Assert.False(string.IsNullOrWhiteSpace(borrowed.NextStep));
+    }
+
     private Observation Sample() => new(_requirement, true, Guid.NewGuid(), At.AddMinutes(-1), At.AddMinutes(1));
 }
