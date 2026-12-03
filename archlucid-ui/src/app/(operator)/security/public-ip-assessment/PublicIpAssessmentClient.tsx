@@ -158,8 +158,8 @@ function ScopedAssessment({
           <>
             {diagramEnabled ? (
               <>
-                <FreeArchitectureDiagramView key={assessment.data.snapshotId} snapshotId={assessment.data.snapshotId} scopeKey={scopeKey} hasCaptureGaps={assessment.data.hasCaptureGaps} />
-                <FreeArchitectureDiagramDownload key={assessment.data.snapshotId} snapshotId={assessment.data.snapshotId} />
+                <FreeArchitectureDiagramView key={`viewer:${assessment.data.snapshotId}`} snapshotId={assessment.data.snapshotId} scopeKey={scopeKey} hasCaptureGaps={assessment.data.hasCaptureGaps} />
+                <FreeArchitectureDiagramDownload key={`download:${assessment.data.snapshotId}`} snapshotId={assessment.data.snapshotId} />
               </>
             ) : null}
             <PublicIpAssessmentResults assessment={assessment.data} />

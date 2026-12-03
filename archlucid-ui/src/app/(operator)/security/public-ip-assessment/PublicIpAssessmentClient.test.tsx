@@ -103,6 +103,23 @@ it("downloads only the assessed snapshot's full diagram when that preview is ena
   ));
 });
 
+it("uses distinct React keys for the viewer and download for one snapshot", async () => {
+  fetchAssessment.mockResolvedValue(response());
+  const consoleError = vi.spyOn(console, "error");
+  try {
+    render(<PublicIpAssessmentClient initialSnapshotId={SNAPSHOT} diagramEnabled />);
+
+    expect(await screen.findByRole("button", { name: "View full architecture diagram" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Download full architecture diagram" })).toBeVisible();
+
+    const duplicateKeys = consoleError.mock.calls.filter(([message]) =>
+      typeof message === "string" && message.includes("Encountered two children with the same key"));
+    expect(duplicateKeys).toEqual([]);
+  } finally {
+    consoleError.mockRestore();
+  }
+});
+
 it("keeps public IP evidence and the full read-only diagram tied to the selected snapshot", async () => {
   const diagram = "flowchart LR\n  PIP --> NIC";
   fetchAssessment.mockResolvedValue(response());
