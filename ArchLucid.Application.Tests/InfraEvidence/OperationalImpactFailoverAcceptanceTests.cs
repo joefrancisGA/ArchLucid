@@ -1,0 +1,66 @@
+using ArchLucid.Application.InfraEvidence.OperationalImpact;
+
+namespace ArchLucid.Application.Tests.InfraEvidence;
+
+[Trait("Category", "Unit")]
+[Trait("Suite", "Core")]
+public sealed class OperationalImpactFailoverAcceptanceTests
+{
+    private const string Service = "orders-service";
+    private const string Primary = "primary-path";
+    private const string Secondary = "secondary-path";
+
+    [Fact]
+    public void Losing_one_of_two_verified_paths_retains_the_service_in_the_complete_model()
+    {
+        OperationalImpactAssessment assessment = Assess([Primary], topologyComplete: true);
+
+        Assert.Equal(OperationalAvailability.Unavailable, assessment.Services[Primary]);
+        Assert.Equal(OperationalAvailability.Available, assessment.Services[Secondary]);
+        Assert.Equal(OperationalAvailability.Available, assessment.Services[Service]);
+        Assert.Equal(0, assessment.MinimumCriticalOutages);
+        Assert.Equal(0, assessment.MaximumCriticalOutages);
+        Assert.True(assessment.TopologyComplete);
+        Assert.Equal(OperationalSafety.Safe, Review(assessment).Decision);
+    }
+
+    [Fact]
+    public void A_surviving_known_path_does_not_certify_service_continuity_when_discovery_is_incomplete()
+    {
+        OperationalImpactAssessment assessment = Assess([Primary], topologyComplete: false);
+        OperationalSafetyReview review = Review(assessment);
+
+        Assert.Equal(OperationalAvailability.Unknown, assessment.Services[Service]);
+        Assert.Equal(0, assessment.MinimumCriticalOutages);
+        Assert.Equal(1, assessment.MaximumCriticalOutages);
+        Assert.False(assessment.TopologyComplete);
+        Assert.Equal(OperationalSafety.Unknown, review.Decision);
+        Assert.Contains("topology-incomplete", review.Reasons);
+        Assert.DoesNotContain("protected-service-unavailable", review.Reasons);
+    }
+
+    [Fact]
+    public void Losing_both_paths_in_the_complete_model_is_an_outage_control()
+    {
+        OperationalImpactAssessment assessment = Assess([Primary, Secondary], topologyComplete: true);
+
+        Assert.Equal(OperationalAvailability.Unavailable, assessment.Services[Service]);
+        Assert.Equal(1, assessment.MinimumCriticalOutages);
+        Assert.Equal(1, assessment.MaximumCriticalOutages);
+        Assert.Equal(OperationalSafety.Unsafe, Review(assessment).Decision);
+    }
+
+    private static OperationalImpactAssessment Assess(IReadOnlyList<string> removed, bool topologyComplete) =>
+        OperationalImpactEvaluator.Assess(new OperationalScenario(
+            [
+                new(Service, OperationalAvailability.Available, Critical: true, Requires: [[Primary, Secondary]]),
+                new(Primary, OperationalAvailability.Available, Critical: false, Requires: []),
+                new(Secondary, OperationalAvailability.Available, Critical: false, Requires: []),
+            ],
+            removed,
+            topologyComplete));
+
+    private static OperationalSafetyReview Review(OperationalImpactAssessment result) =>
+        OperationalImpactEvaluator.Review(result, new OperationalSafetyPolicy(
+            [Service], MaxCriticalOutages: 0, Preflight: true, Rollback: true, Approval: true));
+}
