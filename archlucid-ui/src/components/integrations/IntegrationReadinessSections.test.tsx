@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   IntegrationConnectorInventoryTable,
@@ -37,11 +37,16 @@ function operationsData(): TenantIntegrationsOperationsDto {
 }
 
 describe("IntegrationReadinessSections", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("renders workspace scope, refresh, and stale treatment on the summary strip", () => {
     const readAt = new Date("2026-08-12T15:30:00.000Z");
     const staleNow = readAt.getTime() + 6 * 60 * 1000;
 
     vi.spyOn(Date, "now").mockReturnValue(staleNow);
+    const onRefresh = vi.fn();
 
     render(
       <IntegrationReadinessSummaryStrip
@@ -51,17 +56,20 @@ describe("IntegrationReadinessSections", () => {
         serverAsOfUtc="2026-08-12T15:30:00.000Z"
         workspaceScopeLabel="Claims Intake"
         refreshing={false}
-        onRefresh={vi.fn()}
+        onRefresh={onRefresh}
       />,
     );
 
     expect(screen.getByTestId("integration-readiness-workspace-scope")).toHaveTextContent(
       "Workspace scope: Claims Intake",
     );
-    expect(screen.getByRole("button", { name: "Refresh" })).toBeInTheDocument();
+    const refresh = screen.getByRole("button", { name: "Refresh" });
+    expect(refresh).toBeEnabled();
     expect(screen.getByTestId("integration-readiness-stale-notice")).toHaveTextContent(/may be stale/i);
 
-    vi.restoreAllMocks();
+    expect(onRefresh).not.toHaveBeenCalled();
+    fireEvent.click(refresh);
+    expect(onRefresh).toHaveBeenCalledTimes(1);
   });
 
   it("separates pilot policy tags from configuration status in inventory rows", () => {

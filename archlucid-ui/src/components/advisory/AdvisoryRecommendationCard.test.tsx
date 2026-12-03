@@ -54,7 +54,15 @@ describe("AdvisoryRecommendationCard (TB-1127)", () => {
     }
 
     fireEvent.click(accept);
-    expect(onAction).toHaveBeenCalledWith("rec-1", "Accept");
+    fireEvent.click(defer);
+    fireEvent.click(reject);
+    fireEvent.click(implemented);
+    expect(onAction.mock.calls).toEqual([
+      ["rec-1", "Accept"],
+      ["rec-1", "Defer"],
+      ["rec-1", "Reject"],
+      ["rec-1", "MarkImplemented"],
+    ]);
   });
 
   it("states when source evidence links were not stored", () => {
