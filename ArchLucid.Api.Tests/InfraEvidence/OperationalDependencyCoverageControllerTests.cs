@@ -282,16 +282,96 @@ public sealed class OperationalDependencyCoverageControllerTests
         public override DateTimeOffset GetUtcNow() => now;
     }
 
+    [Theory]
+    [InlineData("public-only")]
+    [InlineData("independent-private")]
+    [InlineData("foreign-project")]
+    [InlineData("wrong-window")]
+    [InlineData("wrong-purpose")]
+    [InlineData("wrong-key")]
+    [InlineData("expired")]
+    [InlineData("duplicates")]
+    public async Task Staged_route_set_proves_only_the_exact_bounded_alternatives(string variant)
+    {
+        var fixture = new Fixture();
+        Guid id = Guid.NewGuid();
+        const string prefix = "/subscriptions/sub/resourcegroups/rg/providers/";
+        const string client = prefix + "microsoft.web/sites/orders";
+        const string target = prefix + "microsoft.storage/storageaccounts/orders";
+        var captured = new DateTimeOffset(2026, 12, 3, 12, 0, 0, TimeSpan.Zero);
+        var clock = new FixedClock(captured.AddMinutes(5));
+        fixture.ReturnInventory(id, client, captured, target, includeDns: true, captureVersion: "route-set-v1");
+        var raw = await fixture.Controller.GetForSnapshot(id, null, null, null, null, null, null, null, CancellationToken.None);
+        var catalog = Assert.IsType<OperationalDependencyCoverageResponse>(Assert.IsType<OkObjectResult>(raw).Value);
+        string link = Assert.Single(catalog.PrivateDnsLinks!).Id;
+
+        using var tmp = new TemporaryEvidenceSpool();
+        using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var unrelated = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var context = new OperationalPrivateRouteReceiptContext(fixture.Scope.TenantId, fixture.Scope.WorkspaceId,
+            fixture.Scope.ProjectId, id, "route-set-v1", "arm:" + client, "staging");
+        string root = SignedOperationalRouteSetSource.SectionPath;
+        string project = $"{root}:Scopes:{context.TenantId:N}:{context.WorkspaceId:N}:{context.ProjectId:N}";
+        IConfiguration cfg = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            [$"{root}:Enabled"] = "true", [$"{root}:SpoolRoot"] = tmp.Root,
+            [$"{project}:Enabled"] = "true", [$"{project}:KeyId"] = "route-set-stage",
+            [$"{project}:PublicKeyBase64"] = Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo()),
+        }).Build();
+        bool independent = variant == "independent-private";
+        var route = new OperationalRouteSetObservation("arm:" + client, "arm:" + target, link,
+            !independent, independent, true, true, "staged-bounded-measurement");
+        DateTimeOffset from = captured.AddMinutes(-1), to = captured.AddMinutes(8);
+        var receipt = new OperationalRouteSetReceipt(
+            variant == "foreign-project" ? context with { ProjectId = Guid.NewGuid() } : context,
+            from, variant == "wrong-window" ? to.AddSeconds(1) : to, captured.AddMinutes(2),
+            variant == "expired" ? clock.GetUtcNow() : captured.AddMinutes(9),
+            variant == "duplicates" ? [route, route] : [route, route with { LinkId = null, SelectedResolverExcluded = false }]);
+        byte[] json = JsonSerializer.SerializeToUtf8Bytes(new OperationalRouteSetAttestation(
+            variant == "wrong-purpose" ? SignedOperationalRouteEvidenceSource.Purpose : SignedOperationalRouteSetSource.Purpose,
+            1, captured.AddMinutes(3), receipt));
+        byte[] envelope = JsonSerializer.SerializeToUtf8Bytes(new OperationalRouteEvidenceEnvelope("route-set-stage", json,
+            (variant == "wrong-key" ? unrelated : signer).SignData(json, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation)));
+        string file = await tmp.PublishAsync(context, envelope, ".route-set.json");
+        fixture.RouteEvidence = new OperationalRouteEvidenceReader(Mock.Of<IOperationalPrivateRouteReceiptSource>(), clock,
+            new SignedOperationalRouteSetSource(cfg, clock));
+
+        var combined = await fixture.Controller.GetForSnapshot(id, "arm:" + client, "staging", from, to, null, null, null,
+            CancellationToken.None, disablePublicAccessOn: "arm:" + target, removePrivateDnsLink: link);
+        var body = Assert.IsType<OperationalDependencyCoverageResponse>(Assert.IsType<OkObjectResult>(combined).Value);
+        var modeled = Assert.Single(Assert.IsType<OperationalPrivateDnsLinkImpact>(body.PrivateDnsLinkSimulation).Clients);
+        var ingress = await fixture.Controller.GetForSnapshot(id, "arm:" + client, "staging", from, to, null, null, null,
+            CancellationToken.None, disablePublicAccessOn: "arm:" + target);
+        var standalone = Assert.IsType<OperationalDependencyCoverageResponse>(Assert.IsType<OkObjectResult>(ingress).Value);
+        var path = Assert.Single(Assert.IsType<OperationalPublicAccessImpact>(standalone.PublicAccessSimulation).Clients);
+
+        if (variant is "public-only" or "independent-private")
+        {
+            Assert.Equal("verified-route-retained-in-model", modeled.DnsChange);
+            Assert.Equal(independent ? "verified-route-retained-in-model" : "all-evidenced-routes-lost-in-model", modeled.CombinedChange);
+            Assert.Equal(independent ? "verified-private" : "public-only", path.PathClassification);
+            Assert.StartsWith("signed-route-set:sha256:", Assert.Single(modeled.Evidence).RecordId);
+        }
+        else
+        {
+            Assert.Equal("unknown", modeled.CombinedChange);
+            Assert.Equal("unknown", path.PathClassification);
+            Assert.Empty(modeled.Evidence);
+        }
+
+        Assert.Equal(envelope, await File.ReadAllBytesAsync(file));
+    }
+
     private sealed class TemporaryEvidenceSpool : IDisposable
     {
         public string Root { get; } = Directory.CreateTempSubdirectory("fnd119-route-").FullName;
 
-        public async Task<string> PublishAsync(OperationalPrivateRouteReceiptContext context, byte[] bytes)
+        public async Task<string> PublishAsync(OperationalPrivateRouteReceiptContext context, byte[] bytes, string suffix = ".json")
         {
             string directory = Path.Combine(Root, context.TenantId.ToString("N"), context.WorkspaceId.ToString("N"),
                 context.ProjectId.ToString("N"));
             Directory.CreateDirectory(directory);
-            string path = Path.Combine(directory, context.SnapshotId.ToString("N") + ".json");
+            string path = Path.Combine(directory, context.SnapshotId.ToString("N") + suffix);
             await File.WriteAllBytesAsync(path, bytes);
             return path;
         }
