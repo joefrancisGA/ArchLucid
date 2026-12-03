@@ -1073,3 +1073,4 @@
 {"at":"2026-12-03T16:22:45.751Z","set":3,"outcome":"dry","zoneId":"cli-tenant-isolation","note":"cli-tenant-isolation dry 78/78 stale monitor close","paths":["docs/library/AL_BUG_HUNT_LEDGER_3.md","docs/library/AL_BUG_HUNT_RUN_LOG_3.jsonl"]}
 {"at":"2026-12-03T16:25:22.148Z","set":3,"outcome":"dry","zoneId":"securenow-question-queue","note":"securenow pass-52 dry 190/190","paths":["docs/library/AL_BUG_HUNT_LEDGER_3.md","docs/library/AL_BUG_HUNT_RUN_LOG_3.jsonl"]}
 {"at":"2026-12-03T16:34:52.329Z","set":3,"outcome":"dry","zoneId":"infra-evidence-diagrams","note":"infra-evidence-diagrams seed-only dry pass-11 15/15 InfraEvidenceMermaidModeParserTests","paths":["docs/library/AL_BUG_HUNT_LEDGER_3.md","docs/library/AL_BUG_HUNT_RUN_LOG_3.jsonl"]}
+{"at":"2026-12-03T16:42:45.017Z","set":3,"outcome":"dry","zoneId":"ui-auth-proxy","note":"ui-auth-proxy dry pass-42 vitest blocked","paths":["docs/library/AL_BUG_HUNT_LEDGER_3.md","docs/library/AL_BUG_HUNT_RUN_LOG_3.jsonl"]}
