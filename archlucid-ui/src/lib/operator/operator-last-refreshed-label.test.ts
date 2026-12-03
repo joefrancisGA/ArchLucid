@@ -191,6 +191,15 @@ describe("operatorLastRefreshedExactLabel", () => {
 });
 
 describe("operatorHomeDataCurrencyStaleCue", () => {
+  it("marks a refresh stale only after the five-minute boundary", () => {
+    const refreshedAt = new Date("2026-09-01T12:00:00.000Z");
+
+    expect(operatorHomeDataCurrencyStaleCue(refreshedAt, Date.parse("2026-09-01T12:05:00.000Z"))).toBeNull();
+    expect(operatorHomeDataCurrencyStaleCue(refreshedAt, Date.parse("2026-09-01T12:05:00.001Z"))).toBe(
+      "Data may be stale — refresh to update counts.",
+    );
+  });
+
   it("does not report stale data when the refresh timestamp is invalid", () => {
     expect(operatorHomeDataCurrencyStaleCue(new Date(Number.NaN))).toBeNull();
   });
