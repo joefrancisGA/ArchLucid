@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const triggerBrowserBlobDownload = vi.hoisted(() => vi.fn(async () => undefined));
 
-vi.mock("./downloads-blob-trigger-browser", () => ({
+vi.mock("@/lib/api/downloads-blob-trigger-browser", () => ({
   parseFilenameFromContentDisposition: () => null,
   triggerBrowserBlobDownload: (...args: unknown[]) => triggerBrowserBlobDownload(...args),
 }));

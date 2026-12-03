@@ -732,12 +732,12 @@ describe("SecurityEvidencePathInspectPanel", () => {
 
     fireEvent.click(screen.getByTestId("security-evidence-path-explanation-button"));
 
-    expect(await screen.findByTestId("security-evidence-path-explanation-output")).toHaveTextContent(
-      "Cited evidence was not stored.",
-    );
-    expect(screen.getByTestId("security-evidence-path-explanation-output")).not.toHaveTextContent(
-      "Grounded on 0 citations",
-    );
+    const explanationOutput = await screen.findByTestId("security-evidence-path-explanation-output");
+
+    expect(explanationOutput).toHaveTextContent("Summary");
+    expect(explanationOutput).not.toHaveTextContent("Grounded on");
+    expect(explanationOutput).not.toHaveTextContent("Cited evidence:");
+    expect(screen.queryByTestId("security-evidence-path-explanation-citation-count")).not.toBeInTheDocument();
   });
 
   it("surfaces citation rejection before the explanation body when the server stored a fallback", async () => {
