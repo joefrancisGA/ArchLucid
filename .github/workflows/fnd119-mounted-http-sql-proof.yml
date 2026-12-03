@@ -1,0 +1,44 @@
+name: FND-119 exact mounted continuity HTTP proof
+
+# One-off evidence branch only. Do not merge this workflow.
+"on":
+  push:
+    branches: [evidence/fnd119-mounted-http-sql-20261203]
+    paths: ['.github/workflows/fnd119-mounted-http-sql-proof.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  sql:
+    name: FND-119 signed continuity through both authenticated product routes
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build the API test project in Release
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "4c3ecd50cddb6d22dcfd14cffd828a810692fb4e"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/fnd119-mounted-http-sql-proof.yml"
+          dotnet build ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release -m:1 -p:TreatWarningsAsErrors=true
+      - name: Run exactly the FND-119 authenticated HTTP case
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/fnd119-sql" --case ArchLucid.Api.Tests.Fnd118DependencyCoverageSqlIntegrationTests.Both_products_render_only_matching_signed_continuity_evidence_through_authenticated_http
+          python3 scripts/ci/verify_arc_release_trx.py "$RUNNER_TEMP/fnd119-sql/01/case.trx" 'Both_products_render_only_matching_signed_continuity_evidence_through_authenticated_http:1'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fnd119-exact-mounted-http-evidence
+          path: ${{ runner.temp }}/fnd119-sql/
+          retention-days: 5
