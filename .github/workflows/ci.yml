@@ -2524,7 +2524,7 @@ jobs:
           RUN_TERRAFORM: ${{ needs.ci-path-lanes.outputs.run_terraform }}
         run: |
           if [[ "$GITHUB_EVENT_NAME" != 'pull_request' || "$RUN_TERRAFORM" != 'false' ]]; then
-            echo '::error::Expected an explicit public Terraform lane decision.'
+            echo "::error::Expected an explicit public Terraform lane decision (expected: GITHUB_EVENT_NAME='pull_request' and RUN_TERRAFORM='false'; observed: GITHUB_EVENT_NAME='$GITHUB_EVENT_NAME', RUN_TERRAFORM='$RUN_TERRAFORM')."
             exit 1
           fi
           echo 'Path-skip: Terraform is not required for this PR lane set.'
