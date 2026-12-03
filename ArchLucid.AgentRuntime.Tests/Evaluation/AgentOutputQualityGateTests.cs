@@ -382,6 +382,30 @@ public sealed class AgentOutputQualityGateTests
             because: "PilotStrict mode must reject when citation coverage is below the configured floor");
     }
 
+    [Theory]
+    [InlineData(0.4, AgentOutputQualityGateOutcome.Rejected)]
+    [InlineData(0.5, AgentOutputQualityGateOutcome.Warned)]
+    public void PilotStrict_Rejects_BelowCitationFloor_EvenWhenStructuralScoreWarns(
+        double citationCoverage,
+        AgentOutputQualityGateOutcome expected)
+    {
+        AgentOutputQualityGateOptions options = new()
+        {
+            Enabled = true,
+            Mode = AgentOutputQualityGateMode.PilotStrict,
+            StructuralRejectBelow = 0.3,
+            StructuralWarnBelow = 0.8,
+            SemanticRejectBelow = 0.3,
+            SemanticWarnBelow = 0.8,
+            PilotStrictMinCitationCoverageRatio = 0.5
+        };
+        AgentOutputQualityGate sut = new(Options.Create(options));
+        AgentOutputSemanticScore semantic = Semantic(AgentType.Topology, 1.0);
+        semantic.FindingCitationCoverageRatio = citationCoverage;
+
+        sut.Evaluate(Structural(AgentType.Topology, 0.7), semantic).Should().Be(expected);
+    }
+
     [SkippableFact]
     public void PilotStrict_CitationCoverageAbove_Floor_Accepts()
     {
