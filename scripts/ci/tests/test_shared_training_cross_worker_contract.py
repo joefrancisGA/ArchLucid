@@ -4,7 +4,7 @@ import sqlite3
 import tempfile
 import threading
 import unittest
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from pathlib import Path
 
 
@@ -92,6 +92,36 @@ class SharedTrainingCrossWorkerContractTests(unittest.TestCase):
             db.execute("UPDATE consent SET epoch=9, opted_in=1 WHERE tenant='withdrawn'")
         self.assertFalse(self.accepts_staged_key("withdrawn", 7))
         self.assertEqual(released, self.current_batch())
+
+    def test_pre_withdrawal_backup_cannot_restore_consent_or_reintroduce_retired_rows(self):
+        backup = self.db.with_name("restored-before-withdrawal.db")
+        with self.session() as db:
+            with closing(sqlite3.connect(backup)) as copy:
+                db.backup(copy)
+
+        self.withdraw()
+        with self.session() as db:
+            db.execute("DELETE FROM staged WHERE tenant='withdrawn' AND epoch=7")
+            db.execute("ATTACH DATABASE ? AS restored", (str(backup),))
+            self.assertEqual(
+                (7, 1),
+                db.execute("SELECT epoch, opted_in FROM restored.consent WHERE tenant='withdrawn'").fetchone(),
+            )
+            admitted = db.execute("""
+                SELECT s.tenant, s.epoch, s.example FROM restored.staged s
+                JOIN main.consent c ON c.tenant=s.tenant AND c.epoch=s.epoch AND c.opted_in=1
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM main.erasure e WHERE e.tenant=s.tenant AND e.epoch=s.epoch
+                )
+                ORDER BY s.tenant
+            """).fetchall()
+            self.assertEqual([("eligible", 4, "fixture-b")], admitted)
+            self.assertIsNotNone(db.execute(
+                "SELECT 1 FROM restored.staged WHERE tenant='withdrawn' AND epoch=7"
+            ).fetchone())
+
+        self.assertFalse(self.accepts_staged_key("withdrawn", 7))
+        self.assertFalse(self.erasure_complete(), "the isolated backup still contains a retrievable copy")
 
     def test_local_deletion_and_matching_provider_disposition_are_separate_from_batch_exclusion(self):
         self.withdraw(unresolved=True)
