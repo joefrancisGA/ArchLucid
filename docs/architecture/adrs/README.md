@@ -30,7 +30,7 @@ Short, durable decisions for ArchLucid. Each file is **immutable** once accepted
 | [0024](0024-azure-devops-pipeline-task-parity-with-github-action.md) | Azure DevOps pipeline YAML parity with GitHub Actions — manifest delta job summary + sticky PR thread + PR status (**Status: Accepted**) |
 | [0027](0027-demo-preview-cached-anonymous-commit-page.md) | Cached anonymous marketing **`GET /v1/demo/preview`** + **`/demo/preview`** page (**Status: Accepted**) |
 | [0030](0030-coordinator-authority-pipeline-unification.md) | Coordinator → Authority pipeline unification (golden manifest / PR sequencing; supersedes removed ADRs 0010, 0021–0022, 0028–0029) |
-| [0031](0031-cross-tenant-pattern-library.md) | Cross-tenant pattern library — anonymised vertical guidance (**Status: Accepted** 2026-05-03) |
+| [0031](0031-cross-tenant-pattern-library.md) | Cross-tenant pattern library — anonymised vertical guidance (**Status: Accepted** 2026-05-03); see proposed reconciliation [0105](0105-privacy-preserving-cross-tenant-intelligence.md); production isolation remains governed by 0037 |
 | [0032](0032-scim-v2-service-provider.md) | SCIM 2.0 inbound provisioning (Enterprise automation) |
 | [0033](0033-first-real-value-single-env-var-flip.md) | First real value — `archlucid try --real` + **`ARCHLUCID_REAL_AOAI`** gate |
 | [0034](0034-segregation-of-duties-entra-oid-actor-keys.md) | Segregation of duties — Entra JWT `tid`/`oid` canonical actor keys + additive DB columns (**Status: Accepted**) |
@@ -100,6 +100,7 @@ Short, durable decisions for ArchLucid. Each file is **immutable** once accepted
 | [0102](0102-first-login-live-workspace-explicit-training.md) | First login lands on **live tenant workspace**; **Training** is an explicit once-per-user choice; silent Customer Intake Demo scope is not the signed-in default (**Status: Proposed** 2026-09-20; live-seat wave) |
 | [0103](0103-securenow-in-tenant-collection-agent.md) | SecureNow in-tenant collection agent and customer-owned blob handoff (**Status: Accepted** 2026-10-11; SN-COL-01) |
 | [0104](0104-securenow-in-tenant-deployment.md) | SecureNow in-tenant deployment beside ArchLucid PaaS (**Status: Accepted** 2026-10-12; SN-DEP-01) |
+| [0105](0105-privacy-preserving-cross-tenant-intelligence.md) | Privacy-preserving cross-tenant intelligence and tenant-originated contributions (**Status: Proposed** 2026-12-03; reconciles ADR 0031 with 0037; narrowly amends 0056 on acceptance for consented shared metadata training; preserves 0103/0104; FND-181–184) |
 | [**Template (strict sections)**](template.md) | **MUST** include Trade-offs, Constraints, and Expected |
 | [**Template (full skeleton)**](adr-template-full.md) | Longer skeleton for new numbered ADRs *(not an ADR)* |
 
