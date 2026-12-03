@@ -6441,7 +6441,7 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 
 ## Zone: content-safety-admission
 
-**Hunts:** 4 · **Bugs found:** 0 · **Consecutive dry hunts:** 3
+**Hunts:** 3 · **Bugs found:** 0 · **Consecutive dry hunts:** 2
 
 2026-11-18 thorough hunt (dry, hunt 3): no rotation (`shouldRotate: false`; tail `content-safety-admission` **2×** low-yield — **3/3** after this dry, zone eligible for low-yield park on next pick). Cheap-disproof closed five reseed `(candidate)` rows — **valid-no-repro** composite omits entry `ThrowIfCancellationRequested` (`DefaultRequestContentSafetyPrecheck` and `LlmSemanticAdmissionGate` honor token; `CompositeRequestContentSafetyPrecheck` forwards `cancellationToken`), **valid-no-repro** regex timeout bubbles as exception (fail-closed error path, not silent allow; 250ms family split limits backtracking), **valid-no-repro** single-token `cloud` description (`ArchitectureDomainAdmissionPattern` minimal keyword heuristic by design; k6/greenfield tests document intent), **invalid** duplicate reasons across fields (observability-only; per-field `AccumulateForField` labels), **invalid** advisory `Reasons` while `IsAllowed` true (composite only merges reasons from failing inners; fail-open-validation saturated). Reseeded five follow-on `(candidate)` rows below. Scoped **14/14** (`RunAnalyzers=false`). Private beta: n/a.
 
@@ -8472,14 +8472,6 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 ## Zone: alert-simulation
 **Hunts:** 3 · **Bugs found:** 0 · **Consecutive dry hunts:** 2
 
-2026-12-02 thorough hunt (dry, hunt 4): no rotation (`shouldRotate: false`; reason: No low-yield streak; keep default picker choice.). Picker `alert-simulation` (`seedHunt: true`; five open monitors from hunt **3** reseed). Cheap-disproof closed five `(candidate)` rows — **invalid** historical-window gate vs explicit `runId` (explicit path short-circuits before `ListRunsByProjectAsync`; regression `GetContextsAsync_explicit_run_path_ignores_recent_run_count_before_listing` / `GetContextsAsync_when_explicit_run_id_set_does_not_list_runs_by_project_slug`), **valid-no-repro** `CompareCandidates` exception filter order matches `Simulate` (sealed → `409`, validation → `400`; hunt **3** parity), **invalid** compare-to `GeneratePlanAsync` under batch `skipOnSealedHashFailure` (batch passes `comparedToRunId: null`; explicit path fail-closed; hunt **#35**), **valid-no-repro** `DistinctBy` after `OrderByDescending(CreatedUtc)` keeps first per key (newest wins on ties), **invalid** `StampSimulationScope` (assigns caller `ScopeContext` tenant/workspace/project over client rule DTOs). Reseeded five pass-4 `(candidate)` rows below. Scoped **40/40** `FullyQualifiedName~AlertSimulationContextProviderTests` (Release, `RunAnalyzers=false`). **This dry is 3/3** on `alert-simulation`. Private beta: n/a.
-
-- [ ] (candidate) `RuleSimulationService.SimulateAsync` — `UseHistoricalWindow: false` with non-null `RunId` may still pass `ComparedToRunId` into batch-style skip semantics — locus: simulate request wiring; input: explicit run plus compare on archived baseline; wrong outcome: compare dropped silently; reachability: operator simulate with comparison toggle (pass-4 reseed).
-- [ ] (candidate) `AlertSimulationContextProvider.BuildContextAsync` — `FindingsSnapshotMatchesGoldenManifest` false may return null on primary while compare branch already loaded — locus: findings guard ordering; input: drifted snapshot id on primary only; wrong outcome: throw vs null inconsistency; reachability: catalog repair on simulation (pass-4 reseed).
-- [ ] (candidate) `FilterRecommendationsForSimulationScope` — recommendations with matching scope but empty title may still bind to simulation context — locus: recommendation filter; input: placeholder title row; wrong outcome: noisy alert candidates; reachability: learning-assisted simulation (pass-4 reseed).
-- [ ] (candidate) `AlertSimulationController.Simulate` — audit `LogAsync` failure after successful simulation may leave client with 200 while audit metric missing — locus: audit best-effort path; input: audit store outage; wrong outcome: compliance gap; reachability: simulate happy path (pass-4 reseed; hunt **3** family).
-- [ ] (candidate) `IImprovementAdvisorService.GeneratePlanAsync` comparison overload invoked when comparison manifest ordering reversed — locus: comparison service base/target; input: swapped baseline/latest ids; wrong outcome: inverted plan deltas; reachability: compared-to dry runs (pass-4 reseed).
-
 2026-11-18 thorough hunt (dry, hunt 3): no rotation (`shouldRotate: false`; **`storage-vs-data-category`** parked; **`quick-scan-distributed-concurrency`** at **2/3** dry at tail). Cheap-disproof closed five monitor `(candidate)` rows from 2026-11-17 seed reseed — **valid-no-repro** recent-run batch ignores `comparedToRunId` (intentional contract; regression `GetContextsAsync_recent_run_batch_ignores_compared_to_run_id`), **valid-no-repro** snapshot id drift omits run in batch without throw (defense-in-depth skip; regressions `GetContextsAsync_when_findings_snapshot_id_mismatches_golden_manifest_returns_empty` family), **valid-no-repro** null findings synthesizes manifest-bound empty snapshot (intentional; regression `GetContextsAsync_when_findings_snapshot_null_synthesizes_manifest_bound_empty_findings`), **valid-no-repro** non-sealed `InvalidOperationException` maps to `400` validation while sealed blocks use message gate → `409` (regression `IsSealedManifestSimulationBlock` + hunt **#36** parity), **valid-no-repro** post-simulate audit best-effort (intentional availability; regression `Simulate_returns_ok_when_simulation_succeeds_but_audit_log_throws`). Reseeded five monitor `(candidate)` rows below. Scoped `AlertSimulationContextProviderTests` **40/40** + `AlertSimulationControllerSimulateTests` **2/2** (`RunAnalyzers=false`). **This dry is 2/3** on `alert-simulation` in the run log. Private beta: n/a.
 
 - [x] (valid-no-repro) `AlertSimulationContextProvider.GetContextsAsync` — batch drops baseline compare id — **cheap-disproof 2026-11-18 thorough hunt:** intentional; regression `GetContextsAsync_recent_run_batch_ignores_compared_to_run_id`.
@@ -8488,11 +8480,11 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - [x] (valid-no-repro) `AlertSimulationController.Simulate` — exception filter ordering misclassifies faults — **cheap-disproof 2026-11-18 thorough hunt:** sealed substring gate vs validation catch; hunt **#36** / guard tests.
 - [x] (valid-no-repro) `AlertSimulationController.Simulate` — audit loss after successful simulate — **cheap-disproof 2026-11-18 thorough hunt:** `DurableAuditLogRetry`; regression `Simulate_returns_ok_when_simulation_succeeds_but_audit_log_throws`.
 
-- [x] (invalid) `RuleSimulationService` — historical-window gate may evaluate zero contexts when explicit `runId` is outside the recent-run window but still committed — **cheap-disproof 2026-12-02 thorough hunt (dry, hunt 4):** explicit run bypasses window listing.
-- [x] (valid-no-repro) `AlertSimulationController.CompareCandidates` — validation catch ordering with simulate — **cheap-disproof 2026-12-02 thorough hunt (dry, hunt 4):** intentional parity with `Simulate`.
-- [x] (invalid) `AlertSimulationContextProvider.BuildContextAsync` — compare-to under batch skip sealed hash — **cheap-disproof 2026-12-02 thorough hunt (dry, hunt 4):** batch omits compare id; explicit path fail-closed.
-- [x] (valid-no-repro) `AlertSimulationContextProvider.GetContextsAsync` — `DistinctBy` tie on `CreatedUtc` — **cheap-disproof 2026-12-02 thorough hunt (dry, hunt 4):** descending order keeps newest row per `RunId`.
-- [x] (invalid) `AlertSimulationController.ScopeStamp` — foreign tenant on rule body — **cheap-disproof 2026-12-02 thorough hunt (dry, hunt 4):** scope stamp overwrites DTO ids from JWT scope.
+- [ ] (candidate) `RuleSimulationService` — historical-window gate may evaluate zero contexts when explicit `runId` is outside the recent-run window but still committed — locus: provider/service gating; input: explicit run older than operator window; wrong outcome: empty simulation without conflict; reachability: Operator URL-scoped simulate on archived run.
+- [ ] (candidate) `AlertSimulationController.CompareCandidates` — `RuleSimulationCompareRequest` path may share validation catch ordering with simulate and collapse compare faults to `400` — locus: compare endpoint exception filters; input: malformed composite rule during A/B dry-run; wrong outcome: misclassified compare error; reachability: Operator alert A/B tuning tab.
+- [ ] (candidate) `AlertSimulationContextProvider.BuildContextAsync` — compare-to branch may call `GeneratePlanAsync` comparison overload when compared sealed hash fails in batch skip mode — locus: compare hash guard under `skipOnSealedHashFailure`; input: corrupt compare baseline in batch list path; wrong outcome: partial comparison context; reachability: recent-run batch with stale compare id (monitor).
+- [ ] (candidate) `AlertSimulationContextProvider.GetContextsAsync` — `DistinctBy` after `OrderByDescending(CreatedUtc)` may keep wrong duplicate when authority returns equal timestamps — locus: dedupe ordering tie; input: duplicate run ids same `CreatedUtc`; wrong outcome: drop newer summary row; reachability: authority list API duplicate repair.
+- [ ] (candidate) `AlertSimulationController.ScopeStamp` — scope stamp on nested rule DTOs may not overwrite pre-set tenant ids on malicious client payload — locus: `StampSimulationScope`; input: client-supplied foreign tenant on rule body; wrong outcome: simulation against wrong scope; reachability: alert simulation API with JwtBearer scope (defense-in-depth monitor).
 
 2026-11-17 seed hunt (seed-only): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Post-catalog-reset re-read of `AlertSimulationContextProvider` and `AlertSimulationController` simulate/compare paths. Scoped filter **40/40** (`AlertSimulationContextProviderTests`; `RunAnalyzers=false`). No hunt-ready row; seeded five `(candidate)` rows below. Private beta: n/a.
 
@@ -8568,10 +8560,10 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - **aliases:** alert sim; simulation context
 - **paths:** ArchLucid.Api/Controllers/Alerts/AlertSimulationController.cs; ArchLucid.Persistence/Alerts/Simulation/AlertSimulationContextProvider.cs
 - **test-filter:** FullyQualifiedName~AlertSimulationContextProviderTests
-- **hunts:** 4
+- **hunts:** 0
 - **bugs-found:** 0
-- **consecutive-dry-hunts:** 3
-- **last-hunt:** 2026-12-02
+- **consecutive-dry-hunts:** 0
+- **last-hunt:** never
 - **last-bug:** never
 - **related-pd-tb:** none
 - **code-changed-since:** yes
@@ -23868,7 +23860,15 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 2026-09-07 thorough hunt #1193 (hit): cheap-disproved cancel+abandon token hypothesis; proved orchestrator finally scope omitted budget-stage early returns and leaked anonymous concurrency slots.
 
 ## Zone: run-execute-ownership
-**Hunts:** 1 · **Bugs found:** 1 · **Consecutive dry hunts:** 0
+**Hunts:** 2 · **Bugs found:** 1 · **Consecutive dry hunts:** 0
+
+2026-12-03 seed hunt (seed-only pass-39): no rotation (`shouldRotate: false`; reason: No low-yield streak; keep default picker choice.). Automatic set-1 picker `run-execute-ownership` (`seedHunt: true`). Cheap-disproof closed five open reseed `(candidate)` monitors from 2026-11-22 hit follow-on — **valid-no-repro** selective outer `catch (RunNotFoundException)` records `RunFailed` before rethrow (parity `ExecuteRunAsync`; applies before acquire too); **valid-no-repro** live schedule clear guards before acquire (`ExecuteSelectiveRunAsync_does_not_acquire_ownership_when_live_schedule_clears_immediately_before_acquire` family); **valid-no-repro** renewal quiet `ConflictException` cancel (TB-943; `BeginRenewalScope_cancels_linked_execute_token_when_renewal_loses_lease`); **valid-no-repro** acquire drain rollback SQL release (hunt **293** pass 10); **valid-no-repro** non-Guid selective path skips lease when `TryParseRunGuid` fails by design. No row promoted hunt-ready; reseeded five pass-39 `(candidate)` rows below. Scoped **88/88** filter (Release, `RunAnalyzers=false`). Private beta: n/a.
+
+- [ ] (candidate) `ArchitectureRunExecuteOrchestrator.ExecuteRunAsync` — duplicate `EnsureExecuteRunEligibleBeforeOwnershipAcquireAsync` may hide eligibility drift between back-to-back checks — locus: lines 102–103; input: run deleted between duplicate awaits; wrong outcome: acquire after stale validation; reachability: full execute ownership (pass-39 reseed).
+- [ ] (candidate) `ArchitectureRunExecuteOrchestrator.ExecuteSelectiveRunAsync` — repeated eligibility/forced-task guards before acquire may still race schedule mutation — locus: pre-acquire block; input: task delete after final guard; wrong outcome: acquire with stale forced set; reachability: selective rerun (pass-39 reseed).
+- [ ] (candidate) `RunExecuteOwnershipLeaseService.AcquireAsync` — post-SQL `IsDraining` re-check throws after successful admit — locus: drain flip; input: rolling deploy during slow acquire; wrong outcome: rollback vs admitted execute race; reachability: host drain (pass-39 reseed).
+- [ ] (candidate) `RunExecuteOwnershipLeaseService.ReleaseAsync` — holder id fallback when registry pin evicted — locus: `ResolveHolderInstanceId`; input: drain mid-release; wrong outcome: SQL release targets wrong holder; reachability: orchestrator `finally` (pass-39 reseed).
+- [ ] (candidate) `ArchitectureRunExecuteOrchestrator.ExecuteRunCoreAsync` — ownership disabled multi-replica execute without lease — locus: `IsEnabled` false; input: in-memory demo hosts; wrong outcome: duplicate agent work; reachability: dev/demo (pass-39 reseed).
 
 2026-11-22 seed hunt (seed→hit): no rotation (shouldRotate: false; reason: *No low-yield streak; keep default picker choice.*). Promoted selective RunNotFoundException audit envelope gap vs ExecuteRunAsync; regression ExecuteSelectiveRunAsync_records_RunFailed_baseline_audit_when_run_deleted_after_ownership_acquire. Cheap-disproof closed four sibling reseed monitors. Scoped filter **88/88** (RunAnalyzers=false). Reseeded five (candidate) rows below. Private beta: When a pilot selectively re-runs agents and the run vanishes after execute ownership was acquired, baseline audit records RunFailed (run not found) instead of only the API error.
 
@@ -23885,11 +23885,11 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - [x] (valid-no-repro) `RunExecuteOwnershipLeaseService.ReleaseAllHeldByThisInstanceAsync` — repository fault before `Clear()` — **cheap-disproof 2026-11-22 seed hunt:** `ReleaseAllHeldByThisInstanceAsync_when_repository_throws_preserves_local_acquire_pin` documents intentional local pin preservation.
 - [x] (valid-no-repro) `RunExecuteOwnershipLeaseRenewalScope.DisposeAsync` — dispose awaits renewal task after cancel — **cheap-disproof 2026-11-22 seed hunt:** intentional ordering (hunt **116** parity).
 - [x] (valid-no-repro) `ArchitectureRunExecuteOrchestrator.ExecuteRunAsync` — `IsEnabled` flips false after acquire — **cheap-disproof 2026-11-22 seed hunt:** hot toggle of ownership options is not a supported runtime contract.
-- [ ] (candidate) `ArchitectureRunExecuteOrchestrator.ExecuteSelectiveRunAsync` — outer `RunNotFound` catch should record audit when the run vanishes before ownership acquire (initial eligibility loads only) — locus: selective entry `catch`; input: run deleted before `AcquireAsync`; wrong outcome: missing `RunFailed` row on API not-found; reachability: Operator selective rerun on deleted run id.
-- [ ] (candidate) `ArchitectureRunExecuteOrchestrator.ExecuteSelectiveRunOwnedCoreAsync` — delete prep may run when live forced-task list empties after acquire but before `ExecuteRunCoreAsync` — locus: `ResolveLiveForcedTasksOrThrow` after owned reload; input: schedule cleared mid-selective; wrong outcome: exception after destructive prep; reachability: concurrent task-row delete during selective rerun.
-- [ ] (candidate) `RunExecuteOwnershipLeaseRenewalScope.RunRenewalLoopAsync` — quiet `ConflictException` from `RenewAsync` cancels execute without surfacing renewal loss to orchestrator outcome — locus: conflict catch in renew loop; input: peer steals lease; wrong outcome: execute abort without operator-visible renewal reason; reachability: multi-instance agent execute hosts (monitor; hunt **116** TB-943).
-- [ ] (candidate) `RunExecuteOwnershipLeaseService.AcquireAsync` — nested fault during drain-initiated rollback may skip SQL release while clearing local pin — locus: rollback catch after `TryAdmit`; input: shutdown drain during slow acquire; wrong outcome: orphan SQL holder row; reachability: host drain during agent execute (monitor; hunt **293**).
-- [ ] (candidate) `ArchitectureRunExecuteOrchestrator.ExecuteSelectiveRunAsync` — non-Guid `runId` bypasses ownership shell but still runs owned-core prep when ownership enabled globally — locus: `TryParseRunGuid` gate; input: legacy formatted run id selective request; wrong outcome: prep/destructive steps without lease when parse fails; reachability: legacy run id keys in operator selective rerun.
+- [x] (valid-no-repro) `ArchitectureRunExecuteOrchestrator.ExecuteSelectiveRunAsync` — outer `RunNotFound` catch should record audit when the run vanishes before ownership acquire — **cheap-disproof 2026-12-03 seed hunt seed-only pass-39:** shared outer `catch` records `RunFailed`; `does_not_acquire_ownership_when_run_deleted_immediately_before_acquire`.
+- [x] (valid-no-repro) `ArchitectureRunExecuteOrchestrator.ExecuteSelectiveRunOwnedCoreAsync` — delete prep may run when live forced-task list empties after acquire — **cheap-disproof 2026-12-03 seed hunt seed-only pass-39:** schedule-clear guards before acquire; owned-core `ResolveLiveForcedTasksOrThrow`.
+- [x] (valid-no-repro) `RunExecuteOwnershipLeaseRenewalScope.RunRenewalLoopAsync` — quiet `ConflictException` from `RenewAsync` — **cheap-disproof 2026-12-03 seed hunt seed-only pass-39:** intentional TB-943 cancel contract.
+- [x] (valid-no-repro) `RunExecuteOwnershipLeaseService.AcquireAsync` — nested fault during drain-initiated rollback — **cheap-disproof 2026-12-03 seed hunt seed-only pass-39:** unified `catch` + drain rollback regressions (hunt **293**).
+- [x] (valid-no-repro) `ArchitectureRunExecuteOrchestrator.ExecuteSelectiveRunAsync` — non-Guid `runId` bypasses ownership shell — **cheap-disproof 2026-12-03 seed hunt seed-only pass-39:** intentional no-lease path when guid parse fails; eligibility gates still run.
 
 2026-11-17 seed hunt (seed-only): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Post-catalog-reset re-read of `RunExecuteOwnershipLeaseService`, `RunExecuteOwnershipLeaseRenewalScope`, and `ArchitectureRunExecuteOrchestrator` full vs selective acquire/release shells. Scoped filter **85/85** (`RunAnalyzers=false`). No row met hunt-ready bar for promotion; seeded five `(candidate)` rows below. Private beta: n/a.
 
@@ -24636,10 +24636,10 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - **aliases:** run execute lease; execute ownership; orchestration ownership
 - **paths:** ArchLucid.Application/Runs/Orchestration/ArchitectureRunExecuteOrchestrator.cs; ArchLucid.Application/Runs/ExecuteOwnership/RunExecuteOwnershipLeaseService.cs; ArchLucid.Application/Runs/ExecuteOwnership/RunExecuteOwnershipLeaseRenewalScope.cs
 - **test-filter:** FullyQualifiedName~RunExecuteOwnership|FullyQualifiedName~ArchitectureRunExecuteOrchestrator
-- **hunts:** 1
+- **hunts:** 2
 - **bugs-found:** 1
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** 2026-11-22
+- **last-hunt:** 2026-12-03
 - **last-bug:** 2026-11-22
 - **code-changed-since:** no
 - **related-pd-tb:** none
