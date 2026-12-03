@@ -159,7 +159,14 @@ export function RunDetailEvidenceInventorySection(props: RunDetailEvidenceInvent
         <p className={cn("m-0 mt-1 max-w-3xl text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
           Each row is an evidence item used by this review.
         </p>
-        <div className="mt-3" data-testid={props.hasManifest === true ? "run-detail-evidence-inventory-finalized-empty" : "run-detail-evidence-inventory-unfinalized-empty"}>
+        <div
+          className="mt-3"
+          data-testid={
+            props.hasManifest === true
+              ? "run-detail-evidence-inventory-finalized-table"
+              : "run-detail-evidence-inventory-unfinalized-table"
+          }
+        >
           <EnterpriseTable ariaLabel="Submitted and cited evidence inventory">
             <EnterpriseTableHead>
               <EnterpriseTableRow>
