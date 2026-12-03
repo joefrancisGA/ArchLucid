@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { AssuranceCoveragePreviewPanel } from "@/components/wizard/AssuranceCoveragePreviewPanel";
@@ -43,8 +43,9 @@ describe("AssuranceCoveragePreviewPanel", () => {
       />,
     );
 
-    expect(await screen.findByTestId("coverage-preview-group-baseline")).toBeInTheDocument();
-    expect(screen.getByText("Security Architecture Baseline")).toBeInTheDocument();
+    const baseline = within(await screen.findByTestId("coverage-preview-group-baseline"));
+    expect(baseline.getByText("Security Architecture Baseline")).toBeInTheDocument();
+    expect(baseline.getByText("Recommendation rationale was not stored.")).toBeInTheDocument();
   });
 
   it("shows exclusion controls for optional packs", async () => {
@@ -93,27 +94,8 @@ describe("AssuranceCoveragePreviewPanel", () => {
     });
   });
 
-  it("labels missing recommendation rationale and omitted cloud honestly", async () => {
-    vi.spyOn(coveragePreviewApi, "postCoveragePreview").mockResolvedValue({
-      focusedPilotModeEnabled: true,
-      summaryLine: "Preview",
-      providerNeutralBaselineCount: 1,
-      organizationRequiredCount: 0,
-      platformOverlayCount: 0,
-      contextualRecommendedCount: 0,
-      additionalOptionalCount: 0,
-      assignments: [
-        {
-          policyPackId: "11111111-1111-1111-1111-111111111111",
-          policyPackDisplayName: "Security Architecture Baseline",
-          policyPackVersion: "1.0.0",
-          coverageType: "ProviderNeutralBaseline",
-          selectionState: "AlwaysActive",
-          includedInRunEvaluation: true,
-          evaluationVersion: "preview-v1",
-        },
-      ],
-    });
+  it("does not evaluate coverage when the cloud was omitted", () => {
+    const postPreview = vi.spyOn(coveragePreviewApi, "postCoveragePreview");
 
     renderWithQuery(
       <AssuranceCoveragePreviewPanel
@@ -127,6 +109,7 @@ describe("AssuranceCoveragePreviewPanel", () => {
     expect(
       screen.getByText("Cloud was not stored, so this coverage preview was not evaluated."),
     ).toBeInTheDocument();
+    expect(postPreview).not.toHaveBeenCalled();
     expect(screen.queryByText("Recommendation rationale was not stored.")).not.toBeInTheDocument();
   });
 });

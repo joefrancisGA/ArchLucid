@@ -1,38 +1,43 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { OperatorEmptyState, OperatorWarningCallout } from "@/components/operator/OperatorShellMessage";
+import { ManifestDetailDeliverablesCard } from "@/app/(operator)/governance/sealed-records/[manifestId]/_sections/ManifestDetailDeliverablesCard";
 
-/**
- * Mirrors run/manifest pages: artifact list failure vs valid empty list (no table).
- * Keeps copy aligned with OperatorShell usage in app routes.
- */
-describe("Artifact list page states (55R smoke)", () => {
-  it("failed artifact list: warning callout, no artifact table", () => {
+const emptyDeliverables = {
+  manifestId: "manifest-1",
+  runId: "run-1",
+  buyerPolishedLayout: false,
+  artifacts: [],
+  artifactsMalformed: null,
+};
+
+describe("Sealed review artifact list states", () => {
+  it("shows a load warning rather than the empty state on a failed response", () => {
     render(
-      <main>
-        <OperatorWarningCallout>
-          <strong>Artifact list could not be loaded.</strong>
-          <p style={{ margin: "8px 0 0" }}>Connection refused</p>
-        </OperatorWarningCallout>
-      </main>,
+      <ManifestDetailDeliverablesCard
+        {...emptyDeliverables}
+        artifactsFailure={{
+          message: "Connection refused",
+          problem: null,
+          correlationId: "artifact-load-1",
+          httpStatus: 503,
+          retryAfterSeconds: null,
+        }}
+      />,
     );
 
-    expect(screen.getByText(/Artifact list could not be loaded/)).toBeInTheDocument();
+    expect(screen.getByText("Artifact list could not be loaded.")).toBeInTheDocument();
     expect(screen.getByText("Connection refused")).toBeInTheDocument();
+    expect(screen.queryByTestId("manifest-deliverables-empty-state")).not.toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: "Artifact" })).not.toBeInTheDocument();
   });
 
-  it("successful empty artifact list: empty state copy used on run detail", () => {
-    render(
-      <main>
-        <OperatorEmptyState title="No artifacts for this manifest">
-          <p style={{ margin: 0 }}>The manifest exists but the API returned zero artifact descriptors.</p>
-        </OperatorEmptyState>
-      </main>,
-    );
+  it("shows a valid empty state without a load failure warning or table", () => {
+    render(<ManifestDetailDeliverablesCard {...emptyDeliverables} artifactsFailure={null} />);
 
-    expect(screen.getByText("No artifacts for this manifest")).toBeInTheDocument();
-    expect(screen.getByText(/zero artifact descriptors/)).toBeInTheDocument();
+    expect(screen.getByTestId("manifest-deliverables-empty-state")).toBeInTheDocument();
+    expect(screen.getByText("valid empty result")).toBeInTheDocument();
+    expect(screen.queryByText("Artifact list could not be loaded.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Artifact" })).not.toBeInTheDocument();
   });
 });

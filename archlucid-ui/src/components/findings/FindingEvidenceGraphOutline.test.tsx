@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { FindingEvidenceGraphOutline } from "@/components/findings/FindingEvidenceGraphOutline";
@@ -15,18 +15,15 @@ const graph: GraphViewModel = {
 };
 
 describe("FindingEvidenceGraphOutline", () => {
-  it("renders semantic table rows for graph nodes", () => {
-    const view = render(<FindingEvidenceGraphOutline graph={graph} graphNodeIdsExamined={["n1"]} />);
+  it.each(["n1", "N1"])("marks only the examined row Yes for node ID %s", (id) => {
+    render(<FindingEvidenceGraphOutline graph={graph} graphNodeIdsExamined={[id]} />);
 
-    expect(view.getByTestId("finding-evidence-graph-outline")).toBeTruthy();
-    expect(view.getByText("API")).toBeTruthy();
-    expect(view.getByText("Yes")).toBeTruthy();
-  });
-
-  it("matches examined ids case-insensitively", () => {
-    const view = render(<FindingEvidenceGraphOutline graph={graph} graphNodeIdsExamined={["N1"]} />);
-
-    expect(view.getByText("Yes")).toBeTruthy();
+    const table = within(screen.getByRole("table"));
+    expect(table.getByRole("columnheader", { name: "Examined" })).toBeInTheDocument();
+    const api = within(table.getByRole("row", { name: /^API\b/ }));
+    const database = within(table.getByRole("row", { name: /^Database\b/ }));
+    expect(api.getByRole("cell", { name: "Yes", exact: true })).toBeInTheDocument();
+    expect(database.getByRole("cell", { name: "No", exact: true })).toBeInTheDocument();
   });
 
   it("labels empty graph node list explicitly", () => {
