@@ -3,6 +3,16 @@ import { describe, expect, it } from "vitest";
 import { shouldRunRunSummaryFallbackPoll } from "@/lib/runs/run-summary-stream-poll-policy";
 
 describe("run-summary-stream poll policy (TB-2029)", () => {
+  it("stops fallback polling on reconnection before the phase catches up", () => {
+    expect(
+      shouldRunRunSummaryFallbackPoll({
+        sseConnected: true,
+        documentHidden: false,
+        streamPhase: "poll-fallback",
+      }),
+    ).toBe(false);
+  });
+
   it("disables HTTP fallback while SSE is connected", () => {
     expect(
       shouldRunRunSummaryFallbackPoll({

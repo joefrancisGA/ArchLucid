@@ -7,19 +7,9 @@ import type { RunSummary } from "@/types/authority";
 import { buyerFacingReviewTitleFromSummary } from "@/lib/buyer/buyer-facing-review-title";
 import { resolveCompareRunPickerDropdownSecondaryLine } from "@/lib/system-not-job-compare-labeled-envelope-runs";
 import { runSummaryDisplayLabel } from "@/lib/runs/run-summary-display-label";
+import { truncateForList } from "@/lib/truncate-for-list";
 
 import { RunIdPickerLoadFailure } from "./RunIdPickerLoadFailure";
-
-function truncate(text: string, max: number): string {
-  const t = text.trim();
-
-  if (t.length <= max)
-  {
-    return t;
-  }
-
-  return `${t.slice(0, max - 1)}…`;
-}
 
 export type RunIdPickerDropdownListProps = {
   readonly controlId: string;
@@ -79,13 +69,13 @@ export function RunIdPickerDropdownList({
         {filtered.map((r, index) => {
           const primaryText = useBuyerFacingRunLabels
             ? buyerFacingReviewTitleFromSummary(r)
-            : truncate(runSummaryDisplayLabel(r), 52);
+            : truncateForList(runSummaryDisplayLabel(r), 52);
           const secondaryText = useBuyerFacingRunLabels ? (
-            <span className="sr-only">Technical review id: {truncate(r.runId, 120)}</span>
+            <span className="sr-only">Technical review id: {truncateForList(r.runId, 120)}</span>
           ) : showCompareDoorStamp ? (
-            truncate(resolveCompareRunPickerDropdownSecondaryLine(r), 72)
+            truncateForList(resolveCompareRunPickerDropdownSecondaryLine(r), 72)
           ) : (
-            truncate(r.runId, 48)
+            truncateForList(r.runId, 48)
           );
           const isActive = index === activeIndex;
 
@@ -95,6 +85,7 @@ export function RunIdPickerDropdownList({
                 id={`${controlId}-option-${index}`}
                 type="button"
                 role="option"
+                tabIndex={-1}
                 aria-selected={r.runId === value.trim()}
                 className={cn(
                   "flex w-full flex-col items-start gap-0.5 px-3 py-2 text-left hover:bg-neutral-100 dark:hover:bg-neutral-800",

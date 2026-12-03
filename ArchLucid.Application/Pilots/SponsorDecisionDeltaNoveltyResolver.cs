@@ -7,6 +7,8 @@ using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Metadata;
 using ArchLucid.Contracts.Pilots;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.Pilots;
 
 /// <summary>
@@ -229,6 +231,6 @@ public static class SponsorDecisionDeltaNoveltyResolver
         if (trimmed.Length <= maxLength)
             return trimmed;
 
-        return trimmed[..(maxLength - 1)] + "…";
+        return UnicodeTextBoundary.DisplayPrefix(trimmed, maxLength - 1) + "…";
     }
 }

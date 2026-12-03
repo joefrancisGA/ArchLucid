@@ -14,6 +14,20 @@ function node(label: string, resourceType: string | null = null): InfraEvidenceM
 }
 
 describe("resolveInfraEvidenceDiagramOutlineResourceName (P-02)", () => {
+  it("keeps the label type suffix unless a separate resource type is stored", () => {
+    const label = "Gateway-PIP (Public IP address) · Network";
+
+    expect(resolveInfraEvidenceDiagramOutlineResourceName(node(label))).toBe(
+      "gateway-pip (public ip address)",
+    );
+    expect(resolveInfraEvidenceDiagramOutlineResourceName(node(label, "   "))).toBe(
+      "gateway-pip (public ip address)",
+    );
+    expect(
+      resolveInfraEvidenceDiagramOutlineResourceName(node(label, "Microsoft.Network/publicIPAddresses")),
+    ).toBe("gateway-pip");
+  });
+
   it("labels empty and em-dash names as not stored", () => {
     expect(resolveInfraEvidenceDiagramOutlineResourceName(node(""))).toBe("Resource name was stored empty.");
     expect(resolveInfraEvidenceDiagramOutlineResourceName(node("—"))).toBe("Node name was not stored");

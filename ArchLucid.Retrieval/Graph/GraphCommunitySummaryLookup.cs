@@ -4,6 +4,8 @@ using ArchLucid.Core.Retrieval;
 
 using Microsoft.Extensions.Options;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Retrieval.Graph;
 
 /// <inheritdoc cref="IGraphCommunitySummaryLookup" />
@@ -59,6 +61,6 @@ public sealed class GraphCommunitySummaryLookup(
         if (trimmed.Length <= InsightGeneratorCommunitySummaryLimits.MaxSummaryCharacters)
             return trimmed;
 
-        return trimmed[..InsightGeneratorCommunitySummaryLimits.MaxSummaryCharacters];
+        return UnicodeTextBoundary.ScalarPrefix(trimmed, InsightGeneratorCommunitySummaryLimits.MaxSummaryCharacters);
     }
 }

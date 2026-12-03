@@ -7,6 +7,16 @@ import {
 import type { InfraEvidenceMermaidOutlineNode } from "@/lib/infra-evidence/parse-infra-evidence-mermaid-outline";
 
 describe("formatInfraEvidenceOutlineEdgeToLabel", () => {
+  it("adds the destination type when names differ only in Unicode composition", () => {
+    expect(
+      formatInfraEvidenceOutlineEdgeToLabel({
+        fromName: "Cafe\u0301 🚀",
+        toName: "Café 🚀",
+        toResourceType: "Microsoft.DocumentDB/databaseAccounts",
+      }),
+    ).toBe("Café 🚀 (Cosmos DB)");
+  });
+
   it("keeps the To name when From and To differ", () => {
     expect(
       formatInfraEvidenceOutlineEdgeToLabel({

@@ -3,6 +3,8 @@ using System.Text.Json;
 
 using ArchLucid.Contracts.Findings;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.Findings;
 
 /// <summary>
@@ -101,7 +103,7 @@ public sealed class ReasoningSummaryBuilder : IReasoningSummaryBuilder
             return excerpt;
 
         StringBuilder b = new(MaxEvidenceSummaryChars + EvidenceExcerptTruncatedForSummaryCopy.Length + 4);
-        b.Append(excerpt.AsSpan(0, MaxEvidenceSummaryChars - 1));
+        b.Append(UnicodeTextBoundary.DisplayPrefix(excerpt, MaxEvidenceSummaryChars - 1));
         b.Append('…');
         b.Append(' ');
         b.Append('(');
@@ -157,8 +159,8 @@ public sealed class ReasoningSummaryBuilder : IReasoningSummaryBuilder
             if (c != '.' && c != '!' && c != '?')
                 continue;
 
-            // Skip ellipsis and decimal fragments: simple rule — end sentence only if followed by space or end.
-            if (i + 1 < t.Length && t[i + 1] != ' ' && t[i + 1] != '\t' && t[i + 1] != '\n' && t[i + 1] != '\r')
+            // Skip ellipsis and decimal fragments: simple rule — end sentence only if followed by whitespace or end.
+            if (i + 1 < t.Length && !char.IsWhiteSpace(t[i + 1]))
                 continue;
 
             cut = i;

@@ -7,6 +7,8 @@ using System.Text.Json;
 using ArchLucid.Cli.Commands;
 using ArchLucid.Core.Support;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Cli.Support;
 
 /// <summary>
@@ -176,7 +178,7 @@ public static partial class SupportBundleCollector
             string text = File.ReadAllText(candidate, Encoding.UTF8);
 
             if (text.Length > 4_096)
-                return text[..4_096] + "\n... [truncated]";
+                return UnicodeTextBoundary.ScalarPrefix(text, 4_096) + "\n... [truncated]";
 
             return text;
         }

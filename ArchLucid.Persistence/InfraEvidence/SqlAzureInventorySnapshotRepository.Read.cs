@@ -43,7 +43,7 @@ public sealed partial class SqlAzureInventorySnapshotRepository
                                 FROM dbo.AzureInventoryResources r
                                 WHERE r.TenantId = @TenantId AND r.SnapshotId = @SnapshotId;
 
-                                SELECT ResourceRowId, PropertyKey, PropertyValue, IsRedacted
+                                SELECT PropertyRowId, ResourceRowId, PropertyKey, PropertyValue, IsRedacted
                                 FROM dbo.AzureInventoryResourceProperties
                                 WHERE TenantId = @TenantId AND SnapshotId = @SnapshotId;
 

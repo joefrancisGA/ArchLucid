@@ -5,6 +5,8 @@ using ArchLucid.Core.Audit;
 using ArchLucid.Core.Pilots;
 using ArchLucid.Core.Scoping;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.Pilots;
 
 public sealed partial class PilotsApplicationService
@@ -38,7 +40,7 @@ public sealed partial class PilotsApplicationService
         string? normalizedNotes = notes;
 
         if (normalizedNotes is not null && normalizedNotes.Length > 2000)
-            normalizedNotes = normalizedNotes[..2000];
+            normalizedNotes = UnicodeTextBoundary.ScalarPrefix(normalizedNotes, 2000);
 
         ScopeContext scope = _scopeContextProvider.GetCurrentScope();
         string actor = _actorContext.GetActor();

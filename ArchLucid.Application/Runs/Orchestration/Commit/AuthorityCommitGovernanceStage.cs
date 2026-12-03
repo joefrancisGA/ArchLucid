@@ -9,6 +9,8 @@ using ArchLucid.Core.Scoping;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.Runs.Orchestration.Commit;
 
 /// <inheritdoc cref="IAuthorityCommitGovernanceStage" />
@@ -119,7 +121,7 @@ public sealed class AuthorityCommitGovernanceStage(
         if (trimmed.Length <= maxLen)
             return trimmed;
 
-        return trimmed[..maxLen];
+        return UnicodeTextBoundary.ScalarPrefix(trimmed, maxLen);
     }
 
     private async Task EmitGovernanceBypassInvokedAuditAsync(

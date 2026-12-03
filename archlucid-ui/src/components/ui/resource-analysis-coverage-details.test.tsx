@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { AnalysisCoverageNotice } from "@/components/ui/analysis-coverage-notice";
 import { ResourceAnalysisCoverageDetails } from "@/components/ui/resource-analysis-coverage-details";
-import { canAssertScopedAbsence, type ResourceAnalysisCoverageDetail } from "@/lib/analysis-coverage";
+import { canAssertScopedAbsence, EVIDENCE_CONFLICT_GUIDANCE, type ResourceAnalysisCoverageDetail } from "@/lib/analysis-coverage";
 
 const partial: ResourceAnalysisCoverageDetail = {
   schema: 1,
@@ -71,13 +71,13 @@ describe("resource analysis coverage presentation", () => {
         dimension: "AllowBlobPublicAccess",
         state: "partial",
         reason: "unresolved_evidence_conflict",
-        findingCount: null,
+        findingCount: 0,
       }],
     };
     const coverage = {
-      state: "incomplete" as const,
+      state: "complete" as const,
       freshness: "historical" as const,
-      reasonCodes: ["unresolved_evidence_conflict"],
+      canAssertAbsence: true,
       resourceCoverage: conflict,
     };
     render(
@@ -88,12 +88,42 @@ describe("resource analysis coverage presentation", () => {
     );
     const panels = screen.getAllByTestId("resource-analysis-coverage");
     expect(panels).toHaveLength(2);
+    const notice = screen.getByTestId("analysis-coverage");
+    expect(within(notice).getByText("Evidence conflict unresolved")).toBeInTheDocument();
+    for (const line of EVIDENCE_CONFLICT_GUIDANCE) {
+      expect(within(panels[0]).getByText(line)).toBeInTheDocument();
+      expect(within(notice).getByText(line)).toBeInTheDocument();
+    }
     for (const panel of panels) {
       expect(within(panel).getByText("Unresolved evidence conflict")).toBeInTheDocument();
       expect(within(panel).getByText("AllowBlobPublicAccess")).toBeInTheDocument();
       expect(within(panel).queryByText(/Findings: 0/i)).not.toBeInTheDocument();
     }
     expect(canAssertScopedAbsence(coverage)).toBe(false);
+  });
+
+  it("does not show an unresolved row or coverage verdict from another selected capture", () => {
+    const conflict: ResourceAnalysisCoverageDetail = {
+      ...partial,
+      rows: [{ ...partial.rows[1], dimension: "AllowBlobPublicAccess", reason: "unresolved_evidence_conflict" }],
+    };
+    const selected = "55555555-5555-4555-8555-555555555555";
+    const report = { state: "complete", freshness: "current", canAssertAbsence: true, resourceCoverage: conflict };
+    const { rerender } = render(
+      <>
+        <ResourceAnalysisCoverageDetails coverage={conflict} expectedEvidenceArtifactId={selected} />
+        <AnalysisCoverageNotice coverage={report} expectedEvidenceArtifactId={selected} />
+      </>,
+    );
+
+    expect(screen.queryAllByText("AllowBlobPublicAccess")).toHaveLength(0);
+    expect(screen.queryByText("Evidence conflict unresolved")).not.toBeInTheDocument();
+    expect(screen.getByText("Coverage unverified")).toBeInTheDocument();
+    expect(screen.queryByTestId("resource-analysis-coverage")).not.toBeInTheDocument();
+
+    rerender(<AnalysisCoverageNotice coverage={report} expectedEvidenceArtifactId={partial.evidenceArtifactId} />);
+    expect(screen.getByText("Evidence conflict unresolved")).toBeInTheDocument();
+    expect(screen.getByText("AllowBlobPublicAccess")).toBeInTheDocument();
   });
 
   it("does not assert absence when the aggregate contradicts a resource coverage gap", () => {

@@ -17,6 +17,8 @@ using ArchLucid.Persistence.Data.Repositories;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.AgentRuntime;
 
 /// <summary>
@@ -259,6 +261,6 @@ public sealed class AgentExecutionTraceRecorder(
 
     private static string Truncate(string value, int maxLength)
     {
-        return value.Length <= maxLength ? value : string.Concat(value.AsSpan(0, maxLength), "...[truncated]");
+        return value.Length <= maxLength ? value : UnicodeTextBoundary.ScalarPrefix(value, maxLength) + "...[truncated]";
     }
 }

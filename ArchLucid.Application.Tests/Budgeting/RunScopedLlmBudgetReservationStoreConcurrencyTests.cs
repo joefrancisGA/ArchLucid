@@ -51,6 +51,54 @@ public sealed class RunScopedLlmBudgetReservationStoreConcurrencyTests
     }
 
     [Fact]
+    public async Task Two_simultaneous_analyses_get_one_lease_until_the_winner_releases_it()
+    {
+        var store = new InMemoryRunScopedLlmBudgetReservationStore();
+        Guid tenant = Guid.NewGuid();
+        var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int approaching = 0;
+        var requests = new[] { BuildRequest("first"), BuildRequest("second") };
+        var workers = requests.Select(request => Task.Run(async () =>
+        {
+            if (Interlocked.Increment(ref approaching) == requests.Length)
+                ready.SetResult();
+            await start.Task;
+            return await store.TryReserveAsync(request);
+        })).ToArray();
+        try
+        {
+            await ready.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        finally
+        {
+            start.TrySetResult();
+        }
+
+        var results = await Task.WhenAll(workers).WaitAsync(TimeSpan.FromSeconds(5));
+        var winner = Assert.Single(results, row => row.Allowed);
+        var loser = Assert.Single(results, row => !row.Allowed);
+        Assert.Equal(RunScopedLlmBudgetReservationStoreRejectionReason.MonthlyCeilingExceeded, loser.RejectionReason);
+        Assert.Null(loser.ReservationId);
+        await store.ReleaseAsync(winner.ReservationId!.Value);
+        int retry = Array.FindIndex(results, row => !row.Allowed);
+        Assert.True((await store.TryReserveAsync(requests[retry])).Allowed);
+
+        RunScopedLlmBudgetReservationRequest BuildRequest(string name)
+        {
+            var utcNow = new DateTimeOffset(2026, 12, 3, 12, 0, 0, TimeSpan.Zero);
+
+            return new()
+            {
+                ReservationId = Guid.NewGuid(), TenantId = tenant, RunId = name, IdempotencyKey = name,
+                PeriodKey = FormattableString.Invariant($"{utcNow:yyyy-MM}"), UtcNow = utcNow,
+                ReserveUsd = 6m, CurrentPressureUsd = 0m, HardCapUsd = 10m,
+                AccountingGracePercent = 0m, ReservationTtl = TimeSpan.FromMinutes(30),
+            };
+        }
+    }
+
+    [Fact]
     public async Task Idempotent_reserve_returns_same_reservation()
     {
         InMemoryRunScopedLlmBudgetReservationStore store = new();

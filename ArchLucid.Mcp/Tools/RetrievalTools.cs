@@ -1,5 +1,7 @@
 using ArchLucid.Core.Retrieval;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Mcp.Tools;
 
 /// <summary>Read-only MCP retrieval tools (RAG-V1.1-002) — delegates to <see cref="IRetrievalQueryService" />.</summary>
@@ -91,7 +93,7 @@ public sealed class RetrievalTools(IRetrievalQueryService queryService)
                     SourceType = h.SourceType ?? string.Empty,
                     SourceId = h.SourceId ?? string.Empty,
                     Title = h.Title ?? string.Empty,
-                    Snippet = text.Length > 400 ? text[..400] : text,
+                    Snippet = UnicodeTextBoundary.DisplayPrefix(text, 400),
                     Score = h.Score
                 };
             })

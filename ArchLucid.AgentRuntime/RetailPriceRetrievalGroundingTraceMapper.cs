@@ -4,6 +4,8 @@ using ArchLucid.Core.Retrieval;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Retrieval.Pricing;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.AgentRuntime;
 
 /// <summary>Maps structured retail-price rows into bounded grounding traces for the Cost agent (RAG-V1-006 / TB-603).</summary>
@@ -68,6 +70,6 @@ public static class RetailPriceRetrievalGroundingTraceMapper
         if (trimmed.Length <= maxLength)
             return trimmed;
 
-        return trimmed[..maxLength];
+        return UnicodeTextBoundary.ScalarPrefix(trimmed, maxLength);
     }
 }

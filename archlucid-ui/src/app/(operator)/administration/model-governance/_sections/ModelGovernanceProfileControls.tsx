@@ -79,7 +79,7 @@ function ProfileSegmentedControl(props: ProfileSegmentedControlProps) {
   return (
     <div
       className="grid gap-2 sm:grid-cols-3"
-      role="radiogroup"
+      role="group"
       aria-label="Workspace execution profile"
       data-testid="model-execution-profile-segmented-control"
     >
@@ -91,8 +91,8 @@ function ProfileSegmentedControl(props: ProfileSegmentedControlProps) {
           <button
             key={option}
             type="button"
-            role="radio"
-            aria-checked={selected}
+            aria-current={selected ? true : undefined}
+            aria-haspopup={selected ? undefined : "dialog"}
             disabled={saving}
             className={cn(
               "rounded-md border p-3 text-left transition-colors",

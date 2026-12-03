@@ -8,6 +8,8 @@ using ArchLucid.Contracts.Common;
 
 using Microsoft.Extensions.Logging;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.Integrations.AzureBoards.Outbound;
 
 /// <summary>HTTP calls to Azure DevOps Boards work-item REST (no SDK).</summary>
@@ -203,7 +205,7 @@ public sealed class AzureBoardsOutboundIssueClient(HttpClient http, ILogger<Azur
         if (string.IsNullOrEmpty(raw))
             return "Azure Boards request failed.";
 
-        return raw.Length <= 2048 ? raw : raw[..2048];
+        return UnicodeTextBoundary.ScalarPrefix(raw, 2048);
     }
 
     private sealed record AzureBoardsCreateWorkItemResponse(int Id, string? Url);

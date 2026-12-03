@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { ReportProblemContext } from "@/lib/report-problem-context";
 import type { SubmitReportProblemIntakeResult } from "@/lib/api/report-problem-intake-api";
@@ -26,6 +26,7 @@ export function useReportProblemDialog(props: {
   readonly onSubmit: (payload: ReportProblemSubmitPayload) => Promise<ReportProblemSubmitResult>;
 }) {
   const { open, context, onSubmit } = props;
+  const activeSubmissionRef = useRef<symbol | null>(null);
   const [phase, setPhase] = useState<ReportProblemDialogPhase>("form");
   const [operatorNote, setOperatorNote] = useState("");
   const [consentGranted, setConsentGranted] = useState(false);
@@ -61,17 +62,27 @@ export function useReportProblemDialog(props: {
     if (!open) {
       resetDialogState();
     }
+
+    return () => {
+      activeSubmissionRef.current = null;
+    };
   }, [open, resetDialogState]);
 
   const handleSubmit = useCallback(async (): Promise<void> => {
-    if (!consentGranted || submitting) {
+    if (!open || !consentGranted || submitting || activeSubmissionRef.current !== null) {
       return;
     }
 
+    const submission = Symbol();
+    activeSubmissionRef.current = submission;
     setSubmitting(true);
 
     try {
       const result = await onSubmit(submitPayload);
+      if (activeSubmissionRef.current !== submission) {
+        return;
+      }
+
       const resolvedReferenceId = result.referenceId.trim();
 
       if (resolvedReferenceId.length === 0) {
@@ -84,11 +95,16 @@ export function useReportProblemDialog(props: {
       setSupportBundleAttachWarning(result.supportBundleAttachWarning);
       setPhase("acknowledged");
     } catch {
-      showError("Report could not be submitted. Try again or email support.");
+      if (activeSubmissionRef.current === submission) {
+        showError("Report could not be submitted. Try again or email support.");
+      }
     } finally {
-      setSubmitting(false);
+      if (activeSubmissionRef.current === submission) {
+        activeSubmissionRef.current = null;
+        setSubmitting(false);
+      }
     }
-  }, [consentGranted, onSubmit, submitPayload, submitting]);
+  }, [consentGranted, onSubmit, open, submitPayload, submitting]);
 
   return {
     phase,

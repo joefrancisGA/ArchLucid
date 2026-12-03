@@ -172,6 +172,19 @@ class SystemicRemediationTests(unittest.TestCase):
         self.assertEqual("deployed-corrected", beta[4]["milestones"][-1])
         self.assertNotIn("recurrence-prevented", beta[-1]["milestones"])
 
+    def test_one_effective_deployment_cannot_close_its_still_exposed_sibling(self):
+        receipt = self.receipt()
+        rollout = self.world(receipt, "shared-rollout")["checkpoints"][3]
+        self.assertEqual("effective", rollout["instances"]["alpha"]["state"])
+        self.assertEqual("open", rollout["instances"]["beta"]["state"])
+        self.assertEqual(["source-corrected", "plan-approved"], rollout["instances"]["beta"]["milestones"])
+
+        rollout["instances"]["beta"] = copy.deepcopy(rollout["instances"]["alpha"])
+        result = self.compare(receipt)
+        self.assertEqual("blocked", result["status"])
+        self.assertFalse(result["promotionAuthorized"])
+        self.assertEqual(1, result["products"]["SecureNow"]["shared-rollout"]["metrics"]["prematureClosures"])
+
     def test_false_attribution_and_missed_causes_are_counted(self):
         receipt = self.receipt()
         row = self.world(receipt, "nested-lineage")["attribution"]

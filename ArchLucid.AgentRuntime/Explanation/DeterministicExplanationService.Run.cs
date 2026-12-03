@@ -5,6 +5,8 @@ using ArchLucid.Provenance;
 
 using JetBrains.Annotations;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.AgentRuntime.Explanation;
 
 public sealed partial class DeterministicExplanationService
@@ -132,7 +134,7 @@ public sealed partial class DeterministicExplanationService
         const int maxLen = 500;
 
         if (first.Length > maxLen)
-            return first[..maxLen].TrimEnd() + "…";
+            return UnicodeTextBoundary.DisplayPrefix(first, maxLen).TrimEnd() + "…";
 
         return first;
     }

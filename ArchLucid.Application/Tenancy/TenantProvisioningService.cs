@@ -13,6 +13,8 @@ using ArchLucid.Persistence.Tenancy;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.Tenancy;
 
 /// <inheritdoc cref = "ITenantProvisioningService"/>
@@ -336,6 +338,6 @@ public sealed class TenantProvisioningService(
 
         string trimmed = workspaceDisplayName.Trim();
 
-        return trimmed.Length > 200 ? trimmed[..200] : trimmed;
+        return UnicodeTextBoundary.ScalarPrefix(trimmed, 200);
     }
 }

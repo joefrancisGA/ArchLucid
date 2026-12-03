@@ -82,7 +82,7 @@ public static class EffectfulFindingEngineEvidenceLoader
             $"Effectful finding engine blocked: run has no pinned {cloudProvider} evidence package.");
     }
 
-    private static EvidencePackagePin? ResolvePinnedPin(FindingAnalysisContext? analysisContext, string provider)
+    internal static EvidencePackagePin? ResolvePinnedPin(FindingAnalysisContext? analysisContext, string provider)
     {
         if (analysisContext?.EvidencePins is { Count: > 0 } pins)
         {

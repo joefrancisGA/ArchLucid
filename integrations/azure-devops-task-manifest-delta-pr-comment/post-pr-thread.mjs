@@ -252,8 +252,6 @@ if (isCli) {
     targetUrl = compareTemplate.replaceAll("{baseRunId}", baseRunId).replaceAll("{targetRunId}", targetRunId);
   }
 
-  const statusDesc = body.length > 512 ? body.slice(0, 512) : body;
-
   try {
     const auth = resolveAdoAuthHeaders();
 
@@ -265,7 +263,7 @@ if (isCli) {
       authHeaders: auth,
     });
 
-    await postPullRequestStatus(basePath, statusDesc, targetUrl || undefined, globalThis.fetch, auth);
+    await postPullRequestStatus(basePath, body, targetUrl || undefined, globalThis.fetch, auth);
 
     console.log(`archlucid:ado-pr-thread ${result.action}`);
   }

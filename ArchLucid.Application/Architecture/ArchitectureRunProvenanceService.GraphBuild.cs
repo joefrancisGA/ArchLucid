@@ -12,6 +12,8 @@ using ArchLucid.Contracts.Manifest;
 using ArchLucid.Contracts.Metadata;
 using ArchLucid.Contracts.Requests;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.Architecture;
 
 public sealed partial class ArchitectureRunProvenanceService
@@ -309,6 +311,6 @@ public sealed partial class ArchitectureRunProvenanceService
         if (text.Length <= maxChars)
             return text;
 
-        return text[..maxChars].TrimEnd() + "… Label shortened; remainder omitted.";
+        return UnicodeTextBoundary.DisplayPrefix(text, maxChars).TrimEnd() + "… Label shortened; remainder omitted.";
     }
 }

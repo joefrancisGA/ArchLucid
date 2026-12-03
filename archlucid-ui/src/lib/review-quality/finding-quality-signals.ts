@@ -30,6 +30,7 @@ function provenanceForFinding(finding: QuickDecisionFinding) {
 function readArchitectureIntelligenceWireProperty(
   finding: QuickDecisionFinding,
   propertyKey: string,
+  trim = true,
 ): string | null {
   try {
     const parsed: unknown = JSON.parse(finding.aiReasoning.wireJson);
@@ -44,13 +45,13 @@ function readArchitectureIntelligenceWireProperty(
     };
     const properties = record.properties ?? record.Properties;
 
-    if (properties === undefined || typeof properties !== "object") {
+    if (properties === null || properties === undefined || typeof properties !== "object") {
       return null;
     }
 
     const value = properties[propertyKey];
 
-    return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
+    return typeof value === "string" && value.trim().length > 0 ? (trim ? value.trim() : value) : null;
   } catch {
     return null;
   }
@@ -76,6 +77,21 @@ export function isAdversarialHypothesisLaneFinding(finding: QuickDecisionFinding
   );
 
   return presentation === "Hypothesis";
+}
+
+/** Match the server's typed conflict rows without inferring resolution from ordinary dispositions or muting. */
+export function isUnresolvedAuthorityConflictFinding(finding: QuickDecisionFinding): boolean {
+  const kind = readFindingWireStringProperty(finding, "findingType", false);
+  if (kind === "FindingMergeConflict") {
+    return true;
+  }
+
+  if (kind === "FindingMergeConflictResolved") {
+    const action = readArchitectureIntelligenceWireProperty(finding, "findingMerge.resolutionAction", false);
+    return action !== "AcceptPrimary" && action !== "AcceptAlternate";
+  }
+
+  return kind === "EvidenceContradiction" && finding.policyRuleId === "unresolved-evidence-contradiction";
 }
 
 /** ADR 0063 merge conflicts surface as triage rows, not hidden engine failures. */
@@ -178,6 +194,7 @@ export function isContradictionReviewFinding(finding: QuickDecisionFinding): boo
 function readFindingWireStringProperty(
   finding: QuickDecisionFinding,
   propertyKey: string,
+  trim = true,
 ): string | null {
   try {
     const parsed: unknown = JSON.parse(finding.aiReasoning.wireJson);
@@ -189,7 +206,7 @@ function readFindingWireStringProperty(
     const record = parsed as Record<string, unknown>;
     const value = record[propertyKey] ?? record[propertyKey.charAt(0).toUpperCase() + propertyKey.slice(1)];
 
-    return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
+    return typeof value === "string" && value.trim().length > 0 ? (trim ? value.trim() : value) : null;
   } catch {
     return null;
   }

@@ -1,7 +1,8 @@
-import { isTabsKeyboardMove, resolveNextTabIndex, type TabsKeyboardMove } from "@/components/ui/tabs-keyboard";
+import { isTabsKeyboardMove, resolveNextTabIndex } from "@/components/ui/tabs-keyboard";
 
 export function collectFilterChipFocusables(container: HTMLElement): readonly HTMLElement[] {
-  return Array.from(container.querySelectorAll<HTMLElement>("a[href], button:not([disabled])"));
+  return Array.from(container.querySelectorAll<HTMLElement>("a[href], button:not(:disabled)"))
+    .filter((element) => element.tabIndex >= 0 && element.getAttribute("aria-disabled") !== "true");
 }
 
 export function focusFilterChipAtIndex(container: HTMLElement, index: number): void {
@@ -19,22 +20,22 @@ export function handleFilterChipGroupKeyDown(
   event: React.KeyboardEvent<HTMLElement>,
   container: HTMLElement,
 ): void {
-  if (!isTabsKeyboardMove(event.key)) {
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+      !isTabsKeyboardMove(event.key)) {
     return;
   }
 
   const focusables = collectFilterChipFocusables(container);
 
-  if (focusables.length === 0) {
+  const currentIndex = focusables.indexOf(container.ownerDocument.activeElement as HTMLElement);
+  if (currentIndex < 0) {
     return;
   }
 
-  const currentIndex = focusables.findIndex((element) => element === document.activeElement);
-  const startIndex = currentIndex >= 0 ? currentIndex : 0;
   const nextIndex = resolveNextTabIndex(
-    startIndex,
+    currentIndex,
     focusables.length,
-    event.key as TabsKeyboardMove,
+    event.key,
     "horizontal",
   );
 
@@ -43,5 +44,5 @@ export function handleFilterChipGroupKeyDown(
   }
 
   event.preventDefault();
-  focusFilterChipAtIndex(container, nextIndex);
+  focusables[nextIndex]?.focus();
 }

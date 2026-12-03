@@ -43,7 +43,12 @@ export function secureNowQuestionResourceDisplayName(question: SecureNowQuestion
       return "Subscription question";
     }
 
-    const inferredScope = secureNowQuestionPackScopeKindFromPrompt(question.questionText ?? "");
+    const prompt = question.questionText?.trim() ?? "";
+    if (prompt.length === 0) {
+      return "Policy pack question. Stored scope was not on this title.";
+    }
+
+    const inferredScope = secureNowQuestionPackScopeKindFromPrompt(prompt);
 
     if (inferredScope === "ResourceGroup") {
       return "Resource group question. Scope was inferred from the question text, not stored.";

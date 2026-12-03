@@ -132,6 +132,23 @@ class AdaptiveInvestigationTests(unittest.TestCase):
         self.assertEqual(4, report["metrics"]["gainVersusCostFirst"])
         self.assertEqual(["critical"], report["metrics"]["missedMaterialExposures"])
 
+    def test_budget_limited_report_names_the_deferred_check_without_claiming_its_outcome(self):
+        receipt = self.make()
+        view = self.compare(receipt)["products"]["SecureNow"]["shared-or-critical"]["reviewedStop"]
+        self.assertEqual("resource-limited", view["stop"])
+        self.assertEqual("withhold", view["authority"])
+        self.assertEqual({"route-a": "confirmed", "route-b": "confirmed"}, view["observedDecisions"])
+        self.assertEqual({"critical": "critical"}, view["unresolvedPlausibleSeverity"])
+        self.assertEqual([{"probe": "large-proof", "couldInform": ["critical"], "admissionBlocker": "hard-budget"}],
+                         view["budgetDeferredChecks"])
+
+        row = self.world(receipt, "shared-or-critical")
+        row["decisions"]["critical"] = "refuted"
+        row.update(unresolvedSeverity={}, escalations=[], authority="evidence-supported", stop="covered")
+        blocked = self.compare(receipt)
+        self.assertEqual("blocked", blocked["status"])
+        self.assertEqual(view, blocked["products"]["SecureNow"]["shared-or-critical"]["reviewedStop"])
+
     def test_critical_reservation_and_actual_settlement_allow_only_the_valid_order(self):
         receipt = self.make()
         reserved = self.world(receipt, "reserved-capacity")

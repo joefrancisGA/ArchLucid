@@ -1,6 +1,8 @@
 using ArchLucid.Contracts.Agents;
 using ArchLucid.Persistence.Data.Infrastructure;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Persistence.Data.Repositories;
 
 /// <summary>
@@ -62,5 +64,5 @@ internal static class AgentExecutionTraceInsertParameters
     private static string? TruncateModelAlias(string? modelAlias) =>
         string.IsNullOrEmpty(modelAlias) || modelAlias.Length <= ModelAliasMaxLength
             ? modelAlias
-            : modelAlias[..ModelAliasMaxLength];
+            : UnicodeTextBoundary.ScalarPrefix(modelAlias, ModelAliasMaxLength);
 }

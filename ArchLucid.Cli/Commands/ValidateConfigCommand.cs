@@ -4,6 +4,8 @@ using System.Text.Json.Serialization;
 
 using Microsoft.Extensions.Configuration;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Cli.Commands;
 
 [ExcludeFromCodeCoverage(Justification = "Console/report integration; evaluator covered by tests.")]
@@ -185,6 +187,6 @@ internal static class ValidateConfigCommand
         if (string.IsNullOrEmpty(value))
             return value;
 
-        return value.Length <= maxLen ? value : string.Concat(value.AsSpan(0, maxLen - 1), "…");
+        return value.Length <= maxLen ? value : UnicodeTextBoundary.DisplayPrefix(value, maxLen - 1) + "…";
     }
 }

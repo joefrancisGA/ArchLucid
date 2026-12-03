@@ -66,9 +66,10 @@ public sealed partial class ProductLearningPlanningDerivationService
             if (themesInserted >= cap)
                 break;
 
-            string themeKey = NormalizeThemeKey(opportunity.SourceAggregateKey, opportunity.PatternKey, opportunity.Title);
+            (string themeKey, string? legacyThemeKey) =
+                NormalizeThemeKey(opportunity.SourceAggregateKey, opportunity.PatternKey, opportunity.Title);
 
-            if (existingKeys.Contains(themeKey))
+            if (ContainsThemeKey(existingKeys, themeKey, legacyThemeKey))
 
             {
                 skippedExisting++;

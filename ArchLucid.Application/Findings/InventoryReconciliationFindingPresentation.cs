@@ -24,7 +24,7 @@ internal static class InventoryReconciliationFindingPresentation
         if (graphOnlyResourceCount > 0)
         {
             recommendedActions.Add(
-                "Update the architecture graph to include live inventory resources that are missing from the review.");
+                $"Remove or re-label graph resources that are not present in the scoped {cloudInventoryName} inventory.");
         }
         else
         {
@@ -34,7 +34,7 @@ internal static class InventoryReconciliationFindingPresentation
         if (inventoryOnlyResourceCount > 0)
         {
             recommendedActions.Add(
-                $"Remove or re-label graph resources that are not present in the scoped {cloudInventoryName} inventory.");
+                "Update the architecture graph to include live inventory resources that are missing from the review.");
         }
         else
         {

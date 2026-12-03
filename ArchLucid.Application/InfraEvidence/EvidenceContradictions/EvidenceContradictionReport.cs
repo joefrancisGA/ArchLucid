@@ -1,4 +1,5 @@
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Core.Analysis;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.InfraEvidence.AnalyticalCapabilities;
 
@@ -18,10 +19,10 @@ public sealed record EvidenceContradictionReport(ResourceAnalysisCoverage.Bindin
     IReadOnlyList<ContradictionInterpretation> Interpretations)
 {
     public const string Unresolved = "Unresolved evidence conflict";
-    public const string ConditionalImpact = "Potential impact is conditional on which observation applies. Exposure is not established.";
-    public const string Limitation = "The evidence supports neither a definitive adverse finding nor a finding of no exposure.";
-    public const string NextStep = "Ask an authorized reviewer to compare both receipts and verify the scoped property read-only.";
-    public const string ReviewBasis = "A reviewer decision is human judgment, not deterministic proof.";
+    public const string ConditionalImpact = AnalysisCoverageCopy.EvidenceConflictConditionalImpact;
+    public const string Limitation = AnalysisCoverageCopy.EvidenceConflictLimitation;
+    public const string NextStep = AnalysisCoverageCopy.EvidenceConflictNextStep;
+    public const string ReviewBasis = AnalysisCoverageCopy.EvidenceConflictReviewBasis;
 
     public string Status => Unresolved;
     public bool CanAssertExposure => false;

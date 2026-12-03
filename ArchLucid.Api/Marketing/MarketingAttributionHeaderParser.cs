@@ -3,6 +3,8 @@ using System.Text.Json;
 
 using ArchLucid.Core.Marketing;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Api.Marketing;
 
 /// <summary>Parses <c>x-archlucid-first-touch</c> signup attribution header (TB-019).</summary>
@@ -88,6 +90,6 @@ public static class MarketingAttributionHeaderParser
 
         string s = builder.ToString();
 
-        return s.Length > MaxFieldLength ? s[..MaxFieldLength] : s;
+        return UnicodeTextBoundary.ScalarPrefix(s, MaxFieldLength);
     }
 }

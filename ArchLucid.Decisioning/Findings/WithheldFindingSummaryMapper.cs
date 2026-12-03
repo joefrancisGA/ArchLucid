@@ -1,6 +1,8 @@
 using ArchLucid.Contracts.Agents;
 using ArchLucid.Contracts.Findings;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Decisioning.Findings;
 
 /// <summary>Maps stripped agent findings and merge drops to <see cref="WithheldFindingSummary" /> rows (DR-02).</summary>
@@ -121,6 +123,6 @@ public static class WithheldFindingSummaryMapper
             return trimmed;
         }
 
-        return trimmed[..TitleMaxLength].TrimEnd() + "…";
+        return UnicodeTextBoundary.DisplayPrefix(trimmed, TitleMaxLength).TrimEnd() + "…";
     }
 }

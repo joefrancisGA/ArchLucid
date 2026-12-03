@@ -8,6 +8,8 @@ using ArchLucid.Core.Retrieval;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.AgentRuntime;
 
 /// <summary>Uses the fast agent completion tier to summarize knowledge-graph communities (TB-877).</summary>
@@ -91,7 +93,7 @@ public sealed class GraphCommunitySummaryCompletionClient(
                 ex,
                 "Graph community summarization failed; returning truncated source text.");
 
-            return communityContext.Length <= 2_000 ? communityContext : communityContext[..2_000];
+            return UnicodeTextBoundary.ScalarPrefix(communityContext, 2_000);
         }
     }
 }

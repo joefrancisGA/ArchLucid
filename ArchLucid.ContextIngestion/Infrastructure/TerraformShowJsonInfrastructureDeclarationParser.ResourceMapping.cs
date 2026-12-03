@@ -3,6 +3,8 @@ using System.Text.Json;
 
 using ArchLucid.ContextIngestion.Models;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.ContextIngestion.Infrastructure;
 
 public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
@@ -360,7 +362,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', timeoutPairs);
 
-                properties["tf.timeouts"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.timeouts"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -612,7 +614,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
                 if (string.IsNullOrWhiteSpace(valueText))
                     continue;
 
-                properties[$"tf.{key}"] = valueText.Length > 512 ? valueText[..512] : valueText;
+                properties[$"tf.{key}"] = valueText.Length > 512 ? UnicodeTextBoundary.ScalarPrefix(valueText, 512) : valueText;
             }
 
             if ((TryGetPropertyIgnoreCase(res, "sensitive_values", out JsonElement sensitive) || TryGetPropertyIgnoreCase(res, "sensitiveValues", out sensitive)) && sensitive.ValueKind == JsonValueKind.Object)
@@ -649,8 +651,8 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', refs.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["terraformDependsOn"] = joined.Length > 2000 ? joined[..2000] : joined;
-                properties["tf.depends_on"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["terraformDependsOn"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
+                properties["tf.depends_on"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -684,7 +686,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', replaceRefs.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.replace_triggered_by"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.replace_triggered_by"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -718,7 +720,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', ignoredFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.ignore_changes"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.ignore_changes"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -752,7 +754,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', preconditionFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.precondition"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.precondition"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -786,7 +788,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', postconditionFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.postcondition"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.postcondition"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -820,7 +822,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', removedFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.removed"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.removed"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -854,7 +856,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', movedFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.moved"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.moved"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -888,7 +890,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', triggersFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.triggers"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.triggers"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -922,7 +924,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', conflictswithFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.conflicts_with"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.conflicts_with"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -956,7 +958,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', replaceonchangesFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.replace_on_changes"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.replace_on_changes"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -990,7 +992,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', aliasesFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.aliases"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.aliases"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -1024,7 +1026,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', parentsFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.parents"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.parents"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -1058,7 +1060,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', overridesFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.overrides"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.overrides"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -1092,7 +1094,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', membersFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.members"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.members"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -1126,7 +1128,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', childrenFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.children"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.children"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -1160,7 +1162,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', siblingsFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.siblings"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.siblings"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -1218,7 +1220,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', ancestorsFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.ancestors"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.ancestors"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -1276,7 +1278,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', descendantsFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.descendants"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.descendants"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -1334,7 +1336,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', peersFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.peers"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.peers"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -1392,7 +1394,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', referencesFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.references"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.references"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -1450,7 +1452,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', dependentsFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.dependents"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.dependents"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -1508,7 +1510,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', bindingsFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.bindings"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.bindings"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -1566,7 +1568,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', providersFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.providers"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.providers"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -1624,7 +1626,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', endpointsFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.endpoints"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.endpoints"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -1682,7 +1684,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', subnetsFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.subnets"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.subnets"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -1740,7 +1742,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', gatewaysFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.gateways"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.gateways"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -1798,7 +1800,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', routesFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.routes"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.routes"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -1856,7 +1858,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', listenersFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.listeners"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.listeners"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -1914,7 +1916,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', rulesFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.rules"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.rules"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -1972,7 +1974,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', policiesFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.policies"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.policies"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -2030,7 +2032,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', regionsFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.regions"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.regions"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -2088,7 +2090,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', locationsFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.locations"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.locations"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -2146,7 +2148,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', failoverregionsFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.failover_regions"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.failover_regions"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -2235,7 +2237,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', availabilityFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.availability"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.availability"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -2293,7 +2295,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', subregionsFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.subregions"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.subregions"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -2351,7 +2353,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', availabilityzonesFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.availability_zones"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.availability_zones"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 
@@ -2409,7 +2411,7 @@ public sealed partial class TerraformShowJsonInfrastructureDeclarationParser
             {
                 string joined = string.Join('|', zonesFields.OrderBy(static r => r, StringComparer.OrdinalIgnoreCase));
 
-                properties["tf.zones"] = joined.Length > 2000 ? joined[..2000] : joined;
+                properties["tf.zones"] = joined.Length > 2000 ? UnicodeTextBoundary.ScalarPrefix(joined, 2000) : joined;
             }
         }
 

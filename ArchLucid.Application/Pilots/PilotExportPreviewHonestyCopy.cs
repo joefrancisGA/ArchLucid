@@ -1,5 +1,7 @@
 namespace ArchLucid.Application.Pilots;
 
+using ArchLucid.Core.Text;
+
 /// <summary>Preview-cap and shortened-label copy shared across sponsor and first-value exports.</summary>
 internal static class PilotExportPreviewHonestyCopy
 {
@@ -27,7 +29,7 @@ internal static class PilotExportPreviewHonestyCopy
             prefixLength = 1;
         }
 
-        return string.Concat(trimmed.AsSpan(0, prefixLength), ShortenedTitleSuffix);
+        return UnicodeTextBoundary.DisplayPrefix(trimmed, prefixLength) + ShortenedTitleSuffix;
     }
 
     internal static string FormatCappedListIntro(int shownCount, int totalCount, string nounPhrase)

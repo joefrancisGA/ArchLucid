@@ -1,5 +1,7 @@
 namespace ArchLucid.Cli.Commands;
 
+using ArchLucid.Core.Text;
+
 public sealed partial class TrialSmokeRunner
 {
     public async Task<TrialSmokeReport> RunAsync(TrialSmokeCommandOptions options, CancellationToken ct = default)
@@ -49,6 +51,6 @@ public sealed partial class TrialSmokeRunner
 
     private static string Truncate(string s, int max)
     {
-        return string.IsNullOrEmpty(s) || s.Length <= max ? s : s[..max] + "…";
+        return string.IsNullOrEmpty(s) || s.Length <= max ? s : UnicodeTextBoundary.DisplayPrefix(s, max) + "…";
     }
 }

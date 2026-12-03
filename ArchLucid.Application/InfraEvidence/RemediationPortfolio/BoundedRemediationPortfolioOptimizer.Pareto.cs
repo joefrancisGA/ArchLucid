@@ -11,7 +11,11 @@ public sealed partial class BoundedRemediationPortfolioOptimizer
     internal const int MaxTrackedAlternatives = 256;
 
     public PortfolioPareto.Result OptimizeAlternatives(PortfolioOptimizationPin authorizedPin, RemediationPortfolioGraph graph,
-        PortfolioPareto.Request request, CancellationToken cancellationToken = default)
+        PortfolioPareto.Request request, CancellationToken cancellationToken = default) =>
+        OptimizeAlternativesCore(authorizedPin, graph, request, cancellationToken);
+
+    private PortfolioPareto.Result OptimizeAlternativesCore(PortfolioOptimizationPin authorizedPin, RemediationPortfolioGraph graph,
+        PortfolioPareto.Request request, CancellationToken cancellationToken, PortfolioUncertaintyModel? operational = null)
     {
         ArgumentNullException.ThrowIfNull(authorizedPin);
         ArgumentNullException.ThrowIfNull(graph);
@@ -21,7 +25,7 @@ public sealed partial class BoundedRemediationPortfolioOptimizer
             return new(ParetoVersion, PortfolioPareto.Status.InvalidInput, null, [], 0, false, 0,
                 [new("input", "invalid_pareto_return_limit_or_request")]);
 
-        var (prepared, failure) = Prepare(authorizedPin, graph, planning, cancellationToken, request.MaxAlternatives);
+        var (prepared, failure) = Prepare(authorizedPin, graph, planning, cancellationToken, request.MaxAlternatives, operational);
 
         if (prepared is null)
             return new(ParetoVersion, MapStatus(failure!.Status), failure.InputSha256, [], 0, false, 0, failure.Issues);
@@ -103,7 +107,7 @@ public sealed partial class BoundedRemediationPortfolioOptimizer
         // Fully validate before retaining a candidate so an interrupted run can still return safe alternatives.
         var plan = model.Describe(mask);
 
-        if (plan.Usage.Cost != objective.Cost || plan.Usage.Disruption != objective.Disruption)
+        if (plan.Usage.Cost != objective.Cost || plan.Usage.Disruption != model.ToReportedDisruption(objective.Disruption))
             throw new InvalidOperationException("The portfolio objectives disagreed with validated resource usage.");
 
         frontier.Add(new(mask, objective, plan));

@@ -81,6 +81,23 @@ describe("EnterpriseTable", () => {
     expect(onActivate).toHaveBeenCalledTimes(1);
   });
 
+  it.each(["Enter", " "])("does not intercept %j on a nested row action", (key) => {
+    const onActivate = vi.fn();
+    render(
+      <EnterpriseTable ariaLabel="Selectable findings">
+        <EnterpriseTableBody>
+          <EnterpriseTableInteractiveRow onActivate={onActivate}>
+            <EnterpriseTableCell><button type="button">Reason details</button></EnterpriseTableCell>
+          </EnterpriseTableInteractiveRow>
+        </EnterpriseTableBody>
+      </EnterpriseTable>,
+    );
+
+    const nestedAction = screen.getByRole("button", { name: "Reason details" });
+    expect(fireEvent.keyDown(nestedAction, { key })).toBe(true);
+    expect(onActivate).not.toHaveBeenCalled();
+  });
+
   it("keeps a sticky header row token for long inventory tables (IE-DT-02)", () => {
     expect(DESIGN_TOKENS.table.headRow).toContain("sticky");
     expect(DESIGN_TOKENS.table.headRow).toContain("top-0");

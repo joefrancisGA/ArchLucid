@@ -122,6 +122,20 @@ class OperationalImpactTests(unittest.TestCase):
         self.assertEqual("unavailable", report["observedSafetyHolds"][0]["observed"])
         self.assertEqual([], report["materialRegressions"])
 
+    def test_calibration_retains_the_exact_observation_for_a_service_mismatch(self):
+        observations = self.observations()
+        mismatch = observations["records"][1]
+        result = self.evaluate(observations)
+        comparisons = result["calibration"]["comparisons"]
+        self.assertEqual([{
+            "caseId": "independent-secondary", "service": "orders", "window": "current",
+            "changeId": "two", "observedUtc": "2026-01-03T05:00:00Z",
+            "evidenceSha256": mismatch["evidenceSha256"], "predicted": "available",
+            "observed": "unavailable", "outcome": "mismatch",
+        }], [row for row in comparisons if row["outcome"] == "mismatch"])
+        self.assertEqual([], result["materialRegressions"])
+        self.assertTrue(all("cause" not in row for row in comparisons))
+
     def test_observations_must_be_post_prediction_pinned_unique_and_scope_bound(self):
         for key, value in [("observedUtc", "2026-01-01T00:00:00Z"), ("changeId", "one"),
                            ("evidenceSha256", "1" * 64), ("service", "unknown")]:

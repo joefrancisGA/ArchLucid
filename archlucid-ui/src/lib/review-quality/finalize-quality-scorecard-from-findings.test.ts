@@ -71,6 +71,29 @@ describe("finalize-quality-scorecard-from-findings", () => {
     expect(input.uncoveredMandatoryRequirementCount).toBe(1);
   });
 
+  it.each([
+    ["FindingMergeConflict", "AcceptPrimary", 1],
+    ["FindingMergeConflictResolved", "KeepBoth", 1],
+    ["FindingMergeConflictResolved", "AcceptPrimary", 0],
+    ["EvidenceContradiction", undefined, 1],
+  ] as const)("keeps %s with recorded action %s aligned with the server gate", (findingType, resolution, expected) => {
+    const finding = sampleFinding({
+      findingId: "scoped-conflict",
+      isMuted: true,
+      humanReviewStatus: 2,
+      policyRuleId: findingType === "EvidenceContradiction" ? "unresolved-evidence-contradiction" : "finding-merge-conflict",
+      aiReasoning: {
+        reasoningTrace: "",
+        wireJson: JSON.stringify({
+          findingType,
+          latestDisposition: "Accepted",
+          properties: { "findingMerge.resolutionAction": resolution },
+        }),
+      },
+    });
+    expect(deriveFinalizeQualityScorecardInput([finding], 0).openContradictionCount).toBe(expected);
+  });
+
   it("counts open required-capability-coverage findings for TB-2346", () => {
     const input = deriveFinalizeQualityScorecardInput(
       [

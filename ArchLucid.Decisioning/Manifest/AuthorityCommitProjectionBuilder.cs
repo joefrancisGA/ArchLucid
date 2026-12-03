@@ -150,7 +150,8 @@ public sealed class AuthorityCommitProjectionBuilder : IAuthorityCommitProjectio
 
         foreach (ResolvedArchitectureDecision decision in source.Decisions)
         {
-            string synopsis = ManifestDecisionSynopsisFormatter.FormatSynopsis(decision);
+            string synopsis = ManifestDecisionSynopsisFormatter.FormatSynopsis(
+                decision, source.Metadata.UseUnicodeDecisionSynopsis);
 
             if (ArchitectureDraftStructuredBrief.IsConfirmedBriefEntry(synopsis))
                 decisionLabels.Add(synopsis.Trim());

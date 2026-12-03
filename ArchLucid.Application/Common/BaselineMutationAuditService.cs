@@ -4,6 +4,8 @@ using ArchLucid.Core.Scoping;
 
 using Microsoft.Extensions.Logging;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.Common;
 
 /// <inheritdoc cref = "IBaselineMutationAuditService"/>
@@ -81,6 +83,6 @@ public sealed class BaselineMutationAuditService(
         string trimmed = details.Trim();
         if (trimmed.Length <= MaxDetailsLength)
             return trimmed;
-        return trimmed[..MaxDetailsLength] + "…";
+        return UnicodeTextBoundary.ScalarPrefix(trimmed, MaxDetailsLength) + "…";
     }
 }

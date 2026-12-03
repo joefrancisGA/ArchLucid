@@ -4,6 +4,8 @@ using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.InfraEvidence.Branding;
 
 public sealed class TenantBrandingAdminService(
@@ -353,7 +355,7 @@ public sealed class TenantBrandingAdminService(
 
         string trimmed = raw.Trim();
 
-        return trimmed.Length > 240 ? trimmed[..240] : trimmed;
+        return UnicodeTextBoundary.ScalarPrefix(trimmed, 240);
     }
 
     private static string? SanitizeHttpsUrl(string? raw) =>

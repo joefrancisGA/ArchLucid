@@ -4,6 +4,8 @@ using System.Text.Json.Nodes;
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Core.Llm;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.Governance;
 
 public sealed class PolicyPackGeneratorService(
@@ -149,7 +151,7 @@ public sealed class PolicyPackGeneratorService(
             pack["name"] = DerivePackName(prompt);
 
         if (IsMissingOrBlankText(pack["description"]))
-            pack["description"] = prompt.Length > 240 ? prompt[..240] : prompt;
+            pack["description"] = UnicodeTextBoundary.ScalarPrefix(prompt, 240);
 
         if (IsMissingOrBlankText(pack["version"]))
             pack["version"] = "1.0.0";

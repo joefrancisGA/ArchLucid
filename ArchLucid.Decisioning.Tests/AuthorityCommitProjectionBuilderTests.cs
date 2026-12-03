@@ -159,4 +159,42 @@ public sealed class AuthorityCommitProjectionBuilderTests
         c.Governance.RiskClassification.Should().BeEmpty();
         c.Governance.CostClassification.Should().BeEmpty();
     }
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Decision_synopsis_replay_obeys_the_persisted_boundary_selector(bool corrected)
+    {
+        string prefix = new('x', 198);
+        ResolvedArchitectureDecision decision = new() { Title = prefix + "𠀀 and more" };
+        ManifestDocument manifest = new()
+        {
+            Decisions = [decision],
+            Metadata = { Version = "v1", UseUnicodeDecisionSynopsis = corrected },
+        };
+        Assert.True(ManifestDecisionSynopsisFormatter.NeedsUnicodeBoundaryPin(decision));
+        Assert.False(ManifestDecisionSynopsisFormatter.NeedsUnicodeBoundaryPin(new() { Title = new string('a', 250) }));
+
+        string persisted = System.Text.Json.JsonSerializer.Serialize(manifest.Metadata);
+        using (System.Text.Json.JsonDocument doc = System.Text.Json.JsonDocument.Parse(persisted))
+        {
+            bool hasProperty = doc.RootElement.TryGetProperty(
+                nameof(DmSec.ManifestMetadata.UseUnicodeDecisionSynopsis),
+                out _);
+
+            Assert.Equal(corrected, hasProperty);
+        }
+ 
+        Cm.GoldenManifest before = await new AuthorityCommitProjectionBuilder().BuildAsync(
+            manifest, new() { SystemName = "Fixture" });
+        manifest.Metadata = System.Text.Json.JsonSerializer.Deserialize<DmSec.ManifestMetadata>(persisted)!;
+        Cm.GoldenManifest replay = await new AuthorityCommitProjectionBuilder().BuildAsync(
+            manifest, new() { SystemName = "Fixture" });
+
+        string expected = corrected ? prefix + "…" : prefix + "\uD840…";
+        Assert.Equal(expected, Assert.Single(replay.DiagramSemantics.DecisionLabels));
+        Assert.Equal(
+            System.Text.Json.JsonSerializer.Serialize(before),
+            System.Text.Json.JsonSerializer.Serialize(replay));
+    }
+
 }

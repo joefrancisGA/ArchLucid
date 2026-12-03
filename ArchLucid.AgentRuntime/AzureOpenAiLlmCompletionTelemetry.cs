@@ -8,6 +8,8 @@ using Microsoft.Extensions.Options;
 
 using OpenAI.Chat;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.AgentRuntime;
 
 /// <summary>
@@ -25,7 +27,7 @@ internal static class AzureOpenAiLlmCompletionTelemetry
 
             return text;
 
-        return text.Substring(0, ArchLucidInstrumentation.SensitiveGenAiTelemetrySnapshotMaxChars) + "…truncated";
+        return UnicodeTextBoundary.ScalarPrefix(text, ArchLucidInstrumentation.SensitiveGenAiTelemetrySnapshotMaxChars) + "…truncated";
     }
 
     internal static Activity? StartStreamActivity(string deploymentName) =>
