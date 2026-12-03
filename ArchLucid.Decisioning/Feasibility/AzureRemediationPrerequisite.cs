@@ -6,24 +6,24 @@ namespace ArchLucid.Decisioning.Feasibility;
 /// Advisory check for one Azure recommendation prerequisite, not an ADR 0050 hard verdict
 /// or permission to deploy. The caller must resolve the evidence from an authorized source.
 /// </summary>
-internal static class AzureRemediationPrerequisite
+public static class AzureRemediationPrerequisite
 {
-    internal enum Status { Satisfied, Unavailable, Unverified }
+    public enum Status { Satisfied, Unavailable, Unverified }
 
-    internal sealed record Requirement(ProjectScopeKey Scope, string Region, string Capability);
+    public sealed record Requirement(ProjectScopeKey Scope, string Region, string Capability);
 
-    internal sealed record Observation(Requirement Requirement, bool Available,
+    public sealed record Observation(Requirement Requirement, bool Available,
         Guid EvidenceId, DateTimeOffset ObservedAt, DateTimeOffset ExpiresAt);
 
-    internal sealed record EntitlementRequirement(ProjectScopeKey Scope, Guid SubscriptionId,
+    public sealed record EntitlementRequirement(ProjectScopeKey Scope, Guid SubscriptionId,
         string Region, string Capability);
 
-    internal sealed record EntitlementObservation(EntitlementRequirement Requirement, bool Granted,
+    public sealed record EntitlementObservation(EntitlementRequirement Requirement, bool Granted,
         Guid EvidenceId, DateTimeOffset ObservedAt, DateTimeOffset ExpiresAt);
 
-    internal sealed record Assessment(Status Verdict, Guid? EvidenceId, string NextStep);
+    public sealed record Assessment(Status Verdict, Guid? EvidenceId, string NextStep);
 
-    internal static Assessment EvaluateEntitlement(EntitlementRequirement requirement,
+    public static Assessment EvaluateEntitlement(EntitlementRequirement requirement,
         EntitlementObservation? observation, DateTimeOffset at)
     {
         ArgumentNullException.ThrowIfNull(requirement);
@@ -42,7 +42,7 @@ internal static class AzureRemediationPrerequisite
                 "This option is blocked by subscription entitlement. Check a permitted alternative.");
     }
 
-    internal static Assessment Evaluate(Requirement requirement, Observation? observation, DateTimeOffset at)
+    public static Assessment Evaluate(Requirement requirement, Observation? observation, DateTimeOffset at)
     {
         ArgumentNullException.ThrowIfNull(requirement);
         if (requirement.Scope is null || string.IsNullOrWhiteSpace(requirement.Region)
