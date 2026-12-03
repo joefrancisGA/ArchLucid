@@ -2,7 +2,7 @@ import {
   classifyReviewFindingJobView,
   isApprovedDecisionFinding,
 } from "@/lib/findings/finding-job-view";
-import { isRequiredCapabilityCoverageReviewFinding } from "@/lib/review-quality/finding-quality-signals";
+import { isRequiredCapabilityCoverageReviewFinding, isUnresolvedAuthorityConflictFinding } from "@/lib/review-quality/finding-quality-signals";
 import { humanReviewStatusDisplay, type QuickDecisionFinding } from "@/lib/quick-decision-summary-derive";
 import { hasFindingSeverityAtLeast } from "@/lib/quick-decision-severity-labels";
 
@@ -114,7 +114,8 @@ export function deriveFinalizeQualityScorecardInput(
     (finding) => !finding.isMuted && classifyReviewFindingJobView(finding) === "deferred",
   ).length;
   const openContradictionCount = findings.filter(
-    (finding) => !finding.isMuted && classifyReviewFindingJobView(finding) === "resolve-contradictions",
+    (finding) => isUnresolvedAuthorityConflictFinding(finding)
+      || (!finding.isMuted && classifyReviewFindingJobView(finding) === "resolve-contradictions"),
   ).length;
   const uncoveredMandatoryRequirementCount = findings.filter(
     (finding) => !finding.isMuted && classifyReviewFindingJobView(finding) === "coverage-gaps",
