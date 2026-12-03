@@ -112,6 +112,41 @@ public sealed class SponsorDecisionDeltaNoveltyResolverTests
         result.ConfidenceBasisSummary.Should().Contain("blind principal-architect sessions");
     }
 
+    [Theory]
+    [InlineData(false, true, SponsorNoveltyConfidence.Partial)]
+    [InlineData(true, false, SponsorNoveltyConfidence.Partial)]
+    [InlineData(true, true, SponsorNoveltyConfidence.Strong)]
+    public void Resolve_requires_packaged_and_live_trace_basis_for_strong_novelty(
+        bool proofLlmResolved,
+        bool proofAuditResolved,
+        SponsorNoveltyConfidence expected)
+    {
+        ArchitectureRunDetail detail = BuildDetail(isCommitted: true, includeFindings: true);
+        detail.Results.Single().Findings.Add(new ArchitectureFinding
+        {
+            FindingId = "f2",
+            Severity = FindingSeverity.Error,
+            Category = "Reliability",
+            Message = "Restore evidence is missing.",
+            EvidenceRefs = ["doc:restore-review"],
+            EvaluationConfidenceScore = 90,
+            ConfidenceLevel = FindingConfidenceLevel.High,
+        });
+        PilotRunDeltas deltas = BuildDeltas() with { AuditRowCountResolved = true };
+        ProofPackageCompletenessResponse proof = new()
+        {
+            AgentOutputPilotStrictEvidenceSatisfied = true,
+            LlmCallCountResolved = proofLlmResolved,
+            AuditRowCountResolved = proofAuditResolved,
+            BuyerSafeRedactionProfile = "tenant-default",
+        };
+
+        SponsorDecisionDeltaNoveltyResult result =
+            SponsorDecisionDeltaNoveltyResolver.Resolve(detail, deltas, proof, BuildGate());
+
+        result.NoveltyConfidence.Should().Be(expected);
+    }
+
     [Fact]
     public void Resolve_when_uncommitted_marks_decision_delta_not_attested()
     {

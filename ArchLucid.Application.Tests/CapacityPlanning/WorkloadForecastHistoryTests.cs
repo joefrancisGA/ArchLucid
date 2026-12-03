@@ -38,6 +38,40 @@ public sealed class WorkloadForecastHistoryTests
     }
 
     [Fact]
+    public void History_preserves_representable_absolute_mean_when_the_sum_overflows()
+    {
+        DateTimeOffset utc = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        WorkloadForecastHistory.Observation[] entries =
+        [
+            new(1, "a", "review", "cpu", "seconds", decimal.MaxValue, 0m, utc),
+            new(1, "b", "review", "cpu", "seconds", decimal.MaxValue, 0m, utc.AddDays(1)),
+        ];
+
+        var series = WorkloadForecastHistory.Summarize(WorkloadForecastHistory.Import(JsonSerializer.Serialize(entries))).Single();
+
+        series.MeanAbsoluteError.Should().Be(decimal.MaxValue);
+        series.MeanAbsolutePercentageError.Should().BeNull();
+    }
+
+    [Fact]
+    public void History_preserves_representable_percentage_mean_when_the_sum_overflows()
+    {
+        const decimal error = 400_000_000_000_000_000_000_000_000m;
+        DateTimeOffset utc = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        WorkloadForecastHistory.Observation[] entries =
+        [
+            new(1, "a", "review", "cpu", "seconds", error + 1m, 1m, utc),
+            new(1, "b", "review", "cpu", "seconds", error + 1m, 1m, utc.AddDays(1)),
+        ];
+
+        var series = WorkloadForecastHistory.Summarize(entries).Single();
+
+        series.MeanAbsoluteError.Should().Be(error);
+        series.MeanAbsolutePercentageError.Should().Be(100m * error);
+        series.LatestAbsolutePercentageError.Should().Be(100m * error);
+    }
+
+    [Fact]
     public void Null_history_entry_is_rejected_as_an_invalid_observation()
     {
         Action import = () => WorkloadForecastHistory.Import("[null]");
