@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   formatWizardEvidenceAttachmentSummary,
@@ -23,6 +23,25 @@ describe("formatWizardEvidenceAttachmentSummary", () => {
 });
 
 describe("WizardEvidenceUploadZone", () => {
+  it("reports the remaining files to the parent after removing an attachment", () => {
+    const onFilesSelected = vi.fn();
+    const diagram = new File(["diagram"], "network-topology.pdf", { type: "application/pdf" });
+    const notes = new File(["notes"], "requirements.pdf", { type: "application/pdf" });
+    render(<WizardEvidenceUploadZone onFilesSelected={onFilesSelected} />);
+
+    fireEvent.change(screen.getByLabelText(/browse files/i, { selector: "input" }), {
+      target: { files: [diagram, notes] },
+    });
+    expect(onFilesSelected).toHaveBeenLastCalledWith([diagram, notes]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove network-topology.pdf" }));
+
+    expect(screen.queryByRole("button", { name: "Remove network-topology.pdf" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("wizard-evidence-upload-summary")).toHaveTextContent("1 file attached");
+    expect(onFilesSelected).toHaveBeenCalledTimes(2);
+    expect(onFilesSelected).toHaveBeenLastCalledWith([notes]);
+  });
+
   it("bolds the Accepted label in the description helper", () => {
     render(
       <WizardEvidenceUploadZone description="Diagram, PDF export, or architecture document. Accepted: PDF, DOCX." />,
