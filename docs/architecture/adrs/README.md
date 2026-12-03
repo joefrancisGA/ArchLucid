@@ -100,7 +100,7 @@ Short, durable decisions for ArchLucid. Each file is **immutable** once accepted
 | [0102](0102-first-login-live-workspace-explicit-training.md) | First login lands on **live tenant workspace**; **Training** is an explicit once-per-user choice; silent Customer Intake Demo scope is not the signed-in default (**Status: Proposed** 2026-09-20; live-seat wave) |
 | [0103](0103-securenow-in-tenant-collection-agent.md) | SecureNow in-tenant collection agent and customer-owned blob handoff (**Status: Accepted** 2026-10-11; SN-COL-01) |
 | [0104](0104-securenow-in-tenant-deployment.md) | SecureNow in-tenant deployment beside ArchLucid PaaS (**Status: Accepted** 2026-10-12; SN-DEP-01) |
-| [0105](0105-privacy-preserving-cross-tenant-intelligence.md) | Privacy-preserving cross-tenant intelligence and tenant-originated contributions (**Status: Proposed** 2026-12-03; reconciles ADR 0031 with 0037; preserves 0103/0104; FND-181–183) |
+| [0105](0105-privacy-preserving-cross-tenant-intelligence.md) | Privacy-preserving cross-tenant intelligence and tenant-originated contributions (**Status: Proposed** 2026-12-03; reconciles ADR 0031 with 0037; narrowly amends 0056 on acceptance for consented shared metadata training; preserves 0103/0104; FND-181–184) |
 | [**Template (strict sections)**](template.md) | **MUST** include Trade-offs, Constraints, and Expected |
 | [**Template (full skeleton)**](adr-template-full.md) | Longer skeleton for new numbered ADRs *(not an ADR)* |
 
