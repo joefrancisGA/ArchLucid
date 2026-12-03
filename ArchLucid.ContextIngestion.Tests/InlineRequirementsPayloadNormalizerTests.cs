@@ -27,6 +27,8 @@ public sealed class InlineRequirementsPayloadNormalizerTests
 
         batch.CanonicalObjects.Should().HaveCount(2);
         batch.CanonicalObjects.Select(static o => o.Name).Distinct(StringComparer.Ordinal).Should().HaveCount(2);
+        batch.CanonicalObjects.Select(static o => o.ObjectId).Should().OnlyHaveUniqueItems();
+        batch.CanonicalObjects.Select(static o => o.Properties["text"]).Should().Equal(first, second);
         batch.CanonicalObjects.Should().OnlyContain(o => o.Name.StartsWith(sharedPrefix, StringComparison.Ordinal));
         batch.CanonicalObjects.Should().OnlyContain(o => o.Name.Contains('#', StringComparison.Ordinal));
     }

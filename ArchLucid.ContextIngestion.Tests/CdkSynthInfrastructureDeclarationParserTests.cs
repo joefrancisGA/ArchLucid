@@ -13,6 +13,15 @@ public sealed class CdkSynthInfrastructureDeclarationParserTests
     private readonly CdkSynthInfrastructureDeclarationParser _sut =
         new(NullLogger<CdkSynthInfrastructureDeclarationParser>.Instance);
 
+    [Theory]
+    [InlineData("CDK-SYNTH", true)]
+    [InlineData(" cdk-synth ", true)]
+    [InlineData("cloudformation", false)]
+    public void CanParse_accepts_normalized_cdk_synth_format_only(string format, bool expected)
+    {
+        _sut.CanParse(format).Should().Be(expected);
+    }
+
     [Fact]
     public async Task ParseAsync_cdkOutTemplateJson_MapsS3Bucket()
     {
