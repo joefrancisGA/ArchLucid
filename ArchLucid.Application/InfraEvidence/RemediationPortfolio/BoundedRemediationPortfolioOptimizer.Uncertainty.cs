@@ -1,6 +1,8 @@
 using static ArchLucid.Application.InfraEvidence.RemediationPortfolio.PortfolioOptimizationModel;
 using static ArchLucid.Application.InfraEvidence.RemediationPortfolio.PortfolioUncertainty;
 
+using UncertaintyFinding = ArchLucid.Application.InfraEvidence.RemediationPortfolio.PortfolioUncertainty.Finding;
+
 namespace ArchLucid.Application.InfraEvidence.RemediationPortfolio;
 
 public sealed partial class BoundedRemediationPortfolioOptimizer
@@ -95,7 +97,7 @@ public sealed partial class BoundedRemediationPortfolioOptimizer
                 {
                     // Bound diagnostics independently of the search frontier. Exclusions are conditional on the
                     // best returned selection, not a claim that the action is impossible in every portfolio.
-                    var probes = new List<Finding>();
+                    var probes = new List<UncertaintyFinding>();
                     if (model.Mandatory != 0)
                         _ = model.Assess(model.Mandatory, limit, probes);
                     if (raw.Count > 0)
@@ -165,7 +167,7 @@ public sealed partial class BoundedRemediationPortfolioOptimizer
         }
     }
 
-    private static IEnumerable<Finding> Deduplicate(IEnumerable<Finding> rows) =>
+    private static IEnumerable<UncertaintyFinding> Deduplicate(IEnumerable<UncertaintyFinding> rows) =>
         rows.DistinctBy(x => (x.ScenarioId, x.StageId, x.ServiceId, x.Reason, x.EvidenceGap, string.Join("\u001f", x.ActionIds)));
 
     private static PortfolioUncertainty.Result Rejected(Verdict verdict, string reason) =>

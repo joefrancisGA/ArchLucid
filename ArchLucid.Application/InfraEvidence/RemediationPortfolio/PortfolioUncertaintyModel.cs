@@ -3,6 +3,8 @@ using ArchLucid.Application.OperationalDependencies;
 using static ArchLucid.Application.InfraEvidence.RemediationPortfolio.PortfolioOptimizationModel;
 using static ArchLucid.Application.InfraEvidence.RemediationPortfolio.PortfolioUncertainty;
 
+using UncertaintyFinding = ArchLucid.Application.InfraEvidence.RemediationPortfolio.PortfolioUncertainty.Finding;
+
 namespace ArchLucid.Application.InfraEvidence.RemediationPortfolio;
 
 /// <summary>Every gate is positively triggered. Adding actions can only enable gates or grow an outage union.</summary>
@@ -146,7 +148,7 @@ internal sealed class PortfolioUncertaintyModel
         }).ToArray();
     }
 
-    internal Verdict Assess(UInt128 mask, long aggregateLimit, List<Finding>? findings = null)
+    internal Verdict Assess(UInt128 mask, long aggregateLimit, List<UncertaintyFinding>? findings = null)
     {
         bool unknown = false;
         bool failed = false;
@@ -208,10 +210,10 @@ internal sealed class PortfolioUncertaintyModel
         return worst;
     }
 
-    internal IReadOnlyList<Finding> Discovery(UInt128 available) => Freeze(worlds.SelectMany(world => world.Gates
+    internal IReadOnlyList<UncertaintyFinding> Discovery(UInt128 available) => Freeze(worlds.SelectMany(world => world.Gates
         .Where(gate => gate.Unknown && Contains(available, gate.Trigger)).Select(gate => ToFinding(gate, world.Scenario.Id))));
 
-    internal IReadOnlyList<Finding> FixedExclusions(UInt128 available) =>
+    internal IReadOnlyList<UncertaintyFinding> FixedExclusions(UInt128 available) =>
         Freeze(orderGates.Where(gate => Contains(available, gate.Trigger)).Select(gate => ToFinding(gate, null))
             .Concat(worlds.SelectMany(world => world.Gates.Where(gate => !gate.Unknown && Contains(available, gate.Trigger))
                 .Select(gate => ToFinding(gate, world.Scenario.Id)))));
@@ -219,8 +221,8 @@ internal sealed class PortfolioUncertaintyModel
     internal Alternative Explain(UInt128 mask, PortfolioPareto.Alternative alternative, long limit)
     {
         List<ScenarioBound> bounds = [];
-        List<Finding> binding = [];
-        List<Finding> preferences = [];
+        List<UncertaintyFinding> binding = [];
+        List<UncertaintyFinding> preferences = [];
         Span<long> perService = stackalloc long[services.Length];
         foreach (var world in worlds)
         {
@@ -310,8 +312,10 @@ internal sealed class PortfolioUncertaintyModel
         return (seconds, critical);
     }
 
-    internal Finding DescribeGate(UInt128 mask, string reason, bool unknown = false) => ToFinding(new(mask, null, null, reason, unknown), null);
-    private Finding ToFinding(Gate gate, string? scenario) => new(rollout.Id, scenario, gate.Stage, gate.Service,
+    internal UncertaintyFinding DescribeGate(UInt128 mask, string reason, bool unknown = false) =>
+        ToFinding(new(mask, null, null, reason, unknown), null);
+
+    private UncertaintyFinding ToFinding(Gate gate, string? scenario) => new(rollout.Id, scenario, gate.Stage, gate.Service,
         Freeze(Enumerable.Range(0, graph.Actions.Count).Where(i => Contains(gate.Trigger, Bit(i))).Select(i => graph.Actions[i].Id)), gate.Reason, gate.Unknown);
     internal static long CeilingServiceMinutes(long seconds) => (seconds + 59) / 60;
     private static IReadOnlyList<T> Freeze<T>(IEnumerable<T> rows) => RemediationPortfolioGraph.Freeze(rows);
