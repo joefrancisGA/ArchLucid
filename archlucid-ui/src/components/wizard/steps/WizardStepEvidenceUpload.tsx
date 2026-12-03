@@ -20,6 +20,7 @@ import { AzureExtractorDemoScenarioPicker } from "@/components/wizard/AzureExtra
 import { Tier1InventoryZipUploadPanel } from "@/components/wizard/Tier1InventoryZipUploadPanel";
 import { WizardEvidenceUploadZone } from "@/components/usability/WizardEvidenceUploadZone";
 import { Button } from "@/components/ui/button";
+import { handleRadioCardKeyDown } from "@/components/ui/radio-card-keyboard";
 import { StatusTag } from "@/components/ui/status-tag";
 import { WizardStepPanel } from "@/components/wizard/WizardStepPanel";
 import type { DemoReviewScenarioId } from "@/lib/arch-lucid-azure-extractor-demo-scenarios";
@@ -78,14 +79,21 @@ function EvidenceSourceBadge(props: { availability: WizardEvidenceSourceAvailabi
   return <StatusTag kind="neutral" label="Available" className={OPERATOR_TYPOGRAPHY.badge} />;
 }
 
+const SELECTABLE_EVIDENCE_SOURCES = WIZARD_EVIDENCE_SOURCE_OPTIONS.filter(
+  (option) => option.availability !== "v1.1" && isSelectableWizardEvidenceSourceId(option.id),
+);
+
 function EvidenceSourcePicker(props: {
   selectedSourceId: WizardEvidenceSourceId | null;
   onSelectSource: (sourceId: WizardEvidenceSourceId) => void;
 }) {
+  const tabStop = SELECTABLE_EVIDENCE_SOURCES.find((option) => option.id === props.selectedSourceId)
+    ?? SELECTABLE_EVIDENCE_SOURCES[0];
   return (
     <div
       className="grid gap-2 sm:grid-cols-2"
       role="radiogroup"
+      onKeyDown={handleRadioCardKeyDown}
       aria-label="Evidence source options"
       data-testid="wizard-evidence-source-picker"
     >
@@ -120,6 +128,7 @@ function EvidenceSourcePicker(props: {
             type="button"
             role="radio"
             aria-checked={selected}
+            tabIndex={option === tabStop ? 0 : -1}
             className={cn(
               "rounded-md border p-3 text-left transition-colors",
               selected

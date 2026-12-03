@@ -1,6 +1,7 @@
 "use client";
 import { cn } from "@/lib/utils";
 import { OPERATOR_TYPOGRAPHY, OPERATOR_SELECTION } from "@/lib/design-tokens";
+import { handleRadioCardKeyDown } from "@/components/ui/radio-card-keyboard";
 
 import type { CloudInventoryPlatform } from "@/lib/cloud-inventory-platform";
 import {
@@ -29,12 +30,14 @@ export function InventoryDemoScenarioPicker(props: InventoryDemoScenarioPickerPr
     testIdPrefix = "inventory-demo",
   } = props;
   const scenarios = listInventoryDemoScenarios(platform);
+  const tabStop = scenarios.find((scenario) => scenario.id === selectedScenarioId) ?? scenarios[0];
   const layoutClassName = layout === "stack" ? "grid grid-cols-1 gap-2" : "grid gap-2 sm:grid-cols-3";
 
   return (
     <div
       className={layoutClassName}
       role="radiogroup"
+      onKeyDown={handleRadioCardKeyDown}
       aria-label={inventoryDemoScenarioPickerAriaLabel(platform)}
       data-testid={`${testIdPrefix}-scenario-picker`}
     >
@@ -47,6 +50,7 @@ export function InventoryDemoScenarioPicker(props: InventoryDemoScenarioPickerPr
             type="button"
             role="radio"
             aria-checked={selected}
+            tabIndex={scenario === tabStop ? 0 : -1}
             className={cn(
               "min-w-0 rounded-md border p-3 text-left transition-colors",
               selected
