@@ -18464,6 +18464,14 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 
 ## Zone: application-pilots
 
+2026-12-03 seed hunt (seed-only, pass #1): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Picker **`application-pilots`** (`seedHunt: true`; catalog **unseeded**, **0** open rows). Re-read `PilotBuyerSafeEvidenceGateEvaluator`, `SponsorSafeProofStatusMarkdownFormatter`, `PilotProofPackageCompletenessMapper`, `SponsorFirstValuePdfGate`, and `FirstValueReportBuilder` export wiring after `topology-proposal-merge` tip — stale-proof vs live-deltas / gate families remain saturated (hunts **249**–**253**); no row met same-run failing-repro without duplicating intentional API-checklist mirrors. Scoped `FullyQualifiedName~BuyerProofPack|FullyQualifiedName~BoardPack` **269/269** @ `55a914cbcc` (`RunAnalyzers=false`). Seeded five pass-#1 `(candidate)` monitors below; no production code changed. Private beta: n/a.
+
+- [ ] (candidate) `PilotSponsorSafeSendableAllClearHonestyCopy.FormatProofSendabilityMirrorCell` — proof-package API mirror all-clear suffix still keys on persisted `ProofSendability` string without gate arm — locus: mirror cell helper; input: stale `Sendable` proof with live `SendableWithCaveats` gate; wrong outcome: contradictory all-clear on checklist row; reachability: proof-package section only (pass-1 reseed).
+- [ ] (candidate) `SponsorDecisionDeltaNoveltyResolver.BuildConfidenceBasisSummary` — LLM trace disclosure requires both deltas and proof `LlmCallCountResolved` — locus: confidence basis string; input: stale proof unresolved with live deltas resolved; wrong outcome: understates traces; reachability: decision-delta novelty card (pass-1 reseed).
+- [ ] (candidate) `SponsorFirstValuePdfGate.ResolveBlockReason` — projected-dollar block uses `RoiClaimGate` else stale proof baseline flag when deltas null arm races builder — locus: demo vs non-demo branch; input: stale proof sponsor-safe baselines with live gate blocking; wrong outcome: PDF fail-open; reachability: sponsor PDF export (pass-1 reseed).
+- [ ] (candidate) `PilotValueReportMarkdownFormatter` — agent-types partial-sample banner when `RunDetailsTruncated` but `RunDetailSampleLoadedNoRows` — locus: agent types section; input: cap with zero successful detail loads; wrong outcome: lists types without not-computed disclaimer; reachability: tenant value report markdown (pass-1 reseed).
+- [ ] (candidate) `PilotProofPackageCompletenessMapper.Build` — persisted `ProofSendability` enum string casing vs markdown gate mirrors ordinal compare — locus: mapper `ToString()` on sendability; input: culture-invariant serialization drift; wrong outcome: mirror mismatch; reachability: proof JSON contract (pass-1 reseed).
+
 2026-11-17 thorough hunt (hunt 253, dry): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Hunted hunt **252** reseed monitor rows after hunt **#8** hit on `application-analysis` (`358ead1e21`). Cheap-disproof closed five **252** reseed `(candidate)` monitors — **invalid** `SponsorFirstValuePdfGate.ResolveBlockReason` when `PilotRunDeltas` omitted (`FirstValueReportBuilder.BuildReportAsync` always threads `PilotRunDeltas`; fall back to `proof.AgentOutputPilotStrictEvidenceSatisfied` only when deltas null is defensive; regressions `BuyerProofPack_sponsor_pdf_gate_blocks_pilot_strict_from_run_deltas_when_proof_stale` / hunt **217**), **valid-no-repro** `RoiEvidenceCompletenessMarkdownFormatter.Describe` snapshot-only headline (`FirstValueReportBuilder` calls `AppendMarkdownSection` with `roiClaimGate`; regression `Describe_when_disposition_confidence_low_but_snapshot_strong_uses_gate_not_snapshot_tier`), **valid-no-repro** `PilotRunDeltasAuditRowCountFormatter.FormatProofPackageCell` with stale proof audit flags (`Concrete_gaps_when_audit_zero_uses_deltas_not_stale_proof_audit_flags`, `Concrete_gaps_when_audit_zero_matches_proof_package_row`; compound gap requires proof `AuditRowsPresentOrLowerBound: false`), **valid-no-repro** `SponsorArtifactEvidenceBadgeMarkdownFormatter.ResolveSourceToken` tenant snapshot vs gate Low (`ResolveSavingsPricingBasisForBadges` + regression `BuyerProofPack_badge_pricing_basis_when_stale_proof_strong_but_roi_claim_gate_low_uses_heuristic_fallback`), **valid-no-repro** `FirstValueReportSemanticSupportBandSectionFormatter.FormatSponsorStatusTableCell` compact stamp (`FormatSponsorStatusTableCell` lists unsupported labels when `counts.Unsupported > 0`; regression `Semantic_support_sponsor_status_cell_when_unsupported_label_contains_backtick_preserves_inline_code`). Reseeded five monitor `(candidate)` rows below. Scoped filter **267/267** (`RunAnalyzers=false`). No production change. Private beta: n/a.
 
 - [x] (invalid) `SponsorFirstValuePdfGate.ResolveBlockReason` — `PilotRunDeltas` null on `FirstValueReportBuildResult` falls back to stale `proof.AgentOutputPilotStrictEvidenceSatisfied` — **cheap-disproof 2026-11-17 thorough hunt (hunt 253):** builder always supplies deltas; hunt **217** PDF gate family.
@@ -20946,18 +20954,18 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 2026-10-23 seed hunt (seed→hit): promoted open `(candidate)` for empty `UniqueAgentTypes` when `RunDetailSampleLoadedNoRows` and `RunDetailsTruncated` false; aligned agent-types copy with findings not-computed path; extended regression `Format_when_committed_runs_exist_but_no_run_details_loaded_does_not_emit_zero_findings_as_tenant_total`; seeded five mechanism-backed `(candidate)` rows below; 68 scoped BuyerProofPack/BoardPack/PilotValueReport tests passed.
 
 - **id:** application-pilots
-- **status:** unseeded
+- **status:** open
 - **impact:** medium
 - **aliases:** buyer proof pack; board pack; pilot artifacts
 - **paths:** ArchLucid.Application/Pilots/
 - **test-filter:** FullyQualifiedName~BuyerProofPack|FullyQualifiedName~BoardPack
-- **hunts:** 0
+- **hunts:** 1
 - **bugs-found:** 0
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** never
+- **last-hunt:** 2026-12-03
 - **last-bug:** never
 - **related-pd-tb:** none
-- **code-changed-since:** yes
+- **code-changed-since:** no
 
 2026-10-22 thorough hunt (hit): promoted `RunDetailSampleLoadedNoRows` without requiring `RunDetailsTruncated` so committed runs with failed detail projection do not read as tenant-wide zero findings; regression `Format_when_committed_runs_exist_but_no_run_details_loaded_does_not_emit_zero_findings_as_tenant_total`; cheap-disproved five picker candidates; 68 scoped BuyerProofPack/BoardPack/PilotValueReport tests passed.
 
