@@ -1,3 +1,10 @@
+module "finops_tags" {
+  source = "../modules/archlucid-finops-tags"
+
+  tags     = module.finops_tags.merged_tags
+  finops_environment   = var.finops_environment
+  finops_cost_center   = var.finops_cost_center
+}
 locals {
   pe_enabled = var.enable_private_endpoint && trimspace(var.private_endpoints_subnet_id) != ""
 }
@@ -8,7 +15,7 @@ resource "azurerm_servicebus_namespace" "integration" {
   resource_group_name = var.resource_group_name
   sku                 = var.sku
   zone_redundant      = var.zone_redundant
-  tags                = var.tags
+  tags     = module.finops_tags.merged_tags
 }
 
 resource "azurerm_servicebus_topic" "integration_events" {
@@ -144,7 +151,7 @@ resource "azurerm_private_endpoint" "servicebus" {
   location            = var.location
   resource_group_name = var.resource_group_name
   subnet_id           = var.private_endpoints_subnet_id
-  tags                = var.tags
+  tags     = module.finops_tags.merged_tags
 
   private_service_connection {
     name                           = "psc-servicebus"

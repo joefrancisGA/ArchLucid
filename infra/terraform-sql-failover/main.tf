@@ -1,3 +1,10 @@
+module "finops_tags" {
+  source = "../modules/archlucid-finops-tags"
+
+  tags     = module.finops_tags.merged_tags
+  finops_environment   = var.finops_environment
+  finops_cost_center   = var.finops_cost_center
+}
 # SQL failover / optional consumption budget — Terraform resource labels use `archlucid` naming (greenfield IaC).
 # Rename via `terraform state mv` during a planned maintenance window.
 # Greenfield IaC — see docs/library/V1_DEFERRED.md §3 (no brownfield state mv).
@@ -44,5 +51,5 @@ resource "azurerm_mssql_failover_group" "this" {
 
   readonly_endpoint_failover_policy_enabled = var.readonly_endpoint_failover_enabled
 
-  tags = var.tags
+  tags     = module.finops_tags.merged_tags
 }

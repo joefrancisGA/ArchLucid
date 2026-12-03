@@ -21,5 +21,5 @@ resource "azurerm_application_insights" "archlucid" {
   retention_in_days   = 90
   sampling_percentage = var.application_insights_sampling_percentage
 
-  tags = var.tags
+  tags     = module.finops_tags.merged_tags
 }

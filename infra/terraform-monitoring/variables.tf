@@ -447,3 +447,15 @@ variable "subscription_cost_anomaly_alert_email_subject" {
   description = "TB-909: Email subject line for cost anomaly notifications."
   default     = "ArchLucid Azure cost anomaly detected"
 }
+# FinOps tag keys (TB-910) — merged via archlucid-finops-tags module.
+variable "finops_environment" {
+  type        = string
+  default     = ""
+  description = "Optional Environment tag for cost allocation."
+}
+
+variable "finops_cost_center" {
+  type        = string
+  default     = ""
+  description = "Optional CostCenter tag for chargeback."
+}

@@ -112,3 +112,16 @@ variable "log_analytics_workspace_id" {
   description = "Log Analytics workspace id when enable_storage_diagnostics is true."
   default     = ""
 }
+
+# FinOps tag keys (TB-910) — merged via archlucid-finops-tags module.
+variable "finops_environment" {
+  type        = string
+  default     = ""
+  description = "Optional Environment tag for cost allocation."
+}
+
+variable "finops_cost_center" {
+  type        = string
+  default     = ""
+  description = "Optional CostCenter tag for chargeback."
+}
