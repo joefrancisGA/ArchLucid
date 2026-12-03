@@ -211,7 +211,7 @@ export function OperatorHomeDisclosureSection(props: OperatorHomeDisclosureSecti
               aria-label={toggleLabel}
               onClick={toggleExpanded}
             >
-              {expanded ? <ChevronUp className="h-4 w-4" aria-hidden /> : <ChevronDown className="h-4 w-4" aria-hidden />}
+              {resolvedExpanded ? <ChevronUp className="h-4 w-4" aria-hidden /> : <ChevronDown className="h-4 w-4" aria-hidden />}
             </Button>
 
             {headerAside}

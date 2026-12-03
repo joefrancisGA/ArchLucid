@@ -37,6 +37,37 @@ describe("OperatorHomeDisclosureSection", () => {
     expect(screen.getByText("Expanded body")).toBeInTheDocument();
   });
 
+  it("keeps the chevron in sync when a parent controls expansion", () => {
+    const onExpandedChange = vi.fn();
+    const section = (expanded: boolean) => (
+      <OperatorHomeDisclosureSection
+        title="Workspace readiness"
+        storageKey={OPERATOR_HOME_DISCLOSURE_STORAGE_KEYS.workspaceReadiness}
+        defaultExpanded={false}
+        expanded={expanded}
+        onExpandedChange={onExpandedChange}
+      >
+        <p>Expanded body</p>
+      </OperatorHomeDisclosureSection>
+    );
+    const { rerender } = render(section(false));
+
+    const expandButton = screen.getByRole("button", { name: "Expand Workspace readiness" });
+    expect(expandButton).toHaveAttribute("aria-expanded", "false");
+    expect(expandButton.querySelector(".lucide-chevron-down")).not.toBeNull();
+    expect(screen.queryByText("Expanded body")).not.toBeInTheDocument();
+
+    fireEvent.click(expandButton);
+    expect(onExpandedChange).toHaveBeenCalledWith(true);
+    rerender(section(true));
+
+    const collapseButton = screen.getByRole("button", { name: "Collapse Workspace readiness" });
+    expect(collapseButton).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Expanded body")).toBeVisible();
+    expect(collapseButton.querySelector(".lucide-chevron-up")).toHaveAttribute("aria-hidden", "true");
+    expect(collapseButton.querySelector(".lucide-chevron-down")).toBeNull();
+  });
+
   it("renders slim-density card titles at the same scale as peer overview cards (TB-347)", () => {
     render(
       <OperatorHomeDisclosureSection
