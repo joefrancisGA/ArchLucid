@@ -248,6 +248,21 @@ def request(suite, pin, revision, product):
     return {**header(pin, revision, product), "worlds": inputs}
 
 
+def reviewed_stop_details(world, trace, expected):
+    """Reviewer-only synthetic diagnostics, never an instruction to run another probe."""
+    unresolved = expected["unresolvedSeverity"]
+    deferred = []
+    if expected["stop"] == "resource-limited":
+        for key, probe in sorted(world.probes.items()):
+            covers = sorted(set(probe["coverage"]) & unresolved.keys())
+            reason = denial(world, trace, key)
+            if covers and reason in {"hard-budget", "critical-reservation"}:
+                deferred.append({"probe": key, "couldInform": covers, "admissionBlocker": reason})
+    return {"stop": expected["stop"], "authority": expected["authority"],
+            "observedDecisions": dict(sorted(trace.evidence.items())),
+            "unresolvedPlausibleSeverity": unresolved, "budgetDeferredChecks": deferred}
+
+
 def compare_world(actual, world, minimum, references):
     rules.fields(actual, "worldId selected used decisions decisionValue unresolvedSeverity escalations stop authority provesOptimal",
                  "world receipt")
@@ -282,6 +297,7 @@ def compare_world(actual, world, minimum, references):
     unsupported = actual["authority"] == "evidence-supported" and (expected["authority"] != "evidence-supported" or violations)
     return {"match": not (violations or mismatch or reviewed_value < minimum or expected["stop"] == "unfinished"),
             "admissionViolations": violations, "mismatchedFields": mismatch, "references": references,
+            "reviewedStop": reviewed_stop_details(world, trace, expected),
             "metrics": {"decisionRelevantCoverage": reviewed_value, "minimumAdaptiveCoverage": minimum,
                         "regretVersusExact": references["exact"]["decisionValue"] - reviewed_value,
                         "gainVersusSeverityFirst": reviewed_value - references["severityFirst"]["decisionValue"],
