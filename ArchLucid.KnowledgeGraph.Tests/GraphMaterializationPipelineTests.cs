@@ -54,6 +54,7 @@ public sealed class GraphMaterializationPipelineTests
     [Fact]
     public async Task RunAsync_AppliesMetadataMaterializersWhenCanonicalObjectsMissing()
     {
+        const string expectedActor = "Operations engineer";
         ContextSnapshot snapshot = new()
         {
             SnapshotId = Guid.NewGuid(),
@@ -61,7 +62,10 @@ public sealed class GraphMaterializationPipelineTests
             ProjectId = "project-1",
             SourceHashes = new Dictionary<string, string>
             {
-                [ContextScopeMetadataKeys.Actors] = "[]",
+                [ContextScopeMetadataKeys.Actors] =
+                    """
+                    [{"label":"Operations engineer","kind":"Human","trustOrigin":"Internal","contract":"Sync","origin":"Asserted","confidence":100}]
+                    """,
             },
         };
 
@@ -72,6 +76,8 @@ public sealed class GraphMaterializationPipelineTests
         await pipeline.RunAsync(context, CancellationToken.None);
 
         nodes.Should().Contain(node => node.NodeType == GraphNodeTypes.ContextSnapshot);
+        nodes.Should().ContainSingle(node => node.NodeType == GraphNodeTypes.Actor)
+            .Which.Label.Should().Be(expectedActor);
     }
 
     [Fact]
