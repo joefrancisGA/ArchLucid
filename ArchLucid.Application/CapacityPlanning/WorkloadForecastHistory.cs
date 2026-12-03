@@ -50,10 +50,28 @@ public static class WorkloadForecastHistory
                 decimal[] defined = errors.Where(e => e.AbsolutePercentageError.HasValue)
                     .Select(e => e.AbsolutePercentageError!.Value).ToArray();
                 return new Series(g.Key.Workload, g.Key.Metric, g.Key.Unit, ordered.Length,
-                    errors.Average(e => e.AbsoluteError),
-                    defined.Length == 0 ? null : defined.Average(),
+                    Mean(errors.Select(e => e.AbsoluteError)),
+                    defined.Length == 0 ? null : Mean(defined),
                     errors[^1].AbsolutePercentageError,
                     "HISTORICAL_OBSERVATIONS_NOT_STATISTICAL_CONFIDENCE");
             }).ToArray();
+    }
+
+    private static decimal Mean(IEnumerable<decimal> values)
+    {
+        try
+        {
+            return values.Average();
+        }
+        catch (OverflowException)
+        {
+            // Each error is representable, but the sum can overflow before division.
+            // For nonnegative errors the running mean and its update stay within range.
+            decimal mean = 0m;
+            int count = 0;
+            foreach (decimal value in values)
+                mean += (value - mean) / ++count;
+            return mean;
+        }
     }
 }

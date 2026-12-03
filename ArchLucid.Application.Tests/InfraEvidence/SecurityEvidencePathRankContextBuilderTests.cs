@@ -57,10 +57,30 @@ public sealed class SecurityEvidencePathRankContextBuilderTests
             .Be(SecurityEvidencePathRankContextBuilder.NoNextStoredPathSentence);
     }
 
+    [Theory]
+    [InlineData(null, 1, "TechnicalExposure")]
+    [InlineData(1, null, "TechnicalExposure")]
+    [InlineData(1, 0, "BusinessConsequence")]
+    public void BuildNextStoredPathRankContext_only_compares_business_consequence_when_both_scores_are_stored(
+        int? selectedBusinessConsequence,
+        int? nextBusinessConsequence,
+        string expectedDimension)
+    {
+        IReadOnlyList<SecurityEvidencePathRankRecord> ranks =
+        [
+            CreateRank(PathA, rankOrder: 1, technicalExposure: 1.5m, businessConsequence: selectedBusinessConsequence),
+            CreateRank(PathB, rankOrder: 2, technicalExposure: 1m, businessConsequence: nextBusinessConsequence),
+        ];
+
+        SecurityEvidencePathRankContextBuilder.BuildNextStoredPathRankContext(PathA, ranks)
+            .Should().Be($"Selected path {PathA:D} outranks stored path {PathB:D} on {expectedDimension}. This does not change the rank.");
+    }
+
     private static SecurityEvidencePathRankRecord CreateRank(
         Guid pathId,
         int rankOrder,
-        decimal technicalExposure) =>
+        decimal technicalExposure,
+        decimal? businessConsequence = null) =>
         new()
         {
             PathId = pathId,
@@ -71,6 +91,7 @@ public sealed class SecurityEvidencePathRankContextBuilderTests
             PrivilegeDepthScore = 1m,
             BlastRadiusScore = 1m,
             ConfidenceBandScore = 1m,
+            BusinessConsequenceScore = businessConsequence,
             CompositeSortScore = 1m,
             RuleVersion = "test",
             ExplanationSummary = "sample",

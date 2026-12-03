@@ -150,8 +150,8 @@ public static class SponsorDecisionDeltaNoveltyResolver
 
         if (scoredFindings >= 2
             && deltas.TopFindingEvidenceChain is not null
-            && deltas.LlmCallCountResolved
-            && deltas.AuditRowCountResolved)
+            && IsLlmBasisResolved(deltas, proof)
+            && IsAuditBasisResolved(deltas, proof))
             return SponsorNoveltyConfidence.Strong;
 
         if (findings.Any(static finding => finding.EvidenceRefs.Count > 0))
@@ -172,10 +172,10 @@ public static class SponsorDecisionDeltaNoveltyResolver
             return "Internal review only — buyer-safe send gate failed";
 
         // Prefer the more conservative of live deltas vs proof DTO so a stale true flag cannot overclaim.
-        if (!deltas.LlmCallCountResolved || !proof.LlmCallCountResolved)
+        if (!IsLlmBasisResolved(deltas, proof))
             return "Persisted run proof — LLM call basis unresolved";
 
-        if (!deltas.AuditRowCountResolved || !proof.AuditRowCountResolved)
+        if (!IsAuditBasisResolved(deltas, proof))
             return "Persisted run proof — audit row basis unresolved";
 
         if (PilotStrictPostureSatisfied(deltas))
@@ -195,13 +195,19 @@ public static class SponsorDecisionDeltaNoveltyResolver
             $"active findings: {findings.Count.ToString(CultureInfo.InvariantCulture)}",
             $"PilotStrict posture: {(PilotStrictPostureSatisfied(deltas) ? "satisfied" : "failed")}",
             $"buyer-safe send gate: {(IsBuyerSafeSendAllowed(buyerSafeGate) ? "allowed" : "blocked")}",
-            $"LLM trace rows resolved: {(deltas.LlmCallCountResolved && proof.LlmCallCountResolved ? deltas.LlmCallCount.ToString(CultureInfo.InvariantCulture) : "no")}",
-            $"audit row count resolved: {(deltas.AuditRowCountResolved && proof.AuditRowCountResolved ? "yes" : "no")}",
+            $"LLM trace rows resolved: {(IsLlmBasisResolved(deltas, proof) ? deltas.LlmCallCount.ToString(CultureInfo.InvariantCulture) : "no")}",
+            $"audit row count resolved: {(IsAuditBasisResolved(deltas, proof) ? "yes" : "no")}",
             "blind principal-architect sessions: not inferred — see repository `docs/go-to-market/Architect_Evaluation/PRINCIPAL_ARCHITECT_INSIGHT_VALIDATION_PROTOCOL.md`",
         ];
 
         return string.Join("; ", parts) + ".";
     }
+
+    private static bool IsLlmBasisResolved(PilotRunDeltas deltas, ProofPackageCompletenessResponse proof) =>
+        deltas.LlmCallCountResolved && proof.LlmCallCountResolved;
+
+    private static bool IsAuditBasisResolved(PilotRunDeltas deltas, ProofPackageCompletenessResponse proof) =>
+        deltas.AuditRowCountResolved && proof.AuditRowCountResolved;
 
     private static bool IsBuyerSafeSendAllowed(PilotBuyerSafeEvidenceGateResult buyerSafeGate) =>
         buyerSafeGate.ProofSendability is ProofPackageSendability.Sendable

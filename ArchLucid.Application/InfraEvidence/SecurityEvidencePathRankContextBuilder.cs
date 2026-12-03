@@ -28,15 +28,16 @@ public static class SecurityEvidencePathRankContextBuilder
 
         SecurityEvidencePathRankRecord selected = ordered[selectedIndex];
         SecurityEvidencePathRankRecord next = ordered[selectedIndex + 1];
-        (string Name, decimal Gap)[] dimensions =
+        (string Name, decimal? Gap)[] dimensions =
         [
             ("TechnicalExposure", selected.TechnicalExposureScore - next.TechnicalExposureScore),
             ("PrivilegeDepth", selected.PrivilegeDepthScore - next.PrivilegeDepthScore),
             ("BlastRadius", selected.BlastRadiusScore - next.BlastRadiusScore),
-            ("BusinessConsequence", (selected.BusinessConsequenceScore ?? 0m) - (next.BusinessConsequenceScore ?? 0m)),
+            ("BusinessConsequence", selected.BusinessConsequenceScore - next.BusinessConsequenceScore),
             ("ConfidenceBand", selected.ConfidenceBandScore - next.ConfidenceBandScore),
         ];
-        (string Name, decimal Gap) largest = dimensions.MaxBy(dimension => dimension.Gap);
+        // A missing optional score yields a null gap, below every stored gap.
+        (string Name, decimal? Gap) largest = dimensions.MaxBy(dimension => dimension.Gap);
 
         return largest.Gap > 0
             ? $"Selected path {selected.PathId:D} outranks stored path {next.PathId:D} on {largest.Name}. This does not change the rank."
