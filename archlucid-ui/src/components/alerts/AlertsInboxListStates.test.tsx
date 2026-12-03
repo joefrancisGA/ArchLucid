@@ -43,4 +43,20 @@ describe("AlertsInboxListStates TB-1598", () => {
     expect(screen.queryByTestId("alerts-inbox-list-loading-skeleton")).not.toBeInTheDocument();
     expect(screen.getByTestId("alerts-inbox-empty-state")).toBeInTheDocument();
   });
+
+  it("does not present a failed load as an all-clear inbox", () => {
+    render(
+      <AlertsInboxListStates
+        loading={false}
+        hasLoadFailure={true}
+        visibleAlertCount={0}
+        alertCount={0}
+        emptyFilteredProps={emptyProps}
+      />,
+    );
+
+    expect(screen.queryByTestId("alerts-inbox-list-loading-skeleton")).not.toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: "No open alerts" })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("alerts-inbox-empty-state")).not.toBeInTheDocument();
+  });
 });

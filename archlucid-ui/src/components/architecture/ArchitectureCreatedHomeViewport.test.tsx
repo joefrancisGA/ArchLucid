@@ -30,7 +30,12 @@ describe("ArchitectureCreatedHomeViewport", () => {
     expect(screen.getByText(ARCHITECTURE_CREATED_CONFIRMATION_FROM_BRIEF)).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Retail API platform" })).toBeInTheDocument();
     expect(screen.getByText("Business purpose")).toBeInTheDocument();
-    expect(screen.getByTestId("architecture-created-primary-action")).toHaveTextContent("Run initial assessment");
+    const primary = screen.getByRole("link", { name: "Run initial assessment" });
+    expect(primary).toBe(screen.getByTestId("architecture-created-primary-action"));
+    expect(primary).toHaveAttribute(
+      "href",
+      "/architecture/reviews/run-1?reviewTab=activity&fromGeneration=1&intent=create-architecture",
+    );
     expect(screen.queryByText("Review")).not.toBeInTheDocument();
   });
 

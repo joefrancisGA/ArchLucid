@@ -60,7 +60,7 @@ The shared evidence runner uses a fresh directory on a clean, pinned checkout. I
 
 Mutation Aspects keeps assertion kills and its coverage-inclusive rate separate from the official score. It reports survivors, uncovered mutants, timeouts, errors, ignored and incomplete states distinctly. The pinned reporter does not have an equivalent-mutant status, so the equivalent count is unknown rather than estimated from ignored mutants. Previously committed baseline values and thresholds are not reset. The corrected calculation can read lower where the previous fallback omitted uncovered mutants or counted errors as detected.
 
-The path-scoped PR evidence check runs one tiny disposable .NET target against independently asserted behavior and compares the verified report with the real pinned CLI. It does not run the product matrix. The separate manual workflow-input repair remains FND-169.
+The path-scoped PR evidence check runs one tiny disposable .NET target against independently asserted behavior and compares the verified report with the real pinned CLI. It also checks the manual workflow wiring and exercises revision validation with disposable Git history (FND-169). It does not dispatch the manual workflow or run the product matrix.
 
 ### FND-164 PersistenceCoordination closeout
 
@@ -110,19 +110,16 @@ GitHub Actions workflow **`.github/workflows/stryker-scheduled.yml`** runs weekl
 
 ## Per-PR differential
 
-Workflow **`.github/workflows/stryker-pr.yml`** runs on **`pull_request`** to **`main`** / **`master`** (not merge-blocking on the default CI path).
+Workflow **`.github/workflows/stryker-pr.yml`** is manual-only and is not a merge requirement. Select the repository branch or tag that contains the intended head and this workflow revision. Enter its full lowercase commit SHA in **`head_sha`** and a distinct full ancestor commit SHA in **`base_sha`**. For a topic branch, use the intended merge-base commit if the comparison branch has moved. If the selected ref has moved since you copied the head, the planner rejects the mismatch before allocating mutation runners.
 
 | Step | Behavior |
 |------|----------|
-| **Plan** | `scripts/ci/stryker_pr_plan.py` diffs `base.sha...head.sha` and maps touched paths to one or more Stryker configs (same **ten** targets as the weekly matrix, including **Api**, **DecisioningMerge**, **ApplicationGovernance**, and **ApplicationCommitCriticalPaths**). |
+| **Plan** | `scripts/ci/stryker_pr_plan.py` validates both revisions, then diffs `base...head` and maps touched paths to the same **ten** available targets as the weekly matrix. Changes outside mapped paths do not start mutation jobs. |
 | **Triggers full matrix** | Any `stryker-config*.json` at repo root, `stryker-baselines.json`, assert script, this planner, `stryker-pr.yml` / `stryker-scheduled.yml`, or `.config/dotnet-tools.json`. |
-| **Run** | For each selected target: `dotnet dotnet-stryker -f <config> -s ArchLucid.sln --since:<base_sha>` so only mutants in the PR diff are exercised (faster than a full run). |
-| **Assert** | Same `scripts/ci/assert_stryker_score_vs_baseline.py` as the weekly job, plus **`--allow-zero-denominator`** when the diff scope has no scored mutants (skip compare instead of failing at 0%). |
-| **Merge impact** | Jobs use **`continue-on-error: true`** until baselines and noise are acceptable; check the workflow log and artifacts if you need a green signal. |
+| **Run** | Each selected job checks out the planned head and verifies it before restoring dependencies. `stryker_evidence.py` uses the planned base with the pinned Stryker CLI, requires a healthy nonempty initial test run, and seals the scoped report with its revision evidence. |
+| **Assert** | The existing score verifier uses the same planned base, with **`--allow-zero-denominator`** only for verified no-in-scope-mutant runs. A failed execution or unsupported report fails the manual workflow. There is no change to the weekly matrix or score thresholds. |
 
-**Concurrency:** one plan + matrix per PR (`concurrency` group cancels superseded pushes).
-
-**Fork PRs:** checkout uses the head SHA and fetches the base SHA explicitly so `git diff` and Stryker’s `--since` work for forks.
+**Concurrency:** one manual run at a time. A new dispatch cancels the prior manual run. Plan and execution use full repository history with read-only checkout permissions. To analyze a fork change in this lane, the intended commit must be available on a selectable branch or tag in this repository.
 
 ## CI
 

@@ -182,7 +182,9 @@ export function clearCachedColorModePreference(): void {
 }
 
 /** When authenticated, server preference wins over stale localStorage. */
-export async function syncColorModePreferenceFromServer(): Promise<ColorModePreference | null> {
+export async function syncColorModePreferenceFromServer(
+  isCurrent: () => boolean = () => true,
+): Promise<ColorModePreference | null> {
   if (typeof window === "undefined") {
     return null;
   }
@@ -191,19 +193,27 @@ export async function syncColorModePreferenceFromServer(): Promise<ColorModePref
     // Dynamic import keeps this module free of an eager cycle with user-preferences → http (Vitest mocks).
     const { getUserPreferences } = await import("@/lib/api/user-preferences");
     const remote = await getUserPreferences();
-    const systemPrefersDark = readSystemPrefersDark();
+    if (!isCurrent()) {
+      return null;
+    }
+
     const localPreference = readStoredColorModePreference();
 
     if (!remote.appearancePreferenceIsExplicit && localPreference !== "system") {
       await persistColorModePreferenceToServer(localPreference);
-      persistColorModePreference(localPreference, systemPrefersDark);
+
+      if (!isCurrent()) {
+        return null;
+      }
+
+      persistColorModePreference(localPreference, readSystemPrefersDark());
 
       return localPreference;
     }
 
     const normalized = normalizeColorModePreference(remote.appearancePreference);
 
-    persistColorModePreference(normalized, systemPrefersDark);
+    persistColorModePreference(normalized, readSystemPrefersDark());
 
     return normalized;
   }

@@ -23,6 +23,7 @@ const apiHoisted = vi.hoisted(() => ({
   compareAlertRuleCandidates: vi.fn(),
   recommendAlertThreshold: vi.fn(),
 }));
+const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
 
 vi.mock("@/lib/api", () => ({
   simulateAlertRule: apiHoisted.simulateAlertRule,
@@ -36,13 +37,14 @@ vi.mock("next/navigation", async (importOriginal) => {
   return {
     ...actual,
     useRouter: () => ({
-      replace: vi.fn(),
+      replace,
       push: vi.fn(),
       refresh: vi.fn(),
       back: vi.fn(),
       forward: vi.fn(),
       prefetch: vi.fn(),
     }),
+    usePathname: () => "/alerts",
     useSearchParams: () => new URLSearchParams("tab=test-alerts&runId=run-tune-1"),
   };
 });
@@ -73,6 +75,7 @@ describe("AlertSimulationTuningSection TB-1593", () => {
 describe("AlertSimulationTuningSection TB-1589", () => {
   beforeEach(() => {
     vi.resetModules();
+    replace.mockClear();
     apiHoisted.simulateAlertRule.mockReset();
     apiHoisted.compareAlertRuleCandidates.mockReset();
     apiHoisted.recommendAlertThreshold.mockReset();
@@ -99,7 +102,7 @@ describe("AlertSimulationTuningSection TB-1589", () => {
     });
   });
 
-  it("demotes simulate to h3 and keeps tuning in a closed disclosure", async () => {
+  it("demotes simulate to h3 and persists opening the initially closed tuning disclosure", async () => {
     vi.doUnmock("@/components/alerts/AlertSimulationContent");
     vi.doUnmock("@/components/alerts/AlertTuningContent");
 
@@ -121,6 +124,11 @@ describe("AlertSimulationTuningSection TB-1589", () => {
     fireEvent.click(screen.getByText("Tune alert thresholds"));
 
     await waitFor(() => {
+      expect(disclosure).toHaveAttribute("open");
+      expect(replace).toHaveBeenCalledWith(
+        "/alerts?tab=test-alerts&runId=run-tune-1&alertTuneDisclosureOpen=1",
+        { scroll: false },
+      );
       expect(screen.getByRole("button", { name: "Recommend threshold" })).toBeInTheDocument();
     });
   });

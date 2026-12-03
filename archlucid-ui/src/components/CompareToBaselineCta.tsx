@@ -32,7 +32,9 @@ export function CompareToBaselineCta(props: { currentRunId: string }) {
     }
 
     function onStorage(e: StorageEvent) {
-      if (e.key === COMPARE_BASELINE_RUN_STORAGE_KEY) {
+      const localStorageCleared = e.key === null && e.storageArea === window.localStorage;
+
+      if (e.key === COMPARE_BASELINE_RUN_STORAGE_KEY || localStorageCleared) {
         refresh();
       }
     }

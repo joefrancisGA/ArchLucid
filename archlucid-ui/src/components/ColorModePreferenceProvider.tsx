@@ -58,6 +58,7 @@ export function ColorModePreferenceProvider(props: { readonly children: ReactNod
   const [mounted, setMounted] = useState(false);
   const [accountSyncState, setAccountSyncState] = useState<ColorModeAccountSyncState>("idle");
   const preferenceRef = useRef<ColorModePreference>("system");
+  const choiceRevision = useRef(0);
 
   useEffect(() => {
     const hydrated = hydrateColorModePreferenceFromCache();
@@ -67,8 +68,12 @@ export function ColorModePreferenceProvider(props: { readonly children: ReactNod
     setSystemPrefersDark(hydrated.systemPrefersDark);
     setMounted(true);
 
-    void syncColorModePreferenceFromServer().then((syncedPreference) => {
-      if (syncedPreference === null) {
+    let active = true;
+    const hydrationRevision = choiceRevision.current;
+    const isCurrent = () => active && choiceRevision.current === hydrationRevision;
+
+    void syncColorModePreferenceFromServer(isCurrent).then((syncedPreference) => {
+      if (!isCurrent() || syncedPreference === null) {
         return;
       }
 
@@ -79,6 +84,10 @@ export function ColorModePreferenceProvider(props: { readonly children: ReactNod
       setSystemPrefersDark(prefersDark);
       applyColorModePreference(syncedPreference, prefersDark);
     });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -108,6 +117,7 @@ export function ColorModePreferenceProvider(props: { readonly children: ReactNod
   const setAndPersist = useCallback((next: ColorModePreference) => {
     const prefersDark = readSystemPrefersDark();
 
+    choiceRevision.current += 1;
     preferenceRef.current = next;
     setPreference(next);
     setSystemPrefersDark(prefersDark);
