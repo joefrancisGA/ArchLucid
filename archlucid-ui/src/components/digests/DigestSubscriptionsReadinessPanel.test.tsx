@@ -25,31 +25,42 @@ function sampleHealth(overrides: Partial<WeeklyDigestHealthDto> = {}): WeeklyDig
   };
 }
 
+const enabledDestination = {
+  subscriptionId: "s1",
+  tenantId: "t",
+  workspaceId: "w",
+  projectId: "p",
+  name: "Ops mailbox",
+  channelType: "Email",
+  destination: "ops@example.com",
+  isEnabled: true,
+  createdUtc: "2026-07-01T00:00:00Z",
+  metadataJson: "{}",
+} satisfies DigestSubscription;
+
 describe("DigestSubscriptionsReadinessPanel", () => {
   it("renders ready state without blocking notification", () => {
     render(
       <DigestSubscriptionsReadinessPanel
         healthSnap={sampleHealth()}
-        subscriptions={[
-          {
-            subscriptionId: "s1",
-            tenantId: "t",
-            workspaceId: "w",
-            projectId: "p",
-            name: "Ops mailbox",
-            channelType: "Email",
-            destination: "ops@example.com",
-            isEnabled: true,
-            createdUtc: "2026-07-01T00:00:00Z",
-            metadataJson: "{}",
-          } satisfies DigestSubscription,
-        ]}
+        subscriptions={[enabledDestination]}
       />,
     );
 
     expect(screen.getByText("Ready to deliver")).toBeInTheDocument();
     expect(screen.queryByTestId("digest-subscriptions-readiness-blocking")).not.toBeInTheDocument();
     expect(screen.getByText("Active destinations")).toBeInTheDocument();
+  });
+
+  it("does not claim delivery is ready when schedule health is unavailable", () => {
+    render(
+      <DigestSubscriptionsReadinessPanel healthSnap={null} subscriptions={[enabledDestination]} />,
+    );
+
+    expect(screen.getByText("Delivery readiness unconfirmed")).toBeInTheDocument();
+    expect(screen.queryByText("Ready to deliver")).not.toBeInTheDocument();
+    expect(screen.getByText("Advisory schedule health did not return an enabled schedule count.")).toBeInTheDocument();
+    expect(screen.queryByTestId("digest-subscriptions-readiness-blocking")).not.toBeInTheDocument();
   });
 
   it("renders blocking notification with primary schedule CTA", () => {

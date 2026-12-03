@@ -33,6 +33,7 @@ export type DigestSubscriptionReadinessRow = {
 
 export type DigestSubscriptionReadinessSummary = {
   readonly rows: readonly DigestSubscriptionReadinessRow[];
+  readonly readiness: "ready" | "blocked" | "unconfirmed";
   readonly blockingIssue: string | null;
   readonly nextActionLabel: string | null;
   readonly nextActionHref: string | null;
@@ -240,6 +241,7 @@ export function buildDigestSubscriptionReadinessSummary(
 
   return {
     rows,
+    readiness: blockingIssue !== null ? "blocked" : scheduleCountMissing ? "unconfirmed" : "ready",
     blockingIssue,
     nextActionLabel,
     nextActionHref,
