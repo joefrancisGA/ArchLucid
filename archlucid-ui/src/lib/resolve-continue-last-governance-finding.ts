@@ -12,7 +12,7 @@ const REVIEW_FINDING_HREF_PATTERN = /^\/architecture\/reviews\/([^/]+)\/findings
 export type GovernanceFindingsContinueLastTarget = {
   readonly findingId: string;
   readonly title: string;
-    readonly reviewLabel: string;
+  readonly reviewLabel: string;
   readonly href: string;
 };
 
