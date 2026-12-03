@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", async (importOriginal) => {
   const { extendNextNavigationVitestMock } = await import("@/testing/next-navigation-vitest-mock");
@@ -29,6 +29,10 @@ function finding(overrides: Partial<QuickDecisionFinding>): QuickDecisionFinding
 }
 
 describe("FindingsItsmExportToolbar", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("labels export scope when collapsed advisory notes are excluded from the payload", () => {
     render(
       <FindingsItsmExportToolbar
@@ -91,5 +95,70 @@ describe("FindingsItsmExportToolbar", () => {
     expect(
       screen.getByRole("button", { name: "Export 1 shown CSV. Total finding count was not stored." }),
     ).toBeInTheDocument();
+  });
+
+  it("downloads only the decision-grade finding from a sealed review as JSON", async () => {
+    const objectUrl = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:findings-test");
+    const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+    const clickDownload = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    render(
+      <FindingsItsmExportToolbar
+        runId="run-1"
+        findings={[
+          finding({ findingId: "f-policy", classification: "DecisionGradeFinding" }),
+          finding({ findingId: "f-checklist", enforcementTier: "Advisory", classification: "ChecklistCoverage" }),
+        ]}
+        compact
+        packageCommitted
+        manifestVersionForExportGuard="00000000-0000-4000-8000-000000000001"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Export 1 shown JSON. Total finding count was not stored." }));
+
+    expect(clickDownload).toHaveBeenCalledTimes(1);
+    expect(clickDownload.mock.contexts[0]).toHaveAttribute("download", "architecture-run-run-1-findings-work-items.json");
+    expect(objectUrl).toHaveBeenCalledTimes(1);
+    expect(revoke).toHaveBeenCalledWith("blob:findings-test");
+    const [blob] = objectUrl.mock.calls[0];
+    if (!(blob instanceof Blob)) {
+      throw new Error("Expected the JSON download to be backed by a Blob.");
+    }
+    expect(blob.type).toBe("application/json;charset=utf-8");
+
+    const text = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsText(blob);
+    });
+    expect(JSON.parse(text)).toMatchObject({
+      schema: "archlucid.findings-export.v1",
+      runId: "run-1",
+      findingCount: 1,
+      omittedChecklistCoverageCount: 1,
+      recordStatus: "Finalized review record",
+      workItems: [expect.objectContaining({ findingId: "f-policy" })],
+    });
+  });
+
+  it("keeps JSON download blocked when the sealed manifest version is absent", () => {
+    const objectUrl = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:findings-test");
+    render(
+      <FindingsItsmExportToolbar
+        runId="run-1"
+        findings={[finding({ findingId: "f-policy", classification: "DecisionGradeFinding" })]}
+        compact
+        packageCommitted
+        manifestVersionForExportGuard={null}
+      />,
+    );
+
+    const button = screen.getByRole("button", {
+      name: "Export 1 shown JSON. Total finding count was not stored.",
+    });
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(objectUrl).not.toHaveBeenCalled();
   });
 });
