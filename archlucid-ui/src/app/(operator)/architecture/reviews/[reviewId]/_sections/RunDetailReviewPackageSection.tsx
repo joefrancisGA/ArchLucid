@@ -17,6 +17,18 @@ export type RunDetailReviewPackageSectionProps = {
   readonly showExportActions: boolean;
 };
 
+function formatFindingLine(count: number | null): string {
+  if (count === null || count === undefined) { return "Findings report (Finding count was not stored.)"; } return `Findings report (${count} finding${count === 1 ? "" : "s"})`;
+}
+
+function formatDecisionLine(count: number | null | undefined): string {
+  if (count === null || count === undefined) {
+    return "Decision count was not stored.";
+  }
+
+  return `Decisions (${count})`;
+}
+
 /** Review outputs when finalized; guidance when not. */
 export function RunDetailReviewPackageSection(
   props: RunDetailReviewPackageSectionProps,
@@ -47,25 +59,17 @@ export function RunDetailReviewPackageSection(
       ) : (
         <div className="space-y-3">
           <p className={cn("m-0 text-neutral-600 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.body)}>
-            This review is finalized and available for export or sharing.
+            {props.showExportActions ? ("This review is finalized and available for export or sharing.") : ("This review is finalized. Export actions are not available on this package.")}
           </p>
           <ul className={cn("m-0 list-disc space-y-1 pl-5", OPERATOR_TYPOGRAPHY.body)}>
             <li>Finalized review record</li>
-            <li>
-              Findings report (
-              {props.findingCount === null || props.findingCount === undefined
-                ? "Finding count was not stored"
-                : props.findingCount}{" "}
-              findings)
-            </li>
-            {props.artifactCount === null || props.artifactCount === undefined ? null : (
+            <li>{formatFindingLine(props.findingCount)}</li>
+            {props.artifactCount === null || props.artifactCount === undefined ? ( <li>Evidence bundle (artifact list did not load — count withheld).</li> ) : (
               <li>
                 Evidence bundle ({props.artifactCount} artifact{props.artifactCount === 1 ? "" : "s"})
               </li>
             )}
-            {typeof props.storedDecisionCount === "number" && props.storedDecisionCount > 0 ? (
-              <li>Decisions ({props.storedDecisionCount})</li>
-            ) : null}
+            <li>{formatDecisionLine(props.storedDecisionCount)}</li>
           </ul>
           <div className="flex flex-wrap gap-2 pt-1 print:hidden">
             <PackagePrintOpenButton runId={props.runId} manifestVersion={manifestVersionForGuard} />

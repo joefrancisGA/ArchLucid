@@ -53,6 +53,7 @@ import {
 import {
   RUN_DETAIL_DELIVERABLES_BUYER_TABLE_LEAD,
   RUN_DETAIL_DELIVERABLES_INTRO,
+  RUN_DETAIL_DELIVERABLES_PENDING_FINALIZE_INTRO,
 } from "@/lib/runs/run-detail-deliverables-copy";
 import {
   RUN_DELIVERABLES_OPEN_PARAM,
@@ -353,7 +354,7 @@ export function RunDetailArtifactsExportsSection(
           onToggle={setDeliverablesOpen}
         >
           <p className={cn("m-0 mb-4 text-al-text-secondary", OPERATOR_SHORT_HELPER_MEASURE_CLASS, OPERATOR_TYPOGRAPHY.body)}>
-            {RUN_DETAIL_DELIVERABLES_INTRO}
+            {packageSealedForDeliverables ? RUN_DETAIL_DELIVERABLES_INTRO : RUN_DETAIL_DELIVERABLES_PENDING_FINALIZE_INTRO}
           </p>
           {!packageSealedForDeliverables ? (
             <div className="mb-4 space-y-2">

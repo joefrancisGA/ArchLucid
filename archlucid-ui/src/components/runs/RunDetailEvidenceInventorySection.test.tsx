@@ -59,6 +59,7 @@ describe("RunDetailEvidenceInventorySection", () => {
     renderWithQuery(<RunDetailEvidenceInventorySection runId="run-1" items={[]} hasManifest={false} />);
 
     expect(screen.getByText(/Upload supporting files or add architecture context/i)).toBeInTheDocument();
+    expect(screen.getByTestId("run-detail-evidence-inventory-unfinalized-empty")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Start a new review" })).not.toBeInTheDocument();
   });
 
@@ -67,6 +68,7 @@ describe("RunDetailEvidenceInventorySection", () => {
 
     expect(screen.getByText(/finalized review record is locked/i)).toBeInTheDocument();
     expect(screen.queryByText(/Upload supporting files/i)).not.toBeInTheDocument();
+    expect(screen.getByTestId("run-detail-evidence-inventory-finalized-empty")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Start a new review" })).toHaveAttribute("href", REVIEWS_NEW_PATH);
   });
 

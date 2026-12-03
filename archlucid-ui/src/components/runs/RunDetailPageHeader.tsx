@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import type { ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import Link from "next/link";
@@ -326,6 +327,8 @@ export type RunDetailPageHeaderProps = {
   /** Demote finalize to outline when the summary header owns the single primary CTA (TB-618). */
   demoteFinalizeButton?: boolean;
   readonly transparencyTrail?: TransparencyTrail | null;
+  /** Optional caller-owned approval content rendered in the header action slot. */
+  readonly approvalSlot?: ReactNode;
 };
 
 /**
@@ -345,7 +348,8 @@ export function RunDetailPageHeader({
   hasGovernanceWarnings,
   usedStaticDemoRun = false,
   demoteFinalizeButton = false,
-  transparencyTrail = null}: RunDetailPageHeaderProps) {
+  transparencyTrail = null,
+  approvalSlot}: RunDetailPageHeaderProps) {
   const pathname = usePathname() ?? "";
   const buyerPolishedShell = useProductionEvalChrome();
   const hasCommittedArchitectureReview = useNavCommittedArchitectureReview();
@@ -399,6 +403,7 @@ export function RunDetailPageHeader({
               ) : null}
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
+              {approvalSlot}
               <InAppHelpLink helpSlug="first-architecture-review" label="Architecture review steps — guide" />
             </div>
           </div>

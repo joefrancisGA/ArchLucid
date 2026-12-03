@@ -6,16 +6,16 @@ import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import type { TrustEvidenceReadinessVerdict } from "@/lib/trust-evidence-readiness";
 
 export const RUN_DETAIL_EVIDENCE_ITEM_COUNT_NOT_STORED =
-  "Evidence item count was not stored." as const;
+  "No evidence item count was stored for this review." as const;
 
 export const RUN_DETAIL_EVIDENCE_ITEMS_STORED_EMPTY =
-  "Evidence items were stored empty." as const;
+  "No evidence items were stored for this review." as const;
 
 export const RUN_DETAIL_DELIVERABLE_COUNT_NOT_STORED =
-  "Deliverable count was not stored on this review." as const;
+  "No deliverable count was stored for this review." as const;
 
 export const RUN_DETAIL_DELIVERABLES_STORED_EMPTY =
-  "Deliverables were stored empty." as const;
+  "No deliverables were stored for this review." as const;
 
 export const RUN_DETAIL_DELIVERABLE_COUNT_MALFORMED =
   "Deliverable count was not readable." as const;

@@ -55,7 +55,7 @@ describe("RunDetailEvidenceScopeHeader", () => {
       />,
     );
 
-    expect(screen.getByText("Evidence item count was not stored.")).toBeInTheDocument();
+    expect(screen.getByText("No evidence item count was stored for this review.")).toBeInTheDocument();
     expect(screen.getByText(RUN_DETAIL_DELIVERABLES_STORED_EMPTY)).toBeInTheDocument();
   });
 });

@@ -36,7 +36,7 @@ export function PackagePrintOpenButton(props: PackagePrintOpenButtonProps): Reac
 
   return (
     <Button variant="outline" size="sm" asChild className="print:hidden">
-      <Link href={href} data-testid="package-print-open">
+      <Link href={href} title="Open a print-ready review package view" data-testid="package-print-open">
         {PACKAGE_PRINT_OPEN_LABEL}
       </Link>
     </Button>

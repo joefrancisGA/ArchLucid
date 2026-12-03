@@ -384,7 +384,7 @@ export function TechnologyBaselinePanel({
         <div data-testid="technology-baseline-empty">
           <OperatorEmptyState
             title="No technology baseline yet"
-            description="Ledger rows appear after intake seeding and agent proposals. Revisit after topology completes."
+            description="No technology choices have been recorded for this review yet. Choices appear after intake evidence or an agent proposal is stored."
           />
         </div>
       ) : null}

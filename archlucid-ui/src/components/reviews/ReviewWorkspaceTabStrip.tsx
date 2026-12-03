@@ -43,7 +43,7 @@ function tabCountBadge(
   count: number | null | undefined,
   tabId: ReviewDetailTabId,
 ): number | null {
-  if (count === null || count === undefined || count <= 0) {
+  if (count === null || count === undefined || count < 0) {
     return null;
   }
 
