@@ -1,3 +1,7 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
 using ArchLucid.Application;
 using ArchLucid.Application.Analysis.HistoricalImpact;
 using ArchLucid.Application.Replay.Historical;
@@ -55,6 +59,40 @@ public sealed class HistoricalCampaignCoordinatorTests
 
         HistoricalImpactProjection.Source Projection(Guid id) => new(id, Product.Authority, new string('a', 64),
             [new("stage", RecordKind.StageOutput, true, [new(ComponentKind.Component, "shared", "v1", null, true)], [])]);
+    }
+
+    [Fact]
+    public async Task One_item_batch_attempts_the_critical_correction_and_excludes_unaffected_sources()
+    {
+        var f = new Harness();
+        Guid routine = Guid.NewGuid();
+        Guid unaffected = Guid.NewGuid();
+        Guid critical = Guid.NewGuid();
+        f.Index.Setup(index => index.ReadAsync(f.Scope, Product.Authority, f.Defect.Signature, null, 16,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Page([new(routine, Projection(routine, "v1")), new(unaffected, Projection(unaffected, "v2")),
+                new(critical, Projection(critical, "v1"))], null));
+        f.Index.Setup(index => index.ReadAsync(f.Scope, Product.SecureNow, f.Defect.Signature, null, 16,
+            It.IsAny<CancellationToken>())).ReturnsAsync(new Page([], null));
+        foreach (var candidate in new[] { routine, critical })
+            f.Authority.Setup(gate => gate.ReadPriorityAsync(f.Scope, f.Defect, Product.Authority, candidate,
+                It.IsAny<CancellationToken>())).ReturnsAsync(new Priority(candidate == critical, false, null));
+        var request = new Request(Guid.NewGuid(), f.Defect.Id, f.Clock.GetUtcNow().AddHours(1), 2, 16);
+        var plan = await f.Sut.AdmitAsync(f.Scope, request, CancellationToken.None);
+        Assert.Equal([critical, routine], plan.Items.Select(item => item.SourceId));
+        f.Authority.Setup(gate => gate.ResolveReplayAsync(f.Scope, plan, plan.Items[0], It.IsAny<CancellationToken>()))
+            .ReturnsAsync((IHistoricalCampaignAuthority.SourceEvidence?)null);
+
+        var batch = await f.Sut.RunBatchAsync(f.Scope, request.Id, 1, CancellationToken.None);
+        Assert.Equal(new HistoricalCampaignCoordinator.Batch(1, 1, false), batch);
+        Assert.Equal(plan.Items[0].Id, Assert.Single(f.Results).ItemId);
+        f.Authority.Verify(gate => gate.ResolveReplayAsync(f.Scope, plan, plan.Items[0], It.IsAny<CancellationToken>()), Times.Once);
+        f.Authority.Verify(gate => gate.ResolveReplayAsync(f.Scope, plan,
+            It.Is<Item>(item => item.SourceId != critical), It.IsAny<CancellationToken>()), Times.Never);
+
+        static HistoricalImpactProjection.Source Projection(Guid id, string version) => new(id, Product.Authority,
+            new string('a', 64), [new("stage", RecordKind.StageOutput, true,
+                [new(ComponentKind.Component, "shared", version, null, true)], [])]);
     }
 
     [Fact]
@@ -118,6 +156,65 @@ public sealed class HistoricalCampaignCoordinatorTests
             Assert.Equal([RecordedReplayRecipe.AgentStage], result.Reused);
         Assert.Equal(denyStorage, f.AuditEvents.Any(row => row.EventType == AuditEventTypes.HistoricalCampaignItemEscalated));
         f.Authority.VerifyAll();
+    }
+
+    [Fact]
+    public async Task Retained_correction_links_to_original_snapshot_without_replacing_its_bytes()
+    {
+        var replay = new RecordedHistoricalReplayTests.Fixture(HistoricalReplayProduct.ArchLucid);
+        var file = replay.Descriptor.Artifacts.Single(pin => pin.ArtifactId == "expected");
+        var identity = new HistoricalArtifactIdentity(replay.Grant.Run, file.ArtifactId,
+            file.Role, file.Schema, file.StageId, file.AttemptId);
+        var original = replay.Bytes["expected"].ToArray();
+        var changed = JsonNode.Parse(replay.ExpectedOutput.Final.GetRawText())!.AsObject();
+        changed["confidence"] = 0.5;
+        var replacement = JsonSerializer.SerializeToElement(changed);
+        var stages = replay.ExpectedOutput.Stages.ToDictionary();
+        stages[RecordedReplayRecipe.AuthorityStage] = replacement;
+        replay.OnExecute = _ => new RecordedReplayWorkerOutput(stages, replacement);
+        var f = new Harness(replay);
+        var reader = replay.GovernedReader();
+        var request = new Request(Guid.NewGuid(), f.Defect.Id, f.Clock.GetUtcNow().AddMinutes(1), 1, 16);
+        var item = new Item(Guid.NewGuid(), Product.Authority, replay.Grant.Run.RunId, ImpactState.ConfirmedExposure,
+            new(true, true, null), ["authority"], ["agent"], false);
+        var plan = new Plan(request, f.Defect, f.Actor, f.Clock.GetUtcNow(), [item], false, false);
+        f.Plan = plan;
+        var correction = SelectiveHistoricalReplayTests.NewCorrection(replay.Approval);
+        var source = new IHistoricalCampaignAuthority.SourceEvidence(replay.Trust, replay.Descriptor, replay.Grant,
+            reader, correction, new Dictionary<string, string> { [RecordedReplayRecipe.AuthorityStage] = "authority",
+                [RecordedReplayRecipe.AgentStage] = "agent" });
+        var stored = new Dictionary<Guid, byte[]>();
+        Guid correctedId = Guid.NewGuid();
+        f.Authority.Setup(port => port.ResolveReplayAsync(f.Scope, plan, item, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(source);
+        f.Authority.Setup(port => port.RetainCorrectedOutputAsync(f.Scope, plan, item,
+                It.Is<IHistoricalCampaignAuthority.SourceEvidence>(bound => bound.Trust == source.Trust && bound.Grant == source.Grant),
+                It.IsAny<RecordedReplayWorkerOutput>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ProjectScopeKey _, Plan _, Item _, IHistoricalCampaignAuthority.SourceEvidence _,
+                RecordedReplayWorkerOutput output, string hash, CancellationToken _) =>
+            {
+                var bytes = JsonSerializer.SerializeToUtf8Bytes(output);
+                Assert.Equal(hash, Convert.ToHexString(SHA256.HashData(bytes)));
+                stored.Add(correctedId, bytes);
+                return (Guid?)correctedId;
+            });
+
+        await f.Sut.RunBatchAsync(f.Scope, request.Id, 1, CancellationToken.None);
+        var record = Assert.Single((await f.Sut.InspectAsync(f.Scope, request.Id, CancellationToken.None)).Results);
+        Assert.Equal(Disposition.VerifiedRevalidation, record.Disposition);
+        Assert.Equal(correctedId.ToString("D"), record.OutputReference);
+        Assert.Equal(replay.Trust.DescriptorSha256, record.DescriptorSha256);
+        var retained = JsonSerializer.Deserialize<RecordedReplayWorkerOutput>(stored[correctedId]);
+        Assert.Equal(0.5, retained!.Final.GetProperty("confidence").GetDouble());
+
+        var unchanged = await reader.OpenReadAsync(identity, CancellationToken.None);
+        Assert.NotNull(unchanged);
+        Assert.Equal(HistoricalArtifactAvailability.Exact, unchanged.Availability);
+        await using var stream = unchanged.Content!;
+        using var copy = new MemoryStream();
+        await stream.CopyToAsync(copy);
+        Assert.Equal(original, copy.ToArray());
+        Assert.Equal(0.75, JsonDocument.Parse(copy.ToArray()).RootElement.GetProperty("confidence").GetDouble());
     }
 
     private sealed class Harness
