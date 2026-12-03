@@ -46,7 +46,7 @@ public sealed class TerraformShowJsonImportIdSnakeCaseTests
                               "mode": "managed",
                               "provider_name": "registry.terraform.io/hashicorp/azurerm",
                               "importId": "stale-compatibility-id",
-                              "import_id": "\u2003東京\uD83D\uDE80/Case-A\u00a0",
+                              "import_id": "\u2003東京🚀/Case-A\u00a0",
                               "values": { "name": "rg-a" }
                             }]
                           }
