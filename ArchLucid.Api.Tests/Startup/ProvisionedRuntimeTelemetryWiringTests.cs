@@ -7,7 +7,7 @@ namespace ArchLucid.Api.Tests.Startup;
 
 [Trait("Category", "Integration")]
 [Trait("Suite", "Core")]
-public sealed class ProvisionedRuntimeTelemetryWiringTests(OpenApiContractWebAppFactory factory)
+public sealed class ProvisionedMaliciousDependencyWiringTests(OpenApiContractWebAppFactory factory)
     : IClassFixture<OpenApiContractWebAppFactory>
 {
     [Fact]
