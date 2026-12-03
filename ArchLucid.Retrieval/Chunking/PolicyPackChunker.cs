@@ -37,7 +37,9 @@ public sealed class PolicyPackChunker : ITextChunker
         string body = trimmed[(headerEnd + 1)..].Trim();
 
         int bodyBudget = maxChars - header.Length - 1;
-        if (bodyBudget <= 0 || string.IsNullOrWhiteSpace(body))
+        if (bodyBudget <= 0
+            || string.IsNullOrWhiteSpace(body)
+            || (bodyBudget == 1 && body.AsSpan().IndexOfAnyInRange('\uD800', '\uDBFF') >= 0))
             return _fallback.Chunk(trimmed, maxChars, overlap);
 
         List<string> bodyChunks = SplitSentences(body, bodyBudget, overlap);
@@ -59,20 +61,21 @@ public sealed class PolicyPackChunker : ITextChunker
         if (body.Length <= maxChars)
             return [body];
 
+        TextWindowBoundaries boundaries = new(body);
         List<string> sentences = [];
         int retained = Math.Clamp(overlap, 0, maxChars - 1);
         int start = 0;
 
         while (start < body.Length)
         {
-            int length = Math.Min(maxChars, body.Length - start);
-            int end = start + length;
+            int end = boundaries.WindowEnd(start, maxChars);
             if (end < body.Length)
             {
-                int boundary = body.AsSpan(start, length).LastIndexOfAny('.', '!', '?') + 1;
+                int punctuation = body.AsSpan(start, end - start).LastIndexOfAny('.', '!', '?');
+                int boundary = punctuation < 0 ? start : boundaries.AtOrBefore(start + punctuation + 1);
                 // A boundary inside the retained overlap would barely advance the next chunk.
-                if (boundary > retained)
-                    end = start + boundary;
+                if (boundary - start > retained)
+                    end = boundary;
             }
 
             string slice = body[start..end].Trim();
@@ -82,7 +85,7 @@ public sealed class PolicyPackChunker : ITextChunker
             if (end == body.Length)
                 break;
 
-            start = end - retained;
+            start = boundaries.NextStart(start, end, Math.Max(start, end - retained));
         }
 
         return sentences;
