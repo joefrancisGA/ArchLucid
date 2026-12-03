@@ -10,6 +10,26 @@ namespace ArchLucid.Contracts.Tests.Agents;
 public sealed class RequiredAgentExecutionOutcomesTests
 {
     [Fact]
+    public void HasCommitReadyOutcomes_requires_a_successful_outcome_for_every_required_role()
+    {
+        AgentExecutionOutcome[] unique =
+        [
+            Succeeded(AgentType.Critic),
+            Succeeded(AgentType.Topology),
+            Succeeded(AgentType.Compliance),
+            Succeeded(AgentType.Cost),
+        ];
+
+        Assert.True(RequiredAgentExecutionOutcomes.HasCommitReadyOutcomes(unique));
+
+        AgentExecutionOutcome[] duplicated = [unique[0], unique[1], unique[2], unique[1]];
+        Assert.False(RequiredAgentExecutionOutcomes.HasCommitReadyOutcomes(duplicated));
+    }
+
+    private static AgentExecutionOutcome Succeeded(AgentType agentType) =>
+        new() { AgentType = agentType, Outcome = AgentExecutionOutcomeKind.Succeeded };
+
+    [Fact]
     public void Project_marks_missing_required_agents()
     {
         IReadOnlyList<AgentExecutionOutcome> outcomes = RequiredAgentExecutionOutcomes.Project(
