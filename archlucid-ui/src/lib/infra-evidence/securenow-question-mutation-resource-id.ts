@@ -266,7 +266,7 @@ export function secureNowQuestionReviewerEvidenceFingerprintLine(
 
 export function secureNowQuestionReviewerSourceLabel(
   question: Pick<SecureNowQuestion, "source" | "scopeKind" | "questionKey">,
-  _matchesInferredConnection: boolean,
+  matchesInferredConnection: boolean,
 ): string {
   const source = question.source;
 
