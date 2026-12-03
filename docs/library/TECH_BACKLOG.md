@@ -2483,7 +2483,7 @@ All **P0** **V1**: visible-boundary button contract + design-system rule (**TB-2
 | TB-2407 | V2 ? independent critic/escalation engine identity and model-independence configuration | AI/Agent readiness P2 ? **V2**; depends on **TB-2402** and **TB-2106**; size M |
 | TB-2408 | V2 ? paired engine-strength evaluation for candidate versus baseline analysis across deterministic cohorts; report win/draw/loss and per-agent-family regressions without buyer-facing Elo claims | AI/Agent readiness P2 ? **V2**; extends the synthetic/golden evaluation corpus; size L |
 | TB-2409 | **Done** (2026-12-03) — stable-conclusion gate for decision-grade findings; keep high-severity dependency, mitigation, contradiction, or evidence gaps unresolved until falsification and scope checks complete | Trustworthiness P1 ? **V2**; depends on **TB-2404**/**TB-2405**; size M |
-| TB-2410 | V2 ? ordered SecureNow remediation paths; apply the highest-leverage cut point, recompute, and show the sequence of path-collapse effects | Security P1 ? **V2**; extends **SA-10**/**SA-13**; size L |
+| TB-2410 | **Done** (2026-12-03) — ordered SecureNow remediation paths; `OrderedSecureNowRemediationPathPlanner` greedy simulation | Security P1 ? **V2**; extends **SA-10**/**SA-13**; size L |
 | TB-2411 | V2 ? adaptive analysis depth and compute budget; extend only branches triggered by internet exposure, privileged identity, regulated data, cross-region dependency, or cascading failure | AI/Agent readiness P2 ? **V2**; depends on **TB-2409** and verifier/coverage semantics; size L |
 | TB-2412 | V2 ? proposed-state what-if planning; compare a proposed architecture snapshot with the observed state, including improvements, newly introduced risks, and evidence limits | Security P2 ? **V2**; depends on **TB-2410**, **SA-12**, and **SA-13**; size XL |
 | TB-2413 | V2 ? N-1 and selective N-2 contingency propagation over the SecureNow evidence graph; simulate loss of a critical identity, region, hub, DNS zone, Key Vault, or broker and record downstream consequences | Security P1 ? **V2**; depends on **TB-2410** and common-mode hypotheses; size L |
@@ -52340,7 +52340,7 @@ If the brief is short, `buildEvidenceBackedIntakeBrief` writes boilerplate from 
 
 **Depends on:** **TB-2404**, **TB-2405**, **TB-1981**.
 
-## TB-2410 — Ordered SecureNow remediation paths (P1) — **Open**
+## TB-2410 — Ordered SecureNow remediation paths (P1) — **Done** (2026-12-03)
 
 **Window:** V2. **Size:** L.
 
