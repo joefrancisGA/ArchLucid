@@ -58,9 +58,11 @@ public sealed class TerraformShowJsonScheduledTests
         IReadOnlyList<CanonicalObject> objects = await _sut.ParseAsync(declaration, CancellationToken.None);
 
         objects.Should().HaveCount(2);
-        objects.Single(resource => resource.Name == "azurerm_resource_group.explicit")
-            .Properties.Should().Contain("tf.scheduled", "false");
-        objects.Single(resource => resource.Name == "azurerm_resource_group.unknown")
-            .Properties.Should().NotContainKey("tf.scheduled");
+
+        objects.Should().ContainSingle(resource => resource.Name == "azurerm_resource_group.explicit")
+            .Which.Properties.Should().Contain("tf.scheduled", "false");
+
+        objects.Should().ContainSingle(resource => resource.Name == "azurerm_resource_group.unknown")
+            .Which.Properties.Should().NotContainKey("tf.scheduled");
     }
 }
