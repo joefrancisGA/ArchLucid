@@ -1,7 +1,8 @@
 name: CI runner usage report
 on:
   schedule:
-    - cron: '20 11 * * *'
+    # Exact two-hour slices stay below the REST request budget at current volume.
+    - cron: '20 */2 * * *'
   workflow_dispatch:
 permissions:
   actions: read
@@ -12,7 +13,7 @@ concurrency:
 jobs:
   report:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -23,8 +24,16 @@ jobs:
           REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          since="$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)"
-          python3 scripts/ci/report_runner_minutes.py --repo "$REPOSITORY" --since "$since" --directory artifacts/ci-usage
+          current_hour="$(date -u +%H)"
+          slot_hour=$((10#$current_hour / 2 * 2))
+          slot="$(printf '%sT%02d:00:00Z' "$(date -u +%Y-%m-%d)" "$slot_hour")"
+          until_epoch=$(($(date -u -d "$slot" +%s) - 1))
+          since_epoch=$((until_epoch - 7199))
+          since="$(date -u -d "@$since_epoch" +%Y-%m-%dT%H:%M:%SZ)"
+          until="$(date -u -d "@$until_epoch" +%Y-%m-%dT%H:%M:%SZ)"
+          python3 scripts/ci/report_runner_minutes.py \
+            --repo "$REPOSITORY" --since "$since" --until "$until" \
+            --directory artifacts/ci-usage
       - name: Summarize runner utilization
         if: ${{ !cancelled() }}
         run: python3 scripts/ci/summarize_runner_usage.py artifacts/ci-usage >> "$GITHUB_STEP_SUMMARY"

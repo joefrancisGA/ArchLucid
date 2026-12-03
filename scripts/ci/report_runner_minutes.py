@@ -244,6 +244,10 @@ def write_atomic(path, text):
     temporary.replace(path)
 
 
+def utc_text(value):
+    return value.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def collect_runs(repo, since, until):
     """Enumerate disjoint UTC-second windows so no filtered search exceeds the API cap."""
     def collect(start, end):
@@ -303,6 +307,7 @@ def collect_window(repo, since, directory, *, until=None):
     runs = collect_runs(repo, since.replace(microsecond=0), until.replace(microsecond=0))
     run_ids = sorted(runs)
     # A missing manifest means enumeration did not complete, not that there were zero runs.
+    write_atomic(directory / "window.txt", f"{utc_text(since)}\n{utc_text(until)}\n")
     write_atomic(directory / "run-ids.txt", "".join(f"{run_id}\n" for run_id in run_ids))
     require_job_request_budget(len(run_ids))
     for run_id in run_ids:
@@ -316,6 +321,7 @@ def main():
     selection = parser.add_mutually_exclusive_group(required=True)
     selection.add_argument("--run-id", type=int)
     selection.add_argument("--since")
+    parser.add_argument("--until")
     parser.add_argument("--json-out", type=Path)
     parser.add_argument("--directory", type=Path)
     args = parser.parse_args()
@@ -326,13 +332,22 @@ def main():
             since = dt.datetime.strptime(args.since, "%Y-%m-%dT%H:%M:%SZ")
         except ValueError:
             parser.error("--since must use UTC YYYY-MM-DDTHH:MM:SSZ")
+        if args.until is not None:
+            try:
+                until = dt.datetime.strptime(args.until, "%Y-%m-%dT%H:%M:%SZ")
+            except ValueError:
+                parser.error("--until must use UTC YYYY-MM-DDTHH:MM:SSZ")
+        else:
+            until = None
     elif args.run_id <= 0 or args.directory is not None:
         parser.error("--run-id must be positive and cannot be used with --directory")
+    elif args.until is not None:
+        parser.error("--until requires --since")
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", args.repo):
         parser.error("--repo must be owner/name")
     try:
         if args.since is not None:
-            collect_window(args.repo, since, args.directory)
+            collect_window(args.repo, since, args.directory, until=until)
         else:
             rendered = json.dumps(run_report(args.repo, args.run_id), indent=2)
             if args.json_out:

@@ -260,6 +260,7 @@ class CollectorTests(unittest.TestCase):
             with self.assertRaisesRegex(report.CollectionError, "at least 2 requests required, 1 remaining"):
                 report.collect_window("owner/repo", dt.datetime(2026, 11, 30), directory)
             self.assertEqual((directory / "run-ids.txt").read_text(), "8\n9\n")
+            self.assertEqual((directory / "window.txt").read_text().splitlines()[0], "2026-11-30T00:00:00Z")
             self.assertFalse(list(directory.glob("*.json")))
             self.assertEqual(self.gh.call_count, 2)
             self.assertEqual(self.gh.call_args.args[0][-1], "rate_limit")
@@ -307,6 +308,9 @@ class SummaryTests(unittest.TestCase):
 
     def manifest(self, ids):
         (self.directory / "run-ids.txt").write_text(ids, encoding="utf-8")
+        (self.directory / "window.txt").write_text(
+            "2026-12-03T08:00:00Z\n2026-12-03T09:59:59Z\n", encoding="utf-8"
+        )
 
     def write_run(self, filename, run_id, expected=1, collected=1):
         payload = {
@@ -328,6 +332,7 @@ class SummaryTests(unittest.TestCase):
         result = self.run_summary()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Workflow runs expected: 2. Collected and verified: 2.", result.stdout)
+        self.assertIn("2026-12-03T08:00:00Z` through `2026-12-03T09:59:59Z", result.stdout)
         self.assertIn("Jobs expected: 2. Collected and verified: 2.", result.stdout)
         self.assertIn("| ubuntu-latest | 2 | 3.00 | 4 | 0 | 0 |", result.stdout)
         self.assertIn("Not billed usage or a dollar estimate", result.stdout)
@@ -376,6 +381,17 @@ class SummaryTests(unittest.TestCase):
                 result = self.run_summary()
                 self.assertEqual(result.returncode, int(manifest != ""))
                 self.assertIn("expected: 0" if manifest == "" else "Expected workflow runs unavailable", result.stdout)
+
+    def test_invalid_window_withholds_totals(self):
+        self.manifest("1\n")
+        self.write_run("1.json", "1")
+        (self.directory / "window.txt").write_text(
+            "2026-12-03T10:00:00Z\n2026-12-03T09:59:59Z\n", encoding="utf-8"
+        )
+        result = self.run_summary()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("report window is missing or invalid", result.stdout)
+        self.assertNotIn("| Runner label", result.stdout)
 
 
 if __name__ == "__main__":
