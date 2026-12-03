@@ -77,6 +77,6 @@ public sealed class KubernetesJsonDnsConfigSnakeCaseTests
         IReadOnlyList<CanonicalObject> objects = await _sut.ParseAsync(declaration, CancellationToken.None);
 
         CanonicalObject deployment = objects.Should().ContainSingle().Subject;
-        deployment.Properties.Should().Contain("k8s.dnsnameserver", "192.0.2.53");
+        deployment.Properties.Should().ContainKey("k8s.dnsnameserver").WhoseValue.Should().Be("192.0.2.53");
     }
 }
