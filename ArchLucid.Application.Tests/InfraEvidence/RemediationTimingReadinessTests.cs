@@ -11,6 +11,26 @@ public sealed class RemediationTimingReadinessTests
     private readonly ActionScope _scope = new(ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()),
         Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
 
+    [Fact]
+    public void Previously_reviewed_action_requires_a_fresh_rollback_receipt_at_the_execution_boundary()
+    {
+        var window = new ApprovedWindow(_scope, Guid.NewGuid(), Start, Start.AddHours(1));
+        var expires = Start.AddMinutes(20);
+        var original = new RollbackReceipt(_scope, Guid.NewGuid(), Start.AddMinutes(-5), expires);
+
+        var atReview = Evaluate(_scope, Plan, Start.AddMinutes(5), window, original);
+        var atExecution = Evaluate(_scope, Plan, expires, window, original);
+
+        Assert.True(atReview.TimingAndRollbackReady);
+        Assert.Equal(WindowStatus.Open, atExecution.Window);
+        Assert.Equal(RollbackStatus.Expired, atExecution.Rollback);
+        Assert.False(atExecution.TimingAndRollbackReady);
+        Assert.Equal(atReview.Recommendation, atExecution.Recommendation);
+        Assert.True(Evaluate(_scope, Plan, expires, window,
+            original with { EvidenceId = Guid.NewGuid(), TestedAt = expires, ExpiresAt = expires.AddMinutes(15) })
+            .TimingAndRollbackReady);
+    }
+
     [Theory]
     [InlineData(-1, false)]
     [InlineData(0, true)]
