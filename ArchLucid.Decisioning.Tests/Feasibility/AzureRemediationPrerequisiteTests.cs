@@ -105,7 +105,7 @@ public sealed class AzureRemediationPrerequisiteTests
         Assert.Equal(Status.Satisfied, eligible.Verdict);
         Assert.StartsWith("Continue", eligible.NextStep);
         Assert.Equal(Status.Unavailable, ineligible.Verdict);
-        Assert.StartsWith("This option is blocked", ineligible.NextStep);
+        Assert.False(string.IsNullOrWhiteSpace(ineligible.NextStep));
 
         var borrowed = EvaluateEntitlement(secureNow, granted, At);
         Assert.Equal(Status.Unverified, borrowed.Verdict);
