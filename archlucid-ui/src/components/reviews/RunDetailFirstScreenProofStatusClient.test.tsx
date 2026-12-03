@@ -65,4 +65,31 @@ describe("RunDetailFirstScreenProofStatusClient", () => {
       expect(vi.mocked(fetch).mock.calls.length).toBeGreaterThan(fetchCallsBeforeRetry);
     });
   });
+
+  it("replaces the load failure with the returned proof state after retry succeeds", async () => {
+    const fetchProof = vi.fn<() => Promise<Response>>()
+      .mockResolvedValueOnce(new Response("temporarily unavailable", { status: 503 }))
+      .mockResolvedValueOnce(Response.json({ proofPackageCompleteness: null }));
+    vi.stubGlobal("fetch", vi.fn(async (path: RequestInfo | URL) => {
+      if (path === "/api/proxy/v1/pilots/runs/run-1/pilot-run-deltas") {
+        return fetchProof();
+      }
+      if (path === "/api/proxy/v1/diagnostics/client-error") {
+        return new Response(null, { status: 204 });
+      }
+      throw new Error("Unexpected URL in proof-status test.");
+    }));
+
+    renderWithOperatorQuery(<RunDetailFirstScreenProofStatusClient runId="run-1" />, {
+      queryClient: createNoRetryQueryClient(),
+    });
+
+    const retry = await screen.findByRole("button", { name: "Retry load" });
+    fireEvent.click(retry);
+
+    const proof = await screen.findByTestId("run-detail-first-screen-proof-status");
+    expect(proof).toHaveTextContent(/\bHOLD\b/);
+    expect(screen.queryByTestId("run-detail-first-screen-proof-status-load-failed")).not.toBeInTheDocument();
+    expect(fetchProof).toHaveBeenCalledTimes(2);
+  });
 });
