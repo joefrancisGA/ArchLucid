@@ -113,6 +113,32 @@ public sealed class ArchitectureRecommendationLlmHeuristicMergerTests
             .BeEquivalentTo(heuristic.Select(recommendation => recommendation.RecommendationId));
     }
 
+    [Fact]
+    public void Merge_does_not_let_model_prose_clear_required_human_approval()
+    {
+        SpecialistReviewFinding finding = CreateFinding("f-approval", "Critical dependency requires review");
+        ArchitectureRecommendation heuristic = new()
+        {
+            Problem = finding.Title,
+            RecommendationId = "specialist-approval",
+            RequiresHumanApproval = true,
+            Provenance = new ClaimProvenance { Origin = ClaimOrigin.SystemProposed },
+        };
+        ArchitectureRecommendation overlay = new()
+        {
+            Problem = finding.Title,
+            ProposedChange = "Refined proposal for the dependency.",
+            RequiresHumanApproval = false,
+        };
+
+        ArchitectureRecommendation merged = ArchitectureRecommendationLlmHeuristicMerger.Merge(
+            [heuristic], [overlay], [finding]).Single();
+
+        merged.ProposedChange.Should().Be(overlay.ProposedChange);
+        merged.RequiresHumanApproval.Should().BeTrue();
+        merged.Provenance.Origin.Should().Be(ClaimOrigin.SystemProposed);
+    }
+
     private static ArchitectureKnowledgeModel CreateModel() =>
         new()
         {

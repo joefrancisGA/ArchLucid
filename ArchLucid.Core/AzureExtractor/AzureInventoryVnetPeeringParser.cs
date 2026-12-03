@@ -2,6 +2,8 @@ using System.Text.Json;
 
 using ArchLucid.Core.InfraEvidence;
 
+using Azure.Core;
+
 namespace ArchLucid.Core.AzureExtractor;
 
 /// <summary>
@@ -320,7 +322,22 @@ public static class AzureInventoryVnetPeeringParser
         {
             using JsonDocument document = JsonDocument.Parse(trimmed);
 
-            return TryReadRemoteVnetId(document.RootElement);
+            JsonElement root = document.RootElement;
+            string? wrappedId = TryReadRemoteVnetId(root);
+
+            if (wrappedId is not null || root.ValueKind is not JsonValueKind.Object)
+            {
+                return wrappedId;
+            }
+
+            // Some snapshots store the reference itself rather than the surrounding peering object.
+            string? directId = AzureInventoryNetworkInterfaceIpConfigurationReferenceReader.TryReadArmId(root);
+            return directId is not null
+                && ResourceIdentifier.TryParse(directId, out ResourceIdentifier? identifier)
+                && identifier is not null
+                && string.Equals(identifier.ResourceType.ToString(), "Microsoft.Network/virtualNetworks", StringComparison.OrdinalIgnoreCase)
+                ? directId
+                : null;
         }
         catch (JsonException)
         {

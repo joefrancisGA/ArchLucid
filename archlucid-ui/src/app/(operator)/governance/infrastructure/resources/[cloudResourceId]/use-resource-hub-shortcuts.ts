@@ -95,9 +95,11 @@ export function useResourceHubShortcuts(options: UseResourceHubShortcutsOptions)
         return;
       }
 
-      if (pendingGRef.current && key === "e") {
+      const shouldOpenExplorer = pendingGRef.current && key === "e";
+      clearPendingG();
+
+      if (shouldOpenExplorer) {
         event.preventDefault();
-        clearPendingG();
         router.push(explorerHref);
       }
     };

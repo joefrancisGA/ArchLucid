@@ -39,3 +39,39 @@ FND-104 owns scanning discovered resources and assigning coverage gaps. FND-105 
 The PR workflow requires actual passing executions from the registry, resolver, classifier, finding engine, drift and host composition suites. The registry truth table in `AnalyticalCapabilityRegistryTests` independently defines required evidence as collection **and** at least one verified source, with explicit absence distinct from no observation. Its registration and schema negatives verify that invalid, unmapped and conflicting inputs cannot imply support. `AnalyticalCapabilityCompositionTests` uses the existing registration root with both real engine types and compares the same Azure resource under two distinct product declarations. Its missing, duplicate and replacement cases exercise the deployment seam without executing engines or contacting Azure.
 
 The interpretation sources at the pinned baseline are the [Authority classifier](https://github.com/joefrancisGA/ArchLucid/blob/14bc40c9c58e24fb8337d66dd3b0d59acd85cef8/ArchLucid.ArtifactSynthesis/Classifiers/AzureInventorySecurityBaselineClassifier.cs) and the [SecureNow drift analyzer](https://github.com/joefrancisGA/ArchLucid/blob/14bc40c9c58e24fb8337d66dd3b0d59acd85cef8/ArchLucid.Application/InfraEvidence/SecureNowArchitect/FourRealityDriftAnalyzer.cs).
+
+## Verified engineering closeout
+
+[#8420](https://github.com/joefrancisGA/ArchLucid/pull/8420) delivered the
+shared registry and the five explicit declarations listed above. The
+[original hosted log](https://github.com/joefrancisGA/ArchLucid/actions/runs/46168956338/job/141052758788) pins checkout
+`9f47e0f536f9d151df782e73523be7091341b62e`. The
+[integration log](https://github.com/joefrancisGA/ArchLucid/actions/runs/46214805546/job/141196345513) pins
+`a020f536584715a96809d317e303c2a54f34e613`. In each, the focused
+test gates recorded 17 Core, 21 classifier, 18 Application, and 91 host
+composition passes, with no failures or skips. The durable evidence for
+these runs is the hosted job logs and executed-test gate results, not an
+independently retained TRX archive.
+
+At closeout main `fdb1517768fb26a113f19c1e74e11a9d5a2738e5`, the capability contract,
+registry, and core and composition registry tests match the integration
+checkout. Both shipped declaration files extract the same observed
+evidence keys into constants without changing the five rules. The
+two scoped engine registrations and their service lifetimes remain
+present. Later evidence-authority and coverage work changed adjacent
+implementation and composition. The old hosted result is not a new
+certification of the current whole host.
+
+A local scoped Release harness passed six registry and registration
+negative-control tests with no skips against prebuilt dependencies. The
+two inspected host bootstrap source differences from those dependencies
+were unrelated service registrations and a namespace import. A broader
+local host rerun did not complete (exit 137). This is supplemental
+evidence, not a replacement for a current integrated host build.
+
+The closure covers the delivered registry and its five declared Azure
+resource/dimension pairs only. It does not establish engine execution
+against customer data, exhaustive support, or absence of findings.
+FND-104's gap detection, FND-105's presentation and FND-106's escalation
+remain separate. Expand declarations alongside separately verified engine
+coverage, with the existing version and evidence prerequisites.

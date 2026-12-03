@@ -87,11 +87,6 @@ import {
   TRUST_CENTER_SOURCES,
   TRUST_CENTER_SOURCES_INTRO,
 } from "@/lib/trust-center-evidence-copy";
-import {
-  WELCOME_CLAIM_DISCIPLINE,
-  WELCOME_SOURCES,
-  WELCOME_SOURCES_INTRO,
-} from "@/lib/welcome-evidence-copy";
 import { WHY_CLAIM_DISCIPLINE, WHY_SOURCES, WHY_SOURCES_INTRO } from "@/lib/why-evidence-copy";
 
 /**
@@ -382,19 +377,7 @@ export function TrustCenterEvidenceOrientationStrip(): React.JSX.Element {
   );
 }
 
-export function WelcomeEvidenceOrientationStrip(): React.JSX.Element {
-  return (
-    <EvidenceOrientationSourcesAndClaimStrip
-      slug="welcome"
-      margin="mt-10"
-      align="text-left"
-      sourcesIntro={WELCOME_SOURCES_INTRO}
-      sources={WELCOME_SOURCES}
-      claimHeading="Marketing orientation only"
-      claim={WELCOME_CLAIM_DISCIPLINE}
-    />
-  );
-}
+export { WelcomeEvidenceOrientationStrip } from "@/components/marketing/WelcomeEvidenceOrientationStrip";
 
 export function WhyEvidenceOrientationStrip(): React.JSX.Element {
   return (

@@ -340,6 +340,39 @@ public sealed class AzureInventoryVnetPeeringParserTests
         remoteVnetId.Should().Be(ArmResourceIdNormalizer.Normalize(remoteId));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TryReadRemoteVnetIdFromProperties_reads_direct_stored_arm_reference(bool encoded)
+    {
+        const string remoteId =
+            "/subscriptions/4512e8de-1b57-41d1-91c9-6f0409d4e28c/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet-b";
+        Dictionary<string, string?> properties = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["remoteVirtualNetwork"] = JsonSerializer.Serialize(new
+            {
+                id = encoded ? Uri.EscapeDataString(remoteId) : remoteId,
+            }),
+        };
+
+        string? remoteVnetId = AzureInventoryVnetPeeringParser.TryReadRemoteVnetIdFromProperties(properties);
+
+        remoteVnetId.Should().Be(ArmResourceIdNormalizer.Normalize(remoteId));
+    }
+
+    [Theory]
+    [InlineData("vnet-b")]
+    [InlineData("/subscriptions/4512e8de-1b57-41d1-91c9-6f0409d4e28c/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet-b/virtualNetworkPeerings/peer")]
+    public void TryReadRemoteVnetIdFromProperties_rejects_a_direct_id_that_is_not_a_virtual_network(string id)
+    {
+        Dictionary<string, string?> properties = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["remoteVirtualNetwork"] = JsonSerializer.Serialize(new { id }),
+        };
+
+        AzureInventoryVnetPeeringParser.TryReadRemoteVnetIdFromProperties(properties).Should().BeNull();
+    }
+
     [Fact]
     public void EnumerateConnectedRemoteVnetArmIds_reads_connected_peering_when_peering_json_id_is_percent_encoded_plain_arm_scalar()
     {

@@ -21,8 +21,6 @@ import { buildColorModeBootstrapInlineScript } from "@/lib/color-mode-bootstrap"
 import { resolveAuthorityThemeFromEnv } from "@/lib/ui-authority-theme";
 
 import { ColorModePreferenceProvider } from "@/components/ColorModePreferenceProvider";
-import { WorkspaceModeProvider } from "@/components/WorkspaceModeProvider";
-import { WorkingCareerRehearsalIntentProvider } from "@/components/governance/WorkingCareerRehearsalIntentProvider";
 
 import "./globals.css";
 
@@ -82,11 +80,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body className="min-h-screen font-sans">
-        <ColorModePreferenceProvider>
-          <WorkspaceModeProvider>
-            <WorkingCareerRehearsalIntentProvider>{children}</WorkingCareerRehearsalIntentProvider>
-          </WorkspaceModeProvider>
-        </ColorModePreferenceProvider>
+        <ColorModePreferenceProvider>{children}</ColorModePreferenceProvider>
       </body>
     </html>
   );
