@@ -1,7 +1,7 @@
 module "finops_tags" {
   source = "../modules/archlucid-finops-tags"
 
-  tags     = module.finops_tags.merged_tags
+  tags                 = var.tags
   finops_environment   = var.finops_environment
   finops_cost_center   = var.finops_cost_center
 }
@@ -28,7 +28,7 @@ resource "azurerm_resource_group" "fd" {
   count    = local.fd_enabled && var.create_resource_group ? 1 : 0
   name     = var.resource_group_name
   location = var.location
-  tags     = module.finops_tags.merged_tags
+  tags                 = var.tags
 }
 
 locals {
