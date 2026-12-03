@@ -34,6 +34,9 @@ public sealed class QualityGateRecordedEvaluationSnapshotFactoryTests
             0.2,
             AgentOutputQualityGateTelemetry.RejectReasonSemantic);
 
+        snapshot.StructuralCompletenessRatio.Should().Be(0.9);
+        snapshot.SemanticScore.Should().Be(0.2);
+        snapshot.RejectReasonCategory.Should().Be(AgentOutputQualityGateTelemetry.RejectReasonSemantic);
         snapshot.TriageScenarioId.Should().Be(RealAgentFailureTriageScenarioIds.GroundingInsufficiency);
     }
 

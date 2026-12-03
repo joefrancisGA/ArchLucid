@@ -22,4 +22,15 @@ public sealed class InventoryDiagramAvdResourceMappingTests
         InventoryDiagramAvdResourceMapping.FormatOmittedAvdSummaryBoundaryLabel(2, 3).Should()
             .Be("2 host pools and 3 session hosts omitted from this diagram.");
     }
+
+    [Theory]
+    [InlineData(1, 3, "1 host pool and 3 session hosts omitted from this diagram.")]
+    [InlineData(2, 1, "2 host pools and 1 session host omitted from this diagram.")]
+    [InlineData(1, 1, "1 host pool and 1 session host omitted from this diagram.")]
+    public void FormatOmittedAvdSummaryBoundaryLabel_inflects_each_count_independently(
+        int hostPoolCount, int sessionHostCount, string expected)
+    {
+        InventoryDiagramAvdResourceMapping.FormatOmittedAvdSummaryBoundaryLabel(hostPoolCount, sessionHostCount)
+            .Should().Be(expected);
+    }
 }
