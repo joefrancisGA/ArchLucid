@@ -61,11 +61,23 @@ internal sealed record IndependentFindingVerificationReceipt(
             return null;
 
         var provenance = new FindingVerificationProvenance(
-            VerificationSubjectKind.Finding, claim.FindingId, VerificationMethodKind.IndependentModel,
-            VerificationIndependenceKind.Independent, attempt.Verdict, verifier.ModelVersion,
-            claim.TenantId, claim.WorkspaceId, claim.ProjectId, claim.FindingsSnapshotId,
-            claim.EvidenceSnapshotId, CloudResourceId: null, EvidenceRowId: claim.EvidenceRowId,
-            CapturedUtc: claim.CapturedUtc, MaximumCaptureAgeHours: null, PropertyKey: null, ObservedValue: null,
+            SubjectKind: VerificationSubjectKind.Finding,
+            SubjectId: claim.FindingId,
+            MethodKind: VerificationMethodKind.IndependentModel,
+            IndependenceKind: VerificationIndependenceKind.Independent,
+            Outcome: attempt.Verdict,
+            ModelVersion: verifier.ModelVersion,
+            TenantId: claim.TenantId,
+            WorkspaceId: claim.WorkspaceId,
+            ProjectId: claim.ProjectId,
+            FindingsSnapshotId: claim.FindingsSnapshotId,
+            EvidenceSnapshotId: claim.EvidenceSnapshotId,
+            CloudResourceId: null,
+            EvidenceRowId: claim.EvidenceRowId,
+            CapturedUtc: claim.CapturedUtc,
+            MaximumCaptureAgeHours: null,
+            PropertyKey: null,
+            ObservedValue: null,
             Limitations: "Model assessment of one pinned claim and evidence row. No deterministic proof or authority promotion.");
         return new IndependentFindingVerificationReceipt(
             provenance, claim.ClaimSha256, claim.EvidenceSha256, generator, verifier, attempt.VerifiedUtc);
