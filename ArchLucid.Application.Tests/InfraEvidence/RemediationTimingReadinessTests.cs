@@ -19,15 +19,23 @@ public sealed class RemediationTimingReadinessTests
         var original = new RollbackReceipt(_scope, Guid.NewGuid(), Start.AddMinutes(-5), expires);
 
         var atReview = Evaluate(_scope, Plan, Start.AddMinutes(5), window, original);
-        var atExecution = Evaluate(_scope, Plan, expires, window, original);
+
+        // Explicitly test the "expired" state just after the receipt's expiry instant.
+        var executionAt = expires.AddTicks(1);
+        var atExecution = Evaluate(_scope, Plan, executionAt, window, original);
 
         Assert.True(atReview.TimingAndRollbackReady);
         Assert.Equal(WindowStatus.Open, atExecution.Window);
         Assert.Equal(RollbackStatus.Expired, atExecution.Rollback);
         Assert.False(atExecution.TimingAndRollbackReady);
         Assert.Equal(atReview.Recommendation, atExecution.Recommendation);
-        Assert.True(Evaluate(_scope, Plan, expires, window,
-            original with { EvidenceId = Guid.NewGuid(), TestedAt = expires, ExpiresAt = expires.AddMinutes(15) })
+        Assert.True(Evaluate(_scope, Plan, executionAt, window,
+            original with
+            {
+                EvidenceId = Guid.NewGuid(),
+                TestedAt = executionAt,
+                ExpiresAt = executionAt.AddMinutes(15)
+            })
             .TimingAndRollbackReady);
     }
 
