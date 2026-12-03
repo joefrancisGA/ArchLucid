@@ -33,7 +33,7 @@ export function RouteErrorFallback({
   const digest = error.digest?.trim() ?? "";
 
   useEffect(() => {
-    console.error("Operator shell route error:", error);
+    console.error("Application route error:", error);
     reportClientError(error, { source: "app-error-boundary", digest });
   }, [error, digest]);
 
