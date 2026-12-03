@@ -39,7 +39,7 @@ public sealed class UnicodeTextBoundaryTests
     }
 
     [Fact]
-    public void Display_start_at_an_existing_boundary_keeps_the_next_text_element()
+    public void Display_starting_at_an_existing_boundary_keeps_the_next_text_element()
     {
         const string text = "a👩‍💻z";
 
