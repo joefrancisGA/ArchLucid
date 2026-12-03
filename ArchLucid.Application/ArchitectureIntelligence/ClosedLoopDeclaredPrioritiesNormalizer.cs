@@ -10,13 +10,15 @@ internal static class ClosedLoopDeclaredPrioritiesNormalizer
     {
         ArgumentNullException.ThrowIfNull(priorities);
 
-        // Encounter order is trade-off precedence: the last explicit pair wins. Alphabetical
-        // sort made "Security over Cost" then "Cost over Security" resolve security-first.
+        // The last explicit pair wins, including when it restates an earlier priority.
+        // Deduplicate from the end, then restore the order of the retained occurrences.
         return priorities
             .Where(priority => !string.IsNullOrWhiteSpace(priority))
             .Select(priority => NormalizePriorityToken(priority.Trim()))
+            .Reverse()
             .GroupBy(priority => priority, StringComparer.Ordinal)
             .Select(group => group.First())
+            .Reverse()
             .ToList();
     }
 
@@ -35,8 +37,10 @@ internal static class ClosedLoopDeclaredPrioritiesNormalizer
                     ? GraphSnapshotCanonicalFingerprint.NormalizeReviewCachePathLikeToken(priority)
                     : priority,
                 Key: NormalizePriorityToken(priority)))
+            .Reverse()
             .GroupBy(priority => priority.Key, StringComparer.Ordinal)
             .Select(group => group.First().Display)
+            .Reverse()
             .ToList();
     }
 

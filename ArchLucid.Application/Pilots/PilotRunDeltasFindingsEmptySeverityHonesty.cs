@@ -57,7 +57,8 @@ internal static class PilotRunDeltasFindingsEmptySeverityHonesty
     {
         ArgumentNullException.ThrowIfNull(deltas);
 
-        return !string.IsNullOrWhiteSpace(deltas.TopFindingId) || deltas.SponsorNarrativeFindings.Count > 0;
+        return deltas.FindingsBySeverity.Count == 0
+            && (!string.IsNullOrWhiteSpace(deltas.TopFindingId) || deltas.SponsorNarrativeFindings.Count > 0);
     }
 
     internal static bool IsSnapshotAttestedZeroUnmuted(PilotRunDeltas deltas)

@@ -573,7 +573,8 @@ internal static class SimpleTerraformResourceBlockParser
         if (string.IsNullOrEmpty(content))
             return content;
 
-        string[] lines = content.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
+        // Match offsets are used to slice the original source, so preserve CRLF width.
+        string[] lines = content.Split('\n');
         string? heredocTerminator = null;
         bool stripIndent = false;
 
