@@ -83,6 +83,31 @@ describe("FindingsWhatIfAnalysisPanel", () => {
     expect(screen.getByText(/Projected savings:/)).toBeInTheDocument();
   });
 
+  it("subtracts only the selected findings from projected annual cost", () => {
+    const findings: QuickDecisionFinding[] = [
+      { ...dummyFindings[0], findingId: "f1", title: "Resize instances" },
+      {
+        ...dummyFindings[0],
+        findingId: "f2",
+        title: "Retire idle storage",
+        aiReasoning: { wireJson: '{"projectedImpactUsd": 600}' },
+      },
+    ];
+    render(<FindingsWhatIfAnalysisPanel findings={findings} baselineAnnualCostUsd={10000} />);
+
+    fireEvent.click(screen.getByLabelText("Enable what-if analysis"));
+    const cost = screen.getByText("Projected new cost", { selector: "dt" }).nextElementSibling;
+    const resize = screen.getByRole("checkbox", { name: /Resize instances/ });
+    const storage = screen.getByRole("checkbox", { name: /Retire idle storage/ });
+
+    fireEvent.click(resize);
+    expect(cost).toHaveTextContent(/^\$8,800$/);
+    fireEvent.click(storage);
+    expect(cost).toHaveTextContent(/^\$8,200$/);
+    fireEvent.click(resize);
+    expect(cost).toHaveTextContent(/^\$9,400$/);
+  });
+
   it("adds illustrative copy on zero projected impact when pricing is illustrative (P-13)", () => {
     const findings: QuickDecisionFinding[] = [
       {
