@@ -15,3 +15,23 @@ The result separates a **recorded relationship** from a **claim about coverage**
 - Class coverage is separate. The capture adapter reuses existing canonical inventory diagnostics, warning decoding, unknown-resource flags, and supported relationship types. Unsupported types, missing capabilities, materialization errors, permission warnings and unobserved external dependencies remain visible limits. A snapshot-level warning does not identify a specific affected service or dependency class by itself.
 - Explicit scoped absence or coverage may be accepted by the evaluator only from a trusted check that covers the same scope, source pin, service, environment, dependency class and full interval and verifies source capability and permissions. The current production graph readers do not emit such receipts, and the HTTP route does not accept them from callers. Until a collector supplies one, missing relationships are unknown. The scoped-check contract has independent positive, negative and conflict tests. Conflicting evidence is retained and does not authorize either conclusion.
 - The task does not calculate outage propagation, recommend a change as safe, verify actual use of a failover, or make a global completeness claim. Operational impact modeling belongs to FND-119.
+
+## Mounted verification
+
+The integration test `Fnd118DependencyCoverageSqlIntegrationTests` boots the real API with test-signed JWTs and a disposable SQL catalog. Its synthetic graph and inventory fixtures are written through the existing repository and seed paths. It checks both product routes, the exact native evidence pins, sibling-project and independently denied declaration controls, the SecureNow tier and seal checks, and the distinction between missing dependencies and scoped absence. It compares the response with the Mermaid and Markdown projections.
+
+```bash
+dotnet build ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release
+bash scripts/ci/run_disposable_api_sql_smoke.sh /tmp/fnd118-sql-proof \
+  --case ArchLucid.Api.Tests.Fnd118DependencyCoverageSqlIntegrationTests.Both_products_preserve_scoped_coverage_and_native_evidence_through_authenticated_http
+```
+
+The two browser cases in `e2e/operational-dependency-coverage.mock.spec.ts` mount the Architecture review and SecureNow drift workbenches against the existing mock API, then compare the displayed coverage and evidence with the rendered diagram and downloaded Markdown. The browser fixture does not replace the SQL-backed authorization test.
+
+```bash
+cd archlucid-ui
+npm run typecheck
+npm run test:e2e:mock:functional -- e2e/operational-dependency-coverage.mock.spec.ts
+```
+
+For this verification pass, use the [SQL, OpenAPI, UI typecheck and generated-client run](https://github.com/joefrancisGA/ArchLucid/actions/runs/47160640276) and the [workbench browser run](https://github.com/joefrancisGA/ArchLucid/actions/runs/47161962999). A queued run or a skipped test is not evidence of a pass. Keep production collection and any trusted negative receipt integration outside this verification scope.
