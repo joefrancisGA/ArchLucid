@@ -108,8 +108,11 @@ public static class OperationalSafetyPolicyRules
     }
 
     public static bool Matches(PinnedOperationalSafetyPolicy pin, OperationalContinuityContext context) =>
-        pin.SchemaVersion == SchemaVersion && pin.Scope == context.Scope
-        && string.Equals(pin.ServiceId, context.ServiceId, StringComparison.Ordinal)
+        Matches(pin, context.Scope, context.ServiceId);
+
+    internal static bool Matches(PinnedOperationalSafetyPolicy pin, OperationalDependencyScope scope, string serviceId) =>
+        pin.SchemaVersion == SchemaVersion && pin.Scope == scope
+        && string.Equals(pin.ServiceId, serviceId, StringComparison.Ordinal)
         && string.Equals(pin.Pin, ComputePin(pin), StringComparison.Ordinal);
 
     private static string ComputePin(PinnedOperationalSafetyPolicy payload) => "sha256:" + Convert.ToHexStringLower(

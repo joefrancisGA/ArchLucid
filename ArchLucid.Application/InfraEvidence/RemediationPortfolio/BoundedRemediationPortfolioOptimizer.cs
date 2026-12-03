@@ -4,7 +4,7 @@ namespace ArchLucid.Application.InfraEvidence.RemediationPortfolio;
 
 /// <summary>Deterministic bounded maximum weighted coverage. No repository, provider, or execution dependencies.</summary>
 public sealed partial class BoundedRemediationPortfolioOptimizer(TimeProvider timeProvider)
-    : IRemediationPortfolioOptimizer, PortfolioPareto.IOptimizer
+    : IRemediationPortfolioOptimizer, PortfolioPareto.IOptimizer, PortfolioUncertainty.IOptimizer
 {
     public const string Version = "FND089-bounded-coverage-v1";
     private readonly TimeProvider clock = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
@@ -39,7 +39,7 @@ public sealed partial class BoundedRemediationPortfolioOptimizer(TimeProvider ti
 
     private (PreparedRun? Ready, PortfolioOptimizationResult? Failure) Prepare(
         PortfolioOptimizationPin authorizedPin, RemediationPortfolioGraph graph, PortfolioOptimizationRequest request,
-        CancellationToken cancellationToken, int? paretoLimit = null)
+        CancellationToken cancellationToken, int? paretoLimit = null, PortfolioUncertaintyModel? operational = null)
     {
         long started = clock.GetTimestamp();
 
@@ -66,10 +66,26 @@ public sealed partial class BoundedRemediationPortfolioOptimizer(TimeProvider ti
 
         string digest = paretoLimit is int maxAlternatives
             ? ParetoDigest(input, maxAlternatives) : PortfolioOptimizationInput.Digest(input, Version);
-        var model = new PortfolioOptimizationModel(graph, input);
+        var model = new PortfolioOptimizationModel(graph, input, operational);
 
         if (Stop(run, 0, input.Search.MaxSearchNodes) is { } afterSnapshot)
             return (null, Failed(afterSnapshot, "search", "stopped_before_candidate_validation", digest));
+
+        if (operational is not null)
+        {
+            operational.Mandatory = model.Mandatory;
+            operational.Selectable = model.Available;
+            if (!Contains(operational.Scheduled, model.Mandatory))
+                return (null, Failed(PortfolioOptimizationStatus.Infeasible, "mandatory", "mandatory_closure_not_scheduled", digest, model.Issues));
+
+            if (!Contains(model.EvidenceAvailable & model.Available, model.Mandatory))
+                return (null, Failed(PortfolioOptimizationStatus.GraphUnavailable, "mandatory", "mandatory_dependency_or_resource_evidence_unavailable",
+                    digest, model.Issues));
+
+            if (operational.Assess(model.Mandatory, input.Limits.Disruption) == PortfolioUncertainty.Verdict.InsufficientEvidence)
+                return (null, Failed(PortfolioOptimizationStatus.GraphUnavailable, "mandatory", "mandatory_operational_evidence_unavailable",
+                    digest, model.Issues));
+        }
 
         if (!Contains(model.EvidenceAvailable, model.Mandatory))
             return (null, Failed(PortfolioOptimizationStatus.GraphUnavailable, "mandatory", "mandatory_evidence_unavailable", digest, model.Issues));
