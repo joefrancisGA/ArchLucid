@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { SEE_IT_PAGE_TITLE } from "@/lib/see-it-page-copy";
@@ -9,14 +9,13 @@ import { MARKETING_CANONICAL_DEMO_PATH } from "@/lib/marketing/marketing-entry-s
 import { MARKETING_PUBLIC_NAV_LINK_CLASS } from "@/lib/marketing-public-nav-link-class";
 import { cn } from "@/lib/utils";
 
-const resourcesMenuId = "marketing-resources-menu";
-
 type MarketingResourcesMenuProps = {
   seeItLinked: boolean;
 };
 
 export function MarketingResourcesMenu({ seeItLinked }: MarketingResourcesMenuProps) {
   const [open, setOpen] = useState(false);
+  const resourcesMenuId = useId();
   const menuRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -45,23 +44,12 @@ export function MarketingResourcesMenu({ seeItLinked }: MarketingResourcesMenuPr
       setOpen(false);
     }
 
-    function closeOnEscape(event: KeyboardEvent) {
-      if (event.key !== "Escape") {
-        return;
-      }
-
-      setOpen(false);
-      menuButtonRef.current?.focus();
-    }
-
     document.addEventListener("pointerdown", closeWhenClickingOutside);
     document.addEventListener("focusin", closeWhenFocusLeaves);
-    document.addEventListener("keydown", closeOnEscape);
 
     return () => {
       document.removeEventListener("pointerdown", closeWhenClickingOutside);
       document.removeEventListener("focusin", closeWhenFocusLeaves);
-      document.removeEventListener("keydown", closeOnEscape);
     };
   }, [open]);
 
@@ -74,13 +62,22 @@ export function MarketingResourcesMenu({ seeItLinked }: MarketingResourcesMenuPr
   }
 
   return (
-    <div ref={menuRef} className="relative shrink-0">
+    <div
+      ref={menuRef}
+      className="relative shrink-0"
+      onKeyDown={(event) => {
+        if (!open || event.key !== "Escape" || event.defaultPrevented) return;
+        event.preventDefault();
+        event.stopPropagation();
+        setOpen(false);
+        menuButtonRef.current?.focus();
+      }}
+    >
       <button
         ref={menuButtonRef}
         type="button"
         aria-expanded={open}
-        aria-controls={resourcesMenuId}
-        aria-haspopup="menu"
+        aria-controls={open ? resourcesMenuId : undefined}
         className={cn(MARKETING_PUBLIC_NAV_LINK_CLASS, "cursor-pointer border-0 bg-transparent")}
         onClick={toggleMenu}
       >
@@ -92,12 +89,12 @@ export function MarketingResourcesMenu({ seeItLinked }: MarketingResourcesMenuPr
       {open ? (
         <div
           id={resourcesMenuId}
-          role="menu"
+          role="group"
+          aria-label="Resource links"
           className="absolute end-0 top-full z-50 mt-1 min-w-[14rem] rounded-md border border-neutral-200 bg-white py-1 shadow-lg dark:border-neutral-700 dark:bg-neutral-950"
         >
           <Link
             href="/faq"
-            role="menuitem"
             className={cn(
               "block px-3 py-2 font-medium text-neutral-900 hover:bg-neutral-50 dark:text-neutral-100 dark:hover:bg-neutral-900",
               OPERATOR_TYPOGRAPHY.body,
@@ -108,7 +105,6 @@ export function MarketingResourcesMenu({ seeItLinked }: MarketingResourcesMenuPr
           </Link>
           <Link
             href="/compliance-journey"
-            role="menuitem"
             className={cn(
               "block px-3 py-2 text-neutral-800 hover:bg-neutral-50 dark:text-neutral-200 dark:hover:bg-neutral-900",
               OPERATOR_TYPOGRAPHY.body,
@@ -119,7 +115,6 @@ export function MarketingResourcesMenu({ seeItLinked }: MarketingResourcesMenuPr
           </Link>
           <Link
             href="/trust"
-            role="menuitem"
             className={cn(
               "block px-3 py-2 text-neutral-800 hover:bg-neutral-50 dark:text-neutral-200 dark:hover:bg-neutral-900",
               OPERATOR_TYPOGRAPHY.body,
@@ -130,7 +125,6 @@ export function MarketingResourcesMenu({ seeItLinked }: MarketingResourcesMenuPr
           </Link>
           <Link
             href="/assurance-status"
-            role="menuitem"
             className={cn(
               "block px-3 py-2 text-neutral-800 hover:bg-neutral-50 dark:text-neutral-200 dark:hover:bg-neutral-900",
               OPERATOR_TYPOGRAPHY.body,
@@ -141,7 +135,6 @@ export function MarketingResourcesMenu({ seeItLinked }: MarketingResourcesMenuPr
           </Link>
           <Link
             href="/privacy"
-            role="menuitem"
             className={cn(
               "block px-3 py-2 text-neutral-800 hover:bg-neutral-50 dark:text-neutral-200 dark:hover:bg-neutral-900",
               OPERATOR_TYPOGRAPHY.body,
@@ -152,7 +145,6 @@ export function MarketingResourcesMenu({ seeItLinked }: MarketingResourcesMenuPr
           </Link>
           <Link
             href="/why"
-            role="menuitem"
             className={cn(
               "block px-3 py-2 text-neutral-800 hover:bg-neutral-50 dark:text-neutral-200 dark:hover:bg-neutral-900",
               OPERATOR_TYPOGRAPHY.body,
@@ -163,7 +155,6 @@ export function MarketingResourcesMenu({ seeItLinked }: MarketingResourcesMenuPr
           </Link>
           <Link
             href="/why-securenow"
-            role="menuitem"
             className={cn(
               "block px-3 py-2 text-neutral-800 hover:bg-neutral-50 dark:text-neutral-200 dark:hover:bg-neutral-900",
               OPERATOR_TYPOGRAPHY.body,
@@ -174,7 +165,6 @@ export function MarketingResourcesMenu({ seeItLinked }: MarketingResourcesMenuPr
           </Link>
           <Link
             href="/securenow-sku"
-            role="menuitem"
             className={cn(
               "block px-3 py-2 text-neutral-800 hover:bg-neutral-50 dark:text-neutral-200 dark:hover:bg-neutral-900",
               OPERATOR_TYPOGRAPHY.body,
@@ -185,7 +175,6 @@ export function MarketingResourcesMenu({ seeItLinked }: MarketingResourcesMenuPr
           </Link>
           <Link
             href="/securenow-sample"
-            role="menuitem"
             className={cn(
               "block px-3 py-2 text-neutral-800 hover:bg-neutral-50 dark:text-neutral-200 dark:hover:bg-neutral-900",
               OPERATOR_TYPOGRAPHY.body,
@@ -197,7 +186,6 @@ export function MarketingResourcesMenu({ seeItLinked }: MarketingResourcesMenuPr
           {seeItLinked ? (
             <Link
               href={MARKETING_CANONICAL_DEMO_PATH}
-              role="menuitem"
               className={cn(
                 "block px-3 py-2 text-neutral-800 hover:bg-neutral-50 dark:text-neutral-200 dark:hover:bg-neutral-900",
                 OPERATOR_TYPOGRAPHY.body,

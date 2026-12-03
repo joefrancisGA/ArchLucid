@@ -106,6 +106,32 @@ describe("AccountSettingsMenu", () => {
     expect(screen.queryByTestId("account-settings-menu")).not.toBeInTheDocument();
   });
 
+  it("opens into the portaled menu and navigates/wraps before returning focus on Escape", () => {
+    render(<AccountSettingsMenu />);
+    const trigger = screen.getByTestId("account-settings-menu-trigger");
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    const links = screen.getAllByRole("menuitem");
+    expect(links[0]).toHaveFocus();
+    fireEvent.keyDown(links[0], { key: "ArrowUp" });
+    expect(links[links.length - 1]).toHaveFocus();
+    fireEvent.keyDown(links[links.length - 1], { key: "Home" });
+    expect(links[0]).toHaveFocus();
+    fireEvent.keyDown(links[0], { key: "Escape" });
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+
+  it("opens via F and dismisses on Tab without preventing its default navigation", () => {
+    render(<><AccountSettingsMenu /><button type="button">After settings</button></>);
+    fireEvent.keyDown(window, { key: "f" });
+    const [firstLink] = screen.getAllByRole("menuitem");
+    expect(firstLink).toHaveFocus();
+    expect(fireEvent.keyDown(firstLink, { key: "Tab" })).toBe(true);
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(screen.getByTestId("account-settings-menu-trigger")).toHaveFocus();
+  });
+
   it("syncs open state to the accountMenuOpen search param after user interaction", () => {
     render(<AccountSettingsMenu />);
 
