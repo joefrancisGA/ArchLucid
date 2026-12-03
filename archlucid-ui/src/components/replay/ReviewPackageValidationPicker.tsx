@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type SetStateAction } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type SetStateAction } from "react";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,6 +48,8 @@ export function ReviewPackageValidationPicker(props: ReviewPackageValidationPick
   const inlineHintId = `${controlId}-inline-hint`;
   const [query, setQueryState] = useState(() => parseReplayPickerQueryFromSearch(replayPickerQueryParam));
   const [open, setOpenState] = useState(() => parseReplayPickerOpenFromSearch(replayPickerOpenParam));
+  const [activeRunId, setActiveRunId] = useState<string | null>(null);
+  const activeOptionRef = useRef<HTMLButtonElement>(null);
   const prefillAppliedRef = useRef(false);
 
   const syncReplayPickerToUrl = useCallback(
@@ -149,6 +151,65 @@ export function ReviewPackageValidationPicker(props: ReviewPackageValidationPick
 
   const recentRows = useMemo(() => rows.slice(0, 5), [rows]);
   const showInlineHint = value.trim().length === 0;
+  const hasOptions = !loading && loadError === null && filtered.length > 0;
+  const listboxVisible = open && hasOptions;
+  const activeIndex = listboxVisible && activeRunId !== null
+    ? filtered.findIndex((row) => row.run.runId === activeRunId)
+    : -1;
+  const activeRow = filtered[activeIndex];
+
+  useEffect(() => {
+    if (activeIndex >= 0) {
+      activeOptionRef.current?.scrollIntoView?.({ block: "nearest" });
+    }
+  }, [activeIndex, activeRunId]);
+
+  function closePicker() {
+    setActiveRunId(null);
+    setOpen(false);
+  }
+
+  function selectOption(row: (typeof filtered)[number]) {
+    setQuery(row.reviewName);
+    onChange(row.run.runId);
+    onRunPicked?.(row.run);
+    closePicker();
+  }
+
+  function handlePickerKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey ||
+        event.metaKey || event.shiftKey) {
+      return;
+    }
+
+    switch (event.key) {
+      case "Escape":
+        if (open) {
+          event.preventDefault();
+          event.stopPropagation();
+          closePicker();
+        }
+        break;
+      case "ArrowDown":
+      case "ArrowUp": {
+        if (!open) setOpen(true);
+        if (!hasOptions) break;
+        event.preventDefault();
+        const offset = event.key === "ArrowDown" ? 1 : -1;
+        const nextIndex = activeIndex < 0
+          ? (offset > 0 ? 0 : filtered.length - 1)
+          : (activeIndex + offset + filtered.length) % filtered.length;
+        setActiveRunId(filtered[nextIndex].run.runId);
+        break;
+      }
+      case "Enter":
+        if (activeRow) {
+          event.preventDefault();
+          selectOption(activeRow);
+        }
+        break;
+    }
+  }
 
   const popupContainerClass = cn(
     "absolute z-30 mt-1 max-h-72 w-full overflow-auto rounded-md border border-neutral-200 bg-white py-1 shadow-md dark:border-neutral-700 dark:bg-neutral-900",
@@ -173,8 +234,9 @@ export function ReviewPackageValidationPicker(props: ReviewPackageValidationPick
           autoComplete="off"
           aria-autocomplete="list"
           aria-haspopup="listbox"
-          aria-expanded={open}
-          aria-controls={open ? `${controlId}-listbox` : undefined}
+          aria-expanded={listboxVisible}
+          aria-controls={listboxVisible ? `${controlId}-listbox` : undefined}
+          aria-activedescendant={activeIndex >= 0 ? `${controlId}-option-${activeIndex}` : undefined}
           aria-describedby={showInlineHint ? `${hintId} ${inlineHintId}` : hintId}
           onFocus={() => {
             setOpen(true);
@@ -184,13 +246,11 @@ export function ReviewPackageValidationPicker(props: ReviewPackageValidationPick
             setOpen(true);
             void runsQuery.refetch();
           }}
-          onBlur={() => {
-            window.setTimeout(() => {
-              setOpen(false);
-            }, 150);
-          }}
+          onBlur={closePicker}
+          onKeyDown={handlePickerKeyDown}
           onChange={(event) => {
             const next = event.target.value;
+            setActiveRunId(null);
             setQuery(next);
             onChange(next);
             setOpen(true);
@@ -215,26 +275,25 @@ export function ReviewPackageValidationPicker(props: ReviewPackageValidationPick
             </div>
           ) : (
             <ul id={`${controlId}-listbox`} role="listbox" className={popupContainerClass} data-testid="review-package-validation-picker-list">
-              {filtered.map((row) => (
+              {filtered.map((row, index) => (
                 <li key={row.run.runId} role="presentation">
                   <button
                     type="button"
                     role="option"
+                    id={`${controlId}-option-${index}`}
+                    ref={index === activeIndex ? activeOptionRef : undefined}
+                    tabIndex={-1}
                     aria-selected={row.run.runId === value.trim()}
                     className={cn(
                       "flex w-full flex-col gap-1 px-3 py-2 text-left hover:bg-neutral-100 dark:hover:bg-neutral-800",
                       row.run.runId === value.trim() && "bg-[var(--al-layer-hover)] dark:bg-neutral-800/80",
+                      index === activeIndex && "bg-neutral-100 outline outline-2 -outline-offset-2 outline-current dark:bg-neutral-800",
                     )}
                     data-testid={`review-package-validation-option-${row.run.runId}`}
                     onMouseDown={(event) => {
                       event.preventDefault();
                     }}
-                    onClick={() => {
-                      setQuery(row.reviewName);
-                      onChange(row.run.runId);
-                      onRunPicked?.(row.run);
-                      setOpen(false);
-                    }}
+                    onClick={() => selectOption(row)}
                   >
                     <span className={cn("font-medium text-neutral-900 dark:text-neutral-100", OPERATOR_TYPOGRAPHY.body)}>
                       {row.architectureName} · {row.reviewName}
