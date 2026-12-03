@@ -50,6 +50,50 @@ describe("useInAppNavigationGuard (LW-076 / LW-079)", () => {
     window.history.pushState({}, "", "/architecture/reviews/new");
   });
 
+  it.each([
+    ["Control", { ctrlKey: true }],
+    ["Meta", { metaKey: true }],
+    ["Shift", { shiftKey: true }],
+    ["Alt", { altKey: true }],
+    ["middle button", { button: 1 }],
+  ] as const)("does not guard a link activated with %s", (_label, init) => {
+    const { result } = renderHook(() => useInAppNavigationGuard({ when: true }));
+    const anchor = document.createElement("a");
+    anchor.href = "/architecture/reviews";
+    document.body.append(anchor);
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true, ...init });
+
+    // Avoid asking jsdom to navigate, but observe whether the guard canceled it first.
+    let canceledByGuard = true;
+    anchor.addEventListener("click", (event) => {
+      canceledByGuard = event.defaultPrevented;
+      event.preventDefault();
+    });
+    try {
+      act(() => { anchor.dispatchEvent(click); });
+      expect(canceledByGuard).toBe(false);
+      expect(result.current.dialogOpen).toBe(false);
+    } finally {
+      anchor.remove();
+    }
+  });
+
+  it("still guards a plain primary activation that would leave the draft", () => {
+    const { result } = renderHook(() => useInAppNavigationGuard({ when: true }));
+    const anchor = document.createElement("a");
+    anchor.href = "/architecture/reviews";
+    document.body.append(anchor);
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+
+    try {
+      act(() => { anchor.dispatchEvent(click); });
+      expect(click.defaultPrevented).toBe(true);
+      expect(result.current.dialogOpen).toBe(true);
+    } finally {
+      anchor.remove();
+    }
+  });
+
   it("allows router.push when the guard is disabled", () => {
     const { result } = renderHook(() => useInAppNavigationGuard({ when: false }));
 
