@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.Pilots;
 
 /// <summary>Constrains persisted tenant-supplied branding for first-value Markdown/PDF to benign printable text.</summary>
@@ -42,7 +44,7 @@ public static class FirstValueReportBrandingSanitizer
         string trimmed = raw.Trim();
         string normalized = trimmed.Normalize(NormalizationForm.FormKC);
         if (normalized.Length > MaxCompanyNameChars)
-            normalized = normalized[..MaxCompanyNameChars];
+            normalized = UnicodeTextBoundary.DisplayPrefix(normalized, MaxCompanyNameChars);
 
         Span<char> buffer = normalized.Length <= 512 ? stackalloc char[normalized.Length] : new char[normalized.Length];
         int w = 0;

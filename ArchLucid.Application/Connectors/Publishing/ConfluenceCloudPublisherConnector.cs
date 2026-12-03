@@ -14,6 +14,8 @@ using Microsoft.Extensions.Options;
 
 using Polly.CircuitBreaker;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.Connectors.Publishing;
 
 /// <summary>Minimal Confluence Cloud REST create-page publisher (storage HTML body).</summary>
@@ -179,7 +181,7 @@ public sealed class ConfluenceCloudPublisherConnector : IPublisherConnector
     {
         if (string.IsNullOrEmpty(s) || s.Length <= max)
             return s;
-        return s[..max];
+        return UnicodeTextBoundary.ScalarPrefix(s, max);
     }
 
     private static string DescribeMissingCredentials(ConfluencePublishingOptions options) =>

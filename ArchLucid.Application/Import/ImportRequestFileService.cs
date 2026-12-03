@@ -14,6 +14,8 @@ using ArchLucid.Persistence.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.Import;
 
 public sealed class ImportRequestFileService(
@@ -115,7 +117,7 @@ public sealed class ImportRequestFileService(
         string safeName = Path.GetFileName(file.FileName.Trim());
 
         if (safeName.Length > MaxSourceFileNameLength)
-            safeName = safeName[..MaxSourceFileNameLength];
+            safeName = UnicodeTextBoundary.ScalarPrefix(safeName, MaxSourceFileNameLength);
         string requestJson = JsonSerializer.Serialize(request, ImportArchitectureRequestSerializerOptions.StrictDeserialize);
         Guid importId = Guid.NewGuid();
         ImportedArchitectureRequestRecord record = new()

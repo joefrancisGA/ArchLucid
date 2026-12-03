@@ -7,6 +7,8 @@ using ArchLucid.Core.Llm;
 
 using Microsoft.Extensions.Logging;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.Planning;
 
 /// <summary>
@@ -189,7 +191,7 @@ public sealed class ClarificationAnswerRephraseService(
         if (answer.Length <= MaxAnswerChars)
             return answer;
 
-        string slice = answer[..MaxAnswerChars];
+        string slice = UnicodeTextBoundary.DisplayPrefix(answer, MaxAnswerChars);
         int lastSpace = slice.LastIndexOf(' ');
 
         if (lastSpace > MaxAnswerChars * 0.6)

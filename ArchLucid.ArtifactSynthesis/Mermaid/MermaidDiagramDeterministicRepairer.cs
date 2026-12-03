@@ -1,6 +1,8 @@
 using ArchLucid.ArtifactSynthesis.Models;
 using ArchLucid.ArtifactSynthesis.Renderers;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.ArtifactSynthesis.Mermaid;
 
 public sealed class MermaidDiagramDeterministicRepairer : IMermaidDiagramDeterministicRepairer
@@ -113,6 +115,6 @@ public sealed class MermaidDiagramDeterministicRepairer : IMermaidDiagramDetermi
             return label;
         }
 
-        return label[..maxLength];
+        return UnicodeTextBoundary.DisplayPrefix(label, maxLength);
     }
 }

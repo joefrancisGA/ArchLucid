@@ -1,5 +1,7 @@
 using ArchLucid.ArtifactSynthesis.Models;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.ArtifactSynthesis.Packaging;
 
 /// <summary>Shared selection of synthesized Mermaid source from an artifact bundle (run export ZIP, DOCX pipeline).</summary>
@@ -48,6 +50,6 @@ public static class MermaidDiagramArtifactExtractor
         if (lastNewline >= 0)
             return source[..lastNewline];
 
-        return source[..maxChars];
+        return UnicodeTextBoundary.ScalarPrefix(source, maxChars);
     }
 }

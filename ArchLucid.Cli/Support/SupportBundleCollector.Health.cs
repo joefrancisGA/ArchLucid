@@ -3,6 +3,8 @@ using System.Runtime.InteropServices;
 
 using ArchLucid.Cli.Commands;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Cli.Support;
 
 public static partial class SupportBundleCollector
@@ -75,7 +77,7 @@ public static partial class SupportBundleCollector
 
         if (truncated)
 
-            body = body[..MaxHealthBodyLength] + "\n... [truncated by ArchLucid support-bundle]";
+            body = UnicodeTextBoundary.ScalarPrefix(body, MaxHealthBodyLength) + "\n... [truncated by ArchLucid support-bundle]";
 
         return new SupportBundleHealthProbe { Path = path, HttpStatus = code, Body = body, BodyTruncated = truncated };
     }

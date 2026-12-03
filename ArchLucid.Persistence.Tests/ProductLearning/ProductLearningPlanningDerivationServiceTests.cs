@@ -16,6 +16,30 @@ public sealed class ProductLearningPlanningDerivationServiceTests
 
     private static readonly Guid ProjectId = Guid.Parse("33333333-3333-3333-3333-333333333333");
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Theme_key_dedupe_recognizes_old_values_at_a_Unicode_boundary(bool titleFallback)
+    {
+        int cap = ProductLearningPlanningRepositoryValidation.MaxThemeKeyLength;
+        string prefix = new('x', titleFallback ? cap - 16 : cap - 1);
+        string raw = prefix + "𠀀tail";
+
+        (string key, string? legacyKey) = ProductLearningPlanningDerivationService.NormalizeThemeKey(
+            titleFallback ? null : raw, null, titleFallback ? raw : "not used");
+
+        Assert.Equal(titleFallback ? "opp:title:" + prefix : prefix, key);
+        Assert.Equal(key + '\uD840', legacyKey);
+        Assert.True(ProductLearningPlanningDerivationService.ContainsThemeKey(
+            new HashSet<string>(StringComparer.Ordinal) { key }, key, legacyKey));
+        Assert.True(ProductLearningPlanningDerivationService.ContainsThemeKey(
+            new HashSet<string>(StringComparer.Ordinal) { legacyKey! }, key, legacyKey));
+        Assert.True(ProductLearningPlanningDerivationService.ContainsThemeKey(
+            new HashSet<string>(StringComparer.Ordinal) { key + '\uFFFD' }, key, legacyKey));
+        Assert.False(ProductLearningPlanningDerivationService.ContainsThemeKey(
+            new HashSet<string>(StringComparer.Ordinal) { "different" }, key, legacyKey));
+    }
+
     [Fact]
     public async Task MaterializeFromRankedOpportunitiesAsync_inserts_theme_plan_and_signal_links()
     {

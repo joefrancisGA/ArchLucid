@@ -10,6 +10,8 @@ using Microsoft.Extensions.Options;
 
 using Serilog.Context;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Persistence.IntegrationOutbox;
 
 /// <inheritdoc cref="IIntegrationEventOutboxProcessor" />
@@ -111,7 +113,7 @@ public sealed class IntegrationEventOutboxProcessor(
 
             if (err.Length > 2048)
 
-                err = err[..2048];
+                err = UnicodeTextBoundary.ScalarPrefix(err, 2048);
 
 
             if (newRetryCount >= maxAttempts)

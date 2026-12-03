@@ -184,4 +184,26 @@ public sealed class ChatIntakeParserServiceTests
 
         response.CloudProvider.Should().Be(Contracts.Common.CloudProvider.Gcp);
     }
+    [Fact]
+    public async Task ParseAsync_preserves_complete_code_points_at_description_and_requirement_caps()
+    {
+        string descriptionPrefix = new('d', ArchitectureRequestFieldLimits.MaxDescriptionLength - 1);
+        string requirementPrefix = new('r', ArchitectureRequestFieldLimits.MaxInlineRequirementLength - 1);
+        string json = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            description = descriptionPrefix + "𠀀tail",
+            inlineRequirements = new[] { requirementPrefix + "🧪tail" },
+        });
+        Mock<IAgentCompletionClient> client = new();
+        client
+            .Setup(c => c.CompleteJsonAsync(It.IsAny<string>(), It.IsAny<string>(), null, null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(json);
+
+        ArchitectureRequest response = await new ChatIntakeParserService(client.Object).ParseAsync(
+            new ChatIntakeRequest { RawText = "Architecture intake fixture." }, CancellationToken.None);
+
+        Assert.Equal(descriptionPrefix, response.Description);
+        Assert.Equal(requirementPrefix, Assert.Single(response.InlineRequirements));
+    }
+
 }

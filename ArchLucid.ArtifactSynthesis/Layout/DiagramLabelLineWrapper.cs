@@ -1,5 +1,7 @@
 namespace ArchLucid.ArtifactSynthesis.Layout;
 
+using ArchLucid.Core.Text;
+
 /// <summary>Wraps diagram labels on hyphens, middots, and spaces so long Azure names stay readable.</summary>
 public static class DiagramLabelLineWrapper
 {
@@ -110,10 +112,16 @@ public static class DiagramLabelLineWrapper
     {
         List<string> chunks = [];
 
-        for (int index = 0; index < token.Length; index += maxChars)
+        for (int index = 0; index < token.Length;)
         {
-            int length = Math.Min(maxChars, token.Length - index);
+            ReadOnlySpan<char> remaining = token.AsSpan(index);
+            int length = UnicodeTextBoundary.DisplayPrefixLength(remaining, maxChars);
+            // Estimated canvas width is soft. Keep an oversized text element together.
+            if (length == 0)
+                length = System.Globalization.StringInfo.GetNextTextElementLength(remaining);
+
             chunks.Add(token.Substring(index, length));
+            index += length;
         }
 
         return chunks;

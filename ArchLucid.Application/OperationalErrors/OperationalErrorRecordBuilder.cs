@@ -4,6 +4,8 @@ using ArchLucid.Core.Diagnostics;
 using ArchLucid.Core.OperationalErrors;
 using ArchLucid.Persistence.Connections;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.OperationalErrors;
 
 public static class OperationalErrorRecordBuilder
@@ -85,7 +87,7 @@ public static class OperationalErrorRecordBuilder
         if (string.IsNullOrEmpty(value))
             return null;
 
-        return value.Length <= maxLength ? value : value[..maxLength];
+        return UnicodeTextBoundary.ScalarPrefix(value, maxLength);
     }
 
     private static string TruncateRequired(string value, int maxLength)
@@ -93,6 +95,6 @@ public static class OperationalErrorRecordBuilder
         if (string.IsNullOrEmpty(value))
             return string.Empty;
 
-        return value.Length <= maxLength ? value : value[..maxLength];
+        return UnicodeTextBoundary.ScalarPrefix(value, maxLength);
     }
 }

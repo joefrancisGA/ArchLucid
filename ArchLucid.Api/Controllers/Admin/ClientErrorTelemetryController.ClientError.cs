@@ -5,6 +5,8 @@ using ArchLucid.Core.Diagnostics;
 
 using Microsoft.AspNetCore.Mvc;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Api.Controllers.Admin;
 
 public sealed partial class ClientErrorTelemetryController
@@ -70,6 +72,6 @@ public sealed partial class ClientErrorTelemetryController
 
         string trimmed = value.Trim();
 
-        return trimmed.Length <= maxLen ? trimmed : trimmed[..maxLen];
+        return UnicodeTextBoundary.ScalarPrefix(trimmed, maxLen);
     }
 }

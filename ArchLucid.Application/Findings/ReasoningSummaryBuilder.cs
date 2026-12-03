@@ -3,6 +3,8 @@ using System.Text.Json;
 
 using ArchLucid.Contracts.Findings;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.Findings;
 
 /// <summary>
@@ -101,7 +103,7 @@ public sealed class ReasoningSummaryBuilder : IReasoningSummaryBuilder
             return excerpt;
 
         StringBuilder b = new(MaxEvidenceSummaryChars + EvidenceExcerptTruncatedForSummaryCopy.Length + 4);
-        b.Append(excerpt.AsSpan(0, MaxEvidenceSummaryChars - 1));
+        b.Append(UnicodeTextBoundary.DisplayPrefix(excerpt, MaxEvidenceSummaryChars - 1));
         b.Append('…');
         b.Append(' ');
         b.Append('(');

@@ -1,5 +1,7 @@
 namespace ArchLucid.ContextIngestion.Infrastructure;
 
+using ArchLucid.Core.Text;
+
 using System.Globalization;
 using System.Text.Json;
 
@@ -338,7 +340,7 @@ public static class CanonicalInfrastructurePropertyBag
             return false;
 
         if (valueText.Length > MaxPropertyValueLength)
-            valueText = valueText[..MaxPropertyValueLength];
+            valueText = UnicodeTextBoundary.ScalarPrefix(valueText, MaxPropertyValueLength);
 
         properties[$"tf.{sanitizedKey}"] = valueText;
 
@@ -363,7 +365,7 @@ public static class CanonicalInfrastructurePropertyBag
         string trimmedBody = blockBody.Trim();
 
         if (trimmedBody.Length > MaxPropertyValueLength)
-            trimmedBody = trimmedBody[..MaxPropertyValueLength];
+            trimmedBody = UnicodeTextBoundary.ScalarPrefix(trimmedBody, MaxPropertyValueLength);
 
         string valueText = ShouldRedactKey(blockName) || ContainsSensitiveKeyAssignment(blockBody)
             ? "[REDACTED]"
@@ -542,7 +544,7 @@ public static class CanonicalInfrastructurePropertyBag
             return false;
 
         if (valueText.Length > MaxPropertyValueLength)
-            valueText = valueText[..MaxPropertyValueLength];
+            valueText = UnicodeTextBoundary.ScalarPrefix(valueText, MaxPropertyValueLength);
 
         properties[$"k8s.{sanitizedKey}"] = valueText;
 

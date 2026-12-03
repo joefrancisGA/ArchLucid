@@ -1,5 +1,7 @@
 using ArchLucid.KnowledgeGraph.Models;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.KnowledgeGraph.Materialization;
 
 /// <summary>
@@ -20,7 +22,7 @@ public static class RequestFailureModeMaterializer
             {
                 NodeId = $"failure-mode-{snapshotId:N}",
                 NodeType = GraphNodeTypes.FailureMode,
-                Label = trimmed.Length <= 64 ? trimmed : $"{trimmed[..61]}...",
+                Label = trimmed.Length <= 64 ? trimmed : $"{UnicodeTextBoundary.DisplayPrefix(trimmed, 61)}...",
                 SourceType = "RequestFailureMode",
                 SourceId = snapshotId.ToString(),
                 Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
