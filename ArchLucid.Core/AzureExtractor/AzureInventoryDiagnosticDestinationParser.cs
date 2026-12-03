@@ -11,6 +11,9 @@ public static class AzureInventoryDiagnosticDestinationParser
 {
     public static IEnumerable<string> EnumerateDestinationArmIds(JsonElement diagnostic)
     {
+        if (diagnostic.ValueKind is not JsonValueKind.Object)
+            yield break;
+
         string? workspaceId = TryReadJsonString(diagnostic, "workspaceId")
                               ?? TryReadJsonString(diagnostic, "workspaceResourceId");
 
@@ -68,11 +71,10 @@ public static class AzureInventoryDiagnosticDestinationParser
 
     private static string? TryReadJsonString(JsonElement element, string propertyName)
     {
-        if (!element.TryGetProperty(propertyName, out JsonElement value) || value.ValueKind is JsonValueKind.Null)
-        {
+        if (!element.TryGetProperty(propertyName, out JsonElement value) || value.ValueKind is not JsonValueKind.String)
             return null;
-        }
 
-        return value.ValueKind is JsonValueKind.String ? value.GetString() : value.GetRawText().Trim('"');
+        string? text = value.GetString();
+        return string.IsNullOrWhiteSpace(text) ? null : text;
     }
 }

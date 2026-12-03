@@ -105,6 +105,6 @@ public static class SponsorRoiBoardPackMarkdownBuilder
         if (string.IsNullOrWhiteSpace(value))
             return notStoredLabel;
 
-        return value.Replace("|", "/", StringComparison.Ordinal).Replace("\n", " ", StringComparison.Ordinal);
+        return value.Replace("|", "/", StringComparison.Ordinal).ReplaceLineEndings(" ");
     }
 }
