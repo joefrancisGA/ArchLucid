@@ -1,0 +1,46 @@
+name: Focused current Welcome and root production bundles
+on:
+  push:
+    branches: [codex/proof-archlucid-first-load-current-20261203]
+permissions:
+  contents: read
+jobs:
+  first-load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CI: 'true'
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 9be036b640f845ab4a4829bdf0e579dc49fa0da9
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: archlucid-ui/package-lock.json
+      - name: Build and check unchanged first-load budgets
+        working-directory: archlucid-ui
+        run: |
+          test "$(git rev-parse HEAD)" = '9be036b640f845ab4a4829bdf0e579dc49fa0da9'
+          npm ci
+          npm run build
+          npm run check:first-load-js
+      - name: Record route-size evidence
+        if: always()
+        working-directory: archlucid-ui
+        run: |
+          if test -f .next/diagnostics/route-bundle-stats.json; then
+            node scripts/ui-first-load-evidence.mjs
+          fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: focused-root-welcome-first-load
+          if-no-files-found: error
+          path: |
+            archlucid-ui/.next/diagnostics/route-bundle-stats.json
+            archlucid-ui/.next/diagnostics/first-load-evidence.json
+            archlucid-ui/performance/first-load-js-baseline.v1.json
