@@ -33,7 +33,7 @@ describe("RunDetailInFlightDeskChrome (IS-09 / WS-17)", () => {
         operationId: `op-${runId}`,
         title: `Review ${runId}`,
         href: `/architecture/reviews/${runId}`,
-        startedAtMs: Date.now(),
+        startedAtMs: 1_700_000_000_000,
         stepLabel: "Building graph",
         state: "Running",
         heartbeatUtc: null,
