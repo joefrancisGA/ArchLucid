@@ -30,7 +30,8 @@ export function GovernanceFindingsContinueLastViewedRow(
             Continue last viewed finding
           </h2>
           <p className={cn("m-0 mt-1 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
-            <span className="font-medium text-al-text-primary">{props.target.title}</span>{" · "}{props.target.reviewLabel}{" · "}{props.target.reviewLabel}
+            <span className="font-medium text-al-text-primary">{props.target.title}</span>{" · "}
+            {props.target.reviewLabel}
           </p>
         </div>
         <Button
