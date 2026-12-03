@@ -177,7 +177,7 @@ internal sealed class SignedOperationalRouteEvidenceSource(IConfiguration config
     private static bool Enabled(IConfiguration configuration) =>
         bool.TryParse(configuration["Enabled"], out bool enabled) && enabled;
 
-    private static bool Verify(string encodedKey, byte[] payload, byte[] signature)
+    internal static bool Verify(string encodedKey, byte[] payload, byte[] signature)
     {
         byte[] key = Convert.FromBase64String(encodedKey);
         if (key is not { Length: > 0 and <= 512 })

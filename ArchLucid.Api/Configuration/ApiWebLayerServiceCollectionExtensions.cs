@@ -116,6 +116,7 @@ public static class ApiWebLayerServiceCollectionExtensions
             configuration.GetSection(FindingDeduplicationPreviewOptions.SectionName));
         services.AddScoped<EvidenceBoundFindingPairReviewService>();
         services.AddScoped<IOperationalPrivateRouteReceiptSource, Security.SignedOperationalRouteEvidenceSource>();
+        services.AddScoped<IOperationalRouteSetReceiptSource, Security.SignedOperationalRouteSetSource>();
         services.AddScoped<OperationalRouteEvidenceReader>();
         services.Configure<SecureNowFreePublicIpAssessmentOptions>(
             configuration.GetSection(SecureNowFreePublicIpAssessmentOptions.SectionName));
