@@ -323,4 +323,25 @@ public sealed class PolicyReferenceConnectorTopologyTests
         delta.RemovedCount.Should().Be(0);
         delta.UnchangedCount.Should().Be(1);
     }
+
+    [Fact]
+    public async Task NormalizeAsync_links_equivalent_topology_hints_only_once()
+    {
+        PolicyReferenceConnector sut = new(
+            new PolicyReferencePayloadExtractor(),
+            new PolicyReferencePayloadNormalizer(new PolicyTopologyOverlapResolver()),
+            new SetDiffConnectorDeltaComputer());
+        RawContextPayload raw = new()
+        {
+            PolicyReferences = ["parent"],
+            TopologyHints = ["Parent/Child", " parent / CHILD ", "unrelated"]
+        };
+
+        NormalizedContextBatch batch = await sut.NormalizeAsync(raw, CancellationToken.None);
+
+        CanonicalObject policy = batch.CanonicalObjects.Should().ContainSingle().Subject;
+        string links = policy.Properties["applicableTopologyNodeIds"];
+        links.Should().StartWith("obj-");
+        links.Split(',', StringSplitOptions.RemoveEmptyEntries).Should().ContainSingle();
+    }
 }

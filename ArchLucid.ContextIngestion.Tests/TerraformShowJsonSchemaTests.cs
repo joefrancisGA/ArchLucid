@@ -19,4 +19,38 @@ public sealed class TerraformShowJsonSchemaTests
         objects.Should().ContainSingle();
         objects[0].Properties["tf.schema"].Should().Be("v2");
     }
+
+    [Fact]
+    public async Task ParseAsync_omits_blank_schema_but_keeps_the_version()
+    {
+        InfrastructureDeclarationReference declaration = new()
+        {
+            Name = "blank-schema.json",
+            Format = "terraform-show-json",
+            DeclarationId = "blank-schema",
+            Content = """
+                      {
+                        "values": {
+                          "root_module": {
+                            "resources": [{
+                              "type": "azurerm_resource_group",
+                              "name": "main",
+                              "mode": "managed",
+                              "provider_name": "registry.terraform.io/hashicorp/azurerm",
+                              "schema": "\u2003 ",
+                              "schema_version": 17,
+                              "values": { "name": "rg-a" }
+                            }]
+                          }
+                        }
+                      }
+                      """
+        };
+
+        IReadOnlyList<CanonicalObject> objects = await _sut.ParseAsync(declaration, CancellationToken.None);
+
+        CanonicalObject resource = objects.Should().ContainSingle().Subject;
+        resource.Properties.Should().NotContainKey("tf.schema");
+        resource.Properties.Should().Contain("tf.schema_version", "17");
+    }
 }
