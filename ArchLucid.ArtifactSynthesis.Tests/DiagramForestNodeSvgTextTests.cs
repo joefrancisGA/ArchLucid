@@ -11,7 +11,7 @@ public sealed class DiagramForestNodeSvgTextTests
     public void Emits_label_and_accessibility_title_as_literal_text()
     {
         XNamespace ns = "http://www.w3.org/2000/svg";
-        const string label = """R&D <shared> "production"""";
+        const string label = "R&D <shared> \"production\"";
         DiagramForestNodeMetrics metrics = new(
             230, 48, [label],
             null, [], null, null, [],
