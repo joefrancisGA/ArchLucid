@@ -17,9 +17,12 @@ public static class GraphSnapshotPagination
         int total = allNodes.Count;
         int skip = PaginationDefaults.ToSkip(safePage, safeSize);
         List<GraphNode> slice = allNodes.Skip(skip).Take(safeSize).ToList();
-        HashSet<string> ids = slice.Select(static n => n.NodeId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        // Match identifiers the same way graph validation does, without changing stored IDs.
+        HashSet<string> ids = slice.Select(static n => NormalizeNodeId(n.NodeId))
+            .Where(static id => id.Length > 0)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
         List<GraphEdge> edges = snapshot.Edges
-            .Where(e => ids.Contains(e.FromNodeId) && ids.Contains(e.ToNodeId))
+            .Where(e => ids.Contains(NormalizeNodeId(e.FromNodeId)) && ids.Contains(NormalizeNodeId(e.ToNodeId)))
             .ToList();
 
         return new GraphSnapshotNodesPage
@@ -32,4 +35,6 @@ public static class GraphSnapshotPagination
             Edges = edges
         };
     }
+
+    private static string NormalizeNodeId(string? nodeId) => nodeId?.Trim() ?? string.Empty;
 }
