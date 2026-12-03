@@ -27,4 +27,24 @@ public sealed class SimulatorVisionDiagramInterpreterTests
             string.Equals(node.Provenance, ArchitectureDiagramProvenanceKinds.VisionAi, StringComparison.Ordinal));
         result.Warnings.Should().Contain(VisionDiagramHonestyLabels.InterpretationDisclaimer);
     }
+
+    [Fact]
+    public void Interpret_empty_image_discloses_that_the_model_is_canned()
+    {
+        SimulatorVisionDiagramInterpreter interpreter = new();
+
+        VisionDiagramInterpretationResult result = interpreter.Interpret(new VisionDiagramIngestRequest
+        {
+            Name = "empty.png",
+            Format = DiagramSourceFormats.Png,
+            ContentBase64 = string.Empty,
+            UseSimulator = true,
+        });
+
+        result.Model.Nodes.Should().NotBeEmpty();
+        result.Warnings.Should().Contain(VisionDiagramHonestyLabels.InterpretationDisclaimer);
+        result.Warnings.Should().Contain(warning =>
+            warning.Contains("Image payload was empty", StringComparison.Ordinal)
+            && warning.Contains("canned model", StringComparison.Ordinal));
+    }
 }
