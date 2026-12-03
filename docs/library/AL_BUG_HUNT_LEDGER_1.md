@@ -21247,6 +21247,14 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 
 ## Zone: agent-runtime-evaluation
 
+2026-12-03 seed hunt (seed-only, pass #1): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.* — run-log streak on `commit-output-integrity` is **1× dry**, not **3×**.). Picker **`agent-runtime-evaluation`** (`seedHunt: true`; catalog **unseeded**, **0** open rows). Re-read `AgentOutputTraceCitationGate`, `AgentResultLatestForTaskSelector`, `AgentOutputJudgePayloadTrimmer`, `CompositeAgentOutputSemanticEvaluator`, and `AgentOutputTraceFindingCitationCoverageApplicator` after commit-output-integrity tip — vast dry history (hunts **245**–**249** family) remains saturated; no same-run failing repro without duplicating citation/PilotStrict regression class. Scoped Evaluation filter **74/74** Application + **268/268** AgentRuntime @ `48b30f24b0` (`RunAnalyzers=false`). Seeded five pass-#1 `(candidate)` monitors below; no production code changed. Private beta: n/a.
+
+- [ ] (candidate) `AgentOutputTraceCitationGate.CitationSourcesWithinEvidenceRefs` — `evidenceRefs` set uses Ordinal while citation `source` match is exact — locus: ref membership test; input: citation source differing only by casing from evidence ref; wrong outcome: PilotStrict false reject; reachability: citation gate JSON path (pass-1 reseed).
+- [ ] (candidate) `AgentResultLatestForTaskSelector.Select` — `CreatedUtc` tie prefers lexicographically greater `ResultId` only when timestamps equal — locus: `ThenByDescending ResultId`; input: duplicate attempt upsert with reversed ids; wrong outcome: stale result joined to trace; reachability: evaluation recorder pairing (pass-1 reseed).
+- [ ] (candidate) `AgentOutputJudgePayloadTrimmer.Trim` — `Math.Max(4096, maxChars)` ignores smaller judge budgets — locus: floor clamp; input: configured cap below 4096; wrong outcome: oversize judge prompt; reachability: LLM judge payload path (pass-1 reseed).
+- [ ] (candidate) `CompositeAgentOutputSemanticEvaluator.EvaluateAsync` — whitespace-only `parsedResultJson` skips LLM judge like empty payload — locus: `IsNullOrWhiteSpace` early return; input: spaces-only JSON body; wrong outcome: heuristic-only score on non-empty wire; reachability: semantic blend path (pass-1 reseed).
+- [ ] (candidate) `AgentOutputTraceFindingCitationCoverageApplicator.Apply` — zero findings sets `FindingCitationCoverageRatio` to 0.0 before PilotStrict floors — locus: empty findings branch; input: valid empty findings array on Real task; wrong outcome: citation floor false reject; reachability: LP-04 coverage applicator (pass-1 reseed).
+
 2026-11-02 thorough hunt (dry, rotation, hunt 249): **Zone rotation** fired (`shouldRotate: true`; `avoidZoneApplied: true`; reason: *3 consecutive low-yield hunt(s) on 'commit-output-integrity' (outcomes: dry, dry, dry).*). Picker applied **`-AvoidZoneId commit-output-integrity`** and returned `agent-runtime-evaluation` after commit-output-integrity dries **122**–**124**. Cheap-disproof closed five header `(candidate)` monitor rows from hunt 248 reseed — **valid-no-repro** PilotStrict citation-only reject with null `evaluationReason` maps to semantic via `ClassifyThresholdFailure` / `ResolveRejectReasonCategory` (hunt 22/66 family; hunt **245** parity), **valid-no-repro** summary omits `pilot_semantic_score_below_floor` for non-finite published semantic while gate rejects and summary adds `quality_gate_threshold_reject` (hunt 64/66 family; hunt **245** parity), **valid-no-repro** calibrated confidence warn band with high published semantic (`AgentOutputQualityGate.Evaluate` calibrated ladder; hunt 66 regression family; hunt **245** parity), **valid-no-repro** non-finite `LlmFaithfulnessScore` under Phase B skipped when comparisons are false for NaN (monitor parity class; hunt **245** parity), **valid-no-repro** `referenceMatched` true with `schemaPassed` false follows additive `FindingConfidenceCalculator` contract (TB-053; hunt **245** parity). Reseeded five `(candidate)` monitor rows below (regression family hunt **246**); scoped Evaluation filter **287/287** (40 Application + 247 AgentRuntime, `RunAnalyzers=false`). Run-log low-yield streak on **`agent-runtime-evaluation`** is **0/3** before this record (prior eval dry **248**; commit-output **122**–**124** at tail since). **This dry starts 1/3** on `agent-runtime-evaluation`. Private beta: n/a.
 
 - [x] (valid-no-repro) `AgentOutputQualityGate.ClassifyThresholdFailure` — PilotStrict citation-only reject with null reason — locus: telemetry category; input: passing published floors with sub-floor citation ratio (monitor; hunt 248 reseed). — **cheap-disproof 2026-11-02 thorough hunt (hunt 249):** hunt 248 reseed queue; hunt 22/66 regression family.
@@ -22140,19 +22148,18 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 2026-10-10 seed hunt (seed→hit): proved that `AgentOutputTraceCitationGate.TryHasNonEmptyCitations` accepted citation objects containing only blank string values, allowing malformed agent output to satisfy PilotStrict citation presence. The gate now requires a nonblank string property; regression `TryEvaluateTrace_pilot_strict_rejects_on_missing_or_invalid_citations`; 202 scoped Evaluation tests passed.
 
 - **id:** agent-runtime-evaluation
-- **status:** unseeded
+- **status:** open
 - **impact:** medium
 - **aliases:** agent evaluation; evaluation runner
 - **paths:** ArchLucid.AgentRuntime/Evaluation/
 - **test-filter:** FullyQualifiedName~Evaluation
-- **hunts:** 0
+- **hunts:** 1
 - **bugs-found:** 0
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** never
-- **last-bug:** never
+- **last-hunt:** 2026-12-03
 - **last-bug:** never
 - **related-pd-tb:** none
-- **code-changed-since:** yes
+- **code-changed-since:** no
 
 2026-10-12 seed hunt (seed-only): re-read the selected evaluation boundary and focused heuristic, structural, citation, faithfulness, and harness paths. No distinct new reachable mechanism-backed wrong outcome met the promotion bar; the scoped Evaluation filter was blocked before discovery on both attempts by unrelated `AzureInventorySecurityEdgeMaterializer.cs` compile errors. No new candidate was added and no production or regression code changed.
 

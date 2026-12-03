@@ -1,0 +1,30 @@
+const fs = require("fs");
+const ledger = "C:/archlucid/archlucid/docs/library/AL_BUG_HUNT_LEDGER_1.md";
+let raw = fs.readFileSync(ledger, "utf8");
+const useCrlf = raw.includes("\r\n");
+let text = raw.replace(/\r\n/g, "\n");
+const zoneMarker = "## Zone: agent-runtime-evaluation\n";
+const zidx = text.indexOf(zoneMarker);
+if (zidx < 0) throw new Error("zone missing");
+const guard = "2026-12-03 seed hunt (seed-only, pass #1):";
+if (text.indexOf(guard, zidx) >= 0 && text.indexOf(guard, zidx) < zidx + 12000) {
+  console.log("already patched");
+  process.exit(0);
+}
+const diary = `${guard} no rotation (\`shouldRotate: false\`; reason: *No low-yield streak; keep default picker choice.* — run-log streak on \`commit-output-integrity\` is **1× dry**, not **3×**.). Picker **\`agent-runtime-evaluation\`** (\`seedHunt: true\`; catalog **unseeded**, **0** open rows). Re-read \`AgentOutputTraceCitationGate\`, \`AgentResultLatestForTaskSelector\`, \`AgentOutputJudgePayloadTrimmer\`, \`CompositeAgentOutputSemanticEvaluator\`, and \`AgentOutputTraceFindingCitationCoverageApplicator\` after commit-output-integrity tip — vast dry history (hunts **245**–**249** family) remains saturated; no same-run failing repro without duplicating citation/PilotStrict regression class. Scoped Evaluation filter **74/74** Application + **268/268** AgentRuntime @ \`48b30f24b0\` (\`RunAnalyzers=false\`). Seeded five pass-#1 \`(candidate)\` monitors below; no production code changed. Private beta: n/a.\n\n`;
+const insertAt = text.indexOf("2026-11-02 thorough hunt (dry, rotation, hunt 249):", zidx);
+if (insertAt < 0) throw new Error("insert anchor");
+text = text.slice(0, insertAt) + diary + text.slice(insertAt);
+const reseed = `- [ ] (candidate) \`AgentOutputTraceCitationGate.CitationSourcesWithinEvidenceRefs\` — \`evidenceRefs\` set uses Ordinal while citation \`source\` match is exact — locus: ref membership test; input: citation source differing only by casing from evidence ref; wrong outcome: PilotStrict false reject; reachability: citation gate JSON path (pass-1 reseed).\n- [ ] (candidate) \`AgentResultLatestForTaskSelector.Select\` — \`CreatedUtc\` tie prefers lexicographically greater \`ResultId\` only when timestamps equal — locus: \`ThenByDescending ResultId\`; input: duplicate attempt upsert with reversed ids; wrong outcome: stale result joined to trace; reachability: evaluation recorder pairing (pass-1 reseed).\n- [ ] (candidate) \`AgentOutputJudgePayloadTrimmer.Trim\` — \`Math.Max(4096, maxChars)\` ignores smaller judge budgets — locus: floor clamp; input: configured cap below 4096; wrong outcome: oversize judge prompt; reachability: LLM judge payload path (pass-1 reseed).\n- [ ] (candidate) \`CompositeAgentOutputSemanticEvaluator.EvaluateAsync\` — whitespace-only \`parsedResultJson\` skips LLM judge like empty payload — locus: \`IsNullOrWhiteSpace\` early return; input: spaces-only JSON body; wrong outcome: heuristic-only score on non-empty wire; reachability: semantic blend path (pass-1 reseed).\n- [ ] (candidate) \`AgentOutputTraceFindingCitationCoverageApplicator.Apply\` — zero findings sets \`FindingCitationCoverageRatio\` to 0.0 before PilotStrict floors — locus: empty findings branch; input: valid empty findings array on Real task; wrong outcome: citation floor false reject; reachability: LP-04 coverage applicator (pass-1 reseed).\n\n`;
+const didx = text.indexOf(diary, zidx) + diary.length;
+text = text.slice(0, didx) + reseed + text.slice(didx);
+const metaOld = "- **id:** agent-runtime-evaluation\n- **status:** unseeded\n- **impact:** medium\n- **aliases:** agent evaluation; evaluation runner\n- **paths:** ArchLucid.AgentRuntime/Evaluation/\n- **test-filter:** FullyQualifiedName~Evaluation\n- **hunts:** 0\n- **bugs-found:** 0\n- **consecutive-dry-hunts:** 0\n- **last-hunt:** never\n- **last-bug:** never\n- **last-bug:** never\n- **related-pd-tb:** none\n- **code-changed-since:** yes";
+const metaNew = "- **id:** agent-runtime-evaluation\n- **status:** open\n- **impact:** medium\n- **aliases:** agent evaluation; evaluation runner\n- **paths:** ArchLucid.AgentRuntime/Evaluation/\n- **test-filter:** FullyQualifiedName~Evaluation\n- **hunts:** 1\n- **bugs-found:** 0\n- **consecutive-dry-hunts:** 0\n- **last-hunt:** 2026-12-03\n- **last-bug:** never\n- **related-pd-tb:** none\n- **code-changed-since:** no";
+if (!text.includes(metaOld)) throw new Error("meta block missing");
+text = text.replace(metaOld, metaNew);
+if (useCrlf) text = text.replace(/\n/g, "\r\n");
+fs.writeFileSync(ledger, text);
+const jsonl = "C:/archlucid/archlucid/docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl";
+const line = JSON.stringify({ at: new Date().toISOString(), set: 1, outcome: "seed-only", zoneId: "agent-runtime-evaluation", note: "agent-runtime-evaluation seed-only pass 1 74+268", paths: ["docs/library/AL_BUG_HUNT_LEDGER_1.md", "docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl"] }) + "\n";
+fs.appendFileSync(jsonl, useCrlf ? line.replace(/\n/g, "\r\n") : line);
+console.log("ok");
