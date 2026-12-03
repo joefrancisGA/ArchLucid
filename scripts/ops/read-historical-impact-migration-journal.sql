@@ -29,6 +29,14 @@ DECLARE @old int, @current int, @drafts int;
           OR RIGHT(ScriptName, LEN(N'.443_AuthorityFindingsReviewDrafts.sql')) = N'.443_AuthorityFindingsReviewDrafts.sql' THEN N'review-drafts'
         END AS Kind
     FROM dbo.SchemaVersions
+    WHERE ScriptName IN (
+              N'443_HistoricalImpactIndex.sql',
+              N'447_HistoricalImpactIndex.sql',
+              N'443_AuthorityFindingsReviewDrafts.sql'
+          )
+       OR ScriptName LIKE N'%.443_HistoricalImpactIndex.sql'
+       OR ScriptName LIKE N'%.447_HistoricalImpactIndex.sql'
+       OR ScriptName LIKE N'%.443_AuthorityFindingsReviewDrafts.sql'
 )
 SELECT @old = COUNT(CASE WHEN Kind = N'legacy-index' THEN 1 END),
        @current = COUNT(CASE WHEN Kind = N'current-index' THEN 1 END),
