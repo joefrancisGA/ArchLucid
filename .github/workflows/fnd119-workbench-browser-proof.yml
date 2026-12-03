@@ -1,0 +1,50 @@
+name: FND-119 exact browser workbench proof
+
+# One-off mock evidence. Do not merge this workflow.
+"on":
+  push:
+    branches: [evidence/fnd119-workbench-browser-20261203]
+    paths: ['.github/workflows/fnd119-workbench-browser-proof.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    name: FND-119 Architecture and SecureNow diagram and download
+    runs-on: ubuntu-latest
+    timeout-minutes: 27
+    env:
+      NEXT_PUBLIC_E2E_ALLOW_DEMO_BLOCKED_ROUTES: '1'
+      NEXT_PUBLIC_DEMO_MODE: 'true'
+      NEXT_PUBLIC_DEMO_STATIC_OPERATOR: 'true'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Install locked UI and Chromium dependencies
+        working-directory: archlucid-ui
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Run exactly the FND-119 Architecture and SecureNow workbench cases
+        working-directory: archlucid-ui
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "b9be570c81e9fe3a236e229bae3e1d0aa2a592cd"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/fnd119-workbench-browser-proof.yml"
+          export PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/fnd119-browser.json"
+          npm run test:e2e:mock:functional -- e2e/fnd119-continuity-preview.mock.spec.ts --retries=0 --reporter=line,json
+          node -e 'const s=require(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE).stats; console.log(JSON.stringify(s)); if(s.expected!==2 || s.unexpected!==0 || s.flaky!==0 || s.skipped!==0) process.exit(1);'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fnd119-browser-exact-result
+          path: ${{ runner.temp }}/fnd119-browser.json
+          if-no-files-found: ignore
+          retention-days: 5
