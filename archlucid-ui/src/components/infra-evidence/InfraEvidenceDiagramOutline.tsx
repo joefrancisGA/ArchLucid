@@ -142,6 +142,14 @@ function resolveNodeProblem(node: InfraEvidenceMermaidOutlineNode): string {
       : `${questionableReason} Recommended action was not stored.`;
   }
 
+  if (node.questionableReason !== null && node.questionableReason !== undefined && questionableReason.length === 0) {
+    return node.questionableAction === null || node.questionableAction === undefined
+      ? "Question reason was stored empty. Recommended action was not stored."
+      : questionableAction.length === 0
+        ? "Question reason was stored empty. Recommended action was stored empty."
+        : `Question reason was stored empty. Recommended action: ${questionableAction}`;
+  }
+
   if (questionableAction.length > 0) {
     return `${questionableAction} Question reason was not stored.`;
   }
@@ -786,7 +794,7 @@ export function InfraEvidenceDiagramOutline(props: InfraEvidenceDiagramOutlinePr
       <div className="flex flex-col gap-4 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
-            Download the nodes and edges for this diagram. The file includes observed, declared, probable, and inferred rows. An absent property was not stored.
+            Download the nodes and edges for this diagram. The file includes observed, declared, probable, and inferred rows. An absent property was not stored. Downloads are a snapshot export, not live traffic or relationship proof.
           </p>
           <div className="flex flex-wrap gap-2">
             <Button

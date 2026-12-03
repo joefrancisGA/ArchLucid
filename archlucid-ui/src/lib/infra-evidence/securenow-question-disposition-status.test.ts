@@ -117,7 +117,7 @@ describe("secureNowQuestionDispositionShowsAnswerActions", () => {
       status: null,
       answerCode: "NamePeer",
       answerText: "Name the peer",
-      reason: "Operator selected the peer.",
+      reason: "Stored disposition reason: Operator selected the peer.",
     })).toBe(false);
   });
 });
@@ -207,7 +207,7 @@ describe("secureNowQuestionCountsAsAnsweredFilterRow", () => {
       status: "Open",
       answerCode: "NamePeer",
       answerText: "Name the peer",
-      reason: "Operator selected the peer.",
+      reason: "Stored disposition reason: Operator selected the peer.",
     })).toBe(true);
   });
 
@@ -288,21 +288,19 @@ describe("secureNowQuestionReviewerClosedAnswerCodeLine", () => {
   });
 
   it("labels padded answer codes using the trimmed code", () => {
-    expect(secureNowQuestionReviewerClosedAnswerCodeLine("  NamePeer  ")).toBe("Name the peer");
+    expect(secureNowQuestionReviewerClosedAnswerCodeLine("  NamePeer  ")).toBe("Stored answer: Name the peer");
   });
 });
 
 describe("secureNowQuestionReviewerClosedAnswerTextLine", () => {
   it("returns trimmed answer text for display", () => {
-    expect(secureNowQuestionReviewerClosedAnswerTextLine("  Name the peer  ")).toBe("Name the peer");
+    expect(secureNowQuestionReviewerClosedAnswerTextLine("  Name the peer  ", "NamePeer")).toBe("Stored answer text: Name the peer");
   });
 });
 
 describe("secureNowQuestionReviewerClosedDispositionReasonLine", () => {
   it("returns trimmed disposition reasons for display", () => {
-    expect(secureNowQuestionReviewerClosedDispositionReasonLine("  Operator selected the peer.  ")).toBe(
-      "Operator selected the peer.",
-    );
+    expect(secureNowQuestionReviewerClosedDispositionReasonLine("  Operator selected the peer.  ")).toBe(`r`n      "Stored disposition reason: Operator selected the peer.",`r`n    );
   });
 });
 
@@ -315,7 +313,7 @@ describe("secureNowQuestionReviewerReasonTextLine", () => {
 
   it("labels stored-empty reason separately from omitted reason", () => {
     expect(secureNowQuestionReviewerReasonTextLine(null)).toBe("Reason was not stored.");
-    expect(secureNowQuestionReviewerReasonTextLine("   ")).toBe("Reason was stored empty.");
+    expect(secureNowQuestionReviewerReasonTextLine("   ")).toBe("Queue note was stored empty.");
   });
 });
 
@@ -328,5 +326,17 @@ describe("secureNowQuestionReviewerSourceLine", () => {
     expect(secureNowQuestionReviewerSourceLine(null)).toBe("Source line was not stored.");
     expect(secureNowQuestionReviewerSourceLine("")).toBe("Source line was stored empty.");
     expect(secureNowQuestionReviewerSourceLine("   ")).toBe("Source line was stored empty.");
+  });
+});
+
+
+describe("stored answer and disposition labels", () => {
+  it("distinguishes repeated answer text from a distinct stored text", () => {
+    expect(secureNowQuestionReviewerClosedAnswerTextLine("NamePeer", "NamePeer")).toBe("Stored answer text repeats the stored answer code.");
+    expect(secureNowQuestionReviewerClosedAnswerTextLine("Name the peer", "NamePeer")).toBe("Stored answer text: Name the peer");
+  });
+
+  it("labels stored disposition reasons", () => {
+    expect(secureNowQuestionReviewerClosedDispositionReasonLine("Operator chose it.")).toBe("Stored disposition reason: Operator chose it.");
   });
 });

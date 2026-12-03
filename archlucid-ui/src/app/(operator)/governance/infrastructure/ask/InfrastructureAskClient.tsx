@@ -169,11 +169,15 @@ function formatInfraEvidenceAskAnswer(answer: string | null): string {
     return "Answer was not stored.";
   }
 
-  if (answer.length === 0) {
+  if (answer === "") {
     return "Answer was stored empty.";
   }
 
-  return answer;
+  if (answer.trim().length === 0) {
+    return "Answer was stored as whitespace only.";
+  }
+
+  return answer.trim();
 }
 
 export type InfrastructureAskPresentation = "page" | "drawer";

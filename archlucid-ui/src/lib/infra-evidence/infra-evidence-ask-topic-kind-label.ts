@@ -13,7 +13,7 @@ export function formatInfraEvidenceAskTopicKindLabel(topicKind: string): string 
   const trimmed = topicKind.trim();
 
   if (trimmed.length === 0) {
-    return "Topic was not stored";
+    return topicKind.length === 0 ? "Topic was not stored." : "Topic was stored empty.";
   }
 
   const mapped = INFRA_EVIDENCE_ASK_TOPIC_KIND_LABELS[trimmed];
@@ -22,7 +22,6 @@ export function formatInfraEvidenceAskTopicKindLabel(topicKind: string): string 
     return mapped;
   }
 
-  const spaced = trimmed.replace(/([a-z])([A-Z])/g, "$1 $2");
 
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+  return Topic code ${trimmed} has no reviewer label.`;
 }

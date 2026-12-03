@@ -102,7 +102,11 @@ export function secureNowQuestionDispositionMutationResourceId(
       return trimmed;
     }
 
-    if (secureNowQuestionIsPolicyPackDispositionRow(question)) {
+  if (question.resourceId === "") {
+    return "";
+  }
+
+  if (secureNowQuestionIsPolicyPackDispositionRow(question)) {
       return "";
     }
 
@@ -195,7 +199,7 @@ export function secureNowQuestionPackAnswerChoiceLabel(
 
 export function secureNowQuestionReviewerScopeLabel(
   question: Pick<SecureNowQuestion, "source" | "scopeKind" | "questionKey" | "questionText">,
-  _matchesInferredConnection: boolean,
+  matchesInferredConnection: boolean,
 ): string {
   const trimmedScope = question.scopeKind?.trim() ?? "";
   if (trimmedScope.length > 0) {
@@ -265,6 +269,10 @@ export function secureNowQuestionReviewerSourceLabel(
   _matchesInferredConnection: boolean,
 ): string {
   const source = question.source;
+
+  if (matchesInferredConnection) {
+    return "Asked because a connection was inferred. Answering does not store a link.";
+  }
 
   if (source === null || source === undefined) {
     return "Question source was not stored.";

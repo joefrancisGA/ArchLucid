@@ -46,7 +46,11 @@ export function secureNowQuestionResourceDisplayName(question: SecureNowQuestion
     const inferredScope = secureNowQuestionPackScopeKindFromPrompt(question.questionText ?? "");
 
     if (inferredScope === "ResourceGroup") {
-      return "Resource group question";
+      return "Resource group question. Scope was inferred from the question text, not stored.";
+    }
+
+    if (inferredScope === "Subscription") {
+      return "Subscription question";
     }
 
     return "Policy pack question. Stored scope was not on this title.";

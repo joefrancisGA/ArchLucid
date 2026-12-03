@@ -117,7 +117,7 @@ function mapListedOptionalStringPreservingEmpty(value: unknown): string | null {
 
   const trimmed = value.trim();
 
-  return trimmed.length > 0 ? trimmed : null;
+  return trimmed;
 }
 
 function mapListedOptionalStringCollapsingWhitespace(value: unknown): string | null {
@@ -140,7 +140,7 @@ function mapListedOptionalExpirationUtc(value: unknown): string | null {
     return null;
   }
 
-  return secureNowQuestionDispositionPostExpirationTimestampUnparsable(mapped) ? null : mapped;
+  return mapped;
 }
 
 function parseJsonBooleanOrNull(value: unknown): boolean | null {
@@ -499,8 +499,8 @@ export function mapSecureNowQuestionDisposition(raw: Record<string, unknown>): S
     source: mapDispositionRequiredString(raw.source),
     scopeKind: mapDispositionRequiredString(raw.scopeKind),
     status: mapDispositionRequiredString(raw.status),
-    answerCode: mapListedOptionalString(raw.answerCode),
-    answerText: mapListedOptionalString(raw.answerText),
+    answerCode: mapListedOptionalStringPreservingStoredEmpty(raw.answerCode),
+    answerText: mapListedOptionalStringPreservingStoredEmpty(raw.answerText),
     reason: mapDispositionRequiredString(raw.reason),
     expirationUtc: mapDispositionRequiredString(raw.expirationUtc),
     isExpired: mapJsonBoolean(raw.isExpired),
@@ -610,7 +610,7 @@ function mapListedAnswerCodes(value: unknown): readonly string[] | null {
   return value
     .filter((entry): entry is string => typeof entry === "string")
     .map((entry) => entry.trim())
-    .filter((entry) => entry.length > 0);
+    ;
 }
 
 function mapQuestion(raw: Record<string, unknown>): SecureNowQuestion {
@@ -618,28 +618,23 @@ function mapQuestion(raw: Record<string, unknown>): SecureNowQuestion {
     dispositionId: mapListedOptionalString(raw.dispositionId),
     snapshotId: typeof raw.snapshotId === "string" ? raw.snapshotId.trim() : "",
     subscriptionId: mapListedOptionalStringPreservingEmpty(raw.subscriptionId),
-    resourceId: mapListedOptionalString(raw.resourceId),
+    resourceId: mapListedOptionalStringPreservingStoredEmpty(raw.resourceId),
     questionKey: mapListedOptionalString(raw.questionKey),
     source: mapListedOptionalStringPreservingEmpty(raw.source),
     scopeKind: mapListedOptionalStringPreservingEmpty(raw.scopeKind),
-    status: typeof raw.status === "string"
-      ? (() => {
-        const trimmed = raw.status.trim();
-        return trimmed.length > 0 ? trimmed : null;
-      })()
-      : null,
+    status: typeof raw.status === "string" ? raw.status.trim() : null,
     questionText: mapListedQuestionText(raw.questionText),
     resourceType: mapListedOptionalString(raw.resourceType),
     resourceName: mapListedOptionalString(raw.resourceName),
     reasonText: mapListedOptionalStringPreservingEmpty(raw.reasonText),
     sourceLine: mapListedOptionalStringPreservingEmpty(raw.sourceLine),
     answerCodes: mapListedAnswerCodes(raw.answerCodes),
-    evidenceFingerprint: mapListedOptionalString(raw.evidenceFingerprint),
+    evidenceFingerprint: mapListedOptionalStringPreservingStoredEmpty(raw.evidenceFingerprint),
     expirationUtc: mapListedOptionalExpirationUtc(raw.expirationUtc),
     isExpired: mapJsonBooleanOrNull(raw.isExpired),
-    answerCode: mapListedOptionalString(raw.answerCode),
-    answerText: mapListedOptionalString(raw.answerText),
-    reason: mapListedOptionalString(raw.reason),
+    answerCode: mapListedOptionalStringPreservingStoredEmpty(raw.answerCode),
+    answerText: mapListedOptionalStringPreservingStoredEmpty(raw.answerText),
+    reason: mapListedOptionalStringPreservingStoredEmpty(raw.reason),
   };
 }
 
