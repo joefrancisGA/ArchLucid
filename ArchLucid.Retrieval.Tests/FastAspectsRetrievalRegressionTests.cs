@@ -43,11 +43,15 @@ public sealed class FastAspectsRetrievalRegressionTests
     }
 
     [Fact]
-    public void Policy_pack_chunk_shape_change_invalidates_only_the_old_policy_fingerprint()
+    public void Unicode_chunk_shape_change_invalidates_all_affected_strategy_fingerprints()
     {
         static string Hash(string label) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(label)));
         Assert.NotEqual(Hash("PolicyPackChunker:900:120"), ChunkingStrategyFingerprint.Compute(CorpusKind.PolicyPack));
-        Assert.Equal(Hash("PriorManifestChunker:800:100"), ChunkingStrategyFingerprint.Compute(CorpusKind.PriorManifest));
+        Assert.NotEqual(Hash("PolicyPackChunker:900:120:v2"), ChunkingStrategyFingerprint.Compute(CorpusKind.PolicyPack));
+        Assert.NotEqual(Hash("PriorManifestChunker:800:100"), ChunkingStrategyFingerprint.Compute(CorpusKind.PriorManifest));
+        Assert.NotEqual(Hash("SimpleTextChunker:1200:150"), ChunkingStrategyFingerprint.Compute(CorpusKind.Conversation));
+        Assert.NotEqual(Hash("StructureAwareTextChunker:1200:150"),
+            ChunkingStrategyFingerprint.Compute(CorpusKind.Conversation, ArchLucid.Core.Configuration.RetrievalChunkingStrategy.Semantic));
     }
 
     [Fact]
