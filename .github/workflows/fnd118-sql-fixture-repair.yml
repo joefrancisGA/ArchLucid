@@ -1,0 +1,42 @@
+name: FND-118 exact mounted SQL regression repair
+
+# One-off verification. Never merge this workflow.
+"on":
+  push:
+    branches: [evidence/fnd118-sql-share-fixture-20261203]
+    paths: ['.github/workflows/fnd118-sql-fixture-repair.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  sql:
+    name: FND-118 authenticated coverage on disposable SQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build Release with repository checks
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "e2d978b5355b6ba2032c5978bd19d3109bf65558"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/fnd118-sql-fixture-repair.yml"
+          dotnet build ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release -m:1 -p:TreatWarningsAsErrors=true
+      - name: Run exactly the mounted FND-118 SQL case
+        run: |
+          set -euo pipefail
+          bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/fnd118-sql" --case ArchLucid.Api.Tests.Fnd118DependencyCoverageSqlIntegrationTests.Both_products_preserve_scoped_coverage_and_native_evidence_through_authenticated_http
+          python3 scripts/ci/verify_arc_release_trx.py "$RUNNER_TEMP/fnd118-sql/01/case.trx" 'Both_products_preserve_scoped_coverage_and_native_evidence_through_authenticated_http:1'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fnd118-exact-sql-evidence
+          path: ${{ runner.temp }}/fnd118-sql/
+          retention-days: 5
