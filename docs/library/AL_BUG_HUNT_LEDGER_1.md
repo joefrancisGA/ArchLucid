@@ -9161,6 +9161,14 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 ---
 
 ## Zone: extraction-router
+2026-12-03 seed hunt (seed-only, catalog reseed): no rotation (`shouldRotate: false`; run-log streak on `architecture-recommendation` is **1× dry**, not **3×**.). Picker **`extraction-router`** (`seedHunt: true`; empty candidate queue after hunt **#258** hits). Re-read `DifficultyBasedExtractionRouter` partials (marker boundaries, classify, lifecycle helpers); Unicode delimiter / regulatory-marker class saturated at **#258** — no hunt-ready row without repeating probe pattern. Seeded five catalog `(candidate)` monitors below. Scoped `FullyQualifiedName~DifficultyBasedExtractionRouter` **142/142** on worktree @ `48f550c646` (`RunAnalyzers=false`). No production code changed. Private beta: n/a.
+
+- [ ] (candidate) `FindBoundedOwnershipMarkerIndex` — French guillemets U+00AB/U+00BB around `owner` labels — locus: ownership start/end delimiters; input: `«owner»` RACI with `unowned` elsewhere; wrong outcome: false ownership gap; reachability: EU audit paste (catalog reseed).
+- [ ] (candidate) `ContainsHumanReviewMarker` — `cmmc-level-2` hyphenated checklist shorthand not in marker needles — locus: regulatory marker list; input: CMMC workbook header; wrong outcome: clear extraction vs human review; reachability: compliance workbook paste (catalog reseed).
+- [ ] (candidate) `MatchesAsciiHyphenNeedle` — horizontal bar U+2015 inside `to be` token header — locus: hyphen needle set; input: PDF `to―be` lifecycle heading; wrong outcome: target scope not tagged; reachability: typography export (catalog reseed).
+- [ ] (candidate) `ContainsPhraseMarker` — medium mathematical space U+205F inside `data protection` regulatory phrase — locus: phrase whitespace flex; input: typo-spaced regulatory header; wrong outcome: human-review miss; reachability: spaced phrase family (catalog reseed).
+- [ ] (candidate) `RequiresHumanReview` — pipe-table row regulatory keyword only on continuation line — locus: structured vs row scan ordering; input: markdown RACI table; wrong outcome: structured path skips human review; reachability: structured ingest (catalog reseed).
+
 2026-11-17 thorough hunt #258 (hit): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Promoted double low quotation U+201E/U+201F around owner labels; added `hipaa-security-rule` human-review marker; extended hyphen needles with U+30FB ideographic hyphen for CJK to-be token headers; matrix case `double-low-quotation-owner`; regressions in `DifficultyBasedExtractionRouterHunt258ProbeTests`. Cheap-disproof closed two sibling `(candidate)` rows — **valid-no-repro** narrow no-break U+202F inside `data protection` (flexible phrase whitespace; regression `Classify_returns_human_review_for_data_protection_with_narrow_no_break_space`), **valid-no-repro** narrow no-break U+202F inside as-is token paired with ASCII `to be` (dual lifecycle; regression `Classify_returns_ambiguous_for_narrow_no_break_as_is_typo_with_ascii_to_be`). Reseeded five `(candidate)` rows below. Scoped filter **142/142** passed (`RunAnalyzers=false`). Private beta: HIPAA Security Rule workbook shorthand routes to human review; CJK ideographic-hyphen to-be headers tag target-state components; German double-low-quotation RACI paste no longer spurious ownership gaps when legacy capacity is unowned elsewhere.
 - [x] (proven) `FindBoundedOwnershipMarkerIndex` — double low quotation U+201E/U+201F German labels — **hit 2026-11-17 thorough hunt #258:** U+201E/U+201F delimiters; matrix `double-low-quotation-owner`; regression `Extract_does_not_emit_ownership_gap_for_double_low_quotation_owner_label_with_unowned`. [class:fail-open-validation]
 - [x] (valid-no-repro) `ContainsPhraseMarker` — narrow no-break U+202F inside spaced regulatory phrases — **cheap-disproof 2026-11-17 thorough hunt #258:** flexible phrase whitespace; regression above.
@@ -9368,18 +9376,18 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 2026-09-26 seed hunt (seed→hit): reseeded extraction-router; proved `LooksAmbiguous` omitted `present state`/`future state`/`as-is`/`to-be` while `InferLifecycleScopeForIndex` already recognized them, so dual-lifecycle prose classified `ClearExtraction` and stamped `DirectlyEstablished`; fixed by extending ambiguous markers; regressions `Classify_returns_ambiguous_for_present_and_future_state` and `Extract_does_not_treat_present_and_future_state_prose_as_directly_established`; 36 scoped DifficultyBasedExtractionRouter tests passed.
 
 - **id:** extraction-router
-- **status:** unseeded
+- **status:** open
 - **impact:** medium
 - **aliases:** extraction router; difficulty router
 - **paths:** ArchLucid.Application/ArchitectureIntelligence/DifficultyBasedExtractionRouter.cs; ArchLucid.Application/ArchitectureIntelligence/DifficultyBasedExtractionRouter.Classify.cs; ArchLucid.Application/ArchitectureIntelligence/DifficultyBasedExtractionRouter.Extract.cs; ArchLucid.Application/ArchitectureIntelligence/DifficultyBasedExtractionRouter.LifecycleHelpers.cs
 - **test-filter:** FullyQualifiedName~DifficultyBasedExtractionRouterTests
-- **hunts:** 0
+- **hunts:** 1
 - **bugs-found:** 0
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** never
+- **last-hunt:** 2026-12-03
 - **last-bug:** never
 - **related-pd-tb:** none
-- **code-changed-since:** yes
+- **code-changed-since:** no
 
 2026-10-12 seed hunt (seed-only): re-read the four selected router partials after three commits since the previous hunt and reviewed the focused tests. Promoted/reviewed a bounded email-domain `owner` candidate: `ops@owner.example.com` can be accepted at `@` as a marker start boundary while a separate `unowned` mention causes a false ownership-gap extraction. The focused repro was attempted but blocked before test discovery by unrelated missing `unmappedRoles` and `warnings` members in `AzureInventorySecurityEdgeMaterializer.cs`; no production or regression code changed.
 
