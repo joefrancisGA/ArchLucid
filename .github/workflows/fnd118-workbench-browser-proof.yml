@@ -1,0 +1,41 @@
+name: FND-118 browser workbench proof
+
+# Branch-only mock evidence. Do not merge this workflow.
+"on":
+  push:
+    branches: [evidence/fnd118-workbench-browser-20261203]
+    paths: ['.github/workflows/fnd118-workbench-browser-proof.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    name: FND-118 Architecture and SecureNow browser assessments
+    runs-on: ubuntu-latest
+    timeout-minutes: 27
+    env:
+      NEXT_PUBLIC_E2E_ALLOW_DEMO_BLOCKED_ROUTES: '1'
+      NEXT_PUBLIC_DEMO_MODE: 'true'
+      NEXT_PUBLIC_DEMO_STATIC_OPERATOR: 'true'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Install locked UI and Chromium dependencies
+        working-directory: archlucid-ui
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Run only the two FND-118 workbench browser cases
+        working-directory: archlucid-ui
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "7b3bb5f6ee3558b15df5c3e34e43688c5bfdbdf4"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/fnd118-workbench-browser-proof.yml"
+          npm run test:e2e:mock:functional -- e2e/operational-dependency-coverage.mock.spec.ts --retries=0
