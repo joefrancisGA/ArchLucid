@@ -1,6 +1,7 @@
 using System.Text;
 
 using ArchLucid.Application.Architecture;
+using ArchLucid.Application.Findings;
 using ArchLucid.Application.Governance;
 using ArchLucid.Application.Pilots;
 using ArchLucid.Core.Analysis;
@@ -91,6 +92,12 @@ public static class CareerExportCoverageHonestyComposer
             FormatMeasurementFloorMarkdown(input).Trim(),
             "## Analysis coverage\n\n" + AnalysisCoverageCopy.Explain(AuthorityAnalysisCoverage.Evaluate(input.FindingsSnapshot)),
         ];
+
+        string? contradictionMarkdown = AzureStorageCaptureConflictNotes.FormatForExport(input.FindingsSnapshot);
+        if (contradictionMarkdown is not null)
+        {
+            sections.Add(contradictionMarkdown);
+        }
 
         string classificationMarkdown = FormatClassificationBandMarkdown(input.ClassificationCounts).Trim();
 
