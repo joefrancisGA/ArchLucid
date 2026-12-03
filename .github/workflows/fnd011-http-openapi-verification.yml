@@ -36,6 +36,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           python3 -m unittest discover -s scripts/ci/tests -p 'test_fnd011_http_scope.py'
+          python3 -m unittest discover -s scripts/ci/tests -p 'test_check_openapi_contract_snapshot.py'
           python3 scripts/ci/fnd011_http_scope.py "$BASE_SHA" >> "$GITHUB_OUTPUT"
 
   http-and-contract:
@@ -84,9 +85,6 @@ jobs:
       - name: Require owner 200 and foreign tenant 404 with exchange enabled
         if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
         run: dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release --no-build --filter "FullyQualifiedName~SecureNowEnabledPersistedHttpTests" --logger "console;verbosity=normal"
-      - name: Test OpenAPI snapshot wrapper
-        if: github.event_name == 'workflow_dispatch'
-        run: python3 -m unittest discover -s scripts/ci/tests -p 'test_check_openapi_contract_snapshot.py'
       - name: Verify official OpenAPI v1 snapshot
         if: github.event_name == 'workflow_dispatch'
         run: bash scripts/ci/check_openapi_contract_snapshot.sh --use-existing-build
