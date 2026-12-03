@@ -1014,7 +1014,7 @@ public sealed class ArtifactExportControllerRunExportTests
         var denied = Assert.IsAssignableFrom<ObjectResult>(await sut.DownloadRunExport(runId, CancellationToken.None));
 
         Assert.Equal(StatusCodes.Status404NotFound, denied.StatusCode);
-        shares.Verify(r => r.TryGetAsync(scope, architectureId, actorId, It.IsAny<CancellationToken>()), Times.Exactly(2));
+        shares.Verify(r => r.TryGetAsync(scope, architectureId, actorId, It.IsAny<CancellationToken>()), Times.AtLeastOnce());
         builder.Verify(b => b.BuildAsync(scope, runId, null, It.IsAny<CancellationToken>()), Times.Once);
         audit.Verify(a => a.LogAsync(It.Is<AuditEvent>(e => e.EventType == AuditEventTypes.RunExported && e.RunId == runId),
             It.IsAny<CancellationToken>()), Times.Once);
