@@ -39,4 +39,33 @@ public sealed class AzureInventoryDiagnosticDestinationParserTests
             ArmResourceIdNormalizer.Normalize(
                 "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.EventHub/namespaces/eh1"));
     }
+
+    [Fact]
+    public void EnumerateDestinationArmIds_uses_valid_aliases_when_primary_fields_are_unusable()
+    {
+        using JsonDocument document = JsonDocument.Parse("""
+            {
+              "workspaceId": "   ",
+              "workspaceResourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.OperationalInsights/workspaces/log1",
+              "eventHubResourceId": false,
+              "eventHubAuthorizationRuleId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.EventHub/namespaces/eh1/authorizationRules/send"
+            }
+            """);
+
+        AzureInventoryDiagnosticDestinationParser.EnumerateDestinationArmIds(document.RootElement)
+            .Should().Equal(
+                "/subscriptions/sub/resourcegroups/rg/providers/microsoft.operationalinsights/workspaces/log1",
+                "/subscriptions/sub/resourcegroups/rg/providers/microsoft.eventhub/namespaces/eh1");
+    }
+
+    [Theory]
+    [InlineData("[]")]
+    [InlineData("null")]
+    [InlineData("""{"workspaceId":false,"storageAccountId":23}""")]
+    public void HasAnyDestination_returns_false_if_no_destination_strings_exist(string json)
+    {
+        using JsonDocument document = JsonDocument.Parse(json);
+
+        AzureInventoryDiagnosticDestinationParser.HasAnyDestination(document.RootElement).Should().BeFalse();
+    }
 }

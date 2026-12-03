@@ -79,4 +79,27 @@ public sealed class SponsorRoiBoardPackMarkdownBuilderTests
         markdown.Should().Contain("Committed time was not stored.");
         markdown.Should().Contain("Estimated savings was not stored.");
     }
+
+    [Fact]
+    public void Build_keeps_multiline_labels_and_pipe_text_in_their_original_rows()
+    {
+        SponsorRoiSummaryResponse summary = new()
+        {
+            TopSystemicIssues =
+            [
+                new SystemicIssueSummary { Category = "Network\rPaths", Severity = "High\r\nRisk", Count = 2 }
+            ],
+            Systems =
+            [
+                new SystemLatestRunRoi { SystemName = "Payments|Gateway\rEast", RunId = "run-1" }
+            ]
+        };
+
+        string markdown = SponsorRoiBoardPackMarkdownBuilder.Build(
+            "Acme Corp", new DateTime(2026, 5, 1, 0, 0, 0, DateTimeKind.Utc), summary, null);
+
+        markdown.Should().Contain("| Network Paths | High Risk | 2 |");
+        markdown.Should().Contain(
+            "| Payments/Gateway East | `run-1` | Committed time was not stored. | Estimated savings was not stored. |");
+    }
 }
