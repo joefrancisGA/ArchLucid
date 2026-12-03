@@ -80,3 +80,16 @@ variable "worker_keyvault_identity_name" {
   description = "Name of the Worker user-assigned identity used for Key Vault secret resolution."
   default     = "id-archlucid-worker-keyvault"
 }
+
+# FinOps tag keys (TB-910) — merged via archlucid-finops-tags module.
+variable "finops_environment" {
+  type        = string
+  default     = ""
+  description = "Optional Environment tag for cost allocation."
+}
+
+variable "finops_cost_center" {
+  type        = string
+  default     = ""
+  description = "Optional CostCenter tag for chargeback."
+}

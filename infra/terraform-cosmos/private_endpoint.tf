@@ -3,7 +3,7 @@ resource "azurerm_private_dns_zone" "cosmos" {
 
   name                = "privatelink.documents.azure.com"
   resource_group_name = local.dns_zone_resource_group_name
-  tags                = var.tags
+  tags     = module.finops_tags.merged_tags
 }
 
 resource "azurerm_private_dns_zone_virtual_network_link" "cosmos" {
@@ -13,7 +13,7 @@ resource "azurerm_private_dns_zone_virtual_network_link" "cosmos" {
   resource_group_name   = local.dns_zone_resource_group_name
   private_dns_zone_name = azurerm_private_dns_zone.cosmos[0].name
   virtual_network_id    = trimspace(var.virtual_network_id)
-  tags                  = var.tags
+  tags     = module.finops_tags.merged_tags
 }
 
 resource "azurerm_private_endpoint" "cosmos" {
@@ -23,7 +23,7 @@ resource "azurerm_private_endpoint" "cosmos" {
   location            = local.azure_location
   resource_group_name = local.resource_group_name
   subnet_id           = trimspace(var.private_endpoint_subnet_id)
-  tags                = var.tags
+  tags     = module.finops_tags.merged_tags
 
   private_service_connection {
     name                           = "cosmos-psc"

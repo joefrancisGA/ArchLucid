@@ -2480,7 +2480,7 @@ All **P0** **V1**: visible-boundary button contract + design-system rule (**TB-2
 | TB-2404 | **Done** (2026-12-03) — execute falsification tests for adversarial challenges and record refuted/survived/not-testable/human-input outcomes | AI/Agent readiness P1 ? **V2**; extends **TB-1983**; size L |
 | TB-2405 | **Done** (2026-12-03) — per-finding evidence scope statement showing examined and unexamined coverage | Explainability P1 ? **V2**; pairs **TB-2402** and main-package provenance surfacing; size M |
 | TB-2406 | **Done** (2026-12-03) — surface origin, support, verifier, and evidence scope on the main review package and exports | Trustworthiness P1 ? **V2**; depends on **TB-2402**/**TB-2405**; size M |
-| TB-2407 | V2 ? independent critic/escalation engine identity and model-independence configuration | AI/Agent readiness P2 ? **V2**; depends on **TB-2402** and **TB-2106**; size M |
+| TB-2407 | **Done** (2026-12-04) — critic/escalation catalog alias lineage + structural independence gate on exports | AI/Agent readiness P2 ? **V2**; depends on **TB-2402** and **TB-2106**; size M |
 | TB-2408 | V2 ? paired engine-strength evaluation for candidate versus baseline analysis across deterministic cohorts; report win/draw/loss and per-agent-family regressions without buyer-facing Elo claims | AI/Agent readiness P2 ? **V2**; extends the synthetic/golden evaluation corpus; size L |
 | TB-2409 | **Done** (2026-12-03) — stable-conclusion gate for decision-grade findings; keep high-severity dependency, mitigation, contradiction, or evidence gaps unresolved until falsification and scope checks complete | Trustworthiness P1 ? **V2**; depends on **TB-2404**/**TB-2405**; size M |
 | TB-2410 | **Done** (2026-12-03) — ordered SecureNow remediation paths; `OrderedSecureNowRemediationPathPlanner` greedy simulation | Security P1 ? **V2**; extends **SA-10**/**SA-13**; size L |
@@ -24348,7 +24348,7 @@ Private-beta access-path P0: prove tenant scope cannot be steered by forged x-te
 
 ---
 
-## TB-910 ? Cross-stack FinOps tagging convention (P2)
+## TB-910 — Cross-stack FinOps tagging convention (P2) — **Done** (2026-12-04)
 
 **Window:** V2 ? WAF Cost Optimization pillar 2026-07-20.
 
@@ -52304,7 +52304,7 @@ If the brief is short, `buildEvidenceBackedIntakeBrief` writes boilerplate from 
 
 **Depends on:** **TB-2402**, **TB-2405**, **TB-1984**.
 
-## TB-2407 — Independent critic and escalation engine identity (P2) — **Open**
+## TB-2407 — Independent critic and escalation engine identity (P2) — **Done** (2026-12-04)
 
 **Window:** V2. **Size:** M.
 

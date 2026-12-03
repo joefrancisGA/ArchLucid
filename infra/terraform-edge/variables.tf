@@ -124,3 +124,16 @@ variable "api_route_patterns_when_marketing_enabled" {
     "/metrics",
   ]
 }
+
+# FinOps tag keys (TB-910) — merged via archlucid-finops-tags module.
+variable "finops_environment" {
+  type        = string
+  default     = ""
+  description = "Optional Environment tag for cost allocation."
+}
+
+variable "finops_cost_center" {
+  type        = string
+  default     = ""
+  description = "Optional CostCenter tag for chargeback."
+}

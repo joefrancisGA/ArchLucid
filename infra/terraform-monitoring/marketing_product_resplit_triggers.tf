@@ -34,7 +34,7 @@ resource "azurerm_monitor_metric_alert" "ui_container_cpu_high" {
     action_group_id = azurerm_monitor_action_group.ops[0].id
   }
 
-  tags = var.tags
+  tags     = module.finops_tags.merged_tags
 }
 
 resource "azurerm_monitor_metric_alert" "ui_container_replicas_saturated" {
@@ -62,7 +62,7 @@ resource "azurerm_monitor_metric_alert" "ui_container_replicas_saturated" {
     action_group_id = azurerm_monitor_action_group.ops[0].id
   }
 
-  tags = var.tags
+  tags     = module.finops_tags.merged_tags
 }
 
 module "first_tenant_funnel_workbook" {
@@ -72,5 +72,5 @@ module "first_tenant_funnel_workbook" {
   resource_group_name = var.resource_group_name
   location = local.first_tenant_funnel_workbook_enabled ? data.azurerm_resource_group.insights[0].location : "eastus"
   application_insights_resource_id = local.first_tenant_funnel_workbook_enabled ? azurerm_application_insights.archlucid[0].id : ""
-  tags = var.tags
+  tags     = module.finops_tags.merged_tags
 }

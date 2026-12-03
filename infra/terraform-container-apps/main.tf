@@ -5,16 +5,18 @@
 # count = local.enabled ? 1 : 0 creates exactly one Azure resource when enabled, zero when disabled.
 # data blocks read existing Azure objects; resource blocks declare infrastructure Terraform owns in state.
 
+module "finops_tags" {
+  source = "../modules/archlucid-finops-tags"
+
+  tags                 = var.tags
+  finops_environment   = var.finops_environment
+  finops_cost_center   = var.finops_cost_center
+}
+
 locals {
   enabled = var.enable_container_apps
 
-  # FinOps: merge application tag + caller tags + optional standard keys (see variables finops_*).
-  merged_tags = merge(
-    { Application = "ArchLucid" },
-    var.tags,
-    length(trimspace(var.finops_environment)) > 0 ? { Environment = trimspace(var.finops_environment) } : {},
-    length(trimspace(var.finops_cost_center)) > 0 ? { CostCenter = trimspace(var.finops_cost_center) } : {}
-  )
+  merged_tags = module.finops_tags.merged_tags
 
   subnet_integrated = local.enabled && length(trimspace(var.container_apps_subnet_id)) > 0
 
