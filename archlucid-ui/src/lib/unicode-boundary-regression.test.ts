@@ -17,11 +17,22 @@ vi.mock("@/lib/api/http", async (importActual) => ({
 }));
 
 describe("Unicode text boundaries", () => {
-  it.each(["🧪", "𠀀", "e\u0301", "👩‍💻", "🇺🇸"])("does not show part of %s in list and stored-text previews", (character) => {
+  const hasIntlSegmenter = typeof Intl !== "undefined" && "Segmenter" in Intl;
+
+  it.each(["🧪", "𠀀"])("does not show part of %s in list and stored-text previews", (character) => {
     const text = "xxxxxx" + character + "zzz";
     expect(truncateForList(text, 8)).toBe("xxxxxx…");
     expect(formatStoredTextPreview(text, 8, "fixture")).toBe("xxxxxx… (fixture)");
   });
+
+  (hasIntlSegmenter ? it : it.skip).each(["e\u0301", "👩‍💻", "🇺🇸"])(
+    "does not show part of %s in list and stored-text previews (requires Intl.Segmenter)",
+    (character) => {
+      const text = "xxxxxx" + character + "zzz";
+      expect(truncateForList(text, 8)).toBe("xxxxxx…");
+      expect(formatStoredTextPreview(text, 8, "fixture")).toBe("xxxxxx… (fixture)");
+    },
+  );
 
   it("preserves both sides of a middle truncation and the export continuation suffix", () => {
     expect(truncateMiddle("x🧪yyyy🧪x", 5)).toBe("x…x");
