@@ -56,9 +56,14 @@ describe("extractGeneratedIntakeBriefTitle", () => {
 
 describe("toReviewDisplayTitle", () => {
   it("does not split a combining character at the review title limit", () => {
-    const prefix = "x".repeat(118);
+    const clampedSentinel = toReviewDisplayTitle("x".repeat(1000));
+    const titleLimit = clampedSentinel.length;
 
-    expect(toReviewDisplayTitle(`${prefix}é migration`)).toBe(`${prefix}…`);
+    // Place the combining sequence at the boundary (previously hard-coded as 118 when limit was 120).
+    const prefix = "x".repeat(titleLimit - 2);
+    const combiningEAcute = `e\u0301`;
+
+    expect(toReviewDisplayTitle(`${prefix}${combiningEAcute} migration`)).toBe(`${prefix}…`);
   });
 
   it("returns the quoted title instead of the whole intake prompt", () => {
