@@ -171,6 +171,22 @@ describe("CommandPalette", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
+  it("does not undo a focused search input's consumed Ctrl+K open request", () => {
+    render(<><input aria-label="Local search" onKeyDown={(event) => {
+      event.preventDefault();
+      requestCommandPaletteOpen("architecture");
+    }} /><CommandPalette /></>);
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Local search" }), { key: "k", ctrlKey: true });
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("does not toggle again while Ctrl+K is held", () => {
+    render(<CommandPalette />);
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true, repeat: true });
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
   it("toggles the dialog on metaKey+K for macOS parity", () => {
     render(<CommandPalette />);
 
