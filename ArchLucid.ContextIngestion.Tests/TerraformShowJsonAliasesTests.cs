@@ -49,6 +49,6 @@ public sealed class TerraformShowJsonAliasesTests
         IReadOnlyList<CanonicalObject> objects = await _sut.ParseAsync(declaration, CancellationToken.None);
 
         CanonicalObject resource = objects.Should().ContainSingle().Subject;
-        resource.Properties.Should().Contain("tf.aliases", "東京🚀 équipe");
+        resource.Properties.Should().ContainKey("tf.aliases").WhoseValue.Should().Be("\u2003東京\uD83D\uDE80 ÉQUIPE\u00a0");
     }
 }
