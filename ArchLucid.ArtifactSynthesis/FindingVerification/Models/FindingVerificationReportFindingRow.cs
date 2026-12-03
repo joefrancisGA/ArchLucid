@@ -26,6 +26,7 @@ public sealed class FindingVerificationReportFindingRow
         init;
     }
 
+    // Legacy property name: the formatter identifies whether the method is actually independent.
     public string? IndependentVerification { get; init; }
 
     public required string TraceText

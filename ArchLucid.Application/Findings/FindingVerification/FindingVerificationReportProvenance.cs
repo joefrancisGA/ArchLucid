@@ -129,12 +129,44 @@ internal static class FindingVerificationReportProvenance
         };
     }
 
-    internal static string? Format(FindingVerificationProvenance? proof) => proof is null ? null :
-        $"Independent deterministic verification ({proof.VerifierVersion}). "
-        + $"Azure inventory snapshot {proof.EvidenceSnapshotId:D}, resource {proof.CloudResourceId:D}, inventory row {proof.EvidenceRowId:D}. "
-        + $"Scope {proof.TenantId:D} / {proof.WorkspaceId:D} / {proof.ProjectId:D}. "
-        + $"Captured {proof.CapturedUtc:O}, maximum capture age at verification: {proof.MaximumCaptureAgeHours} hours. "
-        + $"Coverage: {proof.PropertyKey}={proof.ObservedValue}. {proof.Limitations}";
+    internal static string? Format(FindingVerificationProvenance? proof)
+    {
+        if (proof is null || proof.SchemaVersion != FindingVerificationProvenance.CurrentSchemaVersion)
+            return null;
+
+        string label = proof.Method switch
+        {
+            VerificationMethodKind.SelfCheck => "Self-check (not independent)",
+            VerificationMethodKind.IndependentModel when proof.Independence == VerificationIndependenceKind.Independent
+                => "Independent model assessment",
+            VerificationMethodKind.IndependentModel => "Model assessment (independence not established)",
+            VerificationMethodKind.HumanAdjudication => "Human adjudication",
+            VerificationMethodKind.DeterministicEvidence when proof.Independence == VerificationIndependenceKind.Independent
+                => "Independent deterministic verification",
+            VerificationMethodKind.DeterministicEvidence => "Deterministic verification (independence not established)",
+            _ => "Verification method unknown",
+        };
+        string version = string.IsNullOrWhiteSpace(proof.VerifierVersion) ? "version not recorded" : proof.VerifierVersion;
+        string scope = $"Scope {proof.TenantId:D} / {proof.WorkspaceId:D} / {proof.ProjectId:D}. ";
+        string evidence = proof.Method == VerificationMethodKind.DeterministicEvidence && proof.CloudResourceId.HasValue
+            ? $"Azure inventory snapshot {proof.EvidenceSnapshotId:D}, resource {proof.CloudResourceId:D}, inventory row {proof.EvidenceRowId:D}. "
+            : $"Evidence snapshot {proof.EvidenceSnapshotId?.ToString("D") ?? "not recorded"}, evidence row {proof.EvidenceRowId?.ToString("D") ?? "not recorded"}. ";
+        string freshness = (proof.CapturedUtc, proof.MaximumCaptureAgeHours) switch
+        {
+            (DateTime captured, int maximumAge) => $"Captured {captured:O}, maximum capture age at verification: {maximumAge} hours. ",
+            (DateTime captured, _) => $"Captured {captured:O}. ",
+            (_, int maximumAge) => $"Maximum capture age at verification: {maximumAge} hours. ",
+            _ => string.Empty,
+        };
+        string coverage = proof.PropertyKey is { Length: > 0 } property
+            ? $"Coverage: {property}={proof.ObservedValue}. " : string.Empty;
+        string limits = proof.Method == VerificationMethodKind.DeterministicEvidence
+            ? string.Empty : "Not deterministic proof. ";
+
+        return $"{label} ({version}). {evidence}{scope}"
+            + $"Source {proof.SubjectKind} {proof.SubjectId}, snapshot {proof.SourceSnapshotId:D}. Outcome: {proof.Outcome}. "
+            + $"{freshness}{coverage}{limits}{proof.Limitations}";
+    }
 
     private static bool Bound(Dictionary<string, string> properties, string key, Guid expected) =>
         expected != Guid.Empty && properties.TryGetValue(key, out string? text) &&

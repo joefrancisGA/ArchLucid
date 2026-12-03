@@ -56,12 +56,12 @@ public static class FindingVerificationReportMarkdownRenderer
             builder.AppendLine("|");
         }
 
-        var independent = model.Findings.Where(finding => !string.IsNullOrWhiteSpace(finding.IndependentVerification)).ToList();
-        if (independent.Count > 0)
+        var provenance = model.Findings.Where(finding => !string.IsNullOrWhiteSpace(finding.IndependentVerification)).ToList();
+        if (provenance.Count > 0)
         {
             builder.AppendLine();
-            builder.AppendLine("## Independent evidence from the source findings");
-            foreach (FindingVerificationReportFindingRow finding in independent)
+            builder.AppendLine("## Verification provenance from the source findings");
+            foreach (FindingVerificationReportFindingRow finding in provenance)
                 builder.AppendLine($"- {EscapeCell(finding.FindingId, "Finding ID")}: {EscapeCell(finding.IndependentVerification, "Verification")}");
         }
 

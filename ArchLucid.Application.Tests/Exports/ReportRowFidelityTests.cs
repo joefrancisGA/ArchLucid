@@ -140,7 +140,7 @@ public sealed class ReportRowFidelityTests
             "finding-b | Inventory check | Low | Mitigated | trace-b",
             "finding-c | Dependency check | Medium | Not observed | trace-c",
         ];
-        const string independentEvidence = "Independent evidence from the source findings";
+        const string independentEvidence = "Verification provenance from the source findings";
         AssertSameRows(ListUnder(markdown, "## Per-finding results", "|").Skip(2).Select(ToMarkdownCells),
             expectedFindingRows);
         AssertSameRows(ListUnder(markdown, "## " + independentEvidence, "- "),
