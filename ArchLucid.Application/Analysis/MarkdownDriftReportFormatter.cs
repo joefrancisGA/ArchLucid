@@ -79,11 +79,11 @@ public sealed class MarkdownDriftReportFormatter : IDriftReportFormatter
             sb.AppendLine(
                 "<h2>Differences</h2><table><thead><tr><th>Category</th><th>Path</th><th>Stored</th><th>Regenerated</th><th>Description</th></tr></thead><tbody>");
             foreach (DriftItem item in drift.Items)
-                sb.Append("<tr><td>").Append(WebUtility.HtmlEncode(EscapeTableCell(item.Category))).Append("</td><td>")
-                    .Append(WebUtility.HtmlEncode(EscapeTableCell(item.Path))).Append("</td><td>")
-                    .Append(WebUtility.HtmlEncode(EscapeTableCell(item.StoredValue))).Append("</td><td>")
-                    .Append(WebUtility.HtmlEncode(EscapeTableCell(item.RegeneratedValue))).Append("</td><td>")
-                    .Append(WebUtility.HtmlEncode(EscapeTableCell(item.Description))).AppendLine("</td></tr>");
+                sb.Append("<tr><td>").Append(WebUtility.HtmlEncode(FormatTableCell(item.Category))).Append("</td><td>")
+                    .Append(WebUtility.HtmlEncode(FormatTableCell(item.Path))).Append("</td><td>")
+                    .Append(WebUtility.HtmlEncode(FormatTableCell(item.StoredValue))).Append("</td><td>")
+                    .Append(WebUtility.HtmlEncode(FormatTableCell(item.RegeneratedValue))).Append("</td><td>")
+                    .Append(WebUtility.HtmlEncode(FormatTableCell(item.Description))).AppendLine("</td></tr>");
             sb.AppendLine("</tbody></table>");
         }
 
@@ -97,9 +97,15 @@ public sealed class MarkdownDriftReportFormatter : IDriftReportFormatter
     /// </summary>
     private static string EscapeTableCell(string? value)
     {
-        if (string.IsNullOrWhiteSpace(value))
-            return "Value was not stored.";
+        return FormatTableCell(value).Replace("|", "\\|", StringComparison.Ordinal).Replace("\r", "").Replace("\n", " ");
+    }
 
-        return value.Replace("|", "\\|", StringComparison.Ordinal).Replace("\r", "").Replace("\n", " ");
+    private static string FormatTableCell(string? value)
+    {
+        string formatted = string.IsNullOrWhiteSpace(value) ? "Value was not stored." : value;
+
+        // Normalize CR/LF for both HTML and Markdown table cells to avoid unexpected
+        // whitespace/line breaks in rendered tables.
+        return formatted.Replace("\r", "", StringComparison.Ordinal).Replace("\n", " ", StringComparison.Ordinal);
     }
 }
