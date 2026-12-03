@@ -134,7 +134,7 @@ class OperationalImpactTests(unittest.TestCase):
             "observed": "unavailable", "outcome": "mismatch",
         }], [row for row in comparisons if row["outcome"] == "mismatch"])
         self.assertEqual([], result["materialRegressions"])
-        self.assertNotIn("cause", comparisons[1])
+        self.assertTrue(all("cause" not in row for row in comparisons))
 
     def test_observations_must_be_post_prediction_pinned_unique_and_scope_bound(self):
         for key, value in [("observedUtc", "2026-01-01T00:00:00Z"), ("changeId", "one"),
