@@ -93,6 +93,9 @@ public sealed class OperationalImpactFailoverAcceptanceTests
             new("independent-route", OperationalAvailability.Available, Critical: false, Requires: []),
         ];
         var routeLoss = OperationalImpactEvaluator.Assess(new(nodes, [Primary], TopologyComplete: true));
+        Assert.Equal(OperationalAvailability.Available, routeLoss.Services["orders"]);
+        Assert.Equal(OperationalAvailability.Available, routeLoss.Services["billing"]);
+        Assert.Equal(OperationalAvailability.Available, routeLoss.Services["support"]);
         Assert.Equal(0, routeLoss.MaximumCriticalOutages);
 
         var commonLoss = OperationalImpactEvaluator.Assess(new(nodes, ["shared"], TopologyComplete: true));
