@@ -31,7 +31,9 @@ def candidate(request, *, ignore_clock=False):
                 identifier = waiver["id"]
                 evidence = facts[waiver["finding"]]
                 phase = ("unstarted" if at < waiver["approvedAt"] else "live" if at < waiver["expiresAt"] else "elapsed")
-                inputs = (frozenset(evidence["surface"]), evidence["risk"], frozenset(evidence["control"]),
+                control_stale = not ignore_clock and at >= evidence.get("controlValidUntil", assurance.MAX_TICK + 1)
+                observed_controls = frozenset() if control_stale else frozenset(evidence["control"])
+                inputs = (frozenset(evidence["surface"]), evidence["risk"], observed_controls,
                           evidence["severity"], None if ignore_clock else phase)
                 if request["mode"] == "incremental" and cache_keys.get(identifier) == inputs:
                     continue
@@ -135,6 +137,33 @@ class ConditionalRiskAcceptanceTests(unittest.TestCase):
         self.assertEqual("blocked", report["status"])
         metric = report["runs"]["SecureNow:incremental"]["quiet-expiry"]["metrics"]
         self.assertEqual(2, metric["invalidSuppressionCheckpoints"])
+
+    def test_control_becomes_stale_before_the_approval_and_during_a_quiet_tick(self):
+        world = next(row for row in self.suite["worlds"] if row["id"] == "quiet-expiry")
+        approval = next(row for row in world["approvals"] if row["id"] == "primary")
+        for step in world["checkpoints"]:
+            if step["at"] < approval["expiresAt"]:
+                fact = step["facts"][approval["finding"]]
+                fact["controlValidUntil"] = 4
+                if step["at"] >= 4:
+                    step["expected"]["states"]["primary"] = "evidence-insufficient"
+                    step["expected"]["reviews"] = ["primary"]
+                    step["expected"]["notices"] = ["primary"]
+        pin = assurance.rules.digest(self.suite)
+        request = assurance.request(self.suite, pin, REVISION, "SecureNow", "incremental")
+        result, _ = candidate(request)
+        frames = self.timeline(result, "quiet-expiry")
+        self.assertEqual([0, 4, 5, 6], [frame["at"] for frame in frames])
+        self.assertEqual(["covered", "evidence-insufficient", "expired", "expired"],
+                         [f["decisions"]["primary"]["state"] for f in frames])
+        self.assertFalse(frames[1]["decisions"]["primary"]["suppressed"])
+        self.assertEqual(frames[0]["decisions"]["primary"]["approvalSha256"],
+                         frames[1]["decisions"]["primary"]["approvalSha256"])
+        request_frames = next(w["checkpoints"] for w in request["worlds"] if w["id"] == "quiet-expiry")
+        self.assertNotIn(approval["finding"], request_frames[1]["changes"])
+        bad, _ = candidate(request, ignore_clock=True)
+        report = assurance.evaluate(self.suite, pin, REVISION, [(bad, assurance.rules.digest(bad))])
+        self.assertEqual("blocked", report["status"])
 
     def test_legacy_and_foreign_or_unapproved_records_never_gain_coverage(self):
         receipt, _ = candidate(self.request())

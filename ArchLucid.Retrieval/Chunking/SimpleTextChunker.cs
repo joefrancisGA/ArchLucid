@@ -1,7 +1,7 @@
 namespace ArchLucid.Retrieval.Chunking;
 
 /// <summary>
-///     Character-window chunker with fixed stride <c>max(1, maxChars − overlap)</c>; no sentence awareness.
+///     Character-window chunker with overlap and Unicode-safe boundaries; no sentence awareness.
 /// </summary>
 public sealed class SimpleTextChunker : ITextChunker
 {
@@ -11,21 +11,25 @@ public sealed class SimpleTextChunker : ITextChunker
         if (string.IsNullOrWhiteSpace(text))
             return [];
 
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxChars);
+
+        TextWindowBoundaries boundaries = new(text);
+        int stride = maxChars - Math.Clamp(overlap, 0, maxChars - 1);
         List<string> chunks = [];
         int index = 0;
 
         while (index < text.Length)
         {
-            int length = Math.Min(maxChars, text.Length - index);
-            string chunk = text.Substring(index, length).Trim();
+            int end = boundaries.WindowEnd(index, maxChars);
+            string chunk = text[index..end].Trim();
 
             if (!string.IsNullOrWhiteSpace(chunk))
                 chunks.Add(chunk);
 
-            if (index + length >= text.Length)
+            if (end == text.Length)
                 break;
 
-            index += Math.Max(1, maxChars - overlap);
+            index = boundaries.NextStart(index, end, index + Math.Min(stride, end - index));
         }
 
         return chunks;

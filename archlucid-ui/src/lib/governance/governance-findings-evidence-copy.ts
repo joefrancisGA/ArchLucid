@@ -12,6 +12,7 @@ import {
 } from "@/lib/evidence-orientation/hub-secondary-follow-ups";
 import { inAppHelpHref } from "@/lib/product-documentation-registry";
 import type { EvidenceSourceLink } from "@/lib/evidence-surface-copy";
+import type { ProductLineId } from "@/lib/product-line/product-line-id";
 
 /** Alias for existing imports — prefer {@link GOVERNANCE_FINDINGS_PATH}. */
 export const GOVERNANCE_FINDINGS_CANONICAL_PATH = GOVERNANCE_FINDINGS_PATH;
@@ -23,6 +24,21 @@ export const GOVERNANCE_FINDINGS_CLAIM_HEADING = "What the findings queue is not
 
 export const GOVERNANCE_ARCHITECTURE_FINDINGS_AUDIENCE_LINE =
   "These are architecture review findings for the open review.";
+
+export function governanceFindingsAudienceLine(
+  productLine: ProductLineId,
+  scopedRunId: string | null,
+): string {
+  if (productLine === "security") {
+    return scopedRunId?.trim()
+      ? "These are SecureNow security findings for the selected review."
+      : "These are SecureNow security findings across the current workspace.";
+  }
+
+  return scopedRunId?.trim()
+    ? GOVERNANCE_ARCHITECTURE_FINDINGS_AUDIENCE_LINE
+    : "These are architecture review findings across the current workspace.";
+}
 
 export const GOVERNANCE_FINDINGS_FOLLOW_UPS_TITLE = HUB_SECONDARY_FOLLOW_UPS_TITLES.governanceFindings;
 

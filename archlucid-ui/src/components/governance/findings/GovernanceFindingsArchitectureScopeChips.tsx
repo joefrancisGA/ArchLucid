@@ -22,7 +22,8 @@ export function GovernanceFindingsArchitectureScopeChips(
   }
 
   const thisArchitectureActive = props.scopedArchitectureId !== null;
-  const allArchitecturesActive = props.scopedArchitectureId === null;
+  const lastOpenedArchitectureActive = props.scopedArchitectureId === null && props.lastOpenArchitectureId !== null;
+  const allArchitecturesActive = props.scopedArchitectureId === null && props.lastOpenArchitectureId === null;
 
   return (
     <FilterChipGroup aria-label="Architecture scope" className="flex flex-wrap gap-2">
@@ -34,10 +35,10 @@ export function GovernanceFindingsArchitectureScopeChips(
         )}
         scroll={false}
         className={buyerFilterChipClass(thisArchitectureActive, false)}
-        aria-current={thisArchitectureActive ? "page" : undefined}
-        data-testid="governance-findings-architecture-scope-this"
+        aria-current={thisArchitectureActive || lastOpenedArchitectureActive ? "page" : undefined}
+        data-testid={thisArchitectureActive ? "governance-findings-architecture-scope-this" : "governance-findings-architecture-scope-last-opened"}
       >
-        This architecture
+        {thisArchitectureActive ? "This architecture" : "Last opened architecture"}
       </FilterChip>
       <FilterChip
         href={governanceFindingsArchitectureScopeHrefFromSearch(

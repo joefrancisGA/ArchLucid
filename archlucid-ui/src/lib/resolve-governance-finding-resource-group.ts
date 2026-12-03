@@ -62,7 +62,7 @@ export function resolveGovernanceFindingResourceGroup(
   if (resourceId.length > 0) {
     return {
       key: `resource:${resourceId}`,
-      label: shortenResourceId(resourceId),
+      label: `Resource: ${shortenResourceId(resourceId)}`,
     };
   }
 
@@ -71,7 +71,7 @@ export function resolveGovernanceFindingResourceGroup(
   if (systemName.length > 0) {
     return {
       key: `system:${systemName}`,
-      label: systemName,
+      label: `System: ${systemName}`,
     };
   }
 
@@ -80,7 +80,7 @@ export function resolveGovernanceFindingResourceGroup(
   if (runLabel.length > 0 && runLabel !== " — " && !isUuidLike(runLabel)) {
     return {
       key: `review:${runLabel}`,
-      label: runLabel,
+      label: `Review: ${runLabel}`,
     };
   }
 
@@ -89,12 +89,12 @@ export function resolveGovernanceFindingResourceGroup(
   if (category.length > 0 && category !== " — ") {
     return {
       key: `category:${category}`,
-      label: category,
+      label: `Category: ${category}`,
     };
   }
 
   return {
     key: "resource-id-not-stored",
-    label: "Resource id was not stored.",
+    label: "Resource: id was not stored.",
   };
 }

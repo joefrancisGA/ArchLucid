@@ -1,5 +1,7 @@
 "use client";
 
+import { graphemePrefix } from "@/lib/unicode-text-boundaries";
+
 import { useMemo } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -99,7 +101,15 @@ function previewLines(text: string): readonly string[] {
     chunks.push(
       formatStoredTextPreview(remaining, PREVIEW_LINE_MAX_CHARS, STORED_TEXT_PREVIEW_CONTINUATION.architectureSummarySection),
     );
-    remaining = remaining.slice(PREVIEW_LINE_MAX_CHARS - 3);
+    // Match the displayed prefix instead of skipping a fixed number of UTF-16 units.
+    const consumed = graphemePrefix(remaining, PREVIEW_LINE_MAX_CHARS - 1).length;
+
+    if (consumed === 0) {
+      // A single grapheme exceeds the budget. The continuation note already explains the omission.
+      break;
+    }
+
+    remaining = remaining.slice(consumed).trimStart();
   }
 
   return chunks;
@@ -148,7 +158,7 @@ function sectionSummary(section: ArchitectureStructuredSection): string {
     return entityLabelList(section);
   }
 
-  return normalized.length > 240 ? `${normalized.slice(0, 237)}…` : normalized;
+  return normalized.length > 240 ? `${graphemePrefix(normalized, 237)}…` : normalized;
 }
 
 function sectionProvenanceLabel(section: ArchitectureStructuredSection): string {

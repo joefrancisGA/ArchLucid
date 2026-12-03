@@ -1,7 +1,9 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const inFlightOperationsMock = vi.hoisted(() => [] as readonly unknown[]);
+import type { TrackedInFlightOperation } from "@/lib/operations/in-flight-operations-store";
+
+const inFlightOperationsMock = vi.hoisted((): TrackedInFlightOperation[] => []);
 
 vi.mock("@/hooks/use-shell-in-flight-operations", () => ({
   useShellInFlightOperations: () => inFlightOperationsMock,
@@ -21,6 +23,36 @@ import { RunDetailInFlightDeskChrome } from "@/components/reviews/RunDetailInFli
 import { architectureIdentityPath } from "@/lib/architecture/architecture-routes";
 
 describe("RunDetailInFlightDeskChrome (IS-09 / WS-17)", () => {
+  beforeEach(() => {
+    inFlightOperationsMock.length = 0;
+  });
+
+  it("keeps the active review out of its sibling queue", () => {
+    for (const runId of ["run-a", "run-b"]) {
+      inFlightOperationsMock.push({
+        operationId: `op-${runId}`,
+        title: `Review ${runId}`,
+        href: `/architecture/reviews/${runId}`,
+        startedAtMs: 1_700_000_000_000,
+        stepLabel: "Building graph",
+        state: "Running",
+        heartbeatUtc: null,
+        runId,
+        architectureId: null,
+        retainUntilConsumed: false,
+        terminalToastShown: false,
+      });
+    }
+
+    render(<RunDetailInFlightDeskChrome runId="run-a" pipelineBanner={<div>Running</div>} />);
+
+    expect(screen.getByTestId("review-detail-sibling-in-flight-open-op-run-b")).toHaveAttribute(
+      "href",
+      "/architecture/reviews/run-b?reviewTab=activity",
+    );
+    expect(screen.queryByTestId("review-detail-sibling-in-flight-open-op-run-a")).toBeNull();
+  });
+
   it("shows pipeline banner, escape copy, and sibling queue without blocking the workspace", () => {
     render(
       <RunDetailInFlightDeskChrome

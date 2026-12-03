@@ -292,7 +292,7 @@ export function matchesRiskRegisterFilter(
 
 export function governanceQueueDispositionLabel(row: GovernanceFindingQueueRow): string {
   if (row.recordKind === "decision") {
-    return "Recorded decision";
+    return "Not applicable — recorded decision";
   }
 
   const latestDisposition = row.latestDisposition?.trim() ?? "";

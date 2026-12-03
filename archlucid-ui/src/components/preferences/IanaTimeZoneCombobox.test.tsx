@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { IanaTimeZoneCombobox } from "@/components/preferences/IanaTimeZoneCombobox";
+import { recordRecentIanaTimeZoneId } from "@/lib/iana-time-zone-recent";
 
 vi.mock("@/lib/advisory-schedule-form", () => ({
   resolveBrowserTimeZoneId: () => "America/New_York",
@@ -48,5 +49,24 @@ describe("IanaTimeZoneCombobox", () => {
     fireEvent.click(screen.getByText("Central Time — Chicago"));
 
     expect(onChange).toHaveBeenCalledWith("America/Chicago");
+  });
+  it("highlights and announces the recent zone that Enter will select", () => {
+    window.localStorage.clear();
+    recordRecentIanaTimeZoneId("America/New_York");
+    recordRecentIanaTimeZoneId("America/Chicago");
+    const onChange = vi.fn();
+
+    render(<IanaTimeZoneCombobox ianaTimeZoneId="America/New_York" onIanaTimeZoneIdChange={onChange} />);
+    fireEvent.click(screen.getByTestId("iana-time-zone-combobox-trigger"));
+    const search = screen.getByTestId("iana-time-zone-combobox-search");
+    const recent = screen.getByRole("option", { name: /Central Time — Chicago/ });
+
+    fireEvent.keyDown(search, { key: "ArrowDown" });
+    expect(recent).toHaveAttribute("data-active", "true");
+    expect(search).toHaveAttribute("aria-activedescendant", recent.id);
+    fireEvent.keyDown(search, { key: "Enter" });
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith("America/Chicago");
+    window.localStorage.clear();
   });
 });

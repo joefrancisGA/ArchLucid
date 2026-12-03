@@ -11,6 +11,13 @@ import {
 } from "@/lib/sponsor/sponsor-roi-trend-history-point-display";
 
 describe("sponsor-roi-trend-history-point-display", () => {
+  it("shows a measured zero as zero in the critical trend and its accessible label", () => {
+    const point = { criticalSecurityFindings: 0, realRunCount: 1, simulatorRunCount: 0, snapshotUtc: "2026-05-15T00:00:00Z" };
+
+    expect(sponsorRoiTrendCriticalFindingsDisplay(point)).toBe("0");
+    expect(buildSponsorRoiTrendCriticalBarAriaLabel(point, "May 26", true)).toBe("0 critical findings — May 26");
+  });
+
   it("labels missing history counts as Not returned", () => {
     expect(finiteSponsorRoiHistoryCount(undefined)).toBeNull();
     expect(sponsorRoiTrendCriticalFindingsDisplay({ criticalSecurityFindings: undefined })).toBe("Not returned");

@@ -61,7 +61,7 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
         reviewer.DefaultRequestHeaders.Authorization = new("Bearer", host.Token());
 
         Guid clean = await AdmitAsync("FND076-CLEAN");
-        await WaitForSealAsync(clean);
+        await WaitForSealAsync(clean, "restart-clean");
         string originalHash = await ManifestHashAsync(clean);
         byte[] cleanFindings = await FindingProjectionAsync(clean);
 
@@ -89,7 +89,7 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
         try
         {
             await replacement.StartAsync(ct);
-            await WaitForSealAsync(resumed);
+            await WaitForSealAsync(resumed, "restart-resumed");
             Assert.Equal(pins, await PinIdentityAsync(resumed));
             Assert.Equal(pins, await PinIdentityAsync(clean));
             Assert.Equal(checkpoints, await UpstreamIdentityAsync(resumed));
@@ -119,10 +119,13 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
             return Guid.Parse(operation[4..]);
         }
 
-        async Task WaitForSealAsync(Guid id)
+        async Task WaitForSealAsync(Guid id, string phase)
         {
-            await WaitForWorkerPauseAsync(host, id, ct);
+            FocusedBoundaryTestEvidence.Stage(output, $"{phase}-outbox-terminal");
+            await WaitForPublicationOutboxAsync(host, id, phase, ct);
+            FocusedBoundaryTestEvidence.Stage(output, $"{phase}-manifest-row");
             Assert.Equal(1, await CountAsync(host, id, "SELECT COUNT(*) FROM dbo.GoldenManifests WHERE RunId=@run", ct));
+            FocusedBoundaryTestEvidence.Stage(output, $"{phase}-finalize-readback");
             using HttpResponseMessage finalize = await reviewer.PostAsync(
                 IntegrationTestRunLifecycleSupport.FinalizeReviewRelativeUrl(id.ToString("N")), null, ct);
             CommitRunResponse result = await finalize.ReadJsonForTestAsync<CommitRunResponse>(
@@ -527,6 +530,61 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
 
         output.WriteLine("The worker deferred before claiming context ingestion while the real admission version pin was held.");
         return await ScalarAsync<int>(host, runId, "SELECT AttemptCount FROM dbo.AuthorityPipelineWorkOutbox WHERE RunId=@run", ct);
+    }
+
+    private async Task WaitForPublicationOutboxAsync(ReviewFactory host, Guid runId, string phase, CancellationToken ct)
+    {
+        using var observation = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        observation.CancelAfter(TimeSpan.FromSeconds(45));
+        CancellationToken observed = observation.Token;
+        string state = "not-read";
+        try
+        {
+            await using SqlConnection db = new(host.SqlConnectionString);
+            await db.OpenAsync(observed);
+            using SqlCommand command = db.CreateCommand();
+            command.CommandText = """
+                SELECT CASE
+                    WHEN o.OutboxId IS NULL THEN N'missing-delivery'
+                    WHEN o.DeadLetteredUtc IS NOT NULL THEN N'dead-lettered'
+                    WHEN o.ProcessedUtc IS NOT NULL THEN N'processed'
+                    WHEN o.LastAttemptError LIKE N'%waiting for its admission evidence pins%' THEN N'waiting-admission-pins'
+                    WHEN o.LastAttemptError LIKE N'%evidence bundle is not bound to this run%' THEN N'waiting-evidence-bundle'
+                    WHEN o.LastAttemptError IS NOT NULL THEN N'retry-error-recorded'
+                    WHEN o.LockedUntilUtc > SYSUTCDATETIME() THEN N'leased'
+                    WHEN o.AttemptCount = 0 THEN N'not-claimed'
+                    ELSE N'pending'
+                END
+                FROM (VALUES (1)) AS singleton(n)
+                LEFT JOIN dbo.AuthorityPipelineWorkOutbox AS o
+                  ON o.RunId=@run AND o.TenantId=@tenant AND o.WorkspaceId=@workspace AND o.ProjectId=@project
+                """;
+            command.Parameters.AddWithValue("@run", runId);
+            command.Parameters.AddWithValue("@tenant", ScopeIds.DefaultTenant);
+            command.Parameters.AddWithValue("@workspace", ScopeIds.DefaultWorkspace);
+            command.Parameters.AddWithValue("@project", ScopeIds.DefaultProject);
+
+            do
+            {
+                state = Assert.IsType<string>(await command.ExecuteScalarAsync(observed));
+                if (state is "processed" or "dead-lettered")
+                    break;
+                await Task.Delay(TimeSpan.FromMilliseconds(200), observed);
+            } while (true);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            FocusedBoundaryTestEvidence.Stage(output, $"{phase}-outbox-{state}");
+            throw;
+        }
+        catch (SqlException)
+        {
+            FocusedBoundaryTestEvidence.Stage(output, $"{phase}-outbox-query-error");
+            throw;
+        }
+
+        FocusedBoundaryTestEvidence.Stage(output, $"{phase}-outbox-{state}");
+        Assert.Equal("processed", state);
     }
 
     private static async Task WaitForWorkerPauseAsync(ReviewFactory host, Guid runId, CancellationToken ct)

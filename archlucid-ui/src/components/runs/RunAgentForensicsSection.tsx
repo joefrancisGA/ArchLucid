@@ -1,3 +1,5 @@
+import { graphemePrefix } from "@/lib/unicode-text-boundaries";
+
 import { diagnosticAgentEvaluationPerspective } from "@/lib/agent-evaluation-perspective";
 import { buyerLabelForAgentType } from "@/lib/agent-type-buyer-label";
 import { cn } from "@/lib/utils";
@@ -106,7 +108,7 @@ function notesPreview(full: string | null | undefined): { text: string } {
   if (s.length <= notesPreviewMax)
     return { text: s };
 
-  return { text: `${s.slice(0, notesPreviewMax)}…` };
+  return { text: `${graphemePrefix(s, notesPreviewMax)}…` };
 }
 
 function averageEvidenceGroundingRatio(scores: AgentOutputEvaluationScoreRow[] | undefined): number | null {

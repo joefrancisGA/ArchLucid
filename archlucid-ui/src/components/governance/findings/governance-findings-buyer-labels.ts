@@ -38,6 +38,12 @@ export function governanceBuyerRecordTypePrimary(row: GovernanceFindingQueueRow)
   return formatGovernanceQueueRecordKind(row.recordKind, true);
 }
 
+export function governanceBuyerShowcaseMarker(row: GovernanceFindingQueueRow): string | null {
+  return row.recordKind === "finding" && row.findingId === SHOWCASE_STATIC_DEMO_PRIMARY_FINDING_ID
+    ? "Demo showcase"
+    : null;
+}
+
 export function governanceBuyerRecordTypeSecondary(row: GovernanceFindingQueueRow): string | null {
   if (row.recordKind === "finding" && row.findingId === SHOWCASE_STATIC_DEMO_PRIMARY_FINDING_ID) {
     return "Risk area: PHI minimization · Disposition: Accepted with monitoring";

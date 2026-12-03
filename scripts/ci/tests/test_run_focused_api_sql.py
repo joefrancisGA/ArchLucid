@@ -228,6 +228,23 @@ class FocusedApiSqlResultTests(TestCase):
         self.assertEqual(self.inventory_report(output, outcome="Passed", name=name), ("passed", None, None))
         self.assertEqual(self.inventory_report(output, name=CASE), ("failed", None, None))
 
+    def test_restart_outbox_only_reports_allowlisted_clean_or_resumed_state(self):
+        marker = RUNNER.BOUNDARY_MARKER
+        output = (f"{marker}restart-clean-outbox-waiting-evidence-bundle\n"
+                  f"{marker}restart-clean-outbox-raw-secret\n"
+                  f"{marker}restart-clean-outbox-query-error extra-private-text")
+        self.assertEqual(self.inventory_report(output, name=RUNNER.RESTART_PARITY_CASE),
+                         ("failed", {"stage": "restart-clean-outbox-waiting-evidence-bundle"}, None))
+
+    def test_golden_design_retains_separate_proposal_and_pinned_model_signals(self):
+        marker = RUNNER.BOUNDARY_MARKER
+        output = (f"{marker}design-persisted-proposal-both\n"
+                  f"{marker}design-requirements-retained-no-target-topology\n"
+                  f"{marker}design-persisted-proposal-sql-only private-row")
+        self.assertEqual(self.inventory_report(output, name=RUNNER.GOLDEN_DESIGN_CASE),
+                         ("failed", {"stage": "design-requirements-retained-no-target-topology",
+                                     "proposal": "design-persisted-proposal-both"}, None))
+
     def test_full_worker_failure_names_the_rehearsal_phase_without_process_output(self):
         marker = RUNNER.BOUNDARY_MARKER
         output = (f"{marker}first-worker-checkpoint\n"

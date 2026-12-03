@@ -17,6 +17,18 @@ import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 
 import { GovernanceFindingsQueueSortHeaderCell } from "./GovernanceFindingsQueueSortHeaderCell";
 
+export function governanceFindingsDispositionHeaderHelper(queueMode: GovernanceFindingsQueueMode): string {
+  return queueMode === "assigned-to-me"
+    ? "Recorded disposition for findings; N/A for recorded decision rows."
+    : "Recorded disposition for findings; decision rows are already recorded decisions.";
+}
+
+export function governanceFindingsActionsHeaderHelper(queueMode: GovernanceFindingsQueueMode): string {
+  return queueMode === "assigned-to-me"
+    ? "Open a finding or review when a stored run is available."
+    : "Open this finding or its source review when a stored run is available.";
+}
+
 export function GovernanceFindingsQueueTableHead(props: {
   readonly buyerPolishedShell: boolean;
   readonly queueMode: GovernanceFindingsQueueMode;
@@ -159,7 +171,7 @@ export function GovernanceFindingsQueueTableHead(props: {
             <EnterpriseTableHeaderCell>
               <span>Disposition</span>
               <span className={cn("ml-2 font-normal", OPERATOR_TYPOGRAPHY.helper)}>
-                Disposition is the recorded decision for this finding.
+                {governanceFindingsDispositionHeaderHelper(queueMode)}
               </span>
             </EnterpriseTableHeaderCell>
             <EnterpriseTableHeaderCell>
@@ -198,7 +210,7 @@ export function GovernanceFindingsQueueTableHead(props: {
             <EnterpriseTableHeaderCell>
               <span>Disposition</span>
               <span className={cn("ml-2 font-normal", OPERATOR_TYPOGRAPHY.helper)}>
-                The recorded decision for this finding.
+                {governanceFindingsDispositionHeaderHelper(queueMode)}
               </span>
             </EnterpriseTableHeaderCell>
             <EnterpriseTableHeaderCell>
@@ -230,7 +242,7 @@ export function GovernanceFindingsQueueTableHead(props: {
         <EnterpriseTableHeaderCell>
           <span>Actions</span>
           <span className={cn("ml-2 font-normal", OPERATOR_TYPOGRAPHY.helper)}>
-            Open this finding or its source review.
+            {governanceFindingsActionsHeaderHelper(queueMode)}
           </span>
         </EnterpriseTableHeaderCell>
       </EnterpriseTableHeadRow>

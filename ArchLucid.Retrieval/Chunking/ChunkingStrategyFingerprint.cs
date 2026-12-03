@@ -15,10 +15,10 @@ public static class ChunkingStrategyFingerprint
     {
         string strategyLabel = corpusKind switch
         {
-            CorpusKind.PolicyPack => "PolicyPackChunker:900:120:v2",
-            CorpusKind.PriorManifest => "PriorManifestChunker:800:100",
-            _ when strategy == RetrievalChunkingStrategy.Semantic => "StructureAwareTextChunker:1200:150",
-            _ => "SimpleTextChunker:1200:150",
+            CorpusKind.PolicyPack => "PolicyPackChunker:900:120:v2:unicode-boundaries-v1",
+            CorpusKind.PriorManifest => "PriorManifestChunker:800:100:unicode-boundaries-v1",
+            _ when strategy == RetrievalChunkingStrategy.Semantic => "StructureAwareTextChunker:1200:150:unicode-boundaries-v1",
+            _ => "SimpleTextChunker:1200:150:unicode-boundaries-v1",
         };
 
         byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(strategyLabel));

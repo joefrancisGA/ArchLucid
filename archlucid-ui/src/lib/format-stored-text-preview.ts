@@ -1,3 +1,5 @@
+import { graphemePrefix } from "@/lib/unicode-text-boundaries";
+
 /** Appends when UI shows only the first N characters of stored prose. */
 export function formatStoredTextPreview(
   text: string,
@@ -14,18 +16,7 @@ export function formatStoredTextPreview(
     return trimmed;
   }
 
-  let previewEnd = Math.max(0, maxChars - 1);
-  const lastCodeUnit = trimmed.charCodeAt(previewEnd - 1);
-  const nextCodeUnit = trimmed.charCodeAt(previewEnd);
-
-  if (
-    lastCodeUnit >= 0xd800 && lastCodeUnit <= 0xdbff &&
-    nextCodeUnit >= 0xdc00 && nextCodeUnit <= 0xdfff
-  ) {
-    previewEnd -= 1;
-  }
-
-  const preview = trimmed.slice(0, previewEnd).trimEnd();
+  const preview = graphemePrefix(trimmed, maxChars - 1).trimEnd();
 
   return `${preview}… (${continuationNote})`;
 }

@@ -200,6 +200,21 @@ class SecondOrderRiskTests(unittest.TestCase):
         self.assertEqual("block", row["predictionGate"])
         self.assertEqual({"shared-binding": "present", "fallback": "unknown"}, row["observed"])
 
+    def test_removing_an_overprivileged_fallback_improves_nominal_access_but_breaks_continuity(self):
+        world = {"nodes": ["service", "primary", "fallback"], "critical": ["service"],
+                 "faults": {"loss-primary": ["primary"]}, "maxOutages": 0}
+        baseline = {"complete": True, "states": {}, "requires": {"service": [["primary", "fallback"]]},
+                    "grants": [["fallback", "service", "privileged"]]}
+        proposed = {"complete": True, "states": {}, "requires": {"service": [["primary"]]}, "grants": []}
+        before = suite.frame_reference(world, {"state": baseline})
+        after = suite.frame_reference(world, {"state": proposed})
+        delta, gate = suite.change_summary(before, after, 0)
+        self.assertEqual([], before["faults"][suite.NOMINAL]["down"])
+        self.assertEqual([], after["faults"][suite.NOMINAL]["down"])
+        self.assertEqual(["grant/fallback/service"], delta["removed"])
+        self.assertEqual(["fault/loss-primary/service"], delta["introduced"])
+        self.assertEqual("block", gate)
+
     def test_common_control_plane_is_transitive_and_foreign_stale_or_unauthorized_is_not_verified(self):
         row = self.frame(self.make()[0], "control-plane", "proposed")
         self.assertEqual(["a", "b"], row["impact"]["faults"]["loss-shared"]["down"])

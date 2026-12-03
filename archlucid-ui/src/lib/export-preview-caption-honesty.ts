@@ -1,3 +1,5 @@
+import { graphemePrefix } from "@/lib/unicode-text-boundaries";
+
 export const EXPORT_PREVIEW_SHORTENED_SUFFIX = " (shortened)" as const;
 
 export function formatExportPreviewShortenedText(
@@ -22,7 +24,7 @@ export function formatExportPreviewShortenedText(
 
   const prefixLength = Math.max(1, maxChars - EXPORT_PREVIEW_SHORTENED_SUFFIX.length);
 
-  return `${trimmed.slice(0, prefixLength)}${EXPORT_PREVIEW_SHORTENED_SUFFIX}`;
+  return `${graphemePrefix(trimmed, prefixLength)}${EXPORT_PREVIEW_SHORTENED_SUFFIX}`;
 }
 
 export function formatExportPreviewCapIntro(shown: number, total: number, noun: string): string {

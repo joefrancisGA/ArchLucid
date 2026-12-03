@@ -1,5 +1,7 @@
 import "server-only";
 
+import { scalarPrefix } from "@/lib/unicode-text-boundaries";
+
 const MAX_NAME_CHARS = 120;
 const MAX_EMAIL_CHARS = 320;
 const MAX_COMPANY_CHARS = 200;
@@ -49,7 +51,7 @@ function trimRequired(value: unknown, maxChars: number): string | null {
   }
 
   if (trimmed.length > maxChars) {
-    return trimmed.slice(0, maxChars);
+    return scalarPrefix(trimmed, maxChars);
   }
 
   return trimmed;
@@ -67,7 +69,7 @@ function trimOptional(value: unknown, maxChars: number): string | null {
   }
 
   if (trimmed.length > maxChars) {
-    return trimmed.slice(0, maxChars);
+    return scalarPrefix(trimmed, maxChars);
   }
 
   return trimmed;

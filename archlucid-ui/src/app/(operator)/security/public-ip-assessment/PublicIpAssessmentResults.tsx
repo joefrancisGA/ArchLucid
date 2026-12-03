@@ -128,6 +128,9 @@ function AssessmentRow({ item, hasCaptureGaps }: {
 
 export function PublicIpAssessmentResults({ assessment }: { readonly assessment: PublicIpAssessment }) {
   const { capturedUtc, captureStatus, hasCaptureGaps, items, totalCount } = assessment;
+  const inventoryReadout = hasCaptureGaps
+    ? "Incomplete inventory"
+    : totalCount === 0 ? "No public IPs recorded in this capture" : "Public IPs recorded in this capture";
 
   return (
     <section className="space-y-4" aria-label="Assessment results">
@@ -137,6 +140,9 @@ export function PublicIpAssessmentResults({ assessment }: { readonly assessment:
           <span className={OPERATOR_TYPOGRAPHY.body}>Inventory captured</span>
           <InfraEvidenceSnapshotCapturedTime capturedUtc={capturedUtc} />
         </div>
+        <p className={OPERATOR_TYPOGRAPHY.body}>
+          <strong>Inventory result</strong> · {inventoryReadout}
+        </p>
         <p className={OPERATOR_TYPOGRAPHY.body}>
           <strong>Observed reachability</strong> · Not assessed. No traffic was sent to these addresses.
           The capture date describes the inventory. The recorded rules do not establish rule precedence or effective firewall behavior.

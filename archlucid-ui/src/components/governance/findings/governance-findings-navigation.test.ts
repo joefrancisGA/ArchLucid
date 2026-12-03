@@ -47,6 +47,11 @@ describe("governanceFindingQueuePrimaryInspectHref", () => {
     );
   });
 
+  it("does not create an inspect link without a stored run id", () => {
+    expect(governanceFindingQueuePrimaryInspectHref(queueRow({ runId: "" }))).toBeNull();
+    expect(governanceFindingQueueRowTitleInspectHref(queueRow({ runId: "" }))).toBeNull();
+  });
+
   it("keeps evidence-trace inspect when disposition is already recorded", () => {
     const row = queueRow({
       classification: "DecisionGradeFinding",
@@ -148,13 +153,13 @@ describe("governance queue review landing URL", () => {
     expect(url.hash).toBe(`#${resolveFirstReviewSpineOpenGateSectionId("findings")}`);
   });
 
-  it("uses nested review base when desk continuity cache is set", () => {
+  it("does not substitute cached architecture when review scope is unknown", () => {
     writeCachedLastOpenArchitectureId("architecture-queue-disposition");
 
     const href = governanceFindingQueueFindingsWorkspaceHref("run-1", "finding-9");
     const url = new URL(href, "https://example.test");
 
-    expect(url.pathname).toBe("/architecture/architectures/architecture-queue-disposition/reviews/run-1");
+    expect(url.pathname).toBe("/architecture/reviews/run-1");
     expect(url.searchParams.get("reviewTab")).toBe("findings");
     expect(url.searchParams.get("findingId")).toBe("finding-9");
   });
