@@ -8,7 +8,9 @@ import { HelpSlackIntegrationCredentialHandlingDisclosure } from "./HelpSlackInt
 const navigation = vi.hoisted(() => ({
   pathname: "/help",
   search: new URLSearchParams(),
-  replace: vi.fn((href: string) => window.history.replaceState(null, "", href)),
+  replace: vi.fn((href: string, _options?: { scroll?: boolean }) =>
+    window.history.replaceState(null, "", href),
+  ),
 }));
 
 vi.mock("next/navigation", () => ({
