@@ -72,7 +72,9 @@ describe("secureNowQuestionResourceIdentityDisplay", () => {
     };
 
     expect(secureNowQuestionResourceTypeLabel(packQuestion)).toBeNull();
-    expect(secureNowQuestionResourceDisplayName(packQuestion)).toBe("Resource group question");
+    expect(secureNowQuestionResourceDisplayName(packQuestion)).toBe(
+      "Resource group question. Scope was inferred from the question text, not stored.",
+    );
   });
 
   it("labels resource group pack questions distinctly", () => {
@@ -107,7 +109,7 @@ describe("secureNowQuestionResourceIdentityDisplay", () => {
     ).toBe("Resource type was stored empty.");
   });
 
-  it("defaults unknown pack scope with missing prompt text to subscription copy", () => {
+  it("does not present a subscription scope when scope and prompt give no evidence of one", () => {
     const packQuestion: SecureNowQuestion = {
       ...baseQuestion,
       source: "PolicyPack",
@@ -118,8 +120,10 @@ describe("secureNowQuestionResourceIdentityDisplay", () => {
       questionText: null,
     };
 
-    expect(secureNowQuestionResourceDisplayName(packQuestion)).toBe(
-      "Policy pack question. Stored scope was not on this title.",
-    );
+    for (const questionText of [null, "", "  "]) {
+      expect(secureNowQuestionResourceDisplayName({ ...packQuestion, questionText })).toBe(
+        "Policy pack question. Stored scope was not on this title.",
+      );
+    }
   });
 });

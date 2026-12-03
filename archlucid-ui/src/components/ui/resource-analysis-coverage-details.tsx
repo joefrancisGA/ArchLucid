@@ -4,6 +4,7 @@ import {
   coverageTokenLabel,
   EVIDENCE_CONFLICT_GUIDANCE,
   hasUnresolvedConflictRow,
+  matchesSelectedCoverageArtifact,
   UNRESOLVED_EVIDENCE_CONFLICT,
   type ResourceAnalysisCoverageDetail,
 } from "@/lib/analysis-coverage";
@@ -17,7 +18,7 @@ export function ResourceAnalysisCoverageDetails({
   readonly showConflictGuidance?: boolean;
   readonly expectedEvidenceArtifactId?: string | null;
 }) {
-  if (coverage?.schema !== 1) {
+  if (coverage?.schema !== 1 || !matchesSelectedCoverageArtifact(coverage, expectedEvidenceArtifactId)) {
     return <p className={OPERATOR_TYPOGRAPHY.helper}>Per-resource execution detail was not verified for this record.</p>;
   }
 

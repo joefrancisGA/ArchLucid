@@ -214,7 +214,7 @@ export function useGlobalSearchBar() {
 
   const handleInputKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLInputElement>) => {
-      if (event.key?.toLowerCase() !== "k") {
+      if (event.defaultPrevented || event.repeat || event.nativeEvent.isComposing || event.key?.toLowerCase() !== "k") {
         return;
       }
 

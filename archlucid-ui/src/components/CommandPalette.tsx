@@ -323,7 +323,7 @@ export function CommandPalette({ showTrigger = false }: CommandPaletteProps) {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key?.toLowerCase() !== "k") {
+      if (event.defaultPrevented || event.repeat || event.isComposing || event.key?.toLowerCase() !== "k") {
         return;
       }
 

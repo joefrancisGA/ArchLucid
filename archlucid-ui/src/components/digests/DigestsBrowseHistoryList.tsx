@@ -56,8 +56,10 @@ export function DigestsBrowseHistoryList({
         </EnterpriseTableHead>
         <EnterpriseTableBody>
           {digests.map((digest) => {
-            const attempts = rowAttempts[digest.digestId] ?? [];
-            const status = resolveDigestDeliveryStatus(attempts);
+            const attempts = rowAttempts[digest.digestId];
+            const status = attempts === undefined
+              ? { kind: "draft" as const, label: "Delivery status unverified" }
+              : resolveDigestDeliveryStatus(attempts);
             const coverage: DigestPeriodCoverage = resolveDigestPeriodCoverage(digest);
             const selectedRow = selectedDigestId === digest.digestId;
 
@@ -93,7 +95,7 @@ export function DigestsBrowseHistoryList({
                   <span className={OPERATOR_TYPOGRAPHY.helper}>{formatDigestInstant(digest.generatedUtc)}</span>
                 </EnterpriseTableCell>
                 <EnterpriseTableCell>
-                  <span className={OPERATOR_TYPOGRAPHY.helper}>{uniqueRecipients(attempts)}</span>
+                  <span className={OPERATOR_TYPOGRAPHY.helper}>{attempts === undefined ? "—" : uniqueRecipients(attempts)}</span>
                 </EnterpriseTableCell>
                 <EnterpriseTableCell>
                   <StatusTag kind={status.kind} label={status.label} />

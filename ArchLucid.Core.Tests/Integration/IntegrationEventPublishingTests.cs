@@ -64,4 +64,30 @@ public sealed class IntegrationEventPublishingTests
 
         await act.Should().ThrowAsync<OutOfMemoryException>();
     }
+
+    [Fact]
+    public async Task TryPublishAsync_forwards_the_caller_message_id_and_cancellation_token()
+    {
+        const string eventType = "com.archlucid.test";
+        const string messageId = "unit-test-dispatch-42";
+        using CancellationTokenSource cancellation = new();
+        Mock<IIntegrationEventPublisher> publisher = new();
+        publisher.Setup(p => p.PublishAsync(
+                It.IsAny<string>(),
+                It.IsAny<ReadOnlyMemory<byte>>(),
+                It.IsAny<string?>(),
+                It.IsAny<IReadOnlyDictionary<string, object>?>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        await IntegrationEventPublishing.TryPublishAsync(
+            publisher.Object, Mock.Of<ILogger>(), eventType, new { Count = 3 }, messageId, cancellation.Token);
+
+        publisher.Verify(p => p.PublishAsync(
+            eventType,
+            It.IsAny<ReadOnlyMemory<byte>>(),
+            messageId,
+            It.IsAny<IReadOnlyDictionary<string, object>?>(),
+            cancellation.Token), Times.Once);
+    }
 }

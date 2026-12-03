@@ -18,10 +18,50 @@ function KeyboardNavHarness(props: { rowCount: number; onActivateRow: (index: nu
       "data-focused": nav.focusedRowIndex,
     },
     "table",
+    createElement("input", { type: "checkbox", "aria-label": "Select finding" }),
+    createElement("a", { href: "/evidence" }, createElement("span", null, "Open evidence")),
+    createElement("input", { "aria-label": "Filter findings" }),
+    createElement("div", {
+      onKeyDown: (event: { key: string; preventDefault: () => void }) => {
+        if (event.key === "Enter") event.preventDefault();
+      },
+    }, "Handled row"),
   );
 }
 
 describe("useEnterpriseTableKeyboardNav", () => {
+  it("leaves keyboard activation to nested checkboxes and links", () => {
+    const onActivateRow = vi.fn();
+    const { getByRole, getByText } = render(
+      createElement(KeyboardNavHarness, { rowCount: 3, onActivateRow }),
+    );
+
+    expect(fireEvent.keyDown(getByRole("checkbox", { name: "Select finding" }), { key: " " })).toBe(true);
+    expect(fireEvent.keyDown(getByText("Open evidence"), { key: "Enter" })).toBe(true);
+    expect(onActivateRow).not.toHaveBeenCalled();
+  });
+
+  it("does not treat typed letters or modified key combinations as row movement", () => {
+    const { getByText, getByRole } = render(
+      createElement(KeyboardNavHarness, { rowCount: 3, onActivateRow: vi.fn() }),
+    );
+    const region = getByText("table");
+
+    expect(fireEvent.keyDown(getByRole("textbox", { name: "Filter findings" }), { key: "j" })).toBe(true);
+    expect(fireEvent.keyDown(region, { key: "j", ctrlKey: true })).toBe(true);
+    expect(region).toHaveAttribute("data-focused", "0");
+  });
+
+  it("does not repeat an activation already handled by a descendant", () => {
+    const onActivateRow = vi.fn();
+    const { getByText } = render(
+      createElement(KeyboardNavHarness, { rowCount: 3, onActivateRow }),
+    );
+
+    fireEvent.keyDown(getByText("Handled row"), { key: "Enter" });
+    expect(onActivateRow).not.toHaveBeenCalled();
+  });
+
   it("moves focus with j/k and activates on Enter", () => {
     const onActivateRow = vi.fn();
     const { getByText } = render(

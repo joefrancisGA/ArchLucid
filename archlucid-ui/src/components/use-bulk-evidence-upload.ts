@@ -43,6 +43,10 @@ export function useBulkEvidenceUpload(
   const isMaxFilesBlocked = error?.kind === "max-files";
 
   const handleFiles = (selectedFiles: FileList | File[]) => {
+    if (abortControllerRef.current !== null) {
+      return;
+    }
+
     setUploadSummary(null);
 
     const newFiles = Array.from(selectedFiles);
@@ -73,6 +77,10 @@ export function useBulkEvidenceUpload(
 
   const onDragOver = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
+
+    if (abortControllerRef.current !== null) {
+      e.dataTransfer.dropEffect = "none";
+    }
   };
 
   const removeFile = (index: number) => {
@@ -88,7 +96,7 @@ export function useBulkEvidenceUpload(
   };
 
   const uploadFiles = async () => {
-    if (files.length === 0) {
+    if (files.length === 0 || abortControllerRef.current !== null) {
       return;
     }
 

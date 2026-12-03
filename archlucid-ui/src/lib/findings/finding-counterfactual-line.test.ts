@@ -11,6 +11,13 @@ import {
 } from "./finding-counterfactual-line";
 
 describe("finding-counterfactual-line (DX-26)", () => {
+  it("recognizes a mixed-case trace prefix without changing the stored sentence", () => {
+    expect(parseCounterfactualFromTraceNotes([
+      "evidence:diagram:checkout",
+      "  CoUnTeRfAcTuAl:  If 東京-API were renamed, the label would change.  ",
+    ])).toBe("If 東京-API were renamed, the label would change.");
+  });
+
   it("parses counterfactual notes from trace notes", () => {
     const line = parseCounterfactualFromTraceNotes([
       "evidence:graph-node:actor-1",

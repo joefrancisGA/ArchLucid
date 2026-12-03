@@ -110,4 +110,25 @@ public sealed class CorePackageCoverageBatchRc29cTests
             .Should()
             .Throw<ArgumentNullException>();
     }
+
+    [Fact]
+    public void Composite_alert_comparison_key_keeps_current_run_and_baseline_in_order()
+    {
+        Guid ruleId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        Guid baselineId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+        Guid currentId = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
+        CompositeAlertRule rule = new()
+        {
+            CompositeRuleId = ruleId,
+            DedupeScope = CompositeDedupeScope.RuleAndComparison,
+        };
+
+        string key = CompositeAlertDeduplicationKeyBuilder.Build(
+            rule, new AlertEvaluationContext { RunId = currentId, ComparedToRunId = baselineId });
+        string reverseKey = CompositeAlertDeduplicationKeyBuilder.Build(
+            rule, new AlertEvaluationContext { RunId = baselineId, ComparedToRunId = currentId });
+
+        key.Should().Be($"composite:{ruleId:D}:run:{currentId:D}:compare:{baselineId:D}");
+        reverseKey.Should().Be($"composite:{ruleId:D}:run:{baselineId:D}:compare:{currentId:D}");
+    }
 }
