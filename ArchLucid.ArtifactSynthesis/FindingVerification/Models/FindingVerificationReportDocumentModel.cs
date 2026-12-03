@@ -51,4 +51,13 @@ public sealed class FindingVerificationReportDocumentModel
         get;
         init;
     }
+
+    /// <summary>
+    ///     Buyer verification section. Renderers omit it when the export did not compute one.
+    /// </summary>
+    public DecisionGradeVerificationExportSection? DecisionGradeVerification
+    {
+        get;
+        init;
+    }
 }
