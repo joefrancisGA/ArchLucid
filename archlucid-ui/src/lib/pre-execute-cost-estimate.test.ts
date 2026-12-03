@@ -7,6 +7,17 @@ import {
 } from "@/lib/pre-execute-cost-estimate";
 
 describe("buildPreExecuteCostEstimateTeaching (TB-2233)", () => {
+  it("presents reversed preview bounds as a low-to-high estimate", () => {
+    const teaching = buildPreExecuteCostEstimateTeaching({
+      previewActive: true,
+      estimatedCostUsdLow: 0.72,
+      estimatedCostUsdHigh: 0.04,
+    });
+
+    expect(teaching.kind).toBe("range");
+    expect(teaching.message).toMatch(/\$0\.04–\$0\.72/u);
+  });
+
   it("uses the canonical title", () => {
     const teaching = buildPreExecuteCostEstimateTeaching({});
 
