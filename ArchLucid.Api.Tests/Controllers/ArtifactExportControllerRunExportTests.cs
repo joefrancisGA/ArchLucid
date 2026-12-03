@@ -4,6 +4,8 @@ using ArchLucid.Api.Controllers.Authority;
 using ArchLucid.Api.Contracts;
 using ArchLucid.Api.Support;
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.Architecture;
+using ArchLucid.Application.Common;
 using ArchLucid.Application.Findings.FindingVerification;
 using ArchLucid.Application.InfraEvidence.Branding;
 using ArchLucid.Application.Runs;
@@ -15,6 +17,7 @@ using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Metadata;
 using ArchLucid.Contracts.User;
 using ArchLucid.Core.Audit;
+using ArchLucid.Core.Authorization;
 using ArchLucid.Core.Diagrams;
 using ArchLucid.Core.Manifest;
 using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
@@ -968,6 +971,53 @@ public sealed class ArtifactExportControllerRunExportTests
                 It.Is<AuditEvent>(e => e.EventType == AuditEventTypes.RunExportBlobPushQueued && e.RunId == runId),
                 It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task Same_run_export_link_is_denied_after_its_share_is_revoked()
+    {
+        Guid runId = Guid.NewGuid();
+        Guid architectureId = Guid.NewGuid();
+        ScopeContext scope = new()
+        {
+            TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid(),
+        };
+        const string actorId = "jwt:" + RequesterObjectId;
+
+        Mock<IActorContext> actor = new();
+        actor.Setup(a => a.GetActorId()).Returns(actorId);
+        Mock<ArchLucid.Persistence.Interfaces.IRunRepository> runs = new(MockBehavior.Strict);
+        runs.Setup(r => r.GetByIdAsync(scope, runId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RunRecord { RunId = runId, ArchitectureId = architectureId });
+        Mock<IArchitectureIdentityRepository> identities = new(MockBehavior.Strict);
+        identities.Setup(r => r.GetByIdAsync(scope, architectureId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ArchitectureIdentityRecord { ArchitectureId = architectureId, RestrictToShares = true });
+        Mock<IArchitectureShareRepository> shares = new(MockBehavior.Strict);
+        ArchitectureShareRecord? share = new()
+        {
+            ArchitectureId = architectureId, ActorOid = actorId, Role = ArchitectureShareRoles.View,
+        };
+        shares.Setup(r => r.TryGetAsync(scope, architectureId, actorId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => share);
+        var gate = new ArchitectureShareAccessGate(
+            new ArchitectureShareAccessService(identities.Object, shares.Object), actor.Object, runs.Object);
+        Mock<IRunExportPackageBuilder> builder = new(MockBehavior.Strict);
+        builder.Setup(b => b.BuildAsync(scope, runId, null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(RunExportPackageResult.Success([0x50, 0x4b], "application/zip", "export.zip", Guid.NewGuid()));
+        ArtifactExportController sut = CreateController(out _, out Mock<IAuditService> audit, out _,
+            scope, builder.Object, architectureShareAccessGate: gate);
+        sut.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim("oid", RequesterObjectId), new Claim(ClaimTypes.Role, ArchLucidRoles.Reader)], "Test"));
+
+        Assert.IsType<FileContentResult>(await sut.DownloadRunExport(runId, CancellationToken.None));
+        share = null;
+        var denied = Assert.IsAssignableFrom<ObjectResult>(await sut.DownloadRunExport(runId, CancellationToken.None));
+
+        Assert.Equal(StatusCodes.Status404NotFound, denied.StatusCode);
+        shares.Verify(r => r.TryGetAsync(scope, architectureId, actorId, It.IsAny<CancellationToken>()), Times.Exactly(2));
+        builder.Verify(b => b.BuildAsync(scope, runId, null, It.IsAny<CancellationToken>()), Times.Once);
+        audit.Verify(a => a.LogAsync(It.Is<AuditEvent>(e => e.EventType == AuditEventTypes.RunExported && e.RunId == runId),
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
