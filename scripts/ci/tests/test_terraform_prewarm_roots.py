@@ -35,7 +35,9 @@ class TestTerraformPrewarmRoots(unittest.TestCase):
     def test_reduced_matrix_keeps_exact_documented_required_names(self) -> None:
         job = self._public_job()
         reduced, full = self._matrix_lists(job)
-        name = re.search(r'(?m)^    name: "([^"]+)"$', job).group(1)
+        name_match = re.search(r'(?m)^    name: "([^"]+)"$', job)
+        self.assertIsNotNone(name_match, 'could not find expected `name: "..."` line in the public Terraform job')
+        name = name_match.group(1)
         contexts = re.findall(
             rf'\x60{re.escape(name)} \(([^)]+)\)\x60',
             PROTECTION.read_text(encoding="utf-8"),
