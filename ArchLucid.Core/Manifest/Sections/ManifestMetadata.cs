@@ -22,7 +22,10 @@ public class ManifestMetadata
         set;
     } = "Draft";
 
-    /// <summary>Replays the Unicode-safe decision-label projection only for manifests created with that projection.</summary>
+    /// <summary>
+    /// Enables Unicode-safe, boundary-preserving truncation when formatting sealed decision synopses.
+    /// When <c>false</c> (legacy/default behavior), the property is omitted from JSON.
+    /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool UseUnicodeDecisionSynopsis { get; set; }
 
