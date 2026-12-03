@@ -26,6 +26,24 @@ describe("CtoDemoLiveRunProgressRail", () => {
     vi.useRealTimers();
   });
 
+  it("shows the review-ready link after the summary reports a golden manifest", async () => {
+    getRunStageTimeline.mockResolvedValue([]);
+    getRunSummary.mockResolvedValue({ hasGoldenManifest: true });
+
+    render(
+      <CtoDemoLiveRunProgressRail
+        payload={{ description: "demo brief", executionMode: "Simulator" }}
+        onCompleteHref={(runId) => `/architecture/reviews/${runId}/overview`}
+      />,
+    );
+
+    expect(screen.queryByRole("link", { name: "Review ready — view it" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Review ready — view it" })).toHaveAttribute(
+      "href",
+      "/architecture/reviews/run-1/overview",
+    );
+  });
+
   it("surfaces stalled polling with retry instead of looping forever", async () => {
     render(
       <CtoDemoLiveRunProgressRail
