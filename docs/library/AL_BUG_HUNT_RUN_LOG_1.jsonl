@@ -11,3 +11,4 @@
 {"at":"2026-12-03T14:23:59.136Z","set":1,"outcome":"dry","zoneId":"arm-terraform-source-ids","note":"arm-terraform dry hunt 1 cheap-disproof 1017/1017","paths":["docs/library/AL_BUG_HUNT_LEDGER_1.md","docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl"]}
 {"at":"2026-12-03T14:28:54.968Z","set":1,"outcome":"seed-only","zoneId":"decisioning","note":"decisioning seed-only pass 10 reseed 1467/1475","paths":["docs/library/AL_BUG_HUNT_LEDGER_1.md","docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl"]}
 {"at":"2026-12-03T14:33:01.692Z","set":1,"outcome":"dry","zoneId":"architecture-recommendation","note":"dry hunt 3 architecture-recommendation 10/45 cheap-disproof 5","paths":["docs/library/AL_BUG_HUNT_LEDGER_1.md","docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl"]}
+{"at":"2026-12-03T14:36:16.138Z","set":1,"outcome":"seed-only","zoneId":"extraction-router","note":"extraction-router catalog reseed 142/142","paths":["docs/library/AL_BUG_HUNT_LEDGER_1.md","docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl"]}
