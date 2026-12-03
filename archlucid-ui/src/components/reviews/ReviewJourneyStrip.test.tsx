@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -11,13 +11,19 @@ describe("ReviewJourneyStrip", () => {
   it("shows the five-step journey and the current unfinished step", () => {
     render(<ReviewJourneyStrip currentStep="decisions" isSealed={false} />);
 
-    expect(screen.getByRole("region", { name: "Review progress" })).toBeInTheDocument();
+    const progress = screen.getByRole("region", { name: "Review progress" });
     expect(screen.getByText("Evidence")).toBeInTheDocument();
     expect(screen.getByText("Analyze")).toBeInTheDocument();
     expect(screen.getByText("Findings")).toBeInTheDocument();
     expect(screen.getByText("Decisions")).toBeInTheDocument();
     expect(screen.getByText("Share")).toBeInTheDocument();
     expect(screen.getByText("Record decisions before you can finalize.")).toBeInTheDocument();
+    const steps = within(progress).getAllByRole("listitem");
+    expect(steps.map((step) => step.textContent)).toEqual(["Evidence", "Analyze", "Findings", "Decisions", "Share"]);
+    const currentSteps = steps.filter((step) => step.getAttribute("data-current") === "true");
+    expect(currentSteps).toEqual([within(progress).getByText("Decisions")]);
+    expect(currentSteps[0]).toHaveClass("font-semibold", "text-al-text-primary");
+    expect(within(progress).getByText("Share")).not.toHaveClass("font-semibold");
   });
 
   it("hides progress after seal and uses the matching object sentence", () => {
