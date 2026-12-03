@@ -48,8 +48,8 @@ describe("StartCtoDemoCard", () => {
     await waitFor(() => {
       expect(push).toHaveBeenCalledTimes(1);
       expect(push).toHaveBeenCalledWith(getStartCtoDemoTourHref());
+      expect(screen.queryByTestId("cto-demo-customer-start-error")).not.toBeInTheDocument();
     });
-    expect(screen.queryByTestId("cto-demo-customer-start-error")).not.toBeInTheDocument();
   });
 
   it("renders heading, lead copy, and starts the demo after optimistic preflight", async () => {
