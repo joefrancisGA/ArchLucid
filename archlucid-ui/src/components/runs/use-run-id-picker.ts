@@ -416,7 +416,11 @@ export function useRunIdPicker({
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Escape") {
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return;
+    }
+
+    if (event.key === "Escape" && open) {
       event.preventDefault();
       setOpen(false);
       return;
@@ -443,26 +447,6 @@ export function useRunIdPicker({
       }
 
       setActiveIndex((prev) => (prev > 0 ? prev - 1 : filtered.length - 1));
-      return;
-    }
-
-    if (event.key === "Home") {
-      event.preventDefault();
-
-      if (filtered.length > 0) {
-        setActiveIndex(0);
-      }
-
-      return;
-    }
-
-    if (event.key === "End") {
-      event.preventDefault();
-
-      if (filtered.length > 0) {
-        setActiveIndex(filtered.length - 1);
-      }
-
       return;
     }
 

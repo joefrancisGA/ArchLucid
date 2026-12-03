@@ -142,6 +142,9 @@ describe("RemediationWorkbenchClient", () => {
 
     expect(await screen.findByTestId("infra-remediation-detail")).toBeInTheDocument();
     expect(screen.getByTestId("infra-remediation-execute-disclaimer")).toBeInTheDocument();
+    expect(screen.getByTestId("infra-remediation-regional-capacity-unverified")).toHaveTextContent(
+      /regional capacity is unverified here/i,
+    );
     expect(screen.getByTestId("infra-remediation-approve")).toBeDisabled();
     expect(screen.getByTestId("infra-remediation-preflight")).toBeDisabled();
     expect(screen.getByTestId("infra-remediation-open-audit-evidence")).toHaveAttribute(

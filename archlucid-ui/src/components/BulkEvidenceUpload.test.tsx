@@ -112,6 +112,36 @@ describe("BulkEvidenceUpload Component", () => {
     });
   });
 
+  it("does not add files to an already-started upload batch", async () => {
+    let finishUpload: ((result: { status: number; bodyText: string }) => void) | undefined;
+    postBulkEvidence.mockImplementation(() => new Promise((resolve) => {
+      finishUpload = resolve;
+    }));
+    render(<BulkEvidenceUpload runId="test-run-id" />);
+    const input = screen.getByTestId("evidence-file-input");
+    const first = new File(["first"], "first.txt");
+    const late = new File(["late"], "late.txt");
+    fireEvent.change(input, { target: { files: [first] } });
+    fireEvent.click(screen.getByRole("button", { name: "Upload evidence" }));
+
+    try {
+      fireEvent.drop(screen.getByTestId("bulk-evidence-drop-zone"), { dataTransfer: { files: [late] } });
+      fireEvent.change(input, { target: { files: [late] } });
+      expect(screen.queryByText("late.txt")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Select files" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Select folder" })).toBeDisabled();
+      expect(postBulkEvidence).toHaveBeenCalledTimes(1);
+      expect(postBulkEvidence.mock.calls[0]?.[1]).toEqual([first]);
+    } finally {
+      finishUpload?.({ status: 200, bodyText: JSON.stringify({ evidenceItemIds: ["stored-first"] }) });
+      await screen.findByTestId("bulk-evidence-upload-summary");
+    }
+
+    fireEvent.change(input, { target: { files: [late] } });
+    expect(screen.getByText("late.txt")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Upload evidence" })).toBeEnabled();
+  });
+
   it("lists failed files after partial upload", async () => {
     postBulkEvidence.mockResolvedValue({
       status: 400,
@@ -206,6 +236,25 @@ describe("BulkEvidenceUpload Component", () => {
     expect(screen.getByText("Select files")).toBeInTheDocument();
     expect(screen.getByText("Select folder")).toBeInTheDocument();
     expect(screen.getByTestId("evidence-file-input")).toBeInTheDocument();
+  });
+
+  it("opens each hidden file picker from a focusable button", () => {
+    render(<BulkEvidenceUpload runId="test-run-id" embedded />);
+    const openFiles = vi.spyOn(screen.getByTestId("evidence-file-input"), "click");
+    const openFolder = vi.spyOn(screen.getByTestId("evidence-folder-input"), "click");
+    const filesButton = screen.getByRole("button", { name: "Select files" });
+    const folderButton = screen.getByRole("button", { name: "Select folder" });
+
+    filesButton.focus();
+    expect(filesButton).toHaveFocus();
+    fireEvent.click(filesButton, { detail: 0 });
+    expect(openFiles).toHaveBeenCalledTimes(1);
+    expect(openFolder).not.toHaveBeenCalled();
+
+    folderButton.focus();
+    expect(folderButton).toHaveFocus();
+    fireEvent.click(folderButton, { detail: 0 });
+    expect(openFolder).toHaveBeenCalledTimes(1);
   });
 
   it("shows full file names without title tooltips", () => {

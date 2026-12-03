@@ -79,6 +79,35 @@ public sealed class OperationalImpactFailoverAcceptanceTests
         Assert.Equal(OperationalSafety.Unknown, Review(incomplete).Decision);
     }
 
+    [Fact]
+    public void One_common_mode_loss_counts_each_affected_service_but_spares_independent_failover()
+    {
+        OperationalDependencyNode[] nodes =
+        [
+            new("orders", OperationalAvailability.Available, Critical: true, Requires: [[Primary, Secondary]]),
+            new("billing", OperationalAvailability.Available, Critical: true, Requires: [[Secondary, Primary]]),
+            new("support", OperationalAvailability.Available, Critical: true, Requires: [[Primary, "independent-route"]]),
+            new(Primary, OperationalAvailability.Available, Critical: false, Requires: [["shared"]]),
+            new(Secondary, OperationalAvailability.Available, Critical: false, Requires: [["shared"]]),
+            new("shared", OperationalAvailability.Available, Critical: false, Requires: []),
+            new("independent-route", OperationalAvailability.Available, Critical: false, Requires: []),
+        ];
+        var routeLoss = OperationalImpactEvaluator.Assess(new(nodes, [Primary], TopologyComplete: true));
+        Assert.Equal(OperationalAvailability.Available, routeLoss.Services["orders"]);
+        Assert.Equal(OperationalAvailability.Available, routeLoss.Services["billing"]);
+        Assert.Equal(OperationalAvailability.Available, routeLoss.Services["support"]);
+        Assert.Equal(0, routeLoss.MaximumCriticalOutages);
+
+        var commonLoss = OperationalImpactEvaluator.Assess(new(nodes, ["shared"], TopologyComplete: true));
+        Assert.Equal(OperationalAvailability.Unavailable, commonLoss.Services["orders"]);
+        Assert.Equal(OperationalAvailability.Unavailable, commonLoss.Services["billing"]);
+        Assert.Equal(OperationalAvailability.Available, commonLoss.Services["support"]);
+        Assert.Equal(2, commonLoss.MinimumCriticalOutages);
+        Assert.Equal(2, commonLoss.MaximumCriticalOutages);
+        Assert.Equal(OperationalSafety.Unsafe, OperationalImpactEvaluator.Review(commonLoss,
+            new(["orders"], MaxCriticalOutages: 1, Preflight: true, Rollback: true, Approval: true)).Decision);
+    }
+
     private static OperationalImpactAssessment Assess(IReadOnlyList<string> removed, bool topologyComplete) =>
         OperationalImpactEvaluator.Assess(new OperationalScenario(
             [

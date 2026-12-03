@@ -35,16 +35,36 @@ public sealed class ContextPipelineCancellationBoundaryTests
         Assert.Equal(deltas, connector.Deltas);
     }
 
+
+    [Fact]
+    public async Task Forwards_callers_token_to_fetch_normalize_and_delta()
+    {
+        using CancellationTokenSource source = new();
+        Connector connector = new(source, "never");
+        DefaultConnectorPipelineOrchestrator pipeline = new(
+            [new ConnectorDescriptor(1, connector)], new DefaultContextDeltaSummaryBuilder());
+
+        await pipeline.RunStagesAsync(new ContextIngestionRequest { ProjectId = "fixture" }, null, source.Token);
+
+        Assert.Collection(
+            connector.StageTokens,
+            fetch => Assert.Equal(source.Token, fetch),
+            normalize => Assert.Equal(source.Token, normalize),
+            delta => Assert.Equal(source.Token, delta));
+    }
+
     private sealed class Connector(CancellationTokenSource source, string cancelAt) : IContextConnector
     {
         public string ConnectorType => "fixture";
         internal int Fetches { get; private set; }
         internal int Normalizations { get; private set; }
         internal int Deltas { get; private set; }
+        internal List<CancellationToken> StageTokens { get; } = [];
 
         public Task<RawContextPayload> FetchAsync(ContextIngestionRequest request, CancellationToken ct)
         {
             Fetches++;
+            StageTokens.Add(ct);
             if (cancelAt == "fetch")
                 source.Cancel();
             return Task.FromResult(new RawContextPayload());
@@ -53,6 +73,7 @@ public sealed class ContextPipelineCancellationBoundaryTests
         public Task<NormalizedContextBatch> NormalizeAsync(RawContextPayload payload, CancellationToken ct)
         {
             Normalizations++;
+            StageTokens.Add(ct);
             if (cancelAt == "normalize")
                 source.Cancel();
             return Task.FromResult(new NormalizedContextBatch());
@@ -62,6 +83,7 @@ public sealed class ContextPipelineCancellationBoundaryTests
             NormalizedContextBatch current, ContextSnapshot? previous, CancellationToken ct)
         {
             Deltas++;
+            StageTokens.Add(ct);
             if (cancelAt == "delta")
                 source.Cancel();
             return Task.FromResult(new ContextDelta());

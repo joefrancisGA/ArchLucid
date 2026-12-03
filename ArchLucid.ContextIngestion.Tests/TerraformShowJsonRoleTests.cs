@@ -19,4 +19,35 @@ public sealed class TerraformShowJsonRoleTests
         objects.Should().ContainSingle();
         objects[0].Properties["tf.role"].Should().Be("contributor");
     }
+
+    [Fact]
+    public async Task ParseAsync_preserves_localized_role_label_case_while_trimming()
+    {
+        InfrastructureDeclarationReference declaration = new()
+        {
+            Name = "localized-role.json",
+            Format = "terraform-show-json",
+            DeclarationId = "d-localized-role",
+            Content = """
+                      {
+                        "values": {
+                          "root_module": {
+                            "resources": [
+                              {
+                                "type": "azurerm_resource_group",
+                                "name": "main",
+                                "role": "  Révision-東京🚀  ",
+                                "values": { "name": "rg-example" }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                      """
+        };
+
+        IReadOnlyList<CanonicalObject> result = await _sut.ParseAsync(declaration, CancellationToken.None);
+
+        result.Should().ContainSingle().Which.Properties["tf.role"].Should().Be("Révision-東京🚀");
+    }
 }

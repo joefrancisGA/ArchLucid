@@ -8,6 +8,16 @@ vi.mock("@/lib/advisory-schedule-form", () => ({
   resolveBrowserTimeZoneId: () => "America/New_York",
 }));
 
+vi.mock("@/lib/iana-time-zone-display", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/iana-time-zone-display")>();
+  return {
+    ...actual,
+    listIanaTimeZoneDisplayEntries: () =>
+      ["America/New_York", "America/Chicago", "America/Los_Angeles"].map((id) =>
+        actual.resolveIanaTimeZoneDisplayEntry(id)),
+  };
+});
+
 describe("IanaTimeZoneCombobox", () => {
   it("renders a friendly closed label with the current UTC offset", () => {
     render(<IanaTimeZoneCombobox ianaTimeZoneId="America/New_York" onIanaTimeZoneIdChange={vi.fn()} />);
@@ -64,9 +74,23 @@ describe("IanaTimeZoneCombobox", () => {
     fireEvent.keyDown(search, { key: "ArrowDown" });
     expect(recent).toHaveAttribute("data-active", "true");
     expect(search).toHaveAttribute("aria-activedescendant", recent.id);
+    expect(recent.tabIndex).toBe(-1);
+    expect(fireEvent.keyDown(search, { key: "Enter", isComposing: true })).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
     fireEvent.keyDown(search, { key: "Enter" });
 
     expect(onChange).toHaveBeenCalledExactlyOnceWith("America/Chicago");
+    expect(screen.getByTestId("iana-time-zone-combobox-trigger")).toHaveFocus();
     window.localStorage.clear();
+  });
+
+  it("returns focus to the picker trigger on Escape without selecting", () => {
+    const onChange = vi.fn();
+    render(<IanaTimeZoneCombobox ianaTimeZoneId="America/New_York" onIanaTimeZoneIdChange={onChange} />);
+    const trigger = screen.getByTestId("iana-time-zone-combobox-trigger");
+    fireEvent.click(trigger);
+    fireEvent.keyDown(screen.getByTestId("iana-time-zone-combobox-search"), { key: "Escape" });
+    expect(trigger).toHaveFocus();
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

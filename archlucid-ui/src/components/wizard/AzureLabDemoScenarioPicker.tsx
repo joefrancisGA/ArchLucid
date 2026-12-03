@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { OPERATOR_SELECTION, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
+import { handleRadioCardKeyDown } from "@/components/ui/radio-card-keyboard";
 import {
   listAzureLabDemoScenarioSummaries,
   type AzureLabDemoScenarioId,
@@ -14,11 +15,13 @@ export type AzureLabDemoScenarioPickerProps = {
 
 export function AzureLabDemoScenarioPicker(props: AzureLabDemoScenarioPickerProps) {
   const scenarios = listAzureLabDemoScenarioSummaries();
+  const tabStop = scenarios.find((scenario) => scenario.id === props.selectedScenarioId) ?? scenarios[0];
 
   return (
     <div
       className="grid grid-cols-1 gap-2"
       role="radiogroup"
+      onKeyDown={handleRadioCardKeyDown}
       aria-label="Azure scale and edge demo scenarios"
       data-testid="extract-upload-lab-demo-scenario-picker"
     >
@@ -31,6 +34,7 @@ export function AzureLabDemoScenarioPicker(props: AzureLabDemoScenarioPickerProp
             type="button"
             role="radio"
             aria-checked={selected}
+            tabIndex={scenario === tabStop ? 0 : -1}
             className={cn(
               "min-w-0 rounded-md border p-3 text-left transition-colors",
               selected

@@ -9,7 +9,9 @@ from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest import TestCase
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import assert_stryker_score_vs_baseline as checker
@@ -207,6 +209,80 @@ class StrykerGateTests(TestCase):
         (sub / self.raw_report.name).unlink()
         self.raw_report.unlink()
         self.assertEqual(self.gate()[0], 2)
+
+    def test_manual_differential_requires_checkout_and_nonzero_console_inventory(self):
+        base = "b" * 40
+        args = ("--base", base, "--head", self.head, "--require-console-evidence")
+        trace = ("Version: 4.16.0\nNumber of tests found: 2 for project Fixture. Initial test run started.\n"
+                 "1 mutants created\nThe final mutation score is 100.00 %\n")
+        sample = report("Killed")
+        console = self.run / evidence.CONSOLE
+        console.write_text(trace, encoding="utf-8")
+        self.write(sample, 100, base=base)
+        self.assertIn("requires digest-bound console evidence", self.gate(*args)[1])
+        self.write(sample, 100, base=base, console_sha256=evidence.digest(console.read_bytes()))
+        self.assertEqual(0, self.gate(*args)[0])
+        mismatch = self.gate(*args, "--head", "a" * 40)
+        self.assertEqual(2, mismatch[0])
+        self.assertIn("expected checkout", mismatch[1])
+
+        console.write_text(trace.replace("found: 2", "found: 0"), encoding="utf-8")
+        self.assertEqual(2, self.gate(*args)[0])
+        self.assertIn("console digest does not match", self.gate(*args)[1])
+        # Updating the digest while leaving the receipt's initial count nonzero does not make the result valid.
+        self.write(sample, 100, base=base, console_sha256=evidence.digest(console.read_bytes()))
+        status, output = self.gate(*args)
+        self.assertEqual(2, status)
+        self.assertIn("test inventory evidence", output)
+
+    def test_differential_runner_seals_the_console_only_after_valid_test_discovery(self):
+        base = self.head
+        (self.root / ".git" / "info" / "exclude").write_text("baseline.json\noutput*\n", encoding="utf-8")
+        tool_pin = self.root / ".config" / "dotnet-tools.json"
+        tool_pin.parent.mkdir(parents=True, exist_ok=True)
+        tool_pin.write_text(json.dumps({"tools": {"dotnet-stryker": {"version": evidence.VERSION}}}))
+        subprocess.run(["git", "add", str(tool_pin)], cwd=self.root, check=True, capture_output=True)
+        subprocess.run(["git", "commit", "-qm", "pin tool"], cwd=self.root, check=True, capture_output=True)
+        head = evidence.head_revision(self.root)
+        self.assertNotEqual(head, base)
+
+        def fixture_runner(tests):
+            def popen(command, *, stdout, **_kwargs):
+                output = Path(command[command.index("--output") + 1])
+                root = (self.root / "Product").resolve().as_posix()
+                sample = report("Killed")
+                sample["projectRoot"] = root
+                sample["files"] = {f"{root}/Logic.cs": sample["files"][f"{ROOT}/Logic.cs"]}
+                (output / "mutation-report.json").write_text(json.dumps(sample), encoding="utf-8")
+                stdout.write(f"Version: 4.16.0\nNumber of tests found: {tests} for project Fixture.\n"
+                             "1 mutants created\nThe final mutation score is 100.00 %\n".encode())
+
+                class Child:
+                    def __enter__(self):
+                        return self
+
+                    def __exit__(self, *_args):
+                        return False
+
+                    def wait(self, *, timeout):
+                        return 0
+
+                return Child()
+            return SimpleNamespace(run=subprocess.run, Popen=popen, STDOUT=subprocess.STDOUT,
+                                   TimeoutExpired=subprocess.TimeoutExpired)
+
+        good = self.root / "output-valid"
+        with patch.object(evidence, "subprocess", fixture_runner(2)):
+            result = evidence.run_and_stamp(self.root, good, head=head, target="Fixture", config="config.json", base=base)
+        stamped = json.loads((good / evidence.RECEIPT).read_text())
+        self.assertEqual("scored", result["status"])
+        self.assertEqual(evidence.digest((good / evidence.CONSOLE).read_bytes()), stamped["console_sha256"])
+        bad = self.root / "output-zero"
+        with patch.object(evidence, "subprocess", fixture_runner(0)):
+            with self.assertRaisesRegex(ValueError, "test inventory evidence"):
+                evidence.run_and_stamp(self.root, bad, head=head, target="Fixture", config="config.json", base=base)
+        self.assertTrue((bad / "mutation-report.json").exists())
+        self.assertFalse((bad / evidence.RECEIPT).exists())
 
     def test_only_attested_differential_empty_scope_is_not_scored(self):
         base = "b" * 40

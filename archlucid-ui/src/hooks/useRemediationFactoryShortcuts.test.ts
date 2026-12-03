@@ -13,6 +13,20 @@ describe("focusAdjacentRemediationFactoryRow", () => {
     document.body.innerHTML = "";
   });
 
+  it("wraps from the focused last row instead of moving from a stale anchor", () => {
+    const first = document.createElement("div");
+    const last = document.createElement("div");
+    first.setAttribute(REMEDIATION_FACTORY_ROW_ATTR, "row-1");
+    last.setAttribute(REMEDIATION_FACTORY_ROW_ATTR, "row-2");
+    first.tabIndex = 0;
+    last.tabIndex = 0;
+    document.body.append(first, last);
+    last.focus();
+
+    expect(focusAdjacentRemediationFactoryRow(1, "row-1")).toBe("row-1");
+    expect(document.activeElement).toBe(first);
+  });
+
   it("advances from the navigation anchor when focus moved to inspect", () => {
     document.body.innerHTML = `
       <div ${REMEDIATION_FACTORY_ROW_ATTR}="row-1" tabindex="0"></div>

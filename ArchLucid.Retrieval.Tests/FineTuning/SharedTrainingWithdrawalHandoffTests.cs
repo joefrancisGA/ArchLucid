@@ -73,6 +73,30 @@ public sealed class SharedTrainingWithdrawalHandoffTests
         Assert.True(handoff.CanReportErasureComplete());
     }
 
+    [Fact]
+    public void Next_batch_rechecks_queued_jobs_and_keeps_withdrawn_job_excluded_across_consent_epoch_changes()
+    {
+        var withdrawnJob = Key();
+        var eligibleJob = Key();
+        var withdrawn = new SharedTrainingWithdrawalHandoff(withdrawnJob);
+        var eligible = new SharedTrainingWithdrawalHandoff(eligibleJob);
+        var queued = new[] { (withdrawnJob, withdrawn), (eligibleJob, eligible) };
+        var nextBatch = new List<SharedTrainingHandoffKey>();
+
+        withdrawn.Withdraw();
+        foreach (var (job, fence) in queued)
+            fence.TryStartProviderHandoff(job, nextBatch.Add);
+
+        Assert.Equal(eligibleJob, Assert.Single(nextBatch));
+        Assert.False(withdrawn.TryStartProviderHandoff(withdrawnJob with { ConsentEpoch = withdrawnJob.ConsentEpoch + 1 },
+            nextBatch.Add));
+        Assert.False(eligible.TryStartProviderHandoff(eligibleJob, nextBatch.Add));
+        Assert.Single(nextBatch);
+        Assert.False(withdrawn.CanReportErasureComplete());
+        Assert.True(withdrawn.RecordLocalErasure());
+        Assert.True(withdrawn.CanReportErasureComplete());
+    }
+
     private static SharedTrainingHandoffKey Key() => new(Guid.NewGuid(), Guid.NewGuid(), ConsentEpoch: 7);
 
     private sealed class FakeProvider(bool loseAcknowledgment = false)

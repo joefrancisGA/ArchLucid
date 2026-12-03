@@ -989,12 +989,39 @@ public sealed class ContextIngestionServiceTests
             .Should().Be(firstSnapshot.SourceHashes[ContextScopeMetadataKeys.Actors]);
     }
 
+
+    [Fact]
+    public async Task IngestAsync_rejects_an_empty_run_id_before_fetching_connector_data()
+    {
+        CountingConnector connector = new();
+        ContextIngestionService sut = new(
+            new DefaultConnectorPipelineOrchestrator(
+                [new ConnectorDescriptor(1, connector)],
+                new DefaultContextDeltaSummaryBuilder()),
+            new CompositeCanonicalEnricher([]),
+            new CanonicalDeduplicator(),
+            new InMemoryContextSnapshotRepository());
+        ContextIngestionRequest request = new() { RunId = Guid.Empty, ProjectId = "proj-empty-run-id" };
+
+        ArgumentException error = await Assert.ThrowsAsync<ArgumentException>(
+            () => sut.IngestAsync(request, CancellationToken.None));
+
+        // Don't over-specify ParamName; the regression is that an empty RunId is rejected
+        // before any connector fetch occurs.
+        error.Message.Should().Contain("RunId");
+        error.ParamName.Should().BeOneOf("request", "RunId", "request.RunId");
+
+        connector.FetchCount.Should().Be(0);
+    }
+
     private sealed class CountingConnector : IContextConnector
     {
         public string ConnectorType => "test-connector";
+        internal int FetchCount { get; private set; }
 
         public Task<RawContextPayload> FetchAsync(ContextIngestionRequest request, CancellationToken ct)
         {
+            FetchCount++;
             _ = request;
             _ = ct;
             return Task.FromResult(new RawContextPayload());

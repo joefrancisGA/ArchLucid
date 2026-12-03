@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 import { OperatorMutationInlineError } from "@/components/operator/OperatorMutationInlineError";
 import { Button } from "@/components/ui/button";
@@ -25,7 +25,11 @@ export type ReviewPipelineStopAnalysisButtonProps = {
  * Cooperative cancel on the progress surfaces the reader is already watching.
  * Mirrors the shell in-flight popover without making them hunt the header.
  */
-export function ReviewPipelineStopAnalysisButton({
+export function ReviewPipelineStopAnalysisButton(props: ReviewPipelineStopAnalysisButtonProps): React.JSX.Element {
+  return <ReviewPipelineStopAnalysisButtonForRun key={props.runId} {...props} />;
+}
+
+function ReviewPipelineStopAnalysisButtonForRun({
   runId,
   className,
   disabled = false,
@@ -33,11 +37,6 @@ export function ReviewPipelineStopAnalysisButton({
   const [stopping, setStopping] = useState(false);
   const [cancelRequested, setCancelRequested] = useState(false);
   const [stopErrorMessage, setStopErrorMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    setCancelRequested(false);
-    setStopErrorMessage(null);
-  }, [runId]);
 
   const handleStop = useCallback(async () => {
     if (stopping || cancelRequested) {

@@ -21,8 +21,18 @@ describe("formatGovernanceLineageWholeCount", () => {
 });
 
 describe("formatGovernanceLineageCompletenessPercent", () => {
+  it("keeps whole percent points on their original scale", () => {
+    expect(formatGovernanceLineageCompletenessPercent(42)).toBe("42%");
+    expect(formatGovernanceLineageCompletenessPercent(100)).toBe("100%");
+    expect(formatGovernanceLineageCompletenessPercent(0)).toBe("0%");
+  });
+
   it("formats ratio to whole percent", () => {
     expect(formatGovernanceLineageCompletenessPercent(0.42)).toBe("42%");
+
+    // Boundary behavior: values <= 1 are treated as ratios (0–1), not percent-points (0–100).
+    expect(formatGovernanceLineageCompletenessPercent(1)).toBe("100%");
+    expect(formatGovernanceLineageCompletenessPercent(1.0)).toBe("100%");
   });
 
   it("returns Not returned for unusable inputs", () => {

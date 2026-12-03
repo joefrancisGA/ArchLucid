@@ -331,7 +331,7 @@ def run_and_stamp(repo: Path, output: Path, *, head: str, target: str, config: s
     receipt = {"schema_version": 1, "head": head, "target": target, "config_sha256": digest(raw_config),
                "project_dir": project_dir, "base": base, "exit_code": status,
                "report_sha256": digest(report.read_bytes()), **observations}
-    if observations["mutants_created"] != inventory(on_disk)["mutant_count"]:
+    if base is not None or observations["mutants_created"] != inventory(on_disk)["mutant_count"]:
         receipt["console_sha256"] = digest(console_raw)
     evidence = validate_run(report, receipt, head=head, target=target, config_sha=digest(raw_config),
                             project_dir=project_dir, base=base, console=console)

@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.Text.Json;
 
 using ArchLucid.Application.Common;
+using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Pagination;
@@ -204,12 +206,17 @@ public sealed class SecureNowPilotPathDispositionService(
                 return null;
             }
 
-            DateTime recordedUtc = auditEvent.OccurredUtc;
+            DateTime recordedUtc = StoredUtcTimestamp.Normalize(auditEvent.OccurredUtc);
 
             if (root.TryGetProperty("recordedUtc", out JsonElement recordedElement)
-                && DateTime.TryParse(recordedElement.GetString(), out DateTime parsedRecordedUtc))
+                && recordedElement.ValueKind == JsonValueKind.String
+                && DateTime.TryParse(
+                    recordedElement.GetString(),
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.RoundtripKind,
+                    out DateTime parsedRecordedUtc))
             {
-                recordedUtc = parsedRecordedUtc;
+                recordedUtc = StoredUtcTimestamp.Normalize(parsedRecordedUtc);
             }
 
             return new SecureNowPilotPathDispositionResponse

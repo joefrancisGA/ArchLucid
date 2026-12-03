@@ -63,4 +63,12 @@ public sealed class PolicyTopologyOverlapResolverTests
         reversedOrder.Should().Be(firstOrder);
         firstOrder!.Split(',', StringSplitOptions.RemoveEmptyEntries).Should().HaveCount(2);
     }
+
+    [Fact]
+    public void Overlaps_accepts_delimited_suffixes_in_both_directions()
+    {
+        _sut.Overlaps("subnet", "prod/subnet").Should().BeTrue();
+        _sut.Overlaps("prod-subnet", "subnet").Should().BeTrue();
+        _sut.Overlaps("subnet", "prodsubnet").Should().BeFalse();
+    }
 }
