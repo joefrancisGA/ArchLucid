@@ -15,7 +15,7 @@ export type ProjectsRecycleBinPendingRestore = Readonly<{
   workspaceName: string;
   projectId: string;
   projectName: string;
-  purgeAfterUtcIso: string;
+  purgeAfterUtcIso: string | null;
 }>;
 
 export type ProjectsRecycleBinRestoreConfirmDialogProps = {
@@ -35,7 +35,7 @@ export function ProjectsRecycleBinRestoreConfirmDialog(
       : projectsRecycleBinRestoreConfirmDescription(
           props.pending.projectName,
           props.pending.workspaceName,
-          formatInstantForLocale(props.pending.purgeAfterUtcIso),
+          props.pending.purgeAfterUtcIso === null ? null : formatInstantForLocale(props.pending.purgeAfterUtcIso),
         );
 
   return (

@@ -1,10 +1,12 @@
+import { parseIsoUtcMs } from "./format-iso-utc";
+
 export const DEFAULT_RECYCLE_BIN_RETENTION_DAYS = 30;
 
 export type DeletedProjectRow = Readonly<{
   projectId: string;
   name: string;
   deletedUtcIso: string;
-  purgeAfterUtcIso: string;
+  purgeAfterUtcIso: string | null;
 }>;
 
 export type WorkspaceBinRow = Readonly<{
@@ -47,18 +49,6 @@ export function recycleBinEmptyStateRetentionHint(retentionDays: number | null):
   return `and it appears here for ${retentionDays} days before permanent removal.`;
 }
 
-export function computePurgeAfterUtcIso(deletedUtcIso: string, retentionDays: number): string {
-  const deletedMs = Date.parse(deletedUtcIso);
-
-  if (!Number.isFinite(deletedMs)) {
-    return "";
-  }
-
-  const days = Number.isFinite(retentionDays) && retentionDays > 0 ? Math.trunc(retentionDays) : DEFAULT_RECYCLE_BIN_RETENTION_DAYS;
-
-  return new Date(deletedMs + days * 24 * 60 * 60 * 1000).toISOString();
-}
-
 export function coerceRecycleBinPayload(json: unknown): ParsedRecycleBinPayload {
   if (json === null || typeof json !== "object") {
     return { retentionDays: null, workspaces: [] };
@@ -93,7 +83,7 @@ export function coerceRecycleBinPayload(json: unknown): ParsedRecycleBinPayload 
         name?: string;
         displayName?: string;
         deletedUtc?: string;
-        purgeAfterUtc?: string;
+        purgeAfterUtc?: string | null;
       }>;
     };
 
@@ -131,14 +121,10 @@ export function coerceRecycleBinPayload(json: unknown): ParsedRecycleBinPayload 
             : "Project";
       const deletedIso = typeof p.deletedUtc === "string" ? p.deletedUtc.trim() : "";
       const purgeIsoRaw = typeof p.purgeAfterUtc === "string" ? p.purgeAfterUtc.trim() : "";
-      const purgeIso =
-        purgeIsoRaw.length > 0
-          ? purgeIsoRaw
-          : retentionDays === null
-            ? ""
-            : computePurgeAfterUtcIso(deletedIso, retentionDays);
+      // The API can exclude individual projects from purge. Tenant retention is not a row deadline.
+      const purgeIso = Number.isFinite(parseIsoUtcMs(purgeIsoRaw)) ? purgeIsoRaw : null;
 
-      if (!pid.trim() || !deletedIso || !purgeIso) {
+      if (!pid.trim() || !deletedIso) {
         continue;
       }
 
