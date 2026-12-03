@@ -79,6 +79,34 @@ public sealed class DecisionGradeVerificationRulesTests
     }
 
     [Fact]
+    public void Matching_critic_catalog_alias_blocks_independent_model_label()
+    {
+        Finding finding = FindingWith("agent-draft");
+        finding.AgentExecutionTraceId = "trace-1";
+        finding.Properties[FindingPropertyKeys.GeneratorEngineCatalogAlias] = "azure-gpt-4.1";
+        finding.Properties[FindingPropertyKeys.CriticEngineCatalogAlias] = "azure-gpt-4.1";
+
+        FindingVerifierRecord record = FindingVerifierKindResolver.Resolve(finding);
+
+        record.Kind.Should().Be(FindingVerifierKind.ModelSelfCheck);
+        record.IsIndependent.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Distinct_critic_catalog_alias_allows_independent_model_label()
+    {
+        Finding finding = FindingWith("agent-draft");
+        finding.Properties[FindingPropertyKeys.GeneratorEngineCatalogAlias] = "azure-gpt-4.1";
+        finding.Properties[FindingPropertyKeys.CriticEngineCatalogAlias] = "azure-gpt-4.1-critic";
+
+        JudgmentEngineIdentity identity = JudgmentEngineIdentityResolver.Resolve(finding);
+        FindingVerifierRecord record = FindingVerifierKindResolver.Resolve(finding);
+
+        identity.CriticIsStructurallyIndependent.Should().BeTrue();
+        record.Kind.Should().Be(FindingVerifierKind.IndependentModel);
+    }
+
+    [Fact]
     public void High_severity_without_refs_does_not_claim_coverage()
     {
         Finding finding = FindingWith("policy-pack");

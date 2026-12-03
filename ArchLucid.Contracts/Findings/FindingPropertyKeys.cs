@@ -22,6 +22,15 @@ public static class FindingPropertyKeys
     /// <summary>Engine id of a critic that is not the producing engine.</summary>
     public const string CriticEngineId = "criticEngineId";
 
+    /// <summary>Catalog alias for the generator at judgment time (TB-2106 / TB-2407).</summary>
+    public const string GeneratorEngineCatalogAlias = "generatorEngineCatalogAlias";
+
+    /// <summary>Catalog alias for the critic pass (TB-2407).</summary>
+    public const string CriticEngineCatalogAlias = "criticEngineCatalogAlias";
+
+    /// <summary>Catalog alias for an escalation pass (TB-2407).</summary>
+    public const string EscalationEngineCatalogAlias = "escalationEngineCatalogAlias";
+
     /// <summary>Human approval record id when a person accepted the finding.</summary>
     public const string HumanApprovalId = "humanApprovalId";
 

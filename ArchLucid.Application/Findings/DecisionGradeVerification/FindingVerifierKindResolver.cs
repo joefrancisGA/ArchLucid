@@ -47,7 +47,7 @@ public static class FindingVerifierKindResolver
             return FindingVerifierKind.InventoryOrIacMatch;
         }
 
-        if (HasDistinctCritic(finding))
+        if (HasStructurallyIndependentCritic(finding))
         {
             return FindingVerifierKind.IndependentModel;
         }
@@ -84,16 +84,28 @@ public static class FindingVerifierKindResolver
         return true;
     }
 
-    private static bool HasDistinctCritic(Finding finding)
+    private static bool HasStructurallyIndependentCritic(Finding finding)
     {
-        if (!finding.Properties.TryGetValue(FindingPropertyKeys.CriticEngineId, out string? critic)
-            || string.IsNullOrWhiteSpace(critic))
+        string? generatorAlias = ReadTrimmedProperty(finding, FindingPropertyKeys.GeneratorEngineCatalogAlias);
+        string? criticId = ReadTrimmedProperty(finding, FindingPropertyKeys.CriticEngineId);
+        string? criticAlias = ReadTrimmedProperty(finding, FindingPropertyKeys.CriticEngineCatalogAlias);
+
+        if (string.IsNullOrWhiteSpace(criticId) && string.IsNullOrWhiteSpace(criticAlias))
         {
             return false;
         }
 
-        return !string.Equals(critic.Trim(), finding.EngineType.Trim(), StringComparison.OrdinalIgnoreCase);
+        return JudgmentEngineIdentityResolver.IsDistinctPair(
+            finding.EngineType.Trim(),
+            generatorAlias,
+            criticId,
+            criticAlias);
     }
+
+    private static string? ReadTrimmedProperty(Finding finding, string key) =>
+        finding.Properties.TryGetValue(key, out string? value) && !string.IsNullOrWhiteSpace(value)
+            ? value.Trim()
+            : null;
 
     private static bool HasAgentTrace(Finding finding) =>
         !string.IsNullOrWhiteSpace(finding.AgentExecutionTraceId);
