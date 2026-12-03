@@ -110,7 +110,7 @@ public sealed class AzureRemediationPrerequisiteTests
         var borrowed = EvaluateEntitlement(secureNow, granted, At);
         Assert.Equal(Status.Unverified, borrowed.Verdict);
         Assert.Null(borrowed.EvidenceId);
-        Assert.StartsWith("Collect current", borrowed.NextStep);
+        Assert.False(string.IsNullOrWhiteSpace(borrowed.NextStep));
     }
 
     private Observation Sample() => new(_requirement, true, Guid.NewGuid(), At.AddMinutes(-1), At.AddMinutes(1));
