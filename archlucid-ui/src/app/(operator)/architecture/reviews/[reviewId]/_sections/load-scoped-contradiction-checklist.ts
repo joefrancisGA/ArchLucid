@@ -32,8 +32,24 @@ export async function loadScopedContradictionChecklist(runId: string, summary: R
 
     const scoped = resolveFindingsSnapshotInsightDensityView(data).checklistCoverage
       .filter((row) => row.contradiction !== undefined);
-    const retained = new Set(scoped.map((row) => row.findingId));
-    return { ...projected, checklistCoverage: [...projected.checklistCoverage.filter((row) => !retained.has(row.findingId)), ...scoped] };
+
+    // Keep checklistCoverage ordering stable by substituting scoped rows in-place.
+    const scopedByFindingId = new Map(scoped.map((row) => [row.findingId, row]));
+    const usedFindingIds = new Set<string>();
+
+    const checklistCoverage = projected.checklistCoverage.map((row) => {
+      const replacement = scopedByFindingId.get(row.findingId);
+      if (!replacement) return row;
+      usedFindingIds.add(row.findingId);
+      return replacement;
+    });
+
+    // Append any scoped findings that weren't present in the original list.
+    for (const row of scoped) {
+      if (!usedFindingIds.has(row.findingId)) checklistCoverage.push(row);
+    }
+
+    return { ...projected, checklistCoverage };
   } catch {
     // An absent, inaccessible or stale representation never clears the existing conflict signal.
     return projected;
