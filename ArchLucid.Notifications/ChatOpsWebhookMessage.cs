@@ -31,4 +31,11 @@ public sealed class ChatOpsWebhookMessage
         get;
         init;
     }
+
+    /// <summary>When set, Slack/Teams payloads may include governance approve/reject/request-changes actions.</summary>
+    public string? ApprovalRequestId
+    {
+        get;
+        init;
+    }
 }

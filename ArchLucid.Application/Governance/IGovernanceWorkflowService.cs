@@ -83,6 +83,17 @@ public interface IGovernanceWorkflowService
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    ///     Marks an approval request as <c>ChangesRequested</c> (reviewer remediation; not a rejection).
+    /// </summary>
+    Task<GovernanceApprovalRequest> RequestChangesAsync(
+        string approvalRequestId,
+        string reviewedBy,
+        string reviewedByActorKey,
+        string? reviewComment,
+        string? reviewedByMailbox = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     ///     Records a manifest promotion from one environment to another.
     ///     Promotions to <c>prod</c> require a corresponding approved
     ///     <see cref="GovernanceApprovalRequest" />.

@@ -73,6 +73,13 @@ public static class ChatOpsIncomingWebhookBodies
                             style = "danger",
                             value = $"governance_reject:{approvalRequestId}",
                             action_id = "governance_reject"
+                        },
+                        new
+                        {
+                            type = "button",
+                            text = new { type = "plain_text", text = "Request changes", emoji = true },
+                            value = $"governance_changes_requested:{approvalRequestId}",
+                            action_id = "governance_changes_requested"
                         }
                     }
                 }
@@ -100,6 +107,56 @@ public static class ChatOpsIncomingWebhookBodies
             text
         };
     }
+
+    /// <summary>
+    ///     Teams MessageCard with HMAC-protected <c>HttpPOST</c> governance actions. Tokens are verified on the inbound
+    ///     interactivity route; replay within the token window is safe because identical review retries are idempotent.
+    /// </summary>
+    public static object ForTeamsWithGovernanceActions(
+        ChatOpsWebhookMessage message,
+        string interactivityCallbackAbsoluteUri,
+        string approveToken,
+        string rejectToken,
+        string requestChangesToken)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        ArgumentException.ThrowIfNullOrWhiteSpace(interactivityCallbackAbsoluteUri);
+        ArgumentException.ThrowIfNullOrWhiteSpace(approveToken);
+        ArgumentException.ThrowIfNullOrWhiteSpace(rejectToken);
+        ArgumentException.ThrowIfNullOrWhiteSpace(requestChangesToken);
+
+        string title = BuildTeamsTitle(message);
+
+        string text =
+            TeamsTextBlock(
+                string.IsNullOrWhiteSpace(message.SupportingParagraph)
+                    ? null
+                    : message.SupportingParagraph!.Trim(),
+                message.Body.Trim());
+
+        return new
+        {
+            type = "MessageCard",
+            context = "http://schema.org/extensions",
+            title,
+            text,
+            potentialAction = new object[]
+            {
+                BuildTeamsHttpPostAction("Approve", interactivityCallbackAbsoluteUri, approveToken),
+                BuildTeamsHttpPostAction("Reject", interactivityCallbackAbsoluteUri, rejectToken),
+                BuildTeamsHttpPostAction("Request changes", interactivityCallbackAbsoluteUri, requestChangesToken),
+            }
+        };
+    }
+
+    private static object BuildTeamsHttpPostAction(string name, string targetUri, string token) =>
+        new
+        {
+            type = "HttpPOST",
+            name,
+            target = targetUri,
+            body = System.Text.Json.JsonSerializer.Serialize(new { token }),
+        };
 
     private static string? EscapeSupportingParagraphForSlack(string? supporting)
     {

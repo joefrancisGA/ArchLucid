@@ -38,6 +38,7 @@ public sealed class SlackInteractivityController(
 {
     private const string ApprovePrefix = "governance_approve:";
     private const string RejectPrefix = "governance_reject:";
+    private const string RequestChangesPrefix = "governance_changes_requested:";
     private const string SlackActorName = "slack-interactive";
 
     private readonly ISlackInteractivityVerifier _verifier =
@@ -136,6 +137,14 @@ public sealed class SlackInteractivityController(
 
                 await ProcessRejectAsync(approvalRequestId, ct);
             }
+            else if (value.StartsWith(RequestChangesPrefix, StringComparison.Ordinal))
+            {
+                string approvalRequestId = value[RequestChangesPrefix.Length..];
+
+                slackGovernanceDispatches++;
+
+                await ProcessRequestChangesAsync(approvalRequestId, ct);
+            }
         }
 
         if (slackGovernanceDispatches > 0)
@@ -208,6 +217,36 @@ public sealed class SlackInteractivityController(
         {
             _logger.LogWarning(ex,
                 "Slack interactivity: reject failed for approval request '{ApprovalRequestId}'.",
+                approvalRequestId);
+        }
+    }
+
+    private async Task ProcessRequestChangesAsync(string approvalRequestId, CancellationToken ct)
+    {
+        try
+        {
+            await _workflowService.RequestChangesAsync(
+                approvalRequestId,
+                reviewedBy: SlackActorName,
+                reviewedByActorKey: SlackActorName,
+                reviewComment: "Changes requested via Slack interactive action.",
+                cancellationToken: ct);
+
+            await _auditService.LogAsync(
+                new AuditEvent
+                {
+                    EventType = AuditEventTypes.GovernanceApprovalChangesRequested,
+                    DataJson = System.Text.Json.JsonSerializer.Serialize(new
+                    {
+                        source = "slack_interactivity",
+                        approvalRequestId
+                    })
+                }, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex,
+                "Slack interactivity: request-changes failed for approval request '{ApprovalRequestId}'.",
                 approvalRequestId);
         }
     }

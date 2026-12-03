@@ -54,6 +54,7 @@ public sealed class RequiredAuditEventTypesTests
         RequiredAuditEventTypes.All.Should().Contain(
         [
             AuditEventTypes.GovernanceApprovalApproved,
+            AuditEventTypes.GovernanceApprovalChangesRequested,
             AuditEventTypes.GovernanceApprovalRejected,
             AuditEventTypes.GovernanceApprovalSubmitted,
             AuditEventTypes.ManifestFinalized,

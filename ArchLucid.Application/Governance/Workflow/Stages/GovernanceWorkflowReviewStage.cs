@@ -74,6 +74,25 @@ public sealed class GovernanceWorkflowReviewStage(
             AuditEventTypes.Baseline.Governance.ApprovalRequestRejected,
             cancellationToken);
 
+    /// <inheritdoc />
+    public Task<GovernanceApprovalRequest> RequestChangesAsync(
+        string approvalRequestId,
+        string reviewedBy,
+        string reviewedByActorKey,
+        string? reviewComment,
+        string? reviewedByMailbox = null,
+        CancellationToken cancellationToken = default) =>
+        ReviewAsync(
+            approvalRequestId,
+            reviewedBy,
+            reviewedByActorKey,
+            reviewComment,
+            reviewedByMailbox,
+            GovernanceApprovalStatus.ChangesRequested,
+            AuditEventTypes.GovernanceApprovalChangesRequested,
+            AuditEventTypes.Baseline.Governance.ApprovalRequestChangesRequested,
+            cancellationToken);
+
     private async Task<GovernanceApprovalRequest> ReviewAsync(
         string approvalRequestId,
         string reviewedBy,
@@ -108,7 +127,10 @@ public sealed class GovernanceWorkflowReviewStage(
             if (IsIdenticalReviewRetry(request, newStatus, reviewedByActorKey, reviewComment))
                 return request;
 
-            throw new GovernanceApprovalReviewConflictException(approvalRequestId, newStatus == GovernanceApprovalStatus.Approved ? "approve" : "reject", request.Status);
+            throw new GovernanceApprovalReviewConflictException(
+                approvalRequestId,
+                ResolveConflictVerb(newStatus),
+                request.Status);
         }
 
         DateTime reviewedUtc = TimeProvider.System.UtcNowDateTime();
@@ -118,9 +140,7 @@ public sealed class GovernanceWorkflowReviewStage(
             reviewedBy,
             reviewedByActorKey,
             reviewComment);
-        string durableAuditOperationLabel = string.Equals(newStatus, GovernanceApprovalStatus.Approved, StringComparison.Ordinal)
-            ? $"GovernanceApprovalApproved:{LogSanitizer.Sanitize(approvalRequestId)}"
-            : $"GovernanceApprovalRejected:{LogSanitizer.Sanitize(approvalRequestId)}";
+        string durableAuditOperationLabel = ResolveDurableAuditOperationLabel(approvalRequestId, newStatus);
 
         (GovernanceApprovalRequest reviewedRequest, bool wasIdempotentRetry) = await ExecuteGovernanceReviewDispositionAsync(
             approvalRequestId,
@@ -148,7 +168,14 @@ public sealed class GovernanceWorkflowReviewStage(
                     LogSanitizer.Sanitize(request.ApprovalRequestId),
                     LogSanitizer.Sanitize(reviewedBy));
             }
-            else
+            else if (string.Equals(newStatus, GovernanceApprovalStatus.ChangesRequested, StringComparison.Ordinal))
+            {
+                _logger.LogInformation(
+                    "Governance approval request changes requested: ApprovalRequestId={ApprovalRequestId}, ReviewedBy={ReviewedBy}",
+                    LogSanitizer.Sanitize(request.ApprovalRequestId),
+                    LogSanitizer.Sanitize(reviewedBy));
+            }
+            else if (string.Equals(newStatus, GovernanceApprovalStatus.Rejected, StringComparison.Ordinal))
             {
                 _logger.LogInformation(
                     "Governance approval request rejected: ApprovalRequestId={ApprovalRequestId}, ReviewedBy={ReviewedBy}",
@@ -167,7 +194,7 @@ public sealed class GovernanceWorkflowReviewStage(
                 reviewComment,
                 cancellationToken);
         }
-        else
+        else if (string.Equals(newStatus, GovernanceApprovalStatus.Rejected, StringComparison.Ordinal))
         {
             await _integrationEvents.TryPublishApprovalRejectedAsync(
                 request,
@@ -179,6 +206,30 @@ public sealed class GovernanceWorkflowReviewStage(
         }
 
         return reviewedRequest;
+    }
+
+    private static string ResolveConflictVerb(string newStatus)
+    {
+        if (string.Equals(newStatus, GovernanceApprovalStatus.Approved, StringComparison.Ordinal))
+            return "approve";
+
+        if (string.Equals(newStatus, GovernanceApprovalStatus.ChangesRequested, StringComparison.Ordinal))
+            return "request-changes";
+
+        return "reject";
+    }
+
+    private static string ResolveDurableAuditOperationLabel(string approvalRequestId, string newStatus)
+    {
+        string sanitizedId = LogSanitizer.Sanitize(approvalRequestId);
+
+        if (string.Equals(newStatus, GovernanceApprovalStatus.Approved, StringComparison.Ordinal))
+            return $"GovernanceApprovalApproved:{sanitizedId}";
+
+        if (string.Equals(newStatus, GovernanceApprovalStatus.ChangesRequested, StringComparison.Ordinal))
+            return $"GovernanceApprovalChangesRequested:{sanitizedId}";
+
+        return $"GovernanceApprovalRejected:{sanitizedId}";
     }
 
     private static bool IsIdenticalReviewRetry(
@@ -239,7 +290,7 @@ public sealed class GovernanceWorkflowReviewStage(
         string baselineDetail,
         CancellationToken cancellationToken)
     {
-        string reviewVerb = string.Equals(newStatus, GovernanceApprovalStatus.Approved, StringComparison.Ordinal) ? "approve" : "reject";
+        string reviewVerb = ResolveConflictVerb(newStatus);
         await using IArchLucidUnitOfWork uow = await _unitOfWorkFactory.CreateAsync(cancellationToken);
 
         if (uow.SupportsExternalTransaction)

@@ -4,6 +4,8 @@ using ArchLucid.Notifications;
 
 using FluentAssertions;
 
+using Microsoft.Extensions.Options;
+
 using Moq;
 
 namespace ArchLucid.Decisioning.Tests.ChatOps;
@@ -27,7 +29,7 @@ public sealed class ChatOpsWebhookDeliveryServiceTests
             })
             .Returns(Task.CompletedTask);
 
-        ChatOpsWebhookDeliveryService sut = new(poster.Object);
+        ChatOpsWebhookDeliveryService sut = CreateSut(poster.Object);
         ChatOpsWebhookMessage msg = new()
         {
             Title = "Hello",
@@ -66,7 +68,7 @@ public sealed class ChatOpsWebhookDeliveryServiceTests
                 capturedBody = b)
             .Returns(Task.CompletedTask);
 
-        ChatOpsWebhookDeliveryService sut = new(poster.Object);
+        ChatOpsWebhookDeliveryService sut = CreateSut(poster.Object);
         ChatOpsWebhookMessage msg = new()
         {
             SeverityLabel = "Info",
@@ -86,6 +88,14 @@ public sealed class ChatOpsWebhookDeliveryServiceTests
         GetStringProperty(capturedBody!, "text").Should().Contain("Line a");
 
         GetStringProperty(capturedBody!, "text").Should().Contain("Line b");
+    }
+
+    private static ChatOpsWebhookDeliveryService CreateSut(IWebhookPoster poster)
+    {
+        Mock<IOptionsMonitor<ChatOpsIncomingWebhooksOptions>> options = new();
+        options.Setup(o => o.CurrentValue).Returns(new ChatOpsIncomingWebhooksOptions());
+
+        return new ChatOpsWebhookDeliveryService(poster, options.Object, TimeProvider.System);
     }
 
     private static string GetStringProperty(object target, string propertyName)

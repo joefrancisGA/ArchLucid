@@ -36,6 +36,7 @@ public static class RequiredAuditEventTypes
     [
         AuditEventTypes.GovernanceApprovalSubmitted,
         AuditEventTypes.GovernanceApprovalApproved,
+        AuditEventTypes.GovernanceApprovalChangesRequested,
         AuditEventTypes.GovernanceApprovalRejected,
         AuditEventTypes.GovernanceManifestPromoted,
         AuditEventTypes.GovernanceEnvironmentActivated,
@@ -85,6 +86,7 @@ public static class RequiredAuditEventTypes
     [
         nameof(AuditEventTypes.GovernanceApprovalSubmitted),
         nameof(AuditEventTypes.GovernanceApprovalApproved),
+        nameof(AuditEventTypes.GovernanceApprovalChangesRequested),
         nameof(AuditEventTypes.GovernanceApprovalRejected),
         nameof(AuditEventTypes.GovernanceManifestPromoted),
         nameof(AuditEventTypes.GovernanceEnvironmentActivated),
