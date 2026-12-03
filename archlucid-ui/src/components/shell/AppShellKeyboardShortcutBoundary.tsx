@@ -19,9 +19,10 @@ export function AppShellKeyboardShortcutBoundary(
     });
   }, []);
 
-  if (Provider === null) {
-    return <>{props.children}</>;
-  }
-
-  return <Provider onHelpRequested={props.onHelpRequested}>{props.children}</Provider>;
+  return (
+    <>
+      {props.children}
+      {Provider === null ? null : <Provider onHelpRequested={props.onHelpRequested}>{null}</Provider>}
+    </>
+  );
 }
