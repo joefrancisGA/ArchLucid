@@ -223,9 +223,10 @@ public sealed class HistoricalCampaignCoordinatorTests
         Assert.Equal(HistoricalArtifactAvailability.Exact, unchanged.Availability);
         await using var stream = unchanged.Content!;
         using var copy = new MemoryStream();
-        await stream.CopyToAsync(copy);
+        await stream.CopyToAsync(copy, CancellationToken.None);
         Assert.Equal(original, copy.ToArray());
-        Assert.Equal(0.75, JsonDocument.Parse(copy.ToArray()).RootElement.GetProperty("confidence").GetDouble());
+        using var doc = JsonDocument.Parse(copy.ToArray());
+        Assert.Equal(0.75, doc.RootElement.GetProperty("confidence").GetDouble());
     }
 
     private sealed class Harness
