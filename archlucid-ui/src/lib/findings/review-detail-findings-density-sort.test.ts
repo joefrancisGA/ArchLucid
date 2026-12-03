@@ -21,6 +21,18 @@ function finding(overrides: Partial<QuickDecisionFinding>): QuickDecisionFinding
 }
 
 describe("review-detail-findings-density-sort (PT-07)", () => {
+  it("breaks equal density by severity before using finding order", () => {
+    const rows = [
+      finding({ findingId: "lower-severity", insightDensityScore: 0.8, severityValue: 2, findingOrder: 1 }),
+      finding({ findingId: "critical-later", insightDensityScore: 0.8, severityValue: 4, findingOrder: 3 }),
+      finding({ findingId: "critical-earlier", insightDensityScore: 0.8, severityValue: 4, findingOrder: 2 }),
+    ];
+
+    expect(sortReviewDetailFindingsBySignal(rows).map((row) => row.findingId)).toEqual([
+      "critical-earlier", "critical-later", "lower-severity",
+    ]);
+  });
+
   it("hides generic rows when hideGeneric is true", () => {
     const rows = [
       finding({ findingId: "generic", insightDensityScore: 20 }),
