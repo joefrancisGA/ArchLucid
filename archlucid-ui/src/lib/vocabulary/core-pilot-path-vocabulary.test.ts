@@ -60,6 +60,7 @@ describe("core-pilot-path-vocabulary", () => {
     ).not.toContain("pilot");
     expect(CORE_PILOT_PATH_BANNED_PHRASES).toContain("governance");
     expect(CORE_PILOT_PATH_BANNED_PHRASES).toContain("policy pack");
+    expect(CORE_PILOT_PATH_STREAMLINED_LABELS.standardsAppliedTitle).toBe("ArchLucid default standards applied automatically");
   });
 
   it("pilot path preview step 3 uses finalize vocabulary", () => {

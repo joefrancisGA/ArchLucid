@@ -269,7 +269,7 @@ export function ArchitectureDraftStructuredBriefConfirmableChipList(
           })}
         </ul>
       ) : (
-        <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper, "text-neutral-500")}>{emptyMessage}</p>
+        <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper, "text-neutral-500")} data-testid={`${props.inputId}-empty`}>{emptyMessage}</p>
       )}
     </div>
   );

@@ -636,6 +636,12 @@ describe("SocraticIntakeWizard", () => {
     expect(routerPush).not.toHaveBeenCalled();
   });
 
+  it("shows guided intake framing copy above the active step", () => {
+    renderSocraticWizard();
+
+    expect(screen.getByTestId("guided-intake-copy-banner")).toHaveTextContent(/reviewable brief/i);
+  });
+
   it("keeps step 0 on one primary intake panel without colored banner cards (TB-1879)", () => {
     renderSocraticWizard();
 

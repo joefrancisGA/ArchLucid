@@ -156,6 +156,9 @@ export function WizardStepIdentity() {
             availability={systemNameAvailability}
             testId="wizard-system-name-availability"
           />
+          <p className={cn("mt-1 text-neutral-500 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)} data-testid="wizard-system-name-starter-line">
+            Start with a short, recognizable name — you can change it before submitting.
+          </p>
           <p className={cn("mt-1 text-neutral-500 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}>
             {systemNameValue.trim().length} characters (minimum 2)
           </p>

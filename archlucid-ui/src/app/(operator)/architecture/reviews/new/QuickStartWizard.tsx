@@ -29,7 +29,7 @@ import { WIZARD_STEP_FIELD_GROUPS } from "@/lib/wizard-step-fields";
 import type { WizardStepDefinition, WizardStepFieldGroup } from "@/lib/wizard-step-sequence";
 
 const QUICK_STEPS: readonly WizardStepDefinition[] = [
-  { label: "System & preset", description: "Name your system and pick a starter profile" },
+  { label: "System & starter", description: "Name your system and pick a starter profile" },
   {
     label: "Architecture brief",
     description:
@@ -150,14 +150,14 @@ export function QuickStartWizard(props: QuickStartWizardProps) {
         <div className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Environment preset</CardTitle>
+              <CardTitle>Starter profile</CardTitle>
               <CardDescription>
-                Applies default constraints and capability hints. You can fine-tune later from the full wizard.
+                Applies a starter profile with default constraints and capability hints. You can fine-tune later from the full wizard.
               </CardDescription>
             </CardHeader>
             <CardContent>
               <Select value={presetId} onValueChange={setPresetId}>
-                <SelectTrigger aria-label="Environment preset" data-testid="quick-start-preset-select">
+                <SelectTrigger aria-label="Starter profile" data-testid="quick-start-preset-select">
                   <SelectValue placeholder="Choose a preset" />
                 </SelectTrigger>
                 <SelectContent>
@@ -208,7 +208,7 @@ export function QuickStartWizard(props: QuickStartWizardProps) {
                       OPERATOR_TYPOGRAPHY.body,
                     )}
                   >
-                    <span className={cn("text-neutral-900 dark:text-neutral-100", OPERATOR_TYPOGRAPHY.cardTitle)}>
+                    <span className={cn("text-neutral-900 dark:text-neutral-100", OPERATOR_TYPOGRAPHY.cardTitle)} data-testid={`quick-start-template-${t.id}-title`}>
                       {t.name}
                     </span>
                     <span className={OPERATOR_TYPOGRAPHY.helper}>{t.description}</span>

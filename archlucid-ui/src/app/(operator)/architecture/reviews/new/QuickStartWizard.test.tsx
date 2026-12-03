@@ -78,6 +78,7 @@ describe("QuickStartWizard", () => {
 
     await waitFor(() => {
       expect(screen.getByTestId("quick-start-progress")).toHaveTextContent(/step 3 of 3/i);
+      expect(screen.getByText("Confirm defaults and create the request")).toBeInTheDocument();
     });
 
     fireEvent.click(screen.getByRole("button", { name: BUYER_START_ARCHITECTURE_REVIEW_CTA }));
@@ -112,6 +113,7 @@ describe("QuickStartWizard", () => {
 
     await waitFor(() => {
       expect(screen.getByTestId("quick-start-progress")).toHaveTextContent(/step 3 of 3/i);
+      expect(screen.getByText("Confirm defaults and create the request")).toBeInTheDocument();
     });
 
     fireEvent.click(screen.getByRole("button", { name: BUYER_START_ARCHITECTURE_REVIEW_CTA }));
@@ -132,7 +134,7 @@ describe("QuickStartWizard", () => {
 
     expect(getNameInput()).toHaveValue("CustomerWebApp");
 
-    fireEvent.click(screen.getByRole("combobox", { name: "Environment preset" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Starter profile" }));
     fireEvent.click(screen.getByRole("option", { name: "Modernize legacy system" }));
 
     await waitFor(() => {
@@ -174,6 +176,7 @@ describe("QuickStartWizard", () => {
 
     await waitFor(() => {
       expect(screen.getByTestId("quick-start-progress")).toHaveTextContent(/step 3 of 3/i);
+      expect(screen.getByText("Confirm defaults and create the request")).toBeInTheDocument();
     });
 
     fireEvent.click(screen.getByRole("button", { name: BUYER_START_ARCHITECTURE_REVIEW_CTA }));
