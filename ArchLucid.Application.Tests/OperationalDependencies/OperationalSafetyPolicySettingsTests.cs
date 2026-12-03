@@ -162,12 +162,32 @@ public sealed class OperationalSafetyPolicySettingsTests
         f.Repo.VerifyNoOtherCalls();
 
         evidence.Setup(e => e.ReadAsync(context, f.Ct)).ReturnsAsync(new OperationalContinuityScenarioPackage(receipt, changes));
-        string? stored = configureLimit ? OperationalSafetyPolicyCodec.Encode(new(Guid.NewGuid(), new(MaximumCriticalOutages: 0))) : null;
+        VersionedOperationalSafetyPolicy? revision = configureLimit
+            ? new(Guid.NewGuid(), new(MaximumCriticalOutages: 0))
+            : null;
+        string? stored = revision is null ? null : OperationalSafetyPolicyCodec.Encode(revision);
         f.Repo.Setup(r => r.ReadOperationalSafetySettingsAsync(f.Scope.TenantId, It.IsAny<string>(), It.IsAny<string>(), f.Ct))
             .ReturnsAsync(new TenantOperationalSafetySettingValues(stored, null));
         var result = await preview.AppendAsync(graph, request, coverage, f.Ct);
         Assert.Contains("new-modeled-outage", result.DiagramMermaid, StringComparison.Ordinal);
-        Assert.Contains("Effective policy pin:", result.ReportMarkdown, StringComparison.Ordinal);
+        var expectedPin = OperationalSafetyPolicyRules.Resolve(f.Scope, context.ServiceId, revision, null);
+        Assert.Contains($"Effective policy pin: `{expectedPin.Pin}`", result.ReportMarkdown, StringComparison.Ordinal);
+        const string jsonFence = "```json";
+        var replay = result.ReportMarkdown.IndexOf("Pinned policy values for replay", StringComparison.Ordinal);
+        Assert.True(replay >= 0, "The report must identify its policy replay block.");
+        var start = result.ReportMarkdown.IndexOf(jsonFence, replay, StringComparison.Ordinal);
+        Assert.True(start >= 0, "The report must include its effective policy values for replay.");
+        start += jsonFence.Length;
+        var end = result.ReportMarkdown.IndexOf("```", start, StringComparison.Ordinal);
+        Assert.True(end > start, "The policy replay block must be closed.");
+        var pinned = System.Text.Json.JsonSerializer.Deserialize<PinnedOperationalSafetyPolicy>(
+            result.ReportMarkdown[start..end].Trim(),
+            new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+        Assert.NotNull(pinned);
+        Assert.Equal(revision?.Revision, pinned.ProjectRevision);
+        Assert.Null(pinned.ServiceRevision);
+        Assert.Equal(revision?.Policy.MaximumCriticalOutages, pinned.Effective.MaximumCriticalOutages);
+        Assert.True(OperationalSafetyPolicyRules.Matches(pinned, context));
         Assert.Contains(configureLimit ? "modeled-lower-bound-exceeds-outage-limit" : "no-outage-objective-configured",
             result.ReportMarkdown, StringComparison.Ordinal);
         Assert.Same(coverage.Classes, result.Classes);
