@@ -47,8 +47,8 @@ public sealed class TerraformShowJsonCommentTests
         };
 
         IReadOnlyList<CanonicalObject> objects = await _sut.ParseAsync(declaration, CancellationToken.None);
-
+ 
         CanonicalObject resource = objects.Should().ContainSingle().Subject;
-        resource.Properties.Should().Contain("tf.comment", "東京🚀 résumé");
+        resource.Properties.Should().ContainKey("tf.comment").WhoseValue.Should().Be("東京🚀 résumé");
     }
-}
+ }
