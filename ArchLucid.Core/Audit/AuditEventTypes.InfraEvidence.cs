@@ -48,6 +48,9 @@ public static partial class AuditEventTypes
     /// <summary>Remediation instance created from an approved pattern match.</summary>
     public const string RemediationInstanceCreated = "RemediationInstance.Created";
 
+    /// <summary>Scoped operational plan review or denial, without claiming execution.</summary>
+    public const string RemediationOperationalPlanReviewDecision = "RemediationInstance.OperationalPlanReviewDecision";
+
     /// <summary>Remediation instance executed (advisory emit only; no cloud apply).</summary>
     public const string RemediationInstanceExecuted = "RemediationInstance.Executed";
 

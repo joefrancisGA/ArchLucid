@@ -20,7 +20,7 @@ namespace ArchLucid.Application.Tests.InfraEvidence;
 
 [Trait("Category", "Unit")]
 [Trait("Suite", "Application")]
-public sealed class RemediationInstanceServiceTests
+public sealed partial class RemediationInstanceServiceTests
 {
     private static readonly Guid TenantId = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly Guid WorkspaceId = Guid.Parse("22222222-2222-2222-2222-222222222222");
@@ -1571,7 +1571,9 @@ public sealed class RemediationInstanceServiceTests
         IArchitectureDiagramReconciliationRepository? reconciliation = null,
         IInfraEvidenceRunReadAccess? runReadAccess = null,
         IAdvisoryTerraformRepresentationService? advisory = null,
-        IAuditService? audit = null) =>
+        IAuditService? audit = null,
+        IOperationalPlanReviewAuthority? reviewAuthority = null,
+        TimeProvider? reviewClock = null) =>
         new(
             new ProjectScopedRemediationInstanceRepositoryAdapter(instanceRepository),
             matchRepository,
@@ -1589,7 +1591,7 @@ public sealed class RemediationInstanceServiceTests
             Mock.Of<IManifestHashService>(),
             associationRepository ?? new InMemoryVerifiedRemediationControlAssociationRepository(),
             reconciliation ?? CreateEmptyReconciliationRepository(),
-            runReadAccess);
+            runReadAccess, reviewAuthority, reviewClock);
 
     private static IArchitectureDiagramReconciliationRepository CreateEmptyReconciliationRepository()
     {
