@@ -9407,7 +9407,9 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 ---
 
 ## Zone: agent-runtime-safety
-**Hunts:** 2 · **Bugs found:** 0 · **Consecutive dry hunts:** 1
+**Hunts:** 3 · **Bugs found:** 0 · **Consecutive dry hunts:** 2
+
+2026-12-03 seed hunt (dry, hunt 2): no rotation (`shouldRotate: false`; streak on `quick-scan-distributed-concurrency` is **1× dry**, not **3×**.). Picker **`agent-runtime-safety`** (`seedHunt: true`; five catalog monitors from **2026-11-17** reseed). Cheap-disproof closed all five — **valid-no-repro** header `RunId`/`TaskId` use the same `SanitizeOutsideQuarantineField` path as allowed-tool rows by design (regression family `AppendRunHeader_task_id_neutralizes_embedded_customer_content_end_marker` / `SanitizeHeaderIdentifier` → `EscapeCustomerMarkersAfterControlStrip` + `SanitizeScalar`), **invalid** whitespace-only stages skip Azure SDK by contract while non-empty stages drive breaker health (hunt **188** invalid whitespace system-prompt ordering; `AzureContentSafetyGuardCancellationTests`), **invalid** degraded circuit-open allow returns category-null `Allowed` while ops visibility is **warning logs + `ContentSafetyCircuitDegradedFallback` audit** (`When_circuit_open_and_not_FailClosedOnSdkError_allows_with_scrub`), **invalid** topology constraints and task objective both collapse markers/line breaks before render — constraints via `SanitizeAsync_constraint_*` at execute sanitize, objective via quarantined `RedactAndEscape` (`TopologyUserPrompt_task_objective_neutralizes_embedded_customer_content_end_marker_inside_quarantine`), **valid-no-repro** ledger block escapes markers on composed body and `SanitizePersistedCustomerProse` on row fields (`TechnologyLedgerUserPromptInjectionTests.AppendLedgerContext_neutralizes_embedded_customer_content_end_marker_in_technology_name`). Reseeded five follow-on `(candidate)` rows. Scoped filter **515/585** @ `99963d2e6c` (`RunAnalyzers=false`; **70** Windows CRLF header-line equality harness failures — not promoted). No production code changed. **This dry is 2/3** on `agent-runtime-safety` in the run log. Private beta: n/a.
 
 2026-11-17 thorough hunt (dry): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Cheap-disproof closed five post-reset `(candidate)` rows against existing regressions (`StripControlChars` tab→space, `RedactAndEscape` + `CustomerContentPromptDelimiters.EscapeEmbeddedMarkers`, `HandleSdkFailure` fail-open contract, `CircuitBreakingContentSafetyGuardTests` SdkError/category bookkeeping, buffered `StreamJsonAsync` scan — hunt **189** parity). Scoped filter **515/585** pass on Windows (**70** tab/header-line tests fail on `\r\n` vs `line.Equals("Architecture Request")` — test harness CRLF, not promoted). Reseeded five `(candidate)` rows below. Private beta: n/a.
 
@@ -9417,11 +9419,17 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - [x] (valid-no-repro) `CircuitBreakingContentSafetyGuard.GuardAsync` — category block records success then inner SDK errors may fail to open breaker when fail-open inner guard returns allowed — **cheap-disproof 2026-11-17 thorough hunt:** `When_inner_returns_content_category_block_records_success_without_opening_circuit` + `When_inner_returns_SdkError_with_fail_open_option_still_blocks_without_degraded_scrub`.
 - [x] (invalid) `ContentSafetyEnforcingAgentCompletionClient.StreamJsonAsync` — buffered output scan may miss blocklist hits split across chunk boundaries — **cheap-disproof 2026-11-17 thorough hunt:** scan runs on `completionJson.ToString()` after full buffer (`StreamJsonAsync_when_output_allowed_yields_buffered_chunks_after_scan`); hunt **189** invalid class.
 
-- [ ] (candidate) `AgentRunHeaderPromptSanitizer.SanitizeHeaderIdentifier` — header identifiers sanitized with marker escape then scalar wrap may double-wrap quarantined `RunId`/`TaskId` lines differently from evidence scalars; locus: identifier path vs `SanitizeScalar`; input: request id embedding `CUSTOMER_CONTENT_BEGIN`; wrong outcome: asymmetric delimiter handling in run header; reachability: malformed architecture request ids on execute.
-- [ ] (candidate) `AzureContentSafetyGuard.AnalyzeAsync` — whitespace-only prompts return early allowed without invoking Azure SDK, so circuit breaker never observes SDK health for empty stages; locus: whitespace short-circuit; input: blank system prompt with heavy user prompt; wrong outcome: breaker health blind spot; reachability: agent handlers with optional static system prompts.
-- [ ] (candidate) `CircuitBreakingContentSafetyGuard.DegradedAllowAsync` — fail-open circuit-open path scrubs via deny-list but returns category-null allowed result, so enforcing client cannot distinguish degraded scrub from true Azure allow; locus: `DegradedAllowed` static; input: circuit open + injected deny-list token; wrong outcome: operator unaware content safety is degraded; reachability: pilot tenants with `FailClosedOnSdkError=false`.
-- [ ] (candidate) `AgentUserPromptBuilder.AppendTaskObjectiveToolsAndSources` — task objective prose escaped at compose while constraints lists only get scalar wrap at sanitize may leave marker spoof classes asymmetric inside architecture DATA; locus: task section vs architecture section; input: constraint list entry with embedded end marker; wrong outcome: section bleed into task objective; reachability: frozen starter tasks + operator constraints on topology execute.
-- [ ] (candidate) `TechnologyLedgerUserPromptInjection` — ledger injection path applies `EscapeEmbeddedMarkers` without untrusted scalar wrap, diverging from evidence sanitizer envelope for pasted ledger text; locus: technology ledger user prompt; input: operator-supplied ledger snippet with spoofed section header; wrong outcome: injection adjacent to trusted tool list; reachability: technology-ledger agent tasks with user-authored ledger excerpts.
+- [x] (valid-no-repro) `AgentRunHeaderPromptSanitizer.SanitizeHeaderIdentifier` — header identifiers vs evidence scalar envelope asymmetry — **cheap-disproof 2026-12-03 seed hunt (dry 2):** intentional outside-quarantine path; regression family above.
+- [x] (invalid) `AzureContentSafetyGuard.AnalyzeAsync` — whitespace-only short-circuit skips SDK/breaker health — **cheap-disproof 2026-12-03 seed hunt (dry 2):** contract; hunt **188** + cancellation regressions.
+- [x] (invalid) `CircuitBreakingContentSafetyGuard.DegradedAllowAsync` — category-null allowed hides degraded scrub — **cheap-disproof 2026-12-03 seed hunt (dry 2):** audit + warning path; regression above.
+- [x] (invalid) `AgentUserPromptBuilder.AppendTaskObjectiveToolsAndSources` — constraints vs task objective marker asymmetry — **cheap-disproof 2026-12-03 seed hunt (dry 2):** execute-time constraint sanitize + quarantined objective render; regressions above.
+- [x] (valid-no-repro) `TechnologyLedgerUserPromptInjection` — ledger block without full scalar envelope — **cheap-disproof 2026-12-03 seed hunt (dry 2):** row prose sanitize + block escape; regression above.
+
+- [ ] (candidate) `NullContentSafetyGuard.CheckInputAsync` — unconditional allow may compose ahead of circuit wrapper so breaker never records inner SDK failures when mis-registered in DI — locus: guard ordering; input: null guard registered as inner; wrong outcome: breaker stuck closed/open incorrectly; reachability: miswired agent host DI (monitor; reseed).
+- [ ] (candidate) `ContentSafetyEnabledButUnconfiguredGuard.CheckInputAsync` — throws on missing endpoint before whitespace short-circuit when inner would allow — locus: misconfiguration vs empty stage; input: blank user prompt with safety enabled but no keys; wrong outcome: execute blocked before provider probe; reachability: pilot misconfiguration during enablement flip (reseed).
+- [ ] (candidate) `ContentSafetyEnforcingAgentCompletionClient.CompleteJsonAsync` — blocked output may reference scrubbed user text length in metrics while exception omits raw prompt — locus: ThrowBlocked telemetry; input: block on output stage; wrong outcome: misleading block attribution; reachability: category block on agent JSON output (reseed; hunt **87** family).
+- [ ] (candidate) `AzureContentSafetyGuard.MapResult` — severity threshold comparison may treat unset category as zero and allow when blocklist metadata present — locus: category missing analyses; input: Azure returns empty analyses with reasons metadata; wrong outcome: allow on partial response; reachability: Azure SDK version skew (reseed; hunt **77** family).
+- [ ] (candidate) `AgentEvidenceUntrustedInputSanitizer.SanitizeStringList` — duplicate reference in nested evidence clone may receive in-place sanitize while sibling list untouched — locus: shared list instance; input: nested evidence shares constraints list; wrong outcome: one branch unsanitized; reachability: evidence package clone before sanitize (reseed; hunt **79** family).
 
 2026-11-17 seed hunt (seed-only): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Re-read `ArchLucid.AgentRuntime/Safety/` and `PromptInjection/` after catalog reset. Scoped filter **525 passed / 70 failed** on Windows (`AgentEvidenceUntrustedInputSanitizerTests` header-line equality vs `AppendLine` `\r\n` — not promoted). No hunt-ready row; seeded five `(candidate)` rows (closed 2026-11-17 thorough hunt). Private beta: n/a.
 
@@ -10722,13 +10730,13 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - **aliases:** content safety guard; prompt injection sanitizer; agent evidence untrusted input
 - **paths:** ArchLucid.AgentRuntime/Safety/; ArchLucid.AgentRuntime/PromptInjection/
 - **test-filter:** FullyQualifiedName~AzureContentSafetyGuard|FullyQualifiedName~AgentEvidenceUntrustedInputSanitizer|FullyQualifiedName~PromptInjection
-- **hunts:** 0
-- **last-hunt:** never
+- **hunts:** 3
+- **last-hunt:** 2026-12-03
 - **bugs-found:** 0
-- **consecutive-dry-hunts:** 0
+- **consecutive-dry-hunts:** 2
 - **last-bug:** never
 - **related-pd-tb:** none
-- **code-changed-since:** yes
+- **code-changed-since:** no
 
 2026-10-06 seed hunt (seed→hit): `ContentSafetyEnabledButUnconfiguredGuard` cancel-before-misconfiguration throw; 582 scoped agent-runtime-safety tests passed.
 
