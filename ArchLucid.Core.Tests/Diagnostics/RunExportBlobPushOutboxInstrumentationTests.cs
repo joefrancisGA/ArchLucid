@@ -22,12 +22,10 @@ public sealed class RunExportBlobPushOutboxInstrumentationTests
         ArchLucidInstrumentation.RecordRunExportBlobPushOutboxRetryScheduled();
         ArchLucidInstrumentation.RecordRunExportBlobPushOutboxDeadLettered();
 
-        capture.LongMeasures.Should().Contain(m =>
-            m.Name == "archlucid_run_export_blob_push_outbox_processed_success_total" && m.Value == 1);
-        capture.LongMeasures.Should().Contain(m =>
-            m.Name == "archlucid_run_export_blob_push_outbox_retry_scheduled_total" && m.Value == 1);
-        capture.LongMeasures.Should().Contain(m =>
-            m.Name == "archlucid_run_export_blob_push_outbox_dead_lettered_total" && m.Value == 1);
+        capture.LongMeasures.Select(m => (m.Name, m.Value)).Should().Equal(
+            ("archlucid_run_export_blob_push_outbox_processed_success_total", 1L),
+            ("archlucid_run_export_blob_push_outbox_retry_scheduled_total", 1L),
+            ("archlucid_run_export_blob_push_outbox_dead_lettered_total", 1L));
     }
 
     private sealed class RunExportOutboxCapture : IDisposable

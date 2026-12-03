@@ -28,6 +28,18 @@ public sealed class GoldenCohortArchitectureRequestFactoryTests
     }
 
     [Fact]
+    public void FromCohortItem_uses_the_item_id_not_the_display_title_for_stable_request_identity()
+    {
+        ArchitectureRequest original = GoldenCohortArchitectureRequestFactory.FromCohortItem(
+            new GoldenCohortItem { Id = "GC-Inventory-01", Title = "Inventory review" });
+        ArchitectureRequest renamed = GoldenCohortArchitectureRequestFactory.FromCohortItem(
+            new GoldenCohortItem { Id = "GC-Inventory-01", Title = "Renamed inventory review" });
+
+        original.RequestId.Should().Be("golden-cohort-gc-inventory-01");
+        renamed.RequestId.Should().Be(original.RequestId);
+    }
+
+    [Fact]
     public void FromCohortItem_throws_when_item_is_null()
     {
         Action act = () => GoldenCohortArchitectureRequestFactory.FromCohortItem(null!);

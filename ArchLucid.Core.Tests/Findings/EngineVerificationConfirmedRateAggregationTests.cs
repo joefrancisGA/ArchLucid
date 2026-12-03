@@ -63,4 +63,29 @@ public sealed class EngineVerificationConfirmedRateAggregationTests
         rows[0].ConfirmedNumerator.Should().Be(15);
         rows[0].ConfirmedRate.Should().Be(0.75);
     }
+
+    [Fact]
+    public void BuildRows_keeps_the_sample_floor_and_counts_independent_for_each_engine()
+    {
+        IReadOnlyList<EngineVerificationConfirmedRateRow> rows =
+            EngineVerificationConfirmedRateAggregation.BuildRows(
+                [
+                    new("inventory", FindingVerificationStatus.Materialized),
+                    new(" INVENTORY ", FindingVerificationStatus.NotObserved),
+                    new("topology", FindingVerificationStatus.Mitigated),
+                    new("topology", FindingVerificationStatus.NotVerifiable),
+                ],
+                minSample: 2);
+
+        rows.Should().HaveCount(2);
+        EngineVerificationConfirmedRateRow inventory = rows.Should().ContainSingle(r => r.EngineType == "inventory").Which;
+        inventory.VerifiableDenominator.Should().Be(2);
+        inventory.ConfirmedNumerator.Should().Be(1);
+        inventory.ConfirmedRate.Should().Be(0.5);
+
+        EngineVerificationConfirmedRateRow topology = rows.Should().ContainSingle(r => r.EngineType == "topology").Which;
+        topology.VerifiableDenominator.Should().Be(1);
+        topology.ConfirmedNumerator.Should().Be(1);
+        topology.ConfirmedRate.Should().BeNull("an unrelated engine's observations cannot satisfy its sample floor");
+    }
 }

@@ -29,6 +29,20 @@ public sealed class HeldCheckLedgerTests
     }
 
     [Fact]
+    public void BuildRollup_breaks_ties_by_input_code_not_recording_order()
+    {
+        HeldCheckLedger ledger = new();
+        ledger.Record("topology", HeldCheckInputCode.ActorNodes);
+        ledger.Record("inventory", HeldCheckInputCode.AzureInventoryZip);
+
+        IReadOnlyList<HeldCheckLedgerRollupEntry> rollup = ledger.BuildRollup();
+
+        rollup.Select(entry => entry.InputCode).Should().Equal(
+            HeldCheckInputCode.AzureInventoryZip, HeldCheckInputCode.ActorNodes);
+        rollup.Should().OnlyContain(entry => entry.EngineCount == 1);
+    }
+
+    [Fact]
     public void TryRecord_no_ops_when_ledger_is_null()
     {
         Action act = () => HeldCheckLedger.TryRecord(null, "secrets-lifecycle", HeldCheckInputCode.AzureInventoryZip);
