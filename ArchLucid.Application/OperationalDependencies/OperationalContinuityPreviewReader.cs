@@ -12,7 +12,8 @@ public interface IOperationalContinuityEvidenceSource
 }
 
 /// <summary>Projects a separately provisioned scenario into the existing coverage artifacts.</summary>
-public sealed class OperationalContinuityPreviewReader(IOperationalContinuityEvidenceSource source, TimeProvider clock)
+public sealed class OperationalContinuityPreviewReader(IOperationalContinuityEvidenceSource source, TimeProvider clock,
+    OperationalSafetyPolicySettings? safetySettings = null)
 {
     public async Task<OperationalDependencyCoverageAssessment> AppendAsync(OperationalDependencyGraph graph,
         OperationalDependencyCoverageRequest request, OperationalDependencyCoverageAssessment coverage, CancellationToken ct)
@@ -45,10 +46,17 @@ public sealed class OperationalContinuityPreviewReader(IOperationalContinuityEvi
                 + inner + "    end\n";
         }
 
+        string policySection = "";
+        if (safetySettings is not null && preview.Scenarios.Count > 0)
+        {
+            var pinned = await safetySettings.PinAsync(context, ct);
+            policySection = OperationalSafetyPolicyReport.Appendix(pinned, preview);
+        }
+
         return coverage with
         {
             DiagramMermaid = diagram,
-            ReportMarkdown = coverage.ReportMarkdown.TrimEnd() + "\n\n---\n\n" + preview.ReportMarkdown,
+            ReportMarkdown = coverage.ReportMarkdown.TrimEnd() + "\n\n---\n\n" + preview.ReportMarkdown + policySection,
         };
     }
 }

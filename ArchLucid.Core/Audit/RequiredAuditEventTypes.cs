@@ -75,6 +75,7 @@ public static class RequiredAuditEventTypes
         AuditEventTypes.HistoricalRecordedReplayCompleted,
         AuditEventTypes.HistoricalReplayArtifactErased,
         AuditEventTypes.HistoricalReplayArtifactVerifiedForUse,
+        AuditEventTypes.OperationalSafetyPolicyUpdated,
     ];
 
     /// <summary>
@@ -123,6 +124,7 @@ public static class RequiredAuditEventTypes
         nameof(AuditEventTypes.HistoricalRecordedReplayCompleted),
         nameof(AuditEventTypes.HistoricalReplayArtifactErased),
         nameof(AuditEventTypes.HistoricalReplayArtifactVerifiedForUse),
+        nameof(AuditEventTypes.OperationalSafetyPolicyUpdated),
     ];
 
     public static bool IsRequired(string? eventType)
