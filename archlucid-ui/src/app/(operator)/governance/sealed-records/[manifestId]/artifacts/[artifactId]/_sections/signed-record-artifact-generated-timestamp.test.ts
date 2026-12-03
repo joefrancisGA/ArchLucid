@@ -22,9 +22,14 @@ describe("formatSignedRecordArtifactGeneratedTimestamp", () => {
     const canonical = "2026-07-01T00:30:00.000Z";
     const expected = formatSignedRecordArtifactGeneratedTimestamp(canonical);
 
+    expect(expected).not.toBeNull();
+    if (expected === null) {
+      throw new Error("Expected canonical timestamp to format to a non-null value");
+    }
+
     expect(formatSignedRecordArtifactGeneratedTimestamp(stored)).toEqual({
       dateTime: canonical,
-      display: expected?.display,
+      display: expected.display,
     });
   });
 });
