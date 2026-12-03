@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { extractHelpMarkdownHeadings } from "@/lib/help/help-markdown-headings";
 
 describe("extractHelpMarkdownHeadings", () => {
-  it("omits headings inside collapsed details without dropping surrounding headings", () => {
+  it("omits headings inside <details> blocks without dropping surrounding headings", () => {
     const headings = extractHelpMarkdownHeadings([
       "## Start here {#start}",
       "",
