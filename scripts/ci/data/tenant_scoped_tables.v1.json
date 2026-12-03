@@ -13,6 +13,7 @@
     "dbo.ArchitectureIntelligenceStandaloneRuns",
     "dbo.ArchitectureInventoryBindings",
     "dbo.ArchitectureReviewRecurrenceSchedules",
+    "dbo.ApprovedArchitectureRegistryEntries",
     "dbo.ArchitectureRunIdempotency",
     "dbo.ArchitectureShares",
     "dbo.ArchitectureVersions",

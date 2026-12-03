@@ -13,4 +13,6 @@ public static class FindingPropertyKeys
 
     /// <summary>Wave-15 suggestion 144: typed evidence package anchor when the engine declares one.</summary>
     public const string EvidencePackageId = "evidencePackageId";
+
+    public const string ApprovedArchitectureRegistryEntryId = "approvedArchitectureRegistryEntryId";
 }
