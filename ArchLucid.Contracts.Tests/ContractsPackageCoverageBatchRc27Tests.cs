@@ -241,4 +241,26 @@ public sealed class ContractsPackageCoverageBatchRc27Tests
         record.AlternativePathsConsidered.Should().Equal("private-endpoint", "service-firewall");
         record.RuleId.Should().Be("rule-public-endpoint");
     }
+
+    [Fact]
+    public void ReviewRunEngineProvenanceJson_Serialize_keeps_persisted_camel_case_fields()
+    {
+        ReviewRunEngineProvenance provenance = new()
+        {
+            ProviderKind = "deterministic",
+            DeploymentOrModelId = "local",
+            RunTimestampUtc = new DateTime(2026, 8, 9, 12, 0, 0, DateTimeKind.Utc),
+            TotalInputTokens = 24,
+        };
+
+        using System.Text.Json.JsonDocument document =
+            System.Text.Json.JsonDocument.Parse(ReviewRunEngineProvenanceJson.Serialize(provenance));
+
+        System.Text.Json.JsonElement json = document.RootElement;
+        json.TryGetProperty("providerKind", out var provider).Should().BeTrue();
+        provider.GetString().Should().Be("deterministic");
+        json.GetProperty("deploymentOrModelId").GetString().Should().Be("local");
+        json.GetProperty("totalInputTokens").GetInt32().Should().Be(24);
+        json.TryGetProperty("ProviderKind", out _).Should().BeFalse();
+    }
 }
