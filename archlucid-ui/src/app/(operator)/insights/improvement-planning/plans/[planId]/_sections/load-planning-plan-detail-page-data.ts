@@ -18,9 +18,13 @@ export async function loadPlanningPlanDetailPageData(planIdRaw: string): Promise
   }
 
   try {
-    const [plan, plansResponse] = await Promise.all([fetchLearningPlanDetail(planId), fetchLearningPlans()]);
+    const [plan, plansResponse] = await Promise.all([
+      fetchLearningPlanDetail(planId),
+      // The list only supports next-plan navigation, so failure must not hide the detail.
+      fetchLearningPlans().catch(() => null),
+    ]);
 
-    return { planId, plan, plans: (plansResponse.plans ?? []) as LearningPlanListItemResponse[], failure: null };
+    return { planId, plan, plans: (plansResponse?.plans ?? []) as LearningPlanListItemResponse[], failure: null };
   } catch (e: unknown) {
     return { planId, plan: null, plans: [], failure: toApiLoadFailure(e) };
   }

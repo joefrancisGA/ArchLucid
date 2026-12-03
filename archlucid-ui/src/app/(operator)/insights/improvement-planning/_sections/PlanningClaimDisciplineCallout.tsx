@@ -23,13 +23,21 @@ export function PlanningClaimDisciplineCallout(): React.JSX.Element {
       return;
     }
 
-    setDismissed(window.localStorage.getItem(DISMISS_KEY) === "1");
+    try {
+      setDismissed(window.localStorage.getItem(DISMISS_KEY) === "1");
+    } catch {
+      // Without storage, start with the disclosure visible.
+    }
     setReady(true);
   }, []);
 
   const dismiss = useCallback(() => {
     if (typeof window !== "undefined") {
-      window.localStorage.setItem(DISMISS_KEY, "1");
+      try {
+        window.localStorage.setItem(DISMISS_KEY, "1");
+      } catch {
+        // Dismiss for this visit even when the browser cannot persist the preference.
+      }
     }
 
     setDismissed(true);
