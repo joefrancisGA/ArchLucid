@@ -58,13 +58,14 @@ Adopt the following reconciled design **subject to acceptance**. Existing ADR 00
 
 ### Training withdrawal acceptance cases
 
-All cases use synthetic metadata. Evaluate effective consent at collection, dataset sealing and job start, not only at opt-in.
+All cases use synthetic metadata. Evaluate effective consent at collection, dataset sealing and job start, not only at opt-in. The guard at the provider handoff must distinguish a rejected dispatch from a dispatch with unknown acceptance. A previously valid eligibility check alone must not authorize new use.
 
 | Given | When | Then |
 | --- | --- | --- |
 | Contribution is permitted but training opt-in is absent | Prepare a shared dataset | The tenant supplies zero training records and no provider upload occurs. |
 | A consenting tenant has retained inputs, derived training rows and staged exports | Withdraw consent | Fence the epoch immediately. Erase the payloads and retrievable copies and retain only non-payload deletion evidence. A missing provider confirmation leaves erasure incomplete. |
 | A sealed dataset has a queued job using the old epoch | An operator retries it after withdrawal | Revalidation rejects it before provider upload or execution. A new eligible dataset has no rows from the withdrawn epoch. |
+| A worker passed its eligibility check, but provider acceptance is not yet recorded | Withdrawal races provider handoff, or provider acknowledgment is lost during withdrawal | If withdrawal wins, the stale epoch cannot release a payload. If provider acceptance is uncertain, do not retry with that epoch or promote any output. Reconcile acceptance, cancellation and provider-held copies before reporting erasure complete. |
 | A backup contains an old eligible copy | The backup is restored | Reapply the tombstone before use or export. The old payload cannot enter a training job. |
 | A job is in flight at withdrawal | Stop or reconcile the job | Attempt cancellation, block new use, and record the outcome. Do not promote an output from an unconfirmed or ineligible job. |
 | A published model was trained while consent was valid | That tenant withdraws | Do not modify or retire that model solely for withdrawal. Verify that later datasets exclude the tenant and that any actual incident or required intervention follows its separate control. |

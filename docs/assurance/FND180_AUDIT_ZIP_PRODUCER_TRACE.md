@@ -13,3 +13,15 @@ The [producer](../../ArchLucid.Application/InfraEvidence/InventoryVerificationPr
 | Missing receipt | No `Verification-Provenance.json` entry. Absence of a receipt is unknown, not an independent verification or proof of absence. |
 
 The [collection and historical-artifact test](../../ArchLucid.Persistence.Tests/InfraEvidence/AuditEvidenceSnapshotCollectionServiceTests.cs) serializes a current ZIP, checks the receipt identities and package hash, and checks the older ZIP remains unchanged and has no receipt entry. [Retained hosted download TRX](https://github.com/joefrancisGA/ArchLucid/actions/runs/46857317894/artifacts/15592816990) also contains passing exact network, TLS, and shared-key download cases and missing/mismatched report controls. This is a trace of the existing deterministic producer and export boundary. No new self-check, model or human producer was activated.
+
+## Candidate independent-model producer — topology consensus
+
+Reviewed against `fb28a9ebf18b215b3a51fbda333942361f76305d`. The [topology consensus enricher](../../ArchLucid.Application/Agents/Evidence/TopologyProposalDualModelConsensusEnricher.cs) requests a second proposal using the same run, request and evidence. Its [secondary invoker](../../ArchLucid.AgentRuntime/TopologyProposalSecondaryCompletionInvoker.cs) selects a configured model tier but returns only the proposed changes. The enricher changes the proposed topology and writes scoped audit telemetry with the run, requested tier, disagreement count and intersection counts.
+
+| Binding | What the producer retains | What it cannot establish |
+| --- | --- | --- |
+| Subject | Tenant, workspace, project and a parseable run ID in the audit event | The exact finding or topology claim, its immutable version, or whether that claim was supported or contradicted |
+| Source | Both invocations receive the same evidence package | Which immutable input and evidence references supported the selected claim, or which result the second pass evaluated |
+| Verifier | Configured secondary tier | Executed model and version, separate result identity, or that the second pass actually used a different model from the generator |
+
+**Disposition:** Verified source-level gap. This is second-pass proposal agreement, not independent verification of a report claim. Do not emit `IndependentModel` or admit it into the deterministic inventory ZIP. For a bounded follow-up, capture one scoped claim, versioned source references and the actual verifier identity/version and verdict from a genuinely separate execution. Exercise missing evidence, same effective model, fallback and scope mismatch as negative controls before projecting an independent-model receipt. No producer or report behavior was changed and no live model was invoked for this review.
