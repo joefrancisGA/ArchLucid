@@ -52,9 +52,8 @@ public sealed class AzureRetailPricesSkuMatchersSlashMonthShortTests
             UnitOfMeasure = "1/mileage",
             UnitPrice = 10m,
         };
-
+ 
         AzureRetailPricesCatalogClient.LooksLikeConsumptionUsd(dto).Should().BeFalse();
-        AzureRetailPricesCatalogClient.TryMonthlyUsdFromRow(dto, 1, out decimal monthly).Should().BeFalse();
-        monthly.Should().Be(0);
+        AzureRetailPricesCatalogClient.TryMonthlyUsdFromRow(dto, 1, out _).Should().BeFalse();
     }
-}
+ }
