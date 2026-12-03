@@ -92,13 +92,13 @@ public sealed class AzureRemediationPrerequisiteTests
     {
         var archLucidProject = _requirement.Scope;
         var secureNowProject = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
-        var secureNowCapability = _requirement with { Scope = secureNowProject };
+        var secureNowRequirement = _requirement with { Scope = secureNowProject };
         var archLucid = new EntitlementRequirement(archLucidProject, Guid.NewGuid(), _requirement.Region, _requirement.Capability);
         var secureNow = new EntitlementRequirement(secureNowProject, Guid.NewGuid(), _requirement.Region, _requirement.Capability);
         var granted = new EntitlementObservation(archLucid, true, Guid.NewGuid(), At.AddMinutes(-1), At.AddMinutes(1));
         var denied = granted with { Requirement = secureNow, Granted = false, EvidenceId = Guid.NewGuid() };
         Assert.Equal(Status.Satisfied, Evaluate(_requirement, Sample(), At).Verdict);
-        Assert.Equal(Status.Satisfied, Evaluate(secureNowCapability, Sample() with { Requirement = secureNowCapability }, At).Verdict);
+        Assert.Equal(Status.Satisfied, Evaluate(secureNowRequirement, Sample() with { Requirement = secureNowRequirement }, At).Verdict);
 
         var eligible = EvaluateEntitlement(archLucid, granted, At);
         var ineligible = EvaluateEntitlement(secureNow, denied, At);
