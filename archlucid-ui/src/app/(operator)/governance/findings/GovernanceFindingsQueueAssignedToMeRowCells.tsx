@@ -120,11 +120,15 @@ export function GovernanceFindingsQueueAssignedToMeRowCells(props: GovernanceFin
         ) : (
           <span className="text-al-text-primary">{row.title}</span>
         )}
-        {governanceBuyerShowcaseMarker(row) !== null ? (
-          <span className={cn("ml-2", OPERATOR_TYPOGRAPHY.micro)} data-testid={`governance-row-showcase-${row.findingId}`}>
-            {governanceBuyerShowcaseMarker(row)}
-          </span>
-        ) : null}
+        {(() => {
+          const buyerShowcaseMarker = governanceBuyerShowcaseMarker(row);
+
+          return buyerShowcaseMarker !== null ? (
+            <span className={cn("ml-2", OPERATOR_TYPOGRAPHY.micro)} data-testid={`governance-row-showcase-${row.findingId}`}>
+              {buyerShowcaseMarker}
+            </span>
+          ) : null;
+        })()}
         {governanceFindingQueueRowHasPolicyRuleId(row) ? (
           <div className="mt-1 text-xs text-al-text-secondary" data-testid={`governance-table-control-${row.findingId}`}>
             Framework control: {row.policyRuleId}
