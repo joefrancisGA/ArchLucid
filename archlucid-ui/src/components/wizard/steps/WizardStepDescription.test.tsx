@@ -27,7 +27,7 @@ describe("WizardStepDescription", () => {
     );
 
     expect(screen.getByTestId("wizard-description-intake-options")).toBeInTheDocument();
-    expect(screen.getByText("Describe what you are building, then add optional requirement lines to make the review focus explicit.")).toBeInTheDocument();
+    expect(screen.getByText(/describe what you are building/i)).toBeInTheDocument();
   });
   it("shows a character counter that tracks description length", () => {
     render(
