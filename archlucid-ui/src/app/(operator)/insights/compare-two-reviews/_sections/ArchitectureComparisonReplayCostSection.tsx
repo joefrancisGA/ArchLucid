@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { OperatorApiProblem } from "@/components/operator/OperatorApiProblem";
 import { ReplayCostPreExecuteCostVocabularyRail } from "@/components/ReplayCostPreExecuteCostVocabularyRail";
@@ -43,9 +43,13 @@ export function ArchitectureComparisonReplayCostSection() {
   );
   const [format, setFormat] = useState(() => parseComparisonFormatFromSearch(searchParams.get("comparisonFormat")));
 
-  const [estimate, setEstimate] = useState<ComparisonReplayCostEstimateResponse | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [failure, setFailure] = useState<ApiLoadFailureState | null>(null);
+  const [outcome, setOutcome] = useState<{
+    key: string;
+    estimate: ComparisonReplayCostEstimateResponse | null;
+    failure: ApiLoadFailureState | null;
+    loading: boolean;
+  } | null>(null);
+  const requestVersion = useRef(0);
 
   useEffect(() => {
     setComparisonRecordId(parseComparisonRecordIdFromSearch(searchParams.get("comparisonRecordId")));
@@ -74,6 +78,18 @@ export function ArchitectureComparisonReplayCostSection() {
   }, [comparisonRecordId, format, persistReplay, replayMode, router, searchParams]);
 
   const trimmedId = comparisonRecordId.trim();
+  const trimmedFormat = format.trim();
+  const requestKey = JSON.stringify([trimmedId, replayMode, persistReplay, trimmedFormat]);
+  const activeOutcome = outcome?.key === requestKey ? outcome : null;
+  const estimate = activeOutcome?.estimate ?? null;
+  const failure = activeOutcome?.failure ?? null;
+  const loading = activeOutcome?.loading ?? false;
+
+  // Invalidate pending requests as soon as the committed input changes or unmounts,
+  // including during the debounce before a replacement request is started.
+  useLayoutEffect(() => {
+    return () => { requestVersion.current += 1; };
+  }, [requestKey]);
 
   const comparisonRecordQuery = useComparisonRecordQuery(trimmedId, {
     enabled: trimmedId.length > 0,
@@ -86,39 +102,36 @@ export function ArchitectureComparisonReplayCostSection() {
         return;
       }
 
-      setFailure(null);
-
-      if (opts.showBusySpinner) {
-        setLoading(true);
-      }
+      const version = ++requestVersion.current;
+      setOutcome((previous) => ({
+        key: requestKey,
+        estimate: previous?.key === requestKey ? previous.estimate : null,
+        failure: null,
+        loading: opts.showBusySpinner || (previous?.key === requestKey && previous.loading),
+      }));
 
       try {
         const resolved = await fetchArchitectureComparisonReplayCostEstimate(trimmedId, {
-          replayMode: replayMode.trim().length > 0 ? replayMode.trim() : undefined,
-          format: format.trim().length > 0 ? format.trim() : undefined,
+          replayMode: replayMode || undefined,
+          format: trimmedFormat || undefined,
           persistReplay,
         });
 
-        setEstimate(resolved);
+        if (requestVersion.current === version) {
+          setOutcome({ key: requestKey, estimate: resolved, failure: null, loading: false });
+        }
       } catch (e: unknown) {
-        const err = e instanceof Error ? e : new Error(String(e));
-
-        setEstimate(null);
-        setFailure(toApiLoadFailure(err));
-      } finally {
-        if (opts.showBusySpinner) {
-          setLoading(false);
+        if (requestVersion.current === version) {
+          const err = e instanceof Error ? e : new Error(String(e));
+          setOutcome({ key: requestKey, estimate: null, failure: toApiLoadFailure(err), loading: false });
         }
       }
     },
-    [format, persistReplay, replayMode, trimmedId],
+    [persistReplay, replayMode, requestKey, trimmedFormat, trimmedId],
   );
 
   useEffect(() => {
     if (trimmedId.length === 0) {
-      setEstimate(null);
-      setFailure(null);
-
       return;
     }
 
