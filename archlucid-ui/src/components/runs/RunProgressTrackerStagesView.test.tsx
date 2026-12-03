@@ -30,7 +30,10 @@ describe("RunProgressTrackerStagesView (WA-22)", () => {
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
   });
 
-  it("marks the first incomplete stage as the terminal failure boundary", () => {
+  it.each([
+    { ctxComplete: false, expectedStage: "Source context captured", expectedNotRun: 3 },
+    { ctxComplete: true, expectedStage: "Evidence graph ready", expectedNotRun: 2 },
+  ])("marks $expectedStage as the terminal failure boundary", ({ ctxComplete, expectedStage, expectedNotRun }) => {
     render(
       <RunProgressTrackerStagesView
         buyerAssessmentCopy={true}
@@ -39,9 +42,9 @@ describe("RunProgressTrackerStagesView (WA-22)", () => {
           progressAriaLabel: "Assessment progress",
           stageSummaryNoun: "assessment",
         }}
-        completedStages={0}
+        completedStages={Number(ctxComplete)}
         totalProgressStages={3}
-        ctx={false}
+        ctx={ctxComplete}
         graph={false}
         findings={false}
         manifest={false}
@@ -52,7 +55,8 @@ describe("RunProgressTrackerStagesView (WA-22)", () => {
     );
 
     expect(screen.getAllByText("Stopped here")).toHaveLength(1);
-    expect(screen.getAllByText("Did not run")).toHaveLength(3);
+    expect(screen.getByLabelText("Status: Stopped here").closest("li")).toHaveTextContent(expectedStage);
+    expect(screen.getAllByText("Did not run")).toHaveLength(expectedNotRun);
   });
 
   it("can suppress the progress count line when live status already states stage progress", () => {
