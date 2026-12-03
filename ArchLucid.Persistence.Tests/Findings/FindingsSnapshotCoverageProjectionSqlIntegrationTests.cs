@@ -1,5 +1,7 @@
 using System.Text.Json.Nodes;
 
+using ArchLucid.Contracts.Analysis;
+
 using ArchLucid.Core.Scoping;
 using ArchLucid.Decisioning.Models;
 using ArchLucid.Persistence.Connections;
@@ -19,11 +21,14 @@ namespace ArchLucid.Persistence.Tests.Findings;
 public sealed class FindingsSnapshotCoverageProjectionSqlIntegrationTests(SqlServerDisposablePersistenceFixture fixture)
 {
     [SkippableTheory]
-    [InlineData(true, true)]
-    [InlineData(false, true)]
-    [InlineData(null, true)]
-    [InlineData(null, false)]
-    public async Task Reads_resource_coverage_flag_without_rewriting_snapshot(bool? storedFlag, bool hasRelationalFinding)
+    [InlineData(true, true, false)]
+    [InlineData(false, true, false)]
+    [InlineData(null, true, false)]
+    [InlineData(null, false, false)]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, true)]
+    public async Task Reads_resource_coverage_flag_without_rewriting_snapshot(
+        bool? storedFlag, bool hasRelationalFinding, bool hasCoverageDetail)
     {
         Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
 
@@ -51,6 +56,11 @@ public sealed class FindingsSnapshotCoverageProjectionSqlIntegrationTests(SqlSer
             GraphSnapshotId = graphId,
             CreatedUtc = createdUtc,
             SchemaVersion = 1,
+            ResourceCoverage = !hasCoverageDetail ? null : new ResourceAnalysisCoverageDetail(
+                1, "incomplete", Guid.Parse("44444444-4444-4444-8444-444444444444"),
+                new Dictionary<string, int> { ["unsupported"] = 1 }, 0,
+                [new("/unknown", "new-service", "Microsoft.New/preview", null, "unsupported",
+                    "capability_unsupported", null, null, null)]),
             GenerationStatus = FindingsSnapshotGenerationStatus.Complete
         }))!.AsObject();
         const string field = "resourceAnalysisCoverageIncomplete";
@@ -120,6 +130,34 @@ public sealed class FindingsSnapshotCoverageProjectionSqlIntegrationTests(SqlSer
         light.Findings.Should().HaveCount(hasRelationalFinding ? 1 : 0);
         full.ResourceAnalysisCoverageIncomplete.Should().Be(storedFlag == true);
         light.ResourceAnalysisCoverageIncomplete.Should().Be(storedFlag == true);
+
+        foreach (FindingsSnapshot projected in new[] { full!, light! })
+        {
+            if (!hasCoverageDetail)
+            {
+                projected.ResourceCoverage.Should().BeNull();
+                continue;
+            }
+
+            projected.ResourceCoverage.Should().NotBeNull();
+            ResourceAnalysisCoverageDetail detail = projected.ResourceCoverage!;
+            detail.State.Should().Be("incomplete");
+            detail.EvidenceArtifactId.Should().Be(Guid.Parse("44444444-4444-4444-8444-444444444444"));
+            detail.Counts["unsupported"].Should().Be(1);
+            detail.Rows.Should().ContainSingle();
+            ResourceAnalysisCoverageRow row = detail.Rows[0];
+            row.State.Should().Be("unsupported");
+            row.FindingCount.Should().BeNull();
+        }
+
+        if (hasCoverageDetail)
+        {
+            ScopeContext other = new() { TenantId = scope.TenantId, WorkspaceId = scope.WorkspaceId, ProjectId = Guid.NewGuid() };
+            SqlFindingsSnapshotRepository foreign = new(factory, new TestReadOnlyDbConnectionFactory(factory),
+                new FixedPersistenceScopeContextProvider(other));
+            (await foreign.GetByIdAsync(other, findingsId, ct)).Should().BeNull();
+            (await foreign.GetCoverageProjectionByIdAsync(other, findingsId, ct)).Should().BeNull();
+        }
 
         string afterReads = await connection.QuerySingleAsync<string>(new CommandDefinition(
             "SELECT FindingsJson FROM dbo.FindingsSnapshots WHERE FindingsSnapshotId = @findingsId;",
