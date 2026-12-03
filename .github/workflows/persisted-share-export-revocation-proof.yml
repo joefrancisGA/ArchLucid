@@ -1,0 +1,44 @@
+name: Persisted share revocation mounted HTTP proof
+
+# One-off evidence branch only. Do not merge this workflow.
+"on":
+  push:
+    branches: [evidence/persisted-share-export-revocation-20261203]
+    paths: ['.github/workflows/persisted-share-export-revocation-proof.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  sql:
+    name: Signed reader and SQL share revocation on mounted export
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build the API test project in Release
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "5e5fc51a0994511a6e22b2b2a3846682038b13dd"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/persisted-share-export-revocation-proof.yml"
+          dotnet build ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release -m:1 -p:TreatWarningsAsErrors=true
+      - name: Run exactly the persisted revocation case
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/share-revocation-sql" --case ArchLucid.Api.Tests.Security.RevokedArchitectureShareExportSqlIntegrationTests.Previously_authorized_reader_cannot_reuse_run_export_after_persisted_revocation
+          python3 scripts/ci/verify_arc_release_trx.py "$RUNNER_TEMP/share-revocation-sql/01/case.trx" 'Previously_authorized_reader_cannot_reuse_run_export_after_persisted_revocation:1'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: share-revocation-mounted-http-evidence
+          path: ${{ runner.temp }}/share-revocation-sql/
+          retention-days: 5
