@@ -84,13 +84,18 @@ public sealed class RunScopedLlmBudgetReservationStoreConcurrencyTests
         int retry = Array.FindIndex(results, row => !row.Allowed);
         Assert.True((await store.TryReserveAsync(requests[retry])).Allowed);
 
-        RunScopedLlmBudgetReservationRequest BuildRequest(string name) => new()
+        RunScopedLlmBudgetReservationRequest BuildRequest(string name)
         {
-            ReservationId = Guid.NewGuid(), TenantId = tenant, RunId = name, IdempotencyKey = name,
-            PeriodKey = "2026-12", UtcNow = new DateTimeOffset(2026, 12, 3, 12, 0, 0, TimeSpan.Zero),
-            ReserveUsd = 6m, CurrentPressureUsd = 0m, HardCapUsd = 10m,
-            AccountingGracePercent = 0m, ReservationTtl = TimeSpan.FromMinutes(30),
-        };
+            var utcNow = new DateTimeOffset(2026, 12, 3, 12, 0, 0, TimeSpan.Zero);
+
+            return new()
+            {
+                ReservationId = Guid.NewGuid(), TenantId = tenant, RunId = name, IdempotencyKey = name,
+                PeriodKey = FormattableString.Invariant($"{utcNow:yyyy-MM}"), UtcNow = utcNow,
+                ReserveUsd = 6m, CurrentPressureUsd = 0m, HardCapUsd = 10m,
+                AccountingGracePercent = 0m, ReservationTtl = TimeSpan.FromMinutes(30),
+            };
+        }
     }
 
     [Fact]
