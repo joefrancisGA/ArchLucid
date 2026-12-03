@@ -1,13 +1,24 @@
-# Differential mutation testing on pull requests (Stryker --since). Full matrix remains
-# weekly in stryker-scheduled.yml. See docs/library/MUTATION_TESTING_STRYKER.md § Per-PR differential.
+# On-demand differential mutation testing (Stryker --since). The weekly matrix
+# remains in stryker-scheduled.yml. See docs/library/MUTATION_TESTING_STRYKER.md.
 #
 # PR trigger disabled 2026-08-30: per-PR Stryker shards were starving ubuntu-latest runners and
-# blocking main CI on open PRs. Re-enable pull_request here when queue capacity recovers, or run
-# manually via workflow_dispatch (requires base/head SHAs in a follow-up if needed).
+# blocking main CI on open PRs. Keep manual dispatch only.
 name: Stryker (PR differential)
 
 on:
   workflow_dispatch:
+    inputs:
+      base_sha:
+        description: Full SHA of the distinct ancestor baseline commit
+        required: true
+        type: string
+      head_sha:
+        description: Full SHA of the commit at the selected workflow branch or tag
+        required: true
+        type: string
+
+permissions:
+  contents: read
 
 concurrency:
   group: stryker-pr-manual
@@ -23,37 +34,43 @@ jobs:
     outputs:
       run: ${{ steps.plan.outputs.run }}
       matrix_include: ${{ steps.plan.outputs.matrix_include }}
+      base_sha: ${{ steps.plan.outputs.base_sha }}
+      head_sha: ${{ steps.plan.outputs.head_sha }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha }}
-
-      - name: Fetch base commit (fork PRs)
-        run: git fetch --no-tags origin ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.sha }}
+          persist-credentials: false
 
       - name: Self-test planner (static)
         run: python3 scripts/ci/stryker_pr_plan.py --self-test
 
       - id: plan
+        env:
+          BASE_SHA: ${{ inputs.base_sha }}
+          HEAD_SHA: ${{ inputs.head_sha }}
         run: >
           python3 scripts/ci/stryker_pr_plan.py
-          --base "${{ github.event.pull_request.base.sha }}"
-          --head "${{ github.event.pull_request.head.sha }}"
+          --base "$BASE_SHA" --head "$HEAD_SHA" --verify-dispatch-revisions
 
       - name: Plan summary
-        if: always()
-        run: |
-          echo "run=${{ steps.plan.outputs.run }}"
-          echo "matrix_include=${{ steps.plan.outputs.matrix_include }}"
+        env:
+          BASE_SHA: ${{ steps.plan.outputs.base_sha }}
+          HEAD_SHA: ${{ steps.plan.outputs.head_sha }}
+          RUN: ${{ steps.plan.outputs.run }}
+          MATRIX: ${{ steps.plan.outputs.matrix_include }}
+        run: printf 'base=%s\nhead=%s\nrun=%s\nmatrix_include=%s\n' "$BASE_SHA" "$HEAD_SHA" "$RUN" "$MATRIX"
 
   stryker_pr_run:
-    # TODO: set continue-on-error to false when baselines are stable (≥70) and PR noise is acceptable.
-    continue-on-error: true
     name: "Stryker PR — ${{ matrix.label }}"
     needs: stryker_pr_plan
     if: needs.stryker_pr_plan.outputs.run == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      BASE_SHA: ${{ needs.stryker_pr_plan.outputs.base_sha }}
+      HEAD_SHA: ${{ needs.stryker_pr_plan.outputs.head_sha }}
     strategy:
       fail-fast: false
       matrix:
@@ -62,10 +79,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ needs.stryker_pr_plan.outputs.head_sha }}
+          persist-credentials: false
 
-      - name: Fetch base commit (fork PRs)
-        run: git fetch --no-tags origin ${{ github.event.pull_request.base.sha }}
+      - name: Verify checkout before restore
+        run: |
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          git merge-base --is-ancestor "$BASE_SHA" "$HEAD_SHA"
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
@@ -82,10 +102,9 @@ jobs:
         env:
           TARGET: ${{ matrix.label }}
           CONFIG: ${{ matrix.config }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           python3 scripts/ci/stryker_evidence.py \
-            --head "$(git rev-parse HEAD)" --target "$TARGET" --config "$CONFIG" \
+            --head "$HEAD_SHA" --target "$TARGET" --config "$CONFIG" \
             --output StrykerOutput --solution ArchLucid.sln --base "$BASE_SHA"
 
       - name: Assert mutation score vs committed baseline
@@ -96,7 +115,7 @@ jobs:
           --label "${{ matrix.label }}"
           --stryker-root StrykerOutput
           --tolerance 0.10
-          --base "${{ github.event.pull_request.base.sha }}"
+          --base "$BASE_SHA"
           --allow-zero-denominator
 
       - name: Upload Stryker report
