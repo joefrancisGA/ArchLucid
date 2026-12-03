@@ -19,4 +19,36 @@ public sealed class TerraformShowJsonDescriptionTests
         objects.Should().ContainSingle();
         objects[0].Properties["tf.description"].Should().Be("core workload");
     }
+
+    [Fact]
+    public async Task ParseAsync_description_preserves_multiscript_text()
+    {
+        InfrastructureDeclarationReference declaration = new()
+        {
+            Name = "description-unicode.json",
+            Format = "terraform-show-json",
+            DeclarationId = "localized-description",
+            Content = """
+                      {
+                        "values": {
+                          "root_module": {
+                            "resources": [{
+                              "type": "azurerm_resource_group",
+                              "name": "main",
+                              "description": "  東京\uD83D\uDE80 résumé  ",
+                              "mode": "managed",
+                              "provider_name": "registry.terraform.io/hashicorp/azurerm",
+                              "values": { "name": "example" }
+                            }]
+                          }
+                        }
+                      }
+                      """
+        };
+
+        IReadOnlyList<CanonicalObject> objects = await _sut.ParseAsync(declaration, CancellationToken.None);
+
+        CanonicalObject resource = objects.Should().ContainSingle().Subject;
+        resource.Properties["tf.description"].Should().Be("東京🚀 résumé");
+    }
 }
