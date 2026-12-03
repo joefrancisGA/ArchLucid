@@ -55,14 +55,16 @@ export function formatCitationBuyerDisplay(
   const headline =
     cleanedLabel.length > 0 ? cleanedLabel : "Citation label was not stored.";
 
+  const trimmedId = citation.id?.trim() ?? "";
+  const technicalId = trimmedId.length > 0 ? trimmedId : null;
+
   if (!buyerPolishedShell) {
     return {
       headline,
-      technicalId: citation.id.trim().length > 0 ? citation.id.trim() : null,
+      technicalId,
     };
   }
 
-  const technicalId = citation.id.trim().length > 0 ? citation.id.trim() : null;
 
   return {
     headline,

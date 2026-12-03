@@ -25,6 +25,7 @@ describe("CitationChips", () => {
   const base: CitationReference = {
     kind: "Finding",
     id: "finding-123",
+    runId: null,
     label: "Example finding",
   };
 
@@ -48,13 +49,30 @@ describe("CitationChips", () => {
     demoUiEnvMock.buyerPolishedShell = false;
     render(
       <CitationChips
-        citations={[{ kind: "Finding", id: "  ", label: "Example finding" }]}
+        citations={[{ ...base, id: "  " }]}
         runId="run-a"
       />,
     );
 
     expect(screen.queryByRole("link")).toBeNull();
     expect(screen.getByText(/Citation link was not stored\./)).toBeInTheDocument();
+  });
+
+  it.each([
+    { buyerPolished: false, storedId: undefined },
+    { buyerPolished: true, storedId: null },
+  ])("keeps the other citations visible when a stored id is $storedId", ({ buyerPolished, storedId }) => {
+    demoUiEnvMock.buyerPolishedShell = buyerPolished;
+    // A partial persisted response can omit an id despite the current API schema requiring it.
+    const incomplete = { ...base, id: storedId, label: "Older finding" } as unknown as CitationReference;
+    render(<CitationChips citations={[incomplete, base]} runId="run-a" />);
+
+    expect(screen.getByText(/Citation link was not stored\./)).toBeInTheDocument();
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: /Finding: Example finding/i })).toHaveAttribute(
+      "href",
+      buyerPolished ? "/architecture/reviews/run-a?reviewTab=findings&findingId=finding-123" : "/architecture/reviews/run-a#finding-finding-123",
+    );
   });
 
   it("renders stored-empty honesty when citations list is empty", () => {
