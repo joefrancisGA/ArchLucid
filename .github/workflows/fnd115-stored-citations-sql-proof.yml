@@ -1,0 +1,58 @@
+name: FND-115 stored citations SQL proof
+on:
+  push:
+    branches: [evidence/fnd115-sql-stored-citations-20261203]
+
+permissions:
+  contents: read
+
+jobs:
+  scoped-sql:
+    name: Exact FND-115 inventory row identity and project scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-authorization-${{ runner.os }}-${{ hashFiles('global.json', 'Directory.Packages.props', '**/*.csproj', '**/packages.lock.json') }}
+          restore-keys: nuget-authorization-${{ runner.os }}-
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Run one repository regression against disposable SQL Server
+        shell: bash
+        run: |
+          set -euo pipefail
+          pw="Fnd115!$(openssl rand -hex 20)"
+          echo "::add-mask::$pw"
+          trap 'docker rm -f fnd115-stored-citations >/dev/null 2>&1 || true' EXIT
+          export MSSQL_SA_PASSWORD="$pw"
+          docker run -d --name fnd115-stored-citations -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD -e MSSQL_PID=Developer -p 127.0.0.1:1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+          ready=false
+          for attempt in {1..45}; do
+            if docker exec fnd115-stored-citations /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$pw" -C -b -Q "SELECT 1" >/dev/null 2>&1; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          test "$ready" = true
+          export ARCHLUCID_SQL_TEST="Server=127.0.0.1,1433;Database=ArchLucidFnd115ScopedCitationTests;User ID=sa;Password=$pw;Encrypt=True;TrustServerCertificate=True"
+          dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj -c Release --filter 'FullyQualifiedName=ArchLucid.Persistence.Tests.InfraEvidence.SqlAzureInventorySnapshotRepositorySqlIntegrationTests.Duplicate_package_does_not_create_two_snapshots_and_foreign_project_is_isolated' --results-directory proof --logger 'trx;LogFileName=fnd115-citation-sql.trx'
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          root = ET.parse('proof/fnd115-citation-sql.trx')
+          suffix = '.Duplicate_package_does_not_create_two_snapshots_and_foreign_project_is_isolated'
+          results = root.findall('.//{*}UnitTestResult')
+          if len(results) != 1 or not results[0].get('testName', '').endswith(suffix) or results[0].get('outcome') != 'Passed':
+              raise SystemExit('Expected exactly one passed SQL citation scope case and zero skipped cases')
+          print('One exact SQL citation scope case passed, zero skips.')
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fnd115-citation-sql-result
+          path: proof/fnd115-citation-sql.trx
+          if-no-files-found: ignore
