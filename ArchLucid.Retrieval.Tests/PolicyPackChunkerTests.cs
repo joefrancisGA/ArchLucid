@@ -22,13 +22,15 @@ public sealed class PolicyPackChunkerTests
     public void Chunk_long_description_splits_header_and_body()
     {
         PolicyPackChunker sut = new();
-        string body = string.Join(' ', Enumerable.Repeat("Sentence fragment.", 80));
+        string body = string.Join(' ', Enumerable.Repeat("Sentence fragment.", 80)) + " Final policy sentence.";
         string text = "[pack v1.0] [High] Encrypt data (Security): " + body;
 
         IReadOnlyList<string> chunks = sut.Chunk(text, maxChars: 400, overlap: 40);
 
-        chunks.Should().NotBeEmpty();
+        chunks.Should().HaveCountGreaterThan(1);
+        chunks.Should().OnlyContain(c => c.Length <= 400);
         chunks.Should().OnlyContain(c => c.StartsWith("[pack v1.0]", StringComparison.Ordinal));
+        chunks[^1].Should().EndWith("Final policy sentence.");
     }
 
     [Fact]
@@ -40,7 +42,8 @@ public sealed class PolicyPackChunkerTests
 
         IReadOnlyList<string> chunks = sut.Chunk(text, maxChars: 400, overlap: 40);
 
-        chunks.Should().NotBeEmpty();
+        chunks.Should().HaveCountGreaterThan(1);
+        chunks.Should().OnlyContain(c => c.Length <= 400);
         chunks.Should().OnlyContain(c => c.StartsWith("[pack v1.0] [High] Allow https://api.example.com:443 egress (Network):", StringComparison.Ordinal));
     }
 }

@@ -33,8 +33,9 @@ public sealed class PolicyPackCorpusIndexerTests
         first.SourceType.Should().Be("PolicyPackRule");
         first.ContentHash.Should().NotBeNullOrWhiteSpace();
 
-        await sut.BuildDocumentsAsync(CancellationToken.None);
-        docs[0].ContentHash.Should().Be(first.ContentHash);
+        IReadOnlyList<RetrievalDocument> rebuilt = await sut.BuildDocumentsAsync(CancellationToken.None);
+        rebuilt.Select(document => (document.DocumentId, document.ContentHash)).Should().BeEquivalentTo(
+            docs.Select(document => (document.DocumentId, document.ContentHash)));
     }
 
     [Fact]
