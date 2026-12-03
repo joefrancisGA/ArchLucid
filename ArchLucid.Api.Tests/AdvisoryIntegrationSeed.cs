@@ -26,7 +26,8 @@ public static class AdvisoryIntegrationSeed
     /// </summary>
     /// <returns>The seeded run id (useful for Ask tests that need a run anchor).</returns>
     public static async Task<Guid> SeedDefaultScopeAuthorityRunAsync(
-        IServiceProvider services, CancellationToken ct, bool pinTemporalSnapshotChain = false)
+        IServiceProvider services, CancellationToken ct, bool pinTemporalSnapshotChain = false,
+        Action<RunRecord, GraphSnapshot>? configureGraph = null)
     {
         using IServiceScope scope = services.CreateScope();
         IServiceProvider serviceProvider = scope.ServiceProvider;
@@ -70,6 +71,15 @@ public static class AdvisoryIntegrationSeed
             GoldenManifestId = pinTemporalSnapshotChain ? null : manifestId
         };
 
+        GraphSnapshot graph = new()
+        {
+            GraphSnapshotId = graphSnapshotId,
+            ContextSnapshotId = contextSnapshotId,
+            RunId = runId,
+            CreatedUtc = createdUtc
+        };
+        configureGraph?.Invoke(run, graph);
+
         // Authority chain FK order: Runs → ContextSnapshots → GraphSnapshots → FindingsSnapshots → DecisioningTraces → GoldenManifests.
         await runRepo.SaveAsync(run, ct);
 
@@ -83,15 +93,7 @@ public static class AdvisoryIntegrationSeed
             },
             ct);
 
-        await graphSnapshotRepo.SaveAsync(
-            new GraphSnapshot
-            {
-                GraphSnapshotId = graphSnapshotId,
-                ContextSnapshotId = contextSnapshotId,
-                RunId = runId,
-                CreatedUtc = createdUtc
-            },
-            ct);
+        await graphSnapshotRepo.SaveAsync(graph, ct);
 
         await findingsSnapshotRepo.SaveAsync(
             new FindingsSnapshot
