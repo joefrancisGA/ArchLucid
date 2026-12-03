@@ -1,5 +1,7 @@
 "use client";
 
+import { graphemePrefix } from "@/lib/unicode-text-boundaries";
+
 import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
@@ -343,7 +345,7 @@ export function usePilotValueReportPilotPage(loaded: PilotValueReportPageServerL
       const subject = encodeURIComponent("ArchLucid sponsor report — pilot outcomes");
       const maxBody = 1800;
       const clipped =
-        text.length > maxBody ? `${text.slice(0, maxBody)}\n\n…(truncated; download the full report for complete detail)` : text;
+        text.length > maxBody ? `${graphemePrefix(text, maxBody)}\n\n…(truncated; download the full report for complete detail)` : text;
       const body = encodeURIComponent(clipped);
       const mail = `mailto:?subject=${subject}&body=${body}`;
 

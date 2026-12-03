@@ -1,5 +1,7 @@
 "use client";
 
+import { graphemePrefix } from "@/lib/unicode-text-boundaries";
+
 import { useMemo } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -148,7 +150,7 @@ function sectionSummary(section: ArchitectureStructuredSection): string {
     return entityLabelList(section);
   }
 
-  return normalized.length > 240 ? `${normalized.slice(0, 237)}…` : normalized;
+  return normalized.length > 240 ? `${graphemePrefix(normalized, 237)}…` : normalized;
 }
 
 function sectionProvenanceLabel(section: ArchitectureStructuredSection): string {

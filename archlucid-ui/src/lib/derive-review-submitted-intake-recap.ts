@@ -1,3 +1,5 @@
+import { graphemePrefix } from "@/lib/unicode-text-boundaries";
+
 import {
   extractScopeUnderstandingLinesFromBrief,
   SCOPE_UNDERSTANDING_SECTION_HEADER,
@@ -49,7 +51,7 @@ function truncateRecapValue(text: string): string {
     return text;
   }
 
-  return `${text.slice(0, MAX_RECAP_FIELD_VALUE_CHARS - 1).trimEnd()}… (${RECAP_FIELD_PREVIEW_TRUNCATION_NOTE})`;
+  return `${graphemePrefix(text, MAX_RECAP_FIELD_VALUE_CHARS - 1).trimEnd()}… (${RECAP_FIELD_PREVIEW_TRUNCATION_NOTE})`;
 }
 
 function briefBodyWithoutScopeSection(description: string): string {

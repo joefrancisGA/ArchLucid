@@ -1,5 +1,7 @@
 "use client";
 
+import { graphemePrefix } from "@/lib/unicode-text-boundaries";
+
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
@@ -51,7 +53,7 @@ export function RemediationFactoryTableSummaryCell(props: {
     return <span className={OPERATOR_TYPOGRAPHY.body}>{props.summary}</span>;
   }
 
-  const preview = `${props.summary.slice(0, 96)}…`;
+  const preview = `${graphemePrefix(props.summary, 96)}…`;
 
   return (
     <div className="max-w-md space-y-1">
