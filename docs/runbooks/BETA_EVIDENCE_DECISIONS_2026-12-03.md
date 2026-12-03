@@ -5,11 +5,20 @@ Pinned working-tree reference: `41156476579a533f2907d29ddf73f12210050f8f`. This 
 | Decision | Verified | Still needed |
 | --- | --- | --- |
 | Select a beta candidate | FND-106 and the bounded FND-166 closeouts are merged ([#9057](https://github.com/joefrancisGA/ArchLucid/pull/9057), [#9053](https://github.com/joefrancisGA/ArchLucid/pull/9053)). | Release owner selects the exact build and prior rollback build. Verify blocking checks and the [G-OPS-04 rehearsal](../go-to-market/GTM_BACKLOG.md) on that pair. |
-| Roll out Historical Impact migration 447 | RC52 port is merged ([#9059](https://github.com/joefrancisGA/ArchLucid/pull/9059)). The numbering guard passed; deployed catalog states are unverified. | Review the [disposable SQL run](https://github.com/joefrancisGA/ArchLucid/actions/runs/47142636853) and collect the [read-only journal check](../assurance/FND107_HISTORICAL_IMPACT_INDEX.md#compare-deployed-dbup-journal-identities-before-rollout). Choose the upgrade rehearsal that matches the catalogs. |
+| Roll out Historical Impact migration 447 | RC52 port is merged ([#9059](https://github.com/joefrancisGA/ArchLucid/pull/9059)). Both [disposable SQL cases](https://github.com/joefrancisGA/ArchLucid/actions/runs/47142636853/artifacts/15747203916) passed, covering a fresh journal and a retained legacy-443 journal. | Collect the [read-only journal check](../assurance/FND107_HISTORICAL_IMPACT_INDEX.md#compare-deployed-dbup-journal-identities-before-rollout) from each authorized routed tenant catalog. Neither rehearsal establishes the deployed 443/447 state. |
 | Offer the SecureNow Free preview | Client-only Chromium checked the real preview components with synthetic responses. | Run the [standalone handoff](../securenow/FREE_PUBLIC_IP_ASSESSMENT.md#prepared-standalone-handoff) and the separate G-QA-08 signed-in session with a granted synthetic snapshot. No customer environment was exercised. |
-| Resolve Authority recovery and target design | The paired inventory case passed hosted SQL. Retained older Golden output had neither requested platform. | Review the [isolated restart and target-design probes](https://github.com/joefrancisGA/ArchLucid/actions/runs/47142143631). Do not turn an observation of empty inventory into a statement about the proposed architecture or change the lock. |
+| Resolve Authority recovery and target design | The paired inventory case passed hosted SQL. Both [focused probes](https://github.com/joefrancisGA/ArchLucid/actions/runs/47142143631) failed on different boundaries. | Investigate the clean-seal failure and the missing target design separately, as detailed below. No baseline change. |
 | Close TB-2028 first-load performance | RC52 historical measurement is below its ceiling, below. | Collect production bundle diagnostics on the revision containing the `/welcome` import change; compare the exact route before closing. |
 | Resolve TB-1166 pricing | GTM [M-200](../go-to-market/GTM_BACKLOG.md) records the owner decision still required on Team versus Professional economics. | Owner chooses included value, tier boundaries and pricing. Implementation, quote/checkout verification and any release decision remain separate. |
+
+## Focused Authority readout
+
+The [two-case receipt](https://github.com/joefrancisGA/ArchLucid/actions/runs/47142143631/artifacts/15747014601) used `23c5a5c7`. Release compilation succeeded. Two cases failed, with no passes or skips.
+
+- **Restart parity (`restart-clean-seal`).** The clean request was admitted but did not pass the clean-seal helper. The test had not yet armed the interruption barrier or restarted the worker. This marker spans terminal outbox disposition, manifest existence and finalize readback, so it does not identify the failing assertion or establish a checkpoint reuse defect. Trace those clean-seal boundaries first.
+- **Golden target design (`design-neither-platform`).** The original `gc-001` brief was admitted and its seal verified without an Azure extractor pin. The committed target manifest selected neither App Service/Container Apps nor Azure SQL. This is a missing proposed design in this synthetic case, not a result about discovered resources. Compare admitted capabilities, the topology proposal and the canonical manifest projection to find the first missing step. The passing paired-inventory case is complementary, not a substitute.
+
+Neither result changes the locked Golden artifacts or justifies re-locking them.
 
 ## TB-2028 production-build reading
 
