@@ -600,4 +600,40 @@ public sealed class CorePackageCoverageBatchRc28dTests
 
         public ScopeContext GetCurrentScope() => _scope;
     }
+
+    [Fact]
+    public void TechnologyLedgerPromptFormatter_reserves_space_for_a_late_chosen_entry()
+    {
+        DateTime shortListStart = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        List<TechnologyLedgerEntry> entries = Enumerable.Range(1, 33)
+            .Select(index => new TechnologyLedgerEntry
+            {
+                Role = TechnologyLedgerRole.ComputeRuntime,
+                TechnologyName = $"proposal-{index:D2}",
+                ProviderFamily = CloudProvider.Azure,
+                Status = TechnologyLedgerStatus.Assumed,
+                Source = TechnologyLedgerSource.AgentProposed,
+                CreatedUtc = shortListStart.AddMinutes(index),
+            })
+            .ToList();
+        entries.Add(new TechnologyLedgerEntry
+        {
+            Role = TechnologyLedgerRole.ComputeRuntime,
+            TechnologyName = "recorded-chosen-runtime",
+            ProviderFamily = CloudProvider.Azure,
+            Status = TechnologyLedgerStatus.Chosen,
+            Source = TechnologyLedgerSource.Evidence,
+            CreatedUtc = shortListStart.AddMinutes(34),
+        });
+
+        string formatted = TechnologyLedgerPromptFormatter.FormatTechnologyLedgerContext(entries);
+        string[] rows = formatted.Split('\n')
+            .Where(line => line.StartsWith("- ", StringComparison.Ordinal))
+            .ToArray();
+
+        rows.Should().HaveCount(32);
+        rows.Should().ContainSingle(line => line.Contains("recorded-chosen-runtime", StringComparison.Ordinal));
+        formatted.Should().NotContain("proposal-32");
+        formatted.Should().Contain("truncated: showing 32 of 34");
+    }
 }
