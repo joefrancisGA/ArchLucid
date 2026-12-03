@@ -121,7 +121,7 @@ export function SearchPageClient(props: SearchPageClientProps) {
     } catch (e: unknown) {
       if (id === requestId.current) {
         setRequestState({
-          runId: scopedRunId, results: [], hasSearched: false, loading: false, failure: toApiLoadFailure(e),
+          runId: scopedRunId, results: [], hasSearched: true, loading: false, failure: toApiLoadFailure(e),
         });
       }
     }
