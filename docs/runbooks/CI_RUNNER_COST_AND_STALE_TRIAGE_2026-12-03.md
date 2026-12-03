@@ -50,7 +50,7 @@ entries have no outstanding PR decision. Queued jobs without an assigned runner
 show where work waited, but do not prove a runner outage or the scheduler's root
 cause. Do not cancel or rerun on age alone.
 
-| Started (ET) | Run / PR | Latest observed remaining work | Disposition |
+| Created (ET) | Run / PR | Latest observed remaining work | Disposition |
 | --- | --- | --- | --- |
 | 8:44:49 a.m. | [47118942586](https://github.com/joefrancisGA/ArchLucid/actions/runs/47118942586) / [#9026](https://github.com/joefrancisGA/ArchLucid/pull/9026) | One queued CI summary job, no runner assigned | Obsolete candidate, no active PR dependency |
 | 8:45:09 a.m. | [47119001544](https://github.com/joefrancisGA/ArchLucid/actions/runs/47119001544) / [#9025](https://github.com/joefrancisGA/ArchLucid/pull/9025) | One queued CI summary job, no runner assigned | Obsolete candidate, no active PR dependency |
