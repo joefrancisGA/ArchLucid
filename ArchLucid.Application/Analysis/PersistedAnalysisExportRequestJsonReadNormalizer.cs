@@ -15,13 +15,12 @@ internal static class PersistedAnalysisExportRequestJsonReadNormalizer
         if (rootNode is not JsonObject root)
             return analysisRequestJson;
 
-        CoerceWhitespaceOnlyDeterminismIterationsString(root);
-        CoerceWhitespaceOnlyBooleanStrings(root);
+        RemoveLegacyBlankScalarStrings(root);
 
         return root.ToJsonString();
     }
 
-    private static readonly HashSet<string> BooleanPropertyNames = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> LegacyBlankScalarPropertyNames = new(StringComparer.OrdinalIgnoreCase)
     {
         nameof(PersistedAnalysisExportRequest.ExternalDelivery),
         nameof(PersistedAnalysisExportRequest.ExecutiveFriendly),
@@ -35,17 +34,18 @@ internal static class PersistedAnalysisExportRequestJsonReadNormalizer
         nameof(PersistedAnalysisExportRequest.IncludeDiagram),
         nameof(PersistedAnalysisExportRequest.IncludeSummary),
         nameof(PersistedAnalysisExportRequest.IncludeDeterminismCheck),
+        nameof(PersistedAnalysisExportRequest.DeterminismIterations),
         nameof(PersistedAnalysisExportRequest.IncludeManifestCompare),
         nameof(PersistedAnalysisExportRequest.IncludeAgentResultCompare),
     };
 
-    private static void CoerceWhitespaceOnlyBooleanStrings(JsonObject root)
+    private static void RemoveLegacyBlankScalarStrings(JsonObject root)
     {
         List<string> remove = [];
 
         foreach (KeyValuePair<string, JsonNode?> property in root)
         {
-            if (!BooleanPropertyNames.Contains(property.Key))
+            if (!LegacyBlankScalarPropertyNames.Contains(property.Key))
                 continue;
 
             if (property.Value is not JsonValue value)
@@ -60,20 +60,5 @@ internal static class PersistedAnalysisExportRequestJsonReadNormalizer
 
         foreach (string key in remove)
             root.Remove(key);
-    }
-
-    private static void CoerceWhitespaceOnlyDeterminismIterationsString(JsonObject root)
-    {
-        if (!root.TryGetPropertyValue("determinismIterations", out JsonNode? determinismIterationsNode))
-            return;
-
-        if (determinismIterationsNode is not JsonValue value)
-            return;
-
-        if (!value.TryGetValue<string>(out string? text))
-            return;
-
-        if (string.IsNullOrWhiteSpace(text))
-            root.Remove("determinismIterations");
     }
 }

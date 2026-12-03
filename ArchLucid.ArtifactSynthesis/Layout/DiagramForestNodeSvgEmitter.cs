@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Security;
 using System.Xml.Linq;
 
 using ArchLucid.ArtifactSynthesis.Models;
@@ -59,9 +58,10 @@ public static class DiagramForestNodeSvgEmitter
         string? questionableTitle = metrics.IsQuestionable
             ? $"{accessibilityTitle} — Questionable; select the resource for the reason and recommended action"
             : null;
+        // XElement serializes text nodes and escapes XML metacharacters once.
         group.Add(new XElement(
             svgNamespace + "title",
-            Escape(questionableTitle ?? accessibilityTitle)));
+            questionableTitle ?? accessibilityTitle));
         group.Add(new XElement(
             svgNamespace + "rect",
             new XAttribute("class", metrics.IsQuestionable ? "node-card node-card-questionable" : "node-card"),
@@ -148,7 +148,7 @@ public static class DiagramForestNodeSvgEmitter
             XElement tspan = new(
                 svgNamespace + "tspan",
                 new XAttribute("x", Format(textX)),
-                Escape(line));
+                line);
 
             if (index > 0)
             {
@@ -174,7 +174,7 @@ public static class DiagramForestNodeSvgEmitter
                 new XAttribute("font-weight", "400"),
                 new XAttribute("font-family", "system-ui,sans-serif"),
                 new XAttribute("fill", ArchitectureDiagramMermaidPalette.LightNodeCaption),
-                Escape(metrics.DataFlowTypeLine)));
+                metrics.DataFlowTypeLine));
             linesAfterName++;
         }
 
@@ -191,7 +191,7 @@ public static class DiagramForestNodeSvgEmitter
                 new XAttribute("font-weight", "400"),
                 new XAttribute("font-family", "system-ui,sans-serif"),
                 new XAttribute("fill", ArchitectureDiagramMermaidPalette.LightNodeCaption),
-                Escape(detailLine)));
+                detailLine));
             linesAfterName++;
         }
 
@@ -208,7 +208,7 @@ public static class DiagramForestNodeSvgEmitter
                 new XAttribute("font-weight", "400"),
                 new XAttribute("font-family", "system-ui,sans-serif"),
                 new XAttribute("fill", ArchitectureDiagramMermaidPalette.LightNodeCaption),
-                Escape(metrics.ConsumerStatusLine)));
+                metrics.ConsumerStatusLine));
             linesAfterName++;
         }
 
@@ -232,7 +232,7 @@ public static class DiagramForestNodeSvgEmitter
                 XElement tspan = new(
                     svgNamespace + "tspan",
                     new XAttribute("x", Format(textX)),
-                    Escape(line));
+                    line);
 
                 if (index > 0)
                 {
@@ -259,7 +259,7 @@ public static class DiagramForestNodeSvgEmitter
                 new XAttribute("font-size", "11"),
                 new XAttribute("font-family", "system-ui,sans-serif"),
                 new XAttribute("fill", ArchitectureDiagramMermaidPalette.LightNodeCaption),
-                Escape(metrics.DataFlowRollupInvitationLine)));
+                metrics.DataFlowRollupInvitationLine));
         }
 
         if (metrics.IsQuestionable)
@@ -277,7 +277,7 @@ public static class DiagramForestNodeSvgEmitter
                 new XAttribute("font-weight", "700"),
                 new XAttribute("font-family", "system-ui,sans-serif"),
                 new XAttribute("fill", "#92400E"),
-                Escape("Questionable")));
+                "Questionable"));
         }
 
         if (metrics.NsgInboundRuleChips.Count > 0)
@@ -321,7 +321,7 @@ public static class DiagramForestNodeSvgEmitter
             new XAttribute("font-size", "9"),
             new XAttribute("font-family", "system-ui,sans-serif"),
             new XAttribute("fill", chip.IsRisky ? "#991b1b" : "#334155"),
-            Escape(chip.Text)));
+            chip.Text));
 
         return chipGroup;
     }
@@ -329,11 +329,6 @@ public static class DiagramForestNodeSvgEmitter
     private static double EstimateChipWidth(string text)
     {
         return Math.Max(36.0d, text.Length * 5.5d + 8.0d);
-    }
-
-    private static string Escape(string value)
-    {
-        return SecurityElement.Escape(value) ?? string.Empty;
     }
 
     public static XElement EmitAzureIcon(
