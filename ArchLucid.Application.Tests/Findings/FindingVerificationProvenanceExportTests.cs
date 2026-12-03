@@ -77,12 +77,23 @@ public sealed class FindingVerificationProvenanceExportTests
             Assert.Contains("Outcome: Supported.", markdownRow);
             Assert.DoesNotContain(otherMethod, markdownRow);
 
+            static string NormalizeWordCellText(XElement cell)
+            {
+                // Word often splits text across multiple <w:t> nodes (e.g., for styling changes).
+                // Join with spaces and normalize whitespace to avoid losing word boundaries.
+                string joined = string.Join(" ", cell.Descendants()
+                    .Where(text => text.Name.LocalName == "t")
+                    .Select(text => text.Value));
+
+                return string.Join(" ",
+                    joined.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+            }
+
             string[] wordRow = Assert.Single(wordDocument.Descendants()
                 .Where(element => element.Name.LocalName == "tr")
                 .Select(row => row.Elements().Where(cell => cell.Name.LocalName == "tc")
-                    .Select(cell => string.Concat(cell.Descendants()
-                        .Where(text => text.Name.LocalName == "t").Select(text => text.Value))).ToArray()),
-                cells => cells.Length == 2 && cells[0] == id);
+                    .Select(NormalizeWordCellText).ToArray()),
+                cells => cells.Length == 2 && cells[0].Trim() == id);
             Assert.StartsWith(method, wordRow[1]);
             Assert.Contains("Outcome: Supported.", wordRow[1]);
             Assert.DoesNotContain(otherMethod, wordRow[1]);
