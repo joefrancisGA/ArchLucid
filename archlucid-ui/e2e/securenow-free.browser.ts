@@ -1,0 +1,100 @@
+/** Browser integration with fixture responses, not proof of deployed API authorization. */
+import fs from "node:fs/promises";
+
+import { expect, test } from "@playwright/test";
+
+import { PRODUCT_LINE_COOKIE } from "@/lib/product-line/product-line-storage";
+
+import { registerScreenshotSuiteProxyRoutes } from "./helpers/register-operator-api-routes";
+
+const snapshotId = "0ac0aa42-69dc-4d01-851d-7f26b1eac7f2";
+const mermaid = 'flowchart LR\n  web["Recorded web service"] --> store["Recorded storage"]';
+const assessment = {
+  snapshotId,
+  capturedUtc: "2026-12-01T12:30:00Z",
+  captureStatus: "Partial",
+  hasCaptureGaps: true,
+  observedReachability: "notAssessed",
+  page: 1, pageSize: 50, totalCount: 1, hasMore: false,
+  items: [{
+    publicIpResourceId: "/subscriptions/example/providers/Microsoft.Network/publicIPAddresses/fixture",
+    ipAddress: "192.0.2.1",
+    attachmentStatus: "attached",
+    attachedResourceId: "/subscriptions/example/providers/Microsoft.Network/networkInterfaces/fixture",
+    intendedReachability: "restrictiveControlPresent",
+    evidence: [{
+      resourceRowId: "bce746ab-8293-49ce-9a86-2d97e8b85969",
+      kind: "inboundDenyRulePresent", provenance: "ObservedFact",
+    }],
+  }],
+};
+
+test.beforeEach(async ({ page, baseURL }) => {
+  await page.context().addCookies([{ name: PRODUCT_LINE_COOKIE, value: "security", url: baseURL! }]);
+  await page.addInitScript(() => {
+    localStorage.setItem("hasSeenOnboarding", "true");
+    localStorage.setItem("archlucid-onboarding-tour-completed", "1");
+  });
+  await registerScreenshotSuiteProxyRoutes(page);
+  await page.route("**/api/proxy/v1/securenow/free/public-ip-assessment/**", async (route) => {
+    const url = new URL(route.request().url());
+    expect(url.pathname).toBe(`/api/proxy/v1/securenow/free/public-ip-assessment/${snapshotId}`);
+    expect(url.searchParams.get("page")).toBe("1");
+    expect(url.searchParams.get("pageSize")).toBe("50");
+    await route.fulfill({ json: assessment, headers: { "Cache-Control": "no-store" } });
+  });
+});
+
+test("shows cited IP limitations, renders the full diagram and downloads the same source", async ({ page }) => {
+  const diagramRequests: string[] = [];
+  await page.route("**/api/proxy/v1/securenow/free/architecture-diagram/**", async (route) => {
+    diagramRequests.push(route.request().url());
+    await route.fulfill({ contentType: "text/x-mermaid", body: mermaid, headers: { "Cache-Control": "no-store" } });
+  });
+  await page.goto(`/security/public-ip-assessment?snapshotId=${snapshotId}`);
+  await expect(page.getByRole("table", { name: "Public IPs recorded in the inventory" })).toBeVisible();
+  await expect(page.getByText("192.0.2.1", { exact: true })).toBeVisible();
+  await page.getByText("Technical justification", { exact: true }).click();
+  await expect(page.getByText(/whether that rule matches this IP's traffic or takes precedence/)).toBeVisible();
+  await expect(page.getByText(/Observed reachability remains not assessed/)).toBeVisible();
+  await page.getByText("Evidence references (1)", { exact: true }).click();
+  await expect(page.getByText(assessment.items[0]!.evidence[0]!.resourceRowId, { exact: true })).toBeVisible();
+  expect(diagramRequests).toHaveLength(0);
+  await page.getByRole("button", { name: "View full architecture diagram", exact: true }).click();
+  await expect(page.getByTestId("architecture-diagram-svg-host").locator("svg")).toBeVisible();
+  await expect(page.getByText(/This snapshot has capture gaps; resources or connections may be missing/)).toBeVisible();
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download full architecture diagram", exact: true }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe(`architecture-${snapshotId}.mmd`);
+  expect(await fs.readFile((await download.path())!, "utf8")).toBe(mermaid);
+  expect(diagramRequests).toHaveLength(2);
+  for (const value of diagramRequests) {
+    const url = new URL(value);
+    expect(url.pathname).toBe(`/api/proxy/v1/securenow/free/architecture-diagram/${snapshotId}`);
+    expect(url.search).toBe("");
+  }
+});
+
+test("removes a rendered diagram when reopening receives a revoked-grant response", async ({ page }) => {
+  let granted = true;
+  await page.route("**/api/proxy/v1/securenow/free/architecture-diagram/**", async (route) => {
+    if (granted) {
+      await route.fulfill({ contentType: "text/x-mermaid", body: mermaid });
+    } else {
+      await route.fulfill({ status: 404, contentType: "application/problem+json", body: JSON.stringify({
+        status: 404, title: "Not Found", detail: "private upstream diagnostic must stay hidden",
+      }), headers: { "Cache-Control": "no-store" } });
+    }
+  });
+  await page.goto(`/security/public-ip-assessment?snapshotId=${snapshotId}`);
+  await page.getByRole("button", { name: "View full architecture diagram", exact: true }).click();
+  await expect(page.getByTestId("architecture-diagram-svg-host").locator("svg")).toBeVisible();
+  granted = false;
+  await page.getByRole("button", { name: "Hide full architecture diagram", exact: true }).click();
+  await page.getByRole("button", { name: "View full architecture diagram", exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "unavailable for this snapshot and scope" })).toBeVisible();
+  await expect(page.getByTestId("architecture-diagram-svg-host")).toHaveCount(0);
+  await expect(page.getByText("private upstream diagnostic must stay hidden")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Retry diagram", exact: true })).toBeVisible();
+});
