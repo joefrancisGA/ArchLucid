@@ -149,7 +149,7 @@ internal static class FindingVerificationReportProvenance
         string version = string.IsNullOrWhiteSpace(proof.VerifierVersion) ? "version not recorded" : proof.VerifierVersion;
         string scope = $"Scope {proof.TenantId:D} / {proof.WorkspaceId:D} / {proof.ProjectId:D}. ";
         string evidence = proof.Method == VerificationMethodKind.DeterministicEvidence && proof.CloudResourceId.HasValue
-            ? $"Azure inventory snapshot {proof.EvidenceSnapshotId:D}, resource {proof.CloudResourceId:D}, inventory row {proof.EvidenceRowId:D}. "
+            ? $"Azure inventory snapshot {proof.EvidenceSnapshotId?.ToString("D") ?? "not recorded"}, resource {proof.CloudResourceId:D}, inventory row {proof.EvidenceRowId?.ToString("D") ?? "not recorded"}. "
             : $"Evidence snapshot {proof.EvidenceSnapshotId?.ToString("D") ?? "not recorded"}, evidence row {proof.EvidenceRowId?.ToString("D") ?? "not recorded"}. ";
         string freshness = (proof.CapturedUtc, proof.MaximumCaptureAgeHours) switch
         {
