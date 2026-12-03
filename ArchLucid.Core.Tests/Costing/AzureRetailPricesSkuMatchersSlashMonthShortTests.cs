@@ -41,4 +41,19 @@ public sealed class AzureRetailPricesSkuMatchersSlashMonthShortTests
 
         AzureRetailPricesCatalogClient.LooksLikeConsumptionUsd(dto).Should().BeTrue();
     }
-}
+
+    [Fact]
+    public void Slash_m_does_not_classify_an_unrelated_measure_as_monthly()
+    {
+        AzureRetailPricesCatalogClient.RetailPriceDto dto = new()
+        {
+            CurrencyCode = "USD",
+            Type = "Consumption",
+            UnitOfMeasure = "1/mileage",
+            UnitPrice = 10m,
+        };
+ 
+        AzureRetailPricesCatalogClient.LooksLikeConsumptionUsd(dto).Should().BeFalse();
+        AzureRetailPricesCatalogClient.TryMonthlyUsdFromRow(dto, 1, out _).Should().BeFalse();
+    }
+ }

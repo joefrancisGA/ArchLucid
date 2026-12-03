@@ -57,7 +57,11 @@ export function HelpInspectStoredEvidenceTechnicalReference(): React.ReactElemen
       data-testid="help-inspect-stored-evidence-technical-reference"
       open={open}
       onToggle={(event) => {
-        setOpen(event.currentTarget.open);
+        const nextOpen = event.currentTarget.open;
+        // React-driven restoration also dispatches a native toggle.
+        if (nextOpen !== open) {
+          setOpen(nextOpen);
+        }
       }}
     >
       <summary

@@ -1,5 +1,6 @@
 using ArchLucid.Core.Persistence.Graph;
 using ArchLucid.KnowledgeGraph.Models;
+using ArchLucid.KnowledgeGraph.Services;
 
 using FluentAssertions;
 
@@ -70,5 +71,34 @@ public sealed class GraphSnapshotPaginationTests
         page.Edges.Should().ContainSingle();
         page.Edges[0].FromNodeId.Should().Be("N0");
         page.Edges[0].ToNodeId.Should().Be("n1");
+    }
+
+    [Fact]
+    public void CreatePage_retains_valid_edges_with_padded_endpoint_ids_but_excludes_cross_page_edges()
+    {
+        GraphSnapshot snapshot = new()
+        {
+            Nodes =
+            [
+                new GraphNode { NodeId = " a ", NodeType = "Service", Label = "Source" },
+                new GraphNode { NodeId = "b", NodeType = "Service", Label = "Target" },
+                new GraphNode { NodeId = "c", NodeType = "Service", Label = "Other page" },
+            ],
+            Edges =
+            [
+                new GraphEdge { EdgeId = "inside", FromNodeId = "A", ToNodeId = " B ", EdgeType = "calls" },
+                new GraphEdge { EdgeId = "outside", FromNodeId = "a", ToNodeId = " C ", EdgeType = "calls" },
+            ],
+        };
+        new GraphValidator().Validate(snapshot);
+
+        GraphSnapshotNodesPage page = ArchLucid.Core.Persistence.Graph.GraphSnapshotPagination.CreatePage(snapshot, 1, 2);
+
+        page.Nodes.Select(static node => node.NodeId).Should().Equal(" a ", "b");
+        GraphEdge edge = page.Edges.Should().ContainSingle().Subject;
+        edge.EdgeId.Should().Be("inside");
+        edge.FromNodeId.Should().Be("A");
+        edge.ToNodeId.Should().Be(" B ");
+        page.HasMore.Should().BeTrue();
     }
 }

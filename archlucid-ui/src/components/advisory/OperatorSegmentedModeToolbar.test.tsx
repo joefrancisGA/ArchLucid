@@ -62,4 +62,36 @@ describe("OperatorSegmentedModeToolbar", () => {
 
     expect(onTabChange).not.toHaveBeenCalled();
   });
+
+  it("skips disabled segments and moves focus from the current button", () => {
+    const onTabChange = vi.fn();
+
+    render(
+      <OperatorSegmentedModeToolbar
+        tabs={[
+          { id: "first", label: "First" },
+          { id: "unavailable", label: "Unavailable", disabled: true },
+          { id: "last", label: "Last" },
+        ]}
+        activeTabId="first"
+        onTabChange={onTabChange}
+        ariaLabel="Review mode"
+        enableArrowKeyboard
+      />,
+    );
+
+    const first = screen.getByRole("button", { name: "First" });
+    const last = screen.getByRole("button", { name: "Last" });
+    first.focus();
+
+    fireEvent.keyDown(first, { key: "ArrowRight" });
+
+    expect(onTabChange).toHaveBeenCalledExactlyOnceWith("last");
+    expect(last).toHaveFocus();
+
+    fireEvent.keyDown(last, { key: "ArrowLeft" });
+
+    expect(onTabChange).toHaveBeenLastCalledWith("first");
+    expect(first).toHaveFocus();
+  });
 });

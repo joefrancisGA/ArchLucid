@@ -92,7 +92,11 @@ export function HelpReviewGuideRelatedGuidesSection(): ReactElement {
           data-testid="help-review-guide-related-more"
           open={moreGuidesOpen}
           onToggle={(event) => {
-            setMoreGuidesOpen(event.currentTarget.open);
+            const nextOpen = event.currentTarget.open;
+            // React-driven restoration also dispatches a native toggle.
+            if (nextOpen !== moreGuidesOpen) {
+              setMoreGuidesOpen(nextOpen);
+            }
           }}
         >
           <summary className={cn("cursor-pointer text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>

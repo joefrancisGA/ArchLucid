@@ -331,6 +331,28 @@ public sealed class GcpAssetInventoryCollectorTests
         beyondCap.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task CollectFromRawPagesAsync_never_requests_a_page_past_the_pagination_cap()
+    {
+        int fetchedPages = 0;
+        async IAsyncEnumerable<SearchAllResourcesResponse> CountedPages()
+        {
+            for (int i = 0; i < 65; i++)
+            {
+                fetchedPages++;
+                yield return new SearchAllResourcesResponse();
+                await Task.Yield();
+            }
+        }
+
+        List<GcpInventoryResourceEntry> resources = await GcpAssetInventoryCollector.CollectFromRawPagesAsync(
+            CountedPages(),
+            CancellationToken.None);
+
+        resources.Should().BeEmpty();
+        fetchedPages.Should().Be(64);
+    }
+
     private static async IAsyncEnumerable<SearchAllResourcesResponse> SinglePageAsync(
         SearchAllResourcesResponse page)
     {

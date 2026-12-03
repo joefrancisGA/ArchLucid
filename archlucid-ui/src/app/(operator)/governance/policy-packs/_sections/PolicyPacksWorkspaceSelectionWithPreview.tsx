@@ -22,7 +22,9 @@ type PendingToggle = {
   readonly nextEnabled: boolean;
 };
 
-export type PolicyPacksWorkspaceSelectionWithPreviewProps = PolicyPacksWorkspaceSelectionSectionProps;
+export type PolicyPacksWorkspaceSelectionWithPreviewProps = Omit<PolicyPacksWorkspaceSelectionSectionProps, "onToggle"> & {
+  readonly onToggle: (assignmentId: string, nextEnabled: boolean) => Promise<boolean>;
+};
 
 /** Workspace pack toggles with dry-run impact preview before attach/detach. */
 export function PolicyPacksWorkspaceSelectionWithPreview(props: PolicyPacksWorkspaceSelectionWithPreviewProps) {
@@ -32,7 +34,7 @@ export function PolicyPacksWorkspaceSelectionWithPreview(props: PolicyPacksWorks
   const packToggleAssignmentIdParam = searchParams.get("packToggleAssignmentId");
   const packToggleNextParam = searchParams.get("packToggleNext");
   const [pendingToggle, setPendingToggleState] = useState<PendingToggle | null>(null);
-  const [undoToggle, setUndoToggle] = useState<PendingToggle | null>(null);
+  const [appliedToggle, setAppliedToggle] = useState<PendingToggle | null>(null);
 
   const syncToggleConfirmToUrl = useCallback(
     (toggle: PendingToggle | null) => {
@@ -112,36 +114,38 @@ export function PolicyPacksWorkspaceSelectionWithPreview(props: PolicyPacksWorks
       return;
     }
 
-    await props.onToggle(pendingToggle.item.assignmentId, pendingToggle.nextEnabled);
-    setUndoToggle({
-      item: pendingToggle.item,
-      nextEnabled: !pendingToggle.nextEnabled,
-    });
-    setPendingToggle(null);
-  }, [pendingToggle, props, setPendingToggle]);
+    const applied = await props.onToggle(pendingToggle.item.assignmentId, pendingToggle.nextEnabled);
+
+    if (applied) {
+      setAppliedToggle(pendingToggle);
+    }
+  }, [pendingToggle, props.onToggle]);
 
   const onUndo = useCallback(async () => {
-    if (undoToggle === null) {
+    if (appliedToggle === null) {
       return;
     }
 
-    await props.onToggle(undoToggle.item.assignmentId, undoToggle.nextEnabled);
-    setUndoToggle(null);
-  }, [props, undoToggle]);
+    const reverted = await props.onToggle(appliedToggle.item.assignmentId, !appliedToggle.nextEnabled);
+
+    if (reverted) {
+      setAppliedToggle((current) => (current === appliedToggle ? null : current));
+    }
+  }, [appliedToggle, props.onToggle]);
 
   return (
     <>
       <PolicyPacksWorkspaceSelectionSection {...props} onToggle={onToggle} />
-      {undoToggle !== null ? (
+      {appliedToggle !== null ? (
         <div
           className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-neutral-200 bg-neutral-50/80 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900/40"
           data-testid="policy-packs-workspace-toggle-undo"
           role="status"
         >
           <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
-            {undoToggle.nextEnabled ? "Re-enabled" : "Disabled"} <strong>{undoToggle.item.name}</strong> for this workspace.
+            {appliedToggle.nextEnabled ? "Re-enabled" : "Disabled"} <strong>{appliedToggle.item.name}</strong> for this workspace.
           </p>
-          <Button type="button" variant="outline" size="sm" onClick={() => void onUndo()}>
+          <Button type="button" variant="outline" size="sm" disabled={props.togglingAssignmentId !== null} onClick={() => void onUndo()}>
             Undo
           </Button>
         </div>

@@ -92,10 +92,20 @@ public sealed class TechnologyLedgerRunCommandService(
 
         if (nextStatus == TechnologyLedgerStatus.Chosen && existing.Status != TechnologyLedgerStatus.Chosen)
         {
-            foreach (TechnologyLedgerEntry otherChosen in existingRows.Where(
-                         row => row.Role == existing.Role
-                             && row.Status == TechnologyLedgerStatus.Chosen
-                             && !string.Equals(row.EntryId, entryId, StringComparison.Ordinal)))
+            TechnologyLedgerEntry[] priorChoices = existingRows.Where(
+                    row => row.Role == existing.Role
+                        && row.Status == TechnologyLedgerStatus.Chosen
+                        && !string.Equals(row.EntryId, entryId, StringComparison.Ordinal))
+                .ToArray();
+
+            // Validate every demotion before writing any changes to the ledger.
+            if (priorChoices.Any(static choice => choice.IsLocked))
+            {
+                throw new TechnologyLedgerPatchValidationException(
+                    "Unlock the current Technology Ledger choice before choosing another entry for this role.");
+            }
+
+            foreach (TechnologyLedgerEntry otherChosen in priorChoices)
             {
                 TechnologyLedgerEntry demoted = CloneEntry(otherChosen);
                 demoted.Status = TechnologyLedgerStatus.Alternative;

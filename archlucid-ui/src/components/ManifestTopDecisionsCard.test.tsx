@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { ManifestTopDecisionsCard } from "./ManifestTopDecisionsCard";
 import type { ManifestSummary } from "@/types/authority";
@@ -46,5 +46,25 @@ describe("ManifestTopDecisionsCard", () => {
 
     expect(screen.getByText(/decision previews were stored empty/i)).toBeInTheDocument();
     expect(screen.getByText(/records/)).toHaveTextContent("0");
+  });
+
+  it("preserves identical decision excerpts without duplicate keys", () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    try {
+      render(
+        <ManifestTopDecisionsCard
+          summary={buildSummary({ topDecisionSynopses: ["Gateway choice", "Gateway choice"] })}
+          buyerPolishedLayout
+        />,
+      );
+
+      expect(screen.getAllByText("Gateway choice")).toHaveLength(2);
+      expect(consoleError.mock.calls.map((args) => args.map(String).join(" "))).not.toEqual(
+        expect.arrayContaining([expect.stringMatching(/same key/i)]),
+      );
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 });

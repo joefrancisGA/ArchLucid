@@ -45,7 +45,7 @@ function focusHashTarget(target: HTMLElement): void {
   target.focus({ preventScroll: true });
 }
 
-function scrollToHashFragment(pathname: string): void {
+function scrollToHashFragment(pathname: string): (() => void) | undefined {
   const rawHash = typeof window !== "undefined" ? window.location.hash.replace(/^#/, "").trim() : "";
 
   if (rawHash.length === 0) {
@@ -67,17 +67,39 @@ function scrollToHashFragment(pathname: string): void {
     return;
   }
 
+  const scheduledPathname = window.location.pathname;
+  const scheduledHash = window.location.hash;
+  const isCurrentTarget = () =>
+    target.isConnected && window.location.pathname === scheduledPathname && window.location.hash === scheduledHash;
+  let focusFrame: number | undefined;
+
   // Defer DOM opens until after mount so HelpLazyDetails toggle handlers do not setState mid-commit.
-  requestAnimationFrame(() => {
+  const openFrame = window.requestAnimationFrame(() => {
+    if (!isCurrentTarget()) {
+      return;
+    }
+
     // Expand collapsed help disclosures so TOC / search deep links are not hidden (TB-1043).
     openSectionDetails(target);
     window.dispatchEvent(new Event("archlucid:help-hash-scroll"));
 
-    requestAnimationFrame(() => {
+    focusFrame = window.requestAnimationFrame(() => {
+      if (!isCurrentTarget()) {
+        return;
+      }
+
       target.scrollIntoView({ behavior: "smooth", block: "start" });
       focusHashTarget(target);
     });
   });
+
+  return () => {
+    window.cancelAnimationFrame(openFrame);
+
+    if (focusFrame !== undefined) {
+      window.cancelAnimationFrame(focusFrame);
+    }
+  };
 }
 
 /** Scrolls to `#fragment` after documentation search or in-page hash navigation. */
@@ -85,16 +107,18 @@ export function HelpTopicHashScroll(): null {
   const pathname = usePathname();
 
   useEffect(() => {
-    scrollToHashFragment(pathname);
+    let cancelScroll = scrollToHashFragment(pathname);
 
     const onHashChange = (): void => {
-      scrollToHashFragment(pathname);
+      cancelScroll?.();
+      cancelScroll = scrollToHashFragment(pathname);
     };
 
     window.addEventListener("hashchange", onHashChange);
 
     return () => {
       window.removeEventListener("hashchange", onHashChange);
+      cancelScroll?.();
     };
   }, [pathname]);
 

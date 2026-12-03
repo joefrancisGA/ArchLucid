@@ -27,7 +27,9 @@ export default function HelpHubLoading(): React.JSX.Element {
         claimDisciplineTestId="help-hub-claim-discipline"
         bordered
       />
-      <HelpHubLoadingSkeleton />
+      <div id={HELP_HUB_PRIMARY_CONTENT_ID} tabIndex={-1}>
+        <HelpHubLoadingSkeleton />
+      </div>
     </div>
   );
 }
