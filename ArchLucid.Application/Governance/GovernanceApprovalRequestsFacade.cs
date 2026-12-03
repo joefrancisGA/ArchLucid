@@ -100,6 +100,26 @@ public sealed class GovernanceApprovalRequestsFacade(
     }
 
     /// <inheritdoc />
+    public async Task<GovernanceApprovalRequest> RequestChangesAsync(
+        string approvalRequestId,
+        string reviewedBy,
+        string reviewedByActorKey,
+        string? reviewComment,
+        string? reviewedByMailbox,
+        CancellationToken ct)
+    {
+        _ = await RequireScopedApprovalRequestAsync(approvalRequestId, ct);
+
+        return await _workflowFacade.RequestChangesAsync(
+            approvalRequestId,
+            reviewedBy,
+            reviewedByActorKey,
+            reviewComment,
+            reviewedByMailbox,
+            ct);
+    }
+
+    /// <inheritdoc />
     public async Task<GovernanceBatchReviewResponse> BatchReviewAsync(
         IReadOnlyList<string> approvalRequestIds,
         bool approve,

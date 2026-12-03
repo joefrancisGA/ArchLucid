@@ -12,6 +12,12 @@ public static partial class AuditEventTypes
     /// </summary>
     public const string GovernanceSlackInteractivityDispatched = "GovernanceSlackInteractivityDispatched";
 
+    /// <summary>
+    ///     Teams governance card action dispatched after HMAC token verification (
+    ///     <c>POST …/integrations/webhooks/teams/interactivity</c>).
+    /// </summary>
+    public const string GovernanceTeamsInteractivityDispatched = "GovernanceTeamsInteractivityDispatched";
+
     public const string PolicyPackCreated = "PolicyPackCreated";
     public const string PolicyPackVersionPublished = "PolicyPackVersionPublished";
     public const string PolicyPackAssigned = "PolicyPackAssigned";
@@ -40,6 +46,9 @@ public static partial class AuditEventTypes
 
     public const string GovernanceApprovalSubmitted = "GovernanceApprovalSubmitted";
     public const string GovernanceApprovalApproved = "GovernanceApprovalApproved";
+
+    /// <summary>Durable audit when a reviewer requested changes on a governance approval (distinct from rejection).</summary>
+    public const string GovernanceApprovalChangesRequested = "GovernanceApprovalChangesRequested";
 
     public const string GovernanceApprovalRejected = "GovernanceApprovalRejected";
 
@@ -150,6 +159,8 @@ public static partial class AuditEventTypes
             public const string ApprovalRequestSubmitted = "Governance.ApprovalRequestSubmitted";
 
             public const string ApprovalRequestApproved = "Governance.ApprovalRequestApproved";
+
+            public const string ApprovalRequestChangesRequested = "Governance.ApprovalRequestChangesRequested";
 
             public const string ApprovalRequestRejected = "Governance.ApprovalRequestRejected";
 

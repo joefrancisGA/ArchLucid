@@ -14,7 +14,10 @@ public sealed class ChatOpsWebhookDeliveryServiceTests
     [Fact]
     public void ctor_throws_when_poster_null()
     {
-        Action act = () => new ChatOpsWebhookDeliveryService(null!);
+        Action act = () => new ChatOpsWebhookDeliveryService(
+            null!,
+            Mock.Of<Microsoft.Extensions.Options.IOptionsMonitor<ChatOpsIncomingWebhooksOptions>>(),
+            TimeProvider.System);
 
         act.Should().Throw<ArgumentNullException>().WithParameterName("webhookPoster");
     }
@@ -31,7 +34,7 @@ public sealed class ChatOpsWebhookDeliveryServiceTests
                     It.IsAny<WebhookPostOptions?>()))
             .Returns(Task.CompletedTask);
 
-        ChatOpsWebhookDeliveryService sut = new(poster.Object);
+        ChatOpsWebhookDeliveryService sut = ChatOpsWebhookDeliveryServiceTestSupport.Create(poster.Object);
         ChatOpsWebhookMessage msg = new() { Title = "Hi", Body = "There" };
 
         await sut.DeliverAsync(
@@ -62,7 +65,7 @@ public sealed class ChatOpsWebhookDeliveryServiceTests
                     It.IsAny<WebhookPostOptions?>()))
             .Returns(Task.CompletedTask);
 
-        ChatOpsWebhookDeliveryService sut = new(poster.Object);
+        ChatOpsWebhookDeliveryService sut = ChatOpsWebhookDeliveryServiceTestSupport.Create(poster.Object);
         ChatOpsWebhookMessage msg = new() { Title = "T", Body = "Body" };
 
         await sut.DeliverAsync(
@@ -84,7 +87,7 @@ public sealed class ChatOpsWebhookDeliveryServiceTests
     public async Task DeliverAsync_throws_when_webhook_uri_has_embedded_line_breaks()
     {
         Mock<IWebhookPoster> poster = new();
-        ChatOpsWebhookDeliveryService sut = new(poster.Object);
+        ChatOpsWebhookDeliveryService sut = ChatOpsWebhookDeliveryServiceTestSupport.Create(poster.Object);
         ChatOpsWebhookMessage msg = new() { Title = "t", Body = "b" };
         const string smuggledUri =
             "https://hooks.slack.com/services/TEST\r\nHost: injected.evil.test";
@@ -105,7 +108,7 @@ public sealed class ChatOpsWebhookDeliveryServiceTests
     [Fact]
     public async Task DeliverAsync_throws_when_uri_blank()
     {
-        ChatOpsWebhookDeliveryService sut = new(Mock.Of<IWebhookPoster>());
+        ChatOpsWebhookDeliveryService sut = ChatOpsWebhookDeliveryServiceTestSupport.Create(Mock.Of<IWebhookPoster>());
         ChatOpsWebhookMessage msg = new() { Title = "t", Body = "b" };
 
         Func<Task> act = async () =>
@@ -117,7 +120,7 @@ public sealed class ChatOpsWebhookDeliveryServiceTests
     [Fact]
     public async Task DeliverAsync_throws_when_message_null()
     {
-        ChatOpsWebhookDeliveryService sut = new(Mock.Of<IWebhookPoster>());
+        ChatOpsWebhookDeliveryService sut = ChatOpsWebhookDeliveryServiceTestSupport.Create(Mock.Of<IWebhookPoster>());
 
         Func<Task> act = async () =>
             await sut.DeliverAsync(
@@ -141,7 +144,7 @@ public sealed class ChatOpsWebhookDeliveryServiceTests
                     It.IsAny<WebhookPostOptions?>()))
             .Returns(Task.CompletedTask);
 
-        ChatOpsWebhookDeliveryService sut = new(poster.Object);
+        ChatOpsWebhookDeliveryService sut = ChatOpsWebhookDeliveryServiceTestSupport.Create(poster.Object);
         ChatOpsWebhookMessage msg = new() { Title = "t", Body = "b" };
 
         const ChatOpsWebhookTarget invalid = (ChatOpsWebhookTarget)99;
@@ -172,7 +175,7 @@ public sealed class ChatOpsWebhookDeliveryServiceTests
                     It.IsAny<WebhookPostOptions?>()))
             .ThrowsAsync(new HttpRequestException("client error", inner: null, statusCode: HttpStatusCode.BadRequest));
 
-        ChatOpsWebhookDeliveryService sut = new(poster.Object);
+        ChatOpsWebhookDeliveryService sut = ChatOpsWebhookDeliveryServiceTestSupport.Create(poster.Object);
         ChatOpsWebhookMessage msg = new() { Title = "t", Body = "b" };
 
         Func<Task> act = async () =>
@@ -198,7 +201,7 @@ public sealed class ChatOpsWebhookDeliveryServiceTests
                     It.IsAny<WebhookPostOptions?>()))
             .ThrowsAsync(new HttpRequestException("server error", inner: null, statusCode: HttpStatusCode.InternalServerError));
 
-        ChatOpsWebhookDeliveryService sut = new(poster.Object);
+        ChatOpsWebhookDeliveryService sut = ChatOpsWebhookDeliveryServiceTestSupport.Create(poster.Object);
         ChatOpsWebhookMessage msg = new() { Title = "t", Body = "b" };
 
         Func<Task> act = async () =>

@@ -114,6 +114,7 @@ internal static class AdvisoryDigestSchedulingRegistrar
         });
         services.AddSingleton<IChatOpsWebhookDeliveryService, ChatOpsWebhookDeliveryService>();
         services.AddSingleton<IAuthorityRunCommittedChatOpsHook, AuthorityRunCommittedChatOpsHook>();
+        services.AddSingleton<IGovernanceApprovalSubmittedChatOpsHook, GovernanceApprovalSubmittedChatOpsHook>();
         services.AddSingleton<ISlackInteractivityVerifier, SlackInteractivityVerifier>();
         services.AddScoped<IDigestDeliveryChannel, DigestEmailDeliveryChannel>();
         services.AddScoped<IDigestDeliveryChannel, DigestTeamsWebhookDeliveryChannel>();
