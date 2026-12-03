@@ -38,6 +38,32 @@ public sealed class OperationalContinuitySimulationTests
     }
 
     [Fact]
+    public void Single_change_results_keep_their_own_gate_when_actions_reverse_order()
+    {
+        var fixture = new Fixture();
+        var receipt = fixture.Receipt with
+        {
+            Nodes = fixture.Receipt.Nodes.Select(node => node.NodeId == "private-link"
+                ? node with { State = OperationalAvailability.Unavailable }
+                : node).ToArray(),
+        };
+        var result = Assert.IsType<OperationalContinuityResult>(fixture.Run([Remove, Revoke], receipt));
+
+        Assert.Collection(result.Scenarios,
+            keepGrant =>
+            {
+                Assert.Equal(Remove, Assert.Single(keepGrant.Changes));
+                Assert.Equal("available-in-modeled-scope", keepGrant.Services.Single(row => row.Id == "orders").Change.ToString());
+            },
+            removeGrant =>
+            {
+                Assert.Equal(Revoke, Assert.Single(removeGrant.Changes));
+                Assert.Equal("new-modeled-outage", removeGrant.Services.Single(row => row.Id == "orders").Change.ToString());
+            },
+            combined => Assert.Equal(2, combined.MinimumNewCriticalOutages));
+    }
+
+    [Fact]
     public void Revoking_an_exact_grant_does_not_remove_the_identity_or_unrelated_access()
     {
         var f = new Fixture(sharedIdentity: true);

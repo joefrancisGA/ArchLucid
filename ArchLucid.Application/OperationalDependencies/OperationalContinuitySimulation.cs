@@ -266,13 +266,17 @@ public static class OperationalContinuitySimulation
         if (nodeIds.Contains(UnknownAlternative) || nodes.Length + gatesForEvaluation.Count + 1 > MaxScenarioNodes)
             return Unavailable("model-budget-exceeded", "bounded-topology-limit");
 
-        var removed = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var change in changes)
+        var removed = new string[changes.Count];
+        var seenGates = new HashSet<string>(StringComparer.Ordinal);
+        for (int i = 0; i < changes.Count; i++)
         {
+            var change = changes[i];
             if (!gates.TryGetValue((change.DependentId, change.RelationshipRecordId), out var gate)
                 || gate.Binding.ControlKind != change.Kind || gate.Binding.ControlId != change.ControlId
-                || !removed.Add(gate.Id))
+                || !seenGates.Add(gate.Id))
                 return Unavailable("insufficient-evidence", "exact-grant-or-network-control-not-verified");
+
+            removed[i] = gate.Id;
         }
 
         bool complete = receipt.CompleteForModeledScope && allGroupsQualified && observations.Count == nodes.Length
@@ -304,10 +308,11 @@ public static class OperationalContinuitySimulation
         for (int i = 0; i < changes.Count; i++)
             AddScenario([changes[i]], [removed[i]]);
         if (changes.Count > 1)
-            AddScenario(changes.ToArray(), removed.ToArray());
+            AddScenario(changes.ToArray(), removed);
 
         var result = new OperationalContinuityResult(context, "modeled", complete, scenarios.AsReadOnly(),
-            evidence.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray(), limitations.AsReadOnly(), "", "");
+            evidence.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray(),
+            limitations.ConvertAll(OperationalContinuityLimitation.FromString).AsReadOnly(), "", "");
         return Present(result);
 
         OperationalContinuityResult Unavailable(string status, string reason) =>
