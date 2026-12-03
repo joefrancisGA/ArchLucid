@@ -8,14 +8,12 @@ import {
   shouldShowAlertsInboxSummaryRow,
 } from "@/components/alerts/AlertsInboxSummaryRow";
 import {
-  ALERTS_SUMMARY_ACKNOWLEDGED_LABEL,
   ALERTS_SUMMARY_BLOCKING_LABEL,
   ALERTS_SUMMARY_COUNT_NOT_EVALUATED,
   ALERTS_SUMMARY_COUNT_NOT_EVALUATED_NEVER_RUN_ARIA,
   ALERTS_SUMMARY_COUNT_NOT_EVALUATED_NO_RULES_ARIA,
   ALERTS_SUMMARY_OPEN_BLOCKING_RELATIONSHIP_TITLE,
   ALERTS_SUMMARY_OPEN_LABEL,
-  ALERTS_SUMMARY_RESOLVED_LABEL,
 } from "@/lib/alerts-page-copy";
 
 const ZERO_SUMMARY = {
@@ -234,8 +232,13 @@ describe("AlertsInboxSummaryRow", () => {
     expect(
       screen.getByRole("button", { name: /help: open alerts/i }),
     ).toBeInTheDocument();
-    expect(within(row).getByText("1")).toBeInTheDocument();
-    expect(within(row).getByText("0")).toBeInTheDocument();
+    const acknowledgedTile = within(row).getByText("Acknowledged").closest("div.rounded-md");
+    const resolvedTile = within(row).getByText("Resolved").closest("div.rounded-md");
+
+    expect(acknowledgedTile).not.toBeNull();
+    expect(resolvedTile).not.toBeNull();
+    expect(within(acknowledgedTile as HTMLElement).getByText("1")).toBeInTheDocument();
+    expect(within(resolvedTile as HTMLElement).getByText("0")).toBeInTheDocument();
   });
 
   it("TB-1597: does not render the summary strip before the first evaluation", () => {
