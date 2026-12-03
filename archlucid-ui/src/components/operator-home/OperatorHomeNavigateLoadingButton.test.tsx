@@ -72,6 +72,8 @@ describe("OperatorHomeNavigateLoadingButton", () => {
 
     fireEvent.click(screen.getByTestId("operator-home-connect-cloud"));
 
+    expect(push).toHaveBeenCalledExactlyOnceWith("/integrations/cloud-connections");
+    expect(assign).not.toHaveBeenCalled();
     expect(screen.getByTestId("operator-home-connect-cloud")).toHaveAttribute("data-loading", "true");
     expect(screen.getByText("Opening cloud connections…")).toBeInTheDocument();
 
@@ -79,7 +81,7 @@ describe("OperatorHomeNavigateLoadingButton", () => {
       await vi.advanceTimersByTimeAsync(OPERATOR_HOME_NAVIGATE_LOADING_TIMEOUT_MS);
     });
 
-    expect(assign).toHaveBeenCalledWith("/integrations/cloud-connections");
+    expect(assign).toHaveBeenCalledExactlyOnceWith("/integrations/cloud-connections");
     expect(screen.getByTestId("operator-home-connect-cloud")).toHaveAttribute("data-loading", "false");
     expect(screen.getByText("Have cloud evidence? Connect…")).toBeInTheDocument();
   });
