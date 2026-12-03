@@ -76,7 +76,7 @@ public sealed class BicepArrayLiteralConverterNumericPrimitiveArrayTests
         CanonicalObject subnet = parsed.Should().ContainSingle().Subject;
         using System.Text.Json.JsonDocument endpoints = System.Text.Json.JsonDocument.Parse(
             subnet.Properties["tf.service_endpoints"]);
-        endpoints.RootElement.EnumerateArray().Select(value => value.GetString())
+        endpoints.RootElement.EnumerateArray().Select(value => value.ToString())
             .Should().Equal("10", "20", "20");
     }
 }
