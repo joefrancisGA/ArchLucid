@@ -114,7 +114,8 @@ export async function fetchArtifactContentUtf8(
     slice = buffer.slice(0, maxBytes);
   }
 
-  const text = new TextDecoder("utf-8", { fatal: false }).decode(slice);
+  // An artificial byte cap can land inside a valid sequence. Do not flush that partial character.
+  const text = new TextDecoder("utf-8", { fatal: false }).decode(slice, { stream: truncated });
 
   return {
     text,

@@ -284,6 +284,14 @@ export function operatorHomeAwaitingApprovalPresentation(count: number): MetricC
   };
 }
 
+export function governanceRegisterMetricNoun(filter: RiskRegisterFilter, count: number, noun: string): string {
+  if (filter !== "no-owner") {
+    return noun;
+  }
+
+  return count === 1 ? "finding without an owner" : "findings without an owner";
+}
+
 export function governanceRegisterMetricPresentation(input: {
   readonly count: number;
   readonly noun: string;
@@ -296,7 +304,7 @@ export function governanceRegisterMetricPresentation(input: {
 
   return {
     count: input.count,
-    noun: input.noun,
+    noun: governanceRegisterMetricNoun(input.filter, input.count, input.noun),
     dimensions:
       scopedRunId.length > 0
         ? [{ kind: "this-review" }, { kind: "governance-filter", filter: input.filter }]

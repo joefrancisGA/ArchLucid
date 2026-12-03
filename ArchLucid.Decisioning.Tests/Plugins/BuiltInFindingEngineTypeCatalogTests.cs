@@ -16,7 +16,7 @@ namespace ArchLucid.Decisioning.Tests.Plugins;
 public sealed class BuiltInFindingEngineTypeCatalogTests
 {
     private static readonly Regex FindingEngineRegistration = new(
-        @"AddScoped<\s*(?:Di\.)?I(?:Effectful)?FindingEngine\s*,\s*([^>]+?)\s*>",
+        @"\.\s*(?:AddScoped|AddAnalyticalCapabilityEngine)\s*<\s*(?:Di\.)?I(?:Effectful)?FindingEngine\s*,\s*([^>]+?)\s*>\s*\(",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     [Fact]
@@ -39,6 +39,21 @@ public sealed class BuiltInFindingEngineTypeCatalogTests
     }
 
     [Fact]
+    public void Registration_scan_includes_the_capability_helper_only_for_finding_engine_services()
+    {
+        const string source = """
+            services.AddScoped<Di.IFindingEngine, Ds.RequirementFindingEngine>();
+            services.AddAnalyticalCapabilityEngine<
+                Di.IEffectfulFindingEngine, AzureInventorySecurityBaselineFindingEngine>(collection: true);
+            services.AddAnalyticalCapabilityEngine<IFourRealityDriftEngine, FourRealityDriftEngine>();
+            services.TryAddScoped<Di.IFindingEngine, UntrackedFindingEngine>();
+            """;
+
+        ReadRegisteredEngineNames(source).Should().Equal(
+            "RequirementFindingEngine", "AzureInventorySecurityBaselineFindingEngine");
+    }
+
+    [Fact]
     public void Registered_composition_engine_types_equal_skip_set()
     {
         string compositionPath = Path.Combine(
@@ -50,10 +65,7 @@ public sealed class BuiltInFindingEngineTypeCatalogTests
         File.Exists(compositionPath).Should().BeTrue(because: "composition root must be readable for the catalog guard");
 
         string source = File.ReadAllText(compositionPath);
-        List<string> registeredSimpleNames = FindingEngineRegistration
-            .Matches(source)
-            .Select(static match => SimpleTypeName(match.Groups[1].Value))
-            .ToList();
+        string[] registeredSimpleNames = ReadRegisteredEngineNames(source);
 
         registeredSimpleNames.Should().NotBeEmpty();
 
@@ -92,6 +104,11 @@ public sealed class BuiltInFindingEngineTypeCatalogTests
             registeredEngineTypes,
             because: "every skip id must be registered as IFindingEngine or IEffectfulFindingEngine");
     }
+
+    private static string[] ReadRegisteredEngineNames(string source) =>
+        FindingEngineRegistration.Matches(source)
+            .Select(static match => SimpleTypeName(match.Groups[1].Value))
+            .ToArray();
 
     private static string ReadEngineType(object instance)
     {

@@ -41,4 +41,35 @@ public sealed class KubernetesJsonContainerTerminationMessagePolicySnakeCaseTest
         CanonicalObject deployment = result.Should().ContainSingle().Subject;
         deployment.Properties["k8s.terminationmessagepolicy"].Should().Be("fallbacktologsonerror");
     }
+
+    [Fact]
+    public async Task ParseAsync_file_termination_message_policy_does_not_default_to_logs()
+    {
+        InfrastructureDeclarationReference declaration = new()
+        {
+            Name = "termination-policy-file.json",
+            Format = "kubernetes-json",
+            Content = """
+                      {
+                        "apiVersion": "apps/v1",
+                        "kind": "Deployment",
+                        "metadata": { "name": "worker", "namespace": "example" },
+                        "spec": {
+                          "template": {
+                            "spec": {
+                              "containers": [
+                                { "name": "app", "image": "nginx", "termination_message_policy": "File" }
+                              ]
+                            }
+                          }
+                        }
+                      }
+                      """
+        };
+
+        IReadOnlyList<CanonicalObject> objects = await _sut.ParseAsync(declaration, CancellationToken.None);
+
+        CanonicalObject deployment = objects.Should().ContainSingle().Subject;
+        deployment.Properties.Should().Contain("k8s.terminationmessagepolicy", "file");
+    }
 }

@@ -63,6 +63,30 @@ beforeEach(() => {
 });
 
 describe("ProvenanceGraphViewport", () => {
+  it("activates a focused provenance node with Space", async () => {
+    const onSelectNode = vi.fn();
+
+    render(
+      <ProvenanceGraphViewport
+        nodes={nodes}
+        edges={edges}
+        selectedNodeId={null}
+        highlightedEdgeId={null}
+        activeFilters={new Set()}
+        layoutSeed={0}
+        onSelectNode={onSelectNode}
+        onHighlightEdge={vi.fn()}
+      />,
+    );
+
+    const node = await screen.findByTestId("provenance-node-n-find");
+    node.focus();
+    fireEvent.keyDown(node, { key: " " });
+
+    expect(onSelectNode).toHaveBeenCalledTimes(1);
+    expect(onSelectNode).toHaveBeenCalledWith("n-find");
+  });
+
   it("uses a full-width container without horizontal overflow", async () => {
     const onSelectNode = vi.fn();
 

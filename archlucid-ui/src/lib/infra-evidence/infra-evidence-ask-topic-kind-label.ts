@@ -23,5 +23,5 @@ export function formatInfraEvidenceAskTopicKindLabel(topicKind: string): string 
   }
 
 
-  return Topic code ${trimmed} has no reviewer label.`;
+  return `Topic code ${trimmed} has no reviewer label.`;
 }

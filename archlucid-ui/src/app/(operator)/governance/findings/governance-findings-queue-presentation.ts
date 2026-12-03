@@ -79,6 +79,41 @@ import { buildReviewDetailTabHref } from "@/lib/review-detail-workspace-tabs";
 
 import type { GovernanceFindingQueueRow } from "./governance-finding-queue-row";
 
+export function formatGovernanceFindingsQueueCountBreakdown(
+  displayedRows: readonly GovernanceFindingQueueRow[],
+  scopedRows: readonly GovernanceFindingQueueRow[],
+  filtered: boolean,
+): string {
+  const countByKind = (
+    rows: readonly GovernanceFindingQueueRow[],
+  ): { findings: number; decisions: number } => {
+    let findings = 0;
+    let decisions = 0;
+
+    for (const row of rows) {
+      if (row.recordKind === "finding") {
+        findings += 1;
+      } else if (row.recordKind === "decision") {
+        decisions += 1;
+      }
+    }
+
+    return { findings, decisions };
+  };
+
+  const suffix = filtered ? " · filtered view" : "";
+
+  const displayedCounts = countByKind(displayedRows);
+  const scopedCounts = countByKind(scopedRows);
+
+  const displayedFindings = displayedCounts.findings;
+  const displayedDecisions = displayedCounts.decisions;
+  const scopedFindings = scopedCounts.findings;
+  const scopedDecisions = scopedCounts.decisions;
+
+  return `${displayedFindings} finding${displayedFindings === 1 ? "" : "s"} · ${displayedDecisions} decision${displayedDecisions === 1 ? "" : "s"} shown of ${scopedFindings} finding${scopedFindings === 1 ? "" : "s"} + ${scopedDecisions} decision${scopedDecisions === 1 ? "" : "s"}${suffix}`;
+}
+
 export function filterGovernanceFindingsArchitectureScopedRows(
   rows: readonly GovernanceFindingQueueRow[],
   scopedRunIds: ReadonlySet<string> | null,

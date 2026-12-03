@@ -62,6 +62,84 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
     };
 
     [SkippableFact]
+    public async Task Golden_brief_commits_requested_target_platforms_without_observed_inventory()
+    {
+        RequireSql();
+        using CancellationTokenSource budget = new(TimeSpan.FromMinutes(2));
+        CancellationToken ct = budget.Token;
+        FocusedBoundaryTestEvidence.Stage(output, "design-bootstrap");
+        await using ArchLucidApiFactory factory = new(sqlAuthorityStorage: true);
+        using HttpClient client = await IntegrationTestSqlClientBootstrap.CreateSqlIntegrationClientAsync(factory, ct);
+        FocusedBoundaryTestEvidence.Stage(output, "design-guided-workspace");
+        using HttpResponseMessage preferences = await client.PutAsJsonAsync("/v1/user/preferences/workspace-mode",
+            new ArchLucid.Contracts.User.SetWorkspaceModeRequest { Mode = ArchLucid.Contracts.User.WorkspaceModeValues.Guided }, Json, ct);
+        await preferences.EnsureSuccessForTestAsync();
+
+        var item = new GoldenCohortItem { Id = "gc-001", Title = "Baseline Azure web workload (single region)" };
+        ArchitectureRequest request = GoldenCohortArchitectureRequestFactory.FromCohortItem(item);
+        FocusedBoundaryTestEvidence.Stage(output, "design-request-seals");
+        var (header, _) = await CreateAndReadSnapshotAsync(factory, client, "golden-target-design", ct, request);
+        FocusedBoundaryTestEvidence.Stage(output, "design-no-observed-inventory");
+        Assert.DoesNotContain(ReadPins(header), row => row.Provider == "azure-extractor");
+        FocusedBoundaryTestEvidence.Stage(output, "design-commit-readback");
+        CommitRunResponse commit = await AssertVerifiedSealAsync(client, header, ct);
+
+        // The contract's Services and Datastores describe the target architecture, not an observed inventory.
+        bool app = commit.Manifest.Services.Any(service => service.RuntimePlatform is
+            ArchLucid.Contracts.Common.RuntimePlatform.AppService or ArchLucid.Contracts.Common.RuntimePlatform.ContainerApps);
+        bool sql = commit.Manifest.Datastores.Any(datastore =>
+            datastore.RuntimePlatform == ArchLucid.Contracts.Common.RuntimePlatform.SqlServer);
+        FocusedBoundaryTestEvidence.Stage(output, (app, sql) switch
+        {
+            (true, true) => "design-both-platforms",
+            (true, false) => "design-app-platform-only",
+            (false, true) => "design-sql-only",
+            _ => "design-neither-platform",
+        });
+        if (!app || !sql)
+        {
+            FocusedBoundaryTestEvidence.Stage(output, "design-read-pinned-input-model");
+            using IServiceScope services = factory.Services.CreateScope();
+            var agentResults = services.ServiceProvider.GetRequiredService<
+                ArchLucid.Persistence.Data.Repositories.IAgentResultRepository>();
+            var proposalRows = (await agentResults.GetByRunIdAsync(Scope, header.RunId.ToString("D"), ct))
+                .Where(row => row.AgentType == ArchLucid.Contracts.Common.AgentType.Topology).ToArray();
+            bool proposalHasApp = proposalRows.Any(row => row.ProposedChanges?.AddedServices.Any(service =>
+                service.RuntimePlatform is ArchLucid.Contracts.Common.RuntimePlatform.AppService
+                    or ArchLucid.Contracts.Common.RuntimePlatform.ContainerApps) == true);
+            bool proposalHasSql = proposalRows.Any(row => row.ProposedChanges?.AddedDatastores.Any(datastore =>
+                datastore.RuntimePlatform == ArchLucid.Contracts.Common.RuntimePlatform.SqlServer) == true);
+            FocusedBoundaryTestEvidence.Stage(output, proposalRows.Length == 0 ? "design-no-persisted-topology-result" :
+                (proposalHasApp, proposalHasSql) switch
+                {
+                    (true, true) => "design-persisted-proposal-both",
+                    (true, false) => "design-persisted-proposal-app-only",
+                    (false, true) => "design-persisted-proposal-sql-only",
+                    _ => "design-persisted-result-no-requested-platforms",
+                });
+            var models = services.ServiceProvider.GetRequiredService<
+                ArchLucid.Application.ArchitectureIntelligence.IArchitectureKnowledgeModelAccess>();
+            var model = string.IsNullOrWhiteSpace(header.KnowledgeModelId)
+                ? null
+                : await models.GetForLoadedRunAsync(Scope, header, ct);
+            bool carriesRequirements = model is not null && request.RequiredCapabilities.All(capability =>
+                model.Elements.Any(element => element.Kind ==
+                    ArchLucid.Contracts.ArchitectureIntelligence.ArchitectureElementKind.FunctionalRequirement &&
+                    string.Equals(element.Name, capability, StringComparison.OrdinalIgnoreCase)));
+            bool hasTopology = model?.Elements.Any(element =>
+                (element.Kind is ArchLucid.Contracts.ArchitectureIntelligence.ArchitectureElementKind.Component or
+                    ArchLucid.Contracts.ArchitectureIntelligence.ArchitectureElementKind.DeploymentTopology) &&
+                element.LifecycleScope !=
+                    ArchLucid.Contracts.ArchitectureIntelligence.ArchitectureLifecycleScope.CurrentState) == true;
+            FocusedBoundaryTestEvidence.Stage(output, model is null ? "design-no-readable-pinned-model" :
+                !carriesRequirements ? "design-required-capabilities-not-in-pinned-model" :
+                !hasTopology ? "design-requirements-retained-no-target-topology" :
+                "design-topology-present-required-platforms-missing");
+        }
+        Assert.True(app && sql, "The committed target design should propose an app platform and Azure SQL for the Golden brief.");
+    }
+
+    [SkippableFact]
     public async Task Fresh_golden_anchor_retains_both_decision_traces_for_comparison()
     {
         RequireSql();

@@ -1,4 +1,6 @@
 "use client";
+import { graphemePrefix } from "@/lib/unicode-text-boundaries";
+
 import { cn } from "@/lib/utils";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 
@@ -79,7 +81,7 @@ function truncateLabel(text: string, maxLen: number): string {
   if (s.length <= maxLen)
     return s;
 
-  return `${s.slice(0, maxLen - 1)}…`;
+  return `${graphemePrefix(s, maxLen - 1)}…`;
 }
 
 function provenanceDiagramNodeLabel(name: string): string {

@@ -1,6 +1,8 @@
 import type { RunDetail } from "@/types/authority";
 
 import { coerceArchitectureFindingSeverity } from "@/lib/quick-decision-severity-labels";
+import { CONTRADICTION_STATUS, isScopedContradiction, readEvidenceContradictionReview,
+  type EvidenceContradictionReview } from "./evidence-contradiction-review";
 
 export const FINDINGS_SNAPSHOT_CHECKLIST_CATEGORY_NOT_STORED =
   "Category was not stored." as const;
@@ -14,6 +16,7 @@ export type ChecklistCoverageItem = {
   readonly category: string | null;
   readonly recommendation: string | null;
   readonly severityValue: number | null;
+  readonly contradiction?: EvidenceContradictionReview;
 };
 
 export type InsightDensityCurationCounts = {
@@ -94,13 +97,21 @@ export function resolveFindingsSnapshotInsightDensityView(detail: RunDetail): Fi
           ? record.reasoningTrace.trim()
           : null;
 
+      const scopedContradiction = isScopedContradiction(record);
+      const contradiction = readEvidenceContradictionReview(record);
+      const scopedRationale =
+        scopedContradiction && typeof record.rationale === "string" && record.rationale.trim().length > 0
+          ? record.rationale.trim()
+          : null;
+
       checklistCoverage.push({
         findingId,
-        title: readFindingTitle(record),
+        title: scopedContradiction ? CONTRADICTION_STATUS : readFindingTitle(record),
         category:
           typeof record.category === "string" && record.category.trim().length > 0 ? record.category.trim() : null,
-        recommendation: reasoning,
+        recommendation: scopedRationale || reasoning,
         severityValue: coerceArchitectureFindingSeverity(record.severity),
+        ...(contradiction !== null && { contradiction }),
       });
     }
   }

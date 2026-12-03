@@ -42,6 +42,11 @@ describe("resolveContinueLastGovernanceFinding", () => {
     expect(match?.href).toBe("/architecture/reviews/run-1/findings/finding-old?runId=run-queue-scope");
   });
 
+  it("ignores rows without a stored run id", () => {
+    const match = resolveContinueLastGovernanceFinding([row({ runId: "", agingDays: 99 }), row({ findingId: "valid", agingDays: 1 })]);
+    expect(match?.findingId).toBe("valid");
+  });
+
   it("falls back to the oldest open finding when no recent view exists", () => {
     const match = resolveContinueLastGovernanceFinding([
       row({ findingId: "finding-new", title: "Newer", agingDays: 1 }),

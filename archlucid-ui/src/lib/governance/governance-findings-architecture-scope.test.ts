@@ -94,7 +94,7 @@ describe("governance-findings-architecture-scope (AO-28)", () => {
 
   it("reports hidden other-architecture findings with CA-40-style honesty", () => {
     const allRows = [row("run-a"), row("run-other")];
-    const architectureScopedRows = [row("run-a")];
+    const architectureScopedRows = [row("run-a"), { ...row("run-a"), recordKind: "decision" as const }];
 
     const honesty = deriveGovernanceFindingsArchitectureScopeHonesty(allRows, architectureScopedRows, true);
 

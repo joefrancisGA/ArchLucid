@@ -116,7 +116,9 @@ export function deriveGovernanceFindingsArchitectureScopeHonesty(
     return { hiddenCount: 0, line: null };
   }
 
-  const hiddenCount = Math.max(0, allRows.length - architectureScopedRows.length);
+  const allFindingCount = allRows.filter((row) => row.recordKind === "finding").length;
+  const scopedFindingCount = architectureScopedRows.filter((row) => row.recordKind === "finding").length;
+  const hiddenCount = Math.max(0, allFindingCount - scopedFindingCount);
 
   if (hiddenCount <= 0) {
     return { hiddenCount: 0, line: null };

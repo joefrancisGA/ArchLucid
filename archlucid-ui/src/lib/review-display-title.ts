@@ -1,3 +1,5 @@
+import { graphemePrefix } from "@/lib/unicode-text-boundaries";
+
 /**
  * Normalizes run labels into a short, single-line review title.
  *
@@ -203,7 +205,7 @@ function clampTitle(text: string, maxChars: number = MAX_REVIEW_TITLE_CHARS): st
     return stripped;
   }
 
-  return `${stripped.slice(0, maxChars - 1).trimEnd()}…`;
+  return `${graphemePrefix(stripped, maxChars - 1).trimEnd()}…`;
 }
 
 /** Single-line workspace header clamp applied at render time. */
@@ -214,7 +216,7 @@ export function clampReviewWorkspaceH1Title(title: string): string {
     return stripped;
   }
 
-  return `${stripped.slice(0, MAX_REVIEW_WORKSPACE_H1_CHARS - 3).trimEnd()}…`;
+  return `${graphemePrefix(stripped, MAX_REVIEW_WORKSPACE_H1_CHARS - 3).trimEnd()}…`;
 }
 
 const SYNTHETIC_SAMPLE_TITLE_SUFFIX_PATTERN =

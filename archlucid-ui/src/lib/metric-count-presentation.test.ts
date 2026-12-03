@@ -12,6 +12,7 @@ import {
   workspaceOpenFindingsPresentation,
   operatorHomeActiveReviewsPresentation,
   operatorHomeFinalizedPackagesPresentation,
+  governanceRegisterMetricNoun,
 } from "@/lib/metric-count-presentation";
 
 function sampleRow(
@@ -30,6 +31,10 @@ function sampleRow(
     ...overrides,
   };
 }
+
+it("uses neutral owner wording for no-owner counts", () => {
+  expect(governanceRegisterMetricNoun("no-owner", 2, "pending owners")).toBe("findings without an owner");
+});
 
 describe("metric-count-presentation", () => {
   it("formats operator home open findings with workspace + open filter scope", () => {

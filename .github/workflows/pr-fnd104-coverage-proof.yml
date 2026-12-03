@@ -6,38 +6,42 @@ on:
     paths:
       - '.github/workflows/pr-fnd104-coverage-proof.yml'
       - 'ArchLucid.Persistence.Tests/Findings/FindingsSnapshotCoverageProjectionSqlIntegrationTests.cs'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: fnd104-coverage-proof-${{ github.event.pull_request.number }}
+  group: fnd104-coverage-proof-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 
 jobs:
   focused-proof:
     name: FND-104 ${{ matrix.case }}
     if: >-
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'work/fnd104-coverage-proof'
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       github.event.pull_request.head.ref == 'work/fnd104-coverage-proof')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - case: openapi
-            project: ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj
-            filter: ArchLucid.Api.Tests.OpenApiContractSnapshotTests.OpenApi_v1_json_is_backward_compatible_with_committed_snapshot
-            count: 1
-          - case: sql
-            project: ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj
-            filter: ArchLucid.Persistence.Tests.Findings.FindingsSnapshotCoverageProjectionSqlIntegrationTests.Reads_resource_coverage_flag_without_rewriting_snapshot
-            count: 4
+        case: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["openapi","sql"]' || '["sql"]') }}
+    env:
+      PROOF_PROJECT: >-
+        ${{ matrix.case == 'openapi'
+            && 'ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj'
+            || 'ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj' }}
+      PROOF_CASE: >-
+        ${{ matrix.case == 'openapi'
+            && 'ArchLucid.Api.Tests.OpenApiContractSnapshotTests.OpenApi_v1_json_is_backward_compatible_with_committed_snapshot'
+            || 'ArchLucid.Persistence.Tests.Findings.FindingsSnapshotCoverageProjectionSqlIntegrationTests.Reads_resource_coverage_flag_without_rewriting_snapshot' }}
+      PROOF_COUNT: ${{ matrix.case == 'openapi' && '1' || '4' }}
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-dotnet@v6
         with:
@@ -45,8 +49,7 @@ jobs:
       - name: Record and build exact checkout
         shell: bash
         env:
-          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
-          PROOF_PROJECT: ${{ matrix.project }}
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
           actual=$(git rev-parse HEAD)
@@ -57,9 +60,6 @@ jobs:
       - name: Check the additive flag on the running in-process OpenAPI host
         if: matrix.case == 'openapi'
         shell: bash
-        env:
-          PROOF_PROJECT: ${{ matrix.project }}
-          PROOF_CASE: ${{ matrix.filter }}
         run: |
           set -euo pipefail
           unset ARCHLUCID_UPDATE_OPENAPI_SNAPSHOT
@@ -79,9 +79,6 @@ jobs:
       - name: Check the full and lightweight projections on disposable SQL
         if: matrix.case == 'sql'
         shell: bash
-        env:
-          PROOF_PROJECT: ${{ matrix.project }}
-          PROOF_CASE: ${{ matrix.filter }}
         run: |
           set -euo pipefail
           image='mcr.microsoft.com/mssql/server@sha256:db9a8fe3098b7e8bbde41106bdc7caee942e97124e5fdb71b872ca208de3092d'
@@ -121,9 +118,6 @@ jobs:
             --results-directory "$RUNNER_TEMP/fnd104-evidence"
       - name: Require the exact number of executed passing cases and zero skips
         shell: bash
-        env:
-          PROOF_CASE: ${{ matrix.filter }}
-          PROOF_COUNT: ${{ matrix.count }}
         run: |
           set -euo pipefail
           python3 scripts/ci/verify_arc_release_trx.py "$RUNNER_TEMP/fnd104-evidence/verdict.trx" \

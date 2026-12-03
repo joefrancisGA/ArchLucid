@@ -35,6 +35,14 @@ function stubSummary(overrides: Partial<RunExplanationSummary> = {}): RunExplana
 }
 
 describe("buildSponsorRiskReviewMarkdown", () => {
+  it("keeps a multilingual finding on one table row across Windows line endings", () => {
+    const markdown = buildSponsorRiskReviewMarkdown("r", "H", stubSummary(), [
+      { findingId: "f", title: "東京🚀|前\r\n後", severity: "Low", recommended: "Relire" },
+    ]);
+
+    expect(markdown).toContain("| f | Low | 東京🚀/前 後 | Relire |");
+  });
+
   it("includes headline, posture, and findings table rows", () => {
     const md = buildSponsorRiskReviewMarkdown("run-abc", "Claims Intake", stubSummary(), [
       { findingId: "f1", title: "PHI risk", severity: "High", recommended: "Encrypt payloads" },

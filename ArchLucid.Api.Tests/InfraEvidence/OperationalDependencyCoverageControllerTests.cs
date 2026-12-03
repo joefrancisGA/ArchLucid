@@ -362,6 +362,27 @@ public sealed class OperationalDependencyCoverageControllerTests
         Assert.Equal(envelope, await File.ReadAllBytesAsync(file));
     }
 
+    [Fact]
+    public async Task Denied_reads_never_open_the_provisioned_continuity_evidence_source()
+    {
+        var fixture = new Fixture();
+        var receipts = new Mock<IOperationalContinuityEvidenceSource>(MockBehavior.Strict);
+        fixture.Continuity = new OperationalContinuityPreviewReader(receipts.Object, TimeProvider.System);
+        Guid run = Guid.NewGuid();
+        Guid snapshot = Guid.NewGuid();
+        fixture.Shares.Setup(gate => gate.EnsureRunReadAllowedAsync(It.IsAny<ControllerBase>(),
+            It.IsAny<ClaimsPrincipal>(), fixture.Scope, run, CancellationToken.None)).ReturnsAsync(new NotFoundResult());
+        fixture.BindSnapshot(snapshot, inScope: false);
+
+        var architecture = await fixture.Controller.GetForRun(run, "orders", "staging",
+            DateTimeOffset.UtcNow.AddHours(-1), DateTimeOffset.UtcNow, null, CancellationToken.None);
+        Assert.IsType<NotFoundResult>(architecture);
+        var inventory = await fixture.Controller.GetForSnapshot(snapshot, "orders", "staging",
+            DateTimeOffset.UtcNow.AddHours(-1), DateTimeOffset.UtcNow, null, null, null, CancellationToken.None);
+        Assert.Equal(StatusCodes.Status404NotFound, Assert.IsAssignableFrom<ObjectResult>(inventory).StatusCode);
+        receipts.VerifyNoOtherCalls();
+    }
+
     private sealed class TemporaryEvidenceSpool : IDisposable
     {
         public string Root { get; } = Directory.CreateTempSubdirectory("fnd119-route-").FullName;
@@ -390,12 +411,13 @@ public sealed class OperationalDependencyCoverageControllerTests
         private readonly Mock<IAzureInventorySnapshotRepository> _inventory = new(MockBehavior.Strict);
 
         public OperationalRouteEvidenceReader? RouteEvidence { get; set; }
+        public OperationalContinuityPreviewReader? Continuity { get; set; }
 
         public OperationalDependencyCoverageController Controller => new(
             Mock.Of<IScopeContextProvider>(provider => provider.GetCurrentScope() == Scope), Shares.Object,
             _inventory.Object, _authority.Object, Mock.Of<IManifestHashService>(),
             _reconciliation.Object, Mock.Of<IInfraEvidenceRunReadAccess>(),
-            new OperationalDependencyGraphQuery(_runs.Object, _graphs.Object, _inventory.Object), RouteEvidence)
+            new OperationalDependencyGraphQuery(_runs.Object, _graphs.Object, _inventory.Object), RouteEvidence, Continuity)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };

@@ -17,6 +17,22 @@ const LINKS: readonly EvidenceOrientationLink[] = [
 ];
 
 describe("EvidenceOrientationSourcesSection", () => {
+  it("honors a caller's one-link limit on follow-ups", () => {
+    render(
+      <EvidenceOrientationSourcesSection
+        testId="audit-trail-help-sources"
+        headingId="audit-trail-help-sources-heading"
+        title="Where to go next"
+        intro="Use these follow-ups."
+        links={LINKS}
+        maxLinks={1}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "Open Audit" })).toHaveAttribute("href", "/governance/audit");
+    expect(screen.queryByRole("link", { name: "Open Findings" })).not.toBeInTheDocument();
+  });
+
   it("names the region with its heading and renders every link", () => {
     render(
       <EvidenceOrientationSourcesSection

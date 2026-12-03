@@ -211,10 +211,7 @@ export function traceRowsForRun(run: RunSummary, traces: FindingTraceConfidenceD
         severity: GOVERNANCE_QUEUE_SEVERITY_NOT_STORED,
         category: GOVERNANCE_QUEUE_CATEGORY_NOT_STORED,
         status: GOVERNANCE_QUEUE_FINDING_STATUS_NOT_STORED,
-        recommended:
-          ruleHint.length > 0
-            ? `Review finding tied to rule ${ruleHint}.`
-            : GOVERNANCE_QUEUE_RECOMMENDED_ACTION_NOT_STORED,
+        recommended: GOVERNANCE_QUEUE_RECOMMENDED_ACTION_NOT_STORED,
         recordKind: "finding",
         traceConfidenceLevel: normalizeFindingConfidenceLevel(t.confidenceLevel),
         evidenceRefCount:

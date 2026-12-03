@@ -1,6 +1,5 @@
 import type { ApiLoadFailureState } from "@/lib/api-load-failure";
 import { deriveRunDetailBaselineAnnualCostUsd } from "@/lib/derive-run-detail-baseline-cost";
-import { resolveFindingsSnapshotInsightDensityView } from "@/lib/findings/findings-snapshot-insight-density";
 import {
   describeFindingsWithheldListLoadState,
   resolveFindingsWithheldRows,
@@ -16,6 +15,7 @@ import { resolveRunDecisionExplainabilityFromDetail } from "@/lib/runs/run-decis
 import type { RunDetail } from "@/types/authority";
 import type { RunExplanationSummary } from "@/types/explanation";
 
+import { loadScopedContradictionChecklist } from "./load-scoped-contradiction-checklist";
 import { loadRunDetailExplanationSummary } from "./load-run-detail-explanation-summary";
 import { tryStaticDemoExplanationSummary } from "@/lib/operator/operator-static-demo";
 import { tryLoadRequestAssumptionsForRun } from "@/lib/try-load-request-assumptions-for-run";
@@ -109,7 +109,7 @@ export async function RunDetailExplanationDeferred(
     explanationSummary,
   );
   const findingWireSnapshots = buildFindingWireSnapshotsForRunDetail(resolvedDetail, explanationSummary);
-  const insightDensityView = resolveFindingsSnapshotInsightDensityView(resolvedDetail);
+  const insightDensityView = await loadScopedContradictionChecklist(runId, resolvedDetail);
   const withheldFindings = resolveFindingsWithheldRows(resolvedDetail);
   const withheldListLoadState = describeFindingsWithheldListLoadState(resolvedDetail);
 

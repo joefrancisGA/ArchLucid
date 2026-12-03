@@ -53,6 +53,33 @@ public sealed class EvidenceContradictionReporterTests
     }
 
     [Fact]
+    public void Advisory_review_projection_preserves_both_scoped_receipts_and_omits_raw_fields()
+    {
+        var f = new Fixture();
+        var report = Assert.IsType<EvidenceContradictionReport>(f.Reporter.Build(f.Query, f.Result,
+            FindingSeverity.Critical, ConsequenceMateriality.Critical));
+
+        var finding = EvidenceContradictionReporter.ToAdvisoryFinding(report);
+        using var json = JsonDocument.Parse(finding.Properties[EvidenceContradictionReporter.ReviewProjectionProperty]);
+        var projection = json.RootElement;
+        Assert.Equal(1, projection.GetProperty("schemaVersion").GetInt32());
+        Assert.Equal(EvidenceContradictionReport.NextStep, projection.GetProperty("nextStep").GetString());
+        var observations = projection.GetProperty("observations").EnumerateArray().ToArray();
+        Assert.Equal(new[] { "true", "false" }, observations.Select(row => row.GetProperty("value").GetString()));
+        Assert.Equal(new[] { "canonical-a", "canonical-b" }, observations.Select(row => row.GetProperty("source").GetString()));
+        Assert.Equal(new[] { "canonical-a", "canonical-b" }, observations.Select(row => row.GetProperty("evidenceReference").GetString()));
+        Assert.All(observations, row => Assert.Equal(4, row.EnumerateObject().Count()));
+        Assert.False(projection.TryGetProperty("binding", out _));
+        Assert.False(projection.TryGetProperty("lineage", out _));
+
+        var unsafeReport = report with { Interpretations = [report.Interpretations[0],
+            report.Interpretations[1] with { EvidenceReference = "https://fixture.invalid/?secret=fixture" }] };
+        var bounded = EvidenceContradictionReporter.ToAdvisoryFinding(unsafeReport);
+        Assert.False(bounded.Properties.ContainsKey(EvidenceContradictionReporter.ReviewProjectionProperty));
+        Assert.Equal(EvidenceContradictionReport.Unresolved, bounded.Title);
+    }
+
+    [Fact]
     public void Unsealed_snapshot_records_an_advisory_only_and_cannot_later_claim_complete_coverage()
     {
         var f = new Fixture();
