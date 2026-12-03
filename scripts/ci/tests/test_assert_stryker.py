@@ -239,7 +239,7 @@ class StrykerGateTests(TestCase):
         base = self.head
         (self.root / ".git" / "info" / "exclude").write_text("baseline.json\noutput*\n", encoding="utf-8")
         tool_pin = self.root / ".config" / "dotnet-tools.json"
-        tool_pin.parent.mkdir()
+        tool_pin.parent.mkdir(parents=True, exist_ok=True)
         tool_pin.write_text(json.dumps({"tools": {"dotnet-stryker": {"version": evidence.VERSION}}}))
         subprocess.run(["git", "add", str(tool_pin)], cwd=self.root, check=True, capture_output=True)
         subprocess.run(["git", "commit", "-qm", "pin tool"], cwd=self.root, check=True, capture_output=True)
