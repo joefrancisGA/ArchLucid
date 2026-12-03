@@ -22,8 +22,6 @@ using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
-using Moq;
-
 using static ArchLucid.Core.InfraEvidence.AnalyticalCapabilities.ResourceAnalysisCoverage;
 
 namespace ArchLucid.Application.Tests.Analysis;
@@ -205,12 +203,12 @@ public sealed class ResourceAnalysisCoveragePresentationTests
             CaptureStatus = AzureInventoryCaptureStatus.Succeeded, CompletenessScore = 1m, ContentHashSha256 = new byte[32],
         };
         CancellationToken ct = CancellationToken.None;
-        var snapshots = new Mock<IAzureInventorySnapshotRepository>(MockBehavior.Strict);
-        var paths = new Mock<ISecurityEvidencePathRepository>(MockBehavior.Strict);
-        var ranks = new Mock<ISecurityEvidencePathRankRepository>(MockBehavior.Strict);
-        var limits = new Mock<ISecurityEvidencePathSearchCoverageRepository>(MockBehavior.Strict);
-        var jobs = new Mock<ISecureNowAnalysisRecoveryJobs>(MockBehavior.Strict);
-        var checkpoints = new Mock<IAnalysisRecoveryRepository>(MockBehavior.Strict);
+        var snapshots = new Moq.Mock<IAzureInventorySnapshotRepository>(Moq.MockBehavior.Strict);
+        var paths = new Moq.Mock<ISecurityEvidencePathRepository>(Moq.MockBehavior.Strict);
+        var ranks = new Moq.Mock<ISecurityEvidencePathRankRepository>(Moq.MockBehavior.Strict);
+        var limits = new Moq.Mock<ISecurityEvidencePathSearchCoverageRepository>(Moq.MockBehavior.Strict);
+        var jobs = new Moq.Mock<ISecureNowAnalysisRecoveryJobs>(Moq.MockBehavior.Strict);
+        var checkpoints = new Moq.Mock<IAnalysisRecoveryRepository>(Moq.MockBehavior.Strict);
         snapshots.Setup(x => x.TryGetBySnapshotIdAsync(scope, capture.SnapshotId, ct)).ReturnsAsync(capture);
         paths.Setup(x => x.ListBySnapshotAsync(Scope, ct)).ReturnsAsync([]);
         paths.Setup(x => x.ListHopEdgeTypesBySnapshotAsync(Scope, ct)).ReturnsAsync([]);
@@ -235,9 +233,9 @@ public sealed class ResourceAnalysisCoveragePresentationTests
         jobs.Setup(x => x.TryGetAsync(project, capture.SnapshotId, ct)).ReturnsAsync(
             new SecureNowAnalysisRecoveryJob { Outcome = "succeeded", InputVersion = version });
         checkpoints.Setup(x => x.ReadAsync(new AnalysisRecoveryStageKey(project, "securenow", capture.SnapshotId, "job"), ct))
-            .ReturnsAsync(new AnalysisRecoveryClaim { State = "succeeded", InputVersion = version, ResultReference = reference });
+            .ReturnsAsync(new AnalysisRecoveryClaim { State = "succeeded", Attempts = 2, InputVersion = version, ResultReference = reference });
         var query = new SecurityEvidencePathReportQueryService(snapshots.Object, paths.Object, ranks.Object, limits.Object,
-            new Mock<ISecurityEvidencePathExplanationRepository>(MockBehavior.Strict).Object, jobs.Object,
+            new Moq.Mock<ISecurityEvidencePathExplanationRepository>(Moq.MockBehavior.Strict).Object, jobs.Object,
             checkpoints.Object, dependencies, coverageArtifact: artifacts);
 
         var report = await query.TryGetReportAsync(scope, capture.SnapshotId, ct);
