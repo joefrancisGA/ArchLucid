@@ -93,10 +93,21 @@ function ContradictionReview({ review }: { readonly review: EvidenceContradictio
         ))}
       </ul>
       <p className={OPERATOR_TYPOGRAPHY.body}>{review.nextStep}</p>
-      <Button type="button" variant="outline" size="sm" onClick={() => void triggerBrowserBlobDownload(
-        new Blob([formatEvidenceContradictionReview(review)], { type: "text/plain;charset=utf-8" }),
-        "unresolved-evidence-conflict.txt",
-      )}>Download unresolved evidence report</Button>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => {
+          void triggerBrowserBlobDownload(
+            new Blob([formatEvidenceContradictionReview(review)], { type: "text/plain;charset=utf-8" }),
+            "unresolved-evidence-conflict.txt",
+          ).catch((error) => {
+            console.error("Failed to download unresolved evidence report", error);
+          });
+        }}
+      >
+        Download unresolved evidence report
+      </Button>
     </div>
   );
 }
