@@ -216,6 +216,43 @@ class BuildRcEvidenceSignoffBundleTests(unittest.TestCase):
         self.assertEqual(gate_ids["live-ui-api-parity"], "PASS")
         self.assertEqual(gate_ids["procurement-claim-boundary"], "PASS")
 
+    def test_execution_rows_distinguish_pass_skip_cancellation_and_missing(self) -> None:
+        bundle = self._write_minimal_bundle()
+        (bundle / "release-smoke-result.json").write_text(json.dumps({"verdict": "PASS"}))
+        (bundle / "openapi-contract-snapshot-status.json").write_text(json.dumps({"status": "skipped"}))
+        (bundle / "release-smoke-live-ui-sql-result.json").write_text(
+            json.dumps({"status": "PASS", "workflowConclusion": "cancelled"})
+        )
+        output = self.temp_dir / "mixed.json"
+        markdown = self.temp_dir / "mixed.md"
+        result = run_py("build_rc_evidence_signoff_bundle.py", "--bundle-dir", str(bundle),
+                        "--json-out", str(output), "--markdown-out", str(markdown), "--strict-rc")
+        self.assertTrue(output.exists(), result.stderr)
+        gates = {g["id"]: g for g in json.loads(output.read_text())["gates"]}
+        self.assertEqual(gates["release-smoke"]["executionState"], "PASSED")
+        self.assertEqual(gates["openapi-contract"]["executionState"], "SKIPPED")
+        self.assertEqual(gates["live-ui-api-parity"]["status"], "HOLD")
+        self.assertEqual(gates["live-ui-api-parity"]["executionState"], "CANCELED")
+        self.assertEqual(gates["pilot-readiness-live-bundle"]["status"], "SKIPPED")
+        self.assertEqual(gates["pilot-readiness-live-bundle"]["executionState"], "MISSING")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("**CANCELED**", markdown.read_text())
+
+    def test_failed_execution_outranks_carried_forward_pass(self) -> None:
+        bundle = self._write_minimal_bundle()
+        (bundle / "release-smoke-result.json").write_text(
+            json.dumps({"verdict": "PASS", "workflowConclusion": "timed_out"})
+        )
+        output = self.temp_dir / "timeout.json"
+        result = run_py("build_rc_evidence_signoff_bundle.py", "--bundle-dir", str(bundle),
+                        "--json-out", str(output), "--markdown-out", str(self.temp_dir / "timeout.md"),
+                        "--strict-rc")
+        self.assertTrue(output.exists(), result.stderr)
+        gates = {g["id"]: g for g in json.loads(output.read_text())["gates"]}
+        self.assertEqual(gates["release-smoke"]["executionState"], "FAILED")
+        self.assertEqual(gates["release-smoke"]["status"], "HOLD")
+        self.assertEqual(result.returncode, 1)
+
     def test_skipped_rows_visible_with_reason(self) -> None:
         bundle = self._write_minimal_bundle()
         json_out = self.temp_dir / "signoff-skipped.json"
