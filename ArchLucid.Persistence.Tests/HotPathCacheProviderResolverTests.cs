@@ -30,4 +30,20 @@ public sealed class HotPathCacheProviderResolverTests
 
         HotPathCacheProviderResolver.ResolveEffectiveProvider(options).Should().Be(expected);
     }
+
+    [Theory]
+    [InlineData(2, "localhost:6379", "Redis")]
+    [InlineData(2, "", "Memory")]
+    [InlineData(1, "localhost:6379", "Memory")]
+    public void ResolveEffectiveProvider_padded_auto_preserves_replica_selection(int replicas, string redis, string expected)
+    {
+        HotPathCacheOptions options = new()
+        {
+            Provider = " aUtO ",
+            ExpectedApiReplicaCount = replicas,
+            RedisConnectionString = redis
+        };
+
+        HotPathCacheProviderResolver.ResolveEffectiveProvider(options).Should().Be(expected);
+    }
 }

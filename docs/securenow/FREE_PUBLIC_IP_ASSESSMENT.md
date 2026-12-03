@@ -77,3 +77,26 @@ bearer. In production, scope comes from that bearer, without a host-scope
 fallback. Production participants need a session with tenant, workspace and
 project scope claims. Ordinary authenticated routes retain their existing
 behavior.
+
+## Browser fixture checks
+
+Run the dedicated SecureNow Free browser suite from `archlucid-ui`:
+
+```bash
+npx playwright test -c playwright.securenow-free.mock.config.ts
+```
+
+The suite uses the existing mock API server and synthetic inventory only. It
+checks public-IP evidence disclosures, real Mermaid rendering, a download of
+the same full-diagram source, and removal of a rendered diagram after a
+revoked-grant response. Preview flags are enabled only in this test host.
+Traces are disabled. `MOCK_E2E_SKIP_NEXT_BUILD=1` requires a compatible existing
+standalone build; `MOCK_E2E_REUSE_SERVER=1` can reuse a locally prepared preview.
+The dedicated `*.browser.ts` test is selected by this config, leaving ordinary
+mock-suite discovery unchanged.
+
+These browser fixtures do not establish API authorization or deployed-session
+compatibility. Keep the signed-JWT API boundary test for free reads, premium
+denial, cross-scope denial and revocation. Before public release, verify a real
+participant session in the intended deployment and complete onboarding and
+licensing integration.
