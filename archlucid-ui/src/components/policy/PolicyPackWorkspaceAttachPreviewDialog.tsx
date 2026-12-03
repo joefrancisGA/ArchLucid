@@ -21,9 +21,6 @@ import {
   buildPolicyPackSimulationSummary,
   type PolicyPackSimulationSummary,
 } from "@/lib/policy/policy-pack-dry-run-summary";
-import {
-  type PolicyPackDryRunResponse,
-} from "@/types/policy-pack-dry-run";
 import type { PolicyPackWorkspaceSelectionItem } from "@/types/policy-packs";
 
 export type PolicyPackWorkspaceAttachPreviewDialogProps = {
@@ -38,17 +35,35 @@ export type PolicyPackWorkspaceAttachPreviewDialogProps = {
 export function PolicyPackWorkspaceAttachPreviewDialog(
   props: PolicyPackWorkspaceAttachPreviewDialogProps,
 ): ReactElement | null {
-  const { open, item, nextEnabled, onOpenChange, onConfirm } = props;
+  if (!props.open || props.item === null) {
+    return null;
+  }
+
+  return (
+    <PolicyPackWorkspaceAttachPreviewSession
+      key={JSON.stringify([props.item.assignmentId, props.item.policyPackId, props.item.currentVersion, props.nextEnabled])}
+      item={props.item}
+      nextEnabled={props.nextEnabled}
+      onOpenChange={props.onOpenChange}
+      onConfirm={props.onConfirm}
+    />
+  );
+}
+
+function PolicyPackWorkspaceAttachPreviewSession(
+  props: Omit<PolicyPackWorkspaceAttachPreviewDialogProps, "open" | "item"> & {
+    readonly item: PolicyPackWorkspaceSelectionItem;
+  },
+): ReactElement {
+  const { item, nextEnabled, onOpenChange, onConfirm } = props;
   const [busy, setBusy] = useState(false);
   const [previewBusy, setPreviewBusy] = useState(false);
-  const [result, setResult] = useState<PolicyPackDryRunResponse | null>(null);
   const [summary, setSummary] = useState<PolicyPackSimulationSummary | null>(null);
   const [failure, setFailure] = useState<ReturnType<typeof toApiLoadFailure> | null>(null);
 
   const loadPreview = useCallback(async (packId: string): Promise<void> => {
     setPreviewBusy(true);
     setFailure(null);
-    setResult(null);
     setSummary(null);
 
     try {
@@ -56,7 +71,6 @@ export function PolicyPackWorkspaceAttachPreviewDialog(
         proposedThresholds: {},
         evaluateAgainstRunIds: [],
       });
-      setResult(dryRun);
       setSummary(buildPolicyPackSimulationSummary(dryRun));
     } catch (error) {
       setFailure(toApiLoadFailure(error));
@@ -65,25 +79,10 @@ export function PolicyPackWorkspaceAttachPreviewDialog(
     }
   }, []);
 
-  if (item === null) {
-    return null;
-  }
-
   const actionLabel = nextEnabled ? "Enable pack" : "Disable pack";
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(nextOpen) => {
-        onOpenChange(nextOpen);
-
-        if (!nextOpen) {
-          setResult(null);
-          setSummary(null);
-          setFailure(null);
-        }
-      }}
-    >
+    <Dialog open onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg" data-testid="policy-pack-workspace-attach-preview-dialog">
         <DialogHeader>
           <DialogTitle>Preview policy pack impact</DialogTitle>
