@@ -36,7 +36,8 @@ public sealed class OperationalDependencyCoverageController(
     IScopeContextProvider scopeProvider, IArchitectureShareAccessGate shareAccessGate,
     IAzureInventorySnapshotRepository inventory, IAuthorityQueryService authorityQueries, IManifestHashService manifestHashes,
     IArchitectureDiagramReconciliationRepository reconciliation, IInfraEvidenceRunReadAccess citedRunAccess,
-    OperationalDependencyGraphQuery dependencies, OperationalRouteEvidenceReader? routeEvidence = null) : ControllerBase
+    OperationalDependencyGraphQuery dependencies, OperationalRouteEvidenceReader? routeEvidence = null,
+    OperationalContinuityPreviewReader? continuity = null) : ControllerBase
 {
     /// <summary>Assessment and evidence drill-down for an authorized architecture review's recorded dependency graph.</summary>
     [HttpGet("runs/{runId:guid}/operational-dependency-coverage")]
@@ -161,7 +162,12 @@ public sealed class OperationalDependencyCoverageController(
         if (request is null && graph.PrivateDnsLinks is { } catalog)
             response = response with { PrivateDnsLinks = catalog.Options, PrivateDnsLinksTruncated = catalog.OptionsTruncated };
         if (disablePublicAccessOn is null && removePrivateDnsLink is null)
+        {
+            if (continuity is not null && request is not null && response.Assessment is { } assessment)
+                response = response with { Assessment = await continuity.AppendAsync(graph, request, assessment, ct) };
+
             return Ok(response);
+        }
         if (request is null || response.Assessment is null)
             return this.BadRequestProblem("An impact preview requires a complete coverage selection.", ProblemTypes.ValidationFailed);
 

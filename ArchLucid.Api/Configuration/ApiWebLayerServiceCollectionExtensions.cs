@@ -118,6 +118,8 @@ public static class ApiWebLayerServiceCollectionExtensions
         services.AddScoped<IOperationalPrivateRouteReceiptSource, Security.SignedOperationalRouteEvidenceSource>();
         services.AddScoped<IOperationalRouteSetReceiptSource, Security.SignedOperationalRouteSetSource>();
         services.AddScoped<OperationalRouteEvidenceReader>();
+        services.AddScoped<IOperationalContinuityEvidenceSource, Security.SignedOperationalContinuitySource>();
+        services.AddScoped<OperationalContinuityPreviewReader>();
         services.Configure<SecureNowFreePublicIpAssessmentOptions>(
             configuration.GetSection(SecureNowFreePublicIpAssessmentOptions.SectionName));
         services.AddScoped<IPublicIpAssessmentQueryService, PublicIpAssessmentQueryService>();
