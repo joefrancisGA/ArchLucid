@@ -1,0 +1,101 @@
+name: December 3 scoped UI evidence
+on:
+  push:
+    branches: [codex/dec03-scoped-ui-evidence]
+    paths: [.github/workflows/dec03-scoped-ui-evidence.yml]
+
+permissions:
+  contents: read
+
+env:
+  CI: "true"
+  NEXT_TELEMETRY_DISABLED: "1"
+  NODE_OPTIONS: --max-old-space-size=6144
+
+jobs:
+  welcome-measurement:
+    name: Welcome production first-load JS evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: archlucid-ui
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: fb28a9ebf18b215b3a51fbda333942361f76305d
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: archlucid-ui/package-lock.json
+      - name: Build production bundle
+        run: |
+          git rev-parse HEAD
+          npm ci
+          npm run build
+      - name: Generate and validate First Load JS evidence
+        run: |
+          test -s .next/diagnostics/route-bundle-stats.json
+          node scripts/ui-first-load-evidence.mjs
+          node -e 'const w=require("./.next/diagnostics/first-load-evidence.json").routes.find(r=>r.route==="/welcome"); if(!w || w.status==="MISSING_EVIDENCE") process.exit(1); console.log(JSON.stringify(w))'
+          npm run check:first-load-js
+      - name: Upload production bundle diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dec03-welcome-first-load-diagnostics
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 5
+          path: |
+            archlucid-ui/.next/diagnostics/route-bundle-stats.json
+            archlucid-ui/.next/diagnostics/first-load-evidence.json
+            archlucid-ui/performance/first-load-js-baseline.v1.json
+
+  free-shell:
+    name: SecureNow Free standalone mock operator shell
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: archlucid-ui
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: fb28a9ebf18b215b3a51fbda333942361f76305d
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: archlucid-ui/package-lock.json
+      - name: Build the SecureNow standalone shell
+        env:
+          NEXT_PUBLIC_ARCHLUCID_PRODUCT: security
+          NEXT_PUBLIC_SUPPRESS_ONBOARDING_TOUR: "1"
+          NEXT_PUBLIC_OPERATOR_EXPERIENCE: operator
+          NEXT_PUBLIC_DEMO_MODE: "false"
+          NEXT_PUBLIC_DEMO_STATIC_OPERATOR: "false"
+        run: |
+          git rev-parse HEAD
+          npm ci
+          npm run build
+          test -s .next/standalone/server.js
+      - name: Install Chromium
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright --version
+      - name: Run the two diagram-enabled shell cases
+        env:
+          MOCK_E2E_SKIP_NEXT_BUILD: "1"
+        run: npx playwright test -c playwright.securenow-free.mock.config.ts --reporter=list
+      - name: Run the IP-only shell case
+        if: always() && !cancelled()
+        env:
+          MOCK_E2E_SKIP_NEXT_BUILD: "1"
+          SECURENOW_FREE_BROWSER_IP_ONLY: "1"
+        run: |
+          test -s .next/standalone/server.js
+          npx playwright test -c playwright.securenow-free.mock.config.ts --reporter=list
