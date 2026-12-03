@@ -153,6 +153,10 @@ def collect_dispatch_errors(*, main_ci: str, push_ci: str, fnd011: str) -> list[
 
         if not (needs_ok and success_ok and auto_skip_ok):
             errors.append(f"{_CI_REL}: {job_id} must allow only the automatic OpenAPI skip")
+
+    if not re.search(r"(?m)^  workflow_dispatch:", fnd011):
+        errors.append(f"{_FND011_REL}: missing manual trigger")
+
     http = _job(fnd011, "http-and-contract")
     invocation = re.search(
         rf"(?m)^      - name: Verify official OpenAPI v1 snapshot\n"
