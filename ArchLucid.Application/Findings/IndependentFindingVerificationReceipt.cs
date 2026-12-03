@@ -24,16 +24,40 @@ internal sealed record IndependentFindingVerificationReceipt(
         PinnedFindingClaim claim, ClaimVerifierExecution generator, IndependentFindingVerificationAttempt attempt)
     {
         var verifier = attempt.Verifier;
-        if (!ValidExecution(generator) || !ValidExecution(verifier) || generator.InvocationId == verifier.InvocationId ||
-            string.Equals(generator.CanonicalModelId, verifier.CanonicalModelId, StringComparison.OrdinalIgnoreCase) ||
-            claim != attempt.CheckedClaim || !ValidIdentity(claim.FindingId) ||
-            claim.TenantId == Guid.Empty || claim.WorkspaceId == Guid.Empty || claim.ProjectId == Guid.Empty ||
-            claim.FindingsSnapshotId == Guid.Empty || claim.EvidenceSnapshotId == Guid.Empty || claim.EvidenceRowId == Guid.Empty ||
-            !ValidHash(claim.ClaimSha256) || !ValidHash(claim.EvidenceSha256) ||
-            claim.CapturedUtc == default || claim.CapturedUtc.Kind != DateTimeKind.Utc ||
-            attempt.CheckedClaim.CapturedUtc.Kind != DateTimeKind.Utc ||
-            attempt.VerifiedUtc.Kind != DateTimeKind.Utc || attempt.VerifiedUtc < claim.CapturedUtc ||
-            attempt.Verdict is not (VerificationEvidenceOutcome.Supported or VerificationEvidenceOutcome.Contradicted))
+
+        if (!ValidExecution(generator))
+            return null;
+
+        if (!ValidExecution(verifier))
+            return null;
+
+        if (generator.InvocationId == verifier.InvocationId)
+            return null;
+
+        if (string.Equals(generator.CanonicalModelId, verifier.CanonicalModelId, StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        // Ensure the attempt was checked against exactly this pinned claim (record equality compares all fields).
+        if (claim != attempt.CheckedClaim)
+            return null;
+
+        if (!ValidIdentity(claim.FindingId))
+            return null;
+
+        if (claim.TenantId == Guid.Empty || claim.WorkspaceId == Guid.Empty || claim.ProjectId == Guid.Empty ||
+            claim.FindingsSnapshotId == Guid.Empty || claim.EvidenceSnapshotId == Guid.Empty || claim.EvidenceRowId == Guid.Empty)
+            return null;
+
+        if (!ValidHash(claim.ClaimSha256) || !ValidHash(claim.EvidenceSha256))
+            return null;
+
+        if (claim.CapturedUtc == default || claim.CapturedUtc.Kind != DateTimeKind.Utc)
+            return null;
+
+        if (attempt.VerifiedUtc.Kind != DateTimeKind.Utc || attempt.VerifiedUtc < claim.CapturedUtc)
+            return null;
+
+        if (attempt.Verdict is not (VerificationEvidenceOutcome.Supported or VerificationEvidenceOutcome.Contradicted))
             return null;
 
         var provenance = new FindingVerificationProvenance(
