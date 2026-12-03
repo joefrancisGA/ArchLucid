@@ -72,7 +72,7 @@ public sealed class EvidenceAddedIncrementalReReviewCoordinator(
         RunRecord? run = await runRepository.GetByIdAsync(scope, runId, cancellationToken).ConfigureAwait(false);
 
         if (run is null || run.RunId != runId || run.TenantId != scope.TenantId ||
-            run.WorkspaceId != scope.WorkspaceId || run.ProjectId != scope.ProjectId)
+            run.WorkspaceId != scope.WorkspaceId || run.ScopeProjectId != scope.ProjectId || run.ArchivedUtc.HasValue)
         {
             return;
         }

@@ -65,6 +65,7 @@ public sealed class EvidenceAddedIncrementalReReviewCoordinatorTests
     [InlineData("workspace")]
     [InlineData("project")]
     [InlineData("run")]
+    [InlineData("archived")]
     public async Task Queued_review_rejects_mismatched_header_before_loading_knowledge_model(string mismatch)
     {
         Guid runId = Guid.NewGuid();
@@ -73,7 +74,8 @@ public sealed class EvidenceAddedIncrementalReReviewCoordinatorTests
             RunId = mismatch == "run" ? Guid.NewGuid() : runId,
             TenantId = mismatch == "tenant" ? Guid.NewGuid() : DefaultScope.TenantId,
             WorkspaceId = mismatch == "workspace" ? Guid.NewGuid() : DefaultScope.WorkspaceId,
-            ProjectId = mismatch == "project" ? Guid.NewGuid() : DefaultScope.ProjectId,
+            ScopeProjectId = mismatch == "project" ? Guid.NewGuid() : DefaultScope.ProjectId,
+            ArchivedUtc = mismatch == "archived" ? DateTime.UtcNow : null,
             LegacyRunStatus = nameof(ArchitectureRunStatus.ReadyForCommit),
         };
         Mock<IScopeContextProvider> scopeContextProvider = new();
@@ -125,7 +127,7 @@ public sealed class EvidenceAddedIncrementalReReviewCoordinatorTests
             RunId = runId,
             TenantId = DefaultScope.TenantId,
             WorkspaceId = DefaultScope.WorkspaceId,
-            ProjectId = DefaultScope.ProjectId,
+            ScopeProjectId = DefaultScope.ProjectId,
             LegacyRunStatus = nameof(ArchitectureRunStatus.ReadyForCommit),
         };
         Mock<IRunRepository> runRepository = new();
