@@ -6,29 +6,70 @@ namespace ArchLucid.Retrieval.Chunking;
 internal sealed class TextWindowBoundaries
 {
     private readonly string _text;
-    private readonly int[]? _textElements;
+
+    // Lazily initialized, because building the full text-element index can be expensive for long strings.
+    private int[]? _textElements;
+    private readonly bool _mayNeedTextElements;
 
     internal TextWindowBoundaries(string text)
     {
         _text = text;
-        // The common ASCII path does not need a per-character index. Line endings are trimmed by the caller.
+
+        // The common ASCII (and "simple BMP") path does not need a per-character index.
+        // Only build the text-element index if the string contains code units that can affect
+        // text-element (grapheme cluster) boundaries beyond scalar boundaries.
         foreach (char value in text)
         {
             if (char.IsAscii(value))
                 continue;
 
-            _textElements = StringInfo.ParseCombiningCharacters(text);
-            break;
+            if (MayNeedTextElementIndex(value))
+            {
+                _mayNeedTextElements = true;
+                break;
+            }
         }
     }
 
     internal int AtOrBefore(int index)
     {
-        if (_textElements is null || index == _text.Length)
+        if (index == _text.Length)
+            return index;
+
+        if (_mayNeedTextElements && _textElements is null)
+            _textElements = StringInfo.ParseCombiningCharacters(_text);
+
+        if (_textElements is null)
             return index;
 
         int result = Array.BinarySearch(_textElements, index);
         return result >= 0 ? index : _textElements[~result - 1];
+    }
+
+    private static bool MayNeedTextElementIndex(char value)
+    {
+        // Surrogates imply supplementary scalars and potential grapheme clusters.
+        if (char.IsSurrogate(value))
+            return true;
+
+        // Combining marks can form multi-code-point text elements.
+        UnicodeCategory category = char.GetUnicodeCategory(value);
+        if (category is UnicodeCategory.NonSpacingMark
+            or UnicodeCategory.SpacingCombiningMark
+            or UnicodeCategory.EnclosingMark)
+        {
+            return true;
+        }
+
+        // Joiners / variation selectors can affect grapheme cluster boundaries.
+        // ZWJ (U+200D), ZWNJ (U+200C), Variation Selectors (U+FE00..U+FE0F).
+        if (value is '\u200C' or '\u200D')
+            return true;
+
+        if (value >= '\uFE00' && value <= '\uFE0F')
+            return true;
+
+        return false;
     }
 
     internal int WindowEnd(int start, int maxChars)
