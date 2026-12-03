@@ -54,6 +54,22 @@ public sealed class IntegrationEventTypesTests
         IntegrationEventTypes.MapToCanonical($"  {legacy}  ").Should().Be(canonical);
     }
 
+    [Theory]
+    [InlineData("com." + "arch" + "iforge" + ".coverage.engineering.escalated")]
+    [InlineData("COM." + "ARCH" + "IFORGE" + ".COVERAGE.ENGINEERING.ESCALATED")]
+    public void MapToCanonical_maps_coverage_engineering_replay_legacy_alias_to_canonical(string legacy)
+    {
+        IntegrationEventTypes.MapToCanonical(legacy).Should().Be("com.archlucid.coverage.engineering.escalated");
+    }
+
+    [Fact]
+    public void MapToCanonical_keeps_the_coverage_engineering_replay_canonical_type()
+    {
+        IntegrationEventTypes.MapToCanonical("com.archlucid.coverage.engineering.escalated")
+            .Should()
+            .Be("com.archlucid.coverage.engineering.escalated");
+    }
+
     [Fact]
     public void MapToCanonical_trims_whitespace_on_canonical_input()
     {
