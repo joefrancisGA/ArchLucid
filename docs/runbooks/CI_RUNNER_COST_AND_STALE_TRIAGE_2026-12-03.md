@@ -3,11 +3,21 @@
 ## Runner utilization
 
 The [413-run report artifact](https://github.com/joefrancisGA/ArchLucid/actions/runs/47127851420/artifacts/15739143851)
-covers runs created December 3 from 7:00 through 8:59 a.m. ET. Join its run IDs to the
-workflow and event returned by GitHub Actions, then sum its `elapsed_minutes` across
-runner labels per run. All 413 IDs joined. The captured total is **723.58 runner
-minutes**. This is elapsed runner use, not billing, queue time, a count of completed
-runs, or the final cost of still-running work. Unfinished jobs are excluded from duration.
+covers runs created December 3 from 7:00 through 8:59 a.m. ET.
+
+**Retention note:** GitHub Actions artifacts are subject to retention policies and may be deleted/expire, which can break the link above over time. Treat the artifact as a convenience copy, not the sole long-lived evidence source. (If no workflow-specific retention is configured, the repository/org default retention applies; expect the link may stop working after the configured retention window.)
+
+**How to regenerate if the artifact is missing:**
+1. Recreate the run set for the same window (Dec 3, 07:00–08:59 ET) by listing workflow runs via the GitHub API and filtering by `created_at` (convert ET to UTC when filtering).
+   - Example (using `gh` CLI; adjust dates to the exact UTC window you intend):
+     - `gh api -H "Accept: application/vnd.github+json" repos/joefrancisGA/ArchLucid/actions/runs --paginate -q '.workflow_runs[] | {id, name, event, created_at}'`
+2. For each run ID, fetch jobs and sum durations by runner label:
+   - `gh api -H "Accept: application/vnd.github+json" repos/joefrancisGA/ArchLucid/actions/runs/{run_id}/jobs --paginate`
+3. Compute `elapsed_minutes` as the difference between each job’s `started_at` and `completed_at` (exclude jobs without `completed_at`), then:
+   - Sum across runner labels per run.
+   - Join run IDs to workflow name (`name`) and event (`event`), then aggregate totals as shown below.
+
+Join the regenerated run IDs to the workflow and event returned by GitHub Actions, then sum `elapsed_minutes` across runner labels per run. All 413 IDs joined. The captured total is **723.58 runner minutes**. This is elapsed runner use, not billing, queue time, a count of completed runs, or the final cost of still-running work. Unfinished jobs are excluded from duration.
 
 | Rank | Repeated workflow / event | Runs | Runner minutes |
 | ---: | --- | ---: | ---: |
