@@ -55,6 +55,12 @@ describe("extractGeneratedIntakeBriefTitle", () => {
 });
 
 describe("toReviewDisplayTitle", () => {
+  it("does not split a combining character at the review title limit", () => {
+    const prefix = "x".repeat(118);
+
+    expect(toReviewDisplayTitle(`${prefix}é migration`)).toBe(`${prefix}…`);
+  });
+
   it("returns the quoted title instead of the whole intake prompt", () => {
     expect(toReviewDisplayTitle(GENERATED_BRIEF)).toBe("Claims Intake Modernization");
   });
