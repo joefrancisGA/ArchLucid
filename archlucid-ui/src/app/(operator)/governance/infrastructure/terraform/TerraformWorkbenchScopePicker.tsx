@@ -108,6 +108,10 @@ export function TerraformWorkbenchScopePicker(props: TerraformWorkbenchScopePick
   );
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return;
+    }
+
     if (event.key === "ArrowDown") {
       event.preventDefault();
       setOpen(true);
@@ -147,7 +151,8 @@ export function TerraformWorkbenchScopePicker(props: TerraformWorkbenchScopePick
       return;
     }
 
-    if (event.key === "Escape") {
+    if (event.key === "Escape" && open) {
+      event.preventDefault();
       setOpen(false);
       setActiveIndex(-1);
     }
@@ -241,6 +246,7 @@ export function TerraformWorkbenchScopePicker(props: TerraformWorkbenchScopePick
                       type="button"
                       id={`${controlId}-option-${index}`}
                       role="option"
+                      tabIndex={-1}
                       aria-selected={index === activeIndex}
                       className={cn(
                         "w-full rounded px-2 py-1.5 text-left hover:bg-neutral-100 dark:hover:bg-neutral-800",

@@ -95,6 +95,7 @@ export function RunIdPickerDropdownList({
                 id={`${controlId}-option-${index}`}
                 type="button"
                 role="option"
+                tabIndex={-1}
                 aria-selected={r.runId === value.trim()}
                 className={cn(
                   "flex w-full flex-col items-start gap-0.5 px-3 py-2 text-left hover:bg-neutral-100 dark:hover:bg-neutral-800",

@@ -43,6 +43,7 @@ function TimeZoneOptionRow(props: TimeZoneOptionRowProps): React.JSX.Element {
       type="button"
       role="option"
       id={props.optionId}
+      tabIndex={-1}
       aria-selected={props.selected}
       data-active={props.active ? "true" : undefined}
       className={cn(
@@ -95,8 +96,10 @@ export function IanaTimeZoneCombobox({
 }: IanaTimeZoneComboboxProps): React.JSX.Element {
   const generatedId = useId();
   const buttonId = controlId ?? `iana-time-zone-combobox-${generatedId}`;
+  const panelId = `${buttonId}-panel`;
   const listboxId = `${buttonId}-listbox`;
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -139,20 +142,18 @@ export function IanaTimeZoneCombobox({
   const firstRecentIndex = showDeviceOption ? 1 : 0;
   const firstAllIndex = firstRecentIndex + visibleRecentEntries.length;
   const optionId = (index: number) => buttonId + "-option-" + index;
+  const activeOptionId = activeIndex >= 0 && flatOptions[activeIndex] ? optionId(activeIndex) : undefined;
 
   useEffect(() => {
     setRecentTimeZoneIds(readRecentIanaTimeZoneIds());
   }, []);
 
   useEffect(() => {
-    if (!open) {
-      setActiveIndex(-1);
-      return;
-    }
+    if (open) searchInputRef.current?.focus();
+  }, [open]);
 
-    searchInputRef.current?.focus();
-
-    if (flatOptions.length === 0) {
+  useEffect(() => {
+    if (!open || flatOptions.length === 0) {
       setActiveIndex(-1);
       return;
     }
@@ -161,6 +162,12 @@ export function IanaTimeZoneCombobox({
 
     setActiveIndex(selectedIndex >= 0 ? selectedIndex : 0);
   }, [flatOptions, normalizedValue, open]);
+
+  useEffect(() => {
+    if (open && activeOptionId) {
+      searchInputRef.current?.ownerDocument.getElementById(activeOptionId)?.scrollIntoView?.({ block: "nearest" });
+    }
+  }, [activeOptionId, open]);
 
   useEffect(() => {
     const handlePointerDown = (event: MouseEvent) => {
@@ -187,6 +194,7 @@ export function IanaTimeZoneCombobox({
     onIanaTimeZoneIdChange(normalized);
     setOpen(false);
     setSearchQuery("");
+    triggerRef.current?.focus();
   };
 
   const selectDeviceTimeZone = () => {
@@ -194,10 +202,16 @@ export function IanaTimeZoneCombobox({
   };
 
   const handleSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return;
+    }
+
     if (event.key === "Escape") {
       event.preventDefault();
+      event.stopPropagation();
       setOpen(false);
       setSearchQuery("");
+      triggerRef.current?.focus();
       return;
     }
 
@@ -236,13 +250,24 @@ export function IanaTimeZoneCombobox({
   };
 
   return (
-    <div ref={containerRef} className="relative w-full max-w-xl" data-testid="iana-time-zone-combobox">
+    <div
+      ref={containerRef}
+      className="relative w-full max-w-xl"
+      data-testid="iana-time-zone-combobox"
+      onBlur={(event) => {
+        if (open && !event.currentTarget.contains(event.relatedTarget)) {
+          setOpen(false);
+          setSearchQuery("");
+        }
+      }}
+    >
       <button
+        ref={triggerRef}
         id={buttonId}
         type="button"
-        aria-haspopup="listbox"
+        aria-haspopup="dialog"
         aria-expanded={open}
-        aria-controls={open ? listboxId : undefined}
+        aria-controls={open ? panelId : undefined}
         aria-labelledby={labelledById}
         className={cn(
           "flex h-10 w-full items-center justify-between gap-3 rounded-md border border-neutral-200 bg-white px-3 py-2 text-left shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-400 dark:border-neutral-800 dark:bg-neutral-950 dark:focus-visible:ring-neutral-600",
@@ -264,6 +289,9 @@ export function IanaTimeZoneCombobox({
 
       {open ? (
         <div
+          id={panelId}
+          role="dialog"
+          aria-label="Choose a time zone"
           className="absolute z-50 mt-1 w-full overflow-hidden rounded-md border border-neutral-200 bg-white shadow-lg dark:border-neutral-800 dark:bg-neutral-950"
           data-testid="iana-time-zone-combobox-panel"
         >
@@ -277,8 +305,9 @@ export function IanaTimeZoneCombobox({
                 aria-label="Search city or time zone"
                 role="combobox"
                 aria-expanded={true}
+                aria-autocomplete="list"
                 aria-controls={listboxId}
-                aria-activedescendant={activeIndex >= 0 && flatOptions[activeIndex] ? optionId(activeIndex) : undefined}
+                aria-activedescendant={activeOptionId}
                 className={cn("h-9 pl-8", OPERATOR_TYPOGRAPHY.body)}
                 onChange={(event) => {
                   setSearchQuery(event.target.value);
@@ -300,6 +329,7 @@ export function IanaTimeZoneCombobox({
                 <button
                   type="button"
                   role="option"
+                  tabIndex={-1}
                   aria-selected={normalizedValue === deviceTimeZoneId}
                   id={optionId(0)}
                   data-active={activeIndex === 0 ? "true" : undefined}
