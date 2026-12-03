@@ -42,7 +42,8 @@ public sealed class Fnd106CoverageEngineeringProofTests(SqlServerDisposablePersi
             ?? throw new InvalidOperationException("The isolated proof needs its pinned checkout.");
         string rollback = await File.ReadAllTextAsync(Path.Combine(workspace, "ArchLucid.Persistence", "Migrations", "Rollback",
             "R442_CoverageEngineering.sql"), Ct);
-        await connection.ExecuteAsync(new CommandDefinition(rollback, cancellationToken: Ct));
+        string rollbackBatch = Assert.Single(SqlBatches(rollback));
+        await connection.ExecuteAsync(new CommandDefinition(rollbackBatch, cancellationToken: Ct));
         Assert.Equal(0, await connection.ExecuteScalarAsync<int>(new CommandDefinition(countTables, cancellationToken: Ct)));
 
         var assembly = typeof(DapperCoverageEngineeringRepository).Assembly;
@@ -52,8 +53,7 @@ public sealed class Fnd106CoverageEngineeringProofTests(SqlServerDisposablePersi
             ?? throw new InvalidOperationException("Migration 442 is not embedded.");
         using StreamReader reader = new(script);
         string migration = await reader.ReadToEndAsync(Ct);
-        string[] batches = migration.Replace("\r\n", "\n", StringComparison.Ordinal)
-            .Split("\nGO\n", StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        string[] batches = SqlBatches(migration);
         Assert.Equal(3, batches.Length);
         foreach (string batch in batches)
             await connection.ExecuteAsync(new CommandDefinition(batch, cancellationToken: Ct));
@@ -174,6 +174,12 @@ public sealed class Fnd106CoverageEngineeringProofTests(SqlServerDisposablePersi
             new { scope.TenantId, scope.WorkspaceId, scope.ProjectId, item.CaseId }, cancellationToken: Ct));
         Assert.Equal(new[] { assigned, rationale }, entries.ToArray());
     }
+
+    // GO is a client-side delimiter, not a T-SQL command. Pad the script to support a final
+    // standalone GO even if the checkout has no trailing newline.
+    private static string[] SqlBatches(string script) =>
+        ("\n" + script.Replace("\r\n", "\n", StringComparison.Ordinal) + "\n")
+        .Split("\nGO\n", StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
 
     private (SqlConnectionFactory Factory, DapperCoverageEngineeringRepository Repository) CreateRepository()
     {
