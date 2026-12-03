@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "defectId": "GH-PR-9050-SECURENOW-FREE-DUPLICATE-KEY",
+  "regressionDisposition": "regression-test",
+  "intendedBehavior": "The viewer and download control can render together with distinct React identities. Each control resets when the assessed snapshot changes.",
+  "testIdentity": "archlucid-ui/src/app/(operator)/security/public-ip-assessment/PublicIpAssessmentClient.test.tsx::uses distinct React keys for the viewer and download for one snapshot",
+  "expectedFailureReason": "Encountered two children with the same key",
+  "baseline": {
+    "revision": "2b66c9a549b9c016d41f2d230da1e4043009ff77",
+    "testIdentity": "archlucid-ui/src/app/(operator)/security/public-ip-assessment/PublicIpAssessmentClient.test.tsx::uses distinct React keys for the viewer and download for one snapshot",
+    "executedCount": 1,
+    "exitCode": 1,
+    "outcome": "assertion-failed",
+    "failureReason": "Encountered two children with the same key"
+  },
+  "corrected": {
+    "revision": "5059b1cca3eeb78e61ff3e81cde54f3040291e23",
+    "testIdentity": "archlucid-ui/src/app/(operator)/security/public-ip-assessment/PublicIpAssessmentClient.test.tsx::uses distinct React keys for the viewer and download for one snapshot",
+    "executedCount": 1,
+    "exitCode": 0,
+    "outcome": "passed"
+  },
+  "replayContext": {
+    "mechanism": "Keep the corrected test fixed; restore only the production component from the baseline for the failing execution. Verify the exact Vitest result and the symptom-specific console diagnostic.",
+    "testSourceRevision": "5059b1cca3eeb78e61ff3e81cde54f3040291e23",
+    "verifiedMatchingMergeRevision": "27577cb231e7e82bca3e79988fa1aaed96e8831c",
+    "testBlobSha1": "92a4ecd4473f8614730b9b3b50e9a6b71691b3c9",
+    "baselineComponentBlobSha1": "888efaefb0b095f7811b7e7f312ebd16b54f4858",
+    "correctedComponentBlobSha1": "2645872bcf78aef311ddacc37025852f4d78c0e2",
+    "runner": "Vitest 4.1.12 / jsdom. Local externally produced receipt, not a registered Critical replay.",
+    "sourcePullRequest": "https://github.com/joefrancisGA/ArchLucid/pull/9050"
+  }
+}
