@@ -50,7 +50,7 @@ Both receipts recorded recovery of the exact 15 original bytes from a
 and later runs reported about 6.44 ms and 8.16 ms for this fixture. No
 storage price was supplied. The six inspected policy, reader, authority,
 journal, store and test source files match the later tested revision on
-`master` at `7054a0d7bdee12117dd6e7915d86ad9151cca2d4`. This proves the fixture behavior, not a
+`main` at `7054a0d7bdee12117dd6e7915d86ad9151cca2d4`. This proves the fixture behavior, not a
 production storage or erasure operation.
 
 ## Remaining production engineering
