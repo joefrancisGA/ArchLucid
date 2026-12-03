@@ -19,3 +19,4 @@
 {"at":"2026-12-03T15:56:11.758Z","set":1,"outcome":"dry","zoneId":"content-safety-admission","note":"content-safety dry hunt 4 14/14","paths":["docs/library/AL_BUG_HUNT_LEDGER_1.md","docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl"]}
 {"at":"2026-12-03T15:59:15.550Z","set":1,"outcome":"dry","zoneId":"commit-output-integrity","note":"commit-output-integrity dry hunt 3 68+49 scoped","paths":["docs/library/AL_BUG_HUNT_LEDGER_1.md","docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl"]}
 {"at":"2026-12-03T16:01:34.331Z","set":1,"outcome":"seed-only","zoneId":"agent-runtime-evaluation","note":"agent-runtime-evaluation seed-only pass 1 74+268","paths":["docs/library/AL_BUG_HUNT_LEDGER_1.md","docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl"]}
+{"at":"2026-12-03T16:06:08.461Z","set":1,"outcome":"seed-only","zoneId":"capabilities-cost-mcp","note":"capabilities-cost-mcp seed-only pass 1 82+8","paths":["docs/library/AL_BUG_HUNT_LEDGER_1.md","docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl"]}

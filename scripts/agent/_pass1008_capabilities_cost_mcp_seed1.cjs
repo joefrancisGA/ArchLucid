@@ -1,0 +1,30 @@
+const fs = require("fs");
+const ledger = "C:/archlucid/archlucid/docs/library/AL_BUG_HUNT_LEDGER_1.md";
+let raw = fs.readFileSync(ledger, "utf8");
+const useCrlf = raw.includes("\r\n");
+let text = raw.replace(/\r\n/g, "\n");
+const zoneMarker = "## Zone: capabilities-cost-mcp\n";
+const zidx = text.indexOf(zoneMarker);
+if (zidx < 0) throw new Error("zone missing");
+const guard = "2026-12-03 seed hunt (seed-only, pass #1):";
+if (text.indexOf(guard, zidx) >= 0 && text.indexOf(guard, zidx) < zidx + 12000) {
+  console.log("already patched");
+  process.exit(0);
+}
+const diary = `${guard} no rotation (\`shouldRotate: false\`; reason: *No low-yield streak; keep default picker choice.* — run-log streak on \`agent-runtime-evaluation\` is **1× seed-only**, not **3×**.). Picker **\`capabilities-cost-mcp\`** (\`seedHunt: true\`; catalog **unseeded**, **0** open rows). Re-read \`CostGraphDecimalParser\`, \`CostBreachFindingEngine\`, \`CostConstraintFindingEngine\`, \`CostConstraintFindingHonesty\`, and \`RetrievalTools\` after agent-runtime-evaluation tip — export-formatting-space parse family **#253**–**#254** and MCP retrieval regressions remain saturated; no same-run failing repro without duplicating en/em quad hit class. Scoped filter **82/82** Capabilities.Cost + **8/8** Api Mcp @ \`f1fc20e2ff\` (\`RunAnalyzers=false\`). Seeded five pass-#1 \`(candidate)\` monitors below; no production code changed. Private beta: n/a.\n\n`;
+const insertAt = text.indexOf("2026-11-17 thorough hunt #254 (hit):", zidx);
+if (insertAt < 0) throw new Error("insert anchor");
+text = text.slice(0, insertAt) + diary + text.slice(insertAt);
+const reseed = `- [ ] (candidate) \`CostGraphDecimalParser.TryParse\` — \`IndexOfSuffixSeparator\` treats NBSP as suffix break before export-space strip on prefix — locus: \`char.IsWhiteSpace\` suffix split; input: \`5\\u00A0000/mo\`; wrong outcome: cap parses as 5; reachability: breach math (pass-1 reseed).\n- [ ] (candidate) \`CostGraphDecimalParser.FormatUsdPerMonth\` — \`C0\` rounding hides sub-dollar breach on comparison boundary — locus: display format vs invariant parse; input: cap 5000.49 vs spend 5000.51; wrong outcome: formatted trace disagrees with decimal compare; reachability: trace notes (pass-1 reseed).\n- [ ] (candidate) \`CostBreachFindingEngine.TryCreateBreachFinding\` — spend equal to cap skips breach via \`spend <= maxMonthlyCost\` — locus: strict inequality; input: equal projected and cap with illustrative flag; wrong outcome: missing warn; reachability: policy override path (pass-1 reseed).\n- [ ] (candidate) \`RetrievalTools.SearchAsync\` — snippet truncation at 400 chars may split UTF-16 surrogate pair — locus: \`text[..400]\`; input: emoji-heavy hit text; wrong outcome: invalid snippet; reachability: MCP policy search (pass-1 reseed).\n- [ ] (candidate) \`RetrievalTools.SearchAsync\` — corpus filter path always queries TopK 25 then \`Take(requestedTopK)\` — locus: \`searchTopK\` branch; input: filtered search with TopK 3; wrong outcome: rank 4–25 candidates invisible; reachability: price-row lookup (pass-1 reseed).\n\n`;
+const didx = text.indexOf(diary, zidx) + diary.length;
+text = text.slice(0, didx) + reseed + text.slice(didx);
+const metaOld = "- **id:** capabilities-cost-mcp\n- **status:** unseeded\n- **impact:** medium\n- **aliases:** capabilities cost; MCP server; cost estimation\n- **paths:** ArchLucid.Capabilities.Cost/; ArchLucid.Mcp/\n- **test-filter:** FullyQualifiedName~Capabilities.Cost|FullyQualifiedName~Mcp\n- **hunts:** 0\n- **bugs-found:** 0\n- **consecutive-dry-hunts:** 0\n- **last-hunt:** never\n- **last-bug:** never\n- **related-pd-tb:** none\n- **code-changed-since:** yes";
+const metaNew = "- **id:** capabilities-cost-mcp\n- **status:** open\n- **impact:** medium\n- **aliases:** capabilities cost; MCP server; cost estimation\n- **paths:** ArchLucid.Capabilities.Cost/; ArchLucid.Mcp/\n- **test-filter:** FullyQualifiedName~Capabilities.Cost|FullyQualifiedName~Mcp\n- **hunts:** 1\n- **bugs-found:** 0\n- **consecutive-dry-hunts:** 0\n- **last-hunt:** 2026-12-03\n- **last-bug:** never\n- **related-pd-tb:** none\n- **code-changed-since:** no";
+if (!text.includes(metaOld)) throw new Error("meta block missing");
+text = text.replace(metaOld, metaNew);
+if (useCrlf) text = text.replace(/\n/g, "\r\n");
+fs.writeFileSync(ledger, text);
+const jsonl = "C:/archlucid/archlucid/docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl";
+const line = JSON.stringify({ at: new Date().toISOString(), set: 1, outcome: "seed-only", zoneId: "capabilities-cost-mcp", note: "capabilities-cost-mcp seed-only pass 1 82+8", paths: ["docs/library/AL_BUG_HUNT_LEDGER_1.md", "docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl"] }) + "\n";
+fs.appendFileSync(jsonl, useCrlf ? line.replace(/\n/g, "\r\n") : line);
+console.log("ok");

@@ -23505,6 +23505,14 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 ## Zone: capabilities-cost-mcp
 
 
+2026-12-03 seed hunt (seed-only, pass #1): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.* — run-log streak on `agent-runtime-evaluation` is **1× seed-only**, not **3×**.). Picker **`capabilities-cost-mcp`** (`seedHunt: true`; catalog **unseeded**, **0** open rows). Re-read `CostGraphDecimalParser`, `CostBreachFindingEngine`, `CostConstraintFindingEngine`, `CostConstraintFindingHonesty`, and `RetrievalTools` after agent-runtime-evaluation tip — export-formatting-space parse family **#253**–**#254** and MCP retrieval regressions remain saturated; no same-run failing repro without duplicating en/em quad hit class. Scoped filter **82/82** Capabilities.Cost + **8/8** Api Mcp @ `f1fc20e2ff` (`RunAnalyzers=false`). Seeded five pass-#1 `(candidate)` monitors below; no production code changed. Private beta: n/a.
+
+- [ ] (candidate) `CostGraphDecimalParser.TryParse` — `IndexOfSuffixSeparator` treats NBSP as suffix break before export-space strip on prefix — locus: `char.IsWhiteSpace` suffix split; input: `5\u00A0000/mo`; wrong outcome: cap parses as 5; reachability: breach math (pass-1 reseed).
+- [ ] (candidate) `CostGraphDecimalParser.FormatUsdPerMonth` — `C0` rounding hides sub-dollar breach on comparison boundary — locus: display format vs invariant parse; input: cap 5000.49 vs spend 5000.51; wrong outcome: formatted trace disagrees with decimal compare; reachability: trace notes (pass-1 reseed).
+- [ ] (candidate) `CostBreachFindingEngine.TryCreateBreachFinding` — spend equal to cap skips breach via `spend <= maxMonthlyCost` — locus: strict inequality; input: equal projected and cap with illustrative flag; wrong outcome: missing warn; reachability: policy override path (pass-1 reseed).
+- [ ] (candidate) `RetrievalTools.SearchAsync` — snippet truncation at 400 chars may split UTF-16 surrogate pair — locus: `text[..400]`; input: emoji-heavy hit text; wrong outcome: invalid snippet; reachability: MCP policy search (pass-1 reseed).
+- [ ] (candidate) `RetrievalTools.SearchAsync` — corpus filter path always queries TopK 25 then `Take(requestedTopK)` — locus: `searchTopK` branch; input: filtered search with TopK 3; wrong outcome: rank 4–25 candidates invisible; reachability: price-row lookup (pass-1 reseed).
+
 2026-11-17 thorough hunt #254 (hit): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Repro-first on hunt **#253** reseed `(candidate)` rows. **Hit:** `CostGraphDecimalParser.TryParse` treated en quad (U+2000) inside digit runs as suffix whitespace (`5\u2000000` collapsed to cap `5`; `4\u2000000` on lower bound parsed as `4`), distorting breach math — sibling export-formatting-space family; extended shared `IsExportFormattingSpace` (saturated **`[other]`** — single batch on existing helper). Regressions `AnalyzeAsync_emits_breach_when_max_monthly_cost_has_en_quad_space_in_digits` and `AnalyzeAsync_emits_breach_when_projected_impact_lower_bound_has_en_quad_space_in_digits` (failed first). Cheap-disproof closed three sibling rows — **invalid** figure space monitor (U+2007 already aliased in `IsExportFormattingSpace`; regression `AnalyzeAsync_emits_breach_when_max_monthly_cost_has_figure_space_in_digits` ladder guard only), **valid-no-repro** narrow no-break on `maxMonthlyCost` (U+202F already listed; regression `AnalyzeAsync_emits_breach_when_max_monthly_cost_has_narrow_no_break_space_in_digits`), **valid-no-repro** interior hair space on `costRisk` (strict token compare; regression `AnalyzeAsync_treats_interior_hair_space_in_cost_risk_token_as_info_severity`), **valid-no-repro** prior-decision interleaved corpus filter (rank preserved; regression `PriorDecisionSearchAsync_returns_prior_hits_in_vector_order_when_policy_rows_interleaved`). Reseeded five monitor `(candidate)` rows below. Scoped filter **82/82** Capabilities.Cost + **18/18** `RetrievalTools` (`RunAnalyzers=false`). Private beta: invited operators see correct breach math when cost caps or spend bounds use en-quad thousands separators from typography exports.
 - [x] (proven) `CostGraphDecimalParser.TryParse` — en quad (U+2000) inside digits — **hit 2026-11-17 thorough hunt #254:** `IsExportFormattingSpace`; regressions above. [class:other]
 - [x] (proven) `CostBreachFindingEngine.TryCreateBreachFinding` — en quad on lower bound only — **hit 2026-11-17 thorough hunt #254:** shared normalizer; lower-bound regression above. [class:other]
@@ -23706,18 +23714,18 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - [x] (invalid) `RetrievalTools.SearchAsync` — `TopK` above 25 silently truncated — **cheap-disproof 2026-10-27 seed hunt:** see zone-header note above.
 
 - **id:** capabilities-cost-mcp
-- **status:** unseeded
+- **status:** open
 - **impact:** medium
 - **aliases:** capabilities cost; MCP server; cost estimation
 - **paths:** ArchLucid.Capabilities.Cost/; ArchLucid.Mcp/
 - **test-filter:** FullyQualifiedName~Capabilities.Cost|FullyQualifiedName~Mcp
-- **hunts:** 0
+- **hunts:** 1
 - **bugs-found:** 0
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** never
+- **last-hunt:** 2026-12-03
 - **last-bug:** never
 - **related-pd-tb:** none
-- **code-changed-since:** yes
+- **code-changed-since:** no
 
 
 - [x] (invalid) `PolicyExpectationCostGraphReader.RequiresBudgetCap` — accepts `yes`/`1` truthy strings — **cheap-disproof 2026-10-23 seed hunt (dry):** context snapshot stamps use strict `"true"`/`"false"` strings per policy overlay contract.
