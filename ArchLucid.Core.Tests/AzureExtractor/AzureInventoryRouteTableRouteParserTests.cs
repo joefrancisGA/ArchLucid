@@ -11,6 +11,27 @@ namespace ArchLucid.Core.Tests.AzureExtractor;
 public sealed class AzureInventoryRouteTableRouteParserTests
 {
     [Fact]
+    public void Parse_keeps_flattened_properties_with_their_exact_route_index()
+    {
+        Dictionary<string, string> properties = new(StringComparer.Ordinal)
+        {
+            ["inventory.policy.route.1.addressPrefix"] = "10.1.0.0/24",
+            ["INVENTORY.POLICY.ROUTE.1.NEXTHOPTYPE"] = "VnetLocal",
+            ["inventory.policy.route.10.addressPrefix"] = "10.10.0.0/24",
+            ["inventory.policy.route.10.nextHopType"] = "VirtualAppliance",
+            ["inventory.policy.route.10.nextHopIpAddress"] = "10.10.0.4",
+        };
+
+        var routes = AzureInventoryRouteTableRouteParser.Parse(properties);
+
+        routes.Should().HaveCount(2);
+        var localRoute = routes.Single(route => route.AddressPrefix == "10.1.0.0/24");
+        localRoute.NextHopType.Should().Be("VnetLocal");
+        localRoute.NextHopIpAddress.Should().BeNull();
+        routes.Single(route => route.AddressPrefix == "10.10.0.0/24").NextHopIpAddress.Should().Be("10.10.0.4");
+    }
+
+    [Fact]
     public void Parse_reads_routes_from_json_property()
     {
         Dictionary<string, string> properties = new(StringComparer.Ordinal)

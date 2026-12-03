@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { CopyIdButton } from "@/components/CopyIdButton";
 import { FieldHelpTooltip } from "@/components/FieldHelpTooltip";
@@ -27,9 +27,10 @@ import {
 } from "@/lib/gcp-cloud-connection-wif-starter";
 import { cn } from "@/lib/utils";
 
+import { useSetupTemplateCopy } from "./use-setup-template-copy";
+
 /** Federation identifiers and copyable gcloud starter for GCP identity setup (TB-1775). */
 export function GcpWifStarterPanel(): React.ReactElement {
-  const [copied, setCopied] = useState(false);
   const federationConfig = useMemo(() => readAzureHostedFederationConfig(), []);
   const federationIdentifiers = useMemo(
     () => buildGcpWifStarterFederationIdentifiers(federationConfig),
@@ -40,15 +41,7 @@ export function GcpWifStarterPanel(): React.ReactElement {
     [federationConfig],
   );
 
-  const copySetupScript = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(setupScript);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  }, [setupScript]);
+  const { copy: copySetupScript, copyFeedback } = useSetupTemplateCopy(setupScript, 2000);
 
   return (
     <div className="space-y-4" data-testid="gcp-wif-starter-panel">
@@ -112,9 +105,14 @@ export function GcpWifStarterPanel(): React.ReactElement {
             aria-label="Copy gcloud pool-provider starter script"
             onClick={() => void copySetupScript()}
           >
-            {copied ? "Copied" : "Copy starter script"}
+            {copyFeedback === "copied" ? "Copied" : "Copy starter script"}
           </Button>
         </div>
+        {copyFeedback === "failed" ? (
+          <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)} role="alert">
+            Could not copy the starter script. Select the script below and copy it manually.
+          </p>
+        ) : null}
         <p className={cn("m-0 max-w-prose text-al-text-secondary", OPERATOR_TYPOGRAPHY.body)}>
           {GCP_WIF_STARTER_SCRIPT_INTRO}
         </p>

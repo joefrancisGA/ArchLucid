@@ -49,13 +49,17 @@ class TestBackfillJobsBatch(unittest.TestCase):
         self.assertIn("TryAdvanceTenantAsync", text)
         self.assertIn("FailureCount", text)
 
-    def test_digest_dispatchers_reserve_ledger_before_send(self) -> None:
+    def test_digest_dispatchers_check_ledger_before_send(self) -> None:
         dispatch = (
             REPO_ROOT / "ArchLucid.Application" / "Notifications" / "Email" / "MultiRecipientEmailDispatch.cs"
         )
         dispatch_text = dispatch.read_text(encoding="utf-8")
-        ledger_index = dispatch_text.index("IsRecordedAsync")
-        send_index = dispatch_text.index("SendAsync")
+        templated_wrapper = dispatch_text.split("internal static Task<bool> TrySendTemplatedToMailboxesAsync(", 1)[1].split(
+            "internal static Task<bool> TrySendToMailboxesAsync(", 1
+        )[0]
+        self.assertIn("return TrySendToMailboxesAsync(", templated_wrapper, dispatch)
+        ledger_index = dispatch_text.index("sentEmailLedger.IsRecordedAsync(")
+        send_index = dispatch_text.index("emailProvider.SendAsync(")
         self.assertLess(ledger_index, send_index, dispatch)
 
         for relative in (
@@ -63,7 +67,7 @@ class TestBackfillJobsBatch(unittest.TestCase):
             "ArchLucid.Application/Notifications/Email/WeeklySponsorSummaryEmailDispatcher.cs",
         ):
             text = (REPO_ROOT / relative).read_text(encoding="utf-8")
-            self.assertIn("MultiRecipientEmailDispatch.TrySendToMailboxesAsync", text, relative)
+            self.assertIn("MultiRecipientEmailDispatch.TrySendTemplatedToMailboxesAsync(", text, relative)
 
 
 if __name__ == "__main__":

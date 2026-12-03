@@ -43,9 +43,6 @@ public sealed class AgentOutputQualityGate(IOptions<AgentOutputQualityGateOption
         if (structural < sRej || semantic < semRej)
             return AgentOutputQualityGateOutcome.Rejected;
 
-        if (structural < sWarn || semantic < semWarn)
-            return AgentOutputQualityGateOutcome.Warned;
-
         if (_options.Mode == AgentOutputQualityGateMode.PilotStrict
             && _options.PilotStrictMinCitationCoverageRatio is { } citationRejectFloor
             && semanticScore.FindingCitationCoverageRatio is { } citationCoverageRatio
@@ -53,6 +50,9 @@ public sealed class AgentOutputQualityGate(IOptions<AgentOutputQualityGateOption
                 || double.IsInfinity(citationCoverageRatio)
                 || citationCoverageRatio < citationRejectFloor))
             return AgentOutputQualityGateOutcome.Rejected;
+
+        if (structural < sWarn || semantic < semWarn)
+            return AgentOutputQualityGateOutcome.Warned;
 
         return AgentOutputQualityGateOutcome.Accepted;
     }

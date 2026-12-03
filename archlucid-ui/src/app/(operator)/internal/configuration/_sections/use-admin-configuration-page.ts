@@ -24,6 +24,10 @@ import type {
 } from "./admin-configuration-view-model";
 import type { AdminConfigurationPageServerLoad } from "./load-admin-configuration-page-data";
 
+function configurationSection(row: ConfigSummaryKeyRow): string {
+  return normalizePath(row.section).trim() || "Other";
+}
+
 export function useAdminConfigurationPage(loaded: AdminConfigurationPageServerLoad): AdminConfigurationPageViewModel {
   const isDemo = loaded.demo;
 
@@ -129,26 +133,17 @@ export function useAdminConfigurationPage(loaded: AdminConfigurationPageServerLo
     void loadLint();
   }, [isDemo, load, loadLint]);
 
-  const sections = useMemo(() => {
-    const set = new Set<string>();
-
-    for (const r of rows) {
-      const sec = normalizePath(r.section);
-
-      if (sec.length > 0) {
-        set.add(sec);
-      }
-    }
-
-    return [...set].sort((a, b) => a.localeCompare(b));
-  }, [rows]);
+  const sections = useMemo(
+    () => [...new Set(rows.map(configurationSection))].sort((a, b) => a.localeCompare(b)),
+    [rows],
+  );
 
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
 
     return rows.filter((r) => {
       const path = normalizePath(r.configPath).toLowerCase();
-      const sec = normalizePath(r.section);
+      const sec = configurationSection(r);
 
       if (sectionFilter !== "__all__" && sec !== sectionFilter) {
         return false;
@@ -166,7 +161,7 @@ export function useAdminConfigurationPage(loaded: AdminConfigurationPageServerLo
     const map = new Map<string, ConfigSummaryKeyRow[]>();
 
     for (const r of filteredRows) {
-      const sec = normalizePath(r.section).length > 0 ? normalizePath(r.section) : "Other";
+      const sec = configurationSection(r);
 
       if (!map.has(sec)) {
         map.set(sec, []);

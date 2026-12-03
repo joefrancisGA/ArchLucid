@@ -29,6 +29,11 @@ vi.mock("@/components/product-line/ProductLineProvider", () => ({
 vi.mock("@/hooks/use-operator-scope-query-key", () => ({
   useOperatorScopeQueryKey: () => ({ tenantId: "tenant", workspaceId: "workspace", projectId: context.projectId }),
 }));
+vi.mock("next/dynamic", () => ({
+  default: () => function Viewer({ mermaidSource }: { mermaidSource: string }) {
+    return <pre aria-label="Diagram source">{mermaidSource}</pre>;
+  },
+}));
 
 expect.extend(toHaveNoViolations);
 
@@ -96,6 +101,32 @@ it("downloads only the assessed snapshot's full diagram when that preview is ena
     `/api/proxy/v1/securenow/free/architecture-diagram/${SNAPSHOT}`,
     expect.objectContaining({ expectedContentTypePrefixes: ["text/x-mermaid"] }),
   ));
+});
+
+it("keeps public IP evidence and the full read-only diagram tied to the selected snapshot", async () => {
+  const diagram = "flowchart LR\n  PIP --> NIC";
+  fetchAssessment.mockResolvedValue(response());
+  fetchDiagram.mockResolvedValue(diagram);
+  render(<PublicIpAssessmentClient initialSnapshotId="" diagramEnabled />);
+
+  fireEvent.change(screen.getByRole("textbox", { name: "Snapshot ID" }), { target: { value: SNAPSHOT } });
+  fireEvent.click(screen.getByRole("button", { name: "Load assessment" }));
+
+  const table = await screen.findByRole("table", { name: "Public IPs recorded in the inventory" });
+  expect(within(table).getByText("192.0.2.1")).toBeInTheDocument();
+  fireEvent.click(within(table).getByText("Evidence references (2)"));
+  expect(within(table).getAllByText(ROW)).toHaveLength(2);
+  expect(fetchAssessment).toHaveBeenCalledExactlyOnceWith(SNAPSHOT, 1, expect.any(AbortSignal));
+  expect(fetchDiagram).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: "View full architecture diagram" }));
+  const view = screen.getByRole("region", { name: "Full architecture diagram" });
+  expect(await within(view).findByLabelText("Diagram source")).toHaveTextContent("PIP --> NIC");
+  expect(view).toHaveTextContent("Live reachability is not assessed");
+  expect(view).toHaveTextContent("This snapshot has capture gaps");
+  expect(fetchDiagram).toHaveBeenCalledExactlyOnceWith(SNAPSHOT, expect.any(AbortSignal));
+  expect(within(table).getAllByText(ROW)).toHaveLength(2);
+  expect(screen.queryByRole("button", { name: /remediat|apply fix/i })).not.toBeInTheDocument();
 });
 
 it("shows IPv4, recorded restrictions, capture gaps, and row citations without a live connectivity claim", async () => {
