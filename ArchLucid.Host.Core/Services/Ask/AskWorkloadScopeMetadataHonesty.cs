@@ -18,12 +18,18 @@ internal static class AskWorkloadScopeMetadataHonesty
         {
             using JsonDocument document = JsonDocument.Parse(contextJson);
 
-            if (!document.RootElement.TryGetProperty("contextSnapshot", out JsonElement snapshot))
+            if (document.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                return null;
+            }
+
+            if (!document.RootElement.TryGetProperty("contextSnapshot", out JsonElement snapshot)
+                || snapshot.ValueKind == JsonValueKind.Null)
             {
                 return ScopeMetadataAbsentNote;
             }
 
-            if (HasAnyScopeMetadata(snapshot))
+            if (snapshot.ValueKind != JsonValueKind.Object || HasAnyScopeMetadata(snapshot))
             {
                 return null;
             }

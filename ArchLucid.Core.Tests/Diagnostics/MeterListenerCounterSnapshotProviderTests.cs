@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Diagnostics.Metrics;
 
 using ArchLucid.Core.Diagnostics;
 
@@ -40,6 +41,24 @@ public sealed class MeterListenerCounterSnapshotProviderTests
         InstrumentationCounterSnapshot snapshot = sut.GetSnapshot();
 
         snapshot.RunsCreatedTotal.Should().BeGreaterThanOrEqualTo(5);
+    }
+
+    [Fact]
+    public void Snapshot_ignores_same_named_counter_on_other_meter()
+    {
+        _ = ArchLucidInstrumentation.RunsCreatedTotal;
+
+        using MeterListenerCounterSnapshotProvider sut = new();
+        using Meter otherMeter = new("ArchLucid.Tests.UnrelatedDiagnostics");
+        Counter<long> otherCounter = otherMeter.CreateCounter<long>(ArchLucidInstrumentation.RunsCreatedTotal.Name);
+
+        ArchLucidInstrumentation.RunsCreatedTotal.Add(2);
+        InstrumentationCounterSnapshot first = sut.GetSnapshot();
+        first.RunsCreatedTotal.Should().Be(2);
+
+        otherCounter.Add(25);
+
+        sut.GetSnapshot().RunsCreatedTotal.Should().Be(first.RunsCreatedTotal);
     }
 
     [Fact]
