@@ -1,13 +1,11 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 
 import { useSponsorDashboardBundleQuery } from "@/hooks/use-sponsor-dashboard-bundle-query";
 import { toApiLoadFailure } from "@/lib/api-load-failure";
 import { sponsorDashboardBundleBlockedReason } from "@/lib/roi/sponsor-dashboard-bundle-blocked-reason";
 import type { SponsorRoiSummary } from "@/lib/sponsor-report-markdown";
-import { operatorQueryKeys } from "@/lib/query/operator-query-keys";
 import type { ComplianceDriftTrendPoint } from "@/types/governance-dashboard";
 
 export type SponsorDashboardData = {
@@ -27,10 +25,13 @@ const SponsorDashboardDataContext = createContext<SponsorDashboardData | undefin
 
 /** Loads sponsor dashboard bundle once; children read via `useSponsorDashboardData()`. */
 export function SponsorDashboardDataProvider({ children }: { children: ReactNode }): React.JSX.Element {
-  const queryClient = useQueryClient();
   const bundleQuery = useSponsorDashboardBundleQuery();
   const [refreshing, setRefreshing] = useState(false);
-  const [lastRefreshedAt, setLastRefreshedAt] = useState<Date | null>(null);
+  const { dataUpdatedAt, isEnabled, refetch } = bundleQuery;
+  const lastRefreshedAt = useMemo(
+    () => dataUpdatedAt > 0 ? new Date(dataUpdatedAt) : null,
+    [dataUpdatedAt],
+  );
 
   const summary = bundleQuery.data?.sponsorReport ?? null;
   const summaryLoading =
@@ -57,23 +58,19 @@ export function SponsorDashboardDataProvider({ children }: { children: ReactNode
     (driftPoints.length === 0 && !bundleQuery.isFetched);
   const driftError = bundleQuery.isError;
 
-  useEffect(() => {
-    if (bundleQuery.isFetched && lastRefreshedAt === null) {
-      setLastRefreshedAt(new Date());
-    }
-  }, [bundleQuery.isFetched, lastRefreshedAt]);
-
   const refreshDashboard = useCallback(async () => {
+    if (!isEnabled) {
+      return;
+    }
+
     setRefreshing(true);
 
     try {
-      await queryClient.invalidateQueries({ queryKey: operatorQueryKeys.sponsorDashboardBundlePrefix });
-      await queryClient.refetchQueries({ queryKey: operatorQueryKeys.sponsorDashboardBundlePrefix });
-      setLastRefreshedAt(new Date());
+      await refetch();
     } finally {
       setRefreshing(false);
     }
-  }, [queryClient]);
+  }, [isEnabled, refetch]);
 
   const value = useMemo<SponsorDashboardData>(
     () => ({
