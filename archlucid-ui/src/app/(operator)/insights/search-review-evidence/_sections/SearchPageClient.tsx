@@ -30,6 +30,14 @@ type SearchPageClientProps = {
   readonly pinnedArchitectureId?: string;
 };
 
+type SearchRequestState = {
+  readonly runId: string;
+  readonly results: RetrievalHit[];
+  readonly hasSearched: boolean;
+  readonly loading: boolean;
+  readonly failure: ApiLoadFailureState | null;
+};
+
 export function SearchPageClient(props: SearchPageClientProps) {
   const buyerShell = props.buyerShell;
   const isDemo = props.isDemo;
@@ -43,12 +51,34 @@ export function SearchPageClient(props: SearchPageClientProps) {
   const urlConfidence = parseSearchReviewEvidenceConfidenceFromSearch(searchParams.get("confidence"));
 
   const [query, setQueryState] = useState(urlQuery);
-  const [results, setResults] = useState<RetrievalHit[]>([]);
-  const [hasSearched, setHasSearched] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [failure, setFailure] = useState<ApiLoadFailureState | null>(null);
+  const [requestState, setRequestState] = useState<SearchRequestState | null>(null);
   const [recentQueries, setRecentQueries] = useState<readonly string[]>(() => readSearchRecentQueries());
-  const lastAutoSearchedScope = useRef<{ runId: string; query: string } | null>(null);
+  const requestId = useRef(0);
+  const lastSearchedQuery = useRef<string | null>(null);
+  const hasMountedForRunScope = useRef(false);
+
+  // Do not render the previous review's state while the URL scope changes.
+  const currentRequest = requestState?.runId === scopedRunId ? requestState : null;
+
+  // When the URL run scope changes, invalidate any in-flight work/state associated with the previous scope.
+  // Avoid relying on cleanup-only effects (can be noisy under React 18 StrictMode dev behavior).
+  useEffect(() => {
+    if (!hasMountedForRunScope.current) {
+      hasMountedForRunScope.current = true;
+      return;
+    }
+
+    requestId.current += 1;
+    lastSearchedQuery.current = null;
+  }, [scopedRunId]);
+
+  // Teardown-only cleanup (unmount).
+  useEffect(() => {
+    return () => {
+      requestId.current += 1;
+      lastSearchedQuery.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     setQueryState(urlQuery);
@@ -83,19 +113,10 @@ export function SearchPageClient(props: SearchPageClientProps) {
     [basePathname, router, searchParams],
   );
 
-  const onSearch = useCallback(async (overrideQuery?: string) => {
-    const q = overrideQuery?.trim() ?? query.trim();
-
-    if (!q) {
-      return;
-    }
-
-    if (overrideQuery !== undefined) {
-      setQueryState(overrideQuery.trim());
-    }
-
-    setLoading(true);
-    setFailure(null);
+  const search = useCallback(async (q: string) => {
+    const id = ++requestId.current;
+    lastSearchedQuery.current = q;
+    setRequestState({ runId: scopedRunId, results: [], hasSearched: false, loading: true, failure: null });
 
     try {
       const params = new URLSearchParams();
@@ -105,58 +126,68 @@ export function SearchPageClient(props: SearchPageClientProps) {
         params.set("runId", scopedRunId);
       }
 
+      const results = await apiGet<RetrievalHit[]>(`/v1/retrieval/search?${params.toString()}`);
 
-      const data = await apiGet<RetrievalHit[]>(`/v1/retrieval/search?${params.toString()}`);
-      setResults(data);
-      setHasSearched(true);
+      if (id !== requestId.current) {
+        return;
+      }
+
+      setRequestState({ runId: scopedRunId, results, hasSearched: true, loading: false, failure: null });
       setRecentQueries(recordSearchRecentQuery(q));
-      lastAutoSearchedScope.current = { runId: scopedRunId, query: q };
     } catch (e: unknown) {
-      setFailure(toApiLoadFailure(e));
-      setResults([]);
-    } finally {
-      setLoading(false);
+      if (id === requestId.current) {
+        setRequestState({
+          runId: scopedRunId, results: [], hasSearched: true, loading: false, failure: toApiLoadFailure(e),
+        });
+      }
     }
-  }, [query, scopedRunId]);
+  }, [scopedRunId]);
+
+  const onSearch = useCallback(async (overrideQuery?: string) => {
+    const q = (overrideQuery ?? query).trim();
+
+    if (q.length === 0) {
+      return;
+    }
+
+    if (overrideQuery !== undefined) {
+      setQueryState(q);
+    }
+
+    await search(q);
+  }, [query, search]);
 
   useEffect(() => {
-    if (scopedRunId.length === 0 || urlQuery.trim().length === 0) {
+    const q = urlQuery.trim();
+
+    if (scopedRunId.length === 0 || q.length === 0 || lastSearchedQuery.current === q) {
       return;
     }
 
-    const trimmedQuery = urlQuery.trim();
-    const lastScope = lastAutoSearchedScope.current;
-
-    if (
-      lastScope !== null &&
-      lastScope.runId === scopedRunId &&
-      lastScope.query === trimmedQuery
-    ) {
-      return;
-    }
-
-    void onSearch(urlQuery);
-  }, [onSearch, scopedRunId, urlQuery]);
+    void search(q);
+  }, [search, scopedRunId, urlQuery]);
 
   const setQuery = useCallback((next: string): void => {
     setQueryState(next);
   }, []);
 
   const filteredResults = useMemo(() => {
+    const results = currentRequest?.results ?? [];
+
     if (urlConfidence === null) {
       return results;
     }
 
     return results.filter((hit) => retrievalHitRelevanceTier(hit.score) === urlConfidence);
-  }, [results, urlConfidence]);
+  }, [currentRequest, urlConfidence]);
 
   const model: SearchPageViewModel = {
     buyerShell,
     confidence: urlConfidence,
-    failure,
-    hasSearched,
+    failure: currentRequest?.failure ?? null,
+    hasSearched: currentRequest?.hasSearched ?? false,
     isDemo,
-    loading,
+    loading: currentRequest?.loading ?? false,
     onSearch,
     query,
     recentQueries,
@@ -168,7 +199,7 @@ export function SearchPageClient(props: SearchPageClientProps) {
     runId: scopedRunId,
     setQuery,
     setRunId,
-    totalResultCount: results.length,
+    totalResultCount: currentRequest?.results.length ?? 0,
     basePathname,
     pinnedArchitectureId: pinnedArchitectureId.length > 0 ? pinnedArchitectureId : null,
   };

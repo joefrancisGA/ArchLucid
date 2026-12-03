@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createElement, useSyncExternalStore, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SEARCH_REVIEW_EVIDENCE_PATH } from "@/lib/search-review-evidence-route";
 
+import type { RetrievalHit } from "./retrieval-hit";
 import type { SearchPageViewModel } from "./search-page-view-model";
 
 const apiGetMock = vi.hoisted(() => vi.fn());
@@ -66,9 +67,13 @@ function SearchParamsRerenderHost(props: { readonly children: ReactNode }) {
 
 vi.mock("./SearchPageView", () => ({
   SearchPageView: (props: { model: SearchPageViewModel }) => (
-    <button type="button" data-testid="search-set-run-id" onClick={() => props.model.setRunId("run-search-1")}>
-      {props.model.runId || "unscoped"}
-    </button>
+    <>
+      <button type="button" data-testid="search-set-run-id" onClick={() => props.model.setRunId("run-search-1")}>
+        {props.model.runId || "unscoped"}
+      </button>
+      <output data-testid="search-results">{props.model.results.map((hit) => hit.title).join(", ")}</output>
+      <output data-testid="search-loading">{String(props.model.loading)}</output>
+    </>
   ),
 }));
 
@@ -124,5 +129,47 @@ describe("SearchPageClient URL-scoped pick", () => {
     await waitFor(() => {
       expect(apiGetMock).toHaveBeenCalledWith("/v1/retrieval/search?q=shared-query&runId=run-b");
     });
+  });
+
+  it("does not replace the current review's results when an older search returns last", async () => {
+    let resolveOlder!: (hits: RetrievalHit[]) => void;
+    let resolveCurrent!: (hits: RetrievalHit[]) => void;
+    const older = new Promise<RetrievalHit[]>((resolve) => { resolveOlder = resolve; });
+    const current = new Promise<RetrievalHit[]>((resolve) => { resolveCurrent = resolve; });
+    const hit = (title: string): RetrievalHit => ({
+      chunkId: title, documentId: title, sourceType: "finding", sourceId: title, title, text: "", score: 1,
+    });
+    apiGetMock.mockImplementation((url: string) => url.endsWith("run-a") ? older : current);
+    searchParamsState.value = "q=shared-query&runId=run-a";
+
+    const renderSearch = () => (
+      <SearchParamsRerenderHost>
+        <SearchPageClient buyerShell={false} isDemo={false} />
+      </SearchParamsRerenderHost>
+    );
+    const { rerender } = render(renderSearch());
+
+    await waitFor(() => {
+      expect(apiGetMock).toHaveBeenCalledWith("/v1/retrieval/search?q=shared-query&runId=run-a");
+    });
+
+    act(() => {
+      searchParamsHarness.applyQuery("q=shared-query&runId=run-b");
+      rerender(renderSearch());
+    });
+
+    await waitFor(() => {
+      expect(apiGetMock).toHaveBeenCalledWith("/v1/retrieval/search?q=shared-query&runId=run-b");
+    });
+
+    expect(screen.getByTestId("search-loading")).toHaveTextContent("true");
+    await act(async () => resolveCurrent([hit("Current review")]));
+    expect(screen.getByTestId("search-results")).toHaveTextContent("Current review");
+    await act(async () => resolveOlder([hit("Older review")]));
+
+    expect(screen.getByTestId("search-set-run-id")).toHaveTextContent("run-b");
+    expect(screen.getByTestId("search-results")).toHaveTextContent("Current review");
+    expect(screen.getByTestId("search-results")).not.toHaveTextContent("Older review");
+    expect(screen.getByTestId("search-loading")).toHaveTextContent("false");
   });
 });
