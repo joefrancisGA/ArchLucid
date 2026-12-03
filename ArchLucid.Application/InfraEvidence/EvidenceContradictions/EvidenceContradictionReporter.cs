@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 
 using ArchLucid.Application.InfraEvidence.EvidenceReconciliation;
 using ArchLucid.Contracts.Analysis;
@@ -17,6 +18,8 @@ namespace ArchLucid.Application.InfraEvidence.EvidenceContradictions;
 /// <summary>Projects only scoped competing evidence and routes qualifying cases through the existing engineering queue.</summary>
 public sealed class EvidenceContradictionReporter(ICoverageEngineeringRepository engineering)
 {
+    internal const string ReviewProjectionProperty = "evidenceContradiction.review.v1";
+
     public sealed record EvidencePin(ResourceAnalysisCoverage.Binding Binding, Guid AssessmentId, Guid EvidenceArtifactId);
 
     public EvidenceContradictionReport? Build(EvidenceAuthority.Query authorized, Reconciliation.Result result,
@@ -169,7 +172,7 @@ public sealed class EvidenceContradictionReporter(ICoverageEngineeringRepository
     {
         ArgumentNullException.ThrowIfNull(report);
 
-        return new()
+        var finding = new Finding
         {
             FindingId = Hash($"contradiction-note/v1|{report.Binding.Scope.SnapshotId:N}|{report.SubjectKey}"),
             FindingType = AuthorityAnalysisCoverage.ScopedContradictionFindingType,
@@ -182,7 +185,31 @@ public sealed class EvidenceContradictionReporter(ICoverageEngineeringRepository
             Title = report.Status,
             Rationale = report.ExportNotice,
         };
+
+        // Keep only the bounded scoped observations needed by the review, not original payloads or credentials.
+        if (report.Interpretations.Count is >= 2 and <= 32
+            && report.Interpretations.All(row => ReviewReference(row.Source) && ReviewReference(row.EvidenceReference)))
+        {
+            finding.Properties[ReviewProjectionProperty] = JsonSerializer.Serialize(new
+            {
+                schemaVersion = 1,
+                observations = report.Interpretations.Select(row => new
+                {
+                    value = row.Value,
+                    source = row.Source,
+                    evidenceReference = row.EvidenceReference,
+                    provenance = row.Provenance.ToString(),
+                }),
+                nextStep = EvidenceContradictionReport.NextStep,
+            });
+        }
+
+        return finding;
     }
+
+    private static bool ReviewReference(string value) => value is { Length: > 0 and <= 256 }
+        && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '_' or ':' or '/')
+        && !value.Contains("://", StringComparison.Ordinal);
 
     private static bool SameClaim(EvidenceAuthority.Claim a, EvidenceAuthority.Claim b) =>
         a.Provider == b.Provider && a.State == b.State && a.Plane == b.Plane
