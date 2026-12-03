@@ -49,6 +49,6 @@ public sealed class TerraformShowJsonSchemaVersionTests
         IReadOnlyList<CanonicalObject> objects = await _sut.ParseAsync(declaration, CancellationToken.None);
 
         CanonicalObject resource = objects.Should().ContainSingle().Subject;
-        resource.Properties.Should().Contain("tf.schema_version", "17");
+        resource.Properties.Should().ContainKey("tf.schema_version").WhichValue.Should().Be("17");
     }
 }
