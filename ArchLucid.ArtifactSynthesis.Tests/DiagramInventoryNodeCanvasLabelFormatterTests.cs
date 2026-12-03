@@ -50,6 +50,24 @@ public sealed class DiagramInventoryNodeCanvasLabelFormatterTests
     }
 
     [Fact]
+    public void FormatLines_keeps_the_distinguishing_prefix_when_a_less_similar_peer_exists()
+    {
+        const string common = "vm-production-eastus-customer-";
+        const string first = common + "10001";
+        const string second = common + "20001";
+        string[] peers = [first, "storage-westus-003", second];
+
+        IReadOnlyList<string> firstLines = DiagramInventoryNodeCanvasLabelFormatter.FormatLines(
+            first, peers, DefaultOptions, textColumnMaxWidthPx: 120);
+        IReadOnlyList<string> secondLines = DiagramInventoryNodeCanvasLabelFormatter.FormatLines(
+            second, peers, DefaultOptions, textColumnMaxWidthPx: 120);
+
+        firstLines[0].Should().StartWith(common + "1");
+        secondLines[0].Should().StartWith(common + "2");
+        firstLines[0].Should().NotBe(secondLines[0]);
+    }
+
+    [Fact]
     public void FormatLines_wraps_non_auto_generated_names_when_needed()
     {
         IReadOnlyList<string> lines = DiagramInventoryNodeCanvasLabelFormatter.FormatLines(
