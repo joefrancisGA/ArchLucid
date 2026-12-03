@@ -22,6 +22,8 @@ def _main(argv: list[str] | None = None) -> int:
     parser.add_argument("--head", help="Expected full checkout SHA (default: HEAD)")
     parser.add_argument("--config", help="Pinned JSON config (defaults to the matrix config for --label)")
     parser.add_argument("--base", help="Exact differential base revision")
+    parser.add_argument("--require-console-evidence", action="store_true",
+                        help="Require the raw Stryker console to be bound to the run receipt")
     parser.add_argument("--tolerance", type=float, default=0.15)
     parser.add_argument("--allow-zero-denominator", action="store_true",
                         help="Allow verified no-scope output only with an explicit --base")
@@ -42,6 +44,8 @@ def _main(argv: list[str] | None = None) -> int:
             raise ValueError("score check did not run at its expected checkout")
         raw_config, project = pinned_config(args.repo_root, head, config)
         run = read_json((args.stryker_root / RECEIPT).read_bytes())
+        if args.require_console_evidence and "console_sha256" not in run:
+            raise ValueError("score check requires digest-bound console evidence")
         result = validate_run(report_path(args.stryker_root), run, head=head, target=args.label,
                               config_sha=digest(raw_config), project_dir=project, base=args.base,
                               console=args.stryker_root / CONSOLE)
