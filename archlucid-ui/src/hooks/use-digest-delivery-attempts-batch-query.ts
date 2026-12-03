@@ -12,16 +12,10 @@ async function fetchDigestDeliveryAttemptsBatch(
 ): Promise<DigestDeliveryAttemptsBatchResult> {
   const nextAttempts: DigestDeliveryAttemptsBatchResult = {};
 
-  try {
-    const batch = await listDigestDeliveryAttemptsBatch([...digestIds]);
+  const batch = await listDigestDeliveryAttemptsBatch([...digestIds]);
 
-    for (const item of batch) {
-      nextAttempts[item.digestId] = item.attempts ?? [];
-    }
-  } catch {
-    for (const digestId of digestIds) {
-      nextAttempts[digestId] = [];
-    }
+  for (const item of batch) {
+    nextAttempts[item.digestId] = item.attempts ?? [];
   }
 
   return nextAttempts;
