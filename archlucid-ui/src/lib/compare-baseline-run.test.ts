@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+  COMPARE_BASELINE_CHANGED_EVENT,
   COMPARE_BASELINE_RUN_STORAGE_KEY,
   isRunCommittedForBaseline,
   persistCompareBaselineRunId,
@@ -21,6 +22,19 @@ function minimalRun(overrides: Partial<RunSummary>): RunSummary {
 describe("compare-baseline-run", () => {
   afterEach(() => {
     window.localStorage.removeItem(COMPARE_BASELINE_RUN_STORAGE_KEY);
+  });
+
+  it("notifies same-tab listeners after storing the normalized baseline ID", () => {
+    const observed: (string | null)[] = [];
+    const listener = () => observed.push(readCompareBaselineRunId());
+    window.addEventListener(COMPARE_BASELINE_CHANGED_EVENT, listener);
+
+    try {
+      persistCompareBaselineRunId("  review-42  ");
+      expect(observed).toEqual(["review-42"]);
+    } finally {
+      window.removeEventListener(COMPARE_BASELINE_CHANGED_EVENT, listener);
+    }
   });
 
   it("isRunCommittedForBaseline respects hasGoldenManifest", () => {
