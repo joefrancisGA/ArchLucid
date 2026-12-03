@@ -51,7 +51,11 @@ describe("projects-recycle-bin-payload", () => {
     expect(parsed.workspaces[0]?.deletedProjects[0]?.purgeAfterUtcIso).toBe("2026-09-15T12:00:00.000Z");
   });
 
-  it("derives purgeAfterUtc when the API omits it", () => {
+  it.each([
+    ["omitted", {}],
+    ["explicit null", { purgeAfterUtc: null }],
+    ["invalid", { purgeAfterUtc: "not-a-date" }],
+  ])("keeps the project without inventing a purge date when it is %s", (_case, purge) => {
     const parsed = coerceRecycleBinPayload({
       retentionDays: 30,
       workspaces: [
@@ -63,6 +67,7 @@ describe("projects-recycle-bin-payload", () => {
               projectId: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
               name: "Pilot",
               deletedUtc: "2026-08-01T12:00:00.000Z",
+              ...purge,
             },
           ],
         },
@@ -70,6 +75,6 @@ describe("projects-recycle-bin-payload", () => {
     });
 
     expect(parsed.workspaces).toHaveLength(1);
-    expect(parsed.workspaces[0]?.deletedProjects[0]?.purgeAfterUtcIso).toBe("2026-08-31T12:00:00.000Z");
+    expect(parsed.workspaces[0]?.deletedProjects[0]?.purgeAfterUtcIso).toBeNull();
   });
 });

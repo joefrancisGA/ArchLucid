@@ -10,7 +10,7 @@ export type RecycleBinContinueLastTarget = {
   readonly projectName: string;
   readonly workspaceId: string;
   readonly workspaceName: string;
-  readonly purgeAfterUtcIso: string;
+  readonly purgeAfterUtcIso: string | null;
 };
 
 export type RecycleBinContinueLastProjectInput = {
@@ -19,7 +19,7 @@ export type RecycleBinContinueLastProjectInput = {
   readonly workspaceId: string;
   readonly workspaceName: string;
   readonly deletedUtcIso: string;
-  readonly purgeAfterUtcIso: string;
+  readonly purgeAfterUtcIso: string | null;
 };
 
 function readStoredProjectId(): string | null {
@@ -92,7 +92,7 @@ export function resolveContinueLastRecycleBinProject(
       && typeof project?.workspaceId === "string"
       && typeof project?.workspaceName === "string"
       && typeof project?.deletedUtcIso === "string"
-      && typeof project?.purgeAfterUtcIso === "string",
+      && (project.purgeAfterUtcIso === null || typeof project.purgeAfterUtcIso === "string"),
   );
 
   if (validProjects.length === 0) {

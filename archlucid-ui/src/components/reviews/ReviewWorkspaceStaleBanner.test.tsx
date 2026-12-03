@@ -20,6 +20,7 @@ vi.mock("@/hooks/use-run-summary-query", () => ({
 
 describe("ReviewWorkspaceStaleBanner", () => {
   beforeEach(() => {
+    refetch.mockReset();
     summaryByRunId.clear();
     summaryByRunId.set("run-a", {
       authorityLifecyclePhase: "committed",
@@ -59,7 +60,28 @@ describe("ReviewWorkspaceStaleBanner", () => {
       await Promise.resolve();
     });
 
+    expect(refetch).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("review-workspace-stale-banner")).toBeInTheDocument();
+  });
+
+  it("clears the stale warning after refresh returns an updated summary", async () => {
+    const { rerender } = render(<ReviewWorkspaceStaleBanner runId="run-a" />);
+    const updated = {
+      authorityLifecyclePhase: "in-review",
+      hasGoldenManifest: true,
+      runDegradedExecution: false,
+    };
+    summaryByRunId.set("run-a", updated);
+    refetch.mockResolvedValue({ data: updated });
+    rerender(<ReviewWorkspaceStaleBanner runId="run-a" />);
+
+    expect(screen.getByTestId("review-workspace-stale-banner")).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Refresh review" }));
+    });
+
+    expect(refetch).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("review-workspace-stale-banner")).not.toBeInTheDocument();
   });
 
   it("shows the stale warning when only the mutable run status changes", () => {

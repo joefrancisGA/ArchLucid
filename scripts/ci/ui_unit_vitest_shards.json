@@ -23,6 +23,7 @@
         "src/app/(operator)/admin",
         "src/app/(operator)/integrations",
         "src/app/(operator)/infrastructure",
+        "src/app/(operator)/security/public-ip-assessment",
         "src/app/(operator)/help",
         "src/app/(operator)/settings",
         "src/app/(operator)/administration"
@@ -110,6 +111,7 @@
         "src/app/api",
         "src/app/layout.metadata.test.ts",
         "src/app/not-found.test.tsx",
+        "src/app/route-error-boundaries.test.tsx",
         "src/app/layout.metadata.test.ts",
         "scripts",
         "src/next.config.*.test.ts",

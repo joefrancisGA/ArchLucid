@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
@@ -28,10 +28,13 @@ import {
   awsTrustStarterTrustPolicyReplaceHint,
   buildAwsTrustStarterPolicyTemplate,
 } from "@/lib/aws-cloud-connection-trust-policy-starter";
+import { CONNECT_AWS_SECURELY_TRUST_POLICY_COPY_ERROR } from "@/lib/connect-aws-securely-help-content";
 import { CONNECTION_STATUS_CANONICAL_PATH } from "@/lib/connection-status-evidence-copy";
 import { HELP_PAGE_LAYOUT } from "@/lib/help/help-page-layout";
 import { inAppHelpHref } from "@/lib/product-documentation-registry";
 import { cn } from "@/lib/utils";
+
+import { useSetupTemplateCopy } from "./use-setup-template-copy";
 
 /** Federation identifiers and copyable IAM trust-policy starter for AWS identity setup (TB-1765). */
 export function AwsTrustPolicyStarterPanel(): React.ReactElement {
@@ -48,19 +51,10 @@ export function AwsTrustPolicyStarterPanel(): React.ReactElement {
     () => awsTrustStarterTrustPolicyReplaceHint(productLine),
     [productLine],
   );
-  const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
   const trustPolicyTemplate = useMemo(() => buildAwsTrustStarterPolicyTemplate(), []);
   const awsHelpHref = inAppHelpHref("cloud-connections-aws");
 
-  const copyTrustPolicy = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(trustPolicyTemplate);
-      setCopyFeedback("Template copied — replace placeholders before applying in AWS.");
-      window.setTimeout(() => setCopyFeedback(null), 4000);
-    } catch {
-      setCopyFeedback(null);
-    }
-  }, [trustPolicyTemplate]);
+  const { copy: copyTrustPolicy, copyFeedback } = useSetupTemplateCopy(trustPolicyTemplate, 4000);
 
   return (
     <div className="space-y-4" data-testid="aws-trust-starter-panel">
@@ -135,9 +129,13 @@ export function AwsTrustPolicyStarterPanel(): React.ReactElement {
             Copy trust policy
           </Button>
         </div>
-        {copyFeedback !== null ? (
-          <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)} role="status" aria-live="polite">
-            {copyFeedback}
+        {copyFeedback === "copied" ? (
+          <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)} role="status">
+            Template copied — replace placeholders before applying in AWS.
+          </p>
+        ) : copyFeedback === "failed" ? (
+          <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)} role="alert">
+            {CONNECT_AWS_SECURELY_TRUST_POLICY_COPY_ERROR}
           </p>
         ) : null}
         <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.body)}>

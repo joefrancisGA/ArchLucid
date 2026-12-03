@@ -12,7 +12,7 @@ export function projectsRecycleBinRestoreConfirmDescription(
   const deadlineLine =
     purgeLabel.length > 0
       ? ` Permanent removal is scheduled for ${purgeLabel}; restore before then.`
-      : " Restore before the tenant retention window ends permanent removal.";
+      : " No purge date was reported for this project.";
 
   return `Restore "${trimmedProject}" to active projects in workspace "${trimmedWorkspace}". The project name must not already be used by another active project in that workspace.${deadlineLine}`;
 }
