@@ -211,7 +211,55 @@ public sealed class DecisionGradeVerificationRulesTests
         Finding finding = SealedCandidate();
         DecisionGradeVerificationExportSection section =
             DecisionGradeVerificationExportSectionBuilder.Build([finding]);
-        FindingVerificationReportDocumentModel model = new()
+        FindingVerificationReportDocumentModel model = CreateReportModel(section);
+
+        string markdown = FindingVerificationReportMarkdownRenderer.Render(model);
+
+        markdown.Should().Contain("## Decision-grade verification");
+        markdown.Should().Contain("Deterministic rule");
+        markdown.Should().Contain("resource:storage-1");
+        markdown.Should().Contain("1 of 1");
+        markdown.Should().NotContain("%");
+
+        byte[] docx = FindingVerificationReportDocxRenderer.Render(model);
+        using MemoryStream stream = new(docx);
+        using WordprocessingDocument document = WordprocessingDocument.Open(stream, false);
+        string docxText = document.MainDocumentPart!.Document.Body!.InnerText;
+        docxText.Should().Contain("Decision-grade verification");
+        docxText.Should().Contain("Deterministic rule");
+        docxText.Should().Contain("1 of 1");
+    }
+
+    [Fact]
+    public void Critical_finding_without_evidence_remains_held_in_markdown_and_docx()
+    {
+        Finding missing = SealedCandidate();
+        missing.FindingId = "critical-no-refs";
+        missing.EvidenceRefs.Clear();
+        Finding supported = SealedCandidate();
+        supported.FindingId = "critical-with-refs";
+        FindingVerificationReportDocumentModel model = CreateReportModel(
+            DecisionGradeVerificationExportSectionBuilder.Build([missing, supported]));
+
+        string markdown = FindingVerificationReportMarkdownRenderer.Render(model);
+        using MemoryStream stream = new(FindingVerificationReportDocxRenderer.Render(model));
+        using WordprocessingDocument docx = WordprocessingDocument.Open(stream, false);
+        var paragraphs = docx.MainDocumentPart!.Document.Body!
+            .Descendants<DocumentFormat.OpenXml.Wordprocessing.Paragraph>().Select(paragraph => paragraph.InnerText);
+
+        foreach (IEnumerable<string> format in new[] { markdown.Split('\n').AsEnumerable(), paragraphs })
+        {
+            string held = format.Single(line => line.Contains("critical-no-refs:", StringComparison.Ordinal));
+            held.Should().Contain("support refs 0");
+            held.Should().Contain("seal held: High-severity finding has no evidence scope.");
+            held.Should().NotContain("seal in lane");
+            format.Single(line => line.Contains("critical-with-refs:", StringComparison.Ordinal))
+                .Should().Contain("seal in lane");
+        }
+    }
+
+    private static FindingVerificationReportDocumentModel CreateReportModel(DecisionGradeVerificationExportSection section) =>
+        new()
         {
             ReportId = Guid.Parse("11111111-1111-1111-1111-111111111111"),
             RunId = Guid.Parse("22222222-2222-2222-2222-222222222222"),
@@ -232,23 +280,6 @@ public sealed class DecisionGradeVerificationRulesTests
             Findings = [],
             DecisionGradeVerification = section,
         };
-
-        string markdown = FindingVerificationReportMarkdownRenderer.Render(model);
-
-        markdown.Should().Contain("## Decision-grade verification");
-        markdown.Should().Contain("Deterministic rule");
-        markdown.Should().Contain("resource:storage-1");
-        markdown.Should().Contain("1 of 1");
-        markdown.Should().NotContain("%");
-
-        byte[] docx = FindingVerificationReportDocxRenderer.Render(model);
-        using MemoryStream stream = new(docx);
-        using WordprocessingDocument document = WordprocessingDocument.Open(stream, false);
-        string docxText = document.MainDocumentPart!.Document.Body!.InnerText;
-        docxText.Should().Contain("Decision-grade verification");
-        docxText.Should().Contain("Deterministic rule");
-        docxText.Should().Contain("1 of 1");
-    }
 
     private static DecisionGradeSealDecision Decide(Finding finding)
     {
