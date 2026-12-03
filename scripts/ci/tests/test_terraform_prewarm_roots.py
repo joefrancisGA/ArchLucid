@@ -18,7 +18,10 @@ PROTECTION = REPO_ROOT / ".github/BRANCH_PROTECTION.md"
 class TestTerraformPrewarmRoots(unittest.TestCase):
     def _public_job(self) -> str:
         workflow = WORKFLOW.read_text(encoding="utf-8")
-        job = re.search(r"(?m)^  terraform-validate-public-stacks:\n([\s\S]*?)(?=^  [a-z0-9-]+:\n)", workflow)
+        job = re.search(
+            r"(?m)^  terraform-validate-public-stacks:\n([\s\S]*?)(?=^  [a-z0-9-]+:\n|\Z)",
+            workflow,
+        )
         self.assertIsNotNone(job, "could not find the public Terraform job")
         return job.group(1)
 
