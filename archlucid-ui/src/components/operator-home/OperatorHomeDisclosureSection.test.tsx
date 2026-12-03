@@ -64,7 +64,11 @@ describe("OperatorHomeDisclosureSection", () => {
     const collapseButton = screen.getByRole("button", { name: "Collapse Workspace readiness" });
     expect(collapseButton).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("Expanded body")).toBeVisible();
-    expect(collapseButton.querySelector(".lucide-chevron-up")).toHaveAttribute("aria-hidden", "true");
+
+    const chevronUp = collapseButton.querySelector(".lucide-chevron-up");
+    expect(chevronUp).not.toBeNull();
+    expect(chevronUp).toHaveAttribute("aria-hidden", "true");
+
     expect(collapseButton.querySelector(".lucide-chevron-down")).toBeNull();
   });
 
