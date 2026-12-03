@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useAskProjectRunsQuery } from "@/hooks/use-ask-project-runs-query";
 import {
@@ -95,17 +95,29 @@ export function useEvolutionReviewPage(
   );
   const [selectedBaselineId, setSelectedBaselineId] = useState<string | null>(urlBaselineId);
   const [comparisonScope, setComparisonScope] = useState<ImpactPreviewComparisonScope>(urlComparisonScope);
-  const [detail, setDetail] = useState<EvolutionResultsResponse | null>(
-    serverLoad.mode === "live" ? serverLoad.detail : null,
-  );
+  const [detailOutcome, setDetailOutcome] = useState<{
+    candidateId: string | null;
+    detail: EvolutionResultsResponse | null;
+    failure: ApiLoadFailureState | null;
+    loading: boolean;
+  } | null>(() => serverLoad.mode === "live" ? {
+    candidateId: serverLoad.selectedId,
+    detail: serverLoad.detail,
+    failure: serverLoad.detailFailure,
+    loading: false,
+  } : null);
+  const detailSelection = useRef<{ candidateId: string | null; version: number }>({
+    candidateId: selectedId,
+    version: 0,
+  });
+  const activeDetail = detailOutcome?.candidateId === selectedId ? detailOutcome : null;
+  const detail = activeDetail?.detail ?? null;
+  const detailFailure = activeDetail?.failure ?? null;
+  const detailLoading = !isDemo && Boolean(selectedId) && (activeDetail?.loading ?? true);
   const [listLoading, setListLoading] = useState(false);
-  const [detailLoading, setDetailLoading] = useState(false);
   const [simulateBusy, setSimulateBusy] = useState(false);
   const [listFailure, setListFailure] = useState<ApiLoadFailureState | null>(
     serverLoad.mode === "live" ? serverLoad.listFailure : null,
-  );
-  const [detailFailure, setDetailFailure] = useState<ApiLoadFailureState | null>(
-    serverLoad.mode === "live" ? serverLoad.detailFailure : null,
   );
   const [simulateFailure, setSimulateFailure] = useState<ApiLoadFailureState | null>(null);
   const [lastRefreshedAt, setLastRefreshedAt] = useState<Date | null>(
@@ -256,19 +268,36 @@ export function useEvolutionReviewPage(
     }
   }, []);
 
+  useLayoutEffect(() => {
+    const request = detailSelection.current;
+    request.candidateId = selectedId;
+    return () => {
+      request.candidateId = null;
+      request.version += 1;
+    };
+  }, [selectedId]);
+
   const loadDetail = useCallback(async (candidateId: string) => {
-    setDetailLoading(true);
-    setDetailFailure(null);
+    // A completed simulation may request a refresh after its candidate is no longer selected.
+    if (detailSelection.current.candidateId !== candidateId) return;
+
+    const version = ++detailSelection.current.version;
+    setDetailOutcome((previous) => ({
+      candidateId,
+      detail: previous?.candidateId === candidateId ? previous.detail : null,
+      failure: null,
+      loading: true,
+    }));
 
     try {
       const res = await fetchEvolutionResults(candidateId);
-
-      setDetail(res);
+      if (detailSelection.current.version === version) {
+        setDetailOutcome({ candidateId, detail: res, failure: null, loading: false });
+      }
     } catch (e) {
-      setDetailFailure(toApiLoadFailure(e));
-      setDetail(null);
-    } finally {
-      setDetailLoading(false);
+      if (detailSelection.current.version === version) {
+        setDetailOutcome({ candidateId, detail: null, failure: toApiLoadFailure(e), loading: false });
+      }
     }
   }, []);
 
@@ -292,8 +321,6 @@ export function useEvolutionReviewPage(
     }
 
     if (selectedId === null || selectedId === "") {
-      setDetail(null);
-
       return;
     }
 
