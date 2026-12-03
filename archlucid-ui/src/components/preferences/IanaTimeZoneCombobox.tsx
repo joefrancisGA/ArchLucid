@@ -117,45 +117,28 @@ export function IanaTimeZoneCombobox({
         .filter((entry) => searchIanaTimeZoneDisplayEntries(searchQuery, [entry]).length > 0),
     [recentTimeZoneIds, searchQuery],
   );
-  const showRecentSection = recentEntries.length > 0 && searchQuery.trim().length === 0;
-  const showAllSection = filteredEntries.length > 0;
-  const flatOptions = useMemo(() => {
-    const options: IanaTimeZoneDisplayEntry[] = [];
-
-    if (searchQuery.trim().length === 0) {
-      options.push(resolveIanaTimeZoneDisplayEntry(deviceTimeZoneId));
+  const showDeviceOption = searchQuery.trim().length === 0;
+  const visibleRecentEntries = useMemo(
+    () => showDeviceOption ? recentEntries.filter((entry) => entry.ianaTimeZoneId !== deviceTimeZoneId) : [],
+    [deviceTimeZoneId, recentEntries, showDeviceOption],
+  );
+  const visibleAllEntries = useMemo(() => {
+    if (!showDeviceOption) {
+      return filteredEntries;
     }
 
-    if (showRecentSection) {
-      options.push(...recentEntries);
-    }
+    const featured = new Set([deviceTimeZoneId, ...visibleRecentEntries.map((entry) => entry.ianaTimeZoneId)]);
+    return filteredEntries.filter((entry) => !featured.has(entry.ianaTimeZoneId));
+  }, [deviceTimeZoneId, filteredEntries, showDeviceOption, visibleRecentEntries]);
+  const flatOptions = useMemo(() => [
+    ...(showDeviceOption ? [resolveIanaTimeZoneDisplayEntry(deviceTimeZoneId)] : []),
+    ...visibleRecentEntries,
+    ...visibleAllEntries,
+  ], [deviceTimeZoneId, showDeviceOption, visibleAllEntries, visibleRecentEntries]);
 
-    if (showAllSection) {
-      const recentIds = new Set(recentEntries.map((entry) => entry.ianaTimeZoneId));
-      const deviceAlreadyListed = options.some((entry) => entry.ianaTimeZoneId === deviceTimeZoneId);
-
-      for (const entry of filteredEntries) {
-        if (searchQuery.trim().length === 0 && entry.ianaTimeZoneId === deviceTimeZoneId && deviceAlreadyListed) {
-          continue;
-        }
-
-        if (showRecentSection && recentIds.has(entry.ianaTimeZoneId)) {
-          continue;
-        }
-
-        options.push(entry);
-      }
-    }
-
-    return options;
-  }, [
-    deviceTimeZoneId,
-    filteredEntries,
-    recentEntries,
-    searchQuery,
-    showAllSection,
-    showRecentSection,
-  ]);
+  const firstRecentIndex = showDeviceOption ? 1 : 0;
+  const firstAllIndex = firstRecentIndex + visibleRecentEntries.length;
+  const optionId = (index: number) => buttonId + "-option-" + index;
 
   useEffect(() => {
     setRecentTimeZoneIds(readRecentIanaTimeZoneIds());
@@ -243,7 +226,7 @@ export function IanaTimeZoneCombobox({
     if (event.key === "Enter" && activeIndex >= 0 && flatOptions[activeIndex] !== undefined) {
       event.preventDefault();
 
-      if (searchQuery.trim().length === 0 && activeIndex === 0) {
+      if (showDeviceOption && activeIndex === 0) {
         selectDeviceTimeZone();
         return;
       }
@@ -292,6 +275,10 @@ export function IanaTimeZoneCombobox({
                 value={searchQuery}
                 placeholder="Search city or time zone..."
                 aria-label="Search city or time zone"
+                role="combobox"
+                aria-expanded={true}
+                aria-controls={listboxId}
+                aria-activedescendant={activeIndex >= 0 && flatOptions[activeIndex] ? optionId(activeIndex) : undefined}
                 className={cn("h-9 pl-8", OPERATOR_TYPOGRAPHY.body)}
                 onChange={(event) => {
                   setSearchQuery(event.target.value);
@@ -308,12 +295,14 @@ export function IanaTimeZoneCombobox({
             aria-labelledby={labelledById}
             className="max-h-80 overflow-y-auto"
           >
-            {searchQuery.trim().length === 0 ? (
+            {showDeviceOption ? (
               <div className="border-b border-neutral-200 dark:border-neutral-800">
                 <button
                   type="button"
                   role="option"
                   aria-selected={normalizedValue === deviceTimeZoneId}
+                  id={optionId(0)}
+                  data-active={activeIndex === 0 ? "true" : undefined}
                   className={cn(
                     "flex w-full items-start justify-between gap-3 px-3 py-2 text-left transition-colors",
                     activeIndex === 0
@@ -347,18 +336,18 @@ export function IanaTimeZoneCombobox({
               </div>
             ) : null}
 
-            {showRecentSection ? (
+            {visibleRecentEntries.length > 0 ? (
               <div>
                 <TimeZoneSectionLabel>Recent</TimeZoneSectionLabel>
-                {recentEntries.map((entry, index) => {
-                  const optionIndex = index;
+                {visibleRecentEntries.map((entry, index) => {
+                  const optionIndex = firstRecentIndex + index;
                   return (
                     <TimeZoneOptionRow
                       key={`recent-${entry.ianaTimeZoneId}`}
                       entry={entry}
                       selected={entry.ianaTimeZoneId === normalizedValue}
                       active={activeIndex === optionIndex}
-                      optionId={`${buttonId}-option-${optionIndex}`}
+                      optionId={optionId(optionIndex)}
                       onSelect={selectTimeZone}
                     />
                   );
@@ -366,19 +355,11 @@ export function IanaTimeZoneCombobox({
               </div>
             ) : null}
 
-            {showAllSection ? (
+            {visibleAllEntries.length > 0 ? (
               <div>
                 {searchQuery.trim().length === 0 ? <TimeZoneSectionLabel>All time zones</TimeZoneSectionLabel> : null}
-                {filteredEntries.map((entry, index) => {
-                  if (
-                    searchQuery.trim().length === 0 &&
-                    (entry.ianaTimeZoneId === deviceTimeZoneId ||
-                      recentEntries.some((recent) => recent.ianaTimeZoneId === entry.ianaTimeZoneId))
-                  ) {
-                    return null;
-                  }
-
-                  const optionIndex = (showRecentSection ? recentEntries.length : 0) + index;
+                {visibleAllEntries.map((entry, index) => {
+                  const optionIndex = firstAllIndex + index;
 
                   return (
                     <TimeZoneOptionRow
@@ -386,7 +367,7 @@ export function IanaTimeZoneCombobox({
                       entry={entry}
                       selected={entry.ianaTimeZoneId === normalizedValue}
                       active={activeIndex === optionIndex}
-                      optionId={`${buttonId}-option-${optionIndex}`}
+                      optionId={optionId(optionIndex)}
                       onSelect={selectTimeZone}
                     />
                   );
