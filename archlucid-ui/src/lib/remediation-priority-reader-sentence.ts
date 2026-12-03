@@ -31,7 +31,14 @@ function isWithheldRemediationPriorityExplanationSummary(value: string): boolean
 }
 
 /** Stored priority rule line for Show rule line, or null when omitted or stored-empty honesty. */
-export function formatRemediationPriorityExplanationSummaryLine(explanationSummary: string): string | null {
+export function formatRemediationPriorityExplanationSummaryLine(
+  explanationSummary: string | null | undefined,
+): string | null {
+
+  if (explanationSummary == null) {
+    return null;
+  }
+
   const trimmed = explanationSummary.trim();
 
   if (isWithheldRemediationPriorityExplanationSummary(trimmed)) {

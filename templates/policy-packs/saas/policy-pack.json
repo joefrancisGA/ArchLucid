@@ -25,7 +25,7 @@
     "targetBuyer": "SaaS security or platform engineering lead",
     "buyerJob": "SOC-style logical access and change-management review on Azure SaaS",
     "owner": "ArchLucid Policy SME",
-    "lastReviewedUtc": "2026-06-01",
+    "lastReviewedUtc": "2026-12-01",
     "requiredInputs": [
       "Policy pack enabled on tenant/workspace/project scope",
       "Architecture request with Azure topology and identity evidence",

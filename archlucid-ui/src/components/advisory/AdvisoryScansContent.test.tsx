@@ -117,6 +117,18 @@ vi.mock("@/components/runs/RunIdPicker", () => ({
   ),
 }));
 
+
+vi.mock("@/components/ui/dialog", () => ({
+  Dialog: ({ children, open }: { children: React.ReactNode; open?: boolean }) => (open ? <>{children}</> : null),
+  DialogContent: ({
+    children,
+    ...rest
+  }: React.ComponentProps<"div"> & { children: React.ReactNode }) => <div {...rest}>{children}</div>,
+  DialogHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  DialogTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,
+  DialogDescription: ({ children }: { children: React.ReactNode }) => <p>{children}</p>,
+  DialogFooter: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+}));
 vi.mock("@/lib/advisory-api", () => ({
   applyRecommendationAction: vi.fn(),
   listRecommendations: vi.fn(),

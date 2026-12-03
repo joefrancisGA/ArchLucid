@@ -43,7 +43,9 @@ describe("buildRemediationSimulatorScoreBreakdownCopy", () => {
 
 describe("formatRemediationPriorityExplanationSummaryLine", () => {
   it("withholds blank and stored-empty priority rule honesty", () => {
-    expect(formatRemediationPriorityExplanationSummaryLine("")).toBeNull();
+    expect(formatRemediationPriorityExplanationSummaryLine(undefined)).toBeNull();
+    expect(formatRemediationPriorityExplanationSummaryLine(null)).toBeNull();
+    expect(formatRemediationPriorityExplanationSummaryLine('')).toBeNull();
     expect(formatRemediationPriorityExplanationSummaryLine("   ")).toBeNull();
     expect(formatRemediationPriorityExplanationSummaryLine("Priority explanation was stored empty.")).toBeNull();
   });

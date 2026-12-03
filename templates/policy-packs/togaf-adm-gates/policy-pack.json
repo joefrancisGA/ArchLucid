@@ -26,7 +26,7 @@
     "targetBuyer": "Enterprise architect or EA practice lead",
     "buyerJob": "TOGAF ADM phase gate and migration contract review",
     "owner": "ArchLucid Policy SME",
-    "lastReviewedUtc": "2026-06-01",
+    "lastReviewedUtc": "2026-12-01",
     "requiredInputs": [
       "Policy pack enabled on scope",
       "Architecture request with phase, capability, and migration narrative"

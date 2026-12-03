@@ -14289,7 +14289,7 @@ BEGIN
 END;
 GO
 
-/* FND-107: derived, immutable dependency projections with source retention and scope-triple lookup. */
+/* FND-107 (447_HistoricalImpactIndex): derived, immutable dependency projections with source retention and scope-triple lookup. */
 IF OBJECT_ID(N'dbo.HistoricalImpactSources', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.HistoricalImpactSources

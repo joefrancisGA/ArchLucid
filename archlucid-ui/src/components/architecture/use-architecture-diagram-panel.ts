@@ -97,6 +97,7 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
   selectedElementIdRef.current = selectedElementId;
   const [, setCacheVersion] = useState(0);
   const autoStartedRef = useRef(false);
+  const previousHighlightedNodeIdRef = useRef<string | null | undefined>(undefined);
   const dark = useDocumentDarkMode();
   const onDiagramNodesChange = props.onDiagramNodesChange;
   const highlightedNodeId = props.highlightedNodeId;
@@ -238,8 +239,17 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
       resolvePanelDiagramSelectionSearch(diagramSelectionUrlKey),
     );
     const committedDiagramId = (urlDiagramSelection.elementId ?? "").trim();
+    const highlightedNodeIdChanged =
+      previousHighlightedNodeIdRef.current !== undefined
+      && previousHighlightedNodeIdRef.current !== highlightedNodeId;
 
-    if (urlDiagramSelection.elementKind !== null && committedDiagramId.length > 0) {
+    previousHighlightedNodeIdRef.current = highlightedNodeId;
+
+    if (
+      !highlightedNodeIdChanged
+      && urlDiagramSelection.elementKind !== null
+      && committedDiagramId.length > 0
+    ) {
       return;
     }
 

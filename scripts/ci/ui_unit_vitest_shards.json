@@ -26,7 +26,8 @@
         "src/app/(operator)/security/public-ip-assessment",
         "src/app/(operator)/help",
         "src/app/(operator)/settings",
-        "src/app/(operator)/administration"
+        "src/app/(operator)/administration",
+        "src/app/(operator)/security"
       ]
     },
     {

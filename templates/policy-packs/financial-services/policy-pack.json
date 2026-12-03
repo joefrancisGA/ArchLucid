@@ -25,7 +25,7 @@
     "targetBuyer": "Financial services security or risk lead",
     "buyerJob": "GLBA privacy and SOX IT general controls review on material Azure systems",
     "owner": "ArchLucid Policy SME",
-    "lastReviewedUtc": "2026-06-01",
+    "lastReviewedUtc": "2026-12-01",
     "requiredInputs": [
       "Policy pack enabled on scope",
       "Architecture request with material-system boundaries and logging evidence"

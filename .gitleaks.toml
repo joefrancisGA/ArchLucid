@@ -235,6 +235,19 @@ paths = [
 # flagged two retired ledger phrases that were since rewritten at HEAD. Each entry is rule-scoped
 # (AND-matched: ledger path AND the exact non-secret literal), so every other rule and every other
 # finding keeps scanning all current and future ledger content.
+
+[[allowlists]]
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+description = "ACTIVE_TECHNICAL_BACKLOG historical blob: FND-181 test-scope phrase consent/withdrawal races (privacy scenario label, not an API secret); generic-api-key false positive in git history"
+paths = [
+  '''(?:^|/)docs/ACTIVE_TECHNICAL_BACKLOG\.md$''',
+]
+regexes = [
+  '''consent/withdrawal''',
+]
+
 [[allowlists]]
 targetRules = ["generic-api-key"]
 condition = "AND"
