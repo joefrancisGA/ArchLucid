@@ -160,4 +160,48 @@ public sealed class HelmChartInfrastructureDeclarationParserTests
         batch.CanonicalObjects.Should().ContainSingle(o => o.Name == "prod/api");
         batch.CanonicalObjects[0].SourceId.Should().Be("decl-helm-template");
     }
+
+    [Fact]
+    public async Task ParseAsync_SkipsGoTemplateDocumentButKeepsFollowingStaticDocument()
+    {
+        InfrastructureDeclarationReference chart = new()
+        {
+            Name = "charts/api/Chart.yaml",
+            Format = "helm",
+            DeclarationId = "decl-helm-chart",
+            Content = """
+                      apiVersion: v2
+                      name: api
+                      version: 1.0.0
+                      """,
+        };
+        InfrastructureDeclarationReference template = new()
+        {
+            Name = "charts/api/templates/deployments.yaml",
+            Format = "kubernetes-yaml",
+            DeclarationId = "decl-helm-mixed-template",
+            Content = """
+                      apiVersion: apps/v1
+                      kind: Deployment
+                      metadata:
+                        name: {{ .Values.name }}
+                      ---
+                      apiVersion: apps/v1
+                      kind: Deployment
+                      metadata:
+                        name: worker
+                        namespace: prod
+                      """,
+        };
+
+        IReadOnlyList<CanonicalObject> result = await _sut.ParseAsync(
+            chart,
+            [chart, template],
+            CancellationToken.None);
+
+        CanonicalObject worker = result.Should().ContainSingle().Subject;
+        worker.Name.Should().Be("prod/worker");
+        worker.ObjectType.Should().Be("TopologyResource");
+        worker.SourceId.Should().Be("decl-helm-mixed-template");
+    }
 }

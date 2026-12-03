@@ -55,4 +55,28 @@ public sealed class BicepArrayLiteralConverterNumericPrimitiveArrayTests
         parsed[0].Properties["tf.service_endpoints"].Should().Contain("true");
         parsed[0].Properties["tf.service_endpoints"].Should().Contain("false");
     }
+
+    [Fact]
+    public async Task ParseAsync_NumericPrimitiveArray_PreservesDuplicateEntries()
+    {
+        InfrastructureDeclarationReference declaration = new()
+        {
+            Name = "subnet.tf",
+            Format = "simple-terraform",
+            DeclarationId = "decl-tf-ordered-endpoints",
+            Content = """
+                      resource "azurerm_subnet" "app" {
+                        service_endpoints = [20, 10, 20]
+                      }
+                      """
+        };
+
+        IReadOnlyList<CanonicalObject> parsed = await _terraformParser.ParseAsync(declaration, CancellationToken.None);
+
+        CanonicalObject subnet = parsed.Should().ContainSingle().Subject;
+        using System.Text.Json.JsonDocument endpoints = System.Text.Json.JsonDocument.Parse(
+            subnet.Properties["tf.service_endpoints"]);
+        endpoints.RootElement.EnumerateArray().Select(value => value.GetString())
+            .Should().Equal("10", "20", "20");
+    }
 }
