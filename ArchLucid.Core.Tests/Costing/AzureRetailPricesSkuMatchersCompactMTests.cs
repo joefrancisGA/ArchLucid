@@ -21,4 +21,22 @@ public sealed class AzureRetailPricesSkuMatchersCompactMTests
 
         AzureRetailPricesCatalogClient.LooksLikeConsumptionUsd(dto).Should().BeTrue();
     }
+
+    [Theory]
+    [InlineData("1m")]
+    [InlineData("1M")]
+    public void Single_digit_m_is_classified_and_converted_as_monthly(string unitOfMeasure)
+    {
+        AzureRetailPricesCatalogClient.RetailPriceDto dto = new()
+        {
+            CurrencyCode = "USD",
+            Type = "Consumption",
+            UnitOfMeasure = unitOfMeasure,
+            UnitPrice = 2m,
+        };
+
+        AzureRetailPricesCatalogClient.LooksLikeConsumptionUsd(dto).Should().BeTrue();
+        AzureRetailPricesCatalogClient.TryMonthlyUsdFromRow(dto, 3, out decimal monthly).Should().BeTrue();
+        monthly.Should().Be(6m);
+    }
 }

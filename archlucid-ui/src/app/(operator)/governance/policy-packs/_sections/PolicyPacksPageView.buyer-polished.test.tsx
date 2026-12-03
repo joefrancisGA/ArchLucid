@@ -97,7 +97,7 @@ function buildModel(overrides: Partial<PolicyPacksPageViewModel> = {}): PolicyPa
     workspaceSelectionLoading: false,
     togglingAssignmentId: null,
     togglingOrganizationRequiredAssignmentId: null,
-    onToggleWorkspaceSelection: vi.fn(async () => undefined),
+    onToggleWorkspaceSelection: vi.fn(async () => true),
     onToggleOrganizationRequired: vi.fn(async () => undefined),
     packs: [selectedPack],
     effective,

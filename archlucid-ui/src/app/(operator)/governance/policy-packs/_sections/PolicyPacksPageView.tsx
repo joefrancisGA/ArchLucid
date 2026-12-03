@@ -199,9 +199,7 @@ export function PolicyPacksPageView(props: Props) {
             loading={m.workspaceSelectionLoading || m.loading}
             togglingAssignmentId={m.togglingAssignmentId}
             togglingOrganizationRequiredAssignmentId={m.togglingOrganizationRequiredAssignmentId}
-            onToggle={(assignmentId, nextEnabled) => {
-              void m.onToggleWorkspaceSelection(assignmentId, nextEnabled);
-            }}
+            onToggle={m.onToggleWorkspaceSelection}
             onToggleOrganizationRequired={(assignmentId, nextOrganizationRequired) => {
               void m.onToggleOrganizationRequired(assignmentId, nextOrganizationRequired);
             }}

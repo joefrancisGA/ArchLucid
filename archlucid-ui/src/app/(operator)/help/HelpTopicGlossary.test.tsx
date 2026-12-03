@@ -96,7 +96,7 @@ describe("HelpGlossaryPageView", () => {
   });
 
   it("renders help-topic header chrome and claim-discipline orientation", () => {
-    if (entry === undefined) {
+    if (entry === null) {
       throw new Error("Expected glossary documentation entry.");
     }
 
@@ -140,7 +140,7 @@ describe("HelpGlossaryPageView", () => {
   });
 
   it("renders one H1 and customer intro copy without internal schema sections", () => {
-    if (entry === undefined) {
+    if (entry === null) {
       throw new Error("Expected glossary documentation entry.");
     }
 
@@ -162,7 +162,7 @@ describe("HelpGlossaryPageView", () => {
   });
 
   it("supports search, category filters, and empty state", async () => {
-    if (entry === undefined) {
+    if (entry === null) {
       throw new Error("Expected glossary documentation entry.");
     }
 
@@ -188,7 +188,7 @@ describe("HelpGlossaryPageView", () => {
   });
 
   it("links related terms and uses glossary category navigation", () => {
-    if (entry === undefined) {
+    if (entry === null) {
       throw new Error("Expected glossary documentation entry.");
     }
 
@@ -206,7 +206,7 @@ describe("HelpGlossaryPageView", () => {
   });
 
   it("jumps to featured terms after clearing an active category filter", () => {
-    if (entry === undefined) {
+    if (entry === null) {
       throw new Error("Expected glossary documentation entry.");
     }
 
@@ -228,8 +228,79 @@ describe("HelpGlossaryPageView", () => {
     expect(document.getElementById("term-finding")).not.toBeNull();
   });
 
+  it("waits for category navigation to commit before scrolling to a featured term", async () => {
+    if (entry === null) {
+      throw new Error("Expected glossary documentation entry.");
+    }
+
+    const navigation = (NextNavigation as typeof NextNavigation & { __navigation: { params: URLSearchParams; replace: ReturnType<typeof vi.fn> } }).__navigation;
+    const priorHref = window.location.href;
+    const scrollIntoView = vi.mocked(Element.prototype.scrollIntoView);
+    scrollIntoView.mockClear();
+    navigation.params = new URLSearchParams("category=evidence&via=help");
+    navigation.replace.mockImplementationOnce(() => undefined);
+    window.history.replaceState(null, "", "/help/glossary?category=evidence&via=help");
+
+    try {
+      const view = render(<HelpGlossaryPageView entry={entry} />);
+      fireEvent.click(within(screen.getByTestId("glossary-featured-terms")).getByRole("button", { name: "Finding" }));
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+      expect(navigation.replace).toHaveBeenCalledWith("/help/glossary?via=help", { scroll: false });
+      expect(screen.queryByTestId("glossary-term-finding")).not.toBeInTheDocument();
+      expect(window.location.hash).toBe("");
+
+      navigation.params = new URLSearchParams("via=help");
+      window.history.replaceState(null, "", "/help/glossary?via=help");
+      view.rerender(<HelpGlossaryPageView entry={entry} />);
+
+      const finding = screen.getByTestId("glossary-term-finding");
+      expect(scrollIntoView.mock.contexts).toContain(finding);
+      expect(window.location.search).toBe("?via=help");
+      expect(window.location.hash).toBe("#term-finding");
+    } finally {
+      window.history.replaceState(null, "", priorHref);
+    }
+  });
+
+  it("ignores the delayed close event from the previously open term", () => {
+    if (entry === null) {
+      throw new Error("Expected glossary documentation entry.");
+    }
+
+    const navigation = (NextNavigation as typeof NextNavigation & { __navigation: { params: URLSearchParams; replace: ReturnType<typeof vi.fn> } }).__navigation;
+    navigation.params = new URLSearchParams("via=help&helpGlossaryMoreDetailTerm=finding");
+    navigation.replace.mockClear();
+    render(<HelpGlossaryPageView entry={entry} />);
+
+    const finding = screen.getByTestId("glossary-term-finding").querySelector("details");
+    const decision = screen.getByTestId("glossary-term-decision").querySelector("details");
+    if (finding === null || decision === null) {
+      throw new Error("Expected disclosure controls for Finding and Decision.");
+    }
+    expect(finding).toHaveAttribute("open");
+
+    decision.open = true;
+    fireEvent(decision, new Event("toggle"));
+    expect(finding).not.toHaveAttribute("open");
+    expect(decision).toHaveAttribute("open");
+
+    fireEvent(finding, new Event("toggle"));
+
+    expect(decision).toHaveAttribute("open");
+    expect(navigation.replace).toHaveBeenCalledTimes(1);
+    expect(navigation.replace).toHaveBeenLastCalledWith(
+      "/help/glossary?via=help&helpGlossaryMoreDetailTerm=decision",
+      { scroll: false },
+    );
+
+    decision.open = false;
+    fireEvent(decision, new Event("toggle"));
+    expect(navigation.replace).toHaveBeenLastCalledWith("/help/glossary?via=help", { scroll: false });
+  });
+
   it("keeps in-page anchor targets present when the Evidence filter is active", () => {
-    if (entry === undefined) {
+    if (entry === null) {
       throw new Error("Expected glossary documentation entry.");
     }
 
@@ -252,7 +323,7 @@ describe("HelpGlossaryPageView", () => {
   });
 
   it("shows deprecated aliases for Sealed review record without using Signed manifest as the label", () => {
-    if (entry === undefined) {
+    if (entry === null) {
       throw new Error("Expected glossary documentation entry.");
     }
 
@@ -266,7 +337,7 @@ describe("HelpGlossaryPageView", () => {
   });
 
   it("announces result counts when filtering", async () => {
-    if (entry === undefined) {
+    if (entry === null) {
       throw new Error("Expected glossary documentation entry.");
     }
 

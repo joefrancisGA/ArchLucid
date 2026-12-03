@@ -52,4 +52,39 @@ describe("InlineGlossaryChip", () => {
       expect(localStorage.getItem(goldenPathGlossarySeenStorageKey("evidence-trail"))).toBe("1");
     });
   });
+
+  it("stops an active first-encounter pulse when the mounted chip opts out", () => {
+    const renderChip = (pulse: boolean) => (
+      <TooltipProvider delayDuration={0}>
+        <InlineGlossaryChip nounId="evidence-trail" pulseOnFirstEncounter={pulse}>
+          evidence trail
+        </InlineGlossaryChip>
+      </TooltipProvider>
+    );
+
+    const { rerender } = render(renderChip(true));
+    const chip = screen.getByText("evidence trail");
+    expect(chip).toHaveClass("motion-safe:animate-pulse");
+
+    rerender(renderChip(false));
+
+    expect(chip).not.toHaveClass("motion-safe:animate-pulse");
+  });
+
+  it("clears the previous noun's pulse when switching to a seen term", () => {
+    localStorage.setItem(goldenPathGlossarySeenStorageKey("sealed-review-record"), "1");
+
+    const { rerender } = renderWithTooltip(
+      <InlineGlossaryChip nounId="evidence-trail">term</InlineGlossaryChip>,
+    );
+    expect(screen.getByText("term")).toHaveClass("motion-safe:animate-pulse");
+
+    rerender(
+      <TooltipProvider delayDuration={0}>
+        <InlineGlossaryChip nounId="sealed-review-record">term</InlineGlossaryChip>
+      </TooltipProvider>,
+    );
+
+    expect(screen.getByText("term")).not.toHaveClass("motion-safe:animate-pulse");
+  });
 });

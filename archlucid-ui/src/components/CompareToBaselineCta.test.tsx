@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { CompareToBaselineCta } from "@/components/CompareToBaselineCta";
@@ -28,5 +28,26 @@ describe("CompareToBaselineCta", () => {
     expect(link.getAttribute("href")).toContain("run-b");
     expect(screen.getByTestId("compare-to-baseline-banner")).toHaveTextContent("prior review");
     expect(screen.getByTestId("compare-to-baseline-banner").textContent?.toLowerCase()).not.toContain("prior run");
+  });
+
+  it("updates the comparison target when the baseline changes in this tab", () => {
+    persistCompareBaselineRunId("baseline-1");
+    render(<CompareToBaselineCta currentRunId="run-b" />);
+
+    const link = screen.getByRole("link", { name: "Compare to baseline" });
+    expect(link.getAttribute("href")).toContain("baseline-1");
+
+    act(() => {
+      persistCompareBaselineRunId("baseline-2");
+    });
+
+    expect(link.getAttribute("href")).toContain("baseline-2");
+    expect(link.getAttribute("href")).not.toContain("baseline-1");
+
+    act(() => {
+      persistCompareBaselineRunId("run-b");
+    });
+
+    expect(screen.queryByRole("link", { name: "Compare to baseline" })).not.toBeInTheDocument();
   });
 });
