@@ -236,6 +236,7 @@ class BuildRcEvidenceSignoffBundleTests(unittest.TestCase):
         self.assertEqual(gates["pilot-readiness-live-bundle"]["status"], "SKIPPED")
         self.assertEqual(gates["pilot-readiness-live-bundle"]["executionState"], "MISSING")
         self.assertEqual(result.returncode, 1)
+        self.assertTrue(markdown.exists(), result.stderr)
         self.assertIn("**CANCELED**", markdown.read_text())
 
     def test_failed_execution_outranks_carried_forward_pass(self) -> None:
