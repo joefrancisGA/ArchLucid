@@ -46,11 +46,7 @@ internal sealed class SignedOperationalRouteSetSource(IConfiguration configurati
                 }).ToArray(),
             };
         }
-        catch (JsonException)
-        {
-            return null;
-        }
-        catch (NotSupportedException)
+        catch (Exception ex) when (ex is JsonException or NotSupportedException)
         {
             return null;
         }
