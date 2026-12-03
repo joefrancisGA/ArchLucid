@@ -1,0 +1,61 @@
+name: FND-119 delivered Azure preview proof
+
+# Isolated verification only. Do not merge this workflow.
+"on":
+  push:
+    branches: [evidence/fnd119-azure-verification-20261203]
+    paths: ['.github/workflows/fnd119-azure-proof.yml']
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: FND-119 simulations and signed route controller
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Compile and run authorized controller and signed spool cases
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "316a02bf7e95f7c00d79bc4b16c11c887a6c6ff2"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/fnd119-azure-proof.yml"
+          dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release -m:1 -p:TreatWarningsAsErrors=true \
+            --filter 'FullyQualifiedName~ArchLucid.Api.Tests.InfraEvidence.OperationalDependencyCoverageControllerTests' \
+            --logger 'trx;LogFileName=controller.trx' --results-directory "$RUNNER_TEMP/fnd119"
+          python3 scripts/ci/verify_arc_release_trx.py "$RUNNER_TEMP/fnd119/controller.trx" 'Staged_signed_route_only_upgrades_the_exact_authorized_observed_flow:17'
+      - name: Verify public access and DNS simulation cases
+        run: |
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release -m:1 -p:TreatWarningsAsErrors=true \
+            --filter 'FullyQualifiedName~OperationalPublicAccessSimulationTests|FullyQualifiedName~OperationalPrivateDnsLinkSimulationTests' \
+            --logger 'trx;LogFileName=simulations.trx' --results-directory "$RUNNER_TEMP/fnd119"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fnd119-backend-trx
+          path: ${{ runner.temp }}/fnd119/
+          retention-days: 5
+  ui:
+    name: FND-119 existing workbench projections
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Run the focused preview panel tests
+        working-directory: archlucid-ui
+        run: |
+          npm ci --no-audit --no-fund
+          npm run test:vitest-single-worker -- src/components/infra-evidence/OperationalDependencyCoveragePanel.test.tsx
