@@ -350,6 +350,25 @@ public sealed class DeclarationSecurityPropertyKeyResolverTests
     }
 
     [Fact]
+    public void TryGet_resolves_compacted_tf_networkaccessenabled_for_public_network_access()
+    {
+        Dictionary<string, string> properties = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["tf.networkaccessenabled"] = "false",
+        };
+
+        bool found = DeclarationSecurityPropertyKeyResolver.TryGet(
+            properties,
+            DeclarationSecurityPropertyLogicalNames.PublicNetworkAccess,
+            out string? canonicalKey,
+            out string? value);
+
+        found.Should().BeTrue();
+        canonicalKey.Should().Be("tf.networkaccessenabled");
+        value.Should().Be("false");
+    }
+
+    [Fact]
     public void TryGet_resolves_compacted_tf_encryptionenabled_for_storage_encrypted()
     {
         Dictionary<string, string> properties = new(StringComparer.OrdinalIgnoreCase)

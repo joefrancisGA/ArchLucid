@@ -22,6 +22,8 @@ public static class DeclarationSecurityPropertyKeyResolver
                 "tf.enablepublicaccess",
                 "tf.internetaccessenabled",
                 "tf.internet_access_enabled",
+                "tf.networkaccessenabled",
+                "tf.network_access_enabled",
                 "enablePublicAccess",
                 "publicNetworkAccess",
                 "publiclyAccessible",

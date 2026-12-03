@@ -78,6 +78,14 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
             return true;
         }
 
+        if (logicalName == DeclarationSecurityPropertyLogicalNames.StorageEncrypted
+            && cloudProvider is InventoryTopologyCloudProvider.Azure
+            && TryReadNestedAzureEncryptionFileEnabled(properties, out string? nestedFileEncryptionEnabled))
+        {
+            value = nestedFileEncryptionEnabled;
+            return true;
+        }
+
         if (logicalName == DeclarationSecurityPropertyLogicalNames.PublicNetworkAccess
             && cloudProvider is InventoryTopologyCloudProvider.Azure)
         {
@@ -255,6 +263,34 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
         }
 
         return TryReadPropertyIgnoreCase(blob, "enabled", out value);
+    }
+
+    private static bool TryReadNestedAzureEncryptionFileEnabled(JsonElement properties, out string? value)
+    {
+        value = null;
+
+        if (properties.ValueKind is not JsonValueKind.Object)
+            return false;
+
+        if (!TryGetPropertyIgnoreCase(properties, "encryption", out JsonElement encryption)
+            || encryption.ValueKind is not JsonValueKind.Object)
+        {
+            return false;
+        }
+
+        if (!TryGetPropertyIgnoreCase(encryption, "services", out JsonElement services)
+            || services.ValueKind is not JsonValueKind.Object)
+        {
+            return false;
+        }
+
+        if (!TryGetPropertyIgnoreCase(services, "file", out JsonElement file)
+            || file.ValueKind is not JsonValueKind.Object)
+        {
+            return false;
+        }
+
+        return TryReadPropertyIgnoreCase(file, "enabled", out value);
     }
 
     private static bool TryReadNestedGcpIpConfigurationField(
