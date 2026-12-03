@@ -51,7 +51,7 @@ public static class SponsorRoiBoardPackMarkdownBuilder
 
         if (summary.TopSystemicIssues.Count == 0)
         {
-            sb.AppendLine("_No recurring finding themes in the latest committed runs._");
+            sb.AppendLine("_No recurring finding themes were stored in the latest committed runs._");
         }
         else
         {
@@ -71,6 +71,11 @@ public static class SponsorRoiBoardPackMarkdownBuilder
         sb.AppendLine("| System | Latest run | Committed (UTC) | Est. savings (USD) |");
         sb.AppendLine("| --- | --- | --- | ---: |");
 
+        if (summary.Systems.Count == 0)
+        {
+            sb.AppendLine("| Systems were stored empty. | — | — | — |");
+        }
+
         foreach (SystemLatestRunRoi system in summary.Systems.OrderByDescending(static s => s.CommittedUtc))
         {
             string committed = system.CommittedUtc.HasValue
@@ -87,7 +92,19 @@ public static class SponsorRoiBoardPackMarkdownBuilder
 
         sb.AppendLine();
 
-        if (!string.IsNullOrWhiteSpace(traceId))
+        if (traceId is null)
+        {
+            sb.AppendLine("---");
+            sb.AppendLine();
+            sb.AppendLine("_Support trace ID was not stored._");
+        }
+        else if (traceId.Length == 0)
+        {
+            sb.AppendLine("---");
+            sb.AppendLine();
+            sb.AppendLine("_Support trace ID was stored empty._");
+        }
+        else
         {
             sb.AppendLine("---");
             sb.AppendLine();
@@ -102,6 +119,12 @@ public static class SponsorRoiBoardPackMarkdownBuilder
 
     private static string EscapeCell(string value, string notStoredLabel)
     {
+        if (value is null)
+            return notStoredLabel;
+
+        if (value.Length == 0)
+            return notStoredLabel.Replace(" was not stored.", " was stored empty.", StringComparison.Ordinal);
+
         if (string.IsNullOrWhiteSpace(value))
             return notStoredLabel;
 

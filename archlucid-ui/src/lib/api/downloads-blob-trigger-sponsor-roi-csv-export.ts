@@ -58,6 +58,7 @@ type SponsorRoiExportPayload = {
   eaDiscountMultiplier?: number | null;
   savingsPricingBasisDescription?: string;
   costEvidenceFreshnessStatus?: string;
+  latestCostEvidenceCollectionTimestampUtc?: string | null;
 };
 
 export function formatSponsorRoiCsvCostEvidenceFreshnessLine(
@@ -87,6 +88,7 @@ export function formatSponsorRoiCsvPreamble(json: SponsorRoiExportPayload): stri
     `# Savings pricing basis: ${pricingBasis} (${eaMultiplierLabel})`,
     json.savingsPricingBasisDescription ? `# ${json.savingsPricingBasisDescription}` : null,
     `# ${formatSponsorRoiCsvCostEvidenceFreshnessLine(json.costEvidenceFreshnessStatus)}`,
+    `# Cost evidence collection timestamp: ${json.latestCostEvidenceCollectionTimestampUtc === null || json.latestCostEvidenceCollectionTimestampUtc === undefined ? "not stored" : json.latestCostEvidenceCollectionTimestampUtc.trim().length === 0 ? "stored empty" : json.latestCostEvidenceCollectionTimestampUtc}`,
   ]
     .filter(Boolean)
     .join("\n");

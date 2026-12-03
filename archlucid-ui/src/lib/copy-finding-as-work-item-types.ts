@@ -1,6 +1,18 @@
 import type { FindingSemanticSupportBandValue } from "@/lib/findings/semantic-support-band-presentation";
 import type { ProductLineId } from "@/lib/product-line/product-line-id";
 
+export function workItemFormatLabel(format: WorkItemClipboardFormat): string {
+  switch (format) {
+    case "jiraWiki": return "Jira (wiki)";
+    case "githubMarkdown": return "GitHub Issues";
+    case "azureDevOpsMarkdown": return "Azure Boards";
+    case "serviceNowText": return "ServiceNow (plain text)";
+    case "markdown": return "Markdown";
+    case "json": return "JSON (external seam)";
+    default: { const exhaustive: never = format; return exhaustive; }
+  }
+}
+
 export type WorkItemClipboardFormat =
   | "markdown"
   | "jiraWiki"

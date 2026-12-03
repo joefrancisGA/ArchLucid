@@ -28,4 +28,13 @@ describe("formatSponsorRoiCsvPreamble", () => {
     expect(SPONSOR_ROI_CSV_HEADER).toContain("Finding,Review,System");
     expect(SPONSOR_ROI_CSV_HEADER).not.toContain("FindingId");
   });
+  it("includes cost evidence collection timestamp honesty", () => {
+    expect(formatSponsorRoiCsvPreamble({ latestCostEvidenceCollectionTimestampUtc: null })).toContain(
+      "Cost evidence collection timestamp: not stored",
+    );
+    expect(formatSponsorRoiCsvPreamble({ latestCostEvidenceCollectionTimestampUtc: "2026-12-03T12:00:00Z" })).toContain(
+      "2026-12-03T12:00:00Z",
+    );
+  });
+
 });

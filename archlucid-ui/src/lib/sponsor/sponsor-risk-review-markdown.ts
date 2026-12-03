@@ -160,11 +160,11 @@ export function buildSponsorRiskReviewMarkdown(
     prioritizedFindings.length === 0
       ? "_Findings were not included in this export._\n"
       : [
-          "| Severity | Finding | Recommended action |",
-          "| --- | --- | --- |",
+          "| Finding ID | Severity | Finding | Recommended action |",
+          "| --- | --- | --- | --- |",
           ...prioritizedFindings.map(
             (r) =>
-              `| ${mdTableCell(formatSponsorFindingSeverityCell(r.severity))} | ${mdTableCell(
+              `| ${mdTableCell(r.findingId.trim() || "Finding ID was not stored.")} | ${mdTableCell(formatSponsorFindingSeverityCell(r.severity))} | ${mdTableCell(
                 trimLine(r.title) || "Finding title was not stored",
               )} | ${mdTableCell(formatSponsorFindingRecommendedAction(r.recommended))} |`,
           ),
@@ -172,7 +172,7 @@ export function buildSponsorRiskReviewMarkdown(
         ].join("\n");
 
   return [
-    `# Sponsor report — ${headline}`,
+    `# Sponsor report — ${headline.trim().length > 0 ? headline.trim() : "Headline was not stored."}`,
     "",
     `- **Review ID:** ${
       runId.trim().length > 0 ? `\`${runId.trim()}\`` : "Review id was not stored."

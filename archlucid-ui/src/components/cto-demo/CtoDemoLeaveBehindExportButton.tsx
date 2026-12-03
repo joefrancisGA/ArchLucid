@@ -25,11 +25,11 @@ export function CtoDemoLeaveBehindExportButton(): React.JSX.Element {
       container.className = "sr-only fixed left-[-9999px] top-0 w-[720px] bg-white p-8 text-neutral-900";
       container.innerHTML = `
         <h1 style="font-size:20px;margin:0 0 8px;">ArchLucid — Claims Intake Modernization</h1>
-        <p style="margin:0 0 12px;font-size:14px;">Signed and committed · ${dateLabel}</p>
+        <p style="margin:0 0 12px;font-size:14px;">Illustrative showcase · simulator estimate · ${dateLabel}</p>
         <p style="margin:0 0 8px;font-size:13px;"><strong>Verdict:</strong> ${payload.riskPosture}</p>
         <p style="margin:0 0 8px;font-size:13px;"><strong>Findings:</strong> ${payload.findingsCount}</p>
         <p style="margin:0 0 8px;font-size:13px;"><strong>Time to value:</strong> ~${payload.firstValueMinutes} min</p>
-        <p style="margin:12px 0 0;font-size:12px;color:#444;">All findings are derived from policy packs applied to your architecture brief. Audit trail is append-only.</p>
+        <p style="margin:12px 0 0;font-size:12px;color:#444;">Illustrative demo content only; this PDF is not a customer record or a signed/committed review. Findings are derived from the showcase policy pack.</p>
         <p style="margin:8px 0 0;font-size:11px;color:#666;">Generated from ArchLucid showcase · ${SHOWCASE_STATIC_DEMO_RUN_ID}</p>
       `;
       document.body.appendChild(container);
@@ -68,7 +68,7 @@ export function CtoDemoLeaveBehindExportButton(): React.JSX.Element {
         data-testid="cto-demo-leave-behind-export"
       >
         <Download className="mr-1 h-3.5 w-3.5" aria-hidden />
-        {busy ? "Generating…" : "Download recap (PDF)"}
+        {busy ? "Generating…" : "Download illustrative recap (PDF)"}
       </Button>
       <SponsorExportSendHonestyStrip className="max-w-xl" testIdPrefix="cto-demo-leave-behind-export" />
     </div>

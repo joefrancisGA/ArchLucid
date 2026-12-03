@@ -28,7 +28,7 @@ function ctoDemoAuditExportDateRange(): { readonly fromUtcIso: string; readonly 
   };
 }
 
-/** One-click GRC export for the showcase audit trail during the CTO demo step-5 close. */
+/** One-click showcase audit-trail export; this is demo evidence, not a customer audit record. */
 export function CtoDemoAuditIntegrityExportButton(): React.JSX.Element | null {
   const [busy, setBusy] = useState(false);
 

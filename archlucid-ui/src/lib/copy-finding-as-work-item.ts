@@ -1,5 +1,7 @@
 /** Finding work-item clipboard helpers (barrel). */
 
+export { workItemFormatLabel } from "./copy-finding-as-work-item-types";
+
 export type {
   FindingWorkItemBuildInput,
   FindingWorkItemJsonDocument,

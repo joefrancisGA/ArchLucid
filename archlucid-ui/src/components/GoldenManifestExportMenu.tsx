@@ -510,7 +510,7 @@ export function GoldenManifestExportMenu(props: GoldenManifestExportMenuProps) {
         </SelectItem>
         <SelectItem value="server-markdown-export" className="items-start py-2">
           <span className={cn("font-medium text-al-text-primary", OPERATOR_TYPOGRAPHY.helper)}>
-            Download server manifest export (Markdown)
+            Download signed review record export (Markdown)
           </span>
           <span className={OPERATOR_TYPOGRAPHY.micro}>Server-generated manifest export.</span>
         </SelectItem>

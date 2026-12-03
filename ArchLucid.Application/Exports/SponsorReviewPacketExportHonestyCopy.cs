@@ -51,6 +51,19 @@ internal static class SponsorReviewPacketExportHonestyCopy
     internal const string RoiBasisBreakdownNotStored = "ROI basis by disposition was not stored.";
     internal const string RealizedValueNotStored = "Realized value was not stored.";
     internal const string MedianTimeToRemediationNotStored = "Median time to remediation was not stored.";
+    internal const string AttestedIncidentsAvoidedNotStored = "Attested incidents avoided were not stored.";
+    internal const string AttestedRevenueOrRetentionImpactNotStored = "Attested revenue or retention impact was not stored.";
+    internal const string AttestedReviewerTimeSavedNoteNotStored = "Attested reviewer time saved note was not stored.";
+
+    internal static string FormatOptionalAttestedText(string? value, string notStored)
+    {
+        if (value is null)
+        {
+            return notStored;
+        }
+
+        return value.Length == 0 ? notStored.Replace(" was not stored.", " was stored empty.") : string.IsNullOrWhiteSpace(value) ? notStored : value.Trim();
+    }
 
     internal static string FormatDecisionTitle(string? raw)
     {
