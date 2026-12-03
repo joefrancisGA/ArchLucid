@@ -25,10 +25,9 @@ def parse_reviewed(value: str) -> date | None:
         return None
 
 
-def pack_rows(root: Path) -> list[dict[str, object]]:
+def pack_rows(root: Path, today: date) -> list[dict[str, object]]:
     packs_root = root / "templates" / "policy-packs"
     rows: list[dict[str, object]] = []
-    today = datetime.now(timezone.utc).date()
 
     for pack_path in sorted(packs_root.glob("*/policy-pack.json")):
         document = json.loads(pack_path.read_text(encoding="utf-8"))
@@ -122,15 +121,16 @@ def render_markdown(payload: dict[str, object]) -> str:
     return "\n".join(lines)
 
 
-def main() -> int:
+def main(argv: list[str] | None = None, *, now: datetime | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parents[2])
     parser.add_argument("--json-out", type=Path)
     parser.add_argument("--markdown-out", type=Path)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     root = args.repo_root.resolve()
-    rows = pack_rows(root)
+    observed_utc = datetime.now(timezone.utc) if now is None else now.astimezone(timezone.utc)
+    rows = pack_rows(root, observed_utc.date())
 
     if not rows:
         print(f"ERROR: no packs under {root / 'templates/policy-packs'}", file=sys.stderr)
@@ -139,7 +139,7 @@ def main() -> int:
     disposition = disposition_for_rows(rows)
     payload: dict[str, object] = {
         "schema": "archlucid.policy-pack-freshness.v2",
-        "generatedUtc": datetime.now(timezone.utc).isoformat(),
+        "generatedUtc": observed_utc.isoformat(),
         "disposition": disposition,
         "packCount": len(rows),
         "staleThresholdDays": STALE_DAYS,
