@@ -26,7 +26,9 @@ public sealed class FindingVerificationReportFindingRow
         init;
     }
 
-    // Legacy property name: the formatter identifies whether the method is actually independent.
+    // Legacy property name: used to store verification provenance text emitted by various
+    // verification methods (e.g., self-check, human adjudication, and/or independence qualifiers),
+    // not solely an indicator of independence.
     public string? IndependentVerification { get; init; }
 
     public required string TraceText
