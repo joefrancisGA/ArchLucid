@@ -869,6 +869,81 @@ public sealed class RemediationInstanceServiceTests
         listed.UpdatedUtc.Should().Be(rows[0].UpdatedUtc);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Shared_change_with_partial_rollout_verifies_only_the_updated_target(bool unchangedRowFirst)
+    {
+        // FND-145 shared-rollout: only alpha has matching post-change runtime evidence.
+        Guid controlId = Guid.NewGuid();
+        PassingVerifyHarness harness = ArrangePassingVerify(controlId, assessmentId: null);
+        Guid unchangedInstanceId = Guid.NewGuid();
+        Guid unchangedResourceId = Guid.NewGuid();
+        Guid unchangedRowId = Guid.NewGuid();
+        DateTime executionUtc = new(2026, 9, 27, 12, 0, 0, DateTimeKind.Utc);
+        harness.Instances.Instances.Add(CreateInstance(
+            unchangedInstanceId,
+            RemediationInstanceStatus.ChangeImplemented,
+            executionSnapshotId: SnapshotA,
+            changeImplementedUtc: executionUtc.AddSeconds(30),
+            cloudResourceId: unchangedResourceId,
+            controlId: controlId,
+            rowVersion: new byte[] { 1, 2, 3, 4, 5, 6, 7, 9 },
+            findingId: Guid.NewGuid()));
+
+        AddTwoTargetSnapshot(SnapshotA, "true");
+        AddTwoTargetSnapshot(SnapshotB, "false");
+
+        ScopeContext scope = CreateScope();
+        RemediationInstanceOperationResult updated = await harness.Service.VerifyAsync(
+            scope, harness.InstanceId, SnapshotB, "verifier");
+        RemediationInstanceOperationResult unchanged = await harness.Service.VerifyAsync(
+            scope, unchangedInstanceId, SnapshotB, "verifier");
+
+        updated.Succeeded.Should().BeTrue();
+        updated.Status.Should().Be(RemediationInstanceStatus.Verified);
+        unchanged.Succeeded.Should().BeFalse();
+        unchanged.Blockers.Should().Contain(blocker => blocker.Contains("found 'true'", StringComparison.Ordinal));
+        harness.Instances.Instances.Single(row => row.InstanceId == unchangedInstanceId)
+            .Status.Should().Be(RemediationInstanceStatus.VerificationFailed);
+        (await harness.Associations.ListByInstanceAsync(scope.ToProjectScopeKey(), harness.InstanceId))
+            .Should().ContainSingle(row => row.VerificationSnapshotId == SnapshotB);
+        (await harness.Associations.ListByInstanceAsync(scope.ToProjectScopeKey(), unchangedInstanceId))
+            .Should().BeEmpty();
+
+        RemediationInstanceOperationResult closeUnchanged = await harness.Service.CloseAsync(
+            scope, unchangedInstanceId, "verifier");
+        closeUnchanged.Succeeded.Should().BeFalse();
+        closeUnchanged.ErrorMessage.Should().Be("Only verified instances may be closed.");
+
+        void AddTwoTargetSnapshot(Guid snapshotId, string updatedTargetValue)
+        {
+            AzureInventorySnapshotDetailReadModel original = harness.Snapshots.Snapshots[snapshotId];
+            AzureInventoryResourceRecord updatedTarget = original.Resources.Single();
+            AzureInventoryResourceRecord unchangedTarget = new()
+            {
+                ResourceRowId = unchangedRowId, SnapshotId = snapshotId, TenantId = TenantId,
+                CloudResourceId = unchangedResourceId, SubscriptionId = updatedTarget.SubscriptionId,
+                ResourceType = updatedTarget.ResourceType, AzureResourceId = updatedTarget.AzureResourceId + "-unchanged",
+            };
+            AzureInventoryResourcePropertyReadModel updatedProperty = new()
+            {
+                ResourceRowId = updatedTarget.ResourceRowId,
+                PropertyKey = "enablePublicNetworkAccess", PropertyValue = updatedTargetValue,
+            };
+            AzureInventoryResourcePropertyReadModel unchangedProperty = new()
+            {
+                ResourceRowId = unchangedRowId, PropertyKey = "enablePublicNetworkAccess", PropertyValue = "true",
+            };
+            harness.Snapshots.Snapshots[snapshotId] = new AzureInventorySnapshotDetailReadModel
+            {
+                Header = original.Header,
+                Resources = unchangedRowFirst ? [unchangedTarget, updatedTarget] : [updatedTarget, unchangedTarget],
+                Properties = unchangedRowFirst ? [unchangedProperty, updatedProperty] : [updatedProperty, unchangedProperty],
+            };
+        }
+    }
+
     [Fact]
     public async Task Passing_verify_again_for_the_same_snapshot_and_control_updates_the_existing_row()
     {
@@ -1417,7 +1492,8 @@ public sealed class RemediationInstanceServiceTests
         Guid? preflightSnapshotId = null,
         string? preflightResultJson = null,
         byte[]? rowVersion = null,
-        RemediationAutomationLevel automationLevel = RemediationAutomationLevel.Guided) =>
+        RemediationAutomationLevel automationLevel = RemediationAutomationLevel.Guided,
+        Guid? findingId = null) =>
         new()
         {
             InstanceId = instanceId,
@@ -1427,7 +1503,7 @@ public sealed class RemediationInstanceServiceTests
             PreflightSnapshotId = preflightSnapshotId,
             PreflightResultJson = preflightResultJson,
             RowVersion = rowVersion,
-            FindingId = FindingId,
+            FindingId = findingId ?? FindingId,
             PatternId = PatternId,
             PatternVersionId = VersionId,
             PatternKey = "network.nsg-deny",
