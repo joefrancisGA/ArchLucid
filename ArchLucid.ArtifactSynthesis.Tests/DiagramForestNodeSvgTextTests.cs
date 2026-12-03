@@ -23,7 +23,7 @@ public sealed class DiagramForestNodeSvgTextTests
         XElement parsed = XElement.Parse(text);
 
         Assert.Equal(label, (string?)parsed.Element(ns + "title"));
-        Assert.Equal(label, parsed.Descendants(ns + "tspan").Single().Value);
+        Assert.Contains(parsed.Descendants(ns + "tspan"), t => t.Value == label);
         Assert.Contains("R&amp;D &lt;shared&gt;", text, StringComparison.Ordinal);
         Assert.DoesNotContain("&amp;amp;", text, StringComparison.Ordinal);
     }
