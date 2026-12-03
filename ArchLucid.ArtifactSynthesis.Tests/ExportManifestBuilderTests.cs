@@ -117,7 +117,8 @@ public sealed class ArtifactPackagingServiceExportManifestTests
             artifacts,
             manifestJson,
             traceJson,
-            readme);
+            readme,
+            renderedArchitectureDiagramPng: [0x89, 0x50, 0x4E, 0x47]);
 
         using MemoryStream stream = new(package.Content);
         using ZipArchive archive = new(stream, ZipArchiveMode.Read);
@@ -134,10 +135,8 @@ public sealed class ArtifactPackagingServiceExportManifestTests
         doc.RootElement.GetProperty("ruleSetId").GetString().Should().Be("default-rules");
         doc.RootElement.GetProperty("ruleSetHash").GetString().Should().Be("RULE-HASH");
 
-        HashSet<string> listedPaths = doc.RootElement.GetProperty("files")
-            .EnumerateArray()
-            .Select(e => e.GetProperty("path").GetString()!)
-            .ToHashSet(StringComparer.Ordinal);
+        JsonElement[] fileRows = doc.RootElement.GetProperty("files").EnumerateArray().ToArray();
+        string[] listedPaths = fileRows.Select(e => e.GetProperty("path").GetString()!).ToArray();
 
         listedPaths.Should().NotContain("export-manifest.json");
         listedPaths.Should().Contain("manifest.json");
@@ -145,16 +144,30 @@ public sealed class ArtifactPackagingServiceExportManifestTests
         listedPaths.Should().Contain("README.txt");
         listedPaths.Should().Contain("package-metadata.json");
         listedPaths.Should().Contain("artifacts/diagram.md");
+        listedPaths.Should().Contain("artifacts/architecture-graph.png");
+        listedPaths.Should().Equal(archive.Entries
+            .Where(e => e.FullName != "export-manifest.json")
+            .Select(e => e.FullName)
+            .OrderBy(path => path, StringComparer.Ordinal));
 
-        JsonElement manifestFile = doc.RootElement.GetProperty("files")
-            .EnumerateArray()
-            .Single(e => e.GetProperty("path").GetString() == "manifest.json");
+        foreach (JsonElement row in fileRows)
+        {
+            string path = row.GetProperty("path").GetString()!;
+            using Stream zipEntry = archive.GetEntry(path)!.Open();
+            using MemoryStream uncompressed = new();
+            zipEntry.CopyTo(uncompressed);
+            byte[] actualBytes = uncompressed.ToArray();
 
-        byte[] manifestBytes = Encoding.UTF8.GetBytes(manifestJson);
-        manifestFile.GetProperty("sha256").GetString()
-            .Should()
-            .Be(ExportManifestBuilder.ComputeSha256UpperHex(manifestBytes));
-        manifestFile.GetProperty("bytes").GetInt32().Should().Be(manifestBytes.Length);
+            if (path == "manifest.json")
+            {
+                actualBytes.Should().Equal(Encoding.UTF8.GetBytes(manifestJson));
+            }
+
+            row.GetProperty("sha256").GetString().Should().Be(
+                Convert.ToHexString(SHA256.HashData(actualBytes)), "the digest must describe {0}", path);
+            row.GetProperty("bytes").GetInt32().Should().Be(
+                actualBytes.Length, "the stored size must describe {0}", path);
+        }
     }
 
     [Fact]

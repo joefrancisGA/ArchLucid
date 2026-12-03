@@ -16,7 +16,8 @@ public sealed class DiagramExecutiveSparseResourceCaptionTests
     public void Compile_executive_sparse_snapshot_adds_first_twelve_resources_caption()
     {
         List<GraphNode> nodes = Enumerable.Range(0, 20)
-            .Select(index => CreateTopologyNode($"node-{index}", $"vm-{index}"))
+            .Reverse()
+            .Select(index => CreateTopologyNode($"node-{index:D2}", $"vm-{index:D2}"))
             .ToList();
 
         GraphSnapshot graph = new()
@@ -34,6 +35,9 @@ public sealed class DiagramExecutiveSparseResourceCaptionTests
         ast.CaptionLines.Should().ContainSingle()
             .Which.Should().Be("This view shows the first 12 resources drawn on this diagram from the collected snapshot. It is not a sponsor summary.");
         ast.Nodes.Should().HaveCount(12);
+        ast.Nodes.Select(node => node.SeedNodeId).Should().BeEquivalentTo(
+            Enumerable.Range(0, 12).Select(index => $"node-{index:D2}"),
+            "the fallback selects the first twelve resources by ordinal ARM ID, independent of snapshot order");
     }
 
     private static GraphNode CreateTopologyNode(string nodeId, string label)

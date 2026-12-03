@@ -21,8 +21,12 @@ public sealed class CoverageSummaryArtifactGeneratorTests
             ManifestId = Guid.NewGuid(),
             Requirements = new RequirementsCoverageSection
             {
-                Covered = [new RequirementCoverageItem { RequirementName = "R1" }],
-                Uncovered = [new RequirementCoverageItem { RequirementName = "R2" }],
+                Covered =
+                [
+                    new RequirementCoverageItem { RequirementName = "R1" },
+                    new RequirementCoverageItem { RequirementName = "R2" },
+                ],
+                Uncovered = [new RequirementCoverageItem { RequirementName = "R3" }],
             },
             Security = new SecuritySection { Gaps = ["missing WAF"] },
             Compliance = new ComplianceSection { Gaps = ["SOC gap"] },
@@ -41,7 +45,7 @@ public sealed class CoverageSummaryArtifactGeneratorTests
 
         using JsonDocument doc = JsonDocument.Parse(artifact.Content);
         JsonElement root = doc.RootElement;
-        root.GetProperty("CoveredRequirementCount").GetInt32().Should().Be(1);
+        root.GetProperty("CoveredRequirementCount").GetInt32().Should().Be(2);
         root.GetProperty("UncoveredRequirementCount").GetInt32().Should().Be(1);
         root.GetProperty("SecurityGapCount").GetInt32().Should().Be(1);
         root.GetProperty("ComplianceGapCount").GetInt32().Should().Be(1);

@@ -3,6 +3,7 @@ using ArchLucid.ArtifactSynthesis.FindingVerification.Models;
 using ArchLucid.Core.Findings;
 
 using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Wordprocessing;
 
 using FluentAssertions;
 
@@ -80,10 +81,14 @@ public sealed class FindingVerificationReportDocxRendererTests
 
         using MemoryStream stream = new(docx);
         using WordprocessingDocument document = WordprocessingDocument.Open(stream, false);
-        string xml = document.MainDocumentPart!.Document.OuterXml;
-
-        xml.Should().Contain("Severity");
-        xml.Should().Contain("Critical");
+        Table table = document.MainDocumentPart!.Document.Descendants<Table>()
+            .Single(t => t.Elements<TableRow>().First().Elements<TableCell>().First().InnerText == "Finding ID");
+        TableRow[] rows = table.Elements<TableRow>().ToArray();
+        rows.Should().HaveCount(2);
+        rows[0].Elements<TableCell>().Select(cell => cell.InnerText).Should().Equal(
+            "Finding ID", "Title", "Severity", "Status", "Trace");
+        rows[1].Elements<TableCell>().Select(cell => cell.InnerText).Should().Equal(
+            "finding-a", "Public storage", "Critical", "Materialized", "RV-003 matched");
     }
 
     [Fact]
