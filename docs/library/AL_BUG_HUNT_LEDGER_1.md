@@ -7240,18 +7240,26 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 ## Zone: authority-pipeline-payload
 
 - **id:** authority-pipeline-payload
-- **status:** unseeded
+- **status:** open
 - **impact:** medium
 - **aliases:** authority payload; pipeline work payload
 - **paths:** ArchLucid.Application/Runs/Orchestration/AuthorityPipelineWorkPayload.cs
 - **test-filter:** FullyQualifiedName~AuthorityPipelineWorkPayloadJsonTests|FullyQualifiedName~AuthorityPipelineWorkPayloadDocumentsNullElementTests|FullyQualifiedName~AuthorityPipelineWorkPayloadHunt259
-- **hunts:** 0
+- **hunts:** 1
 - **bugs-found:** 0
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** never
+- **last-hunt:** 2026-12-03
 - **last-bug:** never
 - **related-pd-tb:** none
-- **code-changed-since:** yes
+- **code-changed-since:** no
+
+2026-12-03 seed hunt (seed-only, pass #1): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*; run-log streak on `application-pilots` is **1× seed-only**, not **3×**.). Picker **`authority-pipeline-payload`** (`seedHunt: true`; catalog **unseeded**, **0** open rows). Re-read `AuthorityPipelineWorkPayload` identifier/multiline guards and JSON materialize paths after `application-pilots` seed-only; hunts **#251**–**#259** + October multiline/NBSP family already saturate `EnsureMutableCollections` / `IsValidForProcessing`; no hunt-ready failing repro (including combining-mark-on-names, tab-only bodies, omitted `workKind`, duplicate documents, content-type charset tokens). Scoped filter **55/55** @ `984367de1c` (`RunAnalyzers=false`). Seeded five pass-#1 `(candidate)` monitors below; no production code changed. Private beta: n/a.
+
+- [ ] (candidate) `HasUsableMultilineBodyText` — U+FEFF byte-order mark only prefix on policy or constraint line — locus: substantive scan vs BOM strip; input: pasted requirements export; wrong outcome: silent drop; reachability: deferred resume (pass-1 reseed).
+- [ ] (candidate) `HasUsableDocumentContentType` — base MIME type with only exotic whitespace after `NormalizeContentTypeForLookup` — locus: compact token guard; input: `text/plain; charset=utf-8`; wrong outcome: keep vs drop parity drift; reachability: document list materialize (pass-1 reseed).
+- [ ] (candidate) `IsValidForProcessing` — `WorkKind` string name in JSON when numeric enum binding drifts — locus: STJ enum handling; input: string `Execute` vs omitted property; wrong outcome: false negative processing gate; reachability: outbox worker (pass-1 reseed).
+- [ ] (candidate) `MaterializeStringList` — dead helper still diverges from multiline list guards if re-wired — locus: private helper; input: NBSP-only inline requirement; wrong outcome: fail-open list retention; reachability: refactor hazard (pass-1 reseed).
+- [ ] (candidate) `HasNoInternalWhitespace` — evidence bundle id with U+202F narrow no-break space interior — locus: compact id guard; input: bundle id paste; wrong outcome: pass gate but break lookup; reachability: evidence bundle resume (pass-1 reseed).
 
 ### Hypotheses
 2026-11-17 thorough hunt #259 (dry): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Cheap-disproof closed five reseed `(candidate)` rows from hunt #258 pick — **invalid** omitted `workKind` treating default `Execute` as schema drift (2026-09-26 thorough hunt + regression `Deserialize_defaults_work_kind_to_execute_when_json_omits_work_kind`; out-of-range numerics already gated via `Enum.IsDefined`), **valid-no-repro** tab-only document or declaration `content` (`HasSubstantiveText` rejects whitespace-only before the multiline tab allowance; regression `Deserialize_filters_document_when_content_is_tab_only`), **valid-no-repro** ASCII leading/trailing spaces on `evidenceBundleId` (`AuthorityPipelineMaterializeWork` trims before repository lookup; regression `IsValidForProcessing_allows_evidence_bundle_id_with_ascii_leading_and_trailing_spaces`), **valid-no-repro** duplicate documents with identical name and content type (filter-only materialize; regression `Deserialize_keeps_duplicate_documents_with_same_name_and_content_type`), **valid-no-repro** unsupported MIME base with charset suffix keeps raw `contentType` for connector warn-skip (2026-10-30 charset parity; regression `Deserialize_keeps_document_when_content_type_is_unsupported_base_with_charset_parameter`). Added `AuthorityPipelineWorkPayloadHunt259ProbeTests`; bonus regression `Deserialize_rejects_negative_work_kind_numeric_values`. Reseeded five `(candidate)` rows below. Scoped filter **55/55** passed (`RunAnalyzers=false`). Private beta: n/a.

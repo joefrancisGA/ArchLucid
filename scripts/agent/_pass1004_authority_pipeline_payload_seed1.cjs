@@ -1,0 +1,32 @@
+const fs = require("fs");
+const ledger = "C:/archlucid/archlucid/docs/library/AL_BUG_HUNT_LEDGER_1.md";
+let raw = fs.readFileSync(ledger, "utf8");
+const useCrlf = raw.includes("\r\n");
+let text = raw.replace(/\r\n/g, "\n");
+const zoneMarker = "## Zone: authority-pipeline-payload\n";
+const zidx = text.indexOf(zoneMarker);
+if (zidx < 0) throw new Error("zone missing");
+const guard = "2026-12-03 seed hunt (seed-only, pass #1):";
+if (text.indexOf(guard, zidx) >= 0 && text.indexOf(guard, zidx) < zidx + 8000) {
+  console.log("already patched");
+  process.exit(0);
+}
+const diary = `${guard} no rotation (\`shouldRotate: false\`; reason: *No low-yield streak; keep default picker choice.*; run-log streak on \`application-pilots\` is **1× seed-only**, not **3×**.). Picker **\`authority-pipeline-payload\`** (\`seedHunt: true\`; catalog **unseeded**, **0** open rows). Re-read \`AuthorityPipelineWorkPayload\` identifier/multiline guards and JSON materialize paths after \`application-pilots\` seed-only; hunts **#251**–**#259** + October multiline/NBSP family already saturate \`EnsureMutableCollections\` / \`IsValidForProcessing\`; no hunt-ready failing repro (including combining-mark-on-names, tab-only bodies, omitted \`workKind\`, duplicate documents, content-type charset tokens). Scoped filter **55/55** @ \`984367de1c\` (\`RunAnalyzers=false\`). Seeded five pass-#1 \`(candidate)\` monitors below; no production code changed. Private beta: n/a.\n\n`;
+const anchor = "### Hypotheses\n";
+const insertAt = text.indexOf(anchor, zidx);
+if (insertAt < 0) throw new Error("anchor");
+text = text.slice(0, insertAt) + diary + text.slice(insertAt);
+const reseed = `- [ ] (candidate) \`HasUsableMultilineBodyText\` — U+FEFF byte-order mark only prefix on policy or constraint line — locus: substantive scan vs BOM strip; input: pasted requirements export; wrong outcome: silent drop; reachability: deferred resume (pass-1 reseed).\n- [ ] (candidate) \`HasUsableDocumentContentType\` — base MIME type with only exotic whitespace after \`NormalizeContentTypeForLookup\` — locus: compact token guard; input: \`text/plain;\u00A0charset=utf-8\`; wrong outcome: keep vs drop parity drift; reachability: document list materialize (pass-1 reseed).\n- [ ] (candidate) \`IsValidForProcessing\` — \`WorkKind\` string name in JSON when numeric enum binding drifts — locus: STJ enum handling; input: string \`Execute\` vs omitted property; wrong outcome: false negative processing gate; reachability: outbox worker (pass-1 reseed).\n- [ ] (candidate) \`MaterializeStringList\` — dead helper still diverges from multiline list guards if re-wired — locus: private helper; input: NBSP-only inline requirement; wrong outcome: fail-open list retention; reachability: refactor hazard (pass-1 reseed).\n- [ ] (candidate) \`HasNoInternalWhitespace\` — evidence bundle id with U+202F narrow no-break space interior — locus: compact id guard; input: bundle id paste; wrong outcome: pass gate but break lookup; reachability: evidence bundle resume (pass-1 reseed).\n\n`;
+const didx = text.indexOf(diary, zidx) + diary.length;
+text = text.slice(0, didx) + reseed + text.slice(didx);
+const metaOld = "- **id:** authority-pipeline-payload\n- **status:** unseeded\n- **impact:** medium\n- **aliases:** authority payload; pipeline work payload\n- **paths:** ArchLucid.Application/Runs/Orchestration/AuthorityPipelineWorkPayload.cs\n- **test-filter:** FullyQualifiedName~AuthorityPipelineWorkPayloadJsonTests|FullyQualifiedName~AuthorityPipelineWorkPayloadDocumentsNullElementTests|FullyQualifiedName~AuthorityPipelineWorkPayloadHunt259\n- **hunts:** 0\n- **bugs-found:** 0\n- **consecutive-dry-hunts:** 0\n- **last-hunt:** never\n- **last-bug:** never\n- **related-pd-tb:** none\n- **code-changed-since:** yes";
+const metaNew = "- **id:** authority-pipeline-payload\n- **status:** open\n- **impact:** medium\n- **aliases:** authority payload; pipeline work payload\n- **paths:** ArchLucid.Application/Runs/Orchestration/AuthorityPipelineWorkPayload.cs\n- **test-filter:** FullyQualifiedName~AuthorityPipelineWorkPayloadJsonTests|FullyQualifiedName~AuthorityPipelineWorkPayloadDocumentsNullElementTests|FullyQualifiedName~AuthorityPipelineWorkPayloadHunt259\n- **hunts:** 1\n- **bugs-found:** 0\n- **consecutive-dry-hunts:** 0\n- **last-hunt:** 2026-12-03\n- **last-bug:** never\n- **related-pd-tb:** none\n- **code-changed-since:** no";
+const metaIdx = text.indexOf(metaOld, zidx);
+if (metaIdx < 0) throw new Error("meta missing");
+text = text.slice(0, metaIdx) + metaNew + text.slice(metaIdx + metaOld.length);
+if (useCrlf) text = text.replace(/\n/g, "\r\n");
+fs.writeFileSync(ledger, text);
+const jsonl = "C:/archlucid/archlucid/docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl";
+const line = JSON.stringify({ at: new Date().toISOString(), set: 1, outcome: "seed-only", zoneId: "authority-pipeline-payload", note: "authority-pipeline-payload seed-only pass 1 reseed 55/55", paths: ["docs/library/AL_BUG_HUNT_LEDGER_1.md", "docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl"] }) + "\n";
+fs.appendFileSync(jsonl, useCrlf ? line.replace(/\n/g, "\r\n") : line);
+console.log("ok");
