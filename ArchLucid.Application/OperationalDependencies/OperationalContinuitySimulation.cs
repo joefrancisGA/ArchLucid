@@ -266,16 +266,17 @@ public static class OperationalContinuitySimulation
         if (nodeIds.Contains(UnknownAlternative) || nodes.Length + gatesForEvaluation.Count + 1 > MaxScenarioNodes)
             return Unavailable("model-budget-exceeded", "bounded-topology-limit");
 
-        var removed = new List<string>(changes.Count);
-        foreach (var change in changes)
+        var removed = new string[changes.Count];
+        var seenGates = new HashSet<string>(StringComparer.Ordinal);
+        for (int i = 0; i < changes.Count; i++)
         {
+            var change = changes[i];
             if (!gates.TryGetValue((change.DependentId, change.RelationshipRecordId), out var gate)
                 || gate.Binding.ControlKind != change.Kind || gate.Binding.ControlId != change.ControlId
-                || removed.Contains(gate.Id, StringComparer.Ordinal))
+                || !seenGates.Add(gate.Id))
                 return Unavailable("insufficient-evidence", "exact-grant-or-network-control-not-verified");
 
-            // Keep gates in the same order as their requested changes.
-            removed.Add(gate.Id);
+            removed[i] = gate.Id;
         }
 
         bool complete = receipt.CompleteForModeledScope && allGroupsQualified && observations.Count == nodes.Length
@@ -307,11 +308,11 @@ public static class OperationalContinuitySimulation
         for (int i = 0; i < changes.Count; i++)
             AddScenario([changes[i]], [removed[i]]);
         if (changes.Count > 1)
-            AddScenario(changes.ToArray(), removed.ToArray());
+            AddScenario(changes.ToArray(), removed);
 
         var result = new OperationalContinuityResult(context, "modeled", complete, scenarios.AsReadOnly(),
             evidence.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray(),
-            Array.AsReadOnly(limitations.Select(OperationalContinuityLimitation.FromString).ToArray()), "", "");
+            limitations.ConvertAll(OperationalContinuityLimitation.FromString).AsReadOnly(), "", "");
         return Present(result);
 
         OperationalContinuityResult Unavailable(string status, string reason) =>
@@ -400,7 +401,7 @@ public static class OperationalContinuitySimulation
         {
             string name = string.Join(" + ", scenario.Changes.Select(c => c.Kind));
             int root = id++;
-            diagram.AppendLine($"    n{root}[\"{name}\"]");
+            diagram.AppendLine($"    fnd119_n{root}[\"{name}\"]");
             report.AppendLine($"\n## {name}");
             foreach (var change in scenario.Changes)
                 report.AppendLine($"- Control {Safe(change.ControlId)} / evidence {Safe(change.RelationshipRecordId)}");
@@ -409,7 +410,7 @@ public static class OperationalContinuitySimulation
             foreach (var row in scenario.Services)
             {
                 string label = new(row.Label.Take(72).Select(c => char.IsAsciiLetterOrDigit(c) || c is ' ' or '-' ? c : ' ').ToArray());
-                diagram.AppendLine($"    n{root} --> n{id++}[\"{label}: {row.Change}\"]");
+                diagram.AppendLine($"    fnd119_n{root} --> fnd119_n{id++}[\"{label}: {row.Change}\"]");
                 report.AppendLine($"- {Safe(row.Label)}: {row.Before} → {row.After} ({row.Change}). Evidence: {Safe(row.BaselineEvidenceId ?? "not established")}.");
             }
         }

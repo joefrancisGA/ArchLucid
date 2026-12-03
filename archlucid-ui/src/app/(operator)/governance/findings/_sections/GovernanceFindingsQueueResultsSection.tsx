@@ -267,6 +267,12 @@ export function GovernanceFindingsQueueResultsSection(
 
       {!props.loading && props.displayedRows.length > 0 ? (
         <>
+          <p
+            className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+            data-testid="governance-findings-visible-queue-honesty"
+          >
+            {props.displayedRows.length} visible queue record{props.displayedRows.length === 1 ? "" : "s"}; filters and scope may hide other records.
+          </p>
           <SponsorStorySynopsisFromCounts
             packageTitle={props.sponsorSynopsisPackageTitle}
             counts={props.sponsorSynopsisCounts}

@@ -12,6 +12,7 @@ import type { GovernanceFindingsFetchFailure } from "@/components/governance/fin
 import type { GovernanceFindingsFilterPreset } from "@/components/governance/findings/governance-findings-filter-presets";
 import type { IntegrationConnectChecklistStep } from "@/components/integrations/IntegrationConnectChecklist";
 import type { GovernanceFindingQueueRow } from "@/app/(operator)/governance/findings/governance-finding-queue-row";
+import { formatGovernanceFindingsQueueCountBreakdown } from "@/app/(operator)/governance/findings/governance-findings-queue-presentation";
 import type { CanonicalObjectSecondaryViewPresentation } from "@/lib/canonical-object-home-registry";
 import type { RiskRegisterFilter } from "@/lib/architecture/architecture-risk-register-page";
 import type { ArchitectureRiskRegisterSummary } from "@/lib/architecture/architecture-risk-register-page";
@@ -179,7 +180,11 @@ export function GovernanceFindingsQueueAssignedToMeShell(
           resultsLabel={
             props.loading
               ? "Loading findings…"
-              : `${props.displayedRows.length} of ${props.scopedRows.length} findings`
+              : formatGovernanceFindingsQueueCountBreakdown(
+                  props.displayedRows,
+                  props.scopedRows,
+                  props.activeFiltersSummary !== null,
+                )
           }
           filterSummary={props.activeFiltersSummary}
         />

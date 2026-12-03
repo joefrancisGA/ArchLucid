@@ -1,11 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 
 import { OperatorPageContainer } from "@/components/operator/OperatorPageContainer";
 import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
-import { InfrastructureOverviewClient } from "@/app/(operator)/governance/infrastructure/_sections/InfrastructureOverviewClient";
 import { ProductLineHomeJobChooser } from "@/components/product-line/ProductLineHomeJobChooser";
 import { useProductLine } from "@/components/product-line/ProductLineProvider";
 import { OPERATOR_LAYOUT, OPERATOR_LINK } from "@/lib/design-tokens";
@@ -16,6 +16,14 @@ import {
   ARCHITECTURE_HOME_SECURITY_ENV_HINT_TITLE,
   PRODUCT_LINE_OPEN_INTERNAL_LINK_LABEL,
 } from "@/lib/product-line/product-line-copy";
+
+// The architecture branch of / never renders the SecureNow overview. Keep the
+// overview separately loadable without disabling SSR on the SecureNow branch.
+const SecureNowHome = dynamic(
+  () => import("@/app/(operator)/governance/infrastructure/_sections/InfrastructureOverviewClient")
+    .then((module) => module.InfrastructureOverviewClient),
+  { loading: () => <p role="status" className="px-4 py-4">Loading SecureNow overview…</p> },
+);
 
 export function ProductLineHomeSwitch(props: { readonly architectureHome?: ReactNode }): React.JSX.Element {
   const { productLine, setProductLine } = useProductLine();
@@ -32,7 +40,7 @@ export function ProductLineHomeSwitch(props: { readonly architectureHome?: React
             onSelect={setProductLine}
           />
         ) : null}
-        <InfrastructureOverviewClient secureNowHome />
+        <SecureNowHome secureNowHome />
       </>
     );
   }

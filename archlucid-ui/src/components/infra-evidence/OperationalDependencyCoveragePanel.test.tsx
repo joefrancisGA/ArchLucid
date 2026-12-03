@@ -50,6 +50,24 @@ describe("OperationalDependencyCoveragePanel", () => {
     expect(download).toHaveBeenCalledWith("operational-dependency-coverage.md", response.assessment.reportMarkdown, "text/markdown;charset=utf-8");
   });
 
+  it.each(["architecture", "inventory"] as const)("keeps the optional continuity projection in the %s diagram and download", async (source) => {
+    const diagramMermaid = response.assessment.diagramMermaid + '\n    subgraph fnd119_scope["Modeled operational continuity (not observed)"]\n'
+      + '      fnd119_n0["Orders: new-modeled-outage"]\n    end\n';
+    const reportMarkdown = response.assessment.reportMarkdown + "\n\n# Operational continuity preview\nOrders: new-modeled-outage.";
+    apiGet.mockResolvedValueOnce({ targets: response.targets })
+      .mockResolvedValueOnce({ ...response, assessment: { ...response.assessment, diagramMermaid, reportMarkdown } });
+    render(<OperationalDependencyCoveragePanel source={source} sourceId="record" />);
+    fireEvent.click(screen.getByRole("button", { name: "Load dependency coverage" }));
+    fireEvent.change(await screen.findByLabelText("Service or component"), { target: { value: "graph:orders" } });
+    fireEvent.change(screen.getByLabelText("Environment"), { target: { value: "production" } });
+    fireEvent.click(screen.getByRole("button", { name: "Assess coverage" }));
+    await waitFor(() => expect(screen.getByText("Unknown", { exact: true })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Show dependency diagram" }));
+    expect(screen.getByText(/Modeled operational continuity \(not observed\)/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Download coverage report" }));
+    expect(download).toHaveBeenCalledWith("operational-dependency-coverage.md", reportMarkdown, "text/markdown;charset=utf-8");
+  });
+
   it("requests only the selected read-only public-access scenario and does not show safe when the route is unknown", async () => {
     const id = "arm:/subscriptions/sub/resourcegroups/rg/providers/microsoft.storage/storageaccounts/orders";
     apiGet.mockResolvedValueOnce({ targets: [...response.targets, { id, label: "Orders data", kind: "Data" }] })

@@ -38,6 +38,32 @@ public sealed class OperationalContinuitySimulationTests
     }
 
     [Fact]
+    public void Single_change_results_keep_their_own_gate_when_actions_reverse_order()
+    {
+        var fixture = new Fixture();
+        var receipt = fixture.Receipt with
+        {
+            Nodes = fixture.Receipt.Nodes.Select(node => node.NodeId == "private-link"
+                ? node with { State = OperationalAvailability.Unavailable }
+                : node).ToArray(),
+        };
+        var result = Assert.IsType<OperationalContinuityResult>(fixture.Run([Remove, Revoke], receipt));
+
+        Assert.Collection(result.Scenarios,
+            keepGrant =>
+            {
+                Assert.Equal(Remove, Assert.Single(keepGrant.Changes));
+                Assert.Equal("available-in-modeled-scope", keepGrant.Services.Single(row => row.Id == "orders").Change.ToString());
+            },
+            removeGrant =>
+            {
+                Assert.Equal(Revoke, Assert.Single(removeGrant.Changes));
+                Assert.Equal("new-modeled-outage", removeGrant.Services.Single(row => row.Id == "orders").Change.ToString());
+            },
+            combined => Assert.Equal(2, combined.MinimumNewCriticalOutages));
+    }
+
+    [Fact]
     public void Revoking_an_exact_grant_does_not_remove_the_identity_or_unrelated_access()
     {
         var f = new Fixture(sharedIdentity: true);
@@ -147,6 +173,7 @@ public sealed class OperationalContinuitySimulationTests
         Assert.Equal("not-pinned", result.RecoveryObjective);
     }
 
+
     [Fact]
     public void Recorded_zero_outages_and_an_absent_policy_have_distinct_results_for_the_same_outage()
     {
@@ -166,6 +193,51 @@ public sealed class OperationalContinuitySimulationTests
         Assert.Equal("not-pinned", unpinnedCombined.CriticalOutageObjective);
         Assert.Contains("approved-no-outage-objective", limited.EvidenceIds);
         Assert.DoesNotContain("approved-no-outage-objective", unpinned.EvidenceIds);
+    }
+
+    [Fact]
+    public async Task Existing_coverage_surfaces_share_the_same_advisory_projection_without_reclassifying_coverage()
+    {
+        var fixture = new Fixture();
+        var noScenario = new PreviewSource(null);
+        var reader = new OperationalContinuityPreviewReader(noScenario, new PreviewClock(Now));
+        Assert.Same(fixture.Coverage, await reader.AppendAsync(fixture.Graph, fixture.Request, fixture.Coverage, CancellationToken.None));
+
+        var recipe = new PreviewSource(new OperationalContinuityScenarioPackage(fixture.Receipt, [Revoke, Remove]));
+        var publisher = new OperationalContinuityPreviewReader(recipe, new PreviewClock(Now));
+        var result = await publisher.AppendAsync(fixture.Graph, fixture.Request, fixture.Coverage, CancellationToken.None);
+        Assert.Equal(fixture.Receipt.Context, recipe.LastContext);
+        Assert.Same(fixture.Coverage.Classes, result.Classes);
+        Assert.Same(fixture.Coverage.Relationships, result.Relationships);
+        Assert.StartsWith(fixture.Coverage.ReportMarkdown.TrimEnd(), result.ReportMarkdown);
+        Assert.Contains("new-modeled-outage", result.DiagramMermaid, StringComparison.Ordinal);
+        Assert.Contains("new-modeled-outage", result.ReportMarkdown, StringComparison.Ordinal);
+        Assert.Contains("fnd119_n0", result.DiagramMermaid, StringComparison.Ordinal);
+        Assert.Contains("Modeled operational continuity (not observed)", result.DiagramMermaid, StringComparison.Ordinal);
+
+        var wrongScope = new PreviewSource(new OperationalContinuityScenarioPackage(fixture.Receipt with
+        {
+            Context = fixture.Receipt.Context with { Environment = "other" },
+        }, [Revoke]));
+        var wrongReader = new OperationalContinuityPreviewReader(wrongScope, new PreviewClock(Now));
+        Assert.Same(fixture.Coverage, await wrongReader.AppendAsync(fixture.Graph, fixture.Request, fixture.Coverage, CancellationToken.None));
+    }
+
+    private sealed class PreviewSource(OperationalContinuityScenarioPackage? package) : IOperationalContinuityEvidenceSource
+    {
+        public OperationalContinuityContext? LastContext { get; private set; }
+
+        public Task<OperationalContinuityScenarioPackage?> ReadAsync(OperationalContinuityContext context, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            LastContext = context;
+            return Task.FromResult(package);
+        }
+    }
+
+    private sealed class PreviewClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 
     private static void SingleSurvives(OperationalContinuityScenarioResult scenario)
