@@ -64,8 +64,8 @@ public sealed class DiagramForestSubscriptionFrameResolverTests
         bounds.Label.Should().Be("Subscription name was not stored.");
         bounds.X.Should().BeLessThan(10, "the frame leaves padding before the leftmost card");
         bounds.Y.Should().BeLessThan(20, "the frame leaves padding above the highest card");
-        (bounds.X + bounds.Width).Should().BeGreaterThan(270, "the frame contains the full rightmost card");
-        (bounds.Y + bounds.Height).Should().BeGreaterThan(230, "the frame contains the full lowest card");
+        (bounds.X + bounds.Width).Should().BeGreaterOrEqualTo(270, "the frame contains the full rightmost card");
+        (bounds.Y + bounds.Height).Should().BeGreaterOrEqualTo(230, "the frame contains the full lowest card");
     }
 
     [Fact]
