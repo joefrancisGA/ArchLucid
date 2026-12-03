@@ -64,6 +64,12 @@ test("wire: status JSON matches C# golden fixtures", async () => {
   );
 });
 
+test("wire: Unicode at the status cap matches the C# golden fixture", async () => {
+  const actual = buildStatusCreateJson("x".repeat(511) + "𠀀!", null);
+
+  assert.equal(actual, await loadFixture("status-create.unicode-boundary.sample.json"));
+});
+
 test("buildBody prepends marker", () => {
   assert.equal(buildBody("<!-- m -->", "x"), "<!-- m -->\nx");
 });

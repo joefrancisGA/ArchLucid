@@ -11,7 +11,13 @@ export function buildThreadCreateJson(markdown) {
 
 export function buildStatusCreateJson(description, targetUrl) {
   let desc = description ?? "";
-  if (desc.length > 512) desc = desc.slice(0, 512);
+  const maxDescriptionUnits = 512;
+  if (desc.length > maxDescriptionUnits) {
+    const high = desc.charCodeAt(maxDescriptionUnits - 1);
+    const low = desc.charCodeAt(maxDescriptionUnits);
+    const splitsPair = high >= 0xd800 && high <= 0xdbff && low >= 0xdc00 && low <= 0xdfff;
+    desc = desc.slice(0, splitsPair ? maxDescriptionUnits - 1 : maxDescriptionUnits);
+  }
 
   const o = {
     state: "succeeded",
