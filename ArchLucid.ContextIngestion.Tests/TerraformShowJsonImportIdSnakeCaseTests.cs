@@ -58,6 +58,7 @@ public sealed class TerraformShowJsonImportIdSnakeCaseTests
         IReadOnlyList<CanonicalObject> objects = await _sut.ParseAsync(declaration, CancellationToken.None);
 
         CanonicalObject resource = objects.Should().ContainSingle().Subject;
-        resource.Properties.Should().Contain("tf.import_id", "東京🚀/Case-A");
+        resource.Properties.Should().ContainKey("tf.import_id");
+        resource.Properties["tf.import_id"].Should().Be("東京🚀/Case-A");
     }
 }
