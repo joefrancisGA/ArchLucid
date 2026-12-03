@@ -1,0 +1,39 @@
+name: Approved architecture registry migration 448 proof
+on:
+  push:
+    branches: [evidence/approved-architecture-migration-448-20261203]
+    paths: [.github/workflows/approved-architecture-migration-448-proof.yml]
+permissions:
+  contents: read
+jobs:
+  registry-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    env:
+      TEST_CASE: ArchLucid.Api.Tests.ApprovedArchitectureRegistrySqlIntegrationTests.Migration_448_keeps_registry_mutations_and_historical_citations_in_exact_scope
+      TEST_REVISION: a4b21350a11356ae4151d95040c5550972b6f94c
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TEST_REVISION }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Verify source revision and compile
+        run: |
+          test "$(git rev-parse HEAD)" = "$TEST_REVISION"
+          printf 'Test source `%s`\n' "$TEST_REVISION" >> "$GITHUB_STEP_SUMMARY"
+          dotnet build ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release -m:1 -p:TreatWarningsAsErrors=true
+      - name: Run exactly one case on fresh disposable SQL
+        run: |
+          printf '\n%s\n' "$TEST_CASE" >> scripts/ci/focused-api-sql-cases.txt
+          bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/registry-m448" --case "$TEST_CASE"
+      - name: Retain exact SQL result
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: approved-architecture-migration-448-sql
+          path: ${{ runner.temp }}/registry-m448/
+          retention-days: 7
+          if-no-files-found: warn
