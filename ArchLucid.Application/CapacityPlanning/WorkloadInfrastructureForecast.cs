@@ -31,6 +31,7 @@ public static class WorkloadInfrastructureForecast
 
         decimal cpu = 0, worker = 0, sql = 0, storage = 0, input = 0, output = 0;
         decimal memoryRequired = 0;
+        decimal memoryGiBSeconds = 0;
         foreach (Demand d in demands)
         {
             if (d.Count < 0 || d.CpuSecondsEach < 0 || d.WorkerSecondsEach < 0 ||
@@ -38,7 +39,9 @@ public static class WorkloadInfrastructureForecast
                 d.InputTokensEach < 0 || d.OutputTokensEach < 0)
                 throw new ArgumentOutOfRangeException(nameof(demands));
             cpu = checked(cpu + d.Count * d.CpuSecondsEach);
-            worker = checked(worker + d.Count * d.WorkerSecondsEach);
+            decimal demandWorkerSeconds = checked(d.Count * d.WorkerSecondsEach);
+            worker = checked(worker + demandWorkerSeconds);
+            memoryGiBSeconds = checked(memoryGiBSeconds + demandWorkerSeconds * d.MemoryGiBPerWorker);
             sql = checked(sql + d.Count * d.SqlOperationsEach);
             storage = checked(storage + d.Count * d.StorageGiBMonthsEach);
             input = checked(input + d.Count * d.InputTokensEach);
@@ -53,7 +56,7 @@ public static class WorkloadInfrastructureForecast
             && required <= int.MaxValue;
         int count = required > int.MaxValue ? int.MaxValue : (int)required;
         decimal? cost = prices is null ? null : checked(
-            cpu * prices.VcpuSecondUsd + worker * memoryRequired * prices.MemoryGiBSecondUsd +
+            cpu * prices.VcpuSecondUsd + memoryGiBSeconds * prices.MemoryGiBSecondUsd +
             sql * prices.SqlOperationUsd + storage * prices.StorageGiBMonthUsd +
             input * prices.InputTokenUsd + output * prices.OutputTokenUsd);
         return new Result(cpu, worker, sql, storage, input, output, count, feasible, cost,
