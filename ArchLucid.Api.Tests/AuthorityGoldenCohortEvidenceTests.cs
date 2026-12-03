@@ -16,6 +16,7 @@ using ArchLucid.Contracts.Persistence.DecisionTraces;
 using ArchLucid.Contracts.Persistence.Graph;
 using ArchLucid.Contracts.Governance.PolicyPacks;
 using ArchLucid.Contracts.Requests;
+using ArchLucid.Core.Analysis;
 using ArchLucid.Core.GoldenCorpus;
 using ArchLucid.Core.Governance.PolicyPacks;
 using ArchLucid.Core.Governance.PolicyPacks.CuratedRules;
