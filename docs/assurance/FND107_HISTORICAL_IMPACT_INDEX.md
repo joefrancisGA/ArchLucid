@@ -49,6 +49,12 @@ BEGIN
 END;
 ```
 
+For a repeatable preflight, run the [read-only summary script](../../scripts/ops/read-historical-impact-migration-journal.sql)
+in that same authorized catalog. Record only an approved catalog alias and the returned counts and shape in any
+shared evidence. A missing object may mean missing metadata visibility. Confirm visibility separately before
+interpreting `no-visible-index-evidence` as a clean baseline. Neither a recognized shape nor a successful
+query authorizes rollout.
+
 A journal entry for the review-drafts migration is independent of the Historical Impact migration. Keep these cases distinct:
 
 | Journal and objects | Rollout evidence required |
