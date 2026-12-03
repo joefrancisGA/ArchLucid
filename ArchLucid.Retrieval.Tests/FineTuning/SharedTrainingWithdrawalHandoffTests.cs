@@ -74,7 +74,7 @@ public sealed class SharedTrainingWithdrawalHandoffTests
     }
 
     [Fact]
-    public void Next_batch_rechecks_queued_jobs_and_excludes_only_the_withdrawn_tenants_epoch()
+    public void Next_batch_rechecks_queued_jobs_and_keeps_withdrawn_job_excluded_across_consent_epoch_changes()
     {
         var withdrawnJob = Key();
         var eligibleJob = Key();
