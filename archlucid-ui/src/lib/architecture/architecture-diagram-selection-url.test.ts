@@ -26,6 +26,18 @@ describe("architectureDiagramSelectionUrlNeedsCleanup", () => {
   });
 });
 describe("resolveArchitectureDiagramCommittedSearch", () => {
+  it("keeps a committed editor toggle when the selected node has not changed", () => {
+    const open = "tab=architecture&diagKind=node&diagId=api&diagEdit=1";
+    const closed = "tab=architecture&diagKind=node&diagId=api";
+
+    expect(parseArchitectureDiagramSelectionFromSearch(
+      resolveArchitectureDiagramCommittedSearch(closed, open),
+    ).editorOpen).toBe(true);
+    expect(parseArchitectureDiagramSelectionFromSearch(
+      resolveArchitectureDiagramCommittedSearch(open, closed),
+    ).editorOpen).toBe(false);
+  });
+
   it("prefers committed window diagram params when the router search is stale", () => {
     expect(
       resolveArchitectureDiagramCommittedSearch(
