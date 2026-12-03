@@ -244,6 +244,31 @@ public sealed class TechnologyLedgerRunCommandServiceTests
         await act.Should().ThrowAsync<TechnologyLedgerEntryNotFoundException>();
     }
 
+    [Fact]
+    public async Task PatchEntryAsync_PromotionCannotDisplaceLockedChoice()
+    {
+        TechnologyLedgerEntry incumbent = CreateEntry(
+            "locked-current", TechnologyLedgerRole.Region, DateTime.UtcNow, isLocked: true);
+        TechnologyLedgerEntry candidate = CreateEntry(
+            "candidate", TechnologyLedgerRole.Region, DateTime.UtcNow, TechnologyLedgerStatus.Alternative);
+
+        await _ledgerRepository.AddAsync(incumbent);
+        await _ledgerRepository.AddAsync(candidate);
+
+        Func<Task> promote = () => _sut.PatchEntryAsync(
+            Scope, RunGuid, candidate.EntryId,
+            new PatchTechnologyLedgerEntryCommand { Status = TechnologyLedgerStatus.Chosen },
+            CancellationToken.None);
+
+        await promote.Should().ThrowAsync<TechnologyLedgerPatchValidationException>();
+
+        IReadOnlyList<TechnologyLedgerEntry> rows =
+            await _ledgerRepository.GetByRunIdAsync(Scope, RunId, CancellationToken.None);
+        rows.Single(row => row.EntryId == incumbent.EntryId).Status.Should().Be(TechnologyLedgerStatus.Chosen);
+        rows.Single(row => row.EntryId == incumbent.EntryId).IsLocked.Should().BeTrue();
+        rows.Single(row => row.EntryId == candidate.EntryId).Status.Should().Be(TechnologyLedgerStatus.Alternative);
+    }
+
     private TechnologyLedgerEntry CreateEntry(
         string entryId,
         TechnologyLedgerRole role,

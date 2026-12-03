@@ -33,6 +33,28 @@ public sealed class RequestConstraintCompoundIdentifierCamelCaseTests
         RequestConstraintClassifier.RequiresAiCapability(request).Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData("Enable Reno search for catalog records")]
+    [InlineData("Enable Pinot search for catalog records")]
+    public void RequiresSearchCapability_preserves_affirmative_search_after_product_names(string capability)
+    {
+        ArchitectureRequest request = CreateRequest(capabilities: [capability]);
+
+        RequestConstraintClassifier.RequiresSearchCapability(request).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("No search is needed")]
+    [InlineData("Not search for this release")]
+    [InlineData("No-search mode")]
+    [InlineData("Reno-search-client integration only")]
+    public void RequiresSearchCapability_still_rejects_negated_or_compound_search(string capability)
+    {
+        ArchitectureRequest request = CreateRequest(capabilities: [capability]);
+
+        RequestConstraintClassifier.RequiresSearchCapability(request).Should().BeFalse();
+    }
+
     private static ArchitectureRequest CreateRequest(
         List<string>? constraints = null,
         List<string>? capabilities = null)

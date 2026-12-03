@@ -31,7 +31,7 @@ export type PolicyPacksPageViewModel = {
   readonly workspaceSelectionLoading: boolean;
   readonly togglingAssignmentId: string | null;
   readonly togglingOrganizationRequiredAssignmentId: string | null;
-  readonly onToggleWorkspaceSelection: (assignmentId: string, nextEnabled: boolean) => Promise<void>;
+  readonly onToggleWorkspaceSelection: (assignmentId: string, nextEnabled: boolean) => Promise<boolean>;
   readonly onToggleOrganizationRequired: (assignmentId: string, nextOrganizationRequired: boolean) => Promise<void>;
   readonly packs: PolicyPack[];
   readonly effective: EffectivePolicyPackSet | null;

@@ -44,10 +44,15 @@ export function OperatorSegmentedModeToolbar(props: OperatorSegmentedModeToolbar
       return;
     }
 
-    const currentIndex = props.tabs.findIndex((tab) => tab.id === props.activeTabId);
+    const enabledTabs = props.tabs.filter((tab) => tab.disabled !== true);
+    const enabledButtons = Array.from(
+      event.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"),
+    );
+    const focusedIndex = enabledButtons.findIndex((button) => button === event.target);
+    const activeIndex = enabledTabs.findIndex((tab) => tab.id === props.activeTabId);
     const nextIndex = resolveNextTabIndex(
-      currentIndex < 0 ? 0 : currentIndex,
-      props.tabs.length,
+      focusedIndex >= 0 ? focusedIndex : Math.max(0, activeIndex),
+      enabledTabs.length,
       event.key,
       "horizontal",
     );
@@ -56,13 +61,14 @@ export function OperatorSegmentedModeToolbar(props: OperatorSegmentedModeToolbar
       return;
     }
 
-    const nextTab = props.tabs[nextIndex];
+    const nextTab = enabledTabs[nextIndex];
 
     if (nextTab === undefined) {
       return;
     }
 
     event.preventDefault();
+    enabledButtons[nextIndex]?.focus();
     props.onTabChange(nextTab.id);
   };
 
