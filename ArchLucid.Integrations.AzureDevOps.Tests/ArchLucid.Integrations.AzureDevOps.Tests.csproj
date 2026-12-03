@@ -31,10 +31,6 @@
     <None Update="tests\fixtures\azure-devops-pipeline-task\*.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-    <None Include="../integrations/azure-devops-task-manifest-delta-pr-comment/tests/fixtures/azure-devops-pipeline-task/status-create.unicode-boundary.sample.json">
-      <TargetPath>tests/fixtures/azure-devops-pipeline-task/status-create.unicode-boundary.sample.json</TargetPath>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
   </ItemGroup>
 
 </Project>
