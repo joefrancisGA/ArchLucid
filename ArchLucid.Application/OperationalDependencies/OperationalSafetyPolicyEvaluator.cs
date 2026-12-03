@@ -35,6 +35,24 @@ public static class OperationalSafetyPolicyEvaluator
         OperationalSafetyPolicy policy = pin.Effective;
         List<OperationalSafetyRuleResult> rules = [];
         rules.Add(EvaluateOutageLimit(policy, pin.ServiceId, scenario, modeledScopeComplete));
+        bool modeledOutageOrUncertainty = !modeledScopeComplete || scenario is null
+            || scenario.Services.Any(row => row.Change.ToString() is "new-modeled-outage" or "unknown")
+            || facts?.KnownOperationalRisk is OperationalRiskBand.High or OperationalRiskBand.Critical;
+        rules.AddRange(PlanningRules(policy, facts, modeledOutageOrUncertainty));
+
+        OperationalSafetyVerdict verdict = rules.Any(rule => rule.HardConstraint && rule.State == OperationalSafetyRuleState.Violated)
+            ? OperationalSafetyVerdict.Infeasible
+            : rules.Any(rule => rule.HardConstraint && rule.State == OperationalSafetyRuleState.Unknown)
+                || rules.All(rule => !rule.HardConstraint || rule.State == OperationalSafetyRuleState.Unconfigured)
+                ? OperationalSafetyVerdict.InsufficientEvidence
+                : OperationalSafetyVerdict.WithinModeledConstraints;
+        return new(verdict, rules.AsReadOnly());
+    }
+
+    internal static IReadOnlyList<OperationalSafetyRuleResult> PlanningRules(OperationalSafetyPolicy policy,
+        OperationalSafetyPlanningFacts? facts, bool modeledOutageOrUncertainty)
+    {
+        List<OperationalSafetyRuleResult> rules = [];
         rules.Add(CheckNumber("availability", policy.MinimumAvailabilityBasisPoints, facts?.ModeledAvailabilityBasisPoints, 10_000,
             (actual, configured) => actual >= configured));
         rules.Add(CheckNumber("downtime", policy.MaximumDowntimeSeconds, facts?.EstimatedDowntimeSeconds, int.MaxValue,
@@ -48,22 +66,12 @@ public static class OperationalSafetyPolicyEvaluator
             ? staff > 0 : null));
         rules.Add(CheckPreference("prefer-reversible-change", policy.PreferReversibleChange, facts?.VerifiedRollbackReadiness));
 
-        bool modeledOutageOrUncertainty = !modeledScopeComplete || scenario is null
-            || scenario.Services.Any(row => row.Change.ToString() is "new-modeled-outage" or "unknown")
-            || facts?.KnownOperationalRisk is OperationalRiskBand.High or OperationalRiskBand.Critical;
         // Tenant settings can require rollback for more scenarios, but cannot waive this baseline obligation.
         bool requiresRollback = policy.RequireRollbackEvidence == true || modeledOutageOrUncertainty;
         rules.Add(new("verified-rollback", true,
             requiresRollback ? AsState(facts?.VerifiedRollbackReadiness) : OperationalSafetyRuleState.Unconfigured,
             modeledOutageOrUncertainty ? "nonwaivable-for-modeled-disruption-or-unaccounted-impact" : "tenant-rollback-requirement"));
-
-        OperationalSafetyVerdict verdict = rules.Any(rule => rule.HardConstraint && rule.State == OperationalSafetyRuleState.Violated)
-            ? OperationalSafetyVerdict.Infeasible
-            : rules.Any(rule => rule.HardConstraint && rule.State == OperationalSafetyRuleState.Unknown)
-                || rules.All(rule => !rule.HardConstraint || rule.State == OperationalSafetyRuleState.Unconfigured)
-                ? OperationalSafetyVerdict.InsufficientEvidence
-                : OperationalSafetyVerdict.WithinModeledConstraints;
-        return new(verdict, rules.AsReadOnly());
+        return rules.AsReadOnly();
     }
 
     private static OperationalSafetyRuleResult EvaluateOutageLimit(OperationalSafetyPolicy policy, string serviceId,
