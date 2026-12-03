@@ -60,7 +60,7 @@ describe("ManifestTopDecisionsCard", () => {
       );
 
       expect(screen.getAllByText("Gateway choice")).toHaveLength(2);
-      expect(consoleError.mock.calls.map(([message]) => String(message))).not.toEqual(
+      expect(consoleError.mock.calls.map((args) => args.map(String).join(" "))).not.toEqual(
         expect.arrayContaining([expect.stringMatching(/same key/i)]),
       );
     } finally {
