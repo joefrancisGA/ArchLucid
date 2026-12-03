@@ -36,6 +36,20 @@ public sealed class DiagramForestCollapsedSingletonTailLabelsTests
     }
 
     [Fact]
+    public void BuildCollapsedSingletonTailInvitationLine_does_not_infer_a_missing_total_from_sample_names()
+    {
+        DiagramNode node = new()
+        {
+            Label = "Other resource groups",
+            IsCollapsedResourceGroupTail = true,
+            CollapsedResourceGroupTailMemberNames = ["rg-a", "rg-b"],
+        };
+
+        DiagramForestCollapsedSingletonTailLabels.BuildCollapsedSingletonTailInvitationLine(node)
+            .Should().Be("Isolated singleton resource group count was not stored on this card.");
+    }
+
+    [Fact]
     public void BuildCollapsedSingletonTailInvitationLine_mentions_sample_and_total()
     {
         DiagramNode node = new()
