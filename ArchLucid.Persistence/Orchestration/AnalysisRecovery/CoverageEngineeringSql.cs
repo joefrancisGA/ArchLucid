@@ -18,6 +18,21 @@ internal static class CoverageEngineeringSql
         "FROM dbo.CoverageEngineeringImpacts WHERE " + Scope +
         " AND CaseId = @CaseId ORDER BY CASE WHEN RevalidatedByAssessmentId IS NULL THEN 0 ELSE 1 END, ObservedUtc, AssessmentId;";
 
+    public const string FindOpenContradictionCase = """
+        SELECT c.CaseId
+        FROM dbo.CoverageEngineeringCases AS c
+        WHERE c.TenantId = @TenantId AND c.WorkspaceId = @WorkspaceId AND c.ProjectId = @ProjectId
+            AND c.SubjectKey = @SubjectKey AND c.Product = @Product AND c.Dimension = @Dimension
+            AND c.Status IN ('open', 'triaged')
+            AND EXISTS (
+                SELECT 1
+                FROM dbo.CoverageEngineeringImpacts AS i
+                WHERE i.TenantId = c.TenantId AND i.WorkspaceId = c.WorkspaceId AND i.ProjectId = c.ProjectId
+                    AND i.CaseId = c.CaseId AND i.AssessmentId = @AssessmentId
+                    AND i.EvidenceArtifactId = @EvidenceArtifactId AND i.RevalidatedByAssessmentId IS NULL
+            );
+        """;
+
     public const string GetMetrics = "SELECT " +
         "(SELECT COUNT(1) FROM dbo.CoverageEngineeringCases WHERE " + Scope + " AND Status IN ('open','triaged')) AS OpenCases, " +
         "(SELECT COUNT(1) FROM dbo.CoverageEngineeringCases WHERE " + Scope + " AND Status = 'support_verified') AS VerifiedGains, " +

@@ -140,6 +140,23 @@ public sealed class DapperCoverageEngineeringRepository(
         return rows.AsList();
     }
 
+    public async Task<Guid?> FindOpenContradictionCaseIdAsync(ProjectScopeKey scope, string subjectKey, string product,
+        Guid assessmentId, Guid evidenceArtifactId, CancellationToken ct)
+    {
+        if (subjectKey is not { Length: 64 } || !subjectKey.All(Uri.IsHexDigit)
+            || product is not ("authority" or "securenow") || assessmentId == Guid.Empty || evidenceArtifactId == Guid.Empty)
+            return null;
+
+        await using var connection = await connections.CreateOpenConnectionAsync(ct);
+        return await connection.QuerySingleOrDefaultAsync<Guid?>(Command(CoverageEngineeringSql.FindOpenContradictionCase,
+            new
+            {
+                scope.TenantId, scope.WorkspaceId, scope.ProjectId, SubjectKey = subjectKey, Product = product,
+                Dimension = CoverageEngineeringSignalPolicy.ContradictionDimension, AssessmentId = assessmentId,
+                EvidenceArtifactId = evidenceArtifactId,
+            }, null, ct));
+    }
+
     public async Task<bool> ReviewAsync(ProjectScopeKey scope, Guid caseId, string reviewerId, CoverageEngineeringReview review,
         DateTime recordedUtc, CancellationToken ct)
     {

@@ -112,6 +112,28 @@ public sealed class EvidenceContradictionReporter(ICoverageEngineeringRepository
         await engineering.ObserveAsync(report.Binding.Scope.Project, signal, ct).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// The product caller resolves the authorized pin from the existing scoped read. Engineering case visibility
+    /// requires a separate authorization decision. This read never creates cases or changes either record.
+    /// </summary>
+    public async Task<PinnedEvidenceContradictionReview?> ReadPinnedReviewAsync(PinnedEvidenceContradiction? pinned,
+        EvidencePin authorizedPin, bool reviewerMayReadEngineeringCases, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(authorizedPin);
+        ct.ThrowIfCancellationRequested();
+
+        if (pinned is null || pinned.Pin != authorizedPin)
+            return null;
+
+        Guid? caseId = reviewerMayReadEngineeringCases
+            ? await engineering.FindOpenContradictionCaseIdAsync(authorizedPin.Binding.Scope.Project, pinned.SubjectKey,
+                pinned.Product, authorizedPin.AssessmentId, authorizedPin.EvidenceArtifactId, ct).ConfigureAwait(false)
+            : null;
+
+        return new(authorizedPin.AssessmentId, authorizedPin.EvidenceArtifactId, pinned.ResourceId, EvidenceContradictionReport.Unresolved,
+            pinned.Observations, caseId == Guid.Empty ? null : caseId);
+    }
+
     /// <summary>Only building Authority snapshots may accept notes; sealed findings are never rewritten.</summary>
     public static bool ApplyToUnsealedFindings(FindingsSnapshot snapshot, EvidenceContradictionReport report, EvidencePin evidence)
     {
