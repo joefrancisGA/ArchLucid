@@ -29,6 +29,10 @@ describe("formatGovernanceLineageCompletenessPercent", () => {
 
   it("formats ratio to whole percent", () => {
     expect(formatGovernanceLineageCompletenessPercent(0.42)).toBe("42%");
+
+    // Boundary behavior: values <= 1 are treated as ratios (0–1), not percent-points (0–100).
+    expect(formatGovernanceLineageCompletenessPercent(1)).toBe("100%");
+    expect(formatGovernanceLineageCompletenessPercent(1.0)).toBe("100%");
   });
 
   it("returns Not returned for unusable inputs", () => {
