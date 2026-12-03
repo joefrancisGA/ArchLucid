@@ -59,3 +59,13 @@ A journal entry for the review-drafts migration is independent of the Historical
 | Journal inaccessible, inconsistent rows or missing table visibility | Treat the result as unknown. Obtain authorized catalog evidence and reconcile the discrepancy before rollout. |
 
 This query does not repair the journal or run any migration. The source port is [#9059](https://github.com/joefrancisGA/ArchLucid/pull/9059). The [disposable rehearsal](https://github.com/joefrancisGA/ArchLucid/actions/runs/47142636853) is not evidence of any deployed journal. Keep [#9020](https://github.com/joefrancisGA/ArchLucid/issues/9020) open for that separate evidence.
+
+## Verified engineering closeout
+
+[#8440](https://github.com/joefrancisGA/ArchLucid/pull/8440) delivered the scoped historical-impact index, [#8531](https://github.com/joefrancisGA/ArchLucid/pull/8531) restored the verified SecureNow report-receipt reader, and [#9059](https://github.com/joefrancisGA/ArchLucid/pull/9059) carried over the RC52 migration-number correction without changing DDL.
+
+- [Disposable SQL evidence](https://github.com/joefrancisGA/ArchLucid/actions/runs/47142636853/artifacts/15747203916) contains two passing cases with zero skips. The store test verified concurrent idempotent writes, conflicting-write rejection, keyset pagination, project isolation, tampered or unindexed records remaining unknown, and source-deletion cleanup. The upgrade test exercised DbUp against an isolated legacy-443 journal shape. It preserved the old journal entry and existing index rows, recorded migration 447 once, and tolerated a repeat.
+- [Projection and receipt evidence](https://github.com/joefrancisGA/ArchLucid/actions/runs/47142636853/artifacts/15746684755) contains 30 passing Application and eight passing Core cases with zero skips. It covers the Authority and SecureNow projections, the query and reverse index, and verified receipt handling.
+- Both retained TRX archives identify the same [proof checkout](https://github.com/joefrancisGA/ArchLucid/commit/4e05433cbece0c98a67858e7adade0f8751c7b29). The production and migration inputs used by the proof are retained at [pinned master](https://github.com/joefrancisGA/ArchLucid/commit/619543b7d0ca0b84eac932d3b8a67a62d8b51909). No new test run was dispatched for the closeout.
+
+This closes the delivered scoped lookup and retained-evidence classification. It is not evidence of a deployed tenant journal, authorization for historical backfill, or evidence of a revalidation campaign. Issue #9020 and FND-108 remain separate.
