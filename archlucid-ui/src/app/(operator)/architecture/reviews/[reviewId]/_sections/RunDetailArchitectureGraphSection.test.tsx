@@ -19,7 +19,12 @@ describe("RunDetailArchitectureGraphSection", () => {
       />,
     );
 
-    expect(screen.getByText(/No graph snapshot is available/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/does not embed the architecture graph/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/not a statement that a graph snapshot is missing/i),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/graph snapshot id/i)).not.toBeInTheDocument();
   });
 });
