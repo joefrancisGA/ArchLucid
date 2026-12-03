@@ -24,3 +24,38 @@ Apply tenant migration 447 before deploying the SQL-backed workers. Retained sou
 `HistoricalImpactQuery.InvestigateAsync` defaults to matched identities and incomplete or unindexed sources. Use `includeAll: true` to include other complete projections for comparison. Follow the cursor within the same product, scope and signature. This is not a point-in-time export. Start from the first page again to include sources added during investigation. Oversized or unverified projections remain unknown. Deleting the source removes its projection and reverse keys. Rollback drops only this rebuildable index.
 
 FND-108 owns revalidation authorization and campaign execution.
+
+### Compare deployed DbUp journal identities before rollout
+
+Run the following read-only check against each authorized **routed tenant catalog** for the selected release, using an identity that can read the migration journal and see the two table definitions. Record the candidate build, catalog alias, run time, and the returned rows in restricted rollout evidence. Do not use a system-plane catalog or post tenant names or connection strings in a public issue.
+
+```sql
+SELECT DB_NAME() AS CatalogName, SYSUTCDATETIME() AS CheckedUtc,
+       OBJECT_ID(N'dbo.SchemaVersions', N'U') AS JournalObjectId,
+       OBJECT_ID(N'dbo.HistoricalImpactSources', N'U') AS SourcesObjectId,
+       OBJECT_ID(N'dbo.HistoricalImpactComponents', N'U') AS ComponentsObjectId;
+
+IF OBJECT_ID(N'dbo.SchemaVersions', N'U') IS NOT NULL
+BEGIN
+    SELECT ScriptName, Applied
+    FROM dbo.SchemaVersions
+    WHERE ScriptName IN (N'443_HistoricalImpactIndex.sql',
+                         N'447_HistoricalImpactIndex.sql',
+                         N'443_AuthorityFindingsReviewDrafts.sql')
+       OR RIGHT(ScriptName, LEN(N'.443_HistoricalImpactIndex.sql')) = N'.443_HistoricalImpactIndex.sql'
+       OR RIGHT(ScriptName, LEN(N'.447_HistoricalImpactIndex.sql')) = N'.447_HistoricalImpactIndex.sql'
+       OR RIGHT(ScriptName, LEN(N'.443_AuthorityFindingsReviewDrafts.sql')) = N'.443_AuthorityFindingsReviewDrafts.sql'
+    ORDER BY Applied, ScriptName;
+END;
+```
+
+A journal entry for the review-drafts migration is independent of the Historical Impact migration. Keep these cases distinct:
+
+| Journal and objects | Rollout evidence required |
+| --- | --- |
+| Neither historical-index filename nor any of the tables are recorded | Compare with a fresh upgrade of the matching baseline, then verify the 447 entry and both tables. |
+| Old 443 index name or both old and new names recorded | Preserve the old journal and existing index rows. Match the disposable legacy-443 rehearsal, including retained rows, exactly one new 447 journal entry and a no-op repeat. |
+| Only the 447 index name and both tables recorded | Verify the same resource is skipped on repeat and the index remains readable. |
+| Journal inaccessible, inconsistent rows or missing table visibility | Treat the result as unknown. Obtain authorized catalog evidence and reconcile the discrepancy before rollout. |
+
+This query does not repair the journal or run any migration. The source port is [#9059](https://github.com/joefrancisGA/ArchLucid/pull/9059). The [disposable rehearsal](https://github.com/joefrancisGA/ArchLucid/actions/runs/47142636853) is not evidence of any deployed journal. Keep [#9020](https://github.com/joefrancisGA/ArchLucid/issues/9020) open for that separate evidence.
