@@ -78,6 +78,15 @@ describe("HelpDrawerTopicRow (TB-734)", () => {
 
     expect(screen.getByRole("button", { name: /Glossary/ })).toHaveFocus();
     expect(onHighlight).toHaveBeenCalledTimes(1);
+
+    // Assert *what* was highlighted so the test fails if the wrong row triggers the callback.
+    const [highlightArg] = onHighlight.mock.calls[0] ?? [];
+    if (typeof highlightArg === "string") {
+      expect(highlightArg).toBe(topic.id);
+    } else {
+      expect(highlightArg).toEqual(expect.objectContaining({ id: topic.id }));
+    }
+
     expect(onActivate).not.toHaveBeenCalled();
   });
 
