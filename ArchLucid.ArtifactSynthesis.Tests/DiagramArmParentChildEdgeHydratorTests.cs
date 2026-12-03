@@ -60,8 +60,11 @@ public sealed class DiagramArmParentChildEdgeHydratorTests
         };
 
         DiagramArmParentChildEdgeHydrator.Apply(ast, graph, map);
+        DiagramArmParentChildEdgeHydrator.Apply(ast, graph, map);
 
         DiagramEdge edge = ast.Edges.Should().ContainSingle().Subject;
+        edge.FromNodeId.Should().Be("vnet");
+        edge.ToNodeId.Should().Be("subnet");
         edge.ProvenanceKind.Should().Be(ProvenanceKind.DerivedFact.ToString());
         edge.InferenceSource.Should().Be(GraphEdgeInferenceSources.InventoryExplicitParentChild);
     }
