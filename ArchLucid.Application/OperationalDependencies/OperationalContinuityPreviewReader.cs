@@ -1,0 +1,54 @@
+using ArchLucid.Contracts.InfraEvidence;
+
+namespace ArchLucid.Application.OperationalDependencies;
+
+public sealed record OperationalContinuityScenarioPackage(OperationalContinuityReceipt Receipt,
+    IReadOnlyList<OperationalContinuityChange> Changes);
+
+/// <summary>Privileged host port. Scenarios and observations are not supplied by the HTTP request.</summary>
+public interface IOperationalContinuityEvidenceSource
+{
+    Task<OperationalContinuityScenarioPackage?> ReadAsync(OperationalContinuityContext context, CancellationToken cancellationToken);
+}
+
+/// <summary>Projects a separately provisioned scenario into the existing coverage artifacts.</summary>
+public sealed class OperationalContinuityPreviewReader(IOperationalContinuityEvidenceSource source, TimeProvider clock)
+{
+    public async Task<OperationalDependencyCoverageAssessment> AppendAsync(OperationalDependencyGraph graph,
+        OperationalDependencyCoverageRequest request, OperationalDependencyCoverageAssessment coverage, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        if (!graph.Scope.IsComplete || !OperationalPublicAccessSimulation.CoverageMatches(graph, request, coverage)
+            || !OperationalDependencyCoverageEvaluator.IsInWindow(graph.Snapshot, request)
+            || string.IsNullOrWhiteSpace(graph.Snapshot.SourceVersion))
+            return coverage;
+
+        var context = new OperationalContinuityContext(graph.Scope, graph.Snapshot, request.ServiceId,
+            request.Environment, request.FromUtc, request.ToUtc);
+        var package = await source.ReadAsync(context, ct);
+        ct.ThrowIfCancellationRequested();
+        if (package is null || package.Receipt.Context != context)
+            return coverage;
+
+        var preview = OperationalContinuitySimulation.Evaluate(graph, request, coverage, package.Changes,
+            package.Receipt, clock.GetUtcNow(), ct);
+        if (preview is null)
+            return coverage;
+
+        const string header = "flowchart TD\n";
+        string diagram = coverage.DiagramMermaid;
+        if (preview.DiagramMermaid.StartsWith(header, StringComparison.Ordinal) && preview.Scenarios.Count > 0)
+        {
+            // All model nodes use a distinct prefix, not any caller-provided identifier.
+            string inner = preview.DiagramMermaid[header.Length..];
+            diagram += "\n    subgraph fnd119_scope[\"Modeled operational continuity (not observed)\"]\n"
+                + inner + "    end\n";
+        }
+
+        return coverage with
+        {
+            DiagramMermaid = diagram,
+            ReportMarkdown = coverage.ReportMarkdown.TrimEnd() + "\n\n---\n\n" + preview.ReportMarkdown,
+        };
+    }
+}
