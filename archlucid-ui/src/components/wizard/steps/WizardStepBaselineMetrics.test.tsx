@@ -37,13 +37,13 @@ describe("WizardStepBaselineMetrics", () => {
     fireEvent.change(screen.getByRole("textbox", { name: /current review cycle time/i }), {
       target: { value: "12.5" },
     });
-    expect(onReviewCycleHoursChange).toHaveBeenCalledExactlyOnceWith("12.5");
+    expect(onReviewCycleHoursChange).toHaveBeenCalledOnceWith("12.5");
     expect(onConfidenceChange).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByRole("combobox", { name: /how confident are you/i }), {
       target: { value: "measured" },
     });
-    expect(onConfidenceChange).toHaveBeenCalledExactlyOnceWith("measured");
+    expect(onConfidenceChange).toHaveBeenCalledOnceWith("measured");
     expect(onReviewCycleHoursChange).toHaveBeenCalledTimes(1);
   });
 });
