@@ -215,6 +215,7 @@ describe("riskRegisterRows", () => {
     expect(rows[0]?.title).toBe(GOVERNANCE_QUEUE_FINDING_TITLE_NOT_STORED);
     expect(rows[0]?.category).toBe(GOVERNANCE_QUEUE_CATEGORY_NOT_STORED);
     expect(rows[0]?.evidenceRefCount).toBe(2);
+    expect(rows[0]?.recommended).toBe(GOVERNANCE_QUEUE_RECOMMENDED_ACTION_NOT_STORED);
   });
 
   it("labels missing review names without Not returned (P-17)", () => {

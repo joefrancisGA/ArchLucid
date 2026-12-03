@@ -10,7 +10,6 @@ import { graphTrailHrefWithOptionalNode } from "@/lib/graph-finding-deep-links";
 import { preferredGraphNodeIdForFindingDeepLink } from "@/lib/findings/finding-inspect-graph-evidence";
 
 import { resolveWorkingRunReviewLocator } from "@/lib/architecture/resolve-working-run-review-locator";
-import { readCachedLastOpenArchitectureId } from "@/lib/desk-continuity-preference";
 import { resolveGovernanceScopedReviewOpenHref } from "@/lib/governance-scoped-review-open-href";
 import { buildReviewDetailTabHref } from "@/lib/review-detail-workspace-tabs";
 import { resolveFirstReviewSpineOpenGateSectionId } from "@/lib/reviews/first-review-spine-band";
@@ -92,7 +91,7 @@ export function governanceFindingQueueFindingsWorkspaceHref(
     runId,
     architectureId: options?.architectureId,
   });
-  const architectureId = locator.architectureId ?? readCachedLastOpenArchitectureId();
+  const architectureId = locator.architectureId;
 
   return buildReviewDetailTabHref(runId.trim(), "findings", {
     findingId: findingId.trim(),
@@ -137,7 +136,7 @@ export function governanceFindingQueuePrimaryInspectHref(
 export function governanceFindingQueueRowTitleInspectHref(
   row: GovernanceFindingQueueRow,
   options?: GovernanceFindingInspectHrefOptions,
-): string {
+): string | null {
   if (row.recordKind === "finding") {
     const primary = governanceFindingQueuePrimaryInspectHref(row, options);
 
@@ -146,7 +145,9 @@ export function governanceFindingQueueRowTitleInspectHref(
     }
   }
 
-  return governanceFindingInspectHref(row.runId, row.findingId, options);
+  return row.runId.trim().length > 0 && row.findingId.trim().length > 0
+    ? governanceFindingInspectHref(row.runId, row.findingId, options)
+    : null;
 }
 
 /** Review column link: findings workspace when this row still needs disposition recording. */

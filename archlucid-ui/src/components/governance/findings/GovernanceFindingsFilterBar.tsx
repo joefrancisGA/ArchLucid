@@ -18,6 +18,7 @@ import { downloadArchitectureRiskRegisterCsv } from "@/lib/architecture/architec
 import {
   RISK_REGISTER_CSV_EXPORT_EMPTY_NOT_FAILURE_LINE,
   RISK_REGISTER_CSV_EXPORT_HARD_FAILURE_LINE,
+  RISK_REGISTER_JSON_EXPORT_VISIBLE_ROWS_LINE,
 } from "@/lib/architecture/risk-register-csv-export-honesty-copy";
 import {
   matchesRiskRegisterFilter,
@@ -243,6 +244,9 @@ function GovernanceFindingsFilterBarComponent(props: GovernanceFindingsFilterBar
         >
           Export JSON (work items)
         </Button>
+        <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)} data-testid="governance-findings-json-export-honesty">
+          {RISK_REGISTER_JSON_EXPORT_VISIBLE_ROWS_LINE}
+        </p>
         <FilterChip
           href={governanceFindingsGroupByHrefFromSearch(currentSearch, !groupByResource, pathname)}
           scroll={false}
@@ -332,7 +336,7 @@ function GovernanceFindingsFilterBarComponent(props: GovernanceFindingsFilterBar
       {savedPresets.length > 0 ? (
         <div className="flex flex-wrap items-center gap-1.5" aria-label="Saved filter presets">
           <span className={OPERATOR_NAV_GROUP_LABEL}>
-            Presets:
+            Saved views (presets):
           </span>
           {savedPresets.map((preset) => (
             <span

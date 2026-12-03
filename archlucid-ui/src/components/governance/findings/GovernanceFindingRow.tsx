@@ -114,7 +114,7 @@ function GovernanceFindingRowComponent({
                 <NewSinceLastVisitMarker testId={`governance-row-new-${row.findingId}`} />
               </span>
             ) : null}
-            <Link
+            {titleInspectHref !== null ? <Link
               className={OPERATOR_LINK.inline}
               href={titleInspectHref}
               onClick={(event) => {
@@ -129,7 +129,7 @@ function GovernanceFindingRowComponent({
               }}
             >
               {row.title}
-            </Link>
+            </Link> : <span>{row.title}</span>}
           </CardTitle>
           {row.recordKind === "finding" && row.policyRuleId ? (
             <FindingPolicyTraceabilityBadges
@@ -207,12 +207,12 @@ function GovernanceFindingRowComponent({
     >
       <CardHeader className="space-y-1 pb-2">
         <CardTitle className={cn(OPERATOR_TYPOGRAPHY.cardTitle, "text-al-text-primary")}>
-          <Link
+          {titleInspectHref !== null ? <Link
             className={OPERATOR_LINK.inline}
             href={titleInspectHref}
           >
             {row.title}
-          </Link>
+          </Link> : <span>{row.title}</span>}
         </CardTitle>
         <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
           {buyerPolishedShell ? (
