@@ -20,6 +20,7 @@ import {
   artifactIntegrityFingerprintsDisclosureHrefFromSearch,
   parseArtifactIntegrityFingerprintsOpenFromSearch,
 } from "@/lib/governance/artifact-integrity-fingerprints-disclosure-url";
+import { showError, showSuccess } from "@/lib/toast";
 import type { ArtifactDescriptor } from "@/types/authority";
 
 const CONTENT_FINGERPRINT_ALGORITHM = "SHA-256";
@@ -81,8 +82,9 @@ export function ArtifactIntegrityTechnicalDetails(props: ArtifactIntegrityTechni
 
     try {
       await navigator.clipboard.writeText(payload);
+      showSuccess("Integrity fingerprints copied");
     } catch {
-      /* clipboard unavailable */
+      showError("Could not copy integrity fingerprints", "Select the fingerprints in the table and copy them manually.");
     }
   }
 

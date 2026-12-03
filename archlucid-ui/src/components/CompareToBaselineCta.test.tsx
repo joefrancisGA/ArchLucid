@@ -30,6 +30,19 @@ describe("CompareToBaselineCta", () => {
     expect(screen.getByTestId("compare-to-baseline-banner").textContent?.toLowerCase()).not.toContain("prior run");
   });
 
+  it("removes a stale CTA when another tab clears local storage", () => {
+    persistCompareBaselineRunId("baseline-1");
+    render(<CompareToBaselineCta currentRunId="run-b" />);
+    expect(screen.getByRole("link", { name: "Compare to baseline" })).toBeInTheDocument();
+
+    act(() => {
+      window.localStorage.clear();
+      window.dispatchEvent(new StorageEvent("storage", { key: null, storageArea: window.localStorage }));
+    });
+
+    expect(screen.queryByRole("link", { name: "Compare to baseline" })).not.toBeInTheDocument();
+  });
+
   it("updates the comparison target when the baseline changes in this tab", () => {
     persistCompareBaselineRunId("baseline-1");
     render(<CompareToBaselineCta currentRunId="run-b" />);
