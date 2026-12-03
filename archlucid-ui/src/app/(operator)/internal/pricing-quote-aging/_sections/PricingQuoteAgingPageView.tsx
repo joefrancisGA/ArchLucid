@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { showError } from "@/lib/toast";
 import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
@@ -91,14 +92,6 @@ function rowClassName(tone: ReturnType<typeof pricingQuoteAgingRowTone>): string
   return "";
 }
 
-async function copyWorkEmail(workEmail: string): Promise<void> {
-  if (typeof navigator === "undefined" || navigator.clipboard === undefined) {
-    return;
-  }
-
-  await navigator.clipboard.writeText(workEmail);
-}
-
 function assignOwnerPrompt(): string | null {
   const owner = window.prompt("Assign an owner for this quote request (email or name):");
 
@@ -131,6 +124,8 @@ function PricingQuoteFollowUpRowActions(props: PricingQuoteFollowUpRowActionsPro
       try {
         await action();
         await props.onActionComplete();
+      } catch {
+        showError("Could not update the quote request. Try again.");
       } finally {
         setBusy(false);
       }
@@ -172,10 +167,16 @@ function PricingQuoteFollowUpRowActions(props: PricingQuoteFollowUpRowActionsPro
         variant="outline"
         disabled={busy}
         onClick={() => {
-          void copyWorkEmail(props.row.workEmail).then(() => {
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), 2000);
-          });
+          void (async () => {
+            try {
+              await navigator.clipboard.writeText(props.row.workEmail);
+              setCopied(true);
+              window.setTimeout(() => setCopied(false), 2000);
+            } catch {
+              setCopied(false);
+              showError("Could not copy email", "Select and copy the address from the queue.");
+            }
+          })();
         }}
       >
         {copied ? "Copied" : "Copy email"}

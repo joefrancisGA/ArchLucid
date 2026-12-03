@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/usability/PageContextualHelpButton", () => ({
@@ -6,6 +6,7 @@ vi.mock("@/components/usability/PageContextualHelpButton", () => ({
 }));
 
 import { TrialFunnelOpsPageClient } from "@/app/(operator)/internal/trial-funnel/_sections/TrialFunnelOpsPageClient";
+import { fetchTrialFunnelOperationalSummary, type TrialFunnelOperationalSummary } from "@/lib/trial-funnel-ops";
 import { TRIAL_FUNNEL_PAGE_SUBTITLE } from "@/lib/trial-funnel-metric-contract";
 
 vi.mock("@/components/operator/OperatorNavAuthorityProvider", () => ({
@@ -87,4 +88,28 @@ describe("TrialFunnelOpsPageClient", () => {
     expect(screen.getAllByText("First-review AI cost").length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "Refresh" })).toBeInTheDocument();
   });
+  it("retains metrics for the latest comparison selection when the initial request resolves last", async () => {
+    const fetchSummary = vi.mocked(fetchTrialFunnelOperationalSummary);
+    const initial = await fetchSummary({ periodDays: 30, comparePrevious: false });
+    const stale = { ...initial, stages: initial.stages.map((row) => ({ ...row, label: "Older metrics" })) };
+    const current = { ...initial, stages: initial.stages.map((row) => ({ ...row, label: "Current comparison" })) };
+    let resolveStale!: (value: TrialFunnelOperationalSummary) => void;
+    fetchSummary.mockClear();
+    fetchSummary
+      .mockReturnValueOnce(new Promise<TrialFunnelOperationalSummary>((resolve) => { resolveStale = resolve; }))
+      .mockResolvedValueOnce(current);
+
+    render(<TrialFunnelOpsPageClient />);
+    await waitFor(() => expect(fetchSummary).toHaveBeenCalledWith(expect.objectContaining({ comparePrevious: false })));
+    const compare = screen.getByRole("checkbox", { name: "Compare with previous period" });
+    fireEvent.click(compare);
+    expect(await screen.findByRole("img", { name: /Current comparison/ })).toBeInTheDocument();
+
+    await act(async () => resolveStale(stale));
+
+    expect(compare).toBeChecked();
+    expect(screen.getByRole("img", { name: /Current comparison/ })).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /Older metrics/ })).not.toBeInTheDocument();
+  });
+
 });
