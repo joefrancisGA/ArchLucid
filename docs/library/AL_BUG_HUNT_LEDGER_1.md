@@ -22223,6 +22223,14 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 ---
 
 ## Zone: decisioning
+2026-12-03 seed hunt (seed-only, pass #9): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Picker **`decisioning`** (`seedHunt: true`; empty candidate queue). Re-read `FindingsMergeAndGateStage`, `FindingSnapshotConfluentMerger`, declaration baseline/token readers, and scoped golden corpus; no row met hunt-ready bar (boolean-coercion / fail-open-validation saturated 14d). Scoped `FullyQualifiedName~Decisioning|FullyQualifiedName~FindingsMerge` **1468/1475** on detached worktree @ `04013c8112` (`RunAnalyzers=false`; **7** pre-existing failures incl. `PolicyPackToggleCompareReportTests` golden markdown). Seeded five pass-#9 `(candidate)` monitors below; no production code changed. Private beta: n/a.
+
+- [ ] (candidate) `FindingSnapshotConfluentMerger.PreserveMuteFromPartition` — muted non-primary member dropped when payload-equal partition keeps primary only — locus: mute carry; input: two engines same ADR-0063 key, secondary muted; wrong outcome: operator loses mute; reachability: merge stage (pass-9 reseed).
+- [ ] (candidate) `PolicyPackCategoryCoverageValidator.GetMissingEngineTypeViolations` — withheld-only engine types not counted toward pack coverage — locus: `SuccessfulEngineTypes`; input: engine emits only merge-conflict drops; wrong outcome: false pack gap; reachability: merge+gate stage (pass-9 reseed).
+- [ ] (candidate) `DecisioningDeclarationFalsyToken.IsFalsy` — title-case `Disabled` on storage SSL flags not falsy — locus: token list; input: `sslEnforcement=Disabled`; wrong outcome: weak transport baseline silent; reachability: declaration baseline (pass-9 reseed).
+- [ ] (candidate) `FindingCorrelationKeyV2.TryBuild` — canonical rebuild diverges when legacy policy id casing differs from merge key — locus: `TryRebuildCanonicalKeyFromLegacy`; input: mixed-case `PolicyRuleId`; wrong outcome: cross-review miss; reachability: correlation v2 (pass-9 reseed).
+- [ ] (candidate) `FindingInsightDensityGateApplicator.ApplyToFindings` — zero-graph snapshot still scores findings without hop budget guard — locus: density gate with empty graph; input: topology-only finding on empty graph; wrong outcome: unintended suppress/boost; reachability: merge gate path (pass-9 reseed).
+
 2026-11-17 seed hunt #8 (seed→hit): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Picker **`seedHunt: true`** with five header `(candidate)` rows. Cheap-disproof closed `DecisioningDeclarationTruthyToken` `allow` on unrelated keys (`DeclarationSecurityPropertyKeyResolver` gating), SQL `publicNetworkAccess=Yes` casing (`DecisioningDeclarationTruthyToken` ordinal `yes`), `RequirementTraceabilityAnalyzer` case-variant requirement node ids (`GraphSnapshotExtensions.GetOutgoingTargets` ignore-case), and `DanglingDeclarationReferenceAnalyzer` encoded ARM id (no minimal failing fixture in scoped corpus). Promoted deferred monitor `DeclarationSecurityBaselineClassifier` private `IsFalsy`: lacked Helm `no`/`off` on `httpsOnly`, so `httpsOnly=no` skipped transport-security baseline; add `DecisioningDeclarationFalsyToken` and route `IsFalsy`. Regression `Classify_flags_weak_transport_when_https_only_is_no_token`. Scoped `FullyQualifiedName~Decisioning|FullyQualifiedName~FindingsMerge` **1418/1440** (`RunAnalyzers=false`; 22 pre-existing failures unchanged). Private beta: when an invited operator sets app HTTPS-only to `no` or `off`, security baseline surfaces weak transport posture instead of staying silent.
 - [x] (proven) `DeclarationSecurityBaselineClassifier` — `IsFalsy` misses `httpsOnly=no` — **hit 2026-11-17 seed hunt #8:** `DecisioningDeclarationFalsyToken`; regression above. [class:boolean-coercion]
 - [x] (valid-no-repro) `DecisioningDeclarationTruthyToken` — `allow` token on non-network properties misclassified — **cheap-disproof 2026-11-17 seed hunt #8:** public-network heuristics read resolver keys only.
@@ -22377,18 +22385,18 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 
 
 - **id:** decisioning
-- **status:** unseeded
+- **status:** open
 - **impact:** medium
 - **aliases:** decisioning engine; findings merge; advisory alerts
 - **paths:** ArchLucid.Decisioning/
 - **test-filter:** FullyQualifiedName~Decisioning|FullyQualifiedName~FindingsMerge
-- **hunts:** 0
+- **hunts:** 1
 - **bugs-found:** 0
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** never
+- **last-hunt:** 2026-12-03
 - **last-bug:** never
 - **related-pd-tb:** none
-- **code-changed-since:** yes
+- **code-changed-since:** no
 
 2026-10-09 seed hunt (seed→hit): proved a simple-terraform Cosmos account named `polyglot` with `terraformType` `azurerm_cosmosdb_account` was skipped by the RPO walk; longer product tokens and declaration type fields now count, and Cosmos role assignments stay excluded; regressions `AnalyzeAsync_emits_finding_when_terraform_cosmosdb_account_has_no_replica` and `AnalyzeAsync_emits_none_when_terraform_type_is_cosmos_role_assignment`; 33 scoped DrRpo, datastore-heuristic, and category-resolver tests passed.
 
