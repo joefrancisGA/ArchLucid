@@ -199,7 +199,6 @@ export function SocraticIntakeWizard(props: SocraticIntakeWizardProps = {}) {
       <p
         className={cn("m-0 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-neutral-700 dark:border-neutral-700 dark:bg-neutral-900/40 dark:text-neutral-300", OPERATOR_TYPOGRAPHY.helper)}
         data-testid="guided-intake-copy-banner"
-        role="status"
       >
         {GUIDED_INTAKE_GUIDANCE_BANNER}
       </p>
