@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedUtc": "2026-12-01T15:17:19.294Z",
+  "updatedUtc": "2026-12-03T14:04:24.636Z",
   "regressionToleranceKb": 25,
   "routes": {
     "/": {
@@ -19,10 +19,10 @@
       "firstLoadJsKb": 2396
     },
     "/architecture/reviews": {
-      "firstLoadJsKb": 2480.2
+      "firstLoadJsKb": 2523.4
     },
     "/architecture/reviews/[reviewId]": {
-      "firstLoadJsKb": 3515.7
+      "firstLoadJsKb": 3555.7
     },
     "/architecture/sponsor-dashboard": {
       "firstLoadJsKb": 1667.2
@@ -31,6 +31,5 @@
       "firstLoadJsKb": 1667.7
     }
   },
-  "notes": "RC51 CI run 46508435243: refresh / and review detail First Load JS after score-lift substrate mounts."
+  "notes": "RC52 CI run 47018081354 job 144051003274: refresh architecture reviews hub and review detail First Load JS after RC52 substrate mounts (within prior +25 kB gate overrun)."
 }
-
