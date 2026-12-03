@@ -266,13 +266,16 @@ public static class OperationalContinuitySimulation
         if (nodeIds.Contains(UnknownAlternative) || nodes.Length + gatesForEvaluation.Count + 1 > MaxScenarioNodes)
             return Unavailable("model-budget-exceeded", "bounded-topology-limit");
 
-        var removed = new HashSet<string>(StringComparer.Ordinal);
+        var removed = new List<string>(changes.Count);
         foreach (var change in changes)
         {
             if (!gates.TryGetValue((change.DependentId, change.RelationshipRecordId), out var gate)
                 || gate.Binding.ControlKind != change.Kind || gate.Binding.ControlId != change.ControlId
-                || !removed.Add(gate.Id))
+                || removed.Contains(gate.Id, StringComparer.Ordinal))
                 return Unavailable("insufficient-evidence", "exact-grant-or-network-control-not-verified");
+
+            // Keep gates in the same order as their requested changes.
+            removed.Add(gate.Id);
         }
 
         bool complete = receipt.CompleteForModeledScope && allGroupsQualified && observations.Count == nodes.Length
@@ -307,7 +310,8 @@ public static class OperationalContinuitySimulation
             AddScenario(changes.ToArray(), removed.ToArray());
 
         var result = new OperationalContinuityResult(context, "modeled", complete, scenarios.AsReadOnly(),
-            evidence.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray(), limitations.AsReadOnly(), "", "");
+            evidence.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray(),
+            Array.AsReadOnly(limitations.Select(OperationalContinuityLimitation.FromString).ToArray()), "", "");
         return Present(result);
 
         OperationalContinuityResult Unavailable(string status, string reason) =>
