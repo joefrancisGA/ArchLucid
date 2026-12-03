@@ -8470,7 +8470,15 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 ---
 
 ## Zone: alert-simulation
-**Hunts:** 3 · **Bugs found:** 0 · **Consecutive dry hunts:** 2
+**Hunts:** 4 · **Bugs found:** 0 · **Consecutive dry hunts:** 3
+
+2026-12-02 thorough hunt (dry, hunt 4): no rotation (`shouldRotate: false`; reason: No low-yield streak; keep default picker choice.). Picker `alert-simulation` (`seedHunt: true`; five open monitors from hunt **3** reseed). Cheap-disproof closed five `(candidate)` rows — **invalid** historical-window gate vs explicit `runId` (explicit path short-circuits before `ListRunsByProjectAsync`; regression `GetContextsAsync_explicit_run_path_ignores_recent_run_count_before_listing` / `GetContextsAsync_when_explicit_run_id_set_does_not_list_runs_by_project_slug`), **valid-no-repro** `CompareCandidates` exception filter order matches `Simulate` (sealed → `409`, validation → `400`; hunt **3** parity), **invalid** compare-to `GeneratePlanAsync` under batch `skipOnSealedHashFailure` (batch passes `comparedToRunId: null`; explicit path fail-closed; hunt **#35**), **valid-no-repro** `DistinctBy` after `OrderByDescending(CreatedUtc)` keeps first per key (newest wins on ties), **invalid** `StampSimulationScope` (assigns caller `ScopeContext` tenant/workspace/project over client rule DTOs). Reseeded five pass-4 `(candidate)` rows below. Scoped **40/40** `FullyQualifiedName~AlertSimulationContextProviderTests` (Release, `RunAnalyzers=false`). **This dry is 3/3** on `alert-simulation`. Private beta: n/a.
+
+- [ ] (candidate) `RuleSimulationService.SimulateAsync` — `UseHistoricalWindow: false` with non-null `RunId` may still pass `ComparedToRunId` into batch-style skip semantics — locus: simulate request wiring; input: explicit run plus compare on archived baseline; wrong outcome: compare dropped silently; reachability: operator simulate with comparison toggle (pass-4 reseed).
+- [ ] (candidate) `AlertSimulationContextProvider.BuildContextAsync` — `FindingsSnapshotMatchesGoldenManifest` false may return null on primary while compare branch already loaded — locus: findings guard ordering; input: drifted snapshot id on primary only; wrong outcome: throw vs null inconsistency; reachability: catalog repair on simulation (pass-4 reseed).
+- [ ] (candidate) `FilterRecommendationsForSimulationScope` — recommendations with matching scope but empty title may still bind to simulation context — locus: recommendation filter; input: placeholder title row; wrong outcome: noisy alert candidates; reachability: learning-assisted simulation (pass-4 reseed).
+- [ ] (candidate) `AlertSimulationController.Simulate` — audit `LogAsync` failure after successful simulation may leave client with 200 while audit metric missing — locus: audit best-effort path; input: audit store outage; wrong outcome: compliance gap; reachability: simulate happy path (pass-4 reseed; hunt **3** family).
+- [ ] (candidate) `IImprovementAdvisorService.GeneratePlanAsync` comparison overload invoked when comparison manifest ordering reversed — locus: comparison service base/target; input: swapped baseline/latest ids; wrong outcome: inverted plan deltas; reachability: compared-to dry runs (pass-4 reseed).
 
 2026-11-18 thorough hunt (dry, hunt 3): no rotation (`shouldRotate: false`; **`storage-vs-data-category`** parked; **`quick-scan-distributed-concurrency`** at **2/3** dry at tail). Cheap-disproof closed five monitor `(candidate)` rows from 2026-11-17 seed reseed — **valid-no-repro** recent-run batch ignores `comparedToRunId` (intentional contract; regression `GetContextsAsync_recent_run_batch_ignores_compared_to_run_id`), **valid-no-repro** snapshot id drift omits run in batch without throw (defense-in-depth skip; regressions `GetContextsAsync_when_findings_snapshot_id_mismatches_golden_manifest_returns_empty` family), **valid-no-repro** null findings synthesizes manifest-bound empty snapshot (intentional; regression `GetContextsAsync_when_findings_snapshot_null_synthesizes_manifest_bound_empty_findings`), **valid-no-repro** non-sealed `InvalidOperationException` maps to `400` validation while sealed blocks use message gate → `409` (regression `IsSealedManifestSimulationBlock` + hunt **#36** parity), **valid-no-repro** post-simulate audit best-effort (intentional availability; regression `Simulate_returns_ok_when_simulation_succeeds_but_audit_log_throws`). Reseeded five monitor `(candidate)` rows below. Scoped `AlertSimulationContextProviderTests` **40/40** + `AlertSimulationControllerSimulateTests` **2/2** (`RunAnalyzers=false`). **This dry is 2/3** on `alert-simulation` in the run log. Private beta: n/a.
 
@@ -8480,11 +8488,11 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - [x] (valid-no-repro) `AlertSimulationController.Simulate` — exception filter ordering misclassifies faults — **cheap-disproof 2026-11-18 thorough hunt:** sealed substring gate vs validation catch; hunt **#36** / guard tests.
 - [x] (valid-no-repro) `AlertSimulationController.Simulate` — audit loss after successful simulate — **cheap-disproof 2026-11-18 thorough hunt:** `DurableAuditLogRetry`; regression `Simulate_returns_ok_when_simulation_succeeds_but_audit_log_throws`.
 
-- [ ] (candidate) `RuleSimulationService` — historical-window gate may evaluate zero contexts when explicit `runId` is outside the recent-run window but still committed — locus: provider/service gating; input: explicit run older than operator window; wrong outcome: empty simulation without conflict; reachability: Operator URL-scoped simulate on archived run.
-- [ ] (candidate) `AlertSimulationController.CompareCandidates` — `RuleSimulationCompareRequest` path may share validation catch ordering with simulate and collapse compare faults to `400` — locus: compare endpoint exception filters; input: malformed composite rule during A/B dry-run; wrong outcome: misclassified compare error; reachability: Operator alert A/B tuning tab.
-- [ ] (candidate) `AlertSimulationContextProvider.BuildContextAsync` — compare-to branch may call `GeneratePlanAsync` comparison overload when compared sealed hash fails in batch skip mode — locus: compare hash guard under `skipOnSealedHashFailure`; input: corrupt compare baseline in batch list path; wrong outcome: partial comparison context; reachability: recent-run batch with stale compare id (monitor).
-- [ ] (candidate) `AlertSimulationContextProvider.GetContextsAsync` — `DistinctBy` after `OrderByDescending(CreatedUtc)` may keep wrong duplicate when authority returns equal timestamps — locus: dedupe ordering tie; input: duplicate run ids same `CreatedUtc`; wrong outcome: drop newer summary row; reachability: authority list API duplicate repair.
-- [ ] (candidate) `AlertSimulationController.ScopeStamp` — scope stamp on nested rule DTOs may not overwrite pre-set tenant ids on malicious client payload — locus: `StampSimulationScope`; input: client-supplied foreign tenant on rule body; wrong outcome: simulation against wrong scope; reachability: alert simulation API with JwtBearer scope (defense-in-depth monitor).
+- [x] (invalid) `RuleSimulationService` — historical-window gate may evaluate zero contexts when explicit `runId` is outside the recent-run window but still committed — **cheap-disproof 2026-12-02 thorough hunt (dry, hunt 4):** explicit run bypasses window listing.
+- [x] (valid-no-repro) `AlertSimulationController.CompareCandidates` — validation catch ordering with simulate — **cheap-disproof 2026-12-02 thorough hunt (dry, hunt 4):** intentional parity with `Simulate`.
+- [x] (invalid) `AlertSimulationContextProvider.BuildContextAsync` — compare-to under batch skip sealed hash — **cheap-disproof 2026-12-02 thorough hunt (dry, hunt 4):** batch omits compare id; explicit path fail-closed.
+- [x] (valid-no-repro) `AlertSimulationContextProvider.GetContextsAsync` — `DistinctBy` tie on `CreatedUtc` — **cheap-disproof 2026-12-02 thorough hunt (dry, hunt 4):** descending order keeps newest row per `RunId`.
+- [x] (invalid) `AlertSimulationController.ScopeStamp` — foreign tenant on rule body — **cheap-disproof 2026-12-02 thorough hunt (dry, hunt 4):** scope stamp overwrites DTO ids from JWT scope.
 
 2026-11-17 seed hunt (seed-only): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Post-catalog-reset re-read of `AlertSimulationContextProvider` and `AlertSimulationController` simulate/compare paths. Scoped filter **40/40** (`AlertSimulationContextProviderTests`; `RunAnalyzers=false`). No hunt-ready row; seeded five `(candidate)` rows below. Private beta: n/a.
 
@@ -8560,10 +8568,10 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - **aliases:** alert sim; simulation context
 - **paths:** ArchLucid.Api/Controllers/Alerts/AlertSimulationController.cs; ArchLucid.Persistence/Alerts/Simulation/AlertSimulationContextProvider.cs
 - **test-filter:** FullyQualifiedName~AlertSimulationContextProviderTests
-- **hunts:** 0
+- **hunts:** 4
 - **bugs-found:** 0
-- **consecutive-dry-hunts:** 0
-- **last-hunt:** never
+- **consecutive-dry-hunts:** 3
+- **last-hunt:** 2026-12-02
 - **last-bug:** never
 - **related-pd-tb:** none
 - **code-changed-since:** yes
@@ -9407,7 +9415,7 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 ---
 
 ## Zone: agent-runtime-safety
-**Hunts:** 2 · **Bugs found:** 0 · **Consecutive dry hunts:** 1
+**Hunts:** 3 · **Bugs found:** 0 · **Consecutive dry hunts:** 2
 
 2026-12-03 thorough hunt (dry, hunt 3): no rotation (`shouldRotate: false`; reason: No low-yield streak; keep default picker choice.; run-log low-yield streak on `quick-scan-distributed-concurrency` is **1× dry**, not **3×**.). Picker `agent-runtime-safety` (`seedHunt: true` flag; five open monitors from 2026-11-17 reseed). Cheap-disproof closed five `(candidate)` rows — **valid-no-repro** `SanitizeHeaderIdentifier` / run header path uses same `RedactAndEscape` + quarantine envelope as evidence scalars (`AppendRunHeader` regression family), **valid-no-repro** whitespace-only `AnalyzeAsync` early allow is intentional contract (`AnalyzeAsync_returns_allowed_without_calling_sdk_when_text_is_whitespace`), **valid-no-repro** `DegradedAllowAsync` fail-open scrub when circuit open (`When_circuit_open_and_not_FailClosedOnSdkError_allows_with_scrub`), **valid-no-repro** task objective vs constraints both get `RedactAndEscape` at compose (`TopologyUserPrompt_neutralizes_embedded_end_marker_in_persisted_task_objective_built_before_sanitize` family), **valid-no-repro** technology ledger injection sanitizes fields and neutralizes embedded customer markers (`AppendLedgerContext_neutralizes_embedded_customer_content_end_marker_in_user_supplied_ledger_excerpt`). Reseeded five pass-4 `(candidate)` rows below. Scoped **515/585** picker filter (Release, `RunAnalyzers=false`; **70** tab/header-line failures are Windows CRLF harness — not promoted). **This dry is 2/3** on `agent-runtime-safety` (zone header consecutive dry). Private beta: n/a.
 
