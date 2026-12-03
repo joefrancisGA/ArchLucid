@@ -1,3 +1,4 @@
+import { loadRunDetailGraphContradiction } from "./load-run-detail-graph-contradiction";
 import { Suspense } from "react";
 
 import { loadRunDetailBelowFoldProjectContextModel } from "@/app/(operator)/architecture/reviews/[reviewId]/_sections/load-run-detail-deferred-model";
@@ -35,6 +36,8 @@ async function RunDetailArchitectureGraphIslandAsync(
       anchorRunCreatedUtc={m.resolvedDetail.run.createdUtc}
       graphHistoryMinCreatedUtc={projectContext.architectureGraphTemporalMinUtc}
       disableTemporalBrowsing={m.usedStaticDemoRun}
+      contradictionAlternatives={m.usedStaticDemoRun || m.buyerPolishedArtifactTable
+        ? [] : await loadRunDetailGraphContradiction(m.routeRunId, m.resolvedDetail)}
     />
   );
 }

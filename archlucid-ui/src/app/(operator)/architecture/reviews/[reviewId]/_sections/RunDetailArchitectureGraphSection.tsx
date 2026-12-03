@@ -15,6 +15,7 @@ type RunDetailArchitectureGraphSectionProps = {
   readonly anchorRunCreatedUtc: string;
   readonly graphHistoryMinCreatedUtc: string;
   readonly disableTemporalBrowsing: boolean;
+  readonly contradictionAlternatives?: readonly string[];
 };
 
 export function RunDetailArchitectureGraphSection(
@@ -60,6 +61,7 @@ export function RunDetailArchitectureGraphSection(
               anchorRunCreatedUtc={anchorRunCreatedUtc}
               graphHistoryMinCreatedUtc={graphHistoryMinCreatedUtc}
               disableTemporalBrowsing={disableTemporalBrowsing}
+              contradictionAlternatives={props.contradictionAlternatives}
             />
           )}
         </CardContent>

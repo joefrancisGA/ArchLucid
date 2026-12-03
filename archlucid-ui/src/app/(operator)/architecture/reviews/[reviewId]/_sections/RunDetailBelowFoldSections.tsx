@@ -1,3 +1,4 @@
+import { loadRunDetailGraphContradiction } from "./load-run-detail-graph-contradiction";
 import { Suspense } from "react";
 
 import { GovernanceModePresentationGate } from "@/components/governance/GovernanceModePresentationGate";
@@ -80,6 +81,8 @@ async function RunDetailBelowFoldProjectContextAsync(
           anchorRunCreatedUtc={m.resolvedDetail.run.createdUtc}
           graphHistoryMinCreatedUtc={projectContext.architectureGraphTemporalMinUtc}
           disableTemporalBrowsing={m.usedStaticDemoRun}
+          contradictionAlternatives={m.usedStaticDemoRun || m.buyerPolishedArtifactTable
+            ? [] : await loadRunDetailGraphContradiction(m.routeRunId, m.resolvedDetail)}
         />
       ) : null}
 
