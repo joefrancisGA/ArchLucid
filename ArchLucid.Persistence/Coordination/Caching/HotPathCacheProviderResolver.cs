@@ -11,13 +11,13 @@ public static class HotPathCacheProviderResolver
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        string? raw = options.Provider;
+        string? provider = options.Provider?.Trim();
 
-        if (string.IsNullOrWhiteSpace(raw))
+        if (string.IsNullOrEmpty(provider))
             return "Memory";
 
-        if (!string.Equals(raw, "Auto", StringComparison.OrdinalIgnoreCase))
-            return raw.Trim();
+        if (!string.Equals(provider, "Auto", StringComparison.OrdinalIgnoreCase))
+            return provider;
 
         if (options.ExpectedApiReplicaCount > 1 &&
             !string.IsNullOrWhiteSpace(options.RedisConnectionString))

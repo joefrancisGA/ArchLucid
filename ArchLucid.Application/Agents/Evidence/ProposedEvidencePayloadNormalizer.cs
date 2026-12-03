@@ -7,9 +7,12 @@ internal static class ProposedEvidencePayloadNormalizer
     {
         ArgumentNullException.ThrowIfNull(payload);
 
-        payload.Type = ProposedEvidenceTextValidation.StripUnicodeFormatCharacters(payload.Type.Trim());
-        payload.Title = ProposedEvidenceTextValidation.StripUnicodeFormatCharacters(payload.Title.Trim());
-        payload.Description = ProposedEvidenceTextValidation.StripUnicodeFormatCharacters(payload.Description.Trim());
-        payload.Rationale = ProposedEvidenceTextValidation.StripUnicodeFormatCharacters(payload.Rationale.Trim());
+        payload.Type = NormalizeText(payload.Type);
+        payload.Title = NormalizeText(payload.Title);
+        payload.Description = NormalizeText(payload.Description);
+        payload.Rationale = NormalizeText(payload.Rationale);
     }
+
+    private static string NormalizeText(string value) =>
+        ProposedEvidenceTextValidation.StripUnicodeFormatCharacters(value).Trim();
 }

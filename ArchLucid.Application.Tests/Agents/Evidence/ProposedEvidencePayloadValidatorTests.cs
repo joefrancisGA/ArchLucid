@@ -8,6 +8,24 @@ namespace ArchLucid.Application.Tests.Agents.Evidence;
 public sealed class ProposedEvidencePayloadValidatorTests
 {
     [Fact]
+    public void TryParseValid_TrimsWhitespaceExposedByRemovingOuterFormatCharacters()
+    {
+        bool ok = ProposedEvidencePayloadValidator.TryParseValid(
+            """{"type":"Policy","title":"\u200b Retain audit records \u200b","description":"\uFEFF Use the retention schedule \uFEFF","rationale":"\u200b Preserve review history \u200b"}""",
+            out ProposedEvidencePayload payload);
+
+        ok.Should().BeTrue();
+        payload.Title.Should().Be("Retain audit records");
+        payload.Description.Should().Be("Use the retention schedule");
+        payload.Rationale.Should().Be("Preserve review history");
+
+        bool reparsed = ProposedEvidencePayloadValidator.TryParseValid(
+            System.Text.Json.JsonSerializer.Serialize(payload), out ProposedEvidencePayload roundTrip);
+        reparsed.Should().BeTrue();
+        roundTrip.Should().BeEquivalentTo(payload);
+    }
+
+    [Fact]
     public void TryParseValid_WhenTitleHasSurroundingWhitespace_returns_trimmed_payload()
     {
         bool ok = ProposedEvidencePayloadValidator.TryParseValid(
