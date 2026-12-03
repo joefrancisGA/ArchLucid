@@ -22906,13 +22906,21 @@ ABQ-09 churn hotspot.
 2026-12-01 seed hunt (seed→hit): zone `securenow-question-queue` (shouldRotate: false). **proven** `SecureNowQuestionQueueProvider` in-flight load and mutation guards compared snapshot ids with ordinal `===`, so mixed-case GUID route context dropped results or ignored successful POST follow-up when loading and active contexts differed only by letter case; route through `secureNowQuestionActiveSnapshotMatches` (GUID-aware, shared with list/POST gates). **proven** hunt-suite regression drift — positive disposition fixtures used `2026-12-01` expirations that crossed the real-time closed-status gate on 2026-12-01; move usable POST fixtures to `2099-12-01`. Regressions on active snapshot matcher, reopen/ignore GUID POST acceptance. Scoped vitest securenow-hunt **158/158**. Reseeded pass-51 `(candidate)` monitors in zone header. Private beta: SecureNow question queue loads and saves no longer stall when the workbench snapshot id differs from in-flight request ids only by GUID casing.
 
 ## Zone: securenow-question-queue
+2026-12-03 thorough hunt (dry): no rotation (`shouldRotate: false`; streak on `cli-tenant-isolation` is **1× dry**, not **3×**.). Picker **`securenow-question-queue`** (thorough; five pass-#52 `(candidate)` rows). Cheap-disproof closed all five — **invalid** mixed-case `oPeN` list status (`secureNowQuestionDispositionStatusCanonical` lowercases), **valid-no-repro** ResourceGroup pack blank `resourceId` returns `""` by design (`returns empty resource id for policy pack rows`), **invalid** contradictory `isExpired: true` + future `expirationUtc` (`PostExpirationFailsClosedStatusGate` + `isUsable` reject — fail-closed), **invalid** lowercase `scopeKind` generic label (pass-#1 hit + regression `shows the canonical reviewer label when scopeKind is lowercase`), **invalid** padded `actorKey` drops disposition (`rejects blank operator metadata fields after trim`; trim-preserving padded keys accepted). Reseeded five pass-#53 monitors. Scoped vitest securenow-hunt **190/190** @ `fa0800e0ef`. Zone consecutive dry **1/3**. No production code changed. Private beta: n/a.
+
 2026-12-02 seed hunt (seed-only dry #52): no rotation (`shouldRotate: false`; reason: No low-yield streak; keep default picker choice.; hit-rate cooldown waived with empty zone-header queue). Cheap-disproof closed pass-3 file-top and pass-50 zone-header `(candidate)` monitors — **valid-no-repro** `secureNowQuestionDispositionResponseSourceMatchesRequest` camelCase echo (API `ToString()` PascalCase; thorough hunt **#496** family); **valid-no-repro** `listSecureNowQuestions` dispositionId-only open rows (regression `rejects open rows that only carry a disposition id without a question key`); **valid-no-repro** `SecureNowQuestionDispositionResourceIdResolver` RG empty (subscription fallback by design; `Resolve` **#492** family); **valid-no-repro** `mapListedOptionalExpirationUtc` whitespace (regression maps whitespace-only listed `expirationUtc` to null); **valid-no-repro** `parseJsonBooleanOrNull` on disposition POST (`mapJsonBoolean` shares list `yes`/`no` parser); **valid-no-repro** `questionPath` uppercase snapshot GUID (`encodeURIComponent` + GUID case-insensitive POST/list gates); **valid-no-repro** `SecureNowQuestionCompiler` snapshot join (`StringComparer.OrdinalIgnoreCase` identity dictionary). Reseeded five pass-52 `(candidate)` monitors below. Scoped vitest securenow-hunt **190/190**. Private beta: n/a.
 
-- [ ] (candidate) `secureNowQuestionDispositionStatusCanonical` — mixed-case list status drops review filter — locus: status canonicalizer; input: `oPeN`; wrong outcome: not counted open; reachability: list GET (monitor pass-52).
-- [ ] (candidate) `secureNowQuestionDispositionMutationResourceId` — ResourceGroup scope with blank listed resourceId — locus: mutation-resource-id; input: pack RG row; wrong outcome: null blocks answer; reachability: pack ignore (monitor pass-52).
-- [ ] (candidate) `secureNowQuestionDispositionPostExpirationFailsClosedStatusGate` — POST `isExpired: "yes"` with future `expirationUtc` — locus: closed-status gate; input: contradictory flags; wrong outcome: accepts usable disposition; reachability: answer POST (monitor pass-52).
-- [ ] (candidate) `secureNowQuestionReviewerScopeLabel` — lowercase `scopeKind` on listed row — locus: mutation-resource-id; input: `resource`; wrong outcome: generic scope code; reachability: queue row chrome (monitor pass-52).
-- [ ] (candidate) `secureNowQuestionDispositionResponseRequiredStringFields` — padded `actorKey` on POST response — locus: `isUsable` trim gate; input: whitespace actor; wrong outcome: drops disposition; reachability: mutation refresh (monitor pass-52).
+- [x] (invalid) `secureNowQuestionDispositionStatusCanonical` — mixed-case open status — **cheap-disproof 2026-12-03 thorough hunt (dry):** `toLowerCase` canonicalizer.
+- [x] (valid-no-repro) `secureNowQuestionDispositionMutationResourceId` — RG pack blank resourceId — **cheap-disproof 2026-12-03 thorough hunt (dry):** empty string for pack rows.
+- [x] (invalid) `secureNowQuestionDispositionPostExpirationFailsClosedStatusGate` — contradictory expiry flags — **cheap-disproof 2026-12-03 thorough hunt (dry):** intentional fail-closed `isUsable` gate.
+- [x] (invalid) `secureNowQuestionReviewerScopeLabel` — lowercase scopeKind — **cheap-disproof 2026-12-03 thorough hunt (dry):** pass-#1 scope label regression.
+- [x] (invalid) `secureNowQuestionDispositionResponseRequiredStringFields` — padded actorKey — **cheap-disproof 2026-12-03 thorough hunt (dry):** operator metadata trim rejects whitespace-only only.
+
+- [ ] (candidate) `secureNowQuestionDispositionIsOpen` — stored-empty status string treated as open — locus: status canonical `other`; input: blank stored status with answer fields; wrong outcome: open filter pollution; reachability: list GET (monitor pass-53).
+- [ ] (candidate) `mapSecureNowQuestionDisposition` — whitespace-only `reason` on dismissed POST — locus: stringOrDefault vs isUsable; input: dismissed with padded reason; wrong outcome: usable without reason; reachability: dismiss refresh (monitor pass-53).
+- [ ] (candidate) `secureNowQuestionDispositionResponseAnswerCodeMatchesRequest` — padded answer code echo — locus: POST guard trim; input: ` Owner ` vs `Owner`; wrong outcome: dropped answer; reachability: answer POST (monitor pass-53).
+- [ ] (candidate) `listSecureNowQuestions` — open row with contradictory `isExpired: true` and future `expirationUtc` — locus: list mapper; input: expired flag + future stamp; wrong outcome: hidden open row; reachability: promo filter (monitor pass-53).
+- [ ] (candidate) `secureNowQuestionDispositionMutationScopeKind` — `resourcegroup` casing on pack rows — locus: scope trim; input: lowercase RG scope on list; wrong outcome: wrong mutation scope; reachability: pack ignore (monitor pass-53).
 
 2026-12-01 thorough hunt (hit): pass-49 GUID casing monitors closed; pass-50 candidates below.
 
@@ -25390,13 +25398,13 @@ ABQ-09 churn hotspot.
 - **aliases:** securenow question queue; question disposition
 - **paths:** ArchLucid.Application/InfraEvidence/SecureNowQuestionDispositions/; ArchLucid.Api/Controllers/InfraEvidence/InfraEvidenceSecureNowQuestionsController.cs; ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/ISecureNowQuestionDispositionRepository.cs; ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/ISecureNowQuestionDispositionService.cs; ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/SecureNowQuestionDispositionRecord.cs; ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/SecureNowQuestionRecord.cs; ArchLucid.Persistence/InfraEvidence/NoOpSecureNowQuestionDispositionRepository.cs; ArchLucid.Persistence/InfraEvidence/SqlSecureNowQuestionDispositionRepository.cs; ArchLucid.Contracts/InfraEvidence/SecureNowQuestionDispositionContracts.cs; archlucid-ui/src/components/infra-evidence/SecureNowQuestionQueue.tsx; archlucid-ui/src/lib/infra-evidence/securenow-question-queue-api.ts
 - **test-filter:** SecureNowQuestion
-- **hunts:** 4
+- **hunts:** 5
 - **bugs-found:** 3
-- **consecutive-dry-hunts:** 0
-- **last-hunt:** 2026-11-24
+- **consecutive-dry-hunts:** 1
+- **last-hunt:** 2026-12-03
 - **last-bug:** 2026-11-24
 - **related-pd-tb:** none
-- **code-changed-since:** yes
+- **code-changed-since:** no
 
 2026-10-12 seed hunt (seed-only): reread the selected compiler, disposition service, controller, persistence, contract, queue, and API paths. No new reachable mechanism beyond the existing bounded candidates met the hunt-ready bar; the focused queue suite passed 16/16. No candidate was promoted and no production or regression code changed.
 
