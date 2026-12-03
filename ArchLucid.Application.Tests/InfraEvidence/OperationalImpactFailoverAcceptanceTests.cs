@@ -2,7 +2,7 @@ using ArchLucid.Application.InfraEvidence.OperationalImpact;
 
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
-[Trait("Category", "Unit")]
+[Trait("Category", "Acceptance")]
 [Trait("Suite", "Core")]
 public sealed class OperationalImpactFailoverAcceptanceTests
 {
