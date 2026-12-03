@@ -63,6 +63,26 @@ class TestCheckPushCorsetOpenapiSnapshot(unittest.TestCase):
             msg=result.stdout + result.stderr,
         )
 
+    def test_automatic_openapi_or_manual_skip_regression_fails(self) -> None:
+        main_ci = (REPO_ROOT / sut._CI_REL).read_text(encoding="utf-8")
+        push_ci = (REPO_ROOT / sut._PUSH_REL).read_text(encoding="utf-8")
+        fnd011 = (REPO_ROOT / sut._FND011_REL).read_text(encoding="utf-8")
+        cases = (
+            (main_ci, push_ci.replace(sut._MANUAL, "true"), fnd011, "snapshot job"),
+            (main_ci, push_ci, fnd011.replace(sut._MANUAL, "true"), "snapshot step"),
+            (main_ci.replace("|| github.event_name == 'merge_group') && needs.openapi", ") && needs.openapi"),
+             push_ci, fnd011, "automatic OpenAPI skip"),
+            (main_ci, push_ci, fnd011.replace("SecureNowSnapshotTwoTenantHttpTests", "NoSuchTest"),
+             "SQL-backed tenant checks"),
+        )
+        for main, push, http, expected in cases:
+            with self.subTest(expected=expected):
+                self.assertTrue(any(
+                    expected in error for error in sut.collect_dispatch_errors(
+                        main_ci=main, push_ci=push, fnd011=http
+                    )
+                ))
+
     def test_github_actions_nuget_cache_branch_is_required(self) -> None:
         script = (
             REPO_ROOT / "scripts" / "ci" / "ensure_openapi_contract_build.sh"

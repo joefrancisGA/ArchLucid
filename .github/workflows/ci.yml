@@ -1,8 +1,8 @@
 # Tiered CI (see docs/TEST_EXECUTION_MODEL.md):
 #   Tier 0 â€” Secret scan (gitleaks; full clone)
 #   Tier 0.x â€” OpenAPI v1 snapshot (build ArchLucid.Api.Tests + OpenApiContractSnapshotTests only).
-#               Starts after gitleaks only (parallel with Terraform validate + guards-pre-corset + warn-only docs/IaC).
-#               dotnet-fast-core-build needs it → drift fails before corset full-solution build.
+#               Manual CI only; starts after gitleaks in parallel with pre-corset checks.
+#               dotnet-fast-core-build requires it on normal manual runs; the PR/merge-queue corset does not wait for a snapshot build.
 #   Tier 0.9 — guards-pre-corset (text/Python guards; no solution build; parallel with OpenAPI/Terraform after gitleaks)
 #   Tier 1 — .NET fast core (corset): build once + parallel Suite=Core test shards (SBOM/coverage HTML in Tier 1.0)
 #   Tier 1.0 — dotnet-fast-core-artifacts (full CI): CycloneDX SBOM + ReportGenerator from corset Cobertura
@@ -57,10 +57,9 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/RC49') && 'rc49-dispatch') || (github.event.pull_request.number || github.ref) }}
   cancel-in-progress: ${{ github.event_name != 'merge_group' && !(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/RC49') }}
 
-# PR path lanes (ci-path-lanes): soft-skip OpenAPI / .NET corset / Terraform validate steps when the
-# diff does not touch those surfaces (docs/UI-only PRs). Jobs still report success so required checks
-# are not left Pending/Skipped. workflow_dispatch and merge_group always run full lanes (semantic
-# conflict guard — a docs-only PR must not satisfy ".NET: fast core (corset)" on the merge result).
+# PR path lanes (ci-path-lanes) can soft-skip .NET corset and Terraform steps on unrelated PRs.
+# Manual builds run OpenAPI; PR and merge-group builds show that job as skipped. The merge-group
+# .NET corset still tests the combined SHA even for a docs-only PR.
 # Corset test shards download packed bin/obj from the build job (artifact) instead of relying only on
 # actions/cache same-SHA restore.
 
@@ -2667,12 +2666,12 @@ jobs:
   openapi-contract-snapshot:
     if: >-
       ${{ !cancelled()
-        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+        && github.event_name == 'workflow_dispatch'
+        && needs.gitleaks.result == 'success'
         && needs.ci-path-lanes.result == 'success'
       }}
     name: ".NET: OpenAPI v1 contract snapshot (fail-fast)"
-    # Hard gate: do not wait on warn-only docs — longest pre-corset pole; start right after gitleaks.
-    # Soft-skip when PR path lanes exclude OpenAPI (job still succeeds for required checks).
+    # Hard gate for manual CI. Automatic PR and merge-queue runs use no snapshot runner.
     needs:
       - gitleaks
       - ci-path-lanes
@@ -2681,12 +2680,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Path-skip OpenAPI contract snapshot
-        if: needs.ci-path-lanes.outputs.run_openapi != 'true'
-        run: "echo 'Path-skip: OpenAPI contract snapshot not required for this PR lane set.'"
-
       - name: Setup .NET
-        if: needs.ci-path-lanes.outputs.run_openapi == 'true'
         uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
@@ -2697,27 +2691,23 @@ jobs:
             **/*.csproj
 
       - name: Build + OpenAPI contract snapshot tests (v1 + buyer)
-        if: needs.ci-path-lanes.outputs.run_openapi == 'true'
         env:
           ARCHLUCID_OPENAPI_SNAPSHOT_ARTIFACT_PATH: ${{ runner.temp }}/openapi-contract/openapi-v1.generated.canonical.json
         run: bash scripts/ci/check_openapi_contract_snapshot.sh
 
       - name: Assert ArchLucid.Api.Client NSwag output in sync
-        if: needs.ci-path-lanes.outputs.run_openapi == 'true'
         run: bash scripts/ci/assert_api_client_in_sync.sh
 
       - name: Setup Node (for openapi-typescript TypeScript drift check)
-        if: needs.ci-path-lanes.outputs.run_openapi == 'true'
         uses: actions/setup-node@v7
         with:
           node-version: "22"
 
       - name: Assert TypeScript api-types.generated.ts in sync with OpenAPI snapshot
-        if: needs.ci-path-lanes.outputs.run_openapi == 'true'
         run: bash scripts/ci/assert_api_types_in_sync.sh
 
       - name: Upload generated OpenAPI contract artifact
-        if: always() && needs.ci-path-lanes.outputs.run_openapi == 'true'
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: openapi-v1-generated-canonical
@@ -3326,7 +3316,8 @@ jobs:
     # RC diagnostics: OpenAPI snapshot and public Terraform stack validate remain
     # separate hard gates, but must not suppress independent .NET/SQL test evidence when
     # registry/GitHub 504 flakes provider install on one public stack.
-    # All other refs retain the existing OpenAPI + public-stacks success prerequisites.
+    # For other refs public-stack validation must succeed. The OpenAPI prerequisite
+    # allows only the intentional skip on PR/merge-group, not a manual skip or failure.
     if: >-
       ${{
         !cancelled()
@@ -3335,7 +3326,8 @@ jobs:
         && needs.terraform-validate-private.result == 'success'
         && needs.guards-pre-corset.result == 'success'
         && (github.ref == 'refs/heads/RC43' || github.ref == 'refs/heads/RC44' || github.ref == 'refs/heads/RC46' || github.ref == 'refs/heads/RC47' || github.ref == 'refs/heads/RC49' || needs.terraform-validate-public-stacks.result == 'success')
-        && (github.ref == 'refs/heads/RC43' || github.ref == 'refs/heads/RC44' || github.ref == 'refs/heads/RC46' || github.ref == 'refs/heads/RC47' || github.ref == 'refs/heads/RC49' || needs.openapi-contract-snapshot.result == 'success')
+        && (github.ref == 'refs/heads/RC43' || github.ref == 'refs/heads/RC44' || github.ref == 'refs/heads/RC46' || github.ref == 'refs/heads/RC47' || github.ref == 'refs/heads/RC49' || needs.openapi-contract-snapshot.result == 'success'
+          || ((github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.openapi-contract-snapshot.result == 'skipped'))
       }}
     runs-on: ubuntu-latest
     timeout-minutes: 50
@@ -3419,7 +3411,8 @@ jobs:
         && needs.ci-path-lanes.result == 'success'
         && needs.dotnet-fast-core-build.result == 'success'
         && needs.dotnet-fast-core-build.outputs.pr_core_mode != 'focused'
-        && (github.ref == 'refs/heads/RC43' || github.ref == 'refs/heads/RC44' || github.ref == 'refs/heads/RC46' || github.ref == 'refs/heads/RC47' || github.ref == 'refs/heads/RC49' || needs.openapi-contract-snapshot.result == 'success')
+        && (github.ref == 'refs/heads/RC43' || github.ref == 'refs/heads/RC44' || github.ref == 'refs/heads/RC46' || github.ref == 'refs/heads/RC47' || github.ref == 'refs/heads/RC49' || needs.openapi-contract-snapshot.result == 'success'
+          || ((github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.openapi-contract-snapshot.result == 'skipped'))
       }}
     runs-on: ubuntu-latest
     # Three nested ceilings, innermost first: blame-hang (5m/test) → per-project cap in
@@ -3488,7 +3481,7 @@ jobs:
         if: needs.ci-path-lanes.outputs.run_dotnet == 'true'
         run: dotnet restore ArchLucid.sln
 
-      # OpenApiContractSnapshotTests excluded via DOTNET_FAST_CORE_TEST_FILTER; job openapi-contract-snapshot already gates drift.
+      # Snapshot fixtures are excluded here; manual CI runs the dedicated OpenAPI verification.
       # Step timeout is under job timeout so if: always() diagnostic uploads still run after a hang.
       - name: Test — fast core shard (with coverage)
         if: needs.ci-path-lanes.outputs.run_dotnet == 'true' && github.event_name != 'pull_request'

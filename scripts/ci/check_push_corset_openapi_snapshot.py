@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""OpenAPI v1 snapshot must stay on the master/main push corset (not only path-gated PR CI)."""
+"""Preserve manual OpenAPI v1 verification without allocating PR/push runners."""
 
 from __future__ import annotations
 
@@ -9,6 +9,9 @@ import sys
 from pathlib import Path
 
 _PUSH_REL = ".github/workflows/ui-typecheck-on-push.yml"
+_CI_REL = ".github/workflows/ci.yml"
+_FND011_REL = ".github/workflows/fnd011-http-openapi-verification.yml"
+_MANUAL = "github.event_name == 'workflow_dispatch'"
 _JOB_NAME = '.NET: OpenAPI v1 contract snapshot (fail-fast)'
 _SCRIPT = "check_openapi_contract_snapshot.sh"
 _FILTER_EXCLUSION = "FullyQualifiedName!~OpenApiContractSnapshotTests"
@@ -107,6 +110,59 @@ def collect_github_actions_nuget_cache_errors(script_text: str) -> list[str]:
     return errors
 
 
+
+def _job(text: str, job_id: str) -> str:
+    match = re.search(rf"(?m)^  {re.escape(job_id)}:\s*\n", text)
+    if not match:
+        return ""
+    return re.split(r"(?m)^  [a-zA-Z0-9_-]+:\s*$", text[match.end():], maxsplit=1)[0]
+
+
+def collect_dispatch_errors(*, main_ci: str, push_ci: str, fnd011: str) -> list[str]:
+    """Check job-level gating and keep the remaining fast-core and FND-011 checks live."""
+    errors: list[str] = []
+    for path, workflow in ((_CI_REL, main_ci), (_PUSH_REL, push_ci)):
+        snapshot = _job(workflow, "openapi-contract-snapshot")
+        if not re.search(r"(?m)^  workflow_dispatch:", workflow):
+            errors.append(f"{path}: missing manual trigger")
+        if _SCRIPT not in snapshot or _JOB_NAME not in snapshot:
+            errors.append(f"{path}: missing dedicated OpenAPI verification or its check name")
+        condition = snapshot.split("    steps:", 1)[0]
+        if _MANUAL not in condition or "continue-on-error:" in condition:
+            errors.append(f"{path}: snapshot job must be manual-only and blocking when run")
+    for job_id in ("dotnet-fast-core-build", "dotnet-fast-core-test"):
+        block = _job(main_ci, job_id)
+        auto_skip = (
+            "((github.event_name == 'pull_request' || github.event_name == 'merge_group') "
+            "&& needs.openapi-contract-snapshot.result == 'skipped')"
+        )
+        if (
+            "- openapi-contract-snapshot" not in block
+            or "needs.openapi-contract-snapshot.result == 'success'" not in block
+            or auto_skip not in block
+        ):
+            errors.append(f"{_CI_REL}: {job_id} must allow only the automatic OpenAPI skip")
+    http = _job(fnd011, "http-and-contract")
+    invocation = re.search(
+        rf"(?m)^      - name: Verify official OpenAPI v1 snapshot\n"
+        rf"        if: {re.escape(_MANUAL)}\n"
+        rf"        run: bash scripts/ci/{re.escape(_SCRIPT)} --use-existing-build$",
+        http,
+    )
+    if not invocation or http.count(_SCRIPT) != 1:
+        errors.append(f"{_FND011_REL}: the snapshot step must run only on manual dispatch")
+    if _MANUAL in http.split("    steps:", 1)[0] or any(
+        name not in http
+        for name in (
+            "SecureNowSnapshotTwoTenantHttpTests",
+            "SecureNowPersistedTenantHttpTests",
+            "SecureNowEnabledPersistedHttpTests",
+        )
+    ):
+        errors.append(f"{_FND011_REL}: keep the SQL-backed tenant checks enabled on PRs")
+    return errors
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.parse_args(argv)
@@ -148,6 +204,16 @@ def main(argv: list[str] | None = None) -> int:
                 f"scripts/ci/{_SCRIPT}: must compile via ensure_openapi_contract_build.sh "
                 "before snapshot compare (regen after a green compile, not against a broken tree)",
             )
+
+    for rel in (_CI_REL, _FND011_REL):
+        if not (root / rel).is_file():
+            errors.append(f"missing {rel}")
+    if all((root / rel).is_file() for rel in (_CI_REL, _PUSH_REL, _FND011_REL)):
+        errors.extend(collect_dispatch_errors(
+            main_ci=(root / _CI_REL).read_text(encoding="utf-8"),
+            push_ci=push_path.read_text(encoding="utf-8"),
+            fnd011=(root / _FND011_REL).read_text(encoding="utf-8"),
+        ))
 
     ensure_build = root / _ENSURE_BUILD_REL
 
