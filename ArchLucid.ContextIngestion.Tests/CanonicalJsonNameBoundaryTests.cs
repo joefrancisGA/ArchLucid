@@ -31,4 +31,15 @@ public sealed class CanonicalJsonNameBoundaryTests
             document.RootElement, "nodeID", out JsonElement acronym));
         Assert.Equal("legacy", acronym.GetString());
     }
+
+    [Fact]
+    public void Case_insensitive_preferred_spelling_beats_snake_case_alias()
+    {
+        using JsonDocument document = JsonDocument.Parse(
+            """{"display_name":"fallback label","DISPLAYNAME":"preferred label"}""");
+
+        Assert.True(CanonicalInfrastructureJsonElementReader.TryGetPropertyIgnoreCaseOrSnakeCase(
+            document.RootElement, "displayName", out JsonElement value));
+        Assert.Equal("preferred label", value.GetString());
+    }
 }

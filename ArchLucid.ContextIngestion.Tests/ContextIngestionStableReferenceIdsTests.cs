@@ -44,4 +44,13 @@ public sealed class ContextIngestionStableReferenceIdsTests
             .Should()
             .Be(ContextIngestionStableReferenceIds.ForDocument(upperName, "text/plain"));
     }
+
+    [Fact]
+    public void ForDocument_distinguishes_supported_media_types_with_the_same_name()
+    {
+        string plainId = ContextIngestionStableReferenceIds.ForDocument("notes", "text/plain");
+        string markdownId = ContextIngestionStableReferenceIds.ForDocument("notes", "text/markdown");
+
+        markdownId.Should().NotBe(plainId);
+    }
 }
