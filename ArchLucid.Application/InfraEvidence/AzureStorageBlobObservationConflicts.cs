@@ -8,10 +8,15 @@ namespace ArchLucid.Application.InfraEvidence;
 internal sealed class AzureStorageBlobObservationConflicts
 {
     private const string StorageAccounts = "Microsoft.Storage/storageAccounts";
-    private readonly Dictionary<string, bool> _blobObservations = new(StringComparer.OrdinalIgnoreCase);
-    private readonly HashSet<string> _blobConflicts = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, CaptureObservation> _blobObservations = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, CaptureConflict> _blobConflicts = new(StringComparer.OrdinalIgnoreCase);
 
-    internal void Observe(string identity, string type, bool value)
+    internal readonly record struct CaptureObservation(bool Value, int? RowIndex);
+    internal readonly record struct CaptureConflict(CaptureObservation First, CaptureObservation Second);
+
+    internal IReadOnlyDictionary<string, CaptureConflict> RecordedConflicts => _blobConflicts;
+
+    internal void Observe(string identity, string type, bool value, int? rowIndex = null)
     {
         if (!string.Equals(type, StorageAccounts, StringComparison.OrdinalIgnoreCase)
             || !IsStorageAccountId(identity))
@@ -20,12 +25,13 @@ internal sealed class AzureStorageBlobObservationConflicts
         // Multiple rows in a capture are contradictory evidence, not independent authority.
         string key = identity.Trim();
 
-        if (!_blobObservations.TryAdd(key, value) && _blobObservations[key] != value)
-            _blobConflicts.Add(key);
+        var observation = new CaptureObservation(value, rowIndex);
+        if (!_blobObservations.TryAdd(key, observation) && _blobObservations[key].Value != value)
+            _blobConflicts.TryAdd(key, new(_blobObservations[key], observation));
     }
 
     internal bool IsDisputed(string identity, string type) =>
-        string.Equals(type, StorageAccounts, StringComparison.OrdinalIgnoreCase) && _blobConflicts.Contains(identity.Trim());
+        string.Equals(type, StorageAccounts, StringComparison.OrdinalIgnoreCase) && _blobConflicts.ContainsKey(identity.Trim());
 
     internal Report Apply(Report report, CancellationToken cancellationToken)
     {
@@ -41,7 +47,7 @@ internal sealed class AzureStorageBlobObservationConflicts
             string key = cell.Resource.Id.Trim();
 
             if (!string.Equals(cell.Resource.Type, StorageAccounts, StringComparison.OrdinalIgnoreCase)
-                || !_blobConflicts.Contains(key))
+                || !_blobConflicts.ContainsKey(key))
             {
                 cells.Add(cell);
                 continue;

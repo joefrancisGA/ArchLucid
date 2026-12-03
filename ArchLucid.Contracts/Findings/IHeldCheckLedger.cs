@@ -17,4 +17,10 @@ public interface IHeldCheckLedger
     ArchLucid.Contracts.Analysis.ResourceAnalysisCoverageDetail? ResourceCoverage => null;
 
     void RecordResourceCoverage(ArchLucid.Contracts.Analysis.ResourceAnalysisCoverageDetail coverage) { }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    RecordedResourceContradictions? ResourceContradictions => null;
+
+    void RecordResourceCoverage(ArchLucid.Contracts.Analysis.ResourceAnalysisCoverageDetail coverage,
+        RecordedResourceContradictions? contradictions) => RecordResourceCoverage(coverage);
 }

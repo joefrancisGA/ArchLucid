@@ -11,12 +11,19 @@ public sealed class HeldCheckLedger : IHeldCheckLedger
     private readonly ConcurrentDictionary<(string EngineType, HeldCheckInputCode InputCode), byte> _records = new();
 
     private int _resourceCoverageGap;
-    private ResourceAnalysisCoverageDetail? _resourceCoverage;
+    private CoverageRecord? _resourceCoverage;
 
-    public ResourceAnalysisCoverageDetail? ResourceCoverage => Volatile.Read(ref _resourceCoverage);
+    public ResourceAnalysisCoverageDetail? ResourceCoverage => Volatile.Read(ref _resourceCoverage)?.Coverage;
+    public RecordedResourceContradictions? ResourceContradictions => Volatile.Read(ref _resourceCoverage)?.Contradictions;
 
     public void RecordResourceCoverage(ResourceAnalysisCoverageDetail coverage) =>
-        Interlocked.CompareExchange(ref _resourceCoverage, coverage, null);
+        RecordResourceCoverage(coverage, null);
+
+    public void RecordResourceCoverage(ResourceAnalysisCoverageDetail coverage, RecordedResourceContradictions? contradictions) =>
+        Interlocked.CompareExchange(ref _resourceCoverage,
+            new(coverage, contradictions?.EvidenceArtifactId == coverage.EvidenceArtifactId ? contradictions : null), null);
+
+    private sealed record CoverageRecord(ResourceAnalysisCoverageDetail Coverage, RecordedResourceContradictions? Contradictions);
 
     public void RecordResourceCoverageGap() => Interlocked.Exchange(ref _resourceCoverageGap, 1);
 

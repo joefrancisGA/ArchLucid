@@ -1,5 +1,6 @@
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.Runs;
 using ArchLucid.ArtifactSynthesis.Classifiers;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Core.Configuration;
@@ -111,8 +112,16 @@ public sealed class AzureInventorySecurityBaselineFindingEngine(
             if (report is null || report.HasGap)
                 analysisContext?.HeldCheckLedger?.RecordResourceCoverageGap();
 
-            if (report is not null && ResourceAnalysisCoverageProjection.Create(report) is { } detail)
-                analysisContext?.HeldCheckLedger?.RecordResourceCoverage(detail);
+            if (report is not null && ResourceAnalysisCoverageProjection.Create(report) is { } detail
+                && analysisContext?.HeldCheckLedger is { } ledger)
+            {
+                var pin = EffectfulFindingEngineEvidenceLoader.ResolvePinnedPin(analysisContext, RunEvidencePackagePinService.AzureProvider);
+                var contradictions = report.TrustworthyScope && pin?.PackageId == download.PackageId
+                    ? coverage?.BuildRecordedContradictions(analysisContext)
+                    : null;
+
+                ledger.RecordResourceCoverage(detail, contradictions);
+            }
         }
 
         InventoryTopologyResourceNodeIndex topologyNodes =
