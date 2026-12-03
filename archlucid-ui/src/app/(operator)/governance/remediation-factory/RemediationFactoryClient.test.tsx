@@ -481,7 +481,7 @@ describe("RemediationFactoryClient", () => {
 
   it("focuses path inspect when a top cut point highlights a path", () => {
     const collapsedPathId = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
-    searchParams = new URLSearchParams("rankedPage=2&pathView=public-exposure");
+    searchParams = new URLSearchParams("rankedPage=2&pathView=privilege");
     mockRankedPathsQuery({
       data: {
         items: [

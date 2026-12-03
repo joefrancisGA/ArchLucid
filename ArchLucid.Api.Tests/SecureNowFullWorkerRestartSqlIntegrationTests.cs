@@ -376,7 +376,7 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
             var observed = Assert.Single(await ReadReachabilityAsync(exposed.SnapshotId));
             Assert.Equal("internet://public-exposure", observed.From);
             Assert.Equal("public-network-access", observed.Edge);
-            Assert.Equal(FixtureStorageId, observed.To, ignoreCase: true);
+            Assert.True(string.Equals(FixtureStorageId, observed.To, StringComparison.OrdinalIgnoreCase));
             Assert.Equal(ProvenanceKind.ObservedFact, observed.Provenance);
 
             FocusedBoundaryTestEvidence.Stage(output, "equivalence-exposure-full-control");
