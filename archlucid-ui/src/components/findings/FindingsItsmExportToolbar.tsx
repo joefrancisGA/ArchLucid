@@ -144,11 +144,15 @@ export function FindingsItsmExportToolbar({
 
     try {
       const siteOrigin = typeof window !== "undefined" ? window.location.origin : "";
-      downloadRunFindingsItsmJsonExport(runId, findings, siteOrigin, exportOptions);
+      const jsonExportOptions =
+        packageCommitted === true
+          ? { packageCommitted, manifestVersion: manifestVersionForExportGuard }
+          : exportOptions;
+      downloadRunFindingsItsmJsonExport(runId, findings, siteOrigin, jsonExportOptions);
     } catch (error) {
       setExportError(error instanceof Error ? error.message : "JSON export failed.");
     }
-  }, [exportOptions, findings, runId, sealedManifestBlockedReason]);
+  }, [exportOptions, findings, manifestVersionForExportGuard, packageCommitted, runId, sealedManifestBlockedReason]);
 
   const syncPreFinalizeExportOpenToUrl = useCallback(
     (open: boolean) => {
