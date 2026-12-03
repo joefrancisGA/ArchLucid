@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { useCallback, useEffect, useMemo, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { OperatorPageContainer } from "@/components/operator/OperatorPageContainer";
@@ -73,6 +73,7 @@ export function TrialFunnelOpsPageClient(): ReactElement {
   const [sortKey, setSortKey] = useState<TrialFunnelCohortSortKey>(urlSortKey);
   const [sortAsc, setSortAsc] = useState(urlSortAsc);
   const [refreshAnnouncement, setRefreshAnnouncement] = useState<string | null>(null);
+  const latestRequest = useRef(0);
 
   useEffect(() => {
     setPeriodDays(urlPeriodDays);
@@ -147,15 +148,18 @@ export function TrialFunnelOpsPageClient(): ReactElement {
   );
 
   const refresh = useCallback(async () => {
+    const request = ++latestRequest.current;
     setLoadState("loading");
     setError(null);
 
     try {
       const next = await fetchTrialFunnelOperationalSummary({ periodDays, comparePrevious });
+      if (request !== latestRequest.current) return;
       setData(next);
       setLoadState("ready");
       setRefreshAnnouncement(`Trial funnel data refreshed at ${new Date().toISOString().replace("T", " ").slice(0, 19)} UTC.`);
     } catch (e: unknown) {
+      if (request !== latestRequest.current) return;
       setError(e instanceof Error ? e.message : "Trial metrics could not be loaded. Try again.");
       setLoadState("error");
       setRefreshAnnouncement("Trial funnel refresh failed.");
@@ -168,6 +172,9 @@ export function TrialFunnelOpsPageClient(): ReactElement {
     }
 
     void refresh();
+    return () => {
+      latestRequest.current += 1;
+    };
   }, [isAdmin, isAuthorityLoading, refresh]);
 
   const maxStageCount = useMemo(

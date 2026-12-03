@@ -32,6 +32,7 @@ export function useProductLearningPage(args: UseProductLearningPageArgs): Produc
   const [loading, setLoading] = useState(false);
   const [failure, setFailure] = useState<ApiLoadFailureState | null>(args.initialFailure);
   const skipInitialRangeFetchRef = useRef(true);
+  const latestRequest = useRef(0);
 
   useEffect(() => {
     setRangeState(urlRange);
@@ -50,6 +51,7 @@ export function useProductLearningPage(args: UseProductLearningPageArgs): Produc
   );
 
   const load = useCallback(async () => {
+    const request = ++latestRequest.current;
     setLoading(true);
     setFailure(null);
 
@@ -57,12 +59,18 @@ export function useProductLearningPage(args: UseProductLearningPageArgs): Produc
       const since = sinceIsoForRange(range);
       const data = await fetchProductLearningDashboard({ since });
 
-      setBundle(data);
+      if (request === latestRequest.current) {
+        setBundle(data);
+      }
     } catch (e) {
-      setFailure(toApiLoadFailure(e));
-      setBundle(null);
+      if (request === latestRequest.current) {
+        setFailure(toApiLoadFailure(e));
+        setBundle(null);
+      }
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) {
+        setLoading(false);
+      }
     }
   }, [range]);
 
@@ -76,6 +84,9 @@ export function useProductLearningPage(args: UseProductLearningPageArgs): Produc
     }
 
     void load();
+    return () => {
+      latestRequest.current += 1;
+    };
   }, [load, range]);
 
   return {
