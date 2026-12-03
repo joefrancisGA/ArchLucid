@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 
 import { isDocumentHidden } from "@/lib/document-visibility";
 import {
@@ -22,22 +22,59 @@ export type UseRunSummaryStreamResult = {
   streamBlockedReason: string | null;
 };
 
-/**
- * Live run summary updates via SSE (`GET /v1/authority/reviews/{id}/events` through `/api/proxy`), with HTTP polling fallback.
- */
+type RunSummaryStreamOptions = { enabled: boolean; initialSummary?: RunSummary | null; retryToken?: number };
+type RunSummaryStreamTransport = UseRunSummaryStreamResult & { liveSummary: RunSummary | null | undefined };
+
+export const RunSummaryStreamContext = createContext<{
+  runId: string;
+  transport: RunSummaryStreamTransport;
+  retry: () => void;
+} | null>(null);
+
+/** Reuse the review workspace's stream for the same run, or own one on standalone surfaces. */
 export function useRunSummaryStream(
   runId: string | null,
-  options: { enabled: boolean; initialSummary?: RunSummary | null; retryToken?: number },
+  options: RunSummaryStreamOptions,
 ): UseRunSummaryStreamResult {
+  const context = useContext(RunSummaryStreamContext);
+  const shared = context?.runId === runId ? context : null;
+  const local = useRunSummaryStreamTransport(runId, {
+    ...options,
+    enabled: options.enabled && shared === null,
+  });
+  const retryToken = options.retryToken ?? 0;
+  const lastRetryToken = useRef(retryToken);
+  const retryShared = shared?.retry;
+
+  useEffect(() => {
+    const changed = lastRetryToken.current !== retryToken;
+    lastRetryToken.current = retryToken;
+
+    if (changed && options.enabled) {
+      retryShared?.();
+    }
+  }, [options.enabled, retryShared, retryToken]);
+
+  const { streamPhase, sseConnected, streamBlockedReason, liveSummary } = shared?.transport ?? local;
+  const summary = liveSummary === undefined ? (options.initialSummary ?? null) : liveSummary;
+  return { summary, streamPhase, sseConnected, streamBlockedReason };
+}
+
+/** Owns SSE via the scoped proxy and a single visible-tab HTTP fallback. */
+export function useRunSummaryStreamTransport(
+  runId: string | null,
+  options: RunSummaryStreamOptions,
+): RunSummaryStreamTransport {
   const initial = options.initialSummary ?? null;
   const retryToken = options.retryToken ?? 0;
-  const [summary, setSummary] = useState<RunSummary | null>(initial);
+  const [latest, setLatest] = useState<{ runId: string; summary: RunSummary | null } | null>(null);
   const [streamPhase, setStreamPhase] = useState<RunSummaryStreamPhase>("streaming");
   const [sseConnected, setSseConnected] = useState(false);
   const [streamBlockedReason, setStreamBlockedReason] = useState<string | null>(null);
+
   useEffect(() => {
-    setSummary(initial);
-  }, [initial]);
+    setLatest(null);
+  }, [initial, runId]);
 
   useEffect(() => {
     if (!options.enabled || runId === null || runId.length === 0) {
@@ -95,7 +132,7 @@ export function useRunSummaryStream(
         }
 
         // A body-less 2xx must not poison consumers with `undefined`; they contract on `null`.
-        setSummary(next ?? null);
+        setLatest({ runId, summary: next ?? null });
         if (next?.hasGoldenManifest === true) {
           complete();
         }
@@ -181,7 +218,7 @@ export function useRunSummaryStream(
       }
 
       try {
-        setSummary(JSON.parse(ev.data) as RunSummary);
+        setLatest({ runId, summary: JSON.parse(ev.data) as RunSummary });
       } catch {
         /* ignore malformed chunk */
       }
@@ -204,5 +241,7 @@ export function useRunSummaryStream(
     return cleanup;
   }, [runId, options.enabled, retryToken]);
 
-  return { summary, streamPhase, sseConnected, streamBlockedReason };
+  const liveSummary = latest?.runId === runId ? latest.summary : undefined;
+  const summary = liveSummary === undefined ? initial : liveSummary;
+  return { summary, streamPhase, sseConnected, streamBlockedReason, liveSummary };
 }

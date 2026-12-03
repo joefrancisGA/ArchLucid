@@ -19,7 +19,7 @@
 - 'Immediate' is reserved for **freshly verified current release blockers**; no unverified historical row is automatically labeled Immediate. The top Critical items are first to validate.
 - This is a technical backlog; commercial outreach and marketing execution stay in the separate [GTM backlog](go-to-market/GTM_BACKLOG.md), though technical release-enablement is included here.
 
-- **Closed TB-2029 for V1 progress polling (2026-12-02):** The [historical backlog](library/TECH_BACKLOG.md) records the original shell banner policy. The [hook regression](../archlucid-ui/src/hooks/useRunSummaryStream.test.ts) verifies one visible-tab fallback loop and in-flight summary request, native reconnect, cancellation and terminal cleanup. Shell banner polling stays independently visibility-gated. No deployed traffic reduction is claimed.
+- **Closed TB-2029 for V1 progress polling (2026-12-02):** The [historical backlog](library/TECH_BACKLOG.md) records the original shell banner policy. The [hook regression](../archlucid-ui/src/hooks/useRunSummaryStream.test.tsx) verifies one shared transport for the review tracker and findings refresher, one visible-tab fallback loop and in-flight request, native reconnect, cancellation and terminal cleanup. Shell banner polling stays independently visibility-gated. No deployed traffic reduction is claimed.
 
 - **Reconciled TB-935:** Removed from the active Critical queue on 2026-11-29. The [source backlog](library/TECH_BACKLOG.md) records acceptance on 2026-08-08, and current code retains the alerts and audit implementations. The original reviews-hub pagination waiver and closure remain in the source backlog.
 

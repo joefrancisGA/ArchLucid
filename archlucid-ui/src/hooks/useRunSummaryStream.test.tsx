@@ -1,6 +1,8 @@
+import type { ReactNode } from "react";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { RunSummaryStreamProvider } from "@/components/runs/RunSummaryStreamProvider";
 import { useRunSummaryStream } from "@/hooks/useRunSummaryStream";
 import { getRunSummary } from "@/lib/api";
 import { getRunSummary as getRunSummaryThroughHttp } from "@/lib/api/architecture-runs-read-list";
@@ -14,12 +16,14 @@ const terminal = { ...initial, hasGoldenManifest: true };
 
 class TestEventSource extends EventTarget {
   static current: TestEventSource;
+  static instances: TestEventSource[] = [];
   onopen: (() => void) | null = null;
   closed = false;
 
   constructor() {
     super();
     TestEventSource.current = this;
+    TestEventSource.instances.push(this);
   }
 
   close() {
@@ -59,6 +63,7 @@ const mountStream = () => renderHook(() =>
 describe("useRunSummaryStream transport lifecycle (TB-2029)", () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    TestEventSource.instances = [];
     vi.stubGlobal("EventSource", TestEventSource);
     vi.spyOn(document, "hidden", "get").mockReturnValue(false);
     fetchSummary.mockReset().mockResolvedValue(initial);
@@ -100,6 +105,44 @@ describe("useRunSummaryStream transport lifecycle (TB-2029)", () => {
     await act(async () => stream.error());
     expect(result.current.streamPhase).toBe("poll-fallback");
     expect(fetchSummary).toHaveBeenCalledTimes(4);
+  });
+
+  it("shares one transport and one fallback between the review's two consumers", async () => {
+    const seed = { ...initial, hasGraphSnapshot: true };
+    const { result, rerender } = renderHook(
+      ({ retryToken }) => ({
+        tracker: useRunSummaryStream(initial.runId, { enabled: true, initialSummary: seed, retryToken }),
+        findings: useRunSummaryStream(initial.runId, { enabled: true }),
+      }),
+      {
+        initialProps: { retryToken: 0 },
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <RunSummaryStreamProvider runId={initial.runId} enabled>
+            {children}
+          </RunSummaryStreamProvider>
+        ),
+      },
+    );
+    expect(TestEventSource.instances).toHaveLength(1);
+    expect(result.current.tracker.summary).toBe(seed);
+    expect(result.current.findings.summary).toBeNull();
+
+    const stream = TestEventSource.current;
+    const withFindings = { ...initial, hasFindingsSnapshot: true };
+    fetchSummary.mockResolvedValue(withFindings);
+    await act(async () => {
+      stream.error();
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    expect(fetchSummary).toHaveBeenCalledTimes(2);
+    expect(result.current.tracker.summary).toBe(withFindings);
+    expect(result.current.findings.summary).toBe(withFindings);
+
+    rerender({ retryToken: 1 });
+    expect(stream.closed).toBe(true);
+    expect(TestEventSource.instances).toHaveLength(2);
+    expect(result.current.tracker.streamPhase).toBe("streaming");
+    expect(result.current.findings.streamPhase).toBe("streaming");
   });
 
   it("never overlaps slow fallback reads and discards the old response once SSE is back", async () => {
