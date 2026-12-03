@@ -1,0 +1,35 @@
+const fs = require("fs");
+const ledger = "C:/archlucid/archlucid/docs/library/AL_BUG_HUNT_LEDGER_1.md";
+let raw = fs.readFileSync(ledger, "utf8");
+const useCrlf = raw.includes("\r\n");
+let text = raw.replace(/\r\n/g, "\n");
+const zoneMarker = "## Zone: topology-proposal-merge\n";
+const zidx = text.indexOf(zoneMarker);
+if (zidx < 0) throw new Error("zone missing");
+const nextZone = text.indexOf("\n## Zone:", zidx + zoneMarker.length);
+const zend = nextZone < 0 ? text.length : nextZone;
+const guard = "2026-12-03 thorough hunt (dry, hunt 2): no rotation";
+if (text.slice(zidx, zend).includes(guard)) {
+  console.log("already patched in zone");
+  process.exit(0);
+}
+const diary = "2026-12-03 thorough hunt (dry, hunt 2): no rotation (`shouldRotate: false`; streak on `architecture-recommendation` is **1x dry**, not **3x**.). Picker **`topology-proposal-merge`** (`seedHunt: true`; **5** open pass-#1 reseed monitors after **2026-12-03** seed to hit). Cheap-disproof closed all five. Reseeded five pass-#2 monitors. Scoped filter **1650/1651** @ `eb38cb9a04` local (`RunAnalyzers=false`; 1 pre-existing edge-mapper failure on dirty tree). Zone consecutive dry **1/3**. No production code changed. Private beta: n/a.\n\n";
+const insertAt = text.indexOf("2026-12-03 seed hunt (seed→hit):", zidx);
+if (insertAt < 0 || insertAt > zend) throw new Error("insert anchor");
+text = text.slice(0, insertAt) + diary + text.slice(insertAt);
+const closed = "- [x] (valid-no-repro) `TopologyProposalRelationshipEdgeMapper.TryResolveStrippedTerraformInstanceKey` — partial `for_each` inventory may bind stripped key to wrong instance — **cheap-disproof 2026-12-03 thorough hunt (dry 2):** indexed guard + regressions.\n- [x] (valid-no-repro) `TopologyProposalConsensusMerger.PruneRelationshipsToDeclaredEndpoints` — secondary rename label with thin space may survive prune — **cheap-disproof 2026-12-03 thorough hunt (dry 2):** prune keys share manifest identity normalization.\n- [x] (valid-no-repro) `AgentTopologyProposalGraphMerge.WithMergedTopologyProposals` — materialized label NBSP may fail graph node match before merge — **cheap-disproof 2026-12-03 thorough hunt (dry 2):** graph matchers use fixed `ManifestEndpointReferencesEqual`.\n- [x] (invalid) `TopologyProposalTerraformSourceIdHeuristics.PreferCategorizedSyntheticAlias` — duplicate labels across categories with Unicode space drift — **cheap-disproof 2026-12-03 thorough hunt (dry 2):** category tie-break, not whitespace drift.\n- [x] (invalid) `AgentTopologyProposalMergeGate.SanitizeRequiredControlEntries` — thin space inside compliance labels after format strip only — **cheap-disproof 2026-12-03 thorough hunt (dry 2):** `NormalizeKey` already collapses interior Unicode whitespace.\n\n";
+const reseed = "- [ ] (candidate) `TopologyProposalRelationshipEdgeMapper.TryResolveStrippedTerraformInstanceKey` — stripped indexed guard may collapse distinct `for_each` instances when only one is inventoried — locus: indexed vs unindexed sets; input: count=2 with one graph node; wrong outcome: wrong instance bind; reachability: partial inventory (pass-2 reseed).\n- [ ] (candidate) `TopologyProposalConsensusMerger.PruneRelationshipsToDeclaredEndpoints` — combined-service expansion may omit ARM-trailing-slash alias on secondary endpoint — locus: `CollectPruneEndpointKeys` combined loop; input: rename + slash drift; wrong outcome: prune drop; reachability: dual-model prune (pass-2 reseed).\n- [ ] (candidate) `AgentTopologyProposalGraphMerge.WithMergedTopologyProposals` — `greenfieldGraph` latch may admit overlay node after first materialization when snapshot started non-empty — locus: `greenfieldGraph` capture; input: partial inventoried graph; wrong outcome: unguarded extension; reachability: mixed graph batch (pass-2 reseed).\n- [ ] (candidate) `TopologyProposalTerraformSourceIdHeuristics.PreferCategorizedSyntheticAlias` — stripped indexed guard may collapse distinct `for_each` instances when only one is inventoried — locus: synthetic vs stripped alias; input: colliding stripped keys; wrong outcome: wrong category bind; reachability: synthetic heuristics (pass-2 reseed).\n- [ ] (candidate) `AgentTopologyProposalMergeGate.FilterKnownRelationships` — required-control dedupe may keep NBSP variant when endpoint keys already collapsed — locus: control list vs relationship endpoint sets; input: compliance batch with NBSP controls only; wrong outcome: duplicate required controls; reachability: compliance-only batch (pass-2 reseed).\n\n";
+const oldOpenStart = text.indexOf("- [ ] (candidate) `TopologyProposalRelationshipEdgeMapper.TryResolveStrippedTerraformInstanceKey` — partial", zidx);
+const oldOpenEnd = text.indexOf("2026-11-17 seed hunt (seed→hit):", oldOpenStart);
+if (oldOpenStart < 0 || oldOpenEnd < 0 || oldOpenEnd > zend) throw new Error("open rows");
+text = text.slice(0, oldOpenStart) + closed + reseed + text.slice(oldOpenEnd);
+const metaBlockOld = "- **status:** open\n- **impact:** medium\n- **aliases:** topology merge; merge gate; graph merge\n- **paths:** ArchLucid.Application/Runs/Orchestration/AgentTopologyProposalMergeGate.cs; ArchLucid.Application/Runs/Orchestration/AgentTopologyProposalGraphMerge.cs; ArchLucid.Application/Runs/Orchestration/TopologyProposalRelationshipEndpointIndex.cs; ArchLucid.Application/Runs/Orchestration/TopologyProposalRelationshipEndpointIndex.RelationshipValidation.cs; ArchLucid.Application/Runs/Orchestration/TopologyProposalRelationshipEdgeMapper.cs; ArchLucid.Application/Runs/Orchestration/TopologyProposalTerraformSourceIdHeuristics.cs; ArchLucid.Application/Runs/Orchestration/TopologyProposalConsensusMerger.cs\n- **test-filter:** FullyQualifiedName~AgentTopologyProposalMergeGateTests|FullyQualifiedName~AgentTopologyProposalGraphMergeTests|FullyQualifiedName~TopologyProposalRelationshipEndpointIndexTests|FullyQualifiedName~TopologyProposalRelationshipEdgeMapperTests\n- **hunts:** 1\n- **last-hunt:** 2026-12-03\n- **bugs-found:** 1\n- **consecutive-dry-hunts:** 0\n- **last-bug:** 2026-12-03\n- **related-pd-tb:** none\n- **code-changed-since:** no";
+const metaBlockNew = metaBlockOld.replace("- **hunts:** 1\n", "- **hunts:** 2\n").replace("- **consecutive-dry-hunts:** 0\n", "- **consecutive-dry-hunts:** 1\n");
+if (!text.slice(zidx, zend).includes(metaBlockOld)) throw new Error("header meta block missing");
+text = text.replace(metaBlockOld, metaBlockNew);
+if (useCrlf) text = text.replace(/\n/g, "\r\n");
+fs.writeFileSync(ledger, text);
+const jsonl = "C:/archlucid/archlucid/docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl";
+const line = JSON.stringify({ at: new Date().toISOString(), set: 1, outcome: "dry", zoneId: "topology-proposal-merge", note: "topology-proposal-merge dry hunt 2 1650/1651 local", paths: ["docs/library/AL_BUG_HUNT_LEDGER_1.md", "docs/library/AL_BUG_HUNT_RUN_LOG_1.jsonl"] }) + "\n";
+fs.appendFileSync(jsonl, useCrlf ? line.replace(/\n/g, "\r\n") : line);
+console.log("ok");
