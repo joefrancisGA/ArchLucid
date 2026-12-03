@@ -72,10 +72,31 @@ def main() -> None:
     parser.add_argument("--order", choices=("four-first", "one-first"), required=True)
     profiles = parser.add_mutually_exclusive_group(required=True)
     profiles.add_argument("--controller-only", action="store_true")
-    profiles.add_argument("--disposable-sql", action="store_true",
-                          help="Confirm the existing test environment uses a disposable SQL catalog")
+
+    # Default benchmark profile: run the HTTP-related groups.
+    profiles.add_argument(
+        "--http-groups",
+        dest="http_groups",
+        action="store_true",
+        help="Run the full HTTP group benchmark profile",
+    )
+    # Backward-compatible alias (previous name implied verification that is not performed).
+    profiles.add_argument(
+        "--disposable-sql",
+        dest="http_groups",
+        action="store_true",
+        help=argparse.SUPPRESS,
+    )
+
     opts = parser.parse_args()
-    groups = tuple((cls,) for cls in CONTROLLER) if opts.controller_only else HTTP_GROUPS
+    if opts.controller_only:
+        groups = tuple((cls,) for cls in CONTROLLER)
+    elif opts.http_groups:
+        groups = HTTP_GROUPS
+    else:
+        # Should be unreachable because the group is required, but keep this explicit.
+        parser.error("Must select exactly one profile: --controller-only or --http-groups")
+
     with tempfile.TemporaryDirectory(prefix="fnd011-trx-") as directory:
         result = trial(opts.dotnet, opts.project, groups, opts.order, Path(directory))
     print(json.dumps(result, indent=2))
