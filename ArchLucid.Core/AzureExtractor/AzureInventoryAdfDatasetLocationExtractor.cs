@@ -1,5 +1,7 @@
 using System.Text.Json;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Core.AzureExtractor;
 
 /// <summary>
@@ -79,7 +81,7 @@ public static class AzureInventoryAdfDatasetLocationExtractor
 
         if (trimmed.Length > MaxLocationFieldLength)
         {
-            trimmed = trimmed[..MaxLocationFieldLength];
+            trimmed = UnicodeTextBoundary.ScalarPrefix(trimmed, MaxLocationFieldLength);
         }
 
         return trimmed;

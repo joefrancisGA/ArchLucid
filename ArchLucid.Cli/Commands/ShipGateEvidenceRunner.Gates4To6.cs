@@ -1,6 +1,8 @@
 using ArchLucid.Cli;
 using ArchLucid.Contracts.Common;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Cli.Commands;
 
 internal sealed partial class ShipGateEvidenceRunner
@@ -240,6 +242,6 @@ internal sealed partial class ShipGateEvidenceRunner
 
         string singleLine = value.Replace(Environment.NewLine, " ", StringComparison.Ordinal);
 
-        return singleLine.Length <= 240 ? singleLine : singleLine[..240] + "…";
+        return singleLine.Length <= 240 ? singleLine : UnicodeTextBoundary.DisplayPrefix(singleLine, 240) + "…";
     }
 }

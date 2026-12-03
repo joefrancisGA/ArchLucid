@@ -7,6 +7,8 @@ using ArchLucid.Contracts.Common;
 
 using Microsoft.Extensions.Logging;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.Integrations.Itsm.Outbound;
 
 /// <summary>HTTP calls to Jira Cloud issue REST (no SDK).</summary>
@@ -94,7 +96,7 @@ public sealed class JiraOutboundIssueClient(HttpClient http, ILogger<JiraOutboun
         if (string.IsNullOrEmpty(raw))
             return "Jira request failed.";
 
-        return raw.Length <= 2048 ? raw : raw[..2048];
+        return UnicodeTextBoundary.ScalarPrefix(raw, 2048);
     }
 
     private sealed record JiraCreateIssueResponse(string? Id, string? Key);

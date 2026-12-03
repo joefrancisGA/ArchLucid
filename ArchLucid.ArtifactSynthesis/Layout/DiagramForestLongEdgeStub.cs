@@ -5,6 +5,8 @@ using ArchLucid.ArtifactSynthesis.Models;
 using ArchLucid.ArtifactSynthesis.Renderers;
 using ArchLucid.Core.Diagrams;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.ArtifactSynthesis.Layout;
 
 /// <summary>Replaces a connector that crosses many frame rows with a short stub at each end.</summary>
@@ -142,7 +144,7 @@ internal static class DiagramForestLongEdgeStub
             return trimmed;
         }
 
-        return trimmed[..MaxPartnerLabelLength] + "…";
+        return UnicodeTextBoundary.DisplayPrefix(trimmed, MaxPartnerLabelLength) + "…";
     }
 
     private static XElement EmitStub(

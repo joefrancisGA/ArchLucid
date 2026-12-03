@@ -2,6 +2,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.AgentRuntime.QuickScan;
 
 /// <summary>Deterministic JSON completions for quick scan when LLMs are offline (simulator / fake client).</summary>
@@ -22,7 +24,7 @@ public static class FakeQuickScanCompletionJson
             if (doc.RootElement.ValueKind != JsonValueKind.Object)
                 return SerializePayload("Unstructured quick-scan input.");
 
-            foreach (string? preview in from prop in doc.RootElement.EnumerateObject() where prop.Value.ValueKind == JsonValueKind.String select prop.Value.GetString() ?? string.Empty into text where text.Length > 0 select text.Length > 280 ? text[..280] + "…" : text)
+            foreach (string? preview in from prop in doc.RootElement.EnumerateObject() where prop.Value.ValueKind == JsonValueKind.String select prop.Value.GetString() ?? string.Empty into text where text.Length > 0 select text.Length > 280 ? UnicodeTextBoundary.DisplayPrefix(text, 280) + "…" : text)
             {
                 return SerializePayload(preview);
             }

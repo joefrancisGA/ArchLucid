@@ -8,6 +8,8 @@ using ArchLucid.Core.Retrieval;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.AgentRuntime;
 
 /// <summary>Uses the fast agent completion tier to summarize oversized manifest retrieval chunks.</summary>
@@ -99,7 +101,7 @@ public sealed class ManifestChunkSummaryCompletionClient(
                 ex,
                 "Manifest chunk summarization failed; returning truncated source text.");
 
-            return chunkText.Length <= 1_500 ? chunkText : chunkText[..1_500];
+            return UnicodeTextBoundary.ScalarPrefix(chunkText, 1_500);
         }
     }
 }

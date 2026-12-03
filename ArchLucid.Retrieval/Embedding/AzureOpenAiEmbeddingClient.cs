@@ -12,6 +12,8 @@ using Microsoft.Extensions.Options;
 
 using OpenAI.Embeddings;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Retrieval.Embedding;
 
 /// <summary>
@@ -218,6 +220,6 @@ public sealed class AzureOpenAiEmbeddingClient : IOpenAiEmbeddingClient
         if (text.Length <= ArchLucidInstrumentation.SensitiveGenAiTelemetrySnapshotMaxChars)
             return text;
 
-        return text.Substring(0, ArchLucidInstrumentation.SensitiveGenAiTelemetrySnapshotMaxChars) + "…truncated";
+        return UnicodeTextBoundary.ScalarPrefix(text, ArchLucidInstrumentation.SensitiveGenAiTelemetrySnapshotMaxChars) + "…truncated";
     }
 }

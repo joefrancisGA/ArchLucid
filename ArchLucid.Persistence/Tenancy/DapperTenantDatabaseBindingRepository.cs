@@ -6,6 +6,8 @@ using Dapper;
 
 using Microsoft.Data.SqlClient;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Persistence.Tenancy;
 
 public sealed class DapperTenantDatabaseBindingRepository(ISystemSqlConnectionFactory systemSqlConnectionFactory)
@@ -145,7 +147,7 @@ public sealed class DapperTenantDatabaseBindingRepository(ISystemSqlConnectionFa
         string trimmed = errorMessage.Trim();
 
         if (trimmed.Length > 4000)
-            trimmed = trimmed[..4000];
+            trimmed = UnicodeTextBoundary.ScalarPrefix(trimmed, 4000);
 
         await using SqlConnection connection =
             await _systemSqlConnectionFactory.CreateOpenConnectionAsync(cancellationToken);

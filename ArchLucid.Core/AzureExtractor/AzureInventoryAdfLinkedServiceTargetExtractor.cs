@@ -1,5 +1,7 @@
 using System.Text.Json;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Core.AzureExtractor;
 
 /// <summary>
@@ -355,7 +357,7 @@ public static class AzureInventoryAdfLinkedServiceTargetExtractor
 
         if (trimmed.Length > MaxHostLength)
         {
-            trimmed = trimmed[..MaxHostLength];
+            trimmed = UnicodeTextBoundary.ScalarPrefix(trimmed, MaxHostLength);
         }
 
         trimmed = trimmed.Trim().TrimEnd('.');

@@ -10,6 +10,8 @@ using JetBrains.Annotations;
 
 using Microsoft.Extensions.Logging;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.Integrations.Itsm.Outbound;
 
 /// <summary>HTTP calls to ServiceNow Table API for <c>incident</c> and optional <c>cmdb_ci_appl</c> lookup.</summary>
@@ -222,7 +224,7 @@ public sealed class ServiceNowOutboundIncidentClient(HttpClient http, ILogger<Se
         if (string.IsNullOrEmpty(raw))
             return "ServiceNow request failed.";
 
-        return raw.Length <= 2048 ? raw : raw[..2048];
+        return UnicodeTextBoundary.ScalarPrefix(raw, 2048);
     }
 
     private sealed class IncidentCreatePayload

@@ -6,6 +6,8 @@ using System.Text.Json.Serialization;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Governance;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Cli.Commands;
 
 /// <summary>
@@ -143,7 +145,7 @@ internal static class RulesSimulateCommand
     {
         raw = raw.ReplaceLineEndings(" ");
 
-        return raw.Length <= max ? raw : raw[..max];
+        return UnicodeTextBoundary.ScalarPrefix(raw, max);
     }
 
     private sealed class SimulateRequestBody;

@@ -4,6 +4,8 @@ using ArchLucid.Core.Diagnostics;
 
 using Microsoft.Extensions.Logging;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.AgentRuntime;
 
 /// <summary>
@@ -101,6 +103,6 @@ public static class AgentHandlerDegradedTraceRecorder
             return message;
         }
 
-        return string.Concat(message.AsSpan(0, MaxErrorMessageLength), "...[truncated]");
+        return UnicodeTextBoundary.ScalarPrefix(message, MaxErrorMessageLength) + "...[truncated]";
     }
 }

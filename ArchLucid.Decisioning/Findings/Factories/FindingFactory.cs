@@ -8,6 +8,8 @@ using ArchLucid.KnowledgeGraph.Models;
 
 using ExplainabilityMarkers = ArchLucid.Decisioning.Findings.ExplainabilityTraceMarkers;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Decisioning.Findings.Factories;
 
 public static class FindingFactory
@@ -144,7 +146,7 @@ public static class FindingFactory
         string title = message.Length == 0
             ? "Finding message title was not stored."
             : message.Length > 500
-                ? message[..500]
+                ? UnicodeTextBoundary.ScalarPrefix(message, 500)
                 : message;
 
         Dictionary<string, string> properties = [];

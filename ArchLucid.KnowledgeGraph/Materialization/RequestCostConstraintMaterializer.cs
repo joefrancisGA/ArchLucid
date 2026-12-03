@@ -3,6 +3,8 @@ using System.Text.RegularExpressions;
 
 using ArchLucid.KnowledgeGraph.Models;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.KnowledgeGraph.Materialization;
 
 /// <summary>
@@ -157,7 +159,7 @@ public static partial class RequestCostConstraintMaterializer
 
         string trimmed = rawConstraint.Trim();
 
-        return trimmed.Length <= 64 ? trimmed : $"{trimmed[..61]}...";
+        return trimmed.Length <= 64 ? trimmed : $"{UnicodeTextBoundary.DisplayPrefix(trimmed, 61)}...";
     }
 
     [GeneratedRegex(

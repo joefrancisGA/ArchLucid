@@ -8,6 +8,8 @@ using Dapper;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Options;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Persistence.Tenancy;
 
 public sealed partial class DapperTenantRepository
@@ -107,7 +109,7 @@ public sealed partial class DapperTenantRepository
             : lastError.Trim();
 
         if (trimmedError.Length > 2048)
-            trimmedError = trimmedError[..2048];
+            trimmedError = UnicodeTextBoundary.ScalarPrefix(trimmedError, 2048);
 
         int attemptCount = await connection.ExecuteScalarAsync<int>(
             new CommandDefinition(

@@ -1,5 +1,7 @@
 using System.Text.Json;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Core.AzureExtractor;
 
 /// <summary>
@@ -100,7 +102,7 @@ public static class AzureInventoryAdfDataflowParser
 
         if (trimmed.Length > maxLength)
         {
-            trimmed = trimmed[..maxLength];
+            trimmed = UnicodeTextBoundary.ScalarPrefix(trimmed, maxLength);
         }
 
         return trimmed;

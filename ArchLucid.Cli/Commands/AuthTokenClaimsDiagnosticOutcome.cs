@@ -1,5 +1,7 @@
 using ArchLucid.Contracts.Admin;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Cli.Commands;
 
 internal sealed class AuthTokenClaimsDiagnosticOutcome
@@ -61,6 +63,6 @@ internal sealed class AuthTokenClaimsDiagnosticOutcome
     {
         string trimmed = body.Trim();
 
-        return trimmed.Length <= 240 ? trimmed : trimmed[..240] + "…";
+        return trimmed.Length <= 240 ? trimmed : UnicodeTextBoundary.DisplayPrefix(trimmed, 240) + "…";
     }
 }

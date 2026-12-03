@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.ContextIngestion.Parsing;
 
 /// <summary>
@@ -15,7 +17,7 @@ public static class ContextIngestionStableLineNames
         if (text.Length <= maxPrefixLength)
             return text;
 
-        string prefix = text[..maxPrefixLength];
+        string prefix = UnicodeTextBoundary.ScalarPrefix(text, maxPrefixLength);
         string suffix = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)).AsSpan(0, 4)).ToLowerInvariant();
 
         return $"{prefix}#{suffix}";

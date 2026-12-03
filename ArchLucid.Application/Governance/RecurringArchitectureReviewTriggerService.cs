@@ -16,6 +16,8 @@ using ArchLucid.Persistence.Serialization;
 
 using Microsoft.Extensions.Logging;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.Governance;
 
 public sealed class RecurringArchitectureReviewTriggerService(
@@ -203,6 +205,6 @@ public sealed class RecurringArchitectureReviewTriggerService(
 
         string trimmed = message.Trim();
 
-        return trimmed.Length <= MaxErrorMessageLength ? trimmed : trimmed[..MaxErrorMessageLength];
+        return UnicodeTextBoundary.ScalarPrefix(trimmed, MaxErrorMessageLength);
     }
 }

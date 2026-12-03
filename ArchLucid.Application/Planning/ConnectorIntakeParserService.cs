@@ -4,6 +4,8 @@ using System.Text.RegularExpressions;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Requests;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.Planning;
 
 public sealed partial class ConnectorIntakeParserService(IGitTerraformContentFetcher gitTerraformContentFetcher)
@@ -267,11 +269,11 @@ public sealed partial class ConnectorIntakeParserService(IGitTerraformContentFet
 
         if (trimmed.Length >= ArchitectureRequestFieldLimits.MinDescriptionLength)
             return trimmed.Length > ArchitectureRequestFieldLimits.MaxDescriptionLength
-                ? trimmed[..ArchitectureRequestFieldLimits.MaxDescriptionLength]
+                ? UnicodeTextBoundary.ScalarPrefix(trimmed, ArchitectureRequestFieldLimits.MaxDescriptionLength)
                 : trimmed;
 
         return fallback.Length > ArchitectureRequestFieldLimits.MaxDescriptionLength
-            ? fallback[..ArchitectureRequestFieldLimits.MaxDescriptionLength]
+            ? UnicodeTextBoundary.ScalarPrefix(fallback, ArchitectureRequestFieldLimits.MaxDescriptionLength)
             : fallback;
     }
 

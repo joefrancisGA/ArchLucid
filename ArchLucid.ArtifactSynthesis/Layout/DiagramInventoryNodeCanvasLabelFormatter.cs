@@ -1,5 +1,7 @@
 namespace ArchLucid.ArtifactSynthesis.Layout;
 
+using ArchLucid.Core.Text;
+
 /// <summary>
 /// Formats inventory node labels for content-sized diagram canvases. Full names remain in
 /// accessibility titles and outline tables; this type only shapes on-canvas text.
@@ -68,13 +70,16 @@ public static class DiagramInventoryNodeCanvasLabelFormatter
         IReadOnlyList<string> peerResourceNames,
         int maxChars)
     {
-        int minimumUniquePrefixLength = ComputeMinimumUniquePrefixLength(resourceName, peerResourceNames);
+        int minimumUniquePrefixLength = UnicodeTextBoundary.DisplayStartAtOrAfter(
+            resourceName, ComputeMinimumUniquePrefixLength(resourceName, peerResourceNames));
 
         for (int length = resourceName.Length; length >= minimumUniquePrefixLength; length--)
         {
-            string candidate = length >= resourceName.Length
-                ? resourceName
-                : $"{resourceName[..length]}...";
+            string prefix = UnicodeTextBoundary.DisplayPrefix(resourceName, length);
+            if (prefix.Length < minimumUniquePrefixLength)
+                break;
+
+            string candidate = prefix.Length == resourceName.Length ? resourceName : $"{prefix}...";
 
             if (candidate.Length <= maxChars)
             {
@@ -84,7 +89,7 @@ public static class DiagramInventoryNodeCanvasLabelFormatter
 
         int keepLength = Math.Max(minimumUniquePrefixLength, Math.Min(resourceName.Length, maxChars - 3));
 
-        return $"{resourceName[..keepLength]}...";
+        return $"{UnicodeTextBoundary.DisplayPrefix(resourceName, keepLength)}...";
     }
 
     private static int ComputeMinimumUniquePrefixLength(

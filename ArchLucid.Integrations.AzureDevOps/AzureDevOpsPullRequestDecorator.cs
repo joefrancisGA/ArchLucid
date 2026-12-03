@@ -10,6 +10,8 @@ using ArchLucid.Core.Integration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Integrations.AzureDevOps;
 
 /// <summary>REST 7.1 client: PR thread comment + optional PR status (best-effort).</summary>
@@ -152,7 +154,7 @@ public sealed class AzureDevOpsPullRequestDecorator(
                     _logger.LogWarning(
                         "ArchLucid GET /v1/compare failed: {StatusCode} {Body}",
                         (int)response.StatusCode,
-                        err.Length > 512 ? err[..512] : err);
+                        UnicodeTextBoundary.ScalarPrefix(err, 512));
 
                 return null;
             }
@@ -216,7 +218,7 @@ public sealed class AzureDevOpsPullRequestDecorator(
                     _logger.LogWarning(
                         "Azure DevOps PR status POST failed: {StatusCode} {Body}",
                         (int)response.StatusCode,
-                        err.Length > 512 ? err[..512] : err);
+                        UnicodeTextBoundary.ScalarPrefix(err, 512));
             }
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)

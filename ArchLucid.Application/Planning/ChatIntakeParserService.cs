@@ -6,6 +6,8 @@ using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Requests;
 using ArchLucid.Core.Llm;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.Planning;
 
 public sealed class ChatIntakeParserService(IAgentCompletionClient completionClient) : IChatIntakeParserService
@@ -137,7 +139,7 @@ public sealed class ChatIntakeParserService(IAgentCompletionClient completionCli
         if (trimmed.Length <= maxLength)
             return trimmed;
 
-        return trimmed[..maxLength];
+        return UnicodeTextBoundary.ScalarPrefix(trimmed, maxLength);
     }
 
     private sealed class ChatIntakeResponseShape
