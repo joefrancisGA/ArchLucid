@@ -1,4 +1,6 @@
+using ArchLucid.Contracts.Analysis;
 using ArchLucid.Contracts.Common;
+using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Findings;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.InfraEvidence.AnalyticalCapabilities;
@@ -68,7 +70,7 @@ internal sealed class FourRealityDriftResourceCoverage(AnalyticalCapabilityRegis
         _receipts.TryAdd(resource.AzureResourceId, receipt);
     }
 
-    internal Report Assess(CancellationToken cancellationToken)
+    internal (bool HasGap, ResourceAnalysisCoverageDetail? Detail) Assess(CancellationToken cancellationToken)
     {
         // The snapshot owns the observed properties and known relationships. This projection never prunes its input.
         var capture = inventory.Header.CaptureStatus switch
@@ -85,7 +87,7 @@ internal sealed class FourRealityDriftResourceCoverage(AnalyticalCapabilityRegis
             _receipts.Values, cancellationToken);
 
         if (!evaluated.TrustworthyScope || capture is not (Capture.Complete or Capture.Partial))
-            return evaluated;
+            return (evaluated.HasGap, ResourceAnalysisCoverageProjection.Create(evaluated));
 
         // Use retained resource/property rows from this bound snapshot. Do not consult newer inventory or external sources.
         AzureStorageBlobObservationConflicts conflicts = new();
@@ -105,6 +107,57 @@ internal sealed class FourRealityDriftResourceCoverage(AnalyticalCapabilityRegis
             }
         }
 
-        return conflicts.Apply(evaluated, cancellationToken);
+        var assessed = conflicts.Apply(evaluated, cancellationToken);
+        var detail = ResourceAnalysisCoverageProjection.Create(assessed);
+        if (detail is null || inventory.Header.ContentHashSha256 is not { Length: 32 })
+            return (assessed.HasGap, detail);
+
+        var visibleConflicts = detail.Rows
+            .Where(row => row.Reason == AuthorityAnalysisCoverage.EvidenceConflictReasonCode
+                && row.Dimension == DeclarationSecurityPropertyLogicalNames.AllowBlobPublicAccess)
+            .Select(row => row.ResourceId.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (visibleConflicts.Count == 0)
+            return (assessed.HasGap, detail);
+
+        // Only retain locators for canonical conflicts included in the bounded projection.
+        Dictionary<string, (Guid True, Guid False)> locators = new(StringComparer.OrdinalIgnoreCase);
+        foreach (var resource in inventory.Resources)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            string identity = resource.AzureResourceId.Trim();
+            if (!visibleConflicts.Contains(identity)
+                || !string.Equals(resource.ResourceType, "Microsoft.Storage/storageAccounts", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            foreach (var observation in observedValues[resource.ResourceRowId])
+            {
+                if (observation.PropertyRowId == Guid.Empty || !bool.TryParse(observation.PropertyValue, out bool value))
+                    continue;
+
+                var pair = locators.GetValueOrDefault(identity);
+                if (value)
+                    pair.True = Choose(pair.True, observation.PropertyRowId);
+                else
+                    pair.False = Choose(pair.False, observation.PropertyRowId);
+                locators[identity] = pair;
+            }
+        }
+
+        return (assessed.HasGap, detail with
+        {
+            Rows = detail.Rows.Select(row =>
+            {
+                if (row.Reason != AuthorityAnalysisCoverage.EvidenceConflictReasonCode
+                    || row.Dimension != DeclarationSecurityPropertyLogicalNames.AllowBlobPublicAccess
+                    || !locators.TryGetValue(row.ResourceId.Trim(), out var pair)
+                    || pair.True == Guid.Empty || pair.False == Guid.Empty || pair.True == pair.False)
+                    return row;
+
+                return row with { AzureStorageConflict = new(pair.True, pair.False) };
+            }).ToArray(),
+        });
     }
+
+    private static Guid Choose(Guid retained, Guid candidate) =>
+        retained == Guid.Empty || candidate.CompareTo(retained) < 0 ? candidate : retained;
 }

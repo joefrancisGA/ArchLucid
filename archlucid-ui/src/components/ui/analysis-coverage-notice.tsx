@@ -9,7 +9,10 @@ import {
   type AnalysisCoverage,
 } from "@/lib/analysis-coverage";
 
-export function AnalysisCoverageNotice({ coverage }: { readonly coverage?: AnalysisCoverage | null }) {
+export function AnalysisCoverageNotice({ coverage, expectedEvidenceArtifactId }: {
+  readonly coverage?: AnalysisCoverage | null;
+  readonly expectedEvidenceArtifactId?: string | null;
+}) {
   const { kind, label, detail } = presentAnalysisCoverage(coverage);
 
   return (
@@ -22,7 +25,8 @@ export function AnalysisCoverageNotice({ coverage }: { readonly coverage?: Analy
       {hasUnresolvedEvidenceConflict(coverage)
         ? EVIDENCE_CONFLICT_GUIDANCE.map((line) => <p key={line} className={OPERATOR_TYPOGRAPHY.helper}>{line}</p>)
         : null}
-      <ResourceAnalysisCoverageDetails coverage={coverage?.resourceCoverage} showConflictGuidance={false} />
+      <ResourceAnalysisCoverageDetails coverage={coverage?.resourceCoverage} showConflictGuidance={false}
+        expectedEvidenceArtifactId={expectedEvidenceArtifactId} />
     </div>
   );
 }

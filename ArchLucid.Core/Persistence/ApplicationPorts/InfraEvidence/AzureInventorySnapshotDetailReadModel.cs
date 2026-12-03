@@ -134,6 +134,10 @@ public sealed class AzureInventorySnapshotDetailReadModel
 
 public sealed class AzureInventoryResourcePropertyReadModel
 {
+    // Internal locator for a persisted property. Existing inventory JSON does not disclose row IDs.
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Guid PropertyRowId { get; init; }
+
     public Guid ResourceRowId
     {
         get;
