@@ -56,8 +56,12 @@ public sealed class ArtifactSynthesisServiceTests
             Options.Create(new TechnologyLedgerArtifactLintOptions { Enabled = false }),
             NullLogger<ArtifactSynthesisService>.Instance);
 
-        ArtifactBundle bundle = await sut.SynthesizeAsync(manifest, CancellationToken.None);
+        using CancellationTokenSource cancellation = new();
 
+        ArtifactBundle bundle = await sut.SynthesizeAsync(manifest, cancellation.Token);
+
+        genA.Verify(generator => generator.GenerateAsync(manifest, cancellation.Token), Times.Once);
+        genZ.Verify(generator => generator.GenerateAsync(manifest, cancellation.Token), Times.Once);
         order.Should().Equal("Alpha", "Zeta");
         bundle.Artifacts.Should().HaveCount(2);
         bundle.Trace.GeneratorsUsed.Should().Contain(x => x.Contains("ArtifactGenerator"));
