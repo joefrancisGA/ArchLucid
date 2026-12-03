@@ -75,7 +75,7 @@ class ScopedAssuranceTests(unittest.TestCase):
             "truth": [
                 {"sequence": 1, "edge": "first", "fromTick": 0, "untilTick": 5},
                 {"sequence": 2, "edge": "second", "fromTick": 3, "untilTick": 7},
-                {"sequence": 3, "edge": "third", "fromTick": 5, "untilTick": 9},
+                {"sequence": 3, "edge": "third", "fromTick": 6, "untilTick": 10},
             ],
             "checkpoints": [{"at": at, "throughSequence": through, "deliveries": [delivery],
                              "expected": {"at": at, "decision": decision, "intervals": []}}
