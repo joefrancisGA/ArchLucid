@@ -22611,7 +22611,15 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 ---
 
 ## Zone: application-agents
-**Hunts:** 3 · **Bugs found:** 1 · **Consecutive dry hunts:** 2
+**Hunts:** 4 · **Bugs found:** 1 · **Consecutive dry hunts:** 3
+
+2026-12-03 thorough hunt (dry, hunt 4): no rotation (`shouldRotate: false`; run-log streak on `extraction-router` is **1× seed-only**, not **3×**.). Picker **`application-agents`** (`seedHunt: true`; five open monitor rows). Cheap-disproof closed all five — **valid-no-repro** null `selection` returns execution without stripping execution-carried selection snapshots (intentional early return; TB-2106), **valid-no-repro** `DerivePromptPackVersion` dedupes via `HashSet` (`StringComparer.OrdinalIgnoreCase`), **invalid** unnamed multi-region service gets one consolidated warning (regression `EnrichAsync_validates_each_request_region_constraint_when_service_region_missing`), **valid-no-repro** `TruncatePreview` adjusts cut for surrogate pairs (regression `Projection_and_trace_fallback_truncate_at_a_complete_unicode_character`), **valid-no-repro** isotonic PAV pooling cliffs (regression `BuildIsotonicKnots_pools_adjacent_violators_instead_of_lifting_them_to_the_block_max`). Reseeded five pass-4 `(candidate)` monitors below. Scoped `FullyQualifiedName~Application.Tests.Agents` **192/192** @ `53ac2d4d05` (`RunAnalyzers=false`). **This dry completes 3/3** consecutive dry on `application-agents` (catalog may park on next pick). Private beta: n/a.
+
+- [ ] (candidate) `CrossAgentProposalConsistencyEnricher.EnrichAsync` — consistency gate order vs topology consensus when Cost-only relationship survives — locus: enricher ordering; input: dual-model Cost/Topology with conflicting service id; wrong outcome: false-negative consistency pass; reachability: dual-model agent batch (pass-4 reseed).
+- [ ] (candidate) `ModelExecutionProfileResolver.ResolveForRunCreateAsync` — tenant override and workspace override precedence when both set — locus: cascade merge; input: conflicting profile ids; wrong outcome: wrong deployment on run create; reachability: model profile UI (pass-4 reseed).
+- [ ] (candidate) `EvidenceProposalPromoter.PromoteAsync` — duplicate curator proposal ids skip second promotion silently — locus: idempotency; input: replay same proposal id; wrong outcome: operator sees single row but audit expects bump; reachability: evidence curation replay (pass-4 reseed).
+- [ ] (candidate) `RunToolInvocationForensicsBuilder.Build` — trace sort when `CreatedUtc` ties on millisecond — locus: stable ordering; input: parallel agent traces; wrong outcome: nondeterministic forensics row order; reachability: run forensics export (pass-4 reseed).
+- [ ] (candidate) `ProposedEvidencePayloadValidator.TryParse` — unknown `Type` token fails entire batch when one row invalid — locus: batch parse; input: mixed valid/invalid types in array; wrong outcome: good rows dropped; reachability: curated evidence LLM output (pass-4 reseed).
 
 2026-11-18 thorough hunt (dry, hunt 2): no rotation (`shouldRotate: false`; **`storage-vs-data-category`** parked at **3/3** dry — picker returned **`application-agents`**). Treated as thorough cheap-disproof on five monitor `(candidate)` rows from 2026-11-17 hit reseed (picker `seedHunt` banner; zone had open hypotheses). Closed all five — **invalid** mixed `SourceAgent` first-wins envelope resolution while per-finding agents remain explicit (`EnsureFindingSourceAgents` backfills only default sources; regressions `ResolveAgentType_uses_first_non_default_source_agent_when_envelope_type_missing` / `EnsureFindingSourceAgents_preserves_explicit_source_agent_on_individual_findings`), **valid-no-repro** deployment label casing dedupe (`Compute_deduplicates_model_label_when_deployment_name_differs_only_by_case`), **invalid** composite enricher null results (`EnrichAsync_omits_null_result_entries_before_invoking_children`), **invalid** padded model alias override (`ResolveForRunCreateAsync_applies_padded_model_alias_override`), **invalid** prompt variant stats casing split (service projects repository rows; no merge key in `PromptVariantStatsService`). Reseeded five monitor `(candidate)` rows below. Scoped `FullyQualifiedName~Application.Tests.Agents` **192/192** (`RunAnalyzers=false`). **This dry starts 1/3** on `application-agents` in the run log. Private beta: n/a.
 
@@ -22630,12 +22638,11 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 - [x] (valid-no-repro) `AgentToolInvocationRecordProjector.Project` — opaque `trace.RunId` — **cheap-disproof 2026-11-18 thorough hunt (hunt 3).**
 - [x] (invalid) `AgentConfidenceCalibrator.CalibrateAsync` — non-finite raw confidence propagation — **cheap-disproof 2026-11-18 thorough hunt (hunt 3).**
 
-- [ ] (candidate) `ReviewRunEngineProvenanceMerger.MergeSelectionWithExecution` — null `selection` returns execution object without clearing pre-existing `TaskEvaluationSnapshotsAtSelection` on execution payload — locus: early return when `selection is null`; input: execution provenance already carrying selection snapshots; wrong outcome: stale selection snapshots on merged row; reachability: re-merge after partial capture (monitor).
-- [ ] (candidate) `ReviewRunEngineProvenanceAggregator.DerivePromptPackVersion` — combines `PromptReleaseLabel` and template id/version pairs without dedupe across traces — locus: `HashSet` labels; input: mixed label styles on traces; wrong outcome: inflated comma-separated version chrome; reachability: run detail provenance panel (monitor).
-- [ ] (candidate) `AgentResultRegionMismatchEnricher.AppendRegionWarnings` — resource without region applies all request regions to every unnamed service — locus: `foreach requestRegion`; input: multi-region constraints with unnamed added service; wrong outcome: duplicate warnings; reachability: topology agent adds unnamed services (monitor).
-- [ ] (candidate) `AgentToolInvocationRecordProjector.Project` — `TruncatePreview` 160-char cap after `ReplaceLineEndings` may split UTF-16 surrogate pairs — locus: `TruncatePreview`; input: emoji-heavy prompt at boundary; wrong outcome: invalid preview suffix; reachability: tool forensics args preview (monitor).
-- [ ] (candidate) `AgentConfidenceCalibrator.BuildIsotonicKnots` — sparse non-monotone semantic scores yield stepped calibration cliffs — locus: PAV pooling; input: calibration table gaps; wrong outcome: abrupt confidence jumps; reachability: calibration-enabled enrichment (monitor).
-
+- [x] (valid-no-repro) `ReviewRunEngineProvenanceMerger.MergeSelectionWithExecution` — null selection preserves execution snapshots — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 4):** TB-2106 early return.
+- [x] (valid-no-repro) `ReviewRunEngineProvenanceAggregator.DerivePromptPackVersion` — mixed label styles inflate version chrome — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 4):** `HashSet` dedupe.
+- [x] (invalid) `AgentResultRegionMismatchEnricher.AppendRegionWarnings` — duplicate warnings per request region — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 4):** regression `EnrichAsync_validates_each_request_region_constraint_when_service_region_missing`.
+- [x] (valid-no-repro) `AgentToolInvocationRecordProjector.TruncatePreview` — surrogate split at 160 chars — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 4):** regression `Projection_and_trace_fallback_truncate_at_a_complete_unicode_character`.
+- [x] (invalid) `AgentConfidenceCalibrator.BuildIsotonicKnots` — calibration cliffs — **cheap-disproof 2026-12-03 thorough hunt (dry, hunt 4):** intentional PAV pooling; regression `BuildIsotonicKnots_pools_adjacent_violators_instead_of_lifting_them_to_the_block_max`.
 
 2026-11-17 seed hunt (seed→hit): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Picker **seed hunt** on `application-agents` (`status: unseeded`; post-catalog-reset re-read `ArchLucid.Application/Agents/`). Promoted fresh `(candidate)` `ProposedEvidenceTextValidation.HasSubstantiveText` — embedded Unicode format characters (for example U+200B inside an otherwise substantive title) made `HasSubstantiveText` return false, so `ProposedEvidencePayloadValidator` and `AgentCuratedEvidenceProposer.NormalizeResponse` dropped valid curated-evidence proposals from LLM output. Strip `UnicodeCategory.Format` before substantive check and during `ProposedEvidencePayloadNormalizer` trim. Regressions `TryParseValid_WhenTitleContainsEmbeddedZeroWidthSpace_returns_trimmed_payload` (failed first) and `NormalizeResponse_strips_embedded_zero_width_space_in_title_before_persist`. Reseeded five monitor `(candidate)` rows below. Scoped `FullyQualifiedName~Application.Tests.Agents` **190/190** (`RunAnalyzers=false`, Release). Private beta: invited operators no longer lose curator-visible policy/pattern proposals when the model pastes invisible format characters inside otherwise valid titles on agent review runs.
 
@@ -23262,16 +23269,17 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 2026-09-27 seed hunt (seed→hit): proved `TopologyProposalConsensusMerger.Merge` threw when `RequiredControls` was null on topology dual-model proposals (`AgentProposalStructuralPostProcessor` does not initialize controls for `AgentType.Topology`); fixed by null-coalescing in control intersection and disagreement counts; regression `Merge_when_required_controls_is_null_does_not_throw`; 92 scoped Application.Tests.Agents tests passed.
 
 - **id:** application-agents
-- **status:** unseeded
+- **status:** open
 - **impact:** medium
 - **aliases:** application agents; agent handlers wiring
 - **paths:** ArchLucid.Application/Agents/
 - **test-filter:** FullyQualifiedName~Application.Tests.Agents
-- **hunts:** 0
-- **bugs-found:** 0
-- **consecutive-dry-hunts:** 0
-- **last-hunt:** never
-- **last-bug:** never
+- **hunts:** 4
+- **bugs-found:** 1
+- **consecutive-dry-hunts:** 3
+- **last-hunt:** 2026-12-03
+- **last-bug:** 2026-11-17
+- **code-changed-since:** no
 2026-10-20 seed hunt (seed→hit): reseeded application-agents with no open hypotheses; promoted `ExternalSubprocessorEngineAcknowledgmentService.HasWorkspaceAcknowledgmentAsync` whitespace-padded tenant setting false negative; fixed trim on read; regression `HasWorkspaceAcknowledgmentAsync_returns_true_when_stored_value_has_surrounding_whitespace`; 2/2 `ExternalSubprocessorEngineAcknowledgmentServiceTests` passed.
 
 
