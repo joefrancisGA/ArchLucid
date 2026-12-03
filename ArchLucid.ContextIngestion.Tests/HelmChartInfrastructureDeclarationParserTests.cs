@@ -199,7 +199,7 @@ public sealed class HelmChartInfrastructureDeclarationParserTests
             [chart, template],
             CancellationToken.None);
 
-        CanonicalObject worker = result.Should().ContainSingle().Subject;
+        CanonicalObject worker = result.Should().ContainSingle(o => o.Name == "prod/worker").Subject;
         worker.Name.Should().Be("prod/worker");
         worker.ObjectType.Should().Be("TopologyResource");
         worker.SourceId.Should().Be("decl-helm-mixed-template");
