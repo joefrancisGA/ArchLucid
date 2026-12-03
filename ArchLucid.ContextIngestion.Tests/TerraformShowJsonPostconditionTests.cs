@@ -21,7 +21,7 @@ public sealed class TerraformShowJsonPostconditionTests
     }
 
     [Fact]
-    public async Task ParseAsync_preserves_localized_scalar_postconditions()
+    public async Task ParseAsync_canonicalizes_localized_scalar_postconditions()
     {
         InfrastructureDeclarationReference declaration = new()
         {
