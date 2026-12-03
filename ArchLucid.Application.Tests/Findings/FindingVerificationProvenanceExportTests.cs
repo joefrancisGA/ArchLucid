@@ -71,7 +71,7 @@ public sealed class FindingVerificationProvenanceExportTests
         void AssertMethodAtFinding(string id, string method, string otherMethod)
         {
             string prefix = $"- {id}: ";
-            string markdownRow = Assert.Single(markdown.Split('\n'),
+            string markdownRow = Assert.Single(markdown.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None),
                 line => line.StartsWith(prefix, StringComparison.Ordinal));
             Assert.StartsWith(prefix + method, markdownRow);
             Assert.Contains("Outcome: Supported.", markdownRow);
