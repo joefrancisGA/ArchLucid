@@ -25,7 +25,8 @@
         "src/app/(operator)/infrastructure",
         "src/app/(operator)/help",
         "src/app/(operator)/settings",
-        "src/app/(operator)/administration"
+        "src/app/(operator)/administration",
+        "src/app/(operator)/security"
       ]
     },
     {

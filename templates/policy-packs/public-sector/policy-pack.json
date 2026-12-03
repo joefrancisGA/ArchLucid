@@ -25,7 +25,7 @@
     "targetBuyer": "EU agency platform or DPO-aligned architect",
     "buyerJob": "GDPR Art. 32 security and DPIA-driven proportionality on Azure agency workloads",
     "owner": "ArchLucid Policy SME",
-    "lastReviewedUtc": "2026-06-01",
+    "lastReviewedUtc": "2026-12-01",
     "requiredInputs": [
       "Policy pack enabled on scope",
       "Architecture request with data categories and residency narrative"

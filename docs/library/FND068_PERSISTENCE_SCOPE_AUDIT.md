@@ -1,4 +1,4 @@
-> **Scope:** FND-068 SQL persistence boundary. This is repository verification, not a review of live tenant bindings or a tenant-wide security attestation.
+> **Scope:** Contributor-reference — FND-068 SQL persistence boundary. This is repository verification, not a review of live tenant bindings or a tenant-wide security attestation.
 
 # FND-068 persistence scope audit
 

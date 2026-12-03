@@ -63,7 +63,7 @@ class TestBackfillJobsBatch(unittest.TestCase):
             "ArchLucid.Application/Notifications/Email/WeeklySponsorSummaryEmailDispatcher.cs",
         ):
             text = (REPO_ROOT / relative).read_text(encoding="utf-8")
-            self.assertIn("MultiRecipientEmailDispatch.TrySendToMailboxesAsync", text, relative)
+            self.assertIn("MultiRecipientEmailDispatch.TrySendTemplatedToMailboxesAsync", text, relative)
 
 
 if __name__ == "__main__":
