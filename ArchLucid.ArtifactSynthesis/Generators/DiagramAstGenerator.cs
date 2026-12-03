@@ -96,8 +96,11 @@ public class DiagramAstGenerator : IArtifactGenerator
             return "review-name-not-stored";
         }
 
-        string trimmed = reviewTitle.Trim();
-        Span<char> buffer = stackalloc char[trimmed.Length];
+        // Case-map the full UTF-16 string so supplementary letters stay intact.
+        string trimmed = reviewTitle.Trim().ToLowerInvariant();
+        Span<char> buffer = trimmed.Length <= 256
+            ? stackalloc char[trimmed.Length]
+            : new char[trimmed.Length];
         int length = 0;
 
         foreach (char character in trimmed)
@@ -112,7 +115,7 @@ public class DiagramAstGenerator : IArtifactGenerator
                 continue;
             }
 
-            buffer[length++] = char.ToLowerInvariant(character);
+            buffer[length++] = character;
         }
 
         while (length > 0 && buffer[length - 1] == '-')

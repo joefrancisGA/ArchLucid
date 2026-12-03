@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Security;
 using System.Xml.Linq;
 
 namespace ArchLucid.ArtifactSynthesis.Layout;
@@ -35,7 +34,6 @@ public static class DiagramForestResourceGroupFrameSvgEmitter
         bool vnetPrimary)
     {
         string displayName = FormatResourceGroupFrameLabel(frame.GroupName);
-        string escapedName = Escape(displayName);
         double fontSize = DiagramForestResourceGroupFrameStyle.LabelFontSize;
         AzureArchitectureIconCatalogEntry? icon = IconCatalog.Resolve("Microsoft.Resources/resourceGroups");
         double iconAdvance = icon is null ? 0.0d : fontSize + CaptionIconGap;
@@ -57,7 +55,7 @@ public static class DiagramForestResourceGroupFrameSvgEmitter
             string.Equals(frame.FrameCellId, "shared-services", StringComparison.Ordinal)
                 ? new XAttribute("data-frame-kind", "shared-services")
                 : null,
-            new XElement(svgNamespace + "title", escapedName),
+            new XElement(svgNamespace + "title", displayName),
             new XElement(
                 svgNamespace + "rect",
                 new XAttribute("class", "rg-frame-plate"),
@@ -100,7 +98,7 @@ public static class DiagramForestResourceGroupFrameSvgEmitter
                 new XAttribute("font-weight", "700"),
                 new XAttribute("font-family", "system-ui,sans-serif"),
                 new XAttribute("fill", DiagramForestResourceGroupFrameStyle.LabelFill),
-                escapedName));
+                displayName));
     }
 
     internal const string ResourceGroupNameNotStoredCaption = "Resource group name was not stored.";
@@ -125,11 +123,6 @@ public static class DiagramForestResourceGroupFrameSvgEmitter
     private static double EstimateLabelWidth(string label)
     {
         return Math.Max(24.0d, label.Length * 7.2d);
-    }
-
-    private static string Escape(string value)
-    {
-        return SecurityElement.Escape(value) ?? string.Empty;
     }
 
     private static string Format(double value)
