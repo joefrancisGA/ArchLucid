@@ -12,8 +12,9 @@ describe("resolveEvidenceExtractionStages", () => {
       canDraftClarificationAnswers: false,
     });
 
-    expect(evidenceExtractionStageIndex(stages, "extracting-document-text")).toBe(0);
-    expect(evidenceExtractionStageIndex(stages, "identifying-architecture-content")).toBe(1);
+    // If the reported stage is unknown (not in the plan), the UI should show the first visible stage.
+    expect(stages[0]?.id).toBe("reading-evidence");
+    expect(evidenceExtractionStageIndex(stages, "not-a-real-stage-id")).toBe(0);
   });
 
   it("omits binary extraction when there are no PDF or DOCX attachments", () => {
