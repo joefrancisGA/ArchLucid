@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace ArchLucid.Core.Manifest.Sections;
 
 public class ManifestMetadata
@@ -19,6 +21,10 @@ public class ManifestMetadata
         get;
         set;
     } = "Draft";
+
+    /// <summary>Replays the Unicode-safe decision-label projection only for manifests created with that projection.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool UseUnicodeDecisionSynopsis { get; set; }
 
     public string Summary
     {

@@ -30,7 +30,7 @@ public static class ManifestDecisionSynopsisFormatter
             if (!HasMeaningfulContent(decision))
                 continue;
 
-            string synopsis = FormatSynopsis(decision, forOperatorSummary: true);
+            string synopsis = FormatSynopsis(decision, forOperatorSummary: true, preserveUnicodeBoundary: true);
 
             if (string.IsNullOrWhiteSpace(synopsis))
                 continue;
@@ -45,9 +45,20 @@ public static class ManifestDecisionSynopsisFormatter
     ///     Legacy synopsis used for sealed commit projection and byte-for-byte artifact recovery.
     /// </summary>
     public static string FormatSynopsis(ResolvedArchitectureDecision decision) =>
-        FormatSynopsis(decision, forOperatorSummary: false);
+        FormatSynopsis(decision, preserveUnicodeBoundary: false);
 
-    private static string FormatSynopsis(ResolvedArchitectureDecision decision, bool forOperatorSummary)
+    /// <summary>Projects a sealed synopsis using the boundary behavior pinned in manifest metadata.</summary>
+    public static string FormatSynopsis(ResolvedArchitectureDecision decision, bool preserveUnicodeBoundary) =>
+        FormatSynopsis(decision, forOperatorSummary: false, preserveUnicodeBoundary: preserveUnicodeBoundary);
+
+    /// <summary>Identifies when a new manifest must pin the Unicode-safe projection for later recovery.</summary>
+    public static bool NeedsUnicodeBoundaryPin(ResolvedArchitectureDecision decision) =>
+        !string.Equals(FormatSynopsis(decision), FormatSynopsis(decision, preserveUnicodeBoundary: true), StringComparison.Ordinal);
+
+    private static string FormatSynopsis(
+        ResolvedArchitectureDecision decision,
+        bool forOperatorSummary,
+        bool preserveUnicodeBoundary)
     {
         if (decision is null)
             throw new ArgumentNullException(nameof(decision));
@@ -56,23 +67,23 @@ public static class ManifestDecisionSynopsisFormatter
         string option = NormalizePart(decision.SelectedOption, forOperatorSummary);
 
         if (title.Length > 0 && option.Length > 0)
-            return Truncate($"{title}: {option}", forOperatorSummary);
+            return Truncate($"{title}: {option}", preserveUnicodeBoundary);
 
         if (title.Length > 0)
-            return Truncate(title, forOperatorSummary);
+            return Truncate(title, preserveUnicodeBoundary);
 
         if (forOperatorSummary && option.Length > 0)
-            return Truncate(option, forOperatorSummary);
+            return Truncate(option, preserveUnicodeBoundary);
 
         string rationale = NormalizePart(decision.Rationale, forOperatorSummary);
 
         if (rationale.Length > 0)
-            return Truncate(rationale, forOperatorSummary);
+            return Truncate(rationale, preserveUnicodeBoundary);
 
         string category = NormalizePart(decision.Category, forOperatorSummary);
 
         if (category.Length > 0)
-            return Truncate(category, forOperatorSummary);
+            return Truncate(category, preserveUnicodeBoundary);
 
         return "Architecture decision";
     }
@@ -88,15 +99,15 @@ public static class ManifestDecisionSynopsisFormatter
             || !string.IsNullOrWhiteSpace(decision.Category);
     }
 
-    private static string Truncate(string value, bool forOperatorSummary)
+    private static string Truncate(string value, bool preserveUnicodeBoundary)
     {
         if (value.Length <= MaxSynopsisLength)
             return value;
 
         int cut = MaxSynopsisLength - 1;
 
-        // The summary may back up to a character boundary. Keep the legacy cut for sealed replay.
-        if (forOperatorSummary && char.IsSurrogatePair(value, cut - 1))
+        // Unmarked sealed manifests still use the legacy cut to reproduce existing artifact bytes.
+        if (preserveUnicodeBoundary && char.IsSurrogatePair(value, cut - 1))
             cut--;
 
         return value[..cut].TrimEnd() + "…";
