@@ -33,17 +33,22 @@ internal sealed class SharedTrainingWithdrawalHandoff
     public bool TryStartProviderHandoff(SharedTrainingHandoffKey workerKey, Action<SharedTrainingHandoffKey> beginAttempt)
     {
         ArgumentNullException.ThrowIfNull(beginAttempt);
+
+        SharedTrainingHandoffKey attemptKey;
         lock (_sync)
         {
             if (_withdrawn || _handoffStarted || workerKey != _key)
                 return false;
 
-            // Reserve before the callback. A lost acknowledgment (including an exception here)
+            // Reserve before invoking the callback. A lost acknowledgment (including an exception in the callback)
             // must leave this epoch non-retryable and the provider copy status unknown.
             _handoffStarted = true;
-            beginAttempt(_key);
-            return true;
+            attemptKey = _key;
         }
+
+        // Invoke external code outside the lock to avoid blocking/deadlocking other operations on this handoff.
+        beginAttempt(attemptKey);
+        return true;
     }
 
     public void Withdraw()
