@@ -157,8 +157,8 @@ public sealed class ReasoningSummaryBuilder : IReasoningSummaryBuilder
             if (c != '.' && c != '!' && c != '?')
                 continue;
 
-            // Skip ellipsis and decimal fragments: simple rule — end sentence only if followed by space or end.
-            if (i + 1 < t.Length && t[i + 1] != ' ' && t[i + 1] != '\t' && t[i + 1] != '\n' && t[i + 1] != '\r')
+            // Skip ellipsis and decimal fragments: simple rule — end sentence only if followed by whitespace or end.
+            if (i + 1 < t.Length && !char.IsWhiteSpace(t[i + 1]))
                 continue;
 
             cut = i;
