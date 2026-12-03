@@ -151,13 +151,8 @@ internal static class FindingVerificationReportProvenance
         string evidence = proof.Method == VerificationMethodKind.DeterministicEvidence && proof.CloudResourceId.HasValue
             ? $"Azure inventory snapshot {proof.EvidenceSnapshotId?.ToString("D") ?? "not recorded"}, resource {proof.CloudResourceId:D}, inventory row {proof.EvidenceRowId?.ToString("D") ?? "not recorded"}. "
             : $"Evidence snapshot {proof.EvidenceSnapshotId?.ToString("D") ?? "not recorded"}, evidence row {proof.EvidenceRowId?.ToString("D") ?? "not recorded"}. ";
-        string freshness = (proof.CapturedUtc, proof.MaximumCaptureAgeHours) switch
-        {
-            (DateTime captured, int maximumAge) => $"Captured {captured:O}, maximum capture age at verification: {maximumAge} hours. ",
-            (DateTime captured, _) => $"Captured {captured:O}. ",
-            (_, int maximumAge) => $"Maximum capture age at verification: {maximumAge} hours. ",
-            _ => string.Empty,
-        };
+        string freshness =
+            $"Captured {proof.CapturedUtc:O}, maximum capture age at verification: {proof.MaximumCaptureAgeHours} hours. ";
         string coverage = proof.PropertyKey is { Length: > 0 } property
             ? $"Coverage: {property}={proof.ObservedValue}. " : string.Empty;
         string limits = proof.Method == VerificationMethodKind.DeterministicEvidence
