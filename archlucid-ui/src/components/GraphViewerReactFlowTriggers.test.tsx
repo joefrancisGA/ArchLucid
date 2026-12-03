@@ -40,13 +40,37 @@ describe("GraphViewerReactFlowTriggers", () => {
 
   it("fits a live viewport but ignores a queued inner frame after unmount", () => {
     fitView.mockClear();
-    const frames: FrameRequestCallback[] = [];
-    const requestFrame = vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => frames.push(callback));
-    const cancelFrame = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => undefined);
+
+    let nextFrameId = 1;
+    const frameQueue: number[] = [];
+    const frameCallbacks = new Map<number, FrameRequestCallback>();
+
+    const requestFrame = vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+      const id = nextFrameId++;
+      frameCallbacks.set(id, callback);
+      frameQueue.push(id);
+      return id;
+    });
+
+    const cancelFrame = vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => {
+      frameCallbacks.delete(id);
+    });
+
     const flushFrame = () => {
-      const next = frames.shift();
-      expect(next).toBeDefined();
-      act(() => next?.(16));
+      // Skip canceled frames to better match real requestAnimationFrame behavior.
+      while (frameQueue.length > 0) {
+        const id = frameQueue.shift();
+        if (id == null) continue;
+
+        const next = frameCallbacks.get(id);
+        if (!next) continue; // canceled
+
+        frameCallbacks.delete(id);
+        act(() => next(16));
+        return;
+      }
+
+      expect.fail("No frame callback available to flush");
     };
 
     try {
