@@ -55,14 +55,30 @@ export function SearchPageClient(props: SearchPageClientProps) {
   const [recentQueries, setRecentQueries] = useState<readonly string[]>(() => readSearchRecentQueries());
   const requestId = useRef(0);
   const lastSearchedQuery = useRef<string | null>(null);
+  const hasMountedForRunScope = useRef(false);
 
   // Do not render the previous review's state while the URL scope changes.
   const currentRequest = requestState?.runId === scopedRunId ? requestState : null;
 
-  useEffect(() => () => {
+  // When the URL run scope changes, invalidate any in-flight work/state associated with the previous scope.
+  // Avoid relying on cleanup-only effects (can be noisy under React 18 StrictMode dev behavior).
+  useEffect(() => {
+    if (!hasMountedForRunScope.current) {
+      hasMountedForRunScope.current = true;
+      return;
+    }
+
     requestId.current += 1;
     lastSearchedQuery.current = null;
   }, [scopedRunId]);
+
+  // Teardown-only cleanup (unmount).
+  useEffect(() => {
+    return () => {
+      requestId.current += 1;
+      lastSearchedQuery.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     setQueryState(urlQuery);
