@@ -45,7 +45,7 @@ export function composeRunDetailActivityTab(
       {!m.manifestId && m.showProgressTracker ? (
         <div id="pipeline-timeline" className="scroll-mt-24">
           <RunDetailProgressTrackerDeferred
-            runId={m.routeRunId}
+            runId={m.resolvedDetail.run.runId}
             initialSummary={m.progressForPipelineUi}
             diagnosticContext={m.pipelineDiagnosticContext}
             deferFailureRecoveryToDoThisNext
@@ -55,7 +55,7 @@ export function composeRunDetailActivityTab(
       ) : null}
       {m.showProgressTracker && m.manifestId ? (
         <RunDetailProgressTrackerDeferred
-          runId={m.routeRunId}
+          runId={m.resolvedDetail.run.runId}
           initialSummary={m.progressForPipelineUi}
           diagnosticContext={m.pipelineDiagnosticContext}
           workingDeskProgressCopy={m.buyerPolishedArtifactTable !== true}

@@ -42,13 +42,6 @@ internal static class GcpAssetInventoryCollector
 
         await foreach (SearchAllResourcesResponse page in pages.WithCancellation(cancellationToken).ConfigureAwait(false))
         {
-            requestCount++;
-
-            if (requestCount > MaxPaginationRequests)
-            {
-                break;
-            }
-
             foreach (ResourceSearchResult item in page.Results)
             {
                 if (string.IsNullOrWhiteSpace(item.Name))
@@ -61,6 +54,12 @@ internal static class GcpAssetInventoryCollector
                     item.AssetType?.Trim() ?? string.Empty,
                     item.Location?.Trim() ?? string.Empty,
                     null));
+            }
+
+            // Stop before the next MoveNextAsync can fetch an additional page.
+            if (++requestCount >= MaxPaginationRequests)
+            {
+                break;
             }
         }
 

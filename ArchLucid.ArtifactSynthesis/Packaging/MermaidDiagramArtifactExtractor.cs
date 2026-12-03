@@ -5,11 +5,13 @@ namespace ArchLucid.ArtifactSynthesis.Packaging;
 /// <summary>Shared selection of synthesized Mermaid source from an artifact bundle (run export ZIP, DOCX pipeline).</summary>
 public static class MermaidDiagramArtifactExtractor
 {
-    /// <summary>Returns the first Mermaid diagram source in <paramref name="artifacts" /> when present.</summary>
+    /// <summary>Returns the first nonblank Mermaid diagram source in <paramref name="artifacts" />, empty for blank candidates only, or null when absent.</summary>
     /// <param name="maxChars">When set, trims source to keep downstream consumers bounded.</param>
     public static string? TryGetDiagramSource(IReadOnlyList<SynthesizedArtifact> artifacts, int? maxChars = null)
     {
         ArgumentNullException.ThrowIfNull(artifacts);
+
+        bool foundMermaidArtifact = false;
 
         foreach (SynthesizedArtifact a in artifacts)
         {
@@ -20,8 +22,10 @@ public static class MermaidDiagramArtifactExtractor
             if (!isMermaidType && !isMermaidFormat && !isMmdName)
                 continue;
 
+            foundMermaidArtifact = true;
+
             if (string.IsNullOrWhiteSpace(a.Content))
-                return string.Empty;
+                continue;
 
             string s = a.Content;
 
@@ -31,7 +35,7 @@ public static class MermaidDiagramArtifactExtractor
             return s;
         }
 
-        return null;
+        return foundMermaidArtifact ? string.Empty : null;
     }
 
     private static string TruncateAtLineBoundary(string source, int maxChars)
