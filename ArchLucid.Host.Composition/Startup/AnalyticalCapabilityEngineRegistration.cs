@@ -53,6 +53,7 @@ internal static class AnalyticalCapabilityEngineRegistration
         services.AddSingleton(AzureEvidenceAuthorityPolicy.Create(registry));
         services.AddScoped<ScopedEvidenceReconciler>();
         services.AddScoped<EvidenceContradictionReporter>();
+        services.AddScoped<EvidenceContradictionArtifact>();
         services.AddScoped<EvidenceContradictionWorkflow>();
     }
 

@@ -6,7 +6,8 @@ using Reconciliation = ArchLucid.Application.InfraEvidence.EvidenceReconciliatio
 namespace ArchLucid.Application.InfraEvidence.EvidenceContradictions;
 
 /// <summary>Runs the typed reconciliation path and routes only independently pinned material disputes.</summary>
-public sealed class EvidenceContradictionWorkflow(ScopedEvidenceReconciler reconciler, EvidenceContradictionReporter reporter)
+public sealed class EvidenceContradictionWorkflow(ScopedEvidenceReconciler reconciler, EvidenceContradictionReporter reporter,
+    EvidenceContradictionArtifact? artifacts = null)
 {
     public async Task<(Reconciliation.Result Reconciliation, EvidenceContradictionReport? Report)> AssessAsync(
         Reconciliation.Request request, IReadOnlyList<Reconciliation.VersionedAssertion> evidence,
@@ -41,6 +42,42 @@ public sealed class EvidenceContradictionWorkflow(ScopedEvidenceReconciler recon
                 .ConfigureAwait(false);
 
         return (result, report, pinned);
+    }
+
+    /// <summary>Current assessment producer entry point. Persist the advisory evidence before routing a linked case.</summary>
+    public async Task<(Reconciliation.Result Reconciliation, EvidenceContradictionReport? Report, string? RecordedDigest)>
+        AssessAndRetainAsync(Reconciliation.Request request, IReadOnlyList<Reconciliation.VersionedAssertion> evidence,
+            FindingSeverity plausibleSeverity, ConsequenceMateriality materiality, EvidenceContradictionReporter.EvidencePin pin,
+            CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(pin);
+        var (result, report) = await AssessReportAsync(request, evidence, plausibleSeverity, materiality, null, cancellationToken)
+            .ConfigureAwait(false);
+        var pinned = PinnedEvidenceContradiction.Create(report, pin);
+        if (request.Mode != Reconciliation.Mode.Current || artifacts is null || pinned is null)
+            return (result, report, null);
+
+        string? digest = await artifacts.TryWriteAsync(pinned, cancellationToken).ConfigureAwait(false);
+        if (digest is not null)
+            await reporter.RouteAsync(request.Authority, result, plausibleSeverity, materiality, pin, cancellationToken)
+                .ConfigureAwait(false);
+
+        return (result, report, digest);
+    }
+
+    /// <summary>Read with the pin and digest retained by the authorized product assessment, not from public input.</summary>
+    public async Task<PinnedEvidenceContradictionReview?> ReadRetainedReviewAsync(
+        EvidenceContradictionReporter.EvidencePin authorizedPin, string? recordedDigest,
+        bool reviewerMayReadEngineeringCases, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(authorizedPin);
+        ct.ThrowIfCancellationRequested();
+        if (artifacts is null)
+            return null;
+
+        var pinned = await artifacts.TryReadAsync(authorizedPin, recordedDigest, ct).ConfigureAwait(false);
+        return await reporter.ReadPinnedReviewAsync(pinned, authorizedPin, reviewerMayReadEngineeringCases, ct)
+            .ConfigureAwait(false);
     }
 
     private async Task<(Reconciliation.Result, EvidenceContradictionReport?)> AssessReportAsync(

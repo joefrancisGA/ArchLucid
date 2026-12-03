@@ -122,13 +122,12 @@ public sealed class EvidenceContradictionReporter(ICoverageEngineeringRepository
         if (pinned is null || pinned.Pin != authorizedPin)
             return null;
 
-        var report = pinned.Report;
         Guid? caseId = reviewerMayReadEngineeringCases
-            ? await engineering.FindOpenContradictionCaseIdAsync(report.Binding.Scope.Project, report.SubjectKey,
-                report.Product, authorizedPin.AssessmentId, authorizedPin.EvidenceArtifactId, ct).ConfigureAwait(false)
+            ? await engineering.FindOpenContradictionCaseIdAsync(authorizedPin.Binding.Scope.Project, pinned.SubjectKey,
+                pinned.Product, authorizedPin.AssessmentId, authorizedPin.EvidenceArtifactId, ct).ConfigureAwait(false)
             : null;
 
-        return new(authorizedPin.AssessmentId, authorizedPin.EvidenceArtifactId, report.ResourceId, report.Status,
+        return new(authorizedPin.AssessmentId, authorizedPin.EvidenceArtifactId, pinned.ResourceId, EvidenceContradictionReport.Unresolved,
             pinned.Observations, caseId == Guid.Empty ? null : caseId);
     }
 
