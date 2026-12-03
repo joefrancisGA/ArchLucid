@@ -45,4 +45,11 @@ public sealed class AdoPullRequestMarkdownEscaperTests
         Assert.Null(AdoPullRequestMarkdownEscaper.EscapeMarkdownLinkTarget("javascript:alert(1)"));
         Assert.Null(AdoPullRequestMarkdownEscaper.EscapeMarkdownLinkTarget("not-a-url"));
     }
+    [Fact]
+    public void EscapeBulletText_avoids_splitting_a_surrogate_pair()
+    {
+        string prefix = new('x', 499);
+        Assert.Equal(prefix, AdoPullRequestMarkdownEscaper.EscapeBulletText(prefix + "𠀀z"));
+    }
+
 }

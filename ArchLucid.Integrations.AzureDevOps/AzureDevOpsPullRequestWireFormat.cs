@@ -40,8 +40,14 @@ public static class AzureDevOpsPullRequestWireFormat
     {
         string desc = description ?? string.Empty;
 
-        if (desc.Length > 512)
-            desc = desc[..512];
+        const int maxDescriptionUnits = 512;
+        if (desc.Length > maxDescriptionUnits)
+        {
+            int end = char.IsSurrogatePair(desc, maxDescriptionUnits - 1)
+                ? maxDescriptionUnits - 1
+                : maxDescriptionUnits;
+            desc = desc[..end];
+        }
 
         string normalizedState = string.IsNullOrWhiteSpace(state) ? "succeeded" : state.Trim().ToLowerInvariant();
 
