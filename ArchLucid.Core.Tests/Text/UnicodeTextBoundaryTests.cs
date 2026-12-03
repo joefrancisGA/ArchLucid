@@ -37,4 +37,15 @@ public sealed class UnicodeTextBoundaryTests
         Assert.Equal("ab", UnicodeTextBoundary.ScalarPrefix("abc", 2));
         Assert.Empty(UnicodeTextBoundary.ScalarPrefix("🧪a", 1));
     }
+
+    [Fact]
+    public void Display_start_at_an_existing_boundary_keeps_the_next_text_element()
+    {
+        const string text = "a👩‍💻z";
+
+        int start = UnicodeTextBoundary.DisplayStartAtOrAfter(text, 1);
+
+        Assert.Equal(1, start);
+        Assert.Equal("👩‍💻z", text[start..]);
+    }
 }
