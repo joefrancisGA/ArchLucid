@@ -32,14 +32,14 @@ export function MicrosoftClarityLoader(props: { projectId: string }) {
       if (w.clarity)
         return;
 
+      const scriptSrc = `https://www.clarity.ms/tag/${encodeURIComponent(props.projectId)}`;
+      if (Array.from(document.scripts).some((script) => script.src === scriptSrc))
+        return;
+
       const script = document.createElement("script");
-
       script.async = true;
-      script.src = `https://www.clarity.ms/tag/${encodeURIComponent(props.projectId)}`;
-
-      const firstScript = document.getElementsByTagName("script")[0];
-
-      firstScript?.parentNode?.insertBefore(script, firstScript);
+      script.src = scriptSrc;
+      document.head.append(script);
     };
 
     tryLoad();

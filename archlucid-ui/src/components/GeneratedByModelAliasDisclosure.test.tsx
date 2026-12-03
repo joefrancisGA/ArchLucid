@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { extendNextNavigationVitestMock } from "@/testing/next-navigation-vitest-mock";
 
@@ -8,6 +8,29 @@ import { GeneratedByModelAliasDisclosure } from "@/components/GeneratedByModelAl
 vi.mock("next/navigation", async (importOriginal) => extendNextNavigationVitestMock(importOriginal));
 
 describe("GeneratedByModelAliasDisclosure", () => {
+  afterEach(() => {
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("keeps an open deep link when the native disclosure reports that it is open", () => {
+    window.history.replaceState(null, "", "/?other=1&generatedByModelAliasOpen=1");
+    render(<GeneratedByModelAliasDisclosure modelAlias="balanced-default" />);
+    const disclosure = screen.getByTestId<HTMLDetailsElement>("generated-by-model-alias-disclosure");
+
+    expect(disclosure.open).toBe(true);
+    fireEvent(disclosure, new Event("toggle"));
+
+    expect(disclosure.open).toBe(true);
+    expect(new URLSearchParams(window.location.search).get("generatedByModelAliasOpen")).toBe("1");
+
+    disclosure.open = false;
+    fireEvent(disclosure, new Event("toggle"));
+
+    expect(disclosure.open).toBe(false);
+    expect(new URLSearchParams(window.location.search).has("generatedByModelAliasOpen")).toBe(false);
+    expect(new URLSearchParams(window.location.search).get("other")).toBe("1");
+  });
+
   it("renders nothing when alias is absent", () => {
     const { container } = render(<GeneratedByModelAliasDisclosure modelAlias={null} />);
 

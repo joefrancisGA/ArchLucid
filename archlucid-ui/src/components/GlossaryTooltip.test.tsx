@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { axe, toHaveNoViolations } from "jest-axe";
@@ -32,6 +32,20 @@ describe("GlossaryTooltip", () => {
       </GlossaryTooltip>,
     );
     expect(screen.getByText("reviewed manifest")).toBeInTheDocument();
+  });
+
+  it("opens the definition from keyboard focus", async () => {
+    renderWithProvider(
+      <GlossaryTooltip termKey="golden_manifest">reviewed manifest</GlossaryTooltip>,
+    );
+    const trigger = screen.getByText("reviewed manifest");
+
+    expect(trigger.tabIndex).toBe(0);
+    act(() => trigger.focus());
+
+    expect(trigger).toHaveFocus();
+    expect((await screen.findAllByText(GLOSSARY_TERMS.golden_manifest.definition, { exact: true }))[0])
+      .toBeVisible();
   });
 
   it("shows definition and learn-more link on hover for entries with a doc link", async () => {
