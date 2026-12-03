@@ -33,8 +33,11 @@ runs, or the final cost of still-running work. Unfinished jobs are excluded from
 **Decision.** Do not skip the entire FND-011 job. FND-061 overlaps with some
 test classes but does not replace the SQL-backed two-tenant HTTP evidence.
 The FND-011 snapshot reused the HTTP job's existing build and accounted for
-197 seconds across eight successful runs in the sample. The larger opportunity
-is avoiding standalone snapshot builds on automatic events. [PR #9121](https://github.com/joefrancisGA/ArchLucid/pull/9121)
+197 seconds across eight successful runs in the sample. Two standalone push
+snapshot jobs took another 500 seconds combined
+([254 seconds](https://github.com/joefrancisGA/ArchLucid/actions/runs/47117666778/job/144294281015)
+and [246 seconds](https://github.com/joefrancisGA/ArchLucid/actions/runs/47118696530/job/144301710490)).
+These are observed pre-change job durations, not measured savings. [PR #9121](https://github.com/joefrancisGA/ArchLucid/pull/9121)
 makes formal snapshot verification manual-only while preserving HTTP and SQL
 checks. The live effective rules listed no required status contexts on master
 or main at review time. No branch settings were changed and no actual savings
