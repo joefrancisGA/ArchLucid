@@ -3,27 +3,18 @@
 import type { RefObject } from "react";
 import { useEffect } from "react";
 
-/** Selectors matching tabbable-ish controls Radix/dialog patterns usually include. */
-const FOCUSABLE_SELECTOR = [
-  "a[href]:not([tabindex='-1'])",
-  "button:not([disabled]):not([tabindex='-1'])",
-  "textarea:not([disabled]):not([tabindex='-1'])",
-  "input:not([disabled]):not([type='hidden']):not([tabindex='-1'])",
-  "select:not([disabled]):not([tabindex='-1'])",
-  "[tabindex]:not([tabindex='-1'])",
-]
-  .join(", ");
+import { getKeyboardEventDialog } from "@/lib/keyboard-event-scope";
 
-function isVisible(el: HTMLElement): boolean {
-  if (el.closest("[hidden]")) {
-    return false;
-  }
-
-  return el.getClientRects().length > 0;
-}
+const FOCUSABLE_SELECTOR = "a[href], button, textarea, input, select, [tabindex]";
 
 function tabbables(root: HTMLElement): HTMLElement[] {
-  return [...root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(isVisible);
+  return [...root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(
+    (element) => element.tabIndex >= 0
+      && !element.matches(':disabled, input[type="hidden"]')
+      && element.closest('[hidden], [inert], [aria-hidden="true"]') === null
+      && element.getClientRects().length > 0
+      && element.ownerDocument.defaultView?.getComputedStyle(element).visibility === "visible",
+  );
 }
 
 /**
@@ -52,7 +43,12 @@ export function useFocusTrap(containerRef: RefObject<HTMLElement | null>, active
     first?.focus();
 
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key !== "Tab" || root === null) {
+      if (e.key !== "Tab" || e.defaultPrevented || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) {
+        return;
+      }
+
+      const dialog = getKeyboardEventDialog(e.target);
+      if (dialog !== null && !dialog.contains(root)) {
         return;
       }
 

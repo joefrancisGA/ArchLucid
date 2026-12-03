@@ -53,6 +53,32 @@ describe("useCommandPaletteChunkPreload", () => {
     expect(consumePendingCommandPaletteOpen()).toEqual({});
   });
 
+  it.each([{ isComposing: true }, { repeat: true }, { owned: true }, { inDialog: true }])(
+    "does not preload for a key the shell does not own %j",
+    ({ isComposing, repeat, owned, inDialog }) => {
+      renderHook(() => useCommandPaletteChunkPreload());
+      const container = document.createElement("div");
+      if (inDialog) container.setAttribute("role", "dialog");
+      const action = document.createElement("button");
+      container.append(action);
+      document.body.append(container);
+
+      try {
+        action.focus();
+        const event = new KeyboardEvent("keydown", {
+          key: "k", ctrlKey: true, bubbles: true, cancelable: true, isComposing, repeat,
+        });
+        if (owned) event.preventDefault();
+        action.dispatchEvent(event);
+
+        expect(preloadCommandPaletteChunk).not.toHaveBeenCalled();
+        expect(consumePendingCommandPaletteOpen()).toBeNull();
+      } finally {
+        container.remove();
+      }
+    },
+  );
+
   it("does not open when the palette modifier guard rejects the target", () => {
     palettePressUsesPaletteModifier.mockReturnValue(false);
     renderHook(() => useCommandPaletteChunkPreload());

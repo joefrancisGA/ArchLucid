@@ -5,6 +5,18 @@ import {
 } from "@/lib/shortcut-registry";
 
 let pendingOpenIntent: OpenCommandPaletteEventDetail | null = null;
+const mountedKeyboardOwners = new Set<symbol>();
+
+/** The cold shell only handles the shortcut until the actual palette listener is installed. */
+export function hasMountedCommandPaletteKeyboardOwner(): boolean {
+  return mountedKeyboardOwners.size > 0;
+}
+
+export function registerCommandPaletteKeyboardOwner(): () => void {
+  const owner = Symbol();
+  mountedKeyboardOwners.add(owner);
+  return () => { mountedKeyboardOwners.delete(owner); };
+}
 
 /** Queue palette open before the deferred chunk mounts (LD-08). */
 export function requestCommandPaletteOpen(initialQuery?: string): void {

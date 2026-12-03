@@ -22,6 +22,7 @@ import {
   isApplePlatformShortcutModifier,
 } from "@/lib/keyboard-shortcut-display";
 import { useNavCallerAuthorityRank, useOperatorNavAuthority } from "@/components/operator/OperatorNavAuthorityProvider";
+import { getKeyboardEventDialog } from "@/lib/keyboard-event-scope";
 import { useOperatorShellAuditRunId } from "@/hooks/useOperatorShellAuditRunId";
 import { useEffectiveNavCommittedArchitectureReview } from "@/hooks/use-effective-nav-committed-architecture-review";
 import { useRoleNavDensityExpanded } from "@/hooks/use-role-nav-density-expanded";
@@ -56,7 +57,7 @@ import {
 import { CommandPaletteActions } from "@/components/CommandPaletteActions";
 import { CommandPaletteLockedNavGroup } from "@/components/CommandPaletteLockedNavGroup";
 import { CommandPaletteArchitectureIdentitiesGroup } from "@/components/CommandPaletteArchitectureIdentitiesGroup";
-import { consumePendingCommandPaletteOpen } from "@/lib/command-palette-open-intent";
+import { consumePendingCommandPaletteOpen, registerCommandPaletteKeyboardOwner } from "@/lib/command-palette-open-intent";
 import { CommandPaletteAdminNavGroups } from "@/components/CommandPaletteAdminNavGroups";
 import { CommandPaletteCuratedTasks } from "@/components/CommandPaletteCuratedTasks";
 import { CommandPaletteDemoActions } from "@/components/CommandPaletteDemoActions";
@@ -101,10 +102,10 @@ function isEditableEventTarget(target: EventTarget | null): boolean {
  * field is the "kill to end of line" binding — there, only Cmd+K opens the palette.
  */
 export function palettePressUsesPaletteModifier(
-  event: Pick<KeyboardEvent, "ctrlKey" | "metaKey">,
+  event: Pick<KeyboardEvent, "ctrlKey" | "metaKey"> & Partial<Pick<KeyboardEvent, "altKey" | "shiftKey">>,
   target: EventTarget | null,
 ): boolean {
-  if (!event.ctrlKey && !event.metaKey) {
+  if (event.ctrlKey === event.metaKey || event.altKey || event.shiftKey) {
     return false;
   }
 
@@ -113,6 +114,11 @@ export function palettePressUsesPaletteModifier(
   }
 
   return true;
+}
+
+function isPaletteToggleKey(event: KeyboardEvent): boolean {
+  return !event.defaultPrevented && !event.isComposing && event.key?.toLowerCase() === "k"
+    && palettePressUsesPaletteModifier(event, event.target);
 }
 
 /**
@@ -148,6 +154,7 @@ export function CommandPalette({ showTrigger = false }: CommandPaletteProps) {
   const pathname = usePathname() ?? "";
   const [open, setOpenState] = useState(false);
   const [paletteQuery, setPaletteQueryState] = useState("");
+  const paletteInputRef = useRef<HTMLInputElement>(null);
   const openRef = useRef(open);
   openRef.current = open;
   const paletteQueryRef = useRef(paletteQuery);
@@ -323,11 +330,13 @@ export function CommandPalette({ showTrigger = false }: CommandPaletteProps) {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.repeat || event.isComposing || event.key?.toLowerCase() !== "k") {
+      if (event.repeat || !isPaletteToggleKey(event)) {
         return;
       }
 
-      if (!palettePressUsesPaletteModifier(event, event.target)) {
+      const dialog = getKeyboardEventDialog(event.target);
+      const ownDialog = getKeyboardEventDialog(paletteInputRef.current);
+      if (dialog !== null && dialog !== ownDialog) {
         return;
       }
 
@@ -336,9 +345,11 @@ export function CommandPalette({ showTrigger = false }: CommandPaletteProps) {
     };
 
     window.addEventListener("keydown", onKeyDown);
+    const unregister = registerCommandPaletteKeyboardOwner();
 
     return () => {
       window.removeEventListener("keydown", onKeyDown);
+      unregister();
     };
   }, [setOpen]);
 
@@ -433,6 +444,15 @@ export function CommandPalette({ showTrigger = false }: CommandPaletteProps) {
         onSearchValueChange={setPaletteQuery}
       >
         <CommandInput
+          ref={paletteInputRef}
+          onKeyDown={(event) => {
+            // cmdk also binds Ctrl+K for list movement. The focused input handles the
+            // palette toggle before cmdk or the window listener sees the event.
+            if (isPaletteToggleKey(event.nativeEvent)) {
+              event.preventDefault();
+              if (!event.repeat) setOpen(false);
+            }
+          }}
           placeholder={
             buyerPolishedShell || productLine === "security"
               ? polishedPalettePlaceholder

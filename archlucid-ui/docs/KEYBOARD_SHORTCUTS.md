@@ -15,6 +15,8 @@ The shell exposes **fast navigation** and **page actions** via the keyboard. Des
 
 Global shortcuts register on `window` via [`AppShellSyncKeyboardShortcutListener`](../src/components/shell/AppShellSyncKeyboardShortcutListener.tsx) in [`AppShellClient`](../src/components/AppShellClient.tsx). Alt+letter navigation works from anywhere in the shell, including when focus is on the header or sidebar — you do **not** need to Tab into main content first.
 
+When focus is inside a dialog, shared shell and page shortcuts leave the key to that dialog. Ctrl+K or Cmd+K still closes the command palette from within its own search box. Escape closes the focused surface when it owns the key; search and shell toggles leave composing or already-handled keystrokes alone.
+
 The deferred **Shift+?** help overlay still mounts from [`KeyboardShortcutProvider`](../src/components/KeyboardShortcutProvider.tsx) in [`layout.tsx`](../src/app/layout.tsx); that wrapper does not gate Alt navigation.
 
 ## Command palette (Ctrl+K)
