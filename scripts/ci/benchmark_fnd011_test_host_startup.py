@@ -58,7 +58,7 @@ def trial(dotnet: str, project: Path, groups: tuple, order: str, results: Path) 
             subprocess.run(command, check=True)
             elapsed += time.monotonic() - start
             cases.update(passed_cases(results / trx, group))
-        measured[mode] = {"seconds": round(elapsed, 3), "cases": cases.total(), "processes": len(mode_groups[mode])}
+        measured[mode] = {"seconds": round(elapsed, 3), "cases": sum(cases.values()), "processes": len(mode_groups[mode])}
         observed[mode] = cases
     if observed["four"] != observed["one"]:
         raise ValueError("One- and four-process runs executed different test case multisets")
