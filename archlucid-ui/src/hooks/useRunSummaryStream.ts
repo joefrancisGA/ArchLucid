@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { isDocumentHidden } from "@/lib/document-visibility";
 import {
@@ -35,19 +35,6 @@ export function useRunSummaryStream(
   const [streamPhase, setStreamPhase] = useState<RunSummaryStreamPhase>("streaming");
   const [sseConnected, setSseConnected] = useState(false);
   const [streamBlockedReason, setStreamBlockedReason] = useState<string | null>(null);
-  const fallbackStartedRef = useRef(false);
-  const fallbackIntervalRef = useRef<number | undefined>(undefined);
-  const streamPhaseRef = useRef<RunSummaryStreamPhase>("streaming");
-  const sseConnectedRef = useRef(false);
-
-  useEffect(() => {
-    streamPhaseRef.current = streamPhase;
-  }, [streamPhase]);
-
-  useEffect(() => {
-    sseConnectedRef.current = sseConnected;
-  }, [sseConnected]);
-
   useEffect(() => {
     setSummary(initial);
   }, [initial]);
@@ -57,197 +44,164 @@ export function useRunSummaryStream(
       return;
     }
 
-    fallbackStartedRef.current = false;
+    let disposed = false;
+    let phase: RunSummaryStreamPhase = "streaming";
+    let interval: number | undefined;
+    let fallbackRead: AbortController | undefined;
+    let es: EventSource | null = null;
+    setStreamPhase("streaming");
+    setSseConnected(false);
     setStreamBlockedReason(null);
-    let canceled = false;
-    const url = `${typeof window !== "undefined" ? window.location.origin : ""}/api/proxy/v1/authority/reviews/${encodeURIComponent(runId)}/events`;
 
-    const clearFallback = () => {
-      if (fallbackIntervalRef.current !== undefined) {
-        window.clearInterval(fallbackIntervalRef.current);
-        fallbackIntervalRef.current = undefined;
+    const stopFallback = () => {
+      if (interval !== undefined) {
+        window.clearInterval(interval);
+        interval = undefined;
       }
+
+      fallbackRead?.abort();
+      fallbackRead = undefined;
+    };
+
+    const isActive = () => !disposed && phase !== "complete";
+
+    const canPoll = () => isActive() && shouldRunRunSummaryFallbackPoll({
+      sseConnected: false, // Entering the streaming phase also stops the fallback.
+      documentHidden: isDocumentHidden(),
+      streamPhase: phase,
+    });
+
+    const complete = () => {
+      phase = "complete";
+      stopFallback();
+      es?.close();
+      setSseConnected(false);
+      setStreamPhase("complete");
     };
 
     const tickFallback = async () => {
-      if (
-        canceled ||
-        !shouldRunRunSummaryFallbackPoll({
-          sseConnected: sseConnectedRef.current,
-          documentHidden: isDocumentHidden(),
-          streamPhase: streamPhaseRef.current,
-        })
-      ) {
+      if (!canPoll() || fallbackRead !== undefined) {
         return;
       }
 
-      try {
-        const next = await getRunSummary(runId);
+      const read = new AbortController();
+      fallbackRead = read;
 
-        if (canceled) {
+      try {
+        const next = await getRunSummary(runId, { signal: read.signal });
+
+        if (read.signal.aborted || !canPoll()) {
           return;
         }
 
         // A body-less 2xx must not poison consumers with `undefined`; they contract on `null`.
         setSummary(next ?? null);
-
         if (next?.hasGoldenManifest === true) {
-          clearFallback();
-          streamPhaseRef.current = "complete";
-          setStreamPhase("complete");
+          complete();
         }
       } catch (error: unknown) {
-        const blockedReason = runSummaryBlockedReason(toApiLoadFailure(error));
+        if (read.signal.aborted || !canPoll()) {
+          return;
+        }
 
+        const cause = error instanceof Error ? error.cause ?? error : error;
+        const blockedReason = runSummaryBlockedReason(toApiLoadFailure(cause));
         if (blockedReason !== null) {
           setStreamBlockedReason(blockedReason);
-          clearFallback();
-          streamPhaseRef.current = "complete";
-          setStreamPhase("complete");
+          complete();
+        }
+      } finally {
+        // A cancelled read can settle after a later outage has started a different read.
+        if (fallbackRead === read) {
+          fallbackRead = undefined;
         }
       }
     };
 
-    const ensureFallbackInterval = () => {
-      if (
-        canceled ||
-        fallbackIntervalRef.current !== undefined ||
-        !shouldRunRunSummaryFallbackPoll({
-          sseConnected: sseConnectedRef.current,
-          documentHidden: isDocumentHidden(),
-          streamPhase: streamPhaseRef.current,
-        })
-      ) {
+    const ensureFallback = () => {
+      if (interval !== undefined || !canPoll()) {
         return;
       }
 
+      interval = window.setInterval(() => void tickFallback(), RUN_SUMMARY_FALLBACK_POLL_MS);
       void tickFallback();
-      fallbackIntervalRef.current = window.setInterval(() => {
-        void tickFallback();
-      }, RUN_SUMMARY_FALLBACK_POLL_MS);
     };
 
-    const startPollingFallback = () => {
-      if (canceled || fallbackStartedRef.current) {
+    const startFallback = () => {
+      if (!isActive()) {
         return;
       }
 
-      fallbackStartedRef.current = true;
-      sseConnectedRef.current = false;
-      streamPhaseRef.current = "poll-fallback";
+      phase = "poll-fallback";
       setSseConnected(false);
-      setStreamPhase("poll-fallback");
-      ensureFallbackInterval();
+      setStreamPhase(phase);
+      ensureFallback();
     };
 
     const onVisibilityChange = () => {
       if (isDocumentHidden()) {
-        clearFallback();
-
-        return;
+        stopFallback();
+      } else {
+        ensureFallback();
       }
-
-      ensureFallbackInterval();
     };
 
     document.addEventListener("visibilitychange", onVisibilityChange);
 
-    let es: EventSource | null = null;
+    const cleanup = () => {
+      disposed = true;
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      stopFallback();
+      es?.close();
+    };
+
+    const url = `${window.location.origin}/api/proxy/v1/authority/reviews/${encodeURIComponent(runId)}/events`;
 
     try {
       es = new EventSource(url);
     } catch {
-      startPollingFallback();
-
-      return () => {
-        canceled = true;
-        document.removeEventListener("visibilitychange", onVisibilityChange);
-        clearFallback();
-      };
+      startFallback();
+      return cleanup;
     }
 
     es.onopen = () => {
-      if (!canceled) {
-        clearFallback();
-        sseConnectedRef.current = true;
-        streamPhaseRef.current = "streaming";
-        setSseConnected(true);
-        setStreamPhase("streaming");
+      if (!isActive()) {
+        return;
       }
+
+      phase = "streaming";
+      stopFallback();
+      setSseConnected(true);
+      setStreamPhase(phase);
     };
 
     es.addEventListener("status", (ev: MessageEvent) => {
-      if (canceled || typeof ev.data !== "string") {
+      if (!isActive() || typeof ev.data !== "string") {
         return;
       }
 
       try {
-        const parsed = JSON.parse(ev.data) as RunSummary;
-        setSummary(parsed);
+        setSummary(JSON.parse(ev.data) as RunSummary);
       } catch {
         /* ignore malformed chunk */
       }
     });
 
     es.addEventListener("complete", () => {
-      if (canceled) {
-        return;
+      if (isActive()) {
+        complete();
       }
-
-      canceled = true;
-      clearFallback();
-      streamPhaseRef.current = "complete";
-      setStreamPhase("complete");
-      es?.close();
     });
 
-    const probeSealedManifestBlock = async (): Promise<boolean> => {
-      try {
-        await getRunSummary(runId);
-
-        return false;
-      } catch (error: unknown) {
-        const blockedReason = runSummaryBlockedReason(toApiLoadFailure(error));
-
-        if (blockedReason !== null) {
-          setStreamBlockedReason(blockedReason);
-          clearFallback();
-          streamPhaseRef.current = "complete";
-          setStreamPhase("complete");
-
-          return true;
-        }
-
-        return false;
+    es.addEventListener("error", (event) => {
+      // Server-sent "error" messages are followed by "complete". Only a native
+      // transport error starts the fallback, and the browser owns reconnection.
+      if (!(event instanceof MessageEvent)) {
+        startFallback();
       }
-    };
-
-    es.addEventListener("error", () => {
-      if (canceled) {
-        return;
-      }
-
-      es?.close();
-      sseConnectedRef.current = false;
-      setSseConnected(false);
-
-      void (async () => {
-        const blocked = await probeSealedManifestBlock();
-
-        if (canceled || blocked) {
-          return;
-        }
-
-        startPollingFallback();
-      })();
     });
 
-    return () => {
-      canceled = true;
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-      clearFallback();
-      es?.close();
-    };
+    return cleanup;
   }, [runId, options.enabled, retryToken]);
 
   return { summary, streamPhase, sseConnected, streamBlockedReason };

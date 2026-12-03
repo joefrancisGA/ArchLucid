@@ -19,6 +19,8 @@
 - 'Immediate' is reserved for **freshly verified current release blockers**; no unverified historical row is automatically labeled Immediate. The top Critical items are first to validate.
 - This is a technical backlog; commercial outreach and marketing execution stay in the separate [GTM backlog](go-to-market/GTM_BACKLOG.md), though technical release-enablement is included here.
 
+- **Closed TB-2029 for V1 progress polling (2026-12-02):** The [historical backlog](library/TECH_BACKLOG.md) records the original shell banner policy. The [hook regression](../archlucid-ui/src/hooks/useRunSummaryStream.test.ts) verifies one visible-tab fallback loop and in-flight summary request, native reconnect, cancellation and terminal cleanup. Shell banner polling stays independently visibility-gated. No deployed traffic reduction is claimed.
+
 - **Reconciled TB-935:** Removed from the active Critical queue on 2026-11-29. The [source backlog](library/TECH_BACKLOG.md) records acceptance on 2026-08-08, and current code retains the alerts and audit implementations. The original reviews-hub pagination waiver and closure remain in the source backlog.
 
 - **Reconciled TB-1152 (2026-12-01):** Removed the stale Critical row. The [source backlog](library/TECH_BACKLOG.md#tb-1152--azure-boards-page-load--isolate-failures-no-promiseall-wipe-p0) records completion on 2026-07-28. The Azure Boards loader applies settled results independently, so a failed settings request does not hide a successful connection. The [loader regression](../archlucid-ui/src/lib/azure-boards-page-load.test.ts) covers that behavior. The separate settings API work under **TB-1151** is unchanged.
@@ -126,7 +128,7 @@
 | Priority | QA & stabilization | Release readiness | 2.0 foundations | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Immediate | 0 | 0 | 0 | 0 |
-| Critical | 74 | 5 | 0 | 79 |
+| Critical | 74 | 4 | 0 | 78 |
 | High | 267 | 136 | 0 | 403 |
 | Medium | 8 | 2 | 15 | 25 |
 | Low | 0 | 0 | 59 | 59 |
@@ -222,14 +224,13 @@ No reproducible Immediate blockers are listed. This is not a full release-gate r
 | FND-176 | Independent customer-specific remediation feasibility assurance | Critical cross-product assurance extension of FND-093/116/123/171/173–175 and existing synthetic Azure worlds, reference-oracle and verification mechanisms. Independently specify expected eligibility and recommendation outcomes for region/cloud/SKU/entitlement mismatch, provider registration, quota/capacity exhaustion, policy and regulatory restrictions, insufficient permissions, stale/conflicting/missing evidence, dependent upgrades and available alternatives. Verify deterministic prerequisite verdicts, constrained selection, authorization/preflight bypass rejection and preservation of underlying risk when no action is feasible. Compare bounded portfolios with independent reference cases; measure false feasible/infeasible classifications, inconclusive coverage and cost within tested scope. Require focused regression and negative-control evidence before promotion; no full master build, production changes or customer mutation authorized. |
 | FND-180 | Verification provenance from self-checks, independent models and human adjudication | Remaining technical scope of FND-071. Use the existing versioned provenance contract and actual scoped producer records to distinguish self-checks, independent model assessments, and authorized human adjudications across applicable publication, report, export, and audit paths. Bind verifier identity, version, evidence, scope, freshness, coverage, and limitations. Do not infer independence or human review from agreement, a score, or a disposition. Preserve legacy and sealed history and existing authority boundaries. Reuse FND-080 evidence where applicable. Actual independent human case evidence remains separately tracked as G-ASSURANCE-06. |
 
-#### Release readiness (5)
+#### Release readiness (4)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
 | TB-1166 | Billing tier value-ladder coherence — implement owner repricing decision | TECH_BACKLOG_OPEN.md; Commercial / trustworthiness P0 **V1** — owner `/administration/settings/billing` ~64/100; after GTM **M-200** |
 | TB-1771 | `/integrations/cloud-connections/gcp` purge Preview maturity copy | TECH_BACKLOG_OPEN.md; Trustworthiness P0 **V1** — IGC ~44 |
 | TB-2028 | Marketing `/welcome` First Load JS — shed shared operator shell chunks | TECH_BACKLOG_OPEN.md; Performance P0 **V1** — owner UI speed ask 2026-07-31; promoted 2026-08-06 |
-| TB-2029 | SSE-first run progress + shell banner poll hygiene | TECH_BACKLOG_OPEN.md; Performance P0 **V1** — owner UI speed ask 2026-07-31; promoted 2026-08-06 |
 | TB-2030 | Expand First Load JS baseline to `/` (+ optional alert hubs) | TECH_BACKLOG_OPEN.md; Performance P0 **V1** — extends **TB-573**/**TB-691**; promoted 2026-08-06 |
 
 ### High

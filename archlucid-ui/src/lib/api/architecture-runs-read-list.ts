@@ -50,7 +50,7 @@ export async function getArchitectureRequest(
 /** Fetches the lightweight summary for a single run. */
 export async function getRunSummary(
   runId: string,
-  options?: { readonly scopeHeaders?: Record<string, string> },
+  options?: { readonly scopeHeaders?: Record<string, string>; readonly signal?: AbortSignal },
 ): Promise<RunSummary> {
   const normalizedRunId = trimRequiredPathSegment(runId, "runId");
 
@@ -64,7 +64,7 @@ export async function getRunSummary(
     const failure = toApiLoadFailure(error);
     const blockedReason = runSummaryBlockedReason(failure);
 
-    throw new Error(blockedReason ?? formatExportSealedManifestAwareApiError(failure));
+    throw new Error(blockedReason ?? formatExportSealedManifestAwareApiError(failure), { cause: error });
   }
 }
 
