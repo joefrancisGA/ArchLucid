@@ -24,7 +24,10 @@ class Result:
 def recollect(scope: str, dependency: str, attempts: Iterable[Sample], *, maximum: int) -> Result:
     """Accept a complete, exact-scope observation only inside one change epoch."""
     if not scope or not dependency or type(maximum) is not int or maximum < 1:
-        raise ValueError("scoped recollection requires a dependency and a positive attempt budget")
+        raise ValueError(
+            "scoped recollection requires a non-empty scope, a dependency, and an attempt budget "
+            "where maximum is an int >= 1"
+        )
     count = 0
     for count, row in enumerate(islice(attempts, maximum), 1):
         if ((row.scope, row.dependency) == (scope, dependency)
