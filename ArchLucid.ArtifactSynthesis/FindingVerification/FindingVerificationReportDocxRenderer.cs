@@ -74,6 +74,11 @@ public static class FindingVerificationReportDocxRenderer
                     SanitizeFindingCell(finding.IndependentVerification, "Verification"))).ToList());
             }
 
+            if (model.DecisionGradeVerification is not null)
+            {
+                AppendDecisionGradeVerification(body, model.DecisionGradeVerification);
+            }
+
             main.Document.Save();
         }
 
@@ -123,5 +128,28 @@ public static class FindingVerificationReportDocxRenderer
                 body,
                 "Findings confirmed rate: not computed (no verifiable findings in this report)");
         }
+    }
+
+    private static void AppendDecisionGradeVerification(Body body, DecisionGradeVerificationExportSection section)
+    {
+        WordDocumentBuilder.AddSpacer(body);
+        WordDocumentBuilder.AddHeading(body, "Decision-grade verification", DocxStyleIds.Heading2);
+        List<string> lines =
+        [
+            $"Evidence basis: {SanitizeFindingCell(section.EvidenceBasis, "Evidence basis")}",
+        ];
+
+        if (section.VerificationPassExists)
+        {
+            lines.Add(
+                $"Independently verified: {section.IndependentlyVerifiedCount} of {section.TotalDecisionGradeFindings} decision-grade findings. Model self-check is not counted as verified.");
+        }
+
+        foreach (string line in section.FindingLines)
+        {
+            lines.Add(SanitizeFindingCell(line, "Finding verification"));
+        }
+
+        WordDocumentBuilder.AddBulletList(body, lines);
     }
 }

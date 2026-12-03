@@ -65,7 +65,32 @@ public static class FindingVerificationReportMarkdownRenderer
                 builder.AppendLine($"- {EscapeCell(finding.FindingId, "Finding ID")}: {EscapeCell(finding.IndependentVerification, "Verification")}");
         }
 
+        if (model.DecisionGradeVerification is not null)
+        {
+            AppendDecisionGradeVerification(builder, model.DecisionGradeVerification);
+        }
+
         return builder.ToString();
+    }
+
+    private static void AppendDecisionGradeVerification(
+        StringBuilder builder,
+        DecisionGradeVerificationExportSection section)
+    {
+        builder.AppendLine();
+        builder.AppendLine("## Decision-grade verification");
+        builder.AppendLine($"- Evidence basis: {EscapeCell(section.EvidenceBasis, "Evidence basis")}");
+
+        if (section.VerificationPassExists)
+        {
+            builder.AppendLine(
+                $"- Independently verified: {section.IndependentlyVerifiedCount} of {section.TotalDecisionGradeFindings} decision-grade findings. Model self-check is not counted as verified.");
+        }
+
+        foreach (string line in section.FindingLines)
+        {
+            builder.AppendLine($"- {EscapeCell(line, "Finding verification")}");
+        }
     }
 
     private static void AppendSummaryLines(StringBuilder builder, Core.Findings.FindingVerificationReportConfirmedRateSummary summary)

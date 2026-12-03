@@ -1,3 +1,4 @@
+using ArchLucid.Application.Findings.DecisionGradeVerification;
 using ArchLucid.ArtifactSynthesis.FindingVerification;
 using ArchLucid.ArtifactSynthesis.FindingVerification.Models;
 using ArchLucid.Contracts.Findings;
@@ -91,6 +92,9 @@ public sealed class FindingVerificationReportExportApplicationService(
             })
             .ToList();
 
+        DecisionGradeVerificationExportSection verification =
+            DecisionGradeVerificationExportSectionBuilder.Build(findingsById.Values.ToList());
+
         return new FindingVerificationReportDocumentModel
         {
             ReportId = record.ReportId,
@@ -101,6 +105,7 @@ public sealed class FindingVerificationReportExportApplicationService(
             CreatedUtc = record.CreatedUtc,
             Summary = summary,
             Findings = rows,
+            DecisionGradeVerification = verification,
         };
     }
 }
