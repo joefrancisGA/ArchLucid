@@ -3,7 +3,7 @@
 The [December 3 sample](https://github.com/joefrancisGA/ArchLucid/pull/9124) recorded 31.97 runner minutes
 for eight API and test-host compiles. Avoiding a build does not save all of that time: packaging,
 upload, download and extraction consume resources too. The four downstream test groups must stay intact.
-Do not include queue time or call runner elapsed time billed time.
+Exclude queue time, and do not use billed/runner-elapsed time in the calculation.
 
 ## Dry run against a trusted Release producer
 
