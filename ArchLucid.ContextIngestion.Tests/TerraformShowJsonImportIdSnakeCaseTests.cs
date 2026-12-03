@@ -27,4 +27,37 @@ public sealed class TerraformShowJsonImportIdSnakeCaseTests
         objects.Should().ContainSingle();
         objects[0].Properties["tf.import_id"].Should().Be("id-123");
     }
+
+    [Fact]
+    public async Task ParseAsync_prefers_explicit_import_id_and_preserves_its_localized_text()
+    {
+        InfrastructureDeclarationReference declaration = new()
+        {
+            Name = "import-id-precedence.json",
+            Format = "terraform-show-json",
+            DeclarationId = "import-id-precedence",
+            Content = """
+                      {
+                        "values": {
+                          "root_module": {
+                            "resources": [{
+                              "type": "azurerm_resource_group",
+                              "name": "main",
+                              "mode": "managed",
+                              "provider_name": "registry.terraform.io/hashicorp/azurerm",
+                              "importId": "stale-compatibility-id",
+                              "import_id": "\u2003東京\uD83D\uDE80/Case-A\u00a0",
+                              "values": { "name": "rg-a" }
+                            }]
+                          }
+                        }
+                      }
+                      """
+        };
+
+        IReadOnlyList<CanonicalObject> objects = await _sut.ParseAsync(declaration, CancellationToken.None);
+
+        CanonicalObject resource = objects.Should().ContainSingle().Subject;
+        resource.Properties.Should().Contain("tf.import_id", "東京🚀/Case-A");
+    }
 }
