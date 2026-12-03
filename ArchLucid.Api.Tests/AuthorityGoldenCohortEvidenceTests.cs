@@ -62,6 +62,44 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
     };
 
     [SkippableFact]
+    public async Task Golden_brief_commits_requested_target_platforms_without_observed_inventory()
+    {
+        RequireSql();
+        using CancellationTokenSource budget = new(TimeSpan.FromMinutes(2));
+        CancellationToken ct = budget.Token;
+        FocusedBoundaryTestEvidence.Stage(output, "design-bootstrap");
+        await using ArchLucidApiFactory factory = new(sqlAuthorityStorage: true);
+        using HttpClient client = await IntegrationTestSqlClientBootstrap.CreateSqlIntegrationClientAsync(factory, ct);
+        FocusedBoundaryTestEvidence.Stage(output, "design-guided-workspace");
+        using HttpResponseMessage preferences = await client.PutAsJsonAsync("/v1/user/preferences/workspace-mode",
+            new ArchLucid.Contracts.User.SetWorkspaceModeRequest { Mode = ArchLucid.Contracts.User.WorkspaceModeValues.Guided }, Json, ct);
+        await preferences.EnsureSuccessForTestAsync();
+
+        var item = new GoldenCohortItem { Id = "gc-001", Title = "Baseline Azure web workload (single region)" };
+        ArchitectureRequest request = GoldenCohortArchitectureRequestFactory.FromCohortItem(item);
+        FocusedBoundaryTestEvidence.Stage(output, "design-request-seals");
+        var (header, _) = await CreateAndReadSnapshotAsync(factory, client, "golden-target-design", ct, request);
+        FocusedBoundaryTestEvidence.Stage(output, "design-no-observed-inventory");
+        Assert.DoesNotContain(ReadPins(header), row => row.Provider == "azure-extractor");
+        FocusedBoundaryTestEvidence.Stage(output, "design-commit-readback");
+        CommitRunResponse commit = await AssertVerifiedSealAsync(client, header, ct);
+
+        // The contract's Services and Datastores describe the target architecture, not an observed inventory.
+        bool app = commit.Manifest.Services.Any(service => service.RuntimePlatform is
+            ArchLucid.Contracts.Common.RuntimePlatform.AppService or ArchLucid.Contracts.Common.RuntimePlatform.ContainerApps);
+        bool sql = commit.Manifest.Datastores.Any(datastore =>
+            datastore.RuntimePlatform == ArchLucid.Contracts.Common.RuntimePlatform.SqlServer);
+        FocusedBoundaryTestEvidence.Stage(output, (app, sql) switch
+        {
+            (true, true) => "design-both-platforms",
+            (true, false) => "design-app-platform-only",
+            (false, true) => "design-sql-only",
+            _ => "design-neither-platform",
+        });
+        Assert.True(app && sql, "The committed target design should propose an app platform and Azure SQL for the Golden brief.");
+    }
+
+    [SkippableFact]
     public async Task Fresh_golden_anchor_retains_both_decision_traces_for_comparison()
     {
         RequireSql();

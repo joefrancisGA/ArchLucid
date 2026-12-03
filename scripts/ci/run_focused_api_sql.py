@@ -52,7 +52,11 @@ FREE_PREVIEW_NOT_FOUND = {
     for endpoint in ("assessment", "diagram")
     for reason in ("wrong-product", "foreign-tenant", "foreign-workspace", "foreign-project", "missing", "revoked")
 } | {"assessment-ungranted-invalid-page"}
+RESTART_PARITY_CASE = "ArchLucid.Api.Tests.PreSealFindingConflictSqlIntegrationTests.Same_pins_reuse_sql_checkpoints_and_publish_like_clean_after_interruption"
+GOLDEN_TARGET_DESIGN_CASE = "ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Golden_brief_commits_requested_target_platforms_without_observed_inventory"
 BOUNDARY_STATUS = {
+    RESTART_PARITY_CASE: {},
+    GOLDEN_TARGET_DESIGN_CASE: {},
     FREE_PREVIEW_CASE: {
         "assessment-granted": 200, "diagram-granted": 200, "diagram-invalid-mode": 400,
         "assessment-granted-invalid-page": 400, "premium-specialized-diagram": 403,
@@ -76,6 +80,37 @@ SECURENOW_RESTART_STAGES = {
     "hard-stop", "replacement-worker-recovery", "durability-and-fencing",
 }
 BOUNDARY_CHECKS = {
+    RESTART_PARITY_CASE: {
+        "restart-clean-admission",
+        "restart-clean-seal",
+        "restart-clean-findings",
+        "restart-interrupted-admission",
+        "restart-await-publication-barrier",
+        "restart-stop-original-worker",
+        "restart-read-upstream-checkpoint",
+        "restart-read-interrupted-pins",
+        "restart-uncommitted-manifest",
+        "restart-publish-retry-row",
+        "restart-replacement-worker",
+        "restart-recovered-seal",
+        "restart-pins-match",
+        "restart-upstream-checkpoints-match",
+        "restart-findings-match-clean",
+        "restart-clean-manifest-stable",
+        "restart-rule-set-matches",
+        "restart-final-publication-count",
+    },
+    GOLDEN_TARGET_DESIGN_CASE: {
+        "design-bootstrap",
+        "design-guided-workspace",
+        "design-request-seals",
+        "design-no-observed-inventory",
+        "design-commit-readback",
+        "design-both-platforms",
+        "design-app-platform-only",
+        "design-sql-only",
+        "design-neither-platform",
+    },
     AUTHORITY_WORKER_CASE: {
         "authority-fixture-bootstrap", "authority-install-publish-barrier", "authority-first-worker-checkpoint",
         "authority-seed-typed-inventory", "authority-before-stop-known-finding",
