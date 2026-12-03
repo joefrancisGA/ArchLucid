@@ -41,4 +41,46 @@ describe("HelpTopicHashScroll", () => {
       expect(focus).toHaveBeenCalledWith({ preventScroll: true });
     });
   });
+
+  it("does not scroll or focus a superseded hash after its details have opened", () => {
+    const frames = new Map<number, FrameRequestCallback>();
+    let frameId = 0;
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+      frames.set(++frameId, callback);
+      return frameId;
+    });
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => {
+      frames.delete(id);
+    });
+
+    const flushFrame = () => {
+      const batch = [...frames.values()];
+      frames.clear();
+      for (const callback of batch) callback(0);
+    };
+
+    const first = document.createElement("h2");
+    first.id = "first-topic";
+    first.scrollIntoView = vi.fn();
+    first.focus = vi.fn();
+    const next = document.createElement("h2");
+    next.id = "next-topic";
+    next.scrollIntoView = vi.fn();
+    next.focus = vi.fn();
+    document.body.append(first, next);
+
+    window.history.replaceState(null, "", "/help/first-architecture-review#first-topic");
+    render(<HelpTopicHashScroll />);
+    flushFrame();
+
+    window.history.replaceState(null, "", "/help/first-architecture-review#next-topic");
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    flushFrame();
+    flushFrame();
+
+    expect(first.scrollIntoView).not.toHaveBeenCalled();
+    expect(first.focus).not.toHaveBeenCalled();
+    expect(next.scrollIntoView).toHaveBeenCalledExactlyOnceWith({ behavior: "smooth", block: "start" });
+    expect(next.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+  });
 });
