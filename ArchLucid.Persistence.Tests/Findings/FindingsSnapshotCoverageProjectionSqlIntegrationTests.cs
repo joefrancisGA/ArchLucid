@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using ArchLucid.Contracts.Analysis;
@@ -63,7 +64,7 @@ public sealed class FindingsSnapshotCoverageProjectionSqlIntegrationTests(SqlSer
 
         ResourceAnalysisCoverageDetail? expectedCoverage = storedFlag == true ? CreateUnsupportedCoverage() : null;
         if (expectedCoverage is not null)
-            legacySnapshot["resourceCoverage"] = JsonNode.Parse(JsonEntitySerializer.Serialize(expectedCoverage));
+            legacySnapshot["resourceCoverage"] = JsonSerializer.SerializeToNode(expectedCoverage, JsonSerializerOptions.Web);
 
         string findingsJson = legacySnapshot.ToJsonString();
         const string insert = """
