@@ -254,7 +254,7 @@ def reviewed_stop_details(world, trace, expected):
     deferred = []
     if expected["stop"] == "resource-limited":
         for key, probe in sorted(world.probes.items()):
-            covers = sorted(set(probe["coverage"]) & unresolved.keys())
+            covers = sorted(set(probe["coverage"]).intersection(unresolved))
             reason = denial(world, trace, key)
             if covers and reason in {"hard-budget", "critical-reservation"}:
                 deferred.append({"probe": key, "couldInform": covers, "admissionBlocker": reason})
