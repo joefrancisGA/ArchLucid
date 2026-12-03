@@ -7,6 +7,8 @@ internal static class FindingsSnapshotCoverageSql
 {
     /// <summary>
     ///     Snapshot header scalars and projected engine metadata (not the full JSON LOB).
+    ///     SQL JSON paths are case-sensitive. Prefer persisted entity names for resource coverage,
+    ///     and accept legacy camel-case names without rewriting the snapshot.
     /// </summary>
     public const string SelectHeaderColumns = """
                                               FindingsSnapshotId, RunId, ContextSnapshotId, GraphSnapshotId, CreatedUtc,
@@ -14,8 +16,10 @@ internal static class FindingsSnapshotCoverageSql
                                               JSON_QUERY(FindingsJson, '$.engineFailures') AS EngineFailuresJson,
                                               JSON_VALUE(FindingsJson, '$.requirementComparisonRecovery') AS RequirementComparisonRecovery,
                                               TRY_CAST(JSON_VALUE(FindingsJson, '$.evaluationConfidenceEnrichmentSkipped') AS bit) AS EvaluationConfidenceEnrichmentSkipped,
-                                              TRY_CAST(JSON_VALUE(FindingsJson, '$.resourceAnalysisCoverageIncomplete') AS bit) AS ResourceAnalysisCoverageIncomplete,
-                                              JSON_QUERY(FindingsJson, '$.resourceCoverage') AS ResourceCoverageJson
+                                              COALESCE(TRY_CAST(JSON_VALUE(FindingsJson, '$.ResourceAnalysisCoverageIncomplete') AS bit),
+                                                       TRY_CAST(JSON_VALUE(FindingsJson, '$.resourceAnalysisCoverageIncomplete') AS bit)) AS ResourceAnalysisCoverageIncomplete,
+                                              COALESCE(JSON_QUERY(FindingsJson, '$.ResourceCoverage'),
+                                                       JSON_QUERY(FindingsJson, '$.resourceCoverage')) AS ResourceCoverageJson
                                               """;
 
     /// <summary>Finding metadata for coverage engine counts — omit <c>PayloadJson</c> and child LOBs.</summary>
