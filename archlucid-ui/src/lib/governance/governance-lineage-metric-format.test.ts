@@ -21,6 +21,12 @@ describe("formatGovernanceLineageWholeCount", () => {
 });
 
 describe("formatGovernanceLineageCompletenessPercent", () => {
+  it("keeps whole percent points on their original scale", () => {
+    expect(formatGovernanceLineageCompletenessPercent(42)).toBe("42%");
+    expect(formatGovernanceLineageCompletenessPercent(100)).toBe("100%");
+    expect(formatGovernanceLineageCompletenessPercent(0)).toBe("0%");
+  });
+
   it("formats ratio to whole percent", () => {
     expect(formatGovernanceLineageCompletenessPercent(0.42)).toBe("42%");
   });

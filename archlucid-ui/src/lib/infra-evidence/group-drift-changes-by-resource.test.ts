@@ -35,6 +35,21 @@ function buildChange(
 }
 
 describe("group-drift-changes-by-resource", () => {
+  it("groups changes by provider resource id when cloud ids are missing", () => {
+    const resourceA = "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/a";
+    const resourceB = "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/b";
+    const groups = groupDriftChangesByResource([
+      buildChange("a-first", resourceA, { cloudResourceId: "", property: "tags" }),
+      buildChange("b-only", resourceB, { cloudResourceId: "" }),
+      buildChange("a-second", resourceA, { cloudResourceId: " ", property: "sku" }),
+    ]);
+
+    expect(groups.map(({ changes }) => changes.map(({ changeId }) => changeId))).toEqual([
+      ["a-first", "a-second"],
+      ["b-only"],
+    ]);
+  });
+
   it("groups changes by cloud resource id", () => {
     const azureResourceId =
       "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/publicIPAddresses/gw";

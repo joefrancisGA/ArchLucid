@@ -17,6 +17,19 @@ const basePlan: DiagramViewPlan = {
 };
 
 describe("applyDiagramViewPlanToSearch", () => {
+  it("preserves a localized resource group and clears the previous view seed", () => {
+    const result = applyDiagramViewPlanToSearch("mermaidMode=dependencyNeighborhood&seedNodeId=old-node", {
+      ...basePlan,
+      mermaidMode: "resourceGroup",
+      resourceGroupName: "\u2003Révision-東京\u00a0",
+    });
+
+    expect(result.error).toBeNull();
+    const query = new URL(result.href, "https://example.invalid").searchParams;
+    expect(query.get("mermaidView")).toBe("Révision-東京");
+    expect(query.get("seedNodeId")).toBeNull();
+  });
+
   it("builds network mode href and keeps snapshotId", () => {
     const result = applyDiagramViewPlanToSearch("snapshotId=22222222-2222-2222-2222-222222222222", basePlan);
 
