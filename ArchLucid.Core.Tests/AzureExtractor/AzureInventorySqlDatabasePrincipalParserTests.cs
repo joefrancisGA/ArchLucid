@@ -75,4 +75,21 @@ public sealed class AzureInventorySqlDatabasePrincipalParserTests
         Assert.Equal(prefix, row?.PrincipalName);
     }
 
+
+    [Fact]
+    public void TryParse_preserves_a_complete_supplementary_character_at_the_storage_cap()
+    {
+        string expectedName = new string('x', 258) + "𠀀";
+        JsonElement input = JsonSerializer.SerializeToElement(new
+        {
+            databaseArmId = "/subscriptions/example/resourceGroups/rg/providers/Microsoft.Sql/servers/sql1/databases/appdb",
+            principalName = expectedName + "tail",
+            typeDesc = "EXTERNAL_USER",
+            collectionStatus = "Succeeded",
+        });
+
+        Assert.True(AzureInventorySqlDatabasePrincipalParser.TryParse(input, out var row, out var error));
+        Assert.Null(error);
+        Assert.Equal(expectedName, row?.PrincipalName);
+    }
 }
