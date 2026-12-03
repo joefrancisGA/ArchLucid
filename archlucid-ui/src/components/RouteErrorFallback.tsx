@@ -30,12 +30,13 @@ export function RouteErrorFallback({
     setIdleSnapshotsPreserved(persistLivelihoodIdleSnapshotsBeforeErrorRecovery());
   }, [error]);
 
+  const digest = error.digest?.trim() ?? "";
+
   useEffect(() => {
     console.error("Operator shell route error:", error);
-    reportClientError(error, { source: "app-error-boundary", digest: error.digest ?? "" });
-  }, [error]);
+    reportClientError(error, { source: "app-error-boundary", digest });
+  }, [error, digest]);
 
-  const digest = error.digest?.trim() ?? "";
   const isDev = process.env.NODE_ENV === "development";
 
   return (
