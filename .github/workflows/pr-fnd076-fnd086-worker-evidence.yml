@@ -1,0 +1,62 @@
+name: FND-076 and FND-086 isolated Worker evidence
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - '.github/workflows/pr-fnd076-fnd086-worker-evidence.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fnd076-fnd086-evidence-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  focused-worker:
+    name: Verify exactly two SecureNow Worker cases
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'work/fnd076-fnd086-worker-proof'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build API tests and actual Worker in Release
+        shell: bash
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_HEAD" ]]
+          mkdir -p "$RUNNER_TEMP/fnd076-fnd086-evidence"
+          printf '%s\n' "$EXPECTED_HEAD" > "$RUNNER_TEMP/fnd076-fnd086-evidence/checkout.txt"
+          dotnet build ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release -p:TreatWarningsAsErrors=true
+          dotnet build ArchLucid.Worker/ArchLucid.Worker.csproj -c Release -p:TreatWarningsAsErrors=true \
+            --output "$RUNNER_TEMP/fnd076-fnd086-worker-build"
+          sha256sum "$RUNNER_TEMP/fnd076-fnd086-worker-build/ArchLucid.Worker.dll" \
+            > "$RUNNER_TEMP/fnd076-fnd086-evidence/worker.sha256"
+      - name: Run checkpoint reuse and changed or incomplete capture cases only
+        env:
+          ARCHLUCID_FULL_WORKER_REHEARSAL_DLL: ${{ runner.temp }}/fnd076-fnd086-worker-build/ArchLucid.Worker.dll
+        run: >-
+          exec bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/fnd076-fnd086-evidence/sql"
+          --case ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests.Actual_worker_restarts_and_reuses_verified_secure_now_paths
+          --case ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests.Actual_worker_checks_negative_reuse_against_independent_full_captures
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fnd076-fnd086-worker-evidence
+          path: |
+            ${{ runner.temp }}/fnd076-fnd086-evidence/checkout.txt
+            ${{ runner.temp }}/fnd076-fnd086-evidence/worker.sha256
+            ${{ runner.temp }}/fnd076-fnd086-evidence/sql/summary.json
+            ${{ runner.temp }}/fnd076-fnd086-evidence/sql/**/case.trx
+          if-no-files-found: error
