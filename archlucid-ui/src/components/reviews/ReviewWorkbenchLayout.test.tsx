@@ -25,9 +25,11 @@ describe("ReviewWorkbenchLayout", () => {
     expect(screen.getByTestId("review-workbench-column-findings")).toBeInTheDocument();
     expect(screen.getByTestId("review-workbench-column-evidence")).toBeInTheDocument();
 
+    fireEvent.click(screen.getByTestId("review-workbench-focus-architecture"));
     fireEvent.click(screen.getByTestId("review-workbench-focus-findings"));
+    fireEvent.click(screen.getByTestId("review-workbench-focus-evidence"));
 
-    expect(onFocusColumn).toHaveBeenCalledWith("findings");
+    expect(onFocusColumn.mock.calls).toEqual([["architecture"], ["findings"], ["evidence"]]);
   });
 
   it("renders exit control when onExitWorkbench is provided", () => {
