@@ -99,7 +99,8 @@ export function EnterpriseTableInteractiveRow({
   function handleKeyDown(event: KeyboardEvent<HTMLTableRowElement>) {
     onKeyDown?.(event);
 
-    if (event.defaultPrevented || !interactive || onActivate === undefined) {
+    // A nested link or button owns its own keyboard activation.
+    if (event.defaultPrevented || event.target !== event.currentTarget || !interactive || onActivate === undefined) {
       return;
     }
 
