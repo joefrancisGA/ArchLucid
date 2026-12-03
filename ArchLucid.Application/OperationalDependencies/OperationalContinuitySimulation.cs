@@ -266,15 +266,13 @@ public static class OperationalContinuitySimulation
         if (nodeIds.Contains(UnknownAlternative) || nodes.Length + gatesForEvaluation.Count + 1 > MaxScenarioNodes)
             return Unavailable("model-budget-exceeded", "bounded-topology-limit");
 
-        List<string> removed = [];
+        var removed = new HashSet<string>(StringComparer.Ordinal);
         foreach (var change in changes)
         {
             if (!gates.TryGetValue((change.DependentId, change.RelationshipRecordId), out var gate)
                 || gate.Binding.ControlKind != change.Kind || gate.Binding.ControlId != change.ControlId
-                || removed.Contains(gate.Id, StringComparer.Ordinal))
+                || !removed.Add(gate.Id))
                 return Unavailable("insufficient-evidence", "exact-grant-or-network-control-not-verified");
-
-            removed.Add(gate.Id);
         }
 
         bool complete = receipt.CompleteForModeledScope && allGroupsQualified && observations.Count == nodes.Length
