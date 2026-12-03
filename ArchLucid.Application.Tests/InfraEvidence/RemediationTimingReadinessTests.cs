@@ -39,6 +39,59 @@ public sealed class RemediationTimingReadinessTests
             .TimingAndRollbackReady);
     }
 
+    [Fact]
+    public async Task Scoped_rehearsal_expiring_during_the_authority_read_keeps_the_recommendation_without_readiness()
+    {
+        using CancellationTokenSource cancellation = new();
+        var clock = new ControlledClock(Start.AddMinutes(4));
+        var expires = Start.AddMinutes(5);
+        var approved = new ApprovedWindow(_scope, Guid.NewGuid(), Start, Start.AddHours(1));
+        var receipt = new RollbackReceipt(_scope, Guid.NewGuid(), Start.AddMinutes(-1), expires);
+
+        var atReview = await ReadReviewAsync(_scope, Plan, clock, new Reader((scope, token) =>
+        {
+            Assert.Equal(_scope, scope);
+            Assert.Equal(cancellation.Token, token);
+            return new(approved, receipt);
+        }), cancellation.Token);
+        Assert.True(atReview.TimingAndRollbackReady);
+
+        var afterRead = await ReadReviewAsync(_scope, Plan, clock, new Reader((scope, token) =>
+        {
+            Assert.Equal(_scope, scope);
+            Assert.Equal(cancellation.Token, token);
+            clock.Now = expires;
+            return new(approved, receipt);
+        }), cancellation.Token);
+
+        Assert.Equal(Plan, afterRead.Recommendation);
+        Assert.Equal(WindowStatus.Open, afterRead.Window);
+        Assert.Equal(RollbackStatus.Expired, afterRead.Rollback);
+        Assert.False(afterRead.TimingAndRollbackReady);
+
+        var borrowed = await ReadReviewAsync(_scope, Plan, clock, new Reader((_, _) =>
+            new(approved, receipt with
+            {
+                Scope = _scope with { PatternVersionId = Guid.NewGuid() },
+                ExpiresAt = expires.AddHours(1),
+            })), cancellation.Token);
+        Assert.Equal(Plan, borrowed.Recommendation);
+        Assert.Equal(RollbackStatus.Unverified, borrowed.Rollback);
+        Assert.False(borrowed.TimingAndRollbackReady);
+    }
+
+    private sealed class ControlledClock(DateTimeOffset start) : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = start;
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    private sealed class Reader(Func<ActionScope, CancellationToken, ScopedEvidence?> read) : IEvidenceReader
+    {
+        public Task<ScopedEvidence?> ReadAsync(ActionScope scope, CancellationToken cancellationToken) =>
+            Task.FromResult(read(scope, cancellationToken));
+    }
+
     [Theory]
     [InlineData(-1, false)]
     [InlineData(0, true)]
