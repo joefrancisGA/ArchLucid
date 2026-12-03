@@ -98,6 +98,18 @@ public sealed class DiagramLeftToRightLayerPlannerTests
         layers[4].Single().NodeId.Should().Be("e");
     }
 
+    [Fact]
+    public void AssignLayers_places_a_node_after_its_longest_incoming_path()
+    {
+        List<DiagramNode> nodes = [Node("d", 0), Node("a", 1), Node("c", 2), Node("b", 3)];
+        List<DiagramEdge> edges = [Edge("a", "d"), Edge("a", "b"), Edge("b", "c"), Edge("c", "d")];
+
+        IReadOnlyList<IReadOnlyList<DiagramNode>> layers = DiagramLeftToRightLayerPlanner.AssignLayers(nodes, edges);
+
+        layers.Should().HaveCount(4, "the shortcut cannot shorten the rank implied by the three-hop path");
+        layers.Select(layer => layer.Single().NodeId).Should().Equal("a", "b", "c", "d");
+    }
+
     private static DiagramNode Node(string id, int order)
     {
         return new DiagramNode

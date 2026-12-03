@@ -48,11 +48,24 @@ public sealed class DiagramForestSubscriptionFrameResolverTests
                     "cell",
                     null,
                     false),
+                new DiagramResourceGroupPacker.NodePlacementBounds(
+                    new DiagramNode { NodeId = "b", Label = "b" },
+                    200,
+                    140,
+                    70,
+                    90,
+                    "second-cell",
+                    null,
+                    false),
             ]);
 
         bounds.Should().NotBeNull();
         bounds!.FrameId.Should().Be("sub-frame");
         bounds.Label.Should().Be("Subscription name was not stored.");
+        bounds.X.Should().BeLessThan(10, "the frame leaves padding before the leftmost card");
+        bounds.Y.Should().BeLessThan(20, "the frame leaves padding above the highest card");
+        (bounds.X + bounds.Width).Should().BeGreaterOrEqualTo(270, "the frame contains the full rightmost card");
+        (bounds.Y + bounds.Height).Should().BeGreaterOrEqualTo(230, "the frame contains the full lowest card");
     }
 
     [Fact]
