@@ -169,4 +169,27 @@ public sealed class CorePackageCoverageBatchRc28Tests
             .Throw<ArgumentNullException>()
             .WithParameterName("ledgerEntries");
     }
+
+    [Fact]
+    public void TechnologyLedgerEffectiveCloudTarget_skips_assumptions_to_find_a_chosen_cloud()
+    {
+        ArchitectureRequest request = new() { CloudProvider = CloudProvider.Gcp };
+        TechnologyLedgerEntry assumed = new()
+        {
+            Role = TechnologyLedgerRole.CloudPlatform,
+            Status = TechnologyLedgerStatus.Assumed,
+            ProviderFamily = CloudProvider.Aws,
+            TechnologyName = "AWS",
+        };
+        TechnologyLedgerEntry chosen = new()
+        {
+            Role = TechnologyLedgerRole.CloudPlatform,
+            Status = TechnologyLedgerStatus.Chosen,
+            ProviderFamily = CloudProvider.Azure,
+            TechnologyName = "Azure",
+        };
+
+        TechnologyLedgerEffectiveCloudTarget.Resolve(request, [assumed, chosen])
+            .Should().Be(CloudProvider.Azure);
+    }
 }

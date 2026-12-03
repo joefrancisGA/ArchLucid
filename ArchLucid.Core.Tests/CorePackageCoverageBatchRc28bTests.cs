@@ -365,4 +365,17 @@ public sealed class CorePackageCoverageBatchRc28bTests
         (await OutboundHttpsUrlDnsResolutionGuard.TryGetRejectionReasonAfterDnsResolveAsync("https://127.0.0.1/x")).Should()
             .Contain("private");
     }
+
+    [Fact]
+    public void GcpResourceCostMapper_prices_only_the_recognized_qualified_terraform_type_tail()
+    {
+        const string provider = "registry.terraform.io/hashicorp/google/";
+
+        GcpResourceCostMapper.TryInferPlatformFromTerraformType(
+                $"  {provider}GOOGLE_SQL_DATABASE_INSTANCE  ")
+            .Should().Be(RuntimePlatform.CloudSql);
+        GcpResourceCostMapper.TryInferPlatformFromTerraformType(
+                $"{provider}google_sql_database_instance_proxy")
+            .Should().BeNull();
+    }
 }
