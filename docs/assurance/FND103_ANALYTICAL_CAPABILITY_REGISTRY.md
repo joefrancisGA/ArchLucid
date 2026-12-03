@@ -53,7 +53,7 @@ composition passes, with no failures or skips. The durable evidence for
 these runs is the hosted job logs and executed-test gate results, not an
 independently retained TRX archive.
 
-At closeout master `fdb1517768fb26a113f19c1e74e11a9d5a2738e5`, the capability contract,
+At closeout main `fdb1517768fb26a113f19c1e74e11a9d5a2738e5`, the capability contract,
 registry, and core and composition registry tests match the integration
 checkout. Both shipped declaration files extract the same observed
 evidence keys into constants without changing the five rules. The
