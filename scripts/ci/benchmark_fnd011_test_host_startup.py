@@ -26,9 +26,14 @@ def passed_cases(path: Path, classes: tuple[str, ...]) -> Counter:
     cases = Counter()
     for row in root.findall(".//{*}UnitTestResult"):
         name = row.get("testName")
-        class_name = methods.get(row.get("testId"))
-        if not name or class_name not in classes or row.get("outcome") != "Passed":
-            raise ValueError(f"{path}: unexpected, skipped, or failing result: {class_name}, {name}")
+        test_id = row.get("testId")
+        class_name = methods.get(test_id)
+        outcome = row.get("outcome")
+        if not name or class_name not in classes or outcome != "Passed":
+            raise ValueError(
+                f"{path}: unexpected, skipped, or failing result: "
+                f"class={class_name}, name={name}, outcome={outcome}, testId={test_id}"
+            )
         cases[class_name, name] += 1
         seen_classes.add(class_name)
     if seen_classes != set(classes):
