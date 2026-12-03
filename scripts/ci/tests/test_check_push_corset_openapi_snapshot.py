@@ -70,8 +70,15 @@ class TestCheckPushCorsetOpenapiSnapshot(unittest.TestCase):
         cases = (
             (main_ci, push_ci.replace(sut._MANUAL, "true"), fnd011, "snapshot job"),
             (main_ci, push_ci, fnd011.replace(sut._MANUAL, "true"), "snapshot step"),
-            (main_ci.replace("|| github.event_name == 'merge_group') && needs.openapi", ") && needs.openapi"),
-             push_ci, fnd011, "automatic OpenAPI skip"),
+            (
+                main_ci.replace(
+                    "|| github.event_name == 'merge_group') && needs.openapi-contract-snapshot.result == 'skipped'",
+                    ") && needs.openapi-contract-snapshot.result == 'skipped'",
+                ),
+                push_ci,
+                fnd011,
+                "automatic OpenAPI skip",
+            ),
             (main_ci, push_ci, fnd011.replace("SecureNowSnapshotTwoTenantHttpTests", "NoSuchTest"),
              "SQL-backed tenant checks"),
         )
