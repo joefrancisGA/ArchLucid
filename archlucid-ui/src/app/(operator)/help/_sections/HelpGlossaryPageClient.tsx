@@ -29,7 +29,6 @@ import {
   glossaryTermsForCategory,
   lettersWithGlossaryTerms,
   listCustomerFacingGlossaryTerms,
-  type CustomerGlossaryCategoryId,
   type CustomerGlossaryTerm,
 } from "@/lib/customer-glossary-manifest";
 import { LOAD_BEARING_GLOSSARY_NOUN_IDS } from "@/lib/load-bearing-glossary-nouns";
@@ -93,7 +92,10 @@ function GlossaryTermEntry(props: GlossaryTermEntryProps): React.ReactElement {
           open={props.moreDetailOpen}
           onToggle={(event) => {
             const nextOpen = event.currentTarget.open;
-            props.onMoreDetailOpenChange(nextOpen ? props.term.id : null);
+            // A controlled close also emits a toggle when another term opens.
+            if (nextOpen !== props.moreDetailOpen) {
+              props.onMoreDetailOpenChange(nextOpen ? props.term.id : null);
+            }
           }}
         >
           <summary className="cursor-pointer font-medium">More detail</summary>
@@ -141,6 +143,7 @@ export function HelpGlossaryPageClient(): React.ReactElement {
   const category = parseHelpGlossaryCategoryFilter(searchParams.get("category"));
   const helpGlossaryMoreDetailTermParam = searchParams.get("helpGlossaryMoreDetailTerm");
   const [query, setQuery] = useState(urlQuery);
+  const [pendingJumpTermId, setPendingJumpTermId] = useState<string | null>(null);
   const [moreDetailTermId, setMoreDetailTermIdState] = useState(() =>
     parseHelpGlossaryMoreDetailTermFromSearch(helpGlossaryMoreDetailTermParam),
   );
@@ -171,8 +174,12 @@ export function HelpGlossaryPageClient(): React.ReactElement {
   }, [urlQuery]);
 
   useEffect(() => {
+    if (pendingJumpTermId !== null) {
+      return;
+    }
+
     const handle = window.setTimeout(() => {
-      const nextHref = helpGlossarySearchHrefFromSearch(searchParams.toString(), query);
+      const nextHref = helpGlossarySearchHrefFromSearch(currentSearch, query, pathname);
 
       if (`${window.location.pathname}${window.location.search}` !== nextHref) {
         router.replace(nextHref, { scroll: false });
@@ -182,7 +189,7 @@ export function HelpGlossaryPageClient(): React.ReactElement {
     return () => {
       window.clearTimeout(handle);
     };
-  }, [query, router, searchParams]);
+  }, [currentSearch, pathname, pendingJumpTermId, query, router]);
 
   const clearSearch = useCallback(() => {
     setQuery("");
@@ -223,19 +230,25 @@ export function HelpGlossaryPageClient(): React.ReactElement {
 
   const handleRelatedTermNavigate = useCallback((relatedId: string) => {
     setQuery("");
-    router.replace(helpGlossaryResetFiltersHrefFromSearch(currentSearch), { scroll: false });
+    setPendingJumpTermId(relatedId);
+    router.replace(helpGlossaryResetFiltersHrefFromSearch(currentSearch, pathname), { scroll: false });
+  }, [currentSearch, pathname, router]);
 
-    requestAnimationFrame(() => {
-      const target = document.getElementById(`term-${relatedId}`);
+  useEffect(() => {
+    // A router replacement can commit after the next animation frame.
+    if (pendingJumpTermId === null || category !== "all" || urlQuery !== "" || query !== "") {
+      return;
+    }
 
-      if (target === null) {
-        return;
-      }
+    const target = document.getElementById(`term-${pendingJumpTermId}`);
 
+    if (target !== null) {
       target.scrollIntoView({ behavior: "smooth", block: "start" });
-      window.history.replaceState(null, "", `#term-${relatedId}`);
-    });
-  }, [currentSearch, router]);
+      window.history.replaceState(null, "", `#${target.id}`);
+    }
+
+    setPendingJumpTermId(null);
+  }, [category, pendingJumpTermId, query, urlQuery]);
 
   return (
     <div className={HELP_PAGE_LAYOUT.contentGrid}>
@@ -271,7 +284,10 @@ export function HelpGlossaryPageClient(): React.ReactElement {
               id="glossary-search-input"
               data-testid="glossary-search-input"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                setPendingJumpTermId(null);
+                setQuery(event.target.value);
+              }}
               onKeyDown={(event) => {
                 if (event.key === "Escape" && query.trim().length > 0) {
                   event.preventDefault();
