@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ColorModePreferenceProvider } from "@/components/ColorModePreferenceProvider";
 import { ThemePreferenceSelector } from "@/components/ThemePreferenceSelector";
+import { getUserPreferences } from "@/lib/api/user-preferences";
 import { COLOR_MODE_STORAGE_KEY } from "@/lib/color-mode-preference";
 
 vi.mock("@/lib/api/user-preferences", () => ({
@@ -140,6 +141,35 @@ describe("ColorModePreferenceProvider", () => {
     expect(systemOption).toBeChecked();
     expect(window.localStorage.getItem(COLOR_MODE_STORAGE_KEY)).toBe("system");
     expect(document.documentElement.classList.contains("dark")).toBe(true);
+  });
+
+  it("keeps a new local choice when the initial account read completes late", async () => {
+    matchMediaController = installMatchMedia(false);
+    window.localStorage.setItem(COLOR_MODE_STORAGE_KEY, "light");
+    let resolvePreferences!: (value: Awaited<ReturnType<typeof getUserPreferences>>) => void;
+    const preferences = new Promise<Awaited<ReturnType<typeof getUserPreferences>>>((resolve) => {
+      resolvePreferences = resolve;
+    });
+    vi.mocked(getUserPreferences).mockClear().mockReturnValueOnce(preferences);
+    renderThemeSelector();
+    await waitFor(() => expect(getUserPreferences).toHaveBeenCalledTimes(1));
+
+    const darkOption = screen.getByRole("radio", { name: /Dark/i });
+    fireEvent.click(darkOption);
+    expect(darkOption).toBeChecked();
+    expect(window.localStorage.getItem(COLOR_MODE_STORAGE_KEY)).toBe("dark");
+
+    await act(async () => {
+      resolvePreferences({
+        appearancePreference: "light",
+        appearancePreferenceIsExplicit: true,
+      } as Awaited<ReturnType<typeof getUserPreferences>>);
+      await preferences;
+    });
+
+    expect(darkOption).toBeChecked();
+    expect(window.localStorage.getItem(COLOR_MODE_STORAGE_KEY)).toBe("dark");
+    expect(document.documentElement).toHaveClass("dark");
   });
 
   it("removes the media-query listener on unmount", async () => {

@@ -74,6 +74,19 @@ describe("BeforeAfterDeltaInlinePanel", () => {
     expect(screen.queryByTestId("delta-inline-findings")).toBeNull();
   });
 
+  it("does not infer a first finalization from a limited recent review window", async () => {
+    installRecentDeltasFetch(makePayload([
+      makeRow({ runId: "run-current", requestId: "req-older-history" }),
+      ...Array.from({ length: 24 }, (_, i) => makeRow({ runId: `other-${i}` })),
+    ]));
+
+    render(<BeforeAfterDeltaInlinePanel runId="run-current" />);
+
+    const hint = await screen.findByTestId("delta-inline-no-prior");
+    expect(hint).toHaveTextContent(/no prior finalized review.+recent window/i);
+    expect(hint).not.toHaveTextContent(/first finalization/i);
+  });
+
   it("compares against the most recent prior committed run for the same architecture request", async () => {
     installRecentDeltasFetch(
       makePayload([

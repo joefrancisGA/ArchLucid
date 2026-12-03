@@ -20,9 +20,7 @@ import { useDeltaQuery } from "./useDeltaQuery";
  *     separate per-run lookup.
  *  3. Pick the **most recent prior committed run** with a matching `requestId`
  *     and an earlier `manifestCommittedUtc`.
- *  4. If no prior is found, render a small "no prior commit for this request" hint
- *     instead of nothing — it is information for the operator that this is the
- *     first commit on this request, not a broken panel.
+ *  4. If no prior is found, report only what the bounded history can establish.
  *
  * The 25-row window matches the server's hard ceiling so any prior commit that
  * is still in the recent window will be visible; older priors are invisible to
@@ -64,7 +62,7 @@ export function BeforeAfterDeltaInlinePanel({ runId }: BeforeAfterDeltaInlinePan
           <code className={cn("rounded bg-neutral-100 px-1 py-0.5 dark:bg-neutral-800", OPERATOR_TYPOGRAPHY.helper)}>
             {current.requestId === "" ? "(unknown)" : current.requestId}
           </code>{" "}
-          in the recent window. This is the first finalization for this request — future reviews will compare here.
+          in the recent window. Older finalized reviews may exist outside this window.
         </p>
       ) : (
         <BeforeAfterDeltaInlineComparisonRow current={current} prior={prior} />
