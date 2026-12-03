@@ -7,6 +7,7 @@ import {
   GOVERNANCE_FINDINGS_SOURCES_INTRO,
   buildGovernanceFindingsOrientationSources,
   buildGovernanceFindingsSources,
+  governanceFindingsAudienceLine,
 } from "@/lib/governance/governance-findings-evidence-copy";
 
 describe("governance-findings-evidence-copy", () => {
@@ -24,5 +25,11 @@ describe("governance-findings-evidence-copy", () => {
     for (const link of buildGovernanceFindingsOrientationSources(true)) {
       expect(link.href).not.toBe(GOVERNANCE_FINDINGS_CANONICAL_PATH);
     }
+  });
+
+  it("labels SecureNow and workspace scope honestly", () => {
+    expect(governanceFindingsAudienceLine("security", "run-1")).toContain("SecureNow");
+    expect(governanceFindingsAudienceLine("security", null)).toContain("current workspace");
+    expect(governanceFindingsAudienceLine("architecture", null)).toContain("current workspace");
   });
 });

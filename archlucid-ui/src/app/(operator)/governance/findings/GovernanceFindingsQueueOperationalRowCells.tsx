@@ -30,7 +30,7 @@ import { buildPolicyTraceabilityLinksFromRuleId } from "@/lib/findings/finding-p
 import { ARCHITECTURE_RISK_REGISTER_OWNER_NOT_STORED } from "@/lib/architecture/architecture-risk-register-csv";
 import { buyerFacingReviewLinkLabelFromRunId } from "@/lib/buyer/buyer-facing-review-title";
 import { resolveGovernanceQueueDueDate } from "@/lib/governance/governance-queue-due-date";
-import { governanceQueueStatusTagKind } from "@/components/governance/findings/governance-findings-buyer-labels";
+import { governanceQueueStatusTagKind, governanceBuyerShowcaseMarker } from "@/components/governance/findings/governance-findings-buyer-labels";
 import {
   governanceFindingInspectHref,
   governanceFindingQueuePrimaryInspectHref,
@@ -201,6 +201,11 @@ export function GovernanceFindingsQueueOperationalRowCells(props: GovernanceFind
           <div className={cn("mt-0.5 font-normal text-al-text-secondary", OPERATOR_TYPOGRAPHY.micro)}>
             Policy area: {row.category}
           </div>
+        ) : null}
+        {governanceBuyerShowcaseMarker(row) !== null ? (
+          <span className={cn("ml-2", OPERATOR_TYPOGRAPHY.micro)} data-testid={`governance-row-showcase-${row.findingId}`}>
+            {governanceBuyerShowcaseMarker(row)}
+          </span>
         ) : null}
         {findingDerivation !== null ? (
           <div className="mt-1">

@@ -47,7 +47,7 @@ export function AssignedToMeContinueOldestFindingStrip(
   const agingLabel =
     props.target.agingDays !== null && props.target.agingDays >= 0
       ? `${props.target.agingDays} day${props.target.agingDays === 1 ? "" : "s"} open`
-      : "longest open";
+      : "age not stored";
 
   return (
     <div

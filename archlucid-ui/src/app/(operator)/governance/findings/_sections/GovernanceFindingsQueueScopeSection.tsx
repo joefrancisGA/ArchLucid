@@ -70,8 +70,9 @@ export function GovernanceFindingsQueueScopeSection(
         <p
           className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.body)}
           data-testid="governance-findings-run-scope-banner"
+          aria-label="Review scope"
         >
-          {"Showing findings for review "}
+          {"Review scope: showing findings for "}
           <span className="font-mono text-al-text-primary">{props.scopedRunId}</span>
           {" · "}
           <Link className={OPERATOR_LINK.inline} href={props.clearReviewScopeHref}>

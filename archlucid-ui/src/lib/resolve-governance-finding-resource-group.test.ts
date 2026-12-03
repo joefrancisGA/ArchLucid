@@ -35,7 +35,7 @@ describe("resolveGovernanceFindingResourceGroup", () => {
       }),
     );
 
-    expect(group.label).toBe("Microsoft.KeyVault/vaults/claims-kv-1");
+    expect(group.label).toBe("Resource: Microsoft.KeyVault/vaults/claims-kv-1");
   });
 
   it("does not parse ARM ids from finding titles when resourceId is empty", () => {
@@ -47,7 +47,7 @@ describe("resolveGovernanceFindingResourceGroup", () => {
       }),
     );
 
-    expect(group.label).toBe("Resource id was not stored.");
+    expect(group.label).toBe("Resource: id was not stored.");
   });
 
   it("falls back to systemName when no resource id is available", () => {
@@ -58,7 +58,7 @@ describe("resolveGovernanceFindingResourceGroup", () => {
       }),
     );
 
-    expect(group.label).toBe("SaaS Platform Primary");
+    expect(group.label).toBe("System: SaaS Platform Primary");
   });
 
   it("uses review label when it is human-readable", () => {
@@ -68,7 +68,7 @@ describe("resolveGovernanceFindingResourceGroup", () => {
       }),
     );
 
-    expect(group.label).toBe("Enterprise Customer Intake Modernization Review");
+    expect(group.label).toBe("Review: Enterprise Customer Intake Modernization Review");
   });
 });
 
@@ -85,7 +85,7 @@ describe("groupGovernanceFindingQueueRows", () => {
 
     expect(groups).toHaveLength(2);
     expect(groups[0]?.rows).toHaveLength(2);
-    expect(groups[0]?.label).toBe(shortenResourceId(resourceId));
+    expect(groups[0]?.label).toBe(`Resource: ${shortenResourceId(resourceId)}`);
   });
 });
 

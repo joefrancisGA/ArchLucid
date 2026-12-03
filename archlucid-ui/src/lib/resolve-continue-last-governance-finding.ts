@@ -12,6 +12,7 @@ const REVIEW_FINDING_HREF_PATTERN = /^\/architecture\/reviews\/([^/]+)\/findings
 export type GovernanceFindingsContinueLastTarget = {
   readonly findingId: string;
   readonly title: string;
+    readonly reviewLabel: string;
   readonly href: string;
 };
 
@@ -79,6 +80,7 @@ function toTarget(
   return {
     findingId: row.findingId,
     title: row.title,
+    reviewLabel: row.runLabel.trim().length > 0 ? row.runLabel : "Review label was not stored.",
     href: resolveGovernanceQueueAuxiliaryFindingHref(row.runId, row.findingId, {
       inspectHrefOptions,
       findingsQueueRunId,
@@ -98,6 +100,7 @@ function resolveContinueLastFromRecentViewOnly(
   return {
     findingId: recentKey.findingId,
     title: "Last viewed finding",
+    reviewLabel: "Recorded review",
     href: resolveGovernanceQueueAuxiliaryFindingHref(recentKey.runId, recentKey.findingId, {
       inspectHrefOptions: options?.inspectHrefOptions,
       findingsQueueRunId: options?.findingsQueueRunId,
@@ -124,6 +127,7 @@ export function resolveContinueLastGovernanceFinding(
       && typeof row?.runId === "string"
       && typeof row?.findingId === "string"
       && typeof row?.title === "string"
+      && row.runId.trim().length > 0
       && (row?.agingDays == null || typeof row.agingDays === "number"),
   );
 

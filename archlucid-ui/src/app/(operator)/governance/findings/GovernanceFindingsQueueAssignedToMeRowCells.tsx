@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/enterprise-table";
 import { DESIGN_TOKENS, OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { findingDerivationFromGovernanceQueueRow } from "@/lib/findings/finding-derivation-sentence";
-import { governanceQueueStatusTagKind } from "@/components/governance/findings/governance-findings-buyer-labels";
+import { governanceQueueStatusTagKind, governanceBuyerShowcaseMarker } from "@/components/governance/findings/governance-findings-buyer-labels";
 import { buyerFacingReviewLinkLabelFromRunId } from "@/lib/buyer/buyer-facing-review-title";
 import {
   governanceFindingInspectHref,
@@ -120,6 +120,11 @@ export function GovernanceFindingsQueueAssignedToMeRowCells(props: GovernanceFin
         ) : (
           <span className="text-al-text-primary">{row.title}</span>
         )}
+        {governanceBuyerShowcaseMarker(row) !== null ? (
+          <span className={cn("ml-2", OPERATOR_TYPOGRAPHY.micro)} data-testid={`governance-row-showcase-${row.findingId}`}>
+            {governanceBuyerShowcaseMarker(row)}
+          </span>
+        ) : null}
         {governanceFindingQueueRowHasPolicyRuleId(row) ? (
           <div className="mt-1 text-xs text-al-text-secondary" data-testid={`governance-table-control-${row.findingId}`}>
             Framework control: {row.policyRuleId}

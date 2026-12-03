@@ -79,6 +79,23 @@ import { buildReviewDetailTabHref } from "@/lib/review-detail-workspace-tabs";
 
 import type { GovernanceFindingQueueRow } from "./governance-finding-queue-row";
 
+export function formatGovernanceFindingsQueueCountBreakdown(
+  displayedRows: readonly GovernanceFindingQueueRow[],
+  scopedRows: readonly GovernanceFindingQueueRow[],
+  filtered: boolean,
+): string {
+  const count = (rows: readonly GovernanceFindingQueueRow[], kind: GovernanceFindingQueueRow["recordKind"]): number =>
+    rows.filter((row) => row.recordKind === kind).length;
+  const suffix = filtered ? " · filtered view" : "";
+
+  const displayedFindings = count(displayedRows, "finding");
+  const displayedDecisions = count(displayedRows, "decision");
+  const scopedFindings = count(scopedRows, "finding");
+  const scopedDecisions = count(scopedRows, "decision");
+
+  return `${displayedFindings} finding${displayedFindings === 1 ? "" : "s"} · ${displayedDecisions} decision${displayedDecisions === 1 ? "" : "s"} shown of ${scopedFindings} finding${scopedFindings === 1 ? "" : "s"} + ${scopedDecisions} decision${scopedDecisions === 1 ? "" : "s"}${suffix}`;
+}
+
 export function filterGovernanceFindingsArchitectureScopedRows(
   rows: readonly GovernanceFindingQueueRow[],
   scopedRunIds: ReadonlySet<string> | null,
