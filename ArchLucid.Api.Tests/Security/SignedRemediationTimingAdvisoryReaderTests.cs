@@ -122,9 +122,12 @@ public sealed class SignedRemediationTimingAdvisoryReaderTests
             reader = new(Configuration, Clock);
         }
 
-        internal async Task<ArchLucid.Application.InfraEvidence.RemediationInstances.RemediationTimingAdvisory> ReadAsync() =>
-            Assert.IsType<ArchLucid.Application.InfraEvidence.RemediationInstances.RemediationTimingAdvisory>(
-                await reader.ReadAsync(project, instance, target, pattern, Recommendation, CancellationToken.None));
+        internal async Task<ArchLucid.Application.InfraEvidence.RemediationInstances.RemediationTimingAdvisory> ReadAsync()
+        {
+            var advisory = await reader.ReadAsync(project, instance, target, pattern, Recommendation, CancellationToken.None);
+            Assert.NotNull(advisory);
+            return Assert.IsAssignableFrom<ArchLucid.Application.InfraEvidence.RemediationInstances.RemediationTimingAdvisory>(advisory);
+        }
 
         internal async Task<RemediationRollbackRehearsal> RehearseAsync()
         {
