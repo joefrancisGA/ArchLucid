@@ -259,13 +259,76 @@ public sealed class RemediationInstanceQueryServiceTests
         timing.VerifyAll();
     }
 
+    [Theory]
+    [InlineData(true, "unknown")]
+    [InlineData(false, "stale")]
+    public async Task Instance_detail_reports_a_newer_partial_or_different_deployment_without_changing_verified_status(
+        bool partial, string expected)
+    {
+        Guid id = Guid.NewGuid(), verifiedSnapshot = Guid.NewGuid(), latestSnapshot = Guid.NewGuid(), row = Guid.NewGuid();
+        string verified = new('a', 64), newer = new('b', 64);
+        var recordedAt = new DateTime(2026, 12, 1, 1, 0, 0, DateTimeKind.Utc);
+        const string subscription = "fixture-subscription";
+        var instance = new RemediationInstanceRecord
+        {
+            InstanceId = id, TenantId = Scope.TenantId, WorkspaceId = Scope.WorkspaceId, ProjectId = Scope.ProjectId,
+            FindingId = FindingId, CloudResourceId = CloudResourceId, Status = RemediationInstanceStatus.Verified,
+            VerificationSnapshotId = verifiedSnapshot,
+            VerificationResultJson = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                passed = true, verificationSnapshotId = verifiedSnapshot, verifiedDeploymentArtifactSha256 = verified,
+            }),
+        };
+        var repo = new Mock<IRemediationInstanceRepository>();
+        repo.Setup(x => x.TryGetByIdInScopeAsync(Scope.ToProjectScopeKey(), id, default)).ReturnsAsync(instance);
+        repo.Setup(x => x.ListEvidenceByInstanceInScopeAsync(Scope.ToProjectScopeKey(), id, default)).ReturnsAsync([]);
+        var inventory = new Mock<IAzureInventorySnapshotRepository>(MockBehavior.Strict);
+        inventory.Setup(x => x.TryGetBySnapshotIdAsync(Scope, verifiedSnapshot, default))
+            .ReturnsAsync(Header(verifiedSnapshot, recordedAt, false));
+        inventory.Setup(x => x.ListSnapshotsAsync(Scope, 1, 2, subscription, default))
+            .ReturnsAsync((new AzureInventorySnapshotRecord[] { Header(latestSnapshot, recordedAt.AddHours(1), partial) }, 1));
+        if (!partial)
+        {
+            inventory.Setup(x => x.ListResourcesAndPropertiesByCloudResourceIdsAsync(Scope, latestSnapshot,
+                    It.Is<IReadOnlyList<Guid>>(ids => ids.Count == 1 && ids[0] == CloudResourceId), default))
+                .ReturnsAsync((new AzureInventoryResourceRecord[] { new()
+                {
+                    TenantId = Scope.TenantId, SnapshotId = latestSnapshot, ResourceRowId = row,
+                    CloudResourceId = CloudResourceId, SubscriptionId = subscription,
+                } }, new AzureInventoryResourcePropertyReadModel[] { new()
+                {
+                    ResourceRowId = row, PropertyKey = AdvisoryRemediationEvidence.ObservedDeployedArtifactProperty,
+                    PropertyValue = newer,
+                } }));
+        }
+
+        var result = Assert.IsType<RemediationInstanceDetail>(await CreateService(repo.Object, inventory: inventory.Object)
+            .TryGetInstanceAsync(Scope, id));
+        Assert.Equal(RemediationInstanceStatus.Verified, result.Instance.Status);
+        Assert.Equal(verifiedSnapshot, result.Instance.VerificationSnapshotId);
+        var proof = Assert.IsType<RemediationDeploymentProofReadback>(result.DeploymentProof);
+        Assert.Equal(expected, proof.State);
+        Assert.Equal(verified, proof.VerifiedArtifactSha256);
+        Assert.Equal(partial ? null : newer, proof.ObservedArtifactSha256);
+        inventory.VerifyAll();
+        inventory.VerifyNoOtherCalls();
+
+        AzureInventorySnapshotRecord Header(Guid snapshotId, DateTime capture, bool isPartial) => new()
+        {
+            TenantId = Scope.TenantId, WorkspaceId = Scope.WorkspaceId, ProjectId = Scope.ProjectId,
+            SnapshotId = snapshotId, CapturedUtc = capture, SubscriptionId = subscription,
+            CaptureStatus = isPartial ? AzureInventoryCaptureStatus.Partial : AzureInventoryCaptureStatus.Succeeded,
+        };
+    }
+
     private static RemediationInstanceQueryService CreateService(
         IRemediationInstanceRepository repository,
         IVerifiedRemediationControlAssociationRepository? associationRepository = null,
         IOperationalSecurityFindingRepository? findingRepository = null,
         IAuditManualEvidenceRepository? links = null,
         IAuthorityQueryService? authority = null,
-        IRemediationTimingAdvisoryReader? timingAdvice = null)
+        IRemediationTimingAdvisoryReader? timingAdvice = null,
+        IAzureInventorySnapshotRepository? inventory = null)
     {
         Mock<IOperationalSecurityFindingRepository> findingRepositoryMock = new();
         findingRepositoryMock
@@ -284,7 +347,7 @@ public sealed class RemediationInstanceQueryServiceTests
             authority ?? new Mock<IAuthorityQueryService>().Object,
             new Mock<IManifestHashService>().Object,
             associationRepository ?? new InMemoryVerifiedRemediationControlAssociationRepository(),
-            timingAdvice);
+            timingAdvice, inventory);
     }
 
     private static RemediationInstanceRecord CreateInstance(Guid instanceId, Guid? cloudResourceId, Guid? findingId = null,
