@@ -1,7 +1,7 @@
 name: FND-135 Temporal Coherence Assurance
 on:
   pull_request:
-    branches: [master, main]
+    branches: [master, main, codex/fnd131-retained-path-temporal-evidence]
     paths:
       - '.github/workflows/fnd135-temporal-coherence.yml'
       - 'scripts/assurance/evaluate_temporal_coherence.py'
@@ -37,7 +37,7 @@ jobs:
           global-json-file: global.json
       - run: >-
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
-          --filter 'FullyQualifiedName~TemporalPathEvidenceTests|FullyQualifiedName~TemporalEvidenceDecisionTests'
+          --filter 'FullyQualifiedName~TemporalPathEvidenceTests|FullyQualifiedName~TemporalEvidenceDecisionTests|FullyQualifiedName~TemporalPathConclusionReviewTests'
           --results-directory "$RUNNER_TEMP/fnd131" --logger 'trx;LogFileName=temporal.trx'
       - name: Require executed temporal evidence cases
         run: |
@@ -47,7 +47,8 @@ jobs:
           from xml.etree import ElementTree as ET
 
           rows = ET.parse(Path(os.environ["RUNNER_TEMP"]) / "fnd131/temporal.trx").findall(".//{*}UnitTestResult")
-          for suite, count in [("TemporalPathEvidenceTests.", 9), ("TemporalEvidenceDecisionTests.", 10)]:
+          for suite, count in [("TemporalPathEvidenceTests.", 9), ("TemporalEvidenceDecisionTests.", 10),
+                               ("TemporalPathConclusionReviewTests.", 4)]:
               cases = [row for row in rows if suite in row.get("testName", "")]
               if len(cases) < count or any(row.get("outcome") != "Passed" for row in cases):
                   raise SystemExit(f"{suite}: missing passing temporal evidence")
