@@ -54,34 +54,36 @@ public sealed class TemporalPathEvidenceTests
     {
         Observation[] rows = [Row(Left, 0, 10), Row(Right, 0, 10), Row(Inherited, 0, 10)];
         var manifest = Bindings();
-        var expectedReason = variant;
+        string expectedReason;
 
         switch (variant)
         {
             case "missing-control":
                 rows = rows[..2];
-                expectedReason = "missing-control";
+                expectedReason = "missing-ambiguous-or-unproven-validity";
                 break;
             case "foreign-snapshot":
                 rows[0] = rows[0] with { Scope = ProjectSnapshotScopeKey.Create(Scope.Project, Id(90)) };
-                expectedReason = "foreign-snapshot";
+                expectedReason = "unbound-observation";
                 break;
             case "substituted-receipt":
                 rows[0] = rows[0] with { EvidenceId = "not-the-retained-reference" };
-                expectedReason = "substituted-receipt";
+                expectedReason = "path-evidence-identity-mismatch";
                 break;
             case "recreated-resource":
                 rows[0] = rows[0] with { Subject = Left with { ResourceId = Id(100) } };
-                expectedReason = "recreated-resource";
+                expectedReason = "path-evidence-identity-mismatch";
                 break;
             case "missing-hop":
                 manifest = manifest with { Hops = [manifest.Hops[0]] };
-                expectedReason = "missing-hop";
+                expectedReason = "path-evidence-incomplete";
                 break;
             case "incomplete-manifest":
                 manifest = manifest with { Complete = false };
-                expectedReason = "incomplete-manifest";
+                expectedReason = "path-evidence-incomplete";
                 break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(variant), variant, "Unexpected evidence test case.");
         }
 
         var assessment = TemporalPathEvidence.Assess(Scope, Candidate(), manifest, rows);
