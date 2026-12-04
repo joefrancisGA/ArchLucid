@@ -4,6 +4,7 @@ import {
   buildInfraDiagramsSubscriptionFilterOptions,
   filterInfraDiagramsSnapshotsBySubscription,
   INFRA_DIAGRAMS_SUBSCRIPTION_FILTER_ALL,
+  normalizeInfraEvidenceDiagramsSnapshotSummaries,
   sortInfraDiagramsSnapshotsForPicker,
 } from "@/lib/infra-evidence/infra-evidence-diagrams-snapshot-catalog";
 import type { InfraEvidenceSnapshotSummary } from "@/lib/infra-evidence/infra-evidence-drift-types";
@@ -22,6 +23,15 @@ function snapshot(overrides: Partial<InfraEvidenceSnapshotSummary> = {}): InfraE
 }
 
 describe("infra-evidence-diagrams-snapshot-catalog", () => {
+  it("preserves the canonical architecture name, falls back to the wire display name, and leaves missing names null", () => {
+    const canonical = { ...snapshot({ architectureName: "Canonical name" }), architectureDisplayName: "Older alias" };
+    const aliasOnly = { ...snapshot({ architectureName: null }), architectureDisplayName: "Legacy name" };
+    const unnamed = snapshot();
+
+    expect(normalizeInfraEvidenceDiagramsSnapshotSummaries([canonical, aliasOnly, unnamed]).map((row) => row.architectureName))
+      .toEqual(["Canonical name", "Legacy name", null]);
+  });
+
   it("sorts by architecture name descending then capture time descending", () => {
     const sorted = sortInfraDiagramsSnapshotsForPicker([
       snapshot({

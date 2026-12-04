@@ -22,6 +22,15 @@ describe("buildFindingDiagramSpotlight", () => {
     expect(text).not.toContain("package citation");
   });
 
+  it("explicitly labels findings without a stored diagram link", () => {
+    const text = buildFindingDiagramSpotlight(
+      { findingId: "f-3", matchedNodeId: null, matchedNodeLabel: null, matchKind: "none" },
+      { findingId: "f-3", title: "Backup interval not documented" },
+    );
+
+    expect(text).toBe("No stored diagram link for this finding. Open the findings tab for the full triage list.");
+  });
+
   it("uses heuristic copy without claiming package citation", () => {
     const text = buildFindingDiagramSpotlight(
       {
