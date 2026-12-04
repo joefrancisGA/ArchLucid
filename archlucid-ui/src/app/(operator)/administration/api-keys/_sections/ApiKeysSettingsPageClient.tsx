@@ -66,6 +66,8 @@ export function ApiKeysSettingsPageClient() {
       <div
         ref={page.confirmationFallbackRef}
         tabIndex={-1}
+        role="region"
+        aria-label={API_KEYS_PAGE_TITLE}
         id={API_KEYS_SETTINGS_PRIMARY_CONTENT_ID}
         data-testid="api-keys-settings-primary-content"
         className={cn("scroll-mt-24", OPERATOR_LAYOUT.sectionStack)}
