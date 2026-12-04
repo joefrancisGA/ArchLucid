@@ -125,4 +125,19 @@ public sealed class ProductCapabilityMapCoverageTests
             entry.Status.Should().Be("assigned");
         }
     }
+
+
+    [Theory]
+    [InlineData("ArchLucid.Api.Controllers.InfraEvidence.OperationalDependencyCoverageController", "infra-evidence")]
+    [InlineData("ArchLucid.Api.Controllers.Admin.OperationalSafetySettingsController", "platform")]
+    [Trait("Category", "Unit")]
+    public void Operational_continuity_controllers_are_routable_in_both_products(string typeName, string capability)
+    {
+        ProductCapabilityMapControllerEntry entry = ProductCapabilityMapLoader.Load().Controllers
+            .Single(candidate => candidate.TypeName == typeName);
+
+        entry.Capability.Should().Be(capability);
+        entry.ProductLine.Should().Be("both");
+        entry.Status.Should().Be("assigned");
+    }
 }
