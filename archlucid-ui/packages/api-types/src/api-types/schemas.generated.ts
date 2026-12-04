@@ -1035,6 +1035,20 @@ export interface components {
             reviewComment?: null | string;
             reviewedBy?: string;
         };
+        ApprovedArchitectureRegistryEntryResponse: {
+            /** Format: date-time */
+            createdUtc?: string;
+            displayName?: string;
+            entryId?: string;
+            status?: string;
+            summary?: null | string;
+            technologyName?: string;
+            /** Format: date-time */
+            updatedUtc?: string;
+        };
+        ApprovedArchitectureRegistryListResponse: {
+            entries?: components["schemas"]["ApprovedArchitectureRegistryEntryResponse"][];
+        };
         ArchitectureAnalysisExportResponse: {
             content?: string;
             fileName?: string;
@@ -2189,6 +2203,12 @@ export interface components {
             /** Format: uuid */
             workspaceId?: string;
         };
+        AzureStorageConflictEvidence: {
+            /** Format: uuid */
+            falsePropertyRowId: string;
+            /** Format: uuid */
+            truePropertyRowId: string;
+        };
         BackgroundJobInfo: {
             /** Format: date-time */
             completedUtc: null | string;
@@ -3310,6 +3330,11 @@ export interface components {
         };
         /** @enum {string} */
         CoverageType: "ProviderNeutralBaseline" | "OrganizationRequired" | "PlatformOverlay" | "ContextualRecommended" | "AdditionalOptional";
+        CreateApprovedArchitectureRegistryEntryRequest: {
+            displayName?: string;
+            summary?: null | string;
+            technologyName?: string;
+        };
         CreateArchitectureReviewRecurrenceScheduleRequest: {
             cronExpression?: string;
             isEnabled?: null | boolean;
@@ -6804,6 +6829,14 @@ export interface components {
             kind: string;
             label: string;
         };
+        OperationalDependencyScope: {
+            /** Format: uuid */
+            projectId?: string;
+            /** Format: uuid */
+            tenantId?: string;
+            /** Format: uuid */
+            workspaceId?: string;
+        };
         OperationalErrorRecord: {
             actorUserId?: null | string;
             category?: string;
@@ -6833,6 +6866,12 @@ export interface components {
             tenantId?: null | string;
             /** Format: uuid */
             workspaceId?: null | string;
+        };
+        OperationalPolicyWindow: {
+            /** Format: date-time */
+            fromUtc: string;
+            /** Format: date-time */
+            toUtc: string;
         };
         OperationalPrivateDnsClientImpact: {
             clientId: string;
@@ -6882,6 +6921,41 @@ export interface components {
             targetLabel: string;
             topologyComplete: boolean;
         };
+        /** @enum {string} */
+        OperationalRiskBand: "Low" | "Moderate" | "High" | "Critical";
+        OperationalSafetyPolicy: {
+            changeFreezes?: null | components["schemas"]["OperationalPolicyWindow"][];
+            criticalService?: null | boolean;
+            maintenanceWindows?: null | components["schemas"]["OperationalPolicyWindow"][];
+            /** Format: int32 */
+            maximumCriticalOutages?: null | number;
+            /** Format: int32 */
+            maximumDowntimeSeconds?: null | number;
+            maximumOperationalRisk?: null | components["schemas"]["OperationalRiskBand"];
+            /** Format: int32 */
+            minimumAvailabilityBasisPoints?: null | number;
+            /** Format: int32 */
+            minimumAvailableOperators?: null | number;
+            preferReversibleChange?: null | boolean;
+            preferStaffedWindow?: null | boolean;
+            requireRollbackEvidence?: null | boolean;
+        };
+        OperationalSafetySettingsUpdate: {
+            expectedRevision: string;
+            policy: components["schemas"]["OperationalSafetyPolicy"];
+        };
+        OperationalSafetySettingsView: {
+            effective: components["schemas"]["PinnedOperationalSafetyPolicy"];
+            expectedRevision: string;
+            override: null | components["schemas"]["OperationalSafetyPolicy"];
+        };
+        OperationalSafetySettingsWriteResult: {
+            errors: string[];
+            revision: null | string;
+            status: components["schemas"]["OperationalSafetySettingsWriteStatus"];
+        };
+        /** @enum {string} */
+        OperationalSafetySettingsWriteStatus: "Saved" | "Invalid" | "Outdated" | "DurableSettingsUnavailable";
         OperationalSecurityFindingBatchIngestResult: {
             /** Format: int32 */
             deduplicatedCount?: number;
@@ -7678,6 +7752,20 @@ export interface components {
             /** Format: uuid */
             packageId: string;
             provider: string;
+        };
+        PinnedOperationalSafetyPolicy: {
+            effective: components["schemas"]["OperationalSafetyPolicy"];
+            pin: string;
+            /** Format: uuid */
+            projectRevision: null | string;
+            /** Format: int32 */
+            schemaVersion: number;
+            scope: components["schemas"]["OperationalDependencyScope"];
+            serviceId: string;
+            /** Format: uuid */
+            serviceRevision: null | string;
+            sources: string[];
+            unavailableReason: null | string;
         };
         PinnedPolicyPackRow: {
             /** Format: int32 */
@@ -8957,6 +9045,7 @@ export interface components {
             evidence?: components["schemas"]["RemediationInstanceEvidenceSummary"][];
             finding?: null | components["schemas"]["OperationalSecurityFindingRecord"];
             instance?: components["schemas"]["RemediationInstanceSummary"];
+            timingAdvisory?: null | components["schemas"]["RemediationTimingAdvisory"];
             verifiedRemediationAssociations?: components["schemas"]["VerifiedRemediationAssociationIdentifier"][];
         };
         RemediationInstanceEvidenceSummary: {
@@ -9239,6 +9328,12 @@ export interface components {
             /** Format: double */
             totalScore?: number | string;
         };
+        RemediationTimingAdvisory: {
+            recommendation: string;
+            rollback: string;
+            timingAndRollbackReady: boolean;
+            window: string;
+        };
         RemediationWaveCreateRequest: {
             explicitCloudResourceIds?: null | string[];
             name?: string;
@@ -9511,6 +9606,7 @@ export interface components {
             state: string;
         };
         ResourceAnalysisCoverageRow: {
+            azureStorageConflict?: null | components["schemas"]["AzureStorageConflictEvidence"];
             dimension: null | string;
             engine: null | string;
             /** Format: int32 */
