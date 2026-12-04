@@ -48,4 +48,22 @@ describe("import-deferred-chunk-with-retry", () => {
 
     await expect(loader()).resolves.toBe("module");
   });
+
+  it("stops at the configured attempt limit and surfaces the last chunk error", async () => {
+    vi.useFakeTimers();
+    const lastError = new Error("Loading chunk final failed.");
+    const loader = vi.fn<() => Promise<string>>()
+      .mockRejectedValueOnce(new Error("Loading chunk first failed."))
+      .mockRejectedValueOnce(new Error("Loading chunk second failed."))
+      .mockRejectedValueOnce(lastError)
+      .mockResolvedValue("should not load");
+
+    const outcome = importDeferredChunkWithRetry(loader, { backoffMs: 100, maxAttempts: 3 })
+      .then((value) => ({ value }), (error: unknown) => ({ error }));
+
+    await vi.runAllTimersAsync();
+
+    expect(await outcome).toEqual({ error: lastError });
+    expect(loader).toHaveBeenCalledTimes(3);
+  });
 });
