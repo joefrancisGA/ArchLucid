@@ -116,4 +116,20 @@ describe("resolveContinueLastApiKeyCredential", () => {
 
     expect(match?.slot).toBe("ReadOnly");
   });
+
+  it("uses the active listed credential when the saved slot is absent", () => {
+    const key = API_KEY_CREDENTIAL_LAST_VIEWED_STORAGE_KEY;
+    const prior = window.localStorage.getItem(key);
+    window.localStorage.setItem(key, "Admin");
+
+    try {
+      expect(resolveContinueLastApiKeyCredential([credential({ slot: "ReadOnly" })])?.slot).toBe("ReadOnly");
+    } finally {
+      if (prior === null) {
+        window.localStorage.removeItem(key);
+      } else {
+        window.localStorage.setItem(key, prior);
+      }
+    }
+  });
 });

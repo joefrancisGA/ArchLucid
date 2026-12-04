@@ -90,4 +90,24 @@ describe("resolveContinueLastWebhookSubscription", () => {
     expect(match).toBeNull();
     window.localStorage.removeItem(WEBHOOK_SUBSCRIPTION_LAST_VIEWED_STORAGE_KEY);
   });
+
+  it("resumes a listed saved webhook instead of the newest enabled webhook", () => {
+    const key = WEBHOOK_SUBSCRIPTION_LAST_VIEWED_STORAGE_KEY;
+    const prior = window.localStorage.getItem(key);
+    window.localStorage.setItem(key, "remembered");
+
+    try {
+      const remembered = subscription({ routingSubscriptionId: "remembered", createdUtc: "2026-08-01T00:00:00Z" });
+      const newer = subscription({ routingSubscriptionId: "newer", createdUtc: "2026-08-20T00:00:00Z" });
+
+      expect(resolveContinueLastWebhookSubscription([newer, remembered])?.subscriptionId).toBe("remembered");
+      expect(resolveContinueLastWebhookSubscription([newer])).toBeNull();
+    } finally {
+      if (prior === null) {
+        window.localStorage.removeItem(key);
+      } else {
+        window.localStorage.setItem(key, prior);
+      }
+    }
+  });
 });

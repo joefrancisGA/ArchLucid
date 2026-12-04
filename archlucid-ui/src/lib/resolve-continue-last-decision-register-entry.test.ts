@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { OPERATOR_RECENT_VIEWS_STORAGE_KEY } from "@/lib/operator/operator-recent-views";
+
 import { resolveContinueLastDecisionRegisterEntry } from "@/lib/resolve-continue-last-decision-register-entry";
 import type { ArchitectureDecisionRegisterEntry } from "@/lib/api/governance-stickiness-api";
 
@@ -43,5 +45,27 @@ describe("resolveContinueLastDecisionRegisterEntry", () => {
     expect(resolveContinueLastDecisionRegisterEntry([earlier, latest])).toBe(latest);
     expect(resolveContinueLastDecisionRegisterEntry([unreadable, earlier, latest])).toBe(latest);
     expect(resolveContinueLastDecisionRegisterEntry([unreadable])).toBeNull();
+  });
+
+  it("uses a viewed decision manifest before falling back to the latest decision", () => {
+    const key = OPERATOR_RECENT_VIEWS_STORAGE_KEY;
+    const prior = window.localStorage.getItem(key);
+    window.localStorage.setItem(key, JSON.stringify({ schemaVersion: 2, entries: [{
+        href: "/governance/sealed-records/manifest-remembered", label: "Saved view", kind: "page", visitedAtUtc: "2026-09-01T00:00:00Z",
+      }] }));
+
+    try {
+      const remembered = decision({ decisionId: "remembered", manifestId: "manifest-remembered" });
+      const fallback = decision({ decisionId: "fallback", recordedAtUtc: "2026-08-20T00:00:00Z" });
+
+      expect(resolveContinueLastDecisionRegisterEntry([fallback, remembered])?.decisionId).toBe("remembered");
+      expect(resolveContinueLastDecisionRegisterEntry([fallback])?.decisionId).toBe("fallback");
+    } finally {
+      if (prior === null) {
+        window.localStorage.removeItem(key);
+      } else {
+        window.localStorage.setItem(key, prior);
+      }
+    }
   });
 });
