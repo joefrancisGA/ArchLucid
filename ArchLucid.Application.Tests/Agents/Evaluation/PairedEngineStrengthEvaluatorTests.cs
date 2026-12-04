@@ -28,4 +28,38 @@ public sealed class PairedEngineStrengthEvaluatorTests
         report.CandidateStrongerThanBaseline.Should().BeFalse();
         report.ConfidenceOrInconclusiveStatus.Should().Contain("Inconclusive");
     }
+
+    [Theory]
+    [InlineData("baseline", true)]
+    [InlineData("candidate", false)]
+    public void Evaluate_requires_independent_engines_even_when_all_cases_are_wins(
+        string firstBaselineIdentity, bool expectedStronger)
+    {
+        PairedEngineStrengthReport report = PairedEngineStrengthEvaluator.Evaluate(
+            "cohort-v1",
+            minimumCasesRequired: 2,
+            [
+                new PairedEngineStrengthCaseResult
+                {
+                    ScenarioId = "s1",
+                    AnalysisFamily = "topology",
+                    Outcome = PairedEngineStrengthOutcome.Win,
+                    CandidateEngineIdentity = "candidate",
+                    BaselineEngineIdentity = firstBaselineIdentity,
+                },
+                new PairedEngineStrengthCaseResult
+                {
+                    ScenarioId = "s2",
+                    AnalysisFamily = "topology",
+                    Outcome = PairedEngineStrengthOutcome.Win,
+                    CandidateEngineIdentity = "candidate",
+                    BaselineEngineIdentity = "baseline",
+                },
+            ]);
+
+        report.CaseCount.Should().Be(2);
+        report.CandidateStrongerThanBaseline.Should().Be(expectedStronger);
+        report.ConfidenceOrInconclusiveStatus.Should().Contain(
+            expectedStronger ? "Candidate ahead" : "same-engine judge");
+    }
 }

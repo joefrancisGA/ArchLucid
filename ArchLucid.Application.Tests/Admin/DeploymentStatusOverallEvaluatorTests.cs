@@ -43,4 +43,16 @@ public sealed class DeploymentStatusOverallEvaluatorTests
 
         status.Should().Be(AdminDeploymentStatusValues.OverallWarning);
     }
+
+    [Fact]
+    public void Evaluate_failed_on_unhealthy_readiness_even_when_health_is_healthy_and_builds_match()
+    {
+        (string status, string label) = DeploymentStatusOverallEvaluator.Evaluate(
+            "Healthy",
+            "Unhealthy",
+            AdminDeploymentStatusValues.AgreementMatch);
+
+        status.Should().Be(AdminDeploymentStatusValues.OverallFailed);
+        label.Should().Contain("Health or readiness is Unhealthy.");
+    }
 }
