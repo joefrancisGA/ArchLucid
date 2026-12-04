@@ -1,3 +1,4 @@
+import { formatArchitectureDiagramInferenceNote } from "@/lib/architecture/architecture-diagram-copy";
 import {
   ARCHITECTURE_DIAGRAM_DATA_FLOW_NOT_MATCHED_PREFIX,
   formatReviewTitleNotCollectedSystemNote,
@@ -177,6 +178,7 @@ function createNode(
   usedIds: Set<string>,
   index: number,
   entityFingerprint: string,
+  inferenceNote?: string | null,
 ): ArchitectureDiagramNode {
   let candidate = sanitizeNodeId(label, kind, index);
   let suffix = 0;
@@ -196,16 +198,19 @@ function createNode(
     removed: false,
     accepted: provenance === "asserted",
     entityFingerprint,
+    inferenceNote: inferenceNote ?? null,
   };
 }
 
 function addEntityNodes(
   entities: readonly ArchitectureStructuredEntity[],
   kind: ArchitectureDiagramNodeKind,
+  sectionKey: ArchitectureStructuredSectionKey,
   nodes: ArchitectureDiagramNode[],
   usedIds: Set<string>,
   skippedUnlabeled: { count: number },
 ): void {
+  const sectionTitle = ARCHITECTURE_STRUCTURED_SECTION_TITLES[sectionKey];
   let index = nodes.length;
 
   for (const entity of entities) {
@@ -221,7 +226,20 @@ function addEntityNodes(
       displayLabel = resolveArchitectureDiagramNodeDisplayLabel(entity.label);
     }
 
-    nodes.push(createNode(displayLabel, kind, entity.provenance, usedIds, index, buildArchitectureDiagramNodeEntityFingerprint(entity)));
+    const inferenceNote =
+      entity.provenance === "inferred" ? formatArchitectureDiagramInferenceNote(sectionTitle) : null;
+
+    nodes.push(
+      createNode(
+        displayLabel,
+        kind,
+        entity.provenance,
+        usedIds,
+        index,
+        buildArchitectureDiagramNodeEntityFingerprint(entity),
+        inferenceNote,
+      ),
+    );
     index += 1;
   }
 }
@@ -589,15 +607,15 @@ export function buildArchitectureDiagramModel(
   const external = resolveArchitectureDiagramSectionEntities(byKey.get("external-integrations"));
 
   if (users.state === "present") {
-    addEntityNodes(users.entities, "user", nodes, usedIds, skippedUnlabeled);
+    addEntityNodes(users.entities, "user", "users-and-stakeholders", nodes, usedIds, skippedUnlabeled);
   }
 
   if (systems.state === "present") {
-    addEntityNodes(systems.entities, "system", nodes, usedIds, skippedUnlabeled);
+    addEntityNodes(systems.entities, "system", "systems-and-services", nodes, usedIds, skippedUnlabeled);
   }
 
   if (external.state === "present") {
-    addEntityNodes(external.entities, "external", nodes, usedIds, skippedUnlabeled);
+    addEntityNodes(external.entities, "external", "external-integrations", nodes, usedIds, skippedUnlabeled);
   }
 
   for (const note of parseResult.assertionDiagramHonestyNotes ?? []) {

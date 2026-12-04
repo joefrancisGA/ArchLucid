@@ -9,6 +9,7 @@ import {
   SECURENOW_INFRASTRUCTURE_DRIFT_PATH,
 } from "@/lib/governance/governance-infrastructure-route-paths";
 import { CLOUD_CONNECTIONS_PATH } from "@/lib/integrations-nav-paths";
+import { SECURENOW_FIRST_HOUR_OPERATOR_PATH } from "@/lib/product-line/securenow-first-hour-home-copy";
 import { REVIEWS_NEW_PATH } from "@/lib/architecture/architecture-routes";
 import { SECURENOW_INVESTIGATION_EFFORT_PATH } from "@/lib/product-line/securenow-investigation-effort-copy";
 
@@ -29,6 +30,7 @@ export const REMEDIATION_FACTORY_RANKED_PATHS_EMPTY: EnterpriseCompactEmptyState
   actions: [
     { label: "Upload inventory", href: GOVERNANCE_INFRASTRUCTURE_EXTRACT_UPLOAD_PATH, variant: "primary" },
     { label: "Open collection", href: CLOUD_CONNECTIONS_PATH, variant: "outline" },
+    { label: "First hour", href: SECURENOW_FIRST_HOUR_OPERATOR_PATH, variant: "outline" },
   ],
   testId: "remediation-factory-ranked-paths-empty",
 };
@@ -55,6 +57,7 @@ export function resolveRemediationFactoryRankedPathsEmptyState(
     ...REMEDIATION_FACTORY_RANKED_PATHS_EMPTY,
     actions: [
       { label: "Open collection", href: CLOUD_CONNECTIONS_PATH, variant: "primary" },
+      { label: "First hour", href: SECURENOW_FIRST_HOUR_OPERATOR_PATH, variant: "outline" },
       { label: "Upload inventory", href: GOVERNANCE_INFRASTRUCTURE_EXTRACT_UPLOAD_PATH, variant: "outline" },
     ],
   };
@@ -82,6 +85,7 @@ export function resolveRemediationFactoryPriorityQueueEmptyState(
     ...REMEDIATION_FACTORY_PRIORITY_QUEUE_EMPTY,
     actions: [
       { label: "Open collection", href: CLOUD_CONNECTIONS_PATH, variant: "primary" },
+      { label: "First hour", href: SECURENOW_FIRST_HOUR_OPERATOR_PATH, variant: "outline" },
       { label: "Start an architecture review", href: REVIEWS_NEW_PATH, variant: "outline" },
     ],
   };
@@ -108,6 +112,7 @@ export function resolveRemediationFactorySimulatorSelectPrompt(
     ...REMEDIATION_FACTORY_SIMULATOR_SELECT_PROMPT,
     actions: [
       { label: "Open collection", href: CLOUD_CONNECTIONS_PATH, variant: "primary" },
+      { label: "First hour", href: SECURENOW_FIRST_HOUR_OPERATOR_PATH, variant: "outline" },
     ],
   };
 }
@@ -138,6 +143,7 @@ export function resolveRemediationFactoryArchitectSnapshotsEmptyState(
     ...REMEDIATION_FACTORY_ARCHITECT_SNAPSHOTS_EMPTY,
     actions: [
       { label: "Open collection", href: CLOUD_CONNECTIONS_PATH, variant: "primary" },
+      { label: "First hour", href: SECURENOW_FIRST_HOUR_OPERATOR_PATH, variant: "outline" },
     ],
   };
 }
@@ -163,6 +169,7 @@ export function resolveRemediationFactoryPathInspectSelectPrompt(
     ...REMEDIATION_FACTORY_PATH_INSPECT_SELECT_PROMPT,
     actions: [
       { label: "Open collection", href: CLOUD_CONNECTIONS_PATH, variant: "primary" },
+      { label: "First hour", href: SECURENOW_FIRST_HOUR_OPERATOR_PATH, variant: "outline" },
     ],
   };
 }

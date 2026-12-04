@@ -1,0 +1,14 @@
+using ArchLucid.Core.Configuration;
+
+namespace ArchLucid.Core.Tests.Configuration;
+
+public sealed class DiagramVisionOptionsTests
+{
+    [Fact]
+    public void Enabled_DefaultsFalse()
+    {
+        DiagramVisionOptions options = new();
+
+        Assert.False(options.Enabled);
+    }
+}
