@@ -46,4 +46,44 @@ public sealed class AzureInventoryAdfTriggerEdgeMapperTests
         relationships[0].ProvenanceKind.Should().Be(ProvenanceKind.ObservedFact);
         relationships[0].InferenceSource.Should().Be(GraphEdgeInferenceSources.InventoryAdfTriggerSource);
     }
+
+    [Fact]
+    public void MapTriggers_collapses_repeated_normalized_trigger_relationships()
+    {
+        const string factory = "/subscriptions/sub/resourcegroups/rg/providers/microsoft.datafactory/factories/adf";
+        const string storage = "/subscriptions/sub/resourcegroups/rg/providers/microsoft.storage/storageaccounts/source";
+        List<AzureInventoryAdfTriggerRow> triggers =
+        [
+            new()
+            {
+                FactoryResourceId = factory,
+                TriggerResourceId = factory + "/triggers/first",
+                TriggerName = "first",
+                TriggerType = "BlobEventsTrigger",
+                SourceResourceId = storage,
+                CollectionStatus = AzureInventoryAdfLinkedServiceCollectionStatus.Succeeded,
+            },
+            new()
+            {
+                FactoryResourceId = factory.ToUpperInvariant(),
+                TriggerResourceId = factory + "/triggers/second",
+                TriggerName = "second",
+                TriggerType = "BlobEventsTrigger",
+                SourceResourceId = storage.ToUpperInvariant(),
+                CollectionStatus = AzureInventoryAdfLinkedServiceCollectionStatus.Succeeded,
+            },
+        ];
+        List<AzureInventoryResourceRelationshipWrite> relationships = [];
+        HashSet<string> keys = new(StringComparer.OrdinalIgnoreCase);
+        List<string> warnings = [];
+
+        AzureInventoryAdfTriggerEdgeMapper.MapTriggers(triggers, relationships, keys, warnings);
+
+        AzureInventoryResourceRelationshipWrite relationship = relationships.Should().ContainSingle().Subject;
+        relationship.FromAzureResourceId.Should().Be(storage);
+        relationship.ToAzureResourceId.Should().Be(factory);
+        relationship.ProvenanceKind.Should().Be(ProvenanceKind.ObservedFact);
+        keys.Should().ContainSingle();
+        warnings.Should().BeEmpty();
+    }
 }
