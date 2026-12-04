@@ -48,6 +48,28 @@ public sealed class SupportBundleNextStepsBuilderTests
         doc.SummaryLines.Should().Contain(s => s.Contains("transport error", StringComparison.OrdinalIgnoreCase));
     }
 
+    [Theory]
+    [InlineData(0, 200, 200, "health-ready-not-ready", "/health/ready", "health.json")]
+    [InlineData(200, 0, 200, "health-combined-degraded", "/health/diagnostics", "health.json")]
+    [InlineData(200, 200, 0, "openapi-probe-failed", "/openapi/v1.json", "api-contract.json")]
+    public void BuildForCliClient_When_probe_has_no_status_Explains_missing_capture(
+        int ready, int diagnostics, int openApi, string hintId, string path, string evidenceFile)
+    {
+        SupportBundleNextStepsDocument doc = SupportBundleNextStepsBuilder.BuildForCliClient(
+            "2026-05-01T12:00:00Z",
+            healthLiveStatus: 200,
+            healthReadyStatus: ready,
+            healthCombinedStatus: diagnostics,
+            openApiHttpStatus: openApi,
+            apiVersionProbeError: null,
+            archlucidJsonPresent: true,
+            hasLocalLogExcerpt: false);
+
+        SupportBundleNextStepHint hint = doc.Hints.Should().ContainSingle(h => h.Id == hintId).Subject;
+        hint.Message.Should().Contain(path).And.Contain("did not capture an HTTP status").And.Contain(evidenceFile);
+        doc.SummaryLines.Should().NotContain(s => s.Contains("HTTP 0", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void BuildForCliClient_When_probes_ok_Adds_success_line_without_failure_hints()
     {
