@@ -104,6 +104,7 @@ export function ApiKeysSettingsRestrictedState(props: ApiKeysSettingsRestrictedS
               title="An active session is required."
               description="Sign in again before opening an API key action."
               actions={[{ label: "Sign in again", href: AUTH_SIGNIN_PATH }]}
+              testId="api-keys-settings-session-expired-empty-state"
             />
           ) : (
             <EnterpriseCompactEmptyState
