@@ -120,7 +120,7 @@ describe("buyerCtoDemoTourPresenterScript", () => {
 
   it("returns full scripts with at least three sentences each", () => {
 
-    for (let index = 0; index < 5; index += 1) {
+    for (let index = 0; index < BUYER_GOLDEN_JOURNEY_STEP_DEFINITIONS.length; index += 1) {
 
       const script = buyerCtoDemoTourPresenterScript(index);
 
@@ -158,11 +158,24 @@ describe("resolveBuyerCtoDemoTourNavigation", () => {
 
   });
 
+  it("uses audit presenter material on the final numbered route", () => {
+    const steps = BUYER_GOLDEN_JOURNEY_STEP_DEFINITIONS;
+    const nav = resolveBuyerCtoDemoTourNavigation(steps[steps.length - 1].href);
+
+    expect(nav.stepIndex).toBe(steps.length - 1);
+    expect(nav.presenterLine).toContain("append-only audit trail");
+    expect(nav.presenterScript).toContain("audit trail is append-only");
+
+    const finalMarkdown = buildCtoDemoRunOfShowMarkdown().split(`## Step ${steps.length}:`)[1];
+    expect(finalMarkdown).toContain("**Presenter line:** Close with the append-only audit trail");
+  });
+
   it("returns off-path guidance for unrelated routes", () => {
 
     const nav = resolveBuyerCtoDemoTourNavigation("/administration");
 
     expect(nav.onSpine).toBe(false);
+    expect(nav.presenterLine).toContain(`${BUYER_GOLDEN_JOURNEY_STEP_DEFINITIONS.length}-step`);
 
     expect(nav.stepIndex).toBeNull();
 

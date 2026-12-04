@@ -9,6 +9,7 @@ import {
 } from "@/lib/buyer/buyer-cto-demo-orchestration";
 import { BUYER_CTO_DEMO_TOUR_VISITED_STEPS_STORAGE_KEY } from "@/lib/buyer/buyer-cto-demo-tour";
 import { getShowcaseSponsorHref } from "@/lib/buyer/buyer-safe-review-navigation";
+import { BUYER_GOLDEN_JOURNEY_STEP_DEFINITIONS } from "@/lib/buyer/buyer-golden-journey-nav";
 
 describe("buyer-cto-demo-orchestration", () => {
   it("maps keyboard step numbers to journey hrefs", () => {
@@ -18,7 +19,7 @@ describe("buyer-cto-demo-orchestration", () => {
 
   it("returns audience captions for each step", () => {
     expect(buyerCtoDemoAudienceCaption(0)).toContain("Sponsor outcomes");
-    expect(buyerCtoDemoAudienceCaption(4)).toContain("audit trail");
+    expect(buyerCtoDemoAudienceCaption(BUYER_GOLDEN_JOURNEY_STEP_DEFINITIONS.length - 1)).toContain("audit trail");
   });
 
   it("formats demo timestamps relative to the showcase anchor", () => {
