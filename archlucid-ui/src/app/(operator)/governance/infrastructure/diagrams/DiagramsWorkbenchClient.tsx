@@ -35,6 +35,10 @@ import { InfraEvidenceCompletenessWarningsBanner } from "@/components/infra-evid
 import { OperatorInferredConnectionsPanel } from "@/components/infra-evidence/OperatorInferredConnectionsPanel";
 import { InfraEvidenceDataFlowCaptionDisclosure } from "@/components/infra-evidence/InfraEvidenceDataFlowCaptionDisclosure";
 import { InfraEvidenceDiagramOutline } from "@/components/infra-evidence/InfraEvidenceDiagramOutline";
+import {
+  InfraEvidenceDiagramPathTraceControls,
+  type InfraEvidenceDiagramPathTraceState,
+} from "@/components/infra-evidence/InfraEvidenceDiagramPathTraceControls";
 import { InfraEvidenceDiagramLegend } from "@/components/infra-evidence/InfraEvidenceDiagramLegend";
 import { InfraEvidenceDiagramReadingLegend } from "@/components/infra-evidence/InfraEvidenceDiagramReadingLegend";
 import { OperatorMutationInlineError } from "@/components/operator/OperatorMutationInlineError";
@@ -71,6 +75,8 @@ import {
   INFRA_DIAGRAMS_DIAGRAM_TYPE_OPTIONS,
   INFRA_DIAGRAMS_MODE_OPTIONS,
   INFRA_DIAGRAMS_SEED_NODE_ID_PARAM,
+  INFRA_DIAGRAMS_PATH_FROM_PARAM,
+  INFRA_DIAGRAMS_PATH_TO_PARAM,
   INFRA_DIAGRAMS_INCLUDE_NEVER_SHOW_PARAM,
   INFRA_DIAGRAMS_HIDE_EXECUTIVE_TIERS_PARAM,
   INFRA_DIAGRAMS_INCLUDE_NETWORK_DETAILS_PARAM,
@@ -491,6 +497,8 @@ export function DiagramsWorkbenchClient() {
     searchParams.get(INFRA_DIAGRAMS_MERMAID_MODE_PARAM),
     searchParams.get(INFRA_DIAGRAMS_SEED_NODE_ID_PARAM),
   );
+  const urlPathFrom = (searchParams.get(INFRA_DIAGRAMS_PATH_FROM_PARAM) ?? "").trim();
+  const urlPathTo = (searchParams.get(INFRA_DIAGRAMS_PATH_TO_PARAM) ?? "").trim();
   const urlSubscriptionFilter = parseInfraDiagramsSubscriptionFilterFromSearch(
     searchParams.get(INFRA_DIAGRAMS_SUBSCRIPTION_FILTER_PARAM),
   );
@@ -595,6 +603,7 @@ export function DiagramsWorkbenchClient() {
   const [pngServerUnavailable, setPngServerUnavailable] = useState(false);
   const [pngBrowserFallbackNote, setPngBrowserFallbackNote] = useState<string | null>(null);
   const [exportableSvgMarkup, setExportableSvgMarkup] = useState<string | null>(null);
+  const [diagramPathTrace, setDiagramPathTrace] = useState<InfraEvidenceDiagramPathTraceState>(null);
   const [explainedOutlineNode, setExplainedOutlineNode] = useState<InfraEvidenceMermaidOutlineNode | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadGeneration, setLoadGeneration] = useState(0);
@@ -656,6 +665,8 @@ export function DiagramsWorkbenchClient() {
       includeCrossGroupFanOut?: boolean;
       includeAvdAssets?: boolean;
       evidenceFamily?: string;
+      pathFrom?: string;
+      pathTo?: string;
     }) => {
       const stale = staleUrlSeed.current;
       const clearsStaleSeed = stale?.snapshotId === urlSnapshotId && stale.seed === urlSeedNodeId
@@ -1212,6 +1223,33 @@ export function DiagramsWorkbenchClient() {
       : null,
     [familyFilteredOutline, pathHasNoMatches, pathMatchBasis],
   );
+
+  const handleDiagramPathTraceChange = useCallback(
+    (trace: InfraEvidenceDiagramPathTraceState) => {
+      setDiagramPathTrace(trace);
+      syncUrl({
+        pathFrom: trace == null ? "" : trace.path.nodeIds[0] ?? "",
+        pathTo: trace == null ? "" : trace.path.nodeIds[trace.path.nodeIds.length - 1] ?? "",
+      });
+    },
+    [syncUrl],
+  );
+
+  const effectiveVisiblePathNodeIds = useMemo(() => {
+    if (diagramPathTrace != null) {
+      return [...diagramPathTrace.path.nodeIds];
+    }
+
+    return visiblePathNodeIds;
+  }, [diagramPathTrace, visiblePathNodeIds]);
+
+  const effectiveVisibleConnectors = useMemo(() => {
+    if (diagramPathTrace != null) {
+      return [...diagramPathTrace.connectors];
+    }
+
+    return visibleFamilyConnectors;
+  }, [diagramPathTrace, visibleFamilyConnectors]);
 
   const handleEvidenceFamilyChange = useCallback(
     (family: InfraEvidenceDiagramFamily) => {
@@ -3265,6 +3303,14 @@ export function DiagramsWorkbenchClient() {
           {dataFlowCaptionPresentation != null ? (
             <InfraEvidenceDataFlowCaptionDisclosure presentation={dataFlowCaptionPresentation} />
           ) : null}
+          {familyFilteredOutline != null ? (
+            <InfraEvidenceDiagramPathTraceControls
+              outline={familyFilteredOutline}
+              initialFrom={urlPathFrom}
+              initialTo={urlPathTo}
+              onTraceChange={handleDiagramPathTraceChange}
+            />
+          ) : null}
           {diagramWalkthrough != null ? (
             <div className="flex flex-col gap-2">
               <p
@@ -3362,8 +3408,8 @@ export function DiagramsWorkbenchClient() {
             focusNonce={cameraFocusNonce}
             outline={familyFilteredOutline}
             selectedConnector={selectedConnector}
-            visibleConnectors={visibleFamilyConnectors}
-            visiblePathNodeIds={visiblePathNodeIds}
+            visibleConnectors={effectiveVisibleConnectors}
+            visiblePathNodeIds={effectiveVisiblePathNodeIds}
             onSelectConnector={handleConnectorSelect}
             onRenderFailure={handleRenderFailure}
             onRetry={handleRenderRetry}

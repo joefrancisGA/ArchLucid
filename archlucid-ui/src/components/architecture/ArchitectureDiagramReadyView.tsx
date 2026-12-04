@@ -30,6 +30,10 @@ import { cn } from "@/lib/utils";
 import { mergeArchitectureDiagramVersions } from "@/lib/architecture/merge-architecture-diagram-versions";
 import type { ArchitectureDiagramModel } from "@/lib/architecture/architecture-diagram-types";
 import type { MergeArchitectureDiagramVersionsResult } from "@/lib/architecture/merge-architecture-diagram-versions";
+import {
+  ArchitectureDiagramPathTraceControls,
+  type ArchitectureDiagramPathTraceState,
+} from "@/components/architecture/ArchitectureDiagramPathTraceControls";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
@@ -54,6 +58,7 @@ export function ArchitectureDiagramReadyView(props: ArchitectureDiagramReadyView
   const [mergeDialogOpen, setMergeDialogOpen] = useState(false);
   const [mergePreview, setMergePreview] = useState<MergeArchitectureDiagramVersionsResult | null>(null);
   const incomingModelRef = useRef<ArchitectureDiagramModel | null>(null);
+  const [architecturePathTrace, setArchitecturePathTrace] = useState<ArchitectureDiagramPathTraceState>(null);
 
   const handleRegenerateClick = useCallback(() => {
     void (async () => {
@@ -174,12 +179,24 @@ export function ArchitectureDiagramReadyView(props: ArchitectureDiagramReadyView
               {panel.diagramWalkthrough}
             </p>
           ) : null}
+          {panel.diagramModel != null ? (
+            <ArchitectureDiagramPathTraceControls
+              model={panel.diagramModel}
+              onTraceChange={setArchitecturePathTrace}
+            />
+          ) : null}
           <ArchitectureDiagramViewer
             mermaidSource={panel.displayMermaidSource}
             textAlternative={panel.textAlternative}
             unmatchedDataFlows={panel.diagramModel?.unmatchedDataFlows ?? []}
             focusNodeIds={panel.diagramCameraFocusNodeIds}
             focusNonce={panel.diagramCameraFocusNonce}
+            visiblePathNodeIds={
+              architecturePathTrace == null ? null : [...architecturePathTrace.path.nodeIds]
+            }
+            visibleConnectors={
+              architecturePathTrace == null ? null : [...architecturePathTrace.connectors]
+            }
             onRetry={() => void panel.runGeneration(false)}
           />
         </div>

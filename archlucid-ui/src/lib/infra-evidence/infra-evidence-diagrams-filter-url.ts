@@ -22,6 +22,8 @@ export const INFRA_DIAGRAMS_CLOUD_RESOURCE_ID_PARAM = "cloudResourceId";
 export const INFRA_DIAGRAMS_MERMAID_MODE_PARAM = "mermaidMode";
 export const INFRA_DIAGRAMS_MERMAID_VIEW_PARAM = "mermaidView";
 export const INFRA_DIAGRAMS_SEED_NODE_ID_PARAM = "seedNodeId";
+export const INFRA_DIAGRAMS_PATH_FROM_PARAM = "pathFrom";
+export const INFRA_DIAGRAMS_PATH_TO_PARAM = "pathTo";
 export const INFRA_DIAGRAMS_INCLUDE_NEVER_SHOW_PARAM = "includeNeverShow";
 export const INFRA_DIAGRAMS_HIDE_EXECUTIVE_TIERS_PARAM = "hideTiers";
 export const INFRA_DIAGRAMS_SUBSCRIPTION_FILTER_PARAM = "diagramSubscription";
@@ -333,6 +335,8 @@ export function infraDiagramsFilterHrefFromSearch(
     readonly mermaidMode?: string;
     readonly mermaidView?: string;
     readonly seedNodeId?: string;
+    readonly pathFrom?: string;
+    readonly pathTo?: string;
     readonly includeNeverShow?: boolean;
     readonly hiddenExecutiveTierKeys?: readonly string[];
     readonly subscriptionFilter?: string;
@@ -431,6 +435,26 @@ export function infraDiagramsFilterHrefFromSearch(
       params.delete(INFRA_DIAGRAMS_SEED_NODE_ID_PARAM);
     } else {
       params.set(INFRA_DIAGRAMS_SEED_NODE_ID_PARAM, trimmed);
+    }
+  }
+
+  if (patch.pathFrom !== undefined) {
+    const trimmed = patch.pathFrom.trim();
+
+    if (trimmed.length === 0) {
+      params.delete(INFRA_DIAGRAMS_PATH_FROM_PARAM);
+    } else {
+      params.set(INFRA_DIAGRAMS_PATH_FROM_PARAM, trimmed);
+    }
+  }
+
+  if (patch.pathTo !== undefined) {
+    const trimmed = patch.pathTo.trim();
+
+    if (trimmed.length === 0) {
+      params.delete(INFRA_DIAGRAMS_PATH_TO_PARAM);
+    } else {
+      params.set(INFRA_DIAGRAMS_PATH_TO_PARAM, trimmed);
     }
   }
 
