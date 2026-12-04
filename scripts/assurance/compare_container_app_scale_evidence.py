@@ -73,7 +73,8 @@ def classify(plan, observed, address, rule=None):
         rows[key] = {"plan_before": prior, "plan_after": declared, "observed": seen, "state": state}
     answer = {"scope": "supplied-captures-only", "scaling": rows}
     if rule is not None:
-        if not isinstance(rule, str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}", rule):
+        # DNS-1123 label-style: start/end with alnum, internal hyphens allowed, max length 63.
+        if not isinstance(rule, str) or not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", rule):
             raise ValueError("expected one exact KEDA rule name")
         prior = cpu_target(one_template(before).get("custom_scale_rule"), rule, True)
         declared = cpu_target(one_template(after).get("custom_scale_rule"), rule, True)
