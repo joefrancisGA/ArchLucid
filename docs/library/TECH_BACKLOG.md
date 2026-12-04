@@ -4,30 +4,24 @@
 
 <!-- tech-backlog-open-by-category:start -->
 
-**Open counts by architectural quality** (auto-maintained; last refreshed **2026-11-30**).
+**Open counts by architectural quality** (auto-maintained; last refreshed **2026-12-04**).
 
 Regenerate after opening or closing summary-table rows:
 `python scripts/ci/refresh_tech_backlog_category_counts.py --write`
 
 | Architectural quality | Open |
 | --- | ---: |
-| Reliability | 2 |
-| Deployability | 1 |
-| AI/Agent readiness | 7 |
+| Reliability | 0 |
+| AI/Agent readiness | 1 |
 | Architectural integrity | 1 |
 | Cutting-edge AI | 2 |
-| Explainability | 1 |
-| Trustworthiness | 4 |
-| Interoperability | 3 |
-| Performance | 2 |
-| Cost-effectiveness | 3 |
-| Code hygiene | 1 |
-| Stickiness | 1 |
-| Differentiability | 1 |
-| Security | 5 |
-| **Total (unique open)** | **34** |
+| Interoperability | 1 |
+| Performance | 1 |
+| Cost-effectiveness | 2 |
+| Security | 2 |
+| **Total (unique open)** | **10** |
 
-**By priority band:** P0 **0** | P1 **10** | P2 **15** | P3 **9**.
+**By priority band:** P0 **0** | P1 **1** | P2 **4** | P3 **5**.
 
 <!-- tech-backlog-open-by-category:end -->
 
@@ -1953,7 +1947,7 @@ All **P0** **V1**: visible-boundary button contract + design-system rule (**TB-2
 | TB-883 | **Done** (2026-08-24; engineering tracking closed 2026-11-30) — Graph-RAG ablation tooling, worked example, and tests shipped. Pilot-evidence reassessment moved to [G-REAL-06](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution). | AI/Agent readiness P2 — **V1** | M |
 | TB-884 | ~~Policy-pack attribution signal ? read-side `% of findings attributable to assigned policy-pack rules` over `RulesApplied` + pack rule sets; CI/script summary~~ **Done 2026-08-24** ? `PolicyPackAttributionSignalCalculator` + `scripts/ci/policy_pack_attribution_signal.py`; eval-corpus fixtures; see `## TB-884` below | Differentiability P2 ? **V1** | M |
 | TB-885 | **Done** (2026-09-07, DX-18) — Policy-pack compounding-evidence ledger — dry-run older vs newer pack versions against same historical run; JSON+MD ledger of incremental catches; see `## TB-885` below | Differentiability P2 ? **V1** | L |
-| TB-886 | Surface tamper-evident manifest-verify endpoint in buyer-facing material ? demo/script for `GET /v1/artifacts/runs/{runId}/export/verify` (TB-307); ADR 0040 application-layer hash lineage (not WORM); see `## TB-886` below | Differentiability P3 ? **V1** (docs); **Hold for reassessment** (`LATEST_GPT55.md` ?17 Tier 3); low-cost enough for pilot packet if owner wants sooner | S |
+| TB-886 | **Done** (2026-12-04) — buyer verify demo for `GET /v1/artifacts/runs/{runId}/export/verify` (TB-307); ADR 0040 application-layer hash lineage, not WORM; [`EXPORT_VERIFICATION_WALKTHROUGH.md`](../go-to-market/EXPORT_VERIFICATION_WALKTHROUGH.md) | Differentiability P3 — **V1** (docs) | S |
 | TB-686 | **Done** (2026-08-17) â€” structure-aware retrieval chunking behind `Retrieval:Chunking:Strategy=Semantic`; `StructureAwareTextChunker` + fingerprint wiring; default Simple pending TB-595 ablation lift; see `## TB-686` below | Cutting-edge AI P2 ? **V1**; owner promoted from V2 2026-07-19; IR ~98% so ship gated behind TB-595 ablation; found during AI quality/cost/speed review 2026-07-07 | L |
 | TB-560 | ~~Dynamic-import `CommandPalette` from operator shell top bar ??? defer `cmdk` + ~617-line palette chunk until shortcut/open; `next/dynamic({ ssr: false })` + loading placeholder~~ ? **Done** (2026-07-03) | Performance P1 ? **V1.1** | S |
 | TB-561 | ~~Dynamic-import `FindingEvidenceGraph` ??? defer `reactflow` + CSS from shell bundle; `next/dynamic({ ssr: false })` + skeleton~~ ? **Done** (2026-07-01) | Performance P1 ? **V1.1** | S |
@@ -2463,10 +2457,10 @@ All **P0** **V1**: visible-boundary button contract + design-system rule (**TB-2
 | TB-873 | Generic OpenAI-compatible endpoint adapter (second BYO path) ? **GATED: structured-output capability probe + per-alias faithfulness-harness pass artifact** (ADR 0060 Accepted; both gates **retained** but now expressed through ADR 0065 D3/D4, and the item is **promoted from V2 to the V1.1/V2 boundary** by ADR 0065 D7); one adapter for customer-hosted OpenAI-compatible gateways / open-weight servers; hosted third-party endpoints require audited workspace-admin regulated-evidence acknowledgment; see `## TB-873` below | Cutting-edge AI P3 ? **V2**; remaining gates per ADR 0060 D4; depends on **TB-872**; go-path of closed **TB-689** | XL |
 | TB-904 | ~~Storage account security + redundancy baseline~~ **Done** (2026-07-20) ? TLS 1.2 + HTTPS-only explicit; `public_network_access_enabled` default false; `environment_tier = production` requires GRS+; `BACKUP_AND_DR.md` reconciled; partial TB-903 gate on this root; see `## TB-904` below | Trustworthiness P1 ? **V2**; WAF Security + Reliability pillars 2026-07-20 | S |
 | TB-910 | Cross-stack FinOps tagging convention ? extend Container Apps `Application`/`Environment`/`CostCenter` tag merge to all Terraform roots; optional tag-policy check; see `## TB-910` below | Cost-effectiveness P2 ? **V2**; WAF Cost pillar 2026-07-20 | M |
-| TB-911 | Reserved capacity / savings plan applicability assessment (assessment-only) ? evaluate steady-state floor (API min replicas ? 2, Redis, SQL) against reservation options once real usage exists; see `## TB-911` below | Cost-effectiveness P3 ? **V2**; WAF Cost pillar 2026-07-20; needs production usage data first | S |
+| TB-911 | **Done** (2026-12-04) ? owner/finops assessment transferred to **G-OPS-16** in `GTM_BACKLOG.md`; see `## TB-911` below | Cost-effectiveness P3 ? **V2**; WAF Cost pillar 2026-07-20; not engineering backlog | S |
 | TB-912 | ~~Retire `imports-brownfield-dev.tf` ? verify imported resources fully converged in state, remove the import file, document state ownership; see `## TB-912` below~~ ? **Done** (2026-07-21) | Deployability P1 ? **V2**; file deleted; `infra/terraform-container-apps/README.md` brownfield import policy | S |
 | TB-913 | **Done** (2026-12-04) — Scheduled `terraform-drift.yml` plan-only workflow + drift issues; see ## TB-913 below | Deployability P2 ? **V2** | M |
-| TB-914 | Production chaos decision gate (assessment-only) ? owner decision on production-safe fault injection vs documented staging-only posture; see `## TB-914` below | Reliability P3 ? **V2**; WAF Operational Excellence pillar 2026-07-20; PENDING_QUESTIONS #34 | S |
+| TB-914 | **Done** (2026-12-04) — staging-only production chaos posture; PENDING_QUESTIONS #34 resolved; see `## TB-914` below | Reliability P3 ? **V2** | S |
 | TB-916 | **Done** (2026-12-04) — Search replica/partition checks + `PLATFORM_CAPACITY_PLAN.md`; see ## TB-916 below | Performance P2 ? **V2** | M |
 | TB-917 | Cosmos indexing policy + partition-skew monitoring ? explicit `indexing_policy` on containers, documented RU budget per partition key, RU-consumption skew alert; see `## TB-917` below | Performance P3 ? **V2**; WAF Performance pillar 2026-07-20; Cosmos optional/off for pilots | M |
 | TB-918 | **Done** (2026-12-04) — ACR `georeplication` wired behind `enable_geo_replication` + Premium validation; see ## TB-918 below | Code hygiene P3 ? **V2** | XS |
@@ -23740,9 +23734,11 @@ Private-beta access-path P0: prove tenant scope cannot be steered by forged x-te
 
 ## TB-886 ? Surface tamper-evident manifest-verify in buyer-facing material (P3)
 
-**Window:** V1 (docs) ? **Hold for reassessment** (`LATEST_GPT55.md` ?17 Tier 3). Low-cost enough to fold into G-REAL-06 pilot packet if owner wants sooner. Not Cursor-shippable while held unless owner promotes.
+**Status:** **Done** (2026-12-04). Owner promoted the hold. Buyer demo: [`EXPORT_VERIFICATION_WALKTHROUGH.md`](../go-to-market/EXPORT_VERIFICATION_WALKTHROUGH.md). Request uses the shipped route and `RunExportLineageVerificationResponse` fields. Talk track states application-layer hash lineage, not WORM or PKI. Cross-links from `FIRST_PILOT_EVIDENCE_BUNDLE.md`, the procurement falsification script (corrected off `/v1/authority/...`), and `DIFFERENTIATION_PROOF_PACKET.md`. Verifier and export hash format unchanged. Proof-collector script left unchanged (no new plumbing).
 
-**Why:** `GET /v1/artifacts/runs/{runId}/export/verify` (TB-307, ADR 0040) ships Match/Mismatch/NotAttested, but only `FIRST_PILOT_EVIDENCE_BUNDLE.md` mentions it ? no buyer-facing demo/pitch/proof-packet call-to-action for a technical evaluator.
+**Window:** V1 (docs). Previously **Hold for reassessment** (`LATEST_GPT55.md` §17 Tier 3) until the owner asked to implement it.
+
+**Why:** `GET /v1/artifacts/runs/{runId}/export/verify` (TB-307, ADR 0040) already shipped Match/Mismatch/NotAttested. Before this row closed, buyer pitch and proof-packet material did not give a technical evaluator a runnable verify demo or an explicit not-WORM talk track.
 
 **Approach:**
 
@@ -24376,21 +24372,17 @@ Private-beta access-path P0: prove tenant scope cannot be steered by forged x-te
 
 **Window:** V2 ? WAF Cost Optimization pillar 2026-07-20. **Assessment-only; do not purchase or implement in this item.**
 
-**Why:** The workload has a permanent baseline (API `min_replicas ? 2`, Redis Standard, SQL serverless floor) but no evaluation of reservations/savings plans exists. At current pilot scale this is likely premature ? the assessment should say so with numbers rather than leaving the question unexamined.
+**Status:** **Done** (2026-12-04) ? **transferred to GTM backlog** [**G-OPS-16**](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution). FinOps reservation/savings-plan assessment is **owner/founder execution**, not engineering backlog. Do not re-open as a Cursor engineering row.
 
-**Approach:**
+**Why (historical):** The workload has a permanent baseline (API `min_replicas ? 2`, Redis Standard, SQL serverless floor) but WAF Cost Optimization expected either a reservation decision or a documented deferral with numbers.
 
-1. After ?60 days of production usage data exists, pull actual monthly spend per service.
-2. Evaluate: Azure savings plan for compute (covers Container Apps dedicated only ? consumption plan is not reservable; state this), SQL reserved capacity (serverless is not reservable ? state this), Redis reserved capacity.
-3. Produce a one-page recommendation with break-even math and a revisit trigger (e.g. monthly spend threshold).
+**Canonical execution:** **G-OPS-16** ? after ~60 days of hosted production usage (or earlier explicit deferral memo), owner produces a one-page applicability/break-even assessment; purchase follow-up, if any, is a separate engineering TB.
 
-**Acceptance:** Dated assessment doc exists with per-service applicability, break-even, and an owner decision or explicit deferral.
+**Engineering already shipped (attribution only):** **TB-910** FinOps tagging; **TB-909** subscription rollup/anomaly budgets; per-RG consumption budgets in Terraform roots.
 
-**Affected files:** `.local/owner/` or `docs/architecture/` assessment doc (new).
+**Refs:** [`REVIEW_VOLUME_100X_FAILURE_ORDER_AND_OPTION_PRESERVING_CAPACITY_CONTRACT.md`](REVIEW_VOLUME_100X_FAILURE_ORDER_AND_OPTION_PRESERVING_CAPACITY_CONTRACT.md) (forbids purchase without usage); **G-OPS-16**.
 
-**Refs:** WAF review 2026-07-20; blocked on real usage data ? do not pick up before production traffic exists.
-
-**Size estimate:** S.
+**Size estimate:** S (owner hands-on, on GTM backlog).
 
 ---
 
@@ -24447,21 +24439,13 @@ Private-beta access-path P0: prove tenant scope cannot be steered by forged x-te
 
 **Window:** V2 ? WAF Operational Excellence pillar 2026-07-20. **Assessment-only; do not inject faults in production in this item.**
 
-**Why:** Chaos/fault injection (Simmy) runs in staging only; `PENDING_QUESTIONS #34` records that production chaos has never been decided. WAF OE guidance expects either production-safe fault injection or an explicit documented decision not to.
+**Status:** **Done** (2026-12-04).
 
-**Approach:**
+**Decision:** **(b) Staging-only** — no production Simmy / game-day fault injection; production destabilization is out of scope. Owner confirmed 2026-12-04; aligns with standing **2026-04-22** "production never" posture. Recorded on **PENDING_QUESTIONS #34** (*Resolved 2026-12-04 (TB-914 ? production chaos staging-only)*). Reopen production chaos only via **explicit ADR** (see [`GAME_DAY_CHAOS_QUARTERLY.md`](../runbooks/GAME_DAY_CHAOS_QUARTERLY.md)).
 
-1. Assess which Simmy fault classes would be production-safe behind existing guards (circuit breakers, budget guards, tenant isolation) vs categorically unsafe.
-2. Recommend one of: (a) scoped production chaos on synthetic-tenant traffic only, (b) staging-only posture with documented rationale, (c) defer with trigger.
-3. Present to owner; record the decision against PENDING_QUESTIONS #34.
+**Acceptance met:** Item #34 has owner decision with rationale; no follow-up production-implementation TB.
 
-**Acceptance:** PENDING_QUESTIONS #34 has an owner decision with rationale; if (a), a follow-up implementation TB is opened.
-
-**Affected files:** `docs/library/PENDING_QUESTIONS.md` (or equivalent), possibly new ADR.
-
-**Refs:** `simmy-chaos-scheduled.yml`, ADR 0053.
-
-**Size estimate:** S.
+**Refs:** `simmy-chaos-scheduled.yml`, ADR 0053, **TB-945** (deterministic failure-mode CI ? not prod Simmy).
 
 ---
 
@@ -33503,7 +33487,7 @@ Operators must read three intros before reaching the Trust Center link list.
    - **Fail-first under sustained Real review volume:** (1) **LLM quota** ? hard (TPM/RPM, 429?fallback?breaker, tenant $ budget); (2) **agent orchestration latency** ? soft/SLA (admit?complete, authority/worker outbox lag); (3) **SQL manifest storage** ? slow burn (LOB IO, list p95, DB growth) ? not first if hot paths stay projected (**TB-929**/**TB-930**).
    - **Contrast launch-load (**TB-1032**):** marketing burst = HTTP-first; 100? completed reviews = LLM-first on Real execute.
    - **Cheapest change now that keeps all three open:** publish a **triple SLI ledger** + **TPM/concurrency-aware admission checklist** (reuse/extend **TB-947**, bulkhead, budget reserve, outbox age metrics in `SCALE_THRESHOLD_RUNBOOK.md`) so later choices remain: TPM/SKU uplift, worker/async scale, or measured **TB-932** blob offload ? without rewriting the authority spine.
-   - **Do not do now (option-closing):** unmeasured blob rewrite, Durable Functions as first force (**TB-1311**), reserved-capacity purchase without usage (**TB-911**), ?scale API replicas to fix LLM.?
+   - **Do not do now (option-closing):** unmeasured blob rewrite, Durable Functions as first force (**TB-1311**), reserved-capacity purchase without usage (**G-OPS-16**; was **TB-911**), ?scale API replicas to fix LLM.?
 2. Cross-link **TB-1032**/**TB-915**/**TB-947**/**TB-932**/**TB-939**/**TB-975**/**TB-1311**, GTM **M-237**/**M-238** / **M-182**.
 3. Name CI anchors for **TB-1337**.
 
@@ -38286,7 +38270,7 @@ Operators must read three intros before reaching the Trust Center link list.
 
 **Source:** Owner / PA question 2026-07-27: *Can a departing tenant export their architecture packages and evidence in a format that remains verifiable offline ? manifest hashes checkable without ArchLucid running? If not, what is the honest portability claim?*
 
-**Problem:** Done **TB-307** / ADR 0040 shipped `export-manifest.json` + live `/export/verify`, but buyers hear signed/portable/verifiable as **full offline ManifestHash lineage after offboard**. Reality: per-file SHA-256 is offline; ManifestHash?audit recompute needs live `RunExportLineageVerifier` (+ canonical `ManifestHashService`, not raw file SHA). After hard purge, verify API for that tenant is gone unless receipts were saved. Art. 20 ZIP/DOCX/CSV ? lineage-complete. Open **TB-886** / **TB-1156** touch adjacent slices without a fused departing-tenant portability pin.
+**Problem:** Done **TB-307** / ADR 0040 shipped `export-manifest.json` + live `/export/verify`, but buyers hear signed/portable/verifiable as **full offline ManifestHash lineage after offboard**. Reality: per-file SHA-256 is offline; ManifestHash?audit recompute needs live `RunExportLineageVerifier` (+ canonical `ManifestHashService`, not raw file SHA). After hard purge, verify API for that tenant is gone unless receipts were saved. Art. 20 ZIP/DOCX/CSV ? lineage-complete. **TB-886** (buyer demo, closed 2026-12-04) / **TB-1156** touch adjacent slices; this row is the fused departing-tenant portability pin.
 
 **Approach:**
 

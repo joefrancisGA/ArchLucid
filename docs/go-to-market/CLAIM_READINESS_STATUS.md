@@ -32,7 +32,7 @@
 3. Update this table and the proof run log in the same PR or ops note.
 4. Run weekly cadence when reviewing G4/G5 posture: [`../runbooks/WEEKLY_PROOF_CADENCE.md`](../runbooks/WEEKLY_PROOF_CADENCE.md) (`.\scripts\Invoke-WeeklyProofCadence.ps1`).
 5. Do not advance marketing claims past the highest fully-passed stage ([`PUBLIC_CLAIM_BOUNDARY_GUIDE.md#gtm-do-not-promise`](../library/PUBLIC_CLAIM_BOUNDARY_GUIDE.md#gtm-do-not-promise)).
-6. Before a principal-architect or security-reviewer tech review, run [`BUYER_SECURITY_PROCUREMENT_PACKET.md#principal-architect-falsification-script-m-113`](BUYER_SECURITY_PROCUREMENT_PACKET.md#principal-architect-falsification-script-m-113) (**M-113**) and hand [`BUYER_SECURITY_PROCUREMENT_PACKET.md`](BUYER_SECURITY_PROCUREMENT_PACKET.md#isolation-one-pager-m-114) (**M-114**) plus the **TB-1122** too-strong matrix. After residual honesty CI lands (**TB-1233**; **TB-1123** Done; **TB-950** UI path when relevant, **TB-951** export CI, **TB-886** buyer verify talk track), refresh Evidence / Blocking columns here.
+6. Before a principal-architect or security-reviewer tech review, run [`BUYER_SECURITY_PROCUREMENT_PACKET.md#principal-architect-falsification-script-m-113`](BUYER_SECURITY_PROCUREMENT_PACKET.md#principal-architect-falsification-script-m-113) (**M-113**) and hand [`BUYER_SECURITY_PROCUREMENT_PACKET.md`](BUYER_SECURITY_PROCUREMENT_PACKET.md#isolation-one-pager-m-114) (**M-114**) plus the **TB-1122** too-strong matrix. After residual honesty CI lands (**TB-1233**; **TB-1123** Done; **TB-950** UI path when relevant, **TB-951** export CI), refresh Evidence / Blocking columns here. Buyer verify talk track is [`EXPORT_VERIFICATION_WALKTHROUGH.md`](EXPORT_VERIFICATION_WALKTHROUGH.md) (**TB-886** Done).
 
 ## G5 release-evidence workflow
 
@@ -58,7 +58,7 @@ On cut **`RC35`** (`f37771635f` and later), attach a **current** G5 artifact —
 4. Confirm the bundle manifest `realModeAiEvidence.status` is `PASS` and the run log references the same SHA.
 5. Do not treat Simulator packets or the 2026-06-25 attach as this cut's G5.
 
-**Cross-refs:** [`GTM_BACKLOG.md`](GTM_BACKLOG.md) § Proof-gated rollout · tech **TB-886** / **TB-925** / **TB-948**–**TB-951** in [`../library/TECH_BACKLOG.md`](../library/TECH_BACKLOG.md)
+**Cross-refs:** [`GTM_BACKLOG.md`](GTM_BACKLOG.md) § Proof-gated rollout · tech **TB-925** / **TB-948**–**TB-951** in [`../library/TECH_BACKLOG.md`](../library/TECH_BACKLOG.md) · verify demo **TB-886** [`EXPORT_VERIFICATION_WALKTHROUGH.md`](EXPORT_VERIFICATION_WALKTHROUGH.md)
 
 ---
 

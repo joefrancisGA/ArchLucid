@@ -3056,7 +3056,7 @@ Do not sell “fully offline ManifestHash verify forever,” equate Art. 20 ZIP/
 ### Residuals (honest)
 
 - **TB-1488** **Done** (2026-08-10) — engineering portability map [`../library/OFFLINE_VERIFIABLE_EXPORT_PORTABILITY.md`](../library/OFFLINE_VERIFIABLE_EXPORT_PORTABILITY.md). **TB-1489** owns language guards CI.
-- Complements **M-160** / **M-198** / **M-265**; open **TB-886** (surface verify in buyer materials) remains separate.
+- Complements **M-160** / **M-198** / **M-265**. **TB-886** **Done** (2026-12-04) — buyer verify demo [`EXPORT_VERIFICATION_WALKTHROUGH.md`](EXPORT_VERIFICATION_WALKTHROUGH.md).
 - Does not reopen Done **TB-307** / ADR 0040.
 - This handout does not claim CPA SOC 2 or a published third-party penetration test.
 
@@ -4774,7 +4774,7 @@ CI validates references with `--dry-run`.
 | Auth mode | Staging/demo host is **JwtBearer** (or ApiKey), **not** DevelopmentBypass |
 | Scope headers | `AllowTestActorHeaders` is **false** on this host (**TB-949**) |
 | Sample run | One finalized review the visitor can open (prefer Real) |
-| Artifacts ready | Isolation one-pager above, export/verify docs (**TB-886**), optional **TB-948** harness output |
+| Artifacts ready | Isolation one-pager above, [export verify walkthrough](EXPORT_VERIFICATION_WALKTHROUGH.md) (**TB-886**), optional **TB-948** harness output |
 
 ### Claim 1 — Tenant isolation (identity wins)
 
@@ -4799,12 +4799,12 @@ CI validates references with `--dry-run`.
 |------|--------|------|
 | 2.1 | Open a finding with citations | Evidence refs / policy rule visible |
 | 2.2 | Trace Explainability / evidence trail | Visitor can answer “what was examined?” |
-| 2.3 | Run export verify (`GET /v1/authority/runs/{runId}/export/verify`) or UI CTA (**TB-950**) | Match / Mismatch / NotAttested with honest copy |
+| 2.3 | Run export verify (`GET /v1/artifacts/runs/{runId}/export/verify`) using [the walkthrough](EXPORT_VERIFICATION_WALKTHROUGH.md), or the UI CTA (**TB-950**) | `Match` / `Mismatch` / `NotAttested` with honest copy |
 | 2.4 | State ADR 0040 posture | “Hash lineage, not immutable storage / not certificate-signed” |
 
 **Talk track:** Use “audit chain” + “signed manifest” only as defined in [`POSITIONING.md`](POSITIONING.md) (ExplainabilityTrace + AuditEvents; ManifestHash).
 
-**Engineering:** **TB-886**, **TB-950**, **TB-307** (Done).
+**Engineering:** **TB-886** (Done), **TB-950**, **TB-307** (Done).
 
 ### Claim 3 — Real vs Simulator honesty
 
@@ -4825,7 +4825,7 @@ CI validates references with `--dry-run`.
 
 1. Record pass/fail per claim in the deal notes or defect log (**M-101**).
 2. If Claim 1 failed → stop the deal path until **TB-948**/**TB-949** green on that host.
-3. If Claim 2/3 weak → schedule **TB-886**/**TB-950** or a Real run before the next PA review.
+3. If Claim 2/3 weak → rerun [the verify walkthrough](EXPORT_VERIFICATION_WALKTHROUGH.md) (**TB-886**) or **TB-950**, or use a Real run before the next PA review.
 4. Update [`CLAIM_READINESS_STATUS.md`](CLAIM_READINESS_STATUS.md) evidence links when new artifacts land.
 
 **Out of scope for this script:** CPA SOC 2, third-party pen test, Marketplace (**G-REAL-05** / **G-ASSURANCE-02** — V1.1).
