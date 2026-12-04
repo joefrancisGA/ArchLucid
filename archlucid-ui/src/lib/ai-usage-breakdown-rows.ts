@@ -18,25 +18,27 @@ export function buildBreakdownRows(
   const rows: AiUsageBreakdownRow[] = [];
 
   if (groupBy === "workspace" || groupBy === "project") {
-    const source = costReporting?.byWorkspaceProject ?? [];
+    const grouped = new Map<string, AiUsageBreakdownRow>();
 
-    for (const row of source) {
-      const name = groupBy === "workspace" ? row.workspaceName : row.projectName;
+    for (const row of costReporting?.byWorkspaceProject ?? []) {
       const key = groupBy === "workspace" ? row.workspaceId : `${row.workspaceId}:${row.projectId}`;
+      const previous = grouped.get(key);
 
-      rows.push({
+      grouped.set(key, {
         key,
-        name,
-        usageCount: 1,
-        promptTokens: row.promptTokens,
-        completionTokens: row.completionTokens,
+        name: previous?.name ?? (groupBy === "workspace" ? row.workspaceName : row.projectName),
+        usageCount: null,
+        promptTokens: (previous?.promptTokens ?? 0) + row.promptTokens,
+        completionTokens: (previous?.completionTokens ?? 0) + row.completionTokens,
         reasoningTokens: 0,
-        estimatedCostUsd: row.estimatedCostUsd,
+        estimatedCostUsd: (previous?.estimatedCostUsd ?? 0) + row.estimatedCostUsd,
         percentOfTotal: 0,
         trendPercent: null,
         detailHref: null,
       });
     }
+
+    rows.push(...grouped.values());
   }
 
   if (groupBy === "operation" && adminDashboard !== null) {
