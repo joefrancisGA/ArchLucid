@@ -57,6 +57,29 @@ public sealed class FindingSemanticSupportBandScorerTests
     }
 
     [Fact]
+    public void Score_does_not_make_an_exact_quote_by_joining_separate_excerpts()
+    {
+        FindingSemanticSupportBand band = FindingSemanticSupportBandScorer.Score(
+            "The garden office opens every Thursday",
+            [
+                "The garden office",
+                "opens every Thursday",
+            ]);
+
+        band.Should().Be(FindingSemanticSupportBand.Unchecked);
+    }
+
+    [Fact]
+    public void Score_normalizes_whitespace_within_a_single_excerpt()
+    {
+        FindingSemanticSupportBand band = FindingSemanticSupportBandScorer.Score(
+            "The garden office opens every Thursday",
+            ["the garden office\n  opens every Thursday"]);
+
+        band.Should().Be(FindingSemanticSupportBand.Supported);
+    }
+
+    [Fact]
     public void Score_empty_citations_returns_not_scored_for_provenance_gate()
     {
         FindingSemanticSupportBand band = FindingSemanticSupportBandScorer.Score(
@@ -67,7 +90,7 @@ public sealed class FindingSemanticSupportBandScorerTests
     }
 
     [Fact]
-    public void Score_multiple_citation_excerpts_checks_combined_blob()
+    public void Score_exact_quote_in_one_of_multiple_citation_excerpts_returns_supported()
     {
         const string docExcerpt = "doc:architecture-overview — subnet isolation is required for payment data.";
         const string diagramExcerpt = "diagram:payment-flow — gateway forwards authenticated requests only.";

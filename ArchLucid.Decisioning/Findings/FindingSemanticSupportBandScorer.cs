@@ -27,7 +27,7 @@ public static class FindingSemanticSupportBandScorer
         if (string.IsNullOrWhiteSpace(citationBlob))
             return FindingSemanticSupportBand.NotScored;
 
-        if (HasExactQuoteOverlap(findingMessage, citationBlob))
+        if (HasExactQuoteOverlap(findingMessage, citationExcerpts))
             return FindingSemanticSupportBand.Supported;
 
         HashSet<string> findingTokens = ExplanationFaithfulnessTokenExtractor.CollectTokens(findingMessage);
@@ -64,26 +64,27 @@ public static class FindingSemanticSupportBandScorer
         return builder.ToString();
     }
 
-    private static bool HasExactQuoteOverlap(string findingMessage, string citationBlob)
+    private static bool HasExactQuoteOverlap(string findingMessage, IReadOnlyList<string> citationExcerpts)
     {
-        string normalizedFinding = NormalizeWhitespace(findingMessage);
-        string normalizedCitation = NormalizeWhitespace(citationBlob);
+        string[] quotableSegments = SplitQuotableSegments(findingMessage)
+            .Select(NormalizeWhitespace)
+            .Where(static segment => segment.Length >= MinExactQuoteSpanLength)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
 
-        if (normalizedFinding.Length >= MinExactQuoteSpanLength
-            && normalizedCitation.Contains(normalizedFinding, StringComparison.OrdinalIgnoreCase))
+        if (quotableSegments.Length == 0)
+            return false;
+
+        // A quote must occur within one excerpt. Only token overlap may pool separate excerpts.
+        foreach (string excerpt in citationExcerpts)
         {
-            return true;
-        }
+            string normalizedExcerpt = NormalizeWhitespace(excerpt);
 
-        foreach (string segment in SplitQuotableSegments(findingMessage))
-        {
-            string normalizedSegment = NormalizeWhitespace(segment);
-
-            if (normalizedSegment.Length < MinExactQuoteSpanLength)
-                continue;
-
-            if (normalizedCitation.Contains(normalizedSegment, StringComparison.OrdinalIgnoreCase))
-                return true;
+            for (int i = 0; i < quotableSegments.Length; i++)
+            {
+                if (normalizedExcerpt.Contains(quotableSegments[i], StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
         }
 
         return false;
