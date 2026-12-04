@@ -30,7 +30,7 @@ In `TECH_BACKLOG.md` summary table: **V1 / V1.1 first** (cluster order); **`### 
 | Trust / V2 verifier + seal slice (detail hygiene) | **TB-2402**–**TB-2406**, **TB-2409** (**Done** — summary + detail aligned 2026-12-04) |
 | Performance wave 6 (Critic overlap + wave-6 P0s) | **TB-2140**–**TB-2146** (**Done** 2026-08-09–2026-08-10); overlap opt-in via `StagedCriticOverlapEnabled` — [`STAGED_CRITIC_WALL_TIME_CONTRACT.md`](STAGED_CRITIC_WALL_TIME_CONTRACT.md) §6 |
 | Performance wave 7 (verified-absent levers) | **TB-2158**–**TB-2167** (**Done** 2026-08-10–2026-08-11); findings child inserts via TVP migration **304** — **TB-2164** |
-| UI performance wave 3 + TB-933–935 peers | **TB-2028**–**TB-2030**, **TB-934**, **TB-935** (**Done** 2026-07-24–2026-08-08) |
+| UI performance wave 3 + TB-934–935 peers | **TB-2028**–**TB-2030**, **TB-934**, **TB-935** (**Done** 2026-07-24–2026-08-08) |
 
 ## Open clusters (summary rows — see `TECH_BACKLOG.md`)
 
