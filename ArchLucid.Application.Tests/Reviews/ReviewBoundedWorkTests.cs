@@ -110,6 +110,41 @@ public sealed class ReviewBoundedWorkTests
                 first with { EvidenceId = "over", Cost = new(1, 99) } }, new(3, 10)));
     }
 
+    [Fact]
+    public async Task VerifiedCheapReadRemovesRedundantWorkButPreservesRequiredCapacity()
+    {
+        var scope = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var store = new RecordingStore(scope, Budget());
+        var admission = new ReviewWorkAdmission(store);
+        var cheap = new ReviewEvidenceRead("existing-receipt", scope.ProjectId, 5, 5, new(1, 4), "inventory-fresh");
+        var redundant = new ReviewEvidenceRead("repeat-inventory-read", scope.ProjectId, 5, 5, new(4, 50), "inventory-fresh");
+        var unrelated = new ReviewEvidenceRead("other-observation", scope.ProjectId, 3, 2, new(1, 1));
+        var requiredRead = new ReviewEvidenceRead("independent-cross-check", scope.ProjectId, 4, 2, new(2, 20),
+            "inventory-fresh", Required: true);
+        var candidates = new[] { redundant, unrelated, cheap, requiredRead };
+        Assert.Equal(new[] { cheap, redundant, requiredRead, unrelated },
+            ReviewEvidenceWorkPlanner.Rank(scope.ProjectId, candidates, store.State.Remaining));
+
+        var first = await admission.TryAdmitAsync(scope, Guid.NewGuid(), cheap.Cost, false, CancellationToken.None);
+        Assert.NotNull(first);
+        Assert.True(await admission.TrySettleAsync(scope, first, cheap.Cost));
+
+        // The synthetic receipt resolves only the shared question. An independently required
+        // cross-check remains eligible, and admission still owns the budget.
+        Assert.Equal(new[] { requiredRead, unrelated }, ReviewEvidenceWorkPlanner.RankAfterVerifiedRead(
+            scope.ProjectId, candidates, store.State.Remaining, cheap.EvidenceId));
+        Assert.Contains(redundant, ReviewEvidenceWorkPlanner.RankAfterVerifiedRead(
+            scope.ProjectId, [.. candidates, cheap with { DecisionQuestion = "conflicting-description" }],
+            store.State.Remaining, cheap.EvidenceId));
+        Assert.Contains(redundant, ReviewEvidenceWorkPlanner.RankAfterVerifiedRead(
+            scope.ProjectId, candidates, store.State.Remaining, "read-not-in-this-project"));
+        Assert.Null(await admission.TryAdmitAsync(scope, Guid.NewGuid(), new(8, 77), false, CancellationToken.None));
+        var required = await admission.TryAdmitAsync(scope, Guid.NewGuid(), requiredRead.Cost, true, CancellationToken.None);
+        Assert.NotNull(required);
+        Assert.True(await admission.TrySettleAsync(scope, required, new(2, 20)));
+        Assert.Equal(new ReviewWorkUnits(7, 76), store.State.Remaining);
+    }
+
     [Theory]
     [InlineData(0, 0, true, true)]
     [InlineData(1, 0, true, false)]

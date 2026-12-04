@@ -10,8 +10,14 @@ internal sealed record RemediationPrerequisiteCheck(string ActionId, Remediation
     RemediationPrerequisiteState State, string EvidenceId);
 internal sealed record PortfolioPrerequisiteReceipt(PortfolioOptimizationPin Pin, DateTimeOffset ObservedAt,
     DateTimeOffset ExpiresAt, IReadOnlyList<RemediationPrerequisiteCheck> Checks);
+internal sealed record PortfolioPrerequisiteAssessment(string ActionId, RemediationPrerequisite Requirement,
+    RemediationPrerequisiteState State, string? EvidenceId);
 internal sealed record PortfolioOptionAssessment(string OptionId, RemediationCausalLayer Layer, PortfolioOptionStatus Status,
-    PortfolioAdvisoryPlan? Plan, IReadOnlyList<PortfolioIssue> Issues);
+    PortfolioAdvisoryPlan? Plan, IReadOnlyList<PortfolioIssue> Issues)
+{
+    /// <summary>Scoped evidence for evaluated actions only. This is not execution approval.</summary>
+    internal IReadOnlyList<PortfolioPrerequisiteAssessment> Prerequisites { get; init; } = [];
+}
 internal sealed record PortfolioOptionsComparison(IReadOnlyList<PortfolioOptionAssessment> Options,
     PortfolioOptionAssessment? BestReadyOption);
 
@@ -85,6 +91,7 @@ internal static class RemediationPortfolioOptionComparison
             }
 
             List<PortfolioIssue> issues = [];
+            List<PortfolioPrerequisiteAssessment> prerequisites = [];
             bool hasVerifiedFailure = false;
             foreach (var id in ids.Order(StringComparer.Ordinal))
             foreach (var requirement in requirements)
@@ -93,19 +100,25 @@ internal static class RemediationPortfolioOptionComparison
                 if (rows is not [var check] || string.IsNullOrWhiteSpace(check.EvidenceId)
                     || check.State is not (RemediationPrerequisiteState.Met or RemediationPrerequisiteState.NotMet))
                 {
+                    prerequisites.Add(new(id, requirement, RemediationPrerequisiteState.Unknown, null));
                     issues.Add(new(id, $"{requirement}:unverified"));
                 }
-                else if (check.State == RemediationPrerequisiteState.NotMet)
+                else
                 {
-                    hasVerifiedFailure = true;
-                    issues.Add(new(id, $"{requirement}:not-met"));
+                    prerequisites.Add(new(id, requirement, check.State, check.EvidenceId));
+                    if (check.State == RemediationPrerequisiteState.NotMet)
+                    {
+                        hasVerifiedFailure = true;
+                        issues.Add(new(id, $"{requirement}:not-met"));
+                    }
                 }
             }
 
-            assessments.Add(issues.Count == 0
+            var optionAssessment = issues.Count == 0
                 ? Result(PortfolioOptionStatus.ReadyWithinModeledBounds, [], model.Describe(selected))
                 : Result(hasVerifiedFailure ? PortfolioOptionStatus.PrerequisiteFailed : PortfolioOptionStatus.PrerequisiteUnknown,
-                    RemediationPortfolioGraph.Freeze(issues)));
+                    RemediationPortfolioGraph.Freeze(issues));
+            assessments.Add(optionAssessment with { Prerequisites = RemediationPortfolioGraph.Freeze(prerequisites) });
         }
 
         var best = assessments.Where(row => row.Plan is not null)

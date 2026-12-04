@@ -23,6 +23,14 @@ public sealed class RemediationPortfolioOptionComparisonTests
         var result = Compare(fixture, Receipt(fixture));
         Assert.Equal("module", result.BestReadyOption!.OptionId);
         Assert.Equal(12, result.BestReadyOption.Plan!.ModeledCoveragePoints);
+        Assert.Equal(new[] { RemediationPrerequisite.Region, RemediationPrerequisite.Sku,
+            RemediationPrerequisite.Quota, RemediationPrerequisite.Policy },
+            result.BestReadyOption.Prerequisites.Select(row => row.Requirement));
+        Assert.All(result.BestReadyOption.Prerequisites, row =>
+        {
+            Assert.Equal(RemediationPrerequisiteState.Met, row.State);
+            Assert.Equal($"fixture-module-{row.Requirement}", row.EvidenceId);
+        });
         Assert.Equal(["instance-a", "instance-b"], result.BestReadyOption.Plan.CoveredScenarioIds);
         Assert.Equal(12, result.Options.Single(row => row.OptionId == "resource").Plan!.ModeledCoveragePoints);
         Assert.Equal(7, result.Options.Single(row => row.OptionId == "guardrail").Plan!.ModeledCoveragePoints);
@@ -53,6 +61,10 @@ public sealed class RemediationPortfolioOptionComparisonTests
         var module = result.Options.Single(row => row.OptionId == "module");
         Assert.Equal(unknown ? PortfolioOptionStatus.PrerequisiteUnknown : PortfolioOptionStatus.PrerequisiteFailed, module.Status);
         Assert.Null(module.Plan);
+        var assessed = Assert.Single(module.Prerequisites, row => row.Requirement == requirement);
+        Assert.Equal(unknown ? RemediationPrerequisiteState.Unknown : RemediationPrerequisiteState.NotMet, assessed.State);
+        Assert.Equal(unknown ? null : $"fixture-module-{requirement}", assessed.EvidenceId);
+        Assert.Equal(3, module.Prerequisites.Count(row => row.State == RemediationPrerequisiteState.Met));
         Assert.Equal("resource", result.BestReadyOption!.OptionId);
         Assert.Equal(12, result.BestReadyOption.Plan!.ModeledCoveragePoints);
     }
@@ -70,7 +82,11 @@ public sealed class RemediationPortfolioOptionComparisonTests
             Checks = proof.Checks.Append(duplicate with { State = RemediationPrerequisiteState.NotMet }).ToArray(),
         });
         Assert.Equal("resource", reviewed.BestReadyOption!.OptionId);
-        Assert.Equal(PortfolioOptionStatus.PrerequisiteUnknown, reviewed.Options.Single(row => row.OptionId == "module").Status);
+        var module = reviewed.Options.Single(row => row.OptionId == "module");
+        Assert.Equal(PortfolioOptionStatus.PrerequisiteUnknown, module.Status);
+        var contested = Assert.Single(module.Prerequisites, row => row.Requirement == RemediationPrerequisite.Policy);
+        Assert.Equal(RemediationPrerequisiteState.Unknown, contested.State);
+        Assert.Null(contested.EvidenceId);
     }
 
     [Fact]

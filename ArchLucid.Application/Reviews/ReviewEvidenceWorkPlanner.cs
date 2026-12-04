@@ -7,11 +7,45 @@ internal sealed record ReviewEvidenceRead(
     Guid ProjectId,
     int DecisionRelevance,
     int UncertaintyResolved,
-    ReviewWorkUnits Cost);
+    ReviewWorkUnits Cost,
+    string? DecisionQuestion = null,
+    bool Required = false);
 
 /// <summary>Rank authorized candidates only. Planning neither reserves work nor reads evidence.</summary>
 internal static class ReviewEvidenceWorkPlanner
 {
+    /// <summary>
+    /// Replan after the caller verified that the completed read answered its assigned question.
+    /// Only a uniquely described, matching project read can retire equivalent optional reads.
+    /// Independently required reads keep their own verification obligations.
+    /// </summary>
+    internal static IReadOnlyList<ReviewEvidenceRead> RankAfterVerifiedRead(
+        Guid projectId, IReadOnlyList<ReviewEvidenceRead> candidates, ReviewWorkUnits remaining,
+        string verifiedReadId)
+    {
+        if (string.IsNullOrWhiteSpace(verifiedReadId))
+            return Rank(projectId, candidates, remaining);
+
+        var completed = candidates
+            .Where(read => read.ProjectId == projectId && read.EvidenceId == verifiedReadId)
+            .Distinct()
+            .Take(2)
+            .ToArray();
+        if (completed is not [var verified])
+            return Rank(projectId, candidates, remaining);
+
+        var verifiedDecisionQuestion = verified.DecisionQuestion;
+        var verifiedDecisionQuestionIsBlank = string.IsNullOrWhiteSpace(verifiedDecisionQuestion);
+
+        return Rank(
+            projectId,
+            candidates.Where(read => read.EvidenceId != verifiedReadId
+                && (read.Required
+                    || verifiedDecisionQuestionIsBlank
+                    || !string.Equals(read.DecisionQuestion, verifiedDecisionQuestion, StringComparison.Ordinal))),
+            remaining);
+    }
+
     internal static IReadOnlyList<ReviewEvidenceRead> Rank(
         Guid projectId,
         IEnumerable<ReviewEvidenceRead> candidates,
