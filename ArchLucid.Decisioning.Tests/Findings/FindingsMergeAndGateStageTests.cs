@@ -23,9 +23,9 @@ public sealed class FindingsMergeAndGateStageTests
     [Fact]
     public async Task ExecuteAsync_builds_snapshot_with_deduped_findings()
     {
-        Finding finding = new()
+        static Finding MakeFinding(string id) => new()
         {
-            FindingId = "f1",
+            FindingId = id,
             FindingType = "T",
             Category = "Security",
             EngineType = "e1",
@@ -40,7 +40,8 @@ public sealed class FindingsMergeAndGateStageTests
             ContextSnapshotId = Guid.NewGuid(),
             GraphSnapshot = new GraphSnapshot { GraphSnapshotId = Guid.NewGuid() },
         };
-        context.AllFindings.Add(finding);
+        context.AllFindings.Add(MakeFinding("f2"));
+        context.AllFindings.Add(MakeFinding("f1"));
         context.SuccessfulEngineInvocations = 1;
         context.SuccessfulEngineTypes.Add("e1");
 
@@ -54,7 +55,8 @@ public sealed class FindingsMergeAndGateStageTests
         await stage.ExecuteAsync(context, CancellationToken.None);
 
         context.Snapshot.Should().NotBeNull();
-        context.Snapshot!.Findings.Should().ContainSingle();
+        context.Snapshot!.Findings.Should().ContainSingle().Which.FindingId.Should().Be("f1");
+        context.Snapshot!.EngineFailures.Should().BeEmpty();
         context.DedupedFindingsCount.Should().Be(1);
     }
 
