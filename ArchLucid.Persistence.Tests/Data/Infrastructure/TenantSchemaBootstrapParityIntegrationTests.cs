@@ -60,6 +60,8 @@ public sealed class TenantSchemaBootstrapParityIntegrationTests
 
             bootstrap.Should().NotThrow(
                 "ArchLucid.sql must complete on a fresh empty catalog with no prior DbUp migrations");
+            bootstrap.Should().NotThrow(
+                "the standalone bootstrap must be safe to rerun on the same catalog");
 
             using SqlConnection connection = new(connectionString);
             connection.Open();
@@ -73,11 +75,18 @@ public sealed class TenantSchemaBootstrapParityIntegrationTests
             AssertColumnExists(connection, "dbo.GovernanceApprovalRequests", "TenantId");
             AssertColumnExists(connection, "dbo.GovernancePromotionRecords",  "TenantId");
             AssertColumnExists(connection, "dbo.GovernanceEnvironmentActivations", "TenantId");
+            AssertColumnExists(connection, "dbo.PolicyPacks", "QualityDimension");
+            connection.ExecuteScalar<int>(
+                """
+                SELECT COUNT(*) FROM sys.check_constraints
+                WHERE parent_object_id = OBJECT_ID(N'dbo.PolicyPacks', N'U')
+                  AND name = N'CK_PolicyPacks_QualityDimension'
+                  AND is_disabled = 0 AND is_not_trusted = 0;
+                """).Should().Be(1, "the policy-pack taxonomy must be enforced on standalone catalogs");
         }
-        catch (Exception ex)
+        finally
         {
-            Skip.If(true, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason + " " + ex.Message);
-            throw new InvalidOperationException("Unreachable: Skip.If should throw.", ex);
+            SqlServerTestCatalogCommands.DropCatalogIfExists(connectionString);
         }
     }
 
