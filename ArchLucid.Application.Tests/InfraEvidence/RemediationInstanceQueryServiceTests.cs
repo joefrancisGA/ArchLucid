@@ -233,12 +233,39 @@ public sealed class RemediationInstanceQueryServiceTests
         instances.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task Instance_detail_reads_advice_using_the_stored_target_and_frozen_pattern()
+    {
+        Guid id = Guid.NewGuid();
+        const string recommendation = "Review the proposed action.";
+        var instance = CreateInstance(id, CloudResourceId, pathNarrative: RemediationPathNarrativeJson.Serialize(new()
+        {
+            RecommendedChange = recommendation,
+        }));
+        var scope = Scope.ToProjectScopeKey();
+        using var budget = new CancellationTokenSource();
+        var repository = new Mock<IRemediationInstanceRepository>();
+        repository.Setup(r => r.TryGetByIdInScopeAsync(scope, id, budget.Token)).ReturnsAsync(instance);
+        repository.Setup(r => r.ListEvidenceByInstanceInScopeAsync(scope, id, budget.Token)).ReturnsAsync([]);
+        var timing = new Mock<IRemediationTimingAdvisoryReader>(MockBehavior.Strict);
+        timing.Setup(r => r.ReadAsync(scope, id, CloudResourceId, instance.PatternVersionId, recommendation, budget.Token))
+            .ReturnsAsync(new RemediationTimingAdvisory(recommendation, "Open", "Expired", false));
+
+        var detail = await CreateService(repository.Object, timingAdvice: timing.Object).TryGetInstanceAsync(Scope, id, budget.Token);
+        Assert.NotNull(detail);
+        Assert.Equal(recommendation, detail.Instance.PathNarrative?.RecommendedChange);
+        Assert.Equal("Expired", detail.TimingAdvisory?.Rollback);
+        Assert.False(detail.TimingAdvisory?.TimingAndRollbackReady);
+        timing.VerifyAll();
+    }
+
     private static RemediationInstanceQueryService CreateService(
         IRemediationInstanceRepository repository,
         IVerifiedRemediationControlAssociationRepository? associationRepository = null,
         IOperationalSecurityFindingRepository? findingRepository = null,
         IAuditManualEvidenceRepository? links = null,
-        IAuthorityQueryService? authority = null)
+        IAuthorityQueryService? authority = null,
+        IRemediationTimingAdvisoryReader? timingAdvice = null)
     {
         Mock<IOperationalSecurityFindingRepository> findingRepositoryMock = new();
         findingRepositoryMock
@@ -256,10 +283,12 @@ public sealed class RemediationInstanceQueryServiceTests
             links ?? new Mock<IAuditManualEvidenceRepository>().Object,
             authority ?? new Mock<IAuthorityQueryService>().Object,
             new Mock<IManifestHashService>().Object,
-            associationRepository ?? new InMemoryVerifiedRemediationControlAssociationRepository());
+            associationRepository ?? new InMemoryVerifiedRemediationControlAssociationRepository(),
+            timingAdvice);
     }
 
-    private static RemediationInstanceRecord CreateInstance(Guid instanceId, Guid? cloudResourceId, Guid? findingId = null) =>
+    private static RemediationInstanceRecord CreateInstance(Guid instanceId, Guid? cloudResourceId, Guid? findingId = null,
+        string? pathNarrative = null) =>
         new()
         {
             InstanceId = instanceId,
@@ -274,6 +303,7 @@ public sealed class RemediationInstanceQueryServiceTests
             AutomationLevel = RemediationAutomationLevel.Guided,
             Status = RemediationInstanceStatus.Classified,
             CloudResourceId = cloudResourceId,
+            PathNarrativeJson = pathNarrative,
             CreatedUtc = DateTime.UtcNow,
             UpdatedUtc = DateTime.UtcNow,
         };

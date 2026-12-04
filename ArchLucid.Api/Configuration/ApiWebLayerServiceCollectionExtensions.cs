@@ -20,6 +20,7 @@ using ArchLucid.Application.Documents;
 using ArchLucid.Application.Findings;
 using ArchLucid.Application.Import;
 using ArchLucid.Application.InfraEvidence;
+using ArchLucid.Application.InfraEvidence.RemediationInstances;
 using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Core.Configuration;
@@ -119,6 +120,7 @@ public static class ApiWebLayerServiceCollectionExtensions
         services.AddScoped<IOperationalRouteSetReceiptSource, Security.SignedOperationalRouteSetSource>();
         services.AddScoped<OperationalRouteEvidenceReader>();
         services.AddScoped<IOperationalContinuityEvidenceSource, Security.SignedOperationalContinuitySource>();
+        services.AddScoped<IRemediationTimingAdvisoryReader, Security.SignedRemediationTimingAdvisoryReader>();
         services.AddScoped<OperationalSafetyPolicySettings>();
         services.AddScoped<OperationalContinuityPreviewReader>();
         services.Configure<SecureNowFreePublicIpAssessmentOptions>(
