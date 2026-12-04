@@ -7,6 +7,9 @@ using ArchLucid.Contracts.Persistence.Decisions;
 using ArchLucid.Contracts.Persistence.DecisionTraces;
 using ArchLucid.Contracts.Manifest;
 using ArchLucid.Contracts.Metadata;
+using ArchLucid.Contracts.Findings;
+using ArchLucid.Core.Persistence.Ports;
+using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Data.Repositories;
 
 using FluentAssertions;
@@ -28,7 +31,9 @@ public sealed class ArchitectureRunProvenanceServiceTests
             detail.Object,
             Mock.Of<IArchitectureRequestRepository>(),
             Mock.Of<IEvidenceBundleRepository>(),
-            Mock.Of<IDecisionNodeRepository>());
+            Mock.Of<IDecisionNodeRepository>(),
+            Mock.Of<IFindingsSnapshotRepository>(),
+            Mock.Of<IScopeContextProvider>());
 
         ArchitectureRunProvenanceGraph? graph = await sut.GetProvenanceAsync("x");
 
@@ -133,7 +138,9 @@ public sealed class ArchitectureRunProvenanceServiceTests
             detail.Object,
             requests.Object,
             bundles.Object,
-            decisions.Object);
+            decisions.Object,
+            Mock.Of<IFindingsSnapshotRepository>(),
+            Mock.Of<IScopeContextProvider>());
 
         ArchitectureRunProvenanceGraph? graph = await sut.GetProvenanceAsync(runId);
 
@@ -228,7 +235,9 @@ public sealed class ArchitectureRunProvenanceServiceTests
             detail.Object,
             requests.Object,
             bundles.Object,
-            decisions.Object);
+            decisions.Object,
+            Mock.Of<IFindingsSnapshotRepository>(),
+            Mock.Of<IScopeContextProvider>());
 
         ArchitectureRunProvenanceGraph? graph = await sut.GetProvenanceAsync(canonicalRunId);
 
@@ -268,7 +277,9 @@ public sealed class ArchitectureRunProvenanceServiceTests
             detail.Object,
             requests.Object,
             Mock.Of<IEvidenceBundleRepository>(),
-            Mock.Of<IDecisionNodeRepository>());
+            Mock.Of<IDecisionNodeRepository>(),
+            Mock.Of<IFindingsSnapshotRepository>(),
+            Mock.Of<IScopeContextProvider>());
 
         ArchitectureRunProvenanceGraph? graph = await sut.GetProvenanceAsync(runId);
 

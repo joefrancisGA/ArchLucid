@@ -1,0 +1,63 @@
+name: FND-135 temporal graph and export assurance
+
+on:
+  pull_request:
+    branches: [master, main, codex/fnd134-fnd135-inspection-parity]
+    paths:
+      - '.github/workflows/fnd135-temporal-graph-exports.yml'
+      - 'ArchLucid.Application/Architecture/ArchitectureRunProvenanceService*'
+      - 'ArchLucid.Application/Exports/CareerExportSemanticSupportBandMarkdownFormatter.cs'
+      - 'ArchLucid.Application/Integrations/Itsm/Outbound/ItsmOutboundIssueCreationService.cs'
+      - 'ArchLucid.Application/InfraEvidence/Temporal/TemporalRecollectionRunner.cs'
+      - 'ArchLucid.Application.Tests/Fnd135TemporalGraphAndExportTests.cs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fnd135-temporal-graph-exports-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  graph-exports:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Run the scoped graph and export suite
+        run: >-
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
+          --filter 'FullyQualifiedName~Fnd135TemporalGraphAndExportTests'
+          --results-directory "$RUNNER_TEMP/fnd135-graph" --logger 'trx;LogFileName=graph-exports.trx'
+      - name: Require the three exact passing cases
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+
+          path = Path(os.environ["RUNNER_TEMP"]) / "fnd135-graph" / "graph-exports.trx"
+          rows = ET.parse(path).findall(".//{*}UnitTestResult")
+          prefix = "ArchLucid.Application.Tests.Fnd135TemporalGraphAndExportTests."
+          expected = {
+              prefix + "Recollection_exhaustion_cannot_restore_a_conclusion_in_graph_or_markdown",
+              prefix + "Provenance_rejects_a_snapshot_from_another_run",
+              prefix + "Native_itsm_never_calls_the_connector_for_a_retained_hold",
+          }
+          if len(rows) != 3 or {row.get("testName") for row in rows} != expected or any(
+              row.get("outcome") != "Passed" for row in rows
+          ):
+              raise SystemExit("Expected three exact passing temporal graph and export cases")
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fnd135-temporal-graph-exports-trx
+          path: ${{ runner.temp }}/fnd135-graph/graph-exports.trx
+          retention-days: 7
