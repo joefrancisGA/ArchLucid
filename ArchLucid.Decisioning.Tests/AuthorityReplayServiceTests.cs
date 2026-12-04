@@ -197,6 +197,27 @@ public sealed class AuthorityReplayServiceTests
     {
         Guid runId = Guid.NewGuid();
         RunDetailDto original = MakeFullDetailDto(runId);
+
+        // Make the test independent of MakeFullDetailDto's internal defaults by explicitly
+        // setting the stored hash value used for comparison.
+        const string storedHash = "ABC123";
+        var storedHashProperty =
+            typeof(RunDetailDto).GetProperty(
+                "StoredManifestHash",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public)
+            ?? typeof(RunDetailDto).GetProperty(
+                "GoldenManifestHash",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public)
+            ?? typeof(RunDetailDto).GetProperty(
+                "ManifestHash",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public)
+            ?? typeof(RunDetailDto).GetProperty(
+                "GoldenManifestStoredHash",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public);
+
+        storedHashProperty.Should().NotBeNull("the test must be able to set the stored manifest hash explicitly");
+        storedHashProperty!.SetValue(original, storedHash);
+
         (AuthorityReplayService sut, _, _, _, Mock<IManifestHashService> hashService, _) = Build(original);
         hashService.Setup(x => x.ComputeHash(original.GoldenManifest!)).Returns(recomputedHash);
 
