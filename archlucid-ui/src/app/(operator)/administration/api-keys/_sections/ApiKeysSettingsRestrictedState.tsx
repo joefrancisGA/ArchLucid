@@ -1,5 +1,8 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+import { AUTH_SIGNIN_PATH } from "@/lib/auth-operator-route-paths";
+
 import { EnterpriseCompactEmptyState } from "@/components/EnterpriseCompactEmptyState";
 import { OperatorPageContainer } from "@/components/operator/OperatorPageContainer";
 import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
@@ -28,10 +31,14 @@ import {
 } from "./api-keys-settings-page-copy";
 
 export type ApiKeysSettingsRestrictedStateProps = {
-  readonly reason: "forbidden" | "surface_disabled";
+  readonly reason: "forbidden" | "surface_disabled" | "session_expired";
+  readonly focusRecovery?: boolean;
 };
 
 function resolveRestrictedTitle(reason: ApiKeysSettingsRestrictedStateProps["reason"]): string {
+  if (reason === "session_expired") {
+    return "Sign in to manage API keys";
+  }
   if (reason === "surface_disabled") {
     return API_KEYS_SURFACE_DISABLED_TITLE;
   }
@@ -50,6 +57,11 @@ function resolveRestrictedEmptyCompact(reason: ApiKeysSettingsRestrictedStatePro
 export function ApiKeysSettingsRestrictedState(props: ApiKeysSettingsRestrictedStateProps): React.JSX.Element {
   const buyerPolishedShell = isBuyerPolishedOperatorShellEnv();
   const emptyCompact = resolveRestrictedEmptyCompact(props.reason);
+  const recoveryRef = useRef<HTMLDivElement>(null);
+  const sessionExpired = props.reason === "session_expired";
+  useEffect(() => {
+    if (props.focusRecovery) recoveryRef.current?.focus();
+  }, [props.focusRecovery, props.reason]);
 
   return (
     <OperatorPageContainer variant="settings" className={OPERATOR_LAYOUT.sectionStack} data-testid="api-keys-settings-restricted">
@@ -74,6 +86,10 @@ export function ApiKeysSettingsRestrictedState(props: ApiKeysSettingsRestrictedS
         />
 
         <div
+          ref={recoveryRef}
+          tabIndex={-1}
+          role="region"
+          aria-label={resolveRestrictedTitle(props.reason)}
           id={API_KEYS_SETTINGS_SKIP_TARGET_ID}
           data-testid={API_KEYS_SETTINGS_FIRST_VIEWPORT_TEST_ID}
           className={cn(
@@ -83,12 +99,20 @@ export function ApiKeysSettingsRestrictedState(props: ApiKeysSettingsRestrictedS
         >
           <ApiKeysSettingsBuyerChrome />
 
-          <EnterpriseCompactEmptyState
-            title={emptyCompact.title}
-            description={emptyCompact.description}
-            actions={emptyCompact.actions}
-            testId={emptyCompact.testId}
-          />
+          {sessionExpired ? (
+            <EnterpriseCompactEmptyState
+              title="An active session is required."
+              description="Sign in again before opening an API key action."
+              actions={[{ label: "Sign in again", href: AUTH_SIGNIN_PATH }]}
+            />
+          ) : (
+            <EnterpriseCompactEmptyState
+              title={emptyCompact.title}
+              description={emptyCompact.description}
+              actions={emptyCompact.actions}
+              testId={emptyCompact.testId}
+            />
+          )}
         </div>
       </div>
     </OperatorPageContainer>
