@@ -38,4 +38,16 @@ describe("resolveInfraDiagramsExportDisabledReason", () => {
       }),
     ).toBe("Diagram source is not ready to export yet.");
   });
+
+  it("explains why both diagram exports are unavailable while a replacement renders", () => {
+    for (const forMermaidExport of [false, true]) {
+      expect(
+        resolveInfraDiagramsExportDisabledReason({
+          ...baseInput,
+          forMermaidExport,
+          renderInFlight: true,
+        }),
+      ).toBe("Wait for the diagram to finish rendering.");
+    }
+  });
 });
