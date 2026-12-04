@@ -189,8 +189,8 @@ public sealed class Fnd129SecureNowPostureSqlReplayTests
 
         async Task<(Guid Id, string ReceiptDigest)> SeedAsync(int day, int exposed)
         {
-            DateTime time = start.AddDays(day);
-            clock.SetUtcNow(new DateTimeOffset(time));
+            DateTime time = DateTime.SpecifyKind(start.AddDays(day), System.DateTimeKind.Utc);
+            clock.SetUtcNow(new DateTimeOffset(time, System.TimeSpan.Zero));
             Guid package = Guid.NewGuid();
             Guid snapshot = Guid.NewGuid();
             await new SqlAzureExtractorPackageRepository(db).InsertAsync(new AzureExtractorPackageRecord
