@@ -55,6 +55,7 @@
     <ProjectReference Include="..\ArchLucid.Contracts\ArchLucid.Contracts.csproj" />
     <ProjectReference Include="..\ArchLucid.Decisioning\ArchLucid.Decisioning.csproj" />
     <ProjectReference Include="..\ArchLucid.Integrations.AzureDevOps\ArchLucid.Integrations.AzureDevOps.csproj" />
+    <ProjectReference Include="..\ArchLucid.Integrations.GitHub\ArchLucid.Integrations.GitHub.csproj" />
     <ProjectReference Include="..\ArchLucid.Integrations.AzureExtractor\ArchLucid.Integrations.AzureExtractor.csproj" />
     <ProjectReference Include="..\ArchLucid.Integrations.AwsExtractor\ArchLucid.Integrations.AwsExtractor.csproj" />
     <ProjectReference Include="..\ArchLucid.Integrations.GcpExtractor\ArchLucid.Integrations.GcpExtractor.csproj" />

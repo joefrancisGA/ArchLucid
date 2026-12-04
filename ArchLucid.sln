@@ -156,6 +156,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ArchLucid.AzureLabGenerator
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ArchLucid.AzureLabGenerator.Tests", "ArchLucid.AzureLabGenerator.Tests\ArchLucid.AzureLabGenerator.Tests.csproj", "{FF4CD1D2-C0C4-4140-8949-8582A747BA3E}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ArchLucid.Integrations.GitHub", "ArchLucid.Integrations.GitHub\ArchLucid.Integrations.GitHub.csproj", "{E1849EB9-5EE1-49E2-B9A9-D950A3BAB3EE}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ArchLucid.Integrations.GitHub.Tests", "ArchLucid.Integrations.GitHub.Tests\ArchLucid.Integrations.GitHub.Tests.csproj", "{168F81D5-6CDF-4420-97A4-8F0D19C64505}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -886,6 +890,30 @@ Global
 		{FF4CD1D2-C0C4-4140-8949-8582A747BA3E}.Release|x64.Build.0 = Release|Any CPU
 		{FF4CD1D2-C0C4-4140-8949-8582A747BA3E}.Release|x86.ActiveCfg = Release|Any CPU
 		{FF4CD1D2-C0C4-4140-8949-8582A747BA3E}.Release|x86.Build.0 = Release|Any CPU
+		{E1849EB9-5EE1-49E2-B9A9-D950A3BAB3EE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E1849EB9-5EE1-49E2-B9A9-D950A3BAB3EE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E1849EB9-5EE1-49E2-B9A9-D950A3BAB3EE}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{E1849EB9-5EE1-49E2-B9A9-D950A3BAB3EE}.Debug|x64.Build.0 = Debug|Any CPU
+		{E1849EB9-5EE1-49E2-B9A9-D950A3BAB3EE}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{E1849EB9-5EE1-49E2-B9A9-D950A3BAB3EE}.Debug|x86.Build.0 = Debug|Any CPU
+		{E1849EB9-5EE1-49E2-B9A9-D950A3BAB3EE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E1849EB9-5EE1-49E2-B9A9-D950A3BAB3EE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E1849EB9-5EE1-49E2-B9A9-D950A3BAB3EE}.Release|x64.ActiveCfg = Release|Any CPU
+		{E1849EB9-5EE1-49E2-B9A9-D950A3BAB3EE}.Release|x64.Build.0 = Release|Any CPU
+		{E1849EB9-5EE1-49E2-B9A9-D950A3BAB3EE}.Release|x86.ActiveCfg = Release|Any CPU
+		{E1849EB9-5EE1-49E2-B9A9-D950A3BAB3EE}.Release|x86.Build.0 = Release|Any CPU
+		{168F81D5-6CDF-4420-97A4-8F0D19C64505}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{168F81D5-6CDF-4420-97A4-8F0D19C64505}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{168F81D5-6CDF-4420-97A4-8F0D19C64505}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{168F81D5-6CDF-4420-97A4-8F0D19C64505}.Debug|x64.Build.0 = Debug|Any CPU
+		{168F81D5-6CDF-4420-97A4-8F0D19C64505}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{168F81D5-6CDF-4420-97A4-8F0D19C64505}.Debug|x86.Build.0 = Debug|Any CPU
+		{168F81D5-6CDF-4420-97A4-8F0D19C64505}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{168F81D5-6CDF-4420-97A4-8F0D19C64505}.Release|Any CPU.Build.0 = Release|Any CPU
+		{168F81D5-6CDF-4420-97A4-8F0D19C64505}.Release|x64.ActiveCfg = Release|Any CPU
+		{168F81D5-6CDF-4420-97A4-8F0D19C64505}.Release|x64.Build.0 = Release|Any CPU
+		{168F81D5-6CDF-4420-97A4-8F0D19C64505}.Release|x86.ActiveCfg = Release|Any CPU
+		{168F81D5-6CDF-4420-97A4-8F0D19C64505}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

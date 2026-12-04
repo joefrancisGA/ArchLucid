@@ -802,6 +802,18 @@ variable "azure_search_expected_location" {
   default     = "eastus"
 }
 
+variable "azure_search_minimum_replica_count" {
+  type        = number
+  description = "TB-916: minimum replica_count asserted on consumed Search (platform-owned)."
+  default     = 1
+}
+
+variable "azure_search_minimum_partition_count" {
+  type        = number
+  description = "TB-916: minimum partition_count asserted on consumed Search (platform-owned)."
+  default     = 1
+}
+
 variable "enable_container_app_diagnostics" {
   type        = bool
   description = "TB-099: forward Container App console/system logs to the stack Log Analytics workspace."

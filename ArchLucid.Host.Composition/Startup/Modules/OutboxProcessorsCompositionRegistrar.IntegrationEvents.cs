@@ -11,6 +11,7 @@ using ArchLucid.Host.Core.Http;
 using ArchLucid.Host.Core.Integration;
 using ArchLucid.Host.Core.Jobs;
 using ArchLucid.Integrations.AzureDevOps;
+using ArchLucid.Integrations.GitHub;
 using ArchLucid.Notifications;
 using ArchLucid.Persistence.IntegrationOutbox;
 
@@ -87,6 +88,18 @@ internal static partial class OutboxProcessorsCompositionRegistrar
             .AddOutboundExternalHttpResilienceForReadRetries(OutboundHttpClientTimeoutSeconds.DevOpsIntegration)
             .AddHttpMessageHandler<AzureDevOpsThreadCreateClaimHandler>();
         services.AddSingleton<IAzureDevOpsPullRequestDecoratorFactory, AzureDevOpsPullRequestDecoratorFactory>();
+        services.Configure<GitHubIntegrationOptions>(configuration.GetSection(GitHubIntegrationOptions.SectionName));
+        services.AddHttpClient(
+            GitHubCheckRunPublisher.HttpClientName,
+            static client =>
+            {
+                client.BaseAddress = new Uri("https://api.github.com/");
+                client.Timeout = TimeSpan.FromSeconds(OutboundHttpClientTimeoutSeconds.DevOpsIntegration);
+            })
+            .ConfigureArchLucidOutboundSocketsHandler(OutboundHttpSocketsHandlerProfile.ExternalIntegration, allowAutoRedirect: false)
+            .AddOutboundExternalHttpResilienceForReadRetries(OutboundHttpClientTimeoutSeconds.DevOpsIntegration);
+        services.AddSingleton<IGitHubCheckRunPublisherFactory, GitHubCheckRunPublisherFactory>();
+        services.AddSingleton<IIntegrationEventHandler, AuthorityRunCompletedGitHubIntegrationEventHandler>();
         services.AddSingleton<IIntegrationEventHandler, AuthorityRunCompletedAzureDevOpsIntegrationEventHandler>();
         services.AddSingleton<IIntegrationEventHandler, AuthorityRunCompletedChatOpsIntegrationEventHandler>();
         services.AddSingleton<IIntegrationEventHandler, GovernanceApprovalSubmittedChatOpsIntegrationEventHandler>();

@@ -1299,7 +1299,7 @@ All **P0** **V1**: visible-boundary button contract + design-system rule (**TB-2
 | TB-2195 | **Done** (2026-08-13) ? Personal assigned-to-me findings queue + assignment notification; see ## TB-2195 below | Stickiness P1 ? **V1**; owner stickiness ask 2026-08-12; `Finding.AssignedToUserId` exists with no per-user route/filter; seat-breadth lever | M |
 | TB-2196 | **Done** (2026-08-15) â€” Tokenized read-only sponsor deep links from digest email so exec CTAs do not dead-end at sign-in | Stickiness P2 **V1.1**; `ExecDigestSponsorDeepLinkTokenFactory` + `GET /v1/notifications/exec-digest/sponsor-view`; marketing `/digest/sponsor` routes; digest scanner rewrites dashboard/collateral CTAs | L |
 | TB-2197 | **Done** (2026-12-03) — Two-way Microsoft Teams governance actions + Slack action surface beyond approve/reject; see ## TB-2197 below | Interoperability P2 ? **V1.1**; owner stickiness ask 2026-08-12; Teams notification-only today; mirrors shipped `SlackInteractivityController` | L |
-| TB-2198 | GitHub App + Check Runs for pull-request architecture review; see ## TB-2198 below | Interoperability P2 ? **V1.1**; owner stickiness ask 2026-08-12; GitHub is client-side Actions only vs server-side `AzureDevOpsPullRequestDecorator`; needs scoped incremental analysis for per-PR cost | L |
+| TB-2198 | **Done** (2026-12-04) — GitHub Check Runs publisher + authority run-completed handler; see ## TB-2198 below | Interoperability P2 ? **V1.1**; server-side complement to client Actions | L |
 | TB-2199 | **Done** (2026-12-03) — Tenant approved-architecture registry API, persistence, and finding resolver (`approvedArchitectureRegistryEntryId`); see ## TB-2199 below | Stickiness P2 ? **V1.1**; owner stickiness ask 2026-08-12; policy packs already authorable, pattern library + technology ledger are not; switching-cost lever | L |
 | TB-2200 | **Done** (2026-08-16) â€” Workspace-scoped Ask across all reviews â€” `AskController` + `AskService` workspace retrieval path; UI optional review anchor; see ## TB-2200 below | Stickiness P2 ? **V1.1**; owner stickiness ask 2026-08-12; value compounds with corpus size; reuses `RetrievalController` scoping | M |
 | TB-2201 | **Done** (2026-08-13) ? Workload-conditioned requirement expectations from scope metadata; see ## TB-2201 below | Correctness P0 ? **V1**; non-policy-pack assessment wave 2026-08-13; reuses `TopologyExpectedCategoryResolver` pattern | M |
@@ -2457,7 +2457,7 @@ All **P0** **V1**: visible-boundary button contract + design-system rule (**TB-2
 | ID | Title | Priority driver | Size |
 |----|-------|----------------|------|
 | TB-398 | Full enterprise ITSM connector ? OAuth flows, field-mapping UI, custom workflow mapping, bidirectional status sync, tenant connector onboarding wizard | Interoperability P3 ? **V2**; explicitly out of V1/V1.1 scope unless owner promotes | L |
-| TB-687 | Prompt A/B iteration harness ??? wire `VariantAwareAgentSystemPromptCatalog` to offline/live eval scores for weighted variant selection; see `## TB-687` below | AI/Agent readiness P2 ? **V2**; depends on **TB-683** measurement loop; found during AI quality/cost/speed review 2026-07-07 | M |
+| TB-687 | **Done** (2026-12-04) — `PromptVariantAbHarness` recommendations from TB-683 stats (owner approval required); see ## TB-687 below | AI/Agent readiness P2 ? **V2** | M |
 | TB-688 | Per-tier model-generation refresh cadence ??? evaluate newer Azure OpenAI deployments per Economy/Standard/Premium tier against golden cohort; config-only swap when quality/cost improves; see `## TB-688` below | AI/Agent readiness P2 ? **V2**; depends on **TB-683**; found during AI quality/cost/speed review 2026-07-07 | S |
 | TB-690 | Fine-tuning activation gate ??? promote `DisabledFineTuningJobOrchestrator` only when **TB-683** corpus is stable, DPA signed, and **GoldenCohortFineTuningPromotionGate** passes; see `## TB-690` below | Cutting-edge AI P2 ? **V2**; infrastructure **TB-594** shipped; found during AI quality/cost/speed review 2026-07-07 | L |
 | TB-873 | Generic OpenAI-compatible endpoint adapter (second BYO path) ? **GATED: structured-output capability probe + per-alias faithfulness-harness pass artifact** (ADR 0060 Accepted; both gates **retained** but now expressed through ADR 0065 D3/D4, and the item is **promoted from V2 to the V1.1/V2 boundary** by ADR 0065 D7); one adapter for customer-hosted OpenAI-compatible gateways / open-weight servers; hosted third-party endpoints require audited workspace-admin regulated-evidence acknowledgment; see `## TB-873` below | Cutting-edge AI P3 ? **V2**; remaining gates per ADR 0060 D4; depends on **TB-872**; go-path of closed **TB-689** | XL |
@@ -2465,11 +2465,11 @@ All **P0** **V1**: visible-boundary button contract + design-system rule (**TB-2
 | TB-910 | Cross-stack FinOps tagging convention ? extend Container Apps `Application`/`Environment`/`CostCenter` tag merge to all Terraform roots; optional tag-policy check; see `## TB-910` below | Cost-effectiveness P2 ? **V2**; WAF Cost pillar 2026-07-20 | M |
 | TB-911 | Reserved capacity / savings plan applicability assessment (assessment-only) ? evaluate steady-state floor (API min replicas ? 2, Redis, SQL) against reservation options once real usage exists; see `## TB-911` below | Cost-effectiveness P3 ? **V2**; WAF Cost pillar 2026-07-20; needs production usage data first | S |
 | TB-912 | ~~Retire `imports-brownfield-dev.tf` ? verify imported resources fully converged in state, remove the import file, document state ownership; see `## TB-912` below~~ ? **Done** (2026-07-21) | Deployability P1 ? **V2**; file deleted; `infra/terraform-container-apps/README.md` brownfield import policy | S |
-| TB-913 | Scheduled Terraform drift detection ? recurring plan-only workflow across roots with remote state; surface non-empty plans as warnings/issues; see `## TB-913` below | Deployability P2 ? **V2**; WAF Operational Excellence pillar 2026-07-20; complements **TB-655** consolidation | M |
+| TB-913 | **Done** (2026-12-04) — Scheduled `terraform-drift.yml` plan-only workflow + drift issues; see ## TB-913 below | Deployability P2 ? **V2** | M |
 | TB-914 | Production chaos decision gate (assessment-only) ? owner decision on production-safe fault injection vs documented staging-only posture; see `## TB-914` below | Reliability P3 ? **V2**; WAF Operational Excellence pillar 2026-07-20; PENDING_QUESTIONS #34 | S |
-| TB-916 | Consumed OpenAI/Search capacity assertions ? data-source existing accounts and assert TPM/deployment SKU and Search replica/partition expectations via Terraform `check` blocks + documented capacity plan; see `## TB-916` below | Performance P2 ? **V2**; WAF Performance pillar 2026-07-20; platform resources stay externally owned per TB-093; pairs V1 **TB-947** | M |
+| TB-916 | **Done** (2026-12-04) — Search replica/partition checks + `PLATFORM_CAPACITY_PLAN.md`; see ## TB-916 below | Performance P2 ? **V2** | M |
 | TB-917 | Cosmos indexing policy + partition-skew monitoring ? explicit `indexing_policy` on containers, documented RU budget per partition key, RU-consumption skew alert; see `## TB-917` below | Performance P3 ? **V2**; WAF Performance pillar 2026-07-20; Cosmos optional/off for pilots | M |
-| TB-918 | ACR geo-replication dead variables ? either wire `georeplications` block behind the existing `enable_geo_replication` variable or remove the unused variables; see `## TB-918` below | Code hygiene P3 ? **V2**; WAF Reliability pillar 2026-07-20 | XS |
+| TB-918 | **Done** (2026-12-04) — ACR `georeplication` wired behind `enable_geo_replication` + Premium validation; see ## TB-918 below | Code hygiene P3 ? **V2** | XS |
 | TB-920 | ~~Shared outbox processor/hosted-service abstraction â€” dedup the 6 near-identical hand-rolled outboxes (entry/repo/processor/hosted-service/dead-letter/metrics) onto one generic base; see `## TB-920` below~~ **Done** (2026-08-14) | Architectural integrity P1 ? **V1**; TB-302/DTF follow-up 2026-07-20 | M |
 | TB-921 | **Done** (2026-08-14) â€” Formalize DTF-adoption trigger criteria as a living decision gate; see `## TB-921` below | Architectural integrity P2 ? **V1**; TB-302/DTF follow-up 2026-07-20 | S |
 | TB-922 | **Done** (2026-08-14) â€” CI smoke coverage for the dormant DTF orchestrator seam; see `## TB-922` below | Reliability P2 ? **V1**; TB-302/DTF follow-up 2026-07-20 | S |
@@ -2486,8 +2486,8 @@ All **P0** **V1**: visible-boundary button contract + design-system rule (**TB-2
 | TB-2410 | **Done** (2026-12-03) — ordered SecureNow remediation paths; `OrderedSecureNowRemediationPathPlanner` greedy simulation | Security P1 ? **V2**; extends **SA-10**/**SA-13**; size L |
 | TB-2411 | V2 ? adaptive analysis depth and compute budget; extend only branches triggered by internet exposure, privileged identity, regulated data, cross-region dependency, or cascading failure | AI/Agent readiness P2 ? **V2**; depends on **TB-2409** and verifier/coverage semantics; size L |
 | TB-2412 | V2 ? proposed-state what-if planning; compare a proposed architecture snapshot with the observed state, including improvements, newly introduced risks, and evidence limits | Security P2 ? **V2**; depends on **TB-2410**, **SA-12**, and **SA-13**; size XL |
-| TB-2413 | V2 ? N-1 and selective N-2 contingency propagation over the SecureNow evidence graph; simulate loss of a critical identity, region, hub, DNS zone, Key Vault, or broker and record downstream consequences | Security P1 ? **V2**; depends on **TB-2410** and common-mode hypotheses; size L |
-| TB-2414 | V2 ? information-gain investigation order; choose the next evidence question that can change an open hypothesis, without multiplying severity and confidence into one priority | AI/Agent readiness P2 ? **V2**; depends on **TB-2411** and diagnostic hypotheses; size M |
+| TB-2413 | **Done** (2026-12-04) — N-1/N-2 SecureNow contingency propagation planner + contracts; see ## TB-2413 below | Security P1 ? **V2**; depends on **TB-2410**; size L |
+| TB-2414 | **Done** (2026-12-04) — `InformationGainInvestigationOrderPlanner`; see ## TB-2414 below | AI/Agent readiness P2 ? **V2**; size M |
 | TB-2415 | V2 ? Pareto alternatives for architecture mutations; retain nondominated options across named dimensions and refuse a single fitness score | Security P2 ? **V2**; depends on **TB-2412**; size XL |
 | TB-2416 | V2 ? requirements-constrained architecture synthesis; search candidates against budget, RTO, RPO, and exposure constraints, then explain why each survivor remains | Security P3 ? **V2**; depends on **TB-2415**; size XL |
 | | **Done V2 (kept for grep; not shippable)** | | |
@@ -19924,7 +19924,7 @@ Closed 2026-07-07: unit tests for `PagingParameters`, `ReplayArtifactResponseFac
 
 ---
 
-## TB-687 ??? Prompt A/B iteration harness (P2)
+## TB-687 ??? Prompt A/B iteration harness (P2) — **Done** (2026-12-04)
 
 **Window:** V2 ??? `VariantAwareAgentSystemPromptCatalog` + eval loop.
 
@@ -24417,7 +24417,7 @@ Private-beta access-path P0: prove tenant scope cannot be steered by forged x-te
 
 ---
 
-## TB-913 ? Scheduled Terraform drift detection (P2)
+## TB-913 ? Scheduled Terraform drift detection (P2) — **Done** (2026-12-04)
 
 **Window:** V2 ? WAF Operational Excellence pillar 2026-07-20.
 
@@ -24485,7 +24485,7 @@ Private-beta access-path P0: prove tenant scope cannot be steered by forged x-te
 
 ---
 
-## TB-916 ? Consumed OpenAI/Search capacity assertions (P2)
+## TB-916 ? Consumed OpenAI/Search capacity assertions (P2) — **Done** (2026-12-04)
 
 **Window:** V2 ? WAF Performance Efficiency pillar 2026-07-20.
 
@@ -24530,7 +24530,7 @@ Private-beta access-path P0: prove tenant scope cannot be steered by forged x-te
 
 ---
 
-## TB-918 ? ACR geo-replication dead variables (P3)
+## TB-918 ? ACR geo-replication dead variables (P3) — **Done** (2026-12-04)
 
 **Window:** V2 ? WAF Reliability pillar 2026-07-20 (code hygiene).
 
@@ -52318,7 +52318,7 @@ If the brief is short, `buildEvidenceBackedIntakeBrief` writes boilerplate from 
 
 **Depends on:** **TB-2402**, **TB-2106**, **TB-1981**.
 
-## TB-2408 — Paired engine-strength evaluation (P2) — **Open**
+## TB-2408 — Paired engine-strength evaluation (P2) — **Done** (2026-12-04)
 
 **Window:** V2. **Size:** L.
 
@@ -52354,7 +52354,19 @@ If the brief is short, `buildEvidenceBackedIntakeBrief` writes boilerplate from 
 
 **Depends on:** **SA-10**, **SA-13**, **TB-2409**.
 
-## TB-2411 — Adaptive analysis depth and compute budget (P2) — **Open**
+## TB-2413 — SecureNow contingency propagation (P1) — **Done** (2026-12-04)
+
+**Window:** V2. **Size:** L.
+
+**Why:** Operators need to understand downstream attack-path collapse when a shared identity, hub, DNS zone, Key Vault, or broker is unavailable — without mutating Azure.
+
+**Approach:** Apply ordered common-mode hypotheses against ranked SecureNow paths; remove paths whose hops traverse matching node id patterns; record per-step path counts, removed path ids, and an explicit simulation disclaimer.
+
+**Acceptance:** Deterministic output for the same ranked paths and hypothesis set. Every step cites removed paths and remaining path count. Output is labeled simulation-only.
+
+**Depends on:** **TB-2410**.
+
+## TB-2411 — Adaptive analysis depth and compute budget (P2) — **Done** (2026-12-04)
 
 **Window:** V2. **Size:** L.
 
@@ -52366,7 +52378,7 @@ If the brief is short, `buildEvidenceBackedIntakeBrief` writes boilerplate from 
 
 **Depends on:** **TB-2402**, **TB-2404**, **TB-2405**, **TB-2409**.
 
-## TB-2412 — Proposed-state what-if planning (P2) — **Open**
+## TB-2412 — Proposed-state what-if planning (P2) — **Done** (2026-12-04) *(thin slice)*
 
 **Window:** V2. **Size:** XL.
 
@@ -52377,3 +52389,15 @@ If the brief is short, `buildEvidenceBackedIntakeBrief` writes boilerplate from 
 **Acceptance:** A what-if run cannot mutate Azure or the observed snapshot. Each delta identifies the changed premise and affected evaluation dimension. Proposed-state conclusions are never presented as observed facts, and stale or missing evidence produces an explicit limitation.
 
 **Depends on:** **TB-2410**, **SA-12**, **SA-13**, **TB-2409**.
+
+## TB-2414 — Information-gain investigation order (P2) — **Done** (2026-12-04)
+
+**Window:** V2. **Size:** M.
+
+**Why:** Investigators need the next evidence question that can change an open hypothesis without folding severity and confidence into a single priority score.
+
+**Approach:** Rank candidates by marginal unresolved high-severity assertions, then open assertion count, with stable tie-breakers.
+
+**Acceptance:** Ordering is deterministic for the same candidate set. No combined severity×confidence score is used.
+
+**Depends on:** **TB-2411**.
