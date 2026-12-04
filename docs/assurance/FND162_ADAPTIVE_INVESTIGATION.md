@@ -45,3 +45,19 @@ python scripts/assurance/evaluate_adaptive_investigation.py \
 ```
 
 The comparison exits with 0 for an advisory pass, 1 for mismatch or insufficient product evidence, or 2 for malformed or incorrectly pinned input. An actual product comparison depends on separate FND-157–161 receipt producers. The checked-in fixtures and test receipts exercise the assurance contract, not either product's live scheduler.
+
+## Source-linked planner comparison
+
+Build the existing `fnd162-budget-reservation` project and run
+`compare_review_work_to_oracle.py --assembly <path-to-BudgetReservationAssurance.dll>`.
+The adapter runs the actual review planner and admission code with a fixture store. It sees the
+reviewed choice metadata first and receives each synthetic result only after committing a hold.
+Only API calls and worker time are modeled by this adapter. It does not claim to meter tokens or
+compute, exercise a hosted worker, or authorize promotion.
+
+At master `eb00796ff755` with this test adapter, the shared-check world matched the oracle
+(9 of 9). The critical check remained unresolved. In the reserve world, the planner verified
+the critical item without letting optional work consume reserved capacity, but left the
+routine check unexecuted (10 of 13). The existing admission store retains the floor after the
+critical result and the reference allows the remaining routine work. The command reports this
+gap with exit 1 rather than masking it by lowering the floor.

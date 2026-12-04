@@ -9,3 +9,7 @@ No credentials, tenant IDs, production calls, scaling settings or deployment end
 ## v2 partial real-path benchmark
 
 The `document-ingestion` fixture now runs the real `StructureAwareTextChunker`; `retrieval` runs the real `SimpleTextChunker` from `ArchLucid.Retrieval` using deterministic generated Markdown. Input construction happens before timed execution. These are genuine application components but do **not** constitute complete document ingestion, embedding, SQL persistence, search, or architecture review. `graph-analysis` retains its synthetic arithmetic fixture and must not be reported as product graph throughput. Calibration applicability is limited to the exercised chunker operation on the runner environment. Benchmark validity and CI execution remain to be confirmed.
+
+## Disposable review burst envelope
+
+Run `python3 scripts/assurance/review_burst_capacity.py` to compare a fixed review burst under independently varied worker, SQL, and model limits. The output shows the assumed rates, ties, and idealized drain time. It is an arithmetic rehearsal, not measured throughput or a forecast. It assumes steady rates and does not model startup, queues, retries, or latency distributions. Use the existing measured workload runner for a calibrated estimate.
