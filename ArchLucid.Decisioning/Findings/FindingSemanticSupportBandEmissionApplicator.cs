@@ -45,6 +45,9 @@ public static class FindingSemanticSupportBandEmissionApplicator
                 continue;
 
             finding.SemanticSupportBand = scoredBand;
+            finding.SemanticSupportBandScorerVersion = llmBand is null
+                ? FindingSemanticSupportBandScorerVersions.As057QuoteOverlapV2
+                : null;
         }
     }
 
