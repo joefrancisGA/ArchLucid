@@ -82,7 +82,13 @@ export const TAB_SURFACE_TRAFFIC_ROWS: readonly UiRouteTrafficRow[] = [
     path: "/architecture/reviews/[reviewId]?reviewTab=decisions-remediation" as const,
     section: "Tab surface",
     note: "Create-home-only reviewTab (TB-1836, TB-2363) - mounts on ArchitectureCreatedWorkspace when fromGeneration+create-architecture and no sealed review record; ignored on committed ReviewDetailWorkspace (committed packages use reviewTab only; twin reviewTab=decisions-remediation on committed chrome). above ArchitectureCreatedClarificationsPanel (missing items + open questions). Sibling REA = activity; REG = governance; RED = diagram; REE = evidence; REF = findings; REO = overview. Clarifications only - not a signed-record Sources trail.tab-surface ceiling below parent hub Evidence band; hard-caps higher Evidence without sealed-record diligence Sources trail. Owner pass: Evidence chrome shipped; cannot improve further toward 80 without turning this into a sealed-record diligence Sources trail.",
-    noteMustContain: ["Create-home-only", "ignored on committed ReviewDetailWorkspace", "reviewTab only", "cannot improve further toward 80"],
+    noteMustContain: [
+      "Create-home-only",
+      "ignored on committed ReviewDetailWorkspace",
+      "reviewTab only",
+      "reviewTab=decisions-remediation",
+      "cannot improve further toward 80",
+    ],
   },
   /** Traffic workbook row ID for create-home Diagram reviewTab. Owner backlog shorthand: RED. */
   {
