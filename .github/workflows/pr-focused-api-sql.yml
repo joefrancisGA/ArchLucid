@@ -1,282 +1,43 @@
-name: Focused API SQL validation
-
-on:
-  pull_request:
-    branches: [main, master]
-    paths:
-      - '.github/workflows/pr-focused-api-sql.yml'
-      - 'scripts/ci/run_disposable_api_sql_smoke.sh'
-      - 'scripts/ci/run_focused_api_sql.py'
-      - 'scripts/ci/build_product_capability_map.py'
-      - 'docs/architecture/data/product-capability-map.json'
-      - 'scripts/ci/focused-api-sql-cases.txt'
-      - 'scripts/ci/tests/test_run_disposable_api_sql_smoke.py'
-      - 'scripts/ci/tests/test_run_focused_api_sql.py'
-      - 'ArchLucid.Api.Tests/AuthorityPipelineCommittedInventorySqlIntegrationTests.cs'
-      - 'ArchLucid.Api.Tests/Fnd116StorageConflictSqlIntegrationTests.cs'
-      - 'ArchLucid.Application.Tests/Findings/Fnd116EvidenceConflictAdjudicationTests.cs'
-      - 'ArchLucid.Application.Tests/Runs/Orchestration/Fnd116CommitConflictGateTests.cs'
-      - 'ArchLucid.Api.Tests/PreSealFindingConflictSqlIntegrationTests.cs'
-      - 'ArchLucid.Api/Controllers/Governance/GovernancePreCommitSimulationController*.cs'
-      - 'ArchLucid.Application/Findings/PreSealFindingConflictReviewService.cs'
-      - 'ArchLucid.Application/Governance/IFinalizeReadinessService.cs'
-      - 'ArchLucid.Application/Governance/FinalizeReadinessService.cs'
-      - 'ArchLucid.Application/Runs/Orchestration/Pipeline/AuthorityRecoveryPipeline.cs'
-      - 'ArchLucid.Application/Runs/Orchestration/Pipeline/AuthorityPipelineExecuteWorkHandler.cs'
-      - 'ArchLucid.Decisioning/Findings/EvidenceBoundFindingDeduplication.cs'
-      - 'ArchLucid.Decisioning.Tests/Findings/EvidenceBoundFindingDeduplicationTests.cs'
-      - 'ArchLucid.Application.Tests/Runs/Orchestration/Commit/AuthorityCommitRecoveryVerifierTests.cs'
-      - 'ArchLucid.Application.Tests/Analysis/AnalysisExecutionBudgetTests.cs'
-      - 'ArchLucid.Application/Analysis/AnalysisExecutionBudget.cs'
-      - 'ArchLucid.Application/Runs/Orchestration/AuthorityRunQueuedPipelineCompleter.cs'
-      - 'ArchLucid.Api.Tests/OperationalSecurity/SecureNowPublicIpAssessmentHttpTests.cs'
-      - 'ArchLucid.Api.Tests/FocusedBoundaryTestEvidence.cs'
-      - 'ArchLucid.Api/Controllers/OperationalSecurity/SecureNowFreeArchitectureDiagramController.cs'
-      - 'ArchLucid.Api/Controllers/OperationalSecurity/SecureNowPublicIpAssessmentController.cs'
-      - 'ArchLucid.Api.Tests/Security/AuditExportTenantIsolationIntegrationTests.cs'
-      - 'ArchLucid.Api.Tests/AuthorityGoldenCohortEvidenceTests.cs'
-      - 'ArchLucid.Application/InfraEvidence/AuditEvidence/AuditEvidenceSnapshotCollectionService.cs'
-      - 'ArchLucid.Application/Runs/RunPolicyPackPinService.cs'
-      - 'ArchLucid.Api.Tests/GoldenCohortCreateSqlOwnershipTests.cs'
-      - 'ArchLucid.Application/Runs/Orchestration/ArchitectureRunCreateOrchestrator*.cs'
-      - 'ArchLucid.Application/Runs/Query/Stages/RunFindingsCsvExportStage.cs'
-      - 'ArchLucid.Application/Reporting/ArchitectureRunFindingsCsvFormatter.cs'
-      - 'ArchLucid.Application.Tests/Reporting/ArchitectureRunFindingsCsvFormatterTests.cs'
-      - 'ArchLucid.Application.Tests/Analysis/Fnd083DurableLineageSqlRehearsalTests.cs'
-      - 'scripts/assurance/verify_december_golden_cohort_attribution.py'
-      - 'scripts/assurance/verify_fresh_golden_trace_pair.py'
-      - 'scripts/ci/tests/test_verify_fresh_golden_trace_pair.py'
-      - 'ArchLucid.Api.Tests/Security/SecurityCommittedRunSeed.cs'
-      - 'ArchLucid.Api/Controllers/Authority/RunsExportController.cs'
-      - 'ArchLucid.Api/Controllers/Authority/RunsExportController.SealedManifestGuard.cs'
-      - 'ArchLucid.Api/Controllers/Pilots/PilotsController.Packs.cs'
-      - 'ArchLucid.Api/Controllers/Pilots/PilotsController.SealedManifestGuard.cs'
-      - 'ArchLucid.Application/Runs/Finalization/**'
-      - 'ArchLucid.Application/Runs/Orchestration/Pipeline/Stages/AuthorityPipelineArtifactsStage.cs'
+name: Focused golden create and FND-120 mounted policy
+# Evidence branch only. Do not merge this workflow override.
+"on":
+  push:
+    branches: [evidence/golden-create-fnd120-20261204]
 
 permissions:
   contents: read
-  pull-requests: read
-
-concurrency:
-  group: focused-api-sql-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
 
 jobs:
-  focused-api-sql:
-    name: Focused API SQL cases
+  proof:
+    name: Verify SQL create ownership and mounted operational safety policy
     runs-on: ubuntu-latest
-    timeout-minutes: 28
+    timeout-minutes: 26
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
-
-      - name: Select targeted finding checks
-        id: finding_checks
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          set -euo pipefail
-          paths=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --jq '.[].filename')
-          if grep -Eq '(^|/)(GoldenCohortCreateSqlOwnershipTests|ArchitectureRunCreateOrchestrator[^/]*)\.cs$' <<<"$paths"; then
-            echo "golden_create_ownership=true" >> "$GITHUB_OUTPUT"
-          fi
-          if grep -Eq '(^|/)(pr-focused-api-sql\.yml|PreSealFindingConflict[^/]*\.cs|AuthorityRecoveryPipeline\.cs|AuthorityPipelineExecuteWorkHandler\.cs|IFinalizeReadinessService\.cs|FinalizeReadinessService\.cs|GovernancePreCommitSimulationController[^/]*\.cs)$' <<<"$paths"; then
-            echo "preseal=true" >> "$GITHUB_OUTPUT"
-          fi
-          if grep -Eq '(^|/)EvidenceBoundFindingDeduplication(Tests)?\.cs$' <<<"$paths"; then
-            echo "dedup=true" >> "$GITHUB_OUTPUT"
-          fi
-          if grep -Eq '(^|/)Fnd116(StorageConflictSqlIntegrationTests|EvidenceConflictAdjudicationTests|CommitConflictGateTests)\.cs$' <<<"$paths"; then
-            echo "fnd116=true" >> "$GITHUB_OUTPUT"
-          fi
-          if grep -Eq '(^|/)(AuthorityGoldenCohortEvidenceTests|RunFindingsCsvExportStage|ArchitectureRunFindingsCsvFormatter)\.cs$' <<<"$paths"; then
-            echo "same_tenant_cache=true" >> "$GITHUB_OUTPUT"
-          fi
-          if grep -Eq '(^|/)(AuthorityGoldenCohortEvidenceTests\.cs|pr-focused-api-sql\.yml|run_focused_api_sql\.py|focused-api-sql-cases\.txt|verify_december_golden_cohort_attribution\.py)$' <<<"$paths"; then
-            echo "authority_evidence=true" >> "$GITHUB_OUTPUT"
-          fi
-          if grep -Fxq 'ArchLucid.Application.Tests/Analysis/Fnd083DurableLineageSqlRehearsalTests.cs' <<<"$paths" ||
-             grep -Eq '(^|/)(AuthorityGoldenCohortEvidenceTests|AuditEvidenceSnapshotCollectionService|RunPolicyPackPinService)\.cs$|(^|/)(verify_fresh_golden_trace_pair|test_verify_fresh_golden_trace_pair)\.py$' <<<"$paths"; then
-            echo "release_rehearsal=true" >> "$GITHUB_OUTPUT"
-          fi
-
-          if grep -Eq '(^|/)(pr-focused-api-sql\.yml|run_focused_api_sql\.py|run_disposable_api_sql_smoke\.sh|build_product_capability_map\.py|product-capability-map\.json|focused-api-sql-cases\.txt|FocusedBoundaryTestEvidence\.cs|SecureNowPublicIpAssessment(HttpTests|Controller)\.cs|SecureNowFreeArchitectureDiagramController\.cs|AuditExportTenantIsolationIntegrationTests\.cs|SecurityCommittedRunSeed\.cs|RunsExportController(\.SealedManifestGuard)?\.cs|PilotsController\.(Packs|SealedManifestGuard)\.cs)$' <<<"$paths"; then
-            echo "first_session_boundaries=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Verify the focused SQL runner and wrapper
-        run: python3 -m unittest discover -s scripts/ci/tests -p 'test_run_*api_sql*.py' -v
-
+          fetch-depth: 3
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-
-      - name: Build API test project in Release
-        id: api_release_build
-        run: dotnet build ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release -p:TreatWarningsAsErrors=true
-
-      - name: Rehearse release evidence in disposable SQL
-        if: steps.finding_checks.outputs.release_rehearsal == 'true' && github.event.pull_request.head.repo.full_name == github.repository
-        id: release_rehearsal
-        continue-on-error: true
-        env:
-          ARCHLUCID_FRESH_GOLDEN_TRACE_DIRECTORY: ${{ runner.temp }}/fresh-golden-traces
-        run: >-
-          exec bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/focused-release-rehearsal"
-          --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Fresh_golden_anchor_retains_both_decision_traces_for_comparison
-          --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Changed_policy_rejects_old_pin_at_committed_replay_and_new_admission_seals
-          --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Imported_curated_policy_preserves_provider_mapping_and_rationale_in_review
-          --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Sealed_audit_download_hashes_the_new_receipt_without_replacing_historical_evidence
-
-      - name: Check the retained fresh golden pair without reading the historical lock
-        if: steps.release_rehearsal.outcome == 'success'
-        run: |
-          python3 -m unittest discover -s scripts/ci/tests -p 'test_verify_fresh_golden_trace_pair.py'
-          python3 scripts/assurance/verify_fresh_golden_trace_pair.py "$RUNNER_TEMP/fresh-golden-traces"
-
-      - uses: actions/upload-artifact@v7
-        if: always() && steps.finding_checks.outputs.release_rehearsal == 'true' && github.event.pull_request.head.repo.full_name == github.repository
-        with:
-          name: focused-release-rehearsal
-          path: |
-            ${{ runner.temp }}/focused-release-rehearsal/summary.json
-            ${{ runner.temp }}/fresh-golden-traces/gc-001-fresh-a.json
-            ${{ runner.temp }}/fresh-golden-traces/gc-001-fresh-b.json
-            ${{ runner.temp }}/fresh-golden-traces/gc-001-fresh-comparison.json
-          retention-days: 3
-          if-no-files-found: ignore
-
-      - name: Verify Authority-native evidence independently of locked simulator drift
-        if: steps.finding_checks.outputs.authority_evidence == 'true'
-        id: authority_evidence
-        continue-on-error: true
-        run: >-
-          exec bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/focused-api-sql-authority-evidence"
-          --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Pinned_typed_inventory_produces_a_scoped_cited_finding_and_verified_seal
-          --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Missing_optional_inventory_holds_the_named_check_without_inventing_a_finding
-          --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Missing_policy_required_inventory_fails_before_a_manifest_can_be_sealed
-          --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.New_inventory_without_public_ip_does_not_rewrite_sealed_review_artifacts
-          --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Pinned_app_and_database_are_reported_without_claiming_coverage_or_missing_sql
-
-      - name: Verify the golden-cohort SQL create path and writer ownership
-        if: steps.finding_checks.outputs.golden_create_ownership == 'true'
-        run: >-
-          exec bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/focused-api-sql-golden-create"
-          --case ArchLucid.Api.Tests.GoldenCohortCreateSqlOwnershipTests.Sql_authority_create_seals_its_model_and_rejects_a_stale_writer
-
-      - name: Verify exact same-tenant warm-cache isolation case
-        if: steps.finding_checks.outputs.same_tenant_cache == 'true'
-        run: >-
-          exec bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/focused-api-sql-same-tenant-cache"
-          --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Same_tenant_other_project_cannot_read_replay_or_export_a_warm_snapshot
-
-      - name: Verify both exact first-session HTTP boundary cases
-        id: first_session_boundary_batch
-        if: steps.finding_checks.outputs.first_session_boundaries == 'true'
-        run: >-
-          exec bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/focused-api-sql-first-session"
-          --case ArchLucid.Api.Tests.OperationalSecurity.SecureNowPublicIpAssessmentHttpTests.Explicit_free_grant_allows_only_the_SecureNow_read_and_does_not_unlock_premium_paths
-          --case ArchLucid.Api.Tests.Security.AuditExportTenantIsolationIntegrationTests.Copying_sealed_review_download_links_cannot_cross_tenant_scope
-
-      - name: Require passing results for both selected first-session boundary tests
-        if: ${{ !cancelled() && steps.finding_checks.outputs.first_session_boundaries == 'true' }}
-        env:
-          BOUNDARY_BATCH_OUTCOME: ${{ steps.first_session_boundary_batch.outcome }}
+      - name: Build the exact Release evidence revision
         run: |
           set -euo pipefail
-          # The exact-case runner requires one passing result per selected name.
-          if [[ "$BOUNDARY_BATCH_OUTCOME" != success ]]; then
-            printf 'Required first-session SQL tests did not both pass (batch: %s).\n' \
-              "${BOUNDARY_BATCH_OUTCOME:-missing}" >&2
-            exit 1
-          fi
-          echo 'Both exact first-session SQL tests passed.'
-
-      - name: Run the focused application fixture and recovery tests
-        run: >-
-          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj
-          -c Release --no-build
-          --filter 'FullyQualifiedName~AuthorityPipelineDecisioningStageTests|FullyQualifiedName~AuthorityPipelineArtifactsStageLegacyRunIdTests|FullyQualifiedName~AuthorityCommitRecoveryVerifierTests|FullyQualifiedName~AnalysisExecutionBudgetTests|FullyQualifiedName~SecureNowRecoverySessionTests|FullyQualifiedName~Scoped_storage_tls_controls_the_gate_and_persisted_finding'
-
-      # Verify this follow-up's isolated case before running the normal smoke lane.
-      - name: Verify the invalid-inventory case in isolation
-        if: github.event.pull_request.head.ref == 'test-aspects/verify-inventory-conflict'
-        run: >-
-          exec bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/focused-api-sql-isolated"
-          --case ArchLucid.Api.Tests.AuthorityPipelineCommittedInventorySqlIntegrationTests.Repeat_finalize_rejects_a_corrupt_persisted_inventory_hash
-
-      - name: Verify the pre-seal readiness route's neighboring contracts
-        if: steps.finding_checks.outputs.preseal == 'true'
-        run: >-
-          dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj
-          -c Release --no-build
-          --filter 'FullyQualifiedName~FinalizeReadinessControllerTests|FullyQualifiedName~GovernancePreCommitSimulationControllerTests'
-
-      - name: Verify pre-seal worker restart, review readiness, and publication fencing
-        if: steps.finding_checks.outputs.preseal == 'true'
-        run: >-
-          exec bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/focused-api-sql-preseal"
-          --case ArchLucid.Api.Tests.PreSealFindingConflictSqlIntegrationTests.Approved_run_reuses_original_sql_queue_input_and_seals_only_without_other_blockers
-          --case ArchLucid.Api.Tests.PreSealFindingConflictSqlIntegrationTests.Same_pins_reuse_sql_checkpoints_and_publish_like_clean_after_interruption
-
-      - name: Verify evidence-bound finding deduplication
-        if: steps.finding_checks.outputs.dedup == 'true'
-        run: >-
-          dotnet test ArchLucid.Decisioning.Tests/ArchLucid.Decisioning.Tests.csproj
-          -c Release -p:TreatWarningsAsErrors=true --filter 'FullyQualifiedName~EvidenceBoundFindingDeduplicationTests'
-          --logger 'trx;LogFileName=fnd066.trx' --results-directory "$RUNNER_TEMP/focused-fnd066"
-
-      - name: Verify the Azure Storage conflict authority boundaries
-        if: steps.finding_checks.outputs.fnd116 == 'true'
-        run: >-
-          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj
-          -c Release --no-build
-          --filter 'FullyQualifiedName~Fnd116EvidenceConflictAdjudicationTests|FullyQualifiedName~Fnd116CommitConflictGateTests|FullyQualifiedName~Fnd116StorageCaptureCoverageTests|FullyQualifiedName~Pinned_storage_rows_hold_authority_only_when_explicit_observations_conflict'
-          --logger 'trx;LogFileName=fnd116.trx' --results-directory "$RUNNER_TEMP/focused-fnd116"
-
-      - name: Verify the mounted Azure Storage conflict and fresh capture control
-        if: steps.finding_checks.outputs.fnd116 == 'true'
-        run: >-
-          exec bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/focused-api-sql-fnd116"
-          --case ArchLucid.Api.Tests.Fnd116StorageConflictSqlIntegrationTests.Storage_capture_conflict_is_not_adjudicated_by_finding_merge_and_fresh_control_can_seal
-
-      - name: Run three cases against disposable SQL Server
-        run: exec bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/focused-api-sql"
-
-      - name: Require separately reported Authority evidence when selected
-        if: ${{ !cancelled() && steps.api_release_build.outcome == 'success' && steps.finding_checks.outputs.authority_evidence == 'true' }}
-        env:
-          AUTHORITY_EVIDENCE_OUTCOME: ${{ steps.authority_evidence.outcome }}
-        run: test "$AUTHORITY_EVIDENCE_OUTCOME" = success
-
-      - name: Require the selected release rehearsal to pass
-        if: ${{ !cancelled() && steps.api_release_build.outcome == 'success' && steps.finding_checks.outputs.release_rehearsal == 'true' && github.event.pull_request.head.repo.full_name == github.repository }}
-        env:
-          RELEASE_REHEARSAL_OUTCOME: ${{ steps.release_rehearsal.outcome }}
-        run: test "$RELEASE_REHEARSAL_OUTCOME" = success
-
-      - uses: actions/upload-artifact@v7
-        if: always() && steps.finding_checks.outputs.authority_evidence == 'true'
-        with:
-          name: authority-native-evidence-summary
-          path: ${{ runner.temp }}/focused-api-sql-authority-evidence/summary.json
-
+          test "$(git rev-parse HEAD~2)" = "af0489c290b0b9ed44bc4b8f5a331476e813a1b1"
+          test "$(git diff --name-only HEAD~2 HEAD)" = "$(printf '%s\n' '.github/workflows/pr-focused-api-sql.yml' 'ArchLucid.Api.Tests/Fnd118DependencyCoverageSqlIntegrationTests.Fnd119Continuity.cs')"
+          dotnet build ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release -m:1 -p:TreatWarningsAsErrors=true
+      - name: Run exactly both named cases on disposable SQL
+        run: |
+          set -euo pipefail
+          bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/golden-and-fnd120" \
+            --case 'ArchLucid.Api.Tests.GoldenCohortCreateSqlOwnershipTests.Sql_authority_create_seals_its_model_and_rejects_a_stale_writer' \
+            --case 'ArchLucid.Api.Tests.Fnd118DependencyCoverageSqlIntegrationTests.Both_products_render_only_matching_signed_continuity_evidence_through_authenticated_http'
+          python3 scripts/ci/verify_arc_release_trx.py "$RUNNER_TEMP/golden-and-fnd120/01/case.trx" 'Sql_authority_create_seals_its_model_and_rejects_a_stale_writer:1'
+          python3 scripts/ci/verify_arc_release_trx.py "$RUNNER_TEMP/golden-and-fnd120/02/case.trx" 'Both_products_render_only_matching_signed_continuity_evidence_through_authenticated_http:1'
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: focused-api-sql-summary
-          path: |
-            ${{ runner.temp }}/focused-api-sql/summary.json
-            ${{ runner.temp }}/focused-api-sql-first-session/summary.json
-            ${{ runner.temp }}/focused-api-sql-same-tenant-cache/summary.json
-            ${{ runner.temp }}/focused-api-sql-isolated/summary.json
-            ${{ runner.temp }}/focused-api-sql-preseal/summary.json
-            ${{ runner.temp }}/focused-api-sql-fnd116/summary.json
-            ${{ runner.temp }}/focused-fnd116/*.trx
-            ${{ runner.temp }}/focused-fnd066/*.trx
-          retention-days: 3
-          if-no-files-found: ignore
+          name: named-golden-fnd120-sql-evidence
+          path: ${{ runner.temp }}/golden-and-fnd120/
+          retention-days: 5
