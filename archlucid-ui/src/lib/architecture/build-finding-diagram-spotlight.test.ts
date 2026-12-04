@@ -47,5 +47,43 @@ describe("buildFindingDiagramSpotlight", () => {
 
     expect(text).toContain("not a package citation");
     expect(text).not.toContain("This finding cites");
+    expect(text).not.toContain("evidence-backed");
+  });
+
+  it("appends diagram citation copy when evidenceRefs include diagram:", () => {
+    const text = buildFindingDiagramSpotlight(
+      {
+        findingId: "f-4",
+        matchedNodeId: "node-a",
+        matchedNodeLabel: "Claims API",
+        matchKind: "node-id",
+      },
+      {
+        findingId: "f-4",
+        title: "Ingress policy gap",
+        wireJson: JSON.stringify({
+          relatedNodeIds: ["node-a"],
+          evidenceRefs: ["diagram:evidence-mermaid-1:api-gateway"],
+        }),
+      },
+    );
+
+    expect(text).toContain("Cited shape id api-gateway");
+    expect(text).not.toContain("evidence-backed");
+  });
+
+  it("uses stored-id-not-on-diagram copy without inventing a component", () => {
+    const text = buildFindingDiagramSpotlight(
+      {
+        findingId: "f-5",
+        matchedNodeId: null,
+        matchedNodeLabel: null,
+        matchKind: "none",
+        storedDiagramNodeIdNotOnDiagram: true,
+      },
+      { findingId: "f-5", title: "Orphan node citation" },
+    );
+
+    expect(text).toBe("Stored diagram node id was not on this diagram.");
   });
 });
