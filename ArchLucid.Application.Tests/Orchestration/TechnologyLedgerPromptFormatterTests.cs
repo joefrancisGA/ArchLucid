@@ -111,4 +111,26 @@ public sealed class TechnologyLedgerPromptFormatterTests
             CreatedUtc = createdUtc,
             UpdatedUtc = createdUtc,
         };
+
+    [Fact]
+    public void AppendLedgerEntryLines_orders_equal_roles_by_creation_time_even_when_input_is_reversed()
+    {
+        DateTime earlier = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+        DateTime later = earlier.AddMinutes(5);
+        List<TechnologyLedgerEntry> entries =
+        [
+            CreateEntry(TechnologyLedgerRole.ComputeRuntime, "Second reviewed runtime", TechnologyLedgerStatus.Chosen, later),
+            CreateEntry(TechnologyLedgerRole.ComputeRuntime, "First reviewed runtime", TechnologyLedgerStatus.Chosen, earlier),
+        ];
+        StringBuilder builder = new();
+
+        TechnologyLedgerPromptFormatter.AppendLedgerEntryLines(builder, entries);
+
+        string[] ledgerRows = builder.ToString().Split('\n')
+            .Where(line => line.StartsWith("- ", StringComparison.Ordinal))
+            .ToArray();
+        ledgerRows.Should().HaveCount(2);
+        ledgerRows[0].Should().StartWith("- ComputeRuntime: First reviewed runtime");
+        ledgerRows[1].Should().StartWith("- ComputeRuntime: Second reviewed runtime");
+    }
 }

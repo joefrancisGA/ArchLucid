@@ -91,4 +91,19 @@ public sealed class CrossReviewLatestDispositionMapTests
             OccurredAtUtc = occurredAtUtc,
         };
     }
+
+    [Fact]
+    public void SelectLatestEvents_collapses_padded_and_cased_ids_to_the_latest_disposition_event()
+    {
+        FindingReviewEventRecord earlier = Event("finding-7", FindingDisposition.Deferred, BaseUtc);
+        FindingReviewEventRecord latest = Event("  FINDING-7  ", FindingDisposition.Remediated, BaseUtc.AddHours(1));
+        FindingReviewEventRecord note = Event("finding-7", null, BaseUtc.AddHours(2));
+
+        IReadOnlyList<FindingReviewEventRecord> selected = CrossReviewLatestDispositionMap.SelectLatestEvents(
+            [note, latest, earlier]);
+
+        selected.Should().ContainSingle().Which.Should().BeSameAs(latest);
+        CrossReviewLatestDispositionMap.Build([note, latest, earlier])["finding-7"]
+            .Should().Be(FindingDisposition.Remediated);
+    }
 }
