@@ -51,6 +51,39 @@ public sealed class PolicyPackToggleCompareMarkdownTests
     }
 
     [Fact]
+    public void Build_bundled_rows_preserve_the_priority_floor_column_even_when_empty()
+    {
+        string markdown = PolicyPackToggleCompareMarkdown.Build(new PolicyPackToggleCompareSnapshot
+        {
+            FilteredRuleKeyRows = [],
+            BundledP1Rows =
+            [
+                new()
+                {
+                    Posture = "Fixed floor",
+                    PackOrRuleKey = "cost-pack.json",
+                    PriorityFloor = "80",
+                    FindingTitle = "Cost ceiling missing",
+                    PolicyRuleId = "cost-001",
+                },
+                new()
+                {
+                    Posture = "No floor",
+                    PackOrRuleKey = "capacity-pack.json",
+                    FindingTitle = "Capacity target missing",
+                    PolicyRuleId = "capacity-001",
+                },
+            ],
+        });
+
+        string[] lines = markdown.Split('\n');
+        lines.Should().ContainInOrder(
+            "| Posture | Pack content file | Priority floor | Finding title | PolicyRuleId |",
+            "| Fixed floor | cost-pack.json | 80 | Cost ceiling missing | cost-001 |",
+            "| No floor | capacity-pack.json |  | Capacity target missing | capacity-001 |");
+    }
+
+    [Fact]
     public void Build_escapes_pipe_characters_in_table_cells()
     {
         string markdown = PolicyPackToggleCompareMarkdown.Build(new PolicyPackToggleCompareSnapshot
