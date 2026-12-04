@@ -51,7 +51,7 @@ export const EVALUATION_SOURCES_TITLE_SURFACES: readonly EvaluationSourcesSurfac
   { slug: "signup", kind: "marketing", module: SOURCES_AND_CLAIM_STRIP_REGISTRY_MODULE },
   { slug: "signup-verify", kind: "marketing", module: SOURCES_AND_CLAIM_STRIP_REGISTRY_MODULE },
   { slug: "trust-center", kind: "marketing", module: SOURCES_AND_CLAIM_STRIP_REGISTRY_MODULE },
-  { slug: "welcome", kind: "marketing", module: SOURCES_AND_CLAIM_STRIP_REGISTRY_MODULE },
+  { slug: "welcome", kind: "marketing", module: "components/marketing/WelcomeEvidenceOrientationStrip.tsx" },
   { slug: "why", kind: "marketing", module: SOURCES_AND_CLAIM_STRIP_REGISTRY_MODULE },
   {
     slug: "architecture-overview",

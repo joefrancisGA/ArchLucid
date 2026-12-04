@@ -130,6 +130,29 @@ function mapListedOptionalStringCollapsingWhitespace(value: unknown): string | n
   return trimmed.length > 0 ? trimmed : null;
 }
 
+/** Stored empty string stays `""`; whitespace-only payloads become null. */
+function mapListedOptionalStringPreservingStoredEmpty(value: unknown): string | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  if (value.length === 0) {
+    return "";
+  }
+
+  const trimmed = value.trim();
+
+  if (trimmed.length === 0) {
+    return null;
+  }
+
+  return trimmed;
+}
+
 function mapListedOptionalString(value: unknown): string | null {
   return mapListedOptionalStringCollapsingWhitespace(value);
 }
@@ -140,7 +163,15 @@ function mapListedOptionalExpirationUtc(value: unknown): string | null {
     return null;
   }
 
+  if (secureNowQuestionDispositionPostExpirationTimestampUnparsable(mapped)) {
+    return null;
+  }
+
   return mapped;
+}
+
+function mapListedOptionalStatus(value: unknown): string | null {
+  return mapListedOptionalStringCollapsingWhitespace(value);
 }
 
 function parseJsonBooleanOrNull(value: unknown): boolean | null {
@@ -499,8 +530,8 @@ export function mapSecureNowQuestionDisposition(raw: Record<string, unknown>): S
     source: mapDispositionRequiredString(raw.source),
     scopeKind: mapDispositionRequiredString(raw.scopeKind),
     status: mapDispositionRequiredString(raw.status),
-    answerCode: mapListedOptionalStringPreservingEmpty(raw.answerCode),
-    answerText: mapListedOptionalStringPreservingEmpty(raw.answerText),
+    answerCode: mapListedOptionalStringCollapsingWhitespace(raw.answerCode),
+    answerText: mapListedOptionalStringCollapsingWhitespace(raw.answerText),
     reason: mapDispositionRequiredString(raw.reason),
     expirationUtc: mapDispositionRequiredString(raw.expirationUtc),
     isExpired: mapJsonBoolean(raw.isExpired),
@@ -610,31 +641,31 @@ function mapListedAnswerCodes(value: unknown): readonly string[] | null {
   return value
     .filter((entry): entry is string => typeof entry === "string")
     .map((entry) => entry.trim())
-    ;
+    .filter((entry) => entry.length > 0);
 }
 
 function mapQuestion(raw: Record<string, unknown>): SecureNowQuestion {
   return {
     dispositionId: mapListedOptionalString(raw.dispositionId),
     snapshotId: typeof raw.snapshotId === "string" ? raw.snapshotId.trim() : "",
-    subscriptionId: mapListedOptionalStringPreservingEmpty(raw.subscriptionId),
-    resourceId: mapListedOptionalStringPreservingEmpty(raw.resourceId),
+    subscriptionId: mapListedOptionalStringPreservingStoredEmpty(raw.subscriptionId),
+    resourceId: mapListedOptionalStringPreservingStoredEmpty(raw.resourceId),
     questionKey: mapListedOptionalString(raw.questionKey),
-    source: mapListedOptionalStringPreservingEmpty(raw.source),
-    scopeKind: mapListedOptionalStringPreservingEmpty(raw.scopeKind),
-    status: typeof raw.status === "string" ? raw.status.trim() : null,
+    source: mapListedOptionalStringPreservingStoredEmpty(raw.source),
+    scopeKind: mapListedOptionalStringPreservingStoredEmpty(raw.scopeKind),
+    status: mapListedOptionalStatus(raw.status),
     questionText: mapListedQuestionText(raw.questionText),
     resourceType: mapListedOptionalString(raw.resourceType),
     resourceName: mapListedOptionalString(raw.resourceName),
     reasonText: mapListedOptionalStringPreservingEmpty(raw.reasonText),
     sourceLine: mapListedOptionalStringPreservingEmpty(raw.sourceLine),
     answerCodes: mapListedAnswerCodes(raw.answerCodes),
-    evidenceFingerprint: mapListedOptionalStringPreservingEmpty(raw.evidenceFingerprint),
+    evidenceFingerprint: mapListedOptionalStringPreservingStoredEmpty(raw.evidenceFingerprint),
     expirationUtc: mapListedOptionalExpirationUtc(raw.expirationUtc),
     isExpired: mapJsonBooleanOrNull(raw.isExpired),
-    answerCode: mapListedOptionalStringPreservingEmpty(raw.answerCode),
-    answerText: mapListedOptionalStringPreservingEmpty(raw.answerText),
-    reason: mapListedOptionalStringPreservingEmpty(raw.reason),
+    answerCode: mapListedOptionalString(raw.answerCode),
+    answerText: mapListedOptionalString(raw.answerText),
+    reason: mapListedOptionalString(raw.reason),
   };
 }
 
