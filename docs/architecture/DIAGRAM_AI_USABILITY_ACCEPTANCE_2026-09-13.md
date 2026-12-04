@@ -15,7 +15,8 @@ Kernel: **LLM Mermaid is not the diagram of record.** Structured `ArchitectureDi
 | DAU-10 | Inferred notes + regenerate merge | Shipped (this lane) |
 | DAU-11 | Vision opt-in desk | Shipped (this lane) |
 | DAU-12 | Honesty ratchet + acceptance | Shipped (this document + tests) |
-| DAU-06–08 | Path highlight, reconcile overlay, etc. | Not started |
+| DAU-06 | Path highlight (X→Y) | Shipped (this branch) |
+| DAU-07–08 | Spotlight narration, reconcile overlay | Not started |
 
 ## Done tests (kernel)
 
@@ -31,6 +32,9 @@ Kernel: **LLM Mermaid is not the diagram of record.** Structured `ArchitectureDi
 - `archlucid-ui/src/lib/infra-evidence/build-diagram-walkthrough.test.ts`
 - `archlucid-ui/src/lib/infra-evidence/resolve-infra-evidence-outline-node-provenance-class.test.ts`
 - `archlucid-ui/src/lib/architecture/build-architecture-diagram-walkthrough.test.ts`
+- `ArchLucid.ArtifactSynthesis.Tests` (`DiagramVisiblePathFinder`)
+- `archlucid-ui/src/lib/infra-evidence/diagram-visible-path-finder.test.ts`
+- `archlucid-ui/src/lib/infra-evidence/resolve-diagram-outline-path-endpoint.test.ts`
 
 ## Residuals (honest)
 

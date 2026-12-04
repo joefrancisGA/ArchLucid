@@ -7,6 +7,8 @@ export type DiagramViewPlan = {
   readonly snapshotId: string | null;
   readonly cloudResourceId: string | null;
   readonly fitTargetNodeId: string | null;
+  readonly pathFromNodeId: string | null;
+  readonly pathToNodeId: string | null;
   readonly honestyLabel: string | null;
 };
 

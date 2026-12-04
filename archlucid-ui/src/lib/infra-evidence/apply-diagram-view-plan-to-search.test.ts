@@ -13,6 +13,8 @@ const basePlan: DiagramViewPlan = {
   snapshotId: "22222222-2222-2222-2222-222222222222",
   cloudResourceId: null,
   fitTargetNodeId: null,
+  pathFromNodeId: null,
+  pathToNodeId: null,
   honestyLabel: "Proposed view — existing diagram modes only",
 };
 

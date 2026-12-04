@@ -78,6 +78,12 @@ function parseDiagramViewPlan(raw: unknown): DiagramViewPlan | null {
     fitTargetNodeId: typeof row.fitTargetNodeId === "string" && row.fitTargetNodeId.trim().length > 0
       ? row.fitTargetNodeId.trim()
       : null,
+    pathFromNodeId: typeof row.pathFromNodeId === "string" && row.pathFromNodeId.trim().length > 0
+      ? row.pathFromNodeId.trim()
+      : null,
+    pathToNodeId: typeof row.pathToNodeId === "string" && row.pathToNodeId.trim().length > 0
+      ? row.pathToNodeId.trim()
+      : null,
     honestyLabel: typeof row.honestyLabel === "string" ? row.honestyLabel.trim() : null,
   };
 }
