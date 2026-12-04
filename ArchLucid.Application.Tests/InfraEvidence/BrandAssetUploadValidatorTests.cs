@@ -22,6 +22,23 @@ public sealed class BrandAssetUploadValidatorTests
         result.FileExtension.Should().Be(".png");
     }
 
+    [Theory]
+    [InlineData(508, "", true)]
+    [InlineData(509, "", false)]
+    [InlineData(506, "😀", true)]
+    [InlineData(507, "😀", false)]
+    public void Validate_checks_filename_storage_width_without_truncating(int asciiLength, string suffix, bool expected)
+    {
+        string fileName = new string('a', asciiLength) + suffix + ".png";
+
+        BrandAssetValidationResult result = BrandAssetUploadValidator.Validate(MinimalPng, fileName);
+
+        result.Succeeded.Should().Be(expected);
+
+        if (!expected)
+            result.ErrorMessage.Should().Contain("file name").And.Contain("512");
+    }
+
     [Fact]
     public void Validate_rejects_oversized_asset()
     {
