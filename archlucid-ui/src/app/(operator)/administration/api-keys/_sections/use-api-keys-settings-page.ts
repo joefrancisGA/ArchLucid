@@ -54,7 +54,11 @@ export type ApiKeysSettingsLoadState =
   | { status: "idle" }
   | { status: "loading" }
   | { status: "ready"; settings: AdminApiKeySettingsResponse }
-  | { status: "blocked"; note: string; reason?: "session_expired" | "forbidden" };
+  | {
+      status: "blocked";
+      note: string;
+      reason?: "session_expired" | "forbidden" | "surface_disabled";
+    };
 
 function resolveSlotStatusLabel(slot: ApiKeySlotStatusDto | undefined): string {
   if (slot?.isConfigured !== true) {
