@@ -91,4 +91,19 @@ public sealed class BulkEvidenceUploadBatchSelectorTests
 
         return mock;
     }
+
+    [Fact]
+    public void SelectBatch_caps_an_oversized_request_and_keeps_the_remaining_slice()
+    {
+        IFormFileCollection files = BuildFiles(203);
+
+        IReadOnlyList<IFormFile> first = BulkEvidenceUploadBatchSelector.SelectBatch(files, "0", 500);
+        IReadOnlyList<IFormFile> remaining = BulkEvidenceUploadBatchSelector.SelectBatch(files, "1", 500);
+
+        first.Should().HaveCount(200);
+        first[0].FileName.Should().Be("file-0.txt");
+        first[^1].FileName.Should().Be("file-199.txt");
+        remaining.Select(file => file.FileName).Should()
+            .Equal("file-200.txt", "file-201.txt", "file-202.txt");
+    }
 }
