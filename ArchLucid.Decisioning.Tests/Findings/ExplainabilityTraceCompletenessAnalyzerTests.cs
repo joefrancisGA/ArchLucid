@@ -169,6 +169,27 @@ public sealed class ExplainabilityTraceCompletenessAnalyzerTests
     }
 
     [Fact]
+    public void AnalyzeSnapshot_combines_case_variants_of_the_same_engine()
+    {
+        FindingsSnapshot snapshot = new()
+        {
+            Findings =
+            [
+                new Finding { FindingId = "f-1", EngineType = "capacity", Trace = new ExplainabilityTrace { Notes = ["Observed demand."] } },
+                new Finding { FindingId = "f-2", EngineType = "CAPACITY", Trace = new ExplainabilityTrace() },
+            ],
+        };
+
+        TraceCompletenessSummary summary = ExplainabilityTraceCompletenessAnalyzer.AnalyzeSnapshot(snapshot);
+
+        EngineTraceCompleteness engine = summary.ByEngine.Should().ContainSingle().Subject;
+        engine.FindingCount.Should().Be(2);
+        engine.NotesPopulatedCount.Should().Be(1);
+        engine.CompletenessRatio.Should().BeApproximately(1.0 / 14.0, 0.0001);
+        summary.OverallCompletenessRatio.Should().BeApproximately(1.0 / 14.0, 0.0001);
+    }
+
+    [Fact]
     public void AnalyzeFinding_sentinel_alternative_path_does_not_count_as_populated()
     {
         Finding finding = new()

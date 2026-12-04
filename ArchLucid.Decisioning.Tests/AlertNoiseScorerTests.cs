@@ -36,6 +36,20 @@ public sealed class AlertNoiseScorerTests
     // ──────────────────────────────────────────────────────────────────────────
 
     [Fact]
+    public void Score_EmptySimulation_WithZeroInTargetBand_ReturnsFiniteZeroScore()
+    {
+        RuleSimulationResult result = MakeResult(evaluated: 0);
+
+        NoiseScoreBreakdown score = _sut.Score(result, targetCreatedAlertCountMin: 0, targetCreatedAlertCountMax: 3);
+
+        score.CoverageScore.Should().Be(0);
+        score.NoisePenalty.Should().Be(0);
+        score.SuppressionPenalty.Should().Be(0);
+        score.DensityPenalty.Should().Be(0);
+        score.FinalScore.Should().Be(0);
+    }
+
+    [Fact]
     public void Score_ZeroMatches_CoverageScoreIsZero()
     {
         RuleSimulationResult result = MakeResult(evaluated: 10, matched: 0, wouldCreate: 0);

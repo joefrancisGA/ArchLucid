@@ -78,6 +78,27 @@ public sealed class RequirementTraceabilityAnalyzerTests
     }
 
     [Fact]
+    public void Analyze_reports_one_duplicate_gap_for_two_labels_differing_only_by_case()
+    {
+        GraphSnapshot graph = new()
+        {
+            Nodes =
+            [
+                new GraphNode { NodeId = "req-1", NodeType = GraphNodeTypes.Requirement, Label = "Availability" },
+                new GraphNode { NodeId = "req-2", NodeType = GraphNodeTypes.Requirement, Label = "availability" },
+                new GraphNode { NodeId = "req-3", NodeType = GraphNodeTypes.Requirement, Label = "Latency" },
+                new GraphNode { NodeId = "req-4", NodeType = GraphNodeTypes.Requirement, Label = " " },
+                new GraphNode { NodeId = "req-5", NodeType = GraphNodeTypes.Requirement, Label = " " },
+            ],
+        };
+
+        RequirementTraceabilityGap duplicate = RequirementTraceabilityAnalyzer.Analyze(graph)
+            .Should().ContainSingle(g => g.GapCode == "duplicate-requirement-label").Subject;
+
+        duplicate.RelatedNodeIds.Should().BeEquivalentTo(["req-1", "req-2"]);
+    }
+
+    [Fact]
     public void Analyze_blank_requirement_label_uses_not_stored_copy_in_gap_title()
     {
         GraphSnapshot graph = new()
