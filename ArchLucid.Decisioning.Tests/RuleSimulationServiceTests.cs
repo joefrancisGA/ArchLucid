@@ -31,10 +31,12 @@ public sealed class RuleSimulationServiceTests
             .ReturnsAsync([laterRun]);
         Mock<IAlertEvaluator> evaluator = new(MockBehavior.Strict);
         evaluator.Setup(x => x.Evaluate(
-                It.Is<IReadOnlyList<AlertRule>>(rules => rules.Count == 1 && rules[0].Name == "A"), initialRun))
+                It.Is<IReadOnlyList<AlertRule>>(rules => rules.Count == 1 && rules[0].Name == "A"),
+                It.Is<AlertEvaluationContext>(ctx => ctx.RunId == initialRun.RunId)))
             .Returns(Array.Empty<AlertRecord>());
         evaluator.Setup(x => x.Evaluate(
-                It.Is<IReadOnlyList<AlertRule>>(rules => rules.Count == 1 && rules[0].Name == "B"), initialRun))
+                It.Is<IReadOnlyList<AlertRule>>(rules => rules.Count == 1 && rules[0].Name == "B"),
+                It.Is<AlertEvaluationContext>(ctx => ctx.RunId == initialRun.RunId)))
             .Returns([new AlertRecord { Title = "Matched candidate B" }]);
         RuleSimulationService sut = CreateSut(
             evaluator.Object,
