@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Master /al-bug crockpot: launch Cloud Agent hunts on a schedule.
+"""Al-bug crockpot: launch Cloud Agent hunts on a schedule.
 
-Each tick launches at most one full ``/al-bug`` hunt that pushes to ``master``
-(``workOnCurrentBranch=true``), matching ``scripts/Invoke-AlBugApi.ps1``.
+Each tick launches at most one full ``/al-bug`` hunt that pushes to the target
+branch (default ``master``, ``workOnCurrentBranch=true``), matching
+``scripts/Invoke-AlBugApi.ps1``.
 
 The Actions job does **not** wait for the hunt to finish (hunts can run for hours).
-Spacing + a daily cap keep concurrent master pushes rare; use
+Spacing + a daily cap keep concurrent target-branch pushes rare; use
 ``AL_BUG_CROCKPOT_MIN_INTERVAL_MINUTES`` if hunts routinely outlast the schedule.
 
 Dry-run by default; pass ``--apply`` from GitHub Actions to launch.
@@ -170,7 +171,7 @@ def decide(
 
 
 class AlBugCrockpot:
-    """Launch one master hunt when policy allows."""
+    """Launch one hunt for the configured target branch when policy allows."""
 
     def __init__(
         self,

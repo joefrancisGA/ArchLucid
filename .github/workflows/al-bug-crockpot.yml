@@ -13,7 +13,7 @@ name: Al-bug crockpot
 
 on:
   schedule:
-    # Four attempts/day; min-interval + daily cap further throttle.
+    # Every 4 hours (6 ticks/day); min-interval + daily cap further throttle.
     - cron: "15 */4 * * *"
   workflow_dispatch:
     inputs:
