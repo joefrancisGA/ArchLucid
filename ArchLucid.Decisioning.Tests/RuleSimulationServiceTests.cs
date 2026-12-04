@@ -29,9 +29,13 @@ public sealed class RuleSimulationServiceTests
                 tenantId, workspaceId, projectId, null, null, 1, "test", CancellationToken.None))
             .ReturnsAsync([initialRun])
             .ReturnsAsync([laterRun]);
-        Mock<IAlertEvaluator> evaluator = new();
-        evaluator.Setup(x => x.Evaluate(It.IsAny<IReadOnlyList<AlertRule>>(), It.IsAny<AlertEvaluationContext>()))
+        Mock<IAlertEvaluator> evaluator = new(MockBehavior.Strict);
+        evaluator.Setup(x => x.Evaluate(
+                It.Is<IReadOnlyList<AlertRule>>(rules => rules.Count == 1 && rules[0].Name == "A"), initialRun))
             .Returns(Array.Empty<AlertRecord>());
+        evaluator.Setup(x => x.Evaluate(
+                It.Is<IReadOnlyList<AlertRule>>(rules => rules.Count == 1 && rules[0].Name == "B"), initialRun))
+            .Returns([new AlertRecord { Title = "Matched candidate B" }]);
         RuleSimulationService sut = CreateSut(
             evaluator.Object,
             Mock.Of<IAlertMetricSnapshotBuilder>(),
@@ -53,6 +57,9 @@ public sealed class RuleSimulationServiceTests
 
         result.CandidateA.Outcomes.Should().ContainSingle().Which.RunId.Should().Be(initialRun.RunId);
         result.CandidateB.Outcomes.Should().ContainSingle().Which.RunId.Should().Be(initialRun.RunId);
+        result.CandidateA.WouldCreateCount.Should().Be(0);
+        result.CandidateB.WouldCreateCount.Should().Be(1);
+        result.CandidateB.Outcomes.Should().ContainSingle().Which.Title.Should().Be("Matched candidate B");
         provider.Verify(x => x.GetContextsAsync(
             tenantId, workspaceId, projectId, null, null, 1, "test", CancellationToken.None), Times.Once);
     }
