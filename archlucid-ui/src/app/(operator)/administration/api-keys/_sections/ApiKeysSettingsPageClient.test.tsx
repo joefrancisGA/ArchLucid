@@ -192,6 +192,30 @@ describe("ApiKeysSettingsPageClient", () => {
     expect(fetchMock.mock.calls.every(([path]) => !String(path).includes("/rotate"))).toBe(true);
   });
 
+  it("ignores a delayed authorization success after a second auth change expires the active session", async () => {
+    searchValue.value = "apiKeyAction=rotate_readonly";
+    const settings = () => new Response(JSON.stringify({ enabled: true, admin: {}, readOnly: {} }));
+    let resolveOld!: (value: Response) => void;
+    const oldResponse = new Promise<Response>((resolve) => { resolveOld = resolve; });
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(settings())
+      .mockReturnValueOnce(oldResponse)
+      .mockResolvedValueOnce(new Response(null, { status: 401 }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<ApiKeysSettingsPageClient />);
+    await screen.findByRole("alertdialog");
+
+    act(() => window.dispatchEvent(new Event("archlucid:auth-context-changed")));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    act(() => window.dispatchEvent(new Event("archlucid:auth-context-changed")));
+    await screen.findByRole("link", { name: "Sign in again" });
+    await act(async () => { resolveOld(settings()); await oldResponse; });
+
+    expect(within(screen.getByTestId("api-keys-settings-restricted")).getByRole("region")).toHaveFocus();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(fetchMock.mock.calls.every(([path]) => !String(path).includes("/rotate"))).toBe(true);
+  });
+
   it("returns keyboard focus to page content after dismissing a deep-linked confirmation", async () => {
     searchValue.value = "apiKeyAction=rotate_readonly";
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
