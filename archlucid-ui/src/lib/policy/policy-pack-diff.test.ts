@@ -85,4 +85,11 @@ describe("diffPolicyPackContent", () => {
   it("throws on invalid JSON", () => {
     expect(() => diffPolicyPackContent("{not-json", "{}")).toThrow();
   });
+
+  it("reports a root change when blank content is replaced by an explicit value", () => {
+    expect(diffPolicyPackContent("", "null")).toEqual([]);
+    expect(diffPolicyPackContent("", "false")).toEqual([
+      { path: "(root)", changeType: "changed", leftValue: "null", rightValue: "false" },
+    ]);
+  });
 });
