@@ -28,10 +28,20 @@ describe("architecture-intelligence-reasoning-finding-display (P-01–P-03)", ()
     expect(
       formatArchitectureIntelligenceIntegrityLabel({
         findingId: "f-1",
-        integritySet: new Set(),
+        integritySet: null,
         validationPassed: undefined,
       }),
     ).toBe(ARCHITECTURE_INTELLIGENCE_INTEGRITY_OUTCOME_NOT_STORED);
+  });
+
+  it("treats a stored empty pass list as authoritative over a validation flag", () => {
+    expect(
+      formatArchitectureIntelligenceIntegrityLabel({
+        findingId: "f-1",
+        integritySet: new Set(),
+        validationPassed: true,
+      }),
+    ).toBe("This finding id was not in the integrity-passed list.");
   });
 
   it("does not call a missing integrity id a failure", () => {
