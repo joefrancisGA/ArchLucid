@@ -28,7 +28,8 @@ public static class AdvisoryIntegrationSeed
     public static async Task<Guid> SeedDefaultScopeAuthorityRunAsync(
         IServiceProvider services, CancellationToken ct, bool pinTemporalSnapshotChain = false,
         Action<RunRecord, GraphSnapshot>? configureGraph = null,
-        Action<ManifestDocument, IManifestHashService>? configureManifest = null)
+        Action<ManifestDocument, IManifestHashService>? configureManifest = null,
+        Action<FindingsSnapshot>? configureFindings = null)
     {
         using IServiceScope scope = services.CreateScope();
         IServiceProvider serviceProvider = scope.ServiceProvider;
@@ -96,16 +97,16 @@ public static class AdvisoryIntegrationSeed
 
         await graphSnapshotRepo.SaveAsync(graph, ct);
 
-        await findingsSnapshotRepo.SaveAsync(
-            new FindingsSnapshot
-            {
-                FindingsSnapshotId = findingsSnapshotId,
-                RunId = runId,
-                ContextSnapshotId = contextSnapshotId,
-                GraphSnapshotId = graphSnapshotId,
-                CreatedUtc = createdUtc
-            },
-            ct);
+        FindingsSnapshot findings = new()
+        {
+            FindingsSnapshotId = findingsSnapshotId,
+            RunId = runId,
+            ContextSnapshotId = contextSnapshotId,
+            GraphSnapshotId = graphSnapshotId,
+            CreatedUtc = createdUtc
+        };
+        configureFindings?.Invoke(findings);
+        await findingsSnapshotRepo.SaveAsync(findings, ct);
 
         await decisionTraceRepo.SaveAsync(
             RuleAuditTraceDto.From(
