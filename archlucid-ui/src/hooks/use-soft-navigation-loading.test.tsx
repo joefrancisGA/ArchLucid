@@ -148,7 +148,9 @@ describe("useSoftNavigationLoading", () => {
     expect(result.current.isNavigating).toBe(true);
 
     unmount();
-    await vi.advanceTimersByTimeAsync(SOFT_NAVIGATION_TIMEOUT_MS);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SOFT_NAVIGATION_TIMEOUT_MS);
+    });
 
     expect(assign).not.toHaveBeenCalled();
     expect(onTimeout).not.toHaveBeenCalled();
