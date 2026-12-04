@@ -71,4 +71,18 @@ describe("resolveReviewOutcomeCounts", () => {
     expect(findingCountDisplay).toBe(4);
     expect(warningCountDisplay).toBe(2);
   });
+
+  it("keeps genuine zero counts for a live non-showcase review", () => {
+    const runId = "live-architecture-zero-outcomes";
+
+    const counts = resolveReviewOutcomeCounts({
+      runId,
+      usedStaticDemoRun: false,
+      explanationSummary: stubExplanation({ findingCount: 0 }),
+      manifestSummary: { ...baseManifest, runId, warningCount: 0 },
+    });
+
+    expect(counts.findingCountDisplay).toBe(0);
+    expect(counts.warningCountDisplay).toBe(0);
+  });
 });

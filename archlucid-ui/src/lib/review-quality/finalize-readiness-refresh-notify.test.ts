@@ -15,4 +15,24 @@ describe("finalize-readiness-refresh-notify", () => {
 
     expect(listener).toHaveBeenCalledTimes(1);
   });
+
+  it("unsubscribes only the departing listener from readiness refreshes", () => {
+    const runId = "readiness-unsubscribe-run";
+    const departing = vi.fn();
+    const retained = vi.fn();
+    const unsubscribeDeparting = subscribeFinalizeReadinessRefresh(runId, departing);
+    const unsubscribeRetained = subscribeFinalizeReadinessRefresh(runId, retained);
+
+    try {
+      notifyFinalizeReadinessRefresh(runId);
+      unsubscribeDeparting();
+      notifyFinalizeReadinessRefresh(runId);
+
+      expect(departing).toHaveBeenCalledTimes(1);
+      expect(retained).toHaveBeenCalledTimes(2);
+    } finally {
+      unsubscribeDeparting();
+      unsubscribeRetained();
+    }
+  });
 });
