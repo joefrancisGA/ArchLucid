@@ -244,25 +244,25 @@ export function BulkEvidenceUpload({ runId, embedded = false, onUploadSummary }:
       {uploadSummary ? (
         <div
           className={
-            uploadSummary.isPartial
+            uploadSummary.failedCount > 0
               ? cn("space-y-2 p-2", OPERATOR_CALLOUT_WARN_CLASS)
               : cn("flex items-start gap-2 p-2", OPERATOR_CALLOUT_SUCCESS_CLASS)
           }
           data-testid="bulk-evidence-upload-summary"
         >
-          {uploadSummary.isPartial ? (
+          {uploadSummary.failedCount > 0 ? (
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
           ) : (
             <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
           )}
           <div className="min-w-0 space-y-2">
             <p className="m-0 font-medium">{uploadSummary.message}</p>
-            {uploadSummary.isPartial ? (
+            {uploadSummary.failedCount > 0 ? (
               <ul className="m-0 list-none space-y-1 p-0" data-testid="bulk-evidence-upload-file-outcomes">
                 {uploadSummary.outcomes
-                  .filter((outcome) => outcome.status === "failed")
-                  .map((outcome) => (
-                    <li key={outcome.fileName} className={OPERATOR_TYPOGRAPHY.helper}>
+                  .filter((outcome) => outcome.status !== "uploaded")
+                  .map((outcome, index) => (
+                    <li key={`${index}:${outcome.fileName}`} className={OPERATOR_TYPOGRAPHY.helper}>
                       <span className="font-medium">{outcome.fileName}</span>
                       <span className="text-amber-900 dark:text-amber-200">
                         {" "}
