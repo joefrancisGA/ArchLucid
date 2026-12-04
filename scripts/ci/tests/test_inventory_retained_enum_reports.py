@@ -14,12 +14,18 @@ class RetainedEnumInventoryTests(unittest.TestCase):
             root = Path(temp)
             solution = root / "Fixture.sln"
             names = ["ArchLucid.One", "ArchLucid.Two", "ArchLucid.Three", "ArchLucid.Four"]
-            solution.write_text("".join(f'\"{name}\\{name}.csproj\"\n' for name in names + ["ArchLucid.One.Tests"]))
+            solution.write_text(
+                "".join(f'\"{name}\\{name}.csproj\"\n' for name in names + ["ArchLucid.One.Tests"]),
+                encoding="utf-8",
+            )
             self.assertEqual(expected_projects(solution), set(names))
 
             def create(report_name, marker, *rest):
                 rows = [{"ruleId": "ENUM000", "message": {"text": f"Enum boundary analyzer executed for '{marker}'"}}, *rest]
-                (root / f"{report_name}-release.sarif").write_text(json.dumps({"runs": [{"results": rows}]}))
+                (root / f"{report_name}-release.sarif").write_text(
+                    json.dumps({"runs": [{"results": rows}]}),
+                    encoding="utf-8",
+                )
 
             create("ArchLucid.One", "ArchLucid.One", {"ruleId": "ENUM001", "locations": [{"region": {"startLine": 5}}]})
             create("ArchLucid.Two", "ArchLucid.Two")
