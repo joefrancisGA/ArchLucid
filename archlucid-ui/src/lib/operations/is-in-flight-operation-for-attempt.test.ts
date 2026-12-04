@@ -32,8 +32,20 @@ describe("isInFlightOperationForAttempt", () => {
 
   it("includes the exact clock skew tolerance but rejects a millisecond earlier", () => {
     const attemptStartedAtMs = 10_000;
+    const CLOCK_SKEW_TOLERANCE_MS = 1_000;
 
-    expect(isInFlightOperationForAttempt(row(9_000), attemptStartedAtMs)).toBe(true);
-    expect(isInFlightOperationForAttempt(row(8_999), attemptStartedAtMs)).toBe(false);
+    expect(
+      isInFlightOperationForAttempt(
+        row(attemptStartedAtMs - CLOCK_SKEW_TOLERANCE_MS),
+        attemptStartedAtMs,
+      ),
+    ).toBe(true);
+
+    expect(
+      isInFlightOperationForAttempt(
+        row(attemptStartedAtMs - CLOCK_SKEW_TOLERANCE_MS - 1),
+        attemptStartedAtMs,
+      ),
+    ).toBe(false);
   });
 });
