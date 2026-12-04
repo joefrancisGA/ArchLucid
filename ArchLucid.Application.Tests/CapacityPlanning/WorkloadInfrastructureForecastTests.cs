@@ -79,12 +79,16 @@ public sealed class WorkloadInfrastructureForecastTests
     [Fact]
     public void Feasibility_accepts_exact_worker_cap_and_rejects_one_less()
     {
-        // Each worker has 1,800 usable CPU seconds. 3,601 seconds require three workers.
+        var capacity = new WorkloadInfrastructureForecast.Capacity(1m, 2m, 0.5m, 1m, 3);
+
+        // Boundary test: demand is 1 CPU-second above what (MaximumWorkers - 1) workers can supply.
+        const decimal usableCpuSecondsPerWorker = 1800m;
+        var cpuSecondsJustOverTwoWorkers = ((capacity.MaximumWorkers - 1) * usableCpuSecondsPerWorker) + 1m;
+
         WorkloadInfrastructureForecast.Demand[] demands =
         [
-            new(WorkloadInfrastructureForecast.WorkloadKind.BackgroundJob, 1, 3601m, 1m, 1m, 0m, 0m),
+            new(WorkloadInfrastructureForecast.WorkloadKind.BackgroundJob, 1, cpuSecondsJustOverTwoWorkers, 1m, 1m, 0m, 0m),
         ];
-        var capacity = new WorkloadInfrastructureForecast.Capacity(1m, 2m, 0.5m, 1m, 3);
 
         var atLimit = WorkloadInfrastructureForecast.Estimate(demands, capacity);
         var overLimit = WorkloadInfrastructureForecast.Estimate(demands, capacity with { MaximumWorkers = 2 });
