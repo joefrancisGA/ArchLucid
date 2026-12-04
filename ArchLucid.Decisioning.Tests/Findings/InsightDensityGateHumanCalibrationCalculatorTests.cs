@@ -1,4 +1,5 @@
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Core.Findings;
 using ArchLucid.Decisioning.Findings;
 
 using FluentAssertions;
@@ -9,7 +10,46 @@ namespace ArchLucid.Decisioning.Tests.Findings;
 public sealed class InsightDensityGateHumanCalibrationCalculatorTests
 {
     [Fact]
-    public void ApplyResiduals_sets_null_rate_below_sample_floor()
+    public void Calculate_requires_five_decision_grade_findings_to_report_novelty()
+    {
+        const string engine = "example-engine";
+        FindingsSnapshot snapshot = new()
+        {
+            Findings = Enumerable.Range(1, 5).Select(i => new Finding
+            {
+                FindingId = $"f-{i}",
+                EngineType = engine,
+                Title = $"Observation {i}",
+                Classification = i == 5
+                    ? FindingClassification.ChecklistCoverage
+                    : FindingClassification.DecisionGradeFinding,
+            }).ToList(),
+        };
+        InsightDensityGateOptions options = new();
+        IInsightDensityGate gate = new DeterministicInsightDensityGate(Microsoft.Extensions.Options.Options.Create(options));
+        EngineInsightNoveltyRateRow[] observed =
+        [
+            new() { EngineType = engine, DecisionGradeCount = 5, DidNotThinkOfThatCount = 2, Rate = 0.4 },
+        ];
+
+        InsightDensityGateHumanCalibrationRow belowFloor =
+            InsightDensityGateHumanCalibrationCalculator.Calculate(snapshot, gate, options, observed).Single();
+
+        belowFloor.FindingCount.Should().Be(5);
+        belowFloor.DecisionGradeCount.Should().Be(4);
+        belowFloor.NoveltyRate.Should().BeNull();
+        belowFloor.Residual.Should().BeNull();
+
+        snapshot.Findings[4].Classification = FindingClassification.DecisionGradeFinding;
+        InsightDensityGateHumanCalibrationRow atFloor =
+            InsightDensityGateHumanCalibrationCalculator.Calculate(snapshot, gate, options, observed).Single();
+
+        atFloor.DecisionGradeCount.Should().Be(5);
+        atFloor.NoveltyRate.Should().Be(0.4);
+    }
+
+    [Fact]
+    public void ApplyResiduals_leaves_residual_null_when_novelty_was_not_measured()
     {
         List<InsightDensityGateHumanCalibrationRow> rows =
         [
