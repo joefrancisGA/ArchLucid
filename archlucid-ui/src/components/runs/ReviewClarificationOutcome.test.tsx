@@ -47,12 +47,15 @@ describe("ReviewClarificationOutcome", () => {
   });
 
   it("loads only on expansion and shows the prior round even when the current round has no questions", async () => {
-    vi.mocked(getReviewClarificationQuestions).mockResolvedValue(response({
-      priorRunId: "22222222222222222222222222222222",
-      resolvedByEvidenceQuestionIds: ["a", "b"],
-      resolvedByAssertionQuestionIds: ["c"],
-      stillOpenQuestionIds: [],
-    }));
+    vi.mocked(getReviewClarificationQuestions).mockResolvedValue({
+      ...response({
+        priorRunId: "22222222222222222222222222222222",
+        resolvedByEvidenceQuestionIds: ["a", "b"],
+        resolvedByAssertionQuestionIds: ["c"],
+        stillOpenQuestionIds: [],
+      }),
+      clarificationRoundAvailable: true,
+    });
 
     renderOutcome();
     const button = screen.getByRole("button", { name: "Clarification outcomes" });
@@ -60,8 +63,9 @@ describe("ReviewClarificationOutcome", () => {
     expect(getReviewClarificationQuestions).not.toHaveBeenCalled();
     fireEvent.click(button);
 
-    expect(await screen.findByText("2 resolved by evidence · 1 resolved by operator assertion · 0 still open"))
-      .toBeInTheDocument();
+    expect(await screen.findByTestId("review-clarification-outcome-summary")).toHaveTextContent(
+      "1 question resolved by your answers · 2 questions resolved by new evidence",
+    );
     expect(getReviewClarificationQuestions).toHaveBeenCalledExactlyOnceWith(run.runId);
   });
 
@@ -69,8 +73,27 @@ describe("ReviewClarificationOutcome", () => {
     vi.mocked(getReviewClarificationQuestions).mockResolvedValue(response(null));
     renderOutcome();
     fireEvent.click(screen.getByRole("button", { name: "Clarification outcomes" }));
-    expect(await screen.findByText("No prior clarification outcome is available.")).toBeInTheDocument();
-    expect(screen.queryByText(/resolved by evidence/)).not.toBeInTheDocument();
+    expect(await screen.findByText("No prior clarification round applies to this review.")).toBeInTheDocument();
+    expect(screen.queryByText(/resolved by new evidence/)).not.toBeInTheDocument();
+  });
+
+  it("shows delta rollup when clarificationRoundAvailable is true (TB-2369)", async () => {
+    vi.mocked(getReviewClarificationQuestions).mockResolvedValue({
+      ...response({
+        priorRunId: "22222222222222222222222222222222",
+        resolvedByEvidenceQuestionIds: [],
+        resolvedByAssertionQuestionIds: ["q-1"],
+        stillOpenQuestionIds: ["q-2"],
+      }),
+      clarificationRoundAvailable: true,
+    });
+
+    renderOutcome();
+    fireEvent.click(screen.getByRole("button", { name: "Clarification outcomes" }));
+
+    expect(await screen.findByTestId("review-clarification-outcome-summary")).toHaveTextContent(
+      "1 question resolved by your answers · 1 question still open from the prior review",
+    );
   });
 
   it("does not fetch for a synthetic row or a review with no findings snapshot", () => {
