@@ -150,13 +150,16 @@ jobs:
           AL_BUG_CROCKPOT_MODEL: ${{ vars.AL_BUG_CROCKPOT_MODEL || vars.EVERGREEN_MODEL || 'cursor-grok-4.6-high' }}
           AL_BUG_CROCKPOT_LAUNCHES_TODAY: ${{ steps.tally.outputs.launches_today }}
           AL_BUG_CROCKPOT_MINUTES_SINCE_LAST: ${{ steps.tally.outputs.minutes_since_last }}
-          HINT: ${{ inputs.hint || '' }}
-          FIND_ONLY: ${{ inputs.find_only || false }}
-          REFRESH: ${{ inputs.refresh || false }}
+          # Prefer github.event.inputs (empty on schedule) over inputs.* so cron ticks do not
+          # evaluate undefined workflow_dispatch inputs.
+          SHOULD_APPLY: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.apply == 'true' }}
+          HINT: ${{ github.event.inputs.hint || '' }}
+          FIND_ONLY: ${{ github.event.inputs.find_only || 'false' }}
+          REFRESH: ${{ github.event.inputs.refresh || 'false' }}
         run: |
           set -euo pipefail
           args=(--branch master)
-          if [[ "${{ github.event_name }}" != "workflow_dispatch" || "${{ inputs.apply }}" == "true" ]]; then
+          if [[ "${SHOULD_APPLY}" == "true" ]]; then
             args+=(--apply)
           fi
           if [[ -n "${HINT}" ]]; then

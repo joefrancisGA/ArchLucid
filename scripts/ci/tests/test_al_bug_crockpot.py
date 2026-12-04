@@ -74,6 +74,19 @@ class TestDecide(unittest.TestCase):
         self.assertEqual(decision.action, "idle")
         self.assertIn("daily launch cap", decision.reason)
 
+    def test_idles_when_min_interval_non_positive(self) -> None:
+        decision = decide(
+            branch="master",
+            launches_today=0,
+            max_per_day=6,
+            minutes_since_last_launch=None,
+            min_interval_minutes=0,
+            now=_NOW,
+        )
+
+        self.assertEqual(decision.action, "idle")
+        self.assertIn("min_interval_minutes must be positive", decision.reason)
+
     def test_waits_when_inside_min_interval(self) -> None:
         decision = decide(
             branch="master",
@@ -153,6 +166,27 @@ class TestMainCli(unittest.TestCase):
             code = main(["--repository", "o/r", "--apply"])
 
         self.assertEqual(code, 0)
+
+    def test_disabled_env_still_writes_github_outputs(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "out.txt"
+            with mock.patch.dict(
+                os.environ,
+                {"AL_BUG_CROCKPOT_DISABLED": "true", "GITHUB_OUTPUT": str(path)},
+                clear=False,
+            ):
+                code = main(["--repository", "o/r", "--apply"])
+
+            text = path.read_text(encoding="utf-8")
+
+        self.assertEqual(code, 0)
+        self.assertIn("action<<", text)
+        self.assertIn("idle", text)
+        self.assertIn("AL_BUG_CROCKPOT_DISABLED", text)
+        self.assertIn("agent_url<<", text)
+        self.assertIn("cache_key<<", text)
 
     def test_missing_repository_exits(self) -> None:
         env = {k: v for k, v in os.environ.items() if k not in {"GITHUB_REPOSITORY", "AL_BUG_CROCKPOT_DISABLED"}}

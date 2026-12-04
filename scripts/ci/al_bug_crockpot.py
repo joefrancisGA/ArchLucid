@@ -126,6 +126,15 @@ def decide(
     if max_per_day <= 0:
         return BugCrockpotDecision("idle", "max_per_day must be positive", branch, launches_today, cache_key)
 
+    if min_interval_minutes <= 0:
+        return BugCrockpotDecision(
+            "idle",
+            "min_interval_minutes must be positive",
+            branch,
+            launches_today,
+            cache_key,
+        )
+
     if launches_today >= max_per_day:
         return BugCrockpotDecision(
             "idle",
@@ -294,8 +303,16 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
     if os.environ.get("AL_BUG_CROCKPOT_DISABLED", "").strip().lower() in {"1", "true", "yes"}:
-        payload = {"action": "idle", "reason": "AL_BUG_CROCKPOT_DISABLED", "apply": False}
+        payload = {"action": "idle", "reason": "AL_BUG_CROCKPOT_DISABLED", "apply": False, "cache_key": ""}
         print(json.dumps(payload, indent=2))
+        _append_github_output(
+            {
+                "action": "idle",
+                "cache_key": "",
+                "agent_url": "",
+                "reason": "AL_BUG_CROCKPOT_DISABLED",
+            }
+        )
         return 0
 
     repository = args.repository or os.environ.get("GITHUB_REPOSITORY", "")
