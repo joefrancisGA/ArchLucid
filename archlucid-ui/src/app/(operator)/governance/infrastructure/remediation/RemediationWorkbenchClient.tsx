@@ -1429,6 +1429,20 @@ export function RemediationWorkbenchClient() {
                 <StatusTag kind="in-progress" label={remediationInstanceStatusLabel(detail.instance.status)} />
               </div>
 
+              {detail.timingAdvisory != null ? (
+                <div className="grid gap-1 text-sm" data-testid="infra-remediation-timing-advisory">
+                  <h3 className="m-0 font-medium">Timing and rollback advice</h3>
+                  <p className="m-0">{detail.timingAdvisory.recommendation}</p>
+                  <p className="m-0">
+                    {detail.timingAdvisory.timingAndRollbackReady
+                      ? "Timing and rollback were ready for review at the last check."
+                      : detail.timingAdvisory.rollback === "Expired"
+                        ? "Rollback rehearsal evidence expired. Refresh it before relying on readiness."
+                        : "Timing and rollback are not verified as ready for review."}
+                  </p>
+                </div>
+              ) : null}
+
               {detail.finding != null ? (
                 <dl className="grid gap-2 text-sm">
                   <div>

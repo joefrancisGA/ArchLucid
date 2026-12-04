@@ -263,6 +263,28 @@ describe("RemediationWorkbenchClient SecureNow /security/remediation-instances",
     );
   });
 
+  it("keeps the recommendation visible when the mounted instance reports expired rollback evidence", async () => {
+    vi.mocked(fetchRemediationInstanceDetail).mockResolvedValue({
+      ...defaultRemediationInstanceDetail,
+      timingAdvisory: {
+        recommendation: "Review the proposed change in the approved window.",
+        window: "Open",
+        rollback: "Expired",
+        timingAndRollbackReady: false,
+      },
+    });
+
+    searchParams = new URLSearchParams("");
+    render(<RemediationWorkbenchClient />);
+    await screen.findByTestId("infra-remediation-board");
+    fireEvent.click(await screen.findByTestId("infra-remediation-card-aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"));
+
+    const advisory = await screen.findByTestId("infra-remediation-timing-advisory");
+    expect(advisory).toHaveTextContent("Review the proposed change in the approved window.");
+    expect(advisory).toHaveTextContent("Rollback rehearsal evidence expired.");
+    expect(advisory).not.toHaveTextContent("were ready for review");
+  });
+
   it("does not show verified associations when the detail list is empty", async () => {
     searchParams = new URLSearchParams("");
     render(<RemediationWorkbenchClient />);

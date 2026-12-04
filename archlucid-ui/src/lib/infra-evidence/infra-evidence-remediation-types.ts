@@ -77,6 +77,12 @@ export type RemediationInstanceDetail = {
   activeMatch: RemediationPatternMatchSummary | null;
   evidence: RemediationInstanceEvidenceSummary[];
   verifiedRemediationAssociations: VerifiedRemediationAssociationIdentifier[];
+  timingAdvisory?: {
+    recommendation: string;
+    window: string;
+    rollback: string;
+    timingAndRollbackReady: boolean;
+  } | null;
 };
 
 export type RemediationInstanceOperationResult = {

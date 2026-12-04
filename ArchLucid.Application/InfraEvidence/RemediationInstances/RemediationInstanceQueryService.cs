@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Pagination;
 using ArchLucid.Core.Scoping;
@@ -147,6 +149,9 @@ public sealed class RemediationInstanceDetail
         init;
     } = [];
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public RemediationTimingAdvisory? TimingAdvisory { get; init; }
+
     public IReadOnlyList<VerifiedRemediationAssociationIdentifier> VerifiedRemediationAssociations
     {
         get;
@@ -175,7 +180,8 @@ public sealed class RemediationInstanceQueryService(
     IAuditManualEvidenceRepository auditManualEvidenceRepository,
     IAuthorityQueryService authorityQueryService,
     IManifestHashService manifestHashService,
-    IVerifiedRemediationControlAssociationRepository associationRepository) : IRemediationInstanceQueryService
+    IVerifiedRemediationControlAssociationRepository associationRepository,
+    IRemediationTimingAdvisoryReader? timingAdvice = null) : IRemediationInstanceQueryService
 {
     private readonly IAuditManualEvidenceRepository _auditManualEvidenceRepository =
         auditManualEvidenceRepository ?? throw new ArgumentNullException(nameof(auditManualEvidenceRepository));
@@ -302,9 +308,22 @@ public sealed class RemediationInstanceQueryService(
                 instanceId,
                 cancellationToken);
 
+        RemediationInstanceSummary summary = MapSummary(instance);
+        RemediationTimingAdvisory? timing = null;
+        if (timingAdvice is not null && summary.InstanceId == instanceId && instanceId != Guid.Empty
+            && summary.CloudResourceId is Guid targetId && targetId != Guid.Empty
+            && instance.PatternVersionId != Guid.Empty
+            && summary.PathNarrative is { RecommendedChange: var recommendation }
+            && !string.IsNullOrWhiteSpace(recommendation))
+        {
+            timing = await timingAdvice.ReadAsync(scope.ToProjectScopeKey(), instanceId, targetId,
+                instance.PatternVersionId, recommendation, cancellationToken);
+        }
+
         return new RemediationInstanceDetail
         {
-            Instance = MapSummary(instance),
+            Instance = summary,
+            TimingAdvisory = timing,
             Finding = finding,
             ActiveMatch = activeMatch,
             Evidence = evidence
