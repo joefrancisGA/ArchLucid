@@ -55,18 +55,17 @@ export function findingEvidenceGraphViewHrefFromSearch(
   return buildOperatorHrefFromSearch(currentSearch, pathname, {
     selectionSwitch: { kind: "disclosure-only" },
     mutate: (params) => {
+      if (state.viewMode === null) {
+        params.delete(FINDING_EVIDENCE_GRAPH_VIEW_PARAM);
+      } else {
+        params.set(FINDING_EVIDENCE_GRAPH_VIEW_PARAM, state.viewMode);
+      }
 
-    if (state.viewMode === null || state.viewMode === "context") {
-      params.delete(FINDING_EVIDENCE_GRAPH_VIEW_PARAM);
-    } else {
-      params.set(FINDING_EVIDENCE_GRAPH_VIEW_PARAM, state.viewMode);
-    }
-
-    if (state.presentationMode === null || state.presentationMode === "graph") {
-      params.delete(FINDING_EVIDENCE_GRAPH_PRESENTATION_PARAM);
-    } else {
-      params.set(FINDING_EVIDENCE_GRAPH_PRESENTATION_PARAM, state.presentationMode);
-    }
+      if (state.presentationMode === null) {
+        params.delete(FINDING_EVIDENCE_GRAPH_PRESENTATION_PARAM);
+      } else {
+        params.set(FINDING_EVIDENCE_GRAPH_PRESENTATION_PARAM, state.presentationMode);
+      }
     },
   });
 }
