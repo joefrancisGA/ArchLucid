@@ -46,7 +46,9 @@ public sealed class ArchitectureKnowledgeModelClonerTests
         };
 
         ArchitectureKnowledgeModel clone = ArchitectureKnowledgeModelCloner.Clone(source);
-        SourcePassageLocator? copied = clone.Elements[0].Provenance.PassageLocator;
+        ClaimProvenance? provenance = clone.Elements[0].Provenance;
+        Assert.NotNull(provenance);
+        SourcePassageLocator? copied = provenance.PassageLocator;
 
         Assert.NotNull(copied);
         Assert.NotSame(locator, copied);
