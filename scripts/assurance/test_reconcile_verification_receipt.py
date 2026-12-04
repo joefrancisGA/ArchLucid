@@ -86,26 +86,26 @@ class VerificationReceiptTests(unittest.TestCase):
         digest = hashlib.sha256(raw).hexdigest()
         evidence = artifact(raw, run_id=42)
         plan = PLAN | {"require_runner_binding": True}
-        record = {"run_id": 42, "attempt": 1, "checkout_sha": REVIEW, "artifact_sha256": digest}
-        for records, label in [
+        runner_record = {"run_id": 42, "attempt": 1, "checkout_sha": REVIEW, "artifact_sha256": digest}
+        for runner_records, label in [
             ([], "missing"),
-            ([record | {"checkout_sha": "2" * 40}], "checkout-mismatch"),
-            ([record | {"attempt": 2}], "missing"),
-            ([record | {"artifact_sha256": "2" * 64}], "missing"),
+            ([runner_record | {"checkout_sha": "2" * 40}], "checkout-mismatch"),
+            ([runner_record | {"attempt": 2}], "missing"),
+            ([runner_record | {"artifact_sha256": "2" * 64}], "missing"),
         ]:
             with self.subTest(label=label):
-                report = reconcile(plan, [evidence], lambda *_: raw, records)
+                report = reconcile(plan, [evidence], lambda *_: raw, runner_records)
                 self.assertEqual("incomplete", report["status"])
                 row = report["consumers"][0]
                 self.assertEqual("runner-binding-unverified", row["status"])
                 self.assertEqual(label, row["observations"][0]["runner_binding"])
-        verified = reconcile(plan, [evidence], lambda *_: raw, [record])
+        verified = reconcile(plan, [evidence], lambda *_: raw, [runner_record])
         self.assertEqual("verified", verified["status"])
         self.assertEqual("pinned-runner-records", verified["scope"])
         with self.assertRaisesRegex(ValueError, "ambiguous runner"):
-            reconcile(plan, [evidence], lambda *_: raw, [record, record])
+            reconcile(plan, [evidence], lambda *_: raw, [runner_record, runner_record])
         with self.assertRaisesRegex(ValueError, "does not match digest"):
-            reconcile(plan, [evidence], lambda *_: raw + b" ", [record])
+            reconcile(plan, [evidence], lambda *_: raw + b" ", [runner_record])
 
     def test_recorder_uses_actual_checkout_and_refuses_dirty_tracked_sources(self):
         with tempfile.TemporaryDirectory() as directory:
