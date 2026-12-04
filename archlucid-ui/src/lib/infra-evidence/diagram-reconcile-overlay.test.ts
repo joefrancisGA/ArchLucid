@@ -14,6 +14,8 @@ describe("diagram-reconcile-overlay", () => {
   it("uses ready for Exact and Confirmed", () => {
     expect(resolveDiagramReconcileOverlayStyle("Exact").statusKind).toBe("ready");
     expect(resolveDiagramReconcileOverlayStyle("Confirmed").statusKind).toBe("ready");
+    expect(resolveDiagramReconcileOverlayStyle("InfrastructureOnly").statusKind).toBe("needs-attention");
+    expect(resolveDiagramReconcileOverlayStyle("InfrastructureOnly").strokeDasharray).toBe("6 4");
   });
 
   it("joins correspondence rows to the imported diagram node id", () => {

@@ -62,6 +62,13 @@ import {
   type DiagramClickFocusRect,
 } from '@/lib/architecture/architecture-diagram-click-focus';
 import { applyConnectorVisibility } from '@/lib/architecture/architecture-diagram-connector-visibility';
+import {
+  findDiagramReconcileOverlayBinding,
+  isDiagramReconcileOverlayNavigableMatchKind,
+  paintDiagramReconcileOverlayOnSvg,
+  type DiagramReconcileOverlayNodeBinding,
+} from '@/lib/infra-evidence/diagram-reconcile-inventory-match-overlay';
+import { formatDiagramReconcileExplanation } from '@/lib/infra-evidence/infra-evidence-diagram-reconcile-explanation';
 import type { InfraEvidenceMermaidOutline } from '@/lib/infra-evidence/parse-infra-evidence-mermaid-outline';
 import {
   INFRA_EVIDENCE_INVENTORY_EDGE_PANEL_AUTHORIZATION_HINT,
@@ -196,6 +203,12 @@ export type ArchitectureDiagramMermaidViewerProps = {
   readonly cameraMaxHeightClassName?: string;
   /** Docked inside the diagram viewport frame (inline and fullscreen). */
   readonly viewportHeader?: React.ReactNode;
+  /** IE-19 inventory correspondence outlines on painted nodes (DAU-08). */
+  readonly inventoryReconcileOverlayBindings?: readonly DiagramReconcileOverlayNodeBinding[] | null;
+  readonly inventoryReconcileOverlayEnabled?: boolean;
+  readonly onInventoryReconcileOverlayNodeNavigate?: (
+    binding: DiagramReconcileOverlayNodeBinding,
+  ) => void;
 };
 
 export type ArchitectureDiagramStaticViewerProps = {
@@ -648,6 +661,9 @@ function ArchitectureDiagramMermaidCanvas(props: ArchitectureDiagramMermaidViewe
     visiblePathNodeIds = null,
     cameraMaxHeightClassName = 'max-h-[36rem]',
     viewportHeader = null,
+    inventoryReconcileOverlayBindings = null,
+    inventoryReconcileOverlayEnabled = false,
+    onInventoryReconcileOverlayNodeNavigate,
   } = props;
   const pathname = usePathname() ?? '';
   const reactId = useId();
@@ -1144,6 +1160,33 @@ function ArchitectureDiagramMermaidCanvas(props: ArchitectureDiagramMermaidViewe
   }, [fullscreenOpen, outline, sanitizedSvg, visiblePathNodeIds]);
 
   useEffect(() => {
+    const bindings = inventoryReconcileOverlayBindings ?? [];
+    const titleForRow = formatDiagramReconcileExplanation;
+
+    for (const host of [svgHostRef.current, fullscreenHostRef.current]) {
+      const svg = host?.querySelector('svg');
+
+      if (!(svg instanceof SVGSVGElement)) {
+        continue;
+      }
+
+      paintDiagramReconcileOverlayOnSvg(
+        svg,
+        bindings,
+        outline,
+        inventoryReconcileOverlayEnabled,
+        titleForRow,
+      );
+    }
+  }, [
+    fullscreenOpen,
+    inventoryReconcileOverlayBindings,
+    inventoryReconcileOverlayEnabled,
+    outline,
+    sanitizedSvg,
+  ]);
+
+  useEffect(() => {
     const hosts = [svgHostRef.current, fullscreenHostRef.current].filter(
       (host): host is HTMLDivElement => host !== null,
     );
@@ -1258,6 +1301,16 @@ function ArchitectureDiagramMermaidCanvas(props: ArchitectureDiagramMermaidViewe
       const title = node.querySelector('title')?.textContent ?? "";
       const id = resolveInventoryDiagramClickFocusId(rawId, title, outline);
 
+      if (inventoryReconcileOverlayEnabled && inventoryReconcileOverlayBindings != null) {
+        const binding = findDiagramReconcileOverlayBinding(inventoryReconcileOverlayBindings, id);
+
+        if (binding !== null && isDiagramReconcileOverlayNavigableMatchKind(binding.matchKind)) {
+          onInventoryReconcileOverlayNodeNavigate?.(binding);
+
+          return;
+        }
+      }
+
       if (normalizeDiagramFocusToken(id) === normalizeDiagramFocusToken(clickFocus?.id ?? '')) {
         clearFocus();
         return;
@@ -1298,6 +1351,9 @@ function ArchitectureDiagramMermaidCanvas(props: ArchitectureDiagramMermaidViewe
     sanitizedSvg,
     selectedConnector,
     visibleConnectors,
+    inventoryReconcileOverlayBindings,
+    inventoryReconcileOverlayEnabled,
+    onInventoryReconcileOverlayNodeNavigate,
     visiblePathNodeIds,
   ]);
 

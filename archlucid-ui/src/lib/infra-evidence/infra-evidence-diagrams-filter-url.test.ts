@@ -20,10 +20,21 @@ import {
   parseInfraDiagramsSeedNodeIdFromSearch,
   parseInfraDiagramsSnapshotIdFromSearch,
   parseInfraDiagramsSubscriptionFilterFromSearch,
+  parseInfraDiagramsInventoryMatchOverlayFromSearch,
+  INFRA_DIAGRAMS_INVENTORY_MATCH_OVERLAY_PARAM,
   resolveInfraDiagramsSelectedSnapshotId,
 } from "@/lib/infra-evidence/infra-evidence-diagrams-filter-url";
 
 describe("infra-evidence-diagrams-filter-url", () => {
+  it("parses inventory match overlay diagMatch param", () => {
+    expect(parseInfraDiagramsInventoryMatchOverlayFromSearch(null)).toBeNull();
+    expect(parseInfraDiagramsInventoryMatchOverlayFromSearch("1")).toBe(true);
+    expect(parseInfraDiagramsInventoryMatchOverlayFromSearch("0")).toBe(false);
+    expect(
+      infraDiagramsFilterHrefFromSearch("snapshotId=snap-1", { inventoryMatchOverlay: true }),
+    ).toContain(`${INFRA_DIAGRAMS_INVENTORY_MATCH_OVERLAY_PARAM}=1`);
+  });
+
   it("parses snapshot, mode, view, seed node, and cloud resource params", () => {
     expect(parseInfraDiagramsSnapshotIdFromSearch("abc")).toBe("abc");
     expect(parseInfraDiagramsCloudResourceIdFromSearch("11111111-1111-1111-1111-111111111111")).toBe(
