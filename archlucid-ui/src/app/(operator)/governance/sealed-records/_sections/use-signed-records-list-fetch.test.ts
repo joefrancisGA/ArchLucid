@@ -60,8 +60,9 @@ describe("sealed-record pagination", () => {
     rerender();
     await waitFor(() => expect(result.current.rows.map((record) => record.runId)).toEqual(["record-3", "record-2"]));
     await act(async () => completeOldPage(page([row("record-0")])));
-    expect(result.current.rows.map((record) => record.runId)).toEqual(["record-3", "record-2"]);
-    expect(result.current).toMatchObject({ page: 1, cursor: "" });
+
+    await waitFor(() => expect(result.current.rows.map((record) => record.runId)).toEqual(["record-3", "record-2"]));
+    await waitFor(() => expect(result.current).toMatchObject({ page: 1, cursor: "" }));
   });
 
   afterEach(() => window.history.replaceState(null, "", "/"));
