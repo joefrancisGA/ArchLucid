@@ -1,3 +1,5 @@
+import { isSecureNowResourceDisplayNameMissing } from "@/lib/infra-evidence/format-azure-resource-display";
+import { resolveInfraEvidenceDiagramOutlineResourceName } from "@/lib/infra-evidence/resolve-infra-evidence-diagram-outline-resource-name";
 import type { InfraEvidenceMermaidOutlineNode } from "@/lib/infra-evidence/parse-infra-evidence-mermaid-outline";
 
 export type DiagramNodeProvenanceClass =
@@ -30,11 +32,15 @@ export function buildDiagramNodeExplain(
     return "Drawn in the architecture editor.";
   }
 
-  const label = node.label?.trim() ?? "";
+  const briefLabel = node.label.split(" · ", 1)[0]?.trim() ?? "";
 
-  if (label.length > 0) {
-    return `Evidence-backed resource ${label}.`;
+  if (isSecureNowResourceDisplayNameMissing(briefLabel)) {
+    return "Resource name was not stored.";
   }
 
-  return "Resource name was not stored.";
+  const citeLabel = briefLabel.includes("/subscriptions/")
+    ? briefLabel
+    : resolveInfraEvidenceDiagramOutlineResourceName(node);
+
+  return `Evidence-backed resource ${citeLabel}.`;
 }

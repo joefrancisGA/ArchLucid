@@ -1,7 +1,14 @@
 import { countDiagramOutlineComponents } from "@/lib/infra-evidence/diagram-outline-connected-components";
 import type { InfraEvidenceMermaidOutline } from "@/lib/infra-evidence/parse-infra-evidence-mermaid-outline";
 
-export function buildDiagramWalkthrough(outline: InfraEvidenceMermaidOutline): string {
+export type BuildDiagramWalkthroughOptions = {
+  readonly subgraphCount?: number | null;
+};
+
+export function buildDiagramWalkthrough(
+  outline: InfraEvidenceMermaidOutline,
+  options?: BuildDiagramWalkthroughOptions,
+): string {
   const nodeCount = outline.nodes.length;
   const edgeCount = outline.edges.length;
 
@@ -33,5 +40,12 @@ export function buildDiagramWalkthrough(outline: InfraEvidenceMermaidOutline): s
       ? ` ${edgeCount} relationships (${relationshipSourceSummary}).`
       : ` ${edgeCount} relationships.`;
 
-  return `${nodeCount} resources in stored inventory across ${componentCount} connected ${componentLabel}.${relationshipSummary}${notObservedSentence}`;
+  const subgraphCount = options?.subgraphCount;
+
+  const subgraphSummary =
+    typeof subgraphCount === "number" && Number.isFinite(subgraphCount)
+      ? ` ${subgraphCount} ${subgraphCount === 1 ? "subgraph" : "subgraphs"}.`
+      : "";
+
+  return `${nodeCount} resources in stored inventory across ${componentCount} connected ${componentLabel}.${relationshipSummary}${subgraphSummary}${notObservedSentence}`;
 }

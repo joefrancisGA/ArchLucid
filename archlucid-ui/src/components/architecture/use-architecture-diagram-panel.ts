@@ -9,6 +9,7 @@ import type { ArchitectureDiagramPatch } from "@/lib/architecture/architecture-d
 import { generateArchitectureDiagramAsync } from "@/lib/architecture/architecture-diagram-generate";
 import { architectureDiagramModelToMermaid, isValidMermaidArchitectureDiagram } from "@/lib/architecture/architecture-diagram-mermaid";
 import { mergeArchitectureDiagramVersions } from "@/lib/architecture/merge-architecture-diagram-versions";
+import { buildArchitectureDiagramWalkthrough } from "@/lib/architecture/build-architecture-diagram-walkthrough";
 import { summarizeArchitectureDiagramProvenance } from "@/lib/architecture/architecture-diagram-provenance";
 import { formatArchitectureDiagramMissingExplanation } from "@/lib/architecture/architecture-diagram-readiness";
 import {
@@ -467,6 +468,11 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
     [diagramModel],
   );
 
+  const diagramWalkthrough = useMemo(
+    () => buildArchitectureDiagramWalkthrough(diagramModel),
+    [diagramModel],
+  );
+
   useEffect(() => {
     props.onUnconfirmedInferredCountChange?.(unconfirmedInferredCount);
   }, [unconfirmedInferredCount, props.onUnconfirmedInferredCountChange]);
@@ -727,6 +733,7 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
     unconfirmedInferredCount,
     diagramCameraFocusNodeIds,
     diagramCameraFocusNonce,
+    diagramWalkthrough,
   };
 }
 

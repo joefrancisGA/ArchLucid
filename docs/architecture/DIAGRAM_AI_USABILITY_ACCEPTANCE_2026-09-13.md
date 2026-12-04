@@ -9,12 +9,13 @@ Kernel: **LLM Mermaid is not the diagram of record.** Structured `ArchitectureDi
 | DAU-01 | ADR 0101 compile-to-controls | Shipped (prior) |
 | DAU-02 | Ask DiagramViewPlan | Shipped (prior) |
 | DAU-03 | Workbench apply + density coach | Shipped (prior) |
-| DAU-04 | Smart camera focus | Shipped (this branch) |
+| DAU-04 | Smart camera focus | Shipped (prior) |
+| DAU-05 | Walkthrough and click-to-explain | Shipped (this branch) |
 | DAU-09 | NL patches on model | Shipped (this lane) |
 | DAU-10 | Inferred notes + regenerate merge | Shipped (this lane) |
 | DAU-11 | Vision opt-in desk | Shipped (this lane) |
 | DAU-12 | Honesty ratchet + acceptance | Shipped (this document + tests) |
-| DAU-05–08 | Walkthrough, reconcile overlay, etc. | Not started |
+| DAU-06–08 | Path highlight, reconcile overlay, etc. | Not started |
 
 ## Done tests (kernel)
 
@@ -27,6 +28,9 @@ Kernel: **LLM Mermaid is not the diagram of record.** Structured `ArchitectureDi
 - `ArchLucid.Core.Tests/Configuration/DiagramVisionOptionsTests.cs`
 - `archlucid-ui/src/lib/architecture/architecture-diagram-camera-focus.test.ts`
 - `archlucid-ui/src/lib/infra-evidence/apply-diagram-view-plan-to-search.test.ts`
+- `archlucid-ui/src/lib/infra-evidence/build-diagram-walkthrough.test.ts`
+- `archlucid-ui/src/lib/infra-evidence/resolve-infra-evidence-outline-node-provenance-class.test.ts`
+- `archlucid-ui/src/lib/architecture/build-architecture-diagram-walkthrough.test.ts`
 
 ## Residuals (honest)
 
