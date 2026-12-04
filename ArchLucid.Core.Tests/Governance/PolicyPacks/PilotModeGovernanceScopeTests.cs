@@ -75,6 +75,57 @@ public sealed class PilotModeGovernanceScopeTests
         AssertContext(false, CloudProvider.None);
     }
 
+    [Fact]
+    public async Task Canceling_one_parallel_scope_restores_its_parent_without_mutating_its_sibling()
+    {
+        using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var canceled = new CancellationTokenSource();
+        using var outer = PilotModeGovernanceScope.Begin(CloudProvider.Azure);
+        var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cancelableReady = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var disposed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        Task sibling = Task.Run(async () =>
+        {
+            using (PilotModeGovernanceScope.BeginCloudTarget(CloudProvider.Gcp))
+            {
+                ready.TrySetResult();
+                await disposed.Task.WaitAsync(budget.Token);
+                AssertContext(true, CloudProvider.Gcp);
+            }
+            AssertContext(true, CloudProvider.Azure);
+        });
+
+        Task cancelable = Task.Run(async () =>
+        {
+            try
+            {
+                using (PilotModeGovernanceScope.Begin(CloudProvider.Aws))
+                {
+                    AssertContext(true, CloudProvider.Aws);
+                    cancelableReady.TrySetResult();
+                    await Task.Delay(Timeout.InfiniteTimeSpan, canceled.Token);
+                }
+            }
+            catch (OperationCanceledException) when (canceled.IsCancellationRequested)
+            {
+                AssertContext(true, CloudProvider.Azure);
+                throw;
+            }
+            finally
+            {
+                disposed.TrySetResult();
+            }
+        });
+
+        await Task.WhenAll(ready.Task, cancelableReady.Task).WaitAsync(budget.Token);
+        AssertContext(true, CloudProvider.Azure);
+        canceled.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelable);
+        await sibling.WaitAsync(budget.Token);
+        AssertContext(true, CloudProvider.Azure);
+    }
+
     private static void AssertContext(bool focused, CloudProvider cloudProvider)
     {
         Assert.Equal(focused, PilotModeGovernanceScope.IsActive);
