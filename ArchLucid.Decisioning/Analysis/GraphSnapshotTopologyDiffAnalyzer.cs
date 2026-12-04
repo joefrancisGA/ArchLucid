@@ -74,6 +74,10 @@ public static class GraphSnapshotTopologyDiffAnalyzer
         HashSet<string> prior = result.PriorCategories.ToHashSet(StringComparer.OrdinalIgnoreCase);
         HashSet<string> current = result.CurrentCategories.ToHashSet(StringComparer.OrdinalIgnoreCase);
 
+        // Preserve the missing-category label for display, but don't report it as topology drift.
+        prior.Remove(GraphTopologyCategoryHonesty.CategoryNotStoredCopy);
+        current.Remove(GraphTopologyCategoryHonesty.CategoryNotStoredCopy);
+
         result.AddedCategories = current.Except(prior, StringComparer.OrdinalIgnoreCase).OrderBy(static c => c, StringComparer.OrdinalIgnoreCase).ToList();
         result.RemovedCategories = prior.Except(current, StringComparer.OrdinalIgnoreCase).OrderBy(static c => c, StringComparer.OrdinalIgnoreCase).ToList();
 
