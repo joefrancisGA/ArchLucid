@@ -213,13 +213,20 @@ jobs:
           ACTION: ${{ steps.tick.outputs.action }}
           REASON: ${{ steps.tick.outputs.reason }}
           AGENT_URL: ${{ steps.tick.outputs.agent_url }}
-          LAUNCHES: ${{ steps.tally.outputs.launches_today }}
+          LAUNCHES_BEFORE: ${{ steps.tally.outputs.launches_today }}
         run: |
+          set -euo pipefail
+          before="${LAUNCHES_BEFORE:-0}"
+          launched_this_run=0
+          if [[ "${ACTION:-}" == "launch" && -n "${AGENT_URL:-}" ]]; then
+            launched_this_run=1
+          fi
+          launches_today=$(( before + launched_this_run ))
           {
             echo "## Al-bug crockpot"
             echo
             echo "- Action: ${ACTION:-n/a}"
             echo "- Reason: ${REASON:-n/a}"
-            echo "- Launches earlier today: ${LAUNCHES:-0}"
-            if [ -n "${AGENT_URL}" ]; then echo "- Agent: ${AGENT_URL}"; fi
+            echo "- Launches today (after this tick): ${launches_today}"
+            if [ -n "${AGENT_URL:-}" ]; then echo "- Agent: ${AGENT_URL}"; fi
           } >> "${GITHUB_STEP_SUMMARY}"

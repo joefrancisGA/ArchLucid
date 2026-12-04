@@ -335,22 +335,25 @@ def main(argv: list[str] | None = None) -> int:
     elif not math.isfinite(minutes_since) or minutes_since < 0:
         raise SystemExit("--minutes-since-last-launch must be a finite non-negative number of minutes")
 
+    max_per_day = args.max_per_day if args.max_per_day is not None else _env_int("AL_BUG_CROCKPOT_MAX_PER_DAY", DEFAULT_MAX_PER_DAY)
+    min_interval_minutes = (
+        args.min_interval_minutes
+        if args.min_interval_minutes is not None
+        else _env_int("AL_BUG_CROCKPOT_MIN_INTERVAL_MINUTES", DEFAULT_MIN_INTERVAL_MINUTES)
+    )
+    model = args.model or os.environ.get("AL_BUG_CROCKPOT_MODEL") or os.environ.get("EVERGREEN_MODEL") or DEFAULT_MODEL
+    launches_today = args.launches_today if args.launches_today is not None else _env_int("AL_BUG_CROCKPOT_LAUNCHES_TODAY", 0)
+
     crockpot = AlBugCrockpot(
         repo_url=repo_url,
         branch=args.branch,
-        max_per_day=args.max_per_day if args.max_per_day is not None else _env_int("AL_BUG_CROCKPOT_MAX_PER_DAY", DEFAULT_MAX_PER_DAY),
-        min_interval_minutes=(
-            args.min_interval_minutes
-            if args.min_interval_minutes is not None
-            else _env_int("AL_BUG_CROCKPOT_MIN_INTERVAL_MINUTES", DEFAULT_MIN_INTERVAL_MINUTES)
-        ),
-        model=args.model or os.environ.get("AL_BUG_CROCKPOT_MODEL") or os.environ.get("EVERGREEN_MODEL") or DEFAULT_MODEL,
+        max_per_day=max_per_day,
+        min_interval_minutes=min_interval_minutes,
+        model=model,
         hint=args.hint,
         find_only=args.find_only,
         refresh=args.refresh,
-        launches_today=(
-            args.launches_today if args.launches_today is not None else _env_int("AL_BUG_CROCKPOT_LAUNCHES_TODAY", 0)
-        ),
+        launches_today=launches_today,
         minutes_since_last_launch=minutes_since,
     )
     result = crockpot.tick(apply=args.apply)
