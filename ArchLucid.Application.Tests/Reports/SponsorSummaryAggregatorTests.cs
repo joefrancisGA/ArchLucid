@@ -42,4 +42,22 @@ public sealed class SponsorReportAggregatorTests
         result.TotalCostSavingsUsd.Should().Be(0m);
         result.TotalRiskReductionScore.Should().Be(0);
     }
+
+    [Fact]
+    public void Aggregate_retains_independent_cost_and_risk_maxima_for_the_same_finding()
+    {
+        SponsorReportFinding[] findings =
+        [
+            new("finding-1", "higher-savings-review", "Cost", 150m, 2),
+            new("finding-1", "higher-risk-review", "Cost", 90m, 9),
+        ];
+
+        SponsorReportResult result = SponsorReportAggregator.Aggregate(findings);
+
+        result.RawFindingCount.Should().Be(2);
+        result.UniqueFindingCount.Should().Be(1);
+        result.TotalCostSavingsUsd.Should().Be(150m);
+        result.TotalRiskReductionScore.Should().Be(9);
+    }
+
 }

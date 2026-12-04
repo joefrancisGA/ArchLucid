@@ -57,6 +57,20 @@ public sealed class SponsorBusinessImpactCategoryClassifierTests
         counts.OtherThemeCount.Should().Be(0);
     }
 
+    [Fact]
+    public void Build_counts_an_unmatched_category_in_other_without_reclassifying_cost()
+    {
+        SponsorBusinessImpactCategoryCounts counts =
+            SponsorBusinessImpactCategoryClassifier.Build(
+                [Finding("Documentation clarity"), Finding("Cost optimization")]);
+
+        counts.OtherThemeCount.Should().Be(1);
+        counts.CostThemeCount.Should().Be(1);
+        counts.SecurityComplianceThemeCount.Should().Be(0);
+        counts.ReliabilityThemeCount.Should().Be(0);
+        counts.GovernanceThemeCount.Should().Be(0);
+    }
+
     private static ArchitectureFinding Finding(string category) => new()
     {
         FindingId = Guid.NewGuid().ToString("N"),

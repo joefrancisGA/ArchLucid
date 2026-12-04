@@ -70,4 +70,21 @@ public sealed class WorkloadCalibrationReportingTests
         WorkloadForecastReport.ToJson(report).Should().Contain("SchemaVersion");
         WorkloadForecastReport.ToMarkdown(report).Should().Contain("n/a");
     }
+
+    [Fact]
+    public void Build_keeps_the_advisory_clear_at_the_exact_forecast_error_threshold()
+    {
+        var atLimit = WorkloadForecastReport.Build(
+            [new("rev1", "review", "cpu", "seconds", 110m, 100m)], 10m);
+        var aboveLimit = WorkloadForecastReport.Build(
+            [new("rev1", "review", "cpu", "seconds", 111m, 100m)], 10m);
+
+        var atLimitRow = Assert.Single(atLimit.Rows);
+        var aboveLimitRow = Assert.Single(aboveLimit.Rows);
+        atLimitRow.AbsolutePercentageError.Should().Be(10m);
+        atLimitRow.AdvisoryExceeded.Should().BeFalse();
+        aboveLimitRow.AbsolutePercentageError.Should().Be(11m);
+        aboveLimitRow.AdvisoryExceeded.Should().BeTrue();
+    }
+
 }
