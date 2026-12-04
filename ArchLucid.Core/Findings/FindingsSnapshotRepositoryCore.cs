@@ -194,7 +194,10 @@ public static class FindingsSnapshotRepositoryCore
                     envelope.Finding.EngineType,
                     envelope.Finding.Severity.ToString(),
                     envelope.Finding.Title,
-                    envelope.PriorityRank))
+                    envelope.PriorityRank)
+                {
+                    TemporalConclusionHold = FindingTemporalConclusionHold.Read(envelope.Finding),
+                })
             .ToArray();
 
         return new FindingRecordMetadataPage(rows, hasMore);

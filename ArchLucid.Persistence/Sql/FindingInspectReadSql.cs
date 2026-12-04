@@ -24,7 +24,7 @@ internal static class FindingInspectReadSql
         """;
 
     // The child row is bound to the selected relational finding, not its reusable logical ID.
-    private const string TemporalHoldProjection = """
+    internal const string TemporalHoldProjection = """
         (SELECT TOP (1)
              CASE WHEN DATALENGTH(fp.PropertyValue) <= 64
                   THEN CONVERT(nvarchar(32), fp.PropertyValue) ELSE N'' END

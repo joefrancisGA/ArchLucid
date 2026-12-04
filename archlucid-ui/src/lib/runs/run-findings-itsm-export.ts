@@ -40,6 +40,7 @@ export type RunFindingsItsmJsonExportDocument = {
   findingCount: number;
   omittedChecklistCoverageCount?: number;
   omittedUnclassifiedClassificationCount?: number;
+  omittedTemporalHoldCount?: number;
   recordStatus?: string;
   semanticSupportBandStamp?: SemanticSupportBandExportStampDocument;
   workItems: FindingWorkItemJsonDocument[];
@@ -222,7 +223,7 @@ export function buildQuickDecisionFindingsCsv(
   findings: readonly QuickDecisionFinding[],
   options?: RunFindingsExportOptions,
 ): string {
-  const { exportableFindings, omittedChecklistCount, omittedUnclassifiedCount } =
+  const { exportableFindings, omittedChecklistCount, omittedUnclassifiedCount, omittedTemporalHoldCount } =
     partitionFindingsForItsmExport(findings);
   const recordStatus = resolveExportRecordStatus(options);
   const checklistOmissionLine =
@@ -274,12 +275,16 @@ export function buildQuickDecisionFindingsCsv(
     ].map(escapeCsvCell).join(",");
   });
 
+  const temporalOmissionLine = omittedTemporalHoldCount > 0
+    ? `Rows omitted due to insufficient timing evidence: ${omittedTemporalHoldCount}`
+    : null;
+
   const exportRowsAbsentLine =
     exportableFindings.length === 0
       ? "No ITSM work-item rows were exported."
       : null;
 
-  return [checklistOmissionLine, unclassifiedOmissionLine, exportRowsAbsentLine, header, ...lines]
+  return [checklistOmissionLine, unclassifiedOmissionLine, temporalOmissionLine, exportRowsAbsentLine, header, ...lines]
     .filter((line) => line !== null)
     .join("\n");
 }
@@ -300,7 +305,7 @@ export function buildRunFindingsItsmJsonExportDocument(
   siteOrigin: string,
   options?: RunFindingsExportOptions,
 ): RunFindingsItsmJsonExportDocument {
-  const { exportableFindings, omittedChecklistCount, omittedUnclassifiedCount } =
+  const { exportableFindings, omittedChecklistCount, omittedUnclassifiedCount, omittedTemporalHoldCount } =
     partitionFindingsForItsmExport(findings);
   const workItems: FindingWorkItemJsonDocument[] = exportableFindings.map((finding) => {
     const jsonBody = buildTraceRowWorkItemBody("json", {
@@ -331,6 +336,7 @@ export function buildRunFindingsItsmJsonExportDocument(
     omittedChecklistCoverageCount: omittedChecklistCount > 0 ? omittedChecklistCount : undefined,
     omittedUnclassifiedClassificationCount:
       omittedUnclassifiedCount > 0 ? omittedUnclassifiedCount : undefined,
+    omittedTemporalHoldCount: omittedTemporalHoldCount > 0 ? omittedTemporalHoldCount : undefined,
     semanticSupportBandStamp: {
       scorerVersion: semanticStamp.scorerVersion,
       supported: semanticStamp.counts.supported,

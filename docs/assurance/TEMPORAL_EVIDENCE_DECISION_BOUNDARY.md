@@ -25,3 +25,7 @@ The independently specified FND-135 fixture under `tests/assurance/fnd135/findin
 The review provenance graph reads the run's exact scoped findings snapshot. Held finding nodes retain their lineage and registered identifiers, but their labels and metadata mark the conclusion as requiring review. An unavailable referenced snapshot cannot produce an unrestricted graph. The native ITSM write and inspect-based work-item copy refuse held findings before delivery or copying. The career Markdown semantic-support stamp keeps held rows out of its decision-grade counts and explains the omission. No original record is rewritten.
 
 The separate SecureNow snapshot path report lacks an established binding from its operational path IDs to these authority finding holds. Bulk browser exports and other report formats need their own verified mapping before they can claim this coverage.
+
+## FND-134 bulk browser review exports
+
+Review and quick-decision toolbars reconcile decision-grade CSV and JSON against the existing authorized findings keyset, once per page. The response ties all rows to the exact snapshot and reads the stored marker in the existing select; neither payload hydration nor a per-finding inspect request is needed. Holds or unmatched rows cannot produce a decision-grade export row. A missing projection, wrong run or snapshot, or incomplete pagination blocks the download. Existing checklist and unclassified omissions remain separate. The cross-review governance export is not part of this run-scoped slice.

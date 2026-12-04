@@ -12,7 +12,10 @@ public sealed record FindingRecordMetadataRow(
     string EngineType,
     string Severity,
     string Title,
-    int? PriorityRank = null);
+    int? PriorityRank = null)
+{
+    public string? TemporalConclusionHold { get; init; }
+}
 
 /// <summary>
 ///     Keyset page of finding metadata rows ordered by <c>SortOrder ASC</c>, <c>FindingRecordId ASC</c>.

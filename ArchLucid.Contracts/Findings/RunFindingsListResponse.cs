@@ -5,6 +5,9 @@ namespace ArchLucid.Contracts.Findings;
 /// <summary>Paginated findings metadata for a committed run.</summary>
 public sealed class RunFindingsListResponse
 {
+    /// <summary>Exact scoped snapshot associated with every row in this page.</summary>
+    public Guid? FindingsSnapshotId { get; init; }
+
     public string RunId
     {
         get;
