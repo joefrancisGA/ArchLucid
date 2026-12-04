@@ -54,17 +54,39 @@ public sealed class TemporalPathEvidenceTests
     {
         Observation[] rows = [Row(Left, 0, 10), Row(Right, 0, 10), Row(Inherited, 0, 10)];
         var manifest = Bindings();
+        var expectedReason = variant;
+
         switch (variant)
         {
-            case "missing-control": rows = rows[..2]; break;
-            case "foreign-snapshot": rows[0] = rows[0] with { Scope = ProjectSnapshotScopeKey.Create(Scope.Project, Id(90)) }; break;
-            case "substituted-receipt": rows[0] = rows[0] with { EvidenceId = "not-the-retained-reference" }; break;
-            case "recreated-resource": rows[0] = rows[0] with { Subject = Left with { ResourceId = Id(100) } }; break;
-            case "missing-hop": manifest = manifest with { Hops = [manifest.Hops[0]] }; break;
-            case "incomplete-manifest": manifest = manifest with { Complete = false }; break;
+            case "missing-control":
+                rows = rows[..2];
+                expectedReason = "missing-control";
+                break;
+            case "foreign-snapshot":
+                rows[0] = rows[0] with { Scope = ProjectSnapshotScopeKey.Create(Scope.Project, Id(90)) };
+                expectedReason = "foreign-snapshot";
+                break;
+            case "substituted-receipt":
+                rows[0] = rows[0] with { EvidenceId = "not-the-retained-reference" };
+                expectedReason = "substituted-receipt";
+                break;
+            case "recreated-resource":
+                rows[0] = rows[0] with { Subject = Left with { ResourceId = Id(100) } };
+                expectedReason = "recreated-resource";
+                break;
+            case "missing-hop":
+                manifest = manifest with { Hops = [manifest.Hops[0]] };
+                expectedReason = "missing-hop";
+                break;
+            case "incomplete-manifest":
+                manifest = manifest with { Complete = false };
+                expectedReason = "incomplete-manifest";
+                break;
         }
+
         var assessment = TemporalPathEvidence.Assess(Scope, Candidate(), manifest, rows);
         Assert.Equal(Outcome.Unknown, assessment.Status);
+        Assert.Equal(expectedReason, assessment.Reason);
         Assert.Null(assessment.CommonUntilUtc);
     }
 
