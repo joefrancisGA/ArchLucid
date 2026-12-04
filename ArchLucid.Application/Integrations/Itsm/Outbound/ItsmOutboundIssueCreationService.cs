@@ -82,6 +82,15 @@ public sealed class ItsmOutboundIssueCreationService(
             _manifestHashService,
             ct).ConfigureAwait(false);
 
+        if (inspect.TemporalConclusionHold is not null)
+        {
+            return new ItsmOutboundIssueCreationResult
+            {
+                Kind = ItsmOutboundCreateTerminalKind.NotDecisionGrade,
+                UserMessage = "Findings with insufficient evidence timing cannot be exported as decision-grade ITSM work items.",
+            };
+        }
+
         FindingClassification? classification =
             ItsmFindingAuthorityPayloadMapper.TryGetClassification(inspect.TypedPayload);
 

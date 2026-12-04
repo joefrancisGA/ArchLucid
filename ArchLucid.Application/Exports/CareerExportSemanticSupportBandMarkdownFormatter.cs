@@ -15,6 +15,9 @@ public static class CareerExportSemanticSupportBandMarkdownFormatter
     public const string UncheckedWarnLine =
         "Remaining Unchecked decision-grade rows still warn after Record finalize. The judge may have reduced the count; remaining Unchecked is not hidden.";
 
+    internal const string TemporalHoldNotice =
+        "Decision-grade findings with insufficient timing evidence were omitted from semantic-support totals.";
+
     public static string FormatMarkdown(IReadOnlyList<Finding>? findings)
     {
         if (findings is not { Count: > 0 })
@@ -22,22 +25,31 @@ public static class CareerExportSemanticSupportBandMarkdownFormatter
             return string.Empty;
         }
 
+        bool held = findings.Any(f => DecisionGradeFindingExportFilter.IsDecisionGradeForExport(f) &&
+            FindingTemporalConclusionHold.Read(f) is not null);
+        var eligible = held ? findings.Where(f => FindingTemporalConclusionHold.Read(f) is null).ToArray() : findings;
         FirstValueReportSemanticSupportBandSummary.SemanticSupportBandStampCounts counts =
-            CountDecisionGradeSemanticSupportBands(findings);
+            CountDecisionGradeSemanticSupportBands(eligible);
         string? stampLine = FirstValueReportSemanticSupportBandSummary.FormatStampSemanticSupportBandLine(counts);
 
         if (stampLine is null)
         {
-            return string.Empty;
+            return held ? $"## Semantic support\n\n{TemporalHoldNotice}\n\n" : string.Empty;
         }
 
         StringBuilder sb = new();
         sb.AppendLine("## Semantic support");
         sb.AppendLine();
         sb.AppendLine(
-            $"Scorer version: `{CareerExportSemanticSupportBandScorerVersionResolver.ResolveStampVersion(findings)}`.");
+            $"Scorer version: `{CareerExportSemanticSupportBandScorerVersionResolver.ResolveStampVersion(eligible)}`.");
         sb.AppendLine(stampLine);
         sb.AppendLine();
+
+        if (held)
+        {
+            sb.AppendLine(TemporalHoldNotice);
+            sb.AppendLine();
+        }
 
         if (counts.Unchecked > 0)
         {
