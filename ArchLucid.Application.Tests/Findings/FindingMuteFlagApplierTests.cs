@@ -67,4 +67,26 @@ public sealed class FindingMuteFlagApplierTests
 
         FindingMuteFlagApplier.Apply([result], flags);
     }
+
+    [Fact]
+    public void Apply_clears_prior_mute_and_reason_when_persisted_flag_is_unmuted()
+    {
+        ArchitectureFinding finding = new()
+        {
+            FindingId = "a",
+            Message = "Retained finding",
+            IsMuted = true,
+            MuteReason = "Old triage",
+        };
+        AgentResult result = new() { Findings = [finding] };
+        Dictionary<string, FindingMuteFlag> flags = new(StringComparer.Ordinal)
+        {
+            ["a"] = new FindingMuteFlag(false, null),
+        };
+
+        FindingMuteFlagApplier.Apply([result], flags);
+
+        finding.IsMuted.Should().BeFalse();
+        finding.MuteReason.Should().BeNull();
+    }
 }
