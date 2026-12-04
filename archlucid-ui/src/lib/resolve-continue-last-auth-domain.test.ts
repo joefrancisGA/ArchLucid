@@ -93,4 +93,23 @@ describe("resolveContinueLastAuthDomain", () => {
 
     expect(match?.normalizedDomain).toBe("newer.com");
   });
+
+  it("uses the newest unverified domain when the saved domain is absent", () => {
+    const key = AUTH_DOMAIN_LAST_VIEWED_STORAGE_KEY;
+    const prior = window.localStorage.getItem(key);
+    window.localStorage.setItem(key, "removed.example");
+
+    try {
+      const verified = domain({ normalizedDomain: "verified.example", createdUtc: "2026-08-20T00:00:00Z" });
+      const pending = domain({ normalizedDomain: "pending.example", verificationStatus: "Unverified" });
+
+      expect(resolveContinueLastAuthDomain([verified, pending])?.normalizedDomain).toBe("pending.example");
+    } finally {
+      if (prior === null) {
+        window.localStorage.removeItem(key);
+      } else {
+        window.localStorage.setItem(key, prior);
+      }
+    }
+  });
 });

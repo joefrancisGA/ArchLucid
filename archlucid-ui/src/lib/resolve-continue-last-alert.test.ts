@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveContinueLastAlert } from "@/lib/resolve-continue-last-alert";
+import {
+  ALERT_INBOX_LAST_VIEWED_STORAGE_KEY,
+  resolveContinueLastAlert,
+} from "@/lib/resolve-continue-last-alert";
 import type { AlertRecord } from "@/types/alerts";
 
 function alert(overrides: Partial<AlertRecord> = {}): AlertRecord {
@@ -40,5 +43,25 @@ describe("resolveContinueLastAlert", () => {
 
     expect(match?.alertId).toBe("older");
     expect(match?.title).toBe("Older");
+  });
+
+  it("resumes the saved inbox alert before fallback and reranks when it disappears", () => {
+    const key = ALERT_INBOX_LAST_VIEWED_STORAGE_KEY;
+    const prior = window.localStorage.getItem(key);
+    window.localStorage.setItem(key, "remembered");
+
+    try {
+      const remembered = alert({ alertId: "remembered", createdUtc: "2026-08-20T00:00:00Z" });
+      const fallback = alert({ alertId: "fallback", createdUtc: "2026-08-01T00:00:00Z" });
+
+      expect(resolveContinueLastAlert([fallback, remembered])?.alertId).toBe("remembered");
+      expect(resolveContinueLastAlert([{ ...remembered, isArchived: true }, fallback])?.alertId).toBe("fallback");
+    } finally {
+      if (prior === null) {
+        window.localStorage.removeItem(key);
+      } else {
+        window.localStorage.setItem(key, prior);
+      }
+    }
   });
 });

@@ -29,4 +29,27 @@ describe("resolveContinueLastCloudProvider", () => {
     expect(match?.provider).toBe("azure");
     expect(match?.name).toBe("Azure");
   });
+
+  it("uses only a visible provider after its saved provider disappears", () => {
+    const key = CLOUD_PROVIDER_LAST_VIEWED_STORAGE_KEY;
+    const prior = window.localStorage.getItem(key);
+    window.localStorage.setItem(key, "gcp");
+
+    try {
+      expect(resolveContinueLastCloudProvider({
+        visibleProviders: ["aws", "azure"],
+        successfulPullByProvider: { aws: true, azure: false, gcp: true },
+      })?.provider).toBe("aws");
+      expect(resolveContinueLastCloudProvider({
+        visibleProviders: ["azure"],
+        successfulPullByProvider: { aws: false, azure: false, gcp: true },
+      })).toBeNull();
+    } finally {
+      if (prior === null) {
+        window.localStorage.removeItem(key);
+      } else {
+        window.localStorage.setItem(key, prior);
+      }
+    }
+  });
 });

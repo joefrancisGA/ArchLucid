@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveContinueLastApprovalRequest } from "@/lib/resolve-continue-last-approval-request";
+import {
+  APPROVAL_QUEUE_LAST_VIEWED_STORAGE_KEY,
+  resolveContinueLastApprovalRequest,
+} from "@/lib/resolve-continue-last-approval-request";
 import type { GovernanceApprovalRequest } from "@/types/governance-workflow";
 
 function request(overrides: Partial<GovernanceApprovalRequest> = {}): GovernanceApprovalRequest {
@@ -36,5 +39,25 @@ describe("resolveContinueLastApprovalRequest", () => {
     ]);
 
     expect(match?.approvalRequestId).toBe("req-new");
+  });
+
+  it("resumes the saved approval request before fallback and reranks when it disappears", () => {
+    const key = APPROVAL_QUEUE_LAST_VIEWED_STORAGE_KEY;
+    const prior = window.localStorage.getItem(key);
+    window.localStorage.setItem(key, "remembered");
+
+    try {
+      const remembered = request({ approvalRequestId: "remembered", requestedUtc: "2026-08-01T00:00:00Z" });
+      const fallback = request({ approvalRequestId: "fallback", requestedUtc: "2026-08-20T00:00:00Z" });
+
+      expect(resolveContinueLastApprovalRequest([fallback, remembered])?.approvalRequestId).toBe("remembered");
+      expect(resolveContinueLastApprovalRequest([fallback])?.approvalRequestId).toBe("fallback");
+    } finally {
+      if (prior === null) {
+        window.localStorage.removeItem(key);
+      } else {
+        window.localStorage.setItem(key, prior);
+      }
+    }
   });
 });

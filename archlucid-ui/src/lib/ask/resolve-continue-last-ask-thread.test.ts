@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { ASK_CONTINUE_LAST_THREAD_STORAGE_KEY } from "@/lib/ask/ask-continue-last-thread-storage";
+
 import { resolveContinueLastAskThread } from "@/lib/ask/resolve-continue-last-ask-thread";
 import type { ConversationThread } from "@/types/conversation";
 
@@ -53,5 +55,25 @@ describe("resolveContinueLastAskThread", () => {
     ]);
 
     expect(match?.threadId).toBe("thread-valid");
+  });
+
+  it("resumes the saved Ask thread before fallback and reranks when it disappears", () => {
+    const key = ASK_CONTINUE_LAST_THREAD_STORAGE_KEY;
+    const prior = window.localStorage.getItem(key);
+    window.localStorage.setItem(key, "remembered");
+
+    try {
+      const remembered = thread({ threadId: "remembered", lastUpdatedUtc: "2026-08-01T00:00:00Z" });
+      const fallback = thread({ threadId: "fallback", lastUpdatedUtc: "2026-08-20T00:00:00Z" });
+
+      expect(resolveContinueLastAskThread([fallback, remembered])?.threadId).toBe("remembered");
+      expect(resolveContinueLastAskThread([fallback])?.threadId).toBe("fallback");
+    } finally {
+      if (prior === null) {
+        window.localStorage.removeItem(key);
+      } else {
+        window.localStorage.setItem(key, prior);
+      }
+    }
   });
 });

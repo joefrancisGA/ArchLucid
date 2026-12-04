@@ -47,4 +47,24 @@ describe("resolveContinueLastSettingsPrincipal", () => {
     expect(resolveContinueLastSettingsPrincipal(null)).toBeNull();
     expect(resolveContinueLastSettingsPrincipal(undefined)).toBeNull();
   });
+
+  it("uses the first listed principal when the saved principal is absent", () => {
+    const key = SETTINGS_PRINCIPAL_LAST_VIEWED_STORAGE_KEY;
+    const prior = window.localStorage.getItem(key);
+    window.localStorage.setItem(key, "user:removed");
+
+    try {
+      expect(resolveContinueLastSettingsPrincipal([
+        principal({ id: "first" }),
+        principal({ id: "second" }),
+      ])?.principalId).toBe("first");
+      expect(resolveContinueLastSettingsPrincipal([])).toBeNull();
+    } finally {
+      if (prior === null) {
+        window.localStorage.removeItem(key);
+      } else {
+        window.localStorage.setItem(key, prior);
+      }
+    }
+  });
 });

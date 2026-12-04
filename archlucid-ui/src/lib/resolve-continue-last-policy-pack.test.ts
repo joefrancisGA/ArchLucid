@@ -87,4 +87,28 @@ describe("resolveContinueLastPolicyPack", () => {
     expect(detail?.pack.policyPackId).toBe(expectedId);
     expect(detail?.source).toBe(source);
   });
+
+  it("labels a different policy pack as recency fallback when the saved pack is gone", () => {
+    const key = OPERATOR_RECENT_VIEWS_STORAGE_KEY;
+    const prior = window.localStorage.getItem(key);
+    window.localStorage.setItem(key, JSON.stringify({ schemaVersion: 2, entries: [{
+        href: "/compliance/policy-packs/removed", label: "Saved view", kind: "page", visitedAtUtc: "2026-09-01T00:00:00Z",
+      }] }));
+
+    try {
+      const older = pack({ policyPackId: "older", activatedUtc: "2026-08-01T00:00:00Z" });
+      const latest = pack({ policyPackId: "fallback", activatedUtc: "2026-08-20T00:00:00Z" });
+
+      const result = resolveContinueLastPolicyPackDetail([older, latest]);
+      expect(result?.pack.policyPackId).toBe("fallback");
+      expect(result?.source).toBe("recency-fallback");
+      expect(result?.viewedAtUtc).toBeNull();
+    } finally {
+      if (prior === null) {
+        window.localStorage.removeItem(key);
+      } else {
+        window.localStorage.setItem(key, prior);
+      }
+    }
+  });
 });
