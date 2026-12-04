@@ -52242,9 +52242,13 @@ If the brief is short, `buildEvidenceBackedIntakeBrief` writes boilerplate from 
 
 **Ship:** V1.1. Details: [`TECH_BACKLOG_TB2400_INDEX.md`](TECH_BACKLOG_TB2400_INDEX.md). Prerequisites Done: **OP-01**–**OP-06** (capability map, ratchet, product-line signal, route gate, composition facades, worker map).
 
-## TB-2401 — Product-line catalog / DDL split (OP-08) (P2) — **Open**
+## TB-2401 — Product-line catalog / DDL split (OP-08) (P2) — **Done** (2026-12-04)
 
-**Ship:** V2 (last). Details: [`TECH_BACKLOG_TB2400_INDEX.md`](TECH_BACKLOG_TB2400_INDEX.md). Not implied by **TB-2400**; requires named integration contract before any second DDL file.
+**Shipped (integration-contract phase):** Named contract [`docs/architecture/PRODUCT_LINE_CATALOG_INTEGRATION_CONTRACT.md`](../architecture/PRODUCT_LINE_CATALOG_INTEGRATION_CONTRACT.md); machine-readable [`docs/architecture/data/product-line-catalog-split-contract.json`](../architecture/data/product-line-catalog-split-contract.json); CI `scripts/ci/check_tb2401_product_line_catalog_contract.sh`; workflow `.github/workflows/tb2401-product-line-catalog-contract.yml`; `ProductLineCatalogSplitContractTests`. `physicalCatalogSplitAuthorized` remains **false** — no `ArchLucid.SecureNow.sql` or `Migrations/SecureNow/` until a separate owner-authorized physical-cut session.
+
+**Deferred (requires `physicalCatalogSplitAuthorized: true`):** Second product DDL file, band migration, separate DbUp journal per surviving database — see contract migration phases 2–3.
+
+**Peers:** [`TECH_BACKLOG_TB2400_INDEX.md`](TECH_BACKLOG_TB2400_INDEX.md), **TB-2400**, ADR 0037, [`SQL_SCRIPTS.md`](SQL_SCRIPTS.md).
 
 ## TB-2402 — Verifier kind on decision-grade findings (P1) — **Done** (2026-12-03)
 

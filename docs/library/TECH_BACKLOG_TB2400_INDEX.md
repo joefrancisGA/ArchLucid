@@ -15,7 +15,7 @@
 | ID | Title | Quality | Pri | Window | Size |
 | --- | --- | --- | --- | --- | --- |
 | TB-2400 | Second HTTP host compile check (`SecureNow.Api` facade-only references) | Architectural integrity | P2 | V1.1 | L |
-| TB-2401 | Product-line catalog / DDL split (last; named integration contract) | Architectural integrity | P2 | V2 | XL |
+| TB-2401 | Product-line catalog / DDL split (integration contract **Done** 2026-12-04; physical DDL gated) | Architectural integrity | P2 | V2 | XL |
 
 ---
 
@@ -56,28 +56,18 @@ Both local UI shells still use one API. Production continues to use the existing
 
 ---
 
-## TB-2401 — Product-line catalog / DDL split (OP-08) (P2) — **V2**
+## TB-2401 — Product-line catalog / DDL split (OP-08) (P2) — **Done** (2026-12-04)
 
-**Window:** V2 — **last** in the option-preserving sequence. **Not** gradual-on-day-one.
+**Window:** V2 — **last** in the option-preserving sequence.
 
 **Priority:** P2.
 
-**Source:** Composer **OP-08** promoted to backlog 2026-09-10. Paste prompt: [`.cursor/prompts/option-preserving-api-08-catalog-split-hold.md`](../../.cursor/prompts/option-preserving-api-08-catalog-split-hold.md).
+**Closure (2026-12-04 — integration-contract phase):** Published [`PRODUCT_LINE_CATALOG_INTEGRATION_CONTRACT.md`](../architecture/PRODUCT_LINE_CATALOG_INTEGRATION_CONTRACT.md) + `data/product-line-catalog-split-contract.json` (table bands, zero dual-write-FK migration phases, prohibited DDL paths). CI + `ProductLineCatalogSplitContractTests` enforce `physicalCatalogSplitAuthorized: false` until owner reopens phase 2.
 
-**Problem:** Two HTTP hosts on one `ArchLucid.sql` make the schema the unversioned API. Product-line table splits without an integration contract leave FKs across products and break the **one DDL file per database** rule.
+**Acceptance (met):** Named integration contract; migration plan with no dual-write FK phases; no second DDL file while unauthorized; ADR 0037 unchanged.
 
-**Approach (owner-directed session only — confirm before code):**
+**Physical cut (deferred):** `ArchLucid.SecureNow.sql`, `Migrations/SecureNow/`, and separate journals — only after `physicalCatalogSplitAuthorized: true`.
 
-1. Table inventory: which entities move vs stay in shared identity/platform catalog.
-2. Replace cross-product FKs with events, replicated keys, or an explicit anti-corruption layer.
-3. **One** migrator; tenant provisioning still `SystemWithPerTenantCatalogs` per **customer** — confirm hybrid if both products share a paying tenant.
-4. **One DDL file per surviving database** (`ArchLucid.sql` + DbUp `Migrations/` per DB).
-5. Quote **TB-2400** separately if both host and catalog splits are in scope.
+**Peers:** `docs/library/SQL_SCRIPTS.md`, `ArchLucid.Persistence/Scripts/ArchLucid.sql`, ADR 0037, **TB-2400**.
 
-**Acceptance:** Named integration contract doc; migration plan with zero dual-write “temporary” FKs; no ADR 0037 RLS revival as product-line boundary; no `ArchLucid.SecureNow.sql` without the above contract.
-
-**Out of scope:** Starting from **OP-07** hold text alone; splitting migrations by product folder; two DbUp journals against one `SchemaVersions` table; buyer claims of separate SecureNow platform before artifacts exist.
-
-**Peers:** `docs/library/SQL_SCRIPTS.md`, `ArchLucid.Persistence/Scripts/ArchLucid.sql`, ADR 0037, `.cursor/rules/Tenant-Isolation-Defense-In-Depth.mdc`, **TB-2400**.
-
-**Size estimate:** XL.
+**Size estimate:** XL (contract phase **S** shipped; remainder XL).

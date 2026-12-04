@@ -1,0 +1,38 @@
+name: TB-2401 product-line catalog contract
+
+on:
+  pull_request:
+    branches: [master, main]
+    paths:
+      - 'docs/architecture/data/product-line-catalog-split-contract.json'
+      - 'docs/architecture/PRODUCT_LINE_CATALOG_INTEGRATION_CONTRACT.md'
+      - 'scripts/ci/check_tb2401_product_line_catalog_contract.sh'
+      - '.github/workflows/tb2401-product-line-catalog-contract.yml'
+      - 'ArchLucid.Architecture.Tests/ProductCapability/ProductLineCatalogSplitContract*.cs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tb2401-catalog-contract-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  product-line-catalog-contract:
+    name: "TB-2401: integration contract and DDL gate"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: |
+            Directory.Packages.props
+            global.json
+            **/*.csproj
+      - name: Validate contract JSON, prohibited DDL paths, and architecture tests
+        run: bash scripts/ci/check_tb2401_product_line_catalog_contract.sh
