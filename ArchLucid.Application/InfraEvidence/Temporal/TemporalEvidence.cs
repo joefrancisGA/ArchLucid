@@ -6,6 +6,8 @@ namespace ArchLucid.Application.InfraEvidence.Temporal;
 internal static class TemporalEvidence
 {
     internal const int MaximumRequirements = 64;
+    // Match dbo.SecurityEvidencePathHops.EvidenceReference without widening assertion keys or versions.
+    private const int MaximumEvidenceReferenceLength = 512;
 
     internal enum Outcome { Unknown, Incompatible, Coherent }
 
@@ -65,7 +67,7 @@ internal static class TemporalEvidence
     private static bool TryWindow(Observation row, out DateTimeOffset start, out DateTimeOffset end)
     {
         start = end = default;
-        if (!row.ContinuityVerified || !Token(row.EvidenceId) || !Token(row.ResourceVersion)
+        if (!row.ContinuityVerified || !Token(row.EvidenceId, MaximumEvidenceReferenceLength) || !Token(row.ResourceVersion)
             || row.ClockUncertainty < TimeSpan.Zero || row.ClockUncertainty > TimeSpan.FromDays(1)
             || row.EffectiveFromUtc is not DateTimeOffset from || row.EffectiveUntilUtc is not DateTimeOffset until
             || from.Offset != TimeSpan.Zero || until.Offset != TimeSpan.Zero
@@ -82,6 +84,6 @@ internal static class TemporalEvidence
         return start < end;
     }
 
-    private static bool Token(string? value) => value is { Length: > 0 and <= 256 }
-        && !string.IsNullOrWhiteSpace(value) && value == value.Trim() && !value.Any(char.IsControl);
+    private static bool Token(string? value, int maxLength = 256) => value is { Length: > 0 }
+        && value.Length <= maxLength && !string.IsNullOrWhiteSpace(value) && value == value.Trim() && !value.Any(char.IsControl);
 }
