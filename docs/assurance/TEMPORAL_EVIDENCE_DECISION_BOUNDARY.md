@@ -48,7 +48,7 @@ Review and quick-decision toolbars reconcile decision-grade CSV and JSON against
 - [ ] Resolve missing closeout evidence: no artifacts were available for these four runs at closeout.
 - [ ] For inspection and bulk API shapes, obtain mounted scoped SQL/HTTP proof and the normal generated OpenAPI/client evidence.
 - [ ] Establish a verified binding between the operational SecureNow path report’s operational path IDs and these authority finding holds.
-- [ ] Establish a verified binding for the cross-review governance export to these holds.
+- [ ] Establish a verified binding for the cross-review governance export to these holds. The separate cross-review Decision Register CSV/JSON is a historical record. It labels its temporal evidence status as not verified, preserves original confidence and citations, and omits positive semantic-support enrichment for explicitly held findings in supplied context. It does not substitute a current snapshot for the original record. A verified binding is still needed before this export can claim decision-grade evidence.
 - [ ] Verify production evidence producers, consequential human review, and correction/supersession with real evidence across products.
 
 The covered projections do not change historical sealed records.

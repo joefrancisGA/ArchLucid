@@ -30,8 +30,15 @@ export function countArchLucidAzurePackageResourcesFromBytes(bytes: Uint8Array):
   }
 }
 
+/** Best-effort receipt metadata. A failed local read must not hide a server-accepted upload. */
 export async function countArchLucidAzurePackageResourcesFromFile(file: File): Promise<number | null> {
-  const buffer = await file.arrayBuffer();
+  let buffer: ArrayBuffer;
+
+  try {
+    buffer = await file.arrayBuffer();
+  } catch {
+    return null;
+  }
 
   return countArchLucidAzurePackageResourcesFromBytes(new Uint8Array(buffer));
 }

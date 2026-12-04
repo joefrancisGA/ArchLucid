@@ -129,4 +129,19 @@ describe("architecture-findings-dual-pane SoT", () => {
     expect(buildArchitectureFindingsDualPaneDiagramHref("run-1")).toContain("reviewTab=architecture");
     expect(buildArchitectureFindingsDualPaneFindingsHref("run-1")).toContain("reviewTab=findings");
   });
+
+  it("uses a later stored node id when the first id is not on the diagram", () => {
+    const sync = resolveFindingDiagramSelectionSync(
+      {
+        findingId: "stored-pointers",
+        title: "Claims API name overlap",
+        relatedNodeIds: ["retired-node", "queue"],
+      },
+      nodes,
+    );
+
+    expect(sync.matchedNodeId).toBe("queue");
+    expect(sync.matchKind).toBe("node-id");
+    expect(formatLinkedComponentStatus(sync)).toBe("Linked component: Queue");
+  });
 });

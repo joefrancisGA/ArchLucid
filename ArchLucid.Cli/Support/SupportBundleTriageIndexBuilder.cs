@@ -133,9 +133,9 @@ public static class SupportBundleTriageIndexBuilder
         sb.AppendLine($"- projectId: {OrNotCaptured(index.Scope.ProjectId)}");
         sb.AppendLine();
         sb.AppendLine("## Health");
-        sb.AppendLine($"- /health/live: HTTP {index.Health.LiveHttpStatus}");
-        sb.AppendLine($"- /health/ready: HTTP {index.Health.ReadyHttpStatus}");
-        sb.AppendLine($"- /health/diagnostics: HTTP {index.Health.CombinedHttpStatus}");
+        sb.AppendLine($"- /health/live: {FormatProbeStatus(index.Health.LiveHttpStatus)}");
+        sb.AppendLine($"- /health/ready: {FormatProbeStatus(index.Health.ReadyHttpStatus)}");
+        sb.AppendLine($"- /health/diagnostics: {FormatProbeStatus(index.Health.CombinedHttpStatus)}");
         sb.AppendLine();
 
         if (index.Run is not null)
@@ -222,6 +222,9 @@ public static class SupportBundleTriageIndexBuilder
 
         sb.AppendLine();
     }
+
+    private static string FormatProbeStatus(int status) =>
+        status == 0 ? "No HTTP status captured" : $"HTTP {status.ToString(CultureInfo.InvariantCulture)}";
 
     private static string OrNotCaptured(string? value)
     {
