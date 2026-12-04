@@ -17,11 +17,11 @@ Regenerate after opening or closing summary-table rows:
 | Cutting-edge AI | 2 |
 | Interoperability | 1 |
 | Performance | 1 |
-| Cost-effectiveness | 2 |
+| Cost-effectiveness | 1 |
 | Security | 2 |
-| **Total (unique open)** | **10** |
+| **Total (unique open)** | **9** |
 
-**By priority band:** P0 **0** | P1 **1** | P2 **4** | P3 **5**.
+**By priority band:** P0 **0** | P1 **1** | P2 **3** | P3 **5**.
 
 <!-- tech-backlog-open-by-category:end -->
 
@@ -2456,7 +2456,7 @@ All **P0** **V1**: visible-boundary button contract + design-system rule (**TB-2
 | TB-690 | Fine-tuning activation gate ??? promote `DisabledFineTuningJobOrchestrator` only when **TB-683** corpus is stable, DPA signed, and **GoldenCohortFineTuningPromotionGate** passes; see `## TB-690` below | Cutting-edge AI P2 ? **V2**; infrastructure **TB-594** shipped; found during AI quality/cost/speed review 2026-07-07 | L |
 | TB-873 | Generic OpenAI-compatible endpoint adapter (second BYO path) ? **GATED: structured-output capability probe + per-alias faithfulness-harness pass artifact** (ADR 0060 Accepted; both gates **retained** but now expressed through ADR 0065 D3/D4, and the item is **promoted from V2 to the V1.1/V2 boundary** by ADR 0065 D7); one adapter for customer-hosted OpenAI-compatible gateways / open-weight servers; hosted third-party endpoints require audited workspace-admin regulated-evidence acknowledgment; see `## TB-873` below | Cutting-edge AI P3 ? **V2**; remaining gates per ADR 0060 D4; depends on **TB-872**; go-path of closed **TB-689** | XL |
 | TB-904 | ~~Storage account security + redundancy baseline~~ **Done** (2026-07-20) ? TLS 1.2 + HTTPS-only explicit; `public_network_access_enabled` default false; `environment_tier = production` requires GRS+; `BACKUP_AND_DR.md` reconciled; partial TB-903 gate on this root; see `## TB-904` below | Trustworthiness P1 ? **V2**; WAF Security + Reliability pillars 2026-07-20 | S |
-| TB-910 | Cross-stack FinOps tagging convention ? extend Container Apps `Application`/`Environment`/`CostCenter` tag merge to all Terraform roots; optional tag-policy check; see `## TB-910` below | Cost-effectiveness P2 ? **V2**; WAF Cost pillar 2026-07-20 | M |
+| TB-910 | **Done** (2026-12-04) — cross-stack FinOps tagging via `archlucid-finops-tags` module + CI guard script; see `## TB-910` below | Cost-effectiveness P2 ? **V2**; WAF Cost pillar 2026-07-20 | M |
 | TB-911 | **Done** (2026-12-04) ? owner/finops assessment transferred to **G-OPS-16** in `GTM_BACKLOG.md`; see `## TB-911` below | Cost-effectiveness P3 ? **V2**; WAF Cost pillar 2026-07-20; not engineering backlog | S |
 | TB-912 | ~~Retire `imports-brownfield-dev.tf` ? verify imported resources fully converged in state, remove the import file, document state ownership; see `## TB-912` below~~ ? **Done** (2026-07-21) | Deployability P1 ? **V2**; file deleted; `infra/terraform-container-apps/README.md` brownfield import policy | S |
 | TB-913 | **Done** (2026-12-04) — Scheduled `terraform-drift.yml` plan-only workflow + drift issues; see ## TB-913 below | Deployability P2 ? **V2** | M |
@@ -24350,19 +24350,21 @@ Private-beta access-path P0: prove tenant scope cannot be steered by forged x-te
 
 **Window:** V2 ? WAF Cost Optimization pillar 2026-07-20.
 
-**Why:** The `Application`/`Environment`/`CostCenter` FinOps tag merge exists only in `terraform-container-apps` locals; Redis, Cosmos, SQL, storage, ACR, and monitoring roots use generic `tags` maps without the convention, so cost showback cannot slice consistently across the workload.
+**Status:** **Done** (2026-12-04).
 
-**Approach:**
+**Why:** The `Application`/`Environment`/`CostCenter` FinOps tag merge existed only in `terraform-container-apps` locals; other hosted roots used generic `tags` maps, so cost showback could not slice consistently across the workload.
 
-1. Extract the FinOps tag-merge local into a documented convention (shared snippet or a tiny local module if **TB-655** consolidation lands first).
-2. Apply to every Terraform root's resources that accept tags.
-3. Optional: add a CI grep/check that every root defines the standard tag locals.
+**Shipped (2026-12-04):**
 
-**Acceptance:** All roots emit `Application` + `Environment` (+ `CostCenter` when set) on taggable resources; one `terraform plan` per root confirms no unintended replacements (tags are update-in-place).
+1. **`infra/modules/archlucid-finops-tags`** — shared merge: `Application = ArchLucid`, caller `tags`, optional `Environment` / `CostCenter` from `finops_environment` / `finops_cost_center`.
+2. Module wired in hosted workload roots including **container-apps**, **redis**, **cosmos**, **storage**, **acr**, **keyvault**, **monitoring**, **servicebus**, **sql-failover**, **edge**, **private**, **dev-vm-idle-shutdown** (see `module "finops_tags"` in each `main.tf`).
+3. **`scripts/ci/assert_terraform_finops_tags.py`** — documents exempt roots (pilot, foundation, entra, per-tenant templates, etc.); hosted roots must reference the module or explicit `Application` merge.
 
-**Affected files:** All `infra/terraform-*/` roots, `deploy/hosted-prod-terraform/`.
+**Acceptance met:** Standard FinOps keys on taggable resources in covered roots; tags are update-in-place on plan.
 
-**Refs:** `infra/terraform-container-apps/main.tf` `finops_*` locals; **TB-655**.
+**Follow-up (not blocking closure):** Wire the assert script into push/PR CI if not already; set `finops_environment` / `finops_cost_center` in live tfvars so Azure Cost Management filters match intent. Pairs **TB-909** budgets and **G-OPS-16** reservation assessment.
+
+**Refs:** `infra/modules/archlucid-finops-tags/README.md`; **TB-655** (optional future root consolidation).
 
 **Size estimate:** M.
 
