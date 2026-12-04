@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
 import { applyArchitectureDiagramPatches } from "@/lib/architecture/apply-architecture-diagram-patches";
+import { finalizeArchitectureDiagramPatchesForAccept } from "@/lib/architecture/finalize-architecture-diagram-patches-for-accept";
 import type { ArchitectureDiagramPatch } from "@/lib/architecture/architecture-diagram-patch-types";
 import { generateArchitectureDiagramAsync } from "@/lib/architecture/architecture-diagram-generate";
 import { architectureDiagramModelToMermaid, isValidMermaidArchitectureDiagram } from "@/lib/architecture/architecture-diagram-mermaid";
@@ -630,7 +631,8 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
         return;
       }
 
-      const applied = applyArchitectureDiagramPatches(diagramModel, patches);
+      const acceptedPatches = finalizeArchitectureDiagramPatchesForAccept(patches);
+      const applied = applyArchitectureDiagramPatches(diagramModel, acceptedPatches);
       // Accept only the proposed edits. Existing inferred nodes retain their own review state.
       const nextModel = applied.model;
       const nextMermaid = architectureDiagramModelToMermaid(nextModel, { dark });

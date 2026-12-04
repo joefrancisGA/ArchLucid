@@ -14,7 +14,7 @@ Kernel: **LLM Mermaid is not the diagram of record.** Structured `ArchitectureDi
 | DAU-06 | Path highlight trace | Shipped (prior) |
 | DAU-07 | Finding spotlight narration (dual pane) | Shipped (prior) |
 | DAU-08 | Reconcile MatchKind overlay on canvas | Shipped (this branch) |
-| DAU-09 | NL patches on model | Shipped (this lane) |
+| DAU-09 | NL patches on model | Shipped (prior + accept provenance / compound add+connect) |
 | DAU-10 | Inferred notes + regenerate merge | Shipped (this lane) |
 | DAU-11 | Vision opt-in desk | Shipped (this lane) |
 | DAU-12 | Honesty ratchet + acceptance | Shipped (this document + tests) |
@@ -23,6 +23,7 @@ Kernel: **LLM Mermaid is not the diagram of record.** Structured `ArchitectureDi
 
 - `archlucid-ui/src/lib/architecture/apply-architecture-diagram-patches.test.ts`
 - `archlucid-ui/src/lib/architecture/propose-architecture-diagram-patches-from-text.test.ts`
+- `archlucid-ui/src/lib/architecture/finalize-architecture-diagram-patches-for-accept.test.ts`
 - `archlucid-ui/src/lib/architecture/merge-architecture-diagram-versions.test.ts`
 - `archlucid-ui/src/lib/architecture/filter-vision-diagram-ingest-selection.test.ts`
 - `archlucid-ui/src/lib/architecture-spine/architecture-review-diagram-input-contract.test.ts`
