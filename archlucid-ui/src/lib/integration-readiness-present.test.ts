@@ -68,4 +68,21 @@ describe("integration-readiness-present", () => {
     expect(isIntegrationReadinessSnapshotStale(readAt, boundary)).toBe(false);
     expect(isIntegrationReadinessSnapshotStale(readAt, boundary + 1)).toBe(true);
   });
+
+  it("shows the server snapshot age without treating the recent local read as stale", () => {
+    const readAt = new Date("2026-08-12T15:29:30.000Z");
+    const nowMs = Date.parse("2026-08-12T15:30:00.000Z");
+    const localRelativeTime = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+    const snapshot = formatIntegrationReadinessFreshness(
+      readAt,
+      " 2026-08-12T15:00:00.000Z ",
+      nowMs,
+    );
+
+    expect(snapshot.relativeLine).toBe(localRelativeTime.format(-30, "minute"));
+    expect(snapshot.stale).toBe(false);
+    expect(formatIntegrationReadinessFreshness(readAt, " ", nowMs).relativeLine).toBe(
+      localRelativeTime.format(-30, "second"),
+    );
+  });
 });
