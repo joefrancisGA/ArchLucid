@@ -4,8 +4,7 @@ using ArchLucid.Application.Analysis;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Audit;
-
-using Microsoft.Data.SqlClient;
+using ArchLucid.Persistence.Connections;
 
 using static ArchLucid.Application.Alerts.GovernedMaintenanceShadowPolicy;
 
@@ -110,7 +109,7 @@ internal sealed class GovernedMaintenanceShadowJournal(IAuditRepository reader, 
             }, ct);
             return WriteStatus.Recorded;
         }
-        catch (SqlException error) when (error.Number is 2601 or 2627)
+        catch (Exception error) when (SqlExceptionErrorMetadata.TryRead(error, out var sql) && sql.Number is 2601 or 2627)
         {
             // The audit primary key closes concurrent append races; confirm the exact scoped winner.
             return Active(subject.Scope) && await reader.HasCommittedEventAsync(subject.Scope, eventType, correlation, ct) == true
