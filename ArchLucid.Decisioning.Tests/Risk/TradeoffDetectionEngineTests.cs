@@ -224,6 +224,40 @@ public sealed class TradeoffDetectionEngineTests
         tradeoff.EvidenceNodeIds.Should().Contain("manifest:cost-performance/scale-to-zero:scale-to-zero");
     }
 
+    [Theory]
+    [InlineData(1, ReversibilityClass.Reversible)]
+    [InlineData(2, ReversibilityClass.Costly)]
+    [InlineData(5, ReversibilityClass.OneWayDoor)]
+    public async Task DetectAsync_counts_each_datastore_dependent_only_once(
+        int dependentCount,
+        ReversibilityClass expected)
+    {
+        ManifestDocument manifest = new();
+        manifest.Topology.Datastores.Add(new ManifestDatastore
+        {
+            DatastoreId = "worker", DatastoreName = "Worker", Purpose = "Scale-to-zero processing",
+        });
+
+        for (int index = 0; index < dependentCount; index++)
+        {
+            manifest.Topology.Relationships.Add(new ManifestRelationship
+            {
+                SourceId = $"caller-{index}", TargetId = "worker", RelationshipType = RelationshipType.ReadsFrom,
+            });
+            manifest.Topology.Relationships.Add(new ManifestRelationship
+            {
+                SourceId = $"CALLER-{index}", TargetId = "WORKER", RelationshipType = RelationshipType.WritesTo,
+            });
+        }
+
+        IReadOnlyList<ArchitectureTradeoff> tradeoffs = await CreateEngine().DetectAsync(
+            manifest, new TransparencyTrail(), [], businessOutcome: null);
+
+        ArchitectureTradeoff tradeoff = tradeoffs.Should()
+            .ContainSingle(t => t.Mechanism == "cost-performance/scale-to-zero").Subject;
+        tradeoff.Reversibility.Should().Be(expected);
+    }
+
     private static TradeoffDetectionEngine CreateEngine() =>
         new(new WafTradeoffCatalog(), new StubTradeoffConflictExplanationClient());
 
