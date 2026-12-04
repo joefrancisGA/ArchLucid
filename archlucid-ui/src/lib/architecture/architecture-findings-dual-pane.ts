@@ -153,7 +153,14 @@ export function extractRelatedNodeIdsFromFindingWire(wireJson: string | null | u
   return collected;
 }
 
-/** Collects persisted evidence ref tokens from finding wire JSON (camelCase or PascalCase). */
+/**
+ * Collects persisted evidence ref tokens from finding wire JSON.
+ *
+ * Tolerates camelCase and PascalCase field names used across agent payloads.
+ * Supported string-array buckets:
+ * - evidenceRefs / EvidenceRefs
+ * - evidence / Evidence (legacy/alternate bucket when it contains string tokens)
+ */
 export function extractEvidenceRefsFromFindingWire(wireJson: string | null | undefined): string[] {
   if (wireJson === null || wireJson === undefined) {
     return [];
