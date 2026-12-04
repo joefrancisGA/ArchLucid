@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 
 import { useWorkspaceActiveRun } from "@/components/WorkspaceActiveRunContext";
 import { readWindowLocationSearch } from "@/lib/navigation/replace-if-href-changed";
@@ -13,7 +13,9 @@ export function useOperatorShellAuditRunId(): string | null {
   const workspaceRun = useWorkspaceActiveRun();
   const [search, setSearch] = useState(() => readWindowLocationSearch());
 
-  useEffect(() => {
+  // Soft path changes commit a new URL without popstate. Resample before
+  // the shell paints links for the new route with the previous query.
+  useLayoutEffect(() => {
     const syncSearchFromUrl = (): void => {
       const nextSearch = readWindowLocationSearch();
 
@@ -26,7 +28,7 @@ export function useOperatorShellAuditRunId(): string | null {
     return () => {
       window.removeEventListener("popstate", syncSearchFromUrl);
     };
-  }, []);
+  }, [pathname]);
 
   return useMemo(() => {
     return resolveOperatorShellAuditRunId({
