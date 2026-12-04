@@ -46,4 +46,23 @@ public sealed class SponsorRoiSavingsPricingBasisDescriptionBuilderTests
         description.Should().Contain("Retail list prices");
         description.Should().Contain("No uploaded extractor cost evidence");
     }
+
+    [Fact]
+    public void Build_does_not_claim_a_discount_for_an_uploaded_cost_multiplier_of_one()
+    {
+        RoiCostEvidenceFreshnessSnapshot freshness = new()
+        {
+            Status = RoiCostEvidenceFreshness.Fresh,
+            LatestCollectionTimestampUtc = new DateTime(2026, 4, 1, 0, 0, 0, DateTimeKind.Utc),
+            StaleAfterDays = 90,
+        };
+
+        string description = SponsorRoiSavingsPricingBasisDescriptionBuilder.Build(
+            SponsorRoiSavingsPricingBasis.UploadedActualAmortized,
+            1m,
+            freshness);
+
+        description.Should().Be("Based on uploaded Azure extractor cost-actual/amortized evidence.");
+    }
+
 }
