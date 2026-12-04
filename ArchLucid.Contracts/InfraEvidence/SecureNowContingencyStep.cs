@@ -17,6 +17,14 @@ public sealed class SecureNowContingencyStep
         init;
     } = string.Empty;
 
+    // Strongly-typed alternative to `Kind` for consumers that want a stable API surface.
+    // Nullable to preserve forward compatibility and to avoid forcing all producers to set it immediately.
+    public SecureNowContingencyKind? KindTyped
+    {
+        get;
+        init;
+    }
+
     public string NodeIdPattern
     {
         get;
