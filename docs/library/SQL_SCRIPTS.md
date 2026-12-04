@@ -227,6 +227,7 @@ sequenceDiagram
 | **441_AnalysisStageCoverageReason.sql** | Adds nullable sanitized coverage reasons to current and historical checkpoints and restricts the current value to failed stages. Rollback: **`Rollback/R441_AnalysisStageCoverageReason.sql`**. |
 | **443_AuthorityFindingsReviewDrafts.sql** | Adds an append-only project-scoped draft used by the opt-in Authority pre-seal review. It does not change authoritative findings uniqueness or permit updates to sealed evidence. Rollback refuses to remove retained drafts. |
 | **451_RiskExceptionConditionalApprovalRuntimeRole.sql** | Reserves the existing `ArchLucidApp` role if absent and gives it read-only access to conditional approval history even when the runtime principal is added after migrations. Forward-only permission repair. |
+| **452_RepairPostureBaselineDesignationForeignKey.sql** | Repairs the posture binding foreign key to the scoped `AzureInventoryBaselines.BaselineId`. DbUp prepends the same idempotent SQL when applying an unjournaled 449, which keeps the original 449 resource and journal name unchanged. Catalogs with 449 already journaled receive the forward repair. No binding rows are rewritten. |
 
 ### 4.3 Adding a new migration `0NN_…`
 
