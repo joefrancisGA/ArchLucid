@@ -1,1 +1,358 @@
-dXNpbmcgU3lzdGVtLlRleHQuSnNvbjsKCnVzaW5nIEFyY2hMdWNpZC5BcHBsaWNhdGlvbi5BbmFseXNpczsKdXNpbmcgQXJjaEx1Y2lkLkFwcGxpY2F0aW9uLkFuYWx5c2lzLkhpc3RvcmljYWxJbXBhY3Q7CnVzaW5nIEFyY2hMdWNpZC5BcHBsaWNhdGlvbi5SZXBsYXkuSGlzdG9yaWNhbC5FeGVjdXRpb247CnVzaW5nIEFyY2hMdWNpZC5Db3JlLkFuYWx5c2lzLkhpc3RvcmljYWxJbXBhY3Q7CnVzaW5nIEFyY2hMdWNpZC5Db3JlLkF1ZGl0Owp1c2luZyBBcmNoTHVjaWQuQ29yZS5QZXJzaXN0ZW5jZS5BcHBsaWNhdGlvblBvcnRzLkhpc3RvcmljYWxSZXZhbGlkYXRpb247CnVzaW5nIEFyY2hMdWNpZC5Db3JlLlNjb3Bpbmc7CnVzaW5nIEFyY2hMdWNpZC5Db3JlLlRyYW5zYWN0aW9uczsKdXNpbmcgQXJjaEx1Y2lkLlBlcnNpc3RlbmNlLk9yY2hlc3RyYXRpb24uQW5hbHlzaXNSZWNvdmVyeTsKCnVzaW5nIHN0YXRpYyBBcmNoTHVjaWQuQ29yZS5BbmFseXNpcy5IaXN0b3JpY2FsSW1wYWN0Lkhpc3RvcmljYWxJbXBhY3RQcm9qZWN0aW9uOwp1c2luZyBzdGF0aWMgQXJjaEx1Y2lkLkNvcmUuQW5hbHlzaXMuSGlzdG9yaWNhbFJldmFsaWRhdGlvbi5IaXN0b3JpY2FsQ2FtcGFpZ247CgpuYW1lc3BhY2UgQXJjaEx1Y2lkLkFwcGxpY2F0aW9uLlJlcGxheS5IaXN0b3JpY2FsLkNhbXBhaWduczsKCi8vLyA8c3VtbWFyeT5PcHQtaW4gb3BlcmF0b3IgY2FwYWJpbGl0eS4gTmV2ZXIgY3JlYXRlcyBhIGN1cnJlbnQgcnVuLCBpbnZva2VzIHByb3ZpZGVycywgb3IgbXV0YXRlcyBjdXN0b21lciBlbnZpcm9ubWVudHMuPC9zdW1tYXJ5PgpwdWJsaWMgc2VhbGVkIGNsYXNzIEhpc3RvcmljYWxDYW1wYWlnbkNvb3JkaW5hdG9yKAogICAgSGlzdG9yaWNhbEltcGFjdFF1ZXJ5IGltcGFjdCwgSUhpc3RvcmljYWxDYW1wYWlnbkF1dGhvcml0eSBhdXRob3JpdHksIElIaXN0b3JpY2FsQ2FtcGFpZ25TdG9yZSBzdG9yZSwKICAgIElBbmFseXNpc1JlY292ZXJ5UmVwb3NpdG9yeSBsZWFzZXMsIElBcmNoTHVjaWRVbml0T2ZXb3JrRmFjdG9yeSB0cmFuc2FjdGlvbnMsIElBdWRpdFNlcnZpY2UgYXVkaXQsCiAgICBJU2NvcGVDb250ZXh0UHJvdmlkZXIgc2NvcGVzLCBSZWNvcmRlZEhpc3RvcmljYWxSZXBsYXkgcmVwbGF5LCBUaW1lUHJvdmlkZXIgdGltZSkKewogICAgcHVibGljIHNlYWxlZCByZWNvcmQgQmF0Y2goaW50IENvbXBsZXRlZCwgaW50IE91dHN0YW5kaW5nLCBib29sIERlYWRsaW5lRXhjZWVkZWQpOwogICAgcHJpdmF0ZSByZWFkb25seSBIaXN0b3JpY2FsQ2FtcGFpZ25QbGFuQnVpbGRlciBwbGFubmVyID0gbmV3KGltcGFjdCwgYXV0aG9yaXR5KTsKICAgIHByaXZhdGUgcmVhZG9ubHkgSGlzdG9yaWNhbENhbXBhaWduRXhlY3V0aW9uIGV4ZWN1dGlvbiA9IG5ldyhhdXRob3JpdHksIHJlcGxheSwgdGltZSk7CgogICAgcHVibGljIGFzeW5jIFRhc2s8UGxhbj4gQWRtaXRBc3luYyhQcm9qZWN0U2NvcGVLZXkgc2NvcGUsIFJlcXVlc3QgcmVxdWVzdCwgQ2FuY2VsbGF0aW9uVG9rZW4gY3QpCiAgICB7CiAgICAgICAgRW5zdXJlQWN0aXZlKHNjb3BlKTsKICAgICAgICBBcmd1bWVudE51bGxFeGNlcHRpb24uVGhyb3dJZk51bGwocmVxdWVzdCk7CiAgICAgICAgQXJndW1lbnRPdXRPZlJhbmdlRXhjZXB0aW9uLlRocm93SWZFcXVhbChyZXF1ZXN0LklkLCBHdWlkLkVtcHR5KTsKICAgICAgICBBcmd1bWVudE91dE9mUmFuZ2VFeGNlcHRpb24uVGhyb3dJZkVxdWFsKHJlcXVlc3QuRGVmZWN0SWQsIEd1aWQuRW1wdHkpOwoKICAgICAgICBpZiAocmVxdWVzdC5JdGVtTGltaXQgaXMgPCAxIG9yID4gTWF4SXRlbXMgfHwgcmVxdWVzdC5Tb3VyY2VMaW1pdCBpcyA8IDEgb3IgPiBNYXhTb3VyY2VzKQogICAgICAgICAgICB0aHJvdyBuZXcgQXJndW1lbnRPdXRPZlJhbmdlRXhjZXB0aW9uKG5hbWVvZihyZXF1ZXN0KSk7CgogICAgICAgIHZhciBhdXRob3JpemF0aW9uID0gYXdhaXQgYXV0aG9yaXR5LkF1dGhvcml6ZUFzeW5jKHNjb3BlLCByZXF1ZXN0LkRlZmVjdElkLCBjdCk7CiAgICAgICAgaWYgKGF1dGhvcml6YXRpb24gaXMgbnVsbCB8fCAhSXNJZGVudGl0eShhdXRob3JpemF0aW9uLkFjdG9ySWQpIHx8IGF1dGhvcml6YXRpb24uQWN0b3JJZC5MZW5ndGggPiAxMjggfHwKICAgICAgICAgICAgYXV0aG9yaXphdGlvbi5EZWZlY3QuSWQgIT0gcmVxdWVzdC5EZWZlY3RJZCB8fCAhSXNJZGVudGl0eShhdXRob3JpemF0aW9uLkRlZmVjdC5Db3JyZWN0ZWRWZXJzaW9uKSB8fAogICAgICAgICAgICAhSXNEaWdlc3QoYXV0aG9yaXphdGlvbi5EZWZlY3QuQ29ycmVjdGVkU2hhMjU2KSB8fCAhRW51bS5Jc0RlZmluZWQoYXV0aG9yaXphdGlvbi5EZWZlY3QuU2V2ZXJpdHkpKQogICAgICAgICAgICB0aHJvdyBuZXcgVW5hdXRob3JpemVkQWNjZXNzRXhjZXB0aW9uKCJBbiBhdXRob3JpemVkIGNvbmZpcm1lZCBkZWZlY3QgYW5kIGNvcnJlY3RlZCByZXZpc2lvbiBhcmUgcmVxdWlyZWQuIik7CgogICAgICAgIGlmIChhd2FpdCBzdG9yZS5SZWFkQXN5bmMoc2NvcGUsIHJlcXVlc3QuSWQsIGN0KSBpcyB7IH0gcHJpb3IpCiAgICAgICAgICAgIHJldHVybiBNYXRjaGVzQWRtaXNzaW9uKHByaW9yLCByZXF1ZXN0LCBhdXRob3JpemF0aW9uKTsKCiAgICAgICAgRGF0ZVRpbWVPZmZzZXQgbm93ID0gdGltZS5HZXRVdGNOb3coKTsKICAgICAgICBpZiAocmVxdWVzdC5EZWFkbGluZVV0YyA8PSBub3cgfHwgcmVxdWVzdC5EZWFkbGluZVV0YyA+IG5vdy5BZGREYXlzKDcpKQogICAgICAgICAgICB0aHJvdyBuZXcgQXJndW1lbnRPdXRPZlJhbmdlRXhjZXB0aW9uKG5hbWVvZihyZXF1ZXN0KSwgIkEgbmV3IGNhbXBhaWduIHJlcXVpcmVzIGEgZnV0dXJlIGRlYWRsaW5lIHdpdGhpbiBzZXZlbiBkYXlzLiIpOwoKICAgICAgICB1c2luZyB2YXIgYWRtaXNzaW9uVGltZSA9IG5ldyBDYW5jZWxsYXRpb25Ub2tlblNvdXJjZShyZXF1ZXN0LkRlYWRsaW5lVXRjIC0gbm93LCB0aW1lKTsKICAgICAgICB1c2luZyB2YXIgYm91bmRlZCA9IENhbmNlbGxhdGlvblRva2VuU291cmNlLkNyZWF0ZUxpbmtlZFRva2VuU291cmNlKGFkbWlzc2lvblRpbWUuVG9rZW4sIGN0KTsKICAgICAgICB2YXIgdG9rZW4gPSBib3VuZGVkLlRva2VuOwogICAgICAgIFBsYW4gcGxhbiA9IGF3YWl0IHBsYW5uZXIuQnVpbGRBc3luYyhzY29wZSwgcmVxdWVzdCwgYXV0aG9yaXphdGlvbiwgbm93LCB0b2tlbik7CiAgICAgICAgaWYgKCFhd2FpdCBTdGlsbEF1dGhvcml6ZWRBc3luYyhzY29wZSwgcGxhbiwgdG9rZW4pKQogICAgICAgICAgICB0aHJvdyBuZXcgVW5hdXRob3JpemVkQWNjZXNzRXhjZXB0aW9uKCJDYW1wYWlnbiBhdXRob3JpemF0aW9uIGNoYW5nZWQgZHVyaW5nIHBsYW5uaW5nLiIpOwoKICAgICAgICBhd2FpdCB1c2luZyB2YXIgdHJhbnNhY3Rpb24gPSBhd2FpdCB0cmFuc2FjdGlvbnMuQ3JlYXRlQXN5bmModG9rZW4pOwogICAgICAgIEFkbWlzc2lvbiByZXN1bHQgPSBhd2FpdCBzdG9yZS5BZG1pdEFzeW5jKHNjb3BlLCBwbGFuLCB0cmFuc2FjdGlvbiwgdG9rZW4pOwogICAgICAgIGlmIChyZXN1bHQgPT0gQWRtaXNzaW9uLkNvbmZsaWN0KQogICAgICAgICAgICB0aHJvdyBuZXcgQ29uZmxpY3RFeGNlcHRpb24oIlRoZSBjYW1wYWlnbiBpZGVudGlmaWVyIGlzIGFscmVhZHkgYm91bmQgdG8gYSBkaWZmZXJlbnQgcmVxdWVzdC4iKTsKCiAgICAgICAgaWYgKHJlc3VsdCA9PSBBZG1pc3Npb24uQ3JlYXRlZCkKICAgICAgICAgICAgYXdhaXQgQXBwZW5kQXVkaXRBc3luYyhzY29wZSwgcGxhbiwgQXVkaXRFdmVudFR5cGVzLkhpc3RvcmljYWxDYW1wYWlnbkFkbWl0dGVkLCBuZXcKICAgICAgICAgICAgewogICAgICAgICAgICAgICAgcGxhbi5SZXF1ZXN0LCBwbGFuLkRlZmVjdCwgcGxhbi5Tb3VyY2VTY2FuVHJ1bmNhdGVkLCBwbGFuLkl0ZW1TZWxlY3Rpb25UcnVuY2F0ZWQsIENvdW50ID0gcGxhbi5JdGVtcy5Db3VudAogICAgICAgICAgICB9LCB0cmFuc2FjdGlvbiwgdG9rZW4pOwoKICAgICAgICBhd2FpdCB0cmFuc2FjdGlvbi5Db21taXRBc3luYyh0b2tlbik7CiAgICAgICAgaWYgKHJlc3VsdCA9PSBBZG1pc3Npb24uQ3JlYXRlZCkKICAgICAgICAgICAgcmV0dXJuIHBsYW47CgogICAgICAgIHZhciBjb25jdXJyZW50ID0gYXdhaXQgc3RvcmUuUmVhZEFzeW5jKHNjb3BlLCByZXF1ZXN0LklkLCB0b2tlbikKICAgICAgICAgICAgPz8gdGhyb3cgbmV3IEludmFsaWRPcGVyYXRpb25FeGNlcHRpb24oIkNhbXBhaWduIHdyaXRlIGRpZCBub3QgcmV0YWluIGEgcGxhbi4iKTsKICAgICAgICByZXR1cm4gTWF0Y2hlc0FkbWlzc2lvbihjb25jdXJyZW50LCByZXF1ZXN0LCBhdXRob3JpemF0aW9uKTsKICAgIH0KCiAgICAvLy8gPHN1bW1hcnk+UHJvY2VzcyBhIGJvdW5kZWQgYmF0Y2ggaW4gc3RvcmVkIHByaW9yaXR5IG9yZGVyLiBBIG5ldyBpbnZvY2F0aW9uIHJlc3VtZXMgaW5jb21wbGV0ZSBpdGVtcy48L3N1bW1hcnk+CiAgICBwdWJsaWMgYXN5bmMgVGFzazxCYXRjaD4gUnVuQmF0Y2hBc3luYyhQcm9qZWN0U2NvcGVLZXkgc2NvcGUsIEd1aWQgY2FtcGFpZ25JZCwgaW50IHRha2UsIENhbmNlbGxhdGlvblRva2VuIGN0KQogICAgewogICAgICAgIEVuc3VyZUFjdGl2ZShzY29wZSk7CiAgICAgICAgQXJndW1lbnRPdXRPZlJhbmdlRXhjZXB0aW9uLlRocm93SWZFcXVhbChjYW1wYWlnbklkLCBHdWlkLkVtcHR5KTsKICAgICAgICBpZiAodGFrZSBpcyA8IDEgb3IgPiBNYXhJdGVtcykKICAgICAgICAgICAgdGhyb3cgbmV3IEFyZ3VtZW50T3V0T2ZSYW5nZUV4Y2VwdGlvbihuYW1lb2YodGFrZSkpOwoKICAgICAgICB2YXIgcGxhbiA9IGF3YWl0IHN0b3JlLlJlYWRBc3luYyhzY29wZSwgY2FtcGFpZ25JZCwgY3QpCiAgICAgICAgICAgID8/IHRocm93IG5ldyBLZXlOb3RGb3VuZEV4Y2VwdGlvbigiQ2FtcGFpZ24gd2FzIG5vdCBmb3VuZCBpbiB0aGUgYXV0aG9yaXplZCBwcm9qZWN0LiIpOwogICAgICAgIGlmICghYXdhaXQgU3RpbGxBdXRob3JpemVkQXN5bmMoc2NvcGUsIHBsYW4sIGN0KSkKICAgICAgICAgICAgdGhyb3cgbmV3IFVuYXV0aG9yaXplZEFjY2Vzc0V4Y2VwdGlvbigiQ2FtcGFpZ24gbm8gbG9uZ2VyIGF1dGhvcml6ZWQuIik7CgogICAgICAgIHZhciBmaW5pc2hlZCA9IChhd2FpdCBzdG9yZS5SZWFkUmVzdWx0c0FzeW5jKHNjb3BlLCBjYW1wYWlnbklkLCBjdCkpLlNlbGVjdChyZXN1bHQgPT4gcmVzdWx0Lkl0ZW1JZCkuVG9IYXNoU2V0KCk7CiAgICAgICAgaW50IGNvbXBsZXRlZCA9IDA7CiAgICAgICAgZm9yZWFjaCAodmFyIGl0ZW0gaW4gcGxhbi5JdGVtcy5XaGVyZShpdGVtID0+ICFmaW5pc2hlZC5Db250YWlucyhpdGVtLklkKSkuVGFrZSh0YWtlKSkKICAgICAgICB7CiAgICAgICAgICAgIGN0LlRocm93SWZDYW5jZWxsYXRpb25SZXF1ZXN0ZWQoKTsKICAgICAgICAgICAgaWYgKCFhd2FpdCBTdGlsbEF1dGhvcml6ZWRBc3luYyhzY29wZSwgcGxhbiwgY3QpKQogICAgICAgICAgICAgICAgYnJlYWs7CiAgICAgICAgICAgIGlmIChhd2FpdCBSdW5JdGVtQXN5bmMoc2NvcGUsIHBsYW4sIGl0ZW0sIGN0KSkKICAgICAgICAgICAgICAgIGNvbXBsZXRlZCsrOwogICAgICAgIH0KCiAgICAgICAgcmV0dXJuIG5ldyhjb21wbGV0ZWQsIHBsYW4uSXRlbXMuQ291bnQgLSBmaW5pc2hlZC5Db3VudCAtIGNvbXBsZXRlZCwgdGltZS5HZXRVdGNOb3coKSA+PSBwbGFuLlJlcXVlc3QuRGVhZGxpbmVVdGMpOwogICAgfQoKICAgIC8vLyA8c3VtbWFyeT5SZXR1cm5zIG9ubHkgY2FtcGFpZ24gbWV0YWRhdGEgYW5kIGF1dGhvcml6ZWQgb3BhcXVlIHJlZmVyZW5jZXMsIG5ldmVyIGFyY2hpdmVkIHBheWxvYWRzLjwvc3VtbWFyeT4KICAgIHB1YmxpYyBhc3luYyBUYXNrPChQbGFuIFBsYW4sIElSZWFkT25seUxpc3Q8UmVzdWx0PiBSZXN1bHRzKT4gSW5zcGVjdEFzeW5jKFByb2plY3RTY29wZUtleSBzY29wZSwgR3VpZCBjYW1wYWlnbklkLCBDYW5jZWxsYXRpb25Ub2tlbiBjdCkKICAgIHsKICAgICAgICBFbnN1cmVBY3RpdmUoc2NvcGUpOwogICAgICAgIHZhciBwbGFuID0gYXdhaXQgc3RvcmUuUmVhZEFzeW5jKHNjb3BlLCBjYW1wYWlnbklkLCBjdCkKICAgICAgICAgICAgPz8gdGhyb3cgbmV3IEtleU5vdEZvdW5kRXhjZXB0aW9uKCJDYW1wYWlnbiB3YXMgbm90IGZvdW5kIGluIHRoZSBhdXRob3JpemVkIHByb2plY3QuIik7CiAgICAgICAgaWYgKCFhd2FpdCBTdGlsbEF1dGhvcml6ZWRBc3luYyhzY29wZSwgcGxhbiwgY3QpKQogICAgICAgICAgICB0aHJvdyBuZXcgVW5hdXRob3JpemVkQWNjZXNzRXhjZXB0aW9uKCJDYW1wYWlnbiBubyBsb25nZXIgYXV0aG9yaXplZC4iKTsKICAgICAgICByZXR1cm4gKHBsYW4sIGF3YWl0IHN0b3JlLlJlYWRSZXN1bHRzQXN5bmMoc2NvcGUsIGNhbXBhaWduSWQsIGN0KSk7CiAgICB9CgogICAgcHVibGljIHNlYWxlZCByZWNvcmQgQ29ycmVjdGlvbkNvbXBhcmlzb24oR3VpZCBPcmlnaW5hbEFzc2Vzc21lbnRJZCwgc3RyaW5nIE9yaWdpbmFsRGVzY3JpcHRvclNoYTI1NiwKICAgICAgICBHdWlkIFZlcmlmaWVkQ29ycmVjdGlvblJlZmVyZW5jZSwgc3RyaW5nIENvcnJlY3RlZE91dHB1dFNoYTI1Niwgc3RyaW5nIENvcnJlY3RlZEltYWdlLAogICAgICAgIElSZWFkT25seUxpc3Q8c3RyaW5nPiBSZXVzZWRTdGFnZXMsIElSZWFkT25seUxpc3Q8c3RyaW5nPiBSZWNvbXB1dGVkU3RhZ2VzLCBEYXRlVGltZU9mZnNldCBWZXJpZmllZFV0YywKICAgICAgICBHdWlkPyBTdXBlcnNlc3Npb25BcHByb3ZhbElkKQogICAgewogICAgICAgIHB1YmxpYyBib29sIElzQXBwcm92ZWRTdWNjZXNzb3IgPT4gU3VwZXJzZXNzaW9uQXBwcm92YWxJZC5IYXNWYWx1ZTsKICAgIH0KCiAgICAvLy8gPHN1bW1hcnk+UmVhZCBvbmx5IHRoZSBzY29wZWQgY29tcGFyaXNvbiBtZXRhZGF0YS4gTm8gYXJjaGl2ZSBwYXlsb2FkcyBvciBzdG9yYWdlIGNyZWRlbnRpYWxzIGFyZSByZXR1cm5lZC48L3N1bW1hcnk+CiAgICBwdWJsaWMgYXN5bmMgVGFzazxDb3JyZWN0aW9uQ29tcGFyaXNvbj8+IFJlYWRWZXJpZmllZENvcnJlY3Rpb25Bc3luYyhQcm9qZWN0U2NvcGVLZXkgc2NvcGUsIEd1aWQgY2FtcGFpZ25JZCwKICAgICAgICBHdWlkIG9yaWdpbmFsQXNzZXNzbWVudElkLCBDYW5jZWxsYXRpb25Ub2tlbiBjdCkKICAgIHsKICAgICAgICBpZiAob3JpZ2luYWxBc3Nlc3NtZW50SWQgPT0gR3VpZC5FbXB0eSB8fCBjYW1wYWlnbklkID09IEd1aWQuRW1wdHkpCiAgICAgICAgICAgIHJldHVybiBudWxsOwoKICAgICAgICB2YXIgKHBsYW4sIHJlc3VsdHMpID0gYXdhaXQgSW5zcGVjdEFzeW5jKHNjb3BlLCBjYW1wYWlnbklkLCBjdCk7CiAgICAgICAgdmFyIGl0ZW1zID0gcGxhbi5JdGVtcy5XaGVyZShpdGVtID0+IGl0ZW0uU291cmNlSWQgPT0gb3JpZ2luYWxBc3Nlc3NtZW50SWQpLlRha2UoMikuVG9BcnJheSgpOwogICAgICAgIGlmIChpdGVtcy5MZW5ndGggIT0gMSkKICAgICAgICAgICAgcmV0dXJuIG51bGw7CgogICAgICAgIHZhciBtYXRjaGluZyA9IHJlc3VsdHMuV2hlcmUocmVzdWx0ID0+IHJlc3VsdC5JdGVtSWQgPT0gaXRlbXNbMF0uSWQpLlRha2UoMikuVG9BcnJheSgpOwogICAgICAgIGlmIChtYXRjaGluZy5MZW5ndGggIT0gMSB8fCBtYXRjaGluZ1swXSBpcyBub3QKICAgICAgICAgICAgeyBEaXNwb3NpdGlvbjogRGlzcG9zaXRpb24uVmVyaWZpZWRSZXZhbGlkYXRpb24sIERlc2NyaXB0b3JTaGEyNTY6IHsgfSBvcmlnaW5hbERpZ2VzdCwKICAgICAgICAgICAgICAgIENvcnJlY3RlZE91dHB1dFNoYTI1NjogeyB9IGNvcnJlY3RlZERpZ2VzdCwgQ29ycmVjdGlvbkltYWdlOiB7IH0gaW1hZ2UgfSByZXN1bHQKICAgICAgICAgICAgfHwgIUlzRGlnZXN0KG9yaWdpbmFsRGlnZXN0KSB8fCAhSXNEaWdlc3QoY29ycmVjdGVkRGlnZXN0KQogICAgICAgICAgICB8fCAhSXNJZGVudGl0eShpbWFnZSkgfHwgIUd1aWQuVHJ5UGFyc2VFeGFjdChyZXN1bHQuT3V0cHV0UmVmZXJlbmNlLCAiRCIsIG91dCBHdWlkIHZlcmlmaWVkT3V0cHV0KQogICAgICAgICAgICB8fCB2ZXJpZmllZE91dHB1dCA9PSBHdWlkLkVtcHR5IHx8IHZlcmlmaWVkT3V0cHV0ID09IG9yaWdpbmFsQXNzZXNzbWVudElkKQogICAgICAgICAgICByZXR1cm4gbnVsbDsKCiAgICAgICAgLy8gVGhlIHJlc3VsdHMgcmVhZCBtYXkgaGF2ZSBjcm9zc2VkIGEgcmV2b2NhdGlvbiBib3VuZGFyeS4gRG8gbm90IGNvbnN1bHQgdGhlIGluZGVwZW5kZW50IGFwcHJvdmFsCiAgICAgICAgLy8gcHJvdmlkZXIgb24gYmVoYWxmIG9mIGEgY2FsbGVyIHdob3NlIGNhbXBhaWduIGF1dGhvcml6YXRpb24gaGFzIHNpbmNlIGJlZW4gd2l0aGRyYXduLgogICAgICAgIGlmICghYXdhaXQgU3RpbGxBdXRob3JpemVkQXN5bmMoc2NvcGUsIHBsYW4sIGN0KSkKICAgICAgICAgICAgdGhyb3cgbmV3IFVuYXV0aG9yaXplZEFjY2Vzc0V4Y2VwdGlvbigiQ2FtcGFpZ24gbm8gbG9uZ2VyIGF1dGhvcml6ZWQgZm9yIHRoaXMgY29tcGFyaXNvbi4iKTsKICAgICAgICBjdC5UaHJvd0lmQ2FuY2VsbGF0aW9uUmVxdWVzdGVkKCk7CiAgICAgICAgdmFyIGFwcHJvdmFsID0gYXdhaXQgYXV0aG9yaXR5LlJlYWRBcHByb3ZlZFN1Y2Nlc3NvckFzeW5jKHNjb3BlLCBjYW1wYWlnbklkLCBvcmlnaW5hbEFzc2Vzc21lbnRJZCwgdmVyaWZpZWRPdXRwdXQsIGN0KTsKICAgICAgICBHdWlkPyBhcHByb3ZhbElkID0gYXBwcm92YWwgaXMgeyB9IGFjY2VwdGVkICYmIGFjY2VwdGVkLkFwcHJvdmFsSWQgIT0gR3VpZC5FbXB0eQogICAgICAgICAgICAmJiBhY2NlcHRlZC5Qcm9qZWN0ID09IHNjb3BlICYmIGFjY2VwdGVkLkNhbXBhaWduSWQgPT0gY2FtcGFpZ25JZAogICAgICAgICAgICAmJiBhY2NlcHRlZC5PcmlnaW5hbEFzc2Vzc21lbnRJZCA9PSBvcmlnaW5hbEFzc2Vzc21lbnRJZCAmJiBhY2NlcHRlZC5WZXJpZmllZENvcnJlY3Rpb25SZWZlcmVuY2UgPT0gdmVyaWZpZWRPdXRwdXQKICAgICAgICAgICAgJiYgc3RyaW5nLkVxdWFscyhhY2NlcHRlZC5PcmlnaW5hbERlc2NyaXB0b3JTaGEyNTYsIG9yaWdpbmFsRGlnZXN0LCBTdHJpbmdDb21wYXJpc29uLk9yZGluYWxJZ25vcmVDYXNlKQogICAgICAgICAgICAmJiBzdHJpbmcuRXF1YWxzKGFjY2VwdGVkLkNvcnJlY3RlZE91dHB1dFNoYTI1NiwgY29ycmVjdGVkRGlnZXN0LCBTdHJpbmdDb21wYXJpc29uLk9yZGluYWxJZ25vcmVDYXNlKQogICAgICAgICAgICAmJiBhY2NlcHRlZC5BcHByb3ZlZFV0Yy5PZmZzZXQgPT0gVGltZVNwYW4uWmVybyAmJiBhY2NlcHRlZC5BcHByb3ZlZFV0YyA+PSByZXN1bHQuUmVjb3JkZWRVdGMKICAgICAgICAgICAgJiYgYWNjZXB0ZWQuQXBwcm92ZWRVdGMgPD0gdGltZS5HZXRVdGNOb3coKQogICAgICAgICAgICA/IGFjY2VwdGVkLkFwcHJvdmFsSWQgOiBudWxsOwoKICAgICAgICBFbnN1cmVBY3RpdmUoc2NvcGUpOwogICAgICAgIGlmICghYXdhaXQgU3RpbGxBdXRob3JpemVkQXN5bmMoc2NvcGUsIHBsYW4sIGN0KSkKICAgICAgICAgICAgdGhyb3cgbmV3IFVuYXV0aG9yaXplZEFjY2Vzc0V4Y2VwdGlvbigiQ2FtcGFpZ24gbm8gbG9uZ2VyIGF1dGhvcml6ZWQgZm9yIHRoaXMgY29tcGFyaXNvbi4iKTsKICAgICAgICBjdC5UaHJvd0lmQ2FuY2VsbGF0aW9uUmVxdWVzdGVkKCk7CgogICAgICAgIHJldHVybiBuZXcob3JpZ2luYWxBc3Nlc3NtZW50SWQsIG9yaWdpbmFsRGlnZXN0LCB2ZXJpZmllZE91dHB1dCwgY29ycmVjdGVkRGlnZXN0LCBpbWFnZSwKICAgICAgICAgICAgQXJyYXkuQXNSZWFkT25seSgocmVzdWx0LlJldXNlZCA/PyBbXSkuVG9BcnJheSgpKSwKICAgICAgICAgICAgQXJyYXkuQXNSZWFkT25seSgocmVzdWx0LlJlY29tcHV0ZWQgPz8gW10pLlRvQXJyYXkoKSksIHJlc3VsdC5SZWNvcmRlZFV0YywgYXBwcm92YWxJZCk7CiAgICB9CgogICAgcHVibGljIHNlYWxlZCByZWNvcmQgQ29ycmVjdGlvbkhpc3RvcnkoR3VpZCBPcmlnaW5hbEFzc2Vzc21lbnRJZCwgR3VpZD8gTGF0ZXN0QXNzZXNzbWVudElkLAogICAgICAgIHN0cmluZyBTdGF0ZSwgSVJlYWRPbmx5TGlzdDxDb3JyZWN0aW9uQ29tcGFyaXNvbj4gQ29tcGFyaXNvbnMpOwoKICAgIC8vLyA8c3VtbWFyeT5SZWFkIHRoZSBjdXJyZW50IHNjb3BlZCBjb3JyZWN0aW9uIGNoYWluIHdpdGhvdXQgcmV0YWluaW5nIGZpbGVzIG9yIG1vZGlmeWluZyBhcHByb3ZhbHMuPC9zdW1tYXJ5PgogICAgcHVibGljIGFzeW5jIFRhc2s8Q29ycmVjdGlvbkhpc3Rvcnk+IFJlYWRDb3JyZWN0aW9uSGlzdG9yeUFzeW5jKFByb2plY3RTY29wZUtleSBzY29wZSwgR3VpZCBvcmlnaW5hbEFzc2Vzc21lbnRJZCwKICAgICAgICBDYW5jZWxsYXRpb25Ub2tlbiBjdCkKICAgIHsKICAgICAgICBFbnN1cmVBY3RpdmUoc2NvcGUpOwogICAgICAgIEFyZ3VtZW50T3V0T2ZSYW5nZUV4Y2VwdGlvbi5UaHJvd0lmRXF1YWwob3JpZ2luYWxBc3Nlc3NtZW50SWQsIEd1aWQuRW1wdHkpOwogICAgICAgIGN0LlRocm93SWZDYW5jZWxsYXRpb25SZXF1ZXN0ZWQoKTsKICAgICAgICBDb3JyZWN0aW9uSGlzdG9yeSBJbmNvbXBsZXRlKCkgPT4gbmV3KG9yaWdpbmFsQXNzZXNzbWVudElkLCBudWxsLCAiaW5jb21wbGV0ZSIsIFtdKTsKCiAgICAgICAgdmFyIGV2aWRlbmNlID0gYXdhaXQgYXV0aG9yaXR5LlJlYWRBcHByb3ZlZEhpc3RvcnlBc3luYyhzY29wZSwgb3JpZ2luYWxBc3Nlc3NtZW50SWQsIGN0KTsKICAgICAgICBpZiAoZXZpZGVuY2UgaXMgbnVsbCB8fCAhZXZpZGVuY2UuQ29tcGxldGUgfHwgZXZpZGVuY2UuUHJvamVjdCAhPSBzY29wZSB8fAogICAgICAgICAgICBldmlkZW5jZS5PcmlnaW5hbEFzc2Vzc21lbnRJZCAhPSBvcmlnaW5hbEFzc2Vzc21lbnRJZCB8fCAhSXNEaWdlc3QoZXZpZGVuY2UuT3JpZ2luYWxDb250ZW50U2hhMjU2KQogICAgICAgICAgICB8fCAhSXNJZGVudGl0eShldmlkZW5jZS5FdmlkZW5jZVJldmlzaW9uKQogICAgICAgICAgICB8fCBldmlkZW5jZS5FZGdlcyBpcyBub3QgeyBDb3VudDogPD0gSGlzdG9yaWNhbENvcnJlY3Rpb25DaGFpblByb2plY3Rpb24uTWF4aW11bUxpbmtzIH0pCiAgICAgICAgICAgIHJldHVybiBJbmNvbXBsZXRlKCk7CgogICAgICAgIHZhciBlZGdlcyA9IGV2aWRlbmNlLkVkZ2VzLlRvQXJyYXkoKTsKICAgICAgICB2YXIgbGlua3MgPSBuZXcgTGlzdDxIaXN0b3JpY2FsQ29ycmVjdGlvbkNoYWluUHJvamVjdGlvbi5MaW5rPihlZGdlcy5MZW5ndGgpOwogICAgICAgIGZvcmVhY2ggKHZhciBlZGdlIGluIGVkZ2VzKQogICAgICAgIHsKICAgICAgICAgICAgaWYgKGVkZ2UuQ2FtcGFpZ25JZCA9PSBHdWlkLkVtcHR5IHx8IGVkZ2UuUHJlZGVjZXNzb3JBc3Nlc3NtZW50SWQgPT0gR3VpZC5FbXB0eSB8fAogICAgICAgICAgICAgICAgIUlzRGlnZXN0KGVkZ2UuUHJlZGVjZXNzb3JDb250ZW50U2hhMjU2KSkKICAgICAgICAgICAgICAgIHJldHVybiBJbmNvbXBsZXRlKCk7CgogICAgICAgICAgICBDb3JyZWN0aW9uQ29tcGFyaXNvbj8gY29tcGFyaXNvbjsKICAgICAgICAgICAgdHJ5CiAgICAgICAgICAgIHsKICAgICAgICAgICAgICAgIGNvbXBhcmlzb24gPSBhd2FpdCBSZWFkVmVyaWZpZWRDb3JyZWN0aW9uQXN5bmMoc2NvcGUsIGVkZ2UuQ2FtcGFpZ25JZCwgZWRnZS5QcmVkZWNlc3NvckFzc2Vzc21lbnRJZCwgY3QpOwogICAgICAgICAgICB9CiAgICAgICAgICAgIGNhdGNoIChLZXlOb3RGb3VuZEV4Y2VwdGlvbikKICAgICAgICAgICAgewogICAgICAgICAgICAgICAgcmV0dXJuIEluY29tcGxldGUoKTsKICAgICAgICAgICAgfQogICAgICAgICAgICBpZiAoY29tcGFyaXNvbiBpcyBub3QgeyBJc0FwcHJvdmVkU3VjY2Vzc29yOiB0cnVlIH0pCiAgICAgICAgICAgICAgICByZXR1cm4gSW5jb21wbGV0ZSgpOwogICAgICAgICAgICBsaW5rcy5BZGQobmV3KHNjb3BlLCBlZGdlLlByZWRlY2Vzc29yQ29udGVudFNoYTI1NiwgY29tcGFyaXNvbikpOwogICAgICAgIH0KCiAgICAgICAgdmFyIGN1cnJlbnQgPSBhd2FpdCBhdXRob3JpdHkuUmVhZEFwcHJvdmVkSGlzdG9yeUFzeW5jKHNjb3BlLCBvcmlnaW5hbEFzc2Vzc21lbnRJZCwgY3QpOwogICAgICAgIEVuc3VyZUFjdGl2ZShzY29wZSk7CiAgICAgICAgY3QuVGhyb3dJZkNhbmNlbGxhdGlvblJlcXVlc3RlZCgpOwogICAgICAgIGlmIChjdXJyZW50IGlzIG51bGwgfHwgY3VycmVudC5Qcm9qZWN0ICE9IHNjb3BlIHx8IGN1cnJlbnQuT3JpZ2luYWxBc3Nlc3NtZW50SWQgIT0gb3JpZ2luYWxBc3Nlc3NtZW50SWQgfHwKICAgICAgICAgICAgY3VycmVudC5FdmlkZW5jZVJldmlzaW9uICE9IGV2aWRlbmNlLkV2aWRlbmNlUmV2aXNpb24gfHwgY3VycmVudC5PcmlnaW5hbENvbnRlbnRTaGEyNTYgIT0gZXZpZGVuY2UuT3JpZ2luYWxDb250ZW50U2hhMjU2CiAgICAgICAgICAgIHx8ICFjdXJyZW50LkNvbXBsZXRlIHx8IGN1cnJlbnQuRWRnZXMgaXMgbnVsbCB8fCAhZWRnZXMuU2VxdWVuY2VFcXVhbChjdXJyZW50LkVkZ2VzKSkKICAgICAgICAgICAgcmV0dXJuIEluY29tcGxldGUoKTsKCiAgICAgICAgLy8gQSBoaXN0b3J5IGluZGV4IGNhbiBsYWcgdGhlIGFwcHJvdmFsIHN0b3JlLiBBIGN1cnJlbnQgaW5kZXggcmV2aXNpb24gaXMKICAgICAgICAvLyBub3QgYSBzdWJzdGl0dXRlIGZvciBhbiBpbmRlcGVuZGVudGx5IGN1cnJlbnQgYXBwcm92YWwgYXQgdGhlIHJlYWQgYm91bmRhcnkuCiAgICAgICAgZm9yIChpbnQgaW5kZXggPSAwOyBpbmRleCA8IGxpbmtzLkNvdW50OyBpbmRleCsrKQogICAgICAgIHsKICAgICAgICAgICAgRW5zdXJlQWN0aXZlKHNjb3BlKTsKICAgICAgICAgICAgY3QuVGhyb3dJZkNhbmNlbGxhdGlvblJlcXVlc3RlZCgpOwogICAgICAgICAgICB2YXIgY29tcGFyaXNvbiA9IGxpbmtzW2luZGV4XS5Db21wYXJpc29uOwogICAgICAgICAgICBHdWlkIGNhbXBhaWduID0gZWRnZXNbaW5kZXhdLkNhbXBhaWduSWQ7CiAgICAgICAgICAgIHZhciBhcHByb3ZhbCA9IGF3YWl0IGF1dGhvcml0eS5SZWFkQXBwcm92ZWRTdWNjZXNzb3JBc3luYyhzY29wZSwgY2FtcGFpZ24sIGNvbXBhcmlzb24uT3JpZ2luYWxBc3Nlc3NtZW50SWQsCiAgICAgICAgICAgICAgICBjb21wYXJpc29uLlZlcmlmaWVkQ29ycmVjdGlvblJlZmVyZW5jZSwgY3QpOwogICAgICAgICAgICBpZiAoYXBwcm92YWwgaXMgbnVsbCB8fCBhcHByb3ZhbC5BcHByb3ZhbElkICE9IGNvbXBhcmlzb24uU3VwZXJzZXNzaW9uQXBwcm92YWxJZCB8fCBhcHByb3ZhbC5Qcm9qZWN0ICE9IHNjb3BlCiAgICAgICAgICAgICAgICB8fCBhcHByb3ZhbC5DYW1wYWlnbklkICE9IGNhbXBhaWduIHx8IGFwcHJvdmFsLk9yaWdpbmFsQXNzZXNzbWVudElkICE9IGNvbXBhcmlzb24uT3JpZ2luYWxBc3Nlc3NtZW50SWQKICAgICAgICAgICAgICAgIHx8IGFwcHJvdmFsLlZlcmlmaWVkQ29ycmVjdGlvblJlZmVyZW5jZSAhPSBjb21wYXJpc29uLlZlcmlmaWVkQ29ycmVjdGlvblJlZmVyZW5jZQogICAgICAgICAgICAgICAgfHwgIXN0cmluZy5FcXVhbHMoYXBwcm92YWwuT3JpZ2luYWxEZXNjcmlwdG9yU2hhMjU2LCBjb21wYXJpc29uLk9yaWdpbmFsRGVzY3JpcHRvclNoYTI1NiwgU3RyaW5nQ29tcGFyaXNvbi5PcmRpbmFsSWdub3JlQ2FzZSkKICAgICAgICAgICAgICAgIHx8ICFzdHJpbmcuRXF1YWxzKGFwcHJvdmFsLkNvcnJlY3RlZE91dHB1dFNoYTI1NiwgY29tcGFyaXNvbi5Db3JyZWN0ZWRPdXRwdXRTaGEyNTYsIFN0cmluZ0NvbXBhcmlzb24uT3JkaW5hbElnbm9yZUNhc2UpCiAgICAgICAgICAgICAgICB8fCBhcHByb3ZhbC5BcHByb3ZlZFV0Yy5PZmZzZXQgIT0gVGltZVNwYW4uWmVybyB8fCBhcHByb3ZhbC5BcHByb3ZlZFV0YyA8IGNvbXBhcmlzb24uVmVyaWZpZWRVdGMKICAgICAgICAgICAgICAgIHx8IGFwcHJvdmFsLkFwcHJvdmVkVXRjID4gdGltZS5HZXRVdGNOb3coKSkKICAgICAgICAgICAgICAgIHJldHVybiBJbmNvbXBsZXRlKCk7CiAgICAgICAgfQogICAgICAgIEVuc3VyZUFjdGl2ZShzY29wZSk7CiAgICAgICAgY3QuVGhyb3dJZkNhbmNlbGxhdGlvblJlcXVlc3RlZCgpOwoKICAgICAgICB2YXIgdmlldyA9IEhpc3RvcmljYWxDb3JyZWN0aW9uQ2hhaW5Qcm9qZWN0aW9uLlByb2plY3Qoc2NvcGUsIG9yaWdpbmFsQXNzZXNzbWVudElkLCBldmlkZW5jZS5PcmlnaW5hbENvbnRlbnRTaGEyNTYsCiAgICAgICAgICAgIGxpbmtzLCBjb3ZlcmFnZUNvbXBsZXRlOiB0cnVlKTsKICAgICAgICBpZiAoKHZpZXcuU3RhdHVzIGlzIEhpc3RvcmljYWxDb3JyZWN0aW9uQ2hhaW5Qcm9qZWN0aW9uLlN0YXRlLk9yaWdpbmFsT25seSBvciBIaXN0b3JpY2FsQ29ycmVjdGlvbkNoYWluUHJvamVjdGlvbi5TdGF0ZS5SZXNvbHZlZCkKICAgICAgICAgICAgJiYgdmlldy5IaXN0b3J5LkNvdW50ICE9IGxpbmtzLkNvdW50KQogICAgICAgICAgICByZXR1cm4gSW5jb21wbGV0ZSgpOwoKICAgICAgICBzdHJpbmcgc3RhdGUgPSB2aWV3LlN0YXR1cyBzd2l0Y2gKICAgICAgICB7CiAgICAgICAgICAgIEhpc3RvcmljYWxDb3JyZWN0aW9uQ2hhaW5Qcm9qZWN0aW9uLlN0YXRlLk9yaWdpbmFsT25seSA9PiAib3JpZ2luYWwtb25seSIsCiAgICAgICAgICAgIEhpc3RvcmljYWxDb3JyZWN0aW9uQ2hhaW5Qcm9qZWN0aW9uLlN0YXRlLlJlc29sdmVkID0+ICJyZXNvbHZlZCIsCiAgICAgICAgICAgIEhpc3RvcmljYWxDb3JyZWN0aW9uQ2hhaW5Qcm9qZWN0aW9uLlN0YXRlLkFtYmlndW91cyA9PiAiYW1iaWd1b3VzIiwKICAgICAgICAgICAgXyA9PiAiaW5jb21wbGV0ZSIsCiAgICAgICAgfTsKICAgICAgICByZXR1cm4gbmV3KHZpZXcuT3JpZ2luYWwsIHZpZXcuTGF0ZXN0LCBzdGF0ZSwgQXJyYXkuQXNSZWFkT25seSh2aWV3Lkhpc3RvcnkuU2VsZWN0KHJvdyA9PiByb3cuQ29tcGFyaXNvbikuVG9BcnJheSgpKSk7CiAgICB9CgogICAgcHJpdmF0ZSBhc3luYyBUYXNrPGJvb2w+IFJ1bkl0ZW1Bc3luYyhQcm9qZWN0U2NvcGVLZXkgc2NvcGUsIFBsYW4gcGxhbiwgSXRlbSBpdGVtLCBDYW5jZWxsYXRpb25Ub2tlbiBjdCkKICAgIHsKICAgICAgICB2YXIga2V5ID0gbmV3IEFuYWx5c2lzUmVjb3ZlcnlTdGFnZUtleShzY29wZSwgImhpc3RvcmljYWwtcmV2YWxpZGF0aW9uIiwgcGxhbi5SZXF1ZXN0LklkLCBpdGVtLklkLlRvU3RyaW5nKCJOIikpOwogICAgICAgIHZhciB2ZXJzaW9uID0gQW5hbHlzaXNEZXBlbmRlbmN5RmluZ2VycHJpbnQuRGlnZXN0KG5ldyB7IHBsYW4uUmVxdWVzdCwgcGxhbi5EZWZlY3QsIEl0ZW0gPSBpdGVtIH0pOwogICAgICAgIEFuYWx5c2lzUmVjb3ZlcnlMZWFzZSBsZWFzZTsKICAgICAgICB0cnkKICAgICAgICB7CiAgICAgICAgICAgIGxlYXNlID0gYXdhaXQgQW5hbHlzaXNSZWNvdmVyeUxlYXNlLkFjcXVpcmVBc3luYyhsZWFzZXMsIGtleSwgdmVyc2lvbiwgMywgdGltZSwgY3QpOwogICAgICAgIH0KICAgICAgICBjYXRjaCAoQW5hbHlzaXNSZWNvdmVyeUxlYXNlTG9zdEV4Y2VwdGlvbikKICAgICAgICB7CiAgICAgICAgICAgIHJldHVybiBmYWxzZTsKICAgICAgICB9CiAgICAgICAgY2F0Y2ggKEFuYWx5c2lzU3RhZ2VFeGVjdXRpb25FeGNlcHRpb24gZXJyb3IpIHdoZW4gKGVycm9yLk91dGNvbWUgPT0gQW5hbHlzaXNTdGFnZU91dGNvbWUuUmV0cnlFeGhhdXN0ZWQpCiAgICAgICAgewogICAgICAgICAgICByZXR1cm4gYXdhaXQgUHVibGlzaEFzeW5jKHNjb3BlLCBwbGFuLCBuZXcoaXRlbS5JZCwgRGlzcG9zaXRpb24uUmV0cnlFeGhhdXN0ZWQsICJhdHRlbXB0X2xpbWl0X3JlYWNoZWQiLAogICAgICAgICAgICAgICAgdGltZS5HZXRVdGNOb3coKSksIG51bGwsIGN0KTsKICAgICAgICB9CgogICAgICAgIGF3YWl0IHVzaW5nIChsZWFzZSkKICAgICAgICB7CiAgICAgICAgICAgIGlmIChsZWFzZS5Jc0NvbXBsZXRlKQogICAgICAgICAgICAgICAgcmV0dXJuIGZhbHNlOwoKICAgICAgICAgICAgVGltZVNwYW4gbGVmdCA9IHBsYW4uUmVxdWVzdC5EZWFkbGluZVV0YyAtIHRpbWUuR2V0VXRjTm93KCk7CiAgICAgICAgICAgIGlmIChsZWZ0IDw9IFRpbWVTcGFuLlplcm8pCiAgICAgICAgICAgICAgICByZXR1cm4gYXdhaXQgUHVibGlzaEFzeW5jKHNjb3BlLCBwbGFuLCBuZXcoaXRlbS5JZCwgRGlzcG9zaXRpb24uRGVhZGxpbmVFeGNlZWRlZCwgImNhbXBhaWduX2RlYWRsaW5lX2VsYXBzZWQiLAogICAgICAgICAgICAgICAgICAgIHRpbWUuR2V0VXRjTm93KCkpLCBsZWFzZSwgbGVhc2UuVG9rZW4pOwoKICAgICAgICAgICAgdXNpbmcgdmFyIGRlYWRsaW5lID0gbmV3IENhbmNlbGxhdGlvblRva2VuU291cmNlKGxlZnQsIHRpbWUpOwogICAgICAgICAgICB1c2luZyB2YXIgYm91bmRlZCA9IENhbmNlbGxhdGlvblRva2VuU291cmNlLkNyZWF0ZUxpbmtlZFRva2VuU291cmNlKGRlYWRsaW5lLlRva2VuLCBsZWFzZS5Ub2tlbik7CiAgICAgICAgICAgIHRyeQogICAgICAgICAgICB7CiAgICAgICAgICAgICAgICB2YXIgcmVzdWx0ID0gYXdhaXQgZXhlY3V0aW9uLlJ1bkFzeW5jKHNjb3BlLCBwbGFuLCBpdGVtLCBib3VuZGVkLlRva2VuKTsKICAgICAgICAgICAgICAgIGlmICghYXdhaXQgU3RpbGxBdXRob3JpemVkQXN5bmMoc2NvcGUsIHBsYW4sIGJvdW5kZWQuVG9rZW4pKQogICAgICAgICAgICAgICAgICAgIHJlc3VsdCA9IG5ldyhpdGVtLklkLCBEaXNwb3NpdGlvbi5BdXRob3JpemF0aW9uQ2hhbmdlZCwgImNhbXBhaWduX2F1dGhvcml6YXRpb25fY2hhbmdlZCIsIHRpbWUuR2V0VXRjTm93KCkpOwoKICAgICAgICAgICAgICAgIHJldHVybiBhd2FpdCBQdWJsaXNoQXN5bmMoc2NvcGUsIHBsYW4sIHJlc3VsdCwgbGVhc2UsIGJvdW5kZWQuVG9rZW4pOwogICAgICAgICAgICB9CiAgICAgICAgICAgIGNhdGNoIChPcGVyYXRpb25DYW5jZWxlZEV4Y2VwdGlvbikgd2hlbiAoZGVhZGxpbmUuSXNDYW5jZWxsYXRpb25SZXF1ZXN0ZWQgJiYgIWxlYXNlLlRva2VuLklzQ2FuY2VsbGF0aW9uUmVxdWVzdGVkKQogICAgICAgICAgICB7CiAgICAgICAgICAgICAgICByZXR1cm4gYXdhaXQgUHVibGlzaEFzeW5jKHNjb3BlLCBwbGFuLCBuZXcoaXRlbS5JZCwgRGlzcG9zaXRpb24uRGVhZGxpbmVFeGNlZWRlZCwgImNhbXBhaWduX2RlYWRsaW5lX2VsYXBzZWQiLAogICAgICAgICAgICAgICAgICAgIHRpbWUuR2V0VXRjTm93KCkpLCBsZWFzZSwgbGVhc2UuVG9rZW4pOwogICAgICAgICAgICB9CiAgICAgICAgICAgIGNhdGNoIChFeGNlcHRpb24gZXgpCiAgICAgICAgICAgIHsKICAgICAgICAgICAgICAgIGF3YWl0IGxlYXNlLlJlbGVhc2VBZnRlckZhaWx1cmVBc3luYyhleCwgY3QuSXNDYW5jZWxsYXRpb25SZXF1ZXN0ZWQgfHwgbGVhc2UuVG9rZW4uSXNDYW5jZWxsYXRpb25SZXF1ZXN0ZWQpOwogICAgICAgICAgICAgICAgaWYgKGV4IGlzIEFuYWx5c2lzUmVjb3ZlcnlMZWFzZUxvc3RFeGNlcHRpb24gfHwgbGVhc2UuVG9rZW4uSXNDYW5jZWxsYXRpb25SZXF1ZXN0ZWQgJiYgIWN0LklzQ2FuY2VsbGF0aW9uUmVxdWVzdGVkKQogICAgICAgICAgICAgICAgICAgIHJldHVybiBmYWxzZTsKICAgICAgICAgICAgICAgIHRocm93OwogICAgICAgICAgICB9CiAgICAgICAgfQogICAgfQoKICAgIHByaXZhdGUgYXN5bmMgVGFzazxib29sPiBQdWJsaXNoQXN5bmMoUHJvamVjdFNjb3BlS2V5IHNjb3BlLCBQbGFuIHBsYW4sIFJlc3VsdCByZXN1bHQsCiAgICAgICAgQW5hbHlzaXNSZWNvdmVyeUxlYXNlPyBsZWFzZSwgQ2FuY2VsbGF0aW9uVG9rZW4gY3QpCiAgICB7CiAgICAgICAgYXdhaXQgdXNpbmcgdmFyIHRyYW5zYWN0aW9uID0gYXdhaXQgdHJhbnNhY3Rpb25zLkNyZWF0ZUFzeW5jKGN0KTsKICAgICAgICBpZiAoIWF3YWl0IHN0b3JlLkFwcGVuZEFzeW5jKHNjb3BlLCBwbGFuLlJlcXVlc3QuSWQsIHJlc3VsdCwgdHJhbnNhY3Rpb24sIGN0KSkKICAgICAgICAgICAgcmV0dXJuIGZhbHNlOwoKICAgICAgICBhd2FpdCBBcHBlbmRBdWRpdEFzeW5jKHNjb3BlLCBwbGFuLCBBdWRpdEV2ZW50VHlwZXMuSGlzdG9yaWNhbENhbXBhaWduSXRlbUNvbXBsZXRlZCwgcmVzdWx0LCB0cmFuc2FjdGlvbiwgY3QpOwogICAgICAgIGlmIChyZXN1bHQuRGlzcG9zaXRpb24gIT0gRGlzcG9zaXRpb24uVmVyaWZpZWRSZXZhbGlkYXRpb24pCiAgICAgICAgICAgIGF3YWl0IEFwcGVuZEF1ZGl0QXN5bmMoc2NvcGUsIHBsYW4sIEF1ZGl0RXZlbnRUeXBlcy5IaXN0b3JpY2FsQ2FtcGFpZ25JdGVtRXNjYWxhdGVkLAogICAgICAgICAgICAgICAgbmV3IHsgcmVzdWx0Lkl0ZW1JZCwgcmVzdWx0LkRpc3Bvc2l0aW9uLCByZXN1bHQuUmVhc29uIH0sIHRyYW5zYWN0aW9uLCBjdCk7CiAgICAgICAgaWYgKGxlYXNlIGlzIG5vdCBudWxsKQogICAgICAgICAgICBhd2FpdCBsZWFzZS5Db21wbGV0ZUFzeW5jKHJlc3VsdC5JdGVtSWQuVG9TdHJpbmcoIkQiKSwgdHJhbnNhY3Rpb24sIGN0KTsKICAgICAgICBhd2FpdCB0cmFuc2FjdGlvbi5Db21taXRBc3luYyhjdCk7CiAgICAgICAgcmV0dXJuIHRydWU7CiAgICB9CgogICAgcHJpdmF0ZSBUYXNrIEFwcGVuZEF1ZGl0QXN5bmMoUHJvamVjdFNjb3BlS2V5IHNjb3BlLCBQbGFuIHBsYW4sIHN0cmluZyBldmVudFR5cGUsIG9iamVjdCBkYXRhLAogICAgICAgIElBcmNoTHVjaWRVbml0T2ZXb3JrIHRyYW5zYWN0aW9uLCBDYW5jZWxsYXRpb25Ub2tlbiBjdCkgPT4KICAgICAgICBhdWRpdC5Mb2dBc3luYyhuZXcgQXVkaXRFdmVudAogICAgICAgIHsKICAgICAgICAgICAgVGVuYW50SWQgPSBzY29wZS5UZW5hbnRJZCwgV29ya3NwYWNlSWQgPSBzY29wZS5Xb3Jrc3BhY2VJZCwgUHJvamVjdElkID0gc2NvcGUuUHJvamVjdElkLAogICAgICAgICAgICBBY3RvclVzZXJJZCA9IHBsYW4uQWN0b3JJZCwgQWN0b3JVc2VyTmFtZSA9IHBsYW4uQWN0b3JJZCwgRXhwbGljaXRBY3RvciA9IHRydWUsIEV2ZW50VHlwZSA9IGV2ZW50VHlwZSwKICAgICAgICAgICAgT2NjdXJyZWRVdGMgPSB0aW1lLkdldFV0Y05vdygpLlV0Y0RhdGVUaW1lLCBDb3JyZWxhdGlvbklkID0gcGxhbi5SZXF1ZXN0LklkLlRvU3RyaW5nKCJEIiksCiAgICAgICAgICAgIERhdGFKc29uID0gSnNvblNlcmlhbGl6ZXIuU2VyaWFsaXplKGRhdGEpLAogICAgICAgIH0sIHRyYW5zYWN0aW9uLCBjdCk7CgogICAgcHJpdmF0ZSBhc3luYyBUYXNrPGJvb2w+IFN0aWxsQXV0aG9yaXplZEFzeW5jKFByb2plY3RTY29wZUtleSBzY29wZSwgUGxhbiBwbGFuLCBDYW5jZWxsYXRpb25Ub2tlbiBjdCkKICAgIHsKICAgICAgICBFbnN1cmVBY3RpdmUoc2NvcGUpOwogICAgICAgIHZhciBldmlkZW5jZSA9IGF3YWl0IGF1dGhvcml0eS5BdXRob3JpemVBc3luYyhzY29wZSwgcGxhbi5EZWZlY3QuSWQsIGN0KTsKICAgICAgICByZXR1cm4gZXZpZGVuY2UgaXMgbm90IG51bGwgJiYgZXZpZGVuY2UuQWN0b3JJZCA9PSBwbGFuLkFjdG9ySWQgJiYgU2FtZURlZmVjdChldmlkZW5jZS5EZWZlY3QsIHBsYW4uRGVmZWN0KTsKICAgIH0KCiAgICBwcml2YXRlIHZvaWQgRW5zdXJlQWN0aXZlKFByb2plY3RTY29wZUtleSBzY29wZSkKICAgIHsKICAgICAgICBBcmd1bWVudE51bGxFeGNlcHRpb24uVGhyb3dJZk51bGwoc2NvcGUpOwogICAgICAgIGlmIChzY29wZSAhPSBQcm9qZWN0U2NvcGVLZXkuRnJvbShzY29wZXMuR2V0Q3VycmVudFNjb3BlKCkpKQogICAgICAgICAgICB0aHJvdyBuZXcgVW5hdXRob3JpemVkQWNjZXNzRXhjZXB0aW9uKCJIaXN0b3JpY2FsIHJldmFsaWRhdGlvbiByZXF1aXJlcyB0aGUgYWN0aXZlIHByb2plY3QuIik7CiAgICB9CgogICAgcHJpdmF0ZSBzdGF0aWMgUGxhbiBNYXRjaGVzQWRtaXNzaW9uKFBsYW4gcGxhbiwgUmVxdWVzdCByZXF1ZXN0LCBJSGlzdG9yaWNhbENhbXBhaWduQXV0aG9yaXR5LkFkbWlzc2lvbkV2aWRlbmNlIGV2aWRlbmNlKSA9PgogICAgICAgIHBsYW4uUmVxdWVzdCA9PSByZXF1ZXN0ICYmIHBsYW4uQWN0b3JJZCA9PSBldmlkZW5jZS5BY3RvcklkICYmIFNhbWVEZWZlY3QocGxhbi5EZWZlY3QsIGV2aWRlbmNlLkRlZmVjdCkKICAgICAgICAgICAgPyBwbGFuIDogdGhyb3cgbmV3IENvbmZsaWN0RXhjZXB0aW9uKCJUaGUgY2FtcGFpZ24gaWRlbnRpZmllciBpcyBhbHJlYWR5IGJvdW5kIHRvIGEgZGlmZmVyZW50IHJlcXVlc3QuIik7CgogICAgcHJpdmF0ZSBzdGF0aWMgYm9vbCBTYW1lRGVmZWN0KERlZmVjdCBmaXJzdCwgRGVmZWN0IHNlY29uZCkgPT4KICAgICAgICBBbmFseXNpc0RlcGVuZGVuY3lGaW5nZXJwcmludC5EaWdlc3QoZmlyc3QpID09IEFuYWx5c2lzRGVwZW5kZW5jeUZpbmdlcnByaW50LkRpZ2VzdChzZWNvbmQpOwp9Cg==
+using System.Text.Json;
+
+using ArchLucid.Application.Analysis;
+using ArchLucid.Application.Analysis.HistoricalImpact;
+using ArchLucid.Application.Replay.Historical.Execution;
+using ArchLucid.Core.Analysis.HistoricalImpact;
+using ArchLucid.Core.Audit;
+using ArchLucid.Core.Persistence.ApplicationPorts.HistoricalRevalidation;
+using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
+using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
+
+using static ArchLucid.Core.Analysis.HistoricalImpact.HistoricalImpactProjection;
+using static ArchLucid.Core.Analysis.HistoricalRevalidation.HistoricalCampaign;
+
+namespace ArchLucid.Application.Replay.Historical.Campaigns;
+
+/// <summary>Opt-in operator capability. Never creates a current run, invokes providers, or mutates customer environments.</summary>
+public sealed class HistoricalCampaignCoordinator(
+    HistoricalImpactQuery impact, IHistoricalCampaignAuthority authority, IHistoricalCampaignStore store,
+    IAnalysisRecoveryRepository leases, IArchLucidUnitOfWorkFactory transactions, IAuditService audit,
+    IScopeContextProvider scopes, RecordedHistoricalReplay replay, TimeProvider time)
+{
+    public sealed record Batch(int Completed, int Outstanding, bool DeadlineExceeded);
+    private readonly HistoricalCampaignPlanBuilder planner = new(impact, authority);
+    private readonly HistoricalCampaignExecution execution = new(authority, replay, time);
+
+    public async Task<Plan> AdmitAsync(ProjectScopeKey scope, Request request, CancellationToken ct)
+    {
+        EnsureActive(scope);
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentOutOfRangeException.ThrowIfEqual(request.Id, Guid.Empty);
+        ArgumentOutOfRangeException.ThrowIfEqual(request.DefectId, Guid.Empty);
+
+        if (request.ItemLimit is < 1 or > MaxItems || request.SourceLimit is < 1 or > MaxSources)
+            throw new ArgumentOutOfRangeException(nameof(request));
+
+        var authorization = await authority.AuthorizeAsync(scope, request.DefectId, ct);
+        if (authorization is null || !IsIdentity(authorization.ActorId) || authorization.ActorId.Length > 128 ||
+            authorization.Defect.Id != request.DefectId || !IsIdentity(authorization.Defect.CorrectedVersion) ||
+            !IsDigest(authorization.Defect.CorrectedSha256) || !Enum.IsDefined(authorization.Defect.Severity))
+            throw new UnauthorizedAccessException("An authorized confirmed defect and corrected revision are required.");
+
+        if (await store.ReadAsync(scope, request.Id, ct) is { } prior)
+            return MatchesAdmission(prior, request, authorization);
+
+        DateTimeOffset now = time.GetUtcNow();
+        if (request.DeadlineUtc <= now || request.DeadlineUtc > now.AddDays(7))
+            throw new ArgumentOutOfRangeException(nameof(request), "A new campaign requires a future deadline within seven days.");
+
+        using var admissionTime = new CancellationTokenSource(request.DeadlineUtc - now, time);
+        using var bounded = CancellationTokenSource.CreateLinkedTokenSource(admissionTime.Token, ct);
+        var token = bounded.Token;
+        Plan plan = await planner.BuildAsync(scope, request, authorization, now, token);
+        if (!await StillAuthorizedAsync(scope, plan, token))
+            throw new UnauthorizedAccessException("Campaign authorization changed during planning.");
+
+        await using var transaction = await transactions.CreateAsync(token);
+        Admission result = await store.AdmitAsync(scope, plan, transaction, token);
+        if (result == Admission.Conflict)
+            throw new ConflictException("The campaign identifier is already bound to a different request.");
+
+        if (result == Admission.Created)
+            await AppendAuditAsync(scope, plan, AuditEventTypes.HistoricalCampaignAdmitted, new
+            {
+                plan.Request, plan.Defect, plan.SourceScanTruncated, plan.ItemSelectionTruncated, Count = plan.Items.Count
+            }, transaction, token);
+
+        await transaction.CommitAsync(token);
+        if (result == Admission.Created)
+            return plan;
+
+        var concurrent = await store.ReadAsync(scope, request.Id, token)
+            ?? throw new InvalidOperationException("Campaign write did not retain a plan.");
+        return MatchesAdmission(concurrent, request, authorization);
+    }
+
+    /// <summary>Process a bounded batch in stored priority order. A new invocation resumes incomplete items.</summary>
+    public async Task<Batch> RunBatchAsync(ProjectScopeKey scope, Guid campaignId, int take, CancellationToken ct)
+    {
+        EnsureActive(scope);
+        ArgumentOutOfRangeException.ThrowIfEqual(campaignId, Guid.Empty);
+        if (take is < 1 or > MaxItems)
+            throw new ArgumentOutOfRangeException(nameof(take));
+
+        var plan = await store.ReadAsync(scope, campaignId, ct)
+            ?? throw new KeyNotFoundException("Campaign was not found in the authorized project.");
+        if (!await StillAuthorizedAsync(scope, plan, ct))
+            throw new UnauthorizedAccessException("Campaign no longer authorized.");
+
+        var finished = (await store.ReadResultsAsync(scope, campaignId, ct)).Select(result => result.ItemId).ToHashSet();
+        int completed = 0;
+        foreach (var item in plan.Items.Where(item => !finished.Contains(item.Id)).Take(take))
+        {
+            ct.ThrowIfCancellationRequested();
+            if (!await StillAuthorizedAsync(scope, plan, ct))
+                break;
+            if (await RunItemAsync(scope, plan, item, ct))
+                completed++;
+        }
+
+        return new(completed, plan.Items.Count - finished.Count - completed, time.GetUtcNow() >= plan.Request.DeadlineUtc);
+    }
+
+    /// <summary>Returns only campaign metadata and authorized opaque references, never archived payloads.</summary>
+    public async Task<(Plan Plan, IReadOnlyList<Result> Results)> InspectAsync(ProjectScopeKey scope, Guid campaignId, CancellationToken ct)
+    {
+        EnsureActive(scope);
+        var plan = await store.ReadAsync(scope, campaignId, ct)
+            ?? throw new KeyNotFoundException("Campaign was not found in the authorized project.");
+        if (!await StillAuthorizedAsync(scope, plan, ct))
+            throw new UnauthorizedAccessException("Campaign no longer authorized.");
+        return (plan, await store.ReadResultsAsync(scope, campaignId, ct));
+    }
+
+    public sealed record CorrectionComparison(Guid OriginalAssessmentId, string OriginalDescriptorSha256,
+        Guid VerifiedCorrectionReference, string CorrectedOutputSha256, string CorrectedImage,
+        IReadOnlyList<string> ReusedStages, IReadOnlyList<string> RecomputedStages, DateTimeOffset VerifiedUtc,
+        Guid? SupersessionApprovalId)
+    {
+        public bool IsApprovedSuccessor => SupersessionApprovalId.HasValue;
+    }
+
+    /// <summary>Read only the scoped comparison metadata. No archive payloads or storage credentials are returned.</summary>
+    public async Task<CorrectionComparison?> ReadVerifiedCorrectionAsync(ProjectScopeKey scope, Guid campaignId,
+        Guid originalAssessmentId, CancellationToken ct)
+    {
+        if (originalAssessmentId == Guid.Empty || campaignId == Guid.Empty)
+            return null;
+
+        var (plan, results) = await InspectAsync(scope, campaignId, ct);
+        var items = plan.Items.Where(item => item.SourceId == originalAssessmentId).Take(2).ToArray();
+        if (items.Length != 1)
+            return null;
+
+        var matching = results.Where(result => result.ItemId == items[0].Id).Take(2).ToArray();
+        if (matching.Length != 1 || matching[0] is not
+            { Disposition: Disposition.VerifiedRevalidation, DescriptorSha256: { } originalDigest,
+                CorrectedOutputSha256: { } correctedDigest, CorrectionImage: { } image } result
+            || !IsDigest(originalDigest) || !IsDigest(correctedDigest)
+            || !IsIdentity(image) || !Guid.TryParseExact(result.OutputReference, "D", out Guid verifiedOutput)
+            || verifiedOutput == Guid.Empty || verifiedOutput == originalAssessmentId)
+            return null;
+
+        // The results read may have crossed a revocation boundary. Do not consult the independent approval
+        // provider on behalf of a caller whose campaign authorization has since been withdrawn.
+        if (!await StillAuthorizedAsync(scope, plan, ct))
+            throw new UnauthorizedAccessException("Campaign no longer authorized for this comparison.");
+        ct.ThrowIfCancellationRequested();
+        var approval = await authority.ReadApprovedSuccessorAsync(scope, campaignId, originalAssessmentId, verifiedOutput, ct);
+        Guid? approvalId = approval is { } accepted && accepted.ApprovalId != Guid.Empty
+            && accepted.Project == scope && accepted.CampaignId == campaignId
+            && accepted.OriginalAssessmentId == originalAssessmentId && accepted.VerifiedCorrectionReference == verifiedOutput
+            && string.Equals(accepted.OriginalDescriptorSha256, originalDigest, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(accepted.CorrectedOutputSha256, correctedDigest, StringComparison.OrdinalIgnoreCase)
+            && accepted.ApprovedUtc.Offset == TimeSpan.Zero && accepted.ApprovedUtc >= result.RecordedUtc
+            && accepted.ApprovedUtc <= time.GetUtcNow()
+            ? accepted.ApprovalId : null;
+
+        EnsureActive(scope);
+        if (!await StillAuthorizedAsync(scope, plan, ct))
+            throw new UnauthorizedAccessException("Campaign no longer authorized for this comparison.");
+        ct.ThrowIfCancellationRequested();
+
+        return new(originalAssessmentId, originalDigest, verifiedOutput, correctedDigest, image,
+            Array.AsReadOnly((result.Reused ?? []).ToArray()),
+            Array.AsReadOnly((result.Recomputed ?? []).ToArray()), result.RecordedUtc, approvalId);
+    }
+
+    public sealed record CorrectionHistory(Guid OriginalAssessmentId, Guid? LatestAssessmentId,
+        string State, IReadOnlyList<CorrectionComparison> Comparisons);
+
+    /// <summary>Read the current scoped correction chain without retaining files or modifying approvals.</summary>
+    public async Task<CorrectionHistory> ReadCorrectionHistoryAsync(ProjectScopeKey scope, Guid originalAssessmentId,
+        CancellationToken ct)
+    {
+        EnsureActive(scope);
+        ArgumentOutOfRangeException.ThrowIfEqual(originalAssessmentId, Guid.Empty);
+        ct.ThrowIfCancellationRequested();
+        CorrectionHistory Incomplete() => new(originalAssessmentId, null, "incomplete", []);
+
+        var evidence = await authority.ReadApprovedHistoryAsync(scope, originalAssessmentId, ct);
+        if (evidence is null || !evidence.Complete || evidence.Project != scope ||
+            evidence.OriginalAssessmentId != originalAssessmentId || !IsDigest(evidence.OriginalContentSha256)
+            || !IsIdentity(evidence.EvidenceRevision)
+            || evidence.Edges is not { Count: <= HistoricalCorrectionChainProjection.MaximumLinks })
+            return Incomplete();
+
+        var edges = evidence.Edges.ToArray();
+        var links = new List<HistoricalCorrectionChainProjection.Link>(edges.Length);
+        foreach (var edge in edges)
+        {
+            if (edge.CampaignId == Guid.Empty || edge.PredecessorAssessmentId == Guid.Empty ||
+                !IsDigest(edge.PredecessorContentSha256))
+                return Incomplete();
+
+            CorrectionComparison? comparison;
+            try
+            {
+                comparison = await ReadVerifiedCorrectionAsync(scope, edge.CampaignId, edge.PredecessorAssessmentId, ct);
+            }
+            catch (KeyNotFoundException)
+            {
+                return Incomplete();
+            }
+            if (comparison is not { IsApprovedSuccessor: true })
+                return Incomplete();
+            links.Add(new(scope, edge.PredecessorContentSha256, comparison));
+        }
+
+        var current = await authority.ReadApprovedHistoryAsync(scope, originalAssessmentId, ct);
+        EnsureActive(scope);
+        ct.ThrowIfCancellationRequested();
+        if (current is null || current.Project != scope || current.OriginalAssessmentId != originalAssessmentId ||
+            current.EvidenceRevision != evidence.EvidenceRevision || current.OriginalContentSha256 != evidence.OriginalContentSha256
+            || !current.Complete || current.Edges is null || !edges.SequenceEqual(current.Edges))
+            return Incomplete();
+
+        // A history index can lag the approval store. A current index revision is
+        // not a substitute for an independently current approval at the read boundary.
+        for (int index = 0; index < links.Count; index++)
+        {
+            EnsureActive(scope);
+            ct.ThrowIfCancellationRequested();
+            var comparison = links[index].Comparison;
+            Guid campaign = edges[index].CampaignId;
+            var approval = await authority.ReadApprovedSuccessorAsync(scope, campaign, comparison.OriginalAssessmentId,
+                comparison.VerifiedCorrectionReference, ct);
+            if (approval is null || approval.ApprovalId != comparison.SupersessionApprovalId || approval.Project != scope
+                || approval.CampaignId != campaign || approval.OriginalAssessmentId != comparison.OriginalAssessmentId
+                || approval.VerifiedCorrectionReference != comparison.VerifiedCorrectionReference
+                || !string.Equals(approval.OriginalDescriptorSha256, comparison.OriginalDescriptorSha256, StringComparison.OrdinalIgnoreCase)
+                || !string.Equals(approval.CorrectedOutputSha256, comparison.CorrectedOutputSha256, StringComparison.OrdinalIgnoreCase)
+                || approval.ApprovedUtc.Offset != TimeSpan.Zero || approval.ApprovedUtc < comparison.VerifiedUtc
+                || approval.ApprovedUtc > time.GetUtcNow())
+                return Incomplete();
+        }
+        EnsureActive(scope);
+        ct.ThrowIfCancellationRequested();
+
+        var view = HistoricalCorrectionChainProjection.Project(scope, originalAssessmentId, evidence.OriginalContentSha256,
+            links, coverageComplete: true);
+        if ((view.Status is HistoricalCorrectionChainProjection.State.OriginalOnly or HistoricalCorrectionChainProjection.State.Resolved)
+            && view.History.Count != links.Count)
+            return Incomplete();
+
+        string state = view.Status switch
+        {
+            HistoricalCorrectionChainProjection.State.OriginalOnly => "original-only",
+            HistoricalCorrectionChainProjection.State.Resolved => "resolved",
+            HistoricalCorrectionChainProjection.State.Ambiguous => "ambiguous",
+            _ => "incomplete",
+        };
+        return new(view.Original, view.Latest, state, Array.AsReadOnly(view.History.Select(row => row.Comparison).ToArray()));
+    }
+
+    private async Task<bool> RunItemAsync(ProjectScopeKey scope, Plan plan, Item item, CancellationToken ct)
+    {
+        var key = new AnalysisRecoveryStageKey(scope, "historical-revalidation", plan.Request.Id, item.Id.ToString("N"));
+        var version = AnalysisDependencyFingerprint.Digest(new { plan.Request, plan.Defect, Item = item });
+        AnalysisRecoveryLease lease;
+        try
+        {
+            lease = await AnalysisRecoveryLease.AcquireAsync(leases, key, version, 3, time, ct);
+        }
+        catch (AnalysisRecoveryLeaseLostException)
+        {
+            return false;
+        }
+        catch (AnalysisStageExecutionException error) when (error.Outcome == AnalysisStageOutcome.RetryExhausted)
+        {
+            return await PublishAsync(scope, plan, new(item.Id, Disposition.RetryExhausted, "attempt_limit_reached",
+                time.GetUtcNow()), null, ct);
+        }
+
+        await using (lease)
+        {
+            if (lease.IsComplete)
+                return false;
+
+            TimeSpan left = plan.Request.DeadlineUtc - time.GetUtcNow();
+            if (left <= TimeSpan.Zero)
+                return await PublishAsync(scope, plan, new(item.Id, Disposition.DeadlineExceeded, "campaign_deadline_elapsed",
+                    time.GetUtcNow()), lease, lease.Token);
+
+            using var deadline = new CancellationTokenSource(left, time);
+            using var bounded = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, lease.Token);
+            try
+            {
+                var result = await execution.RunAsync(scope, plan, item, bounded.Token);
+                if (!await StillAuthorizedAsync(scope, plan, bounded.Token))
+                    result = new(item.Id, Disposition.AuthorizationChanged, "campaign_authorization_changed", time.GetUtcNow());
+
+                return await PublishAsync(scope, plan, result, lease, bounded.Token);
+            }
+            catch (OperationCanceledException) when (deadline.IsCancellationRequested && !lease.Token.IsCancellationRequested)
+            {
+                return await PublishAsync(scope, plan, new(item.Id, Disposition.DeadlineExceeded, "campaign_deadline_elapsed",
+                    time.GetUtcNow()), lease, lease.Token);
+            }
+            catch (Exception ex)
+            {
+                await lease.ReleaseAfterFailureAsync(ex, ct.IsCancellationRequested || lease.Token.IsCancellationRequested);
+                if (ex is AnalysisRecoveryLeaseLostException || lease.Token.IsCancellationRequested && !ct.IsCancellationRequested)
+                    return false;
+                throw;
+            }
+        }
+    }
+
+    private async Task<bool> PublishAsync(ProjectScopeKey scope, Plan plan, Result result,
+        AnalysisRecoveryLease? lease, CancellationToken ct)
+    {
+        await using var transaction = await transactions.CreateAsync(ct);
+        if (!await store.AppendAsync(scope, plan.Request.Id, result, transaction, ct))
+            return false;
+
+        await AppendAuditAsync(scope, plan, AuditEventTypes.HistoricalCampaignItemCompleted, result, transaction, ct);
+        if (result.Disposition != Disposition.VerifiedRevalidation)
+            await AppendAuditAsync(scope, plan, AuditEventTypes.HistoricalCampaignItemEscalated,
+                new { result.ItemId, result.Disposition, result.Reason }, transaction, ct);
+        if (lease is not null)
+            await lease.CompleteAsync(result.ItemId.ToString("D"), transaction, ct);
+        await transaction.CommitAsync(ct);
+        return true;
+    }
+
+    private Task AppendAuditAsync(ProjectScopeKey scope, Plan plan, string eventType, object data,
+        IArchLucidUnitOfWork transaction, CancellationToken ct) =>
+        audit.LogAsync(new AuditEvent
+        {
+            TenantId = scope.TenantId, WorkspaceId = scope.WorkspaceId, ProjectId = scope.ProjectId,
+            ActorUserId = plan.ActorId, ActorUserName = plan.ActorId, ExplicitActor = true, EventType = eventType,
+            OccurredUtc = time.GetUtcNow().UtcDateTime, CorrelationId = plan.Request.Id.ToString("D"),
+            DataJson = JsonSerializer.Serialize(data),
+        }, transaction, ct);
+
+    private async Task<bool> StillAuthorizedAsync(ProjectScopeKey scope, Plan plan, CancellationToken ct)
+    {
+        EnsureActive(scope);
+        var evidence = await authority.AuthorizeAsync(scope, plan.Defect.Id, ct);
+        return evidence is not null && evidence.ActorId == plan.ActorId && SameDefect(evidence.Defect, plan.Defect);
+    }
+
+    private void EnsureActive(ProjectScopeKey scope)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        if (scope != ProjectScopeKey.From(scopes.GetCurrentScope()))
+            throw new UnauthorizedAccessException("Historical revalidation requires the active project.");
+    }
+
+    private static Plan MatchesAdmission(Plan plan, Request request, IHistoricalCampaignAuthority.AdmissionEvidence evidence) =>
+        plan.Request == request && plan.ActorId == evidence.ActorId && SameDefect(plan.Defect, evidence.Defect)
+            ? plan : throw new ConflictException("The campaign identifier is already bound to a different request.");
+
+    private static bool SameDefect(Defect first, Defect second) =>
+        AnalysisDependencyFingerprint.Digest(first) == AnalysisDependencyFingerprint.Digest(second);
+}
