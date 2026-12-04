@@ -42,4 +42,15 @@ public sealed class ArchitectureIdentityDisplayNameResolverTests
             FreeTextIntent = "Intent only",
         }).Should().BeNull();
     }
+
+    [Fact]
+    public void IsUntitledDisplayName_trims_but_is_case_sensitive()
+    {
+        ArchitectureIdentityDisplayNameResolver.IsUntitledDisplayName("  Untitled architecture  ")
+            .Should().BeTrue();
+        ArchitectureIdentityDisplayNameResolver.IsUntitledDisplayName("untitled architecture")
+            .Should().BeFalse();
+        ArchitectureIdentityDisplayNameResolver.IsUntitledDisplayName(null)
+            .Should().BeFalse();
+    }
 }

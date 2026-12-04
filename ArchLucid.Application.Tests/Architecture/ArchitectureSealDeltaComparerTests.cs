@@ -61,4 +61,19 @@ public sealed class ArchitectureSealDeltaComparerTests
 
         diffs.Should().NotContain(item => item.Section == "Asserted" || item.Section == "Inferred");
     }
+
+    [Fact]
+    public void Compare_ignores_case_only_assumption_changes_but_keeps_real_additions_and_removals()
+    {
+        List<ArchitectureSealDeltaItem> diffs = ArchitectureSealDeltaComparer.Compare(
+            new ManifestDocument { Assumptions = ["Use the shared catalog", "Old billing queue"] },
+            new DraftRequestDocument(),
+            new ArchitectureRequest { Assumptions = ["USE THE SHARED CATALOG", "New billing queue"] });
+
+        diffs.Should().HaveCount(2);
+        diffs.Should().ContainSingle(item => item.Section == "Assumptions"
+            && item.DiffKind == "Removed" && item.BeforeValue == "Old billing queue");
+        diffs.Should().ContainSingle(item => item.Section == "Assumptions"
+            && item.DiffKind == "Added" && item.AfterValue == "New billing queue");
+    }
 }
