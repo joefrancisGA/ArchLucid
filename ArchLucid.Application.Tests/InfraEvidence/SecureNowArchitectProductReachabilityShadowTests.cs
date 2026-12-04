@@ -179,7 +179,7 @@ public sealed class SecureNowArchitectProductReachabilityShadowTests
 
         var first = Assert.Single(AzureInventoryDiffComparer.Compare(before, ingressOnly, Id(40), Id(41)));
         var second = Assert.Single(AzureInventoryDiffComparer.Compare(before, targetOnly, Id(40), Id(42)));
-        var changes = AzureInventoryDiffComparer.Compare(before, combined, Id(40), Id(43));
+        var changes = AzureInventoryDiffComparer.Compare(before, combined, Id(40), Id(43)).ToList();
         Assert.All(changes, change => Assert.Equal(AzureInventoryChangeType.RelationshipAdded, change.ChangeType));
         Assert.Equal(new[] { first, second }.Select(x => (x.AzureResourceId, x.NewValue)).Order(),
             changes.Select(x => (x.AzureResourceId, x.NewValue)).Order());
