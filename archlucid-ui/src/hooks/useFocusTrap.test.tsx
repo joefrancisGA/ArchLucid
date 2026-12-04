@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useFocusTrap } from "./useFocusTrap";
 
-function TrapHarness({ startOpen = true }: { startOpen?: boolean }) {
+function TrapHarness({ startOpen = true, lastDisabled = false }: { startOpen?: boolean; lastDisabled?: boolean }) {
   const [open, setOpen] = useState(startOpen);
   const rootRef = useRef<HTMLDivElement>(null);
   useFocusTrap(rootRef, open);
@@ -19,7 +19,7 @@ function TrapHarness({ startOpen = true }: { startOpen?: boolean }) {
           <div aria-hidden="true"><button type="button">Hidden edge</button></div>
           <div inert><button type="button">Inert edge</button></div>
           <button type="button" onClick={() => setOpen(false)}>First</button>
-          <button type="button">Last</button>
+          <button type="button" disabled={lastDisabled}>Last</button>
         </div>
       ) : null}
       <div role="alertdialog" aria-label="Other dialog">
@@ -78,6 +78,21 @@ describe("useFocusTrap", () => {
     expect(last).toHaveFocus();
 
     expect(fireEvent.keyDown(last, { key: "Tab", ctrlKey: true })).toBe(true);
+    expect(last).toHaveFocus();
+  });
+
+  it("includes a control that becomes tabbable while the dialog is open", () => {
+    const { rerender } = render(<TrapHarness lastDisabled />);
+    const first = screen.getByRole("button", { name: "First" });
+    const last = screen.getByRole("button", { name: "Last" });
+    expect(first).toHaveFocus();
+    expect(last).toBeDisabled();
+    expect(fireEvent.keyDown(first, { key: "Tab", shiftKey: true })).toBe(false);
+    expect(first).toHaveFocus();
+
+    rerender(<TrapHarness lastDisabled={false} />);
+    expect(last).toBeEnabled();
+    expect(fireEvent.keyDown(first, { key: "Tab", shiftKey: true })).toBe(false);
     expect(last).toHaveFocus();
   });
 });

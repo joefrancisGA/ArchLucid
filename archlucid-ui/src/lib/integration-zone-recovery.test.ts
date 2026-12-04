@@ -54,4 +54,20 @@ describe("integration-zone-recovery (TB-2388)", () => {
     expect(recoveries[0]?.zoneId).toBe("health");
     expect(recoveries[0]?.presentation.whatIsIntact).toContain("Outbound settings");
   });
+
+  it("uses uncertain recovery copy when every zone failed to load", () => {
+    const zones: IntegrationZoneLoadSlice[] = [
+      { id: "health", label: "Connector health", failed: true, errorMessage: "Unavailable" },
+      { id: "settings", label: "Outbound settings", failed: true, errorMessage: "Timed out" },
+    ];
+
+    const recoveries = buildIntegrationZoneRecoveries(zones);
+
+    expect(recoveries.map((recovery) => recovery.zoneId)).toEqual(["health", "settings"]);
+    for (const recovery of recoveries) {
+      expect(recovery.presentation.whatIsIntact).toBe(
+        "Other sections on this page may still be available after you refresh.",
+      );
+    }
+  });
 });
