@@ -142,4 +142,18 @@ public sealed class FirstValueReportSemanticSupportBandSummaryTests
             Severity = FindingSeverity.Error,
         };
     }
+
+    [Fact]
+    public void Stamp_does_not_show_an_all_clear_without_any_decision_grade_findings()
+    {
+        FirstValueReportSemanticSupportBandSummary.SemanticSupportBandStampCounts empty =
+            FirstValueReportSemanticSupportBandSummary.CountDecisionGradeSemanticSupportBands([]);
+        FirstValueReportSemanticSupportBandSummary.SemanticSupportBandStampCounts supported = new(
+            Supported: 1, Unchecked: 0, Unsupported: 0, NotScored: 0, DecisionGradeTotal: 1);
+
+        FirstValueReportSemanticSupportBandSummary.StampSemanticSupportShowsAllClear(empty).Should().BeFalse();
+        FirstValueReportSemanticSupportBandSummary.FormatStampSemanticSupportBandLine(empty).Should().BeNull();
+        FirstValueReportSemanticSupportBandSummary.StampSemanticSupportShowsAllClear(supported).Should().BeTrue();
+    }
+
 }

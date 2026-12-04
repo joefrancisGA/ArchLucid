@@ -30,4 +30,14 @@ public sealed class BuyerProofPackSponsorOnePagerPlainTextFormatterTests
             .Should()
             .Be("System: 'Core|Platform'");
     }
+
+    [Fact]
+    public void FormatCommittedManifestVersionLine_uses_the_committed_label_and_explicit_missing_copy()
+    {
+        PilotSponsorOnePagerPlainTextFormatter.FormatCommittedManifestVersionLine("  \t ")
+            .Should().Be("Committed manifest version: Manifest version was not stored.");
+        PilotSponsorOnePagerPlainTextFormatter.FormatCommittedManifestVersionLine("  v2|beta  ")
+            .Should().Be("Committed manifest version: 'v2|beta'");
+    }
+
 }
