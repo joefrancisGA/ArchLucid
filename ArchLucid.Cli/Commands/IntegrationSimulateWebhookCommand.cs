@@ -33,25 +33,25 @@ internal static class IntegrationSimulateWebhookCommand
         if (!Uri.TryCreate(targetUrl, UriKind.Absolute, out Uri? absolute)
             || (absolute.Scheme != Uri.UriSchemeHttp && absolute.Scheme != Uri.UriSchemeHttps))
         {
-            await WriteErrorAsync("invalid_url", "Expected --target-url with an absolute http(s) URL.");
+            await WriteErrorAsync(CliExitCode.UsageError, "invalid_url", "Expected --target-url with an absolute http(s) URL.");
 
             return CliExitCode.UsageError;
         }
 
         string resolvedEventType;
+        byte[] bodyUtf8;
 
         try
         {
             resolvedEventType = IntegrationWebhookPayloadSamples.ResolveEventType(eventType);
+            bodyUtf8 = IntegrationWebhookPayloadSamples.CreatePayloadUtf8(resolvedEventType);
         }
         catch (ArgumentException ex)
         {
-            await WriteErrorAsync("invalid_event_type", ex.Message);
+            await WriteErrorAsync(CliExitCode.UsageError, "invalid_event_type", ex.Message);
 
             return CliExitCode.UsageError;
         }
-
-        byte[] bodyUtf8 = IntegrationWebhookPayloadSamples.CreatePayloadUtf8(resolvedEventType);
 
         using HttpRequestMessage request = new(HttpMethod.Post, absolute);
         request.Content = new ByteArrayContent(bodyUtf8);
@@ -74,7 +74,7 @@ internal static class IntegrationSimulateWebhookCommand
         }
         catch (Exception ex)
         {
-            await WriteErrorAsync("transport_error", ex.Message);
+            await WriteErrorAsync(CliExitCode.OperationFailed, "transport_error", ex.Message);
 
             return CliExitCode.OperationFailed;
         }
@@ -114,7 +114,7 @@ internal static class IntegrationSimulateWebhookCommand
     {
         const string plain =
             "Usage: archlucid integration simulate-webhook --event-type <alias> --target-url <url> [--secret <shared-secret>]\n"
-            + "Aliases include RunCommitted, RunCompleted, ManifestFinalized, and com.archlucid.* constants.";
+            + "Aliases include RunCommitted, RunCompleted, ManifestFinalized, and supported com.archlucid.* constants.";
 
         if (CliExecutionContext.JsonOutput)
             CliJson.WriteFailureLine(Console.Error, CliExitCode.UsageError, "usage", plain);
@@ -132,10 +132,10 @@ internal static class IntegrationSimulateWebhookCommand
         return Convert.ToHexString(hash).ToLowerInvariant();
     }
 
-    private static async Task WriteErrorAsync(string code, string message)
+    private static async Task WriteErrorAsync(int exitCode, string code, string message)
     {
         if (CliExecutionContext.JsonOutput)
-            CliJson.WriteFailureLine(Console.Error, CliExitCode.OperationFailed, code, message);
+            CliJson.WriteFailureLine(Console.Error, exitCode, code, message);
         else
             await Console.Error.WriteLineAsync(message);
     }
