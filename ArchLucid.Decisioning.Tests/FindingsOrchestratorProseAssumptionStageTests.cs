@@ -72,8 +72,9 @@ public sealed class FindingsOrchestratorProseAssumptionStageTests
 
         FindingsSnapshot snapshot = await RunOrchestratorAsync(generator);
 
-        snapshot.InsightDensityCuration?.ProseAssumptionRegisterEntries.Should().ContainSingle()
-            .Which.Disposition.Should().Be(ProseAssumptionDisposition.Consistent);
+        snapshot.InsightDensityCuration.Should().NotBeNull();
+        snapshot.InsightDensityCuration!.ProseAssumptionRegisterEntries.Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(registerEntry);
     }
 
     private static async Task<FindingsSnapshot> RunOrchestratorAsync(
