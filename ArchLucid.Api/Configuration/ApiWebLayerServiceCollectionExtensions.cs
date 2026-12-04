@@ -122,6 +122,10 @@ public static class ApiWebLayerServiceCollectionExtensions
         services.AddScoped<IOperationalContinuityEvidenceSource, Security.SignedOperationalContinuitySource>();
         services.AddScoped<IRemediationTimingAdvisoryReader, Security.SignedRemediationTimingAdvisoryReader>();
         services.AddScoped<OperationalSafetyPolicySettings>();
+        services.AddScoped<ArchLucid.Application.Alerts.GovernedMaintenanceShadowJournal>();
+        services.AddScoped<ArchLucid.Application.Alerts.GovernedMaintenanceShadowReview>();
+        services.AddScoped<ArchLucid.Application.Alerts.IMaintenanceShadowEvidenceReader, ArchLucid.Api.Security.SignedMaintenanceShadowEvidenceReader>();
+        services.AddScoped<ArchLucid.Application.Alerts.GovernedMaintenanceShadowCohort>();
         services.AddScoped<OperationalContinuityPreviewReader>();
         services.Configure<SecureNowFreePublicIpAssessmentOptions>(
             configuration.GetSection(SecureNowFreePublicIpAssessmentOptions.SectionName));

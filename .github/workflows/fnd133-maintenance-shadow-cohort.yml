@@ -1,0 +1,57 @@
+name: FND-133 authenticated shadow cohort
+
+on:
+  pull_request:
+    branches: [master, main, codex/fnd133-maintenance-notice-shadow-review]
+    paths:
+      - '.github/workflows/fnd133-maintenance-shadow-cohort.yml'
+      - 'ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs'
+      - 'ArchLucid.Api/Security/SignedMaintenanceShadowEvidenceReader.cs'
+      - 'ArchLucid.Api/Security/SignedOperationalScopeSpool.cs'
+      - 'ArchLucid.Application/Alerts/GovernedMaintenanceShadow*.cs'
+      - 'ArchLucid.Api.Tests/Security/SignedMaintenanceShadowEvidenceReaderTests.cs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fnd133-authenticated-cohort-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  cohort:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Run authenticated evidence and ordinary-delivery comparison cases
+        run: >-
+          dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release
+          --filter 'FullyQualifiedName~SignedMaintenanceShadowEvidenceReaderTests'
+          --results-directory "$RUNNER_TEMP/fnd133-cohort" --logger 'trx;LogFileName=cohort.trx'
+      - name: Require executed cases with no skips
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+
+          path = Path(os.environ["RUNNER_TEMP"]) / "fnd133-cohort" / "cohort.trx"
+          cases = ET.parse(path).findall(".//{*}UnitTestResult")
+          qualified = "ArchLucid.Api.Tests.Security.SignedMaintenanceShadowEvidenceReaderTests."
+          if len(cases) != 24 or any(row.get("outcome") != "Passed"
+                  or not row.get("testName", "").startswith(qualified) for row in cases):
+              raise SystemExit("Expected all twenty-four authenticated shadow cohort cases to pass with no skips")
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fnd133-authenticated-shadow-cohort-trx
+          path: ${{ runner.temp }}/fnd133-cohort/cohort.trx
+          retention-days: 7
