@@ -1,4 +1,7 @@
-import { countMarkdownH2Sections } from "@/lib/architecture/architecture-narrative-presentation";
+import {
+  countMarkdownH2Sections,
+  iterateArchitectureNarrativeLines,
+} from "@/lib/architecture/architecture-narrative-presentation";
 
 export const ARCHITECTURE_NARRATIVE_PREVIEW_WORD_LIMIT = 200;
 
@@ -15,13 +18,12 @@ export function countWords(text: string): number {
 }
 
 function splitMarkdownH2Sections(text: string): readonly string[] {
-  const normalized = text.replace(/\r\n/g, "\n").trim();
-  const lines = normalized.split("\n");
+  const lines = iterateArchitectureNarrativeLines(text.trim());
   const sections: string[] = [];
   let current: string[] = [];
 
-  for (const line of lines) {
-    if (/^##\s+/.test(line) && !/^###\s+/.test(line)) {
+  for (const { line, fenced } of lines) {
+    if (!fenced && /^##\s+/.test(line)) {
       if (current.length > 0) {
         sections.push(current.join("\n").trim());
         current = [];
@@ -61,7 +63,24 @@ function accumulateSectionsWithinWordLimit(sections: readonly string[], wordLimi
 }
 
 function accumulateParagraphsWithinWordLimit(text: string, wordLimit: number): string {
-  const paragraphs = text.split(/\n\s*\n/).map((part) => part.trim()).filter((part) => part.length > 0);
+  const paragraphs: string[] = [];
+  let current: string[] = [];
+
+  for (const { line, fenced } of iterateArchitectureNarrativeLines(text)) {
+    if (!fenced && line.trim().length === 0) {
+      if (current.length > 0) {
+        paragraphs.push(current.join("\n").trim());
+        current = [];
+      }
+    } else {
+      current.push(line);
+    }
+  }
+
+  if (current.length > 0) {
+    paragraphs.push(current.join("\n").trim());
+  }
+
   let preview = "";
   let words = 0;
 

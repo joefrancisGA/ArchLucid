@@ -83,10 +83,33 @@ export function looksLikeJsonPayload(text: string): boolean {
   }
 }
 
-export function countMarkdownH2Sections(text: string): number {
-  const lines = text.replace(/\r\n/g, "\n").split("\n");
+/** Mark fence delimiters and contents using the same backtick rule as the narrative renderer. */
+export function* iterateArchitectureNarrativeLines(text: string): Generator<{
+  readonly line: string;
+  readonly fenced: boolean;
+}> {
+  let insideFence = false;
 
-  return lines.filter((line) => /^##\s+/.test(line) && !/^###\s+/.test(line)).length;
+  for (const line of text.replace(/\r\n/g, "\n").split("\n")) {
+    const fenceLine = line.trimStart().startsWith("```");
+    yield { line, fenced: insideFence || fenceLine };
+
+    if (fenceLine) {
+      insideFence = !insideFence;
+    }
+  }
+}
+
+export function countMarkdownH2Sections(text: string): number {
+  let count = 0;
+
+  for (const { line, fenced } of iterateArchitectureNarrativeLines(text)) {
+    if (!fenced && /^##\s+/.test(line)) {
+      count++;
+    }
+  }
+
+  return count;
 }
 
 export function prepareArchitectureNarrativeForPresentation(source: string): ArchitectureNarrativePrepareResult {
