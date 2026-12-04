@@ -1,4 +1,5 @@
 import type { EnterpriseStatusKind } from "@/lib/design-tokens";
+import { resolveDigestDeliveryAttemptStatus } from "@/lib/digest-delivery-presentation";
 import type { DigestDeliveryAttempt, DigestSubscription } from "@/types/digest-subscriptions";
 
 export const DIGEST_SUBSCRIPTION_CHANNELS = ["Email", "TeamsWebhook", "SlackWebhook"] as const;
@@ -170,11 +171,13 @@ export function resolveSubscriptionStatusBadge(
     return { kind: "draft", label: "Pending verification" };
   }
 
-  if (/fail|error/i.test(latest.status)) {
+  const deliveryStatus = resolveDigestDeliveryAttemptStatus(latest);
+
+  if (deliveryStatus.kind === "blocked") {
     return { kind: "blocked", label: "Failed" };
   }
 
-  if (/success|delivered|sent|ok/i.test(latest.status)) {
+  if (deliveryStatus.kind === "ready") {
     return { kind: "ready", label: "Active" };
   }
 
