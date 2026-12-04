@@ -169,6 +169,6 @@ public sealed class ProductLearningPlanningRetrievalContributor(
         if (trimmed.Length <= maxLength)
             return trimmed;
 
-        return UnicodeTextBoundary.ScalarPrefix(trimmed, maxLength);
+        return UnicodeTextBoundary.DisplayPrefix(trimmed, maxLength);
     }
 }
