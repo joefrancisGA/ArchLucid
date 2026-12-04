@@ -39,6 +39,42 @@ public sealed class HistoricalFindingMaterialityTests
             Scope, original, "decision-1", correctedScope, corrected, key, change != "incomplete").ToString());
     }
 
+    [Fact]
+    public void Offline_report_distinguishes_changes_and_does_not_treat_a_missing_finding_as_withdrawn()
+    {
+        static HistoricalFindingComparisonReport.Observation Make(string id, Action<Finding>? change = null)
+        {
+            var finding = NewFinding();
+            finding.FindingId = id;
+            change?.Invoke(finding);
+            return new(finding, "decision-1");
+        }
+
+        var rows = HistoricalFindingComparisonReport.Build(Scope,
+            [Make("wording"), Make("loss"), Make("action"), Make("missing")],
+            Scope,
+            [Make("wording", finding => finding.Title = "Reworded"), Make("loss", finding => finding.EvidenceRefs.Clear()),
+                Make("action", finding => finding.RecommendedActions = ["Keep monitoring"])],
+            hasComparableEvidenceCoverage: true);
+
+        Assert.Collection(rows,
+            row => Assert.Equal(new("action", HistoricalFindingChange.DecisionChanged), row),
+            row => Assert.Equal(new("loss", HistoricalFindingChange.RecommendationEvidenceLost), row),
+            row => Assert.Equal(new("missing", HistoricalFindingChange.Inconclusive), row),
+            row => Assert.Equal(new("wording", HistoricalFindingChange.WordingOnly), row));
+    }
+
+    [Fact]
+    public void Offline_report_rejects_foreign_scopes_and_duplicate_observations()
+    {
+        var one = new HistoricalFindingComparisonReport.Observation(NewFinding(), "decision-1");
+        var foreign = ProjectScopeKey.Create(Scope.TenantId, Scope.WorkspaceId, Guid.NewGuid());
+        Assert.Throws<ArgumentException>(() => HistoricalFindingComparisonReport.Build(Scope, [one], foreign, [one], true));
+        Assert.Throws<ArgumentException>(() => HistoricalFindingComparisonReport.Build(Scope, [one], Scope, [one, one], true));
+        Assert.Equal(HistoricalFindingChange.Inconclusive,
+            Assert.Single(HistoricalFindingComparisonReport.Build(Scope, [one], Scope, [one], false)).Change);
+    }
+
     private static Finding NewFinding() => new()
     {
         FindingId = "finding:test",

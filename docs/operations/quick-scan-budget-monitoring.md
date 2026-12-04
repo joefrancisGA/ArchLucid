@@ -45,6 +45,20 @@ Response includes:
 
 **Interval:** default every **15 minutes** (`ArchLucid:QuickScan:BudgetMonitoring:ReconciliationIntervalMinutes`).
 
+### Read the amounts for one reporting window
+
+Compare snapshots with the same hour and day keys. In the focused synthetic rehearsal, a
+`$2.00` estimate settled at `$0.75`, leaving the settled amount in committed spend rather than in
+pending reservations. A separate `$1.25` hold expired. After reconciliation the same-hour reserved
+balance moved from `$1.75` to `$0.50`, committed spend stayed at `$0.75`, and the reconciled count
+was one. The remaining `$0.50` was still pending. The usage row retains both the original estimate
+and actual cost for the settled attempt.
+
+On a live system, the reconciliation count is not an expired dollar amount. New reserves,
+settlements, and releases can also move the reserved balance between reads. Recent usage is a
+bounded sample, not a ledger for the entire window. Do not infer expired dollars from a live
+snapshot delta or equate the current application bucket with a provider invoice.
+
 ---
 
 ## Alert thresholds (log-based)

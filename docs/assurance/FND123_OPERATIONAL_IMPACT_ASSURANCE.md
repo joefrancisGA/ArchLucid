@@ -35,6 +35,12 @@ python scripts/assurance/evaluate_operational_impact.py \
 
 Exit codes are 0 for this offline check passing, 1 for blocked or insufficient, and 2 for invalid or unreadable input. A report always says `promotionAuthorized: false`. A release caller should hold on anything other than an exact, pinned pass. The focused PR workflow checks the fixture and fail-closed behavior independently of the product.
 
+To rehearse that caller decision without changing a release rule, pass the same arguments to
+`scripts/assurance/preview_operational_impact_release.py`. It re-evaluates the pinned inputs and
+prints `would_hold` (exit 1) for missing, invalid, different-revision, incomplete or regressed evidence.
+An exact pass prints `no_hold_from_this_check` (exit 0). Neither result authorizes promotion, and the
+preview does not consume a precomputed pass report as an authority signal.
+
 ## Compare authorized observations when available
 
 Pass both `--observations` and `--observations-sha256` for the reviewed, scoped bundle. It contains `schemaVersion: 1`, `scope`, `predictionSha256`, `windows` (ordered non-overlapping `baseline` and `current` UTC ranges), and `records`. Each record identifies `caseId`, `service`, `changeId`, `evidenceSha256`, `observedUtc`, and `state`. Observations must be subsequent to the bound prediction timestamp and within one of the declared windows. A change-and-service pair and evidence digest cannot be counted twice. Use the same scope, evidence collection criteria and comparable case mix in both windows.
