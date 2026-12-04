@@ -83,7 +83,7 @@ describe("resolveContinueLastCompositeAlertRule", () => {
       writeCompositeAlertRuleLastViewedId(" removed ");
       const fallback = resolveContinueLastCompositeAlertRule([preferred, other]);
 
-      expect(fallback?.compositeRuleId).toBe("fallback-winner");
+      expect(fallback?.ruleId).toBe("fallback-winner");
     } finally {
       if (prior === null) {
         window.localStorage.removeItem(key);
