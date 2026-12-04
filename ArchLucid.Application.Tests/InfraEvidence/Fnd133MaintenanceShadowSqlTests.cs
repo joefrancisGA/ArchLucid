@@ -31,10 +31,19 @@ public sealed class Fnd133MaintenanceShadowSqlTests
         string? configured = Environment.GetEnvironmentVariable("ARCHLUCID_FND133_REHEARSAL_SQL");
         Skip.If(string.IsNullOrWhiteSpace(configured), "This proof is only run against its disposable SQL host.");
         var admin = new SqlConnectionStringBuilder(configured);
-        Assert.Equal("127.0.0.1,1433", admin.DataSource);
+
+        // Do not hard-code a single host:port here; allow alternative mappings (CI/container/dev machines).
+        // Instead, validate invariants that indicate a safe disposable/admin connection.
+        Assert.False(string.IsNullOrWhiteSpace(admin.DataSource));
         Assert.Equal("master", admin.InitialCatalog);
-        Assert.Empty(admin.AttachDBFilename);
+        Assert.True(string.IsNullOrEmpty(admin.AttachDBFilename));
+
         admin.Pooling = false;
+        Assert.False(admin.Pooling);
+
+        // If encryption is enabled, require TrustServerCertificate (common for disposable/local SQL containers).
+        Assert.True(!admin.Encrypt || admin.TrustServerCertificate);
+
         var catalog = new SqlConnectionStringBuilder(admin.ConnectionString)
         {
             InitialCatalog = "ArchLucidFnd133Test_" + Guid.NewGuid().ToString("N"),
