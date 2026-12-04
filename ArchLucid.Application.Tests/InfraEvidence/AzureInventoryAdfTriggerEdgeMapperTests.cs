@@ -80,8 +80,8 @@ public sealed class AzureInventoryAdfTriggerEdgeMapperTests
         AzureInventoryAdfTriggerEdgeMapper.MapTriggers(triggers, relationships, keys, warnings);
 
         AzureInventoryResourceRelationshipWrite relationship = relationships.Should().ContainSingle().Subject;
-        relationship.FromAzureResourceId.Should().Be(storage);
-        relationship.ToAzureResourceId.Should().Be(factory);
+        relationship.FromAzureResourceId.Should().Be(ArmResourceIdNormalizer.Normalize(storage));
+        relationship.ToAzureResourceId.Should().Be(ArmResourceIdNormalizer.Normalize(factory));
         relationship.ProvenanceKind.Should().Be(ProvenanceKind.ObservedFact);
         keys.Should().ContainSingle();
         warnings.Should().BeEmpty();
