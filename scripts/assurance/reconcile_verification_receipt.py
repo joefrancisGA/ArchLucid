@@ -110,8 +110,8 @@ def reconcile(plan, artifacts, load):
         result = {**row, "status": status, "observations": exact}
         # Keep noncreditable evidence visible without allowing its outcome or attempt to affect the exact check.
         other_revisions = sorted({entry["revision"] for entry in case_attempts if entry["revision"] != revision})
-        if other_revisions:
-            result["other_tested_revisions"] = other_revisions
+        # Always include this key to keep the receipt schema stable for downstream consumers.
+        result["other_tested_revisions"] = other_revisions
         results.append(result)
 
     return {"revision": revision, "status": "verified" if all(row["status"] == "verified" for row in results) else "incomplete",
