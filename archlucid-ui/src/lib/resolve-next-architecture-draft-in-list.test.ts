@@ -17,6 +17,16 @@ function entry(overrides: Partial<ArchitectureDraftRegistryEntry> = {}): Archite
 }
 
 describe("resolveNextArchitectureDraftInList", () => {
+  it("does not jump to another draft when the current draft is last or missing", () => {
+    const drafts = [
+      entry({ draftId: "draft-old", lastUpdatedUtc: "2025-01-01T00:00:00Z" }),
+      entry({ draftId: "draft-new", lastUpdatedUtc: "2026-02-01T00:00:00Z" }),
+    ];
+
+    expect(resolveNextArchitectureDraftInList(drafts, "draft-old")).toBeNull();
+    expect(resolveNextArchitectureDraftInList(drafts, "not-in-list")).toBeNull();
+  });
+
   it("returns the next draft in recency order", () => {
     const next = resolveNextArchitectureDraftInList(
       [
