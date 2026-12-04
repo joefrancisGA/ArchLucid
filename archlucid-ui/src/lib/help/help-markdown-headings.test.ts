@@ -23,6 +23,43 @@ describe("extractHelpMarkdownHeadings", () => {
     ]);
   });
 
+  it.each(["```", "~~~"])(
+    "does not index %s fenced examples or let them consume real heading anchors",
+    (fence) => {
+      const headings = extractHelpMarkdownHeadings([
+        "## Start here",
+        `${fence}markdown`,
+        "## Next steps",
+        "### Literal subsection",
+        fence,
+        "## Next steps",
+        "### Real subsection",
+      ].join("\n"));
+
+      expect(headings).toEqual([
+        { level: 2, id: "start-here", title: "Start here" },
+        { level: 2, id: "next-steps", title: "Next steps" },
+        { level: 3, id: "real-subsection", title: "Real subsection" },
+      ]);
+    },
+  );
+
+  it("keeps longer code fences open through shorter and mismatched delimiters", () => {
+    const headings = extractHelpMarkdownHeadings([
+      "````markdown",
+      "```",
+      "## Still code",
+      "~~~~",
+      "### Also code",
+      "```` not a closer",
+      "## Still not a heading",
+      "````",
+      "## Actual heading {#actual}",
+    ].join("\n"));
+
+    expect(headings).toEqual([{ level: 2, id: "actual", title: "Actual heading" }]);
+  });
+
   it("extracts h2 and h3 headings with stable slugs", () => {
     const headings = extractHelpMarkdownHeadings(`## First section\n\n### Nested topic\n\n## Second section`);
 
