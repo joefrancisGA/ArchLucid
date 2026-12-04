@@ -1,6 +1,6 @@
-using ArchLucid.Contracts.Analysis;
 using System.Text.Json;
 
+using ArchLucid.Contracts.Analysis;
 using ArchLucid.Application.ArchitectureIntelligence;
 using ArchLucid.Application.InfraEvidence.EvidenceContradictions;
 using ArchLucid.Application.InfraEvidence.EvidenceReconciliation;
