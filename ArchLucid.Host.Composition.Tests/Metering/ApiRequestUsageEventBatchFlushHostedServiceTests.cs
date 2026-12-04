@@ -17,6 +17,66 @@ namespace ArchLucid.Host.Composition.Tests.Metering;
 public sealed class ApiRequestUsageEventBatchFlushHostedServiceTests
 {
     [Fact]
+    public async Task StopAsync_flushes_events_requeued_by_canceled_periodic_write()
+    {
+        UsageEvent usageEvent = new()
+        {
+            TenantId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"),
+            Kind = UsageMeterKind.ApiRequest,
+            Quantity = 1,
+            RecordedUtc = DateTimeOffset.Parse("2026-10-23T18:00:00Z"),
+            IdempotencyKey = "request-in-flight-on-stop",
+        };
+        ServiceCollection services = new();
+        services.Configure<MeteringOptions>(options =>
+        {
+            options.Enabled = true;
+            options.ApiRequestBatchFlushIntervalSeconds = 1;
+        });
+
+        TaskCompletionSource periodicWriteStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        int attempts = 0;
+        Mock<IUsageMeteringService> metering = new();
+        metering
+            .Setup(candidate => candidate.RecordBatchAsync(
+                It.IsAny<IReadOnlyList<UsageEvent>>(),
+                It.IsAny<CancellationToken>()))
+            .Returns((IReadOnlyList<UsageEvent> _, CancellationToken ct) =>
+            {
+                if (Interlocked.Increment(ref attempts) != 1)
+                    return Task.CompletedTask;
+
+                periodicWriteStarted.SetResult();
+                return Task.Delay(Timeout.InfiniteTimeSpan, ct);
+            });
+        services.AddSingleton(metering.Object);
+
+        using ServiceProvider provider = services.BuildServiceProvider();
+        IOptionsMonitor<MeteringOptions> monitor = provider.GetRequiredService<IOptionsMonitor<MeteringOptions>>();
+        ApiRequestUsageEventBuffer buffer = new(monitor);
+        buffer.Enqueue(usageEvent);
+
+        using ApiRequestUsageEventBatchFlushHostedService service = new(
+            buffer,
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            monitor,
+            NullLogger<ApiRequestUsageEventBatchFlushHostedService>.Instance);
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(10));
+
+        await service.StartAsync(timeout.Token);
+        await periodicWriteStarted.Task.WaitAsync(timeout.Token);
+        await service.StopAsync(timeout.Token);
+
+        metering.Verify(
+            candidate => candidate.RecordBatchAsync(
+                It.Is<IReadOnlyList<UsageEvent>>(batch =>
+                    batch.Count == 1 && batch[0].IdempotencyKey == usageEvent.IdempotencyKey),
+                It.IsAny<CancellationToken>()),
+            Times.Exactly(2));
+        buffer.TryDequeue(out _).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task StopAsync_keeps_dequeued_usage_events_when_batch_persist_fails()
     {
         UsageEvent usageEvent = new()

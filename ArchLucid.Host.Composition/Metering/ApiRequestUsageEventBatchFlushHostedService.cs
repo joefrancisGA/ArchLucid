@@ -71,6 +71,12 @@ public sealed class ApiRequestUsageEventBatchFlushHostedService(
     /// <inheritdoc />
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
+        // The periodic flush may requeue its in-flight batch when cancellation is observed.
+        // Let that finish before taking the last snapshot of the single-reader buffer.
+        await base.StopAsync(cancellationToken).ConfigureAwait(false);
+        if (cancellationToken.IsCancellationRequested)
+            return;
+
         try
         {
             MeteringOptions options = _meteringOptions.CurrentValue;
@@ -88,8 +94,6 @@ public sealed class ApiRequestUsageEventBatchFlushHostedService(
 
                 _logger.LogWarning(ex, "Final API usage metering batch flush failed during shutdown.");
         }
-
-        await base.StopAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private async Task FlushPendingAsync(int maxBatchSize, CancellationToken ct, bool drainRemainingAfterBatchFailure)
