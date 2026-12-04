@@ -10,6 +10,17 @@ public readonly struct PilotModeGovernanceScope : IDisposable
     private static readonly AsyncLocal<bool> Active = new();
     private static readonly AsyncLocal<CloudProvider> RunCloudProvider = new();
 
+    private readonly bool _wasActive;
+    private readonly CloudProvider _priorCloudProvider;
+    private readonly bool _hasPriorContext;
+
+    private PilotModeGovernanceScope(bool wasActive, CloudProvider priorCloudProvider)
+    {
+        _wasActive = wasActive;
+        _priorCloudProvider = priorCloudProvider;
+        _hasPriorContext = true;
+    }
+
     /// <summary>True when the current async flow should limit effective governance to focused pilot packs.</summary>
     public static bool IsActive => Active.Value;
 
@@ -19,10 +30,11 @@ public readonly struct PilotModeGovernanceScope : IDisposable
     /// <summary>Activates focused pilot governance for the current async flow.</summary>
     public static PilotModeGovernanceScope Begin(CloudProvider cloudProvider = CloudProvider.None)
     {
+        PilotModeGovernanceScope scope = new(Active.Value, RunCloudProvider.Value);
         Active.Value = true;
         RunCloudProvider.Value = cloudProvider;
 
-        return new PilotModeGovernanceScope();
+        return scope;
     }
 
     /// <summary>
@@ -45,16 +57,20 @@ public readonly struct PilotModeGovernanceScope : IDisposable
     /// <summary>Pins the run cloud target for applicability filtering without enabling focused pilot mode.</summary>
     public static IDisposable BeginCloudTarget(CloudProvider cloudProvider)
     {
+        PilotModeGovernanceScope scope = new(Active.Value, RunCloudProvider.Value);
         RunCloudProvider.Value = cloudProvider;
 
-        return CloudTargetScope.Instance;
+        return scope;
     }
 
-    /// <inheritdoc />
+    /// <summary>Restores the enclosing governance context when this scope exits.</summary>
     public void Dispose()
     {
-        Active.Value = false;
-        RunCloudProvider.Value = CloudProvider.None;
+        if (!_hasPriorContext)
+            return;
+
+        Active.Value = _wasActive;
+        RunCloudProvider.Value = _priorCloudProvider;
     }
 
     private sealed class NoOpDisposable : IDisposable
@@ -63,16 +79,6 @@ public readonly struct PilotModeGovernanceScope : IDisposable
 
         public void Dispose()
         {
-        }
-    }
-
-    private sealed class CloudTargetScope : IDisposable
-    {
-        internal static readonly CloudTargetScope Instance = new();
-
-        public void Dispose()
-        {
-            RunCloudProvider.Value = CloudProvider.None;
         }
     }
 }
