@@ -100,21 +100,14 @@ export function appendIntakeAttachedFileNames(
 }
 
 function sliceAttachedFilesSection(text: string): string | null {
-  for (const marker of ATTACHED_FILES_MARKERS) {
-    const markerIndex = text.indexOf(marker);
-
-    if (markerIndex >= 0) {
-      return text.slice(markerIndex + marker.length);
-    }
+  // Quick-start stores the upload list after operator context. A pasted older list may
+  // use either heading, so choose the final exact heading in document order.
+  const heading = /(?:^|\r?\n[ \t]*\r?\n)Attached (?:files|architecture evidence):[ \t]*(?=\r?\n|$)/g;
+  let bodyStart: number | undefined;
+  for (const section of text.matchAll(heading)) {
+    bodyStart = section.index + section[0].length;
   }
-
-  for (const heading of ATTACHED_FILES_HEADINGS) {
-    if (text.startsWith(heading)) {
-      return text.slice(heading.length);
-    }
-  }
-
-  return null;
+  return bodyStart === undefined ? null : text.slice(bodyStart);
 }
 
 export const PRIOR_PACKAGE_ATTACHED_FILES_HEADING = "Attached on the prior package" as const;

@@ -56,11 +56,14 @@ IF NOT EXISTS (
 )
 BEGIN
     BEGIN TRY
-        CREATE UNIQUE INDEX UX_AzureInventoryBaselines_PostureScope
+        -- Compile the online statement in a child batch so edition error 1712 reaches this CATCH.
+        EXEC sys.sp_executesql N'CREATE UNIQUE INDEX UX_AzureInventoryBaselines_PostureScope
             ON dbo.AzureInventoryBaselines (TenantId, WorkspaceId, ProjectId, BaselineId)
-            WITH (ONLINE = ON);
+            WITH (ONLINE = ON);';
     END TRY
     BEGIN CATCH
+        IF ERROR_NUMBER() <> 1712 THROW;
+
         -- Fallback for SKUs/editions that don't support ONLINE index builds.
         -- If this path is taken on large catalogs, run during a low-traffic window to minimize blocking.
         IF NOT EXISTS (

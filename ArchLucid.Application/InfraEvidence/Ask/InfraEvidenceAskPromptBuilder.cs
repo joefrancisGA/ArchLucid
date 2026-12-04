@@ -132,7 +132,42 @@ internal static class InfraEvidenceAskPromptBuilder
             plan.MermaidMode = "resourceGroup";
             plan.ResourceGroupName = ResolveResourceGroupNameFromEvidence(bundle);
         }
-        else if (ContainsAny(normalizedQuestion, "how does", "how do", "connect", "reach"))
+        else if (ContainsAny(normalizedQuestion, "path from", "path between"))
+        {
+            List<string> pathEndpoints = ResolveSeedsFromQuestion(normalizedQuestion, allowedSeeds, outlineLabels);
+
+            if (pathEndpoints.Count != 2)
+                return null;
+
+            plan.MermaidMode = "network";
+            plan.PathFromNodeId = pathEndpoints[0];
+            plan.PathToNodeId = pathEndpoints[1];
+            plan.FitTargetNodeId = pathEndpoints[0];
+        }
+        else if (ContainsAny(normalizedQuestion, "how does", "how do", "reach"))
+        {
+            List<string> pathEndpoints = ResolveSeedsFromQuestion(normalizedQuestion, allowedSeeds, outlineLabels);
+
+            if (pathEndpoints.Count == 2)
+            {
+                plan.MermaidMode = "network";
+                plan.PathFromNodeId = pathEndpoints[0];
+                plan.PathToNodeId = pathEndpoints[1];
+                plan.FitTargetNodeId = pathEndpoints[0];
+            }
+            else
+            {
+                string? matchedSeed = ResolveSeedFromQuestion(normalizedQuestion, allowedSeeds, outlineLabels);
+
+                if (matchedSeed is null)
+                    return null;
+
+                plan.MermaidMode = "dependencyNeighborhood";
+                plan.SeedNodeId = matchedSeed;
+                plan.FitTargetNodeId = matchedSeed;
+            }
+        }
+        else if (ContainsAny(normalizedQuestion, "connect"))
         {
             string? matchedSeed = ResolveSeedFromQuestion(normalizedQuestion, allowedSeeds, outlineLabels);
 
@@ -225,6 +260,8 @@ internal static class InfraEvidenceAskPromptBuilder
                     SnapshotId = parsed.ViewPlan.SnapshotId,
                     CloudResourceId = parsed.ViewPlan.CloudResourceId,
                     FitTargetNodeId = parsed.ViewPlan.FitTargetNodeId,
+                    PathFromNodeId = parsed.ViewPlan.PathFromNodeId,
+                    PathToNodeId = parsed.ViewPlan.PathToNodeId,
                     HonestyLabel = string.IsNullOrWhiteSpace(parsed.ViewPlan.HonestyLabel)
                         ? DiagramViewPlanValidator.DefaultHonestyLabel
                         : parsed.ViewPlan.HonestyLabel.Trim(),
@@ -389,10 +426,50 @@ internal static class InfraEvidenceAskPromptBuilder
             set;
         }
 
+        public string? PathFromNodeId
+        {
+            get;
+            set;
+        }
+
+        public string? PathToNodeId
+        {
+            get;
+            set;
+        }
+
         public string? HonestyLabel
         {
             get;
             set;
         }
+    }
+
+    private static List<string> ResolveSeedsFromQuestion(
+        string question,
+        IReadOnlySet<string> allowedSeeds,
+        IReadOnlySet<string> outlineLabels)
+    {
+        List<string> matches = [];
+
+        foreach (string seed in allowedSeeds.ToList().OrderByDescending(seed => seed.Length))
+        {
+            if (question.Contains(seed, StringComparison.OrdinalIgnoreCase))
+                matches.Add(seed);
+        }
+
+        foreach (string label in outlineLabels.ToList().OrderByDescending(label => label.Length))
+        {
+            if (label.Length < 3)
+                continue;
+
+            if (!question.Contains(label, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            if (allowedSeeds.Contains(label))
+                matches.Add(label);
+        }
+
+        return matches.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
 }

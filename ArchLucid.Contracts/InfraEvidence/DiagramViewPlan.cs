@@ -38,6 +38,18 @@ public sealed class DiagramViewPlan
         set;
     }
 
+    public string? PathFromNodeId
+    {
+        get;
+        set;
+    }
+
+    public string? PathToNodeId
+    {
+        get;
+        set;
+    }
+
     public string HonestyLabel
     {
         get;

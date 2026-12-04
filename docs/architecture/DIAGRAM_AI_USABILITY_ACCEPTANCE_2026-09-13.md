@@ -36,6 +36,9 @@ Kernel: **LLM Mermaid is not the diagram of record.** Structured `ArchitectureDi
 - `archlucid-ui/src/lib/architecture/build-finding-diagram-spotlight.test.ts`
 - `archlucid-ui/src/lib/architecture/architecture-findings-dual-pane.test.ts`
 - `archlucid-ui/src/components/architecture/ArchitectureFindingsDualPane.test.tsx`
+- `ArchLucid.ArtifactSynthesis.Tests` (`DiagramVisiblePathFinder`)
+- `archlucid-ui/src/lib/infra-evidence/diagram-visible-path-finder.test.ts`
+- `archlucid-ui/src/lib/infra-evidence/resolve-diagram-outline-path-endpoint.test.ts`
 
 ## Residuals (honest)
 

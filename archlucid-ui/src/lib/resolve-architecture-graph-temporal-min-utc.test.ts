@@ -66,4 +66,15 @@ describe("resolveArchitectureGraphTemporalMinUtc", () => {
 
     expect(resolveArchitectureGraphTemporalMinUtc(anchor, runs)).toBe(anchor);
   });
+
+  it("ignores a whitespace-only snapshot timestamp when finding the earliest graph", () => {
+    const runs = [
+      runSummary({ runId: "blank", createdUtc: "   ", hasGraphSnapshot: true }),
+      runSummary({ runId: "stored", createdUtc: " 2026-06-05T12:00:00Z ", hasGraphSnapshot: true }),
+    ];
+
+    expect(resolveArchitectureGraphTemporalMinUtc("2026-06-10T12:00:00Z", runs)).toBe(
+      "2026-06-05T12:00:00Z",
+    );
+  });
 });

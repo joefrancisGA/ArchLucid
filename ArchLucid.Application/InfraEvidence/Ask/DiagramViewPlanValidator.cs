@@ -82,6 +82,32 @@ public static class DiagramViewPlanValidator
             return false;
         }
 
+        bool hasPathFrom = !string.IsNullOrWhiteSpace(plan.PathFromNodeId);
+        bool hasPathTo = !string.IsNullOrWhiteSpace(plan.PathToNodeId);
+
+        if (hasPathFrom != hasPathTo)
+        {
+            failureReason = "Path trace requires both path endpoints.";
+            return false;
+        }
+
+        if (hasPathFrom
+            && allowedSeedNodeIds is not null
+            && allowedSeedNodeIds.Count > 0)
+        {
+            if (!allowedSeedNodeIds.Contains(plan.PathFromNodeId!.Trim(), StringComparer.Ordinal))
+            {
+                failureReason = "Path from node id is not in the scoped outline allowlist.";
+                return false;
+            }
+
+            if (!allowedSeedNodeIds.Contains(plan.PathToNodeId!.Trim(), StringComparer.Ordinal))
+            {
+                failureReason = "Path to node id is not in the scoped outline allowlist.";
+                return false;
+            }
+        }
+
         return true;
     }
 
