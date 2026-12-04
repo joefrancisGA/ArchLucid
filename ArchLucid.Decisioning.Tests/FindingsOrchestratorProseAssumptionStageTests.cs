@@ -72,8 +72,10 @@ public sealed class FindingsOrchestratorProseAssumptionStageTests
 
         FindingsSnapshot snapshot = await RunOrchestratorAsync(generator);
 
-        snapshot.InsightDensityCuration.Should().NotBeNull();
-        snapshot.InsightDensityCuration!.ProseAssumptionRegisterEntries.Should().ContainSingle()
+        var insightDensityCuration = snapshot.InsightDensityCuration
+            ?? throw new global::Xunit.Sdk.XunitException("Expected snapshot.InsightDensityCuration to be non-null.");
+
+        insightDensityCuration.ProseAssumptionRegisterEntries.Should().ContainSingle()
             .Which.Should().BeEquivalentTo(registerEntry);
     }
 
