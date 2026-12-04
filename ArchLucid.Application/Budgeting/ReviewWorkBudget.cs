@@ -69,8 +69,6 @@ internal sealed record ReviewWorkBudget(
         if (CriticalPlan is not { } pin || pin.Scope != project || pin != completion.CriticalPlan
             || pin.PlanId == Guid.Empty || CriticalFloor == default
             || !completion.CanSupportFinalVerdict
-            || pin.InputRevision != completion.InputRevision
-            || pin.RulesRevision != completion.RulesRevision
             || Active.Values.Any(lease => lease.Critical))
         {
             return null;
