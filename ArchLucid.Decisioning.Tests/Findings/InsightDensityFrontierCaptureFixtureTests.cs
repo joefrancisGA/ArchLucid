@@ -137,7 +137,7 @@ public sealed class InsightDensityFrontierCaptureFixtureTests
     [Theory]
     [InlineData(74.5, true)]
     [InlineData(74.25, false)]
-    public void Synthetic_fixture_rejects_novelty_outside_the_inclusive_tolerance(
+    public void Synthetic_fixture_passes_at_or_within_inclusive_tolerance_and_fails_outside_it(
         double expectedNovelty, bool shouldPass)
     {
         System.Text.Json.Nodes.JsonNode payload =
