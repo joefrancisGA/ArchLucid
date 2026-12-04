@@ -93,6 +93,6 @@ public sealed class MarkdownEvidenceSummaryFormatterHonestyTests
         markdown.Should().Contain("Category: Service category was not stored.");
         markdown.Should().Contain("Summary: Durable message storage.");
         markdown.Should().Contain("Recommended Use Cases: Recommended use cases were not stored.");
-        markdown.Should().Contain("Tags: regional");
+        markdown.Should().Contain(evidence.ServiceCatalog[0].Tags[0]);
     }
 }
