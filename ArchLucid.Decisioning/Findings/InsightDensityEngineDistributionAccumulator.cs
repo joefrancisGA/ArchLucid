@@ -129,7 +129,8 @@ public sealed class InsightDensityEngineDistributionAccumulator
         };
     }
 
-    private static int ComputeMedian(List<int> sortedScores)
+    /// <summary>Computes the integer median for a nonempty list of scores in ascending order.</summary>
+    internal static int ComputeMedian(IReadOnlyList<int> sortedScores)
     {
         int count = sortedScores.Count;
         int middleIndex = count / 2;

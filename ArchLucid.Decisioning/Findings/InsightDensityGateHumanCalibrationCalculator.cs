@@ -86,7 +86,7 @@ public static class InsightDensityGateHumanCalibrationCalculator
                     .OrderBy(static score => score)
                     .ToList();
 
-                int medianScore = scores[scores.Count / 2];
+                int medianScore = InsightDensityEngineDistributionAccumulator.ComputeMedian(scores);
                 noveltyByEngine.TryGetValue(group.Key, out EngineInsightNoveltyRateRow? noveltyRow);
 
                 double? noveltyRate = group.Count() >= NoveltySampleFloor && noveltyRow?.Rate is not null
