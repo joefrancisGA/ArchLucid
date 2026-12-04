@@ -93,9 +93,12 @@ public sealed class AgentProposalManifestMergerGovernanceTests
         merged.DatastoreId.Should().Be("existing-db");
         merged.DatastoreName.Should().Be("OrdersDb");
         merged.Purpose.Should().Be("Order history");
-        output.DecisionTraces.Select(trace => trace.RequireRunEvent().EventType)
-            .Where(eventType => eventType is "DatastoreAdded" or "DatastoreMerged")
-            .Should().Equal("DatastoreMerged");
+        var datastoreEvents = output.DecisionTraces
+            .Select(trace => trace.RequireRunEvent().EventType)
+            .Where(eventType => eventType is "DatastoreAdded" or "DatastoreMerged");
+
+        datastoreEvents.Should().ContainSingle()
+            .Which.Should().Be("DatastoreMerged");
     }
 
     [Fact]
