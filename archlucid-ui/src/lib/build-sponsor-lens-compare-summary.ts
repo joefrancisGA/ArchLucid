@@ -54,6 +54,19 @@ export function buildSponsorLensCompareSummary(input: {
     input.governanceDiff?.materialComplianceRuleKeyChanges?.length ?? 0;
   const hasGovernanceDelta = input.governanceDiff?.hasManifestGovernanceDelta === true;
 
+  // Set expectations before the change bullets can exhaust the sponsor summary.
+  if (input.executionModeHonesty !== null && input.executionModeHonesty.modesDiffer) {
+    pushBullet(
+      bullets,
+      "Execution modes differ between reviews — treat finding and cost movement as directional only in sponsor materials.",
+    );
+  } else if (input.executionModeHonesty !== null && input.executionModeHonesty.anyNonReal) {
+    pushBullet(
+      bullets,
+      "At least one review used non-real execution — confirm per-finding trust labels before citing deltas to sponsors.",
+    );
+  }
+
   if (findingDeltaCount > 0) {
     const direction =
       findingDeltaCount === 1
@@ -80,18 +93,6 @@ export function buildSponsorLensCompareSummary(input: {
       governanceMaterialCount > 0
         ? `${governanceMaterialCount} compliance rule key${governanceMaterialCount === 1 ? "" : "s"} differ — approval reviewers should scan the policy diff before export.`
         : "Governance metadata differs between reviews — confirm policy pack assignments before sharing the sponsor packet.",
-    );
-  }
-
-  if (input.executionModeHonesty !== null && input.executionModeHonesty.modesDiffer) {
-    pushBullet(
-      bullets,
-      "Execution modes differ between reviews — treat finding and cost movement as directional only in sponsor materials.",
-    );
-  } else if (input.executionModeHonesty !== null && input.executionModeHonesty.anyNonReal) {
-    pushBullet(
-      bullets,
-      "At least one review used non-real execution — confirm per-finding trust labels before citing deltas to sponsors.",
     );
   }
 
