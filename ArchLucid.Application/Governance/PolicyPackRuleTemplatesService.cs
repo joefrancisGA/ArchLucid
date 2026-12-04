@@ -28,7 +28,7 @@ public sealed class PolicyPackRuleTemplatesService : IPolicyPackRuleTemplatesSer
                 continue;
 
             string templateId = ResolveMetadata(document, "templateId", bundle.DisplayName);
-            string category = ResolveMetadata(document, "pack.category", "General");
+            string category = DefaultPolicyPackBundledManifest.ReadDisplayMetadata(document, "pack.category") ?? "General";
 
             templates.Add(new PolicyPackRuleTemplateItem
             {
