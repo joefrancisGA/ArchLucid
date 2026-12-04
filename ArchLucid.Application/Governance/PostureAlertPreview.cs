@@ -15,7 +15,8 @@ internal static class PostureAlertPreview
         Guid LastEvidenceId, DateTimeOffset LastObservedUtc, bool Open, bool CriticalAlreadyNotified);
     internal sealed record Decision(Outcome State, string Reason)
     {
-        internal bool SendsNotification => State == Outcome.WouldNotify;
+        // WouldNotify is a decision, not a delivery receipt. This evaluator never sends.
+        internal bool SendsNotification => false;
     }
 
     internal static Decision Evaluate(ProjectScopeKey scope, Policy policy, Observation signal, Episode? previous,
