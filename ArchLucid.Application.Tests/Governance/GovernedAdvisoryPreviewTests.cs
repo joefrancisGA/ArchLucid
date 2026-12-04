@@ -80,6 +80,32 @@ public sealed class GovernedAdvisoryPreviewTests
         Assert.Equal(ReconsiderationTrigger.ConditionsUnverified, Assert.Single(rows).Trigger);
     }
 
+    [Fact]
+    public void Refresh_after_expiry_removes_only_the_expired_candidate_and_retains_the_prior_review()
+    {
+        var clock = new Microsoft.Extensions.Time.Testing.FakeTimeProvider(Start);
+        var expiring = Waiver(Scope, "expiring", Start.AddMinutes(2));
+        var unaffected = Waiver(Scope, "unaffected");
+        RiskExceptionRecord[] waivers = [expiring, unaffected];
+        var retained = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(waivers);
+        WaiverReconsiderationSignal[] signals = [
+            Signal(expiring, FindingSeverity.Critical, ReconsiderationTrigger.VerifiedConditionFailure),
+            Signal(unaffected, FindingSeverity.Warning, ReconsiderationTrigger.ConditionsUnverified),
+        ];
+        var before = WaiverReconsiderationPreview.Plan(Scope, waivers, signals, clock.GetUtcNow());
+        Assert.Equal([expiring.RiskExceptionId, unaffected.RiskExceptionId], before.Select(row => row.WaiverId));
+
+        clock.Advance(TimeSpan.FromMinutes(2) + TimeSpan.FromTicks(1));
+        var after = WaiverReconsiderationPreview.Plan(Scope, waivers, signals, clock.GetUtcNow());
+        var current = Assert.Single(after);
+        Assert.Equal(unaffected.RiskExceptionId, current.WaiverId);
+        Assert.Equal(before[1].HighestObservedSeverity, current.HighestObservedSeverity);
+        Assert.Equal(before[1].ControlRevisions, current.ControlRevisions);
+        Assert.Equal(before[1].Trigger, current.Trigger);
+        Assert.Equal(ReconsiderationTrigger.VerifiedConditionFailure, before[0].Trigger);
+        Assert.Equal(retained, System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(waivers));
+    }
+
     private static AuthorizedMaintenanceWindow Window() => new(
         Scope, "resource-a", "change-a", "approval-a", Start, Start.AddMinutes(20), true);
 
