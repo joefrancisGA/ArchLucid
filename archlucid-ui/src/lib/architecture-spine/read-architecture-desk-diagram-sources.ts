@@ -9,6 +9,7 @@ import {
 import {
   PIXEL_DIAGRAM_FILE_NAME_NOT_STORED,
   readPixelDiagramNotVerifiableSourcesFromContextSnapshot,
+  type PixelDiagramNotVerifiableSource,
 } from "@/lib/architecture-spine/read-pixel-diagram-not-verifiable-sources";
 
 /** Matches <see cref="StructuredDiagramCanonicalSourceTypes.StructuredDiagram" /> on canonical objects. */
@@ -25,6 +26,8 @@ export type ArchitectureDeskDiagramSourceRow = {
   readonly label: string;
   readonly status: ArchitectureDeskDiagramSourceStatus;
   readonly nodeCount: number | null;
+  /** Populated for pixel not-extracted rows so vision opt-in can target stored files (DAU-11). */
+  readonly pixelSource?: PixelDiagramNotVerifiableSource | null;
 };
 
 type CanonicalObjectWire = {
@@ -136,6 +139,7 @@ function readPixelDiagramSourceRows(contextSnapshot: unknown): ArchitectureDeskD
         label: PIXEL_DIAGRAM_FILE_NAME_NOT_STORED,
         status: "not-extracted",
         nodeCount: null,
+        pixelSource: source,
       });
       continue;
     }
@@ -152,6 +156,7 @@ function readPixelDiagramSourceRows(contextSnapshot: unknown): ArchitectureDeskD
       label: fileName,
       status: "not-extracted",
       nodeCount: null,
+      pixelSource: source,
     });
   }
 

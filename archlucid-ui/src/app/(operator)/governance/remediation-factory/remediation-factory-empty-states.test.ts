@@ -16,6 +16,7 @@ import { GOVERNANCE_INFRASTRUCTURE_EXTRACT_UPLOAD_PATH } from "@/lib/governance/
 import { REVIEWS_NEW_PATH } from "@/lib/architecture/architecture-routes";
 import { remediationFactoryPriorityQueueEmptyForProductLine } from "@/lib/remediation-factory/remediation-factory-priority-queue-empty-href";
 import { SECURENOW_INVESTIGATION_EFFORT_PATH } from "@/lib/product-line/securenow-investigation-effort-copy";
+import { SECURENOW_FIRST_HOUR_OPERATOR_PATH } from "@/lib/product-line/securenow-first-hour-home-copy";
 
 describe("resolveRemediationFactoryRankedPathsEmptyState", () => {
   it("prefers cloud collection when setup is incomplete", () => {
@@ -24,7 +25,14 @@ describe("resolveRemediationFactoryRankedPathsEmptyState", () => {
     expect(state.actions?.[0]?.label).toBe("Open collection");
     expect(state.actions?.[0]?.href).toBe(CLOUD_CONNECTIONS_PATH);
     expect(state.actions?.[0]?.variant).toBe("primary");
-    expect(state.actions?.[1]?.href).toBe(GOVERNANCE_INFRASTRUCTURE_EXTRACT_UPLOAD_PATH);
+    expect(state.actions?.[1]?.href).toBe(SECURENOW_FIRST_HOUR_OPERATOR_PATH);
+    expect(state.actions?.[1]?.label).toBe("First hour");
+    expect(state.actions?.[2]?.href).toBe(GOVERNANCE_INFRASTRUCTURE_EXTRACT_UPLOAD_PATH);
+  });
+
+  it("includes first hour beside collection on the ranked paths empty preset", () => {
+    expect(REMEDIATION_FACTORY_RANKED_PATHS_EMPTY.actions?.[1]?.href).toBe(CLOUD_CONNECTIONS_PATH);
+    expect(REMEDIATION_FACTORY_RANKED_PATHS_EMPTY.actions?.[2]?.href).toBe(SECURENOW_FIRST_HOUR_OPERATOR_PATH);
   });
 
   it("keeps upload inventory primary when collection is complete and adds synthetic ROI walkthrough", () => {
@@ -32,8 +40,8 @@ describe("resolveRemediationFactoryRankedPathsEmptyState", () => {
 
     expect(state.actions?.[0]).toEqual(REMEDIATION_FACTORY_RANKED_PATHS_EMPTY.actions?.[0]);
     expect(state.actions?.[1]).toEqual(REMEDIATION_FACTORY_RANKED_PATHS_EMPTY.actions?.[1]);
-    expect(state.actions?.[2]?.href).toBe(SECURENOW_INVESTIGATION_EFFORT_PATH);
-    expect(state.actions?.[2]?.label).toBe("Synthetic ROI walkthrough");
+    expect(state.actions?.[3]?.href).toBe(SECURENOW_INVESTIGATION_EFFORT_PATH);
+    expect(state.actions?.[3]?.label).toBe("Synthetic ROI walkthrough");
   });
 });
 
