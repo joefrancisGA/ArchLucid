@@ -129,4 +129,28 @@ public sealed class PilotRoiBaselineInputsStatusResolverTests
             TenantBaselineManualPrepHoursPerReview: manualPrepHours,
             TenantBaselinePeoplePerReview: null);
     }
+
+    [Fact]
+    public void Resolve_blocks_projected_dollar_claims_when_only_hourly_cost_is_zero()
+    {
+        ValueReportSnapshot snapshot = Snapshot(ReviewCycleBaselineProvenance.TenantSuppliedViaSettings, manualPrepHours: 6m);
+        PilotBaselineRecord scorecard = new()
+        {
+            TenantId = snapshot.TenantId,
+            BaselineHoursPerReview = 8m,
+            BaselineReviewsPerQuarter = 4,
+            BaselineArchitectHourlyCost = 0m,
+            UpdatedUtc = DateTimeOffset.Parse("2026-04-01T12:00:00Z"),
+        };
+
+        PilotRoiBaselineInputsStatusResponse status =
+            PilotRoiBaselineInputsStatusResolver.Resolve(snapshot, NonDemoDeltas(), scorecard);
+
+        status.ReviewCycleHoursBasis.Should().Be(PilotRoiBaselineInputBasis.BuyerProvided);
+        status.ArchitectPrepHoursPerReviewBasis.Should().Be(PilotRoiBaselineInputBasis.BuyerProvided);
+        status.EvidenceAssemblyEffortBasis.Should().Be(PilotRoiBaselineInputBasis.BuyerProvided);
+        status.ArchitectHourlyCostBasis.Should().Be(PilotRoiBaselineInputBasis.NotCollected);
+        status.ProjectedDollarClaimsSponsorSafe.Should().BeFalse();
+        status.SponsorSafeFallbackCopy.Should().Contain("loaded architect hourly cost (not collected)");
+    }
 }

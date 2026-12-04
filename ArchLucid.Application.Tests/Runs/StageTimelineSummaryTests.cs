@@ -70,4 +70,13 @@ public sealed class StageTimelineSummaryTests
         summary.OutcomeStatus.Should().Be("succeeded");
         summary.DurationMs.Should().Be(2000);
     }
+
+    [Fact]
+    public void ComputeDurationMs_rounds_half_milliseconds_up_and_clamps_clock_skew()
+    {
+        DateTime started = new(2026, 6, 1, 12, 0, 0, DateTimeKind.Utc);
+
+        StageTimelineSummary.ComputeDurationMs(started, started.AddMilliseconds(2.5)).Should().Be(3);
+        StageTimelineSummary.ComputeDurationMs(started, started.AddMilliseconds(-2.5)).Should().Be(0);
+    }
 }
