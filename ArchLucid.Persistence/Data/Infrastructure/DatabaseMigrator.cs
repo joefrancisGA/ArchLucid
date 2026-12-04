@@ -238,7 +238,7 @@ public static class DatabaseMigrator
         // 449's normal per-script transaction, then run its unchanged, guarded resource. DbUp still
         // sees the original resource name. Already-journaled catalogs apply the same repair as 452.
         if (string.Equals(resourceName, PostureLedger449, StringComparison.Ordinal))
-            body = ReadEmbeddedScript(assembly, PostureLedgerRepair452) + "\n" + body;
+            body = ReadEmbeddedScript(assembly, PostureLedgerRepair452) + System.Environment.NewLine + body;
 
         return new SqlScript(resourceName, body);
     }
