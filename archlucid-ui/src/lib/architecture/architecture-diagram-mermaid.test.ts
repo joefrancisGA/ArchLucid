@@ -76,6 +76,23 @@ describe("architectureDiagramModelToMermaid", () => {
     expect(mermaid.replace(/\\n/g, " ")).toContain("(accepted inference on this diagram)");
   });
 
+  it("keeps similar generated resource labels distinguishable in Mermaid", () => {
+    const common = `vm-deployment-${"a".repeat(24)}-`;
+    const template = modelWithBoundary.nodes[0]!;
+    const mermaid = architectureDiagramModelToMermaid({
+      ...modelWithBoundary,
+      edges: [],
+      nodes: [
+        { ...template, id: "node_editor", label: `${common}👩‍💻-primary` },
+        { ...template, id: "node_other", label: "other-resource" },
+        { ...template, id: "node_mechanic", label: `${common}👩‍🔧-primary` },
+      ],
+    });
+
+    expect(mermaid).toContain(`node_editor["${common}👩‍💻... (generated name)"]`);
+    expect(mermaid).toContain(`node_mechanic["${common}👩‍🔧... (generated name)"]`);
+  });
+
   it("accepts flowchart sources and rejects invalid text", () => {
     expect(isValidMermaidArchitectureDiagram('flowchart TB\n  a["A"]')).toBe(true);
     expect(isValidMermaidArchitectureDiagram("not a diagram")).toBe(false);
