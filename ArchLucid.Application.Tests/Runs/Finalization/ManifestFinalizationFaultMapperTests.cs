@@ -50,4 +50,19 @@ public sealed class ManifestFinalizationFaultMapperTests
 
         mapped.Should().BeOfType<InvalidOperationException>();
     }
+
+    [Fact]
+    public void ToApplicationException_maps_finalize_concurrency_loss_to_conflict()
+    {
+        const string message = "The finalization record was modified by another writer.";
+        var fault = new ManifestFinalizationFaultException(
+            ManifestFinalizationFaultKind.ConcurrencyConflict,
+            Guid.Parse("11111111-2222-3333-4444-555555555555"),
+            message);
+
+        Exception mapped = ManifestFinalizationFaultMapper.ToApplicationException(fault);
+
+        mapped.Should().BeOfType<ConflictException>();
+        mapped.Message.Should().Be(message);
+    }
 }
