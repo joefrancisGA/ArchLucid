@@ -210,9 +210,10 @@ public sealed partial class EvidenceContradictionReporterTests
         var detail = Assert.IsType<ResourceAnalysisCoverageDetail>(coverage.AnalysisCoverage!.ResourceCoverage);
         Assert.Equal(4, detail.OmittedRows);
         Assert.Equal(cap, detail.Rows.Count);
-        Assert.Equal(1, detail.Counts["partial"]);
+        Assert.Equal(1, detail.Counts[AnalysisCoverageStates.Partial]);
         Assert.Equal(cap + 3, detail.Counts[state]);
-        var conflict = Assert.Single(detail.Rows, row => row.Reason == "unresolved_evidence_conflict");
+        var conflict = Assert.Single(detail.Rows,
+            row => row.Reason == EvidenceContradictionReporter.UnresolvedEvidenceConflictReason);
         Assert.Equal("Microsoft.Sql/servers", conflict.ResourceType);
         Assert.Null(conflict.FindingCount);
         Assert.True(coverage.HasCommitBlockingFailures);
