@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { createElement, useSyncExternalStore, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -97,5 +97,32 @@ describe("RunDetailPipelineTimelineSection URL sync", () => {
     await waitFor(() => {
       expect(timelineDetails()).toHaveAttribute("open");
     });
+  });
+
+  it("closes an open timeline when soft navigation removes its query parameter", async () => {
+    const openQuery = `reviewTab=overview&${RUN_PIPELINE_TIMELINE_OPEN_PARAM}=1`;
+    searchParamsHarness.applyQuery(openQuery);
+    window.history.replaceState({}, "", `/architecture/reviews/run-abc?${openQuery}`);
+    const { rerender } = render(
+      <SearchParamsRerenderHost>
+        <RunDetailPipelineTimelineSection {...baseProps} />
+      </SearchParamsRerenderHost>,
+    );
+
+    const timelineDetails = () => screen.getByTestId("run-pipeline-timeline-collapsible");
+    expect(timelineDetails()).toHaveAttribute("open");
+
+    act(() => {
+      window.history.replaceState({}, "", "/architecture/reviews/run-abc?reviewTab=overview");
+      searchParamsHarness.applyQuery("reviewTab=overview");
+      rerender(
+        <SearchParamsRerenderHost>
+          <RunDetailPipelineTimelineSection {...baseProps} />
+        </RunDetailPipelineTimelineSection>
+      </SearchParamsRerenderHost>,
+      );
+    });
+
+    await waitFor(() => expect(timelineDetails()).not.toHaveAttribute("open"));
   });
 });
