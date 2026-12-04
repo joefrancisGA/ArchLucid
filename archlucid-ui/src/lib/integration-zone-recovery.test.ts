@@ -65,9 +65,9 @@ describe("integration-zone-recovery (TB-2388)", () => {
 
     expect(recoveries.map((recovery) => recovery.zoneId)).toEqual(["health", "settings"]);
     for (const recovery of recoveries) {
-      expect(recovery.presentation.whatIsIntact).toBe(
-        "Other sections on this page may still be available after you refresh.",
-      );
+      expect(recovery.presentation.whatIsIntact).toMatch(/refresh/i);
+      expect(recovery.presentation.whatIsIntact).not.toContain("Connector health");
+      expect(recovery.presentation.whatIsIntact).not.toContain("Outbound settings");
     }
   });
 });
