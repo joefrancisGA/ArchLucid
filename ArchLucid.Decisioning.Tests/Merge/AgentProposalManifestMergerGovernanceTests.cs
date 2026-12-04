@@ -55,6 +55,50 @@ public sealed class AgentProposalManifestMergerGovernanceTests
     }
 
     [Fact]
+    public void MergeAgentResultsIntoManifest_merges_case_variant_datastore_names_without_replacing_identity()
+    {
+        GoldenManifest manifest = new()
+        {
+            RunId = "run-1",
+            SystemName = "Orders",
+            Datastores =
+            [
+                new ManifestDatastore { DatastoreId = "existing-db", DatastoreName = "OrdersDb" },
+            ],
+        };
+        AgentResult agent = new()
+        {
+            ResultId = "res-1",
+            TaskId = "task-1",
+            RunId = "run-1",
+            AgentType = AgentType.Topology,
+            ProposedChanges = new AgentTopologyProposal
+            {
+                AddedDatastores =
+                [
+                    new ManifestDatastore
+                    {
+                        DatastoreId = "alternate-db",
+                        DatastoreName = "ordersdb",
+                        Purpose = "Order history",
+                    },
+                ],
+            },
+        };
+        DecisionMergeResult output = new();
+
+        new AgentProposalManifestMerger().MergeAgentResultsIntoManifest("run-1", [agent], manifest, output);
+
+        ManifestDatastore merged = manifest.Datastores.Should().ContainSingle().Subject;
+        merged.DatastoreId.Should().Be("existing-db");
+        merged.DatastoreName.Should().Be("OrdersDb");
+        merged.Purpose.Should().Be("Order history");
+        output.DecisionTraces.Select(trace => trace.RequireRunEvent().EventType)
+            .Where(eventType => eventType is "DatastoreAdded" or "DatastoreMerged")
+            .Should().Equal("DatastoreMerged");
+    }
+
+    [Fact]
     public void MergeAgentResultsIntoManifest_preserves_blank_service_id_without_inventing_guid()
     {
         GoldenManifest manifest = new()

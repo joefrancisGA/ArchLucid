@@ -60,6 +60,23 @@ public sealed class SecurityDeltaRegressionClassifierTests
         SecurityDeltaRegressionClassifier.IsRegression(delta).Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData("Compliant", null, true)]
+    [InlineData(null, "Compliant", false)]
+    [InlineData(null, null, false)]
+    public void IsRegression_distinguishes_a_disappearing_control_from_a_new_or_absent_control(
+        string? baseStatus, string? targetStatus, bool expected)
+    {
+        SecurityDelta delta = new()
+        {
+            ControlName = "Encryption",
+            BaseStatus = baseStatus,
+            TargetStatus = targetStatus,
+        };
+
+        SecurityDeltaRegressionClassifier.IsRegression(delta).Should().Be(expected);
+    }
+
     [Fact]
     public void IsRegression_gap_remediation_planned_from_compliant_is_not_regression()
     {
