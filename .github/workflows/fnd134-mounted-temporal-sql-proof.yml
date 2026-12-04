@@ -1,0 +1,43 @@
+name: FND-134 clean master mounted SQL proof
+
+# One-off evidence branch only. Do not merge this workflow.
+"on":
+  push:
+    branches: [evidence/fnd134-clean-master-sql-20261204]
+    paths: ['.github/workflows/fnd134-mounted-temporal-sql-proof.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  mounted-temporal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build the pinned API test project in Release
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "3b6473b296c0db755a593c66eaead8af554380ac"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/fnd134-mounted-temporal-sql-proof.yml"
+          dotnet build ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release -m:1 -p:TreatWarningsAsErrors=true
+      - name: Run exactly the mounted temporal hold case
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/fnd134-sql" --case ArchLucid.Api.Tests.Fnd134TemporalFindingsSqlIntegrationTests.Mounted_findings_and_csv_use_the_pinned_sql_temporal_hold
+          python3 scripts/ci/verify_arc_release_trx.py "$RUNNER_TEMP/fnd134-sql/01/case.trx" 'Mounted_findings_and_csv_use_the_pinned_sql_temporal_hold:1'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fnd134-clean-master-sql-evidence
+          path: ${{ runner.temp }}/fnd134-sql/
+          retention-days: 5
