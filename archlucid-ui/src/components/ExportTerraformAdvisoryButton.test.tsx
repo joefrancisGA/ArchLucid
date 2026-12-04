@@ -34,4 +34,20 @@ describe("ExportTerraformAdvisoryButton", () => {
 
     await waitFor(() => expect(downloadMock).toHaveBeenCalledWith(runId));
   });
+
+  it("closes without starting a download when the advisory export is cancelled", async () => {
+    render(
+      <ExportTerraformAdvisoryButton
+        runId="6e8c4a10-2b1f-4c9a-9d3e-10b2a4f0c501"
+        manifestVersion="v1"
+      />,
+    );
+    fireEvent.click(screen.getByTestId("export-terraform-advisory-button"));
+    const dialog = await screen.findByRole("alertdialog");
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(downloadMock).not.toHaveBeenCalled();
+  });
 });
