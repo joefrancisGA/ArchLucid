@@ -9,6 +9,7 @@ import {
 } from "@/lib/governance/decision-register-export";
 import { FINDING_SEMANTIC_SUPPORT_BAND_SCORER_VERSION } from "@/lib/findings/finding-semantic-support-band-export";
 import { FINDING_CLASSIFICATION_DECISION_GRADE } from "@/lib/findings/review-detail-findings-classification-band";
+import type { ArchitectureDecisionRegisterEntry } from "@/lib/api/governance-stickiness-api";
 import type { QuickDecisionFinding } from "@/lib/quick-decision-summary-derive";
 
 describe("decision-register-export (FC-79)", () => {
@@ -27,7 +28,7 @@ describe("decision-register-export (FC-79)", () => {
       recordedAtUtc: "2026-01-02T12:00:00.000Z",
       supportingFindingIds: ["finding-1"],
     },
-  ] as const;
+  ] satisfies readonly ArchitectureDecisionRegisterEntry[];
 
   it("includes disposition honesty in JSON export header", () => {
     const json = formatDecisionRegisterExportJson(decisions);
@@ -67,12 +68,10 @@ describe("decision-register-export (FC-79)", () => {
   });
 
   it("uses omission copy when supportingFindingIds is omitted", () => {
-    const omitted = [
-      {
-        ...decisions[0],
-        supportingFindingIds: undefined,
-      },
-    ];
+    // Intentionally model an older payload without the now-required field.
+    const legacyDecision = { ...decisions[0] };
+    Reflect.deleteProperty(legacyDecision, "supportingFindingIds");
+    const omitted = [legacyDecision];
 
     const json = formatDecisionRegisterExportJson(omitted);
     const csv = formatDecisionRegisterExportCsv(omitted);
@@ -171,5 +170,15 @@ describe("decision-register-export (FC-79)", () => {
     expect(document.decisions[0]?.supportingFindingSemanticSupportBands).toEqual({
       "finding-1": "Supported",
     });
+  });
+
+  it("keeps a multiline rationale in one CSV cell without shifting later fields", () => {
+    const csv = formatDecisionRegisterExportCsv([
+      { ...decisions[0], rationale: "Reduce queue depth.\nRetain the fallback." },
+    ]);
+
+    expect(csv).toContain(
+      'Adopt private endpoints,"Reduce queue depth.\nRetain the fallback.",0.9,Evidence-backed,Evidence-backed,',
+    );
   });
 });
