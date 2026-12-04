@@ -61,4 +61,12 @@ Production comparison and snapshot merging continue to use V1. The current findi
 
 The four separated pairs differ by asset, project, workspace, or tenant. The remaining difference is a change to the finding text on the same asset. The five unavailable pairs lack an in-scope directory binding, have ambiguous or inconsistent evidence, or have no policy key. Neither an unavailable key nor different text proves that a finding is new or resolved. V1 counts describe equality of key strings on deliberately paired fixtures, not cross-scope matching in the live product.
 
+On the six independently labelled, scorable fixture pairs, V1 key equality
+had **4 false merges and 1 false split**, while V2 had **0 false merges and 1
+false split**. The split was a wording change for the same scoped resource and
+control. The five unavailable V2 pairs are reported separately, not credited as
+correct splits. The V1 counts describe raw key equality on the same pairs, not
+the surrounding live scope gates. The comparison did not mutate findings, existing
+IDs, or persisted configurations.
+
 Reproduce with `dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --filter FullyQualifiedName~FindingCorrelationReadOnlyCohortTests`. This is a fixture-based comparison using real engine and directory code. It is not a measurement of deployed data or production binding coverage. The next rollout gate is a read-only run on an authorized representative cohort with stable asset evidence. V1 remains active pending that run.
