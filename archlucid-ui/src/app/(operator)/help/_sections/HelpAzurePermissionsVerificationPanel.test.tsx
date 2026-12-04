@@ -103,6 +103,11 @@ describe("HelpAzurePermissionsVerificationPanel", () => {
       expect(screen.getByTestId("azure-permissions-verify-status")).toHaveTextContent("Required permission missing");
     });
 
+    const diagnosis = screen.getByTestId("azure-permissions-inventory-read-diagnosis");
+    expect(diagnosis).toHaveTextContent("Microsoft.Resources/subscriptions/resources/read");
+    expect(diagnosis).toHaveTextContent("did not establish subscription inventory");
+    expect(diagnosis).toHaveTextContent("does not grant one");
+
     validateTier2ConnectionHostedRun.mockRejectedValueOnce(new Error("upstream timeout"));
     rerender(
       <HelpAzurePermissionsVerificationPanel
@@ -117,6 +122,22 @@ describe("HelpAzurePermissionsVerificationPanel", () => {
         "Verification could not be completed",
       );
     });
+  });
+
+  it("discards a pending permission result when the selected subscription changes", async () => {
+    useNavCallerAuthorityRank.mockReturnValue(100);
+    let rejectPrevious!: (error: Error) => void;
+    validateTier2ConnectionHostedRun.mockImplementationOnce(() => new Promise((_, reject) => {
+      rejectPrevious = reject;
+    }));
+    const view = render(<HelpAzurePermissionsVerificationPanel
+      subscriptionId="00000000-0000-0000-0000-000000000001" returnHref="/settings" />);
+    fireEvent.click(screen.getByTestId("azure-permissions-verify-button"));
+    view.rerender(<HelpAzurePermissionsVerificationPanel
+      subscriptionId="00000000-0000-0000-0000-000000000002" returnHref="/settings" />);
+    rejectPrevious(apiError(403, "Forbidden"));
+    await waitFor(() => expect(screen.getByTestId("azure-permissions-verify-status")).toHaveTextContent("Not checked"));
+    expect(screen.queryByTestId("azure-permissions-inventory-read-diagnosis")).not.toBeInTheDocument();
   });
 
   it("uses primary styling for verify when subscription context is present", () => {
