@@ -333,7 +333,8 @@ export function useAuditPageSearch(
     try {
       const page = await query.executeSearch(empty);
 
-      query.applySearchPageToState(page, empty);
+      // The reset already replaced the search URL, including its cursor.
+      query.applySearchPageToState(page, empty, { cursorUrlAlreadyCleared: true });
     } catch (e) {
       if (shouldInjectAuditDemoOnSearchError(empty)) {
         query.applyDemoAuditFallback();
