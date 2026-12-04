@@ -1,4 +1,8 @@
-import type { ReactElement } from "react";
+"use client";
+
+import { useState, type ReactElement } from "react";
+
+import { Button } from "@/components/ui/button";
 
 import { cn } from "@/lib/utils";
 
@@ -23,11 +27,27 @@ export type SponsorLensCompareSummaryPanelProps = {
 
 /** TB-2178: sponsor-comprehensible compare notice above technical deltas. */
 export function SponsorLensCompareSummaryPanel(props: SponsorLensCompareSummaryPanelProps): ReactElement | null {
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
   const summary = buildSponsorLensCompareSummary({
     golden: props.golden,
     executionModeHonesty: props.executionModeHonesty,
     governanceDiff: props.governanceDiff,
   });
+
+  async function copySummary(): Promise<void> {
+    if (summary.insufficientData) return;
+    const lines = [SPONSOR_LENS_COMPARE_HEADING, SPONSOR_LENS_COMPARE_DISCLAIMER];
+    if (props.compareIncludesUnsealedReview === true) {
+      lines.push(COMPARE_SPONSOR_LENS_ONE_UNSEALED_NOT_LOAD_FAILURE_LINE);
+    }
+    lines.push(...summary.bullets.map((bullet) => `- ${bullet}`));
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      setCopyStatus("copied");
+    } catch {
+      setCopyStatus("failed");
+    }
+  }
 
   if (summary.insufficientData) {
     return (
@@ -72,6 +92,16 @@ export function SponsorLensCompareSummaryPanel(props: SponsorLensCompareSummaryP
           <li key={bullet}>{bullet}</li>
         ))}
       </ul>
+      <div className="mt-3 flex items-center gap-2">
+        <Button type="button" size="sm" variant="outline" onClick={() => void copySummary()}>
+          Copy sponsor summary
+        </Button>
+        {copyStatus !== "idle" ? (
+          <span role="status" className={OPERATOR_TYPOGRAPHY.helper}>
+            {copyStatus === "copied" ? "Summary copied" : "Could not copy the summary"}
+          </span>
+        ) : null}
+      </div>
     </section>
   );
 }
