@@ -30,6 +30,10 @@ Targets for the **core pilot flow** regression tests in `ArchLucid.Api.Tests` (`
 
 High-volume relational list paths keep their SQL in **`ArchLucid.Persistence/Sql/HotPathRelationalQueryShapes.cs`** (canonical strings passed into Dapper for **`SqlRunRepository`** dashboard/keyset lists on **`dbo.Runs`** and **`DapperAuditRepository`** scoped reads on **`dbo.AuditEvents`**). **`ArchLucid.Persistence.Tests/Sql/HotPathRelationalQueryShapeTests.cs`** asserts stable fragments (`WITH (NOLOCK)` where intended, tenant/workspace/project scope, **`ArchivedUtc IS NULL`** on runs, **`ORDER BY`** tails) **without** opening a SQL connection — regression-only guardrails, not latency numbers. When you change those queries or indexing assumptions, update the constants and extend assertions in the same PR.
 
+### Findings child inserts (TB-2164, SQL mode)
+
+**`FindingRelationalWriter`** child collections insert through Dapper TVPs (`FindingChildInsertQueryShapes`, migration **304** / `ArchLucid.sql` table types). **`ArchLucid.Persistence.Tests/Findings/FindingChildInsertQueryShapeTests.cs`** guards stable `INSERT … SELECT FROM @Rows` text. The in-process commit row above (**~221 ms** findings, in-memory storage) does **not** measure SQL plan-cache or TVP benefit — capture SQL-mode commit breakdown and `sys.dm_exec_query_stats` compile counts (Query Store script: `ArchLucid.Persistence/Scripts/Maintenance/QueryStore-ArchLucid-hotpaths.sql`) before updating a numeric delta here.
+
 ---
 
 ## Real-mode E2E benchmark (time-to-value)

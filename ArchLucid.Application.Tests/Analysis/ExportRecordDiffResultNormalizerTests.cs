@@ -77,4 +77,24 @@ public sealed class ExportRecordDiffResultNormalizerTests
         diff.RequestDiff.ChangedFlags.Should().Equal("IncludeManifest");
         diff.RequestDiff.ChangedValues.Should().Equal("TemplateProfile");
     }
+
+    [Fact]
+    public void NormalizeDisplayAnchors_drops_unknown_labels_without_losing_schema_fields()
+    {
+        ExportRecordDiffResult diff = new()
+        {
+            ChangedTopLevelFields = ["Format", "LegacyFormatLabel"],
+            RequestDiff = new ExportRecordRequestDiff
+            {
+                ChangedFlags = ["IncludeManifest", "RetiredFlag"],
+                ChangedValues = ["RetiredValue", "TemplateProfile"],
+            },
+        };
+
+        ExportRecordDiffResultNormalizer.NormalizeDisplayAnchors(diff);
+
+        diff.ChangedTopLevelFields.Should().Equal("Format");
+        diff.RequestDiff.ChangedFlags.Should().Equal("IncludeManifest");
+        diff.RequestDiff.ChangedValues.Should().Equal("TemplateProfile");
+    }
 }

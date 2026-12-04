@@ -34,7 +34,7 @@ public sealed class SignedMaintenanceShadowEvidenceReaderTests
 {
     private static readonly DateTimeOffset Now = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
     private static readonly ProjectScopeKey Scope = ProjectScopeKey.Create(Id(1), Id(2), Id(3));
-    private static readonly Target Exact = new(Scope, Id(4), "service", Id(5), Id(6), Id(7));
+    private static readonly GovernedMaintenanceShadowCohort.Target Exact = new(Scope, Id(4), "service", Id(5), Id(6), Id(7));
 
     [Fact]
     public async Task Independent_scoped_signatures_bind_approval_and_exact_deployment()
