@@ -14,5 +14,5 @@ resource "azurerm_monitor_workspace" "prometheus" {
   name                = "${var.name_prefix}-amw"
   resource_group_name = var.resource_group_name
   location            = var.grafana_location
-  tags     = module.finops_tags.merged_tags
+  tags                 = var.tags
 }

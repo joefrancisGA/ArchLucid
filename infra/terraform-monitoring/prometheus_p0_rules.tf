@@ -121,5 +121,5 @@ resource "azurerm_monitor_alert_prometheus_rule_group" "archlucid_p0" {
     }
   }
 
-  tags     = module.finops_tags.merged_tags
+  tags                 = var.tags
 }

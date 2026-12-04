@@ -12,5 +12,5 @@ resource "azurerm_key_vault_secret" "bff_session_signing_key" {
     ignore_changes = [value]
   }
 
-  tags     = module.finops_tags.merged_tags
+  tags                 = var.tags
 }
