@@ -44,3 +44,9 @@ The earlier recorded-guidance section describes the initial projection. The late
 | Authorized engineering case link | The [retained-review workflow](../../ArchLucid.Application/InfraEvidence/EvidenceContradictions/EvidenceContradictionWorkflow.cs) can resolve a case only after the authorized assessment/artifact pin matches and the caller independently authorizes engineering case access. | There is no mounted product caller of that retained-review method in the reviewed tree. No link should be synthesized from resource ID, coverage reason, or run ID alone. |
 
 The wrong-selected-artifact control in #9197 reproduced stale resource rows and their verdict before the change. The fix withholds both until the resource artifact matches, while the matching regression keeps the same unresolved conflict visible. All 16 focused component/parser cases in that change passed. The open topology and authorized-case mounts, and a real workbench walk across them, are separate. The row remains open; no factual adjudication or customer-facing verification is claimed.
+
+## Disposable staging publisher proof
+
+The staging fixture publishes two separately attributed synthetic observations through the existing reconciliation and artifact workflow. It writes the exact assessment, artifact, scope, fingerprint and retained digest to a disposable store, then reopens the store and verifies both observations. Substituting another artifact withholds the review and case link. A denied engineering policy verdict leaves the unresolved observations visible without a case ID or link. A permitted verdict resolves only the exact linked engineering case.
+
+This publisher exists only in the test assembly. It exercises real local artifact persistence, with modeled access decisions and case lookup. It is not a deployed authorization stack or a customer observation producer. It does not register an ingestion endpoint, expose production case links, or close FND-115.
