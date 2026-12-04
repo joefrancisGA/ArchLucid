@@ -27,6 +27,10 @@ export function resolveRiskExceptionDisplayStatus(
   return "active";
 }
 
+export function canActOnRiskException(record: RiskExceptionRecord, nowMs = Date.now()): boolean {
+  return record.status === "Active" && Date.parse(record.expiresAtUtc) > nowMs;
+}
+
 export function formatRiskExceptionExpiresAtUtc(utc: string): string {
   const parsed = new Date(utc);
 
