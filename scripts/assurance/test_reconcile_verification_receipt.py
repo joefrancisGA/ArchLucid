@@ -1,10 +1,12 @@
 import hashlib
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from xml.sax.saxutils import quoteattr
 
 from reconcile_verification_receipt import read_checked_artifact, reconcile, trx_outcomes
+from record_runner_verification_binding import record
 
 REVIEW = "1" * 40
 CHECK = "Fixture.PortfolioTests.Selected_option_is_eligible"
@@ -78,6 +80,52 @@ class VerificationReceiptTests(unittest.TestCase):
         self.assertEqual("verified", receipt["status"])
         self.assertEqual([merge], [entry["revision"] for entry in receipt["consumers"][0]["observations"]])
         self.assertEqual([head], receipt["consumers"][0]["other_tested_revisions"])
+
+    def test_required_runner_binding_rejects_wrong_checkout_attempt_or_bytes(self):
+        raw = trx()
+        digest = hashlib.sha256(raw).hexdigest()
+        evidence = artifact(raw, run_id=42)
+        plan = PLAN | {"require_runner_binding": True}
+        runner_record = {"run_id": 42, "attempt": 1, "checkout_sha": REVIEW, "artifact_sha256": digest}
+        for runner_records, label in [
+            ([], "missing"),
+            ([runner_record | {"checkout_sha": "2" * 40}], "checkout-mismatch"),
+            ([runner_record | {"attempt": 2}], "missing"),
+            ([runner_record | {"artifact_sha256": "2" * 64}], "missing"),
+        ]:
+            with self.subTest(label=label):
+                report = reconcile(plan, [evidence], lambda *_: raw, runner_records)
+                self.assertEqual("incomplete", report["status"])
+                row = report["consumers"][0]
+                self.assertEqual("runner-binding-unverified", row["status"])
+                self.assertEqual(label, row["observations"][0]["runner_binding"])
+        verified = reconcile(plan, [evidence], lambda *_: raw, [runner_record])
+        self.assertEqual("verified", verified["status"])
+        self.assertEqual("pinned-runner-records", verified["scope"])
+        with self.assertRaisesRegex(ValueError, "ambiguous runner"):
+            reconcile(plan, [evidence], lambda *_: raw, [runner_record, runner_record])
+        with self.assertRaisesRegex(ValueError, "does not match digest"):
+            reconcile(plan, [evidence], lambda *_: raw + b" ", [runner_record])
+
+    def test_recorder_uses_actual_checkout_and_refuses_dirty_tracked_sources(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            def git(*args):
+                return subprocess.check_output(["git", *args], cwd=root, text=True, stderr=subprocess.DEVNULL).strip()
+            git("init")
+            source = root / "source.txt"
+            source.write_text("pinned", encoding="utf-8")
+            git("add", "source.txt")
+            git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-m", "pin")
+            artifact_path = root / "scope.trx"
+            artifact_path.write_bytes(trx())
+            env = {"GITHUB_RUN_ID": "42", "GITHUB_RUN_ATTEMPT": "1", "GITHUB_SHA": "c" * 40}
+            receipt = record(artifact_path, root, env)
+            self.assertEqual(git("rev-parse", "HEAD"), receipt["checkout_sha"])
+            self.assertEqual(hashlib.sha256(trx()).hexdigest(), receipt["artifact_sha256"])
+            source.write_text("changed", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "tracked source changed"):
+                record(artifact_path, root, env)
 
     def test_tampered_artifacts_and_inconsistent_counters_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "counters"):
