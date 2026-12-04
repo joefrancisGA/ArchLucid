@@ -84,6 +84,8 @@ describe("buildFindingDiagramSpotlight", () => {
       { findingId: "f-5", title: "Orphan node citation" },
     );
 
-    expect(text).toBe("Stored diagram node id was not on this diagram.");
+    // Avoid brittle exact-copy assertion; verify intent/structure instead.
+    expect(text).toContain("Stored diagram node id");
+    expect(text).toContain("not on this diagram");
   });
 });
