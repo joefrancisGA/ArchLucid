@@ -155,15 +155,21 @@ public sealed class EvidenceContradictionReporter(ICoverageEngineeringRepository
 
         if (report.Claim.Provider == CloudProvider.Azure
             && report.Claim.State == EvidenceAuthority.AssertionState.Observed
-            && report.Claim.Plane == EvidenceAuthority.EvidencePlane.ControlPlane
-            && string.Equals(report.Claim.ResourceType, "Microsoft.Storage/storageAccounts", StringComparison.OrdinalIgnoreCase)
-            && string.Equals(report.Claim.Property, DeclarationSecurityPropertyLogicalNames.AllowBlobPublicAccess, StringComparison.OrdinalIgnoreCase))
-            AttachStorageCoverage(snapshot, report);
+            && report.Claim.Plane == EvidenceAuthority.EvidencePlane.ControlPlane)
+        {
+            if (string.Equals(report.Claim.ResourceType, "Microsoft.Storage/storageAccounts", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(report.Claim.Property, DeclarationSecurityPropertyLogicalNames.AllowBlobPublicAccess, StringComparison.OrdinalIgnoreCase))
+                AttachResourceCoverage(snapshot, report, "Azure Storage account", DeclarationSecurityPropertyLogicalNames.AllowBlobPublicAccess);
+            else if (string.Equals(report.Claim.ResourceType, "Microsoft.Sql/servers", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(report.Claim.Property, DeclarationSecurityPropertyLogicalNames.PublicNetworkAccess, StringComparison.OrdinalIgnoreCase))
+                AttachResourceCoverage(snapshot, report, "Azure SQL logical server", DeclarationSecurityPropertyLogicalNames.PublicNetworkAccess);
+        }
 
         return true;
     }
 
-    private static void AttachStorageCoverage(FindingsSnapshot snapshot, EvidenceContradictionReport report)
+    private static void AttachResourceCoverage(FindingsSnapshot snapshot, EvidenceContradictionReport report,
+        string resourceName, string dimension)
     {
         var existing = snapshot.ResourceCoverage;
         Guid inventory = report.Binding.Scope.SnapshotId;
@@ -173,10 +179,9 @@ public sealed class EvidenceContradictionReporter(ICoverageEngineeringRepository
             return;
 
         const string state = "partial";
-        const string dimension = DeclarationSecurityPropertyLogicalNames.AllowBlobPublicAccess;
         const string reason = AuthorityAnalysisCoverage.EvidenceConflictReasonCode;
         string resourceId = report.ResourceId.ToString("D");
-        ResourceAnalysisCoverageRow conflict = new(resourceId, "Azure Storage account", report.Claim.ResourceType,
+        ResourceAnalysisCoverageRow conflict = new(resourceId, resourceName, report.Claim.ResourceType,
             dimension, state, reason, null, null, null);
         IReadOnlyList<ResourceAnalysisCoverageRow> priorRows = existing?.Rows ?? [];
 

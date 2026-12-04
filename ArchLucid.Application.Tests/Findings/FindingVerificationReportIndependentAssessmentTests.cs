@@ -12,6 +12,8 @@ using ArchLucid.Persistence.Findings;
 using ArchLucid.Persistence.Models;
 using ArchLucid.Persistence.Queries;
 
+using DocumentFormat.OpenXml.Packaging;
+
 using Moq;
 
 namespace ArchLucid.Application.Tests.Findings;
@@ -25,6 +27,7 @@ public sealed class FindingVerificationReportIndependentAssessmentTests
     [InlineData("other-finding", false)]
     [InlineData("wrong-seal", false)]
     [InlineData("ambiguous-finding", false)]
+    [InlineData("same-generator", false)]
     public async Task Export_includes_only_an_exact_source_bound_typed_assessment(string scenario, bool expected)
     {
         var scope = new ScopeContext { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() };
@@ -67,23 +70,39 @@ public sealed class FindingVerificationReportIndependentAssessmentTests
 
         var sut = new FindingVerificationReportExportApplicationService(repository, reading.Object,
             new FindingVerificationReportExportService());
-        string output = Encoding.UTF8.GetString(await sut.ExportMarkdownWithIndependentAssessmentAsync(
-            scope, run, record.ReportId, receipt));
-        Assert.Contains("Materialized", output);
-        Assert.Contains("original trace", output);
-        Assert.DoesNotContain("Independent deterministic verification", output);
-        if (expected)
+        // The same-generator execution cannot produce an independent receipt, even if its opinion agrees.
+        // Exercise both no-receipt download paths as controls; the public surface never accepts a claim.
+        var selfCheck = IndependentFindingVerificationReceipt.TryCreate(claim, generator,
+            new(claim, generator, VerificationEvidenceOutcome.Contradicted, DateTime.UnixEpoch.AddMinutes(1)));
+        Assert.Null(selfCheck);
+
+        string markdown = Encoding.UTF8.GetString(scenario == "same-generator"
+            ? await sut.ExportMarkdownAsync(scope, run, record.ReportId)
+            : await sut.ExportMarkdownWithIndependentAssessmentAsync(scope, run, record.ReportId, receipt));
+        byte[] bytes = scenario == "same-generator"
+            ? await sut.ExportDocxAsync(scope, run, record.ReportId)
+            : await sut.ExportDocxWithIndependentAssessmentAsync(scope, run, record.ReportId, receipt);
+        using var stream = new MemoryStream(bytes);
+        using var document = WordprocessingDocument.Open(stream, false);
+        var word = document.MainDocumentPart!.Document.Body!.InnerText;
+        foreach (string output in new[] { markdown, word })
         {
-            Assert.Contains("Independent model assessment (2)", output);
-            Assert.Contains("Outcome: Contradicted", output);
-            Assert.Contains("Not deterministic proof", output);
-            Assert.Contains(evidence.ToString("D"), output);
-            Assert.Contains(scope.ProjectId.ToString("D"), output);
-        }
-        else
-        {
-            Assert.DoesNotContain("Independent model assessment", output);
-            Assert.DoesNotContain(evidence.ToString("D"), output);
+            Assert.Contains("Materialized", output);
+            Assert.Contains("original trace", output);
+            Assert.DoesNotContain("Independent deterministic verification", output);
+            if (expected)
+            {
+                Assert.Contains("Independent model assessment (2)", output);
+                Assert.Contains("Outcome: Contradicted", output);
+                Assert.Contains("Not deterministic proof", output);
+                Assert.Contains(evidence.ToString("D"), output);
+                Assert.Contains(scope.ProjectId.ToString("D"), output);
+            }
+            else
+            {
+                Assert.DoesNotContain("Independent model assessment", output);
+                Assert.DoesNotContain(evidence.ToString("D"), output);
+            }
         }
 
         var retained = await repository.GetByIdAsync(scope, record.ReportId, CancellationToken.None);
