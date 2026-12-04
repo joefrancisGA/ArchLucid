@@ -265,6 +265,26 @@ describe("RemediationWorkbenchClient SecureNow /security/remediation-instances",
     expect(screen.getByText(/does not cover the selected inventory snapshot/i)).toBeInTheDocument();
   });
 
+  it.each([
+    ["current", "Verification matches the latest captured deployment."],
+    ["stale", "Verification is stale for the latest captured deployment."],
+    ["unknown", "The deployment observed after verification is unknown."],
+  ] as const)("shows %s only as captured deployment proof", async (state, copy) => {
+    const verified = "a".repeat(64);
+    vi.mocked(fetchRemediationInstanceDetail).mockResolvedValue({
+      ...defaultRemediationInstanceDetail,
+      deploymentProof: {
+        state, verifiedArtifactSha256: verified,
+        observedArtifactSha256: state === "unknown" ? null : state === "current" ? verified : "b".repeat(64),
+        observedUtc: state === "unknown" ? null : "2026-12-01T00:00:00Z",
+      },
+    });
+    searchParams = new URLSearchParams({ instanceId: defaultRemediationInstanceDetail.instance.instanceId });
+    render(<RemediationWorkbenchClient />);
+    expect(await screen.findByText(copy)).toBeInTheDocument();
+    expect(screen.getByText(`Verified artifact ${verified}`)).toBeInTheDocument();
+  });
+
   it("keeps the recommendation visible when the mounted instance reports expired rollback evidence", async () => {
     vi.mocked(fetchRemediationInstanceDetail).mockResolvedValue({
       ...defaultRemediationInstanceDetail,

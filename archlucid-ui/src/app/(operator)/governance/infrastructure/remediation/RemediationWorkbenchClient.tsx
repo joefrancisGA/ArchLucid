@@ -1487,6 +1487,22 @@ export function RemediationWorkbenchClient() {
                 </dl>
               ) : null}
 
+              {detail.deploymentProof ? (
+                <details className={cn("grid gap-1", OPERATOR_TYPOGRAPHY.helper)}>
+                  <summary>
+                    {detail.deploymentProof.state === "current"
+                      ? "Verification matches the latest captured deployment."
+                      : detail.deploymentProof.state === "stale"
+                        ? "Verification is stale for the latest captured deployment."
+                        : "The deployment observed after verification is unknown."}
+                  </summary>
+                  <p className="break-all">Verified artifact {detail.deploymentProof.verifiedArtifactSha256}</p>
+                  {detail.deploymentProof.observedArtifactSha256 ? (
+                    <p className="break-all">Latest observed artifact {detail.deploymentProof.observedArtifactSha256}</p>
+                  ) : null}
+                </details>
+              ) : null}
+
               {(detail.verifiedRemediationAssociations?.length ?? 0) > 0 ? (
                 <dl
                   className="grid gap-3 text-sm"
