@@ -7,12 +7,14 @@ Kernel: **LLM Mermaid is not the diagram of record.** Structured `ArchitectureDi
 | ID | Title | Status |
 | --- | --- | --- |
 | DAU-01 | ADR 0101 compile-to-controls | Shipped (prior) |
-| DAU-02–03 | Prior usability slices | Shipped (prior) |
+| DAU-02 | Ask DiagramViewPlan | Shipped (prior) |
+| DAU-03 | Workbench apply + density coach | Shipped (prior) |
+| DAU-04 | Smart camera focus | Shipped (this branch) |
 | DAU-09 | NL patches on model | Shipped (this lane) |
 | DAU-10 | Inferred notes + regenerate merge | Shipped (this lane) |
 | DAU-11 | Vision opt-in desk | Shipped (this lane) |
 | DAU-12 | Honesty ratchet + acceptance | Shipped (this document + tests) |
-| DAU-04–08 | Wave index items not in lane A | Not started |
+| DAU-05–08 | Walkthrough, reconcile overlay, etc. | Not started |
 
 ## Done tests (kernel)
 
@@ -23,6 +25,8 @@ Kernel: **LLM Mermaid is not the diagram of record.** Structured `ArchitectureDi
 - `archlucid-ui/src/lib/architecture-spine/architecture-review-diagram-input-contract.test.ts`
 - `archlucid-ui/src/lib/architecture/diagram-ai-usability-honesty.test.ts`
 - `ArchLucid.Core.Tests/Configuration/DiagramVisionOptionsTests.cs`
+- `archlucid-ui/src/lib/architecture/architecture-diagram-camera-focus.test.ts`
+- `archlucid-ui/src/lib/infra-evidence/apply-diagram-view-plan-to-search.test.ts`
 
 ## Residuals (honest)
 

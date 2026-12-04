@@ -1352,9 +1352,25 @@ export function DiagramsWorkbenchClient() {
     && renderResult?.status === "Succeeded"
     && densityCoachPresentation?.variant !== "empty-identity";
 
+  const cameraFocusSeedId = useMemo(() => {
+    const applied = appliedSeedNodeId.trim();
+
+    if (applied.length > 0) {
+      return applied;
+    }
+
+    const urlSeed = urlSeedNodeId.trim();
+
+    if (urlSeed.length > 0) {
+      return urlSeed;
+    }
+
+    return "";
+  }, [appliedSeedNodeId, urlSeedNodeId]);
+
   const cameraFocusNodeIds = useMemo(
-    () => resolveDiagramCameraFocusNodeIds(appliedSeedNodeId, familyFilteredOutline),
-    [appliedSeedNodeId, familyFilteredOutline],
+    () => resolveDiagramCameraFocusNodeIds(cameraFocusSeedId, familyFilteredOutline),
+    [cameraFocusSeedId, familyFilteredOutline],
   );
   const unknownFilterDefaultScope = useMemo(
     () => resolveDiagramOutlineUnknownNodeFilterScopeForWorkbench({
@@ -1372,7 +1388,7 @@ export function DiagramsWorkbenchClient() {
     }
 
     setCameraFocusNonce((current) => current + 1);
-  }, [appliedSeedNodeId, cameraFocusNodeIds.length]);
+  }, [cameraFocusSeedId, cameraFocusNodeIds.length]);
 
   useEffect(() => {
     setSeedCandidateNodes([]);
