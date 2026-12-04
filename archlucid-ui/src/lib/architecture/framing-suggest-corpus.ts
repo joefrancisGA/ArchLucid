@@ -4,6 +4,7 @@ import {
   type ArchitectureDraftStructuredBriefState,
 } from "@/lib/architecture/architecture-draft-structured-brief";
 import { parseArchitectureGeneratedContent } from "@/lib/architecture/architecture-generated-content-parser";
+import { graphemePrefix } from "@/lib/unicode-text-boundaries";
 
 export type FramingSuggestContext = {
   readonly combinedSourceText: string;
@@ -23,7 +24,7 @@ export function truncateSentenceAtWordBoundary(sentence: string, maxLength = 320
     return sentence;
   }
 
-  const slice = sentence.slice(0, maxLength);
+  const slice = graphemePrefix(sentence, maxLength);
   const lastSpace = slice.lastIndexOf(" ");
 
   if (lastSpace > maxLength * 0.6) {
