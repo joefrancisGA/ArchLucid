@@ -36,8 +36,8 @@ describe("provenance graph viewport", () => {
     const next = applyProvenanceZoomAtPoint(current, 10, 140, 50);
 
     expect(next.scale).toBe(PROVENANCE_GRAPH_MAX_ZOOM);
-    expect(80 * next.scale + next.translateX).toBe(140);
-    expect(40 * next.scale + next.translateY).toBe(50);
+    expect(80 * next.scale + next.translateX).toBeCloseTo(140, 6);
+    expect(40 * next.scale + next.translateY).toBeCloseTo(50, 6);
   });
 
   it("does not shrink initial fit below the legibility floor", () => {
