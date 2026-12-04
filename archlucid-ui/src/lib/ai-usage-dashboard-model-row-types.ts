@@ -39,7 +39,8 @@ export type AiUsageKpiSummary = {
 export type AiUsageBreakdownRow = {
   readonly key: string;
   readonly name: string;
-  readonly usageCount: number;
+  /** Null when the reporting source has no call count for this grouping. */
+  readonly usageCount: number | null;
   readonly promptTokens: number;
   readonly completionTokens: number;
   readonly reasoningTokens: number;
