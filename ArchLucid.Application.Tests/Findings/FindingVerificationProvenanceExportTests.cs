@@ -59,7 +59,8 @@ public sealed class FindingVerificationProvenanceExportTests
             Assert.Contains($"Scope {self.TenantId:D} / {self.WorkspaceId:D} / {self.ProjectId:D}", content);
             Assert.Contains($"snapshot {self.SourceSnapshotId:D}", content);
             Assert.Contains($"evidence row {self.EvidenceRowId:D}", content);
-            Assert.Contains("Outcome: Supported. Not deterministic proof.", content);
+            Assert.Contains("Outcome: Supported.", content);
+            Assert.Contains("Not deterministic proof.", content);
             Assert.DoesNotContain("Independent deterministic verification", content);
         }
 
@@ -75,6 +76,7 @@ public sealed class FindingVerificationProvenanceExportTests
                 line => line.StartsWith(prefix, StringComparison.Ordinal));
             Assert.StartsWith(prefix + method, markdownRow);
             Assert.Contains("Outcome: Supported.", markdownRow);
+            Assert.Contains("Not deterministic proof.", markdownRow);
             Assert.DoesNotContain(otherMethod, markdownRow);
 
             static string NormalizeWordCellText(XElement cell)
@@ -96,6 +98,7 @@ public sealed class FindingVerificationProvenanceExportTests
                 cells => cells.Length == 2 && cells[0].Trim() == id);
             Assert.StartsWith(method, wordRow[1]);
             Assert.Contains("Outcome: Supported.", wordRow[1]);
+            Assert.Contains("Not deterministic proof.", wordRow[1]);
             Assert.DoesNotContain(otherMethod, wordRow[1]);
         }
     }
