@@ -75,8 +75,11 @@ export function buildEvidenceBackedIntakeBrief(title: string, files: readonly Fi
     "Treat each upload as architecture evidence unless a more specific category was supplied.",
   ].join(" ");
 
-  // The attachment block already opens with its own blank line, so it is appended without a separator.
-  return `${summary}${attachmentSection}`.trim();
+  const operatorContextSection = trimmedBrief.length > 0
+    ? `\n\nOperator-provided architecture context:\n${trimmedBrief}`
+    : "";
+
+  return `${summary}${operatorContextSection}${attachmentSection}`.trim();
 }
 
 export function isFirstPilotIntakeReady(input: FirstPilotIntakeReadinessInput): boolean {

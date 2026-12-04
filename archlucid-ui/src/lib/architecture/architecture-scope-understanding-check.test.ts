@@ -355,6 +355,36 @@ describe("scope persistence helpers", () => {
     ]);
   });
 
+  it("does not strip or extract a heading-like note before an attachment section", () => {
+    const brief = [
+      'Architecture review intake for "Edge".',
+      "",
+      "Operator-provided architecture context:",
+      "Operator note.",
+      "",
+      `${SCOPE_UNDERSTANDING_SECTION_HEADER}:`,
+      "- Example only",
+      "",
+      "Attached files:",
+      "- diagram.pdf",
+    ].join("\r\n");
+
+    expect(stripScopeUnderstandingSection(brief)).toBe(brief);
+    expect(extractScopeUnderstandingLinesFromBrief(brief)).toEqual([]);
+  });
+
+  it("round-trips multiline confirmed rows without turning their text into separate scope items", () => {
+    const value = "Payment service\r\n- EU edge only\r\n\r\nPrivate ingress";
+    const bullets = [bullet({ label: "Also in Scope", value })];
+    const merged = mergeScopeBulletsIntoBrief(bullets, "Overview text.");
+
+    expect(extractScopeUnderstandingLinesFromBrief(merged)).toEqual([
+      "Also in Scope: Payment service\n- EU edge only\n\nPrivate ingress",
+    ]);
+    expect(persistedScopeMatchesBullets(merged, bullets)).toBe(true);
+    expect(stripScopeUnderstandingSection(merged)).toBe("Overview text.");
+  });
+
   it("matches persisted scope to current bullets", () => {
     const bullets = deriveScopeUnderstandingBullets({ systemName: "Vertex", businessOutcome: "Faster" });
     const merged = mergeScopeBulletsIntoBrief(bullets, "Overview text.");

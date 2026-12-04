@@ -1,3 +1,4 @@
+import { isGeneratedIntakeBrief } from "../review-display-title";
 import {
   GUIDED_INTAKE_ARCHITECTURE_CONTEXT_LABEL,
   GUIDED_INTAKE_CREATION_ARCHITECTURE_OVERVIEW_LABEL,
@@ -157,21 +158,76 @@ export function isScopeBulletRemovable(kind: ScopeUnderstandingBulletKind): bool
 }
 
 /**
+ * Finds the trailing scope block within the intake brief, before any legacy attachment
+ * footer or the server-projected business outcome. Quick-start places its attachments
+ * before scope, so a lookalike inside its operator context is not a stored scope block.
+ */
+export function parseScopeUnderstandingSection(
+  text: string | null | undefined,
+): { readonly start: number; readonly end: number; readonly lines: string[] } | null {
+  const brief = text ?? "";
+  const headingPattern = new RegExp(
+    `(?:^|\\r?\\n[ \t]*\\r?\\n)${SCOPE_UNDERSTANDING_SECTION_HEADER}:[ \t]*(?=\\r?\\n|$)`,
+    "g",
+  );
+  let heading: RegExpExecArray | null = null;
+  for (const match of brief.matchAll(headingPattern)) {
+    heading = match;
+  }
+  if (heading === null) {
+    return null;
+  }
+
+  const headingEnd = heading.index + heading[0].length;
+  const afterHeading = brief.slice(headingEnd);
+  const attachmentFooter = /\r?\n[ \t]*\r?\nAttached (?:files|architecture evidence):/.exec(afterHeading);
+  if (
+    attachmentFooter !== null &&
+    isGeneratedIntakeBrief(brief) &&
+    /\r?\n[ \t]*\r?\nOperator-provided architecture context:\r?\n/.test(brief.slice(0, heading.index))
+  ) {
+    return null;
+  }
+
+  const outcomeFooter = /\r?\n[ \t]*\r?\nBusiness outcome: /.exec(afterHeading);
+  const end = headingEnd + Math.min(
+    attachmentFooter?.index ?? afterHeading.length,
+    outcomeFooter?.index ?? afterHeading.length,
+  );
+  const body = brief.slice(headingEnd, end).replace(/^\r?\n/, "").trimEnd();
+  const lines: string[] = [];
+  if (body.length > 0) {
+    for (const line of body.split(/\r?\n/)) {
+      if (line.startsWith("- ") && line.slice(2).trim().length > 0) {
+        lines.push(line.slice(2));
+      } else if (line.startsWith("  ") && lines.length > 0) {
+        lines[lines.length - 1] += `\n${line.slice(2)}`;
+      } else if ((line.trim().length === 0 || /^\S/.test(line)) && lines.length > 0) {
+        // Existing briefs wrote plain wrapped lines without a continuation indent.
+        lines[lines.length - 1] += `\n${line}`;
+      } else {
+        return null;
+      }
+    }
+  }
+  return { start: heading.index, end, lines: lines.map((line) => line.trimEnd()) };
+}
+
+/**
  * Removes a previously merged scope block from a brief field. Without this, a brief that already
  * carries the confirmed-scope section would feed that section back in as new bullet text.
  */
 export function stripScopeUnderstandingSection(text: string | null | undefined): string {
-  if (text === null || text === undefined) {
-    return "";
+  const brief = text ?? "";
+  const section = parseScopeUnderstandingSection(brief);
+
+  if (section === null) {
+    return brief;
   }
 
-  const sectionIndex = text.indexOf(SCOPE_UNDERSTANDING_SECTION_HEADER);
-
-  if (sectionIndex < 0) {
-    return text;
-  }
-
-  return text.slice(0, sectionIndex).trimEnd();
+  const prefix = brief.slice(0, section.start).trimEnd();
+  const suffix = brief.slice(section.end);
+  return prefix.length === 0 ? suffix.trimStart() : prefix + suffix;
 }
 
 export type ReconcileScopeUnderstandingBulletsInput = {
