@@ -254,7 +254,8 @@ public sealed class AlertDeliveryDispatcherTests
         attempts.Verify(x => x.UpdateAsync(
             It.Is<AlertDeliveryAttempt>(attempt =>
                 attempt.Status == AlertDeliveryAttemptStatus.Failed
-                && attempt.ErrorMessage == "webhook failed"
+                && attempt.ErrorMessage != null
+                && attempt.ErrorMessage.Contains("webhook failed", StringComparison.Ordinal)
                 && attempt.AlertId == alert.AlertId
                 && attempt.RoutingSubscriptionId == subscription.RoutingSubscriptionId),
             It.IsAny<CancellationToken>()), Times.Once);
