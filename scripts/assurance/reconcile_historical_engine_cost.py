@@ -51,8 +51,17 @@ def provider_total(section, start, end):
     with localcontext() as ctx:
         ctx.prec = 40
         for row in entries:
-            key, billed_on = identifier(row["id"]), day(row["utc_day"])
-            kind, amount = row["kind"], row["usd"]
+            if not isinstance(row, dict):
+                raise ValueError("invalid, duplicate or out-of-window provider ledger entry")
+
+            raw_id = row.get("id")
+            raw_utc_day = row.get("utc_day")
+            kind = row.get("kind")
+            amount = row.get("usd")
+            if raw_id is None or raw_utc_day is None or kind is None or amount is None:
+                raise ValueError("invalid, duplicate or out-of-window provider ledger entry")
+
+            key, billed_on = identifier(raw_id), day(raw_utc_day)
             if (key in seen or not start <= billed_on < end or kind not in ("charge", "credit")
                     or not isinstance(amount, str) or not USD.fullmatch(amount)):
                 raise ValueError("invalid, duplicate or out-of-window provider ledger entry")
