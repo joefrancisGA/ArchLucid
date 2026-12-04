@@ -41,7 +41,7 @@ internal static class HistoricalFindingComparisonReport
         Dictionary<string, Observation> result = new(StringComparer.Ordinal);
         foreach (var observation in observations)
         {
-            if (observation?.Finding.FindingId is not { } id || string.IsNullOrWhiteSpace(id)
+            if (observation?.Finding?.FindingId is not { } id || string.IsNullOrWhiteSpace(id)
                 || !result.TryAdd(id, observation))
                 throw new ArgumentException("Every observation must have a unique finding identity.", nameof(observations));
         }
