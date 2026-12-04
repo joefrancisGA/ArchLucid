@@ -29,9 +29,16 @@ internal sealed class SecureNowReassessmentJournalWindow(IInventoryChangeJournal
         {
             window = await ReadAsync(target, source, subscription, [diff], maxAge, maxAge, ct);
         }
-        catch (Exception error) when (error is InvalidOperationException or DbException)
+        catch (DbException)
         {
             // Invalid or unavailable receipts are not evidence of unchanged inventory. Cancellation is not suppressed.
+            ct.ThrowIfCancellationRequested();
+            return null;
+        }
+        catch (InvalidOperationException error) when (error.InnerException is DbException)
+        {
+            // Only treat InvalidOperationException as "unavailable/invalid receipt" when it is rooted in a DB failure.
+            // Other InvalidOperationExceptions should propagate as they may indicate programming errors.
             ct.ThrowIfCancellationRequested();
             return null;
         }
