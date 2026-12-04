@@ -48,12 +48,29 @@ END;
 GO
 
 -- The child calls the baseline identity DesignationId; the canonical parent key calls it BaselineId.
+-- NOTE: Creating a new unique index can be blocking/long-running on large tables when built offline.
+-- Prefer an online index build when supported (Azure SQL / SQL Server Enterprise/Developer).
 IF NOT EXISTS (
     SELECT 1 FROM sys.indexes
     WHERE object_id = OBJECT_ID(N'dbo.AzureInventoryBaselines') AND name = N'UX_AzureInventoryBaselines_PostureScope'
 )
-    CREATE UNIQUE INDEX UX_AzureInventoryBaselines_PostureScope
-        ON dbo.AzureInventoryBaselines (TenantId, WorkspaceId, ProjectId, BaselineId);
+BEGIN
+    BEGIN TRY
+        CREATE UNIQUE INDEX UX_AzureInventoryBaselines_PostureScope
+            ON dbo.AzureInventoryBaselines (TenantId, WorkspaceId, ProjectId, BaselineId)
+            WITH (ONLINE = ON);
+    END TRY
+    BEGIN CATCH
+        -- Fallback for SKUs/editions that don't support ONLINE index builds.
+        -- If this path is taken on large catalogs, run during a low-traffic window to minimize blocking.
+        IF NOT EXISTS (
+            SELECT 1 FROM sys.indexes
+            WHERE object_id = OBJECT_ID(N'dbo.AzureInventoryBaselines') AND name = N'UX_AzureInventoryBaselines_PostureScope'
+        )
+            CREATE UNIQUE INDEX UX_AzureInventoryBaselines_PostureScope
+                ON dbo.AzureInventoryBaselines (TenantId, WorkspaceId, ProjectId, BaselineId);
+    END CATCH
+END;
 GO
 
 -- Check existing rows before retiring the legacy FK. Never change or discard a stored binding to make it fit.
