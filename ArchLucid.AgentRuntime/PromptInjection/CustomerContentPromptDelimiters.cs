@@ -1,5 +1,7 @@
 using System.Text;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.AgentRuntime.PromptInjection;
 
 /// <summary>
@@ -65,7 +67,7 @@ public static class CustomerContentPromptDelimiters
         if (string.IsNullOrEmpty(text) || text.Length <= maxCharacters)
             return text ?? string.Empty;
 
-        string prefix = text[..maxCharacters];
+        string prefix = UnicodeTextBoundary.ScalarPrefix(text, maxCharacters);
         int beginIndex = prefix.LastIndexOf(BeginMarker, StringComparison.Ordinal);
 
         if (beginIndex < 0)
@@ -86,6 +88,6 @@ public static class CustomerContentPromptDelimiters
         if (trimTo <= beginIndex)
             return text[..Math.Min(beginIndex, maxCharacters)].TrimEnd();
 
-        return prefix[..trimTo].TrimEnd() + suffix;
+        return UnicodeTextBoundary.ScalarPrefix(prefix, trimTo).TrimEnd() + suffix;
     }
 }

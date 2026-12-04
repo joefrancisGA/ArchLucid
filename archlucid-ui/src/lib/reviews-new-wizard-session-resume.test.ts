@@ -17,6 +17,7 @@ import {
 
 describe("reviews-new-wizard-session-resume", () => {
   afterEach(() => {
+    vi.useRealTimers();
     sessionStorage.clear();
     localStorage.clear();
   });
@@ -88,5 +89,32 @@ describe("reviews-new-wizard-session-resume", () => {
         0,
       ),
     ).toBe(true);
+  });
+
+  it("selects the newest usable draft across wizard paths instead of the newest empty snapshot", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-30T09:00:00Z"));
+    writeWizardSessionSnapshot(WIZARD_SESSION_IDS.reviewsNewQuickStart, {
+      stepIndex: 0,
+      state: { runTitle: "Older quick review", briefText: "" },
+    });
+
+    vi.setSystemTime(new Date("2026-11-30T09:05:00Z"));
+    writeWizardSessionSnapshot(WIZARD_SESSION_IDS.reviewsNewGuidedQuestions, {
+      stepIndex: 0,
+      state: { systemName: "Billing review", freeTextIntent: "Example", businessOutcome: "" },
+    });
+
+    vi.setSystemTime(new Date("2026-11-30T09:10:00Z"));
+    writeWizardSessionSnapshot(WIZARD_SESSION_IDS.reviewsNewTemplates, {
+      stepIndex: 0,
+      state: { systemName: "", description: "" },
+    });
+
+    const session = findResumableReviewsNewWizardSession();
+
+    expect(session?.pathMode).toBe("guided-intake");
+    expect(session?.wizardId).toBe(WIZARD_SESSION_IDS.reviewsNewGuidedQuestions);
+    expect(session?.savedAtUtc).toBe("2026-11-30T09:05:00.000Z");
   });
 });

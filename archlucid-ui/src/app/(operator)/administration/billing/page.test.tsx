@@ -1,3 +1,4 @@
+import { writeOperatorScopeToStorage } from "@/lib/operator/operator-scope-storage";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -81,17 +82,6 @@ vi.mock("@/lib/frictionless-trial-session", () => ({
   readFrictionlessTrialSessionEnabled: () => false,
 }));
 
-vi.mock("@/lib/operator/operator-scope-storage", () => ({
-  ARCHLUCID_OPERATOR_SCOPE_CHANGED_EVENT: "archlucid:operator-scope-changed",
-  readOperatorScopeFromStorage: () => ({
-    tenantId: "tenant-1",
-    workspaceId: "workspace-1",
-    projectId: "project-1",
-    workspaceLabel: "Pilot workspace",
-    projectLabel: "Default",
-  }),
-}));
-
 vi.mock("./OperatorBillingUsageSection", () => ({
   OperatorBillingUsageSection: () => <div data-testid="operator-billing-usage-section" />,
 }));
@@ -120,7 +110,6 @@ vi.mock("@/lib/llm-monthly-budget-status", async (importOriginal) => {
 });
 
 import { OperatorBillingSettingsClient } from "./OperatorBillingSettingsClient";
-import { BILLING_CHECKOUT_COMPLETED_SUCCESS_MESSAGE } from "@/lib/admin-integration-mutation-outcome-copy";
 
 const pricingFixture = {
   schemaVersion: 1,
@@ -219,8 +208,21 @@ function mockUsageQuery(
   });
 }
 
+const initialScope = {
+  tenantId: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+  workspaceId: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+  projectId: "cccccccc-cccc-cccc-cccc-cccccccccccc",
+  workspaceLabel: "Pilot workspace",
+  projectLabel: "Default",
+};
+const returnedScope = {
+  ...initialScope,
+  workspaceId: "dddddddd-dddd-dddd-dddd-dddddddddddd",
+  projectId: "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
+};
+
 function stubFetch() {
-  const fetchMock = vi.fn(async (input: string | URL) => {
+  const fetchMock = vi.fn(async (input: string | URL, _init?: RequestInit) => {
     const url = String(input);
 
     if (url.includes("/pricing.json")) {
@@ -240,11 +242,14 @@ function stubFetch() {
     return new Response("not found", { status: 404 });
   });
   vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
 }
 
 describe("BillingSettingsPage", () => {
   beforeEach(() => {
     billingSearchParamsHarness.query = "";
+    window.localStorage.clear();
+    writeOperatorScopeToStorage(initialScope);
     showError.mockClear();
     showInfo.mockClear();
     showSuccess.mockClear();
@@ -441,22 +446,37 @@ describe("BillingSettingsPage", () => {
     vi.unstubAllGlobals();
   });
 
-  it("shows durable checkout success callout when returning from Stripe", async () => {
-    const navigation = await import("next/navigation");
-    vi.spyOn(navigation, "useSearchParams").mockReturnValue(new URLSearchParams("checkout=success") as never);
-    stubFetch();
+  it.each([
+    ["checkout", "/administration/billing?checkout=success", true],
+    ["portal", "/administration/billing", false],
+  ] as const)("reads the newly selected scope after a mock %s return without inferring payment", async (_kind, href, showsNotice) => {
+    const fetchMock = stubFetch();
+    const walletReads = () => fetchMock.mock.calls.filter(([path]) =>
+      String(path).includes("/api/proxy/v1/billing/wallet"));
+    const first = render(<OperatorBillingSettingsClient />);
+    await waitFor(() => expect(walletReads().length).toBeGreaterThanOrEqual(1));
+    expect(new Headers(walletReads().at(-1)?.[1]?.headers).get("x-workspace-id")).toBe(initialScope.workspaceId);
+    const firstCount = walletReads().length;
+    first.unmount();
 
+    writeOperatorScopeToStorage(returnedScope);
+    billingSearchParamsHarness.applyHref(href);
     render(<OperatorBillingSettingsClient />);
 
-    await waitFor(() => {
-      expect(screen.getByTestId("billing-checkout-success-callout")).toHaveTextContent(
-        BILLING_CHECKOUT_COMPLETED_SUCCESS_MESSAGE,
+    await waitFor(() => expect(walletReads().length).toBeGreaterThan(firstCount));
+    const returnedHeaders = new Headers(walletReads().at(-1)?.[1]?.headers);
+    expect(returnedHeaders.get("x-workspace-id")).toBe(returnedScope.workspaceId);
+    expect(returnedHeaders.get("x-project-id")).toBe(returnedScope.projectId);
+    if (showsNotice) {
+      expect(await screen.findByTestId("billing-checkout-return-notice")).toHaveTextContent(
+        "Review the current billing status to confirm your payment and plan.",
       );
-    });
-
+    } else {
+      expect(screen.queryByTestId("billing-checkout-return-notice")).not.toBeInTheDocument();
+    }
+    expect(screen.queryByTestId("billing-checkout-success-callout")).not.toBeInTheDocument();
+    expect(screen.getByTestId("operator-billing-subscription-status")).toHaveTextContent("No active subscription");
     expect(showSuccess).not.toHaveBeenCalled();
-
     vi.unstubAllGlobals();
-    vi.mocked(navigation.useSearchParams).mockRestore();
   });
 });

@@ -1,15 +1,10 @@
 import { useRef, useState } from "react";
 
 import { postBulkEvidenceMultipartWithProgress } from "@/lib/bulk-evidence-upload-client";
+import { BULK_EVIDENCE_UPLOAD_MAX_FILES } from "@/lib/bulk-evidence-upload-copy";
 import {
-  BULK_EVIDENCE_UPLOAD_FILE_NOT_STORED_REASON,
-  BULK_EVIDENCE_UPLOAD_MAX_FILES,
-} from "@/lib/bulk-evidence-upload-copy";
-import {
-  buildBulkEvidenceUploadSummary,
-  parseEvidenceItemIdsFromSuccessBody,
-  parsePartialUploadCountFromDetail,
-  parseSuccessUploadedCount,
+  bulkEvidenceRetryableFiles,
+  resolveBulkEvidenceUploadSummary,
   type BulkEvidenceUploadSummary,
 } from "@/lib/bulk-evidence-upload-outcome";
 import { formatUploadEta, estimateUploadSecondsRemaining } from "@/lib/format-upload-eta";
@@ -20,10 +15,6 @@ export type BulkEvidenceUploadError = {
   readonly userMessage: string;
   readonly rawDetail?: string | null;
 };
-
-function countNonEmptyFiles(files: File[]): number {
-  return files.filter((file) => file.size > 0).length;
-}
 
 export function useBulkEvidenceUpload(
   runId: string,
@@ -43,6 +34,10 @@ export function useBulkEvidenceUpload(
   const isMaxFilesBlocked = error?.kind === "max-files";
 
   const handleFiles = (selectedFiles: FileList | File[]) => {
+    if (abortControllerRef.current !== null) {
+      return;
+    }
+
     setUploadSummary(null);
 
     const newFiles = Array.from(selectedFiles);
@@ -73,6 +68,10 @@ export function useBulkEvidenceUpload(
 
   const onDragOver = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
+
+    if (abortControllerRef.current !== null) {
+      e.dataTransfer.dropEffect = "none";
+    }
   };
 
   const removeFile = (index: number) => {
@@ -88,7 +87,7 @@ export function useBulkEvidenceUpload(
   };
 
   const uploadFiles = async () => {
-    if (files.length === 0) {
+    if (files.length === 0 || abortControllerRef.current !== null) {
       return;
     }
 
@@ -128,48 +127,15 @@ export function useBulkEvidenceUpload(
       setProgressPercent(100);
       setEtaLabel(null);
 
-      if (result.status >= 200 && result.status < 300) {
-        const evidenceItemIds = parseEvidenceItemIdsFromSuccessBody(result.bodyText);
-        const uploadedNonEmptyCount = evidenceItemIds.length > 0
-          ? evidenceItemIds.length
-          : parseSuccessUploadedCount(result.bodyText);
-        const expectedNonEmpty = countNonEmptyFiles(batch);
-        const summary = buildBulkEvidenceUploadSummary(
-          batch,
-          uploadedNonEmptyCount,
-          BULK_EVIDENCE_UPLOAD_FILE_NOT_STORED_REASON,
-          uploadedNonEmptyCount === expectedNonEmpty
-            ? "Evidence successfully uploaded."
-            : "Upload completed with warnings.",
-          evidenceItemIds,
-        );
-
+      const summary = resolveBulkEvidenceUploadSummary(batch, result.status, result.bodyText);
+      if (summary !== null) {
         setUploadSummary(summary);
+        setFiles(bulkEvidenceRetryableFiles(batch, summary));
         onUploadSummary?.(summary);
-
-        if (!summary.isPartial) {
-          setFiles([]);
-        }
-
         return;
       }
 
       const detail = readProblemDetailFromBody(result.bodyText);
-      const partialUploaded = parsePartialUploadCountFromDetail(detail);
-
-      if (partialUploaded !== null && partialUploaded > 0) {
-        const summary = buildBulkEvidenceUploadSummary(
-          batch,
-          partialUploaded,
-          detail ?? "Upload failed",
-          "Upload partially completed.",
-        );
-
-        setUploadSummary(summary);
-        onUploadSummary?.(summary);
-
-        return;
-      }
 
       setError({
         kind: "upload-failed",

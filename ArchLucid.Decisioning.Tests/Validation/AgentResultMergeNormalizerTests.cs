@@ -1,5 +1,6 @@
 using ArchLucid.Contracts.Agents;
 using ArchLucid.Contracts.Common;
+using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Manifest;
 using ArchLucid.Decisioning.Validation;
 
@@ -127,6 +128,26 @@ public sealed class AgentResultMergeNormalizerTests
         AgentResult normalized = AgentResultMergeNormalizer.Normalize(result);
 
         normalized.ProposedChanges!.AddedDatastores.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Normalize_preserves_stored_finding_ids_and_keeps_generated_ids_on_repeat()
+    {
+        AgentResult result = BuildTopologyResultWith();
+        ArchitectureFinding recorded = new() { FindingId = "finding-existing" };
+        ArchitectureFinding missing = new() { FindingId = "   " };
+        result.Findings = [recorded, missing];
+
+        AgentResultMergeNormalizer.Normalize(result);
+
+        recorded.FindingId.Should().Be("finding-existing");
+        Guid.TryParseExact(missing.FindingId, "N", out _).Should().BeTrue();
+        string generated = missing.FindingId;
+
+        AgentResultMergeNormalizer.Normalize(result);
+
+        recorded.FindingId.Should().Be("finding-existing");
+        missing.FindingId.Should().Be(generated);
     }
 
     [Fact]

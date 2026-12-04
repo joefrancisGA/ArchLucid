@@ -1,3 +1,5 @@
+import { graphemePrefix } from "@/lib/unicode-text-boundaries";
+
 /**
  * Removes server stack traces and exception dumps from text shown to operators.
  * Technical API validation messages are kept; .NET `at …` frames are not.
@@ -45,7 +47,7 @@ export function sanitizeOperatorFacingText(text: string): string {
   }
 
   if (result.length > 2000) {
-    return `${result.slice(0, 1997)}…`;
+    return `${graphemePrefix(result, 1997)}…`;
   }
 
   return result;

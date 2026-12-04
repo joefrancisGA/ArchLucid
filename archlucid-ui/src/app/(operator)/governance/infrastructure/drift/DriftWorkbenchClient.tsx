@@ -246,6 +246,7 @@ import {
 import { DriftClaimOrientationStrip } from "./DriftClaimOrientationStrip";
 import { OperatorHomeWorkingOpenGateStrip } from "@/components/operator-home/OperatorHomeWorkingOpenGateStrip";
 import { DriftSnapshotIdentifiers } from "./DriftSnapshotIdentifiers";
+import { DriftSnapshotEvidenceCoverage } from "./DriftSnapshotEvidenceCoverage";
 import { DriftSnapshotsTable } from "./DriftSnapshotsTable";
 
 const cnCard =
@@ -1669,6 +1670,10 @@ export function DriftWorkbenchClient() {
                 snapshotId={selectedSnapshotId}
                 diffId={selectedDiffId}
               />
+
+              {isSecureNowProductLine(productLine) ? (
+                <DriftSnapshotEvidenceCoverage key={`evidence-coverage:${selectedSnapshotId}`} snapshotId={selectedSnapshotId} />
+              ) : null}
 
               <OperationalDependencyCoveragePanel key={selectedSnapshotId} source="inventory" sourceId={selectedSnapshotId} />
 

@@ -40,4 +40,34 @@ public sealed class KubernetesJsonPodSecurityContextSupplementalGroupsSnakeCaseT
         CanonicalObject deployment = result.Should().ContainSingle().Subject;
         deployment.Properties["k8s.supplementalgroups"].Should().Be("1000,2000");
     }
+
+    [Fact]
+    public async Task ParseAsync_preserves_supplemental_group_ids_above_signed_int32()
+    {
+        InfrastructureDeclarationReference declaration = new()
+        {
+            Name = "large-supplemental-group-id.json",
+            Format = "kubernetes-json",
+            Content = """
+                      {
+                        "apiVersion": "apps/v1",
+                        "kind": "Deployment",
+                        "metadata": { "name": "worker", "namespace": "example" },
+                        "spec": {
+                          "template": {
+                            "spec": {
+                              "security_context": { "supplemental_groups": [1000, 3000000000, 2000] },
+                              "containers": [ { "name": "app", "image": "nginx" } ]
+                            }
+                          }
+                        }
+                      }
+                      """
+        };
+
+        IReadOnlyList<CanonicalObject> result = await _sut.ParseAsync(declaration, CancellationToken.None);
+
+        result.Should().ContainSingle().Which.Properties["k8s.supplementalgroups"]
+            .Should().Be("1000,3000000000,2000");
+    }
 }

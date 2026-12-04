@@ -25,6 +25,18 @@ const baseRow = (overrides: Partial<GovernanceFindingQueueRow>): GovernanceFindi
 });
 
 describe("governance-assigned-to-me-queue-sort", () => {
+  it("sorts by source review descending without reordering the given rows", () => {
+    const rows = [
+      baseRow({ findingId: "alpha", runLabel: "Alpha review", title: "Zebra finding" }),
+      baseRow({ findingId: "zebra", runLabel: "Zebra review", title: "Alpha finding" }),
+    ];
+
+    const sorted = sortGovernanceAssignedToMeQueueRows(rows, "sourceReview", false);
+
+    expect(sorted.map((row) => row.findingId)).toEqual(["zebra", "alpha"]);
+    expect(rows.map((row) => row.findingId)).toEqual(["alpha", "zebra"]);
+  });
+
   it("sorts by the displayed exception expiry when the revisit date is blank", () => {
     const rows = sortGovernanceAssignedToMeQueueRows([
       baseRow({ findingId: "later", revisitDueUtc: "2026-09-02T00:00:00Z" }),

@@ -28,6 +28,7 @@ import {
   type FindingWorkItemBuildInput,
   type WorkItemClipboardFormat,
   workItemStoredText,
+  formatWorkItemJiraLink,
 } from "./copy-finding-as-work-item-types";
 
 function coverageHonestyLineForExport(input: FindingWorkItemBuildInput): string | null {
@@ -241,8 +242,8 @@ export function buildInspectFindingWorkItemBody(format: WorkItemClipboardFormat,
         : ["* Evidence excerpt was not stored."]),
       "",
       "*Links*",
-      `* (${explainUrl}|${findingWorkItemExplainPageLinkLabel(input.productLineId)})`,
-      `* (${inspectUrl}|Structured inspector — Why?)`,
+      `* ${formatWorkItemJiraLink(findingWorkItemExplainPageLinkLabel(input.productLineId), explainUrl)}`,
+      `* ${formatWorkItemJiraLink("Structured inspector — Why?", inspectUrl)}`,
     );
 
     return lines.join("\n");

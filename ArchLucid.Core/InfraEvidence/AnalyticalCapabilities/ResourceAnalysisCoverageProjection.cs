@@ -26,14 +26,22 @@ public static class ResourceAnalysisCoverageProjection
             .ThenBy(cell => cell.State is ResourceAnalysisCoverage.State.EvaluatedWithoutFindings or ResourceAnalysisCoverage.State.NotApplicable)
             .Take(MaximumVisibleRows)
             .Select(cell => new ResourceAnalysisCoverageRow(
-                cell.Resource.Id, cell.Resource.Name ?? DisplayName(cell.Resource.Id), cell.Resource.Type, cell.Dimension,
+                cell.Resource.Id, DisplayName(cell.Resource), cell.Resource.Type, cell.Dimension,
                 Token(cell.State.ToString()), Token(cell.Reason.ToString()), cell.FindingCount,
                 cell.Deployment?.Release.Engine.Id, cell.Deployment?.Release.Revision))
             .ToArray();
         return new(Schema, report.CoverageState, artifactId, counts, report.Cells.Count - rows.Length, rows);
     }
 
-    private static string DisplayName(string resourceId) => resourceId[(resourceId.LastIndexOf('/') + 1)..];
+    private static string DisplayName(ResourceAnalysisCoverage.Resource resource)
+    {
+        if (!string.IsNullOrWhiteSpace(resource.Name))
+            return resource.Name;
+
+        string id = resource.Id.Trim().TrimEnd('/');
+        string segment = id[(id.LastIndexOf('/') + 1)..];
+        return string.IsNullOrWhiteSpace(segment) ? "Name not recorded" : segment;
+    }
 
     private static string Token(string value) => JsonNamingPolicy.SnakeCaseLower.ConvertName(value);
 }

@@ -1,0 +1,146 @@
+using ArchLucid.Core.InfraEvidence;
+using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.Connections;
+using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
+using ArchLucid.Persistence.Tests.Support;
+
+using Dapper;
+
+using Microsoft.Data.SqlClient;
+
+namespace ArchLucid.Persistence.Tests.InfraEvidence;
+
+[Collection(nameof(SqlServerPersistenceCollection))]
+[Trait("Category", "SqlServerContainer")]
+public sealed class SqlInventoryChangeReconciliationTests(SqlServerPersistenceFixture fixture)
+{
+    [SkippableFact]
+    public async Task Missing_inventory_handoff_recovers_once_without_using_stale_partial_or_foreign_captures()
+    {
+        Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
+
+        await using SqlConnection seed = new(fixture.ConnectionString);
+        await seed.OpenAsync();
+        Guid tenant = Guid.NewGuid(), otherTenant = Guid.NewGuid(), workspace = Guid.NewGuid(), otherWorkspace = Guid.NewGuid();
+        Guid project = Guid.NewGuid(), otherProject = Guid.NewGuid(), deletedProject = Guid.NewGuid();
+        try
+        {
+            await SeedProjectAsync(seed, tenant, workspace, project);
+            await SeedProjectAsync(seed, otherTenant, otherWorkspace, otherProject);
+            await seed.ExecuteAsync("""
+                INSERT dbo.Projects (Id, TenantId, WorkspaceId, Name, IsDeleted)
+                VALUES (@deletedProject, @tenant, @workspace, N'deleted test project', 1);
+                """, new { deletedProject, tenant, workspace });
+
+            var captureTime = new DateTime(2025, 1, 2, 0, 0, 0, DateTimeKind.Utc);
+            string sameSubscription = Guid.NewGuid().ToString("D");
+            Guid current = await SeedSnapshotAsync(seed, tenant, workspace, project, sameSubscription, captureTime);
+            // This old capture was inserted after the current one. Arrival/update time cannot override capture order.
+            await SeedSnapshotAsync(seed, tenant, workspace, project, sameSubscription.ToUpperInvariant(), captureTime.AddMinutes(-1));
+            string partialSubscription = Guid.NewGuid().ToString("D");
+            await SeedSnapshotAsync(seed, tenant, workspace, project, partialSubscription, captureTime);
+            await SeedSnapshotAsync(seed, tenant, workspace, project, partialSubscription, captureTime.AddMinutes(1), partial: true);
+            string tiedSubscription = Guid.NewGuid().ToString("D");
+            await SeedSnapshotAsync(seed, tenant, workspace, project, tiedSubscription, captureTime);
+            await SeedSnapshotAsync(seed, tenant, workspace, project, tiedSubscription, captureTime);
+            await SeedSnapshotAsync(seed, tenant, workspace, deletedProject, sameSubscription, captureTime);
+            await SeedSnapshotAsync(seed, otherTenant, otherWorkspace, otherProject, sameSubscription, captureTime.AddHours(1));
+
+            var time = new SecureNowAnalysisRecoveryAdmission(new string('A', 64), false, 120);
+            SqlConnectionFactory factory = new(fixture.ConnectionString);
+            var scoped = new FixedPersistenceScopeContextProvider(new ScopeContext { TenantId = tenant });
+            var first = new SqlSecureNowAnalysisRecoveryJobs(factory, scoped);
+            var restarted = new SqlSecureNowAnalysisRecoveryJobs(factory, scoped);
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                first.ReconcileInventoryAdmissionsAsync(otherTenant, time, CancellationToken.None));
+            var projectCaller = new SqlSecureNowAnalysisRecoveryJobs(factory, new FixedPersistenceScopeContextProvider(
+                new ScopeContext { TenantId = tenant, WorkspaceId = workspace, ProjectId = project }));
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                projectCaller.ReconcileInventoryAdmissionsAsync(tenant, time, CancellationToken.None));
+
+            var repair = Assert.Single(await first.ReconcileInventoryAdmissionsAsync(tenant, time, CancellationToken.None));
+            Assert.Equal(current, repair.SnapshotId);
+            Assert.Equal(project, repair.ProjectId);
+            Assert.Equal(sameSubscription, repair.SubscriptionId);
+            Assert.Equal(time.InputVersion, repair.InputVersion);
+            Assert.Equal(TimeSpan.FromSeconds(120), repair.DeadlineUtc - repair.AdmittedUtc);
+
+            // The subsequent drain (including after a process restart) uses the saved checkpoint, not a new deadline.
+            var pending = Assert.Single(await restarted.ListPendingAsync(tenant, CancellationToken.None));
+            Assert.Equal(repair.SnapshotId, pending.SnapshotId);
+            Assert.Equal(repair.DeadlineUtc, pending.DeadlineUtc);
+            Assert.Empty(await restarted.ReconcileInventoryAdmissionsAsync(tenant, time, CancellationToken.None));
+            Assert.Equal(1, await seed.ExecuteScalarAsync<int>(
+                "SELECT COUNT(*) FROM dbo.SecureNowAnalysisRecoveryJobs WHERE TenantId = @tenant;", new { tenant }));
+            Assert.Equal(7, await seed.ExecuteScalarAsync<int>(
+                "SELECT COUNT(*) FROM dbo.AzureInventorySnapshots WHERE TenantId = @tenant;", new { tenant }));
+
+            // Fill the existing analysis backlog. Gap recovery must not increase it while under backpressure.
+            var projectKey = ProjectScopeKey.Create(tenant, workspace, project);
+            for (int i = 0; i < 7; i++)
+            {
+                string subscription = Guid.NewGuid().ToString("D");
+                Guid added = await SeedSnapshotAsync(seed, tenant, workspace, project, subscription, captureTime);
+                await projectCaller.AdmitAsync(projectKey, added, subscription, false, time.InputVersion,
+                    repair.AdmittedUtc, repair.DeadlineUtc, CancellationToken.None);
+            }
+
+            Guid waiting = await SeedSnapshotAsync(seed, tenant, workspace, project, Guid.NewGuid().ToString("D"), captureTime);
+            Assert.Empty(await restarted.ReconcileInventoryAdmissionsAsync(tenant, time, CancellationToken.None));
+            Assert.Equal(8, await seed.ExecuteScalarAsync<int>(
+                "SELECT COUNT(*) FROM dbo.SecureNowAnalysisRecoveryJobs WHERE TenantId = @tenant;", new { tenant }));
+
+            // Terminal admissions (simulated fixture transition) remain recorded and are not silently retried.
+            await seed.ExecuteAsync("""
+                UPDATE dbo.SecureNowAnalysisRecoveryJobs SET Outcome = N'failed' WHERE TenantId = @tenant;
+                """, new { tenant });
+            Assert.Equal(waiting, Assert.Single(await first.ReconcileInventoryAdmissionsAsync(tenant, time, CancellationToken.None)).SnapshotId);
+            Assert.Equal(8, await seed.ExecuteScalarAsync<int>(
+                "SELECT COUNT(*) FROM dbo.SecureNowAnalysisRecoveryJobs WHERE TenantId = @tenant AND Outcome = N'failed';", new { tenant }));
+        }
+        finally
+        {
+            await seed.ExecuteAsync("""
+                DELETE FROM dbo.SecureNowAnalysisRecoveryJobs WHERE TenantId IN (@tenant, @otherTenant);
+                DELETE FROM dbo.AzureInventorySnapshots WHERE TenantId IN (@tenant, @otherTenant);
+                DELETE FROM dbo.AzureExtractorPackages WHERE TenantId IN (@tenant, @otherTenant);
+                DELETE FROM dbo.Projects WHERE TenantId IN (@tenant, @otherTenant);
+                DELETE FROM dbo.TenantWorkspaces WHERE TenantId IN (@tenant, @otherTenant);
+                DELETE FROM dbo.Tenants WHERE Id IN (@tenant, @otherTenant);
+                """, new { tenant, otherTenant });
+        }
+    }
+
+    private static Task<int> SeedProjectAsync(SqlConnection db, Guid tenant, Guid workspace, Guid project) =>
+        db.ExecuteAsync("""
+            INSERT dbo.Tenants (Id, Name, Slug, Tier, EntraTenantId)
+              VALUES (@tenant, N'FND-124 test tenant', @slug, N'Standard', NULL);
+            INSERT dbo.TenantWorkspaces (Id, TenantId, Name, DefaultProjectId)
+              VALUES (@workspace, @tenant, N'FND-124 test workspace', @project);
+            INSERT dbo.Projects (Id, TenantId, WorkspaceId, Name, IsDeleted)
+              VALUES (@project, @tenant, @workspace, N'FND-124 test project', 0);
+            """, new { tenant, workspace, project, slug = "fnd124-" + tenant.ToString("N") });
+
+    private static async Task<Guid> SeedSnapshotAsync(SqlConnection db, Guid tenant, Guid workspace, Guid project,
+        string subscription, DateTime captured, bool partial = false)
+    {
+        Guid snapshot = Guid.NewGuid(), package = Guid.NewGuid();
+        await db.ExecuteAsync("""
+            INSERT dbo.AzureExtractorPackages (PackageId, TenantId, WorkspaceId, ProjectId, CreatedUtc,
+                 SchemaVersion, OriginalFileName, ManifestJson, PackageBytes)
+              VALUES (@package, @tenant, @workspace, @project, SYSUTCDATETIME(), 1, N'test.zip', N'{}', 0x504B);
+            INSERT dbo.AzureInventorySnapshots
+                (SnapshotId, TenantId, WorkspaceId, ProjectId, PackageId, SubscriptionId, CapturedUtc,
+                 CaptureStatus, ResourceCount, CompletenessScore, ContentHashSha256, CreatedUtc, UpdatedUtc)
+              VALUES (@snapshot, @tenant, @workspace, @project, @package, @subscription, @captured,
+                      @status, 1, @completeness, @hash, SYSUTCDATETIME(), SYSUTCDATETIME());
+            """, new
+            {
+                snapshot, tenant, workspace, project, package, subscription, captured,
+                status = (int)(partial ? AzureInventoryCaptureStatus.Partial : AzureInventoryCaptureStatus.Succeeded),
+                completeness = partial ? 0m : 1m,
+                hash = new byte[32],
+            });
+        return snapshot;
+    }
+}

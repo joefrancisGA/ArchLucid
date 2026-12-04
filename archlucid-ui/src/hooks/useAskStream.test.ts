@@ -11,6 +11,24 @@ vi.mock("@/lib/api/ask-sse-stream", () => ({
   askArchLucidStream: (...args: unknown[]) => askArchLucidStream(...args),
 }));
 
+type StreamHandlers = Parameters<typeof import("@/lib/api/ask-sse-stream").askArchLucidStream>[1];
+
+function makeControlledStream() {
+  let handlers: StreamHandlers | undefined;
+  const settled = Promise.withResolvers<AskResponse | null>();
+  return {
+    attach: (_payload: unknown, callbacks: StreamHandlers) => {
+      handlers = callbacks;
+      return settled.promise;
+    },
+    callbacks: () => {
+      if (handlers === undefined) throw new Error("Stream was not started");
+      return handlers;
+    },
+    finish: settled.resolve,
+  };
+}
+
 describe("useAskStream", () => {
   afterEach(() => {
     vi.clearAllMocks();
@@ -68,6 +86,53 @@ describe("useAskStream", () => {
       const outcome = await result.current.ask({ runId: "run-1", question: "Why?" });
       expect(outcome.error).toBe("stream failed");
     });
+    expect(result.current.isStreaming).toBe(false);
+  });
+
+  it("does not repopulate a reset answer when the previous stream sends new tokens", async () => {
+    const older = makeControlledStream();
+    askArchLucidStream.mockImplementationOnce(older.attach);
+    const { result } = renderHook(() => useAskStream());
+    let request!: ReturnType<typeof result.current.ask>;
+    act(() => { request = result.current.ask({ runId: "old", question: "Old question" }); });
+    act(() => result.current.reset());
+
+    await act(async () => {
+      older.callbacks().onToken("answer for old review");
+      older.finish(null);
+      await request;
+    });
+
+    expect(result.current.tokens).toBe("");
+    expect(result.current.error).toBeNull();
+    expect(result.current.isStreaming).toBe(false);
+  });
+
+  it("does not let an older request's error, completion or token overwrite a new stream", async () => {
+    const older = makeControlledStream();
+    const newer = makeControlledStream();
+    askArchLucidStream.mockImplementationOnce(older.attach).mockImplementationOnce(newer.attach);
+    const { result } = renderHook(() => useAskStream());
+    let first!: ReturnType<typeof result.current.ask>;
+    let second!: ReturnType<typeof result.current.ask>;
+    act(() => { first = result.current.ask({ runId: "old", question: "Old question" }); });
+    act(() => { second = result.current.ask({ runId: "new", question: "New question" }); });
+
+    await act(async () => {
+      older.callbacks().onError("old stream error");
+      older.callbacks().onToken("old tokens");
+      newer.callbacks().onToken("new tokens");
+      older.finish(null);
+      expect(await first).toEqual({ response: null, error: "old stream error" });
+    });
+
+    expect(result.current.error).toBeNull();
+    expect(result.current.isStreaming).toBe(true);
+    await act(async () => {
+      newer.finish(null);
+      await second;
+    });
+    expect(result.current.tokens).toBe("new tokens");
     expect(result.current.isStreaming).toBe(false);
   });
 

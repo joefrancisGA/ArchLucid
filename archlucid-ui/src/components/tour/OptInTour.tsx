@@ -2,10 +2,12 @@
 import { cn } from "@/lib/utils";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 
-import { useCallback, useEffect, useState } from "react";
+import { Content as DialogContent } from "@radix-ui/react-dialog";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { CREATE_ARCHITECTURE_LABEL } from "@/lib/architecture/architecture-workflow-labels";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogOverlay, DialogPortal, DialogTitle } from "@/components/ui/dialog";
 import { OPT_IN_TOUR_EVIDENCE_STEP } from "@/lib/onboarding-secondary-surfaces";
 
 /**
@@ -70,6 +72,7 @@ export interface OptInTourProps {
 
 export function OptInTour({ isOpen, onClose }: OptInTourProps) {
   const [stepIndex, setStepIndex] = useState(0);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -89,69 +92,80 @@ export function OptInTour({ isOpen, onClose }: OptInTourProps) {
     setStepIndex((current) => Math.max(current - 1, 0));
   }, []);
 
-  if (!isOpen) return null;
-
   const isLast = stepIndex === DRAFT_TOUR_STEPS.length - 1;
   const isFirst = stepIndex === 0;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="ArchLucid opt-in tour"
-      data-testid="opt-in-tour-dialog"
-    >
-      <div className="w-full max-w-md space-y-4 rounded-lg border border-neutral-200 bg-white p-6 shadow-2xl dark:border-neutral-800 dark:bg-neutral-950">
-        <div className="flex items-start justify-between gap-3">
-          <h2 className={cn("font-semibold text-al-text-primary", OPERATOR_TYPOGRAPHY.cardTitle)}>Take tour</h2>
-          <button
-            type="button"
-            className={cn("rounded p-1 text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800", OPERATOR_TYPOGRAPHY.body)}
-            onClick={handleClose}
-            data-testid="opt-in-tour-close"
-            aria-label="Dismiss tour"
-          >
-            ✕
-          </button>
-        </div>
-
-        {DRAFT_TOUR_STEPS.map((step, idx) =>
-          idx === stepIndex ? (
-            <div key={step.title} data-testid={`opt-in-tour-step-${idx}`} className="space-y-3">
-              <h3 className={cn("font-semibold text-neutral-900 dark:text-neutral-100", OPERATOR_TYPOGRAPHY.cardTitle)}>{step.title}</h3>
-              <p className={cn("leading-relaxed text-neutral-800 dark:text-neutral-100", OPERATOR_TYPOGRAPHY.body)}>{step.body}</p>
-            </div>
-          ) : null,
-        )}
-
-        <div className="flex items-center justify-between pt-2">
-          <span className={cn("text-neutral-500 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}>
-            Step {stepIndex + 1} of {DRAFT_TOUR_STEPS.length}
-          </span>
-          <div className="flex gap-2">
-            <Button
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) handleClose(); }}>
+      <DialogPortal>
+        <DialogOverlay className="bg-black/60" />
+        <DialogContent
+          className="fixed left-1/2 top-1/2 z-[51] max-h-[90vh] w-[calc(100%_-_2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 space-y-4 overflow-y-auto rounded-lg border border-neutral-200 bg-white p-6 shadow-2xl dark:border-neutral-800 dark:bg-neutral-950"
+          aria-describedby={undefined}
+          data-testid="opt-in-tour-dialog"
+          onPointerDownOutside={(event) => event.preventDefault()}
+          onOpenAutoFocus={() => {
+            const activeElement = document.activeElement;
+            returnFocusRef.current = activeElement instanceof HTMLElement ? activeElement : null;
+          }}
+          onCloseAutoFocus={(event) => {
+            const previous = returnFocusRef.current;
+            if (previous?.isConnected) {
+              event.preventDefault();
+              previous.focus();
+            }
+          }}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <DialogTitle className={cn("font-semibold text-al-text-primary", OPERATOR_TYPOGRAPHY.cardTitle)}>Take tour</DialogTitle>
+            <button
               type="button"
-              variant="outline"
-              disabled={isFirst}
-              onClick={handlePrev}
-              data-testid="opt-in-tour-prev"
+              className={cn("rounded p-1 text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800", OPERATOR_TYPOGRAPHY.body)}
+              onClick={handleClose}
+              data-testid="opt-in-tour-close"
+              aria-label="Dismiss tour"
             >
-              Back
-            </Button>
-            {isLast ? (
-              <Button type="button" onClick={handleClose} data-testid="opt-in-tour-finish">
-                Finish
-              </Button>
-            ) : (
-              <Button type="button" onClick={handleNext} data-testid="opt-in-tour-next">
-                Next
-              </Button>
-            )}
+              ✕
+            </button>
           </div>
-        </div>
-      </div>
-    </div>
+
+          {DRAFT_TOUR_STEPS.map((step, idx) =>
+            idx === stepIndex ? (
+              <div key={step.title} data-testid={`opt-in-tour-step-${idx}`} className="space-y-3">
+                <h3 className={cn("font-semibold text-neutral-900 dark:text-neutral-100", OPERATOR_TYPOGRAPHY.cardTitle)}>{step.title}</h3>
+                <p className={cn("leading-relaxed text-neutral-800 dark:text-neutral-100", OPERATOR_TYPOGRAPHY.body)}>{step.body}</p>
+              </div>
+            ) : null,
+          )}
+
+          <div className="flex items-center justify-between pt-2">
+            <span className={cn("text-neutral-500 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}>
+              Step {stepIndex + 1} of {DRAFT_TOUR_STEPS.length}
+            </span>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isFirst}
+                onClick={handlePrev}
+                data-testid="opt-in-tour-prev"
+              >
+                Back
+              </Button>
+              {isLast ? (
+                <Button type="button" onClick={handleClose} data-testid="opt-in-tour-finish">
+                  Finish
+                </Button>
+              ) : (
+                <Button type="button" onClick={handleNext} data-testid="opt-in-tour-next">
+                  Next
+                </Button>
+              )}
+            </div>
+          </div>
+        </DialogContent>
+      </DialogPortal>
+    </Dialog>
   );
 }
 

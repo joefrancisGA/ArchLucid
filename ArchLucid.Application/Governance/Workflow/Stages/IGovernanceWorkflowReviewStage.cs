@@ -23,4 +23,12 @@ public interface IGovernanceWorkflowReviewStage
         string? reviewComment,
         string? reviewedByMailbox = null,
         CancellationToken cancellationToken = default);
+
+    Task<GovernanceApprovalRequest> RequestChangesAsync(
+        string approvalRequestId,
+        string reviewedBy,
+        string reviewedByActorKey,
+        string? reviewComment,
+        string? reviewedByMailbox = null,
+        CancellationToken cancellationToken = default);
 }

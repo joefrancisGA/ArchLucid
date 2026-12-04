@@ -38,7 +38,7 @@ export function formatArchitectureIntelligenceSemanticAssessment(
 
 export function formatArchitectureIntelligenceIntegrityLabel(input: {
   readonly findingId: string | null | undefined;
-  readonly integritySet: ReadonlySet<string>;
+  readonly integritySet: ReadonlySet<string> | null;
   readonly validationPassed: boolean | null | undefined;
 }): string {
   const findingId = input.findingId?.trim() ?? "";
@@ -47,7 +47,7 @@ export function formatArchitectureIntelligenceIntegrityLabel(input: {
     return ARCHITECTURE_INTELLIGENCE_INTEGRITY_OUTCOME_NOT_STORED;
   }
 
-  if (input.integritySet.size > 0) {
+  if (input.integritySet !== null) {
     return input.integritySet.has(findingId)
       ? "passed"
       : "This finding id was not in the integrity-passed list.";

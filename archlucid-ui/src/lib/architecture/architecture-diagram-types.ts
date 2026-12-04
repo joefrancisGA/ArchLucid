@@ -11,6 +11,8 @@ export type ArchitectureDiagramNode = {
   readonly accepted: boolean;
   /** Stable per-entity identity for override replay when generated node ids shift after brief edits. */
   readonly entityFingerprint: string;
+  /** Optional brief-section note when the node was inferred (DAU-10). */
+  readonly inferenceNote?: string | null;
 };
 
 export type ArchitectureDiagramEdge = {

@@ -3578,6 +3578,48 @@
         },
         "type": "object"
       },
+      "ApprovedArchitectureRegistryEntryResponse": {
+        "properties": {
+          "createdUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "entryId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "summary": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "technologyName": {
+            "type": "string"
+          },
+          "updatedUtc": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApprovedArchitectureRegistryListResponse": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovedArchitectureRegistryEntryResponse"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "ArchitectureAnalysisExportResponse": {
         "properties": {
           "content": {
@@ -7445,6 +7487,23 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "AzureStorageConflictEvidence": {
+        "properties": {
+          "falsePropertyRowId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "truePropertyRowId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "falsePropertyRowId",
+          "truePropertyRowId"
+        ],
         "type": "object"
       },
       "BackgroundJobInfo": {
@@ -11445,6 +11504,23 @@
           "AdditionalOptional"
         ],
         "type": "string"
+      },
+      "CreateApprovedArchitectureRegistryEntryRequest": {
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "summary": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "technologyName": {
+            "type": "string"
+          }
+        },
+        "type": "object"
       },
       "CreateArchitectureReviewRecurrenceScheduleRequest": {
         "properties": {
@@ -23676,6 +23752,23 @@
         ],
         "type": "object"
       },
+      "OperationalDependencyScope": {
+        "properties": {
+          "projectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "tenantId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "workspaceId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "OperationalErrorRecord": {
         "properties": {
           "actorUserId": {
@@ -23789,6 +23882,23 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "OperationalPolicyWindow": {
+        "properties": {
+          "fromUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "toUtc": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fromUtc",
+          "toUtc"
+        ],
         "type": "object"
       },
       "OperationalPrivateDnsClientImpact": {
@@ -24021,6 +24131,177 @@
           "topologyComplete"
         ],
         "type": "object"
+      },
+      "OperationalRiskBand": {
+        "enum": [
+          "Low",
+          "Moderate",
+          "High",
+          "Critical"
+        ],
+        "type": "string"
+      },
+      "OperationalSafetyPolicy": {
+        "additionalProperties": false,
+        "properties": {
+          "changeFreezes": {
+            "items": {
+              "$ref": "#/components/schemas/OperationalPolicyWindow"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "criticalService": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "maintenanceWindows": {
+            "items": {
+              "$ref": "#/components/schemas/OperationalPolicyWindow"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "maximumCriticalOutages": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "maximumDowntimeSeconds": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "maximumOperationalRisk": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OperationalRiskBand"
+              }
+            ]
+          },
+          "minimumAvailabilityBasisPoints": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "minimumAvailableOperators": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "preferReversibleChange": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "preferStaffedWindow": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "requireRollbackEvidence": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "OperationalSafetySettingsUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "expectedRevision": {
+            "type": "string"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/OperationalSafetyPolicy"
+          }
+        },
+        "required": [
+          "expectedRevision",
+          "policy"
+        ],
+        "type": "object"
+      },
+      "OperationalSafetySettingsView": {
+        "properties": {
+          "effective": {
+            "$ref": "#/components/schemas/PinnedOperationalSafetyPolicy"
+          },
+          "expectedRevision": {
+            "type": "string"
+          },
+          "override": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OperationalSafetyPolicy"
+              }
+            ]
+          }
+        },
+        "required": [
+          "effective",
+          "expectedRevision",
+          "override"
+        ],
+        "type": "object"
+      },
+      "OperationalSafetySettingsWriteResult": {
+        "properties": {
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "revision": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/OperationalSafetySettingsWriteStatus"
+          }
+        },
+        "required": [
+          "errors",
+          "revision",
+          "status"
+        ],
+        "type": "object"
+      },
+      "OperationalSafetySettingsWriteStatus": {
+        "enum": [
+          "Saved",
+          "Invalid",
+          "Outdated",
+          "DurableSettingsUnavailable"
+        ],
+        "type": "string"
       },
       "OperationalSecurityFindingBatchIngestResult": {
         "properties": {
@@ -26679,6 +26960,64 @@
           "collectionUtc",
           "packageId",
           "provider"
+        ],
+        "type": "object"
+      },
+      "PinnedOperationalSafetyPolicy": {
+        "properties": {
+          "effective": {
+            "$ref": "#/components/schemas/OperationalSafetyPolicy"
+          },
+          "pin": {
+            "type": "string"
+          },
+          "projectRevision": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "schemaVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/OperationalDependencyScope"
+          },
+          "serviceId": {
+            "type": "string"
+          },
+          "serviceRevision": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "unavailableReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "effective",
+          "pin",
+          "projectRevision",
+          "schemaVersion",
+          "scope",
+          "serviceId",
+          "serviceRevision",
+          "sources",
+          "unavailableReason"
         ],
         "type": "object"
       },
@@ -30826,6 +31165,16 @@
           "instance": {
             "$ref": "#/components/schemas/RemediationInstanceSummary"
           },
+          "timingAdvisory": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RemediationTimingAdvisory"
+              }
+            ]
+          },
           "verifiedRemediationAssociations": {
             "items": {
               "$ref": "#/components/schemas/VerifiedRemediationAssociationIdentifier"
@@ -31848,6 +32197,29 @@
         },
         "type": "object"
       },
+      "RemediationTimingAdvisory": {
+        "properties": {
+          "recommendation": {
+            "type": "string"
+          },
+          "rollback": {
+            "type": "string"
+          },
+          "timingAndRollbackReady": {
+            "type": "boolean"
+          },
+          "window": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "recommendation",
+          "rollback",
+          "timingAndRollbackReady",
+          "window"
+        ],
+        "type": "object"
+      },
       "RemediationWaveCreateRequest": {
         "properties": {
           "explicitCloudResourceIds": {
@@ -32801,6 +33173,16 @@
       },
       "ResourceAnalysisCoverageRow": {
         "properties": {
+          "azureStorageConflict": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AzureStorageConflictEvidence"
+              }
+            ]
+          },
           "dimension": {
             "type": [
               "null",
@@ -53445,6 +53827,9 @@
       "name": "AnalysisReports"
     },
     {
+      "name": "ApprovedArchitectureRegistry"
+    },
+    {
       "name": "ArchLucid.Api"
     },
     {
@@ -53989,6 +54374,9 @@
     },
     {
       "name": "TeamsIncomingWebhookConnections"
+    },
+    {
+      "name": "TeamsInteractivity"
     },
     {
       "name": "TechnologyLedger"

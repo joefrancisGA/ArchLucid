@@ -9,6 +9,7 @@ import {
   redoDraftDocumentSnapshot,
   undoDraftDocumentSnapshot,
   type ArchitectureDraftDocumentSnapshot,
+  type DraftDocumentUndoStacks,
 } from "@/lib/architecture/architecture-draft-document-undo";
 import type { ArchitectureDraftFieldState } from "@/lib/architecture/architecture-draft-readiness";
 import type { ActorSet } from "@/types/draft-intake";
@@ -18,6 +19,7 @@ const baseFields: ArchitectureDraftFieldState = {
   businessOutcome: "Outcome one",
   systemName: "System A",
   structuredBrief: emptyArchitectureDraftStructuredBrief(),
+  openQuestions: "",
 };
 
 const actorSet: ActorSet = {
@@ -26,7 +28,9 @@ const actorSet: ActorSet = {
       label: "Operator",
       kind: "Human",
       trustOrigin: "Internal",
-      contract: "Employee",
+      contract: "Sync",
+      origin: "Asserted",
+      confidence: 1,
     },
   ],
 };
@@ -41,6 +45,22 @@ function snapshot(
 }
 
 describe("architecture-draft-document-undo", () => {
+  it("clears the abandoned redo branch when the draft is edited after undo", () => {
+    const previous = snapshot({ systemName: "Previous" });
+    const abandoned = snapshot({ systemName: "Abandoned edit" });
+    const replacement = snapshot({ systemName: "New edit" });
+    const saved = pushDraftDocumentUndoSnapshot({ undo: [], redo: [] }, previous);
+    const undone = undoDraftDocumentSnapshot(saved, abandoned);
+
+    expect(undone.stacks.redo[0]?.fields.systemName).toBe("Abandoned edit");
+
+    const edited = pushDraftDocumentUndoSnapshot(undone.stacks, undone.restored!);
+
+    expect(edited.redo).toEqual([]);
+    expect(redoDraftDocumentSnapshot(edited, replacement).restored).toBeNull();
+    expect(undoDraftDocumentSnapshot(edited, replacement).restored?.fields.systemName).toBe("Previous");
+  });
+
   it("pushDraftDocumentUndoSnapshot dedupes identical top entries", () => {
     const first = snapshot();
     const stacks = pushDraftDocumentUndoSnapshot({ undo: [], redo: [] }, first);
@@ -73,7 +93,7 @@ describe("architecture-draft-document-undo", () => {
   });
 
   it("respects max depth", () => {
-    let stacks = { undo: [] as ArchitectureDraftDocumentSnapshot[], redo: [] as ArchitectureDraftDocumentSnapshot[] };
+    let stacks: DraftDocumentUndoStacks = { undo: [], redo: [] };
 
     for (let index = 0; index < ARCHITECTURE_DRAFT_DOCUMENT_UNDO_STACK_DEPTH + 5; index += 1) {
       stacks = pushDraftDocumentUndoSnapshot(stacks, snapshot({ systemName: `S${index}` }));
@@ -87,7 +107,7 @@ describe("architecture-draft-document-undo", () => {
     const original = snapshot();
     const cloned = cloneDraftDocumentSnapshot(original);
 
-    cloned.fields.structuredBrief.qualityAttribute = "changed";
+    expect(Reflect.set(cloned.fields.structuredBrief, "qualityAttribute", "changed")).toBe(true);
 
     expect(draftDocumentSnapshotsEqual(original, cloned)).toBe(false);
   });

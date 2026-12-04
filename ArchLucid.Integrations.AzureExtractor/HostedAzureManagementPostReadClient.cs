@@ -7,6 +7,8 @@ using ArchLucid.Core.AzureExtractor;
 
 using Microsoft.Extensions.Logging;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Integrations.AzureExtractor;
 
 public sealed partial class HostedAzureManagementPostReadClient(
@@ -699,6 +701,6 @@ public sealed partial class HostedAzureManagementPostReadClient(
             return value;
         }
 
-        return value[..maxLength];
+        return UnicodeTextBoundary.ScalarPrefix(value, maxLength);
     }
 }

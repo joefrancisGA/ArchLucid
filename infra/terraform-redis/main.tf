@@ -1,3 +1,10 @@
+module "finops_tags" {
+  source = "../modules/archlucid-finops-tags"
+
+  tags                 = var.tags
+  finops_environment   = var.finops_environment
+  finops_cost_center   = var.finops_cost_center
+}
 locals {
   enabled = var.enable_redis_cache
 
@@ -27,7 +34,7 @@ resource "azurerm_resource_group" "this" {
 
   name     = var.resource_group_name
   location = var.location
-  tags     = var.tags
+  tags                 = var.tags
 }
 
 resource "azurerm_redis_cache" "hot_path" {
@@ -50,5 +57,5 @@ resource "azurerm_redis_cache" "hot_path" {
   public_network_access_enabled = local.private_endpoint_enabled ? false : var.public_network_access_enabled
 
 
-  tags = var.tags
+  tags                 = var.tags
 }

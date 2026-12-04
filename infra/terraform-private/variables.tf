@@ -130,3 +130,16 @@ variable "openai_private_endpoint_name" {
   description = "Azure OpenAI private endpoint name when openai_account_id is set."
   default     = "pe-archlucid-openai"
 }
+
+# FinOps tag keys (TB-910) — merged via archlucid-finops-tags module.
+variable "finops_environment" {
+  type        = string
+  default     = ""
+  description = "Optional Environment tag for cost allocation."
+}
+
+variable "finops_cost_center" {
+  type        = string
+  default     = ""
+  description = "Optional CostCenter tag for chargeback."
+}

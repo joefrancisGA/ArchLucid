@@ -151,9 +151,27 @@ export function mergeCapturedEvidenceUploadOutcomes(
   evidenceItemIds: readonly string[] = [],
 ): RunDetailCreateHomeCapturedEvidenceItem[] {
   const items = [...existing];
+  const addedKeys = new Set(existing.map((item) => item.key));
   let evidenceIdIndex = 0;
 
   for (const outcome of outcomes) {
+    if (outcome.evidenceItems !== undefined) {
+      for (const stored of outcome.evidenceItems) {
+        if (!addedKeys.has(stored.evidenceItemId)) {
+          addedKeys.add(stored.evidenceItemId);
+          items.push({
+            key: stored.evidenceItemId,
+            fileName: resolveCapturedEvidenceFileName(stored.fileName),
+            ingestedUtc,
+            evidenceItemId: stored.evidenceItemId,
+            contentTypeCatalogPending: true,
+          });
+        }
+      }
+
+      continue;
+    }
+
     if (outcome.status !== "uploaded") {
       continue;
     }
@@ -169,10 +187,11 @@ export function mergeCapturedEvidenceUploadOutcomes(
 
     evidenceIdIndex += 1;
 
-    if (items.some((item) => item.key === rowKey)) {
+    if (addedKeys.has(rowKey)) {
       continue;
     }
 
+    addedKeys.add(rowKey);
     items.push({
       key: rowKey,
       fileName,
@@ -193,50 +212,31 @@ export function reconcileCapturedEvidenceInventory(
   options?: { readonly catalogAuthoritative?: boolean },
 ): RunDetailCreateHomeCapturedEvidenceItem[] {
   const catalogAuthoritative = options?.catalogAuthoritative ?? false;
+  const byId = new Map<string, RunDetailCreateHomeCapturedEvidenceItem>();
+  const byNameWithoutId = new Map<string, RunDetailCreateHomeCapturedEvidenceItem>();
+  const namesWithId = new Set<string>();
 
-  if (catalogAuthoritative) {
-    const map = new Map(serverItems.map((item) => [item.fileName.toLowerCase(), item]));
-
-    for (const item of sessionItems) {
-      if (item.contentTypeCatalogPending !== true) {
-        continue;
+  function add(item: RunDetailCreateHomeCapturedEvidenceItem) {
+    const name = item.fileName.toLowerCase();
+    if (item.evidenceItemId) {
+      if (!byId.has(item.evidenceItemId)) {
+        byId.set(item.evidenceItemId, item);
+        namesWithId.add(name);
+        byNameWithoutId.delete(name);
       }
-
-      const lookupKey = item.fileName.toLowerCase();
-      const existing = map.get(lookupKey);
-
-      if (existing === undefined) {
-        map.set(lookupKey, item);
-        continue;
-      }
-
-      if ((existing.evidenceItemId ?? "").length === 0 && (item.evidenceItemId ?? "").length > 0) {
-        map.set(lookupKey, item);
-      }
+    } else if (!namesWithId.has(name) && !byNameWithoutId.has(name)) {
+      byNameWithoutId.set(name, item);
     }
-
-    return [...map.values()].sort((left, right) =>
-      left.fileName.localeCompare(right.fileName, undefined, { sensitivity: "base" }),
-    );
   }
 
-  const map = new Map(serverItems.map((item) => [item.fileName.toLowerCase(), item]));
-
+  serverItems.forEach(add);
   for (const item of sessionItems) {
-    const lookupKey = item.fileName.toLowerCase();
-    const existing = map.get(lookupKey);
-
-    if (existing === undefined) {
-      map.set(lookupKey, item);
-      continue;
-    }
-
-    if ((existing.evidenceItemId ?? "").length === 0 && (item.evidenceItemId ?? "").length > 0) {
-      map.set(lookupKey, item);
+    if (!catalogAuthoritative || item.contentTypeCatalogPending === true) {
+      add(item);
     }
   }
 
-  return [...map.values()].sort((left, right) =>
+  return [...byId.values(), ...byNameWithoutId.values()].sort((left, right) =>
     left.fileName.localeCompare(right.fileName, undefined, { sensitivity: "base" }),
   );
 }

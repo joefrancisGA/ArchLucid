@@ -26,4 +26,18 @@ public sealed class DiagramLabelLineWrapperTests
         lines.Count.Should().BeGreaterThan(1);
         string.Concat(lines).Should().Be("vnet-userprovision-hi-nonprod01");
     }
+
+    [Theory]
+    [InlineData("🧪")]
+    [InlineData("e\u0301")]
+    [InlineData("👩‍💻")]
+    [InlineData("🇺🇸")]
+    public void Wrap_does_not_split_a_label_text_element_between_lines(string element)
+    {
+        IReadOnlyList<string> lines = DiagramLabelLineWrapper.Wrap(
+            "xxxxxxx" + element + "end", maxWidthPx: 8, characterWidth: 1);
+
+        Assert.Equal(new[] { "xxxxxxx", element + "end" }, lines);
+    }
+
 }

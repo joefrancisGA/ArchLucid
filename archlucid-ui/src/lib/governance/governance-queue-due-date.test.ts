@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { GovernanceFindingQueueRow } from "@/app/(operator)/governance/findings/governance-finding-queue-row";
 
-import { resolveGovernanceQueueDueDate } from "./governance-queue-due-date";
+import { resolveGovernanceQueueDueDate, resolveGovernanceQueueDueDateMs } from "./governance-queue-due-date";
 
 function createRow(overrides: Partial<GovernanceFindingQueueRow> = {}): GovernanceFindingQueueRow {
   return {
@@ -52,5 +52,15 @@ describe("resolveGovernanceQueueDueDate", () => {
         }),
       ),
     ).toEqual({ kind: "valid", utc: "2026-09-01T00:00:00.000Z" });
+  });
+
+  it("keeps an unreadable revisit date visible even when waiver expiry is valid", () => {
+    const row = createRow({
+      revisitDueUtc: "  unreadable  ",
+      waiverExpiresAtUtc: "2026-08-01T00:00:00.000Z",
+    });
+
+    expect(resolveGovernanceQueueDueDate(row)).toEqual({ kind: "invalid", raw: "unreadable" });
+    expect(resolveGovernanceQueueDueDateMs(row)).toBeNull();
   });
 });

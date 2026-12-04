@@ -23,6 +23,21 @@ internal static class FindingInspectReadSql
         ORDER BY r.CreatedUtc DESC, r.RunId DESC;
         """;
 
+    // The child row is bound to the selected relational finding, not its reusable logical ID.
+    internal const string TemporalHoldProjection = """
+        (SELECT TOP (1)
+             CASE WHEN DATALENGTH(fp.PropertyValue) <= 64
+                  THEN CONVERT(nvarchar(32), fp.PropertyValue) ELSE N'' END
+           FROM dbo.FindingProperties fp
+          WHERE fp.FindingRecordId = fr.FindingRecordId
+            AND fp.TenantId = fr.TenantId
+            AND fp.WorkspaceId = fr.WorkspaceId
+            AND fp.ProjectId = fr.ProjectId
+            AND fp.PropertyKey COLLATE Latin1_General_100_BIN2 = @TemporalHoldKey
+            AND DATALENGTH(fp.PropertyKey) = DATALENGTH(CONVERT(nvarchar(200), @TemporalHoldKey))
+          ORDER BY fp.PropertySortOrder) AS TemporalConclusionHold,
+        """;
+
     /// <summary>Primary inspect row including <c>PayloadJson</c>.</summary>
     public const string MainInspectWithTypedPayload = """
                                                      SELECT TOP 1
@@ -47,6 +62,7 @@ internal static class FindingInspectReadSql
                                                          fr.ReasoningTraceDigestSha256,
                                                          fr.Treatment,
                                                          fr.Classification,
+                                                     """ + "\n" + TemporalHoldProjection + "\n" + """
                                                          ssb.SemanticSupportBand AS SemanticSupportBandOverlay,
                                                          r.RunId,
                                                          r.CurrentManifestVersion,
@@ -106,6 +122,7 @@ internal static class FindingInspectReadSql
                                                             fr.ReasoningTraceDigestSha256,
                                                             fr.Treatment,
                                                             fr.Classification,
+                                                        """ + "\n" + TemporalHoldProjection + "\n" + """
                                                             ssb.SemanticSupportBand AS SemanticSupportBandOverlay,
                                                             r.RunId,
                                                             r.CurrentManifestVersion,

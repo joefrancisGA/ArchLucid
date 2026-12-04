@@ -69,6 +69,26 @@ describe("resolveContinueLastGovernanceFinding", () => {
     );
   });
 
+  it("does not resume a different review just because its finding ID matches", () => {
+    localStorage.setItem(OPERATOR_RECENT_VIEWS_STORAGE_KEY, JSON.stringify({
+      schemaVersion: 2,
+      entries: [{
+        href: "/architecture/reviews/architecture-run/findings/reused-key/evidence-trace",
+        label: "Previously viewed architecture finding",
+        kind: "finding",
+        visitedAtUtc: "2026-12-03T00:00:00.000Z",
+      }],
+    }));
+    const match = resolveContinueLastGovernanceFinding([
+      row({ runId: "securenow-run", findingId: "reused-key", title: "Different finding with the same key", agingDays: 1 }),
+      row({ runId: "securenow-run", findingId: "older-open", title: "Oldest in current review", agingDays: 7 }),
+    ], "securenow-run");
+    expect(match?.title).toBe("Oldest in current review");
+    expect(match?.href).toBe("/architecture/reviews/securenow-run/findings/older-open?runId=securenow-run");
+    expect(resolveContinueLastGovernanceFinding([], "securenow-run", undefined,
+      { allowRecentWithoutLoadedRow: true })).toBeNull();
+  });
+
   it("matches recent view when queue row findingId retains padding", () => {
     localStorage.setItem(
       OPERATOR_RECENT_VIEWS_STORAGE_KEY,

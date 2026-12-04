@@ -34,6 +34,19 @@ describe("resolveImpactPreviewPageState", () => {
     ).toBe("no_baseline");
   });
 
+  it("does not report a missing baseline until the baseline query completes", () => {
+    const input = {
+      candidateCount: 2,
+      listLoading: false,
+      listFailure: null,
+      baselineLoading: true,
+      finalizedBaselineCount: 0,
+    };
+
+    expect(resolveImpactPreviewPageState(input)).toBe("ready");
+    expect(resolveImpactPreviewPageState({ ...input, baselineLoading: false })).toBe("no_baseline");
+  });
+
   it("returns no_candidates when baselines exist but no proposed changes", () => {
     expect(
       resolveImpactPreviewPageState({

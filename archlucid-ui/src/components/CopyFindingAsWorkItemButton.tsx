@@ -285,6 +285,11 @@ export function CopyFindingAsWorkItemButton({
         return false;
       }
 
+      if (payload.temporalConclusionHold != null) {
+        showError("Findings with insufficient evidence timing cannot be copied as decision-grade work items.");
+        return false;
+      }
+
       const citationBlockedReason = resolveFindingInspectCitationExportBlockedReason(payload);
 
       if (citationBlockedReason !== null) {

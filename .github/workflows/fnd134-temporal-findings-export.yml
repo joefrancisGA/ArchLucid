@@ -1,0 +1,61 @@
+name: FND-134 temporal findings export
+
+on:
+  pull_request:
+    branches: [master, main]
+    paths:
+      - '.github/workflows/fnd134-temporal-findings-export.yml'
+      - 'ArchLucid.Application/InfraEvidence/Temporal/TemporalConclusionGate.cs'
+      - 'ArchLucid.Application/Runs/Query/Stages/RunFindingsCsvExportStage.cs'
+      - 'ArchLucid.Application/Reporting/ArchitectureRunFindingsCsvFormatter.cs'
+      - 'ArchLucid.Application.Tests/Runs/Query/Fnd134TemporalFindingsCsvTests.cs'
+      - 'ArchLucid.Application.Tests/Runs/Query/RunFindingsQueryServiceExportTests.cs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fnd134-temporal-csv-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  temporal-csv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Run the scoped export and authority tests
+        run: >-
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
+          --filter 'FullyQualifiedName~Fnd134TemporalFindingsCsvTests|FullyQualifiedName~RunFindingsQueryServiceExportTests'
+          --results-directory "$RUNNER_TEMP/fnd134" --logger 'trx;LogFileName=temporal-csv.trx'
+      - name: Check exact suites and require executed tests
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+
+          path = Path(os.environ["RUNNER_TEMP"]) / "fnd134" / "temporal-csv.trx"
+          cases = ET.parse(path).findall(".//{*}UnitTestResult")
+          prefix = "ArchLucid.Application.Tests.Runs.Query."
+          expected = {"Fnd134TemporalFindingsCsvTests": 6, "RunFindingsQueryServiceExportTests": 4}
+          names = [row.get("testName", "") for row in cases]
+          if len(cases) != sum(expected.values()) or any(
+              row.get("outcome") != "Passed" for row in cases
+          ) or any(sum(name.startswith(prefix + suite + ".") for name in names) != count
+                   for suite, count in expected.items()):
+              raise SystemExit("Expected six temporal CSV cases and four existing export cases with no skips")
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fnd134-temporal-findings-export-trx
+          path: ${{ runner.temp }}/fnd134/temporal-csv.trx
+          retention-days: 7

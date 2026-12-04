@@ -133,6 +133,30 @@ class TemporalCoherenceTests(unittest.TestCase):
         with self.assertRaisesRegex(replay.wire.EvaluationError, "disagrees with full oracle"):
             replay.prepare(fixture, replay.graph.digest(fixture))
 
+    def test_capture_straddling_a_change_distinguishes_touching_windows_from_proven_overlap(self):
+        for second_starts, active in ((4, []), (3, [[3, 4]])):
+            with self.subTest(second_starts=second_starts):
+                world = {
+                    "id": "capture-crosses-change",
+                    "vertices": ["source", "relay", "destination"],
+                    "edges": [{"id": "before", "from": "source", "to": "relay"},
+                              {"id": "after", "from": "relay", "to": "destination"}],
+                    "query": {"from": "source", "to": "destination"},
+                    "truth": [{"sequence": 1, "edge": "before", "fromTick": 1, "untilTick": 4},
+                              {"sequence": 2, "edge": "after", "fromTick": second_starts, "untilTick": 7}],
+                    "checkpoints": [
+                        {"at": 4, "throughSequence": 2, "deliveries": [2],
+                         "expected": {"at": 4, "decision": "unknown", "intervals": []}},
+                        {"at": 6, "throughSequence": 2, "deliveries": [1],
+                         "expected": {"at": 6, "decision": "verified" if active else "not-observed",
+                                      "intervals": active}},
+                    ],
+                }
+                plan, expected = replay.prepare_world(world)
+                for mode in ("full", "incremental"):
+                    result, _ = replay_candidate({"mode": mode, "worlds": [plan]})
+                    self.assertEqual(expected, result["worlds"][0]["checkpoints"])
+
     def test_wrong_scope_stale_revision_digest_and_partial_rows_are_invalid(self):
         result, _ = replay_candidate(self.input())
         for key, value in (("scope", "foreign"), ("releaseSha", "b" * 40), ("suiteSha256", "f" * 64), ("product", "ArchLucid")):
@@ -168,6 +192,25 @@ class TemporalCoherenceTests(unittest.TestCase):
                 with self.assertRaises(replay.wire.EvaluationError):
                     replay.prepare(fixture, replay.graph.digest(fixture))
 
+    def test_export_distinguishes_incomplete_evidence_from_no_observed_path(self):
+        full, _ = replay_candidate(self.input())
+        incremental, _ = replay_candidate(self.input("incremental"))
+        report = self.report(full, incremental)
+        short = report["modes"]["incremental"]["short-lived"]["checkpoints"]
+        self.assertEqual("not-observed", short[0]["decision"])
+        self.assertEqual({"at": short[1]["at"], "decision": "unknown", "intervals": [],
+                          "reason": "insufficient-temporal-evidence"}, short[1])
+        text = replay.render_markdown(report)
+        self.assertIn(f"| incremental | short-lived | {short[1]['at']} | Unknown | insufficient temporal evidence |", text)
+        self.assertIn("Not observed in the tested interval", text)
+
+        incremental["worlds"][1]["checkpoints"][1]["decision"] = "not-observed"
+        disputed = self.report(full, incremental)
+        self.assertEqual("blocked", disputed["status"])
+        row = disputed["modes"]["incremental"]["short-lived"]["checkpoints"][1]
+        self.assertEqual(("unknown", "comparison-disagrees"), (row["decision"], row["reason"]))
+        self.assertIn("| Unknown | comparison disagrees |", replay.render_markdown(disputed))
+
     def test_cli_round_trip_is_pinned_and_missing_receipt_exits_nonzero(self):
         cli = [sys.executable, str(ROOT / "scripts/assurance/evaluate_temporal_coherence.py"),
                "--suite", str(SUITE), "--suite-sha256", SUITE_PIN, "--release-sha", RELEASE, "--product", PRODUCT]
@@ -181,6 +224,9 @@ class TemporalCoherenceTests(unittest.TestCase):
                 receipt_args.extend(["--receipt", str(path), replay.graph.digest(receipt)])
             completed = subprocess.run([*cli, "compare", *receipt_args], capture_output=True, check=True)
             self.assertEqual("pass", replay.wire.decode(completed.stdout, "report")["status"])
+            rendered = subprocess.run([*cli, "compare", *receipt_args, "--format", "markdown"],
+                                      capture_output=True, check=True, text=True)
+            self.assertIn("| Unknown | insufficient temporal evidence |", rendered.stdout)
             missing = subprocess.run([*cli, "compare", *receipt_args[:3]], capture_output=True, check=False)
             self.assertEqual(1, missing.returncode)
             self.assertEqual("insufficient", replay.wire.decode(missing.stdout, "report")["status"])

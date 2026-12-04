@@ -9,6 +9,51 @@ describe("useKeyboardShortcuts", () => {
     vi.restoreAllMocks();
   });
 
+  it.each([{ isComposing: true }, { repeat: true }])("ignores non-discrete hotkey events %j", (flags) => {
+    const handler = vi.fn();
+    renderHook(() => useKeyboardShortcuts({ f: { handler, description: "Preferences" } }));
+    expect(fireEvent.keyDown(window, { key: "f", ...flags })).toBe(true);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it("does not run a global shortcut after a nested control consumes it", () => {
+    const handler = vi.fn();
+    renderHook(() => useKeyboardShortcuts({ f: { handler, description: "Preferences" } }));
+    const button = document.createElement("button");
+    document.body.appendChild(button);
+    button.addEventListener("keydown", (event) => event.preventDefault());
+    fireEvent.keyDown(button, { key: "f" });
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it.each(["dialog", "alertdialog"])("does not run page commands from inside a %s", (role) => {
+    const handler = vi.fn();
+    renderHook(() => useKeyboardShortcuts({
+      "ctrl+s": { handler, description: "Save", allowInInput: true },
+    }));
+    const dialog = document.createElement("section");
+    dialog.setAttribute("role", role);
+    const input = document.createElement("input");
+    dialog.append(input);
+    document.body.append(dialog);
+
+    input.focus();
+    expect(fireEvent.keyDown(input, { key: "s", ctrlKey: true })).toBe(true);
+    expect(handler).not.toHaveBeenCalled();
+
+    document.body.append(input);
+    input.focus();
+    expect(fireEvent.keyDown(input, { key: "s", ctrlKey: true })).toBe(false);
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it("preserves repeat for modified navigation commands", () => {
+    const handler = vi.fn();
+    renderHook(() => useKeyboardShortcuts({ "alt+j": { handler, description: "Next finding" } }));
+    fireEvent.keyDown(window, { key: "j", altKey: true, repeat: true });
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
   it("invokes the handler when Alt+N is pressed", () => {
     const handler = vi.fn();
 

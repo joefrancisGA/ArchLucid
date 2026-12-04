@@ -36,7 +36,9 @@ public static class RequiredAuditEventTypes
     [
         AuditEventTypes.GovernanceApprovalSubmitted,
         AuditEventTypes.GovernanceApprovalApproved,
+        AuditEventTypes.GovernanceApprovalChangesRequested,
         AuditEventTypes.GovernanceApprovalRejected,
+        AuditEventTypes.RemediationOperationalPlanReviewDecision,
         AuditEventTypes.GovernanceManifestPromoted,
         AuditEventTypes.GovernanceEnvironmentActivated,
         AuditEventTypes.GovernanceMutationCorrectionRecorded,
@@ -75,6 +77,7 @@ public static class RequiredAuditEventTypes
         AuditEventTypes.HistoricalRecordedReplayCompleted,
         AuditEventTypes.HistoricalReplayArtifactErased,
         AuditEventTypes.HistoricalReplayArtifactVerifiedForUse,
+        AuditEventTypes.OperationalSafetyPolicyUpdated,
     ];
 
     /// <summary>
@@ -85,7 +88,9 @@ public static class RequiredAuditEventTypes
     [
         nameof(AuditEventTypes.GovernanceApprovalSubmitted),
         nameof(AuditEventTypes.GovernanceApprovalApproved),
+        nameof(AuditEventTypes.GovernanceApprovalChangesRequested),
         nameof(AuditEventTypes.GovernanceApprovalRejected),
+        nameof(AuditEventTypes.RemediationOperationalPlanReviewDecision),
         nameof(AuditEventTypes.GovernanceManifestPromoted),
         nameof(AuditEventTypes.GovernanceEnvironmentActivated),
         nameof(AuditEventTypes.GovernanceMutationCorrectionRecorded),
@@ -123,6 +128,7 @@ public static class RequiredAuditEventTypes
         nameof(AuditEventTypes.HistoricalRecordedReplayCompleted),
         nameof(AuditEventTypes.HistoricalReplayArtifactErased),
         nameof(AuditEventTypes.HistoricalReplayArtifactVerifiedForUse),
+        nameof(AuditEventTypes.OperationalSafetyPolicyUpdated),
     ];
 
     public static bool IsRequired(string? eventType)

@@ -50,6 +50,7 @@ internal static class FindingRecordKeysetPageReader
     {
         DynamicParameters parameters = new();
         parameters.Add("FsId", request.FindingsSnapshotId);
+        parameters.Add("TemporalHoldKey", FindingTemporalConclusionHold.PropertyKey);
         parameters.Add("Severity", OptionalEqualityFilter(request.Severity));
         parameters.Add("Category", OptionalEqualityFilter(request.Category));
         parameters.Add("FindingType", OptionalEqualityFilter(request.FindingType));
@@ -76,5 +77,9 @@ internal static class FindingRecordKeysetPageReader
             row.EngineType,
             row.Severity,
             row.Title,
-            row.PriorityRank);
+            row.PriorityRank)
+        {
+            TemporalConclusionHold = row.TemporalConclusionHold is { } hold
+                ? FindingTemporalConclusionHold.NormalizePresentMarker(hold) : null,
+        };
 }

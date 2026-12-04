@@ -1,5 +1,7 @@
 using System.Text.Json;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Core.AzureExtractor;
 
 /// <summary>Parses normalized <c>recovery-services-protected-items.json</c> companion rows (RSV-03).</summary>
@@ -77,7 +79,7 @@ public static class AzureInventoryRecoveryServicesProtectedItemParser
 
         if (trimmed.Length > maxLength)
         {
-            trimmed = trimmed[..maxLength];
+            trimmed = UnicodeTextBoundary.ScalarPrefix(trimmed, maxLength);
         }
 
         return trimmed;

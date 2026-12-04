@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DRAFT_TOUR_STEPS, OptInTour, TOUR_DISMISSED_LOCAL_STORAGE_KEY } from "./OptInTour";
@@ -136,6 +136,23 @@ describe("OptInTourLauncher (owner Q9 — never auto-launch)", () => {
 
     expect(screen.getByTestId("opt-in-tour-launcher")).not.toBeNull();
     expect(screen.queryByTestId("opt-in-tour-dialog")).toBeNull();
+  });
+
+  it("moves focus into the tour and restores it to the launcher after Escape", async () => {
+    render(<OptInTourLauncher />);
+    const launcher = screen.getByTestId("opt-in-tour-launcher");
+    act(() => launcher.focus());
+    fireEvent.click(launcher);
+
+    const dismiss = screen.getByTestId("opt-in-tour-close");
+    expect(dismiss).toHaveFocus();
+    fireEvent.keyDown(dismiss, { key: "Escape" });
+
+    await waitFor(() => {
+      expect(screen.queryByTestId("opt-in-tour-dialog")).not.toBeInTheDocument();
+      expect(launcher).toHaveFocus();
+    });
+    expect(window.localStorage.getItem(TOUR_DISMISSED_LOCAL_STORAGE_KEY)).not.toBeNull();
   });
 
   it("renders the tour dialog only after the 'Take tour' button is clicked", () => {

@@ -571,4 +571,18 @@ public sealed class IntegrationEventPayloadContractTests
                 $"serialized payload property '{payloadProperty.Name}' must be declared in schema {schemaFileName} (catch typos; additional payload fields require a schema update)");
         }
     }
+
+    [Fact]
+    public void IntegrationEventJson_keeps_an_explicit_zero_distinct_from_an_omitted_count()
+    {
+        using JsonDocument document = JsonDocument.Parse(
+            JsonSerializer.SerializeToUtf8Bytes(
+                new { ChangeCount = 0, ComparisonComplete = false, RecordedNote = (string?)null },
+                IntegrationEventJson.Options));
+
+        JsonElement payload = document.RootElement;
+        payload.GetProperty("changeCount").GetInt32().Should().Be(0);
+        payload.GetProperty("comparisonComplete").GetBoolean().Should().BeFalse();
+        payload.TryGetProperty("recordedNote", out _).Should().BeFalse();
+    }
 }

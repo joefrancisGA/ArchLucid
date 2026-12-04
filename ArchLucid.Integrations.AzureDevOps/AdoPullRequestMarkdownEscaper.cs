@@ -61,7 +61,12 @@ public static class AdoPullRequestMarkdownEscaper
         string result = escaped.ToString();
 
         if (result.Length > MaxBulletTextLength)
-            return result[..MaxBulletTextLength];
+        {
+            int end = char.IsSurrogatePair(result, MaxBulletTextLength - 1)
+                ? MaxBulletTextLength - 1
+                : MaxBulletTextLength;
+            return result[..end];
+        }
 
         return result;
     }

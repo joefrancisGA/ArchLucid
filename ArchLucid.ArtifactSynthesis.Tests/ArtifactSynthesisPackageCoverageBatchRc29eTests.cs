@@ -170,4 +170,18 @@ public sealed class ArtifactSynthesisPackageCoverageBatchRc29eTests
 
         evicted.Should().BeNull();
     }
+
+    [Fact]
+    public async Task CoverageSummaryArtifactGenerator_preserves_distinct_run_and_manifest_ids()
+    {
+        Guid runId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        Guid manifestId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+        ManifestDocument manifest = new() { RunId = runId, ManifestId = manifestId };
+
+        SynthesizedArtifact artifact = await new CoverageSummaryArtifactGenerator().GenerateAsync(
+            manifest, CancellationToken.None);
+
+        artifact.RunId.Should().Be(runId);
+        artifact.ManifestId.Should().Be(manifestId);
+    }
 }

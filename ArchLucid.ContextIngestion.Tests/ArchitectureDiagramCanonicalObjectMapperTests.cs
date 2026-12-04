@@ -11,6 +11,58 @@ namespace ArchLucid.ContextIngestion.Tests;
 public sealed class ArchitectureDiagramCanonicalObjectMapperTests
 {
     [Fact]
+    public void Map_preserves_connections_with_valid_mixed_case_endpoint_references()
+    {
+        ArchitectureDiagramModelRecord model = new()
+        {
+            Nodes =
+            [
+                new ArchitectureDiagramNodeRecord { Id = "api", Label = "API", Kind = ArchitectureDiagramNodeKinds.System },
+                new ArchitectureDiagramNodeRecord { Id = "store", Label = "Store", Kind = ArchitectureDiagramNodeKinds.System },
+            ],
+            Edges =
+            [
+                new ArchitectureDiagramEdgeRecord { Id = "flow", SourceId = " API ", TargetId = "STORE", Label = "reads" },
+            ],
+        };
+
+        Assert.True(ArchitectureDiagramModelValidator.TryValidate(model, out string? failureReason), failureReason);
+        IReadOnlyList<CanonicalObject> objects = ArchitectureDiagramCanonicalObjectMapper.Map(model, "doc-1", 0.65);
+
+        CanonicalObject source = Assert.Single(objects, node => node.Properties["diagramNodeId"] == "api");
+        CanonicalObject target = Assert.Single(objects, node => node.Properties["diagramNodeId"] == "store");
+        Assert.Equal($"obj-{target.ObjectId}|reads|inferred|flow", source.Properties.GetValueOrDefault("connectedToNodeIds"));
+    }
+
+    [Fact]
+    public void Map_resolves_the_declared_subgraph_id_and_label_for_a_valid_padded_reference()
+    {
+        ArchitectureDiagramModelRecord model = new()
+        {
+            Nodes =
+            [
+                new ArchitectureDiagramNodeRecord
+                {
+                    Id = "api",
+                    Label = "API",
+                    Kind = ArchitectureDiagramNodeKinds.System,
+                    SubgraphId = " lane-a ",
+                },
+            ],
+            Subgraphs =
+            [
+                new ArchitectureDiagramSubgraphRecord { Id = " Lane-A ", Label = "Application tier" },
+            ],
+        };
+
+        Assert.True(ArchitectureDiagramModelValidator.TryValidate(model, out string? failureReason), failureReason);
+        CanonicalObject node = Assert.Single(ArchitectureDiagramCanonicalObjectMapper.Map(model, "doc-1", 0.65));
+
+        Assert.Equal("Lane-A", node.Properties["diagramSubgraphId"]);
+        Assert.Equal("Application tier", node.Properties.GetValueOrDefault("diagramSubgraphLabel"));
+    }
+
+    [Fact]
     public void Map_blank_diagram_label_uses_not_stored_copy_and_zero_inference_confidence()
     {
         ArchitectureDiagramModelRecord model = new()

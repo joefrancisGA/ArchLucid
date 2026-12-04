@@ -1,5 +1,7 @@
 import type { EnterpriseStatusKind } from "@/lib/design-tokens";
 
+import { splitCaiqSigMarkdownRow } from "./caiq-sig-markdown-row";
+
 export type CaiqSigPostureStatus = "Affirmative" | "Strong" | "Partial" | "Planned" | "Inherited";
 
 export type CaiqSigResponsePostureCounts = Readonly<Record<CaiqSigPostureStatus, number>>;
@@ -49,10 +51,7 @@ function countPostureInTableRow(
   statusColumnIndex: number | null,
   responseColumnIndex: number | null,
 ): CaiqSigPostureStatus | null {
-  const cells = row
-    .split("|")
-    .map((cell) => cell.trim())
-    .filter((cell) => cell.length > 0);
+  const cells = splitCaiqSigMarkdownRow(row);
 
   // Prefer Status (SIG Core). Never promote CAIQ Lite "Yes" to Strong — that label is not
   // rendered as a Strong StatusTag, so counting it here would break the posture rollup.
@@ -95,10 +94,7 @@ export function computeCaiqSigResponsePostureCounts(preparedMarkdown: string): C
       continue;
     }
 
-    const cells = line
-      .split("|")
-      .map((cell) => cell.trim())
-      .filter((cell) => cell.length > 0);
+    const cells = splitCaiqSigMarkdownRow(line);
 
     if (!inTable) {
       statusColumnIndex = cells.findIndex((cell) => /^status$/i.test(cell));
@@ -136,10 +132,7 @@ export function countCaiqSigResponseTableRows(preparedMarkdown: string): number 
       continue;
     }
 
-    const cells = line
-      .split("|")
-      .map((cell) => cell.trim())
-      .filter((cell) => cell.length > 0);
+    const cells = splitCaiqSigMarkdownRow(line);
 
     if (!inTable) {
       statusColumnIndex = cells.findIndex((cell) => /^status$/i.test(cell));

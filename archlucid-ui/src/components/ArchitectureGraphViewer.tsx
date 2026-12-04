@@ -14,6 +14,7 @@ import {
   OperatorMalformedCallout,
   OperatorTryNext,
 } from "@/components/operator/OperatorShellMessage";
+import { CONTRADICTION_LIMIT, CONTRADICTION_STATUS } from "@/lib/findings/evidence-contradiction-review";
 import type { ApiLoadFailureState } from "@/lib/api-load-failure";
 import {
   loadArchitectureGraphViewModel,
@@ -48,6 +49,8 @@ export type ArchitectureGraphViewerProps = {
   graphHistoryMinCreatedUtc?: string;
   /** Disables the temporal scrubber (e.g. static demo reviews). */
   disableTemporalBrowsing?: boolean;
+  /** Advisory readings attached to the authorized anchor review, never a historical snapshot. */
+  contradictionAlternatives?: readonly string[];
 };
 
 /**
@@ -56,6 +59,7 @@ export type ArchitectureGraphViewerProps = {
  */
 export function ArchitectureGraphViewer(props: ArchitectureGraphViewerProps) {
   const [graph, setGraph] = useState<GraphViewModel | null>(null);
+  const [loadedAnchorKey, setLoadedAnchorKey] = useState<string | null>(null);
   const [pagingNote, setPagingNote] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [malformedMessage, setMalformedMessage] = useState<string | null>(null);
@@ -125,6 +129,7 @@ export function ArchitectureGraphViewer(props: ArchitectureGraphViewerProps) {
     async function runLoad(): Promise<void> {
       setLoading(true);
       setGraph(null);
+      setLoadedAnchorKey(null);
       setPagingNote(null);
       setMalformedMessage(null);
       setFailure(null);
@@ -166,6 +171,9 @@ export function ArchitectureGraphViewer(props: ArchitectureGraphViewerProps) {
           result.note !== null && result.note.trim().length > 0 ? result.note : null;
 
         setGraph(result.graph);
+        if (effectiveAsOfMs === maxMs && result.temporalResolution?.resolvedRunId.toLowerCase() === rid.toLowerCase()) {
+          setLoadedAnchorKey(rid);
+        }
         setPagingNote(combined);
         setLoading(false);
 
@@ -191,6 +199,7 @@ export function ArchitectureGraphViewer(props: ArchitectureGraphViewerProps) {
       }
 
       setGraph(result.graph);
+      setLoadedAnchorKey(rid);
       setPagingNote(result.note);
       setLoading(false);
     }
@@ -291,6 +300,16 @@ export function ArchitectureGraphViewer(props: ArchitectureGraphViewerProps) {
           {pagingNote}
         </p>
       ) : null}
+      {loadedAnchorKey === props.runId.trim() && (!useTemporal || effectiveAsOfMs === maxMs)
+        && props.contradictionAlternatives && props.contradictionAlternatives.length > 0 ? (
+          <aside aria-label={CONTRADICTION_STATUS} className="rounded-md border border-al-border px-3 py-2">
+            <p className={OPERATOR_TYPOGRAPHY.body}>{CONTRADICTION_STATUS}</p>
+            <ul className="list-disc pl-4">
+              {props.contradictionAlternatives.map((values) => <li key={values}>Recorded alternatives: {values}</li>)}
+            </ul>
+            <p className={OPERATOR_TYPOGRAPHY.helper}>{CONTRADICTION_LIMIT}</p>
+          </aside>
+        ) : null}
       <GraphViewer graph={graph} runId={props.runId.trim()} presentation="operator" compactChrome />
       <div className="flex flex-wrap items-center gap-3">
         <Button type="button" variant="outline" size="sm" asChild>

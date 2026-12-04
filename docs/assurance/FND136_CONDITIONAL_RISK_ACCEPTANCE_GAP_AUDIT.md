@@ -1,0 +1,16 @@
+# FND-136 conditional risk acceptance gap audit
+
+Reviewed the ArchLucid master source at `c1cdebe1bf41fe02e9315af2b7ef92982bf982a9`. [PR #9266](https://github.com/joefrancisGA/ArchLucid/pull/9266) delivered the read-only evaluator and its focused cases. It did not change the waiver write/read contract or make a conditional approval a persisted product feature.
+
+| Area | What exists | What is still needed |
+| --- | --- | --- |
+| Scoped waiver lifecycle | [RiskExceptionRecord](../../ArchLucid.Contracts/Governance/RiskExceptionRecord.cs) retains an exception ID, tenant/workspace/project, finding, optional run/manifest, owner, creator, rationale, evidence reference, status and expiry. | Persist a versioned approval bound to the exact existing exception and finding scope. Distinguish approval authority from creator and owner. Keep factual severity/exposure separate from waiver coverage and finding disposition. |
+| Continuing applicability | [ConditionalRiskAcceptance](../../ArchLucid.Application/Governance/RiskExceptions/ConditionalRiskAcceptance.cs) checks an already approved basis and matching, current control receipt. It covers exact scope, independent approver, policy revision, resource/control identity, original severity and effective dates. | Establish a trusted producer and durable binding for baseline exposure and asset criticality, policy bounds, evidence-linked assumptions and reviewed predicates. The evaluator alone does not attest an approval or a receipt. |
+| Historical record | [Legacy renew](../../ArchLucid.Persistence/Data/Repositories/SqlRiskExceptionRepository.RenewExpireRetire.cs) updates the active row, including expiry and optionally rationale and evidence. The [service](../../ArchLucid.Application/Governance/RiskExceptionService.CreateRenew.cs) logs renewal. | Preserve an original approved basis and its evidence unchanged. On conditional renewal, retain the previous revision and require fresh scoped approval for changed coverage. Do not infer historical predicates or original severity from the current row. |
+| Legacy compatibility | A missing basis yields unverified in the existing evaluator. The [FND-140 harness](FND140_CONDITIONAL_RISK_ACCEPTANCE.md) has independent legacy, expiry and isolation cases. | Prove old records round-trip without acquiring conditional coverage. Preserve legacy record history and its current semantics, and test the boundary through real SQL create/read/renew/revoke. The synthetic suite is not that proof. |
+
+## First implementation slice
+
+Reuse the existing risk exception and approval boundary. Add an append-only, versioned conditional-approval basis linked to the exact scoped exception and its predecessor revision. Start with a read-only projection separating legacy/no-basis, verified basis and unreadable/unsupported basis before any suppression behavior changes. Exercise old-row compatibility, expired and revoked exceptions, missing/foreign evidence, distinct approver, immutable history and non-widening renewal with scoped SQL tests.
+
+This is the dependency for FND-137 change-driven revalidation. FND-138 materiality and FND-139 notifications remain separate. No stored exception, live delivery or coverage rule is changed by this audit.

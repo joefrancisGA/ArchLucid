@@ -2,6 +2,8 @@ using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Requests;
 using ArchLucid.Core.Tenancy;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.Tenancy;
 
 /// <summary>
@@ -76,7 +78,7 @@ public static class TrialVerticalWelcomeRequestFactory
         string trimmed = industryVerticalOther.Trim();
 
         if (trimmed.Length > 200)
-            trimmed = trimmed[..200];
+            trimmed = UnicodeTextBoundary.ScalarPrefix(trimmed, 200);
 
         return trimmed;
     }

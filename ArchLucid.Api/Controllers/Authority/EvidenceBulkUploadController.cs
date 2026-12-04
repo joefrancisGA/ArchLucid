@@ -81,7 +81,8 @@ public sealed class EvidenceBulkUploadController(
         IReadOnlyList<IFormFile> batchFiles = BulkEvidenceUploadBatchSelector.SelectBatch(
             allFiles,
             paginationToken,
-            uploadOptions.EvidenceBulkUploadBatchSize);
+            uploadOptions.EvidenceBulkUploadBatchSize,
+            out int fileIndexOffset);
         BulkEvidenceUploadFormFileCollection files = new(batchFiles);
 
         string partitionKey = RateLimitingRolePartitionBuilder.ResolveClientPartitionKey(HttpContext);
@@ -102,9 +103,13 @@ public sealed class EvidenceBulkUploadController(
             cancellationToken,
             HttpContext.TraceIdentifier);
 
+        BulkEvidenceUploadInputOutcome[] fileOutcomes = result.FileOutcomes
+            .Select(outcome => outcome with { FileIndex = outcome.FileIndex + fileIndexOffset })
+            .ToArray();
+
         if (result.Succeeded)
         {
-            return Ok(new { evidenceItemIds = result.UploadedEvidenceItemIds });
+            return Ok(new { evidenceItemIds = result.UploadedEvidenceItemIds, fileOutcomes });
         }
 
         if (result.ErrorCode == ProblemErrorCodes.RunNotFound)
@@ -122,6 +127,12 @@ public sealed class EvidenceBulkUploadController(
             return this.BadRequestProblem(result.FailureDetail ?? "Validation failed.", ProblemTypes.ValidationFailed);
         }
 
-        return this.BadRequestProblem(result.FailureDetail ?? "Upload failed.");
+        return this.BadRequestProblem(
+            result.FailureDetail ?? "Upload failed.",
+            extensions: fileOutcomes.Length == 0 ? null : new Dictionary<string, object?>
+            {
+                ["fileOutcomes"] = fileOutcomes,
+                ["evidenceItemIds"] = result.UploadedEvidenceItemIds,
+            });
     }
 }

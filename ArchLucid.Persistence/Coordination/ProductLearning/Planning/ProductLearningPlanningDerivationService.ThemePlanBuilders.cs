@@ -2,6 +2,8 @@ using ArchLucid.Contracts.Abstractions.ProductLearning;
 using ArchLucid.Contracts.ProductLearning;
 using ArchLucid.Contracts.ProductLearning.Planning;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Persistence.Coordination.ProductLearning.Planning;
 
 public sealed partial class ProductLearningPlanningDerivationService
@@ -138,32 +140,39 @@ public sealed partial class ProductLearningPlanningDerivationService
         return ProductLearningPilotSignalRepositoryCore.TruncateForDisplay(body, maxSummaryUtf16Chars);
     }
 
-    private static string NormalizeThemeKey(string? aggregateKey, string? patternFallback, string titleFallback)
+    internal static (string Key, string? LegacyKey) NormalizeThemeKey(
+        string? aggregateKey,
+        string? patternFallback,
+        string titleFallback)
     {
-        string? raw = aggregateKey;
+        string? raw = string.IsNullOrWhiteSpace(aggregateKey) ? patternFallback : aggregateKey;
+        int limit = ThemeKeyMaxChars;
 
-        if (string.IsNullOrWhiteSpace(raw))
-            raw = patternFallback;
+        bool titleKey = string.IsNullOrWhiteSpace(raw);
+        if (titleKey)
+        {
+            string title = titleFallback.Trim();
+            if (title.Length == 0)
+                return ("opp:untitled-rollup", null);
 
-        if (string.IsNullOrWhiteSpace(raw))
-            raw = SlugFromTitleFallback(titleFallback);
+            const string prefix = "opp:title:";
+            raw = prefix + title;
+            // Retain the old title-fallback budget, including its additional headroom.
+            limit = prefix.Length + ThemeKeyMaxChars - 15;
+        }
 
-        string trimmed = raw.Trim();
-
-        return trimmed.Length <= ThemeKeyMaxChars ? trimmed : trimmed[..ThemeKeyMaxChars];
-
+        string trimmed = raw!.Trim();
+        string key = UnicodeTextBoundary.ScalarPrefix(trimmed, limit);
+        string? legacyKey = trimmed.Length > limit && char.IsSurrogatePair(trimmed, limit - 1)
+            ? trimmed[..limit]
+            : null;
+        return (titleKey ? key.TrimEnd() : key, legacyKey);
     }
 
-    private static string SlugFromTitleFallback(string title)
-
-    {
-
-        string t = title.Trim();
-
-
-        return t.Length == 0 ? "opp:untitled-rollup" : "opp:title:" + t[..Math.Min(t.Length, ThemeKeyMaxChars - 15)];
-
-    }
+    internal static bool ContainsThemeKey(IReadOnlySet<string> existingKeys, string key, string? legacyKey) =>
+        existingKeys.Contains(key)
+        || (legacyKey is not null
+            && (existingKeys.Contains(legacyKey) || existingKeys.Contains(legacyKey[..^1] + '\uFFFD')));
 
     private static string? TruncateNullable(string? value, int maxChars)
 
@@ -175,7 +184,7 @@ public sealed partial class ProductLearningPlanningDerivationService
         string t = value.Trim();
 
 
-        return t.Length <= maxChars ? t : t[..maxChars];
+        return UnicodeTextBoundary.ScalarPrefix(t, maxChars);
 
     }
 

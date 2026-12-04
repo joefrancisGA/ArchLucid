@@ -23,7 +23,6 @@ const BUYER_CTO_DEMO_TOUR_PRESENTER_SUMMARY_LINES: readonly string[] = [
   "Show the board condensed outcomes, posture, and monitored risks — the diligence starting point.",
   "Open the signed package: decisions, findings, and downloadable deliverables.",
   "Trace evidence → findings → decisions in the graph — not a chat transcript.",
-  "Walk segregation of duties, approvals, and policy enforcement for this review.",
   "Close with the append-only audit trail and export for GRC follow-up.",
 ];
 
@@ -31,8 +30,7 @@ const BUYER_CTO_DEMO_TOUR_PRESENTER_SCRIPTS: readonly string[] = [
   "What you are seeing is the sponsor report for the Claims Intake Modernization review. Every number here comes from a structured analysis of the submitted architecture brief, not from a consultant slide deck. The monitored risks at the bottom are explicitly tracked — they are accepted with monitoring, not ignored. If you want proof, I can open any finding and show the evidence that backs it.",
   "This finalized review record is the versioned record of decisions, findings, and downloadable deliverables for this review. Sponsors receive the same artifact your approval team signed off on — nothing is regenerated silently after sign-off. Notice the review record version and export bundle: those are what GRC and architecture boards attach to their decision records.",
   "The evidence trail links inputs through findings to decisions — this is traceability, not a chat transcript. Each node in the graph maps to a persisted artifact in the audit record. That is how we answer “why did the AI recommend this?” without asking you to trust a black box.",
-  "Resolve outcomes shows segregation of duties: the requester and approver are different principals. Policy packs enforced during the review are visible here, along with the approval state for this review. This is the control surface enterprise security teams expect before production changes.",
-  "The audit trail is append-only — every create, execute, commit, and export event is durable and searchable. You can filter by this review and export for GRC follow-up. This closes the loop: sponsor outcomes, signed package, evidence, approval, and compliance record in one walkthrough.",
+  "The audit trail is append-only and shows the events recorded for this review, including approval decisions when available. Filter by this review to trace the recorded sequence. Export the evidence bundle for GRC follow-up.",
 ];
 
 export function buyerCtoDemoTourPresenterLine(stepIndex: number): string {
@@ -59,7 +57,7 @@ export function resolveBuyerCtoDemoTourNavigation(pathname: string): BuyerCtoDem
       stepIndex: null,
       stepCount,
       summaryLine: "Off the CTO demo path",
-      presenterLine: "Return to the sponsor report to continue the five-step diligence walkthrough.",
+      presenterLine: `Return to the sponsor report to continue the ${stepCount}-step diligence walkthrough.`,
       presenterScript: buyerCtoDemoTourPresenterScript(0),
       prev: null,
       next: { label: defs[0].label, href: defs[0].href },

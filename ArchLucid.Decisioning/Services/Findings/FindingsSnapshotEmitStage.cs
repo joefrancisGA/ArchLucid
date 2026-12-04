@@ -1,4 +1,5 @@
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Diagnostics;
 using ArchLucid.Core.Findings;
 using ArchLucid.Decisioning.Findings;
@@ -27,6 +28,7 @@ public sealed partial class FindingsSnapshotEmitStage(ILogger<FindingsSnapshotEm
             || snapshot.InsightDensityCuration?.HeldCheckLedgerEntries.Any(entry => entry.InputCode == HeldCheckInputCode.AzureInventoryZip
                 && entry.EngineTypes.Any(engine => string.Equals(engine, "azure-inventory-security-baseline", StringComparison.OrdinalIgnoreCase))) == true;
         snapshot.ResourceCoverage = context.AnalysisContext?.HeldCheckLedger?.ResourceCoverage;
+        ApplyRecordedResourceContradictions(context, snapshot);
         ApplyProseAssumptionRegister(context, snapshot);
         ApplyProseAssumptionHeldCheckAsks(context, snapshot);
 
@@ -52,6 +54,27 @@ public sealed partial class FindingsSnapshotEmitStage(ILogger<FindingsSnapshotEm
             snapshot.SchemaVersion);
 
         return Task.FromResult(snapshot);
+    }
+
+    private static void ApplyRecordedResourceContradictions(FindingsStageContext context, FindingsSnapshot snapshot)
+    {
+        var batch = context.AnalysisContext?.HeldCheckLedger?.ResourceContradictions;
+        if (batch is null || (snapshot.HasRecordedGenerationStatus && snapshot.GenerationStatus != FindingsSnapshotGenerationStatus.Generating)
+            || batch.RunId == Guid.Empty || batch.RunId != context.RunId || batch.RunId != snapshot.RunId
+            || batch.ContextSnapshotId == Guid.Empty || batch.ContextSnapshotId != context.ContextSnapshotId
+            || batch.ContextSnapshotId != snapshot.ContextSnapshotId || batch.EvidenceArtifactId == Guid.Empty
+            || batch.EvidenceArtifactId != snapshot.ResourceCoverage?.EvidenceArtifactId)
+            return;
+
+        HashSet<string> existing = snapshot.ChecklistCoverage.Select(finding => finding.FindingId).ToHashSet(StringComparer.Ordinal);
+        foreach (var note in batch.Notes)
+        {
+            if (note.FindingType == AuthorityAnalysisCoverage.ScopedContradictionFindingType
+                && note.PolicyRuleId == AuthorityAnalysisCoverage.ScopedContradictionRuleId
+                && note.Classification == FindingClassification.ChecklistCoverage
+                && note.EnforcementTier == FindingEnforcementTier.Advisory && existing.Add(note.FindingId))
+                snapshot.ChecklistCoverage.Add(note);
+        }
     }
 
     private static void ApplyHeldCheckLedger(FindingsStageContext context, FindingsSnapshot snapshot)

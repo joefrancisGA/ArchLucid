@@ -126,3 +126,16 @@ variable "managed_key_vault_secret_ttl_days" {
     error_message = "managed_key_vault_secret_ttl_days must be between 30 and 730."
   }
 }
+
+# FinOps tag keys (TB-910) — merged via archlucid-finops-tags module.
+variable "finops_environment" {
+  type        = string
+  default     = ""
+  description = "Optional Environment tag for cost allocation."
+}
+
+variable "finops_cost_center" {
+  type        = string
+  default     = ""
+  description = "Optional CostCenter tag for chargeback."
+}

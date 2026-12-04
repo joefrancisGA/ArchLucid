@@ -96,13 +96,31 @@ public static class DefaultPolicyPackBundledManifest
 
     private static string ResolveMetadata(PolicyPackContentDocument document, string key, string fileName)
     {
-        if (document.Metadata is not null &&
-            document.Metadata.TryGetValue(key, out string? value) &&
-            !string.IsNullOrWhiteSpace(value))
-            return value.Trim();
-
-        throw new InvalidOperationException(
+        return ReadDisplayMetadata(document, key) ?? throw new InvalidOperationException(
             $"Policy pack content '{fileName}' is missing required metadata key '{key}'.");
+    }
+
+    internal static string? ReadDisplayMetadata(PolicyPackContentDocument document, string key)
+    {
+        if (document.Metadata.TryGetValue(key, out string? value))
+            return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+        // Deserialization may supply an ordinal dictionary. Preserve the original keys and
+        // prefer the canonical spelling, accepting a fallback only when it is unambiguous.
+        bool matched = false;
+        foreach ((string candidateKey, string candidateValue) in document.Metadata)
+        {
+            if (!string.Equals(candidateKey, key, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            if (matched)
+                return null;
+
+            value = candidateValue;
+            matched = true;
+        }
+
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
 
     private sealed class BundledManifestDocument

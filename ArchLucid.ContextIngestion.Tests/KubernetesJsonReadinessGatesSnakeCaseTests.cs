@@ -47,4 +47,37 @@ public sealed class KubernetesJsonReadinessGatesSnakeCaseTests
         CanonicalObject deployment = result.Should().ContainSingle().Subject;
         deployment.Properties["k8s.readinessgate"].Should().Be("example.com/feature");
     }
+
+    [Fact]
+    public async Task ParseAsync_skips_blank_readiness_gate_before_matching_condition()
+    {
+        InfrastructureDeclarationReference declaration = new()
+        {
+            Name = "readiness-gates-blank-first.json",
+            Format = "kubernetes-json",
+            Content = """
+                      {
+                        "apiVersion": "apps/v1",
+                        "kind": "Deployment",
+                        "metadata": { "name": "worker", "namespace": "example" },
+                        "spec": {
+                          "template": {
+                            "spec": {
+                              "readiness_gates": [
+                                { "condition_type": "\u2003 " },
+                                { "condition_type": "example.com/feature" }
+                              ],
+                              "containers": [{ "name": "app", "image": "nginx" }]
+                            }
+                          }
+                        }
+                      }
+                      """
+        };
+
+        IReadOnlyList<CanonicalObject> objects = await _sut.ParseAsync(declaration, CancellationToken.None);
+
+        CanonicalObject deployment = objects.Should().ContainSingle().Subject;
+        deployment.Properties.Should().Contain("k8s.readinessgate", "example.com/feature");
+    }
 }

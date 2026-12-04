@@ -33,7 +33,7 @@ export function sortPricingQuoteAgingRows(rows: PricingQuoteAgingRow[]): Pricing
       return leftRank - rightRank;
     }
 
-    return right.ageHours - right.ageHours;
+    return right.ageHours - left.ageHours;
   });
 }
 

@@ -67,7 +67,15 @@ public static class AgentCompletionStreamingBridge
         if (string.IsNullOrEmpty(full))
             yield break;
 
-        for (int i = 0; i < full.Length; i += SimulatedChunkSize)
-            yield return full.Substring(i, Math.Min(SimulatedChunkSize, full.Length - i));
+        for (int i = 0; i < full.Length;)
+        {
+            int length = Math.Min(SimulatedChunkSize, full.Length - i);
+            int end = i + length;
+            if (end < full.Length && char.IsSurrogatePair(full, end - 1))
+                length--;
+
+            yield return full.Substring(i, length);
+            i += length;
+        }
     }
 }

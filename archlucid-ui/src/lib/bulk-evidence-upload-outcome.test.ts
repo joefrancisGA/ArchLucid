@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildBulkEvidenceUploadSummary,
+  bulkEvidenceRetryableFiles,
   mapBulkEvidenceFileOutcomes,
   parsePartialUploadCountFromDetail,
+  resolveBulkEvidenceUploadSummary,
 } from "./bulk-evidence-upload-outcome";
 import { BULK_EVIDENCE_UPLOAD_EMPTY_FILE_REASON } from "@/lib/bulk-evidence-upload-copy";
 
@@ -53,4 +55,59 @@ describe("bulk-evidence-upload-outcome", () => {
     expect(summary.failedCount).toBe(1);
     expect(summary.message).toContain("1 of 2");
   });
+  it("keeps each archive entry on its original multipart input, even with duplicate filenames", () => {
+    const files = [new File(["zip"], "same.zip"), new File(["text"], "same.zip")];
+    const summary = resolveBulkEvidenceUploadSummary(files, 200, JSON.stringify({
+      evidenceItemIds: ["first", "second", "plain"],
+      fileOutcomes: [
+        { fileIndex: 1, status: "uploaded", evidenceItems: [{ evidenceItemId: "plain", fileName: "same.zip" }] },
+        { fileIndex: 0, status: "uploaded", evidenceItems: [
+          { evidenceItemId: "first", fileName: "first.txt" },
+          { evidenceItemId: "second", fileName: "second.txt" },
+        ] },
+      ],
+    }))!;
+
+    expect(summary.uploadedCount).toBe(2);
+    expect(summary.failedCount).toBe(0);
+    expect(summary.outcomes.map((row) => row.evidenceItems?.map((item) => item.evidenceItemId)))
+      .toEqual([["first", "second"], ["plain"]]);
+  });
+
+  it("does not offer to retry a partially stored ZIP, but retains an input that was not attempted", () => {
+    const empty = new File([], "empty.txt");
+    const zip = new File(["archive"], "archive.zip");
+    const waiting = new File(["text"], "waiting.txt");
+    const files = [empty, zip, waiting];
+    const summary = resolveBulkEvidenceUploadSummary(files, 400, JSON.stringify({
+      fileOutcomes: [
+        { fileIndex: 0, status: "skipped", evidenceItems: [] },
+        { fileIndex: 1, status: "partial", evidenceItems: [{ evidenceItemId: "one", fileName: "one.txt" }] },
+        { fileIndex: 2, status: "notAttempted", evidenceItems: [] },
+      ],
+    }))!;
+
+    expect(summary.uploadedCount).toBe(0);
+    expect(summary.isPartial).toBe(true);
+    expect(summary.message).toContain("Some archive entries were stored");
+    expect(summary.evidenceItemIds).toEqual(["one"]);
+    expect(bulkEvidenceRetryableFiles(files, summary)).toEqual([waiting]);
+  });
+
+  it.each([
+    [200, { evidenceItemIds: ["a", "b"] }],
+    [400, { detail: "An error occurred during upload. 3 of 2 files were uploaded." }],
+    [400, { detail: "An error occurred during upload. 2 of 2 files were uploaded.", fileOutcomes: [
+      { fileIndex: 0, status: "uploaded", evidenceItems: [{ evidenceItemId: "a", fileName: "a.txt" }] },
+      { fileIndex: 0, status: "failed", evidenceItems: [] },
+    ] }],
+  ] as const)("does not infer ZIP storage from an absent or invalid receipt (%s)", (status, body) => {
+    const files = [new File(["zip"], "archive.zip"), new File(["text"], "later.txt")];
+    const summary = resolveBulkEvidenceUploadSummary(files, status, JSON.stringify(body))!;
+
+    expect(summary.uploadedCount).toBe(0);
+    expect(summary.outcomes.map((outcome) => outcome.status)).toEqual(["unconfirmed", "unconfirmed"]);
+    expect(bulkEvidenceRetryableFiles(files, summary)).toEqual([]);
+  });
+
 });

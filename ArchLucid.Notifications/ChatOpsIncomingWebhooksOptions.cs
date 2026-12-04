@@ -53,4 +53,43 @@ public sealed class ChatOpsIncomingWebhooksOptions
         get;
         set;
     }
+
+    /// <summary>
+    ///     When true together with <see cref="TeamsIncomingWebhookAbsoluteUri"/>, notifies Teams when a governance
+    ///     approval request is submitted.
+    /// </summary>
+    public bool TeamsNotifyOnGovernanceApprovalSubmitted
+    {
+        get;
+        set;
+    }
+
+    /// <summary>
+    ///     When true together with <see cref="SlackIncomingWebhookAbsoluteUri"/>, notifies Slack when a governance
+    ///     approval request is submitted.
+    /// </summary>
+    public bool SlackNotifyOnGovernanceApprovalSubmitted
+    {
+        get;
+        set;
+    }
+
+    /// <summary>
+    ///     Signing secret for short-lived HMAC tokens on inbound Teams governance actions. When absent, outbound Teams
+    ///     cards omit action buttons and the interactivity endpoint rejects all requests.
+    /// </summary>
+    public string? TeamsActionSigningSecret
+    {
+        get;
+        set;
+    }
+
+    /// <summary>
+    ///     Public HTTPS callback URL for Teams governance card <c>HttpPOST</c> actions (ArchLucid API route).
+    /// </summary>
+    public string? TeamsGovernanceInteractivityCallbackAbsoluteUri
+    {
+        get;
+        set;
+    }
 }

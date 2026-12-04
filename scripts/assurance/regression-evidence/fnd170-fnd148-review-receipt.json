@@ -1,0 +1,55 @@
+{
+  "revision": "c1ba909ad27c967250e73f023c410fab61370001",
+  "status": "incomplete",
+  "consumers": [
+    {
+      "consumer": "dependency projection and operational evaluator",
+      "check": "ArchLucid.Application.Tests.InfraEvidence.OperationalDependencyConcentrationTests.Two_alternatives_survive_a_replica_loss_but_not_their_common_dependency",
+      "required_level": "component",
+      "status": "verified",
+      "observations": [
+        {
+          "outcome": "Passed",
+          "attempt": 1,
+          "level": "component",
+          "revision": "c1ba909ad27c967250e73f023c410fab61370001",
+          "sha256": "90ac8c6712383ee669434f5d0378e289ebdc1dc67b31db588af808575e1d4ac8",
+          "command": "dotnet vstest fnd148-evidence/ArchLucid.Application.Tests.dll /TestCaseFilter:FullyQualifiedName~OperationalDependencyConcentrationTests '/Logger:trx;LogFileName=fnd148-evidence.trx'"
+        }
+      ]
+    },
+    {
+      "consumer": "snapshot binding and incomplete-coverage projection",
+      "check": "ArchLucid.Application.Tests.InfraEvidence.OperationalDependencyConcentrationTests.Incomplete_topology_preserves_uncertainty_and_foreign_snapshot_is_not_compared",
+      "required_level": "component",
+      "status": "verified",
+      "observations": [
+        {
+          "outcome": "Passed",
+          "attempt": 1,
+          "level": "component",
+          "revision": "c1ba909ad27c967250e73f023c410fab61370001",
+          "sha256": "90ac8c6712383ee669434f5d0378e289ebdc1dc67b31db588af808575e1d4ac8",
+          "command": "dotnet vstest fnd148-evidence/ArchLucid.Application.Tests.dll /TestCaseFilter:FullyQualifiedName~OperationalDependencyConcentrationTests '/Logger:trx;LogFileName=fnd148-evidence.trx'"
+        }
+      ]
+    },
+    {
+      "consumer": "mounted product consumer",
+      "check": "ArchLucid.Application.Tests.InfraEvidence.OperationalDependencyConcentrationTests.Two_alternatives_survive_a_replica_loss_but_not_their_common_dependency",
+      "required_level": "mounted",
+      "status": "insufficient-integration",
+      "observations": [
+        {
+          "outcome": "Passed",
+          "attempt": 1,
+          "level": "component",
+          "revision": "c1ba909ad27c967250e73f023c410fab61370001",
+          "sha256": "90ac8c6712383ee669434f5d0378e289ebdc1dc67b31db588af808575e1d4ac8",
+          "command": "dotnet vstest fnd148-evidence/ArchLucid.Application.Tests.dll /TestCaseFilter:FullyQualifiedName~OperationalDependencyConcentrationTests '/Logger:trx;LogFileName=fnd148-evidence.trx'"
+        }
+      ]
+    }
+  ],
+  "scope": "declared-tests-and-artifacts-only"
+}

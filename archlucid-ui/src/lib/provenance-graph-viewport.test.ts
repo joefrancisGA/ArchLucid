@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  applyProvenanceZoomAtPoint,
   clampProvenanceZoom,
   computeFitToViewTransform,
   PROVENANCE_GRAPH_FIT_PADDING_PX,
@@ -27,6 +28,16 @@ describe("provenance graph viewport", () => {
     expect(clampProvenanceZoom(0.1)).toBe(PROVENANCE_GRAPH_MIN_ZOOM);
     expect(clampProvenanceZoom(10)).toBe(PROVENANCE_GRAPH_MAX_ZOOM);
     expect(clampProvenanceZoom(1)).toBe(1);
+  });
+
+  it("keeps the same graph point under the pointer when zoom hits its upper limit", () => {
+    const current = { scale: 1.5, translateX: 20, translateY: -10 };
+    // Graph point (80, 40) starts at viewport coordinates (140, 50).
+    const next = applyProvenanceZoomAtPoint(current, 10, 140, 50);
+
+    expect(next.scale).toBe(PROVENANCE_GRAPH_MAX_ZOOM);
+    expect(80 * next.scale + next.translateX).toBeCloseTo(140, 6);
+    expect(40 * next.scale + next.translateY).toBeCloseTo(50, 6);
   });
 
   it("does not shrink initial fit below the legibility floor", () => {

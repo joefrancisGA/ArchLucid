@@ -74,6 +74,11 @@ function verificationStatusTag(
 }
 
 export function HelpAzurePermissionsVerificationPanel(props: HelpAzurePermissionsVerificationPanelProps) {
+  // Do not retain a permission verdict or accept a late result against a different subscription.
+  return <ScopedAzurePermissionsVerificationPanel key={props.subscriptionId?.trim() ?? ""} {...props} />;
+}
+
+function ScopedAzurePermissionsVerificationPanel(props: HelpAzurePermissionsVerificationPanelProps) {
   const router = useRouter();
   const pathname = usePathname() ?? "/";
   const searchParams = useSearchParams();
@@ -112,7 +117,7 @@ export function HelpAzurePermissionsVerificationPanel(props: HelpAzurePermission
   }, [helpAzurePermissionsTechnicalDetailsOpenParam]);
 
   const verify = useCallback(async () => {
-    if (!hasSubscription) {
+    if (!canRunValidation || !hasSubscription) {
       return;
     }
 
@@ -129,7 +134,7 @@ export function HelpAzurePermissionsVerificationPanel(props: HelpAzurePermission
       const sanitized = sanitizeHostedAzureValidationError(error);
       setState(verificationStateFromReason(sanitized));
     }
-  }, [hasSubscription, subscriptionId]);
+  }, [canRunValidation, hasSubscription, subscriptionId]);
 
   return (
     <section className="space-y-3" data-testid="azure-permissions-verify-section" aria-labelledby="azure-permissions-verify-heading">
@@ -195,6 +200,21 @@ export function HelpAzurePermissionsVerificationPanel(props: HelpAzurePermission
           {state.message}
         </p>
       )}
+      {state.status === "missing" ? (
+        <dl className={cn("m-0 grid gap-1 text-al-text-secondary", OPERATOR_TYPOGRAPHY.body)}
+          data-testid="azure-permissions-inventory-read-diagnosis">
+          <dt className="font-medium">Read to check</dt>
+          <dd className="m-0">List Azure resources in the selected subscription (Microsoft.Resources/subscriptions/resources/read).</dd>
+          <dt className="font-medium">Evidence affected</dt>
+          <dd className="m-0">This validation did not establish subscription inventory or configuration metadata.</dd>
+          <dt className="font-medium">Narrowest next step</dt>
+          <dd className="m-0">
+            Check the federated identity first. If Azure denied the inventory operation, ask an Azure administrator
+            to confirm the documented read-only permissions at the selected subscription. This result alone does not
+            identify a missing role assignment, and this page does not grant one.
+          </dd>
+        </dl>
+      ) : null}
       {state.status === "failed" && state.technicalDetail ? (
         <details
           className="rounded-md border border-neutral-200 px-3 py-2 dark:border-neutral-800"

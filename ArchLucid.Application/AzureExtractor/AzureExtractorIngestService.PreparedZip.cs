@@ -2,6 +2,8 @@ using ArchLucid.Application.AzureExtractor.Stages;
 
 using Microsoft.AspNetCore.Http;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.AzureExtractor;
 
 public sealed partial class AzureExtractorIngestService
@@ -17,7 +19,7 @@ public sealed partial class AzureExtractorIngestService
     private static string NormalizeZipFileName(string? fileName)
     {
         string safeName = string.IsNullOrWhiteSpace(fileName) ? "package.zip" : Path.GetFileName(fileName.Trim());
-        if (safeName.Length > 400) safeName = safeName[..400];
+        if (safeName.Length > 400) safeName = UnicodeTextBoundary.ScalarPrefix(safeName, 400);
         if (!string.Equals(Path.GetExtension(safeName), ".zip", StringComparison.OrdinalIgnoreCase)) safeName += ".zip";
         return safeName;
     }

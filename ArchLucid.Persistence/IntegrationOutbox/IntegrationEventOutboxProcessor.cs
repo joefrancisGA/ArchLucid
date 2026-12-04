@@ -10,6 +10,8 @@ using Microsoft.Extensions.Options;
 
 using Serilog.Context;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Persistence.IntegrationOutbox;
 
 /// <inheritdoc cref="IIntegrationEventOutboxProcessor" />
@@ -81,6 +83,7 @@ public sealed class IntegrationEventOutboxProcessor(
 
         using IDisposable _ = LogContext.PushProperty("CorrelationId", correlationId);
 
+        string? attemptedTransport = null;
         try
         {
             IntegrationEventOutboxManifestHashGuard.EnsureRunScopedPayloadIncludesManifestHashOrThrow(
@@ -92,6 +95,8 @@ public sealed class IntegrationEventOutboxProcessor(
                     entry.EventType,
                     entry.PayloadUtf8);
 
+            attemptedTransport = publisher is IIntegrationEventTransportDescriptor
+                { Transport: IntegrationEventTransport.AzureServiceBus } ? "azure-service-bus" : null;
             await publisher.PublishAsync(
                 entry.EventType,
                 entry.PayloadUtf8,
@@ -99,6 +104,7 @@ public sealed class IntegrationEventOutboxProcessor(
                 applicationProperties,
                 ct).ConfigureAwait(false);
 
+            attemptedTransport = null; // A persistence failure after a successful publish is not a transport failure.
             await outbox.MarkProcessedAsync(entry.OutboxId, ct).ConfigureAwait(false);
             ArchLucidInstrumentation.RecordIntegrationEventDeliverySuccess(entry.EventType);
         }
@@ -111,7 +117,7 @@ public sealed class IntegrationEventOutboxProcessor(
 
             if (err.Length > 2048)
 
-                err = err[..2048];
+                err = UnicodeTextBoundary.ScalarPrefix(err, 2048);
 
 
             if (newRetryCount >= maxAttempts)
@@ -126,10 +132,11 @@ public sealed class IntegrationEventOutboxProcessor(
 
                 _logger.LogError(
                     ex,
-                    "Integration event outbox dead-lettered after {RetryCount} failures (outbox {OutboxId}, event {EventType}).",
+                    "Integration event outbox dead-lettered after {RetryCount} failures (outbox {OutboxId}, event {EventType}, failed transport {FailedTransport}).",
                     newRetryCount,
                     entry.OutboxId,
-                    entry.EventType);
+                    entry.EventType,
+                    attemptedTransport ?? "unknown");
             }
             else
             {

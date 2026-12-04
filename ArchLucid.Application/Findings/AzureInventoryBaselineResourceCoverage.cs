@@ -3,7 +3,9 @@ using System.Text;
 using System.Text.Json;
 
 using ArchLucid.ArtifactSynthesis.Classifiers;
+using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Common;
+using ArchLucid.Contracts.Findings;
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Core.InfraEvidence.AnalyticalCapabilities;
 using ArchLucid.Decisioning.Governance.PolicyPacks;
@@ -13,7 +15,7 @@ using static ArchLucid.Core.InfraEvidence.AnalyticalCapabilities.ResourceAnalysi
 
 namespace ArchLucid.Application.Findings;
 
-/// <summary>Captures coverage in the existing baseline classifier iteration, without re-running analysis or retaining input values.</summary>
+/// <summary>Captures coverage in the existing baseline classifier iteration, without re-running analysis.</summary>
 internal sealed class AzureInventoryBaselineResourceCoverage(AnalyticalCapabilityRegistry registry, Binding binding,
     IReadOnlySet<string> activeRuleIds)
 {
@@ -23,6 +25,7 @@ internal sealed class AzureInventoryBaselineResourceCoverage(AnalyticalCapabilit
     private readonly List<Resource> _resources = [];
     private readonly List<Receipt> _receipts = [];
     private readonly AzureStorageBlobObservationConflicts _blobConflicts = new();
+    private int _nextRowIndex;
 
 
     private const string DataProtection = "data-protection";
@@ -40,6 +43,7 @@ internal sealed class AzureInventoryBaselineResourceCoverage(AnalyticalCapabilit
 
     public void Record(JsonElement row, InventorySecurityBaselineFinding? finding)
     {
+        int rowIndex = _nextRowIndex++;
         string identity = Text(row, "resourceId");
         string type = Text(row, "resourceType");
         string name = Text(row, "name");
@@ -53,7 +57,7 @@ internal sealed class AzureInventoryBaselineResourceCoverage(AnalyticalCapabilit
 
         if (DeclarationSignalPolicyGate.ShouldEmitTheme(DataProtection, activeRuleIds)
             && ReadBlobAccess(properties) is bool value)
-            _blobConflicts.Observe(identity, type, value);
+            _blobConflicts.Observe(identity, type, value, rowIndex);
 
         var rules = registry.Registrations.FirstOrDefault(r => r.Deployment.Release == _engine.Release)?.Declaration.Rules ?? [];
 
@@ -90,6 +94,10 @@ internal sealed class AzureInventoryBaselineResourceCoverage(AnalyticalCapabilit
         new ResourceAnalysisCoverageEvaluator(registry).Assess(
             binding, new(binding, Capture.Complete, _resources), _engine, _receipts, cancellationToken),
         cancellationToken);
+
+    public RecordedResourceContradictions? BuildRecordedContradictions(FindingAnalysisContext context) =>
+        AzureStorageCaptureConflictNotes.Create(binding, context.RunId, context.ContextSnapshotId,
+            _blobConflicts.RecordedConflicts);
 
     private static bool? ReadBlobAccess(JsonElement properties)
     {

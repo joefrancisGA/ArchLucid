@@ -58,4 +58,23 @@ public sealed class DiagramForestPeeringEdgeDirectorTests
         clientNodeId.Should().Be("spoke");
         serverNodeId.Should().Be("hub");
     }
+
+    [Fact]
+    public void ResolveClientToServerEndpoints_preserves_recorded_direction_when_roles_and_degree_are_tied()
+    {
+        DiagramNode from = new() { NodeId = "recorded-origin", Label = "vnet-east-one" };
+        DiagramNode to = new() { NodeId = "recorded-destination", Label = "vnet-east-two" };
+        DiagramEdge edge = new() { FromNodeId = from.NodeId, ToNodeId = to.NodeId, Label = "peering" };
+        Dictionary<string, DiagramNode> nodesById = new(StringComparer.Ordinal)
+        {
+            [from.NodeId] = from,
+            [to.NodeId] = to,
+        };
+
+        (string clientNodeId, string serverNodeId) = DiagramForestPeeringEdgeDirector.ResolveClientToServerEndpoints(
+            edge, [from, to], nodesById, [edge]);
+
+        clientNodeId.Should().Be("recorded-origin");
+        serverNodeId.Should().Be("recorded-destination");
+    }
 }

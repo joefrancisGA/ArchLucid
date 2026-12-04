@@ -1,0 +1,123 @@
+# TB-913 — scheduled plan-only drift detection for Terraform roots with remote backends.
+name: Terraform drift (scheduled)
+
+on:
+  schedule:
+    - cron: "0 14 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  issues: write
+
+env:
+  TF_IN_AUTOMATION: true
+
+jobs:
+  plan-roots:
+    runs-on: ubuntu-latest
+    environment: dev
+    strategy:
+      fail-fast: false
+      matrix:
+        root:
+          - infra/terraform-acr
+          - infra/terraform-cosmos
+          - infra/terraform-monitoring
+          - infra/terraform-redis
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
+
+      - uses: azure/login@v3
+        continue-on-error: true
+        id: azure
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Terraform init and plan (${{ matrix.root }})
+        id: plan
+        working-directory: ${{ matrix.root }}
+        continue-on-error: true
+        run: |
+          set +e
+          if [ "${{ steps.azure.outcome }}" != "success" ]; then
+            echo "skip_reason=no_azure_login" >> "$GITHUB_OUTPUT"
+            echo "Azure OIDC login unavailable; drift plan skipped for this root."
+            exit 0
+          fi
+          terraform init -input=false
+          if [ $? -ne 0 ]; then
+            echo "skip_reason=init_failed" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          terraform plan -input=false -detailed-exitcode -no-color -lock=false
+          code=$?
+          if [ "$code" -eq 2 ]; then
+            echo "drift_detected=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$code" -ne 0 ]; then
+            echo "skip_reason=plan_failed" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "drift_detected=false" >> "$GITHUB_OUTPUT"
+
+      - name: Open drift issue
+        if: steps.plan.outputs.drift_detected == 'true'
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const root = `${{ matrix.root }}`;
+            const title = `Terraform drift detected: ${root}`;
+            const body = [
+              'Scheduled plan-only drift check reported changes (terraform plan exit code 2).',
+              '',
+              `Root: \`${root}\``,
+              `Workflow: ${context.payload.repository.html_url}/actions/runs/${context.runId}`,
+              '',
+              'Review the plan output in the workflow log. Do not paste secrets or tfvars into this issue.',
+            ].join('\n');
+            const issues = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              labels: 'terraform-drift',
+              per_page: 100,
+            });
+            const existing = issues.data.find(i => i.title === title);
+            if (existing) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                body: `${body}\n\n_Re-detected ${new Date().toISOString()}_`,
+              });
+              return;
+            }
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title,
+              body,
+              labels: ['terraform-drift'],
+            });
+
+  summary:
+    runs-on: ubuntu-latest
+    needs: plan-roots
+    if: always()
+    steps:
+      - name: Uncovered roots note
+        run: |
+          echo "## Terraform drift coverage" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Roots with in-repo \`backend.tf\` (planned when dev OIDC is configured): acr, cosmos, monitoring, redis." >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Other \`infra/terraform-*\` roots remain uncovered until **TB-655** consolidates remote state." >> "$GITHUB_STEP_SUMMARY"

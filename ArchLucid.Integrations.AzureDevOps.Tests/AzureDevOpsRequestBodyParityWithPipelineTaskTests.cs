@@ -45,4 +45,11 @@ public sealed class AzureDevOpsRequestBodyParityWithPipelineTaskTests
 
         Assert.Equal(expected, actual);
     }
+    [Fact]
+    public void SerializeStatusCreate_matches_pipeline_task_golden_fixture_at_a_Unicode_boundary()
+    {
+        string actual = AzureDevOpsPullRequestWireFormat.SerializeStatusCreate(new string('x', 511) + "𠀀!", null);
+        Assert.Equal(Fixture("status-create.unicode-boundary.sample.json").Trim(), actual);
+    }
+
 }

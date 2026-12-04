@@ -79,6 +79,22 @@ public sealed class GovernanceWorkflowFacade(
             cancellationToken);
 
     /// <inheritdoc />
+    public Task<GovernanceApprovalRequest> RequestChangesAsync(
+        string approvalRequestId,
+        string reviewedBy,
+        string reviewedByActorKey,
+        string? reviewComment,
+        string? reviewedByMailbox = null,
+        CancellationToken cancellationToken = default) =>
+        _reviewStage.RequestChangesAsync(
+            approvalRequestId,
+            reviewedBy,
+            reviewedByActorKey,
+            reviewComment,
+            reviewedByMailbox,
+            cancellationToken);
+
+    /// <inheritdoc />
     public Task<GovernancePromotionRecord> PromoteAsync(
         string runId,
         string manifestVersion,

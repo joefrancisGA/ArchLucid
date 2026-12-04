@@ -131,6 +131,20 @@ describe("AskAssistantMessageBody", () => {
     expect(screen.queryByText("Based on the evidence indexed for this review:")).not.toBeInTheDocument();
   });
 
+  it("renders the rest of a long unpunctuated buyer answer", () => {
+    const lead = "x".repeat(260);
+
+    render(
+      <AskAssistantMessageBody
+        buyerPolishedLinks
+        content={`${lead} Escalate to the evidence owner`}
+      />,
+    );
+
+    expect(screen.getByText(lead)).toBeInTheDocument();
+    expect(screen.getByText("Escalate to the evidence owner")).toBeInTheDocument();
+  });
+
   it("does not link review UUIDs without scope or cited ids", () => {
     render(<AskAssistantMessageBody content={`See run ${sampleId} for detail.`} />);
 

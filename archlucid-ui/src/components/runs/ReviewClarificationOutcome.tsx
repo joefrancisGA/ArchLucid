@@ -5,9 +5,11 @@ import { useQuery } from "@tanstack/react-query";
 
 import { useOperatorScopeQueryKey } from "@/hooks/use-operator-scope-query-key";
 import { getReviewClarificationQuestions } from "@/lib/api/review-clarification-questions-api";
+import { buildReviewClarificationDeltaPresentation } from "@/lib/architecture/review-clarification-delta-presentation";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import type { OperatorScopeQueryKey } from "@/lib/operator/operator-scope-query-key";
 import { isLiveAuthorityRunId, shouldSkipLiveAuthorityRunScopedApi } from "@/lib/operator-static-demo/run-scoped-live-api";
+import type { ReviewClarificationQuestionsResponse } from "@/lib/review-clarification-questions-types";
 import { cn } from "@/lib/utils";
 import type { RunSummary } from "@/types/authority";
 
@@ -16,10 +18,28 @@ type DisclosureProps = {
   readonly scope: OperatorScopeQueryKey;
 };
 
+function resolveClarificationOutcomeStatusMessage(response: ReviewClarificationQuestionsResponse): string {
+  const delta = response.deltaFromPriorRun;
+
+  if (response.clarificationRoundAvailable !== true && delta === null) {
+    return "No prior clarification round applies to this review.";
+  }
+
+  const presentation = buildReviewClarificationDeltaPresentation(delta, {
+    priorRunId: delta?.priorRunId ?? null,
+  });
+
+  if (presentation.summary !== null && presentation.summary.trim().length > 0) {
+    return presentation.summary;
+  }
+
+  return "Clarification carry-forward was stored with no resolved or open questions.";
+}
+
 function ClarificationOutcomeResult({ runId, scope }: DisclosureProps) {
   const outcome = useQuery({
     queryKey: ["review", "clarification-outcome", scope, runId],
-    queryFn: async () => (await getReviewClarificationQuestions(runId)).deltaFromPriorRun,
+    queryFn: async () => getReviewClarificationQuestions(runId),
     retry: false,
     refetchOnWindowFocus: false,
   });
@@ -32,21 +52,11 @@ function ClarificationOutcomeResult({ runId, scope }: DisclosureProps) {
     return <p role="status" className="m-0">Clarification outcomes could not be loaded.</p>;
   }
 
-  const delta = outcome.data;
-  if (
-    delta == null ||
-    !Array.isArray(delta.resolvedByEvidenceQuestionIds) ||
-    !Array.isArray(delta.resolvedByAssertionQuestionIds) ||
-    !Array.isArray(delta.stillOpenQuestionIds)
-  ) {
-    return <p role="status" className="m-0">No prior clarification outcome is available.</p>;
-  }
+  const message = resolveClarificationOutcomeStatusMessage(outcome.data);
 
   return (
-    <p role="status" className="m-0">
-      {delta.resolvedByEvidenceQuestionIds.length} resolved by evidence ·{" "}
-      {delta.resolvedByAssertionQuestionIds.length} resolved by operator assertion ·{" "}
-      {delta.stillOpenQuestionIds.length} still open
+    <p role="status" className="m-0" data-testid="review-clarification-outcome-summary">
+      {message}
     </p>
   );
 }
@@ -56,7 +66,10 @@ function ClarificationOutcomeDisclosure({ runId, scope }: DisclosureProps) {
   const contentId = useId();
 
   return (
-    <div className={cn("mt-1 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
+    <div
+      className={cn("mt-1 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+      data-testid="review-clarification-outcome"
+    >
       <button
         type="button"
         className={OPERATOR_LINK.nav}
@@ -73,10 +86,11 @@ function ClarificationOutcomeDisclosure({ runId, scope }: DisclosureProps) {
   );
 }
 
-/** A scoped, on-demand read. No per-row network fan-out during either list's initial render. */
+/** TB-2369 — scoped, on-demand clarification delta rollup for list and home rows. */
 export function ReviewClarificationOutcome({ run }: { readonly run: RunSummary }) {
   const scope = useOperatorScopeQueryKey();
   const runId = run.runId.trim();
+
   if (
     run.hasFindingsSnapshot !== true ||
     run.demoSeededOverviewInject === true ||

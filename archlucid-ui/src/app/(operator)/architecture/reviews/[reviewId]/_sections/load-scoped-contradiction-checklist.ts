@@ -13,8 +13,15 @@ function runKey(value: string): string {
 }
 
 /** Read the existing operator envelope only on the deferred findings surface for a review with a recorded conflict. */
-export async function loadScopedContradictionChecklist(runId: string, summary: RunDetail) {
+export async function loadScopedContradictionChecklist(runId: string, summary: RunDetail, anchorGraphSnapshotId?: string) {
+  const graphMatches = (detail: RunDetail) => anchorGraphSnapshotId === undefined
+    || (runKey(anchorGraphSnapshotId).length > 0
+      && typeof detail.run.graphSnapshotId === "string"
+      && runKey(detail.run.graphSnapshotId) === runKey(anchorGraphSnapshotId));
   const projected = resolveFindingsSnapshotInsightDensityView(summary);
+  if (anchorGraphSnapshotId !== undefined && (runKey(summary.run.runId) !== runKey(runId) || !graphMatches(summary))) {
+    return { ...projected, checklistCoverage: [] };
+  }
   const coverage = readAnalysisCoverage(summary) ?? readAnalysisCoverage(summary.findingCoverageSummary);
   if (projected.checklistCoverage.some((row) => row.contradiction !== undefined)
     || !Array.isArray(coverage?.reasonCodes) || !coverage.reasonCodes.includes("unresolved_evidence_conflict")
@@ -28,7 +35,8 @@ export async function loadScopedContradictionChecklist(runId: string, summary: R
     const scopeHeaders = await resolveServerScopeHeadersForRun(runId);
     if (normalizeProjectId(projectIdFromScopeHeaders(scopeHeaders)) !== summaryProject) return projected;
     const { data } = await getRunDetail(runId, { scopeHeaders });
-    if (runKey(data.run.runId) !== runKey(runId) || normalizeProjectId(data.run.scopeProjectId) !== summaryProject) return projected;
+    if (runKey(data.run.runId) !== runKey(runId) || normalizeProjectId(data.run.scopeProjectId) !== summaryProject
+      || !graphMatches(data)) return projected;
 
     const scoped = resolveFindingsSnapshotInsightDensityView(data).checklistCoverage
       .filter((row) => row.contradiction !== undefined);

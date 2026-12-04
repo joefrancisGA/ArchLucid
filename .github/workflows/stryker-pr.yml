@@ -115,8 +115,10 @@ jobs:
           --label "${{ matrix.label }}"
           --stryker-root StrykerOutput
           --tolerance 0.10
+          --head "$HEAD_SHA"
           --base "$BASE_SHA"
           --allow-zero-denominator
+          --require-console-evidence
 
       - name: Upload Stryker report
         uses: actions/upload-artifact@v7

@@ -21,8 +21,11 @@ function encodeRequiredJobId(jobId: string): string {
   return encodeURIComponent(normalized);
 }
 
-export async function fetchBackgroundJob(jobId: string): Promise<BackgroundJobInfo> {
-  return apiGet<BackgroundJobInfo>(`/v1/jobs/${encodeRequiredJobId(jobId)}`);
+export async function fetchBackgroundJob(jobId: string, signal?: AbortSignal): Promise<BackgroundJobInfo> {
+  return apiGet<BackgroundJobInfo>(
+    `/v1/jobs/${encodeRequiredJobId(jobId)}`,
+    signal === undefined ? undefined : { signal },
+  );
 }
 
 export async function fetchBackgroundJobResultJson<T>(jobId: string): Promise<T> {
@@ -52,22 +55,43 @@ export async function waitForBackgroundJobTerminal(
   const pollIntervalMs = options?.pollIntervalMs ?? 400;
   const timeoutMs = options?.timeoutMs ?? 30_000;
   const deadline = Date.now() + timeoutMs;
+  const timeoutError = new Error(`Background job ${jobId} did not complete within ${timeoutMs}ms.`);
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort(timeoutError);
+      reject(timeoutError);
+    }, timeoutMs);
+  });
 
-  while (Date.now() < deadline) {
-    const info = await fetchBackgroundJob(jobId);
+  async function poll(): Promise<BackgroundJobInfo> {
+    while (!controller.signal.aborted && Date.now() < deadline) {
+      const info = await fetchBackgroundJob(jobId, controller.signal);
+      const remainingMs = deadline - Date.now();
 
-    if (
-      info.state === BACKGROUND_JOB_STATE.Succeeded
-      || info.state === BACKGROUND_JOB_STATE.Failed
-      || info.state === BACKGROUND_JOB_STATE.Canceled
-    ) {
-      return info;
+      if (controller.signal.aborted || remainingMs <= 0) break;
+
+      if (
+        info.state === BACKGROUND_JOB_STATE.Succeeded
+        || info.state === BACKGROUND_JOB_STATE.Failed
+        || info.state === BACKGROUND_JOB_STATE.Canceled
+      ) {
+        return info;
+      }
+
+      await new Promise((resolve) => {
+        setTimeout(resolve, Math.min(pollIntervalMs, remainingMs));
+      });
     }
 
-    await new Promise((resolve) => {
-      setTimeout(resolve, pollIntervalMs);
-    });
+    throw timeoutError;
   }
 
-  throw new Error(`Background job ${jobId} did not complete within ${timeoutMs}ms.`);
+  // Bound the caller's wait even if setup or a status read does not observe abort promptly.
+  try {
+    return await Promise.race([poll(), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
 }

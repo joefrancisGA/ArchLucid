@@ -65,6 +65,31 @@ public sealed class ResourceAnalysisCoveragePresentationTests
         Assert.Contains("Absence of findings cannot be established", export, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Recorded_conflict_takes_precedence_over_favorable_aggregate_export_copy(bool summaryMarker)
+    {
+        var detail = ResourceAnalysisCoverageProjection.Create(CreateReport(
+            [new(new("/disputed", "Microsoft.Storage/storageAccounts", "recorded account"), "AllowBlobPublicAccess",
+                State.Partial, Reason.UnresolvedEvidenceConflict, 0, null)]));
+        var coverage = new AnalysisCoverageSummary
+        {
+            State = AnalysisCoverageStates.Complete,
+            Freshness = "current",
+            ReasonCodes = summaryMarker ? [AuthorityAnalysisCoverage.EvidenceConflictReasonCode] : [],
+            ResourceCoverage = summaryMarker ? null : detail,
+        };
+
+        string export = AnalysisCoverageCopy.Explain(coverage);
+        Assert.StartsWith("Unresolved evidence conflict", export, StringComparison.Ordinal);
+        Assert.Contains(AnalysisCoverageCopy.EvidenceConflictLimitation, export, StringComparison.Ordinal);
+        Assert.Contains(AnalysisCoverageCopy.EvidenceConflictNextStep, export, StringComparison.Ordinal);
+        Assert.Contains(AnalysisCoverageCopy.EvidenceConflictReviewBasis, export, StringComparison.Ordinal);
+        Assert.DoesNotContain("Coverage was complete", export, StringComparison.Ordinal);
+        Assert.DoesNotContain("(0 findings)", export, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Legacy_serialization_keeps_detail_unknown_and_verified_clean_is_distinct()
     {
@@ -81,6 +106,30 @@ public sealed class ResourceAnalysisCoveragePresentationTests
         var clean = AuthorityAnalysisCoverage.Evaluate(historical);
         Assert.True(clean.CanAssertAbsence);
         Assert.Equal(0, Assert.Single(clean.ResourceCoverage!.Rows).FindingCount);
+    }
+
+    [Theory]
+    [InlineData("/providers/example/account", null, "account")]
+    [InlineData("/providers/example/account", "   ", "account")]
+    [InlineData("/providers/example/account/", null, "account")]
+    [InlineData("", null, "Name not recorded")]
+    [InlineData("", "   ", "Name not recorded")]
+    [InlineData("/providers/example/account/", "Recorded label", "Recorded label")]
+    public void Projected_label_handles_missing_names_without_changing_evidence(
+        string resourceId, string? name, string expectedLabel)
+    {
+        var detail = ResourceAnalysisCoverageProjection.Create(CreateReport(
+            [new(new(resourceId, "type", name), null, State.Unknown, Reason.AmbiguousInventoryIdentity, null, null)]))!;
+
+        var row = Assert.Single(detail.Rows);
+        Assert.Equal(expectedLabel, row.ResourceName);
+        Assert.Equal(resourceId, row.ResourceId);
+        Assert.Equal("unknown", row.State);
+        Assert.Equal("ambiguous_inventory_identity", row.Reason);
+        Assert.Null(row.FindingCount);
+        Assert.Equal("incomplete", detail.State);
+        Assert.Equal(Scope.SnapshotId, detail.EvidenceArtifactId);
+        Assert.Equal(1, detail.Counts["unknown"]);
     }
 
     [Fact]

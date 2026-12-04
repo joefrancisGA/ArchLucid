@@ -7,14 +7,12 @@ public static class InventoryDiagramRouteOutlineSentenceFormatter
     {
         ArgumentNullException.ThrowIfNull(route);
 
-        string addressPrefix = string.IsNullOrWhiteSpace(route.AddressPrefix)
-            ? "Address prefix was not stored"
-            : route.AddressPrefix.Trim();
+        string? addressPrefix = route.AddressPrefix?.Trim();
         string nextHopType = route.NextHopType?.Trim() ?? string.Empty;
 
         if (nextHopType.Equals("Internet", StringComparison.OrdinalIgnoreCase))
         {
-            if (string.IsNullOrWhiteSpace(route.AddressPrefix))
+            if (string.IsNullOrEmpty(addressPrefix))
             {
                 return "Address prefix was not stored. Next hop type is Internet. This is not observed traffic.";
             }
@@ -24,19 +22,19 @@ public static class InventoryDiagramRouteOutlineSentenceFormatter
 
         if (nextHopType.Equals("None", StringComparison.OrdinalIgnoreCase))
         {
-            return string.IsNullOrWhiteSpace(route.AddressPrefix)
+            return string.IsNullOrEmpty(addressPrefix)
                 ? "Address prefix was not stored. Next hop type None was stored (no next-hop resource). This is not observed traffic."
                 : $"Route to {addressPrefix} uses next hop type None. This is not observed traffic.";
         }
 
         if (nextHopType.Equals("VnetLocal", StringComparison.OrdinalIgnoreCase))
         {
-            return string.IsNullOrWhiteSpace(route.AddressPrefix)
+            return string.IsNullOrEmpty(addressPrefix)
                 ? "Address prefix was not stored. Next hop type is VnetLocal. This is not observed traffic."
                 : $"Route to {addressPrefix} uses next hop type VnetLocal. This is not observed traffic.";
         }
 
-        if (addressPrefix.Equals("0.0.0.0/0", StringComparison.Ordinal))
+        if (string.Equals(addressPrefix, "0.0.0.0/0", StringComparison.Ordinal))
         {
             return string.IsNullOrWhiteSpace(nextHopType)
                 ? "Default route 0.0.0.0/0 was not drawn. Next hop type was not stored. This is not observed traffic."
@@ -56,13 +54,17 @@ public static class InventoryDiagramRouteOutlineSentenceFormatter
                     ? "Next hop type was not stored"
                     : nextHopType;
 
-                return $"Next hop name was not stored for {hopTypeLabel} on {addressPrefix}.";
+                return string.IsNullOrEmpty(addressPrefix)
+                    ? $"Address prefix was not stored. Next hop name was not stored for {hopTypeLabel}."
+                    : $"Next hop name was not stored for {hopTypeLabel} on {addressPrefix}.";
             }
 
             return null;
         }
 
-        return $"Route to {addressPrefix} names {resolvedNextHopName} as the next hop. This is not observed traffic.";
+        return string.IsNullOrEmpty(addressPrefix)
+            ? $"Address prefix was not stored. The route names {resolvedNextHopName} as the next hop. This is not observed traffic."
+            : $"Route to {addressPrefix} names {resolvedNextHopName} as the next hop. This is not observed traffic.";
     }
 
     private static bool RequiresResolvableNextHop(AzureInventoryRouteTableRoute route)

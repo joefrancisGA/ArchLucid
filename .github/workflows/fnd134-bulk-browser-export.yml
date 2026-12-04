@@ -1,0 +1,87 @@
+name: FND-134 scoped bulk browser export
+
+on:
+  pull_request:
+    branches: [master, main, codex/fnd135-temporal-graph-exports]
+    paths:
+      - '.github/workflows/fnd134-bulk-browser-export.yml'
+      - 'ArchLucid.Contracts/Findings/FindingRecordMetadataRows.cs'
+      - 'ArchLucid.Contracts/Findings/RunFinding*'
+      - 'ArchLucid.Core/Findings/FindingsSnapshotRepositoryCore.cs'
+      - 'ArchLucid.Persistence/Sql/Finding*ReadSql.cs'
+      - 'ArchLucid.Persistence/Sql/FindingRecordKeysetListSql.cs'
+      - 'ArchLucid.Persistence/Findings/FindingRecord*'
+      - 'ArchLucid.Application/Runs/Query/RunFindingsListResponseBuilder.cs'
+      - 'ArchLucid.Application/Runs/Query/Stages/RunFindingsListStage.cs'
+      - 'ArchLucid.Application.Tests/Runs/Query/Fnd134BulkExportMetadataTests.cs'
+      - 'archlucid-ui/src/**/bulk-finding-export-holds*'
+      - 'archlucid-ui/src/**/FindingsItsmExportToolbar*'
+      - 'archlucid-ui/src/lib/runs/run-findings-itsm-export*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fnd134-bulk-export-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  scoped-metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Prove both keysets and the explicit scoped list projection
+        run: >-
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
+          --filter 'FullyQualifiedName~Fnd134BulkExportMetadataTests'
+          --results-directory "$RUNNER_TEMP/fnd134-bulk" --logger 'trx;LogFileName=bulk-keyset.trx'
+      - name: Require three executed cases
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+
+          p = Path(os.environ["RUNNER_TEMP"]) / "fnd134-bulk" / "bulk-keyset.trx"
+          cases = ET.parse(p).findall(".//{*}UnitTestResult")
+          if len(cases) != 3 or any(r.get("outcome") != "Passed" or
+                  "Fnd134BulkExportMetadataTests." not in r.get("testName", "") for r in cases):
+              raise SystemExit("Expected three passing keyset cases and no skips")
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fnd134-bulk-browser-keyset-trx
+          path: ${{ runner.temp }}/fnd134-bulk/bulk-keyset.trx
+          retention-days: 7
+  browser-exports:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: archlucid-ui
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: archlucid-ui/package-lock.json
+      - run: npm ci
+      - name: Check snapshot binding and both browser output formats
+        run: >-
+          npm run test:vitest-single-worker --
+          src/lib/findings/bulk-finding-export-holds.test.ts
+          src/lib/findings/decision-grade-finding-export-filter.test.ts
+          src/lib/runs/run-findings-itsm-export.test.ts
+          src/components/findings/FindingsItsmExportToolbar.test.tsx

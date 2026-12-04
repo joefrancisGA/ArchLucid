@@ -29,7 +29,8 @@ public static class RequiredAgentExecutionOutcomes
         ArgumentNullException.ThrowIfNull(outcomes);
 
         return outcomes.Count == RequiredInOrder.Length
-               && outcomes.All(o => o.Outcome == AgentExecutionOutcomeKind.Succeeded);
+               && outcomes.All(o => o.Outcome == AgentExecutionOutcomeKind.Succeeded)
+            && RequiredInOrder.All(required => outcomes.Any(outcome => outcome.AgentType == required));
     }
 
     public static bool HasAnySucceededRequiredAgent(IReadOnlyList<AgentExecutionOutcome> outcomes)

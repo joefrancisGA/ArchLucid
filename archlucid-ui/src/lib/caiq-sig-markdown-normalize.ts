@@ -1,6 +1,8 @@
 import type { HelpMarkdownHeading } from "@/lib/help/help-markdown-headings";
 import { prepareHelpMarkdownForPresentation } from "@/lib/help/help-markdown-presentation";
 
+import { splitCaiqSigMarkdownRow } from "./caiq-sig-markdown-row";
+
 export type HelpTopicTocGroup = {
   readonly id: string;
   readonly label: string;
@@ -124,23 +126,14 @@ function normalizeSigTableRow(row: string): string {
     return row;
   }
 
-  const cells = row
-    .split("|")
-    .map((cell) => cell.trim())
-    .filter((cell) => cell.length > 0);
+  const cells = splitCaiqSigMarkdownRow(row);
 
   if (cells.length < 3) {
     return row;
   }
 
-  const statusIndex = cells.findIndex((cell) =>
-    /^(strong|partial|planned|inherited)/i.test(cell.replace(/\s*\(engineering\)\s*$/i, "")),
-  );
-
-  if (statusIndex < 0) {
-    return row;
-  }
-
+  // Source SIG family tables are Control intent | Status | Evidence.
+  const statusIndex = 1;
   const statusCell = cells[statusIndex] ?? "";
   const normalizedStatus = normalizeSigStatusCell(statusCell);
 
@@ -156,12 +149,7 @@ function normalizeSigTableRow(row: string): string {
     const narrative = statusCell.replace(/^partial\s*[—–-]\s*/i, "").trim();
 
     if (narrative.length > 0) {
-      const mergedEvidence =
-        evidenceCell.length > 0
-          ? `${narrative} ${evidenceCell}`
-          : `${narrative} **Evidence kind:** Available under NDA on request.`;
-
-      cells[evidenceIndex] = mergedEvidence;
+      cells[evidenceIndex] = evidenceCell.length > 0 ? `${narrative} ${evidenceCell}` : narrative;
     }
   }
 
@@ -202,22 +190,16 @@ function parseSigFamilySection(sectionMarkdown: string): readonly ParsedSigRow[]
       return false;
     }
 
-    if (trimmed.toLowerCase().includes("control intent")) {
-      return false;
-    }
-
     return true;
   });
 
   const rows: ParsedSigRow[] = [];
 
   for (const dataRow of dataRows) {
-    const rowCells = dataRow
-      .split("|")
-      .map((cell) => cell.trim())
-      .filter((cell) => cell.length > 0);
+    const rowCells = splitCaiqSigMarkdownRow(dataRow);
 
-    if (rowCells.length < 3) {
+    if (rowCells.length < 3
+      || (rowCells[0]?.toLowerCase() === "control intent" && rowCells[1]?.toLowerCase() === "status")) {
       continue;
     }
 

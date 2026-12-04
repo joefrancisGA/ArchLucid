@@ -9,7 +9,6 @@ const ARCH_TAB_PRODUCTION_ALLOWLIST: ReadonlySet<string> = new Set([
   "lib/architecture/architecture-workspace-tabs.ts",
   "lib/unified-review-workspace-tabs.ts",
   "lib/review-detail-workspace-tabs.ts",
-  "lib/ui-route-traffic/tab-surface-rows.ts",
 ]);
 
 const ARCH_TAB_EMIT_PATTERN = /archTab=/;

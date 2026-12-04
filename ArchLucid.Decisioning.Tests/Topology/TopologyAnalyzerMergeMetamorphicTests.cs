@@ -27,7 +27,23 @@ public sealed class TopologyAnalyzerMergeMetamorphicTests
         GraphSnapshot merged = AgentTopologyProposalGraphMerge.WithMergedTopologyProposals(graph, []);
         IReadOnlyList<string> after = StructureGapCodes(merged);
 
+        // The metamorphic comparison alone goes green if both calls drop this gap.
+        // The separately specified compute-only case requires this exact finding.
+        before.Should().Contain("compute-without-network-anchor");
+        after.Should().Contain("compute-without-network-anchor");
         after.Should().BeEquivalentTo(before);
+    }
+
+    [Fact]
+    public void Network_anchor_control_does_not_emit_the_compute_only_gap()
+    {
+        GraphSnapshot graph = TopologyAnalyzerMetamorphicGraphBuilder.BuildCoverageBaseline();
+        GraphSnapshot merged = AgentTopologyProposalGraphMerge.WithMergedTopologyProposals(graph, []);
+
+        StructureGapCodes(graph).Should().NotContain("compute-without-network-anchor");
+        StructureGapCodes(merged).Should().NotContain("compute-without-network-anchor");
+        // A declared network anchor is not automatically a valid containment relationship.
+        StructureGapCodes(merged).Should().Contain("compute-not-contained-in-network");
     }
 
     [Fact]

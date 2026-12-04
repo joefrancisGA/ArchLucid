@@ -35,6 +35,12 @@ python scripts/assurance/evaluate_operational_impact.py \
 
 Exit codes are 0 for this offline check passing, 1 for blocked or insufficient, and 2 for invalid or unreadable input. A report always says `promotionAuthorized: false`. A release caller should hold on anything other than an exact, pinned pass. The focused PR workflow checks the fixture and fail-closed behavior independently of the product.
 
+To rehearse that caller decision without changing a release rule, pass the same arguments to
+`scripts/assurance/preview_operational_impact_release.py`. It re-evaluates the pinned inputs and
+prints `would_hold` (exit 1) for missing, invalid, different-revision, incomplete or regressed evidence.
+An exact pass prints `no_hold_from_this_check` (exit 0). Neither result authorizes promotion, and the
+preview does not consume a precomputed pass report as an authority signal.
+
 ## Compare authorized observations when available
 
 Pass both `--observations` and `--observations-sha256` for the reviewed, scoped bundle. It contains `schemaVersion: 1`, `scope`, `predictionSha256`, `windows` (ordered non-overlapping `baseline` and `current` UTC ranges), and `records`. Each record identifies `caseId`, `service`, `changeId`, `evidenceSha256`, `observedUtc`, and `state`. Observations must be subsequent to the bound prediction timestamp and within one of the declared windows. A change-and-service pair and evidence digest cannot be counted twice. Use the same scope, evidence collection criteria and comparable case mix in both windows.
@@ -78,3 +84,21 @@ python scripts/ci/tests/verify_operational_impact_runtime.py \
 ## Remaining product integration
 
 This is the bounded operational prediction and safety slice that the assurance adapter calls, not a completion of FND-117–122. Live graph discovery, evidence freshness and authorization, tenant policy and override provenance, portfolio optimization, and an authoritative release caller are separate work. No production changes, customer mutation, or release authorization are made here.
+
+## Verified offline closeout
+
+On 2026-12-03 the **offline synthetic assurance slice** was verified on [master revision `a253e199606f`](https://github.com/joefrancisGA/ArchLucid/commit/a253e199606f2458f2cd2b9e88bc25783f10b311). The original fixtures, oracle, runtime adapter, and negative controls remain unchanged. The replay used byte-verified source and configuration blobs from that revision, Python 3.12.16, and .NET SDK 10.0.100. The standalone Release build restored from an empty local package source and finished with zero warnings and errors.
+
+| Focused check | Result |
+| --- | --- |
+| Assurance evaluator and calibration controls | 12 passed |
+| Adapter framing, evidence binding, and fail-closed controls | 8 passed |
+| Paired-engine comparison regressions | 13 passed |
+| Compiled runtime via independent comparison | 4 passed, covering all seven retained worlds, 32 generated worlds, cycle handling, and malformed requests |
+| Explicit pinned adapter replay under the actual Git revision | Seven predictions returned, zero missing cases, zero material regressions |
+
+To reproduce, run the three Python suites and the compiled-runtime test in the [focused workflow at the verified revision](https://github.com/joefrancisGA/ArchLucid/blob/a253e199606f2458f2cd2b9e88bc25783f10b311/.github/workflows/fnd123-operational-impact-assurance.yml). Use the pinned adapter command above to capture a new prediction. The actual adapter run for this record pins the same executable launcher before and after the process. The manifest records the separately hashed assembly and sidecars rather than implying the launcher hash covers them.
+
+The retained [prediction](evidence/fnd123/a253e199/prediction.json), [assurance report](evidence/fnd123/a253e199/report.json), and [verification manifest](evidence/fnd123/a253e199/manifest.json) preserve the raw replay, source identities, artifact hashes, and test counts. The standalone evaluator rechecked the saved prediction against the exact suite and reported the same outcome. There were 37 passing checks with zero failures or skips, in addition to that recheck.
+
+**Still open:** verify that an authorized release caller enforces a hold on a missing, invalid, insufficient, or regressed pinned report, and compare against authorized, comparable post-change observations when available. No such observations were supplied. Production calibration and drift are not measured, and `promotionAuthorized` remains `false`. The replay did not exercise live inventory, a mounted product workflow, or a production release.

@@ -149,7 +149,9 @@ describe("architecture-risk-register-page", () => {
         sampleRow({ latestDisposition: "Accepted", status: "Accepted · monitoring" }),
       ),
     ).toBe("Accepted");
-    expect(governanceQueueDispositionLabel(sampleRow({ recordKind: "decision" }))).toBe("Recorded decision");
+    expect(governanceQueueDispositionLabel(sampleRow({ recordKind: "decision" }))).toBe(
+      "Not applicable — recorded decision",
+    );
   });
 
   /**

@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useOperatorShellAuditRunId } from "@/hooks/useOperatorShellAuditRunId";
 
+const route = vi.hoisted(() => ({ pathname: "/architecture/reviews/demo-run" }));
+
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/architecture/reviews/demo-run",
+  usePathname: () => route.pathname,
 }));
 
 vi.mock("@/components/WorkspaceActiveRunContext", () => ({
@@ -13,7 +15,8 @@ vi.mock("@/components/WorkspaceActiveRunContext", () => ({
 
 describe("useOperatorShellAuditRunId", () => {
   beforeEach(() => {
-    window.history.replaceState(null, "", "/architecture/reviews/demo-run");
+    route.pathname = "/architecture/reviews/demo-run";
+    window.history.replaceState(null, "", route.pathname);
   });
 
   it("prefers runId from the committed query string", () => {
@@ -28,6 +31,21 @@ describe("useOperatorShellAuditRunId", () => {
     const { result } = renderHook(() => useOperatorShellAuditRunId());
 
     expect(result.current).toBe("demo-run");
+  });
+
+  it.each([
+    { nextSearch: "?runId=current-query-run", expected: "current-query-run" },
+    { nextSearch: "", expected: "current-path-run" },
+  ])("resolves the new review after a soft path change ($nextSearch)", ({ nextSearch, expected }) => {
+    window.history.replaceState(null, "", route.pathname + "?runId=previous-query-run");
+    const { result, rerender } = renderHook(() => useOperatorShellAuditRunId());
+    expect(result.current).toBe("previous-query-run");
+
+    route.pathname = "/architecture/reviews/current-path-run";
+    window.history.pushState(null, "", route.pathname + nextSearch);
+    rerender();
+
+    expect(result.current).toBe(expected);
   });
 
   it("updates from popstate without subscribing to useSearchParams", async () => {

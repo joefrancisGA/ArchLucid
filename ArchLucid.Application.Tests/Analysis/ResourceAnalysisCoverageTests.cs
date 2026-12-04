@@ -4,6 +4,7 @@ using ArchLucid.Application.Findings;
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.ArtifactSynthesis.Classifiers;
+using ArchLucid.Contracts.Analysis;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Findings;
@@ -211,14 +212,16 @@ public sealed class ResourceAnalysisCoverageTests
                 [cloudId] = new Dictionary<string, string> { ["publicNetworkAccess"] = "Disabled" },
             },
         }));
-        var result = observer.Assess(CancellationToken.None);
-        Assert.Equal(State.EvaluatedWithoutFindings, result.Cells[0].State);
-        Assert.Equal(State.Unknown, result.Cells[1].State);
+        (bool hasGap, ResourceAnalysisCoverageDetail? coverageDetail) = observer.Assess(CancellationToken.None);
+        Assert.NotNull(coverageDetail);
+        Assert.True(coverageDetail.Rows.Count >= 2);
+        Assert.Equal("evaluated_without_findings", Assert.Single(coverageDetail.Rows, row => row.ResourceId == Id).State);
+        Assert.Equal("unknown", Assert.Single(coverageDetail.Rows, row => row.ResourceId == Id + "b").State);
         Assert.Single(input.Relationships);
         Assert.Equal(2, input.Properties.Count);
 
         var final = SecureNowPathAnalysisCoverage.Evaluate(input.Header, new() { Outcome = "succeeded" },
-            new() { State = "succeeded" }, null, true, false, false, false, AsOf.AddMinutes(1), 24, result.HasGap);
+            new() { State = "succeeded" }, null, true, false, false, false, AsOf.AddMinutes(1), 24, hasGap);
 
         Assert.False(final.CanAssertAbsence);
         Assert.Equal(AnalysisCoverageStates.Incomplete, final.State);

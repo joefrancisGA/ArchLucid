@@ -27,31 +27,33 @@ export function parseFilenameFromContentDisposition(header: string | null): stri
     return null;
   }
 
-  const quotedFilename = /filename\s*=\s*"([^"]+)"/i.exec(header);
+  let fallback: string | null = null;
+  const parameters = /(?:^|;)\s*([^=;\s]+)\s*=\s*("(?:[^"\\]|\\.)*"|[^;]*)/g;
 
-  if (quotedFilename?.[1] !== undefined) {
-    const parsed = normalizeParsedDownloadFilename(quotedFilename[1]);
+  for (const [, key, rawValue] of header.matchAll(parameters)) {
+    const name = key.toLowerCase();
+    const value = rawValue.trim();
 
-    if (parsed !== null) {
-      return parsed;
+    if (name === "filename*") {
+      // The server's UTF-8 name takes precedence over the legacy ASCII fallback.
+      const encoded = /^UTF-8'[a-z0-9-]*'(.+)$/i.exec(value)?.[1];
+      if (encoded !== undefined) {
+        try {
+          const decoded = normalizeParsedDownloadFilename(decodeURIComponent(encoded));
+          if (decoded !== null) return decoded;
+        } catch {
+          // An unusable extended value must not hide a valid plain filename.
+        }
+      }
+    } else if (name === "filename" && fallback === null) {
+      const plain = value.startsWith('"') && value.endsWith('"')
+        ? value.slice(1, -1).replace(/\\(["\\])/g, "$1")
+        : value;
+      fallback = normalizeParsedDownloadFilename(plain);
     }
   }
 
-  const starFilename = /filename\*\s*=\s*[^']*''([^;]+)/i.exec(header);
-
-  if (starFilename?.[1]) {
-    const encoded = starFilename[1].trim();
-
-    try {
-      return normalizeParsedDownloadFilename(decodeURIComponent(encoded));
-    } catch {
-      return normalizeParsedDownloadFilename(encoded);
-    }
-  }
-
-  const legacyMatch = /filename\s*=\s*([^;]+)/i.exec(header);
-
-  return normalizeParsedDownloadFilename(legacyMatch?.[1]?.replace(/"/g, ""));
+  return fallback;
 }
 
 export async function triggerBrowserBlobDownload(blob: Blob, fileName: string): Promise<void> {

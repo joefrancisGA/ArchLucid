@@ -5,7 +5,7 @@ resource "azurerm_private_dns_zone" "redis" {
 
   name                = "privatelink.redis.cache.windows.net"
   resource_group_name = local.dns_zone_resource_group_name
-  tags                = var.tags
+  tags                 = var.tags
 }
 
 resource "azurerm_private_dns_zone_virtual_network_link" "redis" {
@@ -15,7 +15,7 @@ resource "azurerm_private_dns_zone_virtual_network_link" "redis" {
   resource_group_name   = local.dns_zone_resource_group_name
   private_dns_zone_name = azurerm_private_dns_zone.redis[0].name
   virtual_network_id    = trimspace(var.virtual_network_id)
-  tags                  = var.tags
+  tags                 = var.tags
 }
 
 resource "azurerm_private_endpoint" "redis" {
@@ -25,7 +25,7 @@ resource "azurerm_private_endpoint" "redis" {
   location            = local.azure_location
   resource_group_name = local.resource_group_name
   subnet_id           = trimspace(var.private_endpoint_subnet_id)
-  tags                = var.tags
+  tags                 = var.tags
 
   private_service_connection {
     name                           = "redis-psc"

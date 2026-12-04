@@ -6,6 +6,15 @@ import {
 } from "@/lib/review-quality/stated-constraint-context";
 
 describe("deriveStatedConstraintContextFromTexts", () => {
+  it("keeps fractional hours when converting recovery constraints to minutes", () => {
+    const context = deriveStatedConstraintContextFromTexts([
+      "Reliability: RTO 1.5 hours, RPO 0.25 hours",
+    ]);
+
+    expect(context.rtoMinutes).toBe(90);
+    expect(context.rpoMinutes).toBe(15);
+  });
+
   it("parses RTO and RPO minutes from reliability intake lines", () => {
     const context = deriveStatedConstraintContextFromTexts([
       "Reliability: RTO 4 hours, RPO 30 minutes",

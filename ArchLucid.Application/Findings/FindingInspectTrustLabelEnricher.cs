@@ -56,8 +56,8 @@ public static class FindingInspectTrustLabelEnricher
         }
 
         return response.CopyWithTrustPresentation(
-            summary.Label.ToString(),
-            summary.ShortReason,
+            response.TemporalConclusionHold is null ? summary.Label.ToString() : null,
+            response.TemporalConclusionHold is null ? summary.ShortReason : "Evidence timing does not support a conclusive decision.",
             runModeLabel,
             runModeDetail);
     }

@@ -382,4 +382,17 @@ public sealed class CorePackageCoverageBatchRc29eTests
         string Name,
         double Value,
         List<KeyValuePair<string, object?>> Tags);
+
+    [Fact]
+    public void AgentExecutionLlmCallAccumulator_does_not_subtract_a_negative_completion_delta()
+    {
+        AgentExecutionLlmCallAccumulator accumulator = new();
+
+        accumulator.AddCompletions(3);
+        accumulator.AddCompletions(-2);
+        accumulator.AddCompletions(2);
+
+        accumulator.Consume().Should().Be(5);
+        accumulator.Consume().Should().Be(0);
+    }
 }

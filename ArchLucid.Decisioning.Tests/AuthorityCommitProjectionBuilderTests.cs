@@ -65,6 +65,49 @@ public sealed class AuthorityCommitProjectionBuilderTests
     }
 
     [Fact]
+    public async Task Build_preserves_typed_datastore_and_linked_relationship()
+    {
+        IAuthorityCommitProjectionBuilder sut = new AuthorityCommitProjectionBuilder();
+        ManifestDocument model = new()
+        {
+            Metadata = { Version = "v1" },
+        };
+        model.Topology.Services.Add(new Cm.ManifestService
+        {
+            ServiceId = "orders-api",
+            ServiceName = "Orders API",
+            ServiceType = ServiceType.Api,
+            RuntimePlatform = RuntimePlatform.AppService,
+        });
+        model.Topology.Datastores.Add(new Cm.ManifestDatastore
+        {
+            DatastoreId = "orders-db",
+            DatastoreName = "Orders database",
+            DatastoreType = DatastoreType.Sql,
+            RuntimePlatform = RuntimePlatform.SqlServer,
+        });
+        model.Topology.Relationships.Add(new Cm.ManifestRelationship
+        {
+            SourceId = "orders-api",
+            TargetId = "orders-db",
+            RelationshipType = RelationshipType.ReadsFrom,
+        });
+
+        Cm.GoldenManifest projection = await sut.BuildAsync(
+            model, new() { SystemName = "Orders" }, CancellationToken.None);
+
+        Cm.ManifestDatastore datastore = projection.Datastores.Should().ContainSingle().Subject;
+        datastore.DatastoreId.Should().Be("orders-db");
+        datastore.DatastoreName.Should().Be("Orders database");
+        datastore.DatastoreType.Should().Be(DatastoreType.Sql);
+        datastore.RuntimePlatform.Should().Be(RuntimePlatform.SqlServer);
+        Cm.ManifestRelationship relationship = projection.Relationships.Should().ContainSingle().Subject;
+        relationship.SourceId.Should().Be("orders-api");
+        relationship.TargetId.Should().Be(datastore.DatastoreId);
+        relationship.RelationshipType.Should().Be(RelationshipType.ReadsFrom);
+    }
+
+    [Fact]
     public async Task Build_projects_diagram_semantics_from_manifest_and_request_actors()
     {
         IAuthorityCommitProjectionBuilder sut = new AuthorityCommitProjectionBuilder();
@@ -159,4 +202,42 @@ public sealed class AuthorityCommitProjectionBuilderTests
         c.Governance.RiskClassification.Should().BeEmpty();
         c.Governance.CostClassification.Should().BeEmpty();
     }
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Decision_synopsis_replay_obeys_the_persisted_boundary_selector(bool corrected)
+    {
+        string prefix = new('x', 198);
+        ResolvedArchitectureDecision decision = new() { Title = prefix + "𠀀 and more" };
+        ManifestDocument manifest = new()
+        {
+            Decisions = [decision],
+            Metadata = { Version = "v1", UseUnicodeDecisionSynopsis = corrected },
+        };
+        Assert.True(ManifestDecisionSynopsisFormatter.NeedsUnicodeBoundaryPin(decision));
+        Assert.False(ManifestDecisionSynopsisFormatter.NeedsUnicodeBoundaryPin(new() { Title = new string('a', 250) }));
+
+        string persisted = System.Text.Json.JsonSerializer.Serialize(manifest.Metadata);
+        using (System.Text.Json.JsonDocument doc = System.Text.Json.JsonDocument.Parse(persisted))
+        {
+            bool hasProperty = doc.RootElement.TryGetProperty(
+                nameof(DmSec.ManifestMetadata.UseUnicodeDecisionSynopsis),
+                out _);
+
+            Assert.Equal(corrected, hasProperty);
+        }
+ 
+        Cm.GoldenManifest before = await new AuthorityCommitProjectionBuilder().BuildAsync(
+            manifest, new() { SystemName = "Fixture" });
+        manifest.Metadata = System.Text.Json.JsonSerializer.Deserialize<DmSec.ManifestMetadata>(persisted)!;
+        Cm.GoldenManifest replay = await new AuthorityCommitProjectionBuilder().BuildAsync(
+            manifest, new() { SystemName = "Fixture" });
+
+        string expected = corrected ? prefix + "…" : prefix + "\uD840…";
+        Assert.Equal(expected, Assert.Single(replay.DiagramSemantics.DecisionLabels));
+        Assert.Equal(
+            System.Text.Json.JsonSerializer.Serialize(before),
+            System.Text.Json.JsonSerializer.Serialize(replay));
+    }
+
 }

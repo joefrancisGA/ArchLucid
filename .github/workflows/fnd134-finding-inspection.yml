@@ -1,0 +1,104 @@
+name: FND-134 finding inspection and FND-135 surface assurance
+
+on:
+  pull_request:
+    branches: [master, main, codex/fnd134-temporal-findings-csv]
+    paths:
+      - '.github/workflows/fnd134-finding-inspection.yml'
+      - 'ArchLucid.Contracts/Findings/Finding*Temporal*'
+      - 'ArchLucid.Contracts/Findings/FindingInspectResponse.cs'
+      - 'ArchLucid.Application/InfraEvidence/Temporal/TemporalConclusionGate.cs'
+      - 'ArchLucid.Application/Findings/FindingInspectTrustLabelEnricher.cs'
+      - 'ArchLucid.Application/Runs/Query/Stages/RunFindingsCsvExportStage.cs'
+      - 'ArchLucid.Application.Tests/Runs/Query/Fnd135FindingConclusionSurfacesTests.cs'
+      - 'ArchLucid.Persistence/Findings/*FindingInspect*'
+      - 'ArchLucid.Persistence/Sql/FindingInspectReadSql.cs'
+      - 'ArchLucid.Persistence.Tests/Findings/FindingInspectReadSqlTests.cs'
+      - 'archlucid-ui/src/**/Finding*View.tsx'
+      - 'archlucid-ui/src/components/findings/FindingTemporalConclusionHoldView.test.tsx'
+      - 'archlucid-ui/src/lib/findings/finding-inspect-payload-map.ts'
+      - 'archlucid-ui/src/lib/findings/finding-temporal-conclusion-hold*'
+      - 'tests/assurance/fnd135/finding-conclusion-surfaces.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fnd134-inspection-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  inspection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Check the inspect JSON and CSV against the shared fixture
+        run: >-
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
+          --filter 'FullyQualifiedName~Fnd135FindingConclusionSurfacesTests|FullyQualifiedName~Fnd134TemporalFindingsCsvTests'
+          --results-directory "$RUNNER_TEMP/fnd134-inspection" --logger 'trx;LogFileName=surfaces.trx'
+      - name: Verify both SQL projection shapes
+        run: >-
+          dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj -c Release
+          --filter 'FullyQualifiedName~Both_inspect_modes_read_temporal_hold_from_the_exact_scoped_finding_record'
+          --results-directory "$RUNNER_TEMP/fnd134-inspection" --logger 'trx;LogFileName=sql-shape.trx'
+      - name: Require exact executed cases
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+
+          root = Path(os.environ["RUNNER_TEMP"]) / "fnd134-inspection"
+          cases = ET.parse(root / "surfaces.trx").findall(".//{*}UnitTestResult")
+          groups = {
+              "ArchLucid.Application.Tests.Runs.Query.Fnd135FindingConclusionSurfacesTests.": 1,
+              "ArchLucid.Application.Tests.Runs.Query.Fnd134TemporalFindingsCsvTests.": 6,
+          }
+          if len(cases) != 7 or any(r.get("outcome") != "Passed" for r in cases) or any(
+              sum(r.get("testName", "").startswith(prefix) for r in cases) != count
+              for prefix, count in groups.items()
+          ):
+              raise SystemExit("Expected seven passing application cases")
+          rows = ET.parse(root / "sql-shape.trx").findall(".//{*}UnitTestResult")
+          exact = ("ArchLucid.Persistence.Tests.Findings.FindingInspectReadSqlTests."
+                   "Both_inspect_modes_read_temporal_hold_from_the_exact_scoped_finding_record")
+          if [(r.get("testName"), r.get("outcome")) for r in rows] != [(exact, "Passed")]:
+              raise SystemExit("Expected the exact scoped SQL-shape case")
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fnd134-inspection-surface-trx
+          path: ${{ runner.temp }}/fnd134-inspection/*.trx
+          retention-days: 7
+  presentation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: archlucid-ui
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: archlucid-ui/package-lock.json
+      - run: npm ci
+      - name: Check the finding interpretation and existing inspect mapper
+        run: >-
+          npm run test:vitest-single-worker --
+          src/lib/findings/finding-temporal-conclusion-hold.test.ts
+          src/lib/findings/finding-inspect-payload-map.test.ts
+          src/components/findings/FindingTemporalConclusionHoldView.test.tsx

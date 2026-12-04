@@ -2,6 +2,8 @@ using System.Data.SqlTypes;
 
 using ArchLucid.Core.Integration;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Persistence.IntegrationOutbox;
 
 /// <summary>
@@ -57,7 +59,7 @@ internal static class IntegrationEventOutboxRepositoryCore
         string.IsNullOrWhiteSpace(eventType) ? null : eventType.Trim();
 
     public static string? TruncateErrorMessage(string? message) =>
-        message is null ? null : message.Length <= MaxErrorMessageLength ? message : message[..MaxErrorMessageLength];
+        message is null ? null : UnicodeTextBoundary.ScalarPrefix(message, MaxErrorMessageLength);
 
     public static bool MatchesDeadLetterScope(IntegrationEventOutboxEntry entry, Guid? tenantId)
     {

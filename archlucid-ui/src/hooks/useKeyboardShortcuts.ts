@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef } from "react";
 
+import { getKeyboardEventDialog } from "@/lib/keyboard-event-scope";
+
 export type KeyboardShortcutHandler = {
   handler: () => void;
   description: string;
@@ -109,6 +111,14 @@ export function useKeyboardShortcuts(shortcuts: KeyboardShortcutsMap): void {
   shortcutsRef.current = shortcuts;
 
   const listener = useCallback((event: KeyboardEvent) => {
+    if (event.defaultPrevented || event.isComposing || getKeyboardEventDialog(event.target) !== null) {
+      return;
+    }
+    // Holding a bare shortcut should not toggle its surface repeatedly. Preserve repeat
+    // for modified commands such as Ctrl+Z and Alt+J/K.
+    if (event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      return;
+    }
     const map = shortcutsRef.current;
 
     for (const [combo, entry] of Object.entries(map)) {

@@ -7,7 +7,7 @@ resource "azurerm_cdn_frontdoor_profile" "main" {
   name                = var.front_door_profile_name
   resource_group_name = local.fd_resource_group_name
   sku_name            = "Standard_AzureFrontDoor"
-  tags                = var.tags
+  tags                 = var.tags
 }
 
 resource "azurerm_cdn_frontdoor_firewall_policy" "main" {
@@ -29,7 +29,7 @@ resource "azurerm_cdn_frontdoor_endpoint" "main" {
   name                     = "${var.front_door_profile_name}-ep"
   cdn_frontdoor_profile_id = azurerm_cdn_frontdoor_profile.main[0].id
 
-  tags = var.tags
+  tags                 = var.tags
 }
 
 resource "azurerm_cdn_frontdoor_origin_group" "main" {

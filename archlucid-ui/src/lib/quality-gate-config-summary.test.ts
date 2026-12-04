@@ -26,6 +26,10 @@ describe("selectAgentOutputQualityGateRows", () => {
   it("returns null slots when catalog rows are absent", () => {
     const result = selectAgentOutputQualityGateRows([]);
 
-    expect(result.every((r) => r.row === null)).toBe(true);
+    expect(result).toEqual([
+      { label: "Mode", row: null },
+      { label: "StructuralWarnBelow", row: null },
+      { label: "SemanticWarnBelow", row: null },
+    ]);
   });
 });

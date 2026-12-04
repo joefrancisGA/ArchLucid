@@ -11,6 +11,9 @@ on:
       - 'ArchLucid.Application.Tests/InfraEvidence/RemediationPortfolioGraphTests.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/RemediationPortfolioOptimizationTests.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/RemediationPortfolioParetoTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/RemediationPortfolioUncertaintyTests.cs'
+      - 'ArchLucid.Application/OperationalDependencies/OperationalSafetyPolicy*.cs'
+      - 'ArchLucid.Application.Tests/OperationalDependencies/OperationalSafetyPolicyRulesTests.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/RemediationPortfolioExplanationTests.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/RemediationPortfolioImpactTests.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/RemediationPortfolioBenchmarkTests.cs'
@@ -52,7 +55,7 @@ jobs:
           FND093_BENCHMARK_REPORT: ${{ runner.temp }}/remediation-portfolio-graph/fnd093-benchmark.json
         run: >-
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
-          --filter 'FullyQualifiedName~RemediationPortfolioGraphTests|FullyQualifiedName~RemediationPortfolioOptimizationTests|FullyQualifiedName~RemediationPortfolioParetoTests|FullyQualifiedName~RemediationPortfolioExplanationTests|FullyQualifiedName~RemediationPortfolioImpactTests|FullyQualifiedName~RemediationPortfolioBenchmarkTests|FullyQualifiedName~RemediationPortfolioEffectivenessTests|FullyQualifiedName~RemediationInstanceVerificationEvaluatorPropertyTests|FullyQualifiedName~RemediationInstanceVerificationEvaluatorPathTests|FullyQualifiedName~RemediationPatternMatcherServiceTests|FullyQualifiedName~CutPointAnalysisEngineTests|FullyQualifiedName~RemediationPrioritizationAndWaveServiceTests|FullyQualifiedName~RemediationPrioritizationRankBatchTests'
+          --filter 'FullyQualifiedName~RemediationPortfolioGraphTests|FullyQualifiedName~RemediationPortfolioOptimizationTests|FullyQualifiedName~RemediationPortfolioParetoTests|FullyQualifiedName~RemediationPortfolioUncertaintyTests|FullyQualifiedName~OperationalSafetyPolicyRulesTests|FullyQualifiedName~RemediationPortfolioExplanationTests|FullyQualifiedName~RemediationPortfolioImpactTests|FullyQualifiedName~RemediationPortfolioBenchmarkTests|FullyQualifiedName~RemediationPortfolioEffectivenessTests|FullyQualifiedName~RemediationInstanceVerificationEvaluatorPropertyTests|FullyQualifiedName~RemediationInstanceVerificationEvaluatorPathTests|FullyQualifiedName~RemediationPatternMatcherServiceTests|FullyQualifiedName~CutPointAnalysisEngineTests|FullyQualifiedName~RemediationPrioritizationAndWaveServiceTests|FullyQualifiedName~RemediationPrioritizationRankBatchTests'
           --results-directory "$RUNNER_TEMP/remediation-portfolio-graph"
           --logger 'trx;LogFileName=application.trx'
       - name: Require executed passing tests
@@ -79,6 +82,7 @@ jobs:
           for suite in (
               "RemediationPortfolioGraphTests", "RemediationPortfolioOptimizationTests",
               "RemediationPortfolioParetoTests", "RemediationPortfolioExplanationTests",
+              "RemediationPortfolioUncertaintyTests", "OperationalSafetyPolicyRulesTests",
               "RemediationPortfolioImpactTests", "RemediationPortfolioBenchmarkTests", "RemediationPortfolioEffectivenessTests",
           ):
               suite_ids = {

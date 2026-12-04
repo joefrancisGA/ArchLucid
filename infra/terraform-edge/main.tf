@@ -1,3 +1,10 @@
+module "finops_tags" {
+  source = "../modules/archlucid-finops-tags"
+
+  tags                 = var.tags
+  finops_environment   = var.finops_environment
+  finops_cost_center   = var.finops_cost_center
+}
 # Edge (Front Door / WAF) — Terraform resource labels use `archlucid` naming (greenfield IaC).
 # Rename via `terraform state mv` during a planned maintenance window.
 # Greenfield IaC — see docs/library/V1_DEFERRED.md §3 (no brownfield state mv).
@@ -21,7 +28,7 @@ resource "azurerm_resource_group" "fd" {
   count    = local.fd_enabled && var.create_resource_group ? 1 : 0
   name     = var.resource_group_name
   location = var.location
-  tags     = var.tags
+  tags                 = var.tags
 }
 
 locals {

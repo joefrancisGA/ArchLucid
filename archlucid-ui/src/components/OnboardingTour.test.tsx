@@ -84,7 +84,15 @@ describe("OnboardingTour", () => {
       fireEvent.keyDown(next, { key: "Tab" });
       expect(skip).toHaveFocus();
 
-      fireEvent.keyDown(window, { key: "Escape" });
+      fireEvent.keyDown(skip, { key: "Escape", isComposing: true });
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+      const owned = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+      owned.preventDefault();
+      fireEvent(skip, owned);
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+      fireEvent.keyDown(skip, { key: "Escape" });
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(launcher).toHaveFocus();
     } finally {

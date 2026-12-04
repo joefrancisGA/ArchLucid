@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text.Json;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Cli.Commands;
 
 /// <summary>
@@ -65,7 +67,7 @@ internal sealed class PilotPreflightRunner(HttpClient http)
         {
             using HttpResponseMessage response = await _http.GetAsync(relativePath, cancellationToken);
             string bodyPreview = await response.Content.ReadAsStringAsync(cancellationToken);
-            string trimmed = bodyPreview.Length <= 240 ? bodyPreview : bodyPreview[..240] + "…";
+            string trimmed = bodyPreview.Length <= 240 ? bodyPreview : UnicodeTextBoundary.DisplayPrefix(bodyPreview, 240) + "…";
 
             if (response.StatusCode == expectedStatus)
             {
@@ -177,7 +179,7 @@ internal sealed class PilotPreflightRunner(HttpClient http)
         {
             using HttpResponseMessage response = await _http.GetAsync("/v1/integrations/itsm/health", cancellationToken);
             string bodyPreview = await response.Content.ReadAsStringAsync(cancellationToken);
-            string trimmed = bodyPreview.Length <= 240 ? bodyPreview : bodyPreview[..240] + "…";
+            string trimmed = bodyPreview.Length <= 240 ? bodyPreview : UnicodeTextBoundary.DisplayPrefix(bodyPreview, 240) + "…";
 
             if (response.StatusCode == HttpStatusCode.OK)
             {

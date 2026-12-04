@@ -165,7 +165,13 @@ describe("RunIdPicker", () => {
       />,
     );
 
-    await screen.findByRole("option", { name: /Review title 14/i });
+    const option = await screen.findByRole("option", { name: /Review title 14/i });
+    expect(fireEvent.keyDown(input, { key: "Home" })).toBe(true);
+    expect(fireEvent.keyDown(input, { key: "End", shiftKey: true })).toBe(true);
+    onChange.mockClear();
+    expect(fireEvent.keyDown(input, { key: "Enter", isComposing: true })).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(option.tabIndex).toBe(-1);
     fireEvent.keyDown(input, { key: "Enter" });
 
     expect(onChange).toHaveBeenLastCalledWith("run-14");

@@ -41,8 +41,10 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
     TimeProvider? timeProvider = null,
     SecureNowAnalysisDurableRecovery? durableRecovery = null,
     SecureNowDependencyInputs? dependencyInputs = null,
+    IInventoryChangeJournal? inventoryChangeJournal = null,
     ILogger<AzureInventorySnapshotPostMaterializeCoordinator>? logger = null,
-    HistoricalImpactCapture? historicalImpact = null) : IAzureInventorySnapshotPostMaterializeCoordinator
+    HistoricalImpactCapture? historicalImpact = null,
+    SecureNowPostureCapture? postureCapture = null) : IAzureInventorySnapshotPostMaterializeCoordinator
 {
     public async Task OnSnapshotMaterializedAsync(
         ScopeContext scope,
@@ -104,6 +106,9 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
 
         if (historicalImpact is not null)
             await historicalImpact.CapturePublishedAsync(HistoricalImpactProjection.Product.SecureNow, job.SnapshotId, cancellationToken);
+
+        if (postureCapture is not null)
+            await postureCapture.CapturePublishedAsync(job.SnapshotId, cancellationToken);
     }
 
     private async Task ExecuteAsync(
@@ -187,12 +192,35 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
         if (!inputs.Eligible(target, maxAgeHours))
             throw new AnalysisDependencyRejectionException("securenow.reuse_plan", "incomplete_or_stale_inventory");
 
-        string? reason = recovery.FullRecompute ? "full_recompute_requested"
-            : prior is null || diff is not { Succeeded: true, ConsumerFanOutSucceeded: true, Changes.Count: 0 }
-                ? "incremental_equivalence_unproven"
-                : await inputs.CarryForwardRejectionAsync(scope, target, prior.Value, version.Paths, maxAgeHours, ct);
+        SecureNowReassessmentJournalWindow.UnchangedBinding? journalBinding = null;
+        SecureNowReassessmentJournalWindow? journalWindow = inventoryChangeJournal is null
+            ? null : new(inventoryChangeJournal, timeProvider ?? TimeProvider.System);
+        var targetKey = ProjectSnapshotScopeKey.Create(ProjectScopeKey.From(scope), target.SnapshotId);
+        var maximumAge = TimeSpan.FromHours(Math.Clamp(maxAgeHours, 1, 720));
+        string? reason;
+        if (recovery.FullRecompute)
+        {
+            reason = "full_recompute_requested";
+        }
+        else if (prior is not { } source || diff is not { Succeeded: true, ConsumerFanOutSucceeded: true, Changes.Count: 0, DiffId: { } diffId })
+        {
+            reason = "incremental_equivalence_unproven";
+        }
+        else if (journalWindow is null || !Guid.TryParseExact(target.SubscriptionId, "D", out Guid subscription)
+            || (journalBinding = await journalWindow.ConfirmUnchangedAsync(
+                targetKey, source, subscription, diffId, maximumAge, ct)) is null
+            || journalBinding.ObservedUtc.UtcDateTime != target.CapturedUtc)
+        {
+            reason = "journal_unchanged_lineage_unverified";
+        }
+        else
+        {
+            reason = await inputs.CarryForwardRejectionAsync(scope, target, source, version.Paths, maxAgeHours, ct);
+        }
         string plan = reason is null ? "carry_forward" : "full_recompute";
         string binding = AnalysisDependencyFingerprint.Digest(new { Plan = plan, Prior = prior, DiffId = diff?.DiffId, MaxAgeHours = maxAgeHours });
+        if (plan == "carry_forward")
+            binding = AnalysisDependencyFingerprint.Digest(new { PlanInput = binding, Journal = journalBinding });
         string admitted = await recovery.PinPlanAsync(binding, plan, ct);
 
         if (admitted != plan)
@@ -204,6 +232,7 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
         SecureNowDependencyReceipt? predecessor = null;
         if (plan == "carry_forward")
         {
+            var pinned = journalBinding!;
             await budget.ExecuteAsync("securenow.carry_forward", token =>
                 neighborhoodRunner.CarryForwardAllAsync(scope, prior!.Value, target.SnapshotId, token), ct);
             await RequireEngineAsync(budget, "securenow.drift",
@@ -216,6 +245,10 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
 
             if (verified.Rejection is not null)
                 throw new AnalysisDependencyRejectionException("securenow.carry_forward", "source_changed_during_execution");
+
+            if (pinned != await journalWindow!.ConfirmUnchangedAsync(
+                targetKey, pinned.Source, pinned.Subscription, pinned.Diff, maximumAge, ct))
+                throw new AnalysisDependencyRejectionException("securenow.carry_forward", "journal_changed_during_execution");
 
             predecessor = verified.Receipt;
         }

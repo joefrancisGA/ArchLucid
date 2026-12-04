@@ -14,6 +14,8 @@ using ArchLucid.Persistence.Serialization;
 
 using Microsoft.AspNetCore.Http;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.CloudInventoryExtractor;
 
 public sealed partial class CloudInventoryExtractorIngestService
@@ -242,7 +244,7 @@ public sealed partial class CloudInventoryExtractorIngestService
             : Path.GetFileName(fileName.Trim());
 
         if (safeName.Length > 400)
-            safeName = safeName[..400];
+            safeName = UnicodeTextBoundary.ScalarPrefix(safeName, 400);
 
         if (!string.Equals(Path.GetExtension(safeName), ".zip", StringComparison.OrdinalIgnoreCase))
             safeName += ".zip";

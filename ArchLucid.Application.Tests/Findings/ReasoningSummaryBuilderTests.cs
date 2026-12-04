@@ -202,4 +202,24 @@ public sealed class ReasoningSummaryBuilderTests
         summary.Should().NotBeNull();
         summary.Should().Contain(ReasoningSummaryBuilder.EvidenceExcerptTruncatedForSummaryCopy);
     }
+    [Fact]
+    public void TryBuild_DoesNotSplitTheEvidenceExcerptTextElement()
+    {
+        string prefix = new('x', 278);
+        FindingInspectResponse inspect = new()
+        {
+            FindingId = "f1",
+            Severity = FindingSeverity.Warning,
+            DecisionRuleName = "Rule",
+            Evidence = [new FindingInspectEvidenceItem { Excerpt = prefix + "🧪 and more evidence." }],
+            RecommendedActions = ["Act now."],
+            RunId = Guid.NewGuid(),
+        };
+
+        string? summary = _sut.TryBuild(inspect);
+
+        summary.Should().Contain(prefix + "…");
+        summary.Should().Contain(ReasoningSummaryBuilder.EvidenceExcerptTruncatedForSummaryCopy);
+    }
+
 }

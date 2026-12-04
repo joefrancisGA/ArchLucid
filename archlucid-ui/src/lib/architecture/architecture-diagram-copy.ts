@@ -126,6 +126,44 @@ export function formatArchitectureDiagramUnconfirmedInferredHeaderLine(unconfirm
 export const ARCHITECTURE_DIAGRAM_INFERRED_LOCKED_FOR_HAND_EDIT =
   "Inferred review is paused while a hand-edited Mermaid version is active. Regenerate or restore a generated version to accept or remove inferred components." as const;
 
+export const ARCHITECTURE_DIAGRAM_NL_PATCH_DISCLOSURE_SUMMARY = "Describe a change" as const;
+
+export const ARCHITECTURE_DIAGRAM_NL_PATCH_PROMPT_LABEL =
+  "Describe a diagram change in plain language. Patches update the structured model; Mermaid is re-emitted from that model." as const;
+
+export const ARCHITECTURE_DIAGRAM_NL_PATCH_ACCEPT_ACTION = "Accept patch" as const;
+
+export const ARCHITECTURE_DIAGRAM_NL_PATCH_DISCARD_ACTION = "Discard" as const;
+
+export const ARCHITECTURE_DIAGRAM_INFERRED_NO_SOURCE_SPAN =
+  "No source span was stored for this inferred component." as const;
+
+export function formatArchitectureDiagramInferenceNote(sectionTitle: string): string {
+  const trimmed = sectionTitle.trim();
+
+  if (trimmed.length === 0) {
+    return ARCHITECTURE_DIAGRAM_INFERRED_NO_SOURCE_SPAN;
+  }
+
+  return `Inferred from brief section: ${trimmed}`;
+}
+
+export const ARCHITECTURE_DIAGRAM_REGENERATE_MERGE_TITLE = "Merge regenerated diagram" as const;
+
+export const ARCHITECTURE_DIAGRAM_REGENERATE_MERGE_LEAD =
+  "Your hand-edited Mermaid is still active. Apply a merge to keep your nodes and add new inferred suggestions, or discard your edits and use the generated diagram." as const;
+
+export const ARCHITECTURE_DIAGRAM_REGENERATE_MERGE_APPLY = "Apply merge" as const;
+
+export const ARCHITECTURE_DIAGRAM_REGENERATE_MERGE_DISCARD_EDITS = "Discard my edits and use generated" as const;
+
+export const ARCHITECTURE_DIAGRAM_VISION_DISABLED_HELPER =
+  "Pixel diagrams stay NotVerifiable unless an administrator enables diagram vision." as const;
+
+export const ARCHITECTURE_DIAGRAM_VISION_INTERPRET_ACTION = "Interpret with AI" as const;
+
+export const ARCHITECTURE_DIAGRAM_VISION_ACCEPT_SELECTED = "Accept selected" as const;
+
 export const ARCHITECTURE_DIAGRAM_MISSING_CATEGORY_LABELS = {
   "major-components": "major components",
   "external-systems": "external systems",

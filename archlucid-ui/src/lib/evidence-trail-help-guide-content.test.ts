@@ -32,7 +32,7 @@ describe("evidence-trail-help-guide-content", () => {
     );
     expect(EVIDENCE_TRAIL_HELP_PRIMARY_ACTIONS.openSampleGraph.href).toContain("runId=");
     expect(EVIDENCE_TRAIL_HELP_PRIMARY_ACTIONS.openSampleGraph.href).toContain(
-      `mode=${FINDING_EVIDENCE_GRAPH_DEFAULT_MODE}`,
+      `graphMode=${FINDING_EVIDENCE_GRAPH_DEFAULT_MODE}`,
     );
   });
 
@@ -41,7 +41,9 @@ describe("evidence-trail-help-guide-content", () => {
     expect(EVIDENCE_TRAIL_HELP_FINDING_TRACE_ACTION.href).not.toContain("review-trail");
     expect(EVIDENCE_TRAIL_HELP_FINDING_GRAPH_ACTION.mode).toBe("provenance-full");
     expect(SHIPPED_EVIDENCE_GRAPH_MODES).toContain(EVIDENCE_TRAIL_HELP_FINDING_GRAPH_ACTION.mode);
-    expect(EVIDENCE_TRAIL_HELP_FINDING_GRAPH_ACTION.href).toContain("mode=provenance-full");
+    const target = new URL(EVIDENCE_TRAIL_HELP_FINDING_GRAPH_ACTION.href, "https://example.test");
+    expect(target.searchParams.get("graphMode")).toBe("provenance-full");
+    expect(target.searchParams.get("presentation")).toBe("graph");
     expect(EVIDENCE_TRAIL_HELP_FINDING_GRAPH_ACTION.href).not.toContain("review-trail");
   });
 

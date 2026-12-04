@@ -175,6 +175,36 @@ public sealed class ProductLearningPlanningRetrievalContributorTests
             };
     }
 
+    [Theory]
+    [InlineData(239, "\U0001F642", "")]
+    [InlineData(239, "e\u0301", "")]
+    [InlineData(238, "👩‍💻", "")]
+    [InlineData(238, "e\u0301", "e\u0301")]
+    public async Task RetrievePriorsForOpportunityAsync_clips_citations_at_a_display_character_boundary(
+        int prefixLength, string grapheme, string expectedSuffix)
+    {
+        string prefix = new('x', prefixLength);
+        Mock<IRetrievalQueryService> query = new();
+        query
+            .Setup(q => q.SearchAsync(It.IsAny<RetrievalQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+            [
+                new RetrievalHit
+                {
+                    CorpusKind = nameof(CorpusKind.PilotFeedback),
+                    SourceId = SignalId.ToString("N"),
+                    Text = prefix + grapheme + " suffix",
+                },
+            ]);
+        ProductLearningPlanningRetrievalContributor contributor = new(
+            Mock.Of<IRetrievalIndexingService>(), query.Object, EnabledOptions().Object);
+
+        IReadOnlyList<PlanningRetrievalCitation> citations = await contributor.RetrievePriorsForOpportunityAsync(
+            Scope(TenantA), new ImprovementOpportunity { Title = "Gateway latency" }, CancellationToken.None);
+
+        citations.Should().ContainSingle().Which.Snippet.Should().Be(prefix + expectedSuffix);
+    }
+
     [Fact]
     public async Task RetrievePriorsForOpportunityAsync_returns_empty_when_disabled()
     {

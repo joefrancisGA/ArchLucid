@@ -106,7 +106,7 @@ export function AiUsageCostBreakdownPanel(props: Props) {
                   <EnterpriseTableRow key={row.key}>
                     <EnterpriseTableCell className="font-medium text-al-text-primary">{row.name}</EnterpriseTableCell>
                     <EnterpriseTableCell className="tabular-nums text-al-text-secondary">
-                      {row.usageCount.toLocaleString()}
+                      {row.usageCount?.toLocaleString() ?? "Not reported"}
                     </EnterpriseTableCell>
                     <EnterpriseTableCell className={cn("font-mono tabular-nums text-al-text-secondary", OPERATOR_TYPOGRAPHY.micro)}>
                       {measurableLlmTokens(row).toLocaleString()}

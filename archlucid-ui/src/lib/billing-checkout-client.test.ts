@@ -30,12 +30,30 @@ describe("startBillingCheckout", () => {
 
     const result = await startBillingCheckout({
       targetTier: "Team",
-      returnUrl: "https://app.example.com/settings/billing?checkout=success",
-      cancelUrl: "https://app.example.com/settings/billing?checkout=canceled",
+      returnUrl: "https://app.example.com/billing-callback?checkout=success",
+      cancelUrl: "https://app.example.com/billing-callback?checkout=canceled",
     });
 
     expect(result).toEqual({ outcome: "redirected" });
     expect(window.location.assign).toHaveBeenCalledWith("https://checkout.stripe.com/c/pay/cs_test_abc");
+    const [, request] = vi.mocked(fetch).mock.calls[0];
+    expect(JSON.parse(String(request?.body))).toMatchObject({
+      returnUrl: "https://app.example.com/billing-callback?checkout=success",
+      cancelUrl: "https://app.example.com/billing-callback?checkout=canceled",
+    });
+  });
+
+  it("defaults success and cancellation to the canonical billing workspace", async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ status: "ok" }), { status: 200 }));
+    vi.stubGlobal("fetch", fetch);
+
+    await startBillingCheckout({ targetTier: "Team" });
+
+    const [, request] = fetch.mock.calls[0];
+    expect(JSON.parse(request.body)).toMatchObject({
+      returnUrl: "https://app.example.com/administration/billing?checkout=success",
+      cancelUrl: "https://app.example.com/administration/billing?checkout=canceled",
+    });
   });
 
   it("returns not_configured when API reports billing is not wired", async () => {

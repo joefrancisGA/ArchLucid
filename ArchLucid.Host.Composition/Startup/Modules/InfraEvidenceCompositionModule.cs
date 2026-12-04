@@ -41,6 +41,7 @@ public static class InfraEvidenceCompositionModule
         services.AddScoped<IAzureInventorySnapshotHeaderService, AzureInventorySnapshotHeaderService>();
         services.AddScoped<IAzureInventorySnapshotMaterializer, AzureInventorySnapshotMaterializer>();
         services.AddScoped<IAzureInventoryDiffService, AzureInventoryDiffService>();
+        services.AddScoped<IInventoryChangeJournal, InventoryChangeJournal>();
         services.AddScoped<IAdvisoryTerraformRepresentationService, AdvisoryTerraformRepresentationService>();
         services.AddScoped<IAzureInventoryBaselineService, AzureInventoryBaselineService>();
         services.AddScoped<IAzureInventoryDriftClassificationService, AzureInventoryDriftClassificationService>();
@@ -99,7 +100,9 @@ public static class InfraEvidenceCompositionModule
         services.AddScoped<IInferenceQuestionnaireItemGenerator, InferenceQuestionnaireItemGenerator>();
         services.AddScoped<IRemediationPatternService, RemediationPatternService>();
         services.AddScoped<IRemediationPatternMatcherService, RemediationPatternMatcherService>();
-        services.AddScoped<IRemediationInstanceService, RemediationInstanceService>();
+        services.AddScoped<RemediationInstanceService>();
+        services.AddScoped<IRemediationInstanceService>(sp => sp.GetRequiredService<RemediationInstanceService>());
+        services.AddScoped<IRemediationOperationalPlanReview>(sp => sp.GetRequiredService<RemediationInstanceService>());
         services.AddScoped<IRemediationPathNarrativeBuilder, RemediationPathNarrativeBuilder>();
         services.AddScoped<IRemediationInstanceQueryService, RemediationInstanceQueryService>();
         services.AddScoped<IRemediationPrioritizationService, RemediationPrioritizationService>();

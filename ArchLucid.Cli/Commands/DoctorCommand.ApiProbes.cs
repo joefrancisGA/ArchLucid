@@ -1,5 +1,7 @@
 using System.Text.Json;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Cli.Commands;
 
 internal static partial class DoctorCommand
@@ -55,6 +57,6 @@ internal static partial class DoctorCommand
         if (body.Length <= maxChars)
             return body;
 
-        return body[..maxChars] + "\n... (truncated)";
+        return UnicodeTextBoundary.DisplayPrefix(body, maxChars) + "\n... (truncated)";
     }
 }

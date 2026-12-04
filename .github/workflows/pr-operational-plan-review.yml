@@ -1,0 +1,79 @@
+name: FND-122 Operational plan review
+on:
+  pull_request:
+    branches: [master, main, codex/fnd122-operational-preflight]
+    paths:
+      - '.github/workflows/pr-operational-plan-review.yml'
+      - 'ArchLucid.Application/InfraEvidence/RemediationPortfolio/OperationalPlanPreflight.cs'
+      - 'ArchLucid.Application/InfraEvidence/RemediationInstances/OperationalPlanReviewBinding.cs'
+      - 'ArchLucid.Application/InfraEvidence/RemediationInstances/RemediationInstanceService*.cs'
+      - 'ArchLucid.Application/InfraEvidence/RemediationWaves/RemediationWaveService.cs'
+      - 'ArchLucid.Application/OperationalDependencies/OperationalSafetyPolicy*.cs'
+      - 'ArchLucid.Api/Security/HostOperationalPlanReviewAuthority.cs'
+      - 'ArchLucid.Api/Security/SignedReviewedOperationalPlanSource.cs'
+      - 'ArchLucid.Api/Security/SignedOperationalScopeSpool.cs'
+      - 'ArchLucid.Api/Startup/InfrastructureExtensions.cs'
+      - 'ArchLucid.Host.Composition/Startup/Modules/InfraEvidenceCompositionModule.cs'
+      - 'ArchLucid.Core/Audit/RequiredAuditEventTypes.cs'
+      - 'ArchLucid.Core/Audit/AuditEventTypes.InfraEvidence.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/OperationalPlanPreflightTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/RemediationInstanceService*Tests.cs'
+      - 'ArchLucid.Application.Tests/OperationalDependencies/OperationalSafetyPolicyRulesTests.cs'
+      - 'ArchLucid.Api.Tests/HostOperationalPlanReviewAuthorityTests.cs'
+      - 'ArchLucid.Api.Tests/Security/SignedReviewedOperationalPlanSourceTests.cs'
+permissions:
+  contents: read
+concurrency:
+  group: operational-plan-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  focused:
+    name: Verify evidence, scoped review and durable approval
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Run scoped application proofs
+        run: >-
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
+          --filter 'FullyQualifiedName~OperationalPlanPreflightTests|FullyQualifiedName~OperationalSafetyPolicyRulesTests|FullyQualifiedName~RemediationInstanceServiceTests'
+          --results-directory "$RUNNER_TEMP/fnd122" --logger 'trx;LogFileName=application.trx'
+      - name: Run scoped host proof
+        run: >-
+          dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release
+          --filter 'FullyQualifiedName~HostOperationalPlanReviewAuthorityTests|FullyQualifiedName~RemediationCentralAuthorizationTests|FullyQualifiedName~SignedReviewedOperationalPlanSourceTests'
+          --results-directory "$RUNNER_TEMP/fnd122" --logger 'trx;LogFileName=host.trx'
+      - name: Require executed passing cases
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from xml.etree import ElementTree
+          suites = {
+              "application.trx": ("OperationalPlanPreflightTests", "OperationalSafetyPolicyRulesTests",
+                                  "RemediationInstanceServiceTests"),
+              "host.trx": ("HostOperationalPlanReviewAuthorityTests", "RemediationCentralAuthorizationTests",
+                           "SignedReviewedOperationalPlanSourceTests"),
+          }
+          for result, names in suites.items():
+              root = ElementTree.parse(Path(os.environ["RUNNER_TEMP"]) / "fnd122" / result)
+              counter = root.find(".//{*}Counters")
+              if counter is None:
+                  raise SystemExit(f"{result} has no test counters")
+              total, executed, passed = (int(counter.attrib[key]) for key in ("total", "executed", "passed"))
+              if not total or total != executed or executed != passed:
+                  raise SystemExit(f"{result}: total={total}, executed={executed}, passed={passed}")
+              outcomes = {item.get("testId") for item in root.findall(".//{*}Results/{*}UnitTestResult")
+                          if item.get("outcome") == "Passed"}
+              for name in names:
+                  if not any(unit.get("id") in outcomes and
+                             (method := unit.find("{*}TestMethod")) is not None and
+                             method.get("className", "").endswith("." + name)
+                             for unit in root.findall(".//{*}TestDefinitions/{*}UnitTest")):
+                      raise SystemExit(f"{result} did not execute {name}")
+          PY

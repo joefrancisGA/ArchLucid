@@ -71,6 +71,57 @@ public sealed class AzureInventorySnapshotGraphResolverExternalSourceHostTests
             && string.Equals(edge.ToNodeId, rollupKey, StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ResolveGraph_uses_complete_host_identity_for_rollups(bool shareHost)
+    {
+        const string factoryA =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.DataFactory/factories/adf-a";
+        const string factoryB =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.DataFactory/factories/adf-b";
+        string common = $"{new string('a', 60)}.{new string('b', 60)}";
+        string hostA = $"{common}.east.example";
+        string hostB = shareHost ? hostA : $"{common}.west.example";
+        string externalA = AzureInventoryAdfExternalSourceNodeFactory.BuildNodeKey(factoryA, "ls-a");
+        string externalB = AzureInventoryAdfExternalSourceNodeFactory.BuildNodeKey(factoryB, "ls-b");
+        AzureInventorySnapshotDetailReadModel snapshot = new()
+        {
+            Header = new AzureInventorySnapshotRecord
+            {
+                SnapshotId = SnapshotId,
+                TenantId = TenantId,
+                SubscriptionId = "sub",
+                CaptureStatus = AzureInventoryCaptureStatus.Succeeded,
+            },
+            Resources =
+            [
+                Resource(factoryA, "Microsoft.DataFactory/factories", "adf-a"),
+                Resource(factoryB, "Microsoft.DataFactory/factories", "adf-b"),
+            ],
+            Relationships =
+            [
+                Relationship(factoryA, externalA),
+                Relationship(factoryB, externalB),
+            ],
+            AdfExternalSources =
+            [
+                ExternalSource(externalA, factoryA, "ls-a", "Sftp", hostA),
+                ExternalSource(externalB, factoryB, "ls-b", "Sftp", hostB),
+            ],
+        };
+
+        AzureInventorySnapshotGraphResolveResult result = await ResolveAsync(snapshot);
+
+        result.Succeeded.Should().BeTrue();
+        string rollup = AzureInventoryAdfExternalSourceNodeFactory.BuildHostRollupNodeKey("Sftp", hostA);
+        GraphSnapshot graph = result.Graph!;
+        graph.Nodes.Count(node => AzureInventoryAdfExternalSourceNodeFactory.IsExternalHostRollupNodeId(node.NodeId))
+            .Should().Be(shareHost ? 1 : 0);
+        graph.Edges.Should().Contain(edge => edge.ToNodeId == (shareHost ? rollup : externalA));
+        graph.Edges.Should().Contain(edge => edge.ToNodeId == (shareHost ? rollup : externalB));
+    }
+
     [Fact]
     public async Task ResolveGraph_remaps_blob_host_to_storage_account()
     {

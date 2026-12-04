@@ -134,7 +134,20 @@ public sealed class AdaptiveRecommendationScorerTests
     [Fact]
     public void Score_MidpointRounding_RoundsAwayFromZero()
     {
-        // 0.5 base * 1.0 all weights rounds to 1, not 0
+        RecommendationLearningProfile profile = new()
+        {
+            CategoryWeights = { ["Security"] = 0.5 }
+        };
+
+        AdaptiveScoringResult result = _sut.Score(BaseInput(5), profile);
+
+        // An exact midpoint of 2.5 rounds to 3, not the even integer 2.
+        result.AdaptedPriorityScore.Should().Be(3);
+    }
+
+    [Fact]
+    public void Score_ZeroBasePriorityWithDefaultWeights_RemainsZero()
+    {
         RecommendationLearningProfile profile = new();
 
         AdaptiveScoringInput input = BaseInput(0);

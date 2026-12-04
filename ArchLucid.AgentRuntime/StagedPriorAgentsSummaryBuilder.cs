@@ -11,6 +11,8 @@ using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Persistence.TechnologyLedger;
 using ArchLucid.Core.Configuration;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.AgentRuntime;
 
 /// <summary>
@@ -52,7 +54,7 @@ public static class StagedPriorAgentsSummaryBuilder
             ledgerSection = RedactAndTruncateSection(ledgerSection, Math.Min(budget, options.SummaryMaxTotalChars));
 
             if (ledgerSection.Length > budget)
-                ledgerSection = ledgerSection[..budget].TrimEnd() + "…";
+                ledgerSection = UnicodeTextBoundary.ScalarPrefix(ledgerSection, budget).TrimEnd() + "…";
 
             if (!string.IsNullOrWhiteSpace(ledgerSection))
             {
@@ -72,7 +74,7 @@ public static class StagedPriorAgentsSummaryBuilder
                 return sb.ToString().Trim();
 
             if (emptyMessage.Length > budget)
-                emptyMessage = emptyMessage[..budget].TrimEnd() + "…";
+                emptyMessage = UnicodeTextBoundary.ScalarPrefix(emptyMessage, budget).TrimEnd() + "…";
 
             _ = sb.AppendLine(emptyMessage.TrimEnd());
 
@@ -91,7 +93,7 @@ public static class StagedPriorAgentsSummaryBuilder
             section = RedactAndTruncateSection(section, options.SummaryPerAgentMaxChars);
 
             if (section.Length > budget)
-                section = section[..budget] + "…";
+                section = UnicodeTextBoundary.ScalarPrefix(section, budget) + "…";
 
             _ = sb.AppendLine(section.TrimEnd());
             _ = sb.AppendLine();
@@ -118,7 +120,7 @@ public static class StagedPriorAgentsSummaryBuilder
         if (total.Length <= maxChars)
             return total;
 
-        return total[..maxChars].TrimEnd() + "…";
+        return UnicodeTextBoundary.ScalarPrefix(total, maxChars).TrimEnd() + "…";
     }
 
     private static string BuildAgentSection(AgentResult r, StagedCriticAgentOptions options)
@@ -212,7 +214,7 @@ public static class StagedPriorAgentsSummaryBuilder
         if (redacted.Length <= maxChars)
             return redacted;
 
-        return redacted[..maxChars].TrimEnd() + "…";
+        return UnicodeTextBoundary.ScalarPrefix(redacted, maxChars).TrimEnd() + "…";
     }
 
     private static string RedactAndClip(string? text, int maxChars)
@@ -222,7 +224,7 @@ public static class StagedPriorAgentsSummaryBuilder
         if (s.Length <= maxChars)
             return s;
 
-        return s[..maxChars].TrimEnd() + "…";
+        return UnicodeTextBoundary.ScalarPrefix(s, maxChars).TrimEnd() + "…";
     }
 
     private static string RedactPotentiallySensitive(string text)

@@ -203,7 +203,8 @@ def calibration(observations, by_case, scope, prediction_pin, predicted_at):
         else:
             group["compared"] += 1
             group["mismatches"] += outcome == "mismatch"
-        comparisons.append({"caseId": case_id, "service": service, "window": window, "evidenceSha256": pin,
+        comparisons.append({"caseId": case_id, "service": service, "window": window,
+                            "changeId": change_id, "observedUtc": row["observedUtc"], "evidenceSha256": pin,
                             "predicted": expected, "observed": actual, "outcome": outcome})
     rates = {}
     for name, group in result.items():

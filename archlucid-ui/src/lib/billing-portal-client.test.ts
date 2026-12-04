@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@/lib/proxy-fetch-registration-scope", () => ({
+  mergeRegistrationScopeForProxy: (init: RequestInit) => init,
+}));
+vi.mock("@/lib/toast", () => ({ showError: vi.fn() }));
+
 import { startBillingPortal } from "@/lib/billing-portal-client";
 
 describe("startBillingPortal", () => {
@@ -26,6 +31,24 @@ describe("startBillingPortal", () => {
 
     expect(result).toBe("redirected");
     expect(assign).toHaveBeenCalledWith("https://billing.stripe.com/session/test");
+  });
+
+  it("returns from the portal to the canonical billing workspace", async () => {
+    vi.stubGlobal("window", { location: { origin: "https://app.example.com", assign: vi.fn() } });
+    const fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ portalUrl: "https://billing.stripe.com/session/test" }),
+    });
+    vi.stubGlobal("fetch", fetch);
+
+    await startBillingPortal();
+
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/proxy/v1/tenant/billing/portal",
+      expect.objectContaining({
+        body: JSON.stringify({ returnUrl: "https://app.example.com/administration/billing" }),
+      }),
+    );
   });
 
   it("returns failed when response is not ok", async () => {

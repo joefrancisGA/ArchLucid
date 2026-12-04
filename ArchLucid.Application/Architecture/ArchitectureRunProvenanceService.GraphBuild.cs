@@ -12,12 +12,14 @@ using ArchLucid.Contracts.Manifest;
 using ArchLucid.Contracts.Metadata;
 using ArchLucid.Contracts.Requests;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.Architecture;
 
 public sealed partial class ArchitectureRunProvenanceService
 {
     private static ArchitectureRunProvenanceGraph BuildGraph(ArchitectureRunDetail detail, ArchitectureRequest? request, EvidenceBundle? evidenceBundle,
-        IReadOnlyList<DecisionNode> decisionNodes)
+        IReadOnlyList<DecisionNode> decisionNodes, IReadOnlyDictionary<string, string> temporalHolds)
     {
         ArchitectureRun run = detail.Run;
         ArchitectureRunProvenanceGraph graph = new()
@@ -142,12 +144,13 @@ public sealed partial class ArchitectureRunProvenanceService
                 string findingNodeId = string.IsNullOrWhiteSpace(finding.FindingId)
                     ? $"finding-without-id:{result.ResultId}:{(anonymousFindingIndex++).ToString(CultureInfo.InvariantCulture)}"
                     : $"finding:{result.ResultId}:{finding.FindingId}";
+                string? hold = temporalHolds.GetValueOrDefault(finding.FindingId.Trim());
                 AddNode(new ArchitectureLinkageNode
                 {
                     Id = findingNodeId,
                     Type = ArchitectureLinkageKinds.Nodes.ArchitectureFinding,
                     ReferenceId = finding.FindingId,
-                    Name = TruncateProvenanceNodeLabel(finding.Message, 160),
+                    Name = hold is null ? TruncateProvenanceNodeLabel(finding.Message, 160) : "Finding needs review",
                     Metadata = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                     {
                         ["severity"] = finding.Severity.ToString(),
@@ -155,9 +158,14 @@ public sealed partial class ArchitectureRunProvenanceService
                         ["sourceAgent"] = finding.SourceAgent.ToString()
                     }
                 });
+                if (hold is not null)
+                    nodes[findingNodeId].Metadata["temporalConclusionHold"] = hold;
                 AddEdge(ArchitectureLinkageKinds.Edges.ResultRaisedFinding, resultNodeId, findingNodeId);
             }
         }
+
+        if (temporalHolds.Count > 0)
+            graph.TraceabilityGaps.Add("One or more findings have insufficient timing evidence for a conclusive decision.");
 
         GoldenManifest? manifest = detail.Manifest;
 
@@ -309,6 +317,6 @@ public sealed partial class ArchitectureRunProvenanceService
         if (text.Length <= maxChars)
             return text;
 
-        return text[..maxChars].TrimEnd() + "… Label shortened; remainder omitted.";
+        return UnicodeTextBoundary.DisplayPrefix(text, maxChars).TrimEnd() + "… Label shortened; remainder omitted.";
     }
 }

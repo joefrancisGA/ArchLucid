@@ -67,6 +67,24 @@ describe("finding-job-view", () => {
     expect(classifyGovernanceFindingJobView(governance)).toBe("deferred");
   });
 
+  it("keeps an ordinary approval or mute from hiding a vetoed evidence conflict", () => {
+    const conflict = reviewFinding({
+      findingId: "merge-conflict",
+      isMuted: true,
+      humanReviewStatus: 2,
+      evidenceRefCount: 2,
+      trustLabel: "EvidenceBacked",
+      aiReasoning: {
+        reasoningTrace: "",
+        wireJson: JSON.stringify({ findingType: "FindingMergeConflict", latestDisposition: "Accepted" }),
+      },
+    });
+    expect(classifyReviewFindingJobView(conflict)).toBe("resolve-contradictions");
+    expect(filterReviewFindingsForJobView([conflict], "resolve-contradictions")).toEqual([conflict]);
+    expect(filterReviewFindingsForJobView([conflict], "ready-for-sponsor-packet")).toEqual([]);
+    expect(countReviewFindingsForJobView([conflict], "resolve-contradictions")).toBe(1);
+  });
+
   it("maps cannot-determine findings to answer-these-questions", () => {
     const finding = reviewFinding({
       findingId: "f-cd",

@@ -1,3 +1,10 @@
+module "finops_tags" {
+  source = "../modules/archlucid-finops-tags"
+
+  tags                 = var.tags
+  finops_environment   = var.finops_environment
+  finops_cost_center   = var.finops_cost_center
+}
 # Optional Key Vault for ArchLucid secrets (ArchLucid:Secrets:Provider=KeyVault) and storage CMK keys.
 # Resource addresses may retain historical tokens; rename via terraform state mv when coordinated.
 
@@ -28,7 +35,7 @@ resource "azurerm_resource_group" "this" {
 
   name     = var.resource_group_name
   location = var.location
-  tags     = var.tags
+  tags                 = var.tags
 }
 
 resource "azurerm_key_vault" "archlucid" {
@@ -47,7 +54,7 @@ resource "azurerm_key_vault" "archlucid" {
 
   public_network_access_enabled = false
 
-  tags = var.tags
+  tags                 = var.tags
 }
 
 resource "azurerm_role_assignment" "vault_secrets_officer" {

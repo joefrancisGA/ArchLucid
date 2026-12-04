@@ -1,4 +1,5 @@
 using ArchLucid.Application.InfraEvidence.OperationalImpact;
+using ArchLucid.Core.Scoping;
 
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
@@ -9,6 +10,35 @@ public sealed class OperationalImpactFailoverAcceptanceTests
     private const string Service = "orders-service";
     private const string Primary = "primary-path";
     private const string Secondary = "secondary-path";
+
+    [Fact]
+    public void Equal_benefit_rollouts_prefer_independent_failover_but_do_not_clear_missing_topology()
+    {
+        var scope = ProjectSnapshotScopeKey.Create(
+            ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()), Guid.NewGuid());
+        OperationalConcentrationReview Assess(bool shared, bool complete)
+        {
+            OperationalDependencyNode[] nodes =
+            [
+                new(Service, OperationalAvailability.Available, true, [[Primary, Secondary]]),
+                new(Primary, OperationalAvailability.Available, false, [["identity"]]),
+                new(Secondary, OperationalAvailability.Available, false, [[shared ? "identity" : "independent"]]),
+                new("identity", OperationalAvailability.Available, false, []),
+                new("independent", OperationalAvailability.Available, false, []),
+            ];
+            return OperationalDependencyConcentration.Assess(scope, scope, new(nodes, [], complete),
+                [new(["identity"]), new(["identity", "independent"])])!;
+        }
+
+        var correlated = Assess(shared: true, complete: true);
+        var independent = Assess(shared: false, complete: true);
+        Assert.Equal(EqualBenefitRolloutComparison.Comparison.PreferRight,
+            EqualBenefitRolloutComparison.Compare(scope, correlated, 12, independent, 12));
+        Assert.Equal(EqualBenefitRolloutComparison.Comparison.Inconclusive,
+            EqualBenefitRolloutComparison.Compare(scope, correlated, 12, Assess(false, false), 12));
+        Assert.Equal(EqualBenefitRolloutComparison.Comparison.Inconclusive,
+            EqualBenefitRolloutComparison.Compare(scope, correlated, 12, independent, 11));
+    }
 
     [Fact]
     public void Losing_one_of_two_verified_paths_retains_the_service_in_the_complete_model()
@@ -77,6 +107,35 @@ public sealed class OperationalImpactFailoverAcceptanceTests
         var incomplete = OperationalImpactEvaluator.Assess(new(nodes, [Primary], TopologyComplete: false));
         Assert.Equal(OperationalAvailability.Unknown, incomplete.Services[Service]);
         Assert.Equal(OperationalSafety.Unknown, Review(incomplete).Decision);
+    }
+
+    [Fact]
+    public void One_common_mode_loss_counts_each_affected_service_but_spares_independent_failover()
+    {
+        OperationalDependencyNode[] nodes =
+        [
+            new("orders", OperationalAvailability.Available, Critical: true, Requires: [[Primary, Secondary]]),
+            new("billing", OperationalAvailability.Available, Critical: true, Requires: [[Secondary, Primary]]),
+            new("support", OperationalAvailability.Available, Critical: true, Requires: [[Primary, "independent-route"]]),
+            new(Primary, OperationalAvailability.Available, Critical: false, Requires: [["shared"]]),
+            new(Secondary, OperationalAvailability.Available, Critical: false, Requires: [["shared"]]),
+            new("shared", OperationalAvailability.Available, Critical: false, Requires: []),
+            new("independent-route", OperationalAvailability.Available, Critical: false, Requires: []),
+        ];
+        var routeLoss = OperationalImpactEvaluator.Assess(new(nodes, [Primary], TopologyComplete: true));
+        Assert.Equal(OperationalAvailability.Available, routeLoss.Services["orders"]);
+        Assert.Equal(OperationalAvailability.Available, routeLoss.Services["billing"]);
+        Assert.Equal(OperationalAvailability.Available, routeLoss.Services["support"]);
+        Assert.Equal(0, routeLoss.MaximumCriticalOutages);
+
+        var commonLoss = OperationalImpactEvaluator.Assess(new(nodes, ["shared"], TopologyComplete: true));
+        Assert.Equal(OperationalAvailability.Unavailable, commonLoss.Services["orders"]);
+        Assert.Equal(OperationalAvailability.Unavailable, commonLoss.Services["billing"]);
+        Assert.Equal(OperationalAvailability.Available, commonLoss.Services["support"]);
+        Assert.Equal(2, commonLoss.MinimumCriticalOutages);
+        Assert.Equal(2, commonLoss.MaximumCriticalOutages);
+        Assert.Equal(OperationalSafety.Unsafe, OperationalImpactEvaluator.Review(commonLoss,
+            new(["orders"], MaxCriticalOutages: 1, Preflight: true, Rollback: true, Approval: true)).Decision);
     }
 
     private static OperationalImpactAssessment Assess(IReadOnlyList<string> removed, bool topologyComplete) =>

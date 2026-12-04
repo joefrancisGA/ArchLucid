@@ -83,6 +83,10 @@ public partial class DefaultGoldenManifestBuilder(
 
         NormalizeManifestOrdering(manifest);
 
+        // Only new manifests whose bytes differ need a durable projection selector.
+        manifest.Metadata.UseUnicodeDecisionSynopsis =
+            manifest.Decisions.Any(ManifestDecisionSynopsisFormatter.NeedsUnicodeBoundaryPin);
+
         return manifest;
     }
 }

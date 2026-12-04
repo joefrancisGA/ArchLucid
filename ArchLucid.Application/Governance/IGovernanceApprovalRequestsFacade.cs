@@ -34,6 +34,14 @@ public interface IGovernanceApprovalRequestsFacade
         string? reviewedByMailbox,
         CancellationToken ct);
 
+    Task<GovernanceApprovalRequest> RequestChangesAsync(
+        string approvalRequestId,
+        string reviewedBy,
+        string reviewedByActorKey,
+        string? reviewComment,
+        string? reviewedByMailbox,
+        CancellationToken ct);
+
     Task<GovernanceBatchReviewResponse> BatchReviewAsync(
         IReadOnlyList<string> approvalRequestIds,
         bool approve,

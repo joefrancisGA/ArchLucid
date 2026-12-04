@@ -1,6 +1,7 @@
 using ArchLucid.Contracts.Abstractions.ProductLearning;
 using ArchLucid.Contracts.ProductLearning;
 using ArchLucid.Contracts.ProductLearning.Planning;
+using ArchLucid.Core.Text;
 
 namespace ArchLucid.Persistence.Coordination.ProductLearning.Planning;
 
@@ -66,9 +67,10 @@ public sealed partial class ProductLearningPlanningDerivationService
             if (themesInserted >= cap)
                 break;
 
-            string themeKey = NormalizeThemeKey(opportunity.SourceAggregateKey, opportunity.PatternKey, opportunity.Title);
+            (string themeKey, string? legacyThemeKey) =
+                NormalizeThemeKey(opportunity.SourceAggregateKey, opportunity.PatternKey, opportunity.Title);
 
-            if (existingKeys.Contains(themeKey))
+            if (ContainsThemeKey(existingKeys, themeKey, legacyThemeKey))
 
             {
                 skippedExisting++;
@@ -195,10 +197,7 @@ public sealed partial class ProductLearningPlanningDerivationService
 
         const int maxSnippetLength = 240;
         if (!string.IsNullOrWhiteSpace(comment) && comment.Length > maxSnippetLength)
-        {
-            int end = char.IsSurrogatePair(comment, maxSnippetLength - 1) ? maxSnippetLength - 1 : maxSnippetLength;
-            comment = comment[..end];
-        }
+            comment = UnicodeTextBoundary.DisplayPrefix(comment, maxSnippetLength);
 
         return new PlanningMaterializeCitation
         {

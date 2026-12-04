@@ -3,8 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
+import { applyArchitectureDiagramPatches } from "@/lib/architecture/apply-architecture-diagram-patches";
+import type { ArchitectureDiagramPatch } from "@/lib/architecture/architecture-diagram-patch-types";
 import { generateArchitectureDiagramAsync } from "@/lib/architecture/architecture-diagram-generate";
 import { architectureDiagramModelToMermaid, isValidMermaidArchitectureDiagram } from "@/lib/architecture/architecture-diagram-mermaid";
+import { mergeArchitectureDiagramVersions } from "@/lib/architecture/merge-architecture-diagram-versions";
 import { summarizeArchitectureDiagramProvenance } from "@/lib/architecture/architecture-diagram-provenance";
 import { formatArchitectureDiagramMissingExplanation } from "@/lib/architecture/architecture-diagram-readiness";
 import {
@@ -16,7 +19,12 @@ import {
   shouldRegenerateArchitectureDiagram,
 } from "@/lib/architecture/architecture-diagram-storage";
 import { resolveArchitectureDiagramNodeLabel } from "@/lib/architecture/architecture-findings-dual-pane";
-import type { ArchitectureDiagramModel, ArchitectureDiagramNode, ArchitectureDiagramVersionSource } from "@/lib/architecture/architecture-diagram-types";
+import type {
+  ArchitectureDiagramGenerationResult,
+  ArchitectureDiagramModel,
+  ArchitectureDiagramNode,
+  ArchitectureDiagramVersionSource,
+} from "@/lib/architecture/architecture-diagram-types";
 import type { ArchitectureDiagramElementKind } from "@/lib/architecture/architecture-diagram-provenance";
 import {
   architectureDiagramSelectionHrefFromSearch,
@@ -576,6 +584,72 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
     [props.runId, reloadDiagramModelForActiveVersion],
   );
 
+  const applyAcceptedPatches = useCallback(
+    (patches: readonly ArchitectureDiagramPatch[]) => {
+      if (diagramModel === null || patches.length === 0 || inferredReviewLocked || !props.canEdit) {
+        return;
+      }
+
+      const applied = applyArchitectureDiagramPatches(diagramModel, patches);
+      // Accept only the proposed edits. Existing inferred nodes retain their own review state.
+      const nextModel = applied.model;
+      const nextMermaid = architectureDiagramModelToMermaid(nextModel, { dark });
+      const appendResult = appendArchitectureDiagramVersion({
+        runId: props.runId,
+        contentFingerprint,
+        mermaidSource: nextMermaid,
+        source: "user-edit",
+        label: "Described diagram change",
+      });
+
+      setStorageWriteFailed(appendResult.writeFailed);
+      setCacheVersion((current) => current + 1);
+      setDiagramModel(nextModel);
+      setMermaidSource(nextMermaid);
+      setLiveModelSynced(true);
+      setPhase(isValidMermaidArchitectureDiagram(nextMermaid) ? "ready" : "invalid");
+    },
+    [contentFingerprint, dark, diagramModel, inferredReviewLocked, props.canEdit, props.runId],
+  );
+
+  const previewIncomingGeneration = useCallback(async (): Promise<ArchitectureDiagramGenerationResult | null> => {
+    const latestCache = readArchitectureDiagramCache(props.runId);
+
+    try {
+      return await generateArchitectureDiagramAsync(
+        props.sourceText,
+        props.architectureName,
+        props.userAssertions,
+        latestCache?.nodeOverrides ?? [],
+        latestCache?.edgeOverrides ?? [],
+      );
+    } catch {
+      return null;
+    }
+  }, [props.architectureName, props.runId, props.sourceText, props.userAssertions]);
+
+  const commitMergedRegenerate = useCallback(
+    (userModel: ArchitectureDiagramModel, incomingModel: ArchitectureDiagramModel) => {
+      const merged = mergeArchitectureDiagramVersions({ user: userModel, incoming: incomingModel });
+      const nextMermaid = architectureDiagramModelToMermaid(merged.merged, { dark });
+      const appendResult = appendArchitectureDiagramVersion({
+        runId: props.runId,
+        contentFingerprint,
+        mermaidSource: nextMermaid,
+        source: "regenerated",
+        label: "Merged regenerate",
+      });
+
+      setStorageWriteFailed(appendResult.writeFailed);
+      setCacheVersion((current) => current + 1);
+      setDiagramModel(merged.merged);
+      setMermaidSource(nextMermaid);
+      setLiveModelSynced(true);
+      setPhase(isValidMermaidArchitectureDiagram(nextMermaid) ? "ready" : "invalid");
+    },
+    [contentFingerprint, dark, props.runId],
+  );
+
   return {
     variant,
     phase,
@@ -606,6 +680,9 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
     clarifyArchitectureVariant,
     onSaveMermaid,
     onActivateVersion,
+    applyAcceptedPatches,
+    previewIncomingGeneration,
+    commitMergedRegenerate,
     canEdit: props.canEdit,
     runId: props.runId,
     clarifyHref: props.clarifyHref,

@@ -46,7 +46,6 @@ public sealed class InsightDensityGateHumanCalibrationMarkdownTests
             },
         ]);
 
-        markdown.Should().Contain("topology-coverage");
-        markdown.Should().Contain("—");
+        markdown.Should().Contain("|topology-coverage| 3 | 3 | 55 | 0 | — | — |");
     }
 }

@@ -1429,6 +1429,20 @@ export function RemediationWorkbenchClient() {
                 <StatusTag kind="in-progress" label={remediationInstanceStatusLabel(detail.instance.status)} />
               </div>
 
+              {detail.timingAdvisory != null ? (
+                <div className="grid gap-1 text-sm" data-testid="infra-remediation-timing-advisory">
+                  <h3 className="m-0 font-medium">Timing and rollback advice</h3>
+                  <p className="m-0">{detail.timingAdvisory.recommendation}</p>
+                  <p className="m-0">
+                    {detail.timingAdvisory.timingAndRollbackReady
+                      ? "Timing and rollback were ready for review at the last check."
+                      : detail.timingAdvisory.rollback === "Expired"
+                        ? "Rollback rehearsal evidence expired. Refresh it before relying on readiness."
+                        : "Timing and rollback are not verified as ready for review."}
+                  </p>
+                </div>
+              ) : null}
+
               {detail.finding != null ? (
                 <dl className="grid gap-2 text-sm">
                   <div>
@@ -1500,12 +1514,18 @@ export function RemediationWorkbenchClient() {
                         </dd>
                       </div>
                       <div>
-                        <dt className="font-medium">Verification snapshot</dt>
+                        <dt className="font-medium">Recorded verification snapshot</dt>
                         <dd
                           className="font-mono text-xs break-all"
                           data-testid="infra-remediation-association-verification-snapshot"
                         >
                           {association.verificationSnapshotId}
+                        </dd>
+                        <dd className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}>
+                          This recorded check does not verify a newer deployment.
+                          {selectedSnapshotId && selectedSnapshotId !== association.verificationSnapshotId
+                            ? " It does not cover the selected inventory snapshot."
+                            : " Check the current deployment before relying on this result."}
                         </dd>
                       </div>
                     </div>
@@ -1696,6 +1716,13 @@ export function RemediationWorkbenchClient() {
                 data-testid="infra-remediation-execute-advisory-honesty"
               >
                 {REMEDIATION_WORKBENCH_EXECUTE_ADVISORY_HONESTY_LINE}
+              </p>
+              <p
+                className={cn("m-0 text-sm", OPERATOR_TYPOGRAPHY.helper)}
+                data-testid="infra-remediation-regional-capacity-unverified"
+              >
+                Regional capacity is unverified here. Collect current capacity evidence for the target region
+                before treating this recommendation as feasible. Inventory does not establish available capacity.
               </p>
               {isSecureNowProductLine(productLine) && partialCapture ? (
                 <p

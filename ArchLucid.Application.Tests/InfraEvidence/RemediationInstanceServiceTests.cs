@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Application.InfraEvidence.RemediationInstances;
@@ -19,7 +20,7 @@ namespace ArchLucid.Application.Tests.InfraEvidence;
 
 [Trait("Category", "Unit")]
 [Trait("Suite", "Application")]
-public sealed class RemediationInstanceServiceTests
+public sealed partial class RemediationInstanceServiceTests
 {
     private static readonly Guid TenantId = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly Guid WorkspaceId = Guid.Parse("22222222-2222-2222-2222-222222222222");
@@ -322,10 +323,142 @@ public sealed class RemediationInstanceServiceTests
         advisory.VerifyNoOtherCalls();
     }
 
+    [Fact]
+    public async Task Execute_with_a_retargeted_instance_preserves_the_original_approval_without_readiness()
+    {
+        Guid id = Guid.NewGuid(), newTarget = Guid.NewGuid();
+        ScopeContext scope = CreateScope();
+        InMemoryRemediationInstanceRepository instances = new();
+        var detail = CreateSnapshot(SnapshotA, CloudResourceId, present: true);
+        var recorded = RemediationInstancePreflightEvaluator.Evaluate(scope,
+            CreateInstance(id, RemediationInstanceStatus.Classified, cloudResourceId: CloudResourceId),
+            CreateVersion(RemediationPatternStatus.Approved), CreateMatch(RemediationPatternMatchKind.ExactMatch),
+            hasActiveException: true, detail);
+        recorded.Passed.Should().BeTrue();
+        string receipt = recorded.ResultJson;
+        instances.Instances.Add(CreateInstance(id, RemediationInstanceStatus.PreflightPassed,
+            preflightSnapshotId: SnapshotA, preflightResultJson: receipt,
+            cloudResourceId: CloudResourceId, rowVersion: new byte[8]));
+        InMemorySnapshotRepository snapshots = new();
+        snapshots.Snapshots[SnapshotA] = detail;
+        Mock<IAdvisoryTerraformRepresentationService> advisory = new(MockBehavior.Strict);
+        RemediationInstanceService sut = CreateSut(instances, new(), new(),
+            snapshotRepository: snapshots, advisory: advisory.Object);
+        await ApproveAndAssignAsync(sut, scope, id);
+        RemediationEvidenceRecord approval = instances.Evidence.Should().ContainSingle().Which;
+
+        // Simulate an inconsistent read without giving the product a retarget mutation.
+        JsonObject stored = JsonSerializer.SerializeToNode(instances.Instances.Single())!.AsObject();
+        stored[nameof(RemediationInstanceRecord.CloudResourceId)] = JsonValue.Create(newTarget);
+        instances.Instances[0] = stored.Deserialize<RemediationInstanceRecord>()!;
+        var outcome = await sut.ExecuteAsync(scope, id, SnapshotA, "executor", "retargeted");
+
+        outcome.Succeeded.Should().BeFalse();
+        outcome.ErrorMessage.Should().Contain("original approved preflight");
+        instances.Instances.Single().PreflightResultJson.Should().Be(receipt);
+        instances.Instances.Single().Status.Should().Be(RemediationInstanceStatus.WaveAssigned);
+        instances.Evidence.Should().ContainSingle().Which.Should().BeSameAs(approval);
+        advisory.VerifyNoOtherCalls();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Approval_needs_a_receipt_bound_to_its_target(bool legacy)
+    {
+        Guid id = Guid.NewGuid();
+        InMemoryRemediationInstanceRepository instances = new();
+        string priorReceipt = legacy ? "{\"passed\":true}" : PreflightReceipt(Guid.NewGuid());
+        instances.Instances.Add(CreateInstance(id, RemediationInstanceStatus.PreflightPassed,
+            preflightSnapshotId: SnapshotA, preflightResultJson: priorReceipt,
+            cloudResourceId: CloudResourceId, rowVersion: new byte[8]));
+
+        var outcome = await CreateSut(instances, new(), new()).ApproveAsync(CreateScope(), id, "approver");
+
+        outcome.Succeeded.Should().BeFalse();
+        outcome.ErrorMessage.Should().Contain("fresh, target-bound preflight");
+        instances.Instances.Single().PreflightResultJson.Should().Be(priorReceipt);
+        instances.Evidence.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Approval_succeeds_when_both_expectedTarget_and_receipt_targetCloudResourceId_are_null()
+    {
+        Guid id = Guid.NewGuid();
+        InMemoryRemediationInstanceRepository instances = new();
+        string priorReceipt = PreflightReceipt(target: null);
+
+        // expectedTarget is null (instance has no cloudResourceId), and receipt targetCloudResourceId is explicitly null
+        instances.Instances.Add(CreateInstance(id, RemediationInstanceStatus.PreflightPassed,
+            preflightSnapshotId: SnapshotA,
+            preflightResultJson: priorReceipt,
+            cloudResourceId: null,
+            rowVersion: new byte[8]));
+
+        var outcome = await CreateSut(instances, new(), new()).ApproveAsync(CreateScope(), id, "approver");
+
+        outcome.Succeeded.Should().BeTrue();
+        instances.Instances.Single().PreflightResultJson.Should().Be(priorReceipt);
+    }
+
+    [Theory]
+    [InlineData("null")]                 // valid JSON but not an object
+    [InlineData("[]")]                   // valid JSON but not an object
+    [InlineData("\"text\"")]             // valid JSON but not an object
+    [InlineData("{")]                    // invalid JSON
+    [InlineData("{}")]                   // missing "passed"
+    [InlineData("{\"passed\":\"true\"}")]// non-boolean "passed"
+    [InlineData("{\"passed\":1}")]       // non-boolean "passed"
+    public async Task Approval_fails_closed_on_malformed_or_invalid_preflight_receipt_json(string priorReceipt)
+    {
+        Guid id = Guid.NewGuid();
+        InMemoryRemediationInstanceRepository instances = new();
+
+        instances.Instances.Add(CreateInstance(id, RemediationInstanceStatus.PreflightPassed,
+            preflightSnapshotId: SnapshotA,
+            preflightResultJson: priorReceipt,
+            cloudResourceId: CloudResourceId,
+            rowVersion: new byte[8]));
+
+        var outcome = await CreateSut(instances, new(), new()).ApproveAsync(CreateScope(), id, "approver");
+
+        outcome.Succeeded.Should().BeFalse();
+        outcome.ErrorMessage.Should().Contain("fresh, target-bound preflight");
+        instances.Instances.Single().PreflightResultJson.Should().Be(priorReceipt);
+        instances.Evidence.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Approval_fails_closed_when_preflight_receipt_passed_is_false_even_if_target_matches()
+    {
+        Guid id = Guid.NewGuid();
+        InMemoryRemediationInstanceRepository instances = new();
+        string priorReceipt = PreflightReceipt(passed: false, target: CloudResourceId);
+
+        instances.Instances.Add(CreateInstance(id, RemediationInstanceStatus.PreflightPassed,
+            preflightSnapshotId: SnapshotA,
+            preflightResultJson: priorReceipt,
+            cloudResourceId: CloudResourceId,
+            rowVersion: new byte[8]));
+
+        var outcome = await CreateSut(instances, new(), new()).ApproveAsync(CreateScope(), id, "approver");
+
+        outcome.Succeeded.Should().BeFalse();
+        outcome.ErrorMessage.Should().Contain("fresh, target-bound preflight");
+        instances.Instances.Single().PreflightResultJson.Should().Be(priorReceipt);
+        instances.Evidence.Should().BeEmpty();
+    }
+
+    private static string PreflightReceipt(Guid? target = null) =>
+        JsonSerializer.Serialize(new { passed = true, targetCloudResourceId = target });
+
+    private static string PreflightReceipt(bool passed, Guid? target = null) =>
+        JsonSerializer.Serialize(new { passed, targetCloudResourceId = target });
+
     private static RemediationInstanceRecord CreateApprovalReadyInstance(
         Guid id, RemediationAutomationLevel mode = RemediationAutomationLevel.Guided) =>
         CreateInstance(id, RemediationInstanceStatus.PreflightPassed, preflightSnapshotId: SnapshotA,
-            preflightResultJson: "{\"passed\":true}", rowVersion: new byte[8], automationLevel: mode);
+            preflightResultJson: PreflightReceipt(), rowVersion: new byte[8], automationLevel: mode);
 
     private static async Task ApproveAndAssignAsync(RemediationInstanceService sut, ScopeContext scope, Guid id)
     {
@@ -733,7 +866,7 @@ public sealed class RemediationInstanceServiceTests
         instances.Instances.Add(CreateInstance(
             instanceId, RemediationInstanceStatus.PreflightPassed,
             preflightSnapshotId: SnapshotA,
-            preflightResultJson: "{\"passed\":true}",
+            preflightResultJson: PreflightReceipt(),
             rowVersion: new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 }));
 
         RemediationInstanceService sut = CreateSut(
@@ -781,7 +914,7 @@ public sealed class RemediationInstanceServiceTests
         instances.Instances.Add(CreateInstance(
             instanceId, RemediationInstanceStatus.PreflightPassed,
             preflightSnapshotId: defect == "no-snapshot" ? null : SnapshotA,
-            preflightResultJson: defect == "no-result" ? null : "{\"passed\":true}",
+            preflightResultJson: defect == "no-result" ? null : PreflightReceipt(),
             rowVersion: defect == "no-rowversion" ? null : new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 }));
         RemediationInstanceService sut = CreateSut(
             instances, new InMemoryRemediationPatternMatchRepository(),
@@ -805,14 +938,14 @@ public sealed class RemediationInstanceServiceTests
         instances.Instances.Add(CreateInstance(
             instanceId, RemediationInstanceStatus.PreflightPassed,
             preflightSnapshotId: SnapshotA,
-            preflightResultJson: "{\"passed\":true}",
+            preflightResultJson: PreflightReceipt(),
             rowVersion: new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 }));
         if (failure == "race")
         {
             instances.BeforeApprovalCommit = () => instances.Instances[0] = CreateInstance(
                 instanceId, RemediationInstanceStatus.PreflightPassed,
                 preflightSnapshotId: SnapshotA,
-                preflightResultJson: "{\"passed\":true}",
+                preflightResultJson: PreflightReceipt(),
                 rowVersion: new byte[] { 8, 7, 6, 5, 4, 3, 2, 1 });
         }
         else
@@ -1438,7 +1571,9 @@ public sealed class RemediationInstanceServiceTests
         IArchitectureDiagramReconciliationRepository? reconciliation = null,
         IInfraEvidenceRunReadAccess? runReadAccess = null,
         IAdvisoryTerraformRepresentationService? advisory = null,
-        IAuditService? audit = null) =>
+        IAuditService? audit = null,
+        IOperationalPlanReviewAuthority? reviewAuthority = null,
+        TimeProvider? reviewClock = null) =>
         new(
             new ProjectScopedRemediationInstanceRepositoryAdapter(instanceRepository),
             matchRepository,
@@ -1456,7 +1591,7 @@ public sealed class RemediationInstanceServiceTests
             Mock.Of<IManifestHashService>(),
             associationRepository ?? new InMemoryVerifiedRemediationControlAssociationRepository(),
             reconciliation ?? CreateEmptyReconciliationRepository(),
-            runReadAccess);
+            runReadAccess, reviewAuthority, reviewClock);
 
     private static IArchitectureDiagramReconciliationRepository CreateEmptyReconciliationRepository()
     {

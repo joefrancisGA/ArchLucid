@@ -31,6 +31,24 @@ function plan(partial: Partial<LearningPlanListItemResponse> & Pick<LearningPlan
 }
 
 describe("sortThemesForPlanningDisplay", () => {
+  it("prefers evidence from more distinct reviews before using recency", () => {
+    const newer = theme({
+      themeId: "newer",
+      evidenceSignalCount: 5,
+      distinctRunCount: 1,
+      createdUtc: "2026-10-02T00:00:00Z",
+    });
+    const broader = theme({
+      themeId: "broader",
+      evidenceSignalCount: 5,
+      distinctRunCount: 3,
+      createdUtc: "2026-10-01T00:00:00Z",
+    });
+
+    expect(sortThemesForPlanningDisplay([newer, broader]).map((item) => item.themeId))
+      .toEqual(["broader", "newer"]);
+  });
+
   it("orders by evidence signal count descending", () => {
     const a = theme({ themeId: "a", evidenceSignalCount: 1 });
     const b = theme({ themeId: "b", evidenceSignalCount: 9 });

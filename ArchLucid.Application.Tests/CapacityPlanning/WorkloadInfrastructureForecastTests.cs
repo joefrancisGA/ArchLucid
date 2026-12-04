@@ -75,4 +75,27 @@ public sealed class WorkloadInfrastructureForecastTests
         result.AbsolutePercentageError.Should().BeNull();
         result.ThresholdExceeded.Should().BeFalse();
     }
+
+    [Fact]
+    public void Feasibility_accepts_exact_worker_cap_and_rejects_one_less()
+    {
+        var capacity = new WorkloadInfrastructureForecast.Capacity(1m, 2m, 0.5m, 1m, 3);
+
+        // Boundary test: demand is 1 CPU-second above what (MaximumWorkers - 1) workers can supply.
+        const decimal usableCpuSecondsPerWorker = 1800m;
+        var cpuSecondsJustOverTwoWorkers = ((capacity.MaximumWorkers - 1) * usableCpuSecondsPerWorker) + 1m;
+
+        WorkloadInfrastructureForecast.Demand[] demands =
+        [
+            new(WorkloadInfrastructureForecast.WorkloadKind.BackgroundJob, 1, cpuSecondsJustOverTwoWorkers, 1m, 1m, 0m, 0m),
+        ];
+
+        var atLimit = WorkloadInfrastructureForecast.Estimate(demands, capacity);
+        var overLimit = WorkloadInfrastructureForecast.Estimate(demands, capacity with { MaximumWorkers = 2 });
+
+        atLimit.RequiredWorkers.Should().Be(3);
+        atLimit.Feasible.Should().BeTrue();
+        overLimit.RequiredWorkers.Should().Be(3);
+        overLimit.Feasible.Should().BeFalse();
+    }
 }

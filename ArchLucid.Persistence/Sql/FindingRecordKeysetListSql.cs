@@ -27,9 +27,10 @@ internal static class FindingRecordKeysetListSql
     private static string BuildPriorityOrderedPage(ScopeContext scope) =>
         $"""
          SELECT TOP (@Limit)
+                {FindingInspectReadSql.TemporalHoldProjection}
                 {FindingRecordListSql.SelectMetadataColumns}
-         FROM dbo.FindingRecords
-         WHERE FindingsSnapshotId = @FsId{PersistenceTenantScope.AndTripleWhere(scope)}
+         FROM dbo.FindingRecords fr
+         WHERE FindingsSnapshotId = @FsId{PersistenceTenantScope.AndTripleWhere(scope, "fr")}
          {FilterPredicates}
            AND (
              @HasCursor = 0
@@ -49,9 +50,10 @@ internal static class FindingRecordKeysetListSql
     private static string BuildSortOrderPage(ScopeContext scope) =>
         $"""
          SELECT TOP (@Limit)
+                {FindingInspectReadSql.TemporalHoldProjection}
                 {FindingRecordListSql.SelectMetadataColumns}
-         FROM dbo.FindingRecords
-         WHERE FindingsSnapshotId = @FsId{PersistenceTenantScope.AndTripleWhere(scope)}
+         FROM dbo.FindingRecords fr
+         WHERE FindingsSnapshotId = @FsId{PersistenceTenantScope.AndTripleWhere(scope, "fr")}
          {FilterPredicates}
            AND (
              @HasCursor = 0

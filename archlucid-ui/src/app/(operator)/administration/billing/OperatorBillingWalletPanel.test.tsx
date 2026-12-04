@@ -105,6 +105,25 @@ describe("OperatorBillingWalletPanel", () => {
     expect(putHeaders.get("x-workspace-id")).toBe(workspaceId);
     expect(putHeaders.get("x-project-id")).toBe(projectId);
   });
+  it("uses the selected workspace on the billing return instead of prior workspace state", async () => {
+    const nextWorkspace = "dddddddd-dddd-dddd-dddd-dddddddddddd";
+    const nextProject = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee";
+    const first = render(<OperatorBillingWalletPanel />);
+    await screen.findByText("Save AI credit settings");
+    first.unmount();
+    writeOperatorScopeToStorage({ tenantId, workspaceId: nextWorkspace, projectId: nextProject });
+    render(<OperatorBillingWalletPanel />);
+    await screen.findByText("Save AI credit settings");
+
+    const reads = fetchMock.mock.calls.filter(([path, init]) =>
+      String(path).includes("/api/proxy/v1/billing/wallet") && (init?.method ?? "GET") === "GET");
+    expect(reads.length).toBeGreaterThanOrEqual(2);
+    expect(new Headers(reads[0]![1]?.headers).get("x-workspace-id")).toBe(workspaceId);
+    const returned = new Headers(reads.at(-1)![1]?.headers);
+    expect(returned.get("x-workspace-id")).toBe(nextWorkspace);
+    expect(returned.get("x-project-id")).toBe(nextProject);
+  });
+
   it("reports an unconfirmed wallet save and leaves the draft available when the request drops", async () => {
     render(<OperatorBillingWalletPanel />);
     fireEvent.click(await screen.findByRole("combobox", { name: /monthly auto-replenish cap/i }));

@@ -130,50 +130,62 @@ export function BulkEvidenceUpload({ runId, embedded = false, onUploadSummary }:
         data-testid="bulk-evidence-drop-zone"
       >
         <UploadCloud className="mb-2 h-8 w-8 text-neutral-400" aria-hidden />
-        <p className={cn("m-0 font-medium text-al-text-primary", OPERATOR_TYPOGRAPHY.body)}>Drag files here</p>
+        <p className={cn("m-0 font-medium text-al-text-primary", OPERATOR_TYPOGRAPHY.body)}>
+          {uploading ? "Add more files after this upload finishes." : "Drag files here"}
+        </p>
       </div>
 
       <div className="flex flex-wrap gap-4">
-        <Button type="button" variant="outline" size="sm" asChild>
-          <label className="cursor-pointer">
-            Select files
-            <input
-              type="file"
-              multiple
-              className="hidden"
-              ref={inputRef}
-              data-testid="evidence-file-input"
-              onChange={(e) => {
-                if (e.target.files) {
-                  handleFiles(e.target.files);
-                }
-
-                e.target.value = "";
-              }}
-              aria-describedby={error !== null ? "upload-error" : undefined}
-            />
-          </label>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={uploading}
+          aria-describedby={error !== null ? "upload-error" : undefined}
+          onClick={() => inputRef.current?.click()}
+        >
+          Select files
         </Button>
-        <Button type="button" variant="outline" size="sm" asChild>
-          <label className="cursor-pointer">
-            Select folder
-            <FolderAwareFileInput
-              multiple
-              className="hidden"
-              folderSelection
-              ref={folderInputRef}
-              data-testid="evidence-folder-input"
-              onChange={(e) => {
-                if (e.target.files) {
-                  handleFiles(e.target.files);
-                }
+        <input
+          type="file"
+          multiple
+          hidden
+          disabled={uploading}
+          ref={inputRef}
+          data-testid="evidence-file-input"
+          onChange={(e) => {
+            if (e.target.files) {
+              handleFiles(e.target.files);
+            }
 
-                e.target.value = "";
-              }}
-              aria-describedby={error !== null ? "upload-error" : undefined}
-            />
-          </label>
+            e.target.value = "";
+          }}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={uploading}
+          aria-describedby={error !== null ? "upload-error" : undefined}
+          onClick={() => folderInputRef.current?.click()}
+        >
+          Select folder
         </Button>
+        <FolderAwareFileInput
+          multiple
+          hidden
+          disabled={uploading}
+          folderSelection
+          ref={folderInputRef}
+          data-testid="evidence-folder-input"
+          onChange={(e) => {
+            if (e.target.files) {
+              handleFiles(e.target.files);
+            }
+
+            e.target.value = "";
+          }}
+        />
       </div>
 
       <div aria-live="polite" className="sr-only">
@@ -232,25 +244,25 @@ export function BulkEvidenceUpload({ runId, embedded = false, onUploadSummary }:
       {uploadSummary ? (
         <div
           className={
-            uploadSummary.isPartial
+            uploadSummary.failedCount > 0
               ? cn("space-y-2 p-2", OPERATOR_CALLOUT_WARN_CLASS)
               : cn("flex items-start gap-2 p-2", OPERATOR_CALLOUT_SUCCESS_CLASS)
           }
           data-testid="bulk-evidence-upload-summary"
         >
-          {uploadSummary.isPartial ? (
+          {uploadSummary.failedCount > 0 ? (
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
           ) : (
             <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
           )}
           <div className="min-w-0 space-y-2">
             <p className="m-0 font-medium">{uploadSummary.message}</p>
-            {uploadSummary.isPartial ? (
+            {uploadSummary.failedCount > 0 ? (
               <ul className="m-0 list-none space-y-1 p-0" data-testid="bulk-evidence-upload-file-outcomes">
                 {uploadSummary.outcomes
-                  .filter((outcome) => outcome.status === "failed")
-                  .map((outcome) => (
-                    <li key={outcome.fileName} className={OPERATOR_TYPOGRAPHY.helper}>
+                  .filter((outcome) => outcome.status !== "uploaded")
+                  .map((outcome, index) => (
+                    <li key={`${index}:${outcome.fileName}`} className={OPERATOR_TYPOGRAPHY.helper}>
                       <span className="font-medium">{outcome.fileName}</span>
                       <span className="text-amber-900 dark:text-amber-200">
                         {" "}

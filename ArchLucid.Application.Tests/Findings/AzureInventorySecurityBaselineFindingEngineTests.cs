@@ -1,5 +1,7 @@
 using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 
 using ArchLucid.Application;
 using ArchLucid.Application.Exports;
@@ -212,7 +214,7 @@ public sealed class AzureInventorySecurityBaselineFindingEngineTests
             ? string.Concat(Enumerable.Range(0, ResourceAnalysisCoverageProjection.MaximumVisibleRows)
                 .Select(i => $$"""{"resourceType":"Microsoft.Example/unmapped","resourceId":"unmapped-{{i}}"},"""))
             : string.Empty;
-        var package = CreatePackage($$"""
+        string resourcesJson = $$"""
             [
               {{filler}}
               {"resourceType":"Microsoft.Storage/storageAccounts","resourceId":"{{account}}",
@@ -220,7 +222,8 @@ public sealed class AzureInventorySecurityBaselineFindingEngineTests
               {"resourceType":"Microsoft.Storage/storageAccounts","resourceId":"{{secondAccount}}",
                "properties":{"allowBlobPublicAccess":{{second}}} }
             ]
-            """);
+            """;
+        var package = CreatePackage(resourcesJson);
         var type = typeof(AzureInventorySecurityBaselineFindingEngine);
         var registry = new AnalyticalCapabilityRegistry(
         [
@@ -262,6 +265,7 @@ public sealed class AzureInventorySecurityBaselineFindingEngineTests
         if (!expectedConflict)
         {
             Assert.NotEmpty(findings);
+            Assert.Empty(snapshot.ChecklistCoverage);
             Assert.DoesNotContain("unresolved_evidence_conflict", coverage.ReasonCodes);
             return;
         }
@@ -276,10 +280,64 @@ public sealed class AzureInventorySecurityBaselineFindingEngineTests
         Assert.Equal("AllowBlobPublicAccess", row.Dimension);
         Assert.Equal("unresolved_evidence_conflict", row.Reason);
         Assert.Null(row.FindingCount);
+        Finding note = Assert.Single(snapshot.ChecklistCoverage);
+        Assert.Equal(FindingClassification.ChecklistCoverage, note.Classification);
+        Assert.Equal(FindingEnforcementTier.Advisory, note.EnforcementTier);
+        Assert.Empty(note.EvidenceRefs);
+        using var document = JsonDocument.Parse(note.Properties["evidenceContradiction.review.v1"]);
+        var evidence = document.RootElement;
+        Assert.Equal(analysis.RunId, evidence.GetProperty("runId").GetGuid());
+        Assert.Equal(analysis.ContextSnapshotId, evidence.GetProperty("contextSnapshotId").GetGuid());
+        Assert.Equal(package.PackageId, evidence.GetProperty("artifactId").GetGuid());
+        Assert.False(evidence.TryGetProperty("captureUtc", out _));
+        string digest = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(resourcesJson)));
+        Assert.Equal(digest, evidence.GetProperty("resourcesSha256").GetString());
+        int offset = fillCoverageWindow ? ResourceAnalysisCoverageProjection.MaximumVisibleRows : 0;
+        string firstRef = $"package/{package.PackageId:N}/resources.json/{offset}/properties/allowBlobPublicAccess";
+        string secondRef = $"package/{package.PackageId:N}/resources.json/{offset + 1}/properties/allowBlobPublicAccess";
+        var observations = evidence.GetProperty("observations");
+        Assert.Equal(2, observations.GetArrayLength());
+        Assert.Equal(first, observations[0].GetProperty("value").GetString());
+        Assert.Equal(second, observations[1].GetProperty("value").GetString());
+        Assert.Equal(firstRef, observations[0].GetProperty("evidenceReference").GetString());
+        Assert.Equal(secondRef, observations[1].GetProperty("evidenceReference").GetString());
+        Assert.All(observations.EnumerateArray(), observation =>
+            Assert.Equal("RecordedInSameCapture", observation.GetProperty("provenance").GetString()));
         string export = CareerExportCoverageHonestyComposer.FormatPlainText(new(
             new(analysis.RunId.ToString("D"), null, true, 1), 1, false, null, FindingsSnapshot: snapshot));
         Assert.Contains("unresolved evidence conflict", export, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("absence of findings cannot be established", export, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("does not establish the effective setting", export, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(firstRef, export);
+        Assert.Contains(secondRef, export);
+        Assert.Contains(digest, export);
+
+        // Reusing the ledger does not attach the evidence to another context.
+        Guid otherContext = Guid.NewGuid();
+        var other = await new FindingsSnapshotEmitStage(NullLogger<FindingsSnapshotEmitStage>.Instance)
+            .ExecuteAsync(new FindingsStageContext
+            {
+                RunId = analysis.RunId,
+                ContextSnapshotId = otherContext,
+                GraphSnapshot = graph,
+                AnalysisContext = analysis,
+                Snapshot = new FindingsSnapshot
+                {
+                    FindingsSnapshotId = Guid.NewGuid(),
+                    RunId = analysis.RunId,
+                    ContextSnapshotId = otherContext,
+                    GraphSnapshotId = graph.GraphSnapshotId,
+                },
+            }, CancellationToken.None);
+        Assert.Empty(other.ChecklistCoverage);
+
+        // Reject tampered stored pointers rather than rendering them in durable exports.
+        note.Properties["evidenceContradiction.review.v1"] =
+            note.Properties["evidenceContradiction.review.v1"].Replace(firstRef, "https://example.invalid/", StringComparison.Ordinal);
+        string tamperedExport = CareerExportCoverageHonestyComposer.FormatPlainText(new(
+            new(analysis.RunId.ToString("D"), null, true, 1), 1, false, null, FindingsSnapshot: snapshot));
+        Assert.DoesNotContain("example.invalid", tamperedExport);
+        Assert.DoesNotContain(secondRef, tamperedExport);
     }
 
     private static (AzureInventorySecurityBaselineFindingEngine Engine, FindingAnalysisContext Context) CreateSut(

@@ -108,6 +108,7 @@ public sealed class ChatOpsIncomingWebhookBodiesTests
 
         actionsJson.Should().Contain("governance_approve:req-001");
         actionsJson.Should().Contain("governance_reject:req-001");
+        actionsJson.Should().Contain("governance_changes_requested:req-001");
     }
 
     [Fact]

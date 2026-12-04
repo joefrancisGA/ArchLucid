@@ -1,4 +1,5 @@
 import copy
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -121,6 +122,54 @@ class OperationalImpactTests(unittest.TestCase):
         self.assertEqual(1, report["calibration"]["windows"]["current"]["unknown"])
         self.assertEqual("unavailable", report["observedSafetyHolds"][0]["observed"])
         self.assertEqual([], report["materialRegressions"])
+
+    def test_calibration_retains_the_exact_observation_for_a_service_mismatch(self):
+        observations = self.observations()
+        mismatch = observations["records"][1]
+        result = self.evaluate(observations)
+        comparisons = result["calibration"]["comparisons"]
+        self.assertEqual([{
+            "caseId": "independent-secondary", "service": "orders", "window": "current",
+            "changeId": "two", "observedUtc": "2026-01-03T05:00:00Z",
+            "evidenceSha256": mismatch["evidenceSha256"], "predicted": "available",
+            "observed": "unavailable", "outcome": "mismatch",
+        }], [row for row in comparisons if row["outcome"] == "mismatch"])
+        self.assertEqual([], result["materialRegressions"])
+        self.assertTrue(all("cause" not in row for row in comparisons))
+
+    def test_operator_cli_can_locate_the_observation_behind_a_safety_hold(self):
+        observations = self.observations()
+        with tempfile.TemporaryDirectory() as location:
+            prediction_path = Path(location) / "prediction.json"
+            observations_path = Path(location) / "observations.json"
+            prediction_path.write_bytes(impact.paired.canonical(self.prediction))
+            observations_path.write_bytes(impact.paired.canonical(observations))
+            command = [
+                sys.executable, str(ROOT / "scripts/assurance/evaluate_operational_impact.py"),
+                "--suite", str(ROOT / "tests/assurance/fnd123/operational-worlds.json"),
+                "--suite-sha256", impact.digest(self.suite),
+                "--prediction", str(prediction_path), "--prediction-sha256", impact.digest(self.prediction),
+                "--release-sha", "f" * 40, "--observations", str(observations_path),
+                "--observations-sha256", impact.digest(observations),
+            ]
+            result = subprocess.run(command, capture_output=True, check=False, text=True)
+            self.assertEqual(1, result.returncode, result.stderr)
+            report = json.loads(result.stdout)
+            stored = json.loads(observations_path.read_text(encoding="utf-8"))
+
+        self.assertEqual("blocked", report["status"])
+        self.assertEqual(impact.digest(stored), report["observationSha256"])
+        self.assertFalse(report["promotionAuthorized"])
+        self.assertEqual(1, len(report["observedSafetyHolds"]))
+        hold = report["observedSafetyHolds"][0]
+        matching = [sample for sample in stored["records"] if
+                    all(sample[field] == hold[field] for field in
+                        ("caseId", "service", "changeId", "observedUtc", "evidenceSha256"))]
+        self.assertEqual([stored["records"][1]], matching)
+        self.assertEqual("available", hold["predicted"])
+        self.assertEqual("unavailable", hold["observed"])
+        self.assertEqual("mismatch", hold["outcome"])
+        self.assertTrue(any("do not establish causation" in phrase for phrase in report["limitations"]))
 
     def test_observations_must_be_post_prediction_pinned_unique_and_scope_bound(self):
         for key, value in [("observedUtc", "2026-01-01T00:00:00Z"), ("changeId", "one"),

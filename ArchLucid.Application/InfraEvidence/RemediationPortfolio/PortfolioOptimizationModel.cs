@@ -8,6 +8,7 @@ internal sealed class PortfolioOptimizationModel
     private readonly UInt128[] conflicts;
     private readonly ActionCost[] costs;
     private readonly Scenario[] scenarios;
+    private readonly PortfolioUncertaintyModel? operational;
 
     private sealed record ActionCost(long Money, long Disruption, long[] Staff);
     private sealed record Scenario(long Points, UInt128[] Clauses);
@@ -20,10 +21,12 @@ internal sealed class PortfolioOptimizationModel
     internal IReadOnlyList<UInt128> RankedActions { get; }
     internal IReadOnlyList<PortfolioIssue> Issues { get; }
 
-    internal PortfolioOptimizationModel(RemediationPortfolioGraph graph, PortfolioOptimizationRequest input)
+    internal PortfolioOptimizationModel(RemediationPortfolioGraph graph, PortfolioOptimizationRequest input,
+        PortfolioUncertaintyModel? operational = null)
     {
         this.graph = graph;
         this.input = input;
+        this.operational = operational;
         var index = graph.Actions.Select((action, i) => (action.Id, i))
             .ToDictionary(pair => pair.Id, pair => pair.i, StringComparer.Ordinal);
         var estimates = input.Estimates.ToDictionary(row => row.ActionId, StringComparer.Ordinal);
@@ -47,11 +50,12 @@ internal sealed class PortfolioOptimizationModel
             var staff = new long[teams.Count];
 
             if (estimates.TryGetValue(action.Id, out var estimate)
-                && estimate.Cost.Units is long money && estimate.Disruption.Units is long downtime && estimate.Staff is { } staffing)
+                && estimate.Cost.Units is long money && (operational is not null || estimate.Disruption.Units.HasValue)
+                && estimate.Staff is { } staffing)
             {
                 foreach (var use in staffing)
                     staff[teams[use.TeamKey]] = use.Minutes;
-                costs[i] = new(money, downtime, staff);
+                costs[i] = new(money, operational is null ? estimate.Disruption.Units.GetValueOrDefault() : 0, staff);
                 estimated |= Bit(i);
             }
             else
@@ -96,6 +100,13 @@ internal sealed class PortfolioOptimizationModel
             if (!Contains(eligible, requirements[i]))
                 continue;
             evidenceAvailable |= Bit(i);
+
+            if (operational is not null && !Contains(operational.Scheduled, requirements[i]))
+            {
+                if (Contains(operational.Scheduled, Bit(i)))
+                    issues.Add(new(graph.Actions[i].Id, "prerequisite_not_scheduled_for_rollout"));
+                continue;
+            }
 
             if (Contains(estimated, requirements[i]))
                 available |= Bit(i);
@@ -150,7 +161,8 @@ internal sealed class PortfolioOptimizationModel
                     return false;
             }
         }
-        return true;
+        return operational is null || operational.Assess(selected, input.Limits.Disruption) ==
+            PortfolioUncertainty.Verdict.FeasibleWithinModeledBounds;
     }
 
     internal long Score(UInt128 selectedOrPossible)
@@ -182,7 +194,7 @@ internal sealed class PortfolioOptimizationModel
             disruption += cost.Disruption;
         }
 
-        return (money, disruption);
+        return (money, operational?.WorstServiceSeconds(selected) ?? disruption);
     }
 
     internal PortfolioResourceUsage ResourceUsage(UInt128 selected)
@@ -200,8 +212,11 @@ internal sealed class PortfolioOptimizationModel
         }
 
         return new(money, RemediationPortfolioGraph.Freeze(input.Limits.Staff.Select((team, i) => team with { Minutes = staff[i] })),
-            disruption);
+            ToReportedDisruption(operational?.WorstServiceSeconds(selected) ?? disruption));
     }
+
+    internal long ToReportedDisruption(long objectiveUnits) => operational is null ? objectiveUnits
+        : PortfolioUncertaintyModel.CeilingServiceMinutes(objectiveUnits);
 
     internal PortfolioAdvisoryPlan Describe(UInt128 selected)
     {

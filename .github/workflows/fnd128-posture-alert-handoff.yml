@@ -1,0 +1,75 @@
+name: FND-128 scoped posture alert handoff
+
+on:
+  pull_request:
+    branches: [master, main]
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+    paths:
+      - '.github/workflows/fnd128-posture-alert-handoff.yml'
+      - 'ArchLucid.Application/Governance/PostureAlertPreview.cs'
+      - 'ArchLucid.Application/InfraEvidence/SecureNowPostureTrend.cs'
+      - 'ArchLucid.Application/InfraEvidence/SecureNowPostureAlertHandoff.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/SecureNowPostureAlertHandoffTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/SecureNowPostureTrendTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/Fnd129SecureNowPostureReplayTests.cs'
+      - 'ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/IPostureObservationLedger.cs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fnd128-posture-alert-handoff-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  posture-alert-handoff:
+    if: github.event.action != 'edited' || github.event.changes.base != null
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: >-
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
+          --filter 'FullyQualifiedName~SecureNowPostureAlertHandoffTests|FullyQualifiedName~SecureNowPostureTrendTests|FullyQualifiedName~Fnd129SecureNowPostureReplayTests'
+          --results-directory "$RUNNER_TEMP/fnd128-handoff" --logger 'trx;LogFileName=handoff.trx'
+      - name: Require all posture proof cases to execute
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+
+          proof = Path(os.environ["RUNNER_TEMP"]) / "fnd128-handoff/handoff.trx"
+          rows = ET.parse(proof).findall(".//{*}UnitTestResult")
+
+          # Require the known proof suites to run (at least N cases) and to pass.
+          # Do not fail just because additional matching tests were added and also ran.
+          suites = [
+              ("SecureNowPostureAlertHandoffTests.", 4),
+              ("SecureNowPostureTrendTests.", 5),
+              ("Fnd129SecureNowPostureReplayTests.", 4),
+          ]
+          for suite, expected_min in suites:
+              cases = [row for row in rows if suite in row.get("testName", "")]
+              if len(cases) < expected_min:
+                  raise SystemExit(f"{suite} needs at least {expected_min} executed cases")
+              if any(row.get("outcome") != "Passed" for row in cases):
+                  raise SystemExit(f"{suite} has non-passing cases")
+
+          # Also ensure the scoped test run has no failures overall.
+          if any(row.get("outcome") != "Passed" for row in rows):
+              raise SystemExit("Scoped posture evidence contains non-passing test results")
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fnd128-scoped-posture-alert-handoff-trx
+          path: ${{ runner.temp }}/fnd128-handoff/handoff.trx
+          retention-days: 7

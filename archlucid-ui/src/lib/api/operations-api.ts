@@ -3,7 +3,7 @@ import {
   requireRecord,
   trimRequiredPathSegment,
 } from "@/lib/api/api-boundary-normalization";
-import { apiGet, apiPostNoContent } from "@/lib/api/http";
+import { apiGet, apiPostNoContent, type ApiGetOptions } from "@/lib/api/http";
 import {
   normalizeOperationState,
   type OperationDetail,
@@ -57,11 +57,14 @@ function mapResultRef(
 }
 
 /** Polls TB-2074 unified operation projection. */
-export async function getOperation(operationId: string): Promise<OperationDetail> {
+export async function getOperation(
+  operationId: string,
+  options?: Pick<ApiGetOptions, "signal">,
+): Promise<OperationDetail> {
   const trimmedOperationId = trimRequiredPathSegment(operationId, "operationId");
   const encoded = encodeRequiredPathSegment(operationId, "operationId");
   const raw = requireRecord<OperationResponseJson>(
-    await apiGet<unknown>(`/v1/operations/${encoded}`),
+    await apiGet<unknown>(`/v1/operations/${encoded}`, options),
     "Operation",
   );
   const operationIdFromBody =

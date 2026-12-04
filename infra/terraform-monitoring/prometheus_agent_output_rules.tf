@@ -118,5 +118,5 @@ EOT
     }
   }
 
-  tags = var.tags
+  tags                 = var.tags
 }

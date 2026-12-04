@@ -16,6 +16,16 @@ const sampleBreakdown: NoiseScoreBreakdown = {
 };
 
 describe("alert-tuning-score-labels", () => {
+  it("keeps each ranking value attached to its own label", () => {
+    expect(formatAlertTuningScoreAxisLines(sampleBreakdown)).toEqual([
+      { label: "Review coverage fit", value: "0.82" },
+      { label: "Unwanted alert penalty", value: "0.15" },
+      { label: "Overlap suppression penalty", value: "0.05" },
+      { label: "Alert density penalty", value: "0.03" },
+      { label: "Overall ranking score", value: "0.64", emphasize: true },
+    ]);
+  });
+
   it("TB-1593: maps score axes to operator-safe labels without engineering property names", () => {
     const lines = formatAlertTuningScoreAxisLines(sampleBreakdown);
 

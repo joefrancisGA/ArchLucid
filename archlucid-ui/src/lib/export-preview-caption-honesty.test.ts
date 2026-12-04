@@ -8,6 +8,13 @@ import {
 import { resolveFindingExplainabilityTraceListDisplay } from "@/lib/findings/finding-explainability-trace-list-display";
 
 describe("export-preview-caption-honesty", () => {
+  it("distinguishes a stored blank caption from a missing caption", () => {
+    expect(formatExportPreviewShortenedText("  ", "not stored", 96, "stored empty"))
+      .toBe("stored empty");
+    expect(formatExportPreviewShortenedText(null, "not stored", 96, "stored empty"))
+      .toBe("not stored");
+  });
+
   it("marks long preview text as shortened", () => {
     const long = "x".repeat(120);
 

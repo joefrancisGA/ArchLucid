@@ -25,6 +25,16 @@ function recommendation(overrides: Partial<RecommendationRecord> = {}): Recommen
 }
 
 describe("resolveAdvisoryScansTriageFirstPending", () => {
+  it("includes freshly persisted Proposed items but excludes resolved outcomes", () => {
+    const match = resolveAdvisoryScansTriageFirstPending([
+      recommendation({ recommendationId: "rec-new", status: "Proposed", createdUtc: "2026-02-01T00:00:00Z" }),
+      recommendation({ recommendationId: "rec-old", status: "Proposed", createdUtc: "2026-01-01T00:00:00Z" }),
+      recommendation({ recommendationId: "rec-done", status: "Accepted", createdUtc: "2025-01-01T00:00:00Z" }),
+    ]);
+
+    expect(match?.recommendationId).toBe("rec-old");
+  });
+
   it("returns the oldest pending recommendation", () => {
     const match = resolveAdvisoryScansTriageFirstPending([
       recommendation({ recommendationId: "rec-new", createdUtc: "2026-02-01T00:00:00Z" }),

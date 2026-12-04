@@ -158,7 +158,6 @@ export function GraphLoadedExperience(props: GraphLoadedExperienceProps) {
   const showNodeFocusOnlyEmptyHonesty =
     !loading
     && runTrim.length > 0
-    && graph.nodes.length > 0
     && pinnedNodeMissingOnFilteredGraph
     && !showTypeFilterEmptyHonesty;
   const pathOnlyActive = parseGraphPathOnlyFromSearch(searchParams.get("pathOnly"));
@@ -248,6 +247,18 @@ export function GraphLoadedExperience(props: GraphLoadedExperienceProps) {
     return true;
   }
 
+  const nodeFocusFallback = showNodeFocusOnlyEmptyHonesty && !pathOnlyActive && graphEdgeIdTrim.length === 0 ? (
+    <div className="mb-3 space-y-2">
+      <p
+        className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}
+        data-testid="evidence-graph-node-focus-only-empty-not-load-failure"
+      >
+        {EVIDENCE_GRAPH_NODE_FOCUS_ONLY_EMPTY_NOT_LOAD_FAILURE_LINE}
+      </p>
+      <GraphNodeFocusOnlyEmptyPartialCaptureHonesty />
+    </div>
+  ) : null;
+
   const operatorGraphCanvas = (
     <>
       {!loading && runTrim.length > 0 && graph.nodes.length === 0 ? (
@@ -273,17 +284,7 @@ export function GraphLoadedExperience(props: GraphLoadedExperienceProps) {
           {EVIDENCE_GRAPH_PATH_ONLY_AND_EDGE_FOCUS_COMBINED_EMPTY_NOT_LOAD_FAILURE_LINE}
         </p>
       ) : null}
-      {showNodeFocusOnlyEmptyHonesty && !pathOnlyActive && graphEdgeIdTrim.length === 0 ? (
-        <div className="mb-3 space-y-2">
-          <p
-            className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}
-            data-testid="evidence-graph-node-focus-only-empty-not-load-failure"
-          >
-            {EVIDENCE_GRAPH_NODE_FOCUS_ONLY_EMPTY_NOT_LOAD_FAILURE_LINE}
-          </p>
-          <GraphNodeFocusOnlyEmptyPartialCaptureHonesty />
-        </div>
-      ) : null}
+      {nodeFocusFallback}
       {showEdgeFocusOnlyEmptyHonesty && !graphNodeSearchActive && !pathOnlyActive ? (
         <div className="mb-3 space-y-2">
           <p
@@ -583,6 +584,7 @@ export function GraphLoadedExperience(props: GraphLoadedExperienceProps) {
                   : "Rendering interactive graph…"}
               </span>
             </div>
+            {nodeFocusFallback}
             <GraphInteractiveCanvas
               graphSurfaceKey={graphSurfaceKey}
               buyerPolishedShell={buyerPolishedShell}

@@ -20,8 +20,9 @@ _DELIVERY_INSTRUCTIONS: dict[DeliveryMode, str] = {
         "on the PR is green. Do not merge; the owner merges Evergreen PRs."
     ),
     DeliveryMode.PUSH_TO_BRANCH: (
-        "Commit directly on `{starting_ref}` (it already has an open pull request) and push. Then "
-        "watch that pull request's checks and keep fixing until they are green."
+        "Commit directly on `{starting_ref}` and push. Then watch that branch's checks and keep fixing "
+        "until they are green. If the branch already has an open pull request, leave markers there; "
+        "do not open a second PR."
     ),
 }
 
@@ -38,6 +39,12 @@ _LANE_INSTRUCTIONS: dict[Lane, str] = {
         "This is a **Dependabot** dependency-update branch. Follow the SOP section 'Dependabot lane': adapt the "
         "code to the upgrade, never revert, pin, ignore or override the dependency to get green, and escalate "
         "with a PR comment when the upgrade needs a product decision."
+    ),
+    Lane.RC_TIP: (
+        "This is the **tip release-candidate** branch (`RCn`). Push fixes directly onto it. Full CI does "
+        "**not** start on RC push by design — after you push, stop and let the RC tip crockpot "
+        "(`rc-tip-crockpot`) re-dispatch `CI` via `workflow_dispatch`. Do not open a PR to master for "
+        "these residuals. Do not loosen tests, skip shards, or weaken release gates to go green."
     ),
 }
 

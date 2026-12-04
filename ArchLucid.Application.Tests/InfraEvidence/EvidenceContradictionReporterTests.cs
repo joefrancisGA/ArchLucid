@@ -1,5 +1,6 @@
 using System.Text.Json;
 
+using ArchLucid.Contracts.Analysis;
 using ArchLucid.Application.ArchitectureIntelligence;
 using ArchLucid.Application.InfraEvidence.EvidenceContradictions;
 using ArchLucid.Application.InfraEvidence.EvidenceReconciliation;
@@ -11,8 +12,10 @@ using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.InfraEvidence.AnalyticalCapabilities;
 using ArchLucid.Core.Persistence.ApplicationPorts.AnalysisRecovery;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.BlobStore;
 using ArchLucid.Persistence.Queries;
 
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 
 using Moq;
@@ -23,7 +26,7 @@ namespace ArchLucid.Application.Tests.InfraEvidence;
 
 [Trait("Category", "Unit")]
 [Trait("Suite", "Core")]
-public sealed class EvidenceContradictionReporterTests
+public sealed partial class EvidenceContradictionReporterTests
 {
     private static DateTimeOffset Instant => new(2026, 12, 2, 0, 0, 0, TimeSpan.Zero);
 
@@ -105,10 +108,13 @@ public sealed class EvidenceContradictionReporterTests
         Assert.False(EvidenceContradictionReporter.ApplyToUnsealedFindings(snapshot, report, pin));
     }
 
-    [Fact]
-    public async Task Azure_storage_receipts_stay_unresolved_in_persisted_coverage_and_do_not_become_a_finding()
+    [Theory]
+    [InlineData("Microsoft.Storage/storageAccounts", "AllowBlobPublicAccess", "data-protection")]
+    [InlineData("Microsoft.Sql/servers", "publicNetworkAccess", "network-exposure")]
+    public async Task Opposing_Azure_receipts_stay_unresolved_in_persisted_coverage_and_export(
+        string resourceType, string property, string dimension)
     {
-        var f = new Fixture();
+        var f = new Fixture(resourceType: resourceType, property: property, dimension: dimension);
         var workflow = new EvidenceContradictionWorkflow(
             new ScopedEvidenceReconciler(new EvidenceValidationPipeline(), f.Authority, new FakeTimeProvider(Instant)), f.Reporter);
         var pin = new EvidenceContradictionReporter.EvidencePin(f.Query.AuthorizedBinding, Guid.NewGuid(),
@@ -151,6 +157,8 @@ public sealed class EvidenceContradictionReporterTests
         var detail = Assert.IsType<ArchLucid.Contracts.Analysis.ResourceAnalysisCoverageDetail>(api.ResourceCoverage);
         var row = Assert.Single(detail.Rows);
         Assert.Equal("unresolved_evidence_conflict", row.Reason);
+        Assert.Equal(resourceType, row.ResourceType);
+        Assert.Equal(property, row.Dimension, ignoreCase: true);
         Assert.Null(row.FindingCount);
         Assert.Equal(1, detail.Counts["partial"]);
 
@@ -168,6 +176,50 @@ public sealed class EvidenceContradictionReporterTests
         f.Repository.Verify(repository => repository.ObserveAsync(f.Query.AuthorizedBinding.Scope.Project,
             It.Is<CoverageEngineeringSignal>(signal => signal.AssessmentId == pin.AssessmentId
                 && signal.EvidenceArtifactId == pin.EvidenceArtifactId), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public void Sql_conflict_survives_a_full_visibility_budget_and_header_only_read()
+    {
+        var f = new Fixture(resourceType: "Microsoft.Sql/servers", property: "publicNetworkAccess",
+            dimension: "network-exposure");
+        var report = Assert.IsType<EvidenceContradictionReport>(f.Reporter.Build(f.Query, f.Result,
+            FindingSeverity.Critical, ConsequenceMateriality.Critical));
+        var run = Guid.NewGuid();
+        var inventory = report.Binding.Scope.SnapshotId;
+        var pin = new EvidenceContradictionReporter.EvidencePin(report.Binding, run, inventory);
+        var cap = ResourceAnalysisCoverageProjection.MaximumVisibleRows;
+        var state = AnalysisCoverageStates.Complete;
+        var rows = Enumerable.Range(0, cap).Select(index =>
+            new ResourceAnalysisCoverageRow($"other-{index}", "Unrelated", "fixture", "network",
+                state, "evaluated", 0, null, null)).ToArray();
+        var snapshot = new FindingsSnapshot
+        {
+            RunId = run, FindingsSnapshotId = Guid.NewGuid(), CreatedUtc = Instant.UtcDateTime,
+            GenerationStatus = FindingsSnapshotGenerationStatus.Generating,
+            ResourceCoverage = new(ResourceAnalysisCoverageProjection.Schema, state, inventory,
+                new Dictionary<string, int> { [state] = cap + 3 }, 3, rows),
+        };
+
+        Assert.True(EvidenceContradictionReporter.ApplyToUnsealedFindings(snapshot, report, pin));
+        Assert.True(EvidenceContradictionReporter.ApplyToUnsealedFindings(snapshot, report, pin));
+        snapshot.GenerationStatus = FindingsSnapshotGenerationStatus.Complete;
+        var restored = JsonSerializer.Deserialize<FindingsSnapshot>(JsonSerializer.Serialize(snapshot))!;
+        restored.ChecklistCoverage.Clear();
+        var coverage = RunFindingCoverageProjection.Build(restored).Summary!;
+        var detail = Assert.IsType<ResourceAnalysisCoverageDetail>(coverage.AnalysisCoverage!.ResourceCoverage);
+        Assert.Equal(4, detail.OmittedRows);
+        Assert.Equal(cap, detail.Rows.Count);
+        Assert.Equal(1, detail.Counts[AnalysisCoverageStates.Partial]);
+        Assert.Equal(cap + 3, detail.Counts[state]);
+        var conflict = Assert.Single(detail.Rows,
+            row => row.Reason == EvidenceContradictionReporter.UnresolvedEvidenceConflictReason);
+        Assert.Equal("Microsoft.Sql/servers", conflict.ResourceType);
+        Assert.Null(conflict.FindingCount);
+        Assert.True(coverage.HasCommitBlockingFailures);
+        Assert.False(coverage.AnalysisCoverage.CanAssertAbsence);
+        Assert.Contains("unresolved evidence conflict", AnalysisCoverageCopy.Explain(coverage.AnalysisCoverage),
+            StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -243,6 +295,177 @@ public sealed class EvidenceContradictionReporterTests
         f.Repository.VerifyNoOtherCalls();
     }
 
+    [Fact]
+    public async Task Pinned_read_retains_both_receipts_and_only_adds_the_case_for_an_authorized_reviewer()
+    {
+        var f = new Fixture();
+        var workflow = new EvidenceContradictionWorkflow(
+            new ScopedEvidenceReconciler(new EvidenceValidationPipeline(), f.Authority, new FakeTimeProvider(Instant)), f.Reporter);
+        var pin = new EvidenceContradictionReporter.EvidencePin(f.Query.AuthorizedBinding, Guid.NewGuid(), Guid.NewGuid());
+        var assessment = await workflow.AssessPinnedAsync(new(f.Query, Reconciliation.Mode.Historical), f.Assertions,
+            FindingSeverity.Info, ConsequenceMateriality.Significant, pin);
+        var pinned = Assert.IsType<PinnedEvidenceContradiction>(assessment.Pinned);
+        var report = Assert.IsType<EvidenceContradictionReport>(assessment.Report);
+
+        var limited = Assert.IsType<PinnedEvidenceContradictionReview>(
+            await f.Reporter.ReadPinnedReviewAsync(pinned, pin, reviewerMayReadEngineeringCases: false, default));
+        Assert.Null(limited.ReviewCaseId);
+        Assert.Equal(pin.AssessmentId, limited.AssessmentId);
+        Assert.Equal(pin.EvidenceArtifactId, limited.EvidenceArtifactId);
+        Assert.Equal(["canonical-a", "canonical-b"], limited.Observations.Select(row => row.EvidenceReference));
+        Assert.Equal(["true", "false"], limited.Observations.Select(row => row.Value));
+        Assert.Equal(report.Interpretations.Select(row => (row.Provenance, row.ObservedAt, row.From, row.Until)),
+            limited.Observations.Select(row => (row.Provenance, row.ObservedAt, row.AppliesFrom, row.AppliesUntil)));
+        f.Repository.VerifyNoOtherCalls();
+
+        f.Repository.Setup(r => r.FindOpenContradictionCaseIdAsync(pin.Binding.Scope.Project, report.SubjectKey,
+            report.Product, pin.AssessmentId, pin.EvidenceArtifactId, default)).ReturnsAsync((Guid?)null);
+        var unlinked = Assert.IsType<PinnedEvidenceContradictionReview>(
+            await f.Reporter.ReadPinnedReviewAsync(pinned, pin, reviewerMayReadEngineeringCases: true, default));
+        Assert.Null(unlinked.ReviewCaseId);
+
+        var caseId = Guid.NewGuid();
+        f.Repository.Setup(r => r.FindOpenContradictionCaseIdAsync(pin.Binding.Scope.Project, report.SubjectKey,
+            report.Product, pin.AssessmentId, pin.EvidenceArtifactId, default)).ReturnsAsync(caseId);
+        var linked = Assert.IsType<PinnedEvidenceContradictionReview>(
+            await f.Reporter.ReadPinnedReviewAsync(pinned, pin, reviewerMayReadEngineeringCases: true, default));
+        Assert.Equal(unlinked with { ReviewCaseId = caseId }, linked);
+        f.Repository.Verify(r => r.FindOpenContradictionCaseIdAsync(pin.Binding.Scope.Project, report.SubjectKey,
+            report.Product, pin.AssessmentId, pin.EvidenceArtifactId, default), Times.Exactly(2));
+        f.Repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Mismatched_assessment_artifact_scope_or_digest_never_releases_receipts_or_reads_cases()
+    {
+        var f = new Fixture();
+        var report = Assert.IsType<EvidenceContradictionReport>(f.Reporter.Build(f.Query, f.Result,
+            FindingSeverity.Critical, ConsequenceMateriality.Critical));
+        var pin = new EvidenceContradictionReporter.EvidencePin(report.Binding, Guid.NewGuid(), Guid.NewGuid());
+        var pinned = Assert.IsType<PinnedEvidenceContradiction>(PinnedEvidenceContradiction.Create(report, pin));
+        var scope = pin.Binding.Scope.Project;
+        var otherScopes = new[]
+        {
+            ProjectScopeKey.Create(Guid.NewGuid(), scope.WorkspaceId, scope.ProjectId),
+            ProjectScopeKey.Create(scope.TenantId, Guid.NewGuid(), scope.ProjectId),
+            ProjectScopeKey.Create(scope.TenantId, scope.WorkspaceId, Guid.NewGuid()),
+        };
+        EvidenceContradictionReporter.EvidencePin[] mismatches =
+        [
+            pin with { AssessmentId = Guid.NewGuid() },
+            pin with { EvidenceArtifactId = Guid.NewGuid() },
+            pin with { Binding = pin.Binding with { EvidenceFingerprint = new string('b', 64) } },
+            pin with { Binding = pin.Binding with { Scope = ProjectSnapshotScopeKey.Create(scope, Guid.NewGuid()) } },
+            ..otherScopes.Select(other => pin with
+            {
+                Binding = pin.Binding with { Scope = ProjectSnapshotScopeKey.Create(other, pin.Binding.Scope.SnapshotId) },
+            }),
+        ];
+        foreach (var mismatch in mismatches)
+            Assert.Null(await f.Reporter.ReadPinnedReviewAsync(pinned, mismatch, reviewerMayReadEngineeringCases: true, default));
+
+        var collision = report with
+        {
+            Interpretations = report.Interpretations.Select(row => row with { EvidenceReference = "same-receipt" }).ToArray(),
+        };
+        Assert.Null(PinnedEvidenceContradiction.Create(collision, pin));
+
+        var rawReferences = report with
+        {
+            Interpretations = report.Interpretations.Select(row => row with
+            {
+                EvidenceReference = $"https://storage.example/{row.EvidenceReference}",
+            }).ToArray(),
+        };
+        Assert.Null(PinnedEvidenceContradiction.Create(rawReferences, pin));
+        f.Repository.VerifyNoOtherCalls();
+    }
+
+    [Theory]
+    [InlineData(AnalyticalCapability.Product.ArchLucid, "authority")]
+    [InlineData(AnalyticalCapability.Product.SecureNow, "securenow")]
+    public async Task Retained_receipts_bind_the_exact_assessment_before_case_routing_and_reject_changed_bytes(
+        AnalyticalCapability.Product product, string productKey)
+    {
+        var f = new Fixture(product);
+        var pin = new EvidenceContradictionReporter.EvidencePin(f.Query.AuthorizedBinding, Guid.NewGuid(), Guid.NewGuid());
+        Dictionary<string, string> storage = [];
+        Mock<IArtifactBlobStore> blobs = new(MockBehavior.Strict);
+        blobs.SetupGet(b => b.CanWrite).Returns(true);
+        blobs.Setup(b => b.TryGetExistingUriAsync("artifact-contents", It.IsAny<string>(), CancellationToken.None))
+            .ReturnsAsync((string _, string key, CancellationToken _) => storage.ContainsKey(key) ? key : null);
+        blobs.Setup(b => b.WriteAsync("artifact-contents", It.IsAny<string>(), It.IsAny<string>(), CancellationToken.None))
+            .ReturnsAsync((string _, string key, string json, CancellationToken _) =>
+            {
+                storage.Add(key, json);
+                return key;
+            });
+        blobs.Setup(b => b.ReadAsync(It.IsAny<string>(), CancellationToken.None))
+            .ReturnsAsync((string key, CancellationToken _) => storage.GetValueOrDefault(key));
+        var artifact = new EvidenceContradictionArtifact(blobs.Object, NullLogger<EvidenceContradictionArtifact>.Instance);
+        var workflow = new EvidenceContradictionWorkflow(
+            new ScopedEvidenceReconciler(new EvidenceValidationPipeline(), f.Authority, new FakeTimeProvider(Instant)), f.Reporter, artifact);
+        f.Repository.Setup(r => r.ObserveAsync(pin.Binding.Scope.Project, It.Is<CoverageEngineeringSignal>(signal =>
+                signal.Product == productKey && signal.AssessmentId == pin.AssessmentId
+                && signal.EvidenceArtifactId == pin.EvidenceArtifactId), CancellationToken.None))
+            .Callback(() => Assert.Single(storage)).Returns(Task.CompletedTask);
+
+        var assessment = await workflow.AssessAndRetainAsync(new(f.Query, Reconciliation.Mode.Current), f.Assertions,
+            FindingSeverity.Error, ConsequenceMateriality.Significant, pin);
+        Assert.NotNull(assessment.RecordedDigest);
+        var retained = Assert.Single(storage);
+        Assert.Contains(pin.AssessmentId.ToString("N"), retained.Key, StringComparison.Ordinal);
+        Assert.Contains(pin.EvidenceArtifactId.ToString("N"), retained.Key, StringComparison.Ordinal);
+        Assert.DoesNotContain("lineage", retained.Value, StringComparison.OrdinalIgnoreCase);
+        var caseId = Guid.NewGuid();
+        var report = Assert.IsType<EvidenceContradictionReport>(assessment.Report);
+        f.Repository.Setup(r => r.FindOpenContradictionCaseIdAsync(pin.Binding.Scope.Project, report.SubjectKey,
+            productKey, pin.AssessmentId, pin.EvidenceArtifactId, CancellationToken.None)).ReturnsAsync(caseId);
+        var read = Assert.IsType<PinnedEvidenceContradictionReview>(
+            await workflow.ReadRetainedReviewAsync(pin, assessment.RecordedDigest, reviewerMayReadEngineeringCases: true, default));
+        Assert.Equal(caseId, read.ReviewCaseId);
+        Assert.Equal(new[] { "canonical-a", "canonical-b" }, read.Observations.Select(row => row.EvidenceReference));
+        Assert.Equal(EvidenceContradictionReport.Unresolved, read.Status);
+
+        var otherFingerprint = pin with { Binding = pin.Binding with { EvidenceFingerprint = new string('b', 64) } };
+        Assert.Null(await workflow.ReadRetainedReviewAsync(otherFingerprint, assessment.RecordedDigest, true, default));
+        var otherAssessment = pin with { AssessmentId = Guid.NewGuid() };
+        storage.Add(retained.Key.Replace(pin.AssessmentId.ToString("N"), otherAssessment.AssessmentId.ToString("N"),
+            StringComparison.Ordinal), retained.Value);
+        Assert.Null(await workflow.ReadRetainedReviewAsync(otherAssessment, assessment.RecordedDigest, true, default));
+        storage[retained.Key] = retained.Value + " ";
+        Assert.Null(await workflow.ReadRetainedReviewAsync(pin, assessment.RecordedDigest, true, default));
+        f.Repository.Verify(r => r.ObserveAsync(pin.Binding.Scope.Project, It.IsAny<CoverageEngineeringSignal>(),
+            CancellationToken.None), Times.Once);
+        f.Repository.Verify(r => r.FindOpenContradictionCaseIdAsync(pin.Binding.Scope.Project, report.SubjectKey,
+            productKey, pin.AssessmentId, pin.EvidenceArtifactId, CancellationToken.None), Times.Once);
+        f.Repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Historical_or_unretained_evidence_does_not_route_a_case()
+    {
+        var f = new Fixture();
+        var pin = new EvidenceContradictionReporter.EvidencePin(f.Query.AuthorizedBinding, Guid.NewGuid(), Guid.NewGuid());
+        Mock<IArtifactBlobStore> blobs = new(MockBehavior.Strict);
+        var artifact = new EvidenceContradictionArtifact(blobs.Object, NullLogger<EvidenceContradictionArtifact>.Instance);
+        var workflow = new EvidenceContradictionWorkflow(
+            new ScopedEvidenceReconciler(new EvidenceValidationPipeline(), f.Authority, new FakeTimeProvider(Instant)), f.Reporter, artifact);
+
+        var historical = await workflow.AssessAndRetainAsync(new(f.Query, Reconciliation.Mode.Historical), f.Assertions,
+            FindingSeverity.Error, ConsequenceMateriality.Significant, pin);
+        Assert.NotNull(historical.Report);
+        Assert.Null(historical.RecordedDigest);
+        blobs.VerifyNoOtherCalls();
+
+        blobs.SetupGet(b => b.CanWrite).Returns(false);
+        var disabled = await workflow.AssessAndRetainAsync(new(f.Query, Reconciliation.Mode.Current), f.Assertions,
+            FindingSeverity.Error, ConsequenceMateriality.Significant, pin);
+        Assert.NotNull(disabled.Report);
+        Assert.Null(disabled.RecordedDigest);
+        f.Repository.VerifyNoOtherCalls();
+    }
+
     [Theory]
     [InlineData("unresolved")]
     [InlineData("expert_judgment")]
@@ -280,17 +503,18 @@ public sealed class EvidenceContradictionReporterTests
         public Mock<ICoverageEngineeringRepository> Repository { get; } = new(MockBehavior.Strict);
         public EvidenceContradictionReporter Reporter { get; }
 
-        public Fixture()
+        public Fixture(AnalyticalCapability.Product product = AnalyticalCapability.Product.ArchLucid,
+            string resourceType = "Microsoft.Storage/storageAccounts", string property = "AllowBlobPublicAccess",
+            string dimension = "data-protection")
         {
             var scope = ProjectSnapshotScopeKey.Create(
                 ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()), Guid.NewGuid());
             var binding = new ResourceAnalysisCoverage.Binding(scope, new string('a', 64));
             var resource = Guid.NewGuid();
-            var claim = new EvidenceAuthority.Claim(CloudProvider.Azure, "Microsoft.Storage/storageAccounts", "AllowBlobPublicAccess",
+            var claim = new EvidenceAuthority.Claim(CloudProvider.Azure, resourceType, property,
                 EvidenceAuthority.AssertionState.Observed, EvidenceAuthority.EvidencePlane.ControlPlane);
-            var release = new AnalyticalCapability.EngineRelease(new(AnalyticalCapability.Product.ArchLucid, "inventory"), 1);
+            var release = new AnalyticalCapability.EngineRelease(new(product, "inventory"), 1);
             var schema = new AnalyticalCapability.EvidenceSchema("inventory", 1);
-            const string dimension = "data-protection";
             var deployment = new AnalyticalCapability.Deployment(release, Guid.NewGuid());
             var registry = new AnalyticalCapabilityRegistry(
                 [new(deployment, new(AnalyticalCapability.ContractVersion, release, schema,

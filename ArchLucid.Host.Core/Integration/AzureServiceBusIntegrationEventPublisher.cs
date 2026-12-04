@@ -11,8 +11,10 @@ namespace ArchLucid.Host.Core.Integration;
 
 /// <summary>Publishes UTF-8 JSON payloads to an Azure Service Bus queue or topic.</summary>
 [ExcludeFromCodeCoverage(Justification = "Requires live Service Bus; exercised via integration tests if configured.")]
-public sealed class AzureServiceBusIntegrationEventPublisher : IIntegrationEventPublisher, IAsyncDisposable
+public sealed class AzureServiceBusIntegrationEventPublisher : IIntegrationEventPublisher, IIntegrationEventTransportDescriptor, IAsyncDisposable
 {
+    public IntegrationEventTransport Transport => IntegrationEventTransport.AzureServiceBus;
+
     private readonly ServiceBusClient _client;
     private readonly ServiceBusSender _sender;
     private readonly ILogger<AzureServiceBusIntegrationEventPublisher> _logger;

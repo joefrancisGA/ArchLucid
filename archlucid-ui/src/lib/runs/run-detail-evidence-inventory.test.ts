@@ -30,6 +30,28 @@ function finding(partial: Partial<QuickDecisionFinding> & Pick<QuickDecisionFind
 }
 
 describe("run-detail-evidence-inventory", () => {
+  it("explains ambiguous evidence filenames without linking either stored file", () => {
+    const items = deriveRunDetailEvidenceInventory({
+      findings: [],
+      runCreatedUtc: "2026-08-30T19:46:00Z",
+      submittedArchitecturePresent: false,
+      attachedFileNames: ["Policy.pdf"],
+      storedEvidenceCatalog: [
+        { evidenceItemId: "policy-one", originalFileName: "Policy.pdf" },
+        { evidenceItemId: "policy-two", originalFileName: "policy.PDF" },
+      ],
+    });
+
+    expect(items).toEqual([
+      expect.objectContaining({
+        sourceName: "Policy.pdf",
+        inventoryKind: "citation",
+        evidenceItemId: null,
+        kind: "More than one stored file uses this name; this row is not linked to a single file.",
+      }),
+    ]);
+  });
+
   it("formatRunDetailEvidenceSourceNameDisplay distinguishes not stored from stored empty", () => {
     expect(formatRunDetailEvidenceSourceNameDisplay(RUN_DETAIL_EVIDENCE_SOURCE_NAME_NOT_STORED)).toBe(
       RUN_DETAIL_EVIDENCE_SOURCE_NAME_NOT_STORED,

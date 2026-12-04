@@ -141,3 +141,16 @@ variable "tags" {
     TargetVm    = "vm-win-cus-01"
   }
 }
+
+# FinOps tag keys (TB-910) — merged via archlucid-finops-tags module.
+variable "finops_environment" {
+  type        = string
+  default     = ""
+  description = "Optional Environment tag for cost allocation."
+}
+
+variable "finops_cost_center" {
+  type        = string
+  default     = ""
+  description = "Optional CostCenter tag for chargeback."
+}

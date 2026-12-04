@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/buyer/buyer-golden-manifest-summary-highlights", () => ({
+  applyBuyerPolishedGoldenManifestSummaryHighlights: (highlights: readonly string[]) => [...highlights],
+}));
 
 import {
   buildSponsorLensCompareSummary,
@@ -11,7 +15,7 @@ const goldenWithFindingDelta: GoldenManifestComparison = {
   targetRunId: "target",
   decisionChanges: [{ decisionKey: "region", baseValue: "east", targetValue: "west", changeType: "Modified" }],
   requirementChanges: [],
-  securityChanges: [{ findingKey: "f-1", baseSeverity: "High", targetSeverity: "Critical", changeType: "Escalated" }],
+  securityChanges: [{ controlName: "f-1", baseStatus: "Pass", targetStatus: "Fail" }],
   topologyChanges: [],
   costChanges: [],
   summaryHighlights: [],
@@ -30,15 +34,21 @@ describe("buildSponsorLensCompareSummary", () => {
     expect(summary.bullets).toEqual([]);
   });
 
-  it("produces at most three stable sponsor bullets from compare model", () => {
+  it.each([
+    { baselineMode: "Real", updatedMode: "Real", modesDiffer: false, anyNonReal: false, caveat: null },
+    { baselineMode: "Simulator", updatedMode: "Real", modesDiffer: true, anyNonReal: true, caveat: "Execution modes differ" },
+    { baselineMode: "Simulator", updatedMode: "Simulator", modesDiffer: false, anyNonReal: true, caveat: "At least one review used non-real execution" },
+  ] as const)("caps sponsor bullets and preserves any execution-mode caveat ($baselineMode → $updatedMode)", ({
+    baselineMode, updatedMode, modesDiffer, anyNonReal, caveat,
+  }) => {
     const summary = buildSponsorLensCompareSummary({
       golden: goldenWithFindingDelta,
       executionModeHonesty: {
-        baselineMode: "Synthetic",
-        updatedMode: "Real",
-        modesDiffer: true,
-        anyNonReal: true,
-        advisoryParagraph: "Modes differ.",
+        baselineMode,
+        updatedMode,
+        modesDiffer,
+        anyNonReal,
+        advisoryParagraph: caveat,
         modeUnavailable: false,
       },
       governanceDiff: {
@@ -60,15 +70,18 @@ describe("buildSponsorLensCompareSummary", () => {
         currentEffective: null,
         usesCurrentEffectiveOnly: true,
         complianceRuleKeyDiff: [],
-        materialComplianceRuleKeyChanges: [{ key: "a", changeType: "Added" }],
+        materialComplianceRuleKeyChanges: [{ key: "a", changeType: "added" }],
         hasManifestGovernanceDelta: true,
       },
     });
 
     expect(summary.insufficientData).toBe(false);
-    expect(summary.bullets.length).toBeLessThanOrEqual(3);
-    expect(summary.bullets[0]).toContain("finding or posture shift");
+    expect(summary.bullets).toHaveLength(3);
+    expect(summary.bullets.some((bullet) => bullet.includes("finding or posture shift"))).toBe(true);
     expect(summary.bullets.some((bullet) => bullet.includes("architecture decision"))).toBe(true);
-    expect(summary.bullets.some((bullet) => bullet.includes("compliance rule"))).toBe(true);
+    expect(summary.bullets[0]).toContain(caveat ?? "finding or posture shift");
+    if (caveat === null) {
+      expect(summary.bullets[2]).toContain("compliance rule");
+    }
   });
 });

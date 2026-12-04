@@ -7,6 +7,9 @@ public static partial class BrandAssetUploadValidator
 {
     public const int MaxAssetBytes = 2 * 1024 * 1024;
 
+    // dbo.BrandAssets.OriginalFileName (migration 364) stores up to 512 UTF-16 code units.
+    private const int MaxOriginalFileNameLength = 512;
+
     public static BrandAssetValidationResult Validate(byte[] assetBytes, string? fileName)
     {
         ArgumentNullException.ThrowIfNull(assetBytes);
@@ -16,6 +19,10 @@ public static partial class BrandAssetUploadValidator
 
         if (assetBytes.Length > MaxAssetBytes)
             return BrandAssetValidationResult.Fail($"Asset exceeds maximum size of {MaxAssetBytes} bytes.");
+
+        if (fileName is { Length: > MaxOriginalFileNameLength })
+            return BrandAssetValidationResult.Fail(
+                $"Asset file name is too long. Use a name that fits within {MaxOriginalFileNameLength} UTF-16 code units.");
 
         if (IsPng(assetBytes))
             return BrandAssetValidationResult.Ok("image/png", ".png");

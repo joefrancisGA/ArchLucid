@@ -5,6 +5,8 @@ using ArchLucid.Core.Retrieval;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Retrieval.Evaluation;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.AgentRuntime;
 
 /// <summary>Builds bounded <see cref="RetrievalGroundingTraceInsert" /> rows from retrieval queries and hits.</summary>
@@ -139,6 +141,6 @@ public static class RetrievalGroundingTraceBuilder
         if (trimmed.Length <= maxLength)
             return trimmed;
 
-        return trimmed[..maxLength];
+        return UnicodeTextBoundary.ScalarPrefix(trimmed, maxLength);
     }
 }

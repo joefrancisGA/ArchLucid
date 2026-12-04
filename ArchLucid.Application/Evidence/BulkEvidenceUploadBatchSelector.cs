@@ -15,10 +15,19 @@ public static class BulkEvidenceUploadBatchSelector
     public static IReadOnlyList<IFormFile> SelectBatch(
         IFormFileCollection files,
         string? paginationToken,
-        int batchSize)
+        int batchSize) =>
+        SelectBatch(files, paginationToken, batchSize, out _);
+
+    /// <summary>Returns the selected batch and its zero-based offset in the submitted multipart files.</summary>
+    public static IReadOnlyList<IFormFile> SelectBatch(
+        IFormFileCollection files,
+        string? paginationToken,
+        int batchSize,
+        out int fileIndexOffset)
     {
         ArgumentNullException.ThrowIfNull(files);
 
+        fileIndexOffset = 0;
         if (files.Count == 0)
             return [];
 
@@ -32,7 +41,8 @@ public static class BulkEvidenceUploadBatchSelector
         if (skip >= files.Count)
             return [];
 
-        return files.Skip((int)skip).Take(effectiveBatchSize).ToList();
+        fileIndexOffset = (int)skip;
+        return files.Skip(fileIndexOffset).Take(effectiveBatchSize).ToList();
     }
 
     /// <summary>Sums declared content lengths for payload-too-large guards.</summary>

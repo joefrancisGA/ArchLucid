@@ -159,7 +159,7 @@ public sealed class FourRealityDriftEngine(
             });
         var coverage = resourceCoverage?.Assess(cancellationToken);
         bool? resourceGap = resourceCapabilities is null ? null : coverage?.HasGap ?? true;
-        var resourceCoverageDetail = coverage is null ? null : ResourceAnalysisCoverageProjection.Create(coverage);
+        var resourceCoverageDetail = coverage?.Detail;
         Guid? resourceBuild = resourceCapabilities is null ? null : FourRealityDriftResourceCoverage.ModuleBuildId;
 
         if (candidates.Count == 0)

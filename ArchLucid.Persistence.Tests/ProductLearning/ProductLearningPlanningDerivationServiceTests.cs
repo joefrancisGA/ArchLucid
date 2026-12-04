@@ -16,6 +16,30 @@ public sealed class ProductLearningPlanningDerivationServiceTests
 
     private static readonly Guid ProjectId = Guid.Parse("33333333-3333-3333-3333-333333333333");
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Theme_key_dedupe_recognizes_old_values_at_a_Unicode_boundary(bool titleFallback)
+    {
+        int cap = ProductLearningPlanningRepositoryValidation.MaxThemeKeyLength;
+        string prefix = new('x', titleFallback ? cap - 16 : cap - 1);
+        string raw = prefix + "𠀀tail";
+
+        (string key, string? legacyKey) = ProductLearningPlanningDerivationService.NormalizeThemeKey(
+            titleFallback ? null : raw, null, titleFallback ? raw : "not used");
+
+        Assert.Equal(titleFallback ? "opp:title:" + prefix : prefix, key);
+        Assert.Equal(key + '\uD840', legacyKey);
+        Assert.True(ProductLearningPlanningDerivationService.ContainsThemeKey(
+            new HashSet<string>(StringComparer.Ordinal) { key }, key, legacyKey));
+        Assert.True(ProductLearningPlanningDerivationService.ContainsThemeKey(
+            new HashSet<string>(StringComparer.Ordinal) { legacyKey! }, key, legacyKey));
+        Assert.True(ProductLearningPlanningDerivationService.ContainsThemeKey(
+            new HashSet<string>(StringComparer.Ordinal) { key + '\uFFFD' }, key, legacyKey));
+        Assert.False(ProductLearningPlanningDerivationService.ContainsThemeKey(
+            new HashSet<string>(StringComparer.Ordinal) { "different" }, key, legacyKey));
+    }
+
     [Fact]
     public async Task MaterializeFromRankedOpportunitiesAsync_inserts_theme_plan_and_signal_links()
     {
@@ -154,15 +178,20 @@ public sealed class ProductLearningPlanningDerivationServiceTests
         (await planning.ListPlanSignalLinksAsync(plan.PlanId, scope, CancellationToken.None)).Should().HaveCount(2);
     }
 
-    [Fact]
-    public async Task Materialize_does_not_split_a_supplementary_character_in_a_citation()
+    [Theory]
+    [InlineData(239, "\U0001F642", "")]
+    [InlineData(239, "e\u0301", "")]
+    [InlineData(238, "👩‍💻", "")]
+    [InlineData(238, "e\u0301", "e\u0301")]
+    public async Task Materialize_clips_citations_at_a_display_character_boundary(
+        int prefixLength, string grapheme, string expectedSuffix)
     {
         InMemoryProductLearningPilotSignalRepository pilot = new();
         DateTime utc = new(2026, 4, 2, 0, 0, 0, DateTimeKind.Utc);
-        string prefix = new('x', 239);
+        string prefix = new('x', prefixLength);
         await pilot.InsertAsync(
             Signal(ProductLearningDispositionValues.Rejected, "bad-pattern", "run-1", utc)
-                with { CommentShort = prefix + "\U0001F642" + " suffix" },
+                with { CommentShort = prefix + grapheme + " suffix" },
             CancellationToken.None);
         await pilot.InsertAsync(
             Signal(ProductLearningDispositionValues.NeedsFollowUp, "bad-pattern", "run-2", utc.AddMinutes(1)),
@@ -172,7 +201,7 @@ public sealed class ProductLearningPlanningDerivationServiceTests
             .MaterializeFromRankedOpportunitiesAsync(Scope(), TriageOptions(), "actor-dev", 1, CancellationToken.None);
 
         result.Citations.Where(c => c.CommentSnippet is not null).Should().ContainSingle()
-            .Which.CommentSnippet.Should().Be(prefix);
+            .Which.CommentSnippet.Should().Be(prefix + expectedSuffix);
     }
 
     private static ProductLearningPlanningDerivationService CreateService(

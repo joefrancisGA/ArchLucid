@@ -8,6 +8,11 @@ import {
 } from "@/lib/runs/run-explanation-headline-stats-display";
 
 describe("resolveRunExplanationFindingCountForHeadline", () => {
+  it("keeps an explicit zero instead of using a nonzero summary count", () => {
+    expect(resolveRunExplanationFindingCountForHeadline(0, 5)).toBe("0");
+    expect(resolveRunExplanationFindingCountForHeadline(undefined, 5)).toBe("5");
+  });
+
   it("does not coerce invalid override into summary count", () => {
     expect(resolveRunExplanationFindingCountForHeadline(Number.NaN, 5)).toBe(
       RUN_EXPLANATION_FINDING_COUNT_NOT_STORED_LABEL,

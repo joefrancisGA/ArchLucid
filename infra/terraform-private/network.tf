@@ -5,7 +5,7 @@ resource "azurerm_virtual_network" "main" {
   location            = local.pe_location
   resource_group_name = local.pe_resource_group_name
   address_space       = var.vnet_address_space
-  tags                = var.tags
+  tags                 = var.tags
 }
 
 resource "azurerm_subnet" "private_endpoints" {
@@ -24,7 +24,7 @@ resource "azurerm_private_dns_zone" "sql" {
 
   name                = "privatelink.database.windows.net"
   resource_group_name = local.pe_resource_group_name
-  tags                = var.tags
+  tags                 = var.tags
 }
 
 resource "azurerm_private_dns_zone" "blob" {
@@ -32,7 +32,7 @@ resource "azurerm_private_dns_zone" "blob" {
 
   name                = "privatelink.blob.core.windows.net"
   resource_group_name = local.pe_resource_group_name
-  tags                = var.tags
+  tags                 = var.tags
 }
 
 resource "azurerm_private_dns_zone_virtual_network_link" "sql" {
@@ -42,7 +42,7 @@ resource "azurerm_private_dns_zone_virtual_network_link" "sql" {
   resource_group_name   = local.pe_resource_group_name
   private_dns_zone_name = azurerm_private_dns_zone.sql[0].name
   virtual_network_id    = azurerm_virtual_network.main[0].id
-  tags                  = var.tags
+  tags                 = var.tags
 }
 
 resource "azurerm_private_dns_zone_virtual_network_link" "blob" {
@@ -52,7 +52,7 @@ resource "azurerm_private_dns_zone_virtual_network_link" "blob" {
   resource_group_name   = local.pe_resource_group_name
   private_dns_zone_name = azurerm_private_dns_zone.blob[0].name
   virtual_network_id    = azurerm_virtual_network.main[0].id
-  tags                  = var.tags
+  tags                 = var.tags
 }
 
 resource "azurerm_private_endpoint" "sql" {
@@ -62,7 +62,7 @@ resource "azurerm_private_endpoint" "sql" {
   location            = local.pe_location
   resource_group_name = local.pe_resource_group_name
   subnet_id           = azurerm_subnet.private_endpoints[0].id
-  tags                = var.tags
+  tags                 = var.tags
 
   private_service_connection {
     name                           = "psc-sql"
@@ -84,7 +84,7 @@ resource "azurerm_private_endpoint" "blob" {
   location            = local.pe_location
   resource_group_name = local.pe_resource_group_name
   subnet_id           = azurerm_subnet.private_endpoints[0].id
-  tags                = var.tags
+  tags                 = var.tags
 
   private_service_connection {
     name                           = "psc-blob"
@@ -104,7 +104,7 @@ resource "azurerm_private_dns_zone" "search" {
 
   name                = "privatelink.search.windows.net"
   resource_group_name = local.pe_resource_group_name
-  tags                = var.tags
+  tags                 = var.tags
 }
 
 resource "azurerm_private_dns_zone_virtual_network_link" "search" {
@@ -114,7 +114,7 @@ resource "azurerm_private_dns_zone_virtual_network_link" "search" {
   resource_group_name   = local.pe_resource_group_name
   private_dns_zone_name = azurerm_private_dns_zone.search[0].name
   virtual_network_id    = azurerm_virtual_network.main[0].id
-  tags                  = var.tags
+  tags                 = var.tags
 }
 
 resource "azurerm_private_endpoint" "search" {
@@ -124,7 +124,7 @@ resource "azurerm_private_endpoint" "search" {
   location            = local.pe_location
   resource_group_name = local.pe_resource_group_name
   subnet_id           = azurerm_subnet.private_endpoints[0].id
-  tags                = var.tags
+  tags                 = var.tags
 
   private_service_connection {
     name                           = "psc-search"
@@ -145,7 +145,7 @@ resource "azurerm_private_dns_zone" "key_vault" {
 
   name                = "privatelink.vaultcore.azure.net"
   resource_group_name = local.pe_resource_group_name
-  tags                = var.tags
+  tags                 = var.tags
 }
 
 resource "azurerm_private_dns_zone_virtual_network_link" "key_vault" {
@@ -155,7 +155,7 @@ resource "azurerm_private_dns_zone_virtual_network_link" "key_vault" {
   resource_group_name   = local.pe_resource_group_name
   private_dns_zone_name = azurerm_private_dns_zone.key_vault[0].name
   virtual_network_id    = azurerm_virtual_network.main[0].id
-  tags                  = var.tags
+  tags                 = var.tags
 }
 
 resource "azurerm_private_endpoint" "key_vault" {
@@ -165,7 +165,7 @@ resource "azurerm_private_endpoint" "key_vault" {
   location            = local.pe_location
   resource_group_name = local.pe_resource_group_name
   subnet_id           = azurerm_subnet.private_endpoints[0].id
-  tags                = var.tags
+  tags                 = var.tags
 
   private_service_connection {
     name                           = "psc-keyvault"
@@ -186,7 +186,7 @@ resource "azurerm_private_dns_zone" "openai" {
 
   name                = "privatelink.openai.azure.com"
   resource_group_name = local.pe_resource_group_name
-  tags                = var.tags
+  tags                 = var.tags
 }
 
 resource "azurerm_private_dns_zone_virtual_network_link" "openai" {
@@ -196,7 +196,7 @@ resource "azurerm_private_dns_zone_virtual_network_link" "openai" {
   resource_group_name   = local.pe_resource_group_name
   private_dns_zone_name = azurerm_private_dns_zone.openai[0].name
   virtual_network_id    = azurerm_virtual_network.main[0].id
-  tags                  = var.tags
+  tags                 = var.tags
 }
 
 resource "azurerm_private_endpoint" "openai" {
@@ -206,7 +206,7 @@ resource "azurerm_private_endpoint" "openai" {
   location            = local.pe_location
   resource_group_name = local.pe_resource_group_name
   subnet_id           = azurerm_subnet.private_endpoints[0].id
-  tags                = var.tags
+  tags                 = var.tags
 
   private_service_connection {
     name                           = "psc-openai"

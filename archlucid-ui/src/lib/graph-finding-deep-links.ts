@@ -1,6 +1,7 @@
 import { buildReviewWorkspaceRouteHref } from "@/lib/architecture/review-workspace-route";
 import { extractArchitectureIdentityIdFromPathname } from "@/lib/desk-continuity-preference";
 import { evidenceGraphHref } from "@/lib/evidence-graph-route";
+import { GRAPH_SCOPE_MODE_PARAM } from "@/lib/insights/graph-scope-mode-url";
 import {
   getFindingDetailHref,
   getFindingEvidenceTraceHref,
@@ -78,7 +79,8 @@ export function getFindingEvidenceGraphHref(runId: string, graphNodeId?: string 
 
   return evidenceGraphHref({
     runId: runId.trim(),
-    mode: FINDING_EVIDENCE_GRAPH_DEFAULT_MODE,
+    [GRAPH_SCOPE_MODE_PARAM]: FINDING_EVIDENCE_GRAPH_DEFAULT_MODE,
+    presentation: "graph",
     ...(nid.length > 0 ? { [GRAPH_NODE_FOCUS_QUERY_PARAM]: nid } : {}),
   });
 }

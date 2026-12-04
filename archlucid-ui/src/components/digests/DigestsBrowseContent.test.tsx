@@ -94,6 +94,29 @@ describe("DigestsBrowseContent", () => {
     window.location.hash = "";
   });
 
+  it("keeps digest history visible without claiming non-delivery when attempts cannot be read", async () => {
+    vi.mocked(listArchitectureDigests).mockResolvedValue([digestRow]);
+    vi.mocked(listDigestDeliveryAttemptsBatch).mockRejectedValue(new Error("delivery history unavailable"));
+
+    renderWithOperatorQuery(<DigestsBrowseContent hidePageHeader healthSnap={healthSnap} />);
+
+    const history = await screen.findByRole("table", { name: "Architecture digest history" });
+    await waitFor(() => expect(listDigestDeliveryAttemptsBatch).toHaveBeenCalledWith(["d1"]));
+    expect(within(history).getByText("Delivery status unverified")).toBeInTheDocument();
+    expect(within(history).queryByText("Not delivered")).not.toBeInTheDocument();
+  });
+
+  it("shows Not delivered after a successful read explicitly reports no attempts", async () => {
+    vi.mocked(listArchitectureDigests).mockResolvedValue([digestRow]);
+    vi.mocked(listDigestDeliveryAttemptsBatch).mockResolvedValue([{ digestId: "d1", attempts: [] }]);
+
+    renderWithOperatorQuery(<DigestsBrowseContent hidePageHeader healthSnap={healthSnap} />);
+
+    const history = await screen.findByRole("table", { name: "Architecture digest history" });
+    expect(await within(history).findByText("Not delivered")).toBeInTheDocument();
+    expect(within(history).queryByText("Delivery status unverified")).not.toBeInTheDocument();
+  });
+
   it("shows a structured skeleton while the first list load runs (TB-1502)", async () => {
     let resolveList: (rows: (typeof digestRow)[]) => void = () => undefined;
     vi.mocked(listArchitectureDigests).mockReturnValue(

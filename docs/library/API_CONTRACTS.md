@@ -211,6 +211,12 @@ These return **200** with a JSON body that lists **per-id outcomes** (succeeded 
 
 See also **`docs/CONTROLLER_AREA_MAP.md`**. Existing **`POST /v1/admin/runs/archive-batch`** (cutoff by **`createdBeforeUtc`**) remains available.
 
+### Bulk evidence upload receipts
+
+`POST /v1/architecture/review/{runId}/evidence/bulk` adds a `fileOutcomes` array to success responses and to processing failures in `application/problem+json`. A validation failure before processing does not include a receipt. The flat `evidenceItemIds` list still counts **stored evidence items**, not submitted files.
+
+Each outcome includes the zero-based `fileIndex` in the original multipart request (including when `paginationToken` selects a subset), a `status`, and `evidenceItems` containing the catalog-confirmed `evidenceItemId` and `fileName` for that input. A ZIP is one submitted file and can produce several stored items. Statuses are `uploaded` (all accepted entries stored), `partial` (the upload stopped after some entries were stored), `failed` (the attempted input produced no stored items), `skipped` (empty input or no eligible entries), and `notAttempted` (the batch stopped before this input). A failed response does not roll back earlier stored items. Check the inventory before retrying a partial archive.
+
 ## Admin configuration routes (`/v1/admin`)
 
 | Method | Path | Policy | Notes |

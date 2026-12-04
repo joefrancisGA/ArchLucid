@@ -14,6 +14,8 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.AgentRuntime;
 
 /// <summary>
@@ -160,6 +162,6 @@ public sealed class AgentResultParser : IAgentResultParser
         if (json.Length <= MaxTruncatedJsonLength)
             return json;
 
-        return json[..MaxTruncatedJsonLength] + "…";
+        return UnicodeTextBoundary.ScalarPrefix(json, MaxTruncatedJsonLength) + "…";
     }
 }

@@ -111,6 +111,53 @@ describe("caiq-sig-response-help-presentation", () => {
     expect(counts.Strong).toBeLessThanOrEqual(11);
   });
 
+  it("keeps blank cells and escaped pipes from shifting the posture columns", () => {
+    const markdown = [
+      "| Theme | Response | Notes |",
+      "|---|---|---|",
+      "| | Yes | Linked |",
+      String.raw`| Policy \| Control | Partial | Details |`,
+      "| Availability | | Yes, but only in the notes |",
+      "",
+      "| Family | Control intent | Status | Evidence |",
+      "|---|---|---|---|",
+      "| A | | Strong | Linked |",
+      "| B | Intent | | Strong is unrelated prose |",
+    ].join("\n");
+
+    expect(computeCaiqSigResponsePostureCounts(markdown)).toMatchObject({
+      Affirmative: 1,
+      Partial: 1,
+      Strong: 1,
+    });
+    expect(countCaiqSigResponseTableRows(markdown)).toBe(3);
+  });
+
+  it("retains escaped pipes and blank fields when consolidating SIG family rows", () => {
+    const sample = [
+      "# SIG Core",
+      "",
+      "Control summary.",
+      "",
+      "## Control family C — Human resources",
+      "",
+      "| Control intent | Status | Evidence |",
+      "|---|---|---|",
+      String.raw`| Access \| review | Partial — Review pending | See notes |`,
+      "| | Strong | Verified |",
+      "| Training | Partial — Schedule pending | |",
+    ].join("\n");
+
+    const prepared = prepareCaiqSigResponseHelpMarkdown(
+      `# CAIQ Lite\n\nIntro.\n\n---\n\n${sample}`, "docs/security/SIG_CORE_2026.md",
+    );
+
+    expect(prepared).toContain(String.raw`| C — Human resources | Access \| review | Partial | Review pending See notes |`);
+    expect(prepared).toContain("| C — Human resources |  | Strong | Verified |");
+    expect(prepared).toContain("| C — Human resources | Training | Partial | Schedule pending |");
+    expect(prepared).not.toContain("Available under NDA on request");
+  });
+
   it("counts CAIQ Yes as Affirmative without promoting to Strong", () => {
     const markdown = [
       "## Governance (GOV)",

@@ -31,7 +31,38 @@ function setLocation(query = "") {
 
 describe("sealed-record pagination", () => {
   beforeEach(() => {
+    mocks.listRuns.mockReset();
     mocks.listRuns.mockResolvedValue({ items: [], requestedTake: 100, hasMore: true, nextCursor: "page-2" });
+  });
+
+  it("uses the original cursor across a concurrent insert and discards the old page after a filter reset", async () => {
+    const row = (runId: string) => ({ runId, hasGoldenManifest: true, goldenManifestId: `seal-${runId}` });
+    const page = (items: ReturnType<typeof row>[], nextCursor?: string) =>
+      ({ items, requestedTake: 100, hasMore: nextCursor !== undefined, nextCursor });
+    let completeOldPage!: (value: unknown) => void;
+    mocks.listRuns
+      .mockResolvedValueOnce(page([row("record-2"), row("record-1")], "before-record-1"))
+      .mockResolvedValueOnce(page([row("record-0")]))
+      .mockReturnValueOnce(new Promise((resolve) => { completeOldPage = resolve; }))
+      .mockResolvedValueOnce(page([row("record-3"), row("record-2")], "before-record-2"));
+    setLocation();
+    const { result, rerender } = renderHook(() => useSignedRecordsListFetch(options));
+    await waitFor(() => expect(result.current.rows.map((record) => record.runId)).toEqual(["record-2", "record-1"]));
+
+    act(() => result.current.goToNextPage());
+    await waitFor(() => expect(result.current.rows.map((record) => record.runId)).toEqual(["record-0"]));
+    expect(mocks.listRuns).toHaveBeenNthCalledWith(2, expect.any(String), 2, 100,
+      expect.objectContaining({ cursor: "before-record-1" }));
+    setLocation("cursor=before-record-1");
+    rerender();
+    act(() => { void result.current.loadRows({ page: 2, cursor: "before-record-1" }); });
+    setLocation("q=current");
+    rerender();
+    await waitFor(() => expect(result.current.rows.map((record) => record.runId)).toEqual(["record-3", "record-2"]));
+    await act(async () => completeOldPage(page([row("record-0")])));
+
+    await waitFor(() => expect(result.current.rows.map((record) => record.runId)).toEqual(["record-3", "record-2"]));
+    await waitFor(() => expect(result.current).toMatchObject({ page: 1, cursor: "" }));
   });
 
   afterEach(() => window.history.replaceState(null, "", "/"));

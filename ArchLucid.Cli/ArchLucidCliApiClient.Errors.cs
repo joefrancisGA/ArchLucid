@@ -15,6 +15,8 @@ using ArchLucid.Contracts.Requests;
 
 using Gen = ArchLucid.Api.Client.Generated;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Cli;
 
 /// <summary>
@@ -53,7 +55,7 @@ public sealed partial class ArchLucidApiClient
             // Fall through to raw body.
         }
 
-        return body.Length > 500 ? body[..500] : body;
+        return UnicodeTextBoundary.ScalarPrefix(body, 500);
     }
 
 

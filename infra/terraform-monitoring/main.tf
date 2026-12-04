@@ -1,3 +1,10 @@
+module "finops_tags" {
+  source = "../modules/archlucid-finops-tags"
+
+  tags                 = var.tags
+  finops_environment   = var.finops_environment
+  finops_cost_center   = var.finops_cost_center
+}
 # Grafana / folder / Prometheus rule group resource labels use `archlucid` (greenfield IaC; no `moved {}` blocks).
 #
 # Log Analytics workspace and daily ingestion cap (daily_quota_gb) are provisioned with the
@@ -37,7 +44,7 @@ resource "azurerm_monitor_action_group" "ops" {
     }
   }
 
-  tags = var.tags
+  tags                 = var.tags
 }
 
 resource "azurerm_monitor_metric_alert" "api_container_cpu_high" {
@@ -65,7 +72,7 @@ resource "azurerm_monitor_metric_alert" "api_container_cpu_high" {
     action_group_id = azurerm_monitor_action_group.ops[0].id
   }
 
-  tags = var.tags
+  tags                 = var.tags
 }
 
 resource "azurerm_monitor_metric_alert" "worker_container_cpu_high" {
@@ -93,7 +100,7 @@ resource "azurerm_monitor_metric_alert" "worker_container_cpu_high" {
     action_group_id = azurerm_monitor_action_group.ops[0].id
   }
 
-  tags = var.tags
+  tags                 = var.tags
 }
 
 resource "azurerm_dashboard_grafana" "archlucid" {
@@ -113,7 +120,7 @@ resource "azurerm_dashboard_grafana" "archlucid" {
     type = "SystemAssigned"
   }
 
-  tags = var.tags
+  tags                 = var.tags
 }
 
 # P0-critical action group: SMS + voice (Azure-native, instant) + PagerDuty (escalating, wakes you up).
@@ -158,5 +165,5 @@ resource "azurerm_monitor_action_group" "critical" {
     }
   }
 
-  tags = var.tags
+  tags                 = var.tags
 }

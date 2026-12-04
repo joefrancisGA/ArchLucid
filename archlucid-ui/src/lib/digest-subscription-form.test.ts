@@ -74,4 +74,28 @@ describe("digest-subscription-form", () => {
     expect(resolveSubscriptionStatusBadge(sub(), failed).label).toBe("Failed");
     expect(formatDeliveryResult(failed)).toContain("Failed");
   });
+
+  it("shows the newest delivery even when an older failure is first", () => {
+    const newerSuccess: DigestDeliveryAttempt = {
+      attemptId: "newer",
+      subscriptionId: "s1",
+      digestId: "d1",
+      attemptedUtc: "2026-07-08T12:05:00Z",
+      status: "Delivered",
+      channelType: "Email",
+      destination: "ops@example.com",
+    };
+    const olderFailure: DigestDeliveryAttempt = {
+      ...newerSuccess,
+      attemptId: "older",
+      attemptedUtc: "2026-07-08T12:00:00Z",
+      status: "Failed",
+      errorMessage: "Previous attempt timed out",
+    };
+    const attempts = [olderFailure, newerSuccess];
+
+    expect(resolveSubscriptionStatusBadge(sub(), attempts)).toEqual({ kind: "ready", label: "Active" });
+    expect(formatDeliveryResult(attempts)).toBe("Delivered");
+    expect(attempts.map((attempt) => attempt.attemptId)).toEqual(["older", "newer"]);
+  });
 });

@@ -1,8 +1,24 @@
+import { RecordedAzureStorageConflict } from "@/components/ui/recorded-azure-storage-conflict";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
-import { coverageTokenLabel, type ResourceAnalysisCoverageDetail } from "@/lib/analysis-coverage";
+import {
+  coverageTokenLabel,
+  EVIDENCE_CONFLICT_GUIDANCE,
+  hasUnresolvedConflictRow,
+  matchesSelectedCoverageArtifact,
+  UNRESOLVED_EVIDENCE_CONFLICT,
+  type ResourceAnalysisCoverageDetail,
+} from "@/lib/analysis-coverage";
 
-export function ResourceAnalysisCoverageDetails({ coverage }: { readonly coverage?: ResourceAnalysisCoverageDetail | null }) {
-  if (coverage?.schema !== 1) {
+export function ResourceAnalysisCoverageDetails({
+  coverage,
+  showConflictGuidance = true,
+  expectedEvidenceArtifactId,
+}: {
+  readonly coverage?: ResourceAnalysisCoverageDetail | null;
+  readonly showConflictGuidance?: boolean;
+  readonly expectedEvidenceArtifactId?: string | null;
+}) {
+  if (coverage?.schema !== 1 || !matchesSelectedCoverageArtifact(coverage, expectedEvidenceArtifactId)) {
     return <p className={OPERATOR_TYPOGRAPHY.helper}>Per-resource execution detail was not verified for this record.</p>;
   }
 
@@ -12,6 +28,11 @@ export function ResourceAnalysisCoverageDetails({ coverage }: { readonly coverag
       <p className={OPERATOR_TYPOGRAPHY.helper}>
         Counts apply only to the recorded inventory and analysis dimensions, not the entire environment.
       </p>
+      {showConflictGuidance && hasUnresolvedConflictRow(coverage) ? (
+        <div className="space-y-1">
+          {EVIDENCE_CONFLICT_GUIDANCE.map((line) => <p key={line} className={OPERATOR_TYPOGRAPHY.helper}>{line}</p>)}
+        </div>
+      ) : null}
       {Object.keys(coverage.counts).length > 0 ? (
         <ul aria-label="Coverage outcomes" className={OPERATOR_TYPOGRAPHY.helper}>
           {Object.entries(coverage.counts).map(([state, count]) => (
@@ -45,7 +66,9 @@ export function ResourceAnalysisCoverageDetails({ coverage }: { readonly coverag
                   <td>{coverageTokenLabel(row.state)}</td>
                   <td>
                     {coverageTokenLabel(row.reason)}
-                    {typeof row.findingCount === "number" ? ` · Findings: ${row.findingCount}` : ""}
+                    {row.reason !== UNRESOLVED_EVIDENCE_CONFLICT && typeof row.findingCount === "number"
+                      ? ` · Findings: ${row.findingCount}` : ""}
+                    <RecordedAzureStorageConflict row={row} artifactId={coverage.evidenceArtifactId} expectedArtifactId={expectedEvidenceArtifactId} />
                   </td>
                 </tr>
               ))}

@@ -81,6 +81,60 @@ public sealed class EvidenceBoundFindingDeduplicationTests
         Assert.Equal(Judge.Disposition.NoMatch, Judge.Assess(Scope, left, right, proposal with { LeftCitations = [] }));
     }
 
+    [Fact]
+    public void Labelled_preview_cohort_compares_useful_reviews_with_noisy_referrals()
+    {
+        var exact = Source("exact");
+        var original = Source("original");
+        var conflicting = Source("conflicting");
+        conflicting.Finding.RecommendedActions = ["Retain and monitor"];
+        var reworded = Source("reworded");
+        reworded.Finding.Title = "Rule applies to more resources than intended";
+        var unrelated = Source("unrelated");
+        unrelated.Finding.Title = "Logging retention is shorter than required";
+        var foreignAsset = Source("foreign") with { AssetKey = "another-verified-asset" };
+        var badCitation = Source("bad-citation");
+        badCitation.Finding.Title = "Different wording, unsupported reference";
+
+        // Independent labels answer one operator question: would seeing this pair
+        // together help decide whether to keep separate findings? They are not key labels.
+        var cases = new (string Label, Judge.Source Right, Judge.Proposal Suggestion,
+            bool UsefulReview, Judge.Disposition Baseline, Judge.Disposition Preview)[]
+        {
+            ("exact duplicate; no human decision needed", exact, Proposal(original, exact),
+                false, Judge.Disposition.ExactDuplicate, Judge.Disposition.ExactDuplicate),
+            ("conflicting recommendations need review", conflicting, Proposal(original, conflicting),
+                true, Judge.Disposition.HumanReviewRequired, Judge.Disposition.HumanReviewRequired),
+            ("same control, reworded and evidence-bound", reworded, Proposal(original, reworded),
+                true, Judge.Disposition.NoMatch, Judge.Disposition.HumanReviewRequired),
+            ("different defect on same asset", unrelated, Proposal(original, unrelated),
+                false, Judge.Disposition.NoMatch, Judge.Disposition.HumanReviewRequired),
+            ("different asset", foreignAsset, Proposal(original, foreignAsset),
+                false, Judge.Disposition.NotComparable, Judge.Disposition.NotComparable),
+            ("proposal lacks bound evidence", badCitation, Proposal(original, badCitation) with { RightCitations = ["fixture-unbound"] },
+                false, Judge.Disposition.NoMatch, Judge.Disposition.NoMatch),
+        };
+
+        int baselineHelpful = 0, previewHelpful = 0, baselineNoisy = 0, previewNoisy = 0;
+        foreach (var row in cases)
+        {
+            string id = row.Right.Finding.FindingId;
+            var baseline = Judge.Assess(Scope, original, row.Right);
+            var preview = Judge.Assess(Scope, original, row.Right, row.Suggestion);
+            Assert.True(baseline == row.Baseline && preview == row.Preview,
+                $"{row.Label}: baseline={baseline}, preview={preview}");
+            baselineHelpful += row.UsefulReview && baseline == Judge.Disposition.HumanReviewRequired ? 1 : 0;
+            previewHelpful += row.UsefulReview && preview == Judge.Disposition.HumanReviewRequired ? 1 : 0;
+            baselineNoisy += !row.UsefulReview && baseline == Judge.Disposition.HumanReviewRequired ? 1 : 0;
+            previewNoisy += !row.UsefulReview && preview == Judge.Disposition.HumanReviewRequired ? 1 : 0;
+            Assert.Equal(id, row.Right.Finding.FindingId);
+            Assert.False(row.Right.Finding.IsMuted);
+            Assert.Single(row.Right.Finding.EvidenceRefs);
+        }
+
+        Assert.Equal((1, 2, 0, 1), (baselineHelpful, previewHelpful, baselineNoisy, previewNoisy));
+    }
+
     private static Judge.Source Source(string id) => new(Scope, "asset:verified", Guid.NewGuid(), new Finding
     {
         FindingId = id,

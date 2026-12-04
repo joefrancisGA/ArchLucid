@@ -3,6 +3,22 @@ import { describe, expect, it } from "vitest";
 import { buildReviewClarificationDeltaPresentation } from "@/lib/architecture/review-clarification-delta-presentation";
 
 describe("buildReviewClarificationDeltaPresentation", () => {
+  it("keeps questions resolved by answers separate from those resolved by evidence", () => {
+    const presentation = buildReviewClarificationDeltaPresentation({
+      priorRunId: "prior-run",
+      resolvedByEvidenceQuestionIds: ["evidence-1", "evidence-2"],
+      resolvedByAssertionQuestionIds: ["answer-1"],
+      stillOpenQuestionIds: ["open-1"],
+    });
+
+    expect(presentation.resolvedByEvidenceCount).toBe(2);
+    expect(presentation.resolvedByAssertionCount).toBe(1);
+    expect(presentation.stillOpenCount).toBe(1);
+    expect(presentation.summary).toContain("2 questions resolved by new evidence");
+    expect(presentation.summary).toContain("1 question resolved by your answers");
+    expect(presentation.summary).toContain("1 question still open from the prior review");
+  });
+
   it("keeps null delta silent for panels without a prior review", () => {
     expect(buildReviewClarificationDeltaPresentation(null).summary).toBeNull();
   });
@@ -10,6 +26,7 @@ describe("buildReviewClarificationDeltaPresentation", () => {
   it("labels an empty stored delta without implying resolved questions", () => {
     expect(
       buildReviewClarificationDeltaPresentation({
+        priorRunId: "prior-run",
         resolvedByEvidenceQuestionIds: [],
         resolvedByAssertionQuestionIds: [],
         stillOpenQuestionIds: [],
@@ -25,6 +42,7 @@ describe("buildReviewClarificationDeltaPresentation", () => {
 
   it("adds a capped-list disclaimer when stored question ids exceed the strip cap", () => {
     const delta = {
+      priorRunId: "prior-run",
       resolvedByEvidenceQuestionIds: Array.from({ length: 12 }, (_, index) => `evidence-${index}`),
       resolvedByAssertionQuestionIds: Array.from({ length: 12 }, (_, index) => `assertion-${index}`),
       stillOpenQuestionIds: [],

@@ -57,7 +57,9 @@ public static class RemediationInstancePreflightEvaluator
         Guid cloudResourceId = instance.CloudResourceId.GetValueOrDefault();
         AzureInventoryResourceRecord? resource = null;
 
-        if (cloudResourceId != Guid.Empty)
+        if (instance.CloudResourceId == Guid.Empty)
+            blockers.Add("Target cloud resource ID is invalid.");
+        else if (cloudResourceId != Guid.Empty)
         {
             resource = snapshotDetail?.Resources.FirstOrDefault(row => row.CloudResourceId == cloudResourceId);
 
@@ -80,8 +82,35 @@ public static class RemediationInstancePreflightEvaluator
                 blockers,
                 productionTagged,
                 snapshotId = snapshotDetail?.Header.SnapshotId,
+                targetCloudResourceId = instance.CloudResourceId,
             }),
         };
+    }
+
+    internal static bool MatchesRecordedTarget(string? resultJson, Guid? expectedTarget)
+    {
+        if (string.IsNullOrWhiteSpace(resultJson) || expectedTarget == Guid.Empty)
+            return false;
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(resultJson);
+            JsonElement root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object
+                || !root.TryGetProperty("passed", out JsonElement passed)
+                || passed.ValueKind != JsonValueKind.True
+                || !root.TryGetProperty("targetCloudResourceId", out JsonElement target))
+                return false;
+
+            return expectedTarget is null
+                ? target.ValueKind == JsonValueKind.Null
+                : target.ValueKind == JsonValueKind.String
+                    && target.TryGetGuid(out Guid value) && value == expectedTarget.Value;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
     }
 
     private static bool DetectProductionTag(

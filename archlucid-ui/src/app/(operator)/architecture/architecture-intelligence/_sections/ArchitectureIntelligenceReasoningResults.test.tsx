@@ -31,6 +31,32 @@ function minimalResult(overrides: Partial<ClosedLoopReasoningResult> = {}): Clos
 }
 
 describe("ArchitectureIntelligenceReasoningResults", () => {
+
+  it.each([
+    { passList: [], expected: "This finding id was not in the integrity-passed list." },
+    { passList: undefined, expected: "passed" },
+  ])("distinguishes a stored pass list from an omitted one (%o)", ({ passList, expected }) => {
+    const finding = { findingId: "f-1", title: "Backup configuration", severity: "Medium", conclusion: "Check backup settings." };
+    const result = minimalResult({
+      validationResults: [{ findingId: finding.findingId, overallPassedIntegrity: true, escalated: false }],
+      ...(passList === undefined ? {} : { integrityPassedFindingIds: passList }),
+    });
+
+    render(
+      <ArchitectureIntelligenceReasoningResults
+        result={result}
+        findings={[finding]}
+        interviewQuestions={[]}
+        interviewAnswers={{}}
+        onInterviewAnswerChange={vi.fn()}
+        onResubmitAnswers={vi.fn()}
+        isBusy={false}
+      />,
+    );
+
+    expect(screen.getByText(`Integrity: ${expected}`)).toBeInTheDocument();
+  });
+
   it("links adversarial challenges to the verify-hypotheses findings lane when runId is present (TB-2315)", () => {
     const result = minimalResult({
       runId: "run-adv",

@@ -2,7 +2,7 @@
 
 # Tech backlog — verified open items
 
-> **Updated:** 2026-09-23 (**TB-2408**–**TB-2412** opened — SecureNow engine-strength follow-ons; test-only directional mutations and bounded path oracles are already shipped). Prior: 2026-09-10 (**TB-2400**–**TB-2401** opened — option-preserving API split follow-on after Done **OP-01**–**OP-06**; details in [`TECH_BACKLOG_TB2400_INDEX.md`](TECH_BACKLOG_TB2400_INDEX.md)). Prior: 2026-08-19 (**TB-2363**–**TB-2372** opened — structural refactor follow-on after IA chrome; details in [`TECH_BACKLOG_TB2363_INDEX.md`](TECH_BACKLOG_TB2363_INDEX.md)). Prior: 2026-08-17 (**TB-2353**–**TB-2362** **Done** — residual ease-of-use / IA chrome; [`TECH_BACKLOG_TB2353_INDEX.md`](TECH_BACKLOG_TB2353_INDEX.md)). Prior: 2026-08-16 (**TB-655** **Done** — three metadata composition roots + `apply-saas.ps1` 3-wave orchestration). Prior: 2026-08-14 (**TB-2296**–**TB-2300** **Done** — strengthen-reviews items 3–7). Prior: 2026-08-14 (**TB-2282** **Done** — architecture draft structured brief). Prior: 2026-08-14 (**TB-2251**/**TB-2276**–**TB-2280** **Done** — multi-cloud orphan KPI markers + color token hierarchy).
+> **Updated:** 2026-12-04 (**TB-2369** clarification list/home analytics **Done**; **TB-2402**–**TB-2406**/**TB-2409** detail headers reconciled to summary **Done**). Prior: **TB-2363**–**TB-2372** structural refactor cluster closed ([`TECH_BACKLOG_TB2363_INDEX.md`](TECH_BACKLOG_TB2363_INDEX.md)). Prior: 2026-09-23 (**TB-2408**–**TB-2412** opened — SecureNow engine-strength follow-ons; test-only directional mutations and bounded path oracles are already shipped). Prior: 2026-09-10 (**TB-2400**–**TB-2401** opened — option-preserving API split follow-on after Done **OP-01**–**OP-06**; details in [`TECH_BACKLOG_TB2400_INDEX.md`](TECH_BACKLOG_TB2400_INDEX.md)). Prior: 2026-08-17 (**TB-2353**–**TB-2362** **Done** — residual ease-of-use / IA chrome; [`TECH_BACKLOG_TB2353_INDEX.md`](TECH_BACKLOG_TB2353_INDEX.md)). Prior: 2026-08-16 (**TB-655** **Done** — three metadata composition roots + `apply-saas.ps1` 3-wave orchestration). Prior: 2026-08-14 (**TB-2296**–**TB-2300** **Done** — strengthen-reviews items 3–7). Prior: 2026-08-14 (**TB-2282** **Done** — architecture draft structured brief). Prior: 2026-08-14 (**TB-2251**/**TB-2276**–**TB-2280** **Done** — multi-cloud orphan KPI markers + color token hierarchy).
 
 
 
@@ -25,13 +25,15 @@ In `TECH_BACKLOG.md` summary table: **V1 / V1.1 first** (cluster order); **`### 
 | Architecture draft structured brief (strengthen reviews) | **TB-2282** (**Done** 2026-08-14) |
 | Strengthen reviews and architectures (closed loop) | **TB-2283**, **TB-2296**–**TB-2300** (**Done** 2026-08-14) |
 | Multi-cloud sponsor ROI orphan KPI | **TB-2251** (**Done** 2026-08-14); **TB-2252** already **Done** 2026-08-14 |
+| Structural refactor (UI + graph orchestration) | **TB-2363**–**TB-2372** (**Done** 2026-12-04) |
+| Clarification round outcome analytics | **TB-2369** (**Done** 2026-12-04) |
+| Trust / V2 verifier + seal slice (detail hygiene) | **TB-2402**–**TB-2406**, **TB-2409** (**Done** — summary + detail aligned 2026-12-04) |
 
 ## Open clusters (summary rows — see `TECH_BACKLOG.md`)
 
 | Cluster | IDs | Summary |
 | --- | --- | --- |
 | Option-preserving API split (post OP-01–06) | **TB-2400**–**TB-2401** (open **P2** **V1.1**/**V2**) | **TB-2400:** second HTTP host **compile check** — facade-only web project must fail on `AddAuthorityCapability` / `Application.Runs`; one API + one Worker + one catalog until owner pickup. **TB-2401:** catalog / DDL split **last** — named integration contract, one DDL per surviving DB, no dual-write FKs; requires explicit owner reopen (not implied by **TB-2400**). Prerequisites Done: OP-01 map, OP-02 ratchet, OP-03 signal, OP-04 gate, OP-05 facades, OP-06 worker map. [`TECH_BACKLOG_TB2400_INDEX.md`](TECH_BACKLOG_TB2400_INDEX.md), [`OPTION_PRESERVING_API_SPLIT_COMPOSER_PROMPTS.md`](../architecture/OPTION_PRESERVING_API_SPLIT_COMPOSER_PROMPTS.md). Owner ask 2026-09-10 |
-| Structural refactor (UI + graph orchestration) | **TB-2363**–**TB-2372** (open **P2** **V1**–**V1.1**) | Finish **TB-2355** href contract (**TB-2363**); shared find-a-page index (**TB-2364**); vocabulary rail factory (**TB-2365**); next-action registry (**TB-2366**); `ReviewWorkspaceShell` (**TB-2367**); home section composer (**TB-2368**); attention partitions (**TB-2369**); graph materialization pipeline (**TB-2370**); deferred-chunk manifests (**TB-2371**); lifecycle display projection (**TB-2372**). Ship: **2363** → **2364**/**2365** → **2366** → **2367**/**2368** → **2369**–**2372**. Does not duplicate **TB-2333**–**TB-2342** composition-root or Done **TB-2353**–**TB-2362** copy. Owner ask 2026-08-19 |
 | Button color/variant consistency | **TB-2290**–**TB-2295** (open **P1**/**P2** **V1**) | Variant matrix contract (**TB-2290**); inline teal `Button` → `variant="primary"` (**TB-2291**); marketing vs operator primary teal (**TB-2292**); scope toggles → `FilterChip` (**TB-2293**); ban rose/amber/emerald filled overrides (**TB-2294**); Vitest color-override guard (**TB-2295**). Ship: **2290** → **2292**/**2291** → **2293** → **2294** → **2295**. Peers: Done **TB-2168**/**TB-1539**/**TB-2276**/**TB-2279**. Owner observation 2026-08-13 |
 | Metadata chip consistency | **TB-2284**–**TB-2289** (open **P1**/**P2** **V1**) | Chip taxonomy + deprecate `StatusPill` (**TB-2284**); shared status-string resolver (**TB-2285**); review/governance + health/ops `StatusTag` migrations (**TB-2286**/**TB-2287**); ad-hoc pill inventory (**TB-2288**); Vitest guard + delete legacy (**TB-2289**). Ship: **2284** → **2285** → **2286**/**2287** → **2288** → **2289**. Peers: Done **TB-116**/**TB-2277**; open **TB-1285**. Owner observation 2026-08-13 |
 | Non-policy-pack assessment pillars (deterministic + agent + integrity) | **TB-2201**–**TB-2231** (open **P0**/**P1**/**P2** **V1**–**V1.1**); **Done:** shipped topology wave + **TB-2225**/**TB-2231** (2026-08-16–2026-08-17) | **31 rows** across six pillars beyond policy packs: (1) requirements traceability **TB-2201**–**TB-2205**; (2) security baseline **TB-2206**–**TB-2210** (**TB-2210 Done** 2026-08-14); (3) cost constraints **TB-2211**–**TB-2215** (**TB-2215 Done** 2026-08-16); (4) inventory reality **TB-2216**–**TB-2220**; (5) agent critique **TB-2221**–**TB-2225** (**TB-2225 Done** 2026-08-16); (6) output integrity **TB-2226**–**TB-2231** (**TB-2231 Done** 2026-08-17). Reuses topology patterns (`TopologyExpectedCategoryResolver`, structure analyzers, merge gate, cross-run diff). **Recommended ship order:** **TB-2216**/**TB-2211** → scope engines → validate-before-overlay → structural gaps → **TB-2226**. Peers: Done **TB-1196**/**TB-1197**; open **TB-1369**/**TB-1370**; **TB-874**–**TB-876**. Owner ask 2026-08-13 |
@@ -835,15 +837,15 @@ In `TECH_BACKLOG.md` summary table: **V1 / V1.1 first** (cluster order); **`### 
 | TB-873 | Generic OpenAI-compatible endpoint adapter | P3 **V1.1/V2 boundary** — promoted by ADR 0065 D7; after **TB-872**; gates retained via ADR 0065 D3/D4 (**TB-2104**, **TB-2105**) |
 | TB-2108 | First non-Azure ArchLucid-managed engine adapter | P3 **V2**; ADR 0065 D1; gated on **TB-2103**–**TB-2107**, **TB-2109**, **TB-872** |
 | TB-932 | Offload large JSON payloads to blob storage | P3 **V2**; after **TB-929**–**TB-931** + measured sizes |
-| TB-2408 | Paired engine-strength evaluation | P2 **V2**; candidate versus baseline cohort comparisons; no unsupported buyer-facing Elo |
-| TB-2409 | Stable-conclusion gate for decision-grade findings | P1 **V2**; after **TB-2404**/**TB-2405** |
-| TB-2410 | Ordered SecureNow remediation paths | P1 **V2**; extends **SA-10**/**SA-13** |
-| TB-2411 | Adaptive analysis depth and compute budget | P2 **V2**; after verifier, falsification, and coverage semantics |
-| TB-2412 | Proposed-state what-if planning | P2 **V2**; after **TB-2410**, **SA-12**, and **SA-13** |
-| TB-2413 | N-1 and selective N-2 contingency propagation | P1 **V2**; after **TB-2410**, **SA-13**, and common-mode hypotheses |
-| TB-2414 | Information-gain investigation order | P2 **V2**; after **TB-2411** and diagnostic hypotheses |
-| TB-2415 | Pareto architecture alternatives | P2 **V2**; after **TB-2412** and **TB-2413** |
-| TB-2416 | Requirements-constrained architecture synthesis | P3 **V2**; after **TB-2415**; not a current-product design guarantee |
+| TB-2408 | ~~Paired engine-strength evaluation~~ **Done** 2026-12-04 | Shipped `PairedEngineStrengthEvaluator`; cohort win/draw/loss without buyer Elo |
+| TB-2409 | ~~Stable-conclusion gate~~ **Done** 2026-12-03 | `DecisionGradeSealGate` |
+| TB-2410 | ~~Ordered SecureNow remediation paths~~ **Done** 2026-12-03 | `OrderedSecureNowRemediationPathPlanner` |
+| TB-2411 | ~~Adaptive analysis depth~~ **Done** 2026-12-04 | `AdaptiveAnalysisDepthPlanner` thin slice |
+| TB-2412 | Proposed-state what-if planning | P2 **V2**; **thin slice Done** 2026-12-04 (`ProposedStateWhatIfPlanner`); XL remainder open |
+| TB-2413 | ~~N-1/N-2 contingency propagation~~ **Done** 2026-12-04 | `SecureNowContingencyPropagationPlanner` |
+| TB-2414 | ~~Information-gain investigation order~~ **Done** 2026-12-04 | `InformationGainInvestigationOrderPlanner` |
+| TB-2415 | Pareto architecture alternatives | P2 **V2**; after **TB-2412** XL |
+| TB-2416 | Requirements-constrained architecture synthesis | P3 **V2**; after **TB-2415** |
 
 ## Curated slices
 

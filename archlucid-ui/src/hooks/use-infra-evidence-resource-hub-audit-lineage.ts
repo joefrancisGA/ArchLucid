@@ -8,6 +8,13 @@ import {
 import { formatInfraEvidenceHubApiError } from "@/lib/infra-evidence/infra-evidence-hub-api";
 import type { CloudResourceEvidenceHubResponse } from "@/lib/infra-evidence/infra-evidence-hub-types";
 
+type SettledHub = {
+  readonly cloudResourceId: string;
+  readonly snapshotId: string | undefined;
+  readonly hub: CloudResourceEvidenceHubResponse | null;
+  readonly loadError: string | null;
+};
+
 export function useInfraEvidenceResourceHubAuditLineage(
   cloudResourceId: string,
   snapshotId?: string,
@@ -16,41 +23,34 @@ export function useInfraEvidenceResourceHubAuditLineage(
   readonly loading: boolean;
   readonly loadError: string | null;
 } {
-  const [hub, setHub] = useState<CloudResourceEvidenceHubResponse | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [settled, setSettled] = useState<SettledHub | null>(null);
+  const normalizedSnapshotId = snapshotId?.trim() || undefined;
+  const hasSelection = cloudResourceId.trim().length > 0;
 
   useEffect(() => {
-    if (cloudResourceId.trim().length === 0) {
-      setHub(null);
-      setLoadError(null);
-      setLoading(false);
-
+    if (!hasSelection) {
       return;
     }
 
     let cancelled = false;
 
     async function loadHub() {
-      setLoading(true);
-      setLoadError(null);
-
       try {
-        const response = await fetchCachedInfraEvidenceResourceHub(cloudResourceId, {
-          snapshotId: snapshotId != null && snapshotId.trim().length > 0 ? snapshotId.trim() : undefined,
+        const hub = await fetchCachedInfraEvidenceResourceHub(cloudResourceId, {
+          snapshotId: normalizedSnapshotId,
         });
 
         if (!cancelled) {
-          setHub(response);
+          setSettled({ cloudResourceId, snapshotId: normalizedSnapshotId, hub, loadError: null });
         }
       } catch (error: unknown) {
         if (!cancelled) {
-          setHub(null);
-          setLoadError(formatInfraEvidenceHubApiError(error));
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
+          setSettled({
+            cloudResourceId,
+            snapshotId: normalizedSnapshotId,
+            hub: null,
+            loadError: formatInfraEvidenceHubApiError(error),
+          });
         }
       }
     }
@@ -60,7 +60,18 @@ export function useInfraEvidenceResourceHubAuditLineage(
     return () => {
       cancelled = true;
     };
-  }, [cloudResourceId, snapshotId]);
+  }, [cloudResourceId, hasSelection, normalizedSnapshotId]);
 
-  return { hub, loading, loadError };
+  // Workbenches can render audit lineage while loading. Never attach the previous selection's evidence.
+  const current = hasSelection
+    && settled?.cloudResourceId === cloudResourceId
+    && settled.snapshotId === normalizedSnapshotId
+    ? settled
+    : null;
+
+  return {
+    hub: current?.hub ?? null,
+    loading: hasSelection && current === null,
+    loadError: current?.loadError ?? null,
+  };
 }

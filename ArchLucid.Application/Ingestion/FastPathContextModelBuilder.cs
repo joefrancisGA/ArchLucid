@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using ArchLucid.Contracts.Ingestion;
 
 namespace ArchLucid.Application.Ingestion;
@@ -18,8 +20,10 @@ public static class FastPathContextModelBuilder
             throw new ArgumentException("Repository URL must be an absolute http(s) URI.", nameof(rawUrl));
         }
 
-        string slug = ExtractRepositorySlug(uri);
-        string systemTitle = SlugToTitle(slug);
+        string slug = ExtractRepositorySlug(uri.AbsolutePath, uri.Host);
+        // Decode display text without turning escaped path delimiters or controls into literal characters.
+        string displayPath = uri.GetComponents(UriComponents.Path, UriFormat.SafeUnescaped);
+        string systemTitle = SlugToTitle(ExtractRepositorySlug(displayPath, uri.Host));
         List<FastPathContextElementDto> elements =
         [
             new()
@@ -76,18 +80,17 @@ public static class FastPathContextModelBuilder
         };
     }
 
-    private static string ExtractRepositorySlug(Uri uri)
+    private static string ExtractRepositorySlug(string path, string host)
     {
-        string path = uri.AbsolutePath.Trim('/');
-        if (path.Length == 0)
-            return uri.Host;
-        ReadOnlySpan<char> span = path.AsSpan();
+        ReadOnlySpan<char> span = path.AsSpan().Trim('/');
+        if (span.IsEmpty)
+            return host;
         int slash = span.LastIndexOf('/');
         ReadOnlySpan<char> last = slash >= 0 ? span[(slash + 1)..] : span;
         if (last.EndsWith(".git", StringComparison.OrdinalIgnoreCase))
             last = last[..^4];
         string name = last.ToString();
-        return name.Length > 0 ? name : uri.Host;
+        return name.Length > 0 ? name : host;
     }
 
     private static string SlugToTitle(string slug)
@@ -103,7 +106,8 @@ public static class FastPathContextModelBuilder
         for (int i = 0; i < parts.Length; i++)
         {
             string p = parts[i];
-            parts[i] = char.ToUpperInvariant(p[0]) + (p.Length > 1 ? p[1..].ToLowerInvariant() : "");
+            int initialLength = StringInfo.GetNextTextElementLength(p.AsSpan());
+            parts[i] = p[..initialLength].ToUpperInvariant() + p[initialLength..].ToLowerInvariant();
         }
 
         return string.Join(' ', parts);

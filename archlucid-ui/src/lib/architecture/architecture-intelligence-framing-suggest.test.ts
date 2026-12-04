@@ -2,7 +2,19 @@ import { describe, expect, it } from "vitest";
 
 import { emptyArchitectureDraftStructuredBrief } from "@/lib/architecture/architecture-draft-structured-brief";
 import { suggestFramingAnswersFromOverview } from "@/lib/architecture/architecture-intelligence-framing-suggest";
+import { truncateSentenceAtWordBoundary } from "@/lib/architecture/framing-suggest-corpus";
 import { FRAMING_SUGGEST_INFERRED_FROM_BRIEF_PREFIX } from "@/lib/architecture/framing-suggest-infer";
+
+describe("framing suggestion display cap", () => {
+  it("does not split a supplementary character or a combining character", () => {
+    expect(truncateSentenceAtWordBoundary("abc😀follow up", 4)).toBe("abc");
+    expect(truncateSentenceAtWordBoundary("abce\u0301follow up", 4)).toBe("abc");
+  });
+
+  it("still prefers a late word boundary", () => {
+    expect(truncateSentenceAtWordBoundary("team platform approval", 16)).toBe("team platform");
+  });
+});
 
 describe("architecture-intelligence-framing-suggest", () => {
   it("infers business outcome from context when prose passes the buyer-safe gate", () => {

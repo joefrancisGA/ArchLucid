@@ -26,6 +26,8 @@ AlertSuppressedByPolicy
 AlertThresholdRecommendationExecuted
 AlertTriggered
 ApiKeyRotated
+ApprovedArchitectureRegistryEntryCreated
+ApprovedArchitectureRegistryEntryRetired
 ArchitectureAnalysisReportGenerated
 ArchitectureDefinitionCsvImportDryRunExecuted
 ArchitectureDigestGenerated
@@ -83,6 +85,7 @@ Baseline.Architecture.RunFailed
 Baseline.Architecture.RunQualityGateRejected
 Baseline.Architecture.RunStarted
 Baseline.Governance.ApprovalRequestApproved
+Baseline.Governance.ApprovalRequestChangesRequested
 Baseline.Governance.ApprovalRequestRejected
 Baseline.Governance.ApprovalRequestSubmitted
 Baseline.Governance.EnvironmentActivated
@@ -161,6 +164,7 @@ FirstRealValueRunFellBackToSimulator
 FirstRealValueRunStarted
 GoldenManifestOrphansRemediated
 GovernanceApprovalApproved
+GovernanceApprovalChangesRequested
 GovernanceApprovalRejected
 GovernanceApprovalRequested
 GovernanceApprovalSlaBreached
@@ -177,6 +181,7 @@ GovernancePreCommitWarned
 GovernanceResolutionExecuted
 GovernanceSelfApprovalBlocked
 GovernanceSlackInteractivityDispatched
+GovernanceTeamsInteractivityDispatched
 IdentityCustomRoleAssigned
 IdentityCustomRoleCreated
 IdentityCustomRoleUpdated

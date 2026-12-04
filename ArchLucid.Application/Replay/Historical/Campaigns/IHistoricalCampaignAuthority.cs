@@ -23,6 +23,15 @@ public interface IHistoricalCampaignAuthority
         CancellationToken cancellationToken);
     ValueTask<SourceEvidence?> ResolveReplayAsync(ProjectScopeKey project, Plan plan, Item item, CancellationToken cancellationToken);
 
+    public sealed record SupersessionApproval(Guid ApprovalId, ProjectScopeKey Project, Guid CampaignId,
+        Guid OriginalAssessmentId, Guid VerifiedCorrectionReference, string OriginalDescriptorSha256,
+        string CorrectedOutputSha256, DateTimeOffset ApprovedUtc);
+
+    /// <summary>Read the independent, current approval record. A verified replay alone never constitutes approval.</summary>
+    ValueTask<SupersessionApproval?> ReadApprovedSuccessorAsync(ProjectScopeKey project, Guid campaignId,
+        Guid originalAssessmentId, Guid verifiedCorrectionReference, CancellationToken cancellationToken) =>
+        default;
+
     /// <summary>
     /// Retain corrected output in the existing governed archive under the campaign item, never under the source run.
     /// The write is idempotent by project, campaign, item and digest. Return an opaque UUID (not a URL), or null if

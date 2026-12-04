@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+const searchValue = vi.hoisted(() => ({ value: "" }));
 const usePathnameMock = vi.hoisted(() => vi.fn(() => "/"));
 
 vi.mock("next/navigation", async (importOriginal) => {
@@ -8,6 +9,7 @@ vi.mock("next/navigation", async (importOriginal) => {
 
   return extendNextNavigationVitestMock(importOriginal, {
     usePathname: () => usePathnameMock(),
+    useSearchParams: () => new URLSearchParams(searchValue.value),
   });
 });
 
@@ -25,6 +27,7 @@ vi.mock("@/lib/internal-operator-env", () => ({
 describe("ApiKeysSettingsPageClient", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    searchValue.value = "";
     usePathnameMock.mockReturnValue("/");
   });
 
@@ -126,6 +129,103 @@ describe("ApiKeysSettingsPageClient", () => {
     expect(screen.getByRole("columnheader", { name: "Configuration" })).toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: "Created" })).not.toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: "Last used" })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [401, "Sign in again", "/auth/signin"],
+    [403, "Users and roles", "/administration/users"],
+  ])("does not expose a deep-linked action before access, then focuses recovery for HTTP %s",
+    async (status, link, href) => {
+      usePathnameMock.mockReturnValue("/administration/api-keys");
+      searchValue.value = "apiKeyAction=rotate_admin";
+      let respond!: (response: Response) => void;
+      const fetchMock = vi.fn(() => new Promise<Response>((resolve) => { respond = resolve; }));
+      vi.stubGlobal("fetch", fetchMock);
+
+      render(<ApiKeysSettingsPageClient />);
+      expect(screen.getByText("Loading API key status…")).toBeInTheDocument();
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      respond(new Response(null, { status }));
+
+      const restricted = await screen.findByTestId("api-keys-settings-restricted");
+      const recovery = within(restricted).getByRole("region");
+      expect(recovery).toHaveFocus();
+      const action = within(recovery).getByRole("link", { name: link });
+      expect(action).toHaveAttribute("href", href);
+      expect(action.tabIndex).toBe(0);
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      expect(fetchMock.mock.calls).toHaveLength(1);
+    });
+
+  it("opens a deep-linked confirmation only after access is accepted, with no automatic rotation", async () => {
+    searchValue.value = "apiKeyAction=rotate_readonly";
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      enabled: true,
+      admin: { isConfigured: true, maskedSegments: [] },
+      readOnly: { isConfigured: true, maskedSegments: [] },
+    })));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<ApiKeysSettingsPageClient />);
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByRole("button", { name: "Rotate read-only key" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("dismisses an open deep-linked confirmation on auth change and focuses expired-session recovery", async () => {
+    searchValue.value = "apiKeyAction=rotate_readonly";
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ enabled: true, admin: {}, readOnly: {} })))
+      .mockResolvedValueOnce(new Response(null, { status: 401 }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<ApiKeysSettingsPageClient />);
+    await screen.findByRole("alertdialog");
+
+    act(() => window.dispatchEvent(new Event("archlucid:auth-context-changed")));
+    fireEvent.keyDown(document, { key: "Escape" });
+    const restricted = await screen.findByTestId("api-keys-settings-restricted");
+    expect(within(restricted).getByRole("region")).toHaveFocus();
+    expect(within(restricted).getByRole("link", { name: "Sign in again" })).toHaveAttribute("href", "/auth/signin");
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls.every(([path]) => !String(path).includes("/rotate"))).toBe(true);
+  });
+
+  it("ignores a delayed authorization success after a second auth change expires the active session", async () => {
+    searchValue.value = "apiKeyAction=rotate_readonly";
+    const settings = () => new Response(JSON.stringify({ enabled: true, admin: {}, readOnly: {} }));
+    let resolveOld!: (value: Response) => void;
+    const oldResponse = new Promise<Response>((resolve) => { resolveOld = resolve; });
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(settings())
+      .mockReturnValueOnce(oldResponse)
+      .mockResolvedValueOnce(new Response(null, { status: 401 }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<ApiKeysSettingsPageClient />);
+    await screen.findByRole("alertdialog");
+
+    act(() => window.dispatchEvent(new Event("archlucid:auth-context-changed")));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    act(() => window.dispatchEvent(new Event("archlucid:auth-context-changed")));
+    await screen.findByRole("link", { name: "Sign in again" });
+    await act(async () => { resolveOld(settings()); await oldResponse; });
+
+    expect(within(screen.getByTestId("api-keys-settings-restricted")).getByRole("region")).toHaveFocus();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(fetchMock.mock.calls.every(([path]) => !String(path).includes("/rotate"))).toBe(true);
+  });
+
+  it("returns keyboard focus to page content after dismissing a deep-linked confirmation", async () => {
+    searchValue.value = "apiKeyAction=rotate_readonly";
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      enabled: true, admin: {}, readOnly: {},
+    }))));
+    render(<ApiKeysSettingsPageClient />);
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId("api-keys-settings-primary-content")).toHaveFocus());
   });
 
   it("shows restricted state when surface is disabled", () => {

@@ -3,6 +3,8 @@ using System.Text;
 
 using ArchLucid.Core.Audit;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Api.Formatters;
 
 /// <summary>
@@ -65,7 +67,7 @@ public static class AuditCefLineWriter
 
         const int max = 2048;
 
-        return json.Length <= max ? json : json[..max] + "…";
+        return json.Length <= max ? json : UnicodeTextBoundary.ScalarPrefix(json, max) + "…";
     }
 
     private static string FormatRt(DateTime occurredUtc)

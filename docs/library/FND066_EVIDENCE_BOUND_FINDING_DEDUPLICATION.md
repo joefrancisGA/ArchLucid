@@ -27,3 +27,26 @@ No result can delete, combine, edit, promote, transfer review disposition, or ma
 The sealed fixture cohort compares each independently labeled pair with and without a suggestion. It covers a repeat observation, conflicting guidance, a valid lexical variant, forged citations, a wrong snapshot, and two distinct assets with valid citations. Separate cases cover revoked access, wrong scope and snapshot anchors, altered seals, ambiguous nodes and findings, missing or mismatched citations, and an out-of-scope directory binding. This measures adjudication and binding behavior, not a live model's accuracy.
 
 Before enabling a live model or operator routing, use an authorized, independently labeled representative cohort. Compare suggestions with the deterministic baseline. Report accepted review candidates, false positives, missed candidates, and not-comparable coverage by finding and evidence type. Set an acceptance threshold with the review owner before rollout, keep human adjudication, and do not treat a synthetic cohort as customer validation.
+
+## FND-179 labeled preview sample
+
+A six-pair synthetic sample extends the existing evidence-bound judge tests. The
+labels describe whether putting the two findings together is useful for a
+human decision. They do not come from either key or from the judge. The exact
+duplicate is scored separately from human referrals.
+
+| Human referral quality | Deterministic baseline | Evidence-bound proposal |
+| --- | ---: | ---: |
+| Useful referrals | 1 | 2 |
+| Noisy referrals | 0 | 1 |
+| Independently labeled useful pairs missed | 1 | 0 |
+
+The extra useful review was a reworded observation of the same control. The
+cost was one unrelated condition on the same asset that met citation binding
+but still did not merit grouping. The unsupported citation and different asset
+did not enter review. The test preserves the source findings and never
+executes a merge, model call, or operator routing request.
+
+This small synthetic sample supports a representative, independently labeled
+operator trial before deciding an acceptable referral burden. It does not
+authorize rollout or claim measured operator agreement.

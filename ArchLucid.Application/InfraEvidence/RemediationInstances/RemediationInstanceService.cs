@@ -13,9 +13,11 @@ using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Queries;
 using ArchLucid.Persistence.Serialization;
 
+using Microsoft.Extensions.Logging;
+
 namespace ArchLucid.Application.InfraEvidence.RemediationInstances;
 
-public sealed class RemediationInstanceService(
+public sealed partial class RemediationInstanceService(
     IProjectScopedRemediationInstanceRepository instanceRepository,
     IRemediationPatternMatchRepository matchRepository,
     IRemediationPatternRepository patternRepository,
@@ -31,7 +33,10 @@ public sealed class RemediationInstanceService(
     IManifestHashService manifestHashService,
     IVerifiedRemediationControlAssociationRepository associationRepository,
     IArchitectureDiagramReconciliationRepository? reconciliationRepository = null,
-    IInfraEvidenceRunReadAccess? runReadAccess = null) : IRemediationInstanceService
+    IInfraEvidenceRunReadAccess? runReadAccess = null,
+    IOperationalPlanReviewAuthority? operationalReviewAuthority = null,
+    TimeProvider? operationalReviewClock = null,
+    ILogger<RemediationInstanceService>? operationalReviewLogger = null) : IRemediationInstanceService, IRemediationOperationalPlanReview
 {
     private readonly IVerifiedRemediationControlAssociationRepository _associationRepository =
         associationRepository ?? throw new ArgumentNullException(nameof(associationRepository));
@@ -255,6 +260,30 @@ public sealed class RemediationInstanceService(
         if (instance is null)
             return Failed("Remediation instance was not found.");
 
+        var operational = OperationalPlanReviewBinding.Read(instance.PreflightResultJson);
+        if (operational.Managed)
+        {
+            if (operational.Marker is not { } marker)
+            {
+                await WriteOperationalReviewAuditAsync(scope, Guid.Empty, instanceId, approverActorKey,
+                    "invalid-stored-operational-plan-binding", null, null, cancellationToken);
+                return Failed("The current target requires fresh, target-bound preflight evidence. Create a new instance and preflight it.");
+            }
+
+            return await ReviewBoundOperationalStepAsync(scope, instance, approverActorKey, marker, null, cancellationToken);
+        }
+
+        return await ApproveLoadedAsync(scope, instance, approverActorKey, null, cancellationToken);
+    }
+
+    private async Task<RemediationInstanceOperationResult> ApproveLoadedAsync(ScopeContext scope, RemediationInstanceRecord instance,
+        string approverActorKey, OperationalPlanReviewBinding.Review? operationalReview, CancellationToken cancellationToken)
+    {
+        Guid instanceId = instance.InstanceId;
+        var binding = OperationalPlanReviewBinding.Read(instance.PreflightResultJson);
+        if (binding.Managed != (operationalReview is not null) || binding.Managed && binding.Marker != operationalReview!.Marker)
+            return Failed("A current operational plan review is required for this preflight.");
+
         RemediationInstanceOperationResult? sealedManifestFailure =
             await TryEnsureSealedManifestForFindingAsync(scope, instance.FindingId, cancellationToken);
 
@@ -284,10 +313,24 @@ public sealed class RemediationInstanceService(
             string.IsNullOrWhiteSpace(instance.PreflightResultJson))
             return Failed("Preflight evidence is required for approval.");
 
+        if (!RemediationInstancePreflightEvaluator.MatchesRecordedTarget(instance.PreflightResultJson, instance.CloudResourceId))
+            return Failed("The current target requires fresh, target-bound preflight evidence. Create a new instance and preflight it.");
+
         if (instance.RowVersion is not { Length: 8 })
             return Failed("A current remediation rowversion is required for approval.");
 
-        DateTime utcNow = TimeProvider.System.UtcNowDateTime();
+        DateTime utcNow;
+        if (operationalReview is not null)
+        {
+            if (operationalReviewClock?.GetUtcNow() is not DateTimeOffset reviewNow || reviewNow >= operationalReview.Marker.ReviewBeforeUtc)
+                return Failed("The operational plan review window has expired.");
+
+            utcNow = reviewNow.UtcDateTime;
+        }
+        else
+        {
+            utcNow = TimeProvider.System.UtcNowDateTime();
+        }
         string actorKey = approverActorKey.Trim();
 
         RemediationInstanceRecord updated = CloneInstance(
@@ -299,9 +342,7 @@ public sealed class RemediationInstanceService(
 
         // This records *which frozen pattern/preflight was approved*, without
         // fabricating an approved FND-015 forward/inverse execution plan.
-        string preflightSha256 = Convert.ToHexString(
-            SHA256.HashData(Encoding.UTF8.GetBytes(instance.PreflightResultJson)))
-            .ToLowerInvariant();
+        string preflightSha256 = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(instance.PreflightResultJson)));
         string provenanceJson = JsonSerializer.Serialize(new
         {
             schemaVersion = "1.0.0",
@@ -320,6 +361,13 @@ public sealed class RemediationInstanceService(
             approvedByActorKey = actorKey,
             approvedUtc = utcNow,
         }, AuditJsonSerializationOptions.Instance);
+
+        if (operationalReview is not null)
+        {
+            var json = System.Text.Json.Nodes.JsonNode.Parse(provenanceJson)!.AsObject();
+            json["operationalReview"] = JsonSerializer.SerializeToNode(operationalReview, AuditJsonSerializationOptions.Instance);
+            provenanceJson = json.ToJsonString(AuditJsonSerializationOptions.Instance);
+        }
 
         RemediationEvidenceRecord approvalEvidence = new()
         {
@@ -350,6 +398,9 @@ public sealed class RemediationInstanceService(
 
         if (instance is null)
             return Failed("Remediation instance was not found.");
+
+        if (OperationalPlanReviewBinding.Read(instance.PreflightResultJson).Managed)
+            return Failed("Operational plan review does not grant legacy wave assignment or execution.");
 
         RemediationInstanceOperationResult? sealedManifestFailure =
             await TryEnsureSealedManifestForFindingAsync(scope, instance.FindingId, cancellationToken);
@@ -397,6 +448,9 @@ public sealed class RemediationInstanceService(
         if (instance is null)
             return Failed("Remediation instance was not found.");
 
+        if (OperationalPlanReviewBinding.Read(instance.PreflightResultJson).Managed)
+            return Failed("Operational plan review does not grant legacy wave assignment or execution.");
+
         if (instance.Status != RemediationInstanceStatus.WaveAssigned)
             return Failed("Only wave-assigned instances may be executed.");
 
@@ -411,7 +465,7 @@ public sealed class RemediationInstanceService(
             return evidenceFailure;
 
         if (!await MatchesApprovedExecutionInputAsync(scope, instance, snapshot!, cancellationToken))
-            return Failed("Execution requires the original approved preflight and its latest captured evidence. Run a new preflight and approval.");
+            return Failed("Execution requires the original approved preflight and its latest captured evidence. Create a new instance for fresh preflight and approval.");
 
         RemediationPatternVersionRecord? version = await LoadFrozenVersionAsync(scope.TenantId, instance, cancellationToken);
 
@@ -959,6 +1013,7 @@ public sealed class RemediationInstanceService(
     {
         if (instance.PreflightSnapshotId != snapshot.SnapshotId
             || string.IsNullOrWhiteSpace(instance.PreflightResultJson)
+            || !RemediationInstancePreflightEvaluator.MatchesRecordedTarget(instance.PreflightResultJson, instance.CloudResourceId)
             || string.IsNullOrWhiteSpace(snapshot.SubscriptionId)
             || string.IsNullOrWhiteSpace(instance.ApprovedByActorKey))
             return false;
@@ -996,7 +1051,7 @@ public sealed class RemediationInstanceService(
     private sealed record ExecutionApprovalProof(
         string SchemaVersion, string Kind, Guid InstanceId, Guid TenantId, Guid WorkspaceId, Guid ProjectId,
         Guid FindingId, Guid PatternId, Guid PatternVersionId, string FrozenPatternVersion, Guid PreflightSnapshotId,
-        string PreflightResultSha256, string ApprovedByActorKey);
+        string PreflightResultSha256, string ApprovedByActorKey, OperationalPlanReviewBinding.Review? OperationalReview = null);
 
     private async Task<RemediationInstanceOperationResult?> TryEnsureSealedManifestForFindingAsync(
         ScopeContext scope,

@@ -1,3 +1,4 @@
+using ArchLucid.Application.InfraEvidence.RemediationInstances;
 using ArchLucid.Application.InfraEvidence.RemediationPrioritization;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
@@ -156,6 +157,8 @@ public sealed class RemediationWaveService(
         foreach (RemediationPrioritizedFinding finding in selected)
         {
             approvedInstancesByFindingId.TryGetValue(finding.FindingId, out RemediationInstanceRecord? approvedInstance);
+            if (OperationalPlanReviewBinding.Read(approvedInstance?.PreflightResultJson).Managed)
+                approvedInstance = null;
 
             members.Add(new RemediationWaveMemberMutation
             {

@@ -6,6 +6,8 @@ using ArchLucid.Contracts.Pilots;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.Pilots;
 
 public sealed partial class PilotsApplicationService
@@ -97,7 +99,7 @@ public sealed partial class PilotsApplicationService
         string? normalizedRecipientEmail = recipientEmail?.Trim();
 
         if (normalizedRecipientEmail is not null && normalizedRecipientEmail.Length > 320)
-            normalizedRecipientEmail = normalizedRecipientEmail[..320];
+            normalizedRecipientEmail = UnicodeTextBoundary.ScalarPrefix(normalizedRecipientEmail, 320);
 
         ScopeContext scope = _scopeContextProvider.GetCurrentScope();
         string actor = _actorContext.GetActor();
@@ -171,7 +173,7 @@ public sealed partial class PilotsApplicationService
         string? normalizedConfidentialityLabel = confidentialityLabel?.Trim();
 
         if (normalizedConfidentialityLabel is not null && normalizedConfidentialityLabel.Length > 256)
-            normalizedConfidentialityLabel = normalizedConfidentialityLabel[..256];
+            normalizedConfidentialityLabel = UnicodeTextBoundary.ScalarPrefix(normalizedConfidentialityLabel, 256);
 
         ScopeContext scope = _scopeContextProvider.GetCurrentScope();
         string actor = _actorContext.GetActor();

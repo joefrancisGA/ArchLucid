@@ -6,6 +6,8 @@ using ArchLucid.Core.Tenancy;
 
 using JetBrains.Annotations;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Persistence.Tenancy;
 
 public sealed partial class InMemoryTenantRepository
@@ -84,7 +86,7 @@ public sealed partial class InMemoryTenantRepository
             // and truncate before writing to avoid incompatible retry telemetry.
             string normalizedError = string.IsNullOrWhiteSpace(lastError) ? "unknown" : lastError.Trim();
             if (normalizedError.Length > 2048)
-                normalizedError = normalizedError[..2048];
+                normalizedError = UnicodeTextBoundary.ScalarPrefix(normalizedError, 2048);
 
             _byId[tenantId] = TenantRepositoryCore.CopyTenant(
                 existing,

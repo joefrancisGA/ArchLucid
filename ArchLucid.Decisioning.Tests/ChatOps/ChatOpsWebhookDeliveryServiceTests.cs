@@ -4,6 +4,8 @@ using ArchLucid.Notifications;
 
 using FluentAssertions;
 
+using Microsoft.Extensions.Options;
+
 using Moq;
 
 namespace ArchLucid.Decisioning.Tests.ChatOps;
@@ -27,7 +29,7 @@ public sealed class ChatOpsWebhookDeliveryServiceTests
             })
             .Returns(Task.CompletedTask);
 
-        ChatOpsWebhookDeliveryService sut = new(poster.Object);
+        ChatOpsWebhookDeliveryService sut = CreateSut(poster.Object);
         ChatOpsWebhookMessage msg = new()
         {
             Title = "Hello",
@@ -40,7 +42,9 @@ public sealed class ChatOpsWebhookDeliveryServiceTests
 
         const string slackUrl = "https://hooks.slack.com/services/FAKE/WIRING/TESTS";
 
-        await sut.DeliverAsync(ChatOpsWebhookTarget.Slack, slackUrl, msg, CancellationToken.None, opts);
+        using CancellationTokenSource cancellation = new();
+        CancellationToken token = cancellation.Token;
+        await sut.DeliverAsync(ChatOpsWebhookTarget.Slack, slackUrl, msg, token, opts);
 
         capturedUrl.Should().Be(slackUrl);
 
@@ -50,7 +54,7 @@ public sealed class ChatOpsWebhookDeliveryServiceTests
         text.Should().Contain("World");
 
         poster.Verify(
-            p => p.PostJsonAsync(slackUrl, It.IsAny<object>(), It.IsAny<CancellationToken>(), It.IsAny<WebhookPostOptions?>()),
+            p => p.PostJsonAsync(slackUrl, It.IsAny<object>(), token, opts),
             Times.Once);
     }
 
@@ -66,7 +70,7 @@ public sealed class ChatOpsWebhookDeliveryServiceTests
                 capturedBody = b)
             .Returns(Task.CompletedTask);
 
-        ChatOpsWebhookDeliveryService sut = new(poster.Object);
+        ChatOpsWebhookDeliveryService sut = CreateSut(poster.Object);
         ChatOpsWebhookMessage msg = new()
         {
             SeverityLabel = "Info",
@@ -86,6 +90,14 @@ public sealed class ChatOpsWebhookDeliveryServiceTests
         GetStringProperty(capturedBody!, "text").Should().Contain("Line a");
 
         GetStringProperty(capturedBody!, "text").Should().Contain("Line b");
+    }
+
+    private static ChatOpsWebhookDeliveryService CreateSut(IWebhookPoster poster)
+    {
+        Mock<IOptionsMonitor<ChatOpsIncomingWebhooksOptions>> options = new();
+        options.Setup(o => o.CurrentValue).Returns(new ChatOpsIncomingWebhooksOptions());
+
+        return new ChatOpsWebhookDeliveryService(poster, options.Object, TimeProvider.System);
     }
 
     private static string GetStringProperty(object target, string propertyName)

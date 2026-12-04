@@ -1,5 +1,7 @@
 using ArchLucid.KnowledgeGraph.Models;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.KnowledgeGraph.Materialization;
 
 /// <summary>
@@ -22,7 +24,7 @@ public static class RequestAssumptionMaterializer
                      StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             index++;
-            string label = rawAssumption.Length <= 96 ? rawAssumption : $"{rawAssumption[..93]}...";
+            string label = rawAssumption.Length <= 96 ? rawAssumption : $"{UnicodeTextBoundary.DisplayPrefix(rawAssumption, 93)}...";
 
             nodes.Add(new GraphNode
             {

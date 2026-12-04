@@ -3,6 +3,8 @@ using System.Text.Json;
 using ArchLucid.Core.AzureExtractor;
 using ArchLucid.Core.InfraEvidence;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Integrations.AzureExtractor;
 
 public sealed partial class GetOnlyHostedAzureArmReadClient
@@ -811,7 +813,7 @@ public sealed partial class GetOnlyHostedAzureArmReadClient
         }
 
         string trimmed = value.Trim();
-        return trimmed.Length <= max ? trimmed : trimmed[..max];
+        return UnicodeTextBoundary.ScalarPrefix(trimmed, max);
     }
 
     private static HostedAzureArmDefenderSecurityContactRecord UnavailableContact(string subscriptionId) =>

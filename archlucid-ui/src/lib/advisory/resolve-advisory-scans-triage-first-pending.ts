@@ -11,7 +11,8 @@ function isPendingRecommendationStatus(status: string): boolean {
   const normalized = status.trim().toLowerCase();
 
   return (
-    normalized === "open"
+    normalized === "proposed"
+    || normalized === "open"
     || normalized === "pending"
     || normalized === "submitted"
     || normalized === "inreview"

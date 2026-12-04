@@ -56,6 +56,41 @@ public sealed class SecureNowPilotPathDispositionServiceTests
         latest.Should().NotBeNull();
         latest!.Outcome.Should().Be("Stop");
         latest.Rationale.Should().Be("Pilot scope ended.");
+        latest.RecordedUtc.Kind.Should().Be(DateTimeKind.Utc);
+        latest.RecordedUtc.Should().Be(saved.Disposition.RecordedUtc);
+    }
+
+    [Theory]
+    [InlineData("2026-11-15T12:00:00Z")]
+    [InlineData("2026-11-15T07:00:00-05:00")]
+    [InlineData("2026-11-15T12:00:00")]
+    public async Task TryGetLatestAsync_normalizes_stored_timestamp_to_utc(string recordedUtc)
+    {
+        InMemoryAuditRepository auditRepository = new();
+        SecureNowPilotPathDispositionService sut = CreateSut(CreateSamplePathRepository(), auditRepository);
+        DateTime expected = new(2026, 11, 15, 12, 0, 0, DateTimeKind.Utc);
+
+        await auditRepository.AppendAsync(new AuditEvent
+        {
+            EventType = AuditEventTypes.SecureNowPilotPathDispositionRecorded,
+            TenantId = TenantId,
+            WorkspaceId = WorkspaceId,
+            ProjectId = ProjectId,
+            OccurredUtc = expected.AddSeconds(3),
+            DataJson = JsonSerializer.Serialize(new
+            {
+                pathId = PathId,
+                outcome = "Extend",
+                rationale = "Continue pilot.",
+                recordedUtc,
+            }),
+        }, CancellationToken.None);
+
+        SecureNowPilotPathDispositionResponse? latest = await sut.TryGetLatestAsync(CreateScope(), PathId);
+
+        latest.Should().NotBeNull();
+        latest!.RecordedUtc.Kind.Should().Be(DateTimeKind.Utc);
+        latest.RecordedUtc.Should().Be(expected);
     }
 
     [Fact]
@@ -85,6 +120,39 @@ public sealed class SecureNowPilotPathDispositionServiceTests
         latest.Should().NotBeNull();
         latest!.Outcome.Should().Be("Stop");
         latest.Rationale.Should().Be("Final stop.");
+    }
+
+    [Theory]
+    [InlineData("42")]
+    [InlineData("\"not-a-timestamp\"")]
+    public async Task TryGetLatestAsync_uses_audit_utc_when_stored_timestamp_is_invalid(string recordedUtcJson)
+    {
+        InMemoryAuditRepository auditRepository = new();
+        SecureNowPilotPathDispositionService sut = CreateSut(CreateSamplePathRepository(), auditRepository);
+        DateTime expected = new(2026, 11, 15, 12, 0, 0, DateTimeKind.Utc);
+        using JsonDocument recorded = JsonDocument.Parse(recordedUtcJson);
+
+        await auditRepository.AppendAsync(new AuditEvent
+        {
+            EventType = AuditEventTypes.SecureNowPilotPathDispositionRecorded,
+            TenantId = TenantId,
+            WorkspaceId = WorkspaceId,
+            ProjectId = ProjectId,
+            OccurredUtc = DateTime.SpecifyKind(expected, DateTimeKind.Unspecified),
+            DataJson = JsonSerializer.Serialize(new
+            {
+                pathId = PathId,
+                outcome = "Stop",
+                rationale = "Pilot scope ended.",
+                recordedUtc = recorded.RootElement,
+            }),
+        }, CancellationToken.None);
+
+        SecureNowPilotPathDispositionResponse? latest = await sut.TryGetLatestAsync(CreateScope(), PathId);
+
+        latest.Should().NotBeNull();
+        latest!.RecordedUtc.Kind.Should().Be(DateTimeKind.Utc);
+        latest.RecordedUtc.Should().Be(expected);
     }
 
     [Fact]

@@ -266,19 +266,40 @@
       "test": "No_op_merge_then_analyze_matches_original_structure_gaps",
       "classification": "independent",
       "contract": "topology-merge-identity",
-      "intent": "Empty merges preserve the structure-gap set.",
-      "derivation": "Identity of merging with zero proposals implies invariance across both observations.",
+      "intent": "No-op graph merge retains the independently expected compute-without-network-anchor finding.",
+      "derivation": "The fixture contains compute and no network anchor. The independently specified worked example requires exactly this gap code to be present. Retain the before/after metamorphic check in addition to the absolute expectation.",
       "cases": [
-        "boundary"
+        "positive"
       ],
       "limitations": [
-        "Metamorphic property, not evidence that absolute gap classifications are correct."
+        "Only the named absence-versus-containment behavior is independently anchored; this does not certify all topology gap categories."
       ],
       "source": {
-        "kind": "property",
-        "path": "docs/assurance/INDEPENDENT_ORACLE_WORKED_CASES.md",
-        "sha256": "d1c6add6dfadf21fd18f8f5970f2b229574c5674bac1976d2c390aba6283f3bb",
-        "locator": "Topology no-op and idempotence"
+        "kind": "worked-example",
+        "path": "ArchLucid.Decisioning.Tests/TopologyStructureAnalyzerTests.cs",
+        "revision": "876ed9fc6d3f9e3c993e8e40237b355735d8f64a",
+        "locator": "Analyze_WhenComputeExistsWithoutNetwork_EmitsComputeWithoutNetworkAnchorGap"
+      }
+    },
+    {
+      "product": "ArchLucid",
+      "path": "ArchLucid.Decisioning.Tests/Topology/TopologyAnalyzerMergeMetamorphicTests.cs",
+      "test": "Network_anchor_control_does_not_emit_the_compute_only_gap",
+      "classification": "independent",
+      "contract": "topology-merge-identity",
+      "intent": "Distinguish an existing unlinked network anchor from the absence of any anchor.",
+      "derivation": "The fixture includes a declared network that is not connected to the compute node. Absence of a network is false, but missing containment is independently expected.",
+      "cases": [
+        "negative"
+      ],
+      "limitations": [
+        "Only the named absence-versus-containment behavior is independently anchored; this does not certify all topology gap categories."
+      ],
+      "source": {
+        "kind": "worked-example",
+        "path": "ArchLucid.Decisioning.Tests/TopologyStructureAnalyzerTests.cs",
+        "revision": "876ed9fc6d3f9e3c993e8e40237b355735d8f64a",
+        "locator": "Analyze_WhenComputeNotLinkedToNetwork_EmitsContainmentGap"
       }
     },
     {

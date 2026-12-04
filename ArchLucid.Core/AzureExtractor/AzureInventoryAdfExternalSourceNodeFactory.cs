@@ -1,5 +1,6 @@
 using ArchLucid.Contracts.Persistence.Graph;
 using ArchLucid.Core.InfraEvidence;
+using ArchLucid.Core.Text;
 
 namespace ArchLucid.Core.AzureExtractor;
 
@@ -8,6 +9,11 @@ namespace ArchLucid.Core.AzureExtractor;
 /// </summary>
 public static class AzureInventoryAdfExternalSourceNodeFactory
 {
+    private const int DisplayHostMaxLength = 120;
+
+    // Match the maximum host accepted by the linked-service parser and target extractor.
+    private const int TargetHostMaxLength = 253;
+
     public const string NodeKeyPrefix = "adf-external:";
 
     public const string HostRollupNodeKeyPrefix = "adf-external-host:";
@@ -72,7 +78,7 @@ public static class AzureInventoryAdfExternalSourceNodeFactory
             return $"{type}. Target host was not stored.";
         }
 
-        return $"{type} ({SanitizeHost(targetHost.Trim())})";
+        return $"{type} ({FormatHostForDisplay(targetHost.Trim())})";
     }
 
     public static bool IsExternalSourceNodeId(string? nodeId)
@@ -150,9 +156,10 @@ public static class AzureInventoryAdfExternalSourceNodeFactory
             properties[ExternalLinkedServiceTypePropertyKey] = linkedServiceType.Trim();
         }
 
-        if (!string.IsNullOrWhiteSpace(targetHost))
+        // The graph uses this value for exact host matching, so a display prefix is not an identity.
+        if (targetHost?.Trim() is { Length: > 0 and <= TargetHostMaxLength } host)
         {
-            properties[ExternalTargetHostPropertyKey] = SanitizeHost(targetHost.Trim());
+            properties[ExternalTargetHostPropertyKey] = host;
         }
 
         return new GraphNode
@@ -195,13 +202,7 @@ public static class AzureInventoryAdfExternalSourceNodeFactory
         return true;
     }
 
-    private static string SanitizeHost(string host)
-    {
-        if (host.Length <= 120)
-        {
-            return host;
-        }
-
-        return host[..120];
-    }
+    /// <summary>Bounds a host caption without splitting a displayed text element.</summary>
+    public static string FormatHostForDisplay(string host) =>
+        UnicodeTextBoundary.DisplayPrefix(host, DisplayHostMaxLength);
 }

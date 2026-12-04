@@ -214,7 +214,7 @@ public sealed class FindingVerificationReportExportApplicationServiceTests
                     .And.Contain($"Coverage: {expectedCoverage}.")
                     .And.Contain(result.VerificationProvenance!.Limitations);
             else
-                output.Should().NotContain("Independent evidence from the source findings")
+                output.Should().NotContain("Verification provenance from the source findings")
                     .And.NotContain(InventoryPublicNetworkAccessVerifier.VerifierVersion)
                     .And.NotContain(allegedVerifier);
         }

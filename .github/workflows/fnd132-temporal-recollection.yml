@@ -1,0 +1,54 @@
+name: FND-132 bounded temporal recollection
+
+on:
+  pull_request:
+    branches: [master, main]
+    paths:
+      - '.github/workflows/fnd132-temporal-recollection.yml'
+      - 'ArchLucid.Application/InfraEvidence/Temporal/TemporalEvidence.cs'
+      - 'ArchLucid.Application/InfraEvidence/Temporal/TemporalRecollectionPlanner.cs'
+      - 'ArchLucid.Application/InfraEvidence/Temporal/TemporalRecollectionRunner.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/TemporalRecollectionRunnerTests.cs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fnd132-recollection-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  bounded-recollection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: >-
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
+          --filter 'FullyQualifiedName~TemporalRecollectionRunnerTests'
+          --results-directory "$RUNNER_TEMP/fnd132" --logger 'trx;LogFileName=recollection.trx'
+      - name: Require the scoped cases to execute
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+
+          path = Path(os.environ["RUNNER_TEMP"]) / "fnd132/recollection.trx"
+          rows = ET.parse(path).findall(".//{*}UnitTestResult")
+          if len(rows) != 12 or any(row.get("outcome") != "Passed"
+              or "TemporalRecollectionRunnerTests." not in row.get("testName", "") for row in rows):
+              raise SystemExit("Expected twelve passing recollection cases and no skipped cases")
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fnd132-recollection-trx
+          path: ${{ runner.temp }}/fnd132/recollection.trx
+          retention-days: 7

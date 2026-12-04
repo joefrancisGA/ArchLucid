@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import {
   ARCHITECTURE_DIAGRAM_ACCEPT_INFERRED_ACTION,
   ARCHITECTURE_DIAGRAM_INFERRED_REVIEW_HEADING,
+  ARCHITECTURE_DIAGRAM_INFERRED_NO_SOURCE_SPAN,
   ARCHITECTURE_DIAGRAM_INFERRED_REVIEW_HELPER,
   ARCHITECTURE_DIAGRAM_REMOVE_INFERRED_ACTION,
   ARCHITECTURE_DIAGRAM_RESTORE_INFERRED_ACTION,
@@ -56,9 +57,19 @@ export function ArchitectureDiagramInferredPanel(props: ArchitectureDiagramInfer
                 key={node.id}
                 className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed border-neutral-300 p-2 dark:border-neutral-700"
               >
-                <span className={OPERATOR_TYPOGRAPHY.body}>
-                  {resolveArchitectureDiagramNodeDisplayLabel(node.label)}
-                </span>
+                <div className="min-w-0 space-y-1">
+                  <span className={OPERATOR_TYPOGRAPHY.body}>
+                    {resolveArchitectureDiagramNodeDisplayLabel(node.label)}
+                  </span>
+                  <p
+                    className={cn("m-0 text-neutral-600 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}
+                    data-testid={`architecture-diagram-inferred-note-${node.id}`}
+                  >
+                    {node.inferenceNote?.trim().length
+                      ? node.inferenceNote
+                      : ARCHITECTURE_DIAGRAM_INFERRED_NO_SOURCE_SPAN}
+                  </p>
+                </div>
                 {props.canEdit ? (
                   <div className="flex gap-2">
                     <Button

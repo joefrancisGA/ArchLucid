@@ -39,6 +39,21 @@ describe("infra-evidence-drift-diff-filter", () => {
     vi.unstubAllEnvs();
   });
 
+  it("uses the earlier capture, not the later diff timestamp, when the anchor is snapshot B", () => {
+    const anchor = snapshot({ capturedUtc: "2026-09-01T12:00:00Z" });
+    const earlier = snapshot({
+      snapshotId: "22222222-2222-2222-2222-222222222222",
+      capturedUtc: "2026-08-31T12:00:00Z",
+    });
+    const comparison = diff({
+      snapshotAId: earlier.snapshotId,
+      snapshotBId: anchor.snapshotId,
+      createdUtc: "2026-09-02T12:00:00Z",
+    });
+
+    expect(isInfraEvidenceDiffCapturedAfterAnchorSnapshot(comparison, anchor, [anchor, earlier])).toBe(false);
+  });
+
   it("includes diffs whose other snapshot was captured after the anchor", () => {
     const anchor = snapshot();
     const later = snapshot({

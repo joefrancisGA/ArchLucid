@@ -4,7 +4,8 @@ import { ApiRequestError } from "@/lib/api-request-error";
 import { getArchitectureGraph, mergeArchitectureGraphPages } from "@/lib/graph-api";
 import { loadArchitectureGraphViewModel } from "@/lib/load-architecture-graph-view-model";
 
-vi.mock("@/lib/graph-api", () => ({
+vi.mock("@/lib/graph-api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/graph-api")>()),
   getArchitectureGraph: vi.fn(),
   mergeArchitectureGraphPages: vi.fn(),
 }));
@@ -14,7 +15,7 @@ describe("loadArchitectureGraphViewModel", () => {
     const r = await loadArchitectureGraphViewModel("  ");
 
     expect(r.ok).toBe(false);
-    if (r.ok) {
+    if (r.ok || r.kind !== "failure") {
       throw new Error("expected failure");
     }
 
@@ -44,5 +45,25 @@ describe("loadArchitectureGraphViewModel", () => {
 
     expect(r.graph.nodes).toHaveLength(1);
     expect(r.note).toContain("merged after the single-response size limit");
+  });
+
+  it("preserves throttling and does not request pages after HTTP 429", async () => {
+    vi.mocked(getArchitectureGraph).mockRejectedValueOnce(
+      new ApiRequestError("Graph temporarily throttled", {
+        problem: null,
+        correlationId: null,
+        httpStatus: 429,
+        retryAfterSeconds: 45,
+      }),
+    );
+
+    const result = await loadArchitectureGraphViewModel("run-1");
+
+    expect(mergeArchitectureGraphPages).not.toHaveBeenCalled();
+    expect(result).toMatchObject({
+      ok: false,
+      kind: "failure",
+      failure: { httpStatus: 429, retryAfterSeconds: 45 },
+    });
   });
 });

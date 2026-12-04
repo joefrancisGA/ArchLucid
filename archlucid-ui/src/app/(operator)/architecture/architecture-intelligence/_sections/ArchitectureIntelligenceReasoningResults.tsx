@@ -51,7 +51,8 @@ const inventoryProbeLabels = {
 
 export function ArchitectureIntelligenceReasoningResults(props: ArchitectureIntelligenceReasoningResultsProps) {
   const buyerPolishedShell = isBuyerPolishedOperatorShellEnv();
-  const integritySet = new Set(props.result.integrityPassedFindingIds ?? []);
+  const integrityPassedFindingIds = props.result.integrityPassedFindingIds;
+  const integritySet = integrityPassedFindingIds == null ? null : new Set(integrityPassedFindingIds);
   const validationById = new Map(
     (props.result.validationResults ?? []).map((validation) => [validation.findingId, validation]),
   );

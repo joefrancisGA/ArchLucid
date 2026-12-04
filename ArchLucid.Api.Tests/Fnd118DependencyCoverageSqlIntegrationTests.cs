@@ -4,11 +4,14 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 
 using ArchLucid.Api.Tests.Billing;
+using ArchLucid.Application.Common;
+using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Contracts.Persistence.Graph;
 using ArchLucid.Core.Authorization;
 using ArchLucid.Core.AzureExtractor;
 using ArchLucid.Core.InfraEvidence;
+using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
 using ArchLucid.Core.Scoping;
 using ArchLucid.KnowledgeGraph;
 using ArchLucid.Persistence.Data.Repositories;
@@ -26,7 +29,7 @@ namespace ArchLucid.Api.Tests;
 [Trait("Category", "Integration")]
 [Trait("Suite", "Core")]
 [Collection("ArchLucidEnvMutation")]
-public sealed class Fnd118DependencyCoverageSqlIntegrationTests(ITestOutputHelper output)
+public sealed partial class Fnd118DependencyCoverageSqlIntegrationTests(ITestOutputHelper output)
 {
     private const string Label = "fnd118-orders";
     private const string RecordId = "fnd118-orders-native-dependency";
@@ -60,18 +63,7 @@ public sealed class Fnd118DependencyCoverageSqlIntegrationTests(ITestOutputHelpe
         await GreenfieldIntegrationTenantScope.EnsureScopeAsync(factory.SqlConnectionString, free, ct);
         await ExecuteAsync(factory, "UPDATE dbo.Tenants SET Tier=N'Free' WHERE Id=@id", free.TenantId, ct);
 
-        Guid architecture = Guid.NewGuid();
-        await ExecuteAsync(factory, """
-            INSERT INTO dbo.Architectures
-                (ArchitectureId, TenantId, WorkspaceId, ScopeProjectId, DisplayName, RestrictToShares, CreatedUtc, UpdatedUtc)
-            VALUES (@id, @tenant, @workspace, @project, N'FND118 restricted dependency fixture', 1, SYSUTCDATETIME(), SYSUTCDATETIME());
-            """, architecture, ct);
-        await ExecuteAsync(factory, """
-            INSERT INTO dbo.PlatformUsers (Id, PrimaryEmail, DisplayName, Status, CreatedUtc, UpdatedUtc)
-            VALUES (@actor, N'fnd118-owner@example.invalid', N'FND118 owner', N'Active', SYSUTCDATETIME(), SYSUTCDATETIME());
-            INSERT INTO dbo.ArchitectureShares (ArchitectureId, UserId, TenantId, WorkspaceId, ScopeProjectId, Role, GrantedBy, GrantedUtc)
-            VALUES (@id, @actor, @tenant, @workspace, @project, N'Admin', N'fnd118-fixture', SYSUTCDATETIME());
-            """, architecture, ct, ownerId, expected: 2);
+        Guid architecture = await SeedRestrictedArchitectureAsync(factory, services, ownerId, ct);
         DateTimeOffset now = TimeProvider.System.GetUtcNow();
         Guid graphId = Guid.Empty;
         Guid runId = await AdvisoryIntegrationSeed.SeedDefaultScopeAuthorityRunAsync(services, ct, pinTemporalSnapshotChain: true,
@@ -162,6 +154,33 @@ public sealed class Fnd118DependencyCoverageSqlIntegrationTests(ITestOutputHelpe
         await AssertStatusAsync(owner, snapshotRoute + "?" + declaration, HttpStatusCode.Conflict, ct);
     }
 
+    private static async Task<Guid> SeedRestrictedArchitectureAsync(CoverageFactory factory, IServiceProvider services,
+        Guid ownerId, CancellationToken ct)
+    {
+        Guid architecture = Guid.NewGuid();
+        await ExecuteAsync(factory, """
+            INSERT INTO dbo.Architectures
+                (ArchitectureId, TenantId, WorkspaceId, ScopeProjectId, DisplayName, RestrictToShares, CreatedUtc, UpdatedUtc)
+            VALUES (@id, @tenant, @workspace, @project, N'FND118 restricted dependency fixture', 1, SYSUTCDATETIME(), SYSUTCDATETIME());
+            """, architecture, ct);
+        await ExecuteAsync(factory, """
+            INSERT INTO dbo.PlatformUsers (Id, PrimaryEmail, DisplayName, Status, CreatedUtc, UpdatedUtc)
+            VALUES (@actor, N'fnd118-owner@example.invalid', N'FND118 owner', N'Active', SYSUTCDATETIME(), SYSUTCDATETIME());
+            """, architecture, ct, ownerId);
+        // The share is keyed to the signed JWT actor, not the legacy PlatformUsers foreign key.
+        ScopeContext ownerScope = new() { TenantId = Default.TenantId, WorkspaceId = Default.WorkspaceId, ProjectId = Default.ProjectId };
+        var shares = services.GetRequiredService<IArchitectureShareRepository>();
+        await shares.UpsertAsync(ownerScope, new ArchitectureShareRecord
+        {
+            ArchitectureId = architecture,
+            ActorOid = ActorContextKeys.JwtActorKeyPrefix + ownerId.ToString("D"),
+            Role = ArchitectureShareRoles.Admin,
+            GrantedBy = "fnd118-fixture",
+            GrantedUtc = TimeProvider.System.GetUtcNow().UtcDateTime,
+        }, ct);
+        return architecture;
+    }
+
     private static async Task<OperationalDependencyCoverageAssessment> ReadAssessmentAsync(HttpClient client, string route,
         DateTimeOffset now, CancellationToken ct)
     {
@@ -190,7 +209,7 @@ public sealed class Fnd118DependencyCoverageSqlIntegrationTests(ITestOutputHelpe
     }
 
     private static async Task<Guid> SeedInventoryAsync(IServiceProvider services, GreenfieldIntegrationTenantScope.Scope owner,
-        DateTimeOffset at, bool partial, CancellationToken ct)
+        DateTimeOffset at, bool partial, CancellationToken ct, bool networkAttachment = false)
     {
         ScopeContext scope = new() { TenantId = owner.TenantId, WorkspaceId = owner.WorkspaceId, ProjectId = owner.ProjectId };
         var packages = services.GetRequiredService<IAzureExtractorPackageRepository>();
@@ -209,7 +228,9 @@ public sealed class Fnd118DependencyCoverageSqlIntegrationTests(ITestOutputHelpe
             ProjectId = scope.ProjectId, CaptureStatus = AzureInventoryCaptureStatus.Pending, CaptureVersion = "1",
             CapturedUtc = at.UtcDateTime, CreatedUtc = at.UtcDateTime, UpdatedUtc = at.UtcDateTime, SubscriptionId = Subscription,
         }, ct);
-        var resources = new List<AzureInventoryResourceRecord> { Resource(Site, "Microsoft.Web/sites"), Resource(Storage, "Microsoft.Storage/storageAccounts") };
+        string dependency = networkAttachment ? ContinuitySubnet : Storage;
+        string dependencyType = networkAttachment ? "Microsoft.Network/virtualNetworks/subnets" : "Microsoft.Storage/storageAccounts";
+        var resources = new List<AzureInventoryResourceRecord> { Resource(Site, "Microsoft.Web/sites"), Resource(dependency, dependencyType) };
         if (partial)
             resources.Add(Resource(Arm + "Microsoft.Unknown/widgets/fnd118", "Microsoft.Unknown/widgets", unknown: true));
         await snapshots.MaterializeSnapshotAsync(scope, snapshotId, new AzureInventorySnapshotMaterializeWriteRequest
@@ -222,8 +243,9 @@ public sealed class Fnd118DependencyCoverageSqlIntegrationTests(ITestOutputHelpe
             [
                 new AzureInventoryResourceRelationshipWrite
                 {
-                    FromAzureResourceId = Site, ToAzureResourceId = Storage,
-                    RelationshipType = AzureInventoryRelationshipAssociationTypes.ObservedDependency,
+                    FromAzureResourceId = Site, ToAzureResourceId = dependency,
+                    RelationshipType = networkAttachment ? AzureInventoryRelationshipAssociationTypes.AppServiceToSubnet
+                        : AzureInventoryRelationshipAssociationTypes.ObservedDependency,
                     ProvenanceKind = ProvenanceKind.ObservedFact,
                 },
             ],
@@ -278,7 +300,7 @@ public sealed class Fnd118DependencyCoverageSqlIntegrationTests(ITestOutputHelpe
     }
 
     private static async Task ExecuteAsync(CoverageFactory factory, string sql, Guid id, CancellationToken ct,
-        Guid? actor = null, int expected = 1)
+        Guid? actor = null)
     {
         await using SqlConnection connection = new(factory.SqlConnectionString);
         await connection.OpenAsync(ct);
@@ -289,12 +311,12 @@ public sealed class Fnd118DependencyCoverageSqlIntegrationTests(ITestOutputHelpe
         command.Parameters.AddWithValue("@project", Default.ProjectId);
         if (actor is Guid userId)
             command.Parameters.AddWithValue("@actor", userId);
-        Assert.Equal(expected, await command.ExecuteNonQueryAsync(ct));
+        Assert.Equal(1, await command.ExecuteNonQueryAsync(ct));
     }
 
-    private sealed class CoverageFactory : BillingCheckoutEndToEndSqlJwtFactoryBase
+    private sealed class CoverageFactory(IReadOnlyDictionary<string, string?>? settings = null) : BillingCheckoutEndToEndSqlJwtFactoryBase
     {
         protected override IReadOnlyDictionary<string, string?> GetBillingConfiguration() =>
-            new Dictionary<string, string?> { ["Hosting:Role"] = "Api" };
+            new Dictionary<string, string?>(settings ?? new Dictionary<string, string?>()) { ["Hosting:Role"] = "Api" };
     }
 }

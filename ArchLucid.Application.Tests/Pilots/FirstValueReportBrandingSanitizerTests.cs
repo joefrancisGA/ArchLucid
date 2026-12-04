@@ -45,4 +45,15 @@ public sealed class FirstValueReportBrandingSanitizerTests
 
         bothBad.Should().BeNull();
     }
+
+    [Fact]
+    public void TryBuildExportModel_does_not_split_a_supplementary_character_at_the_company_cap()
+    {
+        string prefix = new('a', 199);
+        TenantFirstValueReportBrandingForExport? result =
+            FirstValueReportBrandingSanitizer.TryBuildExportModel(null, prefix + "𠀀z");
+
+        Assert.Equal(prefix, result?.CompanyDisplayName);
+    }
+
 }

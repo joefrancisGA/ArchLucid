@@ -1,6 +1,7 @@
 using ArchLucid.Decisioning.Analysis;
 using ArchLucid.Decisioning.Findings.Factories;
 using ArchLucid.Decisioning.Models;
+using ArchLucid.KnowledgeGraph;
 using ArchLucid.KnowledgeGraph.Models;
 
 using FluentAssertions;
@@ -39,11 +40,35 @@ public sealed class TopologyStructureAnalyzerMetamorphicTests
         after.Should().Contain(before);
     }
 
-    [Fact]
-    public void Edge_reversal_not_applicable_documented_for_directed_connectivity()
+    [Theory]
+    [InlineData("net-1", "cmp-1", false)]
+    [InlineData("cmp-1", "net-1", true)]
+    public void Only_network_to_compute_containment_clears_the_structure_gap(
+        string fromNodeId,
+        string toNodeId,
+        bool expectGap)
     {
-        // CONNECTS_TO / DEPENDS_ON analyzers key off ToNodeId targets — no direction-insensitivity claim.
-        true.Should().BeTrue();
+        GraphSnapshot graph = TopologyAnalyzerMetamorphicGraphBuilder.BuildCoverageBaseline();
+        graph.Edges.Add(new GraphEdge
+        {
+            EdgeId = "containment",
+            FromNodeId = fromNodeId,
+            ToNodeId = toNodeId,
+            EdgeType = GraphEdgeTypes.ContainsResource,
+        });
+
+        IReadOnlyList<TopologyStructureGap> gaps = TopologyStructureAnalyzer.Analyze(graph);
+
+        if (expectGap)
+        {
+            TopologyStructureGap gap = gaps.Should().ContainSingle().Which;
+            gap.GapCode.Should().Be("compute-not-contained-in-network");
+            gap.RelatedNodeIds.Should().BeEquivalentTo("cmp-1", "net-1");
+        }
+        else
+        {
+            gaps.Should().BeEmpty();
+        }
     }
 
     private static IReadOnlyList<string> GapCodes(IReadOnlyList<TopologyStructureGap> gaps) =>

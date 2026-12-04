@@ -1,6 +1,7 @@
 import type { QuickDecisionFinding } from "@/lib/quick-decision-summary-derive";
 import { sortQuickDecisionFindings } from "@/lib/quick-decision-summary-derive";
 import type { RunExplanationSummary } from "@/types/explanation";
+import { graphemePrefix } from "@/lib/unicode-text-boundaries";
 import { resolveFindingSemanticSupportBandExportFields } from "@/lib/findings/finding-semantic-support-band-export";
 import {
   DEFAULT_MAX_FINDINGS,
@@ -21,7 +22,7 @@ function truncatePlain(text: string, maxChars: number): string {
     return t;
   }
 
-  return `${t.slice(0, Math.max(0, maxChars - 1))}…`;
+  return `${graphemePrefix(t, maxChars - 1)}…`;
 }
 
 function asTrimmedStrings(values: unknown): string[] {

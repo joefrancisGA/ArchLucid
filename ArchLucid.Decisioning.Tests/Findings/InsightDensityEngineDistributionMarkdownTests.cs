@@ -84,13 +84,13 @@ public sealed class InsightDensityEngineDistributionMarkdownTests
     public void Build_distinct_engine_types_are_case_insensitive()
     {
         string markdown = InsightDensityEngineDistributionMarkdown.Build([
-            CreateRow("topology", 2, 80, 85, 90, 0, 1, 2, 0, 0, 1),
+            CreateRow("topology", 2, 80, 85, 90, 0, 1, 2, 0, 1, 1),
             CreateRow("TOPOLOGY", 1, 70, 75, 80, 1, 0, 1, 1, 0, 1),
         ]);
 
         markdown.Should().Contain("**1** appear in this table");
         markdown.Should().Contain("**53** built-in product engines are absent");
-        markdown.Should().Contain("| topology | 2 | 80 | 85 | 90 | 0 | 1 | 2 | 0 | 0 | 1 |");
+        markdown.Should().Contain("| topology | 2 | 80 | 85 | 90 | 0 | 1 | 2 | 0 | 1 | 1 |");
         markdown.Should().Contain("| TOPOLOGY | 1 | 70 | 75 | 80 | 1 | 0 | 1 | 1 | 0 | 1 |");
     }
 

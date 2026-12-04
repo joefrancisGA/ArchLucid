@@ -2,6 +2,8 @@
 
 import { ArchitectureDiagramEditor } from "@/components/architecture/ArchitectureDiagramEditor";
 import { ArchitectureDiagramInferredPanel } from "@/components/architecture/ArchitectureDiagramInferredPanel";
+import { ArchitectureDiagramNaturalLanguagePatchDisclosure } from "@/components/architecture/ArchitectureDiagramNaturalLanguagePatchDisclosure";
+import { ArchitectureDiagramRegenerateMergeDialog } from "@/components/architecture/ArchitectureDiagramRegenerateMergeDialog";
 import { ArchitectureDiagramLegend } from "@/components/architecture/ArchitectureDiagramLegend";
 import { ArchitectureDiagramProvenancePanel } from "@/components/architecture/ArchitectureDiagramProvenancePanel";
 import { ArchitectureDiagramViewer } from "@/components/architecture/ArchitectureDiagramViewer";
@@ -25,6 +27,9 @@ import {
 import { commitHrefIfChanged, readWindowLocationSearch } from "@/lib/navigation/replace-if-href-changed";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
+import { mergeArchitectureDiagramVersions } from "@/lib/architecture/merge-architecture-diagram-versions";
+import type { ArchitectureDiagramModel } from "@/lib/architecture/architecture-diagram-types";
+import type { MergeArchitectureDiagramVersionsResult } from "@/lib/architecture/merge-architecture-diagram-versions";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
@@ -46,6 +51,33 @@ export function ArchitectureDiagramReadyView(props: ArchitectureDiagramReadyView
   const [mermaidSourceOpen, setMermaidSourceOpenState] = useState(() => readMermaidSourceOpenFromUrl());
   const mermaidSourceOpenRef = useRef(mermaidSourceOpen);
   mermaidSourceOpenRef.current = mermaidSourceOpen;
+  const [mergeDialogOpen, setMergeDialogOpen] = useState(false);
+  const [mergePreview, setMergePreview] = useState<MergeArchitectureDiagramVersionsResult | null>(null);
+  const incomingModelRef = useRef<ArchitectureDiagramModel | null>(null);
+
+  const handleRegenerateClick = useCallback(() => {
+    void (async () => {
+      if (
+        panel.diagramVersionSource === "user-edit"
+        && panel.diagramModel !== null
+        && panel.canEdit
+      ) {
+        const incoming = await panel.previewIncomingGeneration();
+
+        if (incoming?.model === null || incoming?.model === undefined || incoming.mermaidSource === null) {
+          void panel.runGeneration(true);
+          return;
+        }
+
+        incomingModelRef.current = incoming.model;
+        setMergePreview(mergeArchitectureDiagramVersions({ user: panel.diagramModel, incoming: incoming.model }));
+        setMergeDialogOpen(true);
+        return;
+      }
+
+      void panel.runGeneration(true);
+    })();
+  }, [panel]);
 
   const syncMermaidSourceOpenToUrl = useCallback(
     (open: boolean) => {
@@ -163,6 +195,11 @@ export function ArchitectureDiagramReadyView(props: ArchitectureDiagramReadyView
               canEdit={panel.canEdit && !panel.inferredReviewLocked}
               onNodeOverride={panel.handleNodeOverride}
             />
+            <ArchitectureDiagramNaturalLanguagePatchDisclosure
+              model={panel.diagramModel}
+              canEdit={panel.canEdit && !panel.inferredReviewLocked}
+              onAcceptPatches={panel.applyAcceptedPatches}
+            />
           </div>
         ) : null}
       </div>
@@ -173,7 +210,13 @@ export function ArchitectureDiagramReadyView(props: ArchitectureDiagramReadyView
             {ARCHITECTURE_DIAGRAM_EDIT_ACTION}
           </Button>
         ) : null}
-        <Button type="button" variant="outline" size="sm" onClick={() => void panel.runGeneration(true)} data-testid="architecture-diagram-regenerate">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => handleRegenerateClick()}
+          data-testid="architecture-diagram-regenerate"
+        >
           {ARCHITECTURE_DIAGRAM_REGENERATE_ACTION}
         </Button>
         <details
@@ -222,6 +265,37 @@ export function ArchitectureDiagramReadyView(props: ArchitectureDiagramReadyView
           </div>
         </details>
       </div>
+
+      <ArchitectureDiagramRegenerateMergeDialog
+        open={mergeDialogOpen}
+        mergePreview={mergePreview}
+        onOpenChange={(open) => {
+          setMergeDialogOpen(open);
+
+          if (!open) {
+            setMergePreview(null);
+            incomingModelRef.current = null;
+          }
+        }}
+        onApplyMerge={() => {
+          const incoming = incomingModelRef.current;
+          const userModel = panel.diagramModel;
+
+          if (incoming !== null && userModel !== null) {
+            panel.commitMergedRegenerate(userModel, incoming);
+          }
+
+          setMergeDialogOpen(false);
+          setMergePreview(null);
+          incomingModelRef.current = null;
+        }}
+        onDiscardEdits={() => {
+          setMergeDialogOpen(false);
+          setMergePreview(null);
+          incomingModelRef.current = null;
+          void panel.runGeneration(true);
+        }}
+      />
 
       {panel.diagramModel !== null && panel.mermaidSource !== null ? (
         <ArchitectureDiagramEditor

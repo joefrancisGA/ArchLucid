@@ -6,6 +6,8 @@ using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Findings;
 using ArchLucid.Application.Findings;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Application.Integrations.Itsm.Outbound;
 
 /// <summary>Maps persisted authority finding JSON to coarse ticket fields (no new projection schema).</summary>
@@ -162,6 +164,6 @@ internal static class ItsmFindingAuthorityPayloadMapper
 
     private static string Truncate(string s, int max)
     {
-        return s.Length <= max ? s : s[..max];
+        return UnicodeTextBoundary.ScalarPrefix(s, max);
     }
 }

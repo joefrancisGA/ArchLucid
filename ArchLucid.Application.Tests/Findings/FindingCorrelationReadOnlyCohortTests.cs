@@ -44,34 +44,39 @@ public sealed class FindingCorrelationReadOnlyCohortTests(ITestOutputHelper outp
         // finding is emitted by the same production policy engine. No V2 key drives a match.
         Probe originalFinding = await ObserveAsync(directory, project, originalId, original.CloudResourceId);
 
-        (string Label, Probe Candidate, bool V1, bool? V2)[] pairs =
+        // Human-labeled identity for the bound fixtures: same scoped storage account and same
+        // control across observations, independent of the key formatter or display wording.
+        // Unresolved bindings remain unscored rather than being counted as correct splits.
+        (string Label, Probe Candidate, bool V1, bool? V2, bool? SameFinding)[] pairs =
         [
             ("same asset, new observation",
-                await ObserveAsync(directory, project, originalId, reobserved.CloudResourceId), true, true),
+                await ObserveAsync(directory, project, originalId, reobserved.CloudResourceId), true, true, true),
             ("different asset in the same project",
-                await ObserveAsync(directory, project, peer.ExternalResourceIdNormalized, peer.CloudResourceId), true, false),
+                await ObserveAsync(directory, project, peer.ExternalResourceIdNormalized, peer.CloudResourceId), true, false, false),
             ("different project",
-                await ObserveAsync(directory, otherProject, projectPeer.ExternalResourceIdNormalized, projectPeer.CloudResourceId), true, false),
+                await ObserveAsync(directory, otherProject, projectPeer.ExternalResourceIdNormalized, projectPeer.CloudResourceId), true, false, false),
             ("different workspace",
-                await ObserveAsync(directory, otherWorkspace, workspacePeer.ExternalResourceIdNormalized, workspacePeer.CloudResourceId), true, false),
+                await ObserveAsync(directory, otherWorkspace, workspacePeer.ExternalResourceIdNormalized, workspacePeer.CloudResourceId), true, false, false),
             ("same provider ID in a different tenant",
-                await ObserveAsync(directory, otherTenant, originalId, tenantPeer.CloudResourceId), true, false),
+                await ObserveAsync(directory, otherTenant, originalId, tenantPeer.CloudResourceId), true, false, false),
             ("changed finding text",
-                await ObserveAsync(directory, project, originalId, original.CloudResourceId, nodeLabel: "changed label"), false, false),
+                await ObserveAsync(directory, project, originalId, original.CloudResourceId, nodeLabel: "changed label"), false, false, true),
             ("missing directory binding",
-                await ObserveAsync(directory, project, originalId, null), true, null),
+                await ObserveAsync(directory, project, originalId, null), true, null, null),
             ("directory row outside the requested scope",
-                await ObserveAsync(directory, project, projectPeer.ExternalResourceIdNormalized, projectPeer.CloudResourceId), true, null),
+                await ObserveAsync(directory, project, projectPeer.ExternalResourceIdNormalized, projectPeer.CloudResourceId), true, null, null),
             ("same finding cited against two assets",
-                await ObserveAsync(directory, project, originalId, original.CloudResourceId, secondAssetId: peer.ExternalResourceIdNormalized), true, null),
+                await ObserveAsync(directory, project, originalId, original.CloudResourceId, secondAssetId: peer.ExternalResourceIdNormalized), true, null, null),
             ("citation does not match the linked graph node",
-                await ObserveAsync(directory, project, originalId, original.CloudResourceId, citationId: peer.ExternalResourceIdNormalized), true, null),
+                await ObserveAsync(directory, project, originalId, original.CloudResourceId, citationId: peer.ExternalResourceIdNormalized), true, null, null),
             ("finding has no policy key",
-                await ObserveAsync(directory, project, originalId, original.CloudResourceId, policyRule: "cost-opt-001"), false, null),
+                await ObserveAsync(directory, project, originalId, original.CloudResourceId, policyRule: "cost-opt-001"), false, null, null),
         ];
 
         Assert.NotNull(originalFinding.V2);
         int v1Matches = 0, v2Matches = 0, v2Distinct = 0, unavailable = 0, separated = 0;
+
+        int v1FalseMerges = 0, v1FalseSplits = 0, v2FalseMerges = 0, v2FalseSplits = 0, unscored = 0;
 
         foreach (var pair in pairs)
         {
@@ -87,8 +92,25 @@ public sealed class FindingCorrelationReadOnlyCohortTests(ITestOutputHelper outp
             v2Distinct += v2Match == false ? 1 : 0;
             unavailable += v2Match is null ? 1 : 0;
             separated += v1Match && v2Match == false ? 1 : 0;
-            output.WriteLine("{0}: V1={1}, V2={2}", pair.Label, v1Match, v2Match?.ToString() ?? "unavailable");
+            if (pair.SameFinding is bool same && v2Match is bool matched)
+            {
+                v1FalseMerges += !same && v1Match ? 1 : 0;
+                v1FalseSplits += same && !v1Match ? 1 : 0;
+                v2FalseMerges += !same && matched ? 1 : 0;
+                v2FalseSplits += same && !matched ? 1 : 0;
+            }
+            else
+            {
+                unscored++;
+            }
+
+            output.WriteLine("{0}: truth={1}, V1={2}, V2={3}", pair.Label,
+                pair.SameFinding?.ToString() ?? "unscored", v1Match, v2Match?.ToString() ?? "unavailable");
         }
+
+        Assert.Equal((4, 1, 0, 1, 5), (v1FalseMerges, v1FalseSplits, v2FalseMerges, v2FalseSplits, unscored));
+        output.WriteLine("Labelled pairs: V1 false merges {0}, false splits {1}; V2 false merges {2}, false splits {3}; unscored {4}.",
+            v1FalseMerges, v1FalseSplits, v2FalseMerges, v2FalseSplits, unscored);
 
         Assert.Equal((9, 1, 5, 5, 4), (v1Matches, v2Matches, v2Distinct, unavailable, separated));
         output.WriteLine("Cohort: {0} pairs, V1 matched {1}, V2 matched {2}, distinct {3}, unavailable {4}, V1 matches separated {5}.",

@@ -35,6 +35,19 @@ public sealed class CloudInventoryExtractorPackageRepositoryCoreTests
     }
 
     [Fact]
+    public void DownloadByPackageId_applies_all_exact_scope_and_identity_predicates_to_payload_query()
+    {
+        string[] sqlTokens = CloudInventoryExtractorPackageRepositoryCore.DownloadByPackageIdSelectSql
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        string normalized = string.Join(" ", sqlTokens);
+        const string Expected = "SELECT PackageId, RunId, OriginalFileName, PackageBytes "
+            + "FROM dbo.CloudInventoryExtractorPackages WHERE TenantId = @TenantId "
+            + "AND WorkspaceId = @WorkspaceId AND ProjectId = @ProjectId "
+            + "AND CloudProvider = @CloudProvider AND PackageId = @PackageId;";
+        normalized.Should().Be(Expected);
+    }
+
+    [Fact]
     public void NormalizeCollectionTimestampUtc_specifies_utc_kind()
     {
         DateTime local = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Unspecified);

@@ -488,4 +488,27 @@ describe("useNewRunWizardPendingEvidence (TB-2246)", () => {
       await Promise.resolve();
     });
   });
+  it("retries only the inputs the upload receipt confirms were not stored", async () => {
+    const archive = new File(["archive"], "evidence.zip");
+    const later = new File(["text"], "later.txt");
+    const upload = vi.mocked(uploadWizardPendingDocumentEvidence);
+    upload.mockReset()
+      .mockResolvedValueOnce({ ok: false, message: "Some archive entries were stored.", problem: null,
+        correlationId: null, retryableFiles: [later] })
+      .mockResolvedValueOnce({ ok: true });
+
+    const { result } = renderHook(() => useNewRunWizardPendingEvidence({
+      runId: "run-receipt", autoUploadOnCreate: false, onInventoryFileSelected: vi.fn(),
+    }));
+    act(() => { result.current.setPendingDocumentFiles([archive, later]); });
+    await act(async () => { await result.current.uploadPendingEvidence("run-receipt"); });
+
+    expect(result.current.evidenceUploadState).toBe("failed");
+    expect(result.current.pendingDocumentFiles).toEqual([later]);
+
+    await act(async () => { await result.current.retryEvidenceUpload(); });
+    expect(upload.mock.calls).toEqual([["run-receipt", [archive, later]], ["run-receipt", [later]]]);
+    expect(result.current.evidenceUploadState).toBe("success");
+  });
+
 });

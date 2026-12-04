@@ -41,6 +41,25 @@ public sealed class FastPathContextModelBuilderTests
             .Which.Name.Should().Be($"{expectedTitle} data");
     }
 
+    [Theory]
+    [InlineData("https://example.test/team/caf%C3%A9-r%C3%A9seau.git", "Café Réseau")]
+    [InlineData("https://example.test/team/𐐨-sample", "𐐀 Sample")]
+    [InlineData("https://example.test/team/a%2Fb%0A-sample", "A%2fb%0a Sample")]
+    public void Build_names_preview_elements_with_readable_unicode_without_changing_source(
+        string repositoryUrl,
+        string expectedTitle)
+    {
+        FastPathContextPreviewResponse result = FastPathContextModelBuilder.Build(repositoryUrl);
+
+        result.SourceUrl.Should().Be(repositoryUrl);
+        result.Elements.Should().ContainSingle(e => e.ElementId == "fast-system-1")
+            .Which.Name.Should().Be(expectedTitle);
+        result.Elements.Should().ContainSingle(e => e.ElementId == "fast-container-app")
+            .Which.Name.Should().Be($"{expectedTitle} workload");
+        result.Elements.Should().ContainSingle(e => e.ElementId == "fast-container-data")
+            .Which.Name.Should().Be($"{expectedTitle} data");
+    }
+
     [Fact]
     public void Build_returns_system_and_containers_for_github_slug()
     {

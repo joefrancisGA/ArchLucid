@@ -6,6 +6,8 @@ using ArchLucid.Contracts.Abstractions.Integrations;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using ArchLucid.Core.Text;
+
 namespace ArchLucid.Integrations.AzureDevOps;
 
 /// <summary>
@@ -90,7 +92,7 @@ public sealed class AzureDevOpsCommitStatusPublisher(
                         "Azure DevOps commit status POST failed for RunId={RunId}: {StatusCode} {Body}",
                         runId,
                         (int)response.StatusCode,
-                        err.Length > 512 ? err[..512] : err);
+                        UnicodeTextBoundary.ScalarPrefix(err, 512));
                 }
             }
         }
