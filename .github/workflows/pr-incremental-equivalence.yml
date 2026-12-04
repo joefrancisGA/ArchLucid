@@ -81,12 +81,14 @@ jobs:
           expected = sorted([
               (prefix + "Added_relationship_discovers_the_same_new_reachability_as_an_independent_full_run", "Passed"),
               (prefix + "An_actual_empty_witness_is_reusable_only_with_complete_unchanged_evidence", "Passed"),
+              (prefix + "Coalesced_changes_find_a_new_path_even_though_either_change_alone_has_no_path", "Passed"),
+              (prefix + "Missing_predecessor_lineage_cannot_authorize_reuse_for_a_complete_capture", "Passed"),
           ])
           observed = sorted((row.get("testName"), row.get("outcome"))
                             for row in trx.findall(".//{*}UnitTestResult")
                             if row.get("testName", "").startswith(prefix))
           if observed != expected:
-              raise SystemExit(f"Expected exactly both product reachability shadow cases passing; observed {observed}")
+              raise SystemExit(f"Expected exactly the named product reachability shadow cases passing; observed {observed}")
           print(f"{passed} tests passed")
           PY
       - uses: actions/upload-artifact@v7
