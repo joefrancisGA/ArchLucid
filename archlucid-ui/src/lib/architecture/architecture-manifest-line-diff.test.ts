@@ -6,6 +6,10 @@ import {
 } from "@/lib/architecture/architecture-manifest-line-diff";
 
 describe("splitDiffHunkLines", () => {
+  it("preserves a real blank line at the end of a CRLF hunk", () => {
+    expect(splitDiffHunkLines("first\r\n\r\n")).toEqual(["first", ""]);
+  });
+
   it("returns empty for empty hunk", () => {
     expect(splitDiffHunkLines("")).toEqual([]);
   });
