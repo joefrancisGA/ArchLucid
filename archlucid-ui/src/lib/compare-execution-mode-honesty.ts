@@ -1,8 +1,9 @@
 import type { RunSummary } from "@/types/authority";
 import {
-  formatStructuralExecutionModeLabel,
+  normalizeStructuralExecutionModeWire,
   StructuralExecutionModeWire,
   type StructuralExecutionModeInput,
+  type StructuralExecutionModeWireValue,
 } from "@/lib/structural-execution-mode";
 
 export type CompareExecutionModeHonesty = {
@@ -17,38 +18,8 @@ export type CompareExecutionModeHonesty = {
 const MODE_UNAVAILABLE_ADVISORY =
   "Execution mode metadata was not available for one or both reviews — treat finding and cost deltas as directional only.";
 
-function normalizeModeLabel(mode: StructuralExecutionModeInput): string | null {
-  const label = formatStructuralExecutionModeLabel(mode);
-
-  if (label === "Unknown") {
-    return null;
-  }
-
-  return label;
-}
-
-function isNonRealMode(mode: StructuralExecutionModeInput): boolean {
-  const label = normalizeModeLabel(mode);
-
-  if (label === null) {
-    return false;
-  }
-
-  return label !== StructuralExecutionModeWire.Real;
-}
-
-function modesEqual(left: StructuralExecutionModeInput, right: StructuralExecutionModeInput): boolean {
-  return normalizeModeLabel(left) === normalizeModeLabel(right);
-}
-
-function modeIsUnavailable(mode: StructuralExecutionModeInput): boolean {
-  return mode === undefined || mode === null || normalizeModeLabel(mode) === null;
-}
-
-const EXECUTION_MODE_NOT_STORED = "Execution mode was not stored." as const;
-
-function formatCompareExecutionModeSideLabel(mode: StructuralExecutionModeInput): string {
-  return normalizeModeLabel(mode) ?? EXECUTION_MODE_NOT_STORED;
+function isNonRealMode(mode: StructuralExecutionModeWireValue | null): boolean {
+  return mode !== null && mode !== StructuralExecutionModeWire.Real;
 }
 
 /** TB-2071: execution-mode + trust honesty for compare delta narratives. */
@@ -62,25 +33,12 @@ export function resolveCompareExecutionModeHonesty(
 
   const baselineMode = baseline?.structuralExecutionMode;
   const updatedMode = updated?.structuralExecutionMode;
-  const modeUnavailable = modeIsUnavailable(baselineMode) || modeIsUnavailable(updatedMode);
-
-  if (
-    (baselineMode === undefined && updatedMode === undefined) ||
-    (baselineMode === null && updatedMode === null)
-  ) {
-    return {
-      baselineMode,
-      updatedMode,
-      modesDiffer: false,
-      anyNonReal: false,
-      advisoryParagraph: MODE_UNAVAILABLE_ADVISORY,
-      modeUnavailable: true,
-    };
-  }
-
-  const modesDiffer = !modesEqual(baselineMode, updatedMode);
-  const anyNonReal = isNonRealMode(baselineMode) || isNonRealMode(updatedMode);
-  const advisoryParagraph = buildAdvisoryParagraph(baselineMode, updatedMode, modesDiffer, anyNonReal, modeUnavailable);
+  const baselineLabel = normalizeStructuralExecutionModeWire(baselineMode);
+  const updatedLabel = normalizeStructuralExecutionModeWire(updatedMode);
+  const modeUnavailable = baselineLabel === null || updatedLabel === null;
+  const modesDiffer = !modeUnavailable && baselineLabel !== updatedLabel;
+  const anyNonReal = isNonRealMode(baselineLabel) || isNonRealMode(updatedLabel);
+  const advisoryParagraph = buildAdvisoryParagraph(baselineLabel, updatedLabel, modesDiffer, anyNonReal);
 
   return {
     baselineMode,
@@ -93,16 +51,12 @@ export function resolveCompareExecutionModeHonesty(
 }
 
 function buildAdvisoryParagraph(
-  baselineMode: StructuralExecutionModeInput,
-  updatedMode: StructuralExecutionModeInput,
+  baselineLabel: StructuralExecutionModeWireValue | null,
+  updatedLabel: StructuralExecutionModeWireValue | null,
   modesDiffer: boolean,
   anyNonReal: boolean,
-  modeUnavailable: boolean,
 ): string | null {
-  const baselineLabel = formatCompareExecutionModeSideLabel(baselineMode);
-  const updatedLabel = formatCompareExecutionModeSideLabel(updatedMode);
-
-  if (modeUnavailable) {
+  if (baselineLabel === null || updatedLabel === null) {
     return MODE_UNAVAILABLE_ADVISORY;
   }
 
