@@ -1,18 +1,16 @@
 import type { ApiProblemDetails } from "@/lib/api-problem";
-import { readProblemDetailFromBody, tryParseApiProblemDetails } from "@/lib/api-problem";
+import { tryParseApiProblemDetails } from "@/lib/api-problem";
 import { formatApiFailureMessage } from "@/lib/api-error";
 import type { CloudInventoryPlatform } from "@/lib/cloud-inventory-platform";
 import { uploadTier1InventoryPackage } from "@/lib/upload-tier1-inventory-package";
 import { postBulkEvidenceMultipartWithProgress } from "@/lib/bulk-evidence-upload-client";
-import { BULK_EVIDENCE_UPLOAD_FILE_NOT_STORED_REASON } from "@/lib/bulk-evidence-upload-copy";
 import {
-  buildBulkEvidenceUploadSummary,
-  parsePartialUploadCountFromDetail,
-  parseSuccessUploadedCount,
+  bulkEvidenceRetryableFiles,
+  resolveBulkEvidenceUploadSummary,
 } from "@/lib/bulk-evidence-upload-outcome";
 
 export const WIZARD_PENDING_EVIDENCE_UPLOAD_DEFERRED_MESSAGE =
-  "Review started, but one or more evidence files could not be stored. Re-upload from the Evidence tab on this review.";
+  "Review started, but not every evidence file was confirmed. Check the Evidence tab before retrying any missing files.";
 
 export type WizardPendingEvidenceUploadResult =
   | { ok: true }
@@ -21,6 +19,8 @@ export type WizardPendingEvidenceUploadResult =
       message: string;
       problem: ApiProblemDetails | null;
       correlationId: string | null;
+      /** When present, only these confirmed unstored input files may be retried here. */
+      retryableFiles?: readonly File[];
     };
 
 function resolveUploadFailureMessage(status: number, bodyText: string): string {
@@ -74,43 +74,18 @@ export async function uploadWizardPendingDocumentEvidence(
       /* wizard track step does not surface per-file progress yet */
     });
 
-    if (result.status >= 200 && result.status < 300) {
-      const uploadedNonEmptyCount = parseSuccessUploadedCount(result.bodyText);
-      const summary = buildBulkEvidenceUploadSummary(
-        files,
-        uploadedNonEmptyCount,
-        BULK_EVIDENCE_UPLOAD_FILE_NOT_STORED_REASON,
-        "Evidence successfully uploaded.",
-      );
-
-      if (summary.failedCount > 0) {
-        return {
-          ok: false,
-          message: summary.message,
-          problem: null,
-          correlationId: null,
-        };
+    const summary = resolveBulkEvidenceUploadSummary(files, result.status, result.bodyText);
+    if (summary !== null) {
+      if (result.status >= 200 && result.status < 300 && summary.failedCount === 0) {
+        return { ok: true };
       }
-
-      return { ok: true };
-    }
-
-    const detail = readProblemDetailFromBody(result.bodyText);
-    const partialUploaded = parsePartialUploadCountFromDetail(detail);
-
-    if (partialUploaded !== null && partialUploaded > 0) {
-      const summary = buildBulkEvidenceUploadSummary(
-        files,
-        partialUploaded,
-        detail ?? "Upload failed",
-        "Upload partially completed.",
-      );
 
       return {
         ok: false,
         message: summary.message,
         problem: null,
         correlationId: null,
+        retryableFiles: bulkEvidenceRetryableFiles(files, summary),
       };
     }
 

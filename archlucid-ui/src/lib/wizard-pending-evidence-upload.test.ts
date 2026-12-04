@@ -2,7 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 import { strToU8, zipSync } from "fflate";
 
 import { uploadTier1InventoryPackage } from "@/lib/upload-tier1-inventory-package";
-import { uploadWizardPendingInventoryEvidence } from "@/lib/wizard-pending-evidence-upload";
+import { postBulkEvidenceMultipartWithProgress } from "@/lib/bulk-evidence-upload-client";
+import { uploadWizardPendingDocumentEvidence, uploadWizardPendingInventoryEvidence } from "@/lib/wizard-pending-evidence-upload";
+
+vi.mock("@/lib/bulk-evidence-upload-client", () => ({
+  postBulkEvidenceMultipartWithProgress: vi.fn(),
+}));
 
 function buildAwsInventoryZipFile(): File {
   const bytes = zipSync({
@@ -74,5 +79,22 @@ describe("uploadTier1InventoryPackage", () => {
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain("runId=run-2");
 
     vi.unstubAllGlobals();
+  });
+});
+
+describe("uploadWizardPendingDocumentEvidence", () => {
+  it("reports a partial archive and keeps only untouched inputs eligible for retry", async () => {
+    const archive = new File(["archive"], "archive.zip");
+    const later = new File(["doc"], "later.txt");
+    vi.mocked(postBulkEvidenceMultipartWithProgress).mockResolvedValueOnce({
+      status: 400,
+      bodyText: JSON.stringify({ fileOutcomes: [
+        { fileIndex: 0, status: "partial", evidenceItems: [{ evidenceItemId: "entry", fileName: "a.txt" }] },
+        { fileIndex: 1, status: "notAttempted", evidenceItems: [] },
+      ] }),
+    });
+
+    const result = await uploadWizardPendingDocumentEvidence("review", [archive, later]);
+    expect(result).toMatchObject({ ok: false, retryableFiles: [later] });
   });
 });

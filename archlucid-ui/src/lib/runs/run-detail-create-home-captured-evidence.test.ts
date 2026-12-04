@@ -143,4 +143,34 @@ describe("run-detail-create-home-captured-evidence", () => {
 
     expect(merged.map((item) => item.fileName)).toEqual(["Brief.md", "brief.md"]);
   });
+  it("adds catalog entries from a partial ZIP without crediting the remaining input or conflating equal names", () => {
+    const duplicateName = "same.txt";
+    const merged = mergeCapturedEvidenceUploadOutcomes(
+      [],
+      [
+        {
+          fileName: "bundle.zip",
+          status: "partial",
+          evidenceItems: [
+            { evidenceItemId: "zip-a", fileName: duplicateName },
+            { evidenceItemId: "zip-b", fileName: duplicateName },
+          ],
+        },
+        { fileName: "later.txt", status: "notAttempted", evidenceItems: [] },
+      ],
+      null,
+      ["zip-a", "zip-b"],
+    );
+
+    const catalog = deriveCapturedEvidenceFromCatalog([
+      { evidenceItemId: "zip-a", originalFileName: duplicateName },
+      { evidenceItemId: "zip-b", originalFileName: duplicateName },
+    ]);
+    expect(merged.map((item) => [item.evidenceItemId, item.fileName])).toEqual([
+      ["zip-a", duplicateName], ["zip-b", duplicateName],
+    ]);
+    expect(reconcileCapturedEvidenceInventory(catalog, merged, { catalogAuthoritative: true }))
+      .toEqual(catalog);
+  });
+
 });

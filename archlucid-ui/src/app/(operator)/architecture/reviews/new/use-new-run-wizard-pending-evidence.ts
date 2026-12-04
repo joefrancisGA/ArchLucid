@@ -193,6 +193,12 @@ export function useNewRunWizardPendingEvidence(options: PendingEvidenceOptions) 
               return;
             }
 
+            if (documentResult.retryableFiles !== undefined) {
+              const retryable = [...documentResult.retryableFiles];
+              pendingDocumentFilesRef.current = retryable;
+              setPendingDocumentFiles(retryable);
+            }
+
             setEvidenceUploadState("failed");
             setEvidenceUploadProgressPercent(null);
             setEvidenceUploadError({

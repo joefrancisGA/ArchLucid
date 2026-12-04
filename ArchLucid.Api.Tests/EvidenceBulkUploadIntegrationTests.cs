@@ -1,5 +1,7 @@
+using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text.Json;
 
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
@@ -17,6 +19,42 @@ namespace ArchLucid.Api.Tests;
 [Trait("Category", "Integration")]
 public sealed class EvidenceBulkUploadIntegrationTests(ArchLucidApiFactory factory) : IntegrationTestBase(factory)
 {
+    [SkippableFact]
+    public async Task UploadBulkEvidence_WithZipAndPlainFile_ReturnsReceiptPerSubmittedInput()
+    {
+        CreatedRunForTest createdRun = await CreateRunForTestAsync();
+        using MemoryStream zipBytes = new();
+        using (ZipArchive archive = new(zipBytes, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach (string name in new[] { "inside-a.txt", "inside-b.txt" })
+            {
+                using Stream entry = archive.CreateEntry(name).Open();
+                entry.WriteByte(1);
+            }
+        }
+
+        using MultipartFormDataContent content = new();
+        ByteArrayContent zipPart = new(zipBytes.ToArray());
+        zipPart.Headers.ContentType = MediaTypeHeaderValue.Parse("application/zip");
+        content.Add(zipPart, "files", "example.zip");
+        content.Add(new ByteArrayContent([1]), "files", "after.txt");
+
+        using HttpResponseMessage response = await createdRun.PostEvidenceBulkHttpAsync(Client, content);
+        string body = await response.Content.ReadAsStringAsync();
+        response.StatusCode.Should().Be(HttpStatusCode.OK, body);
+
+        using JsonDocument receipt = JsonDocument.Parse(body);
+        JsonElement[] inputs = receipt.RootElement.GetProperty("fileOutcomes").EnumerateArray().ToArray();
+        Assert.Equal(new[] { 0, 1 }, inputs.Select(row => row.GetProperty("fileIndex").GetInt32()));
+        Assert.All(inputs, row => Assert.Equal("uploaded", row.GetProperty("status").GetString()));
+        Assert.Equal(2, inputs[0].GetProperty("evidenceItems").GetArrayLength());
+        Assert.Equal("after.txt", inputs[1].GetProperty("evidenceItems")[0].GetProperty("fileName").GetString());
+        Assert.Equal(
+            receipt.RootElement.GetProperty("evidenceItemIds").EnumerateArray().Select(item => item.GetString()),
+            inputs.SelectMany(row => row.GetProperty("evidenceItems").EnumerateArray())
+                .Select(item => item.GetProperty("evidenceItemId").GetString()));
+    }
+
     [SkippableFact]
     public async Task UploadBulkEvidence_With200Files_ReturnsSuccess_AndAudits()
     {

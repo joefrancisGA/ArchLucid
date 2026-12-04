@@ -79,6 +79,7 @@ public sealed partial class BulkEvidenceUploadService(
 
         List<string> uploadedIds = [];
         List<string> fileNames = [];
+        List<BulkEvidenceUploadInputOutcome> fileOutcomes = new(files.Count);
         Guid bulkEvidencePackageId = Guid.NewGuid();
 
         ActivityScopeTags.ApplyEvidencePackageId(System.Diagnostics.Activity.Current, bulkEvidencePackageId);
@@ -89,18 +90,20 @@ public sealed partial class BulkEvidenceUploadService(
             // Note: Blob storage operations cannot be easily rolled back in a SQL transaction.
             // We attempt to upload all valid files; if an exception occurs mid-batch, 
             // the successfully uploaded blobs remain and partial failure is reported.
-            try
+            for (int fileIndex = 0; fileIndex < files.Count; fileIndex++)
             {
-                foreach (IFormFile file in files)
+                IFormFile file = files[fileIndex];
+                int storedBeforeInput = uploadedIds.Count;
+                try
                 {
-                    // Basic per-file validation
                     if (file.Length == 0)
                     {
                         logger.LogWarning("Skipped empty file '{FileName}' during bulk upload for run {RunId}", LogSanitizer.Sanitize(file.FileName), runId);
+                        fileOutcomes.Add(new(fileIndex, BulkEvidenceUploadInputOutcome.Skipped, []));
                         continue;
                     }
 
-                    // Form parsers may omit Content-Disposition filenames; Path.GetFileName(null) throws.
+                    // Form parsers may omit Content-Disposition filenames.
                     string safeBaseName = Path.GetFileName(file.FileName ?? string.Empty);
 
                     if (string.IsNullOrEmpty(safeBaseName))
@@ -109,46 +112,44 @@ public sealed partial class BulkEvidenceUploadService(
                     if (IsZipArchive(file))
                     {
                         await UploadExpandedZipEntriesAsync(
-                            scope,
-                            actor,
-                            runId,
-                            file,
-                            safeBaseName,
-                            bulkEvidencePackageId,
-                            uploadedIds,
-                            fileNames,
-                            cancellationToken);
-
-                        continue;
+                            scope, actor, runId, file, safeBaseName, bulkEvidencePackageId,
+                            uploadedIds, fileNames, cancellationToken);
+                    }
+                    else
+                    {
+                        // Dispose the multipart section stream before the next input.
+                        using Stream contentStream = file.OpenReadStream();
+                        await UploadSingleEvidenceFileAsync(
+                            scope, actor, runId, safeBaseName, ResolveUploadContentType(file.ContentType),
+                            contentStream, uploadedIds, fileNames, cancellationToken);
                     }
 
-                    // Multipart section streams must be disposed before opening the next file part.
-                    using Stream contentStream = file.OpenReadStream();
-                    string contentType = ResolveUploadContentType(file.ContentType);
-
-                    await UploadSingleEvidenceFileAsync(
-                        scope,
-                        actor,
-                        runId,
-                        safeBaseName,
-                        contentType,
-                        contentStream,
-                        uploadedIds,
-                        fileNames,
-                        cancellationToken);
+                    BulkEvidenceUploadStoredItem[] stored = StoredItemsForInput(storedBeforeInput, uploadedIds, fileNames);
+                    fileOutcomes.Add(new(fileIndex, stored.Length == 0
+                        ? BulkEvidenceUploadInputOutcome.Skipped
+                        : BulkEvidenceUploadInputOutcome.Uploaded, stored));
                 }
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                logger.LogError(ex, "Partial failure during bulk evidence upload for RunId={RunId}. {Count} files were uploaded before failure.", runId, uploadedIds.Count);
-            
-                return new BulkEvidenceUploadResult
+                catch (Exception ex) when (ex is not OperationCanceledException)
                 {
-                    Succeeded = false,
-                    ErrorCode = InternalErrorCode,
-                    FailureDetail = $"An error occurred during upload. {uploadedIds.Count} of {files.Count} files were uploaded. Error: {ex.Message}",
-                    UploadedEvidenceItemIds = uploadedIds
-                };
+                    BulkEvidenceUploadStoredItem[] stored = StoredItemsForInput(storedBeforeInput, uploadedIds, fileNames);
+                    fileOutcomes.Add(new(fileIndex, stored.Length == 0
+                        ? BulkEvidenceUploadInputOutcome.Failed
+                        : BulkEvidenceUploadInputOutcome.Partial, stored));
+                    for (int remaining = fileIndex + 1; remaining < files.Count; remaining++)
+                        fileOutcomes.Add(new(remaining, BulkEvidenceUploadInputOutcome.NotAttempted, []));
+
+                    int completeInputs = fileOutcomes.Count(o => o.Status == BulkEvidenceUploadInputOutcome.Uploaded);
+                    logger.LogError(ex, "Partial failure during bulk evidence upload for RunId={RunId}. {Count} evidence items were stored before failure.", runId, uploadedIds.Count);
+
+                    return new BulkEvidenceUploadResult
+                    {
+                        Succeeded = false,
+                        ErrorCode = InternalErrorCode,
+                        FailureDetail = $"An error occurred during upload. {completeInputs} of {files.Count} files were uploaded. Error: {ex.Message}",
+                        UploadedEvidenceItemIds = uploadedIds,
+                        FileOutcomes = fileOutcomes,
+                    };
+                }
             }
 
             // 5. Emit audit event (bounded retry — transient SQL failures must not silently drop the row)
@@ -200,8 +201,15 @@ public sealed partial class BulkEvidenceUploadService(
             return new BulkEvidenceUploadResult
             {
                 Succeeded = true,
-                UploadedEvidenceItemIds = uploadedIds
+                UploadedEvidenceItemIds = uploadedIds,
+                FileOutcomes = fileOutcomes,
             };
         }
     }
+
+    private static BulkEvidenceUploadStoredItem[] StoredItemsForInput(
+        int startIndex, IReadOnlyList<string> uploadedIds, IReadOnlyList<string> fileNames) =>
+        uploadedIds.Skip(startIndex)
+            .Select((id, index) => new BulkEvidenceUploadStoredItem(id, fileNames[startIndex + index]))
+            .ToArray();
 }

@@ -121,7 +121,8 @@ export function RunDetailCreateHomeEvidenceCaptureRegion(
 
   const handleUploadSummary = useCallback(
     (summary: BulkEvidenceUploadSummary) => {
-      if (summary.uploadedCount === 0) {
+      if (summary.uploadedCount === 0 && summary.evidenceItemIds.length === 0
+        && !summary.outcomes.some((outcome) => outcome.status === "unconfirmed")) {
         return;
       }
 

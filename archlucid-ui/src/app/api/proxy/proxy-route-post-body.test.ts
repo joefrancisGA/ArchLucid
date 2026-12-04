@@ -85,6 +85,38 @@ describe("POST /api/proxy/[...path] body limits", () => {
     expect((init?.body as Uint8Array).byteLength).toBe(payload.byteLength);
   });
 
+  it("forwards the full per-input receipt on a partial evidence upload", async () => {
+    const problem = {
+      status: 400,
+      title: "Bad Request",
+      fileOutcomes: [
+        { fileIndex: 0, status: "uploaded", evidenceItems: [
+          { evidenceItemId: "stored-a", fileName: "inside-a.txt" },
+          { evidenceItemId: "stored-b", fileName: "inside-b.txt" },
+        ] },
+        { fileIndex: 1, status: "failed", evidenceItems: [] },
+      ],
+      evidenceItemIds: ["stored-a", "stored-b"],
+    };
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(problem), {
+      status: 400,
+      headers: { "Content-Type": "application/problem+json" },
+    }));
+    const req = new NextRequest("http://localhost/api/proxy/v1/architecture/review/r1/evidence/bulk", {
+      method: "POST",
+      headers: { "content-type": "multipart/form-data; boundary=----x" },
+      body: "fixture multipart body",
+    });
+
+    const res = await POST(req, {
+      params: Promise.resolve({ path: ["v1", "architecture", "review", "r1", "evidence", "bulk"] }),
+    });
+
+    expect(res.status).toBe(400);
+    expect(res.headers.get("content-type")).toContain("application/problem+json");
+    expect(await res.json()).toEqual(problem);
+  });
+
   it("returns 413 when multipart evidence upload exceeds the 100 MB cap", async () => {
     const req = new NextRequest("http://localhost/api/proxy/v1/architecture/review/r1/evidence/bulk", {
       method: "POST",

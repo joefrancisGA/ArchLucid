@@ -11,6 +11,9 @@ public sealed class BulkEvidenceUploadResult
     public string? FailureDetail { get; init; }
     public string? ErrorCode { get; init; }
     public IReadOnlyList<string> UploadedEvidenceItemIds { get; init; } = [];
+
+    /// <summary>Ordered outcomes indexed relative to the files passed to the service.</summary>
+    public IReadOnlyList<BulkEvidenceUploadInputOutcome> FileOutcomes { get; init; } = [];
 }
 
 /// <summary>
