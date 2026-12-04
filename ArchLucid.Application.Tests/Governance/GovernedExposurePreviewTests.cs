@@ -94,8 +94,10 @@ public sealed class GovernedExposurePreviewTests
         Assert.Equal(PostureAlertPreview.Outcome.SuppressDuplicate, PostureAlertPreview.Evaluate(Scope, policy, prior, episode, Now).State);
         var latest = prior with { EvidenceId = Guid.NewGuid(), ObservedUtc = Now.AddMinutes(-1) };
         Assert.Equal(PostureAlertPreview.Outcome.SuppressDuplicate, PostureAlertPreview.Evaluate(Scope, policy, latest, episode, Now).State);
-        Assert.Equal(PostureAlertPreview.Outcome.WouldNotify, PostureAlertPreview.Evaluate(Scope, policy,
-            latest with { CoverageComplete = false, ConfirmedCritical = true }, episode, Now).State);
+        var critical = PostureAlertPreview.Evaluate(Scope, policy,
+            latest with { CoverageComplete = false, ConfirmedCritical = true }, episode, Now);
+        Assert.Equal(PostureAlertPreview.Outcome.WouldNotify, critical.State);
+        Assert.False(critical.SendsNotification);
 
         var recovered = latest with { AbsoluteExposure = 10, BaselineDelta = 0 };
         Assert.Equal(PostureAlertPreview.Outcome.WouldRecover, PostureAlertPreview.Evaluate(Scope, policy, recovered, episode, Now).State);
