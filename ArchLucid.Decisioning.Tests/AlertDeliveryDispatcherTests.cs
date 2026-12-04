@@ -251,6 +251,17 @@ public sealed class AlertDeliveryDispatcherTests
                 It.Is<AuditEvent>(e => e.EventType == AuditEventTypes.AlertDeliveryFailed),
                 It.IsAny<CancellationToken>()),
             Times.Once);
+        attempts.Verify(x => x.UpdateAsync(
+            It.Is<AlertDeliveryAttempt>(attempt =>
+                attempt.Status == AlertDeliveryAttemptStatus.Failed
+                && attempt.ErrorMessage == "webhook failed"
+                && attempt.AlertId == alert.AlertId
+                && attempt.RoutingSubscriptionId == subscription.RoutingSubscriptionId),
+            It.IsAny<CancellationToken>()), Times.Once);
+        routing.Verify(x => x.RecordDeliveryAsync(
+            It.IsAny<AlertRoutingSubscription>(),
+            It.IsAny<DateTime>(),
+            It.IsAny<CancellationToken>()), Times.Never);
     }
 
     private static AlertDeliveryDispatcher CreateSut(

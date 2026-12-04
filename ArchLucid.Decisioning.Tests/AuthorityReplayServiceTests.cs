@@ -190,6 +190,32 @@ public sealed class AuthorityReplayServiceTests
             Times.Never);
     }
 
+    [Theory]
+    [InlineData("ABC123", true)]
+    [InlineData("different-hash", false)]
+    public async Task ReplayAsync_ReconstructOnly_ReportsStoredManifestHashComparison(string recomputedHash, bool matches)
+    {
+        Guid runId = Guid.NewGuid();
+        RunDetailDto original = MakeFullDetailDto(runId);
+        (AuthorityReplayService sut, _, _, _, Mock<IManifestHashService> hashService, _) = Build(original);
+        hashService.Setup(x => x.ComputeHash(original.GoldenManifest!)).Returns(recomputedHash);
+
+        ReplayResult? result = await sut.ReplayAsync(
+            new ReplayRequest { RunId = runId, Mode = ReplayMode.ReconstructOnly },
+            CancellationToken.None);
+
+        result.Should().NotBeNull();
+        result!.Original.Should().BeSameAs(original);
+        result.Validation.ManifestPresent.Should().BeTrue();
+        result.Validation.ManifestHashMatches.Should().Be(matches);
+        const string mismatchNote = "Stored manifest hash does not match recomputed manifest hash.";
+        if (matches)
+            result.Validation.Notes.Should().NotContain(mismatchNote);
+        else
+            result.Validation.Notes.Should().Contain(mismatchNote);
+        result.RebuiltManifest.Should().BeNull();
+    }
+
     // ──────────────────────────────────────────────────────────────────────────
     // RebuildManifest — decision engine called, artifact synthesis NOT called
     // ──────────────────────────────────────────────────────────────────────────
